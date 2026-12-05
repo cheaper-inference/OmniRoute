@@ -6059,6 +6059,8 @@
     "stepProgress": "设置进度"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "新会话路由阈值（0 =关闭）",
+    "newSessionMaxConcurrentInvalid": "新会话路由阈值必须是从 0 到{max}的整数。",
     "openRouterRouting": {
       "title": "OpenRouter路由策略",
       "description": "精确过滤器适用于聊天、嵌入和系统一。未公开精度的模型不受已保存过滤器的影响。零数据保留 (ZDR) 限制上游路由并阻止专用图像和视频请求，除非您允许例外。",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "反重力云代码请求的可选覆盖。留空以使用 Google OAuth 期间发现的项目。",
     "antigravityClientProfileLabel": "客户端配置",
     "antigravityClientProfileHint": "选择 OmniRoute 向 API 呈现的 Antigravity 客户端身份。",
+    "antigravityIdeModelAvailabilityHint": "如果 Gemini 4 Argon、Carbon 或 Neon 丢失或返回 404，请将客户端配置文件切换到CLI。型号的可用性还取决于您的帐户。",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast 层级已启用",
@@ -17232,6 +17235,13 @@
     "title": "支持者优惠",
     "subtitle": "来自 Radar 的官方折扣、额度、试用和经审核的合作伙伴权益。",
     "weeklyUpdates": "每周都会添加新的免费优惠和促销活动。在雷达上观察实际数字的增长。",
+    "feedback": {
+      "works": "作品（{count}）",
+      "ended": "已结束（{count}）",
+      "reviewPending": "人们报告说这可能已经结束了。我们正在检查。",
+      "needsSync": "打开雷达同步进行投票。",
+      "failed": "你的投票没有通过。稍后再试。"
+    },
     "backToRadar": "返回 Radar",
     "loading": "正在加载优惠...",
     "refresh": "刷新优惠",

@@ -6059,6 +6059,8 @@
     "stepProgress": "Ìlọsíwájú ìṣètò"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Ibalẹ ipa ọna igba tuntun (0 = kuro)",
+    "newSessionMaxConcurrentInvalid": "Ibalẹ ipa ọna igba titun gbọdọ jẹ odidi nọmba lati 0 si {max}.",
     "openRouterRouting": {
       "title": "OpenRouter afisona imulo",
       "description": "Àlẹmọ konge kan si iwiregbe, awọn ifibọ, ati Eto Ọkan. Awọn awoṣe pẹlu konge ti ko ṣe afihan jẹ alayokuro lati àlẹmọ ti o fipamọ. Idaduro data odo (ZDR) ṣe ihamọ ipa ọna oke ati dina aworan iyasọtọ ati awọn ibeere fidio ayafi ti o ba gba imukuro laaye.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Ìforíkọ àṣàyàn fún àwọn ìbéèrè Antigravity Cloud Code. Fi sílẹ̀ ní òfo láti lo iṣẹ́-àkànṣe tí a ṣàwárí nígbà Google OAuth.",
     "antigravityClientProfileLabel": "Píròfáìlì kíláyẹ́ǹtì",
     "antigravityClientProfileHint": "Yan irú ìdánimọ̀ kíláyẹ́ǹtì Antigravity tí OmniRoute máa fi hàn sí API.",
+    "antigravityIdeModelAvailabilityHint": "Ti Gemini 4 Argon, Carbon, tabi Neon ba sonu tabi da 404 pada, yi profaili onibara pada CLI. Wiwa awoṣe tun da lori akọọlẹ rẹ.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Ìpele Codex Fast ń ṣiṣẹ́",
@@ -17232,6 +17235,13 @@
     "title": "Àwọn ìfilọ́ fún alátìlẹ́yìn",
     "subtitle": "Àwọn ẹ̀dinwó, kírẹ́díìtì, àkókò ìdánwò, àti àǹfààní alábàáṣiṣẹ́ tí a ti ṣàyẹ̀wò tí Radar fọwọ́ sí.",
     "weeklyUpdates": "Awọn ipese ọfẹ ati awọn igbega tuntun ni a ṣafikun ni gbogbo ọsẹ. Wo nọmba gidi ti o dagba lori Reda.",
+    "feedback": {
+      "works": "Awọn iṣẹ ({count})",
+      "ended": "Ti pari ({count})",
+      "reviewPending": "Awọn eniyan royin eyi le ti pari. A n ṣayẹwo.",
+      "needsSync": "Tan amuṣiṣẹpọ Radar lati dibo.",
+      "failed": "Idibo rẹ ko kọja. Gbiyanju lẹẹkansi nigbamii."
+    },
     "backToRadar": "Padà sí Radar",
     "loading": "Ń ṣàkójọpọ̀ àwọn ìfilọ́lẹ̀...",
     "refresh": "Sọ àwọn ìfilọ́lẹ̀ di tuntun",

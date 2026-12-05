@@ -6059,6 +6059,8 @@
     "stepProgress": "התקדמות ההגדרה"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "סף ניתוב של הפעלה חדשה (0 = הנחה)",
+    "newSessionMaxConcurrentInvalid": "סף ניתוב הפעלה חדש חייב להיות מספר שלם מ-0 עד {max}.",
     "openRouterRouting": {
       "title": "מדיניות ניתוב OpenRouter",
       "description": "מסנן הדיוק חל על צ'אט, הטמעות ו-System One. דגמים עם דיוק לא ידוע פטורים מהמסנן השמור. שימור נתונים אפס (ZDR) מגביל ניתוב במעלה הזרם וחוסם בקשות ייעודיות לתמונה ווידאו, אלא אם כן תאפשר חריגה.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "עקיפה אופציונלית עבור בקשות Antigravity Cloud Code. השאר ריק כדי להשתמש בפרויקט שהתגלה במהלך Google OAuth.",
     "antigravityClientProfileLabel": "פרופיל לקוח",
     "antigravityClientProfileHint": "בחר איזו זהות לקוח של Antigravity תציג OmniRoute ל-API.",
+    "antigravityIdeModelAvailabilityHint": "אם Gemini 4 Argon, Carbon או Neon חסרים או מחזירים 404, העבר את פרופיל הלקוח ל- CLI. זמינות הדגם תלויה גם בחשבונך.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "דרגת Codex Fast פעילה",
@@ -17231,6 +17234,13 @@
     "title": "הטבות לתומכים",
     "subtitle": "הנחות רשמיות, זיכויים, תקופות ניסיון והטבות שותפים שנבדקו על ידי Radar.",
     "weeklyUpdates": "מבצעים ומבצעים חדשים בחינם מתווספים מדי שבוע. צפו במספר האמיתי גדל ברדאר.",
+    "feedback": {
+      "works": "עובד ({count})",
+      "ended": "הסתיים ({count})",
+      "reviewPending": "אנשים דיווחו שאולי זה הסתיים. אנחנו בודקים.",
+      "needsSync": "הפעל את סנכרון הרדאר כדי להצביע.",
+      "failed": "ההצבעה שלך לא יצאה לפועל. נסה שוב מאוחר יותר."
+    },
     "backToRadar": "חזרה אל Radar",
     "loading": "ההטבות נטענות...",
     "refresh": "רענון ההטבות",

@@ -6059,6 +6059,8 @@
     "stepProgress": "Beállítási folyamat"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Új munkamenet útválasztási küszöbértéke (0 = kedvezmény)",
+    "newSessionMaxConcurrentInvalid": "Az új munkamenet útválasztási küszöbértékének 0 és {max} közötti egész számnak kell lennie.",
     "openRouterRouting": {
       "title": "OpenRouter routing policy",
       "description": "A precíziós szűrő a csevegésre, a beágyazásokra és a System One-ra vonatkozik. A nem nyilvános pontosságú modellek mentesülnek a mentett szűrő alól. A Zero Data Retention (ZDR) korlátozza az upstream útválasztást, és blokkolja a dedikált kép- és videókérelmeket, hacsak nem engedélyez kivételt.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Opcionális felülírás az Antigravity Cloud Code kérésekhez. Hagyja üresen a Google OAuth során felfedezett projekt használatához.",
     "antigravityClientProfileLabel": "Kliensprofil",
     "antigravityClientProfileHint": "Válassza ki, melyik Antigravity kliensidentitást mutassa az OmniRoute az API felé.",
+    "antigravityIdeModelAvailabilityHint": "Ha a Gemini 4 Argon, Carbon vagy Neon hiányzik, vagy 404-et ad vissza, állítsa át az ügyfélprofilt CLI-ra. A modell elérhetősége a fiókjától is függ.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "A Codex Fast szint aktív",
@@ -17232,6 +17235,13 @@
     "title": "Támogatói ajánlatok",
     "subtitle": "Hivatalos kedvezmények, jóváírások, próbaidőszakok és ellenőrzött partneri előnyök a Radartól.",
     "weeklyUpdates": "Minden héten új ingyenes ajánlatok és promóciók kerülnek hozzáadásra. Nézze meg a valós szám növekedését a Radaron.",
+    "feedback": {
+      "works": "Működik ({count})",
+      "ended": "vége ({count})",
+      "reviewPending": "Az emberek arról számoltak be, hogy ennek vége lehet. Ellenőrizzük.",
+      "needsSync": "A szavazáshoz kapcsolja be a radar szinkronizálást.",
+      "failed": "A szavazatod nem ment át. Próbálja újra később."
+    },
     "backToRadar": "Vissza a Radarhoz",
     "loading": "Ajánlatok betöltése...",
     "refresh": "Ajánlatok frissítése",

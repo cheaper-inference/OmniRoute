@@ -6059,6 +6059,8 @@
     "stepProgress": "Dul chun cinn an tsocraithe"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Tairseach ródaithe do sheisiúin nua (0 = as)",
+    "newSessionMaxConcurrentInvalid": "Ní mór slánuimhir a bheith i dtairseach ródaithe an tseisiúin nua ó 0 go {max}.",
     "openRouterRouting": {
       "title": "polasaí ródaithe OpenRouter",
       "description": "Baineann an scagaire cruinneas le comhrá, leabaithe, agus Córas a hAon. Tá múnlaí le cruinneas neamhnochta díolmhaithe ón scagaire sábháilte. Cuireann Coinneáil Sonraí Zero (ZDR) srian le ródú in aghaidh an tsrutha agus cuireann sé bac ar iarratais tiomnaithe ar íomhánna agus físeáin mura gceadaíonn tú eisceacht.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Aitheantas tionscadail roghnach le húsáid le haghaidh iarratais Antigravity Cloud Code in ionad an aitheantais réamhshocraithe. Fág bán é chun an tionscadal a aimsíodh le linn Google OAuth a úsáid.",
     "antigravityClientProfileLabel": "Próifíl cliaint",
     "antigravityClientProfileHint": "Roghnaigh an t-aitheantas cliaint Antigravity a chuireann OmniRoute i láthair don API.",
+    "antigravityIdeModelAvailabilityHint": "Má tá Gemini 4 Argón, Carbon, nó Neon in easnamh nó má sheolann tú 404 ar ais, athraigh próifíl an chliaint go CLI. Braitheann infhaighteacht na samhla ar do chuntas freisin.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Tá leibhéal Codex Fast gníomhach",
@@ -17232,6 +17235,13 @@
     "title": "Tairiscintí do lucht tacaíochta",
     "subtitle": "Lascainí oifigiúla, creidmheasanna, trialacha agus buntáistí athbhreithnithe ó chomhpháirtithe Radar.",
     "weeklyUpdates": "Cuirtear tairiscintí agus promóisin nua saor in aisce leis gach seachtain. Féach ar an bhfíoruimhir ag fás ar an Radar.",
+    "feedback": {
+      "works": "Oibríonn ({count})",
+      "ended": "dar críoch ({count})",
+      "reviewPending": "Thuairiscigh daoine go bhféadfadh sé gur tháinig deireadh leis seo. Táimid ag seiceáil.",
+      "needsSync": "Cuir sioncronú Radar ar siúl chun vótáil.",
+      "failed": "Níor chuaigh do vóta tríd. Bain triail eile as ar ball."
+    },
     "backToRadar": "Ar ais go Radar",
     "loading": "Tairiscintí á lódáil...",
     "refresh": "Athnuaigh tairiscintí",

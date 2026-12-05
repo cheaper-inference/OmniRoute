@@ -6059,6 +6059,8 @@
     "stepProgress": "Ọganihu nhazi"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Ọnụ ụzọ ntụgharị nke nnọkọ ọhụrụ (0 = kwụsịrị)",
+    "newSessionMaxConcurrentInvalid": "Ọnụ ụzọ ntụgharị oge ọhụrụ ga-abụrịrị ọnụọgụ zuru ezu site na 0 ruo {max}.",
     "openRouterRouting": {
       "title": "OpenRouter routing amụma",
       "description": "Ihe nzacha nkenke na-emetụta nkata, ntinye na Sistemụ Otu. Ụdị nwere ezi nke akọwapụtaghị ya na nzacha echekwara. Ndokwa data efu (ZDR) na-amachibido ụzọ mgbago elu ma gbochie onyonyo raara onwe ya nye na arịrịọ vidiyo ma ọ bụrụ na ị hapụghị ihe.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Nhọrọ iji dochie project maka arịrịọ Antigravity Cloud Code. Hapụ ya oghere iji jiri project achọpụtara n'oge Google OAuth.",
     "antigravityClientProfileLabel": "Profaịlụ client",
     "antigravityClientProfileHint": "Họrọ njirimara client Antigravity nke OmniRoute ga-ewetara API.",
+    "antigravityIdeModelAvailabilityHint": "Ọ bụrụ na Gemini 4 Argon, Carbon, ma ọ bụ Neon na-efu ma ọ bụ weghachi 404, gbanwee profaịlụ onye ahịa gaa CLI. Nnweta ụdị dabere na akaụntụ gị.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Ọkwa Codex Fast na-arụ ọrụ",
@@ -17232,6 +17235,13 @@
     "title": "Onyinye maka ndị nkwado",
     "subtitle": "Mbelata ọnụahịa, kredit, na nnwale ndị ukara, yana uru ndị mmekọ Radar nyochara.",
     "weeklyUpdates": "A na-agbakwunye onyinye na nkwalite ọhụrụ n'efu kwa izu. Lelee ọnụ ọgụgụ n'ezie na-eto na Rada.",
+    "feedback": {
+      "works": "Ọrụ ({count})",
+      "ended": "Emechara ({count})",
+      "reviewPending": "Ndị mmadụ kwuru na nke a nwere ike akwụsịla. Anyị na-enyocha.",
+      "needsSync": "Gbanwuo mmekọrịta radar ka ịme ntuli aka.",
+      "failed": "votu gị agabigaghị. Gbalịa ọzọ ma emechaa."
+    },
     "backToRadar": "Laghachi na Radar",
     "loading": "Na-ebunye onyinye...",
     "refresh": "Mee ka onyinye dị ọhụrụ",

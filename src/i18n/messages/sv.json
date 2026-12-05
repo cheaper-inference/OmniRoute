@@ -6059,6 +6059,8 @@
     "stepProgress": "Konfigurationsförlopp"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Tröskel för routing för ny session (0 = av)",
+    "newSessionMaxConcurrentInvalid": "Tröskeln för routing för ny session måste vara ett heltal från 0 till {max}.",
     "openRouterRouting": {
       "title": "OpenRouter routing policy",
       "description": "Precisionsfiltret gäller chatt, inbäddningar och System One. Modeller med okänd precision är undantagna från det sparade filtret. Noll datalagring (ZDR) begränsar uppströms routing och blockerar dedikerade bild- och videoförfrågningar om du inte tillåter ett undantag.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Valfri åsidosättning för begäranden om Antigravity Cloud Code. Lämna tomt om du vill använda projektet som upptäcktes under Google OAuth.",
     "antigravityClientProfileLabel": "Klientprofil",
     "antigravityClientProfileHint": "Välj vilken Antigravity-klientidentitet OmniRoute presenterar för API:et.",
+    "antigravityIdeModelAvailabilityHint": "Om Gemini 4 Argon, Carbon eller Neon saknas eller returnerar en 404, byt klientprofilen till CLI. Modellens tillgänglighet beror också på ditt konto.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast-nivån är aktiv",
@@ -17232,6 +17235,13 @@
     "title": "Supportererbjudanden",
     "subtitle": "Officiella rabatter, krediter, provperioder och granskade partnerförmåner från Radar.",
     "weeklyUpdates": "Nya gratiserbjudanden och kampanjer läggs till varje vecka. Se det verkliga antalet växa på radarn.",
+    "feedback": {
+      "works": "Fungerar ({count})",
+      "ended": "Avslutad ({count})",
+      "reviewPending": "Folk rapporterade att detta kan ha tagit slut. Vi kollar.",
+      "needsSync": "Aktivera radarsynkronisering för att rösta.",
+      "failed": "Din röst gick inte igenom. Försök igen senare."
+    },
     "backToRadar": "Tillbaka till Radar",
     "loading": "Läser in erbjudanden...",
     "refresh": "Uppdatera erbjudanden",

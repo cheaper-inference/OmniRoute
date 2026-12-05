@@ -6059,6 +6059,8 @@
     "stepProgress": "Priebeh nastavenia"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Prah smerovania novej relácie (0 = vypnutý)",
+    "newSessionMaxConcurrentInvalid": "Prah smerovania novej relácie musí byť celé číslo od 0 do {max}.",
     "openRouterRouting": {
       "title": "smerovanie OpenRouter",
       "description": "Presný filter sa vzťahuje na chat, vkladanie a System One. Modely s nezverejnenou presnosťou sú vyňaté z uloženého filtra. Zero Data Retention (ZDR) obmedzuje upstream smerovanie a blokuje vyhradené požiadavky na obrázky a video, pokiaľ nepovolíte výnimku.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Voliteľné prepísanie požiadaviek Antigravity Cloud Code. Ak chcete použiť projekt objavený počas protokolu Google OAuth, nechajte pole prázdne.",
     "antigravityClientProfileLabel": "Profil klienta",
     "antigravityClientProfileHint": "Vyberte, ktorú identitu klienta Antigravity má OmniRoute prezentovať rozhraniu API.",
+    "antigravityIdeModelAvailabilityHint": "Ak Gemini 4 Argon, Carbon alebo Neon chýba alebo vracia 404, prepnite profil klienta na CLI. Dostupnosť modelu závisí aj od vášho účtu.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Úroveň Codex Fast je aktívna",
@@ -17232,6 +17235,13 @@
     "title": "Ponuky pre podporovateľov",
     "subtitle": "Oficiálne zľavy, kredity, skúšobné verzie a overené partnerské výhody zo služby Radar.",
     "weeklyUpdates": "Každý týždeň sa pridávajú nové bezplatné ponuky a akcie. Sledujte, ako skutočné číslo rastie na radare.",
+    "feedback": {
+      "works": "Práce ({count})",
+      "ended": "Ukončené ({count})",
+      "reviewPending": "Ľudia hlásili, že sa to mohlo skončiť. Kontrolujeme.",
+      "needsSync": "Ak chcete hlasovať, zapnite synchronizáciu radaru.",
+      "failed": "Váš hlas neprešiel. Skúste to znova neskôr."
+    },
     "backToRadar": "Späť na Radar",
     "loading": "Načítavajú sa ponuky...",
     "refresh": "Obnoviť ponuky",

@@ -6059,6 +6059,8 @@
     "stepProgress": "Progression de la configuration"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Seuil de routage de nouvelle session (0 = désactivé)",
+    "newSessionMaxConcurrentInvalid": "Le seuil de routage de nouvelle session doit être un nombre entier compris entre 0 et {max}.",
     "openRouterRouting": {
       "title": "politique de routage OpenRouter",
       "description": "Le filtre de précision s'applique au chat, aux intégrations et à System One. Les modèles dont la précision n'est pas divulguée sont exemptés du filtre enregistré. Zero Data Retention (ZDR) restreint le routage en amont et bloque les demandes d'images et de vidéos dédiées, sauf si vous autorisez une exception.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Remplacement facultatif pour les requêtes Antigravity Cloud Code. Laissez vide pour utiliser le projet découvert lors de Google OAuth.",
     "antigravityClientProfileLabel": "Profil client",
     "antigravityClientProfileHint": "Choisissez l'identité de client Antigravity qu'OmniRoute présente à l'API.",
+    "antigravityIdeModelAvailabilityHint": "Si Gemini 4 Argon, Carbon ou Neon est manquant ou renvoie un 404, changez le profil client en CLI. La disponibilité du modèle dépend également de votre compte.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Le niveau Codex Fast est actif",
@@ -17232,6 +17235,13 @@
     "title": "Offres réservées aux soutiens",
     "subtitle": "Réductions officielles, crédits, essais et avantages proposés par des partenaires et évalués par Radar.",
     "weeklyUpdates": "De nouvelles offres et promotions gratuites sont ajoutées chaque semaine. Regardez le nombre réel augmenter sur le radar.",
+    "feedback": {
+      "works": "Travaux ({count})",
+      "ended": "Terminé ({count})",
+      "reviewPending": "Les gens ont signalé que cela était peut-être terminé. Nous vérifions.",
+      "needsSync": "Activez la synchronisation radar pour voter.",
+      "failed": "Votre vote n'a pas abouti. Réessayez plus tard."
+    },
     "backToRadar": "Retour à Radar",
     "loading": "Chargement des offres...",
     "refresh": "Actualiser les offres",

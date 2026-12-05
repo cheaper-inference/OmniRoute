@@ -6059,6 +6059,8 @@
     "stepProgress": "Napredak postavljanja"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Prag usmjeravanja nove sesije (0 = isključeno)",
+    "newSessionMaxConcurrentInvalid": "Prag usmjeravanja nove sesije mora biti cijeli broj od 0 do {max}.",
     "openRouterRouting": {
       "title": "OpenRouter politika rutiranja",
       "description": "Precizni filter se odnosi na ćaskanje, ugrađivanje i System One. Modeli sa neotkrivenom preciznošću izuzeti su iz sačuvanog filtera. Zero Data Retention (ZDR) ograničava upstream rutiranje i blokira namjenske zahtjeve za slike i video osim ako ne dozvolite izuzetak.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Opcionalno nadjačavanje za Antigravity Cloud Code zahtjeve. Ostavite prazno kako biste koristili projekt otkriven tokom Google OAuth-a.",
     "antigravityClientProfileLabel": "Profil klijenta",
     "antigravityClientProfileHint": "Odaberite koji Antigravity identitet klijenta OmniRoute predstavlja API-ju.",
+    "antigravityIdeModelAvailabilityHint": "Ako Gemini 4 Argon, Carbon ili Neon nedostaje ili vraća 404, prebacite profil klijenta na CLI. Dostupnost modela zavisi i od vašeg naloga.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast nivo je aktivan",
@@ -17232,6 +17235,13 @@
     "title": "Ponude za podržavače",
     "subtitle": "Službeni popusti, krediti, probni periodi i pregledane pogodnosti partnera iz Radara.",
     "weeklyUpdates": "Nove besplatne ponude i promocije dodaju se svake sedmice. Gledajte kako stvarni broj raste na Radaru.",
+    "feedback": {
+      "works": "Radovi ({count})",
+      "ended": "Završeno ({count})",
+      "reviewPending": "Ljudi su prijavili da je ovo možda završilo. Provjeravamo.",
+      "needsSync": "Uključite radar sinhronizaciju da glasate.",
+      "failed": "Vaš glas nije prošao. Pokušajte ponovo kasnije."
+    },
     "backToRadar": "Povratak na Radar",
     "loading": "Učitavanje ponuda.",
     "refresh": "Osvježi ponude",

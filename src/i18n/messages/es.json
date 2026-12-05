@@ -6059,6 +6059,8 @@
     "stepProgress": "Progreso de la configuración"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Umbral de enrutamiento de nueva sesión (0 = desactivado)",
+    "newSessionMaxConcurrentInvalid": "El umbral de enrutamiento de nueva sesión debe ser un número entero de 0 a {max}.",
     "openRouterRouting": {
       "title": "política de enrutamiento OpenRouter",
       "description": "El filtro de precisión se aplica al chat, las incrustaciones y System One. Los modelos con precisión no revelada están exentos del filtro guardado. Zero Data Retention (ZDR) restringe el enrutamiento ascendente y bloquea las solicitudes de imágenes y videos dedicados a menos que permita una excepción.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Anulación opcional para solicitudes de Antigravity Cloud Code. Déjelo en blanco para utilizar el proyecto descubierto durante Google OAuth.",
     "antigravityClientProfileLabel": "Perfil del cliente",
     "antigravityClientProfileHint": "Elige qué identidad de cliente de Antigravity presenta OmniRoute a la API.",
+    "antigravityIdeModelAvailabilityHint": "Si falta Gemini 4 Argon, Carbon o Neon o devuelve un 404, cambie el perfil del cliente a CLI. La disponibilidad del modelo también depende de su cuenta.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "El nivel rápido de Codex está activo",
@@ -17232,6 +17235,13 @@
     "title": "Ofertas para patrocinadores",
     "subtitle": "Descuentos oficiales, créditos, pruebas y beneficios de socios revisados por Radar.",
     "weeklyUpdates": "Cada semana se añaden nuevas ofertas y promociones gratuitas. Observe cómo crece el número real en el radar.",
+    "feedback": {
+      "works": "Obras ({count})",
+      "ended": "Terminó ({count})",
+      "reviewPending": "La gente informó que esto pudo haber terminado. Estamos comprobando.",
+      "needsSync": "Activa la sincronización de radar para votar.",
+      "failed": "Tu voto no fue aprobado. Vuelve a intentarlo más tarde."
+    },
     "backToRadar": "Volver a Radar",
     "loading": "Cargando ofertas...",
     "refresh": "Actualizar ofertas",

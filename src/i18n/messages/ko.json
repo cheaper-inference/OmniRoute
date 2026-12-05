@@ -6059,6 +6059,8 @@
     "stepProgress": "설정 진행률"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "새 세션 라우팅 임계값(0 = 꺼짐)",
+    "newSessionMaxConcurrentInvalid": "새 세션 라우팅 임계값은 0에서 {max} 사이의 정수여야 합니다.",
     "openRouterRouting": {
       "title": "OpenRouter 라우팅 정책",
       "description": "정밀 필터는 채팅, 임베딩 및 System One에 적용됩니다. 정밀도가 공개되지 않은 모델은 저장된 필터에서 제외됩니다. Zero Data Retention(ZDR)은 업스트림 라우팅을 제한하고 예외를 허용하지 않는 한 전용 이미지 및 비디오 요청을 차단합니다.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code 요청에 대한 선택적 재정의. Google OAuth 중에 발견된 프로젝트를 사용하려면 비워두세요.",
     "antigravityClientProfileLabel": "클라이언트 프로필",
     "antigravityClientProfileHint": "OmniRoute가 API에 제시할 Antigravity 클라이언트 식별 정보를 선택합니다.",
+    "antigravityIdeModelAvailabilityHint": "Gemini 4 Argon, Carbon 또는 Neon이 누락되었거나 404를 반환하는 경우 클라이언트 프로필을 CLI 로 전환하세요. 모델 가용성은 계정에 따라 다릅니다.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast 티어가 활성화되어 있습니다",
@@ -17232,6 +17235,13 @@
     "title": "후원자 혜택",
     "subtitle": "Radar에서 제공하는 공식 할인, 크레딧, 체험판 및 검토된 파트너 혜택입니다.",
     "weeklyUpdates": "매주 새로운 무료 혜택과 프로모션이 추가됩니다. 레이더에서 실제 숫자가 늘어나는 것을 지켜보세요.",
+    "feedback": {
+      "works": "작품({count})",
+      "ended": "종료됨({count})",
+      "reviewPending": "사람들은 이 일이 끝났을 수도 있다고 보고했습니다. 확인 중입니다.",
+      "needsSync": "투표하려면 레이더 동기화를 켜세요.",
+      "failed": "귀하의 투표가 통과되지 않았습니다. 나중에 다시 시도하세요."
+    },
     "backToRadar": "Radar로 돌아가기",
     "loading": "혜택을 불러오는 중...",
     "refresh": "혜택 새로고침",

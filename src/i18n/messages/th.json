@@ -6059,6 +6059,8 @@
     "stepProgress": "ความคืบหน้าของการตั้งค่า"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "เกณฑ์การกำหนดเส้นทางเซสชันใหม่ (ปิด 0 = )",
+    "newSessionMaxConcurrentInvalid": "เกณฑ์การกำหนดเส้นทางเซสชันใหม่ต้องเป็นจำนวนเต็มตั้งแต่ 0 ถึง {max}",
     "openRouterRouting": {
       "title": "นโยบายการกำหนดเส้นทาง OpenRouter",
       "description": "ตัวกรองความแม่นยำนำไปใช้กับการแชท การฝัง และระบบหนึ่ง โมเดลที่มีความแม่นยำที่ไม่เปิดเผยจะได้รับการยกเว้นจากตัวกรองที่บันทึกไว้ Zero Data Retention (ZDR) จำกัดการกำหนดเส้นทางอัปสตรีมและบล็อกคำขอรูปภาพและวิดีโอโดยเฉพาะ เว้นแต่คุณจะอนุญาตข้อยกเว้น",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "การแทนที่ทางเลือกสำหรับคำขอ Antigravity Cloud Code เว้นว่างไว้เพื่อใช้โปรเจ็กต์ที่ค้นพบระหว่าง Google OAuth",
     "antigravityClientProfileLabel": "โปรไฟล์ไคลเอนต์",
     "antigravityClientProfileHint": "เลือกตัวตนไคลเอนต์ Antigravity ที่ OmniRoute จะแสดงต่อ API",
+    "antigravityIdeModelAvailabilityHint": "หาก Gemini 4 Argon, Carbon หรือ Neon หายไปหรือส่งคืน 404 ให้เปลี่ยนโปรไฟล์ไคลเอนต์เป็น CLI ความพร้อมใช้งานของรุ่นยังขึ้นอยู่กับบัญชีของคุณด้วย",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "ระดับ Codex Fast เปิดใช้งานอยู่",
@@ -17232,6 +17235,13 @@
     "title": "ข้อเสนอสำหรับผู้สนับสนุน",
     "subtitle": "ส่วนลด เครดิต และช่วงทดลองใช้ฟรีอย่างเป็นทางการ รวมถึงสิทธิประโยชน์จากพาร์ทเนอร์ที่ผ่านการตรวจสอบโดย Radar",
     "weeklyUpdates": "มีการเพิ่มข้อเสนอและโปรโมชั่นฟรีใหม่ทุกสัปดาห์ ดูจำนวนจริงที่เพิ่มขึ้นบนเรดาร์",
+    "feedback": {
+      "works": "งาน ({count})",
+      "ended": "สิ้นสุดแล้ว ({count})",
+      "reviewPending": "มีคนรายงานว่าเรื่องนี้อาจจะจบลงแล้ว เรากำลังตรวจสอบ.",
+      "needsSync": "เปิดการซิงค์เรดาร์เพื่อลงคะแนน",
+      "failed": "โหวตของคุณไม่ผ่าน ลองอีกครั้งในภายหลัง"
+    },
     "backToRadar": "กลับไปที่ Radar",
     "loading": "กำลังโหลดข้อเสนอ...",
     "refresh": "รีเฟรชข้อเสนอ",

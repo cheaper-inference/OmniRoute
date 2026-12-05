@@ -6059,6 +6059,8 @@
     "stepProgress": "የማዋቀር ሂደት"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "አዲስ የክፍለ ጊዜ ማዞሪያ ገደብ (0 = ጠፍቷል)",
+    "newSessionMaxConcurrentInvalid": "የአዲስ ክፍለ-ጊዜ ማዞሪያ ጣራ ሙሉ ቁጥር ከ 0 እስከ {max} መሆን አለበት።",
     "openRouterRouting": {
       "title": "OpenRouter የማዞሪያ ፖሊሲ",
       "description": "ትክክለኛው ማጣሪያው ለውይይት፣ መክተት እና ስርዓት አንድ ላይ ተፈጻሚ ይሆናል። ያልተገለጸ ትክክለኛነት ያላቸው ሞዴሎች ከተቀመጠው ማጣሪያ ነፃ ናቸው። ዜሮ ዳታ ማቆየት (ZDR) ወደላይ ማዞሪያን ይገድባል እና የተለየ ሁኔታ ካልፈቀዱ በስተቀር የተሰጡ የምስል እና የቪዲዮ ጥያቄዎችን ያግዳል።",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "ለAntigravity Cloud Code ጥያቄዎች አማራጭ መሻሪያ። በGoogle OAuth ወቅት የተገኘውን ፕሮጀክት ለመጠቀም ባዶውን ይተዉት።",
     "antigravityClientProfileLabel": "የደንበኛ መገለጫ",
     "antigravityClientProfileHint": "OmniRoute ለAPIው የትኛውን የAntigravity ደንበኛ ማንነት እንደሚያቀርብ ይምረጡ።",
+    "antigravityIdeModelAvailabilityHint": "Gemini 4 Argon፣ Carbon ወይም Neon ከጠፋ ወይም 404 ከመለሰ የደንበኛውን መገለጫ ወደ CLI ቀይር። የሞዴል ተገኝነት እንዲሁ በመለያዎ ላይ የተመሠረተ ነው።",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast ደረጃ ንቁ ነው",
@@ -17232,6 +17235,13 @@
     "title": "የደጋፊ አቅርቦቶች",
     "subtitle": "ከRadar የሚቀርቡ ይፋዊ ቅናሾች፣ ክሬዲቶች፣ የሙከራ ጊዜያት እና የተገመገሙ የአጋር ጥቅማ ጥቅሞች።",
     "weeklyUpdates": "አዲስ ነጻ ቅናሾች እና ማስተዋወቂያዎች በየሳምንቱ ይታከላሉ። ትክክለኛው ቁጥር በራዳር ላይ እያደገ ይመልከቱ።",
+    "feedback": {
+      "works": "ስራዎች ({count})",
+      "ended": "አልቋል ({count})",
+      "reviewPending": "ሰዎች ይህ አብቅቶ ሊሆን እንደሚችል ሪፖርት አድርገዋል። እያጣራን ነው።",
+      "needsSync": "ድምጽ ለመስጠት የራዳር ማመሳሰልን ያብሩ።",
+      "failed": "ድምጽህ አልተጠናቀቀም። ቆይተው እንደገና ይሞክሩ።"
+    },
     "backToRadar": "ወደ Radar ተመለስ",
     "loading": "ቅናሾችን በመጫን ላይ...",
     "refresh": "ቅናሾችን አድስ",

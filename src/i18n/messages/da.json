@@ -6059,6 +6059,8 @@
     "stepProgress": "Opsætningsstatus"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Routingtærskel for ny session (0 = off)",
+    "newSessionMaxConcurrentInvalid": "Routingtærskel for ny session skal være et helt tal fra 0 til {max}.",
     "openRouterRouting": {
       "title": "OpenRouter routing politik",
       "description": "Præcisionsfilteret gælder for chat, indlejringer og System One. Modeller med ikke-oplyst præcision er undtaget fra det gemte filter. Zero Data Retention (ZDR) begrænser upstream-routing og blokerer dedikerede billed- og videoanmodninger, medmindre du tillader en undtagelse.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Valgfri tilsidesættelse af anmodninger om Antigravity Cloud Code. Lad feltet stå tomt for at bruge det projekt, der blev opdaget under Google OAuth.",
     "antigravityClientProfileLabel": "Klientprofil",
     "antigravityClientProfileHint": "Vælg, hvilken Antigravity-klientidentitet OmniRoute præsenterer for API'en.",
+    "antigravityIdeModelAvailabilityHint": "Hvis Gemini 4 Argon, Carbon eller Neon mangler eller returnerer en 404, skal du skifte klientprofilen til CLI. Modellens tilgængelighed afhænger også af din konto.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast-niveau er aktivt",
@@ -17232,6 +17235,13 @@
     "title": "Supportertilbud",
     "subtitle": "Officielle rabatter, kreditter, prøveperioder og gennemgåede partnerfordele fra Radar.",
     "weeklyUpdates": "Nye gratis tilbud og kampagner tilføjes hver uge. Se det reelle antal vokse på radaren.",
+    "feedback": {
+      "works": "Virker ({count})",
+      "ended": "Afsluttet ({count})",
+      "reviewPending": "Folk rapporterede, at dette kan være afsluttet. Vi tjekker.",
+      "needsSync": "Slå Radar-synkronisering til for at stemme.",
+      "failed": "Din stemme gik ikke igennem. Prøv igen senere."
+    },
     "backToRadar": "Tilbage til Radar",
     "loading": "Indlæser tilbud...",
     "refresh": "Opdater tilbud",
