@@ -45,7 +45,10 @@ test("picks the newest revision's full Chromium build", () => {
     { [ROOT]: ["chromium-1199", "chromium-1200", "chromium_headless_shell-1200", "ffmpeg-1"] },
     [`${ROOT}/chromium-1199/chrome-linux/chrome`, `${ROOT}/chromium-1200/chrome-linux64/chrome`]
   );
-  assert.equal(pickPlaywrightChromium(ROOT, deps), `${ROOT}/chromium-1200/chrome-linux64/chrome`);
+  assert.equal(
+    normalize(pickPlaywrightChromium(ROOT, deps) ?? ""),
+    `${ROOT}/chromium-1200/chrome-linux64/chrome`
+  );
 });
 
 test("skips headless_shell-only installs, which lack the features the executor needs", () => {
@@ -59,7 +62,10 @@ test("falls back to an older revision when the newest has no binary", () => {
   const deps = fakeBrowsers({ [ROOT]: ["chromium-1200", "chromium-1199"] }, [
     `${ROOT}/chromium-1199/chrome-linux/chrome`,
   ]);
-  assert.equal(pickPlaywrightChromium(ROOT, deps), `${ROOT}/chromium-1199/chrome-linux/chrome`);
+  assert.equal(
+    normalize(pickPlaywrightChromium(ROOT, deps) ?? ""),
+    `${ROOT}/chromium-1199/chrome-linux/chrome`
+  );
 });
 
 test("supports the mac and windows layouts Playwright uses", () => {
@@ -67,27 +73,30 @@ test("supports the mac and windows layouts Playwright uses", () => {
     `${ROOT}/chromium-1200/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
   ]);
   assert.equal(
-    pickPlaywrightChromium(ROOT, macArm),
+    normalize(pickPlaywrightChromium(ROOT, macArm) ?? ""),
     `${ROOT}/chromium-1200/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`
   );
   const macIntel = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
     `${ROOT}/chromium-1200/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`,
   ]);
   assert.equal(
-    pickPlaywrightChromium(ROOT, macIntel),
+    normalize(pickPlaywrightChromium(ROOT, macIntel) ?? ""),
     `${ROOT}/chromium-1200/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`
   );
   const legacyMac = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
     `${ROOT}/chromium-1200/chrome-mac/Chromium.app/Contents/MacOS/Chromium`,
   ]);
   assert.equal(
-    pickPlaywrightChromium(ROOT, legacyMac),
+    normalize(pickPlaywrightChromium(ROOT, legacyMac) ?? ""),
     `${ROOT}/chromium-1200/chrome-mac/Chromium.app/Contents/MacOS/Chromium`
   );
   const win = fakeBrowsers({ [ROOT]: ["chromium-1200"] }, [
     `${ROOT}/chromium-1200/chrome-win64/chrome.exe`,
   ]);
-  assert.equal(pickPlaywrightChromium(ROOT, win), `${ROOT}/chromium-1200/chrome-win64/chrome.exe`);
+  assert.equal(
+    normalize(pickPlaywrightChromium(ROOT, win) ?? ""),
+    `${ROOT}/chromium-1200/chrome-win64/chrome.exe`
+  );
 });
 
 test("detectChromeExecutable uses PLAYWRIGHT_BROWSERS_PATH before the system defaults", () => {
