@@ -28,8 +28,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 1,
-    "ciRuns": 1,
+    "batchSeq": 2,
+    "ciRuns": 2,
     "landedPrs": 0,
     "landedBatches": 0,
     "redBatches": 0,
@@ -52,7 +52,54 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47548123304"
+    },
+    {
+      "at": "2026-12-05T17:37:22.825Z",
+      "type": "batch-started",
+      "batchId": "b2",
+      "prs": [
+        22233
+      ],
+      "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+      "detail": "1 PR(s) on 019721c92173; window 6; stacked on b1, compared with 2d9b7742c976",
+      "labeledAt": {
+        "22233": "2026-12-05T17:36:19Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47548817861"
     }
   ],
-  "updatedAt": "2026-12-05T17:30:07.265Z"
+  "updatedAt": "2026-12-05T17:37:24.210Z",
+  "lastFullReadAt": "2026-12-05T17:36:52.971Z",
+  "stack": [
+    {
+      "batchId": "b2",
+      "candidateRef": "omni-queue/release-v3.8.56/b2-ad34244758b0",
+      "candidateSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+      "baseSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+      "compareSha": "2d9b7742c976eb7e7d5e123271818cf02feafa86",
+      "treeSha": "8600f4c30049f5841dbe825021dec996b980deb9",
+      "prs": [
+        {
+          "n": 22233,
+          "head": "c5193bf39329d283c5dd6c9e3c38ca8b0890dbb6",
+          "title": "feat(docker): add the DigitalOcean Marketplace image kit and a manual rebuild workflow",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T17:36:19Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22231,
+          "head": "156a97ab9e99a73c9c94905414039177f9411174",
+          "title": "test(providers): build the DigitalOcean error fixture key at runtime",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T17:18:22Z"
+        }
+      ],
+      "startedAt": "2026-12-05T17:37:18.982Z",
+      "status": "testing"
+    }
+  ]
 }
