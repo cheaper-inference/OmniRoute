@@ -11,6 +11,7 @@
 
 import type { ModelLockoutEntry, ModelFailureState } from "../accountFallback.ts";
 import { resolveAntigravityModelId } from "../../config/antigravityModelAliases.ts";
+import { mergeUpstreamResetAt, upstreamResetAtField } from "./upstreamResetStamp.ts";
 
 /**
  * Antigravity serves one model under several ids, so a lock written under one must be seen
@@ -89,6 +90,11 @@ export function buildAuthoritativeShortenedLockEntry(
     failureCount: Math.max(metadata.failureCount ?? existing.failureCount, 1),
     lastFailureAt: metadata.lastFailureAt ?? now,
     resetAfterMs: metadata.resetAfterMs ?? existing.resetAfterMs,
+    // The shortened instant is still upstream-declared: the current declaration wins,
+    // a retained one survives only while it fits the new `until` (see upstreamResetStamp.ts).
+    ...upstreamResetAtField(
+      mergeUpstreamResetAt(metadata.upstreamResetAt, existing.upstreamResetAt, newUntil)
+    ),
   };
 }
 
@@ -97,9 +103,11 @@ export function buildAuthoritativeShortenedLockEntry(
  * reset (Retry-After header, google.rpc.RetryInfo, or a structured reset_at/retry_after
  * body field) reflects the provider's own clock, so it wins and the lock shortens.
  * Prose-derived and synthetic cooldowns never shorten an existing lock: they only bump
- * failureCount (null = leave state untouched).
+ * failureCount (null = leave state untouched). A verified declaration that names an
+ * earlier instant than the retained lock stamps the retained entry regardless of the
+ * failure count — the wall is a fact about the upstream, not bookkeeping.
  */
-function mergeIntoLongerLock(
+export function mergeIntoLongerLock(
   existing: ModelLockoutEntry,
   reason: string,
   newUntil: number,
@@ -110,13 +118,22 @@ function mergeIntoLongerLock(
   if (options.authoritativeReset === true) {
     return buildAuthoritativeShortenedLockEntry(existing, reason, newUntil, metadata, now);
   }
-  if (!metadata.failureCount || metadata.failureCount <= existing.failureCount) return null;
-  return {
+  const merged: ModelLockoutEntry = {
     ...existing,
-    failureCount: metadata.failureCount,
-    lastFailureAt: metadata.lastFailureAt ?? existing.lastFailureAt,
-    resetAfterMs: metadata.resetAfterMs ?? existing.resetAfterMs,
+    ...upstreamResetAtField(
+      mergeUpstreamResetAt(metadata.upstreamResetAt, existing.upstreamResetAt, existing.until)
+    ),
   };
+  if (metadata.failureCount && metadata.failureCount > existing.failureCount) {
+    merged.failureCount = metadata.failureCount;
+    merged.lastFailureAt = metadata.lastFailureAt ?? existing.lastFailureAt;
+    merged.resetAfterMs = metadata.resetAfterMs ?? existing.resetAfterMs;
+  }
+  // Nothing new to record (same failure count, same stamp) → leave state untouched.
+  return merged.upstreamResetAt === existing.upstreamResetAt &&
+    merged.failureCount === existing.failureCount
+    ? null
+    : merged;
 }
 
 /**
@@ -143,6 +160,11 @@ export function computeExactModelLockEntry(
     failureCount: metadata.failureCount ?? existing?.failureCount ?? 1,
     lastFailureAt: metadata.lastFailureAt ?? now,
     resetAfterMs: metadata.resetAfterMs ?? existing?.resetAfterMs ?? 0,
+    // The current declaration, else the retained stamp (ordinary backoff neither extends
+    // nor drops a wall); see upstreamResetStamp.ts.
+    ...upstreamResetAtField(
+      mergeUpstreamResetAt(metadata.upstreamResetAt, existing?.upstreamResetAt, newUntil)
+    ),
   };
 }
 
@@ -157,6 +179,30 @@ export function clearMultiKeyLock(
 ): boolean {
   let cleared = false;
   for (const key of keys) {
+    cleared = modelLockouts.delete(key) || cleared;
+    cleared = modelFailureState.delete(key) || cleared;
+  }
+  return cleared;
+}
+
+/**
+ * Success-decay variant of clearMultiKeyLock: an entry stamped `upstreamResetAt`
+ * whose declared instant is still in the future is KEPT — the upstream's
+ * verified reset declaration is a forward statement a single success (which
+ * walls routinely allow for small or test-shaped requests) may not overrule.
+ * Unstamped entries and stamped entries whose instant has passed clear exactly
+ * as before (the lock is then just the backoff that outlived the wall).
+ */
+export function clearMultiKeyLockExemptingUpstreamResets(
+  modelLockouts: Map<string, ModelLockoutEntry>,
+  modelFailureState: Map<string, ModelFailureState>,
+  keys: string[],
+  now: number = Date.now()
+): boolean {
+  let cleared = false;
+  for (const key of keys) {
+    const entry = modelLockouts.get(key);
+    if (entry?.upstreamResetAt !== undefined && entry.upstreamResetAt > now) continue; // the window is still closed
     cleared = modelLockouts.delete(key) || cleared;
     cleared = modelFailureState.delete(key) || cleared;
   }
