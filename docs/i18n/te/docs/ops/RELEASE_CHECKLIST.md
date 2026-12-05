@@ -4,17 +4,19 @@
 
 ---
 
-> ఆటోమేషన్ కోసం Claude కోడ్ నైపుణ్యాలను ప్రభావితం చేసే స్ట్రీమ్లైన్డ్ రిలీజ్ ఫ్లో.
+> ఆటోమేషన్ కోసం Claude Code నైపుణ్యాలను ఉపయోగించే సరళీకృత విడుదల ప్రవాహం.
 >
-> **విడుదలల మధ్య queue/branch ఆకుపచ్చగా ఉంచండి:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` కుటుంబం + `npm run check:release-green` + `/babysit` + రాత్రికి) చూడండి. దీన్ని క్రమానుగతంగా — మరియు ముఖ్యంగా అమలు చేస్తోంది** ముందు** ఈ చెక్లిస్ట్ — విడుదల PR ఆకుపచ్చగా ప్రారంభించేలా చేస్తుంది.
+> **విడుదలల మధ్య queue/branch ను green గా ఉంచండి:** [RELEASE_GREEN.md](./RELEASE_GREEN.md) చూడండి
+> (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly).
+> దీన్ని కాలానుగుణంగా — ముఖ్యంగా ఈ checklist కి **ముందు** — అమలు చేయడం వల్ల release PR green స్థితిలో ప్రారంభమవుతుంది.
 
-## TL;DR
+## సంక్షిప్తంగా
 
 ```bash
-# 1. వెర్షన్ పెంచి CHANGELOG రూపొందించండి (skill)
+# 1. సంస్కరణను పెంచండి + CHANGELOG ను రూపొందించండి (skill)
 /version-bump-cc patch    # లేదా minor/major
 
-# 2. స్థానికంగా నాణ్యతా గేట్ను అమలు చేయండి
+# 2. నాణ్యత తనిఖీని స్థానికంగా అమలు చేయండి
 npm run check              # lint + tests
 npm run test:coverage      # పూర్తి coverage gate (60/60/60/60)
 
@@ -32,191 +34,214 @@ npm run test:e2e           # ఐచ్ఛికం, కానీ సిఫార
 /capture-release-evidences-cc
 ```
 
-## npm విశ్వసనీయ ప్రచురణ (v3.8.51 నుండి డిఫాల్ట్) — అభ్యర్థనపై ప్రదర్శించబడింది, నేరుగా ఫాల్బ్యాక్ వలె
+## npm Trusted Publishing (v3.8.51 నుండి డిఫాల్ట్) — అభ్యర్థనపై staged, fallback గా direct
 
-`npm-publish.yml` ద్వారా ప్రచురిస్తుంది** npm విశ్వసనీయ ప్రచురణ (OIDC)** డిఫాల్ట్గా: `stage-npm` జాబ్ (github-హోస్ట్ చేయబడినది) GitHub యొక్క id-టోకెన్ని స్వల్పకాలిక npm క్రెడెన్షియల్ కోసం మార్పిడి చేస్తుంది ఆ రన్ — రిపోజిటరీ రహస్యాలలో దీర్ఘకాలిక npm టోకెన్ లేదు, 2FA ప్రాంప్ట్ లేదు, ఆధారాలు జోడించబడలేదు. అది ఇప్పుడు 2FAని దాటవేసే టోకెన్లు విరమించబడుతున్న బైపాస్ npm ఆంక్షలు; ఇది WS1.3 గ్యారెంటీని ఉంచుతూ ప్రాజెక్ట్ v3.8.48 వరకు ఉన్న పూర్తి ఆటోమేటిక్ ఫ్లోని పునరుద్ధరిస్తుంది (లీకైన టోకెన్ — మాత్రమే ప్రచురించబడదు టోకెన్ లేదు).
+`npm-publish.yml`, డిఫాల్ట్గా **npm Trusted Publishing (OIDC)** ద్వారా ప్రచురిస్తుంది:
+`stage-npm` job (github-hosted), ఆ run కోసం GitHub యొక్క id-token ను తక్కువకాలం చెల్లుబాటు అయ్యే npm
+credential గా మార్చుతుంది — repository secrets లో దీర్ఘకాలిక npm token ఉండదు, 2FA prompt ఉండదు, provenance జతచేయబడుతుంది.
+2FA ను దాటవేసే tokens ఇప్పుడు తొలగించబడుతున్నందున, ఇది npm sanctions కు bypass;
+అదే సమయంలో WS1.3 guarantee ను కొనసాగిస్తూ, ప్రాజెక్ట్ v3.8.48 వరకు కలిగి ఉన్న పూర్తిగా ఆటోమేటిక్ flow ను పునరుద్ధరిస్తుంది (లీకైన token ఒక్కటే publish చేయలేడు — token అసలే లేదు).
 
-**వన్-టైమ్ సెటప్ (యజమాని):** npmjs.com → ప్యాకేజీ `omniroute` → సెట్టింగ్లు → _Trusted Publisher_ → GitHub: యజమాని `diegosouzapw`, రెపో `OmniRoute`, వర్క్ఫ్లో `npm-publish.yml` (పర్యావరణం: ఏదీ లేదు). అది ఉనికిలో ఉన్నంత వరకు, స్వయంచాలక దశ `ENEEDAUTH` తో విఫలమవుతుంది: `publish_mode=staged` (క్రింద) లేదా `direct` తో మళ్లీ పంపండి.
+**ఒక్కసారి చేసే setup (owner):** npmjs.com → package `omniroute` → Settings → _Trusted
+Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
+(environment: none). ఇది ఏర్పాటయ్యే వరకు, ఆటోమేటిక్ step `ENEEDAUTH` తో విఫలమవుతుంది:
+`publish_mode=staged` (క్రింద చూడండి) లేదా `direct` తో మళ్లీ dispatch చేయండి.
 
-దాని టార్బాల్ను ధృవీకరించడానికి మరియు ప్రచురించకుండా మ్యాట్రిక్స్ను ఇన్స్టాల్ చేయడానికి `dry_run=true` తో అభ్యర్థి రెఫ్పై `npm-publish.yml` పంపండి. రన్ సారాంశం SHA-256 ని రికార్డ్ చేస్తుంది.
+Publishing చేయకుండా దాని tarball మరియు install matrix ను validate చేయడానికి candidate ref పై
+`dry_run=true` తో `npm-publish.yml` ను dispatch చేయండి. Run summary SHA-256 ను నమోదు చేస్తుంది.
 
-### దశలవారీ ప్రచురణ (అభ్యర్థనపై — `publish_mode=staged`)
+### Staged publishing (అభ్యర్థనపై — `publish_mode=staged`)
 
-npm-publish వర్క్ఫ్లో ఇకపై నేరుగా ప్రచురించబడదు: ఇది ప్యాక్ చేయబడిన టార్బాల్ను (`check:pack-boot`) బూట్ చేస్తుంది మరియు రిజిస్ట్రీలో పార్క్ చేయబడిన ఖచ్చితమైన బైట్లు `npm stage publish` — అమలు చేస్తుంది,** ఇన్స్టాల్ చేయలేము** యజమాని ఆమోదించే వరకు. మానవ 2FA గేట్ రుజువును AFTER కి తరలించబడింది, దాని ముందు కాదు.
+npm-publish workflow ఇకపై నేరుగా publish చేయదు: ఇది packed tarball ను
+(`check:pack-boot`) boot చేసి, ఆ తర్వాత `npm stage publish` ను అమలు చేస్తుంది — ఖచ్చితమైన bytes registry పై నిల్వ చేయబడతాయి,
+**owner approve చేసే వరకు install చేయలేరు**. Human 2FA gate, proof కు ముందు కాకుండా, దాని **తర్వాత**కి మార్చబడింది.
 
-**వర్క్ఫ్లో ఆకుపచ్చగా మారిన తర్వాత యజమాని ప్రవాహం:**
+**Workflow green అయిన తర్వాత owner flow:**
 
-1. `npm stage list omniroute` — స్టేజ్ ఐడిని కనుగొనండి (వర్క్ఫ్లో సారాంశంలో కూడా ముద్రించబడింది).
-2. దశలవారీ బైట్లను ధృవీకరించండి (సిఫార్సు చేయబడింది): `npm stage download <id>`, ఆపై డౌన్లోడ్ చేసిన టార్బాల్ను టెంప్ ప్రిఫిక్స్లోకి ఇన్స్టాల్ చేసి, దాన్ని బూట్ చేయండి (`npm run check:pack-boot` అదే ప్యాక్→ ఇన్స్టాల్→ బూట్ తీర్పును CI లో ఆటోమేట్ చేస్తుంది).
-3. `npm stage approve <id>` — 2FA ప్రాంప్ట్ IS ప్రచురించండి. `npm stage reject <id>` విస్మరిస్తుంది.
-4. పోస్ట్-పబ్లిష్ నెట్: పోస్ట్-పబ్లిష్ వెరిఫైయర్ (v3.8.49 ప్లాన్ యొక్క WS1.4) పబ్లిక్ రిజిస్ట్రీ నుండి ప్రచురించబడిన సంస్కరణను శుభ్రమైన కంటైనర్లో ఇన్స్టాల్ చేస్తుంది మరియు దానిని బూట్ చేస్తుంది.
+1. `npm stage list omniroute` — stage id ను కనుగొనండి (ఇది workflow summary లో కూడా ముద్రించబడుతుంది).
+2. Staged bytes ను verify చేయండి (సిఫార్సు చేయబడింది): `npm stage download <id>` అమలు చేసి, తర్వాత
+   downloaded tarball ను temp prefix లో install చేసి boot చేయండి (`npm run check:pack-boot` CI లో pack→install→boot verdict ను ఆటోమేట్ చేస్తుంది).
+3. `npm stage approve <id>` — 2FA prompt నే publish. `npm stage reject <id>` discard చేస్తుంది.
+4. Post-publish net: v3.8.49 plan లోని WS1.4 అయిన post-publish verifier, public registry నుండి
+   published version ను clean container లో install చేసి boot చేస్తుంది.
 
-**ఎమర్జెన్సీ ఫాల్బ్యాక్:** `publish_mode=direct` తో `workflow_dispatch` లెగసీ తక్షణ `npm publish` ని పునరుద్ధరిస్తుంది (స్టేజింగ్ తప్పుగా ప్రవర్తిస్తే మాత్రమే ఉపయోగించండి; ఎందుకు రికార్డ్ చేయండి).
+**Emergency fallback:** `workflow_dispatch` తో `publish_mode=direct` ఉపయోగిస్తే legacy immediate `npm publish` పునరుద్ధరించబడుతుంది
+(staging లోనే సమస్య ఉన్నప్పుడు మాత్రమే ఉపయోగించండి; కారణాన్ని నమోదు చేయండి).
 
-**వన్-టైమ్ గట్టిపడటం (యజమాని, npmjs.com):** స్టేజ్-ఓన్లీ మోడ్లో `omniroute` కోసం విశ్వసనీయ ప్రచురణకర్తను కాన్ఫిగర్ చేయండి, తద్వారా లీక్ అయిన లాంగ్-లైవ్ టోకెన్ నేరుగా ఎక్కడి నుండైనా `npm publish` కాదు — CI స్టేజ్ మాత్రమే చేయగలదు; యజమాని యొక్క 2FA విడుదలలు మాత్రమే.
+**ఒక్కసారి చేసే hardening (owner, npmjs.com):** `omniroute` కోసం Trusted Publisher ను
+stage-only mode లో configure చేయండి, తద్వారా లీకైన దీర్ఘకాలిక token ఎక్కడి నుంచైనా నేరుగా
+`npm publish` చేయలేడు — CI కేవలం stage చేయగలదు; owner యొక్క 2FA మాత్రమే releases చేస్తుంది.
 
-**బ్రోకెన్-ఆర్టిఫాక్ట్ ప్లేబుక్ (మారలేదు):** డిఫాల్ట్ రిఫ్లెక్స్గా `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (నిమిషాలు, రివర్సిబుల్); `npm unpublish` 72h/no-dependents విండో లోపల మాత్రమే మరియు మొదటి కదలికగా ఎప్పుడూ లేదు. Docker: సంస్కరణ ట్యాగ్ను ఎప్పుడూ తిరిగి వ్రాయవద్దు — రోల్బ్యాక్ చివరి మంచి డైజెస్ట్కు `latest` రీపాయింట్ చేస్తోంది.
+**Broken-artifact playbook (మార్పులేదు):** డిఫాల్ట్ reflex గా
+`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ఉపయోగించండి
+(నిమిషాల్లో పూర్తవుతుంది, తిరిగి మార్చవచ్చు); 72h/no-dependents
+window లో మాత్రమే `npm unpublish` ఉపయోగించండి, మొదటి చర్యగా ఎప్పుడూ కాదు. Docker: version tag ను ఎప్పుడూ rewrite చేయవద్దు — rollback అంటే `latest` ను చివరిగా సరిగా ఉన్న digest కు మళ్లీ point చేయడం.
 
-**Docker Hub `latest` (ప్రతి స్థిరమైన SemVer ప్రచురణపై అవసరం):** `docker-publish` వర్క్ఫ్లో తప్పనిసరిగా ట్యాగ్ చేయాలి** రెండూ** `X.Y.Z` మరియు, `should-promote-latest.sh` అంగీకరించినప్పుడు ఇది అత్యధిక స్థిరమైన SemVer, `:latest` తో** అదే డైజెస్ట్** . ఉద్యోగం తర్వాత: Hub `latest` డైజెస్ట్ కొత్త SemVer డైజెస్ట్ మరియు `last_updated` తరలించబడింది. `:latest` పాత బిల్డ్లో ఉంచవద్దు, అయితే విడుదల గమనికలు gitలో మాత్రమే ఉన్న పరిష్కారాల గురించి మాట్లాడతాయి. క్విక్స్టార్ట్లను కంపోజ్ చేయండి `:latest`; GitOps `X.Y.Z` ని పిన్ చేస్తూనే ఉండాలి. [Docker విడుదల ఛానెల్లు](../guides/DOCKER_GUIDE.md#release-channels) మరియు #10317 చూడండి.
+**Docker Hub `latest` (ప్రతి stable SemVer publish లో తప్పనిసరి):** `docker-publish`
+workflow **రెండింటినీ** tag చేయాలి: `X.Y.Z` మరియు, `should-promote-latest.sh` ఇది అత్యున్నత stable SemVer అని అంగీకరించినప్పుడు, `:latest`
+ను అదే digest తో tag చేయాలి. Job తర్వాత: Hub `latest` digest కొత్త SemVer digest కు సమానంగా ఉండాలి మరియు `last_updated` మారి ఉండాలి. Git లో మాత్రమే ఉన్న fixes గురించి release notes మాట్లాడుతున్నప్పుడు, `:latest` ను పాత build పై ఉంచవద్దు. Compose quickstarts `:latest` ను ఉపయోగిస్తాయి; GitOps `X.Y.Z` ను pin చేస్తూనే ఉండాలి. [Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) మరియు #10317 చూడండి.
 
-**Docker హబ్ ఆర్గనైజేషన్ రిపోజిటరీ (`cheaperinference/omniroute`):** Docker Hub నేమ్స్పేస్ల మధ్య రిపోజిటరీని తరలించదు, కాబట్టి `diegosouzapw/omniroute` దాని పుల్ హిస్టరీని మరియు ప్రతి రిలీజ్ని ఉంచుతుంది మరియు `docker-publish` యొక్క `mirror-org-dockerhub` జాబ్ విడుదలైన ప్రతి వెర్షన్ను (మరియు `:latest` ప్రమోట్ చేసినప్పుడు) `ghcr.io/cheaper-inference/omniroute` నుండి సంస్థ రిపోజిటరీకి కాపీ చేస్తుంది. దీనికి `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` రహస్యాలు అవసరం; అవి లేకుండా "Docker Hub org మిర్రర్ స్కిప్డ్" హెచ్చరికతో ఉద్యోగం ఆకుపచ్చగా ఉంటుంది మరియు ఇతర రిజిస్ట్రీలు సాధారణంగా ప్రచురించబడతాయి. విడుదలైన సంస్కరణను అక్కడ తర్వాత ప్రచురించడానికి, అమలు చేయండి** చర్యలు → Docker చిత్రాన్ని Docker Hub org → రన్ వర్క్ఫ్లోకు ప్రతిబింబిస్తాయి** `version=X.Y.Z` తో (మరియు అత్యధిక స్థిరమైన సంస్కరణ కోసం `promote_latest` ): ఇది ఇప్పటికే ఉన్న చిత్రాలను కాపీ చేస్తుంది, పునర్నిర్మాణం లేదు. ఆ రిపోజిటరీ యొక్క Docker హబ్ అవలోకనం చేతితో సెట్ చేయబడింది: దీన్ని సవరించే API సంస్థ యాక్సెస్ టోకెన్లను తిరస్కరిస్తుంది.
+**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub repository ని namespaces మధ్య తరలించలేడు, కాబట్టి `diegosouzapw/omniroute` తన pull history ని అలాగే ఉంచుతుంది మరియు ప్రతి release లో `docker-publish` యొక్క `mirror-org-dockerhub` job, విడుదలైన ప్రతి version ను (మరియు promote చేసినప్పుడు `:latest` ను) `ghcr.io/cheaper-inference/omniroute` నుండి organization repository కి కాపీ చేస్తుంది. దీనికి `DOCKERHUB_ORG_USERNAME` /
+`DOCKERHUB_ORG_TOKEN` secrets అవసరం; అవి లేకపోతే job "Docker Hub org
+mirror skipped" warning తో green గా ఉంటుంది మరియు ఇతర registries సాధారణంగా publish అవుతాయి. అక్కడ విడుదలైన version ను తర్వాత publish చేయడానికి, **Actions → Mirror Docker image to the Docker Hub org → Run
+workflow** ను `version=X.Y.Z` తో (మరియు అత్యున్నత stable version కోసం `promote_latest` తో) అమలు చేయండి: ఇది existing images ను కాపీ చేస్తుంది, rebuild చేయదు. ఆ repository యొక్క Docker Hub overview ను చేతితో సెట్ చేయాలి:
+దాన్ని సవరించే API Organization Access Tokens ను తిరస్కరిస్తుంది.
 
-అదే వర్క్ఫ్లో ప్రతి విడుదలను 2027-06-30 వరకు లెగసీ GHCR ప్యాకేజీ `ghcr.io/diegosouzapw/omniroute` కి కాపీ చేస్తుంది, కాబట్టి ఇన్స్టాల్లు ఇప్పటికీ దానికి పిన్ చేసినవి అప్డేట్ అవుతూ ఉంటాయి; దాని సూచిక " `ghcr.io/cheaper-inference/omniroute` కి తరలించబడింది" వివరణను కలిగి ఉంటుంది. దీనికి `GHCR_LEGACY_TOKEN` రహస్యం అవసరం ( `write:packages` తో `diegosouzapw` యొక్క క్లాసిక్ వ్యక్తిగత యాక్సెస్ టోకెన్ ); అది లేకుండా "లెగసీ GHCR మిర్రర్ స్కిప్డ్" హెచ్చరికతో జాబ్ స్కిప్ అవుతుంది.
+అదే workflow ప్రతి release ను legacy GHCR package
+`ghcr.io/diegosouzapw/omniroute` కు కూడా 2027-06-30 వరకు కాపీ చేస్తుంది, కాబట్టి దానికి pin చేసిన installs అప్డేట్ అవుతూనే ఉంటాయి;
+దాని index లో "moved to `ghcr.io/cheaper-inference/omniroute`" description ఉంటుంది. దీనికి
+`GHCR_LEGACY_TOKEN` secret అవసరం (`diegosouzapw` యొక్క `write:packages` తో కూడిన
+classic personal access token); అది లేకపోతే ఆ job "Legacy GHCR mirror skipped" warning తో skip అవుతుంది.
 
 ## హాట్ఫిక్స్ ఫాస్ట్-లేన్ (లేబుల్ `hotfix`)
 
 `hotfix` లేబుల్ ఉన్న PR, భారీ CI మ్యాట్రిక్స్ను (9-షార్డ్ E2E, coverage ratchet,
 quality-gate, quality-extended) దాటవేసి, వేగవంతమైన, అధిక-సిగ్నల్ గేట్లను కొనసాగిస్తుంది: build,
 unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
-మరియు tarball boot-smoke (`check:pack-boot`). లక్ష్యం: సుమారు 33 నిమిషాల బదులు ≤15 నిమిషాల్లో
-గ్రీన్ స్థితి.
+మరియు tarball boot-smoke (`check:pack-boot`). లక్ష్యం: సుమారు 33 నిమిషాల బదులుగా ≤15 నిమిషాల్లో green స్థితి.
 
 **ప్రవేశ విధానం — నాలుగూ తప్పనిసరి (Chromium/VS Code/Node అత్యవసర లేన్ల నమూనా ఆధారంగా):**
 
-1. **తీవ్రత**: production దెబ్బతిన్నది — ప్రచురించబడిన artifact boot సమయంలో క్రాష్ అవుతుంది / ఒక
-   security fix / releaseను ఉపయోగించే ప్రతి వినియోగదారుడు ప్రభావితమయ్యాడు. "ముఖ్యమైనది" అంటే
-   "దెబ్బతిన్నది" కాదు.
-2. **అధికారం**: repository owner మాత్రమే `hotfix` లేబుల్ను వర్తింపజేయాలి. లేబుల్నే
-   ఆమోదంగా పరిగణించాలి — campaign PRపై ఎప్పుడూ స్వయంగా వర్తింపజేయకండి.
-3. **ఆధారం**: PR bodyలో గతంలో పూర్తిగా-గ్రీన్గా ఉన్న heavy runకు లింక్ ఉండాలి (దాటవేయబడిన
-   jobs మళ్లీ ధృవీకరించే suite), అలాగే fixకు సంబంధించిన failing-then-passing testకు లింక్ ఉండాలి.
-4. **పరిధి**: cherry-pick-only — కనిష్ట fix మాత్రమే, refactors లేవు, ride-alongs లేవు.
+1. **తీవ్రత**: production పనిచేయడం లేదు — ప్రచురించబడిన artifact boot సమయంలో క్రాష్ అవుతోంది / security fix అవసరం / releaseను ఉపయోగించే ప్రతి వినియోగదారు ప్రభావితమయ్యారు. "ముఖ్యమైనది" అంటే "పనిచేయడం లేదు" కాదు.
+2. **అధికారం**: repository owner మాత్రమే `hotfix` లేబుల్ను వర్తింపజేస్తారు. లేబుల్నే ఆమోదంగా పరిగణించాలి — campaign PRపై ఎప్పుడూ స్వయంగా వర్తింపజేయకండి.
+3. **ఆధారం**: PR bodyలో, గతంలో పూర్తిగా-greenగా ఉన్న heavy runకు (దాటవేయబడిన jobs మళ్లీ validate చేసే suite) లింక్తో పాటు, fixకు సంబంధించిన స్వంత failing-then-passing testకు లింక్ ఉండాలి.
+4. **పరిధి**: cherry-pick-only — కనిష్ట fix మాత్రమే, refactors లేదా తోడు మార్పులు ఉండకూడదు.
 
-దాటవేయబడిన coverage/ratchet surface, release branchపై జరిగే తదుపరి full run ద్వారా
-మళ్లీ ధృవీకరించబడుతుంది (continuous release-green) — ఈ lane WAITINGను మాత్రమే దాటవేస్తుంది,
-validationను కాదు. Tests-only diffs (`tests/` కింద ఉన్న అన్ని files, `tests/e2e/` కింద ఏవీ
-లేకుండా) ఏ లేబుల్ లేకుండానే E2E matrixను స్వయంచాలకంగా దాటవేస్తాయి.
+దాటవేయబడిన coverage/ratchet surface, release branchలో జరిగే తదుపరి పూర్తి run ద్వారా (continuous release-green) మళ్లీ validate చేయబడుతుంది — ఈ lane WAITINGను మాత్రమే దాటవేస్తుంది, validationను ఎప్పుడూ కాదు.
+Tests-only diffs (`tests/` కింద ఉన్న అన్ని files, `tests/e2e/` కింద ఏవీ లేకుండా) ఏ లేబుల్ లేకుండానే E2E మ్యాట్రిక్స్ను స్వయంచాలకంగా దాటవేస్తాయి.
 
 ## వివరణాత్మక చెక్లిస్ట్
 
-### ప్రీ-రిలీజ్
+### Releaseకు ముందు
 
-- [ ] ఈ విడుదలకు లక్ష్యంగా ఉన్న అన్ని PRs `release/vX.Y.0` కి విలీనం చేయబడ్డాయి
-- [ ] ఈ సంస్కరణ కోసం అన్ని ఓపెన్ Linear/issue అంశాలు మూసివేయబడ్డాయి లేదా తదుపరి మైలురాయికి నెట్టబడ్డాయి
-- [ ] `release/vX.Y.0` శాఖలోCI ఆకుపచ్చ
-- [ ] కోడ్లో `TODO(release)` గుర్తులు లేవు: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker బేస్ చిత్రం తాజాగా ఉంది (ప్రస్తుతం `node:24.15.0-trixie-slim`)
+- [ ] ఈ releaseకు లక్ష్యంగా ఉన్న అన్ని PRలు `release/vX.Y.0`లో merge చేయబడ్డాయి
+- [ ] ఈ versionకు సంబంధించిన అన్ని open Linear/issue అంశాలు మూసివేయబడ్డాయి లేదా తదుపరి milestoneకు తరలించబడ్డాయి
+- [ ] `release/vX.Y.0` branchపై CI greenగా ఉంది
+- [ ] కోడ్లో `TODO(release)` markers లేవు: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker base image తాజాగా ఉంది (ప్రస్తుతం `node:24.15.0-trixie-slim`)
 
-### వెర్షన్ & చేంజ్లాగ్
+### Version & Changelog
 
-- [ ] `/version-bump-cc <patch|minor|major>` (Claude కోడ్ నైపుణ్యం)ని అమలు చేయండి
-  - బంప్స్ `package.json`, `electron/package.json`
-  - చివరి ట్యాగ్ నుండి git కమిట్ల నుండి `CHANGELOG.md` పునరుత్పత్తి చేస్తుంది
-  - README.md బ్యాడ్జ్లను అప్డేట్ చేస్తుంది
-- [ ] CHANGELOG.md మాన్యువల్గా సమీక్షించండి మరియు అవసరమైతే కమిట్ మెసేజ్లను క్లీన్ అప్ చేయండి
-- [ ] `CHANGELOG.md` లోని తాజా సెమ్వర్ విభాగం `package.json` వెర్షన్కు సమానం అని నిర్ధారించుకోండి
-- [ ] రాబోయే పని కోసం `## [Unreleased]` మొదటి చేంజ్లాగ్ విభాగంగా ఉంచండి
-- [ ] నవీకరణ `docs/openapi.yaml` → `info.version` తప్పనిసరిగా `package.json` సంస్కరణకు సమానం
+- [ ] `/version-bump-cc <patch|minor|major>` అమలు చేయండి (Claude Code skill)
+  - `package.json`, `electron/package.json` versionలను పెంచుతుంది
+  - చివరి tag నుంచి ఉన్న git commits ఆధారంగా `CHANGELOG.md`ను మళ్లీ రూపొందిస్తుంది
+  - README.md badgesను నవీకరిస్తుంది
+- [ ] CHANGELOG.mdను మాన్యువల్గా సమీక్షించి, అవసరమైతే commit messagesను శుభ్రపరచండి
+- [ ] `CHANGELOG.md`లోని తాజా semver విభాగం `package.json` versionకు సమానంగా ఉందని నిర్ధారించండి
+- [ ] రాబోయే పనుల కోసం `## [Unreleased]`ను మొదటి changelog విభాగంగా ఉంచండి
+- [ ] `docs/openapi.yaml` → `info.version` తప్పనిసరిగా `package.json` versionకు సమానంగా ఉండాలి
 
-### కోడ్ నాణ్యత
+### Code Quality
 
-- [ ] `npm run lint` — 0 లోపాలు (హెచ్చరికలు ముందే ఉన్నాయి)
-- [ ] `npm run typecheck:core` — శుభ్రంగా
-- [ ] `npm run typecheck:noimplicit:core` — క్లీన్ (స్ట్రిక్ట్)
-- [ ] ఘనీభవించిన `metrics.cycles` సీలింగ్లో`npm run check:cycles:ratchet` — (బేర్ `check:cycles` ఏదైనా చక్రంలో 1 నుండి నిష్క్రమిస్తుంది, #15281)
-- [ ] బడ్జెట్లో`npm run check:any-budget:t11` —
-- [ ] `npm run check:route-validation:t06` — శుభ్రంగా
-- [ ] `npm run check:node-runtime` — మద్దతు ఉన్న రన్టైమ్ ఫ్లోర్ మెట్ (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` లో `SUPPORTED_NODE_RANGE` కి; `package.json` `engines` తో సమలేఖనం చేయబడింది)
+- [ ] `npm run lint` — 0 errors (warnings ముందే ఉన్నవే)
+- [ ] `npm run typecheck:core` — ఎటువంటి సమస్యలు లేవు
+- [ ] `npm run typecheck:noimplicit:core` — ఎటువంటి సమస్యలు లేవు (strict)
+- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceilingలోపు ఉండాలి (bare `check:cycles` ఏ cycle ఉన్నా 1తో exit అవుతుంది, #15281)
+- [ ] `npm run check:any-budget:t11` — budgetలోపు ఉండాలి
+- [ ] `npm run check:route-validation:t06` — ఎటువంటి సమస్యలు లేవు
+- [ ] `npm run check:node-runtime` — supported runtime floor చేరాలి (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts`లోని `SUPPORTED_NODE_RANGE` ప్రకారం; `package.json`లోని `engines`తో అనుగుణంగా)
 
-### పరీక్షిస్తోంది
+### Testing
 
-- [ ] `npm run test:unit` — పాస్
-- [ ] `npm run test:vitest` — పాస్ (MCP సర్వర్, autoCombo, కాష్)
-- [ ] `npm run test:coverage` — గేట్ 60/60/60/60 సంతృప్తి చెందింది (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — పాస్ (మార్పులు DB / హ్యాండ్లర్లను తాకినట్లయితే)
-- [ ] `npm run test:combo:matrix` — పాస్ (కాంబో స్ట్రాటజీ మ్యాట్రిక్స్: మొత్తం 22 పబ్లిక్ రూటింగ్ స్ట్రాటజీల ఎంపిక నిర్ణయాలను నిర్ణయాత్మకంగా రుజువు చేస్తుంది; కాంబో రూటింగ్, స్ట్రాటజీ రిజల్యూషన్ లేదా ఫాల్బ్యాక్ లాజిక్ను తాకినప్పుడు అమలు చేయండి)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (గేటెడ్ రియల్-అప్స్ట్రీమ్ స్మోక్; VPS `root@192.168.0.15` నుండి రీడ్-ఓన్లీ DB స్నాప్షాట్ సోర్స్; రియల్ ప్రొవైడర్లను హిట్ చేస్తుంది, ఖర్చుల క్రెడిట్లు; CI లో ఎప్పుడూ నడవదు; గేట్ లేకుండా శుభ్రంగా దాటవేస్తుంది)
-- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS లైవ్ స్మోక్: సాదా నోడ్ ESM ద్వారా లైవ్ `.15` సర్వర్కు వ్యతిరేకంగా 7 HTTP దృశ్యాలు; `ssh root@192.168.0.15` అవసరం; creates/deletes మాత్రమే `__live_test__*` కాంబోలు; నిజమైన ప్రొవైడర్లను తాకుతుంది; CI లో ఎప్పుడూ రన్ అవ్వదు)
-- [ ] `npm run test:e2e` — పాస్ (UI మార్పులు)
-- [ ] `npm run test:protocols:e2e` — పాస్ (MCP/A2A మార్పులు)
-- [ ] `npm run test:ecosystem` — పాస్
+- [ ] `npm run test:unit` — pass
+- [ ] `npm run test:vitest` — pass (MCP server, autoCombo, cache)
+- [ ] `npm run test:coverage` — gate 60/60/60/60 సంతృప్తి చెందాలి (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass (మార్పులు DB / handlersను తాకితే)
+- [ ] `npm run test:combo:matrix` — pass (combo strategy matrix: అన్ని 22 public routing strategies ఎంపిక నిర్ణయాలను deterministically నిరూపిస్తుంది; combo routing, strategy resolution లేదా fallback logicను మార్చినప్పుడు అమలు చేయండి)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **ఐచ్ఛికం/మాన్యువల్** (gated real-upstream smoke; VPS `root@192.168.0.15` నుంచి read-only DB snapshotను source చేస్తుంది; నిజమైన providersను తాకుతుంది, credits ఖర్చవుతాయి; CIలో ఎప్పుడూ అమలు కాదు; gate లేకపోతే సాఫీగా skip అవుతుంది)
+- [ ] `npm run test:combo:live:vps` — **ఐచ్ఛికం/మాన్యువల్** (Phase-3 VPS live smoke: plain Node ESM ద్వారా live `.15` serverపై 7 HTTP scenarios; `ssh root@192.168.0.15` అవసరం; `__live_test__*` combosను మాత్రమే సృష్టించి తొలగిస్తుంది; నిజమైన providersను తాకుతుంది; CIలో ఎప్పుడూ అమలు కాదు)
+- [ ] `npm run test:e2e` — pass (UI మార్పులు)
+- [ ] `npm run test:protocols:e2e` — pass (MCP/A2A మార్పులు)
+- [ ] `npm run test:ecosystem` — pass
 
-### హుక్స్ (హస్కీ ధృవీకరించబడింది)
+### Hooks (Husky ద్వారా ధృవీకరించబడినవి)
 
-హస్కీ హుక్స్ `.husky/` లో నివసిస్తాయి మరియు git కార్యకలాపాలలో స్వయంచాలకంగా అమలు అవుతాయి.
+Husky hooks `.husky/`లో ఉంటాయి మరియు git operations సమయంలో స్వయంచాలకంగా అమలవుతాయి.
 
-- **ముందస్తు కట్టుబడి:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **ముందు పుష్:** ఫాస్ట్ డిటర్మినిస్టిక్ గేట్లు — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13 యాక్టివేట్ చేయబడింది). ఉద్దేశపూర్వకంగా `test:unit` మినహాయిస్తుంది (నెమ్మదిగా; CI `test-unit` జాబ్ ద్వారా కవర్ చేయబడింది).
-  - విడుదల శాఖలను నెట్టడానికి ముందు `npm run test:unit` మానవీయంగా అమలు చేయండి.
+- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **pre-push:** వేగవంతమైన deterministic gates — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13న సక్రియం చేయబడింది). ఉద్దేశపూర్వకంగా `test:unit`ను మినహాయిస్తుంది (నెమ్మదిగా ఉంటుంది; CI `test-unit` job ద్వారా కవర్ చేయబడుతుంది).
+  - release branchesను push చేయడానికి ముందు `npm run test:unit`ను మాన్యువల్గా అమలు చేయండి.
 
-హుక్ విఫలమైతే: అంతర్లీన సమస్యను పరిష్కరించండి, `--no-verify` తో బైపాస్ చేయవద్దు .
+Hook విఫలమైతే: underlying issueను పరిష్కరించండి, `--no-verify`తో దాటవేయకండి.
 
-### సంప్రదాయ కమిట్లు
+### Conventional Commits
 
-అన్ని విడుదల-బౌండ్ కమిట్లు తప్పనిసరిగా `type(scope): subject` ఆకృతిని అనుసరించాలి.
+Releaseకు సంబంధించిన అన్ని commits `type(scope): subject` formatను అనుసరించాలి.
 
-**చెల్లుబాటు అయ్యే రకాలు:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**చెల్లుబాటు అయ్యే types:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**చెల్లుబాటు అయ్యే పరిధులు:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci`, `mcp`, `a2a`, `memory`, `cloud-agent`, `guardrails`, `compression` `translator` `auto-combo`, `resilience`, `providers`, `executors` `skills` `domain`
+**చెల్లుబాటు అయ్యే scopes:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
 
-బ్రేకింగ్ మార్పులు: స్కోప్ తర్వాత `BREAKING CHANGE:` ఫుటర్ లేదా `!` జోడించండి (ఉదా `feat(api)!: drop /v0`).
+Breaking changes: `BREAKING CHANGE:` footerను జోడించండి లేదా scope తర్వాత `!` ఉంచండి (ఉదా. `feat(api)!: drop /v0`).
 
-### డాక్యుమెంటేషన్
+### Documentation
 
-- [ ] `npm run check:docs-sync` పాస్లు (ప్రీ-కమిట్ ద్వారా ఆటో-రన్)
-- [ ] `npm run check:docs-all` పాస్లు. దీని సలహా `check:deprecated-versions` ఫ్లాగ్ వెర్షన్లను OmniRoute (3.6.x మరియు అంతకు ముందు)కి స్పష్టంగా ఆపాదిస్తుంది మరియు తేదీలను విస్మరిస్తుంది.
-- [ ] `npm run check:env-doc-sync` నిష్క్రమణ 0 — కోడ్ ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env ఒప్పందం చెక్కుచెదరకుండా ఉంది
-- [ ] `npm run check:doc-links` 0 — నుండి నిష్క్రమిస్తుంది పునర్నిర్మాణం తర్వాత విచ్ఛిన్నమైన అంతర్గత మార్క్డౌన్ సూచనలు లేవు
-- [ ] storage/runtime డ్రిఫ్ట్ కోసం`docs/architecture/ARCHITECTURE.md` సమీక్షించబడింది
-- [ ] `docs/guides/TROUBLESHOOTING.md` env var మరియు కార్యాచరణ డ్రిఫ్ట్ కోసం సమీక్షించబడింది
-- [ ] `.env.example` మారినట్లయితే: `docs/reference/ENVIRONMENT.md` నవీకరించబడింది
-- [ ] కొత్త ఫీచర్లో UI ఉంటే : `docs/guides/USER_GUIDE.md` దానిని ప్రస్తావిస్తుంది
-- [ ] కొత్త ఫీచర్ API కలిగి ఉంటే : `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` నవీకరించబడింది
-- [ ] కొత్త ఫీచర్ మాడ్యూల్ అయితే: అంకితమైన `docs/<MODULE>.md` ఉంది
-- [ ] మార్పును విచ్ఛిన్నం చేస్తే: `docs/guides/TROUBLESHOOTING.md` మైగ్రేషన్ నోట్ ఉంది
+- [ ] `npm run check:docs-sync` విజయవంతంగా పూర్తవుతుంది (pre-commit ద్వారా స్వయంచాలకంగా అమలు అవుతుంది)
+- [ ] `npm run check:docs-all` విజయవంతంగా పూర్తవుతుంది. దీని సూచనాత్మక `check:deprecated-versions` OmniRouteకు స్పష్టంగా ఆపాదించిన సంచికలను (3.6.x మరియు అంతకంటే పాతవి) గుర్తిస్తుంది, తేదీలను విస్మరిస్తుంది.
+- [ ] `npm run check:env-doc-sync` 0తో నిష్క్రమిస్తుంది — కోడ్ ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env ఒప్పందం సమగ్రంగా ఉంది
+- [ ] `npm run check:doc-links` 0తో నిష్క్రమిస్తుంది — పునర్వ్యవస్థీకరణ తర్వాత అంతర్గత markdown సూచనలు విరిగిపోలేదు
+- [ ] `docs/architecture/ARCHITECTURE.md` నిల్వ/రన్టైమ్లో వచ్చిన మార్పుల కోసం సమీక్షించబడింది
+- [ ] `docs/guides/TROUBLESHOOTING.md` env var మరియు ఆపరేషనల్ మార్పుల కోసం సమీక్షించబడింది
+- [ ] `.env.example` మారితే: `docs/reference/ENVIRONMENT.md` నవీకరించబడింది
+- [ ] కొత్త ఫీచర్కు UI ఉంటే: `docs/guides/USER_GUIDE.md`లో దాని ప్రస్తావన ఉంది
+- [ ] కొత్త ఫీచర్కు API ఉంటే: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` నవీకరించబడ్డాయి
+- [ ] కొత్త ఫీచర్ ఒక మాడ్యూల్ అయితే: ప్రత్యేకమైన `docs/<MODULE>.md` ఉంది
+- [ ] బ్రేకింగ్ మార్పు అయితే: `docs/guides/TROUBLESHOOTING.md`లో మైగ్రేషన్ గమనిక ఉంది
 
 ### i18n
 
-- [ ] సోర్స్ డాక్స్తో సింక్లో`npm run i18n:check` 0 — అనువాద స్థితి (`.i18n-state.json`) నుండి నిష్క్రమిస్తుంది (కఠినమైన మోడ్లో డ్రిఫ్టెడ్ సోర్స్లు లేవు; చివరి నిమిషంలో డాక్ టచ్-అప్ల కోసం వార్న్-మోడ్ అడ్వైజరీ ఆమోదయోగ్యమైనది, అయితే ట్యాగ్ చేయడానికి ముందు 0 ఉండాలి)
-- [ ] `npm run i18n:check-ui-coverage` 0 — ప్రతి UI లొకేల్ నుండి 80% కవరేజ్ ఫ్లోర్లో లేదా అంతకంటే ఎక్కువ నుండి నిష్క్రమిస్తుంది
-- [ ] `npm run i18n:sync-ui:dry` మొత్తం 66 లక్ష్య లొకేల్లలో 0 మిస్సింగ్ కీలను నివేదించింది ( `en` మూలం మినహా ప్రతి లొకేల్)
-- [ ] మూలాధార ఆంగ్ల డాక్స్ మారినట్లయితే, ట్యాగ్ చేయడానికి ముందు `npm run i18n:run` ( `.env` లో `OMNIROUTE_TRANSLATION_API_KEY` అవసరం)ని అమలు చేయండి
-- [ ] అనువాద రచనలు చిన్నవి అయితే ( CHANGELOG లో ట్రాక్) తదుపరి విడుదలకు వాయిదా వేయబడతాయి
+- [ ] `npm run i18n:check` 0తో నిష్క్రమిస్తుంది — అనువాద స్థితి (`.i18n-state.json`) మూల docsతో సమకాలీకరించబడి ఉంది (కఠిన మోడ్లో మార్పు చెందిన మూలాలు లేవు; చివరి నిమిషం doc సవరణలకు warn-mode సూచన ఆమోదయోగ్యం, అయితే ట్యాగ్ చేయడానికి ముందు ఇది 0గా ఉండాలి)
+- [ ] `npm run i18n:check-ui-coverage` 0తో నిష్క్రమిస్తుంది — ప్రతి UI locale కనీసం 80% కవరేజ్ స్థాయిలో ఉంది
+- [ ] `npm run i18n:sync-ui:dry` మొత్తం 66 లక్ష్య localeలలో 0 మిస్సింగ్ కీలను నివేదిస్తుంది (`en` మూలం మినహా ప్రతి locale)
+- [ ] మూల ఇంగ్లీష్ docs మారితే, ట్యాగ్ చేయడానికి ముందు `npm run i18n:run` అమలు చేయండి (`.env`లో `OMNIROUTE_TRANSLATION_API_KEY` అవసరం)
+- [ ] అనువాద సహకారాలను చిన్నవైతే తదుపరి విడుదలకు వాయిదా వేయవచ్చు (దీనిని CHANGELOGలో నమోదు చేయండి)
 
-### డేటాబేస్ వలసలు
+### డేటాబేస్ మైగ్రేషన్లు
 
-- [ ] `src/lib/db/migrations/` కొత్త ఫైల్లను కలిగి ఉంటే:
-  - [ ] ప్రతి మైగ్రేషన్ ఐడెంపోటెంట్ (`CREATE TABLE IF NOT EXISTS`, మొదలైనవి)
-  - [ ] లావాదేవీలలో చుట్టబడిన వలసలు
-  - [ ] సరిగ్గా నంబర్ చేయబడింది (క్రమంలో ఖాళీలు లేవు)
-- [ ] తాజా ఇన్స్టాల్పై పరీక్షించండి: `~/.omniroute/omniroute.db` తొలగించి, `npm run dev` అమలు చేయండి
-- [ ] ఇప్పటికే ఉన్న ఇన్స్టాల్పై పరీక్షించండి: బ్యాకప్ DB, రన్ మైగ్రేషన్, స్కీమాను ధృవీకరించండి
-- [ ] మైగ్రేషన్ పట్టికలను తిరిగి వ్రాస్తేWAL ఫైల్లు (`-wal`, `-shm`) సరిగ్గా నిర్వహించబడతాయి
+- [ ] `src/lib/db/migrations/`లో కొత్త ఫైళ్లు ఉంటే:
+  - [ ] ప్రతి మైగ్రేషన్ idempotentగా ఉంది (`CREATE TABLE IF NOT EXISTS`, మొదలైనవి)
+  - [ ] మైగ్రేషన్లు transactionsలో చుట్టబడ్డాయి
+  - [ ] సరిగ్గా సంఖ్యీకరించబడ్డాయి (క్రమంలో ఖాళీలు లేవు)
+- [ ] కొత్త ఇన్స్టాల్పై పరీక్షించండి: `~/.omniroute/omniroute.db`ను తొలగించి `npm run dev` అమలు చేయండి
+- [ ] ఉన్న ఇన్స్టాల్పై పరీక్షించండి: DB బ్యాకప్ తీసుకుని, మైగ్రేషన్ అమలు చేసి, schemaను ధృవీకరించండి
+- [ ] పట్టికలను తిరిగి రాస్తే WAL ఫైళ్లు (`-wal`, `-shm`) సరిగ్గా నిర్వహించబడుతున్నాయి
 
-### ప్రొవైడర్ కేటలాగ్ (Zod-ధృవీకరించబడింది)
+### Provider కేటలాగ్ (Zod-ధృవీకరించబడినది)
 
-- [ ] `src/shared/constants/providers.ts` Zod స్కీమా లోడ్ సమయంలో చెల్లుతుంది
-  - [ ] అందరు ప్రొవైడర్లు అవసరమైన ఫీల్డ్లను కలిగి ఉన్నారు (`id`, `label`, `kind`, మొదలైనవి)
-  - [ ] కొత్త ఉచిత ప్రొవైడర్ల కోసం`freeNote` అందించబడింది
-  - [ ] OAuth ప్రొవైడర్లు `src/lib/oauth/constants/oauth.ts` లో `oauthConfig` నమోదు చేసుకున్నారు
-- [ ] కొత్త ప్రొవైడర్ జోడించబడితే: `open-sse/executors/` లో సంబంధిత ఎగ్జిక్యూటర్
-- [ ] నాన్-OpenAI ఫార్మాట్ అయితే: `open-sse/translator/` లో అనువాదకుడు
-- [ ] `open-sse/config/providerRegistry.ts` లో నమోదు చేయబడిన నమూనాలు
-- [ ] `tests/unit/` కవర్ ప్రొవైడర్ వర్గీకరణ మరియు రూటింగ్లో యూనిట్ పరీక్షలు
+- [ ] `src/shared/constants/providers.ts` Zod schema లోడ్ సమయంలో చెల్లుబాటు అవుతుంది
+  - [ ] అన్ని providersకు అవసరమైన ఫీల్డ్లు ఉన్నాయి (`id`, `label`, `kind`, మొదలైనవి)
+  - [ ] కొత్త ఉచిత providers కోసం `freeNote` అందించబడింది
+  - [ ] OAuth providersకు `src/lib/oauth/constants/oauth.ts`లో `oauthConfig` నమోదు చేయబడింది
+- [ ] కొత్త provider జోడిస్తే: `open-sse/executors/`లో సంబంధిత executor ఉంది
+- [ ] OpenAI కాని format అయితే: `open-sse/translator/`లో translator ఉంది
+- [ ] `open-sse/config/providerRegistry.ts`లో models నమోదు చేయబడ్డాయి
+- [ ] provider classification మరియు routingను `tests/unit/`లోని unit tests కవర్ చేస్తున్నాయి
 
 ### డెస్క్టాప్ (Electron)
 
-`electron/` మారినట్లయితే:
+`electron/` మారితే:
 
-- [ ] `npm run electron:smoke:packaged` పాస్లు
-- [ ] బిల్డ్లు కనీసం `:win`, `:mac`, `:linux` లలో ఒకదాని కోసం పరీక్షించబడ్డాయి
-- [ ] కోడ్ సంతకం ధృవపత్రాల గడువు ముగియలేదు (సంతకం చేస్తే)
-- [ ] `electron/package.json` వెర్షన్ రూట్ `package.json` తో సరిపోతుంది
-- [ ] `stable` కి విడుదల చేస్తే ఆటో-అప్డేట్ ఛానెల్ పాయింటర్ నవీకరించబడుతుంది
+- [ ] `npm run electron:smoke:packaged` విజయవంతంగా పూర్తవుతుంది
+- [ ] కనీసం వీటిలో ఒకదానికి builds పరీక్షించబడ్డాయి: `:win`, `:mac`, `:linux`
+- [ ] కోడ్ సైనింగ్ సర్టిఫికెట్లు గడువు ముగియలేదు (సైనింగ్ చేస్తే)
+- [ ] `electron/package.json` సంచిక root `package.json`తో సరిపోతుంది
+- [ ] విడుదల చేస్తే auto-update channel pointer `stable` నవీకరించబడింది
 
-### లేఅవుట్ని నిర్మించండి
+### Build లేఅవుట్
 
-రిపోజిటరీ మూడు విభిన్న అవుట్పుట్ డైరెక్టరీలను ఉపయోగిస్తుంది — వాటిని ఎప్పుడూ కలపదు:
+రిపాజిటరీ మూడు ప్రత్యేక output directoriesను ఉపయోగిస్తుంది — వాటిని ఎప్పుడూ కలపకండి:
 
-| డైరెక్టరీ | ప్రయోజనం                                                                  | ట్రాక్ చేసారా?         |
-| --------- | ------------------------------------------------------------------------- | ---------------------- |
-| `src/`    | అప్లికేషన్ మూలం (TypeScript / TSX)                                        | అవును                  |
-| `.build/` | మధ్యవర్తుల — `next build` అవుట్పుట్ (`distDir`) బిల్డ్ చేయండి             | లేదు (విస్మరించబడినవి) |
-| `dist/`   | రవాణా చేయదగిన npm బండిల్ — `assembleStandalone` ద్వారా అసెంబుల్ చేయబడింది | లేదు (విస్మరించబడినవి) |
+| Directory | Purpose                                                                  | Tracked?          |
+| --------- | ------------------------------------------------------------------------ | ----------------- |
+| `src/`    | అప్లికేషన్ source (TypeScript / TSX)                                     | అవును             |
+| `.build/` | Build మధ్యంతర ఫైళ్లు — `next build` output (`distDir`)                   | కాదు (gitignored) |
+| `dist/`   | పంపిణీ చేయదగిన npm bundle — `assembleStandalone` ద్వారా సమీకరించబడుతుంది | కాదు (gitignored) |
 
-> **ఆపరేటర్ గమనిక:** రిమోట్ VPS ఇమేజ్ డైరెక్టరీ `/usr/lib/node_modules/omniroute/app/` మిగిలిపోయింది. మాత్రమే** ఇన్-రెపో** బిల్డ్ అవుట్పుట్ తరలించబడింది (`app/` → `dist/`). రిమోట్ `app/` dir — VPS పాత్ మార్పులు అవసరం లేకుండా నైపుణ్యాల rsync `dist/` కంటెంట్లను అమలు చేస్తుంది.
+> **ఆపరేటర్ గమనిక:** రిమోట్ VPS image directory ఇప్పటికీ `/usr/lib/node_modules/omniroute/app/`గానే ఉంది.
+> ఇన్-రిపో build output మాత్రమే (`app/` → `dist/`) తరలించబడింది. Deploy skills
+> `dist/`లోని కంటెంట్ను రిమోట్ `app/` directoryలోకి rsync చేస్తాయి — VPS path మార్పులు అవసరం లేదు.
 
-**సింగిల్-బిల్డ్ ఫ్లో:**
+**ఒకే-build ప్రవాహం:**
 
 ```
 npm run build:release
@@ -226,229 +251,268 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-ఒక కమాండ్లో + సెంటినెల్ను క్లీన్ రీబిల్డ్ చేసే — యూజ్ `npm run build:release` కోసం ప్రత్యేక `npm run build:cli` తర్వాత NOT రన్ `npm run build` చేయండి.
+Deploy కోసం `npm run build` తర్వాత ప్రత్యేకంగా `npm run build:cli` అమలు చేయవద్దు — ఒకే ఆదేశంలో clean rebuild + sentinel చేసే `npm run build:release` ఉపయోగించండి.
 
-### ఆర్టిఫాక్ట్ ధ్రువీకరణ
+### Artifact ధృవీకరణ
 
-- [ ] `npm run build:release` విజయవంతమైంది మరియు `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` క్లీన్ — నో `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, లేదా ఇతర స్థానిక అవశేషాలు
-- [ ] బిల్డ్ తర్వాత `dist/server.js` ఉంది
-- [ ] ఐచ్ఛిక స్థానిక ప్యాకేజ్డ్-రన్టైమ్ పొగ: `npm run dev:candidate -- validate` తర్వాత `npm run dev:candidate -- build` ప్యాక్ చేయబడిన టార్బాల్ను వివిక్త `DATA_DIR` పై బూట్ చేస్తుంది మరియు `/api/health` + `/v1/models` తనిఖీ చేస్తుంది ( [కంట్రిబ్యూషన్ గోల్డెన్ పాత్](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) చూడండి)
+- [ ] `npm run build:release` విజయవంతంగా పూర్తవుతుంది మరియు `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact`లో ఎలాంటి సమస్యలు లేవు — `app.__qa_backup`, `scripts/scratch`, `package-lock.json` లేదా ఇతర స్థానిక అవశేషాలు లేవు
+- [ ] build తర్వాత `dist/server.js` ఉంది
+- [ ] ఐచ్ఛిక స్థానిక packaged-runtime smoke: `npm run dev:candidate -- build` తర్వాత `npm run dev:candidate -- validate`, వేరుచేసిన `DATA_DIR`పై packed tarballను boot చేసి `/api/health` + `/v1/models`ను తనిఖీ చేస్తుంది ([Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) చూడండి)
 
 ### ట్యాగింగ్ & విడుదల
 
-- [ ] `/generate-release-cc` (Claude కోడ్ నైపుణ్యం)ని అమలు చేయండి:
-  - ట్యాగ్ `vX.Y.Z` సృష్టిస్తుంది
-  - ట్యాగ్ మరియు శాఖను నెట్టివేస్తుంది
-  - చేంజ్లాగ్ బాడీతో GitHub విడుదలను తెరుస్తుంది
-  - Electron ఇన్స్టాలర్లను జత చేస్తుంది (నిర్మించినట్లయితే)
-- [ ] లేదా మానవీయంగా:
+- [ ] `/generate-release-cc` (Claude Code skill) అమలు చేయండి:
+  - `vX.Y.Z` ట్యాగ్ను సృష్టిస్తుంది
+  - ట్యాగ్ మరియు branchను push చేస్తుంది
+  - changelog bodyతో GitHub Releaseను తెరుస్తుంది
+  - Electron installersను జతచేస్తుంది (build చేసి ఉంటే)
+- [ ] లేదా మాన్యువల్గా:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### మోహరించు
+### Deploy
 
-లైట్ rsync ఫ్లో — no `npm pack`, no `npm i -g` ని ఉపయోగించడం నైపుణ్యాలను అమలు చేయండి:
+Deploy skills lightweight rsync flowను ఉపయోగిస్తాయి — `npm pack` లేదు, `npm i -g` లేదు:
 
-- [ ] లక్ష్యానికి సరిపోయే విస్తరణ నైపుణ్యాన్ని ఉపయోగించండి:
+- [ ] లక్ష్యానికి సరిపోలే deploy skill ఉపయోగించండి:
   - `/deploy-vps-local-cc` — స్థానిక VPS (192.168.0.15)
-  - `/deploy-vps-akamai-cc` — అకామై VPS (69.164.221.35)
+  - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — రెండూ
-- [ ] అమలు చేయడానికి ముందు, `dist/BUILD_SHA` == `git rev-parse --short HEAD` నిర్ధారించండి
-- [ ] బిల్డ్ తప్పనిసరిగా `node_modules` ఉన్న చోట అమలు చేయాలి (ప్రధాన చెక్అవుట్ లేదా `npm ci`'d వర్క్ట్రీ — NOT ఒక సిమ్లింక్డ్ వర్క్ట్రీ)
-- [ ] పొగ పరీక్ష అమలు చేయబడిన ఉదాహరణ:
-  - `/dashboard/health` → చెక్ వెర్షన్ స్ట్రింగ్ మ్యాచ్ల విడుదలను తెరవండి
-  - తెలిసిన ప్రొవైడర్కు వ్యతిరేకంగా `/v1/chat/completions` అభ్యర్థనను అమలు చేయండి
-  - `/api/monitoring/health` రిటర్న్స్ `CLOSED` సర్క్యూట్ బ్రేకర్లను ధృవీకరించండి
-  - MCP రవాణా ప్రతిస్పందనను నిర్ధారించండి (`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] Deploy చేయడానికి ముందు, `dist/BUILD_SHA` == `git rev-parse --short HEAD` అని నిర్ధారించండి
+- [ ] `node_modules` నిజమైనదిగా ఉన్న చోట build తప్పనిసరిగా అమలు కావాలి (ప్రధాన checkout లేదా `npm ci` చేసిన worktree — symlink చేయబడిన worktree కాదు)
+- [ ] Deploy చేసిన instanceను smoke test చేయండి:
+  - `/dashboard/health` తెరవండి → version string releaseకు సరిపోతుందో తనిఖీ చేయండి
+  - తెలిసిన providerకు `/v1/chat/completions` request పంపండి
+  - `/api/monitoring/health` `CLOSED` circuit breakersను తిరిగి ఇస్తుందో నిర్ధారించండి
+  - MCP transports స్పందిస్తున్నాయని నిర్ధారించండి (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### పోస్ట్-రిలీజ్
+### విడుదల తర్వాత
 
-- [ ] `/capture-release-evidences-cc` (Claude కోడ్ నైపుణ్యం)ని అమలు చేయండి
-  - కొత్త ఫీచర్ల WebP screenshots/recordings ని క్యాప్చర్ చేస్తుంది
-  - విడుదల గమనికలు / బ్లాగ్ పోస్ట్కు జోడించబడింది
-- [ ] విడుదల ప్రకటనతో GitHub చర్చలు / Discord ని నవీకరించండి
-- [ ] తదుపరి సంస్కరణ కోసం మైలురాయిని తెరవండి
-- [ ] క్లిష్టమైనది అయితే: ఇన్-యాప్ బ్యానర్ కోసం పిన్ చర్చ లేదా `news.json` లో పోస్ట్ చేయండి
+- [ ] `/capture-release-evidences-cc` (Claude Code skill) అమలు చేయండి
+  - కొత్త ఫీచర్ల WebP screenshots/recordings సేకరిస్తుంది
+  - వాటిని release notes / blog postకు జతచేస్తుంది
+- [ ] విడుదల ప్రకటనతో GitHub Discussions / Discordను నవీకరించండి
+- [ ] తదుపరి version కోసం milestone తెరవండి
+- [ ] ముఖ్యమైనదైతే: discussionను pin చేయండి లేదా in-app banner కోసం `news.json`లో పోస్ట్ చేయండి
 
-### రాడార్ పబ్లిక్-లాంచ్ గేట్
+### Radar పబ్లిక్-లాంచ్ గేట్
 
-రాడార్ ప్రకటన ఉద్దేశపూర్వకంగా `active: false` తో కట్టుబడి ఉంది. దిగువన ఉన్న ప్రతి అంశం రుజువు చేయబడిన తర్వాత యాక్టివేషన్ అనేది ఒక ప్రత్యేక మార్పు:
+Radar announcement ఉద్దేశపూర్వకంగా `active: false`తో commit చేయబడింది. దిగువ ప్రతి అంశానికి ఆధారం నమోదు చేసిన తర్వాత activation ప్రత్యేక మార్పుగా చేయాలి:
 
-- [ ] అన్ని పేర్చబడిన రాడార్ PRs విలీనం చేయబడ్డాయి మరియు విడుదల-చిట్కా CI ఆకుపచ్చగా ఉంటుంది
-- [ ] డిఫాల్ట్గా రాడార్ స్క్రీన్లు కనిపిస్తాయని మరియు ఫీడ్ సింక్ ప్రారంభించబడే వరకు నిష్క్రియంగా ఉంటుందని నిర్ధారించండి మరియు నిర్ధారించండి
-- [ ] పేరున్న రాడార్ హోస్ట్లో `GET /planos`, `/termos`, `/privacidade` మరియు `/reembolso` స్మోక్ చేయండి
-- [ ] ప్రైవేట్ సేవలో రికార్డ్ ఆపరేటర్ identity/contact/address మరియు యజమాని-ఆమోదించిన చట్టపరమైన సమీక్ష
-- [ ] పరీక్ష మోడ్లో మాత్రమే గీత చెక్అవుట్ మరియు సంతకం చేసిన వెబ్హుక్ని వ్యాయామం చేయండి
-- [ ] ఆమోదించబడిన sender/domain తో ఒక ఎన్క్రిప్టెడ్ లావాదేవీ-ఇమెయిల్ డెలివరీని వ్యాయామం చేయండి
-- [ ] బ్యాకప్ పునరుద్ధరణ మరియు ఒక పర్యవేక్షించబడిన, బడ్జెట్-క్యాప్డ్ పరిశోధనను నిరూపించండి
-- [ ] విరాళం సాక్ష్యాలను అంగీకరించే ముందు BRL/PIX సమీక్ష విధానాన్ని ఆమోదించండి
-- [ ] మునుపటి గేట్ల తర్వాత మాత్రమే పబ్లిక్ చెక్అవుట్ను ప్రారంభించండి, ఆపై కొత్త `news.json` ID సక్రియం చేయండి
-- [ ] హోమ్ బ్యానర్ స్థానికీకరించిన కాపీని ఉపయోగిస్తుందని ధృవీకరించండి మరియు పాత ID తీసివేయబడిన తర్వాత కొత్త ID మళ్లీ కనిపిస్తుంది
+- [ ] అన్ని stacked Radar PRలు merge చేయబడి, release-tip CI greenగా ఉంది
+- [ ] Deploy చేసి, Radar screens defaultగా కనిపిస్తున్నాయని మరియు opt-in వరకు feed sync idleగా ఉంటుందని నిర్ధారించండి
+- [ ] పేరుతో పేర్కొన్న Radar hostపై `GET /planos`, `/termos`, `/privacidade`, మరియు `/reembolso`ను smoke test చేయండి
+- [ ] operator identity/contact/address మరియు owner-approved legal reviewను private serviceలో నమోదు చేయండి
+- [ ] Stripe Checkout మరియు signed webhookను test modeలో మాత్రమే పరీక్షించండి
+- [ ] ఆమోదించబడిన sender/domainతో ఒక encrypted transactional-email deliveryని పరీక్షించండి
+- [ ] backup restore మరియు ఒక supervised, budget-capped research runను నిరూపించండి
+- [ ] donation evidenceను స్వీకరించే ముందు BRL/PIX review policyకి ఆమోదం పొందండి
+- [ ] మునుపటి gates పూర్తైన తర్వాత మాత్రమే public Checkoutను enable చేసి, కొత్త `news.json` IDని activate చేయండి
+- [ ] Home banner localized copyని ఉపయోగిస్తుందని మరియు పాత ID dismiss చేసిన తర్వాత కొత్త ID మళ్లీ కనిపిస్తుందని నిర్ధారించండి
 
-## ఎంబెడెడ్ సేవల స్మోక్ (v3.8.4+)
+## Embedded Services స్మోక్ (v3.8.4+)
 
-ఎంబెడెడ్ సేవలకు సంబంధించిన మార్పులను కలిగి ఉన్న ఏదైనా విడుదలను షిప్ చేయడానికి ముందు, ఈ క్రింది వాటిని ధృవీకరించండి:
+Embedded services మార్పులను కలిగి ఉన్న ఏ విడుదలనైనా షిప్ చేయడానికి ముందు, ఈ అంశాలను ధృవీకరించండి:
 
-### కొత్త DB బూట్ (మైగ్రేషన్ ఘర్షణలను గుర్తిస్తుంది — v3.8.4 హాట్ఫిక్స్ తర్వాత జోడించబడింది)
+### కొత్త DB బూట్ (మైగ్రేషన్ ఢీకొనుళ్లను గుర్తిస్తుంది — v3.8.4 హాట్ఫిక్స్ తర్వాత జోడించబడింది)
 
 - [ ] `DATA_DIR=$(mktemp -d) npm start &` — బూట్ కోసం 10 సెకన్లు వేచి ఉండండి
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` `"9router"`ని రిటర్న్ చేస్తుంది (404 కాదు, 500 కాదు). మైగ్రేషన్ `071_services.sql` వర్తించబడిందని, అలాగే వరుస సీడ్ చేయబడిందని నిర్ధారిస్తుంది.
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` `"9router"` ను రిటర్న్ చేస్తుంది (404 కాదు, 500 కాదు). మైగ్రేషన్ `071_services.sql` వర్తించిందని + వరుస seed చేయబడిందని నిర్ధారిస్తుంది.
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` 3 వరుసలను రిటర్న్ చేస్తుంది.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 2 వరుసలను రిటర్న్ చేస్తుంది (`070_webhooks_kind_metadata.sql` వర్తించబడిందని ధృవీకరిస్తుంది).
-- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` విజయవంతమవుతుంది — భవిష్యత్ ఘర్షణల నుంచి రక్షిస్తుంది.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 2 వరుసలను రిటర్న్ చేస్తుంది (`070_webhooks_kind_metadata.sql` వర్తించిందని ధృవీకరిస్తుంది).
+- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` విజయవంతంగా పూర్తవుతుంది — భవిష్యత్ ఢీకొనుళ్లకు రక్షణ కల్పిస్తుంది.
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` 2 నిమిషాల్లోపు `installedVersion`తో 200ని రిటర్న్ చేస్తుంది
-- [ ] `POST /api/services/9router/start` 30 సెకన్లలోపు 200ని, `state: "running"`ని రిటర్న్ చేస్తుంది
-- [ ] `GET /api/services/9router/status` `health: "healthy"`ని రిపోర్ట్ చేస్తుంది
-- [ ] `"model": "9router/auto/..."`తో `POST /v1/chat/completions` 200ని రిటర్న్ చేస్తుంది (9Router ద్వారా ఎండ్-టు-ఎండ్ రూటింగ్)
+- [ ] `POST /api/services/9router/install` 2 నిమిషాల్లోపు `installedVersion` తో 200 ను రిటర్న్ చేస్తుంది
+- [ ] `POST /api/services/9router/start` 30 సెకన్లలోపు 200 మరియు `state: "running"` ను రిటర్న్ చేస్తుంది
+- [ ] `GET /api/services/9router/status` `health: "healthy"` ను రిపోర్ట్ చేస్తుంది
+- [ ] `"model": "9router/auto/..."` తో `POST /v1/chat/completions` 200 ను రిటర్న్ చేస్తుంది (9Router ద్వారా ఎండ్-టు-ఎండ్ రూటింగ్)
 - [ ] `GET /dashboard/providers/services/9router/embed/dashboard` ప్రాక్సీలో 9Router స్థానిక UIని రెండర్ చేస్తుంది (నేరుగా `127.0.0.1:port` iframe కాదు)
-- [ ] `POST /api/services/9router/rotate-key` `{ keyRotated: true }`ని రిటర్న్ చేస్తుంది, అలాగే సేవను సక్రమంగా పునఃప్రారంభిస్తుంది
-- [ ] `POST /api/services/9router/stop` 200ని, `state: "stopped"`ని రిటర్న్ చేస్తుంది
-- [ ] `GET /api/services/9router/logs?tail=50` ఇటీవలి లైన్లను కలిగి ఉన్న `snapshot` ఈవెంట్తో SSE స్ట్రీమ్ను రిటర్న్ చేస్తుంది
-- [ ] PATHలో `npm` లేని వాతావరణంలో ఇన్స్టాల్ చేయడం 500ని, స్టాక్ ట్రేస్ లేని స్నేహపూర్వక దోష సందేశంతో రిటర్న్ చేస్తుంది
+- [ ] `POST /api/services/9router/rotate-key` `{ keyRotated: true }` ను రిటర్న్ చేస్తుంది మరియు సర్వీస్ సక్రమంగా పునఃప్రారంభమవుతుంది
+- [ ] `POST /api/services/9router/stop` 200 మరియు `state: "stopped"` ను రిటర్న్ చేస్తుంది
+- [ ] `GET /api/services/9router/logs?tail=50` ఇటీవలి పంక్తులను కలిగి ఉన్న `snapshot` ఈవెంట్తో SSE స్ట్రీమ్ను రిటర్న్ చేస్తుంది
+- [ ] `PATH` లో `npm` లేని వాతావరణంలో ఇన్స్టాల్ చేస్తే, స్నేహపూర్వక (స్టాక్-ట్రేస్ లేని) లోప సందేశంతో 500 ను రిటర్న్ చేస్తుంది
 
 ### CLIProxyAPI
 
-- [ ] `POST /api/services/cliproxy/install` 2 నిమిషాల్లోపు 200ని రిటర్న్ చేస్తుంది
-- [ ] `POST /api/services/cliproxy/start` 30 సెకన్లలోపు 200ని, `state: "running"`ని రిటర్న్ చేస్తుంది
-- [ ] `GET /api/services/cliproxy/status` `health: "healthy"`ని రిపోర్ట్ చేస్తుంది
-- [ ] `POST /api/services/cliproxy/stop` 200ని, `state: "stopped"`ని రిటర్న్ చేస్తుంది
+- [ ] `POST /api/services/cliproxy/install` 2 నిమిషాల్లోపు 200 ను రిటర్న్ చేస్తుంది
+- [ ] `POST /api/services/cliproxy/start` 30 సెకన్లలోపు 200 మరియు `state: "running"` ను రిటర్న్ చేస్తుంది
+- [ ] `GET /api/services/cliproxy/status` `health: "healthy"` ను రిపోర్ట్ చేస్తుంది
+- [ ] `POST /api/services/cliproxy/stop` 200 మరియు `state: "stopped"` ను రిటర్న్ చేస్తుంది
 - [ ] `GET /api/services/cliproxy/logs?tail=50` SSE స్ట్రీమ్ను రిటర్న్ చేస్తుంది
 
 ### భద్రతా రిగ్రెషన్
 
-- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` `403 LOCAL_ONLY`ని రిటర్న్ చేస్తుంది
-- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` `403 LOCAL_ONLY`ని రిటర్న్ చేస్తుంది
-- [ ] `/api/services/*` నుంచి వచ్చే దోష ప్రతిస్పందనల్లో `err.stack` లేదా సంపూర్ణ ఫైల్ పాత్లు ఉండవు
+- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` `403 LOCAL_ONLY` ను రిటర్న్ చేస్తుంది
+- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` `403 LOCAL_ONLY` ను రిటర్న్ చేస్తుంది
+- [ ] `/api/services/*` నుండి వచ్చే లోప ప్రతిస్పందనల్లో `err.stack` లేదా సంపూర్ణ ఫైల్ పాత్లు ఉండవు
 
 ## v3.8.0+ తనిఖీలు
 
 ఏదైనా v3.8.x విడుదలను షిప్ చేయడానికి ముందు, ఈ అదనపు అంశాలను ధృవీకరించండి:
 
-- [ ] `omniroute --tray` macOSలో బూట్ అవుతుంది (`systray2` `~/.omniroute/runtime/`లో ఇన్స్టాల్ చేయబడుతుంది)
-- [ ] `omniroute --tray` Linuxలో బూట్ అవుతుంది (DISPLAY అవసరం; సెట్ చేయకపోతే సున్నితమైన దోషం)
+- [ ] `omniroute --tray` macOSలో బూట్ అవుతుంది (`~/.omniroute/runtime/` లో systray2 ఇన్స్టాల్ చేయబడింది)
+- [ ] `omniroute --tray` Linuxలో బూట్ అవుతుంది (DISPLAY అవసరం; సెట్ చేయకపోతే సక్రమమైన లోపం)
 - [ ] `omniroute --tray` Windowsలో బూట్ అవుతుంది (PowerShell NotifyIcon, అదనపు బైనరీలు అవసరం లేదు)
 - [ ] `omniroute config tray enable` ఆటోస్టార్ట్ ఎంట్రీని సృష్టిస్తుంది; disable దాన్ని తొలగిస్తుంది
-- [ ] `npm install -g omniroute@<this-version>` ప్రాణాంతక నిష్క్రమణ లేకుండా postinstallను అమలు చేస్తుంది
-- [ ] అప్డేట్ మార్గం ఐచ్ఛిక డిపెండెన్సీలను ఉంచుతుంది: `omniroute update --apply` మరియు ఆటో-అప్డేటర్
-      `npm install -g … --include=optional`ను అమలు చేస్తాయి, తద్వారా `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, మరియు llmlingua SLM స్టాక్: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) అప్డేట్లో నిలిచి ఉంటాయి. ultra `modelPath` SLM టైర్కు
-      tinybert మోడల్ కూడా అవసరం; ఇది మొదటి వినియోగంలో `${DATA_DIR}/models/llmlingua`కు ఆటో-డౌన్లోడ్ అవుతుంది. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) ఆపై SLM ఐచ్ఛిక క్లోజర్ను
-      `dist/node_modules`లో సహ-స్థానికం చేస్తుంది, తద్వారా worker ఒకే `@huggingface/transformers` ^4.2.0
-      ఇన్స్టాన్స్ను పరిష్కరిస్తుంది — standalone trace bundles transformersను మాత్రమే బండిల్ చేస్తాయి, డైనమిక్గా దిగుమతి చేయబడే
-      ఐచ్ఛికాలను బండిల్ చేయవు; ఇది లేకపోతే worker rootలోని transformersకు వ్యతిరేకంగా llmlingua-2ను లోడ్ చేస్తుంది,
-      SLM టైర్ నిశ్శబ్దంగా fail-open అవుతుంది.
-- [ ] `.env` లేకపోయినా `omniroute status` పనిచేస్తుంది (CLI టోకెన్ పాత్, loopback మాత్రమే)
-- [ ] `curl http://localhost:20128/api/shutdown` 401ని రిటర్న్ చేస్తుంది (ఎల్లప్పుడూ రక్షిత రూట్)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401ని రిటర్న్ చేస్తుంది (loopback గార్డ్)
-- [ ] మొదటి రన్లో SQLite runtime `bundled`కు పరిష్కరిస్తుంది (ప్లాట్ఫారమ్కు చెల్లుబాటు అయ్యే bundled binary)
-- [ ] `node_modules/better-sqlite3` తొలగించబడినప్పుడు SQLite runtime `runtime`కు fallback అవుతుంది
-- [ ] Smart MCP ఫిల్టర్ వాస్తవ `playwright-mcp browser_snapshot` అవుట్పుట్ను కుదిస్తుంది (≥50% తగ్గింపు)
+- [ ] `npm install -g omniroute@<this-version>` fatal exit లేకుండా postinstallను అమలు చేస్తుంది
+- [ ] అప్డేట్ మార్గం optional depsను ఉంచుతుంది: `omniroute update --apply` మరియు auto-updater
+      `npm install -g … --include=optional` ను అమలు చేస్తాయి, తద్వారా `optionalDependencies` (better-sqlite3,
+      keytar, tls-client, మరియు llmlingua SLM stack: `@atjsh/llmlingua-2@2.0.5`,
+      `js-tiktoken`) అప్డేట్లోనూ నిలిచి ఉంటాయి. ultra `modelPath` SLM tierకు
+      tinybert model కూడా అవసరం; ఇది మొదటిసారి ఉపయోగించినప్పుడు `${DATA_DIR}/models/llmlingua` కు స్వయంచాలకంగా డౌన్లోడ్ అవుతుంది. Postinstall
+      (`scripts/build/colocateOptionals.mjs`) తర్వాత SLM optional closureను
+      `dist/node_modules` లోకి సహస్థానపరుస్తుంది, తద్వారా worker ఒకే `@huggingface/transformers` ^4.2.0
+      instanceను పరిష్కరిస్తుంది — standalone trace bundles transformersను మాత్రమే bundle చేస్తాయి, dynamicగా import చేయబడిన optionalsను కాదు; కాబట్టి ఇది లేకపోతే worker rootలోని transformersకు వ్యతిరేకంగా llmlingua-2ను లోడ్ చేస్తుంది మరియు SLM tier నిశ్శబ్దంగా fail-open అవుతుంది.
+- [ ] `.env` లేకపోయినా `omniroute status` పనిచేస్తుంది (CLI token path, loopback మాత్రమే)
+- [ ] `curl http://localhost:20128/api/shutdown` 401 ను రిటర్న్ చేస్తుంది (ఎల్లప్పుడూ రక్షించబడిన route)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` 401 ను రిటర్న్ చేస్తుంది (loopback guard)
+- [ ] మొదటి రన్లో SQLite runtime `bundled` కు resolve అవుతుంది (ప్లాట్ఫారమ్కు చెల్లుబాటు అయ్యే bundled binary)
+- [ ] `node_modules/better-sqlite3` తొలగించినప్పుడు SQLite runtime `runtime` కు fallback అవుతుంది
+- [ ] Smart MCP filter నిజమైన `playwright-mcp browser_snapshot` outputను కంప్రెస్ చేస్తుంది (≥50% తగ్గింపు)
 - [ ] మొత్తం 10 `skills/omniroute*/SKILL.md` ఫైల్లను raw GitHub URL ద్వారా పబ్లిక్గా fetch చేయవచ్చు
-- [ ] కొత్త సెటప్లో Onboarding wizard "How It Works" tier tour దశను చూపిస్తుంది
-- [ ] Home dashboard tier coverage widget కాన్ఫిగర్ చేసిన/సక్రియమైన కౌంట్లను చూపిస్తుంది
+- [ ] కొత్త setupలో Onboarding wizard "How It Works" tier tour దశను చూపిస్తుంది
+- [ ] Home dashboard tier coverage widget configured/active లెక్కలను చూపిస్తుంది
 
 ---
 
 ## 3.9.0 LTS కట్ (3.8.58లో రిహార్సల్ చేయబడింది)
 
-v3.8.59 తర్వాత తదుపరి వెర్షన్ 3.9.0, మరియు దాని చిట్కా రెండు దీర్ఘకాల శాఖలుగా మారుతుంది: `stable/v3` (v3 LTS లైన్, npm `latest`) మరియు `develop` (v4, 4.0.0కి బంప్ చేయబడింది, npm `nightly`). branch/channel మోడల్, ఫార్వర్డ్-పోర్ట్ మరియు లేబుల్లు [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) లో ఉన్నాయి; ప్లాన్ [ROADMAP](../../ROADMAP.md) (ఫేజ్ 3)లో ఉంది. కట్ ఒకసారి నడుస్తుంది; 3.8.58 ఫోర్క్లో ఎండ్ నుండి ఎండ్ వరకు రిహార్సల్ చేస్తుంది మరియు 3.8.59 [GO/NO-GO చెక్లిస్ట్తో](./LTS_GO_NO_GO.md) ముగుస్తుంది.
+v3.8.59 తర్వాతి వెర్షన్ 3.9.0 అవుతుంది, దాని టిప్ రెండు దీర్ఘకాలిక బ్రాంచ్లుగా మారుతుంది:
+`stable/v3` (v3 LTS లైన్, npm `latest`) మరియు `develop` (v4, 4.0.0కు పెంచబడుతుంది, npm
+`nightly`). బ్రాంచ్/ఛానల్ మోడల్, ఫార్వర్డ్-పోర్ట్ మరియు లేబుళ్లు
+[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md)లో ఉన్నాయి; ప్రణాళిక [ROADMAP](../../ROADMAP.md)లో
+(Phase 3) ఉంది. కట్ ఒక్కసారి మాత్రమే అమలవుతుంది;
+3.8.58 ఒక ఫోర్క్పై దీన్ని మొదటి నుండి చివరి వరకు రిహార్సల్ చేస్తుంది, మరియు 3.8.59
+[GO/NO-GO checklist](./LTS_GO_NO_GO.md)తో ముగుస్తుంది.
 
 ### డ్రై-రన్ (చదవడానికి మాత్రమే, ఎప్పుడైనా సురక్షితం)
 
 ```bash
-npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+npm run release:dry-run-lts-cut                       # వాస్తవ కట్: HEAD నుంచి 3.9.0, మునుపటి ట్యాగ్ v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # సోర్స్ కమిట్ను స్థిరపరచండి
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` executes nothing: it reads git and `gh` and prints the whole sequence — preconditions (source resolves, the source repository has full history — a shallow clone cannot push `stable/v3`, the receiving side rejects the pack at the first grafted parent, so cut from a full clone or `git fetch --unshallow origin` first — previous tag exists, `package.json` is the target version, a `release-freeze` issue is open, no open `Release branch not green` issue on an existing release branch — a branch that does not exist reports `?` unknown, never green — omni-queue lands the release PRs (G11: `config/merge-queue/config.json` valid, its `bases` manage the release branch, `mode` `live`, its label exists), the `release/*` ruleset still blocks deletion and force-push, and `stable/v3` and `develop` do not exist yet), the two branch steps, which dormant-workflow triggers and `if:` conditions turn true (and which stay gated by a repository variable or pinned to the canonical repository), the expected dist-tags (`latest` → 3.9.0, `next` and `nightly` empty) and the rollback. Exit `0` = `RESULT: READY`, `1` = a blocking precondition failed (`✗`), `2` = usage error. `--advisory <id,...>` downgrades a check to a warning (`!`) without hiding it.
+`scripts/release/dry-run-lts-cut.mjs` ఏదీ అమలు చేయదు: ఇది git మరియు `gh`ను చదివి
+మొత్తం క్రమాన్ని ప్రింట్ చేస్తుంది — ముందస్తు షరతులు (సోర్స్ పరిష్కరించబడటం, సోర్స్ రిపాజిటరీలో
+పూర్తి చరిత్ర ఉండటం — shallow clone ద్వారా `stable/v3`ను push చేయలేరు, graft చేసిన
+మొదటి parent వద్ద receiving side packను తిరస్కరిస్తుంది, కాబట్టి పూర్తి clone నుంచి కట్ చేయండి లేదా
+ముందుగా `git fetch --unshallow origin` అమలు చేయండి — మునుపటి ట్యాగ్ ఉండటం,
+`package.json` లక్ష్య వెర్షన్ కావడం, `release-freeze` issue తెరిచి ఉండటం, ఇప్పటికే ఉన్న release branchపై
+తెరిచి ఉన్న `Release branch not green` issue ఏదీ లేకపోవడం
+— లేని branch `?` unknownగా నివేదించబడుతుంది, ఎప్పుడూ greenగా కాదు — omni-queue release PRలను
+ల్యాండ్ చేయడం (G11: `config/merge-queue/config.json` చెల్లుబాటు కావాలి, దాని
+`bases` release branchను నిర్వహించాలి, `mode` `live` కావాలి, దాని లేబుల్ ఉండాలి), `release/*` ruleset
+deletion మరియు force-pushను ఇంకా నిరోధించడం, అలాగే
+`stable/v3` మరియు `develop` ఇంకా ఉనికిలో లేకపోవడం), రెండు branch దశలు, dormant-workflow
+triggers మరియు `if:` conditions ఏవి true అవుతాయో (మరియు ఏవి repository variable ద్వారా
+గేటు చేయబడతాయో లేదా canonical repositoryకి పిన్ చేయబడతాయో), ఊహించిన dist-tags (`latest` → 3.9.0,
+`next` మరియు `nightly` ఖాళీగా ఉండటం), అలాగే rollback. Exit `0` = `RESULT: READY`,
+`1` = నిరోధించే ముందస్తు షరతు విఫలమైంది (`✗`), `2` = వినియోగ లోపం.
+`--advisory <id,...>` ఒక checkను హెచ్చరికగా (`!`) తగ్గిస్తుంది, కానీ దాన్ని దాచదు.
 
-3.9.0 విడుదల ఫ్రీజ్ ఇప్పటికీ — తెరిచి ఉన్నప్పుడే నిజమైన కట్ యొక్క డ్రై-రన్ను అమలు చేయండి, ట్యాగ్ తర్వాత మరియు ఫేజ్ 12c ఫ్రీజ్ని ఎత్తే ముందు శాఖలు సృష్టించబడతాయి.
+3.9.0 release freeze ఇంకా తెరిచి ఉన్నప్పుడే వాస్తవ కట్ యొక్క dry-runను అమలు చేయండి — tag తర్వాత,
+Phase 12c freezeను ఎత్తే ముందు branches సృష్టించబడతాయి.
 
-### 3.8.58 రిహార్సల్ (ఫోర్క్ మాత్రమే)
+### 3.8.58 రిహార్సల్ (ఫోర్క్లో మాత్రమే)
 
 ```bash
-# 1. Dry-run on the current tip with rehearsal parameters
+# 1. రిహార్సల్ పారామీటర్లతో ప్రస్తుత tipపై dry-run
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
-#    repository, is refused; every step asks for confirmation on the terminal)
+# 2. FORK remoteకు వ్యతిరేకంగా అమలు చేయండి (origin, లేదా canonical
+#    repository URL కలిగిన ఏ remote అయినా తిరస్కరించబడుతుంది; ప్రతి దశ terminalలో నిర్ధారణ అడుగుతుంది)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
-#    reports a canonical-repository pin), then roll back
+# 3. ఫోర్క్లో dormant workflowsను అమలు చేసి పరీక్షించండి (dry-run canonical-repository
+#    pinను నివేదించిన చోట workflow_dispatch), తర్వాత rollback చేయండి
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-డెవలప్ బంప్ కమిట్ అనేది జిట్ ప్లంబింగ్తో నిర్మించబడింది (పనిచేసే చెట్టును తాకడం లేదు) మరియు సైకిల్-ఓపెన్ కమిట్ వలె అదే ఐదు ఫైల్లను బంప్ చేస్తుంది: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` మరియు `docs/openapi.yaml`. `[4.0.0]` CHANGELOG విభాగం మరియు దాని i18n అద్దాలు దాని మొదటి PR కంటే ముందు `develop` తర్వాత తెరవబడతాయి. స్క్రిప్ట్ ఎప్పుడూ npm డిస్ట్-ట్యాగ్లను మార్చదు — స్క్రాచ్ ప్యాకేజీలో ఉన్న వాటిని రిహార్సల్ చేస్తుంది.
+develop bump commit git plumbingతో రూపొందించబడుతుంది (working treeను తాకదు), మరియు cycle-open commitలో
+పెంచబడే అదే ఐదు ఫైళ్లను పెంచుతుంది: `package.json`, `open-sse/package.json`,
+`electron/package.json`, `package-lock.json` మరియు `docs/openapi.yaml`. `[4.0.0]`
+CHANGELOG విభాగం మరియు దాని i18n mirrors తర్వాత `develop`లో తెరవబడతాయి, దాని మొదటి
+PRకు ముందు. స్క్రిప్ట్ npm dist-tagsను ఎప్పుడూ మార్చదు — వాటిని scratch packageపై రిహార్సల్ చేయండి.
 
-### PR ప్రివ్యూ ఆర్టిఫ్యాక్ట్ (ఒకసారి నిర్మించండి, అదే బైట్లను ప్రచారం చేయండి)
+### PR ప్రివ్యూ ఆర్టిఫాక్ట్ (ఒక్కసారి build చేసి, అదే bytesను promote చేయండి)
 
-`.github/workflows/preview-artifact.yml` PR హెడ్ నుండి ఒక ఉత్పత్తి టార్బాల్ను నిర్మిస్తుంది మరియు ఆ ఖచ్చితమైన నిర్మాణాన్ని ధృవీకరిస్తుంది (#8084 స్లైస్ (a)). అదే-రిపోజిటరీ PRs మాత్రమే; ఏమీ ప్రచురించబడలేదు.
+`.github/workflows/preview-artifact.yml` ఒక PR head నుంచి ఒక production tarballను build చేసి,
+అదే buildను ధృవీకరిస్తుంది (#8084 slice (a)). ఒకే repositoryలోని PRలకు మాత్రమే; ఏదీ publish చేయబడదు.
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh workflow run preview-artifact.yml -f pr_number=<N>   # లేదా `preview-artifact` labelను జోడించండి
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
 gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
-npm install -g ./omniroute-*.tgz                          # preview install
+npm install -g ./omniroute-*.tgz                          # ప్రివ్యూ ఇన్స్టాల్
 ```
 
-రన్ `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, టార్బాల్ను ప్యాక్ చేస్తుంది, `npm run check:pack-boot` (నకిలీ రహస్యాలు, అశాశ్వత డేటా dir), రీ-ప్యాక్ చేస్తుంది మరియు డైజెస్ట్ ఒకేలా ఉంటే తప్ప విఫలమవుతుంది, ఆపై `artifact-identity.json` రికార్డ్ చేస్తుంది (హెడ్ SHA, బేస్ SHA, lockfile ABI, ప్లాట్ఫారమ్ లేదు, బిల్డ్ లేదు — `scripts/release/artifact-identity.mjs`) మరియు టార్బాల్ను ప్రత్యేక ఉద్యోగంలో ధృవీకరిస్తుంది. ప్రివ్యూను ప్రచారం చేయడం అంటే ఆ టార్బాల్ను ఇన్స్టాల్ చేయడం: మూలం నుండి ఎప్పుడూ పునర్నిర్మించవద్దు.
+Run `npm ci`, `npm run build:release`, `npm run check:pack-artifact`ను అమలు చేసి, tarballను
+pack చేస్తుంది, `npm run check:pack-boot`ను అమలు చేస్తుంది (నకిలీ secrets, తాత్కాలిక data dir),
+మళ్లీ re-pack చేసి digest ఒకేలా లేకపోతే విఫలమవుతుంది, తర్వాత `artifact-identity.json`ను నమోదు చేస్తుంది
+(head SHA, base SHA, lockfile hash, platform, arch, node ABI, bundler, build policy —
+`scripts/release/artifact-identity.mjs`) మరియు ప్రత్యేక jobలో tarballకు attestation ఇస్తుంది. ప్రివ్యూను
+promote చేయడం అంటే ఆ tarballను ఇన్స్టాల్ చేయడం: source నుంచి ఎప్పుడూ మళ్లీ build చేయకండి.
 
 ### కట్ (3.9.0, GO తర్వాత)
 
-1. GO [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) లో రికార్డ్ చేయబడింది.
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` `RESULT: READY` ని ముద్రిస్తుంది.
-3. డ్రై-రన్ ప్రింట్లు — అనే ఆదేశాలతో చేతితో `origin` లో బ్రాంచ్లను సృష్టించండి స్క్రిప్ట్ `origin` కి నెట్టడానికి నిరాకరించింది. సమీక్షించబడిన డెవలప్మెంట్ కమిట్ను మళ్లీ ఉపయోగించేందుకు, ముందుగా మీ ఫోర్క్కు వ్యతిరేకంగా 3.9.0 చిట్కాపై `--execute` రిహార్సల్ను అమలు చేయండి; ఇది SHAs రెండింటినీ ప్రింట్ చేస్తుంది మరియు అదే కమిట్లను నెట్టవచ్చు:
+1. GOను [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md)లో నమోదు చేయండి.
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` `RESULT: READY`ను ప్రింట్ చేస్తుంది.
+3. dry-run ప్రింట్ చేసే commandsతో `origin`పై branchesను చేతితో సృష్టించండి —
+   స్క్రిప్ట్ `origin`కు push చేయడాన్ని తిరస్కరిస్తుంది. సమీక్షించిన develop commitను మళ్లీ ఉపయోగించడానికి,
+   ముందుగా మీ ఫోర్క్కు వ్యతిరేకంగా 3.9.0 tipపై `--execute` రిహార్సల్ను అమలు చేయండి; ఇది రెండు SHAలను
+   ప్రింట్ చేస్తుంది, అలాగే అదే commitsను push చేయవచ్చు:
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. మొదటి PR ల్యాండ్లకు ముందు `stable/v3` మరియు `develop` (రూల్సెట్లు + విలీన క్యూ)ని రక్షించండి.
-5. డోర్మాంట్ వర్క్ఫ్లోలు శాఖ ఉనికి ద్వారా స్విచ్ ఆన్ చేయబడతాయి: `forward-port.yml` ( `stable/v3` కి పుష్), `validate-stable-pr.yml` (PRs నుండి `stable/v3`) మరియు `nightly-v4-build.yml` ( `develop` నిర్మిస్తుంది). గో-లైవ్కు ముందు, `secrets.FORWARD_PORT_TOKEN` రిపోజిటరీ రహస్యాన్ని సెట్ చేయండి (కాబట్టి CI ఫార్వర్డ్-పోర్ట్ PRs పై నడుస్తుంది); యజమాని రిపోజిటరీ వేరియబుల్ `vars.NIGHTLY_PUBLISH` `true` కి సెట్ చేసే వరకు మరియు npm ట్రస్టెడ్ పబ్లిషింగ్ `nightly-v4-build.yml` అంగీకరించే వరకు రాత్రి పబ్లిషింగ్ నిలిపివేయబడుతుంది. ఛానెల్ రిజల్యూషన్ `scripts/release/dist-tag.mjs`, అదే పరిష్కరిణి `npm-publish.yml` ఉపయోగిస్తుంది.
-6. ఛానెల్లను ధృవీకరించండి: `npm view omniroute dist-tags --json` `latest` = 3.9.0ని చూపుతుంది మరియు v4 ప్రచురించే వరకు `next` / `nightly` లేదు.
-7. రోల్బ్యాక్, అవసరమైతే: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` మరియు `npm dist-tag add omniroute@3.8.59 latest`.
+4. తొలి PR చేరకముందే `stable/v3` మరియు `develop`లను రక్షించండి (రూల్సెట్లు + మెర్జ్ క్యూ).
+5. నిష్క్రియంగా ఉన్న వర్క్ఫ్లోలు బ్రాంచ్ ఉనికిని బట్టి సక్రియమవుతాయి: `forward-port.yml` (`stable/v3`కు పుష్), `validate-stable-pr.yml` (`stable/v3`కు PRలు) మరియు `nightly-v4-build.yml`
+   (`develop`ను బిల్డ్ చేస్తుంది). గో-లైవ్కు ముందు, రిపాజిటరీ సీక్రెట్గా `secrets.FORWARD_PORT_TOKEN`ను సెట్ చేయండి (దీంతో CI
+   ఫార్వర్డ్-పోర్ట్ PRలపై నడుస్తుంది); ఓనర్ రిపాజిటరీ వేరియబుల్ `vars.NIGHTLY_PUBLISH`ను `true`కు సెట్ చేసి, npm Trusted Publishing
+   `nightly-v4-build.yml`ను అంగీకరించే వరకు నైట్లీ పబ్లిషింగ్ ఆఫ్లోనే ఉంటుంది. ఛానల్ పరిష్కరణ `scripts/release/dist-tag.mjs`లో ఉంది; `npm-publish.yml` ఉపయోగించేది కూడా ఇదే
+   రిజాల్వర్.
+6. ఛానళ్లను ధృవీకరించండి: `npm view omniroute dist-tags --json`లో `latest` = 3.9.0గా, v4 పబ్లిష్ అయ్యే వరకు `next` / `nightly` ఏవీ లేకుండా కనిపించాలి.
+7. అవసరమైతే రోల్బ్యాక్ చేయండి: `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
+   మరియు `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 
 ## రోల్బ్యాక్
 
-విడుదలలో క్లిష్టమైన సమస్య ఉంటే:
+రిలీజ్లో కీలక సమస్య ఉంటే:
 
-1. `gh release edit vX.Y.Z --prerelease` (దీనిని తాజా విడుదలగా గుర్తించకుండా చేస్తుంది)
+1. `gh release edit vX.Y.Z --prerelease` (దీనిని తాజా రిలీజ్గా గుర్తించకుండా చేస్తుంది)
 2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (వినియోగదారులు ఇంకా స్వీకరించకపోతే మాత్రమే)
-3. లేదా: `release/vX.Y.0` పై హాట్ఫిక్స్ → ప్యాచ్ విడుదల `vX.Y.(Z+1)`
-4. వెంటనే GitHub Discussions మరియు Discordలో సమాచారం తెలియజేయండి
+3. లేదా: `release/vX.Y.0` పై హాట్ఫిక్స్ → ప్యాచ్ రిలీజ్ `vX.Y.(Z+1)`
+4. వెంటనే GitHub Discussions మరియు Discordలో సమాచారాన్ని పంచుకోండి
 
 ## కఠిన నియమాలు
 
-- `main` కు నేరుగా ఎప్పుడూ కమిట్ చేయవద్దు
-- `main` లేదా `release/*` బ్రాంచ్లకు `git push --force` ఎప్పుడూ ఉపయోగించవద్దు
-- Husky హుక్స్ను ఎప్పుడూ దాటవేయవద్దు (`--no-verify`)
-- సీక్రెట్లు, ఆధారాలు లేదా `.env` ఫైళ్లను ఎప్పుడూ కమిట్ చేయవద్దు
-- కవరేజ్ ≥60/60/60/60 (స్టేట్మెంట్లు/లైన్లు/ఫంక్షన్లు/బ్రాంచ్లు)గా ఉండాలి
-- `src/`, `open-sse/`, `electron/` లేదా `bin/`లోని ప్రొడక్షన్ కోడ్ను మార్చినప్పుడు ఎల్లప్పుడూ పరీక్షలను చేర్చండి లేదా నవీకరించండి
+- `main` కు నేరుగా ఎప్పుడూ commit చేయకండి
+- `main` లేదా `release/*` బ్రాంచ్లకు `git push --force` ఎప్పుడూ ఉపయోగించకండి
+- Husky hooks ను (`--no-verify`) ఎప్పుడూ దాటవేయకండి
+- secrets, credentials లేదా `.env` ఫైళ్లను ఎప్పుడూ commit చేయకండి
+- Coverage ≥60/60/60/60 (statements/lines/functions/branches)గా తప్పనిసరిగా ఉండాలి
+- `src/`, `open-sse/`, `electron/` లేదా `bin/`లో production code మార్చినప్పుడు ఎల్లప్పుడూ tests ను చేర్చండి లేదా నవీకరించండి
 
-## ఆటోమేటెడ్ సమకాలీకరణ తనిఖీ
+## ఆటోమేటెడ్ సింక్ తనిఖీ
 
-PR తెరవడానికి ముందు డాక్యుమెంటేషన్ సమకాలీకరణ గార్డ్ను స్థానికంగా అమలు చేయండి:
+PR తెరవడానికి ముందు docs sync guard ను స్థానికంగా అమలు చేయండి:
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI ఈ తనిఖీని `.github/workflows/ci.yml`లో (lint జాబ్) కూడా అమలు చేస్తుంది.
+CI ఈ తనిఖీని `.github/workflows/ci.yml`లో కూడా అమలు చేస్తుంది (lint job).
