@@ -48,6 +48,7 @@ import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfte
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
 import { maybeWrapLengthContinuation } from "../../services/streamLengthContinuation.ts";
 import { persistCodexChildQuotaResponse } from "../../services/codexAccount/index.ts";
+import { observeMuseSubscriptionUsage } from "../../services/museSubscriptionUsage.ts";
 import {
   captureCodexConnectionFence,
   runWithCodexConnectionFence,
@@ -557,6 +558,13 @@ export async function executeProviderRequest(
                 log?.debug?.("CODEX", `Failed to persist codex quota state: ${errMessage}`);
               }
             }
+            // Muse Code reports its subscription usage in the stream itself; keep the reading.
+            res.response = await observeMuseSubscriptionUsage({
+              provider,
+              connectionId: attemptConnectionId,
+              response: res.response,
+              isProbe: shouldIsolateProbeFailures,
+            });
             if (
               attemptConnectionId &&
               res.response.status === 429 &&
@@ -714,6 +722,12 @@ export async function executeProviderRequest(
                   const retryRes = normalizeExecutorResult(retryRaw);
                   const retryOk = retryRes.response.status >= 200 && retryRes.response.status < 300;
                   if (retryOk && retryRes.response.body) {
+                    retryRes.response = await observeMuseSubscriptionUsage({
+                      provider,
+                      connectionId: attemptConnectionId,
+                      response: retryRes.response,
+                      isProbe: shouldIsolateProbeFailures,
+                    });
                     if (res.upstreamHttpSelection)
                       res.upstreamHttpSelection.current = continuation
                         ? null
