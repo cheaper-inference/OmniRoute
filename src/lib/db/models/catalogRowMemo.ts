@@ -4,6 +4,18 @@ import type { SqliteAdapter } from "../adapters/types";
 const MAX_ENTRIES = 256;
 const MAX_SOURCE_LENGTH = 2 * 1024 * 1024;
 
+// Decoded catalog data is JSON-derived and acyclic. Traverse iteratively so
+// nesting in model metadata cannot overflow the stack on the initial read.
+function freezeCatalogRow(value: unknown): void {
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const item = pending.pop();
+    if (item === null || typeof item !== "object" || Object.isFrozen(item)) continue;
+    Object.freeze(item);
+    for (const child of Object.values(item)) pending.push(child);
+  }
+}
+
 export function createCatalogRowMemo<T>() {
   type Entry = { source: string; decoded: T };
   type State = { rows: Map<string, Entry>; sourceLength: number };
@@ -24,6 +36,7 @@ export function createCatalogRowMemo<T>() {
     }
     const decoded = previous?.source === source ? previous.decoded : decode();
     if (source.length > MAX_SOURCE_LENGTH) return decoded;
+    if (previous?.source !== source) freezeCatalogRow(decoded);
 
     while (
       state.rows.size >= MAX_ENTRIES ||
