@@ -87,6 +87,9 @@ test("Neon has a model spec so the output cap is not the conservative fallback",
     assert.ok(spec, `${id} must resolve a spec`);
     assert.equal(spec.maxOutputTokens, 65536);
     assert.equal(spec.supportsTools, true);
+    // Google documents four thinking levels with high as the default.
+    assert.deepEqual(spec.geminiThinkingLevels, ["low", "medium", "high", "xhigh"]);
+    assert.equal(spec.defaultGeminiThinkingLevel, "high");
   }
 });
 
@@ -97,8 +100,10 @@ test("gemini API-key provider lists gemini-4-neon", () => {
   assert.equal(m.supportsVision, true);
 });
 
-test("Neon shares the Gemini 4 quota family", () => {
-  for (const id of TIERS) assert.equal(getAntigravityQuotaFamily(`agy/${id}`), "argon");
+test("Neon tiers bill against the Gemini quota family, not Argon (#20857)", () => {
+  for (const id of [...TIERS, "gemini-4-neon"]) {
+    assert.equal(getAntigravityQuotaFamily(`agy/${id}`), "gemini", id);
+  }
 });
 
 test("Antigravity executor caps Neon tiers at the declared 65535, not the 16384 fallback", async () => {
