@@ -1112,20 +1112,72 @@ test("an error while a preflight starts does not stop the tick", async () => {
   h.addPr(1);
   h.addPr(2);
   await store(h, { 2: decided(h, 2, "green") });
-  const compose = h.modules.compose.composeCandidate;
-  h.modules.compose.composeCandidate = (input) => {
-    if (input.batchId.startsWith("pf")) throw new Error("git merge-tree failed (exit 128)");
-    return compose(input);
+  // The fetch of the tip and the heads fails for the preflights (the batch of #2 has its own).
+  const fetch = h.modules.compose.fetchInputs;
+  h.modules.compose.fetchInputs = (input) => {
+    if (input.prs.some((pr) => pr.n === 1)) throw new Error("git fetch failed (exit 128)");
+    return fetch(input);
   };
   const result = await h.tick();
   assert.ok(
-    said(result, /preflight: starting the runs failed \(git merge-tree failed \(exit 128\)\)/),
+    said(result, /preflight: starting the runs failed \(git fetch failed \(exit 128\)\)/),
     result.decisions.join("\n")
   );
   assert.deepEqual(await inFlightPrs(h), [2], "the batch of this tick is composed as always");
   assert.equal(await statusOf(h, 1), "queued");
   assert.deepEqual(preflightRefs(h), []);
-  h.modules.compose.composeCandidate = compose;
+  h.modules.compose.fetchInputs = fetch;
   await h.tick();
   assert.equal(await statusOf(h, 1), "testing");
+});
+
+test("a start that throws for one PR does not hold the others", async () => {
+  for (const failing of ["compose", "push"]) {
+    const h = harness(true);
+    h.addPr(1);
+    h.addPr(2);
+    const { composeCandidate, pushCandidate } = h.modules.compose;
+    if (failing === "compose") {
+      h.modules.compose.composeCandidate = (input) => {
+        if (input.batchId === "pf1") throw new Error("git merge-tree failed\n(exit 128)");
+        return composeCandidate(input);
+      };
+    } else {
+      h.modules.compose.pushCandidate = (input) => {
+        if (/\/pf1-/.test(input.ref)) throw new Error("push declined:\n  ruleset");
+        return pushCandidate(input);
+      };
+    }
+    const why =
+      failing === "compose"
+        ? "could not start: git merge-tree failed (exit 128)"
+        : "could not start: push declined: ruleset";
+    const result = await h.tick();
+    assert.ok(!said(result, /starting the runs failed/), result.decisions.join("\n"));
+    // #1 is not held by a run that cannot start; #2 starts in the same tick.
+    const failed = await entryOf(h, 1);
+    assert.deepEqual([failed.status, failed.why], ["infra", why], failing);
+    assert.equal(await statusOf(h, 2), "testing", failing);
+    assert.deepEqual(
+      preflightRefs(h).map((ref) =>
+        ref
+          .replace(/-[0-9a-f]{12}$/, "")
+          .split("/")
+          .at(-1)
+      ),
+      ["pf2"]
+    );
+    const events = await eventsOf(h, "preflight-infra");
+    assert.deepEqual(
+      events.map((e) => [e.prs, e.batchId, e.detail]),
+      [[[1], undefined, why]]
+    );
+    const stats = await statsOf(h);
+    assert.deepEqual([stats.started, stats.infra], [1, 1]);
+    assert.deepEqual(validateState(await h.state()), []);
+    // The next tick admits #1 as it would without the pre-admission, with its label.
+    await h.tick();
+    assert.deepEqual(await inFlightPrs(h), [1], failing);
+    assert.equal(queueLabelRemovals(h, 1).length, 0);
+  }
 });

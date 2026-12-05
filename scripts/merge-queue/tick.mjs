@@ -7425,6 +7425,8 @@ class Tick {
    * A composition that leaves the PR out (a conflict with the tip, a head already in the base, a
    * head that moved) pushes nothing and writes nothing: the entry becomes `infra`, so the PR is
    * not held by a verdict that cannot come and the rules that own those cases decide about it.
+   * A composition or a push that THROWS for one PR is caught for that PR alone: it is admitted
+   * without a verdict (`could not start: …`, a `preflight-infra` event) and the others start.
    */
   async composePreflights(pulls) {
     const refs = pulls.map((pr) => {
@@ -7437,42 +7439,55 @@ class Tick {
     for (const pr of refs) {
       const key = String(pr.n);
       const entry = this.s.preflight[key];
-      const batchId = preflightIdFor(pr.n, entry.attempt);
-      const result = this.m.compose.composeCandidate({
-        git,
-        base: this.base,
-        baseSha: tip,
-        prs: [pr],
-        batchId,
-        heads,
-      });
-      if (!result.candidateSha || !(result.included ?? []).some((inc) => inc.n === pr.n)) {
-        const cause = result.excludedBaseConflict?.length
-          ? "it conflicts with the tip"
-          : result.alreadyInBase?.length
-            ? "its head is already in the base"
-            : result.excludedHeadMoved?.length
-              ? "its head moved"
-              : "nothing was composed";
-        const why = `not composable on ${head12(tip)}: ${cause}`;
-        this.storePreflight(key, this.decidedPreflight(entry, { status: "infra", why }));
-        this.note(`${batchId}: #${pr.n} ${why}; no preflight, the existing rules decide`);
-        continue;
+      try {
+        await this.composePreflight(pr, entry, { git, tip, heads, startedAt });
+      } catch (error) {
+        // One PR whose run cannot start must not hold the others, nor itself: it is admitted.
+        const cause = String(error?.message ?? error)
+          .replace(/\s+/g, " ")
+          .trim();
+        this.admitWithoutVerdict(key, entry, `could not start: ${cause}`.slice(0, 200));
       }
-      const ref = candidateRef(this.base, batchId, result.candidateSha);
-      await this.pushRef(result.candidateSha, ref);
-      this.storePreflight(key, {
-        ...entry,
-        status: "testing",
-        batchId,
-        candidateRef: ref,
-        candidateSha: result.candidateSha,
-        baseSha: result.baseSha ?? tip,
-        startedAt,
-      });
-      this.countPreflight("started");
-      this.note(`${batchId}: pushed #${pr.n} as ${ref} (preflight on ${head12(tip)})`);
     }
+  }
+
+  /** One PR of composePreflights: compose `pr` on `tip`, push it, store its entry as testing. */
+  async composePreflight(pr, entry, { git, tip, heads, startedAt }) {
+    const key = String(pr.n);
+    const batchId = preflightIdFor(pr.n, entry.attempt);
+    const result = this.m.compose.composeCandidate({
+      git,
+      base: this.base,
+      baseSha: tip,
+      prs: [pr],
+      batchId,
+      heads,
+    });
+    if (!result.candidateSha || !(result.included ?? []).some((inc) => inc.n === pr.n)) {
+      const cause = result.excludedBaseConflict?.length
+        ? "it conflicts with the tip"
+        : result.alreadyInBase?.length
+          ? "its head is already in the base"
+          : result.excludedHeadMoved?.length
+            ? "its head moved"
+            : "nothing was composed";
+      const why = `not composable on ${head12(tip)}: ${cause}`;
+      this.storePreflight(key, this.decidedPreflight(entry, { status: "infra", why }));
+      return this.note(`${batchId}: #${pr.n} ${why}; no preflight, the existing rules decide`);
+    }
+    const ref = candidateRef(this.base, batchId, result.candidateSha);
+    await this.pushRef(result.candidateSha, ref);
+    this.storePreflight(key, {
+      ...entry,
+      status: "testing",
+      batchId,
+      candidateRef: ref,
+      candidateSha: result.candidateSha,
+      baseSha: result.baseSha ?? tip,
+      startedAt,
+    });
+    this.countPreflight("started");
+    this.note(`${batchId}: pushed #${pr.n} as ${ref} (preflight on ${head12(tip)})`);
   }
 
   /**
