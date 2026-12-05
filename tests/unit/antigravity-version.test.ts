@@ -262,3 +262,73 @@ test("a body that stalls after the headers is cut by the lookup deadline (#20306
   assert.equal(await pending, ANTIGRAVITY_CLI_FALLBACK_VERSION);
   assert.equal(cancelled, true);
 });
+
+function captureLogs(t: { after: (fn: () => void) => void }): string[] {
+  const lines: string[] = [];
+  for (const method of ["log", "info", "warn", "error"] as const) {
+    const original = console[method];
+    console[method] = (...args: unknown[]) => {
+      lines.push(
+        args.map((arg) => (typeof arg === "string" ? arg : JSON.stringify(arg))).join(" ")
+      );
+    };
+    t.after(() => {
+      console[method] = original;
+    });
+  }
+  return lines;
+}
+
+test("a lookup that started before a clear does not write its failure back (#20151)", async () => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const slowFailingFetch = async () => {
+    await gate;
+    throw new Error("network down");
+  };
+
+  const stale = resolveAntigravityCliVersion(slowFailingFetch as typeof fetch);
+  clearAntigravityVersionCaches();
+  release?.();
+  assert.equal(await stale, ANTIGRAVITY_CLI_FALLBACK_VERSION);
+
+  let calls = 0;
+  const recoveredFetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ tag_name: "v1.6.2" }), { status: 200 });
+  };
+  assert.equal(await resolveAntigravityCliVersion(recoveredFetch as typeof fetch), "1.6.2");
+  assert.equal(calls, 1, "the cleared lookup must not leave a failure backoff behind");
+});
+
+test("an outage is reported once, re-armed after recovery, without the raw error (#20151)", async (t) => {
+  const lines = captureLogs(t);
+  let now = 1_000;
+  Date.now = () => now;
+  const secret = "upstream said: token=abc123";
+  const failingFetch = async () => {
+    throw new Error(secret);
+  };
+  const okFetch = async () => new Response(JSON.stringify({ tag_name: "v1.6.0" }), { status: 200 });
+
+  await resolveAntigravityCliVersion(failingFetch as typeof fetch);
+  now += ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS + 1;
+  await resolveAntigravityCliVersion(failingFetch as typeof fetch);
+  const outage = lines.filter((line) => line.includes("Antigravity release lookup failed"));
+  assert.equal(outage.length, 1, "one warning per outage");
+  assert.match(outage[0], /"product":"cli"/);
+  assert.match(outage[0], /"reason":"network"/);
+  assert.ok(!lines.join("\n").includes(secret), "the raw error message is never logged");
+
+  now += ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS + 1;
+  assert.equal(await resolveAntigravityCliVersion(okFetch as typeof fetch), "1.6.0");
+  now += ANTIGRAVITY_VERSION_CACHE_TTL_MS + 1;
+  await resolveAntigravityCliVersion(failingFetch as typeof fetch);
+  assert.equal(
+    lines.filter((line) => line.includes("Antigravity release lookup failed")).length,
+    2,
+    "a new outage after recovery is reported again"
+  );
+});
