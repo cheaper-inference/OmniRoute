@@ -1307,7 +1307,7 @@
     "scaffold": "ایجاد ساختار اولیه یک افزونه جدید"
   },
   "launch": {
-    "description": "اجرای Claude Code با اتصال به OmniRoute (محلی یا راه دور، با --profile)",
+    "description": "یک ابزار کدنویسی هوش مصنوعی را با اشاره به OmniRoute اجرا کنید: omniroute launch <tool> (اگر ابزاری نام برده نشود، Claude Code)",
     "token": "توکنی که کلاینت Claude باید ارسال کند (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute در {port} در دسترس نیست. آن را با 'omniroute serve' راهاندازی کنید.",
     "notFound": "CLI مربوط به 'claude' در PATH یافت نشد.",

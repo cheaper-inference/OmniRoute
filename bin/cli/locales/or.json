@@ -1307,7 +1307,7 @@
     "scaffold": "ଏକ ନୂଆ ପ୍ଲଗଇନ୍ ବଏଲରପ୍ଲେଟ୍‌ର ଢାଞ୍ଚା ସୃଷ୍ଟି କରନ୍ତୁ"
   },
   "launch": {
-    "description": "OmniRoute ପ୍ରତି ନିର୍ଦ୍ଦେଶିତ Claude Code ଚାଲୁ କରନ୍ତୁ (ସ୍ଥାନୀୟ କିମ୍ବା ରିମୋଟ୍, --profile ସହ)",
+    "description": "OmniRoute ଉଦ୍ଦେଶ୍ୟରେ ନିର୍ଦ୍ଦେଶିତ ଏକ AI କୋଡିଂ ଟୁଲ୍ ଚାଲୁ କରନ୍ତୁ: omniroute launch <tool> (କୌଣସି ଟୁଲ୍ର ନାମ ଦିଆଯାଇନଥିଲେ Claude Code)",
     "token": "Claude କ୍ଲାଏଣ୍ଟ ପଠାଇବାକୁ ଥିବା ଟୋକେନ୍ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} ରେ OmniRoute ସହ ସଂଯୋଗ ସ୍ଥାପନ ହୋଇପାରୁନାହିଁ। ଏହାକୁ 'omniroute serve' ସହ ଆରମ୍ଭ କରନ୍ତୁ।",
     "notFound": "'claude' CLI PATH ରେ ମିଳିଲା ନାହିଁ।",

@@ -1307,7 +1307,7 @@
     "scaffold": "Generiši novi boilerplate za dodatak"
   },
   "launch": {
-    "description": "Pokrenite Claude Code usmjeren na OmniRoute (lokalno ili udaljeno, pomoću --profile)",
+    "description": "Pokrenite AI alat za programiranje usmjeren na OmniRoute: omniroute launch <tool> (Claude Code ako alat nije naveden)",
     "token": "Token koji Claude klijent treba poslati (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nije dostupan na {port}. Pokrenite ga pomoću 'omniroute serve'.",
     "notFound": "'claude' CLI nije pronađen u PATH-u.",
