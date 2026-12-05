@@ -19,9 +19,9 @@ import {
 } from "@/lib/usage/claudeResetCredits";
 import { getProviderConnectionById } from "@/lib/db/providers";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
+import { redeemCodexAppServerResetCredit } from "@/lib/usage/codexAppServerReset";
 import {
   CodexAppServerQuotaError,
-  consumeCodexAppServerResetCredit,
   isCodexAppServerQuotaConnection,
   listCodexAppServerResetCredits,
 } from "@omniroute/open-sse/services/usage/codexAppServer.ts";
@@ -54,7 +54,16 @@ function buildErrorResponse(error: unknown) {
     : "Reset-credit request failed.";
   if (error instanceof CodexAppServerQuotaError) {
     console.error("[API] /api/usage/codex-reset-credit error:", code, message);
-    return NextResponse.json({ ok: false, code, error: message, usage: error.usage }, { status });
+    return NextResponse.json(
+      {
+        ok: false,
+        code,
+        error: message,
+        usage: error.usage,
+        appServerCacheFloorAt: error.usage?.fetchedAt,
+      },
+      { status }
+    );
   }
   console.error("[API] /api/usage/codex-reset-credit error:", error);
   return NextResponse.json({ ok: false, code, error: message }, { status });
@@ -150,9 +159,9 @@ export async function POST(request: Request) {
     const connection = await resolveResetCreditConnection(request, connectionId);
     if (connection instanceof Response) return connection;
     if (connection && isCodexAppServerQuotaConnection(connection)) {
-      const result = await consumeCodexAppServerResetCredit(
+      const result = await redeemCodexAppServerResetCredit(
+        connection,
         connectionId,
-        connection.providerSpecificData,
         idempotencyKey,
         creditId
       );

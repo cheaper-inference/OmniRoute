@@ -149,7 +149,6 @@ export default function QuotaCard({
   const canRedeemResetCredit = computeCanRedeemResetCredit(connection.provider, quotas, {
     raw: quota?.raw,
     authType: connection.authType,
-    codexTransport: connection.providerSpecificData?.codexTransport,
   });
 
   return (

@@ -9,8 +9,22 @@ const dataDir = mkdtempSync(join(tmpdir(), "omniroute-codex-app-credits-"));
 process.env.DATA_DIR = dataDir;
 process.env.API_KEY_SECRET = "test-app-server-credits-key";
 
-const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
+const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
+const { createProviderConnection, getProviderConnectionById, updateProviderConnection } =
+  await import("../../src/lib/db/providers.ts");
+const {
+  getProviderLimitsCache,
+  getAllProviderLimitsCache,
+  setProviderLimitsCache,
+  setProviderLimitsCacheBatch,
+} = await import("../../src/lib/db/providerLimits.ts");
+const { getUsageForProvider } = await import("../../open-sse/services/usage.ts");
+const { setCodexUsageFetchForTests } = await import("../../open-sse/services/usage/codex.ts");
+const { getAllModelLockouts, lockExactModel, lockModel } =
+  await import("../../open-sse/services/accountFallback.ts");
+const { RateLimitReason } = await import("../../open-sse/config/constants.ts");
+const { codexAppServerQuotaBinding } =
+  await import("../../open-sse/executors/codex/appServerTransport.ts");
 const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { GET: readUsage } = await import("../../src/app/api/usage/[connectionId]/route.ts");
@@ -182,8 +196,11 @@ test("the quota dashboard supports native and legacy App Server usage through th
       balance: 4.5,
     });
     assert.equal(supportsProviderQuota(connection.provider, connection), true);
-    const rows = parseQuotaData(connection.provider, usage);
-    assert.equal(computeCanRedeemResetCredit(connection.provider, rows, { raw: usage }), true);
+    const cached = getAllProviderLimitsCache()[connection.id];
+    assert.equal(usage.fetchedAt, cached.fetchedAt);
+    assert.equal(cached.resetCreditRedemptionAvailable, true);
+    const rows = parseQuotaData(connection.provider, cached);
+    assert.equal(computeCanRedeemResetCredit(connection.provider, rows, { raw: cached }), true);
     assert.equal(rows.find((row: { name: string }) => row.name === "session")?.used, 36);
     assert.equal(
       rows.find((row: { name: string }) => row.name === "banked_reset_credits")?.creditCount,
@@ -233,6 +250,16 @@ test("the authorized reset route consumes a specifically selected banked credit 
     const result = await response.json();
     assert.equal(result.outcome, "reset");
     assert.equal(result.usage.bankedResetCredits, 0);
+    const persisted = getProviderLimitsCache(connection.id)!;
+    assert.equal(persisted.fetchedAt, result.appServerCacheFloorAt);
+    assert.equal(persisted.bankedResetCredits, 0);
+    assert.equal(persisted.resetCreditRedemptionAvailable, false);
+    const delayed = { ...persisted, fetchedAt: "2000-01-01T00:00:00.000Z", bankedResetCredits: 1 };
+    setProviderLimitsCache(connection.id, delayed);
+    const published = { [connection.id]: delayed };
+    setProviderLimitsCacheBatch([{ connectionId: connection.id, entry: delayed }], published);
+    assert.equal(published[connection.id].bankedResetCredits, 0);
+    assert.equal(getProviderLimitsCache(connection.id)?.bankedResetCredits, 0);
     assert.deepEqual(daemon.selections, [
       { creditId: "fixture-credit", idempotencyKey: "fixture-attempt-id" },
     ]);
@@ -250,6 +277,7 @@ test("account changes, unbound selections and older daemon capabilities do not m
   account = "different-account";
   const mismatch = await redeem(connection.id, currentToken);
   assert.equal(mismatch.status, 409);
+  assert.equal(getProviderLimitsCache(connection.id), null);
   assert.deepEqual(daemon.selections, []);
 
   account = "fixture-account";
@@ -286,14 +314,10 @@ test("a count without credit details or a bound account keeps the banked count r
     assert.equal(response.status, 200);
     const raw = await response.json();
     assert.equal(raw.bankedResetCredits, 1);
-    const rows = parseQuotaData(connection.provider, raw);
-    assert.equal(
-      computeCanRedeemResetCredit(connection.provider, rows, {
-        raw,
-        codexTransport: legacy ? "app-server" : undefined,
-      }),
-      false
-    );
+    const cached = getAllProviderLimitsCache()[connection.id];
+    assert.equal(cached.resetCreditRedemptionAvailable, false);
+    const rows = parseQuotaData(connection.provider, cached);
+    assert.equal(computeCanRedeemResetCredit(connection.provider, rows, { raw: cached }), false);
     assert.deepEqual(daemon.selections, []);
   }
 });
@@ -315,6 +339,8 @@ test("an ambiguous consume refreshes usage and refuses to spend a different cred
   const unconfirmed = await first.json();
   assert.equal(unconfirmed.code, "codex_app_server_reset_unconfirmed");
   assert.equal(unconfirmed.usage.bankedResetCredits, 0);
+  assert.equal(getProviderLimitsCache(connection.id)?.fetchedAt, unconfirmed.appServerCacheFloorAt);
+  assert.equal(getProviderLimitsCache(connection.id)?.bankedResetCredits, 0);
   const retry = await redeem(connection.id, token);
   assert.equal(retry.status, 409);
   assert.equal((await retry.json()).usage.bankedResetCredits, 0);
@@ -336,6 +362,175 @@ test("a committed reset with a changed account during refresh reports pending us
   const detail = await (await list(connection.id)).json();
   const response = await redeem(connection.id, detail.credits[0].selectionToken);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, outcome: "reset", refreshPending: true });
+  const result = await response.json();
+  assert.equal(result.outcome, "reset");
+  assert.equal(result.refreshPending, true);
+  assert.equal(result.usage, undefined);
+  assert.ok(Number.isFinite(Date.parse(result.appServerCacheFloorAt)));
+  assert.equal(getProviderLimitsCache(connection.id), null);
   assert.equal(daemon.selections.length, 1);
+});
+
+test("legacy connections use ordinary OAuth usage when the App Server feature is disabled or lacks configuration", async () => {
+  const daemon = mockDaemon(() => snapshot());
+  const previous = process.env.OMNIROUTE_CODEX_APP_SERVER_ENABLED;
+  const fallbackCalls: string[] = [];
+  setCodexUsageFetchForTests(async (input) => {
+    fallbackCalls.push(String(input));
+    return Response.json({
+      plan_type: "plus",
+      rate_limit: { primary_window: { used_percent: 36 } },
+    });
+  });
+  try {
+    process.env.OMNIROUTE_CODEX_APP_SERVER_ENABLED = "false";
+    await getUsageForProvider({
+      provider: "codex",
+      providerSpecificData: { ...config, codexTransport: "app-server" },
+    });
+    process.env.OMNIROUTE_CODEX_APP_SERVER_ENABLED = "true";
+    await getUsageForProvider({
+      provider: "codex",
+      providerSpecificData: {
+        codexTransport: "app-server",
+        codexAppServerUrl: "invalid-fixture-url",
+      },
+    });
+    await getUsageForProvider({ provider: "codex-app-server", providerSpecificData: config });
+    assert.equal(fallbackCalls.length, 2);
+    assert.ok(fallbackCalls.every((url) => new URL(url).pathname.endsWith("/wham/usage")));
+    assert.equal(daemon.methods.filter((method) => method === "account/rateLimits/read").length, 1);
+  } finally {
+    setCodexUsageFetchForTests(null);
+    if (previous === undefined) delete process.env.OMNIROUTE_CODEX_APP_SERVER_ENABLED;
+    else process.env.OMNIROUTE_CODEX_APP_SERVER_ENABLED = previous;
+  }
+});
+
+test("confirmed legacy reset releases only the captured ordinary quota scope and its family lock", async () => {
+  const connection = await newConnection(true);
+  const until = new Date(Date.now() + 60_000).toISOString();
+  await updateProviderConnection(connection.id, {
+    providerSpecificData: {
+      ...config,
+      codexTransport: "app-server",
+      codexScopeRateLimitedUntil: { codex: until, spark: until },
+      codexScopeRateLimitSource: { codex: "quota_reset", spark: "quota_reset" },
+    },
+  });
+  lockModel("codex", connection.id, "gpt-5.3-codex", RateLimitReason.QUOTA_EXHAUSTED, 60_000);
+  lockModel("codex", connection.id, "gpt-5.3-codex-spark", RateLimitReason.QUOTA_EXHAUSTED, 60_000);
+  lockExactModel("codex", connection.id, "gpt-5.3-codex", "model_capacity", 60_000);
+  mockDaemon(
+    () => snapshot(),
+    () => ({ outcome: "reset" })
+  );
+  const listed = await (await list(connection.id)).json();
+  assert.equal((await redeem(connection.id, listed.credits[0].selectionToken)).status, 200);
+  const data = (await getProviderConnectionById(connection.id))?.providerSpecificData as Record<
+    string,
+    unknown
+  >;
+  assert.deepEqual(data.codexScopeRateLimitedUntil, { spark: until });
+  const remaining = getAllModelLockouts().filter((lock) => lock.connectionId === connection.id);
+  assert.deepEqual(remaining.map(({ model, scope }) => [model, scope]).sort(), [
+    ["gpt-5.3-codex", "exact"],
+    ["spark", "quota_family"],
+  ]);
+});
+
+test("native quota cooldown recovery requires affirmative matched evidence and preserves a newer failure", async () => {
+  const priorUntil = new Date(Date.now() + 60_000).toISOString();
+  const laterUntil = new Date(Date.now() + 120_000).toISOString();
+  for (const [ordinaryUsageAllowed, newerFailure] of [
+    [true, false],
+    [null, false],
+    [true, true],
+  ] as const) {
+    const connection = await newConnection();
+    await updateProviderConnection(connection.id, {
+      testStatus: "rate_limited",
+      lastErrorType: "quota_exhausted",
+      lastErrorAt: new Date().toISOString(),
+      rateLimitedUntil: priorUntil,
+      errorCode: 429,
+    });
+    mockDaemon(
+      () => ({ ...snapshot(), ordinaryUsageAllowed }),
+      () => {
+        if (newerFailure) {
+          getDbInstance()
+            .prepare("UPDATE provider_connections SET rate_limited_until = ? WHERE id = ?")
+            .run(laterUntil, connection.id);
+        }
+        return { outcome: "reset" };
+      }
+    );
+    const listed = await (await list(connection.id)).json();
+    assert.equal((await redeem(connection.id, listed.credits[0].selectionToken)).status, 200);
+    const current = await getProviderConnectionById(connection.id);
+    assert.equal(
+      current?.rateLimitedUntil ?? null,
+      newerFailure ? laterUntil : ordinaryUsageAllowed ? null : priorUntil
+    );
+  }
+});
+
+function replaceDaemon(connectionId: string) {
+  getDbInstance()
+    .prepare(
+      `UPDATE provider_connections SET provider_specific_data = json_set(
+      provider_specific_data, '$.codexAppServerUrl', ?
+    ) WHERE id = ?`
+    )
+    .run("ws://replacement-fixture:1456", connectionId);
+}
+
+test("a matched reset refresh cannot publish old usage after the configured daemon changes", async () => {
+  const connection = await newConnection();
+  mockDaemon(
+    () => snapshot(),
+    () => {
+      replaceDaemon(connection.id);
+      return { outcome: "reset" };
+    }
+  );
+  const listed = await (await list(connection.id)).json();
+  const response = await redeem(connection.id, listed.credits[0].selectionToken);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.outcome, "reset");
+  assert.equal(result.refreshPending, true);
+  assert.equal(result.usage, undefined);
+  assert.equal(getProviderLimitsCache(connection.id), null);
+});
+
+test("an in-flight read and a delayed batch cannot publish data for a replaced daemon", async () => {
+  const connection = await newConnection();
+  const appServerBinding = codexAppServerQuotaBinding(
+    await getProviderConnectionById(connection.id)
+  );
+  assert.ok(appServerBinding);
+  mockDaemon(() => {
+    replaceDaemon(connection.id);
+    return snapshot();
+  });
+  const result = await readUsage(new Request(`http://localhost/api/usage/${connection.id}`), {
+    params: Promise.resolve({ connectionId: connection.id }),
+  });
+  assert.equal(result.status, 409);
+  const entry = {
+    quotas: { session: {} },
+    plan: null,
+    message: null,
+    fetchedAt: new Date().toISOString(),
+    resetCreditRedemptionAvailable: true,
+  };
+  const published = { [connection.id]: entry };
+  setProviderLimitsCacheBatch(
+    [{ connectionId: connection.id, entry, appServerBinding }],
+    published
+  );
+  assert.equal(published[connection.id], undefined);
+  assert.equal(getProviderLimitsCache(connection.id), null);
 });

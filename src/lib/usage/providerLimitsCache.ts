@@ -45,6 +45,9 @@ export function toProviderLimitsCacheEntry(
       ? { rateLimitReachedType: usage.rateLimitReachedType }
       : {}),
     bankedResetCredits: Number.isFinite(bankedResetCredits) ? bankedResetCredits : undefined,
+    ...(typeof usage.resetCreditRedemptionAvailable === "boolean"
+      ? { resetCreditRedemptionAvailable: usage.resetCreditRedemptionAvailable }
+      : {}),
     paidCredits: parseCodexPaidCredits(usage.paidCredits),
     billing: sanitizeProviderBillingStatus(usage.billing),
     quotaGroups: Array.isArray(usage.quotaGroups)

@@ -3,6 +3,7 @@ import {
   resolveAppServerConfig,
   type CodexAppServerConfig,
 } from "../../executors/codex/appServerConfig.ts";
+export { isCodexAppServerQuotaConnection } from "../../executors/codex/appServerTransport.ts";
 import { opaqueTokenFingerprint } from "../../utils/opaqueTokenFingerprint.ts";
 import { buildCodexUsageQuotas } from "../codexUsageQuotas.ts";
 
@@ -12,20 +13,6 @@ const TIMEOUT_MS = 8_000;
 // The daemon's upstream redemption request can take up to 10 seconds.
 const CONSUME_TIMEOUT_MS = 12_000;
 type JsonRecord = Record<string, unknown>;
-
-// Native connections and the explicit legacy transport both use the daemon's account.
-export function isCodexAppServerQuotaConnection(
-  connection: {
-    provider?: unknown;
-    providerSpecificData?: unknown;
-  } | null
-): boolean {
-  return (
-    connection?.provider === "codex-app-server" ||
-    (connection?.provider === "codex" &&
-      asRecord(connection.providerSpecificData).codexTransport === "app-server")
-  );
-}
 
 export class CodexAppServerQuotaError extends Error {
   constructor(
@@ -72,9 +59,10 @@ async function quotaRpc(
 }
 
 async function readQuotaSnapshot(client: CodexAppServerClient) {
+  const fetchedAt = new Date().toISOString();
   const snapshot = await quotaRpc(client, READ_LIMITS, {});
   if (Object.keys(asRecord(snapshot.rateLimits)).length === 0) throw unavailable();
-  return snapshot;
+  return { snapshot, fetchedAt };
 }
 
 async function withQuotaClient<T>(
@@ -144,7 +132,7 @@ function resetCreditCount(summary: JsonRecord): number | undefined {
   return typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : undefined;
 }
 
-function normalizeUsage(snapshot: JsonRecord) {
+function normalizeUsage({ snapshot, fetchedAt }: Awaited<ReturnType<typeof readQuotaSnapshot>>) {
   const buckets = asRecord(snapshot.rateLimitsByLimitId);
   const mainLimit = asRecord(buckets.codex ?? snapshot.rateLimits);
   const additionalRateLimits = Object.entries(buckets)
@@ -155,6 +143,9 @@ function normalizeUsage(snapshot: JsonRecord) {
     });
   return {
     plan: typeof mainLimit.planType === "string" ? mainLimit.planType : null,
+    fetchedAt,
+    ordinaryUsageAllowed:
+      typeof snapshot.ordinaryUsageAllowed === "boolean" ? snapshot.ordinaryUsageAllowed : null,
     resetCreditRedemptionAvailable: eligibleCredits(snapshot).length > 0,
     ...buildCodexUsageQuotas({
       rateLimit: normalizedLimit(mainLimit),
@@ -229,7 +220,7 @@ export async function listCodexAppServerResetCredits(
   providerSpecificData: unknown
 ) {
   return withQuotaClient(providerSpecificData, async (client, config) => {
-    const snapshot = await readQuotaSnapshot(client);
+    const { snapshot } = await readQuotaSnapshot(client);
     if (snapshot.rateLimitResetCredits === undefined) {
       throw new CodexAppServerQuotaError(
         501,
@@ -267,7 +258,7 @@ function consumeOutcome(result: JsonRecord) {
 async function refreshMatchingUsage(client: CodexAppServerClient, accountId: unknown) {
   try {
     const refreshed = await readQuotaSnapshot(client);
-    if (refreshed.accountId === accountId) return normalizeUsage(refreshed);
+    if (refreshed.snapshot.accountId === accountId) return normalizeUsage(refreshed);
   } catch (error) {
     if (!(error instanceof CodexAppServerQuotaError)) throw error;
   }
@@ -309,7 +300,8 @@ export async function consumeCodexAppServerResetCredit(
   creditId?: string
 ) {
   return withQuotaClient(providerSpecificData, async (client, config) => {
-    const snapshot = await readQuotaSnapshot(client);
+    const observation = await readQuotaSnapshot(client);
+    const { snapshot } = observation;
     const selected = eligibleCredits(snapshot).find(
       (credit) => selectionToken(config, connectionId, snapshot.accountId, credit.id) === creditId
     );
@@ -318,7 +310,7 @@ export async function consumeCodexAppServerResetCredit(
         409,
         "selected_credit_unavailable",
         "The selected Codex reset credit is no longer available for this account.",
-        normalizeUsage(snapshot)
+        normalizeUsage(observation)
       );
     }
     const outcome = await redeemSelectedCredit(
@@ -327,7 +319,10 @@ export async function consumeCodexAppServerResetCredit(
       selected.id,
       idempotencyKey
     );
+    const confirmedAt = new Date().toISOString();
     const usage = await refreshMatchingUsage(client, snapshot.accountId);
-    return usage ? { outcome, usage } : { outcome, refreshPending: true };
+    return usage
+      ? { outcome, usage, appServerCacheFloorAt: usage.fetchedAt }
+      : { outcome, refreshPending: true, appServerCacheFloorAt: confirmedAt };
   });
 }

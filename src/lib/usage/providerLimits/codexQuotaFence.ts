@@ -33,11 +33,13 @@ export type FetchedLimitsCache = {
   connectionId: string;
   cache: ProviderLimitsCacheEntry;
   codexFence?: CodexConnectionFence | null;
+  appServerBinding?: string;
 };
 export type PendingLimitsCacheEntry = {
   connectionId: string;
   entry: ProviderLimitsCacheEntry;
   codexFence?: CodexConnectionFence | null;
+  appServerBinding?: string;
 };
 
 /** Drop batch entries whose Codex owner changed; record why instead of persisting them. */

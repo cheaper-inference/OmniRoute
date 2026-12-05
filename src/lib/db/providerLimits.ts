@@ -2,7 +2,9 @@ import {
   sanitizeProviderBillingStatus,
   type ProviderBillingStatus,
 } from "@/shared/utils/providerBilling";
-import { getDbInstance, isBuildPhase, isCloud } from "./core";
+import { getDbInstance, isBuildPhase, isCloud, rowToCamel } from "./core";
+import { decryptConnectionFields } from "./encryption";
+import { codexAppServerQuotaBinding } from "@omniroute/open-sse/executors/codex/appServerTransport.ts";
 import { parseCodexPaidCredits, type CodexPaidCredits } from "@/lib/providers/codexPaidCredits";
 import {
   withCodexConnectionWrite,
@@ -38,6 +40,9 @@ export interface ProviderLimitsCacheEntry {
   fetchedAt: string;
   source?: string | null;
   bankedResetCredits?: number;
+  resetCreditRedemptionAvailable?: boolean;
+  /** Original OAuth fetch time when direct Codex windows are overlaid by inference telemetry. */
+  oauthUsageFetchedAt?: string;
   paidCredits?: CodexPaidCredits;
   billing?: ProviderBillingStatus;
   quotaGroups?: Array<Record<string, unknown>>;
@@ -96,6 +101,12 @@ function normalizeOptionalCacheFields(record: JsonRecord): Partial<ProviderLimit
       ? { rateLimitReachedType: record.rateLimitReachedType }
       : {}),
     ...(Number.isFinite(bankedResetCredits) ? { bankedResetCredits } : {}),
+    ...(typeof record.resetCreditRedemptionAvailable === "boolean"
+      ? { resetCreditRedemptionAvailable: record.resetCreditRedemptionAvailable }
+      : {}),
+    ...(typeof record.oauthUsageFetchedAt === "string"
+      ? { oauthUsageFetchedAt: record.oauthUsageFetchedAt }
+      : {}),
     ...(paidCredits ? { paidCredits } : {}),
     ...(billing ? { billing } : {}),
     ...(Array.isArray(record.quotaGroups)
@@ -124,13 +135,22 @@ function normalizeCacheEntry(value: unknown): ProviderLimitsCacheEntry | null {
   };
 }
 
-export function getProviderLimitsCache(connectionId: string): ProviderLimitsCacheEntry | null {
-  if (isBuildPhase || isCloud) return null;
-  const db = getDbInstance() as unknown as DbLike;
+function readStoredCache(db: DbLike, connectionId: string): ProviderLimitsCacheEntry | null {
   const row = db
     .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
     .get(PROVIDER_LIMITS_CACHE_NAMESPACE, connectionId) as KeyValueRow | undefined;
-  const cached = row?.value ? normalizeCacheEntry(parseJson(row.value)) : null;
+  return row?.value ? normalizeCacheEntry(parseJson(row.value)) : null;
+}
+
+function isAppServerCache(entry: ProviderLimitsCacheEntry | null | undefined): boolean {
+  return typeof entry?.resetCreditRedemptionAvailable === "boolean";
+}
+
+export function getProviderLimitsCache(connectionId: string): ProviderLimitsCacheEntry | null {
+  if (isBuildPhase || isCloud) return null;
+  const db = getDbInstance() as unknown as DbLike;
+  const cached = readStoredCache(db, connectionId);
+  if (isAppServerCache(cached)) return cached;
   const connection = db.prepare(`${CODEX_QUOTA_DISPLAY_SQL} AND id = ?`).get(connectionId) as
     CodexQuotaDisplayRow | undefined;
   return connection
@@ -155,29 +175,74 @@ export function getAllProviderLimitsCache(): Record<string, ProviderLimitsCacheE
   // Only quota metadata is read: no credential decryption, network calls or per-account writes.
   const observations = db.prepare(CODEX_QUOTA_DISPLAY_SQL).all() as CodexQuotaDisplayRow[];
   for (const observation of observations) {
-    const entry = projectCodexQuotaDisplay(
-      result[observation.id] ?? null,
-      parseJson(observation.quota_data || "null")
-    );
+    const cached = result[observation.id] ?? null;
+    if (isAppServerCache(cached)) continue;
+    const entry = projectCodexQuotaDisplay(cached, parseJson(observation.quota_data || "null"));
     if (entry) result[observation.id] = entry;
   }
   return result;
 }
 
+export const APP_SERVER_RESET_CACHE_SOURCE = "reset-credit";
+
+function observedMoreRecently(previous: ProviderLimitsCacheEntry, next: ProviderLimitsCacheEntry) {
+  const delta = Date.parse(previous.fetchedAt) - Date.parse(next.fetchedAt);
+  return (
+    delta > 0 ||
+    (delta === 0 &&
+      previous.source === APP_SERVER_RESET_CACHE_SOURCE &&
+      next.source !== APP_SERVER_RESET_CACHE_SOURCE)
+  );
+}
+
+function storeObservedCache(db: DbLike, connectionId: string, entry: ProviderLimitsCacheEntry) {
+  const previous = readStoredCache(db, connectionId);
+  if (
+    previous &&
+    (isAppServerCache(entry) || isAppServerCache(previous)) &&
+    observedMoreRecently(previous, entry)
+  ) {
+    return previous;
+  }
+  db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
+    PROVIDER_LIMITS_CACHE_NAMESPACE,
+    connectionId,
+    JSON.stringify(entry)
+  );
+  return entry;
+}
+
+function matchesAppServerBinding(db: DbLike, connectionId: string, expected?: string): boolean {
+  if (expected === undefined) return true;
+  const row = db
+    .prepare("SELECT provider, provider_specific_data FROM provider_connections WHERE id = ?")
+    .get(connectionId);
+  const connection = row ? decryptConnectionFields(rowToCamel(row)) : null;
+  return codexAppServerQuotaBinding(connection) === expected;
+}
+
+export function assertAppServerQuotaBindingCurrent(connectionId: string, expected?: string): void {
+  if (expected === undefined) return;
+  if (!matchesAppServerBinding(getDbInstance() as unknown as DbLike, connectionId, expected)) {
+    throw new StaleCodexOperationError();
+  }
+}
+
 export function setProviderLimitsCache(
   connectionId: string,
-  entry: ProviderLimitsCacheEntry
+  entry: ProviderLimitsCacheEntry,
+  appServerBinding?: string
 ): ProviderLimitsCacheEntry {
   const sanitized = sanitizeCacheEntryForStorage(entry);
   if (isBuildPhase || isCloud) return sanitized;
   const db = getDbInstance() as unknown as DbLike;
   const applied = withCodexConnectionWrite(connectionId, () =>
-    db
-      .prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)")
-      .run(PROVIDER_LIMITS_CACHE_NAMESPACE, connectionId, JSON.stringify(sanitized))
+    matchesAppServerBinding(db, connectionId, appServerBinding)
+      ? storeObservedCache(db, connectionId, sanitized)
+      : null
   );
   if (!applied) throw new StaleCodexOperationError();
-  return sanitized;
+  return applied;
 }
 
 export function setProviderLimitsCacheBatch(
@@ -185,23 +250,31 @@ export function setProviderLimitsCacheBatch(
     connectionId: string;
     entry: ProviderLimitsCacheEntry;
     codexFence?: CodexConnectionFence | null;
-  }>
+    appServerBinding?: string;
+  }>,
+  published?: Record<string, ProviderLimitsCacheEntry>
 ): number {
   if (isBuildPhase || isCloud || entries.length === 0) return 0;
   const db = getDbInstance() as unknown as DbLike;
-  const insert = db.prepare(
-    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
-  );
   const tx = db.transaction((items: typeof entries) => {
     for (const item of items) {
       // A newer cooldown must not discard valid quota observations. Owner and
       // credential revisions still fence out a replaced connection.
-      if (item.codexFence && !isCodexConnectionFenceCurrent(item.codexFence)) continue;
-      insert.run(
-        PROVIDER_LIMITS_CACHE_NAMESPACE,
+      if (
+        (item.codexFence && !isCodexConnectionFenceCurrent(item.codexFence)) ||
+        !matchesAppServerBinding(db, item.connectionId, item.appServerBinding)
+      ) {
+        if (published) delete published[item.connectionId];
+        continue;
+      }
+      const stored = storeObservedCache(
+        db,
         item.connectionId,
-        JSON.stringify(sanitizeCacheEntryForStorage(item.entry))
+        sanitizeCacheEntryForStorage(item.entry)
       );
+      if (published && (isAppServerCache(stored) || isAppServerCache(item.entry))) {
+        published[item.connectionId] = stored;
+      }
     }
   });
   tx(entries);
