@@ -1307,7 +1307,7 @@
     "scaffold": "Creadum i mbunchaighde breiseáin nua"
   },
   "launch": {
-    "description": "Seol Claude Code dírithe ar OmniRoute (logánta nó cianda, le --profile)",
+    "description": "Seol uirlis códaithe IS atá dírithe ar OmniRoute: omniroute launch <tool> (Claude Code nuair nach sonraítear aon uirlis)",
     "token": "Comhartha a sheolfaidh an cliant Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Níl OmniRoute inrochtana ag {port}. Tosaigh é le 'omniroute serve'.",
     "notFound": "Níor aimsíodh an CLI 'claude' i PATH.",

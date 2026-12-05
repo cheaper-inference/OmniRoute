@@ -1307,7 +1307,7 @@
     "scaffold": "สร้างโครงเริ่มต้นสำหรับปลั๊กอินใหม่"
   },
   "launch": {
-    "description": "เปิด Claude Code ที่เชื่อมต่อกับ OmniRoute (ภายในเครื่องหรือระยะไกล พร้อม --profile)",
+    "description": "เปิดเครื่องมือเขียนโค้ดด้วย AI ที่ชี้ไปยัง OmniRoute: omniroute launch <tool> (ใช้ Claude Code เมื่อไม่ได้ระบุชื่อเครื่องมือ)",
     "token": "โทเค็นที่ไคลเอนต์ Claude ควรส่ง (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "ไม่สามารถเข้าถึง OmniRoute ที่ {port} ได้ เริ่มต้นด้วย 'omniroute serve'",
     "notFound": "ไม่พบ CLI 'claude' ใน PATH",
