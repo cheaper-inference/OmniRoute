@@ -151,6 +151,71 @@ test("chatCore resolves omitted and null Gemini settings to off and honors an ex
   assert.equal(execute.mock.callCount(), 3);
 });
 
+test("records provider-reported implicit cache evidence on direct Gemini and Vertex attempts", async (t) => {
+  const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+  const { DefaultExecutor } = await import("../../open-sse/executors/default.ts");
+  const { VertexExecutor } = await import("../../open-sse/executors/vertex.ts");
+  const model = "gemini-4-neon";
+  const responseBody = {
+    candidates: [{ content: { role: "model", parts: [{ text: "OK" }] }, finishReason: "STOP" }],
+    usageMetadata: {
+      promptTokenCount: 6000,
+      candidatesTokenCount: 2,
+      totalTokenCount: 6002,
+      cachedContentTokenCount: 4096,
+    },
+  };
+  const execute = async ({ body, stream }: Parameters<DefaultExecutor["execute"]>[0]) => ({
+    response: new Response(
+      stream ? `data: ${JSON.stringify(responseBody)}\n\n` : JSON.stringify(responseBody),
+      { headers: { "Content-Type": stream ? "text/event-stream" : "application/json" } }
+    ),
+    url: "https://example.invalid/gemini-test",
+    headers: {},
+    transformedBody: body,
+  });
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("unexpected network access");
+  });
+  const direct = t.mock.method(DefaultExecutor.prototype, "execute", execute);
+  const vertex = t.mock.method(VertexExecutor.prototype, "execute", execute);
+
+  for (const [provider, stream] of [
+    ["gemini", false],
+    ["gemini", true],
+    ["vertex", false],
+    ["vertex", true],
+  ] as const) {
+    const correlationId = `implicit-cache-${provider}-${stream}`;
+    await t.test(correlationId, async () => {
+      const body = { model, messages: [{ role: "user", content: correlationId }], stream };
+      const result = await handleChatCore({
+        body,
+        modelInfo: { provider, model },
+        credentials: { apiKey: "fixture-key", projectId: "fixture-project" },
+        cachedSettings: { geminiPromptCacheMode: "implicit" },
+        correlationId,
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+        clientRawRequest: {
+          endpoint: "/v1/chat/completions",
+          body: structuredClone(body),
+          headers: new Headers({ accept: stream ? "text/event-stream" : "application/json" }),
+        },
+      } as Parameters<typeof handleChatCore>[0]);
+      assert.equal(result.response.status, 200);
+      await result.response.text();
+      const row = await pollForCallLog(correlationId);
+      assert.ok(row, `call log row for ${correlationId}`);
+      const meta = getOmniRouteMeta(row.responseBody)?.geminiPromptCache;
+      assert.equal(meta?.mode, "implicit");
+      assert.equal(meta.evidence, "hit");
+      assert.deepEqual(meta.providerCounters, { cachedContentTokenCount: 4096 });
+    });
+  }
+  assert.equal(direct.mock.callCount(), 2);
+  assert.equal(vertex.mock.callCount(), 2);
+});
+
 test("persists a call log row with the mapped fields (default cacheSource=upstream)", async () => {
   const id = "attempt-basic-1";
   persistAttemptLogs(

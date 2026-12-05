@@ -1,0 +1,1 @@
+- **fix(cache):** Extend opt-in implicit prompt-cache protection to direct Gemini and Vertex Gemini requests. Live-zone compression preserves earlier turns on a cache miss for providers with automatic prefix caching. (#22251)
