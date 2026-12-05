@@ -34,6 +34,9 @@ const CLOSED_FAILURE_CODES: readonly string[] = [
   "EMPTY_CATALOG",
   "CLIENT_TOO_OLD",
   "INVALID_RESPONSE",
+  // A local condition like the ones above: on the ACP transport the catalog is
+  // read from the agy CLI, and the CLI could not answer (missing, signed out).
+  "AGY_ACP_CLI_UNAVAILABLE",
 ];
 
 /** The reason of a failure that was observed but carries no readable detail. */
