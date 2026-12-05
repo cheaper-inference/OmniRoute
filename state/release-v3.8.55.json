@@ -2,7 +2,76 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b235",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b235-356ab7deb004",
+    "candidateSha": "356ab7deb00410fb96a7e4eb7ae21bfd39b936dc",
+    "baseSha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
+    "treeSha": "667210bac59f448e939f5c3d232ff69d01ce4127",
+    "prs": [
+      {
+        "n": 21904,
+        "head": "9c6c65775375b56ee891c71a6c49e29f697bb089",
+        "title": "fix(veoaifree-web): forward session cookie on nonce fetch and fail fast on 403/-1",
+        "author": "nareshh74",
+        "labeledAt": "2026-12-05T01:17:41Z"
+      },
+      {
+        "n": 21870,
+        "head": "42b3184963be52f7de42c61fd26322cd4f21c68f",
+        "title": "fix(providers): keep inherited names out of the Antigravity alias tables",
+        "author": "TuanNancy",
+        "labeledAt": "2026-12-05T01:17:45Z"
+      },
+      {
+        "n": 20796,
+        "head": "6a932c894a82cd0f7ca1dd73c83315cb3bc2ee24",
+        "title": "feat(gemini-web): bridge authenticated SOCKS5 proxies through a loopback listener",
+        "author": "HouMinXi",
+        "labeledAt": "2026-12-05T01:17:49Z"
+      },
+      {
+        "n": 21206,
+        "head": "5141a709236e317f79adbac80df58be261350a67",
+        "title": "fix(sse): strip Gemini placeholder args from buffered SSE tool calls",
+        "author": "AyhamJo7",
+        "labeledAt": "2026-12-05T01:17:52Z"
+      },
+      {
+        "n": 20790,
+        "head": "7a71b45bb274372b61f067b0709ae6b74583987e",
+        "title": "fix(translator): emit a re-sent Gemini call once for Claude clients",
+        "author": "chuenchen309",
+        "labeledAt": "2026-12-05T01:17:56Z"
+      },
+      {
+        "n": 20675,
+        "head": "b81eb8765d63c067cd49f867442b90b744964a40",
+        "title": "feat(compression): opt-in Gemini tool-output projection for compression",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-05T01:18:00Z"
+      },
+      {
+        "n": 20841,
+        "head": "e99e076a972fbf8a9e1443a36b63f8140030fe21",
+        "title": "feat(gemini-web): upload image, video and file attachments",
+        "author": "PGSCOM",
+        "labeledAt": "2026-12-05T01:18:04Z"
+      },
+      {
+        "n": 21812,
+        "head": "76076de0c5ec7337e94417db728146e94e9e044c",
+        "title": "fix(providers): route DigitalOcean anthropic-claude-* through native /v1/messages (KEA-6323 Phase B)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T01:18:08Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-05T01:24:25.121Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
@@ -96,8 +165,8 @@
     }
   },
   "counters": {
-    "batchSeq": 234,
-    "ciRuns": 241,
+    "batchSeq": 235,
+    "ciRuns": 242,
     "landedPrs": 426,
     "landedBatches": 148,
     "redBatches": 46,
@@ -105,26 +174,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T23:32:27.025Z",
-      "type": "batch-started",
-      "batchId": "b185",
-      "prs": [
-        21974,
-        21977,
-        21751
-      ],
-      "sha": "7cdb1c4539ba7863cb9b36845d658ceabf7b608a",
-      "detail": "bisect of b183: 3 PR(s) on bc96ebf6891f; prefix 3 of 5 (parallel round)",
-      "labeledAt": {
-        "21751": "2026-12-02T23:04:52Z",
-        "21974": "2026-12-02T23:04:35Z",
-        "21977": "2026-12-02T23:04:43Z"
-      },
-      "kind": "segment",
-      "root": "b183",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
-    },
     {
       "at": "2026-12-02T23:32:43.133Z",
       "type": "batch-started",
@@ -3213,8 +3262,38 @@
       ],
       "sha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47442170828"
+    },
+    {
+      "at": "2026-12-05T01:24:29.439Z",
+      "type": "batch-started",
+      "batchId": "b235",
+      "prs": [
+        21904,
+        21870,
+        20796,
+        21206,
+        20790,
+        20675,
+        20841,
+        21812
+      ],
+      "sha": "356ab7deb00410fb96a7e4eb7ae21bfd39b936dc",
+      "detail": "8 PR(s) on e5853e435d2c; window 10",
+      "labeledAt": {
+        "20675": "2026-12-05T01:18:00Z",
+        "20790": "2026-12-05T01:17:56Z",
+        "20796": "2026-12-05T01:17:49Z",
+        "20841": "2026-12-05T01:18:04Z",
+        "21206": "2026-12-05T01:17:52Z",
+        "21812": "2026-12-05T01:18:08Z",
+        "21870": "2026-12-05T01:17:45Z",
+        "21904": "2026-12-05T01:17:41Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47461058925"
     }
   ],
-  "updatedAt": "2026-12-05T01:18:26.991Z",
+  "updatedAt": "2026-12-05T01:24:31.183Z",
   "batchWindow": 10
 }
