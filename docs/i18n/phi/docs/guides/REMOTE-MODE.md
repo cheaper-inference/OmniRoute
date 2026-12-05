@@ -194,55 +194,36 @@ port na partikular sa provider na kailangang i-tunnel.
 
 ---
 
-## Pagkonekta ng Codex / Grok sa isang remote na pag-install (mga provider na may nakapirming loopback)
+## Pagkonekta ng Codex / Grok sa isang malayuang pag-install (mga provider ng fixed-loopback)
 
-Nagrerehistro ang Codex, xAI (`xai-oauth`), at Grok CLI (`grok-cli`) ng isang
-**nakapirming** loopback na `redirect_uri` sa kanilang upstream na OAuth app. Hindi
-ito mababago ng OmniRoute — palaging ibinabalik ng provider ang browser sa parehong
-hardcoded na address:
+Codex, xAI (`xai-oauth`) at Grok CLI (`grok-cli`) register a** naayos** loopback `redirect_uri` gamit ang kanilang upstream OAuth app. Hindi ito mababago ng OmniRoute — palaging ipinapadala ng provider ang browser pabalik sa parehong naka-hardcode na address:
 
-| Provider    | Nakapirming callback kung saan nagre-redirect ang provider |
-| ----------- | ---------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                      |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                          |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                          |
+| Provider    | Inayos ang callback kung saan nagre-redirect ang provider |
+| ----------- | --------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                     |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                         |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                         |
 
-Ang `localhost` dito ay nangangahulugang **ang machine kung saan tumatakbo ang
-browser**, samantalang nakikinig ang PKCE callback server ng OmniRoute sa loopback
-ng **server**. Buksan ang dashboard sa isang LAN address gaya ng
-`http://192.168.0.15:20128` at hindi kailanman magtatagpo ang dalawa: ihahatid ang
-authorization code sa `localhost:1455` ng sarili mong laptop, kung saan walang
-nakikinig, at mabibigo ang provider sa pag-sign in nang hindi nagpapakita ng error.
+ibig sabihin `localhost` doon** ang makina na nagpapatakbo ng browser** , habang ang PKCE callback server ng OmniRoute ay nakikinig sa** ng server** loopback. Buksan ang dashboard sa isang LAN address tulad ng `http://192.168.0.15:20128` at ang dalawa ay hindi kailanman nagkikita: ang authorization code ay inihahatid sa iyong sariling laptop na `localhost:1455`, kung saan walang nakikinig, at ang provider ay nabigo sa pag-sign-in nang hindi lumilitaw ang isang error.
 
-Natutukoy ito ng dashboard bago buksan ang popup at ipinapakita ang tunnel command
-sa halip na hayaang tahimik na mabigo ang pag-login (#8046).
+Nakikita ito ng dashboard bago buksan ang popup at ipinapakita ang tunnel command sa halip na hayaang mabigo nang tahimik ang pag-log in (#8046).
 
-### Solusyon — i-forward ang **parehong** port
+### Ayusin — pasulong** pareho** mga daungan
 
 ```bash
-# Sa machine kung saan tumatakbo ang BROWSER:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# pagkatapos ay pumunta sa http://localhost:20128 at ikonekta ang Codex mula roon
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Kinakailangan ang dalawang forward, at mabibigo pa rin kung isa lang ang
-i-forward:
+Dalawang forward ang kailangan, at isa lang ang nabigo:
 
-- Ginagawa ng **`20128`** (ang dashboard port) na tunay na localhost ang origin,
-  na siyang dahilan kung bakit sinisimulan ng OmniRoute ang PKCE callback server —
-  hindi kailanman naaabot ng LAN origin ang branch na iyon.
-- Ang **`1455`** (ang nakapirming callback port ng provider) ang pinagbabalikan ng
-  browser; kailangan itong dumaan sa tunnel patungo sa loopback ng server.
+- **`20128`** (ang dashboard port) ay ginagawang true-localhost ang pinagmulan, na siyang dahilan kung bakit sinimulan OmniRoute ang PKCE callback server sa lahat — isang LAN na pinanggalingan ay hindi kailanman umabot sa sangay na iyon.
+- **`1455`** (ang nakapirming callback port ng provider) ay kung saan ibabalik ang browser; kailangan nitong dumaan sa loopback ng server.
 
-Palitan ang `1455` ng `56121`/`56122` kapag kumokonekta sa xAI o Grok CLI, at ang
-`20128` ng aktuwal mong dashboard port. Panatilihing bukas ang tunnel hanggang
-ipakitang aktibo ang koneksyon.
+Palitan `1455` para sa `56121`/`56122` kapag kumokonekta xAI o Grok CLI, at `20128` para sa iyong aktwal na dashboard port. Panatilihing bukas ang tunnel hanggang sa lumabas na aktibo ang koneksyon.
 
-> **Walang SSH access?** Tumatanggap din ang Codex at Grok CLI ng ini-paste na token —
-> ang tab na **I-paste ang API Key** / **I-import ang auth.json** sa dialog ng
-> pagkonekta. Walang loopback callback ang paraang iyon, kaya gumagana ito mula sa
-> anumang origin. Tumatanggap din ang Codex ng bare access token o ng
-> `~/.codex/auth.json` session blob.
+> **SSH access?** Codex at Grok CLI ay tumatanggap din ng nakadikit na token — the** Idikit API Key** /** Mag-import ng auth.json** tab sa dialog ng pagkonekta. Walang loopback callback ang path na iyon, kaya gumagana ito mula sa anumang pinagmulan. Codex ay tumatanggap din ng walang laman na access token o isang `~/.codex/auth.json` session blob. Isang malabo Codex personal na access token (`at-...`) ang napupunta sa** Access token** tab. Sinusuri ang account bago i-save ang token. Ang token ay may hangganang panghabambuhay at dapat na paikutin, kahit na ang nag-isyu ay hindi nag-aalok ng expiration. Ang pagtanggal sa lokal na koneksyon ay hindi binabawi ang upstream na token. Bawiin ito sa https://chatgpt.com/admin/access-tokens. Ito ay compatibility sa isang opisyal na kredensyal para sa isang pinagkakatiwalaang pribadong deployment, hindi isang pag-endorso. Kasalukuyang inilalarawan ng nakalaang access-token page ang mga workspace ng Business at Enterprise; inilalarawan pa rin ng mga generic Codex authentication docs ang Enterprise.
 
 ---
 
