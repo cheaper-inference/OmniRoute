@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-05T17:36:19Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-05T17:37:18.982Z",
     "attempts": 0,
     "bisect": null,
@@ -31,7 +31,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-05T17:18:22Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -135,9 +136,19 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550107717"
+    },
+    {
+      "at": "2026-12-05T17:57:28.741Z",
+      "type": "checks-green",
+      "batchId": "b2",
+      "prs": [
+        22233
+      ],
+      "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550799715"
     }
   ],
-  "updatedAt": "2026-12-05T17:51:03.670Z",
+  "updatedAt": "2026-12-05T17:57:42.351Z",
   "lastFullReadAt": "2026-12-05T17:50:35.174Z",
   "stack": [
     {
@@ -182,5 +193,9 @@
       "startedAt": "2026-12-05T17:50:58.913Z",
       "status": "testing"
     }
-  ]
+  ],
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-05T17:57:42.351Z"
+  }
 }
