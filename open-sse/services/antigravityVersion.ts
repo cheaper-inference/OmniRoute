@@ -12,7 +12,11 @@ export const ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS = 15 * 60 * 1000;
 // buckets for newer models (e.g. Gemini 3.7 Flash) to IDE clients >= 2.5.5, and the public
 // updater feed can lag behind that, so the resolver never reports anything older than this.
 export const ANTIGRAVITY_IDE_FALLBACK_VERSION = "2.5.5";
-export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.3.4";
+// CLI floor: the Google GitHub release at the time it was pinned (#20306). The live release
+// still wins whenever the lookup succeeds; this is only what a failed lookup reports.
+export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.5.9";
+// Upper bound on a version response body; the feeds answer with a few KiB.
+export const ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES = 512 * 1024;
 
 type VersionCache = {
   fetchedAt: number;
@@ -74,9 +78,44 @@ async function fetchJsonWithTimeout(fetchImpl: FetchLike, url: string): Promise<
       throw new Error(`Version source ${url} returned ${response.status}`);
     }
 
-    return response.json();
+    return JSON.parse(await readBoundedBody(response, controller.signal));
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Read the body while the fetch deadline is still armed and stop at
+ * ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES, so a slow or oversized source cannot hold the
+ * lookup past its timeout or buffer an unbounded payload (#20306).
+ */
+async function readBoundedBody(response: Response, signal: AbortSignal): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Empty version response");
+  const cancel = () => {
+    void reader.cancel().catch(() => {});
+  };
+  signal.addEventListener("abort", cancel, { once: true });
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  try {
+    signal.throwIfAborted();
+    for (;;) {
+      const part = await reader.read();
+      signal.throwIfAborted();
+      if (part.done) break;
+      bytes += part.value.byteLength;
+      if (bytes > ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES) {
+        cancel();
+        throw new Error("Version response too large");
+      }
+      text += decoder.decode(part.value, { stream: true });
+    }
+    return text + decoder.decode();
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    reader.releaseLock();
   }
 }
 

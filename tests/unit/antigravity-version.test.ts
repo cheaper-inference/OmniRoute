@@ -6,6 +6,8 @@ import {
   ANTIGRAVITY_IDE_FALLBACK_VERSION,
   ANTIGRAVITY_VERSION_CACHE_TTL_MS,
   ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS,
+  ANTIGRAVITY_VERSION_FETCH_TIMEOUT_MS,
+  ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES,
   clearAntigravityVersionCaches,
   getCachedAntigravityCliVersion,
   getCachedAntigravityIdeVersion,
@@ -26,7 +28,7 @@ test("IDE and CLI start with independent captured fallback versions", () => {
   assert.equal(getCachedAntigravityIdeVersion(), ANTIGRAVITY_IDE_FALLBACK_VERSION);
   assert.equal(getCachedAntigravityCliVersion(), ANTIGRAVITY_CLI_FALLBACK_VERSION);
   assert.equal(ANTIGRAVITY_IDE_FALLBACK_VERSION, "2.5.5");
-  assert.equal(ANTIGRAVITY_CLI_FALLBACK_VERSION, "1.3.4");
+  assert.equal(ANTIGRAVITY_CLI_FALLBACK_VERSION, "1.5.9");
 });
 
 test("IDE resolver reads the official updater feed and caches only the IDE version", async () => {
@@ -47,7 +49,7 @@ test("IDE resolver reads the official updater feed and caches only the IDE versi
     "https://antigravity-auto-updater-974169037036.us-central1.run.app/releases"
   );
   assert.equal(getCachedAntigravityIdeVersion(), "2.6.0");
-  assert.equal(getCachedAntigravityCliVersion(), "1.3.4");
+  assert.equal(getCachedAntigravityCliVersion(), "1.5.9");
 });
 
 test("IDE resolver selects the newest feed entry and never falls below its version floor", async () => {
@@ -98,20 +100,20 @@ test("CLI resolver reads the official Google GitHub release and caches only the 
   const urls: string[] = [];
   const fetchMock = async (url: string | URL | Request) => {
     urls.push(String(url));
-    return new Response(JSON.stringify({ tag_name: "v1.4.0", name: "1.4.0" }), {
+    return new Response(JSON.stringify({ tag_name: "v1.6.0", name: "1.6.0" }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
   };
 
-  assert.equal(await resolveAntigravityCliVersion(fetchMock as typeof fetch), "1.4.0");
-  assert.equal(await resolveAntigravityCliVersion(fetchMock as typeof fetch), "1.4.0");
+  assert.equal(await resolveAntigravityCliVersion(fetchMock as typeof fetch), "1.6.0");
+  assert.equal(await resolveAntigravityCliVersion(fetchMock as typeof fetch), "1.6.0");
   assert.equal(urls.length, 1);
   assert.equal(
     urls[0],
     "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/latest"
   );
-  assert.equal(getCachedAntigravityCliVersion(), "1.4.0");
+  assert.equal(getCachedAntigravityCliVersion(), "1.6.0");
   assert.equal(getCachedAntigravityIdeVersion(), "2.5.5");
 });
 
@@ -152,9 +154,9 @@ test("each resolver falls back only to its own last known good version", async (
   );
 
   seedAntigravityIdeVersionCache("2.8.0", 0);
-  seedAntigravityCliVersionCache("1.4.0", 0);
+  seedAntigravityCliVersionCache("1.6.0", 0);
   assert.equal(await resolveAntigravityIdeVersion(failingFetch as typeof fetch), "2.8.0");
-  assert.equal(await resolveAntigravityCliVersion(failingFetch as typeof fetch), "1.4.0");
+  assert.equal(await resolveAntigravityCliVersion(failingFetch as typeof fetch), "1.6.0");
 });
 
 test("concurrent requests coalesce within each product without crossing products", async () => {
@@ -177,7 +179,7 @@ test("concurrent requests coalesce within each product without crossing products
   const cliFetch = async () => {
     cliCalls += 1;
     await cliGate;
-    return new Response(JSON.stringify({ tag_name: "1.4.0" }), { status: 200 });
+    return new Response(JSON.stringify({ tag_name: "1.6.0" }), { status: 200 });
   };
 
   const ideOne = resolveAntigravityIdeVersion(ideFetch as typeof fetch);
@@ -188,7 +190,7 @@ test("concurrent requests coalesce within each product without crossing products
   releaseCli?.();
 
   assert.deepEqual(await Promise.all([ideOne, ideTwo]), ["2.9.0", "2.9.0"]);
-  assert.deepEqual(await Promise.all([cliOne, cliTwo]), ["1.4.0", "1.4.0"]);
+  assert.deepEqual(await Promise.all([cliOne, cliTwo]), ["1.6.0", "1.6.0"]);
   assert.equal(ideCalls, 1);
   assert.equal(cliCalls, 1);
 });
@@ -213,4 +215,50 @@ test("a refused version lookup is not retried on every request until the backoff
   now += ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS + 1;
   await resolveAntigravityCliVersion(refusingFetch as typeof fetch);
   assert.equal(calls, 2, "lookup resumes after the backoff");
+});
+test("an oversized version response is rejected and the CLI keeps its floor (#20306)", async () => {
+  let pulls = 0;
+  const chunk = new Uint8Array(64 * 1024).fill(0x20);
+  const oversizedFetch = async () =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        pull(controller) {
+          pulls += 1;
+          controller.enqueue(chunk);
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+
+  assert.equal(
+    await resolveAntigravityCliVersion(oversizedFetch as typeof fetch),
+    ANTIGRAVITY_CLI_FALLBACK_VERSION
+  );
+  assert.ok(
+    pulls * chunk.byteLength <= ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES + 2 * chunk.byteLength,
+    "the reader stops near the byte bound instead of draining the stream"
+  );
+});
+
+test("a body that stalls after the headers is cut by the lookup deadline (#20306)", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let cancelled = false;
+  const stalledFetch = async () =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"tag_name":'));
+        },
+        cancel() {
+          cancelled = true;
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+
+  const pending = resolveAntigravityCliVersion(stalledFetch as typeof fetch);
+  for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  t.mock.timers.tick(ANTIGRAVITY_VERSION_FETCH_TIMEOUT_MS + 1);
+  assert.equal(await pending, ANTIGRAVITY_CLI_FALLBACK_VERSION);
+  assert.equal(cancelled, true);
 });
