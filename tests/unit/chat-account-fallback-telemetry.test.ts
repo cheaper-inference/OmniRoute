@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("account-fallback-telemetry");
 const { buildOpenAIResponse, buildRequest, handleChat, resetStorage, seedConnection } = harness;
 const { withSelectedConnectionHeader } = await import("../../src/sse/handlers/chatHelpers.ts");
+const { GET: getCooldowns } = await import("../../src/app/api/resilience/cooldowns/route.ts");
 
 test.beforeEach(async () => {
   await resetStorage();
@@ -32,6 +34,38 @@ test("telemetry headers are bounded and never echo untrusted errors", () => {
   assert.equal(response.headers.get("X-OmniRoute-Selected-Connection-Plan"), null);
 });
 
+test("Codex account plan diagnostics are off by default and allowlisted when enabled", () => {
+  const key = "OMNIROUTE_CODEX_PLAN_RESPONSE_HEADER";
+  const before = process.env[key];
+  try {
+    delete process.env[key];
+    const hidden = withSelectedConnectionHeader(new Response("ok"), "c", {
+      selectedConnectionPlan: "Plus",
+    });
+    assert.equal(hidden.headers.get("X-OmniRoute-Selected-Connection-Plan"), null);
+
+    process.env[key] = "1";
+    const visible = withSelectedConnectionHeader(new Response("ok"), "c", {
+      selectedConnectionPlan: "Plus",
+    });
+    assert.equal(visible.headers.get("X-OmniRoute-Selected-Connection-Plan"), "plus");
+    const normalized = withSelectedConnectionHeader(new Response("ok"), "c", {
+      selectedConnectionPlan: "Pro Max",
+    });
+    assert.equal(normalized.headers.get("X-OmniRoute-Selected-Connection-Plan"), "promax");
+
+    for (const unsafe of ["custom-internal-secret", "Plus\r\nInjected: true", ""]) {
+      const response = withSelectedConnectionHeader(new Response("ok"), "c", {
+        selectedConnectionPlan: unsafe,
+      });
+      assert.equal(response.headers.get("X-OmniRoute-Selected-Connection-Plan"), null);
+    }
+  } finally {
+    if (before === undefined) delete process.env[key];
+    else process.env[key] = before;
+  }
+});
+
 test("immutable response clone retains trusted response policies alongside telemetry", async () => {
   const { markProviderProbeResponse, isProviderProbeResponse } =
     await import("../../src/shared/utils/providerProbeResult.ts");
@@ -48,6 +82,10 @@ test("immutable response clone retains trusted response policies alongside telem
 });
 
 test("account rotation is exposed through bounded routing telemetry headers", async () => {
+  await harness.settingsDb.updateSettings({
+    fallbackStrategy: "round-robin",
+    stickyRoundRobinLimit: 5,
+  });
   const first = await seedConnection("openai", {
     name: "openai-fallback-primary",
     apiKey: "sk-account-fallback-first",
@@ -58,6 +96,7 @@ test("account rotation is exposed through bounded routing telemetry headers", as
     apiKey: "sk-account-fallback-second",
     priority: 2,
   });
+  await seedConnection("openai", { name: "openai-fallback-spare", priority: 3 });
   assert.notEqual(first.id, second.id, "fixture must create two distinct connections");
 
   const attempts: string[] = [];
@@ -80,13 +119,14 @@ test("account rotation is exposed through bounded routing telemetry headers", as
             code: "rate_limit_exceeded",
           },
         }),
-        { status: 429, headers: { "Content-Type": "application/json" } }
+        { status: 429, headers: { "Content-Type": "application/json", "Retry-After": "600" } }
       );
     }
 
     return buildOpenAIResponse("healthy sibling", "gpt-4o-mini");
   };
 
+  const requestedAt = Date.now();
   const response = await handleChat(
     buildRequest({
       body: {
@@ -108,14 +148,49 @@ test("account rotation is exposed through bounded routing telemetry headers", as
   assert.equal(response.headers.get("X-OmniRoute-Same-Account-Retries"), null);
   assert.equal(response.headers.get("X-OmniRoute-Routing-Wait-Ms"), null);
 
+  const failedConnection = servingConnection.id === first.id ? second : first;
+  const dashboard = await getCooldowns(
+    new Request("http://localhost/api/resilience/cooldowns?provider=openai")
+  );
+  assert.equal(dashboard.status, 200);
+  const { connections } = await dashboard.json();
+  assert.equal(connections.length, 3);
+  const cooling = connections.filter(
+    (connection: { status: string }) => connection.status === "cooling_down"
+  );
+  assert.equal(cooling.length, 1);
+  assert.equal(cooling[0].name, failedConnection.name);
+  assert.ok(Date.parse(cooling[0].lastErrorAt) >= requestedAt);
+
+  assert.equal(await harness.callLogsDb.waitForCallLogSaves(CALL_LOG_SETTLE_TIMEOUT_MS), true);
+  const rows = await harness.callLogsDb.getCallLogs({ provider: "openai", limit: 20 });
+  const served = rows.find(
+    (row) => row.status === 200 && row.connectionId === servingConnection.id
+  );
+  assert.ok(served?.correlationId);
+  assert.equal(served.account, servingConnection.name);
+  const fallback = rows.find(
+    (row) => row.status === 429 && row.correlationId === served.correlationId
+  );
+  assert.ok(fallback);
+  assert.equal(fallback.connectionId, failedConnection.id);
+  assert.equal(fallback.account, failedConnection.name);
+  assert.ok(Date.parse(fallback.timestamp) >= requestedAt);
 });
 
 test("a failed account without an eligible sibling does not claim a completed fallback", async () => {
   await seedConnection("openai", { apiKey: "sk-only-account", priority: 1 });
   globalThis.fetch = async () =>
-    new Response(JSON.stringify({
-      error: { message: "Invalid API key", type: "invalid_request_error", code: "invalid_api_key" },
-    }), { status: 401, headers: { "Content-Type": "application/json" } });
+    new Response(
+      JSON.stringify({
+        error: {
+          message: "Invalid API key",
+          type: "invalid_request_error",
+          code: "invalid_api_key",
+        },
+      }),
+      { status: 401, headers: { "Content-Type": "application/json" } }
+    );
 
   const response = await handleChat(
     buildRequest({

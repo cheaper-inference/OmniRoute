@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] {action} ਕੀਤਾ ਜਾਵੇਗਾ",
     "cancelled": "ਰੱਦ ਕੀਤਾ ਗਿਆ।",
     "jsonOpt": "ਆਉਟਪੁੱਟ JSON ਵਜੋਂ ਦਿਓ",
-    "yesOpt": "ਪੁਸ਼ਟੀਕਰਨ ਪ੍ਰੌਂਪਟ ਛੱਡੋ"
+    "yesOpt": "ਪੁਸ਼ਟੀਕਰਨ ਪ੍ਰੌਂਪਟ ਛੱਡੋ",
+    "positiveIntegerRequired": "ਸੀਮਾ ਇੱਕ ਸਕਾਰਾਤਮਕ ਪੂਰਨ ਅੰਕ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।",
+    "starHint": "★ OmniRoute ਮੁਫ਼ਤ ਹੈ। ਜੇਕਰ ਇਹ ਮਦਦ ਕਰਦਾ ਹੈ, ਤਾਂ ਇੱਕ ਤਾਰਾ ਇਸਨੂੰ ਲੱਭਣ ਵਿੱਚ ਦੂਜਿਆਂ ਦੀ ਮਦਦ ਕਰਦਾ ਹੈ: {url}"
   },
   "setup": {
     "title": "OmniRoute ਸੈੱਟਅੱਪ",
@@ -286,6 +288,7 @@
     "retentionOpt": "ਸਿਰਫ਼ ਆਖਰੀ N ਬੈਕਅੱਪ ਰੱਖੋ",
     "passphrasePrompt": "ਇਨਕ੍ਰਿਪਸ਼ਨ ਪਾਸਫਰੇਜ਼:",
     "noPassphrase": "ਇਨਕ੍ਰਿਪਟ ਕੀਤੇ ਬੈਕਅੱਪ ਲਈ ਪਾਸਫਰੇਜ਼ ਲਾਜ਼ਮੀ ਹੈ।",
+    "restoreDecryptFailed": "ਬੈਕਅੱਪ {name} ਡੀਕ੍ਰਿਪਟ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ (ਗਲਤ ਗੁਪਤਕੋਡ ਜਾਂ ਖਰਾਬ ਫਾਈਲ); ਕੁਝ ਵੀ ਨਹੀਂ ਬਦਲਿਆ ਗਿਆ।",
     "cloudFailed": "ਚੇਤਾਵਨੀ: ਕਲਾਉਡ ਅੱਪਲੋਡ ਅਸਫਲ ਰਿਹਾ। ਸਥਾਨਕ ਬੈਕਅੱਪ ਸੰਭਾਲਿਆ ਗਿਆ ਸੀ।",
     "cloudUploaded": "ਕਲਾਉਡ ਬੈਕਅੱਪ ਅੱਪਲੋਡ ਹੋਇਆ: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "ਸਥਾਨਕ Radar ਕੈਟਾਲਾਗ ਫੀਡਾਂ ਦੀ ਜਾਂਚ ਅਤੇ ਸਿੰਕ ਕਰੋ",
     "status": "ਸਥਾਨਕ Radar ਸੈਟਿੰਗਾਂ ਅਤੇ ਫੀਡ ਕੈਸ਼ ਦੀ ਸਥਿਤੀ ਦਿਖਾਓ",
-    "sync": "ਸਥਾਨਕ ਸਰਵਰ ਰਾਹੀਂ ਕੈਟਾਲਾਗ, ਰੈਫਰਲ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ Intel ਨੂੰ ਸਿੰਕ ਕਰੋ"
+    "sync": "ਸਥਾਨਕ ਸਰਵਰ ਰਾਹੀਂ ਕੈਟਾਲਾਗ, ਰੈਫਰਲ, ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ Intel ਨੂੰ ਸਿੰਕ ਕਰੋ",
+    "star": {
+      "description": "GitHub ਨਾਲ ਅਨਲੌਕ ਕਰੋ",
+      "statusOption": "ਸਥਾਨਕ ਰਾਡਾਰ ਸਟਾਰ ਸਥਿਤੀ ਦਿਖਾਓ",
+      "forgetOption": "ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਰਾਡਾਰ ਸਟਾਰ ਪ੍ਰਮਾਣੀਕਰਨ ਨੂੰ ਸਾਫ਼ ਕਰੋ",
+      "recheckOption": "ਸੁਰੱਖਿਅਤ ਕੀਤੇ GitHub ਲੌਗਇਨ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਤਾਰੇ ਦੀ ਜਾਂਚ ਕਰੋ",
+      "jsonOption": "ਨਤੀਜੇ ਨੂੰ JSON ਵਜੋਂ ਪ੍ਰਿੰਟ ਕਰੋ",
+      "prompt": "GitHub ਨਾਲ ਅਨਲੌਕ ਕਰੋ। {verificationUri} ਤੇ {userCode} ਦਾਖਲ ਕਰੋ।",
+      "unlocked": "{login} ਵਜੋਂ ਅਨਲੌਕ ਕੀਤਾ ਗਿਆ। ਸਟਾਰ ਲਈ ਤੁਹਾਡਾ ਧੰਨਵਾਦ।",
+      "unlockedStatus": "ਰਾਡਾਰ ਅਨਲੌਕ ਹੈ।",
+      "locked": "ਰਾਡਾਰ ਬੰਦ ਹੈ। ਇਸਨੂੰ ਅਨਲੌਕ ਕਰਨ ਲਈ omniroute ਰਾਡਾਰ ਸਟਾਰ ਚਲਾਓ।",
+      "announced": "ਰਾਡਾਰ ਨੂੰ {enforceAfter} ਤੋਂ GitHub ਸਟਾਰ ਦੀ ਲੋੜ ਹੋਵੇਗੀ।",
+      "notRequired": "ਰਾਡਾਰ ਨੂੰ ਵਰਤਮਾਨ ਵਿੱਚ GitHub ਸਟਾਰ ਦੀ ਲੋੜ ਨਹੀਂ ਹੈ।",
+      "forgotten": "ਰਾਡਾਰ ਸਟਾਰ ਪ੍ਰਮਾਣਿਕਤਾ ਕਲੀਅਰ ਕੀਤੀ ਗਈ।",
+      "not_starred": "ਅਸੀਂ ਅਜੇ ਤੱਕ ਤੁਹਾਡਾ ਤਾਰਾ ਨਹੀਂ ਲੱਭ ਸਕੇ। ਰਿਪੋਜ਼ਟਰੀ ਨੂੰ ਸਟਾਰ ਕਰੋ, ਫਿਰ ਦੁਬਾਰਾ ਜਾਂਚ ਕਰੋ।",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ਤੇ ਜਾਓ ਫਿਰ ਓਮਨੀਰੂਟ ਰਾਡਾਰ ਸਟਾਰ --recheck ਚਲਾਓ।",
+      "expired": "GitHub ਅਧਿਕਾਰ ਦੀ ਮਿਆਦ ਪੁੱਗ ਗਈ। ਕਮਾਂਡ ਨੂੰ ਦੁਬਾਰਾ ਚਲਾਓ।",
+      "denied": "GitHub ਅਧਿਕਾਰ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ ਗਿਆ ਸੀ।",
+      "tryLater": "ਰਾਡਾਰ ਸਟਾਰ ਵੈਰੀਫਿਕੇਸ਼ਨ ਅਸਥਾਈ ਤੌਰ 'ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+      "tokenInvalid": "omniroute ਰਾਡਾਰ ਸਟਾਰ ਦੇ ਨਾਲ GitHub ਦੁਬਾਰਾ ਅਧਿਕਾਰਤ ਕਰੋ।",
+      "notConfigured": "GitHub ਲਾਗਇਨ ਸਥਾਨਕ ਸਰਵਰ 'ਤੇ ਕੌਂਫਿਗਰ ਨਹੀਂ ਕੀਤਾ ਗਿਆ ਹੈ।",
+      "loginRequired": "GitHub ਅਧਿਕਾਰਤ ਕਰਨ ਲਈ omniroute ਰਾਡਾਰ ਸਟਾਰ ਚਲਾਓ।",
+      "conflictingOptions": "--status, --forget, ਜਾਂ --recheck ਵਿੱਚੋਂ ਸਿਰਫ਼ ਇੱਕ ਚੁਣੋ।",
+      "error": "ਰਾਡਾਰ ਸਟਾਰ ਅਨਲਾਕ ਨੂੰ ਪੂਰਾ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ।"
+    }
   },
   "resilience": {
     "description": "ਲਚਕੀਲੇਪਣ ਦੀਆਂ ਵਿਧੀਆਂ ਦੀ ਜਾਂਚ ਅਤੇ ਪ੍ਰਬੰਧਨ ਕਰੋ",
@@ -972,7 +999,8 @@
       "description": "ਰੈਜ਼ੀਲੀਅੰਸ ਸੰਰਚਨਾ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ",
       "threshold": "ਅਸਫਲਤਾ ਸੀਮਾ",
       "resetTimeout": "ਰੀਸੈੱਟ ਟਾਈਮਆਉਟ ms ਵਿੱਚ",
-      "baseCooldown": "ਬੇਸ ਕੂਲਡਾਊਨ ms ਵਿੱਚ"
+      "baseCooldown": "ਬੇਸ ਕੂਲਡਾਊਨ ms ਵਿੱਚ",
+      "p2cLatencyWeight": "p2c ਲੇਟੈਂਸੀ ਵੇਟ, 0 (ਬੰਦ) ਤੋਂ 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "OmniRoute ਵੱਲ ਨਿਰਦੇਸ਼ਿਤ Claude Code ਲਾਂਚ ਕਰੋ (ਲੋਕਲ ਜਾਂ ਰਿਮੋਟ, --profile ਨਾਲ)",
     "token": "ਉਹ ਟੋਕਨ ਜੋ Claude ਕਲਾਇੰਟ ਨੂੰ ਭੇਜਣਾ ਚਾਹੀਦਾ ਹੈ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} 'ਤੇ ਪਹੁੰਚਯੋਗ ਨਹੀਂ ਹੈ। ਇਸਨੂੰ 'omniroute serve' ਨਾਲ ਸ਼ੁਰੂ ਕਰੋ।",
-    "notFound": "'claude' CLI PATH ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ।"
+    "notFound": "'claude' CLI PATH ਵਿੱਚ ਨਹੀਂ ਮਿਲਿਆ।",
+    "toolsHelp": "ਇੱਕ ਕੋਡਿੰਗ ਟੂਲ ਲਾਂਚ ਕਰੋ (ਤੁਹਾਡੇ ਕਨੈਕਟ ਕੀਤੇ ਪ੍ਰਦਾਤਾਵਾਂ ਤੋਂ ਗੇਟਵੇ, ਮਾਡਲ ਸੂਚੀ ਨੂੰ ਆਟੋ-ਸਟਾਰਟ ਕਰੋ): omniroute ਲਾਂਚ <tool> [options] [-- toolArgs...] omniroute ਲਾਂਚ --list ਸੂਚੀ ਲਾਂਚ ਕਰਨ ਯੋਗ ਟੂਲ ਇੱਕ ਟੂਲ ਲਾਂਚ ਲਈ omniroute ਲਾਂਚ <tool> --help ਵਿਕਲਪ (--model, ... ਟੂਲ ਸ਼ੁਰੂ ਕਰੋ , --all-models, ...) ਟੂਲ ਸ਼ੁਰੂ ਕਰੋ ਉੱਪਰ ਦਿੱਤੇ ਵਿਕਲਪ (ਨਾਪਸੰਦ)।",
+    "gatewayDescription": "ਉਸ ਗੇਟਵੇ ਦਾ ਮੁਆਇਨਾ ਕਰੋ ਜਾਂ ਨਿਯੰਤਰਿਤ ਕਰੋ ਜੋ ਓਮਰਾਈਟ ਲਾਂਚ ਸ਼ੁਰੂ ਹੋਇਆ ਸੀ"
   },
   "run": {
     "description": "OmniRoute ਰਾਹੀਂ ਇੱਕ ਸਮਰਥਿਤ CLI ਟਾਰਗੇਟ ਲਾਂਚ ਕਰੋ"

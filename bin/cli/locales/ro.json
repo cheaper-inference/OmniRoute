@@ -12,7 +12,9 @@
     "dryRun": "[simulare] ar face: {action}",
     "cancelled": "Anulat.",
     "jsonOpt": "Ieșire ca JSON",
-    "yesOpt": "Omite confirmarea"
+    "yesOpt": "Omite confirmarea",
+    "positiveIntegerRequired": "Limita trebuie să fie un număr întreg pozitiv.",
+    "starHint": "★ OmniRoute este gratuit. Dacă a ajutat, o stea îi ajută pe alții să o găsească: {url}"
   },
   "setup": {
     "title": "Configurare OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "Păstrează doar ultimele N copii de rezervă",
     "passphrasePrompt": "Fraza de acces pentru criptare:",
     "noPassphrase": "Fraza de acces este obligatorie pentru copia de rezervă criptată.",
+    "restoreDecryptFailed": "Backup- {name} nu a putut fi decriptat (frază de acces greșită sau fișier deteriorat); nimic nu s-a schimbat.",
     "cloudFailed": "Avertisment: încărcarea în cloud a eșuat. Copia de rezervă locală a fost salvată.",
     "cloudUploaded": "Copia de rezervă a fost încărcată în cloud: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Inspectează și sincronizează fluxurile catalogului Radar local",
     "status": "Afișează setările Radar locale și starea cache-ului fluxurilor",
-    "sync": "Sincronizează catalogul, recomandările, ofertele și Intel prin serverul local"
+    "sync": "Sincronizează catalogul, recomandările, ofertele și Intel prin serverul local",
+    "star": {
+      "description": "Deblocați cu GitHub",
+      "statusOption": "Afișați starea locală a stelei radar",
+      "forgetOption": "Ștergeți autorizarea stea radar salvată",
+      "recheckOption": "Verificați steaua folosind datele de conectare salvate GitHub",
+      "jsonOption": "Imprimați rezultatul ca JSON",
+      "prompt": "Deblocați cu GitHub. Introduceți {userCode} la {verificationUri}.",
+      "unlocked": "Deblocat ca @{login}. Mulțumesc pentru stea.",
+      "unlockedStatus": "Radarul este deblocat.",
+      "locked": "Radarul este blocat. Rulați steaua radar omnirută pentru a o debloca.",
+      "announced": "Radarul va necesita o stea GitHub de la {enforceAfter}.",
+      "notRequired": "Radarul nu necesită în prezent o stea GitHub.",
+      "forgotten": "Autorizarea stelei radar a fost aprobată.",
+      "not_starred": "Nu am putut găsi încă steaua ta. Marcați cu stea depozitul, apoi verificați din nou.",
+      "recheckHint": "Vizitați https://github.com/cheaper-inference/OmniRoute, apoi rulați omniroute radar star --recheck.",
+      "expired": "autorizația GitHub a expirat. Rulați comanda din nou.",
+      "denied": "autorizația GitHub a fost refuzată.",
+      "tryLater": "Verificarea stelei radar este temporar indisponibilă. Încercați din nou mai târziu.",
+      "tokenInvalid": "Autorizați din nou GitHub cu steaua radar omniroute.",
+      "notConfigured": "autentificarea GitHub nu este configurată pe serverul local.",
+      "loginRequired": "Rulați stea radar omniroute pentru a autoriza GitHub.",
+      "conflictingOptions": "Alegeți doar unul dintre --status, --forget sau --recheck.",
+      "error": "Nu s-a putut finaliza deblocarea stelelor radar."
+    }
   },
   "resilience": {
     "description": "Inspectează și gestionează mecanismele de reziliență",
@@ -972,7 +999,8 @@
       "description": "Gestionează configurația de reziliență",
       "threshold": "Pragul de eșecuri",
       "resetTimeout": "Timp de resetare în ms",
-      "baseCooldown": "Perioada de așteptare de bază în ms"
+      "baseCooldown": "Perioada de așteptare de bază în ms",
+      "p2cLatencyWeight": "Greutatea latenței p2c, de la 0 (dezactivat) la 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Lansează Claude Code configurat pentru OmniRoute (local sau la distanță, cu --profile)",
     "token": "Tokenul pe care clientul Claude trebuie să îl trimită (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nu este accesibil la {port}. Pornește-l cu 'omniroute serve'.",
-    "notFound": "CLI-ul 'claude' nu a fost găsit în PATH."
+    "notFound": "CLI-ul 'claude' nu a fost găsit în PATH.",
+    "toolsHelp": "Lansați un instrument de codare (pornește automat gateway-ul, lista de modele de la furnizorii dvs. conectați): omniroute lansare <tool> [opțiuni] [-- toolArgs...] omniroute lansare --list list instrumente lansabile omniroute lansare <tool> --help opțiuni pentru lansarea unui instrument (--model, --all-models, ...) Fără opțiunile de lansare de mai sus a instrumentului Claudede pre Start (numele instrumentului de lansare).",
+    "gatewayDescription": "Inspectați sau controlați gateway-ul pe care a început lansarea omniroute"
   },
   "run": {
     "description": "Lansează o țintă CLI acceptată prin OmniRoute"

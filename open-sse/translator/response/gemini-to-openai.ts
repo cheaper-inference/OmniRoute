@@ -37,6 +37,7 @@ type GeminiToOpenAIState = {
   activeTextualReasoningTag?: string;
   textualReasoningContentBuffer?: string;
   cacheEvidence?: "hit" | "miss" | "unreported" | "invalid";
+  geminiReportedTotalTokens?: number;
   usage?: {
     prompt_tokens: number;
     completion_tokens: number;
@@ -456,7 +457,12 @@ export function geminiToOpenAIResponse(chunk, state) {
         // following functionCall is cached and can be re-attached on later
         // turns; otherwise OpenAI-format clients lose the signature and the
         // next Gemini request has to stringify historical tool calls.
-        if (hasThoughtSig && !hasTextContent && !hasFunctionCall) {
+        if (
+          hasThoughtSig &&
+          !hasTextContent &&
+          !hasFunctionCall &&
+          !(part.inlineData || part.inline_data)
+        ) {
           continue;
         }
 
@@ -494,7 +500,7 @@ export function geminiToOpenAIResponse(chunk, state) {
           }
           emitFunctionCallPart(part, state, results);
         }
-        continue;
+        if (!(hasThoughtSig && (part.inlineData || part.inline_data))) continue;
       }
 
       // Text content (non-thinking). Some Gemini/Antigravity turns can imitate
@@ -718,12 +724,17 @@ export function geminiToOpenAIResponse(chunk, state) {
       usageMeta.candidatesTokenCount >= 0
         ? usageMeta.candidatesTokenCount
         : (previousUsage?.completion_tokens ?? 0);
-    const totalTokens =
-      typeof usageMeta.totalTokenCount === "number" &&
-      Number.isFinite(usageMeta.totalTokenCount) &&
-      usageMeta.totalTokenCount >= 0
-        ? usageMeta.totalTokenCount
-        : (previousUsage?.total_tokens ?? 0);
+    // Only provider-reported totals carry across snapshots. A derived total is
+    // recalculated from the current prompt and completion counts on each chunk.
+    const reportedTotalTokens = usageMeta.totalTokenCount;
+    if (
+      typeof reportedTotalTokens === "number" &&
+      Number.isFinite(reportedTotalTokens) &&
+      reportedTotalTokens >= 0
+    ) {
+      state.geminiReportedTotalTokens = reportedTotalTokens;
+    }
+    const totalTokens = state.geminiReportedTotalTokens ?? 0;
 
     // prompt_tokens = promptTokenCount (includes cached tokens, matching claude-to-openai.js behavior)
     const promptTokens = promptTokenCountRaw;
@@ -832,6 +843,13 @@ export function geminiToOpenAIResponse(chunk, state) {
           ],
         });
       }
+    }
+
+    // A tag prefix held at a chunk boundary ("<", "<th") never became a tag: it is text.
+    // flushOpenTextualReasoning above already cleared it when a reasoning tag was open.
+    if (state.textualReasoningTagBuffer) {
+      emitTextDelta(state.textualReasoningTagBuffer, state, results);
+      state.textualReasoningTagBuffer = undefined;
     }
 
     // Live incident (dashboard log id 1784489701456-d8c0e9): MALFORMED_FUNCTION_CALL /

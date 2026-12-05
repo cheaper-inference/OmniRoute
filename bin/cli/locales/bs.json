@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] bi izvršio {action}",
     "cancelled": "Otkazano.",
     "jsonOpt": "Izlaz kao JSON",
-    "yesOpt": "Preskoči potvrdu"
+    "yesOpt": "Preskoči potvrdu",
+    "positiveIntegerRequired": "Limit mora biti pozitivan cijeli broj.",
+    "starHint": "★ OmniRoute je besplatan. Ako je pomoglo, zvijezda pomaže drugima da je pronađu: {url}"
   },
   "setup": {
     "title": "OmniRoute Setup",
@@ -286,6 +288,7 @@
     "retentionOpt": "Zadrži samo posljednjih N rezervnih kopija",
     "passphrasePrompt": "Lozinka za enkripciju:",
     "noPassphrase": "Lozinka je obavezna za enkriptovanu sigurnosnu kopiju.",
+    "restoreDecryptFailed": "Backup {name} nije mogao biti dešifrovan (pogrešna lozinka ili oštećena datoteka); ništa nije promijenjeno.",
     "cloudFailed": "Upozorenje: upload na cloud je nije uspio. Lokalna rezervna kopija je sačuvana.",
     "cloudUploaded": "Cloud backup otpremljen: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Pregledajte i sinhronizujte lokalne Radar katalog feedove",
     "status": "Prikaži lokalna Radar podešavanja i status keša feeda",
-    "sync": "Sinhronizirajte katalog, preporuke, ponude i Intel putem lokalnog servera"
+    "sync": "Sinhronizirajte katalog, preporuke, ponude i Intel putem lokalnog servera",
+    "star": {
+      "description": "Otključajte pomoću GitHub",
+      "statusOption": "Prikaži status lokalne radarske zvijezde",
+      "forgetOption": "Obriši spremljenu autorizaciju Radar star",
+      "recheckOption": "Provjerite ima li zvjezdice koristeći sačuvanu GitHub prijavu",
+      "jsonOption": "Ispišite rezultat kao JSON",
+      "prompt": "Otključajte pomoću GitHub. Unesite {userCode} na {verificationUri}.",
+      "unlocked": "Otključano kao @{login}. Hvala za zvezdu.",
+      "unlockedStatus": "Radar je otključan.",
+      "locked": "Radar je zaključan. Pokrenite omniroute radar star da ga otključate.",
+      "announced": "Radar će zahtijevati GitHub zvijezdu od {enforceAfter}.",
+      "notRequired": "Radar trenutno ne zahtijeva GitHub zvijezdu.",
+      "forgotten": "Autorizacija radarske zvijezde je odobrena.",
+      "not_starred": "Još nismo mogli pronaći tvoju zvijezdu. Stavite zvjezdicu spremištu, a zatim provjerite ponovo.",
+      "recheckHint": "Posjetite https://github.com/cheaper-inference/OmniRoute, a zatim pokrenite omniroute radar star --recheck.",
+      "expired": "GitHub ovlaštenje je isteklo. Pokrenite naredbu ponovo.",
+      "denied": "GitHub ovlaštenje je odbijeno.",
+      "tryLater": "Provjera radarske zvijezde je privremeno nedostupna. Pokušajte ponovo kasnije.",
+      "tokenInvalid": "Ponovo ovlasti GitHub pomoću omniroute radarske zvijezde.",
+      "notConfigured": "GitHub prijava nije konfigurisana na lokalnom serveru.",
+      "loginRequired": "Pokrenite omniroute radar star da autorizujete GitHub.",
+      "conflictingOptions": "Odaberite samo jedan od --status, --forget ili --recheck.",
+      "error": "Nije moguće dovršiti otključavanje radarske zvijezde."
+    }
   },
   "resilience": {
     "description": "Pregledajte i upravljajte mehanizmima otpornosti",
@@ -972,7 +999,8 @@
       "description": "Upravljaj konfiguracijom otpornosti",
       "threshold": "Prag neuspjeha",
       "resetTimeout": "Reset timeout u ms",
-      "baseCooldown": "Osnovno vrijeme hlađenja u ms"
+      "baseCooldown": "Osnovno vrijeme hlađenja u ms",
+      "p2cLatencyWeight": "p2c težina kašnjenja, 0 (isključeno) do 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Pokrenite Claude Code usmjeren na OmniRoute (lokalno ili udaljeno, pomoću --profile)",
     "token": "Token koji Claude klijent treba poslati (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nije dostupan na {port}. Pokrenite ga pomoću 'omniroute serve'.",
-    "notFound": "'claude' CLI nije pronađen u PATH-u."
+    "notFound": "'claude' CLI nije pronađen u PATH-u.",
+    "toolsHelp": "Pokrenite alat za kodiranje (automatski pokreće gateway, listu modela od vaših povezanih provajdera): omniroute launch <tool> [opcije] [-- toolArgs...] omniroute launch --list lista alata koji se mogu pokrenuti omniroute launch <tool> --help opcije za pokretanje alata (--model, --all-models, ...) Bez gore navedenog naziva alata za pokretanje Clade (Clade start).",
+    "gatewayDescription": "Pregledajte ili kontrolirajte gateway koji je pokrenuo omniroute"
   },
   "run": {
     "description": "Pokrenite podržanu CLI metu putem OmniRoute-a"

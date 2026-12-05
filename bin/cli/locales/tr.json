@@ -12,7 +12,9 @@
     "dryRun": "[simülasyon] yapılacaktı: {action}",
     "cancelled": "İptal edildi.",
     "jsonOpt": "JSON olarak çıktı",
-    "yesOpt": "Onayı atla"
+    "yesOpt": "Onayı atla",
+    "positiveIntegerRequired": "Limit pozitif bir tam sayı olmalıdır.",
+    "starHint": "★ OmniRoute ücretsizdir. Yardımcı olduysa, bir yıldız başkalarının onu bulmasına yardımcı olur: {url}"
   },
   "setup": {
     "title": "OmniRoute Kurulumu",
@@ -286,6 +288,7 @@
     "retentionOpt": "Yalnızca son N yedeği sakla",
     "passphrasePrompt": "Şifreleme parolası:",
     "noPassphrase": "Şifrelenmiş yedek için parola gereklidir.",
+    "restoreDecryptFailed": "Yedek {name} çözülemedi (yanlış parola veya hasarlı dosya); hiçbir şey değişmedi.",
     "cloudFailed": "Uyarı: Buluta yükleme başarısız oldu. Yerel yedek kaydedildi.",
     "cloudUploaded": "Bulut yedeği yüklendi: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Yerel Radar katalog akışlarını incele ve senkronize et",
     "status": "Yerel Radar ayarlarını ve akış önbelleği durumunu göster",
-    "sync": "Kataloğu, yönlendirmeleri, teklifleri ve Intel'i yerel sunucu üzerinden senkronize et"
+    "sync": "Kataloğu, yönlendirmeleri, teklifleri ve Intel'i yerel sunucu üzerinden senkronize et",
+    "star": {
+      "description": "GitHub ile kilidini aç",
+      "statusOption": "Yerel Radar yıldızı durumunu göster",
+      "forgetOption": "Kaydedilen Radar yıldızı yetkilendirmesini temizle",
+      "recheckOption": "Kaydedilen GitHub giriş bilgilerini kullanarak yıldızı kontrol edin",
+      "jsonOption": "Sonucu JSON olarak yazdır",
+      "prompt": "GitHub ile kilidi açın. {userCode} {verificationUri} girin.",
+      "unlocked": "{login} olarak kilidi açıldı. Yıldız için teşekkür ederim.",
+      "unlockedStatus": "Radarın kilidi açıldı.",
+      "locked": "Radar kilitlendi. Kilidini açmak için omniroute radar yıldızını çalıştırın.",
+      "announced": "Radar {enforceAfter} bir GitHub yıldızı gerektirecektir.",
+      "notRequired": "Radar şu anda GitHub yıldızına ihtiyaç duymuyor.",
+      "forgotten": "Radar yıldızı yetkilendirmesi temizlendi.",
+      "not_starred": "Henüz yıldızınızı bulamadık. Depoya yıldız ekleyin ve tekrar kontrol edin.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ziyaret edin ve ardından omniroute radar star --recheck çalıştırın.",
+      "expired": "GitHub yetkilendirmesinin süresi doldu. Komutu tekrar çalıştırın.",
+      "denied": "GitHub yetkilendirmesi reddedildi.",
+      "tryLater": "Radar yıldızı doğrulaması geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.",
+      "tokenInvalid": "Omniroute radar yıldızıyla GitHub tekrar yetkilendirin.",
+      "notConfigured": "GitHub oturum açma işlemi yerel sunucuda yapılandırılmamış.",
+      "loginRequired": "GitHub yetkilendirmek için omniroute radar yıldızını çalıştırın.",
+      "conflictingOptions": "--status, --forget veya --recheck yalnızca birini seçin.",
+      "error": "Radar yıldızının kilidini açma işlemi tamamlanamadı."
+    }
   },
   "resilience": {
     "description": "Dayanıklılık mekanizmalarını incele ve yönet",
@@ -972,7 +999,8 @@
       "description": "Dayanıklılık yapılandırmasını yönet",
       "threshold": "Hata eşiği",
       "resetTimeout": "Sıfırlama zaman aşımı (ms)",
-      "baseCooldown": "Temel bekleme süresi (ms)"
+      "baseCooldown": "Temel bekleme süresi (ms)",
+      "p2cLatencyWeight": "p2c gecikme ağırlığı, 0 (kapalı) ila 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "OmniRoute'u hedefleyen Claude Code'u başlat (yerel veya uzak, --profile ile)",
     "token": "Claude istemcisinin göndermesi gereken token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute'a {port} üzerinden erişilemiyor. 'omniroute serve' ile başlatın.",
-    "notFound": "'claude' CLI, PATH içinde bulunamadı."
+    "notFound": "'claude' CLI, PATH içinde bulunamadı.",
+    "toolsHelp": "Bir kodlama aracı başlatın (bağlı sağlayıcılarınızın ağ geçidini, model listesini otomatik olarak başlatır): omniroute launch <tool> [seçenekler] [-- toolArgs...] omniroute launch --list list başlatılabilir araçlar omniroute launch <tool> --help bir araç başlatma seçenekleri (--model, --all-models, ...) Araç adı olmadan, launch Claude Code'u yukarıdaki seçeneklerle başlatır (kullanımdan kaldırıldı).",
+    "gatewayDescription": "Omniroute başlatmanın başlatıldığı ağ geçidini inceleyin veya kontrol edin"
   },
   "run": {
     "description": "Desteklenen bir CLI hedefini OmniRoute üzerinden başlat"

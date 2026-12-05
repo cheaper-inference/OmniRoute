@@ -12,7 +12,9 @@
     "dryRun": "[testrežīms] veiktu {action}",
     "cancelled": "Atcelts.",
     "jsonOpt": "Izvade JSON formātā",
-    "yesOpt": "Izlaist apstiprinājuma pieprasījumu"
+    "yesOpt": "Izlaist apstiprinājuma pieprasījumu",
+    "positiveIntegerRequired": "Ierobežojumam ir jābūt pozitīvam veselam skaitlim.",
+    "starHint": "★ OmniRoute ir bezmaksas. Ja tas palīdzēja, zvaigzne palīdz citiem to atrast: {url}"
   },
   "setup": {
     "title": "OmniRoute iestatīšana",
@@ -286,6 +288,7 @@
     "retentionOpt": "Saglabāt tikai pēdējos N dublējumus",
     "passphrasePrompt": "Šifrēšanas parole:",
     "noPassphrase": "Parole ir nepieciešama šifrētam dublējumam.",
+    "restoreDecryptFailed": "{name} dublējumu nevarēja atšifrēt (nepareiza ieejas frāze vai bojāts fails); nekas netika mainīts.",
     "cloudFailed": "Brīdinājums: mākoņa augšupielāde neizdevās. Lokālais dublējums tika saglabāts.",
     "cloudUploaded": "Mākoņa dublējums augšupielādēts: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Pārbaudīt un sinhronizēt lokālos Radar katalogu plūsmas",
     "status": "Rādīt lokālos Radar iestatījumus un plūsmas kešatmiņas statusu",
-    "sync": "Sinhronizēt katalogu, ieteikumus, piedāvājumus un Intel caur lokālo serveri"
+    "sync": "Sinhronizēt katalogu, ieteikumus, piedāvājumus un Intel caur lokālo serveri",
+    "star": {
+      "description": "Atbloķējiet ar GitHub",
+      "statusOption": "Rādīt vietējās radara zvaigznes statusu",
+      "forgetOption": "Notīrīt saglabāto radara zvaigznes autorizāciju",
+      "recheckOption": "Pārbaudiet zvaigznīti, izmantojot saglabāto GitHub pieteikumvārdu",
+      "jsonOption": "Drukājiet rezultātu kā JSON",
+      "prompt": "Atbloķējiet ar GitHub. Ievadiet {userCode} pie {verificationUri}.",
+      "unlocked": "Atbloķēts kā @{login}. Paldies par zvaigzni.",
+      "unlockedStatus": "Radars ir atslēgts.",
+      "locked": "Radars ir bloķēts. Palaidiet omniroute radara zvaigzni, lai to atbloķētu.",
+      "announced": "Radaram būs nepieciešama GitHub zvaigzne no {enforceAfter}.",
+      "notRequired": "Pašlaik radaram nav nepieciešama GitHub zvaigzne.",
+      "forgotten": "Radara zvaigznes autorizācija ir notīrīta.",
+      "not_starred": "Mēs vēl nevarējām atrast jūsu zvaigzni. Atzīmējiet repozitoriju ar zvaigznīti un pēc tam pārbaudiet vēlreiz.",
+      "recheckHint": "Apmeklējiet vietni https://github.com/cheaper-inference/OmniRoute, pēc tam palaidiet omniroute radar star --recheck.",
+      "expired": "GitHub pilnvaras termiņš ir beidzies. Palaidiet komandu vēlreiz.",
+      "denied": "GitHub atļauja tika liegta.",
+      "tryLater": "Radara zvaigznes verifikācija īslaicīgi nav pieejama. Vēlāk mēģiniet vēlreiz.",
+      "tokenInvalid": "Atkārtoti autorizējiet GitHub ar omniroute radara zvaigzni.",
+      "notConfigured": "GitHub pieteikšanās nav konfigurēta vietējā serverī.",
+      "loginRequired": "Palaidiet omniroute radar star, lai autorizētu GitHub.",
+      "conflictingOptions": "Izvēlieties tikai vienu no --status, --forget vai --recheck.",
+      "error": "Nevarēja pabeigt radara zvaigžņu atbloķēšanu."
+    }
   },
   "resilience": {
     "description": "Pārbaudīt un pārvaldīt noturības mehānismus",
@@ -972,7 +999,8 @@
       "description": "Pārvaldīt izturības konfigurāciju",
       "threshold": "Kļūdas slieksnis",
       "resetTimeout": "Atiestatīšanas taimauts milisekundēs",
-      "baseCooldown": "Bāzes atdzišanas laiks milisekundēs"
+      "baseCooldown": "Bāzes atdzišanas laiks milisekundēs",
+      "p2cLatencyWeight": "p2c latentuma svars, no 0 (izslēgts) līdz 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Palaist Claude Code, norādot uz OmniRoute (vietējo vai attālinātu, ar --profile)",
     "token": "Tokens, ko Claude klients jānosūta (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nav sasniedzams pie {port}. Palaidiet to ar 'omniroute serve'.",
-    "notFound": "'claude' CLI netika atrasts PATH."
+    "notFound": "'claude' CLI netika atrasts PATH.",
+    "toolsHelp": "Palaidiet kodēšanas rīku (automātiski palaiž vārteju, modeļu sarakstu no jūsu pievienotajiem pakalpojumu sniedzējiem): omniroute palaišana <tool> [opcijas] [-- toolArgs...] omniroute palaišana --list saraksts palaišanas rīki omniroute palaišana <tool> --help opcijas rīka palaišanai (--model, --all-models palaišanas opcijas ar iepriekš minēto rīku, startēt ar Claud rīka nosaukumu, ...) (novecojis).",
+    "gatewayDescription": "Pārbaudiet vai kontrolējiet vārteju, kurā sākās universālā maršruta palaišana"
   },
   "run": {
     "description": "Palaidiet atbalstītu CLI mērķi caur OmniRoute"

@@ -27,7 +27,7 @@
 
 > **გამოიყენეთ საკუთარი პროვაიდერის ანგარიშები.** ეს არის ცალკე შესაბამისი მესამე მხარის უფასო ტარიფების სავარაუდო ჯამური მაჩვენებელი და არა OmniRoute-ის მიერ გაცემული ტოკენების კრედიტი. დარეგისტრირდით, საჭიროების შემთხვევაში მიიღეთ ავტორიზაციის მონაცემები და დააკავშირეთ თქვენთვის ხელმისაწვდომი პროვაიდერები; თითოეული პროვაიდერი თავად აკონტროლებს თავის ლიმიტებს, ხელმისაწვდომობასა და პირობებს.
 >
-> უფასო ტარიფების ხელით ერთმანეთზე დამატება რთულია — ათობით SDK, ათობით სიჩქარის ლიმიტი და არანაირი წარმოდგენა იმაზე, რეალურად რამდენი რესურსი გაქვთ. OmniRoute კატალოგში აღრიცხავს **465 უფასო-ტარიფიან ჩანაწერს 34 განმეორებად პულის გასაღებში** და მთავარი ტოკენური მაჩვენებლის გამოთვლისას იყენებს **17 პულს, რომლებსაც გამოქვეყნებული დადებითი თვიური ბიუჯეტი აქვთ, ასევე Groq-ის ხუთ ლიმიტს თითოეულ მოდელზე**, საერთო პულის მიხედვით დუბლიკატების მოცილებით. კვოტები, რომლებიც იხსნება მხოლოდ რეგიონული იდენტობის შემოწმების შემდეგ (დღეს: ModelScope), ცალკე არის ნაჩვენები — +~6M რეგიონული იდენტობის დადასტურების შემდეგ — და მთავარ მაჩვენებელში არასდროს ჯამდება. შედეგი მუდმივად ხელმისაწვდომია დაფაზე (`/dashboard/free-tiers`).
+> უფასო ტარიფების ხელით ერთმანეთზე დამატება რთულია — ათობით SDK, ათობით სიჩქარის ლიმიტი და არანაირი წარმოდგენა იმაზე, რეალურად რამდენი რესურსი გაქვთ. OmniRoute კატალოგში აღრიცხავს **465 უფასო-ტარიფიან ჩანაწერს 34 განმეორებად პულის გასაღებში** და მთავარი ტოკენური მაჩვენებლის გამოთვლისას იყენებს **17 პულს, რომლებსაც გამოქვეყნებული დადებითი თვიური ბიუჯეტი აქვთ, ასევე Groq-ის ხუთ ლიმიტს თითოეულ მოდელზე**, საერთო პულის მიხედვით დუბლიკატების მოცილებით. კვოტები, რომლებიც იხსნება მხოლოდ რეგიონული იდენტობის შემოწმების შემდეგ (დღეს: ModelScope), ცალკე არის ნაჩვენები — +~7M რეგიონული იდენტობის დადასტურების შემდეგ — და მთავარ მაჩვენებელში არასდროს ჯამდება. შედეგი მუდმივად ხელმისაწვდომია დაფაზე (`/dashboard/free-tiers`).
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-ის უფასო ტარიფების ბიუჯეტის ბარათი: ~1.62B უფასო ტოკენი თვეში სტაბილურად, ხოლო რეგისტრაციის კრედიტებით პირველ თვეში მაქსიმუმ ~2.22B, 34 დოკუმენტირებული განმეორებადი პულის გასაღებიდან, რომლებიც ერთი endpoint-ის მიღმა 465 კატალოგში აღრიცხულ უფასო-ტარიფიან ჩანაწერს მოიცავს. პატიოსანი, პულების მიხედვით დუბლიკატების მოცილებით დათვლილი მათემატიკა — თითოეული საერთო პული მხოლოდ ერთხელ არის დათვლილი, მათ შორის 17 განმეორებადი პული გამოქვეყნებული დადებითი თვიური ტოკენური ბიუჯეტით და Groq-ის ხუთი ლიმიტი თითოეულ მოდელზე; პირობებთან დაკავშირებული რისკების კატალოგში 12 პროვაიდერი მონიშნულია როგორც თავიდან ასარიდებელი, ამიტომ გადაწყვეტილებას თავად იღებთ. ბიუჯეტის ზოლი მოიცავს Mistral 1B-ს, Nara 210M-ს, LLM7 150M-ს, xKiro 150M-ს, Groq 30M-ს (ხუთი ლიმიტი თითოეულ მოდელზე) და უფრო მცირე პულებს, ასევე პირველი თვის რეგისტრაციის კრედიტებსა და სამუდამოდ უფასო, ტოკენების ლიმიტის არმქონე პროვაიდერებს, რომლებიც ცალკეა ნაჩვენები, რათა მთავარ მაჩვენებელს არასდროს გაზარდონ. გამოყენებული/დარჩენილი ცოცხალი მაჩვენებლები /dashboard/free-tiers-ზე."/>
 
@@ -93,7 +93,7 @@
 
 [![npm version](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
 ![NPM Monthly](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/diegosouzapw/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/diegosouzapw/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 ![Docker Pulls](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
 ![Electron Downloads](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
@@ -250,7 +250,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 </div>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="დაპირება — ერთი ბოლო წერტილი და 394 პროვაიდერი. ავტომატური რეზერვული გადართვა მარშრუტიზაციას ინარჩუნებს, სანამ კიდევ ერთი გამართული სამიზნე ხელმისაწვდომია. ექვსი საყრდენი: გამძლე რეზერვული გადართვა 394 პროვაიდერს შორის · ტოკენების დანაზოგი შესაბამის სამუშაოდატვირთვებზე 95%-მდე · დასაწყებად $0, 150+ უფასო ტარიფით და 51 განმეორებადი/გასაღების გარეშე, სამუდამოდ უფასო პროვაიდერით · 39 CLI/აგენტის ინტეგრაცია ერთი კონფიგურაციით · OpenAI, Claude, Gemini და Responses API-ებთან თავსებადობა /v1-ზე · საწარმოო მართვის საშუალებები, მათ შორის ავტომატური გამთიშველები, TLS-ის ფარული რეჟიმი, MCP-ის 110 ხელსაწყო, A2A, მეხსიერება, დაცვის წესები, შეფასებები და 56,000-ზე მეტი სტატიკური ტესტის დეკლარაცია 7,800-ზე მეტ თვალყურისდევნებულ სატესტო ფაილში."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="დაპირება — ერთი ბოლო წერტილი და 394 პროვაიდერი. ავტომატური რეზერვული გადართვა მარშრუტიზაციას ინარჩუნებს, სანამ კიდევ ერთი გამართული სამიზნე ხელმისაწვდომია. ექვსი საყრდენი: გამძლე რეზერვული გადართვა 394 პროვაიდერს შორის · ტოკენების დანაზოგი შესაბამის სამუშაოდატვირთვებზე 95%-მდე · დასაწყებად $0, 150+ უფასო ტარიფით და 40 განმეორებადი/გასაღების გარეშე, სამუდამოდ უფასო პროვაიდერით · 39 CLI/აგენტის ინტეგრაცია ერთი კონფიგურაციით · OpenAI, Claude, Gemini და Responses API-ებთან თავსებადობა /v1-ზე · საწარმოო მართვის საშუალებები, მათ შორის ავტომატური გამთიშველები, TLS-ის ფარული რეჟიმი, MCP-ის 110 ხელსაწყო, A2A, მეხსიერება, დაცვის წესები, შეფასებები და 56,000-ზე მეტი სტატიკური ტესტის დეკლარაცია 7,800-ზე მეტ თვალყურისდევნებულ სატესტო ფაილში."/>
 
 <br/>
 <br/>
@@ -702,7 +702,7 @@ omniroute configure codex          # ასევე: claude opencode qwen aider
 
 </div>
 
-> **394 რეგისტრირებული პროვაიდერი** კანონიკურ ჩატის, მედიის, ძიების, ლოკალური, ღრუბლოვანი აგენტისა და სისტემის კოლექციებში, მათ შორის **153 პროვაიდერი, რომლებსაც აღმოჩენის მეტამონაცემებში `hasFree: true` აქვთ**. ჩატის მოდელების რეესტრი მოიცავს **239 პროვაიდერს / 3,059 უნიკალურ პროვაიდერ-მოდელის წყვილს / 1,475 დაუმუშავებელ მოდელის ID-ს**; ცალკე უფასო ბიუჯეტის კატალოგი მოიცავს **თითოეული მოდელის 465 ჩანაწერს**, **34 განმეორებად პულს** და **51 განმეორებად/გასაღების გარეშე სამუდამოდ უფასო პროვაიდერს**. ეს განზრახ განსხვავებული მნიშვნელებია; განმარტებები და პულების დუბლიკატებისგან გასუფთავებული გამოთვლები მოცემულია [პროვაიდერების ცნობარში](docs/reference/PROVIDER_REFERENCE.md) და [უფასო ტარიფებში](docs/reference/FREE_TIERS.md).
+> **394 რეგისტრირებული პროვაიდერი** კანონიკურ ჩატის, მედიის, ძიების, ლოკალური, ღრუბლოვანი აგენტისა და სისტემის კოლექციებში, მათ შორის **153 პროვაიდერი, რომლებსაც აღმოჩენის მეტამონაცემებში `hasFree: true` აქვთ**. ჩატის მოდელების რეესტრი მოიცავს **239 პროვაიდერს / 3,059 უნიკალურ პროვაიდერ-მოდელის წყვილს / 1,475 დაუმუშავებელ მოდელის ID-ს**; ცალკე უფასო ბიუჯეტის კატალოგი მოიცავს **თითოეული მოდელის 465 ჩანაწერს**, **34 განმეორებად პულს** და **40 განმეორებად/გასაღების გარეშე სამუდამოდ უფასო პროვაიდერს**. ეს განზრახ განსხვავებული მნიშვნელებია; განმარტებები და პულების დუბლიკატებისგან გასუფთავებული გამოთვლები მოცემულია [პროვაიდერების ცნობარში](docs/reference/PROVIDER_REFERENCE.md) და [უფასო ტარიფებში](docs/reference/FREE_TIERS.md).
 
 <div align="center">
 
@@ -777,7 +777,7 @@ omniroute configure codex          # ასევე: claude opencode qwen aider
   <tr><th align="left">პლატფორმა</th><th align="left">ინსტალაცია</th><th align="left">მთავარი უპირატესობები</th></tr>
   <tr><td align="left" nowrap>📦 <b>npm (გლობალური)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">ერთი ბრძანება, ნებისმიერი ოპერაციული სისტემა</td></tr>
   <tr><td align="left" nowrap>⚡ <b>Bun (გლობალური)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">იგივე რეესტრის tarball, უფრო სწრაფი ინსტალაციები</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … diegosouzapw/omniroute</code></td><td align="left">მრავალარქიტექტურული <b>AMD64 + ARM64</b></td></tr>
+  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">მრავალარქიტექტურული <b>AMD64 + ARM64</b></td></tr>
   <tr><td align="left" nowrap>🖥️ <b>დესკტოპი (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">ნატიური ფანჯარა + სისტემური ტრეი — <b>Windows / macOS / Linux</b></td></tr>
   <tr><td align="left" nowrap>🎩 <b>მენიუს ზოლი (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">სერვერის მონიტორინგი და ავტომატური განახლებები — <b>macOS</b></td></tr>
   <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>ნატიური <code>arm64</code></td><td align="left">Raspberry Pi, ARM სერვერები, Apple Silicon</td></tr>
@@ -1101,7 +1101,7 @@ Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 `:latest` მიჰყვება გამოქვეყნებულ სტაბილურ SemVer-ვერსიებს შორის უმაღლესს. ის არ მიჰყვება git `main`-ს. GitOps-ისთვის გამოიყენეთ `:X.Y.Z`. იხილეთ [Docker-ის რელიზების არხები](docs/guides/DOCKER_GUIDE.md#release-channels). იმიჯში ფიქსირებულია **`OMNIROUTE_MEMORY_MB=1024`**. ეს საკმარისია დეშბორდისა და მსუბუქი ჩატისთვის. **კოდის აგენტებს** (`POST /v1/responses` Claude Code-დან, Codex-დან, Grok-დან, …) სჭირდებათ მნიშვნელოვნად დიდი V8 heap, წინააღმდეგ შემთხვევაში პროცესი ორი ურთიერთგადაფარული გრძელი კონტექსტის დროს დაახლოებით 12 GiB-ზე `FATAL ERROR`-ით სრულდება. კონტეინერის ზომა heap-ზე მეტი უნდა იყოს (native ბუფერები V8-ის ფარგლებს გარეთ ინახება):
@@ -1115,7 +1115,7 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 სრული ცხრილი: [Docker-ის სახელმძღვანელო — RAM-ის გამოყენება გაშვებისას](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
@@ -1222,7 +1222,7 @@ OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 ასევე �
 
 <div align="center">
 
-<sub>მართვის პანელის სნეპშოტი 2026-10-18 მდგომარეობით · დაუმუშავებელი კატალოგი: YT 1.352 | TT 334 | IG 290 · განახლების სიხშირე (დღეები): YT 5 | TT 48 | IG 49</sub>
+<sub>მართვის პანელის სნეპშოტი 2026-10-18 მდგომარეობით · დაუმუშავებელი კატალოგი: YT 1.352 | TT 334 | IG 290 · განახლების სიხშირე (დღეები): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1319,7 +1319,7 @@ OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 ასევე �
   <tr><td nowrap><b>გაშვების გარემო</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>ენა</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> <code>src/</code>-სა და <code>open-sse/</code>-ში (v2.0-დან ბირთვში ნულოვანი <code>any</code>)</td></tr>
   <tr><td nowrap><b>ფრეიმვორკი</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>better-sqlite3 (SQLite, WAL journaling) + LowDB (JSON legacy) — 147 დომენური მოდული, 240 მიგრაცია</td></tr>
+  <tr><td nowrap><b>მონაცემთა ბაზა</b></td><td>better-sqlite3 (SQLite, WAL journaling) + LowDB (JSON legacy) — 147 დომენური მოდული, 268 მიგრაცია</td></tr>
   <tr><td nowrap><b>მეხსიერება</b></td><td>SQLite FTS5 სრული ტექსტის ძიება + int8-quantized ვექტორული ემბედინგები, ტიპიზებული დეკეი</td></tr>
   <tr><td nowrap><b>სქემები</b></td><td>Zod 4 — MCP ხელსაწყოების I/O ვალიდაცია + API კონტრაქტები</td></tr>
   <tr><td nowrap><b>პროტოკოლები</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1332,7 +1332,7 @@ OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 ასევე �
   <tr><td nowrap><b>ტესტირება</b></td><td>Node.js test runner + Vitest — <b>60,000+ სტატიკური ტესტის დეკლარაცია</b> 8,400+ თვალყურის დევნებად სატესტო ფაილში (unit, integration, E2E, security, ecosystem)</td></tr>
   <tr><td nowrap><b>პლატფორმები</b></td><td>დესკტოპი (Electron) · Android (Termux) · PWA (ნებისმიერი ბრაუზერი)</td></tr>
   <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — ავტომატური npm publish + Docker Hub რელიზისას</td></tr>
-  <tr><td nowrap><b>ბმულები</b></td><td><a href="https://omniroute.online">ვებსაიტი</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/diegosouzapw/omniroute">Docker Hub</a></td></tr>
+  <tr><td nowrap><b>ბმულები</b></td><td><a href="https://omniroute.online">ვებსაიტი</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
 <div align="center">
@@ -1440,7 +1440,7 @@ OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 ასევე �
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
