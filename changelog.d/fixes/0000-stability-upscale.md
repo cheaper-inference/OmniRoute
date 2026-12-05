@@ -1,1 +1,0 @@
-- **fix(images):** `/v1/images/upscale` with a Stability AI model now answers 502 when the upstream sends a success reply whose image is not valid base64 or not a PNG, JPEG or WebP, instead of returning (and billing) the junk bytes as an image.
