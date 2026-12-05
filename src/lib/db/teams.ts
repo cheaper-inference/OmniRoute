@@ -503,9 +503,15 @@ export function advanceTeamBudgetWindow(team: Team, nowMs = Date.now()): Team {
   const durationMs = BUDGET_DURATION_MS[team.budgetDuration];
   let resetAtMs = Date.parse(team.budgetResetAt);
   if (!Number.isFinite(resetAtMs)) throw new Error("Team budget reset metadata is invalid");
-  if (resetAtMs > nowMs) return team;
-  const elapsedWindows = Math.floor((nowMs - resetAtMs) / durationMs) + 1;
-  resetAtMs += elapsedWindows * durationMs;
+  if (resetAtMs > nowMs) {
+    if (resetAtMs - durationMs <= nowMs) return team;
+    // The duration was shortened after this reset was set, so the window lies
+    // in the future and sums no spend. Start a window of the new length now.
+    resetAtMs = nowMs + durationMs;
+  } else {
+    const elapsedWindows = Math.floor((nowMs - resetAtMs) / durationMs) + 1;
+    resetAtMs += elapsedWindows * durationMs;
+  }
   const nextReset = new Date(resetAtMs).toISOString();
   const updatedAt = new Date(nowMs).toISOString();
   const result = getDbInstance()
