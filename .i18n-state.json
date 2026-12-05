@@ -97648,7 +97648,7 @@
       }
     },
     "docs/reference/CLI-TOOLS.md": {
-      "source_hash": "32c669b494b072df73099d914226b189747118748238af8a2998ccf8a277b195",
+      "source_hash": "b587ec940c78711ffb97d3f973c1b016c2a0a14f8cfde002e353bfbb559ee60a",
       "locales": {
         "ar": {
           "source_hash": "32c669b494b072df73099d914226b189747118748238af8a2998ccf8a277b195",
@@ -98059,10 +98059,10 @@
           "updated_at": "2026-11-02T18:39:25.253Z"
         },
         "ja": {
-          "source_hash": "32c669b494b072df73099d914226b189747118748238af8a2998ccf8a277b195",
-          "target_hash": "da7914c63bbe360e1675ea3851acdc2e143feb43fd11b528659fb6a557195a43",
+          "source_hash": "b587ec940c78711ffb97d3f973c1b016c2a0a14f8cfde002e353bfbb559ee60a",
+          "target_hash": "c5dde047f64527cd592b7dbdbdbba241425e057e149815abb7662b178dc62468",
           "section_hashes": [
-            "c6bd1d0c6e19",
+            "136cab70c3dc",
             "8c51d9b0bf1d",
             "add74dfad760",
             "7e8a691191fb",
@@ -98080,7 +98080,7 @@
             "a40207921896",
             "e7deaedaba0f"
           ],
-          "updated_at": "2026-11-02T18:39:24.673Z"
+          "updated_at": "2026-12-05T22:23:57.292Z"
         },
         "ko": {
           "source_hash": "32c669b494b072df73099d914226b189747118748238af8a2998ccf8a277b195",
@@ -98611,10 +98611,10 @@
           "updated_at": "2026-11-02T18:39:58.946Z"
         },
         "zh-TW": {
-          "source_hash": "32c669b494b072df73099d914226b189747118748238af8a2998ccf8a277b195",
-          "target_hash": "cddc4dbeed58deafd41d0dc1c4ba434770c76265aefbf0e3ee6949f05ec61036",
+          "source_hash": "b587ec940c78711ffb97d3f973c1b016c2a0a14f8cfde002e353bfbb559ee60a",
+          "target_hash": "bf2a15d06dc2ed17efd640624cd0261376e5d890018af9152ddddf73265bd90f",
           "section_hashes": [
-            "c6bd1d0c6e19",
+            "136cab70c3dc",
             "8c51d9b0bf1d",
             "add74dfad760",
             "7e8a691191fb",
@@ -98632,7 +98632,7 @@
             "a40207921896",
             "e7deaedaba0f"
           ],
-          "updated_at": "2026-11-02T18:40:00.240Z"
+          "updated_at": "2026-12-05T22:24:18.683Z"
         },
         "el": {
           "source_hash": "32c669b494b072df73099d914226b189747118748238af8a2998ccf8a277b195",
