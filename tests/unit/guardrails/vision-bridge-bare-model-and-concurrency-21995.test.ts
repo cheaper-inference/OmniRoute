@@ -1,0 +1,526 @@
+/**
+ * Regression suite (#21995):
+ * 1. A bare model ID whose vision capability is unknown at the unprefixed string level
+ *    must consult resolved routing/alias target capabilities and unanimous provider-scoped
+ *    custom/synced vision declarations before triggering Vision Bridge describe calls.
+ * 2. When the describe path does run on multi-image histories, calls must run with bounded
+ *    concurrency (preventing N-way base64 loopback storms) and short-circuit remaining
+ *    unstarted images on provider-wide 429 / 503 / circuit-breaker failures.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-vb-21995-"));
+const ORIGINAL_DATA_DIR = process.env.DATA_DIR;
+process.env.DATA_DIR = TEST_DATA_DIR;
+
+const core = await import("../../../src/lib/db/core.ts");
+const { setModelAlias } = await import("../../../src/lib/db/models.ts");
+const { invalidateDbCache } = await import("../../../src/lib/db/readCache.ts");
+const { resetSyncedVisionVerdictMemoForTests } =
+  await import("../../../src/lib/db/models/syncedAvailableModelVision.ts");
+const { VisionBridgeGuardrail } = await import("../../../src/lib/guardrails/visionBridge.ts");
+const { isVisionBridgeCircuitOrRateLimitError, resolveBareModelVisionTarget } =
+  await import("../../../src/lib/guardrails/visionBridgeDescribePool.ts");
+const { resetGuardrailsForTests } = await import("../../../src/lib/guardrails/registry.ts");
+import type { GuardrailContext } from "../../../src/lib/guardrails/base.ts";
+import type { VisionModelConfig } from "../../../src/lib/guardrails/visionBridgeHelpers.ts";
+
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  if (ORIGINAL_DATA_DIR === undefined) delete process.env.DATA_DIR;
+  else process.env.DATA_DIR = ORIGINAL_DATA_DIR;
+});
+
+function resetDbState() {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  invalidateDbCache();
+  resetSyncedVisionVerdictMemoForTests();
+  resetGuardrailsForTests({ registerDefaults: false });
+}
+
+function makeMultiImagePayload(model: string, count: number, tag: string) {
+  const content: Array<Record<string, unknown>> = [{ type: "text", text: "Inspect screenshots" }];
+  for (let i = 1; i <= count; i++) {
+    content.push({
+      type: "image_url",
+      image_url: { url: `https://example.com/${tag}-img-${i}.png` },
+    });
+  }
+  return {
+    model,
+    messages: [{ role: "user", content }],
+  };
+}
+
+function baseSettings() {
+  return {
+    visionBridgeEnabled: true,
+    visionBridgeModel: "ddgw/claude-haiku-4-5",
+    visionBridgePrompt: "Describe this image concisely.",
+    visionBridgeTimeout: 30000,
+    visionBridgeMaxImages: 10,
+  };
+}
+
+function silentLog(): GuardrailContext["log"] {
+  const noop = () => {};
+  return {
+    debug: noop,
+    info: noop,
+    warn: noop,
+    error: noop,
+  } as unknown as GuardrailContext["log"];
+}
+
+test("#21995: bare model skips vision bridge when provider customModels declares supportsVision:true", async () => {
+  resetDbState();
+  const db = core.getDbInstance();
+  // Register a custom model under `codex` whose bare ID has no static MODEL_SPECS entry.
+  const bareModel = "bare-sol-21995-medium";
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run("codex", JSON.stringify([{ id: bareModel, name: bareModel, supportsVision: true }]));
+
+  let visionCalls = 0;
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async (_uri: string, _cfg: VisionModelConfig) => {
+        visionCalls++;
+        return "should not run";
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const payload = makeMultiImagePayload(bareModel, 6, "custom-skip");
+  const result = await guardrail.preCall(payload, { model: bareModel, log: silentLog() });
+
+  assert.equal(result.block, false);
+  assert.equal(
+    visionCalls,
+    0,
+    "bare model with unanimous customModels supportsVision:true must skip vision bridge"
+  );
+  assert.equal(result.modifiedPayload, undefined, "original images must pass through untouched");
+});
+
+test("#21995: bare model alias pointing to a vision-capable provider/model skips vision bridge", async () => {
+  resetDbState();
+  // Avoid any substring in VISION_MODEL_ID_FRAGMENTS (e.g. "vision") so only alias resolution decides.
+  const bareAlias = "my-bare-sol-alias-21995";
+  await setModelAlias(bareAlias, "command-code/gpt-5.5");
+  invalidateDbCache();
+
+  let visionCalls = 0;
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async () => {
+        visionCalls++;
+        return "should not run";
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const payload = makeMultiImagePayload(bareAlias, 4, "alias-skip");
+  const result = await guardrail.preCall(payload, { model: bareAlias, log: silentLog() });
+
+  assert.equal(result.block, false);
+  assert.equal(
+    visionCalls,
+    0,
+    "bare alias resolving to a vision-capable target must not fire vision bridge calls"
+  );
+  assert.equal(result.modifiedPayload, undefined);
+});
+
+test("#21995: conflicting customModels vision flags across providers do NOT falsely skip", async () => {
+  resetDbState();
+  const db = core.getDbInstance();
+  const bareModel = "ambiguous-bare-21995";
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run("codex", JSON.stringify([{ id: bareModel, supportsVision: true }]));
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run("openai", JSON.stringify([{ id: bareModel, supportsVision: false }]));
+
+  let visionCalls = 0;
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async () => {
+        visionCalls++;
+        return "described";
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const payload = makeMultiImagePayload(bareModel, 1, "ambiguous");
+  const result = await guardrail.preCall(payload, { model: bareModel, log: silentLog() });
+
+  assert.equal(result.block, false);
+  assert.equal(visionCalls, 1, "conflicting customModels verdicts stay unknown and run describe");
+  assert.equal((result.modifiedPayload as { model?: string })?.model, bareModel);
+});
+
+test("#21995: describe path bounds concurrent in-flight vision calls and preserves image ordering", async () => {
+  resetDbState();
+  const bareModel = "deepseek-coder-6.7b"; // known bare-unknown fixture from #14003
+
+  let inFlight = 0;
+  let maxInFlight = 0;
+  let totalCalls = 0;
+
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async (imageUri: string) => {
+        totalCalls++;
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((r) => setTimeout(r, 15));
+        inFlight--;
+        return `caption-for-${imageUri.split("/").pop()}`;
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const payload = makeMultiImagePayload(bareModel, 8, "bounded");
+  const result = await guardrail.preCall(payload, { model: bareModel, log: silentLog() });
+
+  assert.equal(result.block, false);
+  assert.equal(totalCalls, 8);
+  assert.ok(
+    maxInFlight <= 2,
+    `expected bounded concurrency <= 2, observed ${maxInFlight} simultaneous calls`
+  );
+  const meta = result.meta as { descriptions?: string[] };
+  assert.equal(meta.descriptions?.length, 8);
+  for (let i = 1; i <= 8; i++) {
+    assert.equal(meta.descriptions?.[i - 1], `[Image ${i}]: caption-for-bounded-img-${i}.png`);
+  }
+});
+
+test("#21995: describe path short-circuits remaining unstarted images on 503 circuit-breaker or 429 rate-limit", async () => {
+  resetDbState();
+  const bareModel = "deepseek-coder-6.7b";
+
+  for (const [label, errMsg] of [
+    ["503-circuit-open", "Vision API error 503: DuckDuckGo circuit breaker open"],
+    ["429-rate-limited", "Vision API error 429: Failed to acquire VQD token: rate limited"],
+  ] as const) {
+    let calls = 0;
+    const guardrail = new VisionBridgeGuardrail({
+      deps: {
+        getSettings: async () => baseSettings(),
+        callVisionModel: async () => {
+          calls++;
+          await new Promise((r) => setTimeout(r, 10));
+          throw new Error(errMsg);
+        },
+        hasUsableCredentials: async () => null,
+      },
+    });
+
+    const payload = makeMultiImagePayload(bareModel, 8, `shortcircuit-${label}`);
+    const result = await guardrail.preCall(payload, { model: bareModel, log: silentLog() });
+
+    assert.equal(result.block, false);
+    assert.ok(
+      calls <= 2,
+      `${label}: expected short-circuit after <= 2 in-flight calls, observed ${calls}`
+    );
+
+    // Unknown-vision bare model preserves raw images on describe failure (#4012).
+    const modified = result.modifiedPayload as {
+      messages: Array<{ content: Array<{ type: string }> }>;
+    };
+    const remainingImages = modified.messages[0].content.filter((p) => p.type === "image_url");
+    assert.equal(
+      remainingImages.length,
+      8,
+      `${label}: raw images must be preserved for bare unknown model`
+    );
+  }
+});
+
+test("#21995: non-throttle per-image errors (e.g. 400 corrupt image) do NOT short-circuit other images", async () => {
+  resetDbState();
+  const bareModel = "deepseek-coder-6.7b";
+
+  let calls = 0;
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async (imageUri: string) => {
+        calls++;
+        if (imageUri.includes("img-1")) {
+          throw new Error("Vision API error 400: invalid image encoding");
+        }
+        return `ok-${imageUri.split("/").pop()}`;
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const payload = makeMultiImagePayload(bareModel, 4, "partial-400");
+  const result = await guardrail.preCall(payload, { model: bareModel, log: silentLog() });
+
+  assert.equal(result.block, false);
+  assert.equal(calls, 4, "per-image 400 must not short-circuit valid sibling images");
+  const meta = result.meta as { descriptions?: string[] };
+  assert.equal(meta.descriptions?.[0], "[Image 1]: (unavailable)");
+  assert.equal(meta.descriptions?.[1], "[Image 2]: ok-partial-400-img-2.png");
+  assert.equal(meta.descriptions?.[2], "[Image 3]: ok-partial-400-img-3.png");
+  assert.equal(meta.descriptions?.[3], "[Image 4]: ok-partial-400-img-4.png");
+});
+
+test("#21995: bare model skips vision bridge when syncedAvailableModels unanimously declares supportsVision:true", async () => {
+  resetDbState();
+  const db = core.getDbInstance();
+  const bareModel = "synced-bare-sol-21995";
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('syncedAvailableModels', ?, ?)"
+  ).run(
+    "codex:conn-1",
+    JSON.stringify([{ id: bareModel, name: bareModel, source: "imported", supportsVision: true }])
+  );
+  resetSyncedVisionVerdictMemoForTests();
+
+  let visionCalls = 0;
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async () => {
+        visionCalls++;
+        return "should not run";
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const payload = makeMultiImagePayload(bareModel, 5, "synced-skip");
+  const result = await guardrail.preCall(payload, { model: bareModel, log: silentLog() });
+
+  assert.equal(result.block, false);
+  assert.equal(visionCalls, 0);
+  assert.equal(result.modifiedPayload, undefined);
+});
+
+test("#21995: cached images still resolve when uncached siblings trigger a 503 short-circuit", async () => {
+  resetDbState();
+  const bareModel = "deepseek-coder-6.7b";
+
+  // Turn 1: warm cache for image 1.
+  const warmGuardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async () => "cached-turn1-caption",
+      hasUsableCredentials: async () => null,
+    },
+  });
+  await warmGuardrail.preCall(makeMultiImagePayload(bareModel, 1, "cache-mix"), {
+    model: bareModel,
+    log: silentLog(),
+  });
+
+  // Turn 2: image 1 is cached, images 2..6 are uncached and backend trips circuit breaker.
+  let uncachedCalls = 0;
+  const tripGuardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async () => {
+        uncachedCalls++;
+        await new Promise((r) => setTimeout(r, 10));
+        throw new Error("Vision API error 503: DuckDuckGo circuit breaker open");
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const result = await tripGuardrail.preCall(makeMultiImagePayload(bareModel, 6, "cache-mix"), {
+    model: bareModel,
+    log: silentLog(),
+  });
+
+  assert.equal(result.block, false);
+  assert.ok(uncachedCalls <= 2, `expected <= 2 uncached calls after 503, got ${uncachedCalls}`);
+  const meta = result.meta as { descriptions?: string[] };
+  assert.equal(meta.descriptions?.[0], "[Image 1]: cached-turn1-caption");
+  assert.equal(meta.descriptions?.[1], "[Image 2]: (unavailable)");
+});
+
+test("#21995 review: bare alias targeting a credentialed text-only model checks resolved target credentials and does NOT reroute", async () => {
+  resetDbState();
+  const db = core.getDbInstance();
+  const bareAlias = "my-bare-text-alias-21995";
+  const resolvedTarget = "openai/text-only-21995";
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run(
+    "openai",
+    JSON.stringify([{ id: "text-only-21995", name: "text-only-21995", supportsVision: false }])
+  );
+  await setModelAlias(bareAlias, resolvedTarget);
+
+  const checkedModels: string[] = [];
+  let describeCalls = 0;
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async () => {
+        describeCalls++;
+        return "described-on-credentialed-alias";
+      },
+      hasUsableCredentials: async (candidate: string) => {
+        checkedModels.push(candidate);
+        // Simulate real DB behavior: bare alias has no provider prefix so returns false,
+        // while the resolved provider/model target has usable credentials.
+        return candidate === resolvedTarget;
+      },
+    },
+  });
+
+  const result = await guardrail.preCall(makeMultiImagePayload(bareAlias, 1, "alias-cred-keep"), {
+    model: bareAlias,
+    log: silentLog(),
+  });
+
+  assert.equal(result.block, false);
+  assert.ok(
+    checkedModels.includes(resolvedTarget),
+    `expected credential check on resolved target ${resolvedTarget}, got ${JSON.stringify(checkedModels)}`
+  );
+  assert.equal(
+    (result.meta as { rerouted?: boolean } | undefined)?.rerouted,
+    undefined,
+    "credentialed bare alias must NOT be whole-request rerouted"
+  );
+  assert.equal(describeCalls, 1, "should keep bare alias and describe image");
+  assert.equal((result.modifiedPayload as { model?: string } | undefined)?.model, bareAlias);
+});
+
+test("#21995 review: bare alias targeting an UNUSABLE text-only model preserves reroute fallback", async () => {
+  resetDbState();
+  const db = core.getDbInstance();
+  const bareAlias = "my-unusable-text-alias-21995";
+  const resolvedTarget = "openai/text-only-21995";
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run(
+    "openai",
+    JSON.stringify([{ id: "text-only-21995", name: "text-only-21995", supportsVision: false }])
+  );
+  await setModelAlias(bareAlias, resolvedTarget);
+
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => ({
+        ...baseSettings(),
+        visionBridgeModel: "openai/gpt-4o",
+      }),
+      callVisionModel: async () => "should-reroute-not-describe",
+      hasUsableCredentials: async (candidate: string) => candidate === "openai/gpt-4o",
+    },
+  });
+
+  const result = await guardrail.preCall(
+    makeMultiImagePayload(bareAlias, 1, "alias-unusable-reroute"),
+    {
+      model: bareAlias,
+      log: silentLog(),
+    }
+  );
+
+  assert.equal(result.block, false);
+  assert.equal((result.meta as { rerouted?: boolean } | undefined)?.rerouted, true);
+  assert.equal((result.modifiedPayload as { model?: string } | undefined)?.model, "openai/gpt-4o");
+});
+
+test("#21995 review: standalone 429/503 inside non-throttle URL message does NOT trip circuit short-circuit", async () => {
+  assert.equal(
+    isVisionBridgeCircuitOrRateLimitError(
+      new Error("Vision API error 400: failed to decode image https://example.com/503.png")
+    ),
+    false
+  );
+  assert.equal(
+    isVisionBridgeCircuitOrRateLimitError(
+      new Error("Vision API error 400: asset_429.png exceeds max dimension")
+    ),
+    false
+  );
+  assert.equal(
+    isVisionBridgeCircuitOrRateLimitError(new Error("Vision API error 503: Service Unavailable")),
+    true
+  );
+  assert.equal(
+    isVisionBridgeCircuitOrRateLimitError(new Error("HTTP 429 Too Many Requests")),
+    true
+  );
+  assert.equal(
+    isVisionBridgeCircuitOrRateLimitError(Object.assign(new Error("upstream"), { status: 429 })),
+    true
+  );
+
+  resetDbState();
+  const bareModel = "deepseek-coder-6.7b";
+  let calls = 0;
+  const guardrail = new VisionBridgeGuardrail({
+    deps: {
+      getSettings: async () => baseSettings(),
+      callVisionModel: async (imageUri: string) => {
+        calls++;
+        if (imageUri.includes("img-1")) {
+          throw new Error(
+            "Vision API error 400: failed to decode image https://example.com/503.png"
+          );
+        }
+        return `ok-${imageUri.split("/").pop()}`;
+      },
+      hasUsableCredentials: async () => null,
+    },
+  });
+
+  const result = await guardrail.preCall(makeMultiImagePayload(bareModel, 4, "url-503-400"), {
+    model: bareModel,
+    log: silentLog(),
+  });
+  assert.equal(result.block, false);
+  assert.equal(calls, 4, "400 error mentioning 503.png must not trip circuit short-circuit");
+});
+
+test("#21995 review: conflicting customModels entries return unknown without falling through to syncedAvailableModels", async () => {
+  resetDbState();
+  const db = core.getDbInstance();
+  const bareModel = "conflicting-bare-sol-21995";
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run("provider-a", JSON.stringify([{ id: bareModel, name: bareModel, supportsVision: true }]));
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('customModels', ?, ?)"
+  ).run("provider-b", JSON.stringify([{ id: bareModel, name: bareModel, supportsVision: false }]));
+  db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES ('syncedAvailableModels', ?, ?)"
+  ).run(
+    "provider-c:conn-1",
+    JSON.stringify([{ id: bareModel, name: bareModel, source: "imported", supportsVision: true }])
+  );
+  resetSyncedVisionVerdictMemoForTests();
+
+  const verdict = await resolveBareModelVisionTarget(bareModel);
+  assert.equal(verdict.supportsVision, null);
+  assert.equal(verdict.resolvedModel, null);
+});
