@@ -38,6 +38,7 @@ type GeminiToOpenAIState = {
   textualReasoningContentBuffer?: string;
   cacheEvidence?: "hit" | "miss" | "unreported" | "invalid";
   geminiReportedTotalTokens?: number;
+  geminiCandidatesTokens?: number;
   usage?: {
     prompt_tokens: number;
     completion_tokens: number;
@@ -325,9 +326,24 @@ function emitFunctionCallPart(
   });
 }
 
+// EOF with no finishReason is a cut turn, not a success: flag it like the Responses and Claude
+// translators do, so stream.ts fails the stream instead of closing it with a clean [DONE].
+function flagTruncatedGeminiStream(state) {
+  if (!state?.messageId || state.finishReason || state.upstreamError) return;
+  state.upstreamError = {
+    status: 502,
+    type: "server_error",
+    code: "stream_early_eof",
+    message: "Upstream stream ended without a terminal marker",
+  };
+}
+
 // Convert Gemini response chunk to OpenAI format
 export function geminiToOpenAIResponse(chunk, state) {
-  if (!chunk) return null;
+  if (!chunk) {
+    flagTruncatedGeminiStream(state);
+    return null;
+  }
 
   // Handle Antigravity wrapper
   const response = chunk.response || chunk;
@@ -408,6 +424,7 @@ export function geminiToOpenAIResponse(chunk, state) {
         },
       ],
     });
+    state.finishReason = "content_filter";
 
     return results;
   }
@@ -718,12 +735,16 @@ export function geminiToOpenAIResponse(chunk, state) {
       usageMeta.thoughtsTokenCount >= 0
         ? usageMeta.thoughtsTokenCount
         : 0;
-    let candidatesTokens =
+    // Carry the candidates count itself: previousUsage.completion_tokens already holds
+    // candidates + thoughts, so reusing it here counted the thoughts twice.
+    if (
       typeof usageMeta.candidatesTokenCount === "number" &&
       Number.isFinite(usageMeta.candidatesTokenCount) &&
       usageMeta.candidatesTokenCount >= 0
-        ? usageMeta.candidatesTokenCount
-        : (previousUsage?.completion_tokens ?? 0);
+    ) {
+      state.geminiCandidatesTokens = usageMeta.candidatesTokenCount;
+    }
+    let candidatesTokens = state.geminiCandidatesTokens ?? 0;
     // Only provider-reported totals carry across snapshots. A derived total is
     // recalculated from the current prompt and completion counts on each chunk.
     const reportedTotalTokens = usageMeta.totalTokenCount;
