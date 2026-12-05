@@ -197,53 +197,36 @@ porta specifičnog za davatelja koji bi trebalo tunelirati.
 
 ---
 
-## Povezivanje Codexa / Groka na udaljenoj instalaciji (pružatelji s fiksnom povratnom adresom sučelja petlje)
+## Povezivanje Codex / Grok na udaljenoj instalaciji (pružatelji fiksne petlje)
 
-Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) registriraju **fiksni** `redirect_uri`
-sučelja petlje u svojoj vanjskoj OAuth aplikaciji. OmniRoute ga ne može promijeniti —
-pružatelj uvijek preusmjerava preglednik natrag na istu, unaprijed zadanu adresu:
+Codex, xAI (`xai-oauth`) i Grok CLI (`grok-cli`) registriraju a** fiksni** loopback `redirect_uri` s njihovom upstream OAuth aplikacijom. OmniRoute ga ne može promijeniti — pružatelj uvijek šalje preglednik natrag na istu tvrdo kodiranu adresu:
 
-| Pružatelj   | Fiksna povratna adresa na koju pružatelj preusmjerava |
+| Davatelj    | Fiksni povratni poziv na kojeg pružatelj preusmjerava |
 | ----------- | ----------------------------------------------------- |
 | `codex`     | `http://localhost:1455/auth/callback`                 |
 | `xai-oauth` | `http://127.0.0.1:56121/callback`                     |
 | `grok-cli`  | `http://127.0.0.1:56122/callback`                     |
 
-`localhost` ovdje znači **računalo na kojem je pokrenut preglednik**, dok OmniRouteov
-PKCE poslužitelj za povratni poziv sluša na sučelju petlje **poslužitelja**. Ako otvorite
-nadzornu ploču na LAN adresi poput `http://192.168.0.15:20128`, te se dvije strane
-nikada neće povezati: autorizacijski kôd isporučuje se na `localhost:1455` vašeg
-prijenosnog računala, gdje ništa ne sluša, pa pružatelj ne uspijeva dovršiti prijavu
-bez prikazivanja pogreške.
+`localhost` tamo znači** stroj koji pokreće preglednik** , dok OmniRoute-ov PKCE poslužitelj povratnog poziva sluša na** poslužitelja** povratna petlja. Otvorite kontrolnu ploču na LAN adresi kao što je `http://192.168.0.15:20128` i njih dvoje se nikad ne susreću: autorizacijski kod se isporučuje na `localhost:1455` vašeg prijenosnog računala, gdje ništa ne sluša, a pružatelj ne uspijeva prijaviti se bez pojavljivanja pogreške.
 
-Nadzorna ploča to otkriva prije otvaranja skočnog prozora i prikazuje naredbu za
-tunel umjesto da dopusti tihi neuspjeh prijave (#8046).
+Nadzorna ploča to otkriva prije otvaranja skočnog prozora i prikazuje naredbu tunela umjesto da dopusti da prijava tiho ne uspije (#8046).
 
-### Rješenje — proslijedite **oba** priključka
+### Popravi — naprijed** oba** luke
 
 ```bash
-# Na računalu na kojem je pokrenut PREGLEDNIK:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# zatim otvorite http://localhost:20128 i odande povežite Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
 Potrebna su dva prosljeđivanja, a prosljeđivanje samo jednog i dalje ne uspijeva:
 
-- **`20128`** (priključak nadzorne ploče) čini ishodište stvarnim lokalnim hostom,
-  zbog čega OmniRoute uopće pokreće PKCE poslužitelj za povratni poziv — LAN
-  ishodište nikada ne dolazi do te grane.
-- **`1455`** (fiksni priključak pružatelja za povratni poziv) mjesto je na koje se
-  preglednik vraća; mora se tunelirati do sučelja petlje poslužitelja.
+- **`20128`** (priključak na kontrolnoj ploči) čini izvor pravim lokalnim hostom, što je ono zbog čega OmniRoute uopće pokreće PKCE poslužitelj povratnog poziva — izvor LAN nikada ne doseže tu granu.
+- **`1455`** (provajderov fiksni port za povratni poziv) mjesto je na koje se preglednik šalje natrag; mora se tunelirati do povratne petlje poslužitelja.
 
-Zamijenite `1455` s `56121`/`56122` pri povezivanju s xAI-jem ili Grok CLI-jem,
-a `20128` svojim stvarnim priključkom nadzorne ploče. Držite tunel otvorenim dok se
-veza ne prikaže kao aktivna.
+Zamijenite `1455` za `56121`/`56122` kada povezujete xAI ili Grok CLI, i `20128` za vaš stvarni priključak na nadzornoj ploči. Držite tunel otvorenim dok se veza ne prikaže kao aktivna.
 
-> **Nemate SSH pristup?** Codex i Grok CLI prihvaćaju i zalijepljeni token — kartica
-> **Zalijepi API ključ** / **Uvezi auth.json** u dijaloškom okviru za povezivanje.
-> Taj postupak nema povratni poziv prema sučelju petlje, pa radi s bilo kojeg
-> ishodišta. Codex dodatno prihvaća samostalni pristupni token ili podatke sesije iz
-> `~/.codex/auth.json`.
+> **Nemate SSH pristup?** Codex i Grok CLI također prihvaćaju zalijepljeni token —** Zalijepi API ključ** /** Uvezi auth.json** karticu u dijaloškom okviru za povezivanje. Taj put nema povratnu petlju, tako da radi iz bilo kojeg izvora. Codex dodatno prihvaća token golog pristupa ili `~/.codex/auth.json` blob sesije. Neprozirni Codex osobni pristupni token (`at-...`) ulazi u** Pristupni token** tab. Račun se provjerava prije spremanja tokena. Token ima ograničen vijek trajanja i treba ga rotirati, čak i kada izdavatelj ne nudi istek. Brisanje lokalne veze ne opoziva uzvodni token. Opozovite ga na https://chatgpt.com/admin/access-tokens. Ovo je kompatibilnost sa službenom vjerodajnicom za pouzdanu privatnu implementaciju, a ne potvrda. Namjenska stranica s pristupnim tokenom trenutno opisuje poslovne i poslovne prostore; generički Codex autentifikacijski dokumenti još uvijek opisuju Enterprise.
 
 ---
 

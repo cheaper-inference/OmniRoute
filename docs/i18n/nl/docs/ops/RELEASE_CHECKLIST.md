@@ -4,12 +4,9 @@
 
 ---
 
-> **Laatst bijgewerkt:** 2026-08-28 — v3.8.51
-> Gestroomlijnd releaseproces dat Claude Code-skills gebruikt voor automatisering.
+> Gestroomlijnde releasestroom die gebruik maakt van Claude Code-vaardigheden voor automatisering.
 >
-> **Houd de wachtrij/branch tussen releases groen:** zie [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs`-familie + `npm run check:release-green` + `/babysit` + nachtelijke uitvoering). Door dit
-> periodiek uit te voeren — en vooral **vóór** deze checklist — begint de release-PR groen.
+> **Houd de queue/branch groen tussen releases:** zie [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` familie + `npm run check:release-green` + `/babysit` + nachtelijk). Het uitvoeren van deze periodiek — en vooral** voor** deze checklist — zorgt ervoor dat de release PR groen begint.
 
 ## Kort samengevat
 
@@ -41,6 +38,8 @@ npm run test:e2e           # optioneel, maar aanbevolen
 
 **Eenmalige installatie (eigenaar):** npmjs.com → pakket `omniroute` → Instellingen → _Trusted Publisher_ → GitHub: eigenaar `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (omgeving: geen). Totdat dat bestaat, mislukt de automatische stap met `ENEEDAUTH`: opnieuw verzenden met `publish_mode=staged` (hieronder) of `direct`.
 
+Stuur `npm-publish.yml` naar de kandidaat-referentie met `dry_run=true` om zijn tarball te valideren en de matrix te installeren zonder publicatie. In het runoverzicht wordt de SHA-256 vastgelegd.
+
 ### Geënsceneerd publiceren (op aanvraag — `publish_mode=staged`)
 
 De npm-publish-workflow publiceert niet langer rechtstreeks: het start de ingepakte tarball (`check:pack-boot`) en voert vervolgens `npm stage publish` — uit, de exacte bytes zijn geparkeerd in het register,** niet installeerbaar** totdat de eigenaar akkoord gaat. De menselijke 2FA-poort bewoog AFTER het bewijs, niet ervoor.
@@ -60,7 +59,9 @@ De npm-publish-workflow publiceert niet langer rechtstreeks: het start de ingepa
 
 **Docker Hub `latest` (vereist bij elke stabiele SemVer publicatie):** de `docker-publish` workflow moet taggen** beide** `X.Y.Z` en, wanneer `should-promote-latest.sh` akkoord gaat, is dit de hoogste stabiele SemVer, `:latest` met de** zelfde vertering** . Na de klus: Hub `latest` digest is gelijk aan de nieuwe SemVer digest en `last_updated` verplaatst. Laat `:latest` niet op een oudere build staan terwijl release-opmerkingen praten over oplossingen die alleen op git bestaan. Snelstartgidsen opstellen gebruik `:latest`; GitOps moet `X.Y.Z` blijven vastzetten. Zie [Docker releasekanalen](../guides/DOCKER_GUIDE.md#release-channels) en #10317.
 
-**Docker Hub-organisatierepository (`cheaperinference/omniroute`):** Docker Hub kan een repository niet tussen naamruimten verplaatsen, dus `diegosouzapw/omniroute` behoudt zijn pull-geschiedenis en elke release, en de `mirror-org-dockerhub` -taak van `docker-publish` kopieert elke uitgebrachte versie (en `:latest` wanneer gepromoveerd) van `ghcr.io/cheaper-inference/omniroute` naar de repository van de organisatie. Het heeft de `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` geheimen nodig; zonder hen blijft de taak groen met een waarschuwing "Docker Hub org mirror skipped" en publiceren de andere registers normaal. Als u daar later een vrijgegeven versie wilt publiceren, voert u de opdracht uit** Acties → Docker -afbeelding spiegelen naar de Docker Hub-org → Run-workflow** met `version=X.Y.Z` (en `promote_latest` voor de hoogste stabiele versie): het kopieert de bestaande afbeeldingen, niet opnieuw opbouwen.
+**Docker Hub-organisatierepository (`cheaperinference/omniroute`):** Docker Hub kan een repository niet tussen naamruimten verplaatsen, dus `diegosouzapw/omniroute` behoudt zijn pull-geschiedenis en elke release, en de `mirror-org-dockerhub` -taak van `docker-publish` kopieert elke uitgebrachte versie (en `:latest` wanneer gepromoveerd) van `ghcr.io/cheaper-inference/omniroute` naar de repository van de organisatie. Het heeft de `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` geheimen nodig; zonder hen blijft de taak groen met een waarschuwing "Docker Hub org mirror skipped" en publiceren de andere registers normaal. Als u daar later een vrijgegeven versie wilt publiceren, voert u de opdracht uit** Acties → Docker -afbeelding spiegelen naar de Docker Hub-org → Run-workflow** met `version=X.Y.Z` (en `promote_latest` voor de hoogste stabiele versie): het kopieert de bestaande afbeeldingen, niet opnieuw opbouwen. Het Docker Hub-overzicht van die repository wordt met de hand ingesteld: de API die het bewerkt, wijst Organization Access Tokens af.
+
+Dezelfde workflow kopieert ook elke release naar het oude GHCR pakket `ghcr.io/diegosouzapw/omniroute` tot 30-06-2027, zodat installaties die er nog aan vastzitten, worden bijgewerkt; de index heeft de beschrijving "verplaatst naar `ghcr.io/cheaper-inference/omniroute`". Het heeft het `GHCR_LEGACY_TOKEN` geheim nodig (een klassiek persoonlijk toegangstoken van `diegosouzapw` met `write:packages`); zonder dit wordt de taak overgeslagen met de waarschuwing "Legacy GHCR mirror skipped".
 
 ## Snelle hotfix-route (label `hotfix`)
 
@@ -151,7 +152,7 @@ Belangrijke wijzigingen: voeg `BREAKING CHANGE:` voettekst of `!` toe na het ber
 ### Documentatie
 
 - [ ] `npm run check:docs-sync` -passen (automatisch uitgevoerd door pre-commit)
-- [ ] `npm run check:docs-all` passen (paraplu: docs-sync + docs-counts + env-doc-sync + verouderde versies + doc-links)
+- [ ] `npm run check:docs-all` gaat voorbij. Het advies `check:deprecated-versions` markeert versies die expliciet zijn toegeschreven aan OmniRoute (3.6.x en eerder) en negeert datums.
 - [ ] `npm run check:env-doc-sync` verlaat 0 — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env-contract is intact
 - [ ] `npm run check:doc-links` verlaat 0 — geen gebroken interne prijsverlagingsreferenties na herstructurering
 - [ ] `docs/architecture/ARCHITECTURE.md` beoordeeld voor storage/runtime drift
@@ -230,7 +231,7 @@ Voer NOT voer `npm run build` uit, gevolgd door een afzonderlijke `npm run build
 - [ ] `npm run build:release` slaagt en `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — geen `app.__qa_backup`, `scripts/scratch`, `package-lock.json` of ander lokaal residu
 - [ ] `dist/server.js` bestaat na de build
-- [ ] Optionele lokale rook tijdens verpakte runtime: `npm run dev:candidate -- validate` nadat `npm run dev:candidate -- build` de ingepakte tarball opstart op een geïsoleerde `DATA_DIR` en `/api/health` + `/v1/models` controleert (zie [Bijdrage Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Optioneel lokaal verpakte runtime smoke: `npm run dev:candidate -- validate` nadat `npm run dev:candidate -- build` de verpakte tarball opstart op een geïsoleerde `DATA_DIR` en `/api/health` + `/v1/models` controleert (zie [Bijdrage Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Taggen en vrijgeven
 
@@ -276,7 +277,7 @@ Implementeer vaardigheden gebruik de lichte rsync-stroom — no `npm pack`, no `
 De Radar-aankondiging is opzettelijk gepleegd met `active: false`. Activering is een afzonderlijke wijziging nadat elk hieronder item is aangetoond:
 
 - [ ] Alle gestapelde Radar PRs zijn samengevoegd en de release-tip CI is groen
-- [ ] Implementeer en rook de OSS -radarroutes terwijl `RADAR_ENABLED` standaard nog uitgeschakeld is
+- [ ] Implementeer en bevestig dat radarschermen standaard zichtbaar zijn en dat feedsynchronisatie inactief blijft totdat u zich aanmeldt
 - [ ] Rook `GET /planos`, `/termos`, `/privacidade` en `/reembolso` op de genoemde Radar-host
 - [ ] Platenexploitant identity/contact/address en door de eigenaar goedgekeurde juridische toetsing in de particuliere dienst
 - [ ] Oefen Stripe Checkout en de ondertekende webhook alleen uit in de testmodus
@@ -399,7 +400,7 @@ De ontwikkel bump commit is gebouwd met git plumping (er wordt geen werkende boo
 gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
 npm install -g ./omniroute-*.tgz                          # preview install
 ```
 

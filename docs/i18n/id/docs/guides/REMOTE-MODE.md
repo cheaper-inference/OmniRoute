@@ -196,53 +196,36 @@ khusus penyedia yang perlu diteruskan.
 
 ---
 
-## Menghubungkan Codex / Grok pada instalasi jarak jauh (penyedia dengan loopback tetap)
+## Menghubungkan Codex / Grok pada instalasi jarak jauh (penyedia loopback tetap)
 
-Codex, xAI (`xai-oauth`), dan Grok CLI (`grok-cli`) mendaftarkan `redirect_uri`
-loopback yang **tetap** pada aplikasi OAuth upstream mereka. OmniRoute tidak dapat
-mengubahnya — penyedia selalu mengarahkan browser kembali ke alamat hardcode yang sama:
+Codex, xAI (`xai-oauth`) dan Grok CLI (`grok-cli`) daftarkan a** tetap** loopback `redirect_uri` dengan aplikasi OAuth hulunya. OmniRoute tidak dapat mengubahnya — penyedia selalu mengirimkan browser kembali ke alamat hardcode yang sama:
 
-| Penyedia    | Callback tetap yang menjadi tujuan pengalihan penyedia |
-| ----------- | ------------------------------------------------------ |
-| `codex`     | `http://localhost:1455/auth/callback`                  |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                      |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                      |
+| Penyedia    | Memperbaiki panggilan balik yang dialihkan oleh penyedia |
+| ----------- | -------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                    |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                        |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                        |
 
-`localhost` di sana berarti **mesin yang menjalankan browser**, sedangkan server
-callback PKCE OmniRoute mendengarkan pada loopback **server**. Jika dasbor dibuka
-melalui alamat LAN seperti `http://192.168.0.15:20128`, keduanya tidak akan pernah
-terhubung: kode otorisasi dikirimkan ke `localhost:1455` milik laptop Anda sendiri,
-tempat tidak ada layanan yang mendengarkan, dan penyedia menggagalkan proses masuk
-tanpa menampilkan kesalahan.
+`localhost` ada artinya** mesin yang menjalankan browser** , sementara server panggilan balik PKCE OmniRoute mendengarkan di** server** putaran balik. Buka dasbor di alamat LAN seperti `http://192.168.0.15:20128` dan keduanya tidak pernah bertemu: kode otorisasi dikirimkan ke `localhost:1455` laptop Anda sendiri, di mana tidak ada yang mendengarkan, dan penyedia gagal masuk tanpa memunculkan kesalahan.
 
-Dasbor mendeteksi hal ini sebelum membuka popup dan menampilkan perintah tunnel,
-alih-alih membiarkan proses masuk gagal tanpa pemberitahuan (#8046).
+Dasbor mendeteksi ini sebelum membuka popup dan menampilkan perintah terowongan alih-alih membiarkan login gagal secara diam-diam (#8046).
 
-### Perbaikan — teruskan **kedua** port
+### Perbaiki — ke depan** keduanya** pelabuhan
 
 ```bash
-# Pada mesin yang menjalankan BROWSER:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# lalu buka http://localhost:20128 dan hubungkan Codex dari sana
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Diperlukan dua penerusan, dan meneruskan hanya satu port tetap akan gagal:
+Dibutuhkan dua penerusan, dan hanya satu penerusan yang masih gagal:
 
-- **`20128`** (port dasbor) menjadikan origin sebagai localhost sebenarnya, yang
-  membuat OmniRoute memulai server callback PKCE — origin LAN tidak pernah
-  mencapai cabang tersebut.
-- **`1455`** (port callback tetap milik penyedia) adalah tujuan pengalihan browser;
-  port tersebut harus ditunnelkan ke loopback server.
+- **`20128`** (port dasbor) menjadikan origin true-localhost, yang membuat OmniRoute memulai server panggilan balik PKCE sama sekali — dan LAN origin tidak pernah mencapai cabang itu.
+- **`1455`** (port panggilan balik tetap penyedia) adalah tempat browser dikirim kembali; itu harus melakukan terowongan ke loopback server.
 
-Ganti `1455` dengan `56121`/`56122` saat menghubungkan xAI atau Grok CLI, dan
-`20128` dengan port dasbor Anda yang sebenarnya. Biarkan tunnel tetap terbuka
-hingga koneksi ditampilkan sebagai aktif.
+Tukar `1455` dengan `56121`/`56122` saat menghubungkan xAI atau Grok CLI, dan `20128` untuk port dasbor Anda yang sebenarnya. Biarkan terowongan tetap terbuka hingga koneksi terlihat aktif.
 
-> **Tidak memiliki akses SSH?** Codex dan Grok CLI juga menerima token yang
-> ditempelkan — tab **Paste API Key** / **Import auth.json** pada dialog koneksi.
-> Jalur ini tidak memiliki callback loopback, sehingga dapat digunakan dari origin
-> mana pun. Codex juga menerima access token biasa atau blob sesi
-> `~/.codex/auth.json`.
+> **Tidak ada akses SSH ?** Codex dan Grok CLI juga menerima token yang ditempelkan — the** Tempel Kunci API** /** Impor auth.json** tab pada dialog koneksi. Jalur tersebut tidak memiliki panggilan balik loopback, sehingga dapat berfungsi dari sumber mana pun. Codex juga menerima token akses kosong atau blob sesi `~/.codex/auth.json`. Token akses pribadi Codex buram (`at-...`) masuk ke dalam** Token akses** tab. Akun diperiksa sebelum token disimpan. Token memiliki masa pakai yang terbatas dan harus dirotasi, meskipun penerbit tidak menawarkan masa berlaku. Menghapus koneksi lokal tidak mencabut token upstream. Cabut di https://chatgpt.com/admin/access-tokens. Ini adalah kompatibilitas dengan kredensial resmi untuk penerapan pribadi tepercaya, bukan dukungan. Halaman token akses khusus saat ini menjelaskan ruang kerja Bisnis dan Perusahaan; dokumen otentikasi Codex generik masih menjelaskan Perusahaan.
 
 ---
 

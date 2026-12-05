@@ -199,53 +199,36 @@ stess, għalhekk m’hemmx port ieħor speċifiku għall-provider li jeħtieġ m
 
 ---
 
-## Konnessjoni ta’ Codex / Grok fuq installazzjoni remota (fornituri b’loopback fiss)
+## Konnessjoni Codex / Grok fuq installazzjoni remota (fornituri ta' loopback fiss)
 
-Codex, xAI (`xai-oauth`) u Grok CLI (`grok-cli`) jirreġistraw `redirect_uri`
-**fiss** mal-applikazzjoni OAuth upstream tagħhom. OmniRoute ma jistax jibdlu —
-il-fornitur dejjem jibgħat il-browser lura lejn l-istess indirizz kodifikat b’mod fiss:
+Codex, xAI (`xai-oauth`) u Grok CLI (`grok-cli`) jirreġistraw a** fiss** loopback `redirect_uri` bl-app tagħhom OAuth upstream. OmniRoute ma jistax ibiddilha — il-fornitur dejjem jibgħat il-browser lura fl-istess indirizz hardcoded:
 
-| Fornitur    | Callback fiss li lejh jirridirezzjona l-fornitur |
-| ----------- | ------------------------------------------------ |
-| `codex`     | `http://localhost:1455/auth/callback`            |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                |
+| Fornitur    | Callback fiss li l-fornitur jerġa' jidderieġi lejh |
+| ----------- | -------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`              |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                  |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                  |
 
-`localhost` hawnhekk ifisser **il-magna li qed tħaddem il-browser**, filwaqt li
-s-server tal-callback PKCE ta’ OmniRoute jisma’ fuq il-loopback tas-**server**.
-Iftaħ id-dashboard f’indirizz LAN bħal `http://192.168.0.15:20128` u t-tnejn
-qatt ma jiltaqgħu: il-kodiċi tal-awtorizzazzjoni jintbagħat lil
-`localhost:1455` tal-laptop tiegħek stess, fejn xejn mhu qed jisma’, u
-l-fornitur ma jirnexxilux jagħmel is-sign-in mingħajr ma juri żball.
+`localhost` hemm tfisser** il-magna li tħaddem il-browser** , filwaqt li s-server ta' callback PKCE ta' OmniRoute jisma' fuq il-** server's** loopback. Iftaħ id-dashboard f'indirizz LAN bħal `http://192.168.0.15:20128` u t-tnejn qatt ma jiltaqgħu: il-kodiċi ta 'awtorizzazzjoni jiġi kkonsenjat lill `localhost:1455` tal-laptop tiegħek stess, fejn xejn ma jkun qed jisma', u l-fornitur jonqos milli jiffirma mingħajr żball.
 
-Id-dashboard jinduna b’dan qabel jiftaħ il-popup u juri l-kmand tat-tunnel
-minflok iħalli l-login ifalli fis-skiet (#8046).
+Id-dashboard jiskopri dan qabel ma jiftaħ il-popup u juri l-kmand tal-mina minflok ma jħalli l-login ifalli skiet (#8046).
 
-### Soluzzjoni — għaddi **ż-żewġ** ports
+### Waħħal — l quddiem** it-tnejn** portijiet
 
 ```bash
-# Fuq il-magna li qed tħaddem il-BROWSER:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# imbagħad mur fuq http://localhost:20128 u qabbad Codex minn hemm
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Huma meħtieġa żewġ forwards, u jekk tgħaddi wieħed biss xorta ma jaħdimx:
+Huma meħtieġa żewġ forwards, u t-twassil wieħed biss għadu jfalli:
 
-- **`20128`** (il-port tad-dashboard) jagħmel l-origin tassew localhost, li huwa
-  dak li jġiegħel lil OmniRoute jibda s-server tal-callback PKCE — origin LAN
-  qatt ma jasal għal dik il-fergħa.
-- **`1455`** (il-port fiss tal-callback tal-fornitur) huwa fejn jintbagħat lura
-  l-browser; irid jgħaddi mit-tunnel sal-loopback tas-server.
+- **`20128`** (il-port tad-dashboard) jagħmel l-oriġini true-localhost, li huwa dak li jagħmel OmniRoute jibda s-server ta 'callback PKCE għal kollox — oriġini LAN qatt ma tilħaq dik il-fergħa.
+- **`1455`** (il-port ta' callback fiss tal-fornitur) huwa fejn jintbagħat lura l-browser; trid tagħmel tunnel permezz ta' loopback tas-server.
 
-Ibdel `1455` ma’ `56121`/`56122` meta tqabbad xAI jew Grok CLI, u `20128`
-mal-port attwali tad-dashboard tiegħek. Żomm it-tunnel miftuħ sakemm
-il-konnessjoni tidher attiva.
+Ibdel `1455` għal `56121`/`56122` meta tikkonnettja xAI jew Grok CLI, u `20128` għall-port tad-dashboard attwali tiegħek. Żomm il-mina miftuħa sakemm il-konnessjoni turi bħala attiva.
 
-> **M’għandekx aċċess SSH?** Codex u Grok CLI jaċċettaw ukoll token imwaħħal —
-> it-tab **Paste API Key** / **Import auth.json** fid-djalogu tal-konnessjoni.
-> Dik ir-rotta m’għandhiex callback loopback, għalhekk taħdem minn kwalunkwe
-> origin. Barra minn hekk, Codex jaċċetta token tal-aċċess waħdu jew blob
-> tas-sessjoni `~/.codex/auth.json`.
+> **Nru SSH access?** Codex u Grok CLI jaċċettaw ukoll token pasted — the** Paste API Key** /** Importazzjoni auth.json** tab fuq id-djalogu tal-konnessjoni. Dik it-triq m'għandhiex callback loopback, għalhekk taħdem minn kwalunkwe oriġini. Codex barra minn hekk jaċċetta token ta' aċċess vojt jew blob ta' sessjoni `~/.codex/auth.json`. Token ta' aċċess personali Codex opak (`at-...`) jidħol fil-** Token ta' aċċess** tab. Il-kont jiġi ċċekkjat qabel ma jiġi ffrankat it-token. It-token għandu ħajja finita u għandu jiġi mdawwar, anke meta l-emittent ma joffri l-ebda skadenza. It-tħassir tal-konnessjoni lokali ma jirrevokax it-token upstream. Irrevokaha https://chatgpt.com/admin/access-tokens. Din hija kompatibilità ma' kredenzjali uffiċjali għal skjerament privat fdat, mhux approvazzjoni. Il-paġna ddedikata għall-aċċess token bħalissa tiddeskrivi l-ispazji tax-xogħol tan-Negozju u l-Intrapriża; id-dokumenti ġeneriċi ta 'awtentikazzjoni Codex għadhom jiddeskrivu Enterprise.
 
 ---
 
