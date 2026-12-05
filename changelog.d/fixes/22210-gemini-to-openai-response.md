@@ -1,0 +1,1 @@
+- **fix(gemini):** a Gemini or Antigravity stream that repeats its final `finishReason` chunk now gives a Chat Completions client one `finish_reason` chunk, not two ([#22210](https://github.com/cheaper-inference/OmniRoute/pull/22210))
