@@ -43,6 +43,12 @@ const INVISIBLE_RE = new RegExp(INVISIBLE, "g");
 
 const escape = (c: string): string => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// A line ending in a word can be another word's possessor: "You are Hermes
+// Agent's maintainer." names the agent and means nothing else, and rewording
+// it would leave "'s maintainer" behind. Google's check reads the line itself,
+// so a possessive is left alone.
+const POSSESSIVE = "(?!['\u2019]s\\b)";
+
 // lineRe matches line in any case, with any run of white space between its
 // words and any invisible characters inside them: Google's check reads a
 // line break, a tab, two spaces or a no-break space where the line has one
@@ -56,7 +62,7 @@ const lineRe = (line: string): RegExp => {
   // would hand one run to three quantifiers and backtrack cubically on it. One
   // class over the whole run, with a lookahead for its white space, is linear.
   const run = INVISIBLE.slice(1, -1) + "\\s";
-  return new RegExp(words.join(`(?=[${run}]*\\s)[${run}]+`) + tail, "gi");
+  return new RegExp(words.join(`(?=[${run}]*\\s)[${run}]+`) + POSSESSIVE + tail, "gi");
 };
 const TURNED_AWAY_RE: RegExp[] = TURNED_AWAY.map(lineRe);
 
