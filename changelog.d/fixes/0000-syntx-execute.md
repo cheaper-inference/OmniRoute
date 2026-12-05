@@ -1,1 +1,0 @@
-- **fix(providers):** SYNTX replies that end before `usage_final` or `[DONE]` no longer count as a finished answer. A non-stream request now fails with an upstream error (502) and a stream request errors instead of ending with a clean `stop` and `[DONE]`, so a dropped connection can be retried.
