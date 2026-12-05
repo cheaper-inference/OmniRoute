@@ -46,6 +46,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 };
 
 const DEFAULT_VISIBLE_ROWS = 3;
+const CLAUDE_USAGE_SETTINGS_URL = "https://claude.ai/settings/usage";
 
 function ProviderBillingDetails({ billing }: { billing: ProviderBillingStatus }) {
   const t = useTranslations("usage");
@@ -145,6 +146,7 @@ interface Props {
   quotas: any[];
   quotaGroups?: Array<Record<string, unknown>>;
   providerId?: string;
+  authType?: string;
   loading: boolean;
   error: string | null;
   message?: string | null;
@@ -244,6 +246,7 @@ function QuotaDetailRow({
   if (q.isCredits) {
     const colors = getBarColor(q.remainingPercentage ?? 0);
     const sym = CURRENCY_SYMBOLS[q.currency] ?? q.currency ?? "";
+    const isMonthlySpend = typeof q.monthlySpendReported === "boolean";
     const amount = (q.creditCount ?? q.remaining ?? 0).toLocaleString(undefined, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -257,15 +260,31 @@ function QuotaDetailRow({
             </span>
           </span>
           <span className="truncate leading-none">
-            {formatQuotaLabel(q.name) || t("creditsLabel")}
+            {isMonthlySpend
+              ? translateUsageOrFallback(
+                  t,
+                  "claudeMonthlySpendRemaining",
+                  "Monthly spend remaining"
+                )
+              : formatQuotaLabel(q.name) || t("creditsLabel")}
           </span>
         </span>
         <span
           className="inline-flex h-6 shrink-0 items-center text-[12px] font-semibold leading-none tabular-nums"
-          style={{ color: colors.text }}
+          style={q.monthlySpendReported === false ? undefined : { color: colors.text }}
+          title={
+            q.monthlySpendReported === false
+              ? translateUsageOrFallback(
+                  t,
+                  "claudeMonthlySpendUnavailableReason",
+                  "Requires a reported monthly cap and amount used."
+                )
+              : undefined
+          }
         >
-          {sym}
-          {amount}
+          {q.monthlySpendReported === false
+            ? translateUsageOrFallback(t, "claudeMonthlySpendUnavailable", "Not reported")
+            : `${sym}${amount}`}
         </span>
       </div>
     );
@@ -339,6 +358,7 @@ export default function QuotaCardExpanded({
   quotas,
   quotaGroups = [],
   providerId,
+  authType,
   loading,
   error,
   message,
@@ -436,6 +456,17 @@ export default function QuotaCardExpanded({
 
       {isProviderBillingProvider(providerId) && billing && (
         <ProviderBillingDetails billing={billing} />
+      )}
+      {providerId === "claude" && authType === "oauth" && (
+        <a
+          href={CLAUDE_USAGE_SETTINGS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 w-fit items-center gap-1 text-2xs font-medium text-primary hover:underline sm:min-h-7"
+        >
+          {tr("openClaudeUsageSettings", "Open Claude usage settings")}
+          <Icon name="open_in_new" size={12} />
+        </a>
       )}
       {providerId === "codex" && paidCredits && (
         <div className="flex justify-between gap-2 border-t border-border/40 pt-2 text-2xs text-text-main">
