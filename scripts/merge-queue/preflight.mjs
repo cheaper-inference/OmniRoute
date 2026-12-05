@@ -268,6 +268,37 @@ export function nextPreflights({ preflight, lanes, concurrency }) {
     .map((e) => e.n);
 }
 
+// ───────────────────────────── the lean reads ─────────────────────────────
+
+/** A 32-bit mix of integer `n` (the finalizer of MurmurHash3): near values give far results. */
+function mix32(n) {
+  let h = n | 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/**
+ * PR numbers `numbers` in ascending order, turned so that the first one is chosen by the clock
+ * `now` (to the second). It is the order in which a tick that reads only a few of the labeled
+ * PRs without an entry takes them: a PR that can get no entry (its own PR gates still run, say)
+ * is still without one at the next tick, and with a fixed order the same lowest numbers would
+ * be read on every tick while a PR that could start waits. The start is a mix of the clock, not
+ * a count of minutes, so ticks that come at a fixed pace do not keep landing on the same PRs.
+ * No state: the same clock gives the same order, and a clock that cannot be read gives one
+ * fixed order. A new list; `numbers` is not changed.
+ * @param {number[]} numbers
+ * @param {string|null|undefined} now  ISO: the tick's clock
+ * @returns {number[]}
+ */
+export function rotatedByClock(numbers, now) {
+  const sorted = [...(numbers ?? [])].sort((a, b) => a - b);
+  if (sorted.length < 2) return sorted;
+  const seconds = Math.floor((toMs(now) ?? 0) / 1000);
+  const start = mix32(seconds) % sorted.length;
+  return [...sorted.slice(start), ...sorted.slice(0, start)];
+}
+
 // ───────────────────────────── expiry ─────────────────────────────
 
 /**

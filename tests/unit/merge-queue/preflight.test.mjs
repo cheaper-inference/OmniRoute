@@ -16,6 +16,7 @@ import {
   preflightFailures,
   preflightStanding,
   preflightVerdict,
+  rotatedByClock,
 } from "../../../scripts/merge-queue/preflight.mjs";
 
 const CHECKS = ["Lint", "Candidate Pre-flight (static)"];
@@ -612,4 +613,42 @@ test("the error of a red: the first failure annotation of the first failed check
   // At most 300 characters.
   const long = { ...annotations, [lint.id]: [{ message: "x".repeat(900), level: "failure" }] };
   assert.equal(errorOf({ annotations: long }).length, 300);
+});
+
+test("the order of the lean reads turns with the clock, and is the same for the same clock", () => {
+  const numbers = [40, 7, 19, 3, 28, 11, 52];
+  const sorted = [3, 7, 11, 19, 28, 40, 52];
+  const at = (minute) =>
+    new Date(Date.parse("2026-12-08T09:00:00.000Z") + minute * 60_000).toISOString();
+  const starts = new Set();
+  for (let minute = 0; minute < 120; minute++) {
+    const order = rotatedByClock(numbers, at(minute));
+    // Always the ascending numbers, turned: nothing is left out and nothing comes twice.
+    const from = sorted.indexOf(order[0]);
+    assert.deepEqual(order, [...sorted.slice(from), ...sorted.slice(0, from)], at(minute));
+    assert.deepEqual(rotatedByClock([...numbers].reverse(), at(minute)), order, "same clock");
+    starts.add(order[0]);
+  }
+  assert.deepEqual(
+    [...starts].sort((a, b) => a - b),
+    sorted,
+    "every PR comes first at some tick"
+  );
+  // Ticks that come at a fixed pace (the 5-minute schedule) do not keep landing on one start,
+  // also when the pace divides the number of PRs.
+  for (const size of [5, 10]) {
+    const five = Array.from({ length: size }, (_, i) => i + 1);
+    const seen = new Set();
+    for (let tick = 0; tick < 60; tick++) seen.add(rotatedByClock(five, at(tick * 5))[0]);
+    assert.equal(seen.size, size, `${size} PRs at a 5-minute pace`);
+  }
+  assert.deepEqual(numbers, [40, 7, 19, 3, 28, 11, 52], "the list given is not changed");
+  assert.deepEqual(rotatedByClock([], at(0)), []);
+  assert.deepEqual(rotatedByClock([9], at(3)), [9]);
+  // A clock that cannot be read still gives every PR, in one fixed order.
+  assert.deepEqual(
+    [...rotatedByClock(numbers, "not a date")].sort((a, b) => a - b),
+    sorted
+  );
+  assert.deepEqual(rotatedByClock(numbers, "not a date"), rotatedByClock(numbers, null));
 });

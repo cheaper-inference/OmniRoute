@@ -329,11 +329,11 @@ test("a pause with a batch in flight: batch pauses, resumes and lands as full", 
 
 // ── the pre-admission (config.preflight): what a lean tick reads besides the batch ──
 
-test("the lean snapshot reads at most the free slots more PRs", async () => {
+/** A batch of #1..#3 (each with a green verdict) in flight, lean snapshots, two preflight slots. */
+async function leanWithBatch() {
   const h = preflightHarness(true, { concurrency: 2 });
   h.config.inFlightSnapshot = "batch";
   await greenTip(h);
-  // A batch of #1..#3 (each with a green verdict) is in flight; seven more PRs are labeled.
   const greens = {};
   for (const n of [1, 2, 3]) {
     h.addPr(n);
@@ -341,32 +341,88 @@ test("the lean snapshot reads at most the free slots more PRs", async () => {
   }
   await store(h, greens);
   await h.tick();
-  const batch = (await h.state()).inFlight.prs.map((pr) => pr.n);
-  assert.deepEqual(batch, [1, 2, 3]);
-  for (let n = 4; n <= 10; n++) h.addPr(n);
+  assert.deepEqual(
+    (await h.state()).inFlight.prs.map((pr) => pr.n),
+    [1, 2, 3]
+  );
+  /** One tick: the PRs it read besides the batch, in ascending order. */
   const readBy = async () => {
     h.gh.reads.length = 0;
     await h.tick();
-    return pulled(h).sort((a, b) => a - b);
+    const all = pulled(h).sort((a, b) => a - b);
+    assert.deepEqual(all.slice(0, 3), [1, 2, 3], "the batch is always read");
+    return all.slice(3);
   };
-  // Two free slots: the two lowest PRs without an entry, and they start.
-  assert.deepEqual(await readBy(), [1, 2, 3, 4, 5]);
-  assert.deepEqual(
-    [(await entryOf(h, 4)).status, (await entryOf(h, 5)).status],
-    ["testing", "testing"]
+  return { h, readBy };
+}
+
+test("the lean snapshot reads at most the free slots more PRs", async () => {
+  const { h, readBy } = await leanWithBatch();
+  // Seven more PRs are labeled while the batch is tested.
+  for (let n = 4; n <= 10; n++) h.addPr(n);
+  const statusOf = async (n) => (await entryOf(h, n))?.status;
+  const withEntry = async () => {
+    const found = [];
+    for (let n = 4; n <= 10; n++) if (await entryOf(h, n)) found.push(n);
+    return found;
+  };
+  // Two free slots: two PRs without an entry are read, and they start.
+  const first = await readBy();
+  assert.equal(first.length, 2);
+  assert.ok(
+    first.every((n) => n >= 4 && n <= 10),
+    String(first)
   );
-  assert.equal(await entryOf(h, 6), undefined);
+  assert.deepEqual(await withEntry(), first);
+  assert.deepEqual([await statusOf(first[0]), await statusOf(first[1])], ["testing", "testing"]);
   // No free slot: the batch only.
-  assert.deepEqual(await readBy(), [1, 2, 3]);
-  // #4 ends green and #5 red: the red one is read (its label goes), and two slots are free.
-  report(h, await entryOf(h, 4));
-  report(h, await entryOf(h, 5), LINT_RED);
-  assert.deepEqual(await readBy(), [1, 2, 3, 5, 6, 7]);
-  assert.ok(!h.gh.pulls.get(5).labels.includes(h.config.label), "the red PR lost its label");
+  assert.deepEqual(await readBy(), []);
+  // One ends green and one red: the red one is read (its label goes), and two slots are free.
+  const [green, red] = first;
+  report(h, await entryOf(h, green));
+  report(h, await entryOf(h, red), LINT_RED);
+  const second = await readBy();
+  assert.equal(second.length, 3);
+  assert.ok(second.includes(red), String(second));
+  assert.ok(!h.gh.pulls.get(red).labels.includes(h.config.label), "the red PR lost its label");
+  const started = second.filter((n) => n !== red);
+  assert.ok(
+    started.every((n) => !first.includes(n)),
+    "PRs that had no entry yet"
+  );
   assert.deepEqual(
-    [(await entryOf(h, 6)).status, (await entryOf(h, 7)).status],
+    [await statusOf(started[0]), await statusOf(started[1])],
     ["testing", "testing"]
   );
-  assert.equal(await entryOf(h, 8), undefined);
+  assert.deepEqual(
+    await withEntry(),
+    [...first, ...started].sort((a, b) => a - b)
+  );
   assert.equal((await h.state()).inFlight.batchId, "b1", "the batch in flight is untouched");
+});
+
+/** #4..#9 wait for their own PR gates (no entry can be made for them); #10 is ready. */
+async function gatedAndOneReady() {
+  const { h, readBy } = await leanWithBatch();
+  for (let n = 4; n <= 10; n++) h.addPr(n);
+  for (let n = 4; n <= 9; n++) h.world.prGates.set(n, "pending");
+  const ticks = [];
+  for (let i = 0; i < 12; i++) {
+    h.clock.advance(1);
+    ticks.push(await readBy());
+  }
+  return { h, ticks };
+}
+
+test("over consecutive lean ticks every labeled PR without an entry is read", async () => {
+  const { h, ticks } = await gatedAndOneReady();
+  for (const read of ticks) assert.ok(read.length <= 2, `at most the free slots: ${read}`);
+  const seen = [...new Set(ticks.flat())].sort((a, b) => a - b);
+  assert.deepEqual(seen, [4, 5, 6, 7, 8, 9, 10]);
+  assert.ok(new Set(ticks.map(String)).size > 1, "not the same PRs on every tick");
+  // The one PR that could start did, behind six that cannot.
+  assert.equal((await entryOf(h, 10)).status, "testing");
+  for (let n = 4; n <= 9; n++) assert.equal(await entryOf(h, n), undefined, `#${n}`);
+  // The same clock gives the same reads.
+  assert.deepEqual((await gatedAndOneReady()).ticks, ticks);
 });

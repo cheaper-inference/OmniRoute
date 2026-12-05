@@ -743,17 +743,56 @@ test("at most concurrency preflights test at once, oldest first", async () => {
 });
 
 test("a lane PR takes the next free slot", async () => {
+  // "full": every labeled PR is read on every tick. "batch" (shipped): with #9 in flight the
+  // tick is lean and reads only as many more PRs as slots are free, so the lane PR must be the
+  // one it reads.
+  for (const snapshot of ["full", "batch"]) {
+    const h = harness(true, { concurrency: 1 });
+    h.config.inFlightSnapshot = snapshot;
+    h.addPr(9);
+    await store(h, { 9: decided(h, 9, "green") });
+    await h.tick();
+    assert.deepEqual(await inFlightPrs(h), [9]);
+    // Three PRs arrive while #9 is tested; #3 is a hotfix, labeled last.
+    for (const n of [1, 2, 3]) h.addPr(n);
+    h.addLane(3, h.config.lanes.hotfixLabel);
+    await h.tick();
+    assert.deepEqual(
+      await statuses(h, [1, 2, 3]),
+      snapshot === "full" ? ["queued", "queued", "testing"] : [undefined, undefined, "testing"],
+      snapshot
+    );
+    assert.equal((await entryOf(h, 3)).batchId, "pf3");
+  }
+});
+
+test("on a lean tick a lane PR is read before an older wait, hotfix before base repair", async () => {
   const h = harness(true, { concurrency: 1 });
+  h.config.inFlightSnapshot = "batch";
   h.addPr(9);
   await store(h, { 9: decided(h, 9, "green") });
   await h.tick();
-  assert.deepEqual(await inFlightPrs(h), [9]);
-  // Three PRs arrive while #9 is tested; #3 is a hotfix, labeled last.
   for (const n of [1, 2, 3]) h.addPr(n);
+  h.addLane(2, h.config.lanes.baseRepairLabel);
   h.addLane(3, h.config.lanes.hotfixLabel);
-  await h.tick();
+  // #1 waits for a slot since ten minutes, the two lane PRs since five.
+  const queued = (n, minutesAgo) => {
+    const { head, labeledAt: at } = runFields(h, n);
+    const since = new Date(Date.parse(h.clock.now()) - minutesAgo * 60_000).toISOString();
+    return { head, since, status: "queued", attempt: 1, labeledAt: at };
+  };
+  await store(h, { 1: queued(1, 10), 2: queued(2, 5), 3: queued(3, 5) });
+  const readBy = async () => {
+    h.gh.reads.length = 0;
+    await h.tick();
+    return h.gh.reads.filter((r) => r.method === "getPull").map((r) => r.args[0]);
+  };
+  assert.deepEqual((await readBy()).sort(), [3, 9]);
   assert.deepEqual(await statuses(h, [1, 2, 3]), ["queued", "queued", "testing"]);
-  assert.equal((await entryOf(h, 3)).batchId, "pf3");
+  // The hotfix has its verdict: the base repair is next, still ahead of the older wait.
+  report(h, await entryOf(h, 3), GREEN);
+  assert.deepEqual((await readBy()).sort(), [2, 9]);
+  assert.deepEqual(await statuses(h, [1, 2, 3]), ["queued", "testing", "green"]);
 });
 
 test("a lane PR composed while testing abandons its preflight", async () => {

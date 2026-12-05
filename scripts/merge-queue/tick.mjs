@@ -232,6 +232,7 @@ import {
   preflightFailures,
   preflightStanding,
   preflightVerdict,
+  rotatedByClock,
 } from "./preflight.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
 import * as reuseModule from "./reuse.mjs";
@@ -7242,10 +7243,15 @@ class Tick {
    *  - with `enabled: true`, the PRs whose preflight this tick read as red: their label removal
    *    and comment run through the eligibility actions of this tick;
    *  - as many labeled PRs as slots are free (concurrency minus the `testing` entries), never
-   *    more: first the PRs whose `queued` entry is next in line (the oldest wait), then the PRs
-   *    without an entry for their head, lowest number first (the label time of a PR that was not
-   *    read is not known). A run starts only for a PR this tick read (startPreflights), so these
-   *    reads are what lets a preflight run while a batch is in flight.
+   *    more. A run starts only for a PR this tick read (startPreflights), so these reads are
+   *    what lets a preflight run while a batch is in flight. In this order:
+   *    1. the PRs that carry a lane label, hotfix before base repair (the list of open PRs has
+   *       the labels; whether an approver applied one is known after the read): a lane PR
+   *       takes a free slot first;
+   *    2. the PRs whose `queued` entry waits for a slot, the oldest wait first;
+   *    3. the PRs without an entry for their head, in ascending order turned by the clock
+   *       (preflight.rotatedByClock): a PR that can get no entry does not hold the reads of
+   *       every lean tick while one that could start waits.
    * None of the second kind on a paused base or in a dry run (nothing starts there), and none at
    * all while the feature is off. Each one costs a snapshotPull.
    * @returns {number[]}
@@ -7256,11 +7262,18 @@ class Tick {
     try {
       const reads = mode === true ? [...this.preflightReds] : [];
       if (this.s.paused || this.dryRun) return reads;
-      const { label } = this.config;
+      const { label, lanes } = this.config;
       const entries = this.s.preflight ?? {};
       const testing = Object.values(entries).filter((e) => e?.status === "testing").length;
       const free = Math.max(0, this.preflightConcurrency() - testing);
       if (!free) return reads;
+      const carries = (pull, name) =>
+        Boolean(name) &&
+        (pull.labels ?? []).some((l) => String(l).toLowerCase() === String(name).toLowerCase());
+      // As eligibility.laneOf ranks them for a slot; a PR with both labels is a base repair.
+      const laneRank = (pull) =>
+        carries(pull, lanes?.baseRepairLabel) ? 1 : carries(pull, lanes?.hotfixLabel) ? 0 : 2;
+      const inLane = [];
       const waiting = [];
       const fresh = [];
       for (const pull of pulls) {
@@ -7268,13 +7281,22 @@ class Tick {
         if (pull.baseRef !== this.base || !(pull.labels ?? []).includes(label)) continue;
         if (this.touched.has(n) || eligibilityModule.prInFlight(this.s, n)) continue;
         const entry = entries[String(n)];
-        if (!entry || entry.head !== pull.headSha) fresh.push(n);
-        else if (entry.status === "queued")
-          waiting.push({ n, since: Date.parse(entry.since) || 0 });
+        const hasEntry = Boolean(entry) && entry.head === pull.headSha;
+        if (hasEntry && entry.status !== "queued") continue;
+        const since = hasEntry ? Date.parse(entry.since) || 0 : Infinity;
+        const rank = laneRank(pull);
+        if (rank < 2) inLane.push({ n, rank, since });
+        else if (hasEntry) waiting.push({ n, since });
+        else fresh.push(n);
       }
+      inLane.sort((a, b) => a.rank - b.rank || a.since - b.since || a.n - b.n);
       waiting.sort((a, b) => a.since - b.since || a.n - b.n);
-      fresh.sort((a, b) => a - b);
-      return [...reads, ...[...waiting.map((w) => w.n), ...fresh].slice(0, free)];
+      const order = [
+        ...inLane.map((pr) => pr.n),
+        ...waiting.map((pr) => pr.n),
+        ...rotatedByClock(fresh, this.now()),
+      ];
+      return [...reads, ...order.slice(0, free)];
     } catch (error) {
       this.preflightFailed = true;
       this.note(`preflight: choosing the PRs to read failed (${error?.message ?? error})`);
