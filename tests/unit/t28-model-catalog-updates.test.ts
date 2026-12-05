@@ -25,25 +25,23 @@ test("T28: gemini AI Studio catalog includes current preview models", () => {
 test("T28: antigravity static catalog exposes only callable Gemini tier IDs", () => {
   const staticIds = (getStaticModelsForProvider("antigravity") || []).map((m) => m.id);
 
-  assert.ok(!staticIds.includes("gemini-3-pro-preview"));
-  assert.ok(staticIds.includes("gemini-3.8-flash-high"));
-  assert.ok(staticIds.includes("gemini-3.8-flash-medium"));
-  assert.ok(staticIds.includes("gemini-3.8-flash-low"));
-  assert.ok(!staticIds.includes("gemini-3.6-flash-high"));
-  assert.ok(!staticIds.includes("gemini-3.6-flash-medium"));
-  assert.ok(!staticIds.includes("gemini-3.6-flash-low"));
-  assert.ok(!staticIds.includes("gemini-3.5-flash"));
-  assert.ok(!staticIds.includes("gemini-3.5-flash-extra-low"));
-  assert.ok(!staticIds.includes("gemini-3.5-flash-low"));
-  assert.ok(!staticIds.includes("gemini-3-flash-agent"));
-  assert.ok(!staticIds.includes("gemini-3.5-flash-medium"));
-  assert.ok(!staticIds.includes("gemini-3.5-flash-high"));
-  assert.ok(staticIds.includes("gemini-3.1-pro-low"));
-  assert.ok(!staticIds.includes("gemini-3.1-pro-high"));
-  assert.ok(staticIds.includes("gemini-pro-agent"));
+  // Every Gemini id in the static catalog is a callable Gemini 4 tier id. Retired and removed
+  // ids (gemini-3-pro-preview, the 3.5/3.6/3.7/3.8 Flash tiers, the 3.1 Pro tiers,
+  // gemini-pro-agent, the Argon tiers, the Hydrogen tiered/Sonar ids) stay out.
+  assert.deepEqual(staticIds.filter((id) => id.startsWith("gemini-")).sort(), [
+    "gemini-4-carbon-high",
+    "gemini-4-carbon-low",
+    "gemini-4-carbon-medium",
+    "gemini-4-hydrogen-high",
+    "gemini-4-hydrogen-low",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-xhigh",
+    "gemini-4-neon-high",
+    "gemini-4-neon-low",
+    "gemini-4-neon-medium",
+    "gemini-4-neon-xhigh",
+  ]);
   // Legacy aliases that were never client-visible stay absent.
-  assert.ok(!staticIds.includes("gemini-3-pro-high"));
-  assert.ok(!staticIds.includes("gemini-3-flash-preview"));
   assert.ok(!staticIds.includes("gemini-claude-sonnet-4-5"));
   assert.ok(!staticIds.includes("gemini-claude-sonnet-4-5-thinking"));
   assert.ok(!staticIds.includes("gemini-claude-opus-4-5-thinking"));

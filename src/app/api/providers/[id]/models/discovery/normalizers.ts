@@ -10,6 +10,7 @@ import { resolveAntigravityClientVersion } from "@omniroute/open-sse/services/an
 import {
   getClientVisibleAntigravityModelName,
   isDiscoverableAntigravityModelId,
+  sortByAntigravityCatalogOrder,
   toClientAntigravityModelId,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import {
@@ -121,12 +122,14 @@ export function filterUserCallableAntigravityModels(
   models: AntigravityDiscoveryModel[],
   provider: "antigravity" | "agy" = "antigravity"
 ) {
-  return models.filter(
-    (model) =>
-      model.isInternal !== true &&
-      (provider === "agy"
-        ? isDiscoverableAgyModelId(model.id)
-        : isDiscoverableAntigravityModelId(model.id))
+  return sortByAntigravityCatalogOrder(
+    models.filter(
+      (model) =>
+        model.isInternal !== true &&
+        (provider === "agy"
+          ? isDiscoverableAgyModelId(model.id)
+          : isDiscoverableAntigravityModelId(model.id))
+    )
   );
 }
 

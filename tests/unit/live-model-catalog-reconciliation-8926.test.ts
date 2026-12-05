@@ -13,11 +13,8 @@ process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "live-catalog-8926-te
 const core = await import("../../src/lib/db/core.ts");
 const { addCustomModel, replaceSyncedAvailableModelsForConnection } =
   await import("../../src/lib/db/models.ts");
-const {
-  getActiveSyncedCatalog,
-  getAllActiveSyncedModels,
-  reconcileProvidersWithActiveSyncedCatalog,
-} = await import("../../src/lib/db/models/activeSyncedCatalog.ts");
+const { getActiveSyncedCatalog, getAllActiveSyncedModels } =
+  await import("../../src/lib/db/models/activeSyncedCatalog.ts");
 const { isRegisteredProviderEffortVariant } =
   await import("../../open-sse/utils/registeredEffortVariants.ts");
 
@@ -112,35 +109,10 @@ test("reconcile accepts a live model with matching canonical or alias provider p
   }
 });
 
-test("Antigravity Gemini 3.7 display tiers match the shared live -tiered wire id", async () => {
-  await seedProviderCatalog("antigravity", "antigravity-3.7-shared-tier", [
-    "gemini-3.7-flash-tiered",
-  ]);
-  for (const tier of ["low", "medium", "high"]) {
-    const requested = `gemini-3.7-flash-${tier}`;
-    const result = await reconcileProvidersWithActiveSyncedCatalog(["antigravity"], requested);
-    assert.deepEqual(result.providers, ["antigravity"], requested);
-    assert.deepEqual(result.excludedProviders, [], requested);
-  }
-
-  const qualified = await reconcileProvidersWithActiveSyncedCatalog(
-    ["antigravity"],
-    "agy/gemini-3.7-flash-high"
-  );
-  assert.deepEqual(qualified.providers, ["antigravity"]);
-
-  const invented = await reconcileProvidersWithActiveSyncedCatalog(
-    ["antigravity"],
-    "gemini-3.7-flash-ultra"
-  );
-  assert.deepEqual(invented.providers, [], "unregistered tiers must still be rejected");
-  assert.deepEqual(invented.excludedProviders, ["antigravity"]);
-});
-
 test("reconcile accepts agy/antigravity sibling prefixes in both directions", async () => {
   const { reconcileProvidersWithActiveSyncedCatalog } =
     await import("../../src/lib/db/models/activeSyncedCatalog.ts");
-  const siblingModel = "gemini-3.8-flash-high";
+  const siblingModel = "gemini-4-neon-high";
   await seedProviderCatalog("agy", "agy-sibling-prefix", [siblingModel]);
   await seedProviderCatalog("antigravity", "antigravity-sibling-prefix", [siblingModel]);
 
@@ -319,20 +291,20 @@ test("#8926: partial passthrough discovery remains non-authoritative", async () 
 });
 
 test("#12866: agy CLI catalog is visible after parseModel folds the prefix to antigravity", async () => {
-  // Production shape: combo steps are `agy/gemini-3.8-flash-high` on CLI-card
+  // Production shape: combo steps are `agy/gemini-4-hydrogen-high` on CLI-card
   // rows. parseModel canonicalizes `agy/` → `antigravity` (#8013), then live
   // authority looks up the IDE catalog keyed `antigravity:<id>`. Those two
-  // catalogs are distinct stored ids — CLI has flash-high, IDE does not —
+  // catalogs are distinct stored ids — CLI has hydrogen-high, IDE does not —
   // so the request 400s even though the pinned agy connection serves the model.
-  await seedProviderCatalog("agy", "agy-cli-catalog-12866", ["gemini-3.8-flash-high"]);
+  await seedProviderCatalog("agy", "agy-cli-catalog-12866", ["gemini-4-hydrogen-high"]);
   await seedProviderCatalog("antigravity", "antigravity-ide-catalog-12866", [
-    "gemini-3.8-flash-tiered",
+    "gemini-4-carbon-high",
   ]);
 
-  const resolved = await getModelInfo("agy/gemini-3.8-flash-high");
+  const resolved = await getModelInfo("agy/gemini-4-hydrogen-high");
 
   assert.equal(resolved.errorType, undefined, resolved.errorMessage);
-  assert.equal(resolved.model, "gemini-3.8-flash-high");
+  assert.equal(resolved.model, "gemini-4-hydrogen-high");
   assert.ok(
     resolved.provider === "agy" || resolved.provider === "antigravity",
     `expected agy/antigravity, got ${resolved.provider}`
@@ -340,7 +312,7 @@ test("#12866: agy CLI catalog is visible after parseModel folds the prefix to an
 
   const antigravityCatalog = await getActiveSyncedCatalog("antigravity");
   assert.equal(
-    antigravityCatalog.models.some((model) => model.id === "gemini-3.8-flash-high"),
+    antigravityCatalog.models.some((model) => model.id === "gemini-4-hydrogen-high"),
     true,
     "antigravity live lookup must union the sibling agy CLI catalog"
   );

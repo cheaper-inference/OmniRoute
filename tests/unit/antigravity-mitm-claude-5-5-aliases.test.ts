@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
 import { CLI_TOOLS } from "../../src/shared/constants/cliTools.ts";
+import { ANTIGRAVITY_PUBLIC_MODELS } from "../../open-sse/config/antigravityModelAliases.ts";
 import { isAntigravityLiteralTierModelId } from "../../open-sse/utils/antigravityLiteralModelIds.ts";
 
 const require = createRequire(import.meta.url);
@@ -52,14 +53,23 @@ test("Antigravity MITM does not expose bare Claude 5.5 ids the backend never ser
   }
 });
 
-test("Antigravity MITM keeps the Claude 4.6 rows next to Claude 5.5", () => {
-  for (const id of ["claude-sonnet-4-6", "claude-opus-4-6-thinking"]) {
-    assert.equal(antigravity.modelAliases.includes(id), true, `${id} missing from modelAliases`);
-    assert.equal(
-      antigravity.defaultModels.some((model) => model.id === id),
-      true,
-      `${id} missing from defaultModels`
-    );
+test("Antigravity MITM offers one mapping row per model in the shared catalog", () => {
+  const catalogIds = ANTIGRAVITY_PUBLIC_MODELS.map((model) => model.id);
+  assert.deepEqual(antigravity.modelAliases, catalogIds);
+  assert.deepEqual(
+    antigravity.defaultModels.map((model) => model.id),
+    catalogIds
+  );
+  // Models Google removed from the roster get no row; the Gemini 4 tiers do.
+  for (const removed of [
+    "claude-sonnet-4-6",
+    "claude-opus-4-6-thinking",
+    "gemini-3.8-flash-high",
+  ]) {
+    assert.equal(catalogIds.includes(removed), false, removed);
+  }
+  for (const served of ["gemini-4-neon-xhigh", "gemini-4-hydrogen-low", "gemini-4-carbon-medium"]) {
+    assert.equal(catalogIds.includes(served), true, served);
   }
 });
 

@@ -1,22 +1,23 @@
 import { z } from "zod";
 
+// The IDE's requests are sent by its backend, the "hub" (the same Go binary as the CLI), and
+// carry the hub's version line, not the IDE application's. This is the hub release feed.
 const ANTIGRAVITY_IDE_RELEASE_FEED_URL =
-  "https://antigravity-auto-updater-974169037036.us-central1.run.app/releases";
+  "https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/releases";
 const ANTIGRAVITY_CLI_RELEASE_URL =
-  "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/latest";
+  "https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/releases";
 
 export const ANTIGRAVITY_VERSION_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 export const ANTIGRAVITY_VERSION_FETCH_TIMEOUT_MS = 5_000;
-// A failed lookup (e.g. GitHub's 60/h anonymous limit) is not retried before this, so the
+// A failed lookup (e.g. a rate-limited or unreachable feed) is not retried before this, so the
 // version probe cannot add a refused round trip to every chat request.
 export const ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS = 15 * 60 * 1000;
-// Version floor for the IDE fingerprint. Cloud Code's fetchAvailableModels only returns quota
-// buckets for newer models (e.g. Gemini 3.7 Flash) to IDE clients >= 2.5.5, and the public
-// updater feed can lag behind that, so the resolver never reports anything older than this.
-export const ANTIGRAVITY_IDE_FALLBACK_VERSION = "2.5.5";
-// CLI floor: the Google GitHub release when it was last pinned (1.5.25 on 2026-12-05; was
-// 1.5.9 from #20306). The live release still wins whenever the lookup succeeds; this is only
-// what a failed lookup reports, so it should stay close to what the backend accepts.
+// Version floor for the IDE fingerprint: the hub version shipped with the CLI floor below
+// (captured live from the IDE, 2026-12-05). Cloud Code's fetchAvailableModels only returns
+// quota buckets for newer models to clients >= 2.5.5, so the resolver never reports less.
+export const ANTIGRAVITY_IDE_FALLBACK_VERSION = "2.38.0";
+// CLI floor: the newest CLI updater-feed release at the time it was pinned. The live release
+// still wins whenever the lookup succeeds; this is only what a failed lookup reports.
 export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.5.25";
 // Upper bound on a version response body; the feeds answer with a few KiB.
 export const ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES = 512 * 1024;
@@ -198,22 +199,17 @@ async function readBoundedBody(response: Response, signal: AbortSignal): Promise
   }
 }
 
-function parseIdeReleaseFeed(payload: unknown): string | null {
+/** Both updater feeds answer with `[{ version, execution_id }]`; the newest version wins. */
+function parseReleaseFeed(payload: unknown): string | null {
   if (!Array.isArray(payload)) return null;
   return pickNewestVersion(...payload.map((entry) => (entry as { version?: unknown })?.version));
-}
-
-function parseCliRelease(payload: unknown): string | null {
-  if (!payload || typeof payload !== "object") return null;
-  const release = payload as { name?: unknown; tag_name?: unknown };
-  return normalizeVersion(release.tag_name ?? release.name);
 }
 
 /**
  * Resolve one product's advertised client version: a fresh cached success (6 h TTL) wins;
  * concurrent callers share one in-flight lookup; after a failed lookup the last known or
  * fallback version is returned without refetching for ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS,
- * so a refused source (e.g. GitHub's anonymous rate limit) is not hit on every request.
+ * so a refused source (e.g. a rate-limited feed) is not hit on every request.
  */
 async function resolveProductVersion(
   state: ProductVersionState,
@@ -282,7 +278,7 @@ export function resolveAntigravityIdeVersion(fetchImpl: FetchLike = fetch): Prom
     "ide",
     ANTIGRAVITY_IDE_FALLBACK_VERSION,
     ANTIGRAVITY_IDE_RELEASE_FEED_URL,
-    parseIdeReleaseFeed,
+    parseReleaseFeed,
     fetchImpl
   );
 }
@@ -295,7 +291,7 @@ export function resolveAntigravityCliVersion(fetchImpl: FetchLike = fetch): Prom
     "cli",
     ANTIGRAVITY_CLI_FALLBACK_VERSION,
     ANTIGRAVITY_CLI_RELEASE_URL,
-    parseCliRelease,
+    parseReleaseFeed,
     fetchImpl
   );
 }

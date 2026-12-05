@@ -35,7 +35,7 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
         ok: true,
         json: async () => ({
           models: {
-            "gemini-3.8-flash-high": {
+            "gemini-4-hydrogen-high": {
               quotaInfo: {
                 remainingFraction: undefined,
                 resetTime: "2026-05-26T00:00:00Z",
@@ -51,8 +51,8 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
       assert.ok("quotas" in result, "should have quotas");
 
       if ("quotas" in result) {
-        const quota = result.quotas["gemini-3.8-flash-high"];
-        assert.ok(quota, "should have quota for gemini-3.8-flash-high");
+        const quota = result.quotas["gemini-4-hydrogen-high"];
+        assert.ok(quota, "should have quota for gemini-4-hydrogen-high");
         assert.equal(quota.remainingPercentage, undefined, "unknown quota must not become 0%");
         assert.equal(quota.fractionReported, false, "missing fraction should be marked unknown");
         assert.equal(quota.unlimited, false, "should not be unlimited");
@@ -70,7 +70,7 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
         ok: true,
         json: async () => ({
           models: {
-            "gemini-3.8-flash-high": {
+            "gemini-4-hydrogen-high": {
               quotaInfo: {
                 remainingFraction: 0,
                 resetTime: "2026-05-26T00:00:00Z",
@@ -89,8 +89,8 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
       assert.ok("quotas" in result, "should have quotas");
 
       if ("quotas" in result) {
-        const quota = result.quotas["gemini-3.8-flash-high"];
-        assert.ok(quota, "should have quota for gemini-3.8-flash-high");
+        const quota = result.quotas["gemini-4-hydrogen-high"];
+        assert.ok(quota, "should have quota for gemini-4-hydrogen-high");
         assert.equal(quota.remainingPercentage, 0, "remaining should be 0%");
         assert.equal(quota.unlimited, false, "should not be unlimited");
       }
@@ -106,7 +106,7 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
         ok: true,
         json: async () => ({
           models: {
-            "gemini-3.8-flash-high": {
+            "gemini-4-hydrogen-high": {
               quotaInfo: {
                 remainingFraction: 1.0,
                 resetTime: "2026-05-26T00:00:00Z",
@@ -125,8 +125,8 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
       assert.ok("quotas" in result, "should have quotas");
 
       if ("quotas" in result) {
-        const quota = result.quotas["gemini-3.8-flash-high"];
-        assert.ok(quota, "should have quota for gemini-3.8-flash-high");
+        const quota = result.quotas["gemini-4-hydrogen-high"];
+        assert.ok(quota, "should have quota for gemini-4-hydrogen-high");
         assert.equal(quota.remainingPercentage, 100, "remaining should be 100%");
         assert.equal(quota.unlimited, false, "should not be unlimited (has resetTime)");
       }
@@ -142,7 +142,7 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
         ok: true,
         json: async () => ({
           models: {
-            "gemini-3.1-flash-lite": {
+            "gemini-4-carbon-low": {
               quotaInfo: {
                 remainingFraction: 1.0,
               },
@@ -160,8 +160,8 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
       assert.ok("quotas" in result, "should have quotas");
 
       if ("quotas" in result) {
-        const quota = result.quotas["gemini-3.1-flash-lite"];
-        assert.ok(quota, "should have quota for gemini-3.1-flash-lite");
+        const quota = result.quotas["gemini-4-carbon-low"];
+        assert.ok(quota, "should have quota for gemini-4-carbon-low");
         assert.equal(quota.remainingPercentage, 100, "remaining should be 100%");
         assert.equal(quota.unlimited, true, "should be unlimited (no resetTime)");
       }
@@ -177,7 +177,7 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
         ok: true,
         json: async () => ({
           models: {
-            "gemini-3.8-flash-high": {
+            "gemini-4-hydrogen-high": {
               quotaInfo: {
                 remainingFraction: 0.5,
                 resetTime: "2026-05-26T00:00:00Z",
@@ -196,8 +196,8 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
       assert.ok("quotas" in result, "should have quotas");
 
       if ("quotas" in result) {
-        const quota = result.quotas["gemini-3.8-flash-high"];
-        assert.ok(quota, "should have quota for gemini-3.8-flash-high");
+        const quota = result.quotas["gemini-4-hydrogen-high"];
+        assert.ok(quota, "should have quota for gemini-4-hydrogen-high");
         assert.equal(quota.remainingPercentage, 50, "remaining should be 50%");
         assert.equal(quota.unlimited, false, "should not be unlimited");
       }
@@ -213,7 +213,7 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
         ok: true,
         json: async () => ({
           models: {
-            "gemini-3.8-flash-high": {
+            "gemini-4-hydrogen-high": {
               quotaInfo: {
                 remainingFraction: 1.5,
                 resetTime: "2026-05-26T00:00:00Z",
@@ -232,8 +232,8 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
       assert.ok("quotas" in result, "should have quotas");
 
       if ("quotas" in result) {
-        const quota = result.quotas["gemini-3.8-flash-high"];
-        assert.ok(quota, "should have quota for gemini-3.8-flash-high");
+        const quota = result.quotas["gemini-4-hydrogen-high"];
+        assert.ok(quota, "should have quota for gemini-4-hydrogen-high");
         assert.equal(quota.remainingPercentage, 100, "remaining should be clamped to 100%");
         assert.equal(quota.unlimited, false, "should not be unlimited (has resetTime)");
       }
@@ -249,7 +249,7 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
         ok: true,
         json: async () => ({
           models: {
-            "gemini-3.8-flash-high": {
+            "gemini-4-hydrogen-high": {
               quotaInfo: {
                 remainingFraction: -0.5,
                 resetTime: "2026-05-26T00:00:00Z",
@@ -268,8 +268,8 @@ describe("getUsageForProvider (antigravity in usage.ts)", () => {
       assert.ok("quotas" in result, "should have quotas");
 
       if ("quotas" in result) {
-        const quota = result.quotas["gemini-3.8-flash-high"];
-        assert.ok(quota, "should have quota for gemini-3.8-flash-high");
+        const quota = result.quotas["gemini-4-hydrogen-high"];
+        assert.ok(quota, "should have quota for gemini-4-hydrogen-high");
         assert.equal(quota.remainingPercentage, 0, "remaining should be clamped to 0%");
         assert.equal(quota.unlimited, false, "should not be unlimited");
       }

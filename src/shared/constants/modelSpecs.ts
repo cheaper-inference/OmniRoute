@@ -326,7 +326,7 @@ export const MODEL_SPECS: Record<string, ModelSpec> = {
     supportsTools: true,
     supportsVision: true,
   },
-  // ── Gemini 3.8 Flash (current Antigravity/AGY live tiers) ─────────
+  // ── Gemini 3.8 Flash tiers ─────────
   "gemini-3.8-flash-high": {
     maxOutputTokens: 65536,
     contextWindow: 1048576,

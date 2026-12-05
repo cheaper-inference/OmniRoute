@@ -340,7 +340,8 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.5);
   // W05 records 61 retirements with no published quota, leaving the summed amounts unchanged.
   // 210 → 215: W05b records five free rows that had no published monthly quota.
-  assert.equal(RETIRED_FREE_ROWS.length, 215);
+  // 215 → 218: Gemini 3.1 Pro (High, Low) and Gemini 3.1 Flash Lite left the Antigravity roster.
+  assert.equal(RETIRED_FREE_ROWS.length, 218);
   assert.deepEqual(
     m.byProvider.filter((row) => row.provider === "llm7"),
     [{ provider: "llm7", liveRows: 0, retiredRows: 1, tokens: 3_000_000 }]
@@ -622,7 +623,8 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
 test("the catalog is curated as of the re-audit day and states where retired quotas go", () => {
   // 2026-12-03 → 2026-12-04: W05b reopens the sources for the stale rows.
   // W07 verifies the uncapped offers on the same day.
-  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-04");
+  // 2026-12-04 → 2026-12-05: the agy rows were reread against the Antigravity model selector.
+  assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-05");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),
     "utf8"

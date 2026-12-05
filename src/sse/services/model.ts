@@ -280,9 +280,9 @@ function findLiveCatalogModelMeta(
   const directMatch = findSyncedModelMeta(syncedModels, resolvedModelId);
   if (directMatch || !Array.isArray(syncedModels)) return directMatch;
 
-  // #15659: Antigravity display ids ("gemini-3.7-flash", "gemini-3.8-flash") are aliases of an
-  // upstream id. An account whose live catalog lists only the alias target (the shared
-  // `-tiered` id) must still be able to call the display id.
+  // #15659: Antigravity display ids (the bare "gemini-4-hydrogen") are aliases of an upstream
+  // id. An account whose live catalog lists only the alias target ("gemini-4-hydrogen-high")
+  // must still be able to call the display id.
   const aliasTarget =
     providerId === "antigravity" || providerId === "agy"
       ? (ANTIGRAVITY_MODEL_ALIASES as Record<string, string>)[requestedModelId]
@@ -292,10 +292,7 @@ function findLiveCatalogModelMeta(
     if (aliasMatch) return aliasMatch;
   }
 
-  const registryModel =
-    findRegistryModel(providerId, requestedModelId) ??
-    (aliasTarget ? findRegistryModel(providerId, aliasTarget) : undefined);
-  const liveCatalogIds = registryModel?.liveCatalogIds;
+  const liveCatalogIds = findRegistryModel(providerId, requestedModelId)?.liveCatalogIds;
   if (!Array.isArray(liveCatalogIds) || liveCatalogIds.length === 0) return undefined;
 
   return syncedModels.find(

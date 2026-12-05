@@ -6,63 +6,31 @@ export const ANTIGRAVITY_PUBLIC_MODELS = buildSurfaceCatalog(ANTIGRAVITY_SHARED_
 });
 
 export const ANTIGRAVITY_MODEL_ALIASES = Object.freeze({
-  // Gemini 3.7 Flash tiers map to the upstream tiered endpoint model; the thinking
-  // budget is steered via generationConfig.thinkingConfig.thinkingBudget.
-  "gemini-3.7-flash": "gemini-3.7-flash-tiered",
-  "gemini-3.7-flash-high": "gemini-3.7-flash-tiered",
-  "gemini-3.7-flash-medium": "gemini-3.7-flash-tiered",
-  "gemini-3.7-flash-low": "gemini-3.7-flash-tiered",
-  // Gemini 3.8 Flash is served at the tier ids on some accounts and only at the shared
-  // "gemini-3.8-flash-tiered" id on others (#21958). These are defaults: when the selected
-  // account's fresh live catalog lists another 3.8 Flash id, the executor sends that one.
-  "gemini-3.8-flash": "gemini-3.8-flash-high",
-  "gemini-3.8-flash-tiered": "gemini-3.8-flash-high",
-  // Gemini 4 Argon is served only at its tier ids; the bare id defaults to medium.
-  "gemini-4-argon": "gemini-4-argon-medium",
-  // Gemini 4 Carbon follows the same tier-only serving; the bare id defaults to medium.
+  // Gemini 4 Carbon is served only at its tier ids; the bare id defaults to medium.
   "gemini-4-carbon": "gemini-4-carbon-medium",
   // Gemini 4 Hydrogen is served only at its tier ids; the bare id defaults to high.
   "gemini-4-hydrogen": "gemini-4-hydrogen-high",
   // Gemini 4 Neon follows the same tier-only serving; the bare id resolves to
   // Google's documented default thinking level, high.
   "gemini-4-neon": "gemini-4-neon-high",
-  "gpt-oss-120b": "gpt-oss-120b-medium",
-  // gemini-3.1-pro-low is not aliased: the upstream accepts it verbatim.
-  // gemini-3.1-pro-high: the discovery slot returns HTTP 400 on v1internal;
-  // the live upstream id is gemini-pro-agent (see ANTIGRAVITY_PUBLIC_MODELS).
-  "gemini-3.1-pro-high": "gemini-pro-agent",
   "gemini-3-pro-image-preview": "gemini-3-pro-image",
-  // Legacy Claude display ids → current upstream ids. NOTE: an earlier comment here
-  // assumed Claude was removed from Antigravity 2.0 and would 404; discussion #3184
-  // disproved that — the Antigravity OAuth backend still serves claude-opus-4-6-thinking
-  // and claude-sonnet-4-6 (now listed in ANTIGRAVITY_PUBLIC_MODELS above). These aliases
-  // remap the old gemini-claude-* ids to the live upstream ids.
-  "gemini-claude-sonnet-4-5": "claude-sonnet-4-6",
-  "gemini-claude-sonnet-4-5-thinking": "claude-sonnet-4-6",
-  "gemini-claude-opus-4-5-thinking": "claude-opus-4-6-thinking",
 });
 
 type AntigravityModelAliasMap = Record<string, string>;
 
-/**
- * Per-request upstream-id fallback chains for callable Gemini 3.1 Pro tiers.
- * Each chain starts with its own key and every candidate is listed at most once.
- */
-export const ANTIGRAVITY_PRO_FALLBACK_CHAINS: Readonly<Record<string, readonly string[]>> =
-  Object.freeze({
-    "gemini-3.1-pro-low": Object.freeze(["gemini-3.1-pro-low", "gemini-3-pro-low"]),
-  });
+const CATALOG_ORDER = new Map(ANTIGRAVITY_SHARED_MODELS.map((model, index) => [model.id, index]));
 
 /**
- * Return the ordered upstream-id fallback chain for `modelId` (the requested id first), or
- * `[]` when the model has no chain (flash, claude, plain pro, etc.). Pure — safe to unit test
- * and to call on every request (returns `[]` cheaply off the happy path's hot models).
+ * Order discovered models like the shared catalog: grouped by family, highest tier first.
+ * The upstream returns them as an unordered map. Ids outside the catalog keep their upstream
+ * order and follow the catalogued ones.
  */
-export function getAntigravityModelFallbacks(modelId: string): readonly string[] {
-  if (!modelId) return [];
-  return (
-    ownAlias(ANTIGRAVITY_PRO_FALLBACK_CHAINS as Record<string, readonly string[]>, modelId) ?? []
-  );
+export function sortByAntigravityCatalogOrder<T extends { id: string }>(models: readonly T[]): T[] {
+  const rank = (model: T) => CATALOG_ORDER.get(model.id) ?? Number.MAX_SAFE_INTEGER;
+  return models
+    .map((model, index) => ({ model, index }))
+    .sort((a, b) => rank(a.model) - rank(b.model) || a.index - b.index)
+    .map(({ model }) => model);
 }
 
 export const ANTIGRAVITY_REVERSE_MODEL_ALIASES: AntigravityModelAliasMap = Object.freeze({
@@ -101,12 +69,9 @@ export const ANTIGRAVITY_QUOTA_VISIBLE_NON_CHAT_MODEL_IDS: ReadonlySet<string> =
   "gemini-3.1-flash-image",
 ]);
 
-const ANTIGRAVITY_RETIRED_MODEL_IDS = new Set([
+export const ANTIGRAVITY_RETIRED_MODEL_IDS: ReadonlySet<string> = new Set([
   "gemini-3-pro-preview",
   "gemini-3.1-pro",
-  // Per-tier 3.7 ids are absent from the live roster (discussion #15568) and alias onto the
-  // shared "-tiered" id. `gemini-3.7-flash-tiered`, `gemini-3.6-flash-tiered` and
-  // `gemini-3-flash` ARE still served live, so they are deliberately NOT retired here.
   "gemini-3.7-flash",
   "gemini-3.7-flash-high",
   "gemini-3.7-flash-medium",
@@ -128,7 +93,51 @@ const ANTIGRAVITY_RETIRED_MODEL_IDS = new Set([
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
   "gemini-2.5-computer-use-preview-10-2025",
+  // Removed from the Antigravity roster by Google; absent from `agy models` on CLI 1.5.25.
+  "gemini-3.8-flash",
+  "gemini-3.8-flash-tiered",
+  "gemini-3.8-flash-high",
+  "gemini-3.8-flash-medium",
+  "gemini-3.8-flash-low",
+  "gemini-3.7-flash-tiered",
+  "gemini-pro-agent",
+  "gemini-3.1-pro-high",
+  "gemini-3.1-pro-low",
+  "gemini-3.1-flash-lite",
+  "claude-opus-4-6-thinking",
+  "claude-sonnet-4-6",
+  "gpt-oss-120b",
+  "gpt-oss-120b-medium",
+  "gemini-4-argon",
+  "gemini-4-argon-high",
+  "gemini-4-argon-medium",
+  "gemini-4-argon-low",
+  "gemini-4-hydrogen-tiered-xhigh",
+  "gemini-4-hydrogen-tiered-high",
+  "gemini-4-hydrogen-sonar",
+  // Still returned by `:fetchAvailableModels` with a quota bucket, but not selectable in the
+  // consumer clients: the response leaves them out of `agentModelSorts`. They back internal
+  // tasks (web search, commit messages) or belong to the Enterprise roster.
+  "gemini-3-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash-tiered",
+  // Orchestrator pairs a planner model with an executor model inside the native clients. It
+  // is a client-side mode, not a model these providers route to.
+  "gemini-pro-orchestrator",
+  "gemini-pro-orchestrator-neon",
+  "gemini-pro-orchestrator-argon",
+  // The executor half of Orchestrator ("Gemini 4 Hydrogen (Orchestrator)").
+  "gemini-flash-worker-agy",
 ]);
+
+/** Whether `modelId` is a retired id of an Antigravity provider (`antigravity` or `agy`). */
+export function isRetiredAntigravityModelId(providerId: unknown, modelId: unknown): boolean {
+  return (
+    (providerId === "antigravity" || providerId === "agy") &&
+    typeof modelId === "string" &&
+    ANTIGRAVITY_RETIRED_MODEL_IDS.has(modelId)
+  );
+}
 
 const ANTIGRAVITY_NON_CHAT_MODEL_PATTERN =
   /(?:^|[-_])(image|imagen|audio|tts|embedding|embed|video|veo)(?:[-_]|$)/i;
@@ -163,10 +172,10 @@ export function isAntigravityEffortTierSelectionEnabled(): boolean {
 
 /**
  * Honour the client's reasoning_effort when the opt-in flag is set. `upstreamId`
- * is an ALREADY-RESOLVED upstream id (the output of cleanModelName: account
- * catalog, MITM alias or static alias) and is never resolved again here: a
- * second pass would rewrite an account-catalog literal such as
- * gemini-3.7-flash-high to the shared -tiered id. If the id ends in
+ * is an ALREADY-RESOLVED upstream id (the output of cleanModelName: MITM alias
+ * or static alias) and is never resolved again here: a second pass would
+ * rewrite an id that is also an alias key, such as gemini-4-hydrogen, to its
+ * default tier. If the id ends in
  * -high/-medium/-low and the shared catalog lists the effort's sibling, that
  * sibling wins. Anything else, and every call with the flag unset, returns
  * `upstreamId` unchanged.

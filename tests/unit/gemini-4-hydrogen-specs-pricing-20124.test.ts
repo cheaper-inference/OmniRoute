@@ -22,7 +22,7 @@ const { geminiProvider } = await import("../../open-sse/config/providers/registr
 const { vertexProvider } = await import("../../open-sse/config/providers/registry/vertex/index.ts");
 const { resolveAntigravityModelId, isUserCallableAntigravityModelId } =
   await import("../../open-sse/config/antigravityModelAliases.ts");
-const { resolveAntigravityOutputCap } =
+const { resolveAntigravityOutputCap, MAX_ANTIGRAVITY_OUTPUT_TOKENS } =
   await import("../../open-sse/executors/antigravityOutputCap.ts");
 const { isGeminiThinkingLevelModel, resolveNativeGeminiThinking } =
   await import("../../open-sse/services/thinkingBudget.ts");
@@ -61,12 +61,19 @@ test("antigravity keeps explicit gemini-4-hydrogen tiers verbatim", () => {
   }
 });
 
-test("resolveAntigravityOutputCap preserves 262,144 token ceiling for Hydrogen tiers and 65,536 for Sonar", () => {
-  for (const tier of ["xhigh", "high", "medium", "low", "tiered-xhigh", "tiered-high"]) {
+test("resolveAntigravityOutputCap preserves 262,144 token ceiling for Hydrogen tiers", () => {
+  for (const tier of ["xhigh", "high", "medium", "low"]) {
     const cap = resolveAntigravityOutputCap(`gemini-4-hydrogen-${tier}`);
     assert.equal(cap, 262144, `gemini-4-hydrogen-${tier} output cap must be 262144, not 16384`);
   }
-  assert.equal(resolveAntigravityOutputCap("gemini-4-hydrogen-sonar"), 65536);
+  // Google removed the tiered and Sonar ids from Antigravity; they fall back to the
+  // conservative ceiling instead of keeping their old declared limit.
+  for (const removed of ["tiered-xhigh", "tiered-high", "sonar"]) {
+    assert.equal(
+      resolveAntigravityOutputCap(`gemini-4-hydrogen-${removed}`),
+      MAX_ANTIGRAVITY_OUTPUT_TOKENS
+    );
+  }
 });
 
 test("gemini-4-hydrogen spec matches 1M context / 65,536 default output and 4 thinking levels", () => {

@@ -29,10 +29,20 @@ const { markEmptyTurnExecution } = await import("../../open-sse/utils/emptyTurnP
 const { runNonStreamingProviderLeg } =
   await import("../../open-sse/handlers/chatCore/nonStreamingProviderLeg.ts");
 const { baseInput } = await import("./_helpers/nonStreamingProviderLegFixtures.ts");
+const { __resetReactiveModelSyncForTests, __setReactiveSyncFnForTests } =
+  await import("../../src/lib/providerModels/reactiveModelSync.ts");
 const originalFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  __setReactiveSyncFnForTests(null);
+  __resetReactiveModelSyncForTests();
 });
+// A 404 followed by a successful discovery sync is the retry that resends inside
+// sendAntigravityRequest, so the tests below use it to get two physical sends.
+function stubSuccessfulDiscoverySync() {
+  __resetReactiveModelSyncForTests();
+  __setReactiveSyncFnForTests(async () => true);
+}
 type Selection = import("../../open-sse/utils/providerHttpAttempts.ts").HttpAttemptSelection;
 let sequence = 0;
 function fixture() {
@@ -87,23 +97,22 @@ after(async () => {
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-test("real Antigravity 403 header retry persists one intermediate and one final row", async () => {
-  const correlationId = "http-attempt-403-200";
+test("real Antigravity 404 discovery-sync retry persists one intermediate and one final row", async () => {
+  const correlationId = "http-attempt-404-200";
   const capture = createPreparedRequestLogger(
     { logTargetRequest() {} },
     { id: correlationId, model: "test-model", provider: "antigravity", connectionId: null }
   );
-  const sentHeaders: Headers[] = [];
-  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
-    sentHeaders.push(new Headers(init?.headers));
-    return Response.json({ ok: true }, { status: sentHeaders.length === 1 ? 403 : 200 });
-  }) as typeof fetch;
+  stubSuccessfulDiscoverySync();
+  let sends = 0;
+  globalThis.fetch = (async () =>
+    Response.json({ ok: true }, { status: ++sends === 1 ? 404 : 200 })) as typeof fetch;
   const selected = await runWithCapture(capture, async () => {
     const result = await sendAntigravityRequest(
       "antigravity",
       "https://provider.example/v1internal:streamGenerateContent",
       "test-model",
-      { "x-goog-user-project": "fixture-quota-project" },
+      {},
       { model: "test-model", project: "fixture-quota-project", request: {} },
       { connectionId: "test-account", providerSpecificData: { clientProfile: "ide" } },
       false,
@@ -118,7 +127,7 @@ test("real Antigravity 403 header retry persists one intermediate and one final 
       upstreamHttpSelection: result.upstreamHttpSelection,
     });
   });
-  assert.equal(sentHeaders.length, 2, "the real quota-header branch must resend");
+  assert.equal(sends, 2, "the real discovery-sync branch must resend");
   persistAttemptLogs(
     { status: 200, upstreamHttpSelection: selected.upstreamHttpSelection ?? null },
     {
@@ -149,10 +158,9 @@ test("real Antigravity 403 header retry persists one intermediate and one final 
   );
   assert.equal(await waitForCallLogSaves(10_000), true);
   const rows = await getCallLogs({ correlationId, limit: 10 });
-  assert.deepEqual(rows.map((row) => row.status).sort(), [200, 403]);
+  assert.deepEqual(rows.map((row) => row.status).sort(), [200, 404]);
   assert.equal(new Set(rows.map((row) => row.id)).size, 2);
-  assert.equal(sentHeaders.length, 2);
-  assert.equal(sentHeaders[1].has("x-goog-user-project"), false);
+  assert.equal(sends, 2);
 });
 
 test("Base observes body repair, identical retries and transport fallback with snapped accounts", async () => {
@@ -209,13 +217,8 @@ test("Base observes body repair, identical retries and transport fallback with s
   }
 });
 
-test("Antigravity terminal failures, ordinary success and CLI/consumer controls", async () => {
-  for (const [statuses, profile, project] of [
-    [[403, 403], "ide", "fixture-quota-project"],
-    [[200], "ide", "fixture-quota-project"],
-    [[403], "cli", "fixture-quota-project"],
-    [[403], "ide", "aicode-consumers"],
-  ] as const) {
+test("Antigravity terminal 403 and ordinary success each send once", async () => {
+  for (const statuses of [[403], [200]] as const) {
     const f = fixture();
     let sends = 0;
     globalThis.fetch = (async () =>
@@ -226,8 +229,8 @@ test("Antigravity terminal failures, ordinary success and CLI/consumer controls"
         "https://provider.example/content",
         "test-model",
         {},
-        { model: "test-model", project, request: {} },
-        { connectionId: "account-wire", providerSpecificData: { clientProfile: profile } },
+        { model: "test-model", project: "fixture-quota-project", request: {} },
+        { connectionId: "account-wire", providerSpecificData: { clientProfile: "ide" } },
         false,
         undefined,
         toSafeAntigravityLog(null),
@@ -327,7 +330,7 @@ test("normalizer, empty-turn wrapper and real provider leg retain one shared sel
   assert.equal((await finish(f, leg.upstreamHttpSelection)).length, 1);
 });
 
-test("actual Antigravity fallback preserves an evicted earlier selection and bounds retained history", async () => {
+test("an Antigravity send past the retained prefix stays selected and history stays bounded", async () => {
   const f = fixture();
   let sends = 0;
   const wireModels: string[] = [];
@@ -368,7 +371,7 @@ test("actual Antigravity fallback preserves an evicted earlier selection and bou
       );
     return normalizeExecutorResult(
       await new AntigravityExecutor().execute({
-        model: "gemini-3.1-pro-low",
+        model: "gemini-4-neon-high",
         body: { messages: [{ role: "user", content: "hello" }] },
         stream: false,
         credentials,
@@ -376,9 +379,11 @@ test("actual Antigravity fallback preserves an evicted earlier selection and bou
     );
   });
   const selectedOrdinal = selected.upstreamHttpSelection?.current?.record.ordinal;
-  assert.ok(
-    Number(selectedOrdinal) > 30 && Number(selectedOrdinal) < sends,
-    "the executor returned an earlier response outside the retained prefix"
+  assert.equal(sends, 35, "the executor sends the request once");
+  assert.equal(
+    selectedOrdinal,
+    sends,
+    "the executor selects its own send, outside the retained prefix"
   );
   // Service fetches inside dispatch do not become inference observations.
   await runWithCapture(f.capture, async () => {
@@ -389,7 +394,8 @@ test("actual Antigravity fallback preserves an evicted earlier selection and bou
     );
   });
   const rows = await finish(f, selected.upstreamHttpSelection, 400);
-  assert.equal(rows.length, 32);
+  // The first 30 sends plus the latest, which is also the selected send.
+  assert.equal(rows.length, 31);
   for (const row of rows) {
     const send = row.upstreamHttp?.send;
     assert.equal(send?.model, wireModels[Number(send?.ordinal) - 1]);
@@ -397,7 +403,7 @@ test("actual Antigravity fallback preserves an evicted earlier selection and bou
   const logical = rows.find((row) => row.requestType !== "upstream_http_attempt");
   assert.equal(logical?.upstreamHttp?.send?.ordinal, selectedOrdinal);
   assert.equal(logical?.upstreamHttp?.total, sends);
-  assert.equal(logical?.upstreamHttp?.omitted, sends - 32);
+  assert.equal(logical?.upstreamHttp?.omitted, sends - 31);
   assert.equal(logical?.upstreamHttp?.failed, sends - 34);
   assert.doesNotMatch(JSON.stringify(rows), /CANARY/);
   assert.equal(
@@ -627,10 +633,11 @@ test("actual Antigravity pass-through retains npm-undici response identity", asy
     'data: {"response":{"candidates":[{"content":{"parts":[{"text":"realm"}]},"finishReason":"STOP"}]}}\n\n';
   for (const [statuses, aborted] of [
     [[200], false],
-    [[403, 200], false],
+    [[404, 200], false],
     [[200], true],
   ] as const) {
     const f = fixture();
+    stubSuccessfulDiscoverySync();
     let sends = 0;
     globalThis.fetch = (async () => {
       const status = statuses[sends++] ?? 500;
@@ -671,12 +678,10 @@ test("actual Antigravity pass-through retains npm-undici response identity", asy
     // A client that already left aborts the first-event peek (#13125): the final builder rejects
     // instead of returning a 499, and the caller persists that 499 with no selected send.
     const result = aborted
-      ? await assert
-          .rejects(finalResult, { name: "AbortError" })
-          .then(() => ({
-            upstreamHttpSelection: null,
-            response: new Response("", { status: 499 }),
-          }))
+      ? await assert.rejects(finalResult, { name: "AbortError" }).then(() => ({
+          upstreamHttpSelection: null,
+          response: new Response("", { status: 499 }),
+        }))
       : normalizeExecutorResult(await finalResult);
     const rows = await finish(f, result.upstreamHttpSelection, result.response.status);
     assert.equal(sends, statuses.length);
@@ -696,7 +701,7 @@ test("actual Antigravity pass-through retains npm-undici response identity", asy
     } else assert.equal(logical?.upstreamHttp?.send?.status, 200);
     assert.deepEqual(
       rows.filter((row) => row.requestType === "upstream_http_attempt").map((row) => row.status),
-      aborted ? [200] : statuses.length === 2 ? [403] : []
+      aborted ? [200] : statuses.length === 2 ? [404] : []
     );
     assert.equal(result.response.status, aborted ? 499 : 200);
     assert.equal(await result.response.text(), aborted ? "" : payload);

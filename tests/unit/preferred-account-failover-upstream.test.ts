@@ -28,29 +28,20 @@ test("every eligible preferred provider uses conservative 20s default", () => {
   }
 });
 
-test("Antigravity/agy retains fast 5s default and slow Gemini 3.8 12s exception", () => {
+test("Antigravity/agy retains fast 5s default", () => {
   for (const provider of ["antigravity", "agy"]) {
-    assert.deepEqual(budget(provider, "gemini-3.7-flash-low"), {
-      timeoutMs: 5000,
-      mayRotateOnRequestTimeout: true,
-    });
-    for (const model of [
-      "gemini-3.8-flash-high",
-      "agy/gemini-3.8-flash-tiered",
-      "gemini-3.8-flash-medium",
-      "gemini-3.8-flash",
-    ]) {
+    for (const model of ["gemini-4-hydrogen-high", "agy/gemini-4-neon-low"]) {
       assert.deepEqual(budget(provider, model), {
-        timeoutMs: 12000,
+        timeoutMs: 5000,
         mayRotateOnRequestTimeout: true,
       });
     }
   }
 });
 
-test("per-provider overrides outrank family heuristics", () => {
+test("per-provider overrides outrank provider defaults", () => {
   const settings = { ...enabled, providerTimeoutsMs: { antigravity: 8000, codex: 35000 } };
-  assert.deepEqual(budget("agy", "gemini-3.8-flash-high", undefined, settings), {
+  assert.deepEqual(budget("agy", "gemini-4-hydrogen-high", undefined, settings), {
     timeoutMs: 8000,
     mayRotateOnRequestTimeout: true,
   });
@@ -67,7 +58,7 @@ test("exact model overrides beat wildcard families and provider defaults", () =>
     modelTimeoutsMs: {
       "anthropic/claude-*": 40000,
       "anthropic/claude-opus": 55000,
-      "antigravity/gemini-3.8-flash*": 18000,
+      "antigravity/gemini-4-hydrogen*": 18000,
     },
   };
   assert.deepEqual(budget("anthropic", "claude-opus", undefined, settings), {
@@ -82,7 +73,7 @@ test("exact model overrides beat wildcard families and provider defaults", () =>
     timeoutMs: 25000,
     mayRotateOnRequestTimeout: true,
   });
-  assert.deepEqual(budget("agy", "gemini-3.8-flash-high", undefined, settings), {
+  assert.deepEqual(budget("agy", "gemini-4-hydrogen-high", undefined, settings), {
     timeoutMs: 18000,
     mayRotateOnRequestTimeout: true,
   });

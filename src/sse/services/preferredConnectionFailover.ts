@@ -137,9 +137,8 @@ function configuredPreferredTimeoutMs(
       ? settings.providerTimeoutsMs.agy
       : undefined;
   if (providerOverride !== undefined) return providerOverride;
-  // Preserve the existing Antigravity fast-path defaults.
-  if (p !== "antigravity") return settings.defaultTimeoutMs;
-  return /^antigravity\/gemini-3\.8-flash(?:-tiered|-high|-medium|-low)?$/.test(m) ? 12_000 : 5_000;
+  // Preserve the existing Antigravity fast-path default.
+  return p === "antigravity" ? 5_000 : settings.defaultTimeoutMs;
 }
 
 export function resolvePreferredConnectionUpstreamStartTimeoutMs(

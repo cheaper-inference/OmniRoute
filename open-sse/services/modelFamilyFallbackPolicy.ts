@@ -22,21 +22,30 @@ type RequestFamilyPolicy = {
   sameVersionOnly?: boolean;
 };
 
-/** Only registry-backed effort/mode aliases collapse; snapshots and versions stay distinct. */
+/**
+ * Only registry-backed effort/mode aliases collapse; snapshots and versions stay distinct. An
+ * effort suffix counts when its base is a registered id, or when the provider registers at
+ * least two effort tiers of that base (a model served only at its tiers, e.g. Gemini 4).
+ */
 export function isSameModelVersion(current: string, candidate: string, provider: string): boolean {
+  const efforts = [...STANDARD_REASONING_EFFORTS, ...EXTENDED_REASONING_EFFORTS];
   const registered = new Set(
     getRegistryEntry(provider)?.models.map((model) => model.id.replace(/\./g, "-")) ?? []
   );
+  const registeredTierCount = (base: string) =>
+    efforts.filter((effort) => registered.has(`${base}-${effort}`)).length;
   const version = (model: string) => {
     const modelId = parseModel(model).model || model;
     const declaredBase = getRegisteredProviderEffortBaseModelId(provider, modelId);
     if (declaredBase) return declaredBase.replace(/\./g, "-");
     const bare = modelId.replace(/\./g, "-");
-    const effort = splitSyncedEffortSuffix(bare, [
-      ...STANDARD_REASONING_EFFORTS,
-      ...EXTENDED_REASONING_EFFORTS,
-    ]);
-    if (effort.effort && registered.has(effort.baseModel)) return effort.baseModel;
+    const effort = splitSyncedEffortSuffix(bare, efforts);
+    if (
+      effort.effort &&
+      (registered.has(effort.baseModel) || registeredTierCount(effort.baseModel) >= 2)
+    ) {
+      return effort.baseModel;
+    }
     const modeBase = bare.replace(/-(thinking|tiered)$/, "");
     return registered.has(modeBase) ? modeBase : bare;
   };

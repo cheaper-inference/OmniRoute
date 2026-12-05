@@ -309,7 +309,13 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
+  // The agy row changes with the Antigravity roster: Gemini 4 Hydrogen is free on the
+  // Free & Plus plans and metered by time windows, with no published token cap.
   assert.deepEqual(differences, {
+    agy: {
+      before: ["keyless", "—", "—", "avoid", "3"],
+      after: ["uncapped", "uncapped\\*", "—", "avoid", "4"],
+    },
     anyapi: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
     empiriolabs: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
     "llm-kiwi": { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },

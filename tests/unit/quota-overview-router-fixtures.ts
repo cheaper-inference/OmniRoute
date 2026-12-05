@@ -206,7 +206,7 @@ export async function antigravityModels(
   const usage = await withResponse(
     {
       currentTier: { id: "free-tier" },
-      models: { "gemini-3-flash": model(gemini), "claude-sonnet-4-5": model(claude) },
+      models: { "gemini-4-neon-low": model(gemini), "claude-sonnet-4-5": model(claude) },
     },
     () =>
       getAntigravityUsage(
@@ -219,7 +219,7 @@ export async function antigravityModels(
       )
   );
   assert.ok(
-    usage.quotas?.["gemini-3-flash"],
+    usage.quotas?.["gemini-4-neon-low"],
     "real model builder must consume the synthetic response"
   );
   return usage;

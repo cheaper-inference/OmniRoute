@@ -64,15 +64,18 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W06 adds six Meldport and eight Lucidity identities: 638 → 652.
     // Ungated recurring pools: 27 → 29. Synth is rate-limited without a daily cap.
     // W07 adds eight identities for four existing providers: 652 → 660. Pools stay at 29.
+    // 660 → 664: the four Gemini 4 Hydrogen tiers of the Antigravity Free & Plus plans.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 660);
+    assert.equal(new Set(identities).size, 664);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "d9afb7d48b95cb8e3018e3e82529a26c460dd99a3ef4ee75945f28f862b385f2"
+      "ef98723ca0327402208256241d85b36d756b667ec31f53cd6c6e2df1db69d68e"
     );
-    assert.equal(totals.modelCount, 660);
-    assert.equal(totals.poolCount, 29);
+    assert.equal(totals.modelCount, 664);
+    // Ungated recurring pools: 29 → 28. The agy rows are rate-limited without a token cap
+    // now, so the agy pool no longer counts as a steady monthly pool.
+    assert.equal(totals.poolCount, 28);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

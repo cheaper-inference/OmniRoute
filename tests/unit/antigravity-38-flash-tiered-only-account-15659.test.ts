@@ -1,14 +1,11 @@
 /**
- * #15659 / #15204 / #15568: an Antigravity account whose live catalog lists only the
- * `-tiered` Flash ids (no `-high|medium|low`) has every tier display id refused by the
- * authoritative live-catalog check in getModelInfo(): "Model 'gemini-3.8-flash-high' is
- * not available in the active live catalog for provider 'antigravity'".
+ * #15659 / #18917: the authoritative live-catalog check in getModelInfo() must accept an
+ * Antigravity display id when the account's live catalog lists its alias target, accept tier
+ * ids the account lists, and still refuse ids the account does not list.
  *
- * FINDING (this test's first run): the refusal is NOT specific to 3.8. The 3.7 tier ids
- * (`gemini-3.7-flash-high|medium|low`) are refused the same way on a tiered-only account.
- * ANTIGRAVITY_MODEL_ALIASES maps the 3.7 tiers onto `gemini-3.7-flash-tiered`, but that map
- * is applied on the dispatch/MITM side, after this check, so it cannot rescue the request.
- * That matches the reporter's own wording in #15568 ("all variants high, med, low are gone").
+ * The original subjects (Gemini 3.7 / 3.8 Flash on tiered-only accounts, and the
+ * `liveCatalogIds` fold) left the roster when Google removed those models; the general
+ * behaviour is exercised here through Gemini 4 Hydrogen.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -27,6 +24,12 @@ const { getModelInfo } = await import("../../src/sse/services/model.ts");
 
 const PROVIDER = "antigravity";
 const CONNECTION_ID = "ag-15659-test-connection";
+const HYDROGEN_TIERS = [
+  "gemini-4-hydrogen-xhigh",
+  "gemini-4-hydrogen-high",
+  "gemini-4-hydrogen-medium",
+  "gemini-4-hydrogen-low",
+];
 
 async function seedLiveCatalog(ids: string[]): Promise<void> {
   const db = core.getDbInstance();
@@ -53,75 +56,40 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("tiered ids themselves resolve on a tiered-only account (sanity)", async () => {
-  await seedLiveCatalog(["gemini-3.7-flash-tiered", "gemini-3.8-flash-tiered"]);
-  for (const id of ["gemini-3.7-flash-tiered", "gemini-3.8-flash-tiered"]) {
-    const resolved = await getModelInfo(`antigravity/${id}`);
-    assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
-  }
-});
-
-test("#15659: the bare display id gemini-3.7-flash must not be refused on a tiered-only account", async () => {
-  await seedLiveCatalog(["gemini-3.7-flash-tiered", "gemini-3.8-flash-tiered"]);
-  const resolved = await getModelInfo("antigravity/gemini-3.7-flash");
+test("#15659: a display id resolves when the live catalog lists only its alias target", async () => {
+  await seedLiveCatalog(["gemini-4-hydrogen-high"]);
+  const resolved = await getModelInfo("antigravity/gemini-4-hydrogen");
   assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
+  assert.equal(resolved.provider, PROVIDER);
 });
 
 test("#15659: a provisioned account that lists the tier ids directly is unaffected", async () => {
-  await seedLiveCatalog([
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-low",
-  ]);
-  const resolved = await getModelInfo("antigravity/gemini-3.8-flash-high");
+  await seedLiveCatalog(HYDROGEN_TIERS);
+  const resolved = await getModelInfo("antigravity/gemini-4-hydrogen-medium");
   assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
 });
 
 test("#15659: an unrelated id is still refused by the live-catalog check", async () => {
-  await seedLiveCatalog(["gemini-3.7-flash-tiered"]);
+  await seedLiveCatalog(["gemini-4-hydrogen-high"]);
   const resolved = await getModelInfo("antigravity/gemini-9-nonexistent");
   assert.equal(resolved.errorType, "model_not_found");
 });
 
-for (const tier of ["-high", "-medium", "-low"]) {
-  test(`#15659: gemini-3.7-flash${tier} must not be refused on a tiered-only account`, async () => {
-    await seedLiveCatalog(["gemini-3.7-flash-tiered", "gemini-3.8-flash-tiered"]);
-    const resolved = await getModelInfo(`antigravity/gemini-3.7-flash${tier}`);
-    assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
-  });
-}
-
-for (const tier of ["", "-high", "-medium", "-low"]) {
-  test(`#15659: gemini-3.8-flash${tier} must not be refused on a tiered-only account`, async () => {
-    await seedLiveCatalog(["gemini-3.7-flash-tiered", "gemini-3.8-flash-tiered"]);
-    const resolved = await getModelInfo(`antigravity/gemini-3.8-flash${tier}`);
+for (const tier of ["-xhigh", "-high", "-medium", "-low"]) {
+  test(`#18917: bare gemini-4-hydrogen${tier} resolves on an account that lists the tier ids`, async () => {
+    await seedLiveCatalog(HYDROGEN_TIERS);
+    const resolved = await getModelInfo(`gemini-4-hydrogen${tier}`);
     assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
     assert.equal(resolved.provider, PROVIDER);
+    assert.equal(resolved.model, `gemini-4-hydrogen${tier}`);
   });
 }
 
-// #18917: the bare-id route folds a registered 3.8 tier into its declared `-tiered` live id
-// before the reconcile step, so an account that lists the tier ids themselves (and not the
-// `-tiered` id) had a live model refused as "not available in the active live catalog".
-for (const tier of ["-high", "-medium", "-low"]) {
-  test(`#18917: bare gemini-3.8-flash${tier} resolves on an account that lists the tier ids`, async () => {
-    await seedLiveCatalog([
-      "gemini-3.8-flash-high",
-      "gemini-3.8-flash-medium",
-      "gemini-3.8-flash-low",
-    ]);
-    const resolved = await getModelInfo(`gemini-3.8-flash${tier}`);
-    assert.equal(resolved.errorType, undefined, JSON.stringify(resolved));
-    assert.equal(resolved.provider, PROVIDER);
-    assert.equal(resolved.model, `gemini-3.8-flash${tier}`);
-  });
-}
-
-test("#18917: a bare 3.8 tier the roster does not list is still refused", async () => {
-  await seedLiveCatalog(["gemini-3.8-flash-high"]);
-  assert.equal((await getModelInfo("gemini-3.8-flash-high")).provider, PROVIDER);
-  for (const tier of ["-medium", "-low"]) {
-    const resolved = await getModelInfo(`gemini-3.8-flash${tier}`);
+test("#18917: a bare tier the roster does not list is still refused", async () => {
+  await seedLiveCatalog(["gemini-4-hydrogen-high"]);
+  assert.equal((await getModelInfo("gemini-4-hydrogen-high")).provider, PROVIDER);
+  for (const tier of ["-xhigh", "-medium", "-low"]) {
+    const resolved = await getModelInfo(`gemini-4-hydrogen${tier}`);
     assert.equal(resolved.errorType, "model_not_found", JSON.stringify(resolved));
     assert.equal(resolved.provider, null);
   }

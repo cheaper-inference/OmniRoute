@@ -199,14 +199,14 @@ test("ANTIGRAVITY_TARGET — includes fetchAvailableModels in endpointPatterns",
 test("mergeAntigravityCatalog — merges dynamic models and prepends to agentModelSorts", () => {
   const upstreamCatalog = {
     models: {
-      "claude-sonnet-4-6": {
-        displayName: "Claude 3.7 Sonnet",
-        descriptionText: "Anthropic Claude 3.7 Sonnet",
+      "claude-sonnet-5-5-high": {
+        displayName: "Claude Sonnet 5.5 (High)",
+        descriptionText: "Anthropic Claude Sonnet 5.5",
         quotaInfo: { remainingFraction: 1.0, resetTime: "2026-09-18T00:00:00Z" },
       },
-      "gemini-2.5-pro": {
-        displayName: "Gemini 2.5 Pro",
-        descriptionText: "Google Gemini 2.5 Pro",
+      "gemini-4-hydrogen-high": {
+        displayName: "Gemini 4 Hydrogen (High)",
+        descriptionText: "Google Gemini 4 Hydrogen",
         quotaInfo: { remainingFraction: 0.9, resetTime: "2026-09-18T00:00:00Z" },
       },
     },
@@ -214,7 +214,7 @@ test("mergeAntigravityCatalog — merges dynamic models and prepends to agentMod
       {
         groups: [
           {
-            modelIds: ["gemini-2.5-pro", "claude-sonnet-4-6"],
+            modelIds: ["gemini-4-hydrogen-high", "claude-sonnet-5-5-high"],
           },
         ],
       },
@@ -241,7 +241,7 @@ test("mergeAntigravityCatalog — merges dynamic models and prepends to agentMod
   assert.ok(models["coding-titans"]);
   assert.equal(models["coding-titans"].displayName, "Coding Titans");
   assert.equal(models["coding-titans"].descriptionText, "Deep Architecture & Complex Logic");
-  // Template properties (like quotaInfo) must be cloned
+  // Template properties (like quotaInfo) are cloned from the first upstream model
   assert.deepEqual(models["coding-titans"].quotaInfo, {
     remainingFraction: 1.0,
     resetTime: "2026-09-18T00:00:00Z",
@@ -251,16 +251,16 @@ test("mergeAntigravityCatalog — merges dynamic models and prepends to agentMod
   assert.equal(models["speed-demons"].displayName, "Speed Demons");
 
   // Native upstream models must be preserved
-  assert.ok(models["claude-sonnet-4-6"]);
-  assert.ok(models["gemini-2.5-pro"]);
+  assert.ok(models["claude-sonnet-5-5-high"]);
+  assert.ok(models["gemini-4-hydrogen-high"]);
 
   // Injected models must be prepended to agentModelSorts
   const sorts = merged.agentModelSorts as Array<{ groups: Array<{ modelIds: string[] }> }>;
   assert.deepEqual(sorts[0].groups[0].modelIds, [
     "coding-titans",
     "speed-demons",
-    "gemini-2.5-pro",
-    "claude-sonnet-4-6",
+    "gemini-4-hydrogen-high",
+    "claude-sonnet-5-5-high",
   ]);
 });
 
@@ -288,20 +288,20 @@ test("mergeAntigravityCatalog — handles missing agentModelSorts gracefully", (
 test("antigravity handler — intercepts fetchAvailableModels and returns merged catalog", async () => {
   const upstreamCatalog = {
     models: {
-      "claude-sonnet-4-6": {
-        displayName: "Claude 3.7 Sonnet",
-        descriptionText: "Anthropic Claude 3.7 Sonnet",
+      "claude-sonnet-5-5-high": {
+        displayName: "Claude Sonnet 5.5 (High)",
+        descriptionText: "Anthropic Claude Sonnet 5.5",
       },
-      "gemini-2.5-pro": {
-        displayName: "Gemini 2.5 Pro",
-        descriptionText: "Google Gemini 2.5 Pro",
+      "gemini-4-hydrogen-high": {
+        displayName: "Gemini 4 Hydrogen (High)",
+        descriptionText: "Google Gemini 4 Hydrogen",
       },
     },
     agentModelSorts: [
       {
         groups: [
           {
-            modelIds: ["claude-sonnet-4-6", "gemini-2.5-pro"],
+            modelIds: ["claude-sonnet-5-5-high", "gemini-4-hydrogen-high"],
           },
         ],
       },
@@ -330,7 +330,7 @@ test("antigravity handler — intercepts fetchAvailableModels and returns merged
   const responseJson = JSON.parse(r.responseChunks.join(""));
   assert.ok(responseJson.models["coding-titans"]);
   assert.equal(responseJson.models["coding-titans"].displayName, "Coding Titans");
-  assert.ok(responseJson.models["claude-sonnet-4-6"]);
+  assert.ok(responseJson.models["claude-sonnet-5-5-high"]);
   assert.equal(responseJson.agentModelSorts[0].groups[0].modelIds[0], "coding-titans");
 });
 

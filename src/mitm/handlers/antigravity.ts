@@ -8,7 +8,7 @@
  * converted before forwarding — otherwise the unknown fields are either
  * ignored or cause upstream providers to return a 400 "invalid argument"
  * error (especially with thinking-capable models such as
- * `ag/claude-opus-4-6-thinking`).
+ * `ag/claude-opus-5-5-high`).
  *
  * Pipeline:
  *   - parse the incoming Gemini JSON body,
@@ -194,12 +194,7 @@ export function mergeAntigravityCatalog(
         : {}
     ) as Record<string, Record<string, unknown>>;
 
-    const templateModel =
-      modelsObj["claude-sonnet-4-6"] ||
-      modelsObj["gemini-2.5-pro"] ||
-      modelsObj["gemini-3.7-flash-medium"] ||
-      Object.values(modelsObj)[0] ||
-      {};
+    const templateModel = Object.values(modelsObj)[0] || {};
 
     for (const m of dynamicModels) {
       if (!m.id) continue;

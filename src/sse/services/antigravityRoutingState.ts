@@ -24,9 +24,8 @@ export { ANTIGRAVITY_LEASE_MAX_WIDTH } from "@/sse/services/antigravityLeaseWidt
  * Scope is (connection, canonical upstream model), NOT the whole account: an
  * Antigravity account can serve two different upstream models at once, and
  * fencing the whole account would needlessly serialize unrelated traffic. Two
- * catalog ids that resolve to the SAME callable upstream id (e.g. the
- * `gemini-3.7-flash-{high,medium,low}` tiers, all `gemini-3.7-flash-tiered`)
- * therefore share one lease.
+ * catalog ids that resolve to the SAME callable upstream id (e.g. the bare
+ * `gemini-4-hydrogen` and `gemini-4-hydrogen-high`) therefore share one lease.
  *
  * Each (connection, model) pair allows ONE in-flight request by default.
  * `providerSpecificData.antigravityLeaseWidth` can raise that per connection -
@@ -163,8 +162,7 @@ export function canonicalizeAntigravityExactModel(model: string | null | undefin
   if (!requested) return "";
   const unprefixed = requested.replace(/^(?:antigravity|agy)\//, "");
   // The Antigravity alias table is authoritative when it knows the requested id
-  // verbatim: `gemini-3.1-pro-high` is callable only as `gemini-pro-agent`, and the
-  // generic catalog alias would otherwise collapse it onto plain `gemini-3.1-pro`.
+  // verbatim, so a generic catalog alias for the same id cannot redirect it.
   const upstream = resolveAntigravityModelId(unprefixed);
   if (upstream !== unprefixed) return upstream;
   const canonical = resolveModelAlias(unprefixed);

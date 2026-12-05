@@ -95,11 +95,11 @@ function setup(quotas: (now: number) => Record<string, unknown>) {
 for (const modelOnly of [false, true]) {
   test(`pings an opted-in Antigravity OAuth account once after its ${modelOnly ? "per-model" : "aggregate"} reset`, async () => {
     const { tick, pings, updates, quotaReads } = setup((now) => ({
-      [modelOnly ? "gemini-3.8-flash-medium" : "gemini_session"]: {
+      [modelOnly ? "gemini-4-hydrogen-medium" : "gemini_session"]: {
         resetAt: now < RESET_MS || !modelOnly ? RESET_AT : NEXT_RESET,
         remainingPercentage: 100,
       },
-      "gemini-3.8-flash-high": { resetAt: NEXT_RESET, remainingPercentage: 0 },
+      "gemini-4-hydrogen-high": { resetAt: NEXT_RESET, remainingPercentage: 0 },
       claude_gpt_weekly: { remainingPercentage: 0 },
       gemini_4_argon_weekly: { remainingPercentage: 0 },
     }));
@@ -113,10 +113,10 @@ for (const modelOnly of [false, true]) {
     assert.equal(pings.length, 1, "one generation request per reset");
     assert.deepEqual(new Set(quotaReads), new Set(["token-enabled"]));
     assert.equal(pings[0].credentials.connectionId, "enabled");
-    assert.equal(pings[0].model, "gemini-3.8-flash-low");
+    assert.equal(pings[0].model, "gemini-4-hydrogen-low");
     assert.equal(pings[0].quotaAutoPing, true);
     assert.deepEqual(pings[0].body, {
-      model: "gemini-3.8-flash-low",
+      model: "gemini-4-hydrogen-low",
       request: {
         contents: [{ role: "user", parts: [{ text: "hi" }] }],
         generationConfig: { maxOutputTokens: 1 },
@@ -157,13 +157,19 @@ test("the settings schema validates the Antigravity opt-in map, which defaults t
 
 test("the Antigravity executor sends one quota-only request even when credits are forced on", async (t) => {
   const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
-  const { seedAntigravityIdeVersionCache, clearAntigravityVersionCaches } =
-    await import("../../open-sse/services/antigravityVersion.ts");
+  const {
+    seedAntigravityIdeVersionCache,
+    seedAntigravityCliVersionCache,
+    clearAntigravityVersionCaches,
+  } = await import("../../open-sse/services/antigravityVersion.ts");
+  const { ANTIGRAVITY_AUTO_PING_MODEL } =
+    await import("../../src/shared/constants/quotaAutoPing.ts");
   const { PROXY_FETCH_NO_REPLAY } =
     await import("../../open-sse/utils/proxyFetchTransportSupport.ts");
   const creditsSetting = process.env.ANTIGRAVITY_CREDITS;
   process.env.ANTIGRAVITY_CREDITS = "always";
   seedAntigravityIdeVersionCache("2.1.1");
+  seedAntigravityCliVersionCache("1.5.25");
   t.after(() => {
     clearAntigravityVersionCaches();
     if (creditsSetting === undefined) delete process.env.ANTIGRAVITY_CREDITS;
@@ -179,7 +185,7 @@ test("the Antigravity executor sends one quota-only request even when credits ar
   });
   const executor = new AntigravityExecutor();
   const result = await executor.execute({
-    model: "gemini-3.8-flash-low",
+    model: ANTIGRAVITY_AUTO_PING_MODEL,
     stream: true,
     quotaAutoPing: true,
     body: {

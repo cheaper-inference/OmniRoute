@@ -18,27 +18,30 @@ const {
 test("T31: antigravity static catalog exposes client-visible Gemini preview IDs", () => {
   // Antigravity exposes client-visible Gemini IDs even though the upstream still
   // accepts its internal model identifiers. #8013 (align official clients / callable
-  // catalog) retired the `gemini-3-pro-preview` alias, so assert the current
-  // client-visible top flash tier instead.
+  // catalog) retired the `gemini-3-pro-preview` alias, so assert a current
+  // client-visible Gemini tier instead.
   const staticIds = (getStaticModelsForProvider("antigravity") || []).map((m) => m.id);
-  assert.ok(staticIds.includes("gemini-3.8-flash-high"));
+  assert.ok(staticIds.includes("gemini-4-hydrogen-high"));
   assert.ok(!staticIds.includes("gemini-3-pro-preview"));
   // #3303 (agy parity, discussion #3184): the Gemini + Claude budget tiers ARE
-  // client-visible on the Antigravity OAuth backend (Claude was never removed).
-  assert.ok(staticIds.includes("gemini-3.1-pro-low"));
-  assert.ok(staticIds.includes("claude-sonnet-4-6"));
+  // client-visible on the Antigravity OAuth backend.
+  assert.ok(staticIds.includes("gemini-4-neon-low"));
+  assert.ok(staticIds.includes("claude-sonnet-5-5-high"));
+  // Google removed these from the Antigravity roster.
+  assert.ok(!staticIds.includes("gemini-3.8-flash-high"));
+  assert.ok(!staticIds.includes("gemini-3.1-pro-low"));
+  assert.ok(!staticIds.includes("claude-sonnet-4-6"));
   // The legacy cloaked Claude aliases remain absent.
   assert.ok(!staticIds.includes("gemini-claude-sonnet-4-5-thinking"));
   assert.ok(!staticIds.includes("gemini-claude-opus-4-5-thinking"));
 });
 
 // #11503 retargeted the -high alias from the dotted id to the hyphenated one, on the
-// grounds that the catalog spells it that way and the dotted form is not routable.
-// The two rungs therefore no longer share a spelling — pinned separately so a future
-// re-unification is a deliberate edit here rather than a silent drift.
+// grounds that the catalog spells it that way and the dotted form is not routable. The
+// -low alias followed once Antigravity stopped serving the dotted `gemini-3.1-pro-low`.
 test("T31: legacy Gemini aliases resolve to Gemini 3.1 IDs", () => {
   assert.equal(resolveDeprecatedAlias("gemini-3-pro-high"), "gemini-3-1-pro-high");
-  assert.equal(resolveDeprecatedAlias("gemini-3-pro-low"), "gemini-3.1-pro-low");
+  assert.equal(resolveDeprecatedAlias("gemini-3-pro-low"), "gemini-3-1-pro-low");
 });
 
 test("T33: thinkingLevel string is converted into numeric thinkingBudget", () => {
