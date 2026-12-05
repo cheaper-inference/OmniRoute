@@ -89,6 +89,18 @@ export const opencode_goProvider: RegistryEntry = {
       contextLength: 1048576,
       supportsVision: true,
     },
+    // MiniMax M4 accepts text, image and video input. The live OpenCode Go
+    // catalog omits the media flags, so declare them here; without this the
+    // combo pre-filter rejects video requests for an otherwise capable model.
+    {
+      id: "minimax-m4",
+      name: "MiniMax M4",
+      contextLength: 1000000,
+      maxOutputTokens: 262144,
+      supportsReasoning: true,
+      supportsVision: true,
+      supportsVideo: true,
+    },
     { id: "minimax-m2.7", name: "MiniMax M2.7", targetFormat: "claude" },
     {
       id: "minimax-m2.5",
