@@ -76429,7 +76429,7 @@
       }
     },
     "docs/ops/BRANCHING_MODEL.md": {
-      "source_hash": "faad7da0bdee64f3b5634ed227f38575f6f68c27518e966c6ac473e945069285",
+      "source_hash": "8170fe195b7d59d62d5c6442e2c1dee374258d26cfb7189024abd07e9ee08e7e",
       "locales": {
         "pl": {
           "source_hash": "faad7da0bdee64f3b5634ed227f38575f6f68c27518e966c6ac473e945069285",
@@ -76497,17 +76497,17 @@
           "updated_at": "2026-11-20T18:34:50.486Z"
         },
         "az": {
-          "source_hash": "faad7da0bdee64f3b5634ed227f38575f6f68c27518e966c6ac473e945069285",
-          "target_hash": "2989941625e3b8aeefc9522865712a42e1930e50dd66b66d82d4f8ce6952d3ee",
+          "source_hash": "8170fe195b7d59d62d5c6442e2c1dee374258d26cfb7189024abd07e9ee08e7e",
+          "target_hash": "a246548431819ce8f103308f4822e7eb5f38ffac7670e169f3acae14c847170a",
           "section_hashes": [
             "a391b2fe4934",
             "e5b7473c37ce",
             "26485b6d56b2",
-            "bc43e736da0f",
+            "0a60ced6930f",
             "05470bae55fb",
             "2250a5c7f534"
           ],
-          "updated_at": "2026-11-20T12:33:40.467Z"
+          "updated_at": "2026-12-05T21:38:02.120Z"
         },
         "da": {
           "source_hash": "faad7da0bdee64f3b5634ed227f38575f6f68c27518e966c6ac473e945069285",
