@@ -163,6 +163,12 @@ import { evictLockoutOverflow } from "./accountFallback/lockoutEviction.ts";
 export { MODEL_LOCKOUT_EVICTION_CAP } from "./accountFallback/lockoutEviction.ts";
 export { hasPerModelFailureScope } from "./accountFallback/perModelFailureScope.ts";
 import { buildConcurrencyLimitFallback } from "./accountFallback/concurrencyLimit429.ts";
+import { CONCURRENCY_LIMITED_REASON } from "./accountFallback/concurrencyLimit429.ts";
+import {
+  resolveRateLimitSubcode,
+  type RateLimitRetryPolicy,
+  type RateLimitSubcodeClass,
+} from "./accountFallback/rateLimitSubcode.ts";
 export { CONCURRENCY_LIMIT_COOLDOWN_MS } from "./accountFallback/concurrencyLimit429.ts";
 import { capScaledCooldownMs } from "./accountFallback/cooldownCap.ts";
 import { resolveApiKeyForbiddenFallback } from "./accountFallback/nonRetryableUpstream.ts";
@@ -1991,6 +1997,14 @@ export function checkFallbackError(
    * hasPerModelQuota(). Populated ONLY when honorsRuleLockScope(provider) is true;
    * always undefined for every other provider, so existing consumers are unaffected. */
   ruleScope?: "model" | "provider" | "connection";
+  /** Provider rate-limit subcode class (iid 271) — set only when the provider is opted in
+   * into RATE_LIMIT_SUBCODE_TABLE and the 429 body carried a known `error.code`. */
+  rateLimitClass?: RateLimitSubcodeClass;
+  rateLimitPolicy?: RateLimitRetryPolicy;
+  /** Set for a spend-cap refusal: callers must not retry this connection in-request and should alert. */
+  haltRetry?: boolean;
+  /** Suggested transient scale on the connection's effective concurrency cap (1 = unchanged). */
+  concurrencyScale?: number;
 } {
   // #10360: an executor-result contract violation is OUR bug, not the provider's.
   // Retrying reproduces it verbatim, and cooling the connection down (or tripping
@@ -2559,6 +2573,75 @@ export function checkFallbackError(
         buildRetryableFallback,
         RateLimitReason.AUTH_ERROR
       );
+    }
+  }
+
+  // Provider rate-limit SUBCODE (iid 271, upstream PR candidate): a structured `error.code`
+  // on a 429 names the KIND of limit, which the status alone cannot. Opt-in per provider
+  // (RATE_LIMIT_SUBCODE_TABLE); an unregistered provider or unknown code falls through to
+  // the text-based branches below untouched.
+  if (isRateLimitStatus && structuredError?.code) {
+    const subcode = resolveRateLimitSubcode(provider, structuredError.code);
+    if (subcode) {
+      const policyParams = subcode.params;
+      if (subcode.policy === "concurrency-hold") {
+        // Same verdict as the text-based concurrency-limit branch below, keyed on the code:
+        // healthy-but-busy account → fail over now, short fixed cooldown (or the upstream's
+        // own hint), backoff level untouched, no provider-breaker failure — no retry storm.
+        const hint = getUpstreamRetryHint();
+        const usedHint = !!hint && hint.retryAfterMs > 0;
+        const cooldownMs = usedHint ? hint.retryAfterMs : policyParams.cooldownMs;
+        return {
+          shouldFallback: true,
+          cooldownMs,
+          baseCooldownMs: cooldownMs,
+          ...(usedHint
+            ? { usedUpstreamRetryHint: true, retryHintSource: hint.provenance }
+            : {}),
+          reason: CONCURRENCY_LIMITED_REASON,
+          skipProviderBreaker: true,
+          rateLimitClass: subcode.class,
+          rateLimitPolicy: subcode.policy,
+          concurrencyScale: policyParams.concurrencyScale,
+        };
+      }
+      if (subcode.policy === "halt-alert") {
+        // Spend cap reached: the account will keep refusing until the operator acts, so park
+        // it as credits-exhausted (no in-request retries, no re-selection for a day) and flag
+        // the caller to alert.
+        return {
+          shouldFallback: true,
+          cooldownMs: policyParams.cooldownMs,
+          baseCooldownMs: policyParams.cooldownMs,
+          usedUpstreamRetryHint: false,
+          reason: RateLimitReason.QUOTA_EXHAUSTED,
+          creditsExhausted: true,
+          skipProviderBreaker: true,
+          haltRetry: true,
+          rateLimitClass: subcode.class,
+          rateLimitPolicy: subcode.policy,
+        };
+      }
+      // backoff-slow / backoff-long: the generic retryable fallback (upstream hint stays
+      // authoritative, rotation override honoured), with a slower ladder when no hint exists.
+      const retryable = buildRetryableFallback(RateLimitReason.RATE_LIMIT_EXCEEDED);
+      if (retryable.usedUpstreamRetryHint) {
+        return {
+          ...retryable,
+          rateLimitClass: subcode.class,
+          rateLimitPolicy: subcode.policy,
+        };
+      }
+      return {
+        ...retryable,
+        cooldownMs: retryable.cooldownMs * policyParams.cooldownMultiplier,
+        baseCooldownMs:
+          (retryable.baseCooldownMs ?? retryable.cooldownMs) * policyParams.cooldownMultiplier,
+        skipProviderBreaker: policyParams.skipProviderBreaker,
+        rateLimitClass: subcode.class,
+        rateLimitPolicy: subcode.policy,
+        concurrencyScale: policyParams.concurrencyScale,
+      };
     }
   }
 
