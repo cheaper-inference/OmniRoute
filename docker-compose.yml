@@ -80,7 +80,7 @@ x-common: &common
 services:
   # ── Redis (Rate Limiter Backend) ──────────────────────────────────
   redis:
-    image: docker.io/library/redis:8.6.5-alpine
+    image: docker.io/library/redis:8.8.5-alpine
     container_name: omniroute-redis
     restart: unless-stopped
     ports:
@@ -281,7 +281,9 @@ services:
   # src/lib/memory/qdrant.ts:37. See docs/architecture/cluster-decisions.md
   # for the workload analysis behind this profile.
   qdrant:
-    image: docker.io/qdrant/qdrant:v1.12.4
+    # v1.17.1 is the newest release that opens storage written by v1.12.4, the previous pin.
+    # v1.18 and later refuse that storage at startup; they open it once v1.17.1 has run on it.
+    image: docker.io/qdrant/qdrant:v1.17.1
     container_name: omniroute-qdrant
     restart: unless-stopped
     ports:
@@ -292,7 +294,16 @@ services:
     environment:
       - QDRANT__SERVICE__GRPC_PORT=6334
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:6333/readyz"]
+      # The Qdrant image ships neither wget nor curl, so probe /readyz with bash alone.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/6333
+          && printf 'GET /readyz HTTP/1.0\r\n\r\n' >&3
+          && read -r status <&3
+          && [[ "$$status" == *" 200 "* ]]
       interval: 15s
       timeout: 5s
       retries: 3
