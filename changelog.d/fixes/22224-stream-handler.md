@@ -1,0 +1,1 @@
+- **fix(streaming):** A native Claude stream that the upstream cuts in the middle of a content block now gets a `content_block_stop` for that block before the closing `message_delta`, as Anthropic's event order requires. ([#22224](https://github.com/cheaper-inference/OmniRoute/pull/22224))
