@@ -52,6 +52,8 @@ export function getApiKeySpendLimitMetadata(nowMs: number) {
 /**
  * Search and rerank use the ledger for key limits. Successful requests with no
  * measured billing unit or cost can still be counted in usage analytics.
+ * Groups also split on the per-request token vector: long-context tiers and cache
+ * clipping are request-local, so the caller prices one request and multiplies (#20153).
  */
 export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCostRow[] {
   const db = getDbInstance();
@@ -82,7 +84,15 @@ export function getApiKeySpendRows(apiKeyId: string, sinceIso: string): UsageCos
           OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL
         )
         AND (success = 1 OR COALESCE(provider_cost_usd, calculated_cost_usd) IS NOT NULL)
-      GROUP BY LOWER(provider), LOWER(model), serviceTier
+      GROUP BY
+        LOWER(provider),
+        LOWER(model),
+        serviceTier,
+        COALESCE(tokens_input, 0),
+        COALESCE(tokens_output, 0),
+        COALESCE(tokens_cache_read, 0),
+        COALESCE(tokens_cache_creation, 0),
+        COALESCE(tokens_reasoning, 0)
     `
     )
     .all({ apiKeyId, sinceIso }) as UsageCostRow[];
