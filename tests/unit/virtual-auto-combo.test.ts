@@ -369,3 +369,46 @@ test("createVirtualAutoCombo excludes trigger-bypassed Microsoft Designer connec
     "a merely similar provider ID must remain eligible"
   );
 });
+
+test("auto combo reuses unchanged catalog decoding and observes writes on the next build", async (t) => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "openai",
+    authType: "apikey",
+    name: "OpenAI",
+    apiKey: "sk-test-openai",
+  });
+
+  const db = core.getDbInstance();
+  const write = db.prepare(
+    "INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)"
+  );
+  const syncedKey = `openai:${connection.id}`;
+  const synced = JSON.stringify([{ id: "source-catalog", name: "Synced fixture" }]);
+  const custom = JSON.stringify([{ id: "custom-catalog", name: "Custom fixture" }]);
+  write.run("syncedAvailableModels", syncedKey, synced);
+  write.run("customModels", "openai", custom);
+  const parse = t.mock.method(JSON, "parse");
+  const calls = (value: string) =>
+    parse.mock.calls.filter(({ arguments: args }) => args[0] === value).length;
+  const pool = async () =>
+    (await virtualFactory.createVirtualAutoCombo("fast")).models
+      .filter((model) => model.providerId === "openai")
+      .map((model) => model.model)
+      .sort();
+
+  for (let i = 0; i < 3; i++) {
+    assert.deepEqual(await pool(), ["openai/custom-catalog", "openai/source-catalog"]);
+  }
+  // Capability collection has its own vision and input-modality reads. The
+  // candidate inventory decodes once; those two readers still decode per build.
+  assert.equal(calls(synced), 7, "three builds should decode the synced candidate inventory once");
+  // Hidden-model and vision readers are unchanged, just like their model policy.
+  assert.equal(calls(custom), 7, "three builds should decode the custom candidate inventory once");
+
+  const updatedSynced = JSON.stringify([{ id: "source-updated" }]);
+  write.run("syncedAvailableModels", syncedKey, updatedSynced);
+  assert.deepEqual(await pool(), ["openai/custom-catalog", "openai/source-updated"]);
+  assert.equal(calls(updatedSynced), 3);
+  db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run("customModels", "openai");
+  assert.deepEqual(await pool(), ["openai/source-updated"]);
+});
