@@ -18,6 +18,8 @@ import {
 } from "../../../scripts/merge-queue/eligibility.mjs";
 
 const shipped = { ...loadConfig(), protectedSurfaceFromBase: false, mode: "live" };
+/** The shipped config without its `preflight` block (which ships with `enabled: false`). */
+const { preflight: SHIPPED_BLOCK, ...noBlock } = shipped;
 const CHECKS = ["Lint", "Candidate Pre-flight (static)"];
 const preflightBlock = (enabled) => ({
   enabled,
@@ -110,8 +112,8 @@ const RED = tested("red", {
 
 function makeCtx(entry, { enabled = true, state = {}, ...overrides } = {}) {
   return {
-    // "absent": the shipped config, which has no preflight block
-    config: enabled === "absent" ? shipped : configWith(enabled),
+    // "absent": a config with no preflight block at all
+    config: enabled === "absent" ? noBlock : configWith(enabled),
     freezeIssues: [],
     state: {
       ...initialState(BASE, NOW),
@@ -128,7 +130,8 @@ const codes = (result) => result.reasons.map((r) => r.code);
 const judge = (pr, entry, options) => evaluateEligibility(pr, makeCtx(entry, options));
 
 test("off and in shadow the rule returns nothing, whatever the entry", () => {
-  assert.equal(shipped.preflight, undefined, "the shipped config has no preflight block");
+  assert.equal(SHIPPED_BLOCK?.enabled, false, "the shipped block has the pre-admission off");
+  assert.equal(noBlock.preflight, undefined);
   for (const enabled of ["absent", false, "shadow"]) {
     for (const entry of [null, entryOf("queued"), tested("testing"), RED]) {
       const result = judge(makePr(), entry, { enabled });

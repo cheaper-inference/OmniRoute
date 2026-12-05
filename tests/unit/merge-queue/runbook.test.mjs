@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { validateConfig } from "../../../scripts/merge-queue/config.mjs";
-import { EVENT_TYPES } from "../../../scripts/merge-queue/contracts.mjs";
+import { EVENT_TYPES, INELIGIBLE_REASONS } from "../../../scripts/merge-queue/contracts.mjs";
 
 const RUNBOOK = readFileSync(new URL("../../../docs/ops/OMNI_QUEUE.md", import.meta.url), "utf8");
 
@@ -89,18 +89,12 @@ function configKeys() {
 /**
  * The keys validateConfig reads that config.json leaves out on purpose: an option with no "off"
  * value, which ships off by being absent. parallel.stackReadMinutes (the periodic full read that
- * lets a stacked chain grow) was one until config.json came to write it. Today: the `preflight`
- * block (the pre-admission), validated before the tick reads it; it leaves this list with the
- * change that writes the block, `enabled: false`, in config.json. A key that config.json comes to
- * write leaves this list: the test below fails until it does.
+ * lets a stacked chain grow) was one until config.json came to write it, and so were the five
+ * keys of the `preflight` block (the pre-admission) until config.json came to write the block
+ * with `enabled: false`. Today: none. A key that config.json comes to write leaves this list:
+ * the test below fails until it does.
  */
-const NOT_SHIPPED = [
-  "preflight.checks",
-  "preflight.concurrency",
-  "preflight.enabled",
-  "preflight.maxAgeMinutes",
-  "preflight.maxPendingMinutes",
-];
+const NOT_SHIPPED = [];
 
 test("the config-key probe records top-level, nested and optional keys", () => {
   const keys = configKeys();
@@ -158,7 +152,31 @@ test("the rollback section names the config keys the code before them refuses", 
   const start = text.indexOf("The keys the latest series of pull requests added are");
   assert.notEqual(start, -1, "the rollback list is in the runbook");
   const sentence = text.slice(start, text.indexOf("refuses each of them", start));
-  for (const key of ["snapshotConcurrency", "inFlightSnapshot"]) {
+  for (const key of ["snapshotConcurrency", "inFlightSnapshot", "preflight"]) {
     assert.ok(sentence.includes(`\`${key}\``), `${key} is in the rollback list`);
   }
+});
+
+test("the pre-admission is in the runbook's tables: both reasons, who waits, and the rollback rows", () => {
+  const reasons = ["preflight-pending", "preflight-red"];
+  for (const code of reasons) assert.ok(INELIGIBLE_REASONS.includes(code), code);
+  const lines = RUNBOOK.split("\n");
+  const rowsWith = (text) => lines.filter((line) => line.startsWith("|") && line.includes(text));
+  // Eligibility: one rule row names both codes, and the "who" table places each of them.
+  const rule = rowsWith("`preflight-pending`, `preflight-red`");
+  assert.equal(rule.length, 1, "one rule row of ## Eligibility names both reason codes");
+  assert.ok(
+    rowsWith("| nobody (it settles by itself)")[0].includes("`preflight-pending`"),
+    "preflight-pending waits on nobody"
+  );
+  assert.ok(rowsWith("| the author ")[0].includes("`preflight-red`"), "preflight-red: the author");
+  // Rollback: the two event types the older code refuses, and the two state fields it carries.
+  const added = (text) => rowsWith(text).filter((line) => line.split("|").length === 6);
+  const events = added("`preflight-red` and `preflight-infra` events");
+  assert.equal(events.length, 1, "the rollback row of the two event types");
+  assert.ok(events[0].includes("refuses the document"), events[0]);
+  const fields = added("`preflight`, `preflightStats`");
+  assert.equal(fields.length, 1, "the rollback row of the two state fields");
+  // The section the others point to.
+  assert.ok(lines.includes("## Preflight (`preflight`)"), "the runbook has a Preflight section");
 });
