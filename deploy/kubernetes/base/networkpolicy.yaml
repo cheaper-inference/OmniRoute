@@ -1,0 +1,78 @@
+# Default-deny ingress for the OmniRoute pod.
+#
+# This only does anything where something enforces NetworkPolicy. Calico,
+# Cilium and Weave do. Plain flannel does not, but stock k3s runs its own
+# embedded policy controller (kube-router) next to flannel, so these ARE
+# enforced on a default k3s install unless it was started with
+# --disable-network-policy. The API key is required either way (#21314) — this
+# is defence in depth, not a replacement for it.
+#
+# Egress is deliberately not restricted. OmniRoute's whole job is calling
+# provider APIs on the internet, and a default-deny egress policy would need an
+# allow rule per provider endpoint, which drifts the moment a catalog syncs.
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: omniroute-default-deny-ingress
+  labels:
+    app.kubernetes.io/name: omniroute
+    app.kubernetes.io/part-of: omniroute
+spec:
+  # Empty podSelector selects every pod in the namespace.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  # No ingress rules: nothing is allowed in except what another policy allows.
+  # NetworkPolicies are additive, so the rules below and in the ingress
+  # components re-open exactly what is needed.
+---
+# Everything inside the namespace keeps talking to OmniRoute: an in-cluster
+# client, a Prometheus sidecar, kubectl port-forward's target, and the live
+# WebSocket on 20132. Without this the default-deny above also cuts off the
+# monitoring endpoints described in docs/ops/MONITORING_GUIDE.md.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: omniroute-allow-same-namespace
+  labels:
+    app.kubernetes.io/name: omniroute
+    app.kubernetes.io/part-of: omniroute
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: omniroute
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - port: http
+          protocol: TCP
+        - port: live-ws
+          protocol: TCP
+---
+# Scraping from a monitoring namespace (kube-prometheus-stack and friends run
+# outside this namespace) is NOT allowed by default, because the namespace name
+# differs per cluster and a guess would either be dead config or too wide.
+# Enable it by labelling your monitoring namespace and uncommenting this:
+#
+# apiVersion: networking.k8s.io/v1
+# kind: NetworkPolicy
+# metadata:
+#   name: omniroute-allow-monitoring
+# spec:
+#   podSelector:
+#     matchLabels:
+#       app.kubernetes.io/name: omniroute
+#   policyTypes:
+#     - Ingress
+#   ingress:
+#     - from:
+#         - namespaceSelector:
+#             matchLabels:
+#               kubernetes.io/metadata.name: monitoring
+#       ports:
+#         - port: http
+#           protocol: TCP
