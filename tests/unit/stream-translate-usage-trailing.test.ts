@@ -147,5 +147,6 @@ test("passthrough silent upstream still emits its trailing usage-only chunk", as
   );
   assert.ok(withUsage.length >= 1, `passthrough must still emit usage, got: ${text.slice(0, 600)}`);
   const last = withUsage[withUsage.length - 1] as Record<string, unknown>;
-  assert.equal((last.usage as Record<string, unknown>).estimated, true);
+  assert.equal((last.usage as Record<string, unknown>).estimated, undefined);
+  assert.equal((last.usage as Record<string, unknown>).usage_evidence, undefined);
 });

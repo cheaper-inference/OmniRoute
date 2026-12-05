@@ -1,0 +1,1 @@
+- **fix(usage):** Keep OmniRoute's internal `usage_evidence` and `estimated` metering metadata out of client-facing usage objects in streaming and non-streaming responses while preserving it for usage logging. Terminal Responses usage events now reflect the same heuristic fallback token counters used for metering.

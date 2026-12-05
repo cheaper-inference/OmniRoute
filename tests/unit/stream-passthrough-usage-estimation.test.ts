@@ -34,7 +34,6 @@ test("passthrough no fake: tool_only contentLength==0 -> no estimate (tool_calls
 
 import { createSSEStream } from "../../open-sse/utils/stream.ts";
 
-
 function parseSSEUsage(sseText: string): unknown[] {
   return sseText
     .split("\n\n")
@@ -52,8 +51,13 @@ function parseSSEUsage(sseText: string): unknown[] {
     .filter(Boolean);
 }
 
-test("passthrough SSE: finish stop without usage + include_usage:true -> emits usage.estimated:true", async () => {
-  const body = { model: "m", messages: [{ role: "user", content: "hi" }], stream: true, stream_options: { include_usage: true } };
+test("passthrough SSE: silent upstream emits estimated token counts without metering metadata", async () => {
+  const body = {
+    model: "m",
+    messages: [{ role: "user", content: "hi" }],
+    stream: true,
+    stream_options: { include_usage: true },
+  };
   const stream = createSSEStream({
     mode: "passthrough" as const,
     body,
@@ -74,24 +78,41 @@ test("passthrough SSE: finish stop without usage + include_usage:true -> emits u
   })();
   const enc = new TextEncoder();
   // delta content -> accumulates totalContentLength
-  await writer.write(enc.encode(`data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: { content: "hello world" }, finish_reason: null }] })}\n\n`));
+  await writer.write(
+    enc.encode(
+      `data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: { content: "hello world" }, finish_reason: null }] })}\n\n`
+    )
+  );
   // finish without usage
-  await writer.write(enc.encode(`data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`));
+  await writer.write(
+    enc.encode(
+      `data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`
+    )
+  );
   await writer.write(enc.encode("data: [DONE]\n\n"));
   await writer.close();
   const text = await readAll;
   const parsed = parseSSEUsage(text);
   const withUsage = parsed.filter((p: unknown) => (p as Record<string, unknown>).usage);
-  assert.ok(withUsage.length >= 1, `expected at least 1 chunk with usage, got ${withUsage.length} — text: ${text.slice(0, 600)}`);
+  assert.ok(
+    withUsage.length >= 1,
+    `expected at least 1 chunk with usage, got ${withUsage.length} — text: ${text.slice(0, 600)}`
+  );
   const last = withUsage[withUsage.length - 1] as Record<string, unknown>;
   const usage = last.usage as Record<string, unknown>;
-  assert.equal(usage.estimated, true);
+  assert.equal(usage.estimated, undefined);
+  assert.equal(usage.usage_evidence, undefined);
   assert.ok(typeof usage.prompt_tokens === "number" && usage.prompt_tokens > 0);
   assert.ok(typeof usage.completion_tokens === "number" && usage.completion_tokens > 0);
 });
 
 test("passthrough SSE: real trailing choices:[] usage is forwarded; no estimate is emitted (real wins)", async () => {
-  const body = { model: "m", messages: [{ role: "user", content: "hi" }], stream: true, stream_options: { include_usage: true } };
+  const body = {
+    model: "m",
+    messages: [{ role: "user", content: "hi" }],
+    stream: true,
+    stream_options: { include_usage: true },
+  };
   const stream = createSSEStream({
     mode: "passthrough" as const,
     body,
@@ -111,11 +132,23 @@ test("passthrough SSE: real trailing choices:[] usage is forwarded; no estimate 
     return Buffer.concat(chunks).toString("utf8");
   })();
   const enc = new TextEncoder();
-  await writer.write(enc.encode(`data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: { content: "hello world" }, finish_reason: null }] })}\n\n`));
+  await writer.write(
+    enc.encode(
+      `data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: { content: "hello world" }, finish_reason: null }] })}\n\n`
+    )
+  );
   // finish without usage -> passes through untouched (estimate only happens at flush, and only if no usage ever arrives)
-  await writer.write(enc.encode(`data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`));
+  await writer.write(
+    enc.encode(
+      `data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`
+    )
+  );
   // trailing choices:[] with valid usage -> forwarded verbatim (marks passthroughForwardedUsage, so flush skips the estimate)
-  await writer.write(enc.encode(`data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [], usage: { prompt_tokens: 8, completion_tokens: 6, total_tokens: 14 } })}\n\n`));
+  await writer.write(
+    enc.encode(
+      `data: ${JSON.stringify({ id: "chatcmpl-1", object: "chat.completion.chunk", choices: [], usage: { prompt_tokens: 8, completion_tokens: 6, total_tokens: 14 } })}\n\n`
+    )
+  );
   await writer.write(enc.encode("data: [DONE]\n\n"));
   await writer.close();
   const text = await readAll;
@@ -125,8 +158,13 @@ test("passthrough SSE: real trailing choices:[] usage is forwarded; no estimate 
   // and wins; the estimate exists only for upstreams that never report usage (emitted at
   // flush). Exactly one usage block ever reaches the client — never two, never estimated
   // when a real one arrived (the v1 "estimated wins" tradeoff was a billing regression).
-  assert.equal(withUsage.length, 1, `expected 1 usage (the real trailing block), got ${withUsage.length} — usages: ${JSON.stringify(withUsage.map((p) => (p as Record<string, unknown>).usage))}`);
-  const forwarded = (withUsage[0] as Record<string, unknown> & { usage: Record<string, unknown> }).usage;
+  assert.equal(
+    withUsage.length,
+    1,
+    `expected 1 usage (the real trailing block), got ${withUsage.length} — usages: ${JSON.stringify(withUsage.map((p) => (p as Record<string, unknown>).usage))}`
+  );
+  const forwarded = (withUsage[0] as Record<string, unknown> & { usage: Record<string, unknown> })
+    .usage;
   assert.equal(forwarded.estimated, undefined);
   assert.equal(forwarded.prompt_tokens, 8);
   assert.equal(forwarded.completion_tokens, 6);

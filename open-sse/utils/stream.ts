@@ -11,6 +11,7 @@ import {
 } from "./streamAccountingUsage.ts";
 import { createGeneratedContentTracker } from "./streamGeneratedContent.ts";
 import { mergeCacheCreationFields } from "./cacheWriteUsage.ts";
+import { normalizeResponsesContextUsage } from "./normalizeResponsesContextUsage.ts";
 import type { PendingRequestIdentity } from "./pendingRequestCleanup.ts";
 import { clearPendingRequestOnce } from "./pendingRequestCleanup.ts";
 import { resolveTrailingUsageSummary } from "./passthroughTrailingUsage.ts";
@@ -25,6 +26,7 @@ import {
   addBufferToUsage,
   filterUsageForFormat,
   carryCacheCreationMarker,
+  isEstimatedUsage,
   normalizeUsage as normalizeTokenUsage,
   sanitizeUsagePayloadForRequest,
   type UsageLike,
@@ -1378,6 +1380,53 @@ export function createSSEStream(options: StreamOptions = {}) {
 
     if (sourceFormat === FORMATS.CLAUDE && isClaudeEventPayload(itemSanitized)) {
       updateClaudeEmptyResponseLifecycle(claudeEmptyResponseLifecycle, itemSanitized);
+    }
+
+    // Responses streams have no trailing usage-only chunk, so heuristic metering
+    // corrections must be folded into the terminal event itself.
+    const isResponsesTerminalEvent =
+      sourceFormat === FORMATS.OPENAI_RESPONSES &&
+      (itemSanitized.event === "response.completed" ||
+        itemSanitized.event === "response.incomplete") &&
+      itemSanitized.data &&
+      typeof itemSanitized.data === "object" &&
+      !Array.isArray(itemSanitized.data);
+    if (isResponsesTerminalEvent) {
+      const finalizedUsage = getClientUsage();
+      if (hasValidUsage(finalizedUsage) && isEstimatedUsage(finalizedUsage)) {
+        const data = itemSanitized.data as Record<string, unknown>;
+        const response =
+          data.response && typeof data.response === "object" && !Array.isArray(data.response)
+            ? (data.response as Record<string, unknown>)
+            : null;
+        if (response) {
+          const translatedUsage = timing.withTps(
+            filterUsageForFormat(finalizedUsage, sourceFormat)
+          ) as Record<string, unknown>;
+          const upstreamUsage =
+            response.usage && typeof response.usage === "object" && !Array.isArray(response.usage)
+              ? (response.usage as Record<string, unknown>)
+              : {};
+          itemSanitized = {
+            ...itemSanitized,
+            data: {
+              ...data,
+              response: {
+                ...response,
+                usage: normalizeResponsesContextUsage({
+                  ...upstreamUsage,
+                  ...translatedUsage,
+                  input_tokens_details:
+                    upstreamUsage.input_tokens_details ?? translatedUsage.input_tokens_details,
+                  output_tokens_details:
+                    upstreamUsage.output_tokens_details ?? translatedUsage.output_tokens_details,
+                }),
+              },
+            },
+          };
+          translateForwardedUsage = true;
+        }
+      }
     }
 
     const output = formatSSE(itemSanitized, sourceFormat);
