@@ -1739,4 +1739,15 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     serviceKinds: ["llm"],
     passthroughModels: true,
   },
+  llmtr: {
+    id: "llmtr",
+    serviceKinds: ["llm"],
+    alias: "lt",
+    name: "LLMTR",
+    icon: "hub",
+    color: "#121E40",
+    textIcon: "LT",
+    passthroughModels: true,
+    website: "https://llmtr.com",
+  },
 };

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 const ANTIGRAVITY_IDE_RELEASE_FEED_URL =
   "https://antigravity-auto-updater-974169037036.us-central1.run.app/releases";
 const ANTIGRAVITY_CLI_RELEASE_URL =
@@ -12,7 +14,11 @@ export const ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS = 15 * 60 * 1000;
 // buckets for newer models (e.g. Gemini 3.7 Flash) to IDE clients >= 2.5.5, and the public
 // updater feed can lag behind that, so the resolver never reports anything older than this.
 export const ANTIGRAVITY_IDE_FALLBACK_VERSION = "2.5.5";
-export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.3.4";
+// CLI floor: the Google GitHub release at the time it was pinned (#20306). The live release
+// still wins whenever the lookup succeeds; this is only what a failed lookup reports.
+export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.5.9";
+// Upper bound on a version response body; the feeds answer with a few KiB.
+export const ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES = 512 * 1024;
 
 type VersionCache = {
   fetchedAt: number;
@@ -23,13 +29,89 @@ type ProductVersionState = {
   cache: VersionCache | null;
   inFlight: Promise<string> | null;
   failedAt?: number;
+  /** When the current outage was reported; cleared by the next success (#20151). */
+  warnedAt?: number;
+  /** Bumped by a cache clear; a lookup started before it must not write its result back. */
+  generation: number;
 };
 
 type FetchLike = typeof fetch;
 type VersionParser = (payload: unknown) => string | null;
 
-const ideState: ProductVersionState = { cache: null, inFlight: null };
-const cliState: ProductVersionState = { cache: null, inFlight: null };
+// Operator override for the advertised client version (#19742). Google raises the minimum
+// Antigravity client version its backend accepts, and the public release feeds can lag behind
+// the new minimum; these variables let an operator advertise an accepted version without a new
+// build (mirrors CODEX_CLIENT_VERSION). The whole value must be a plain x.y.z: anything else,
+// including "v1.5.4" or "1.5.4-beta", is ignored with one warning, so only a well-formed version
+// reaches the wire. A valid override wins over the feed and the floor.
+export const ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV = "ANTIGRAVITY_IDE_CLIENT_VERSION";
+export const ANTIGRAVITY_CLI_VERSION_OVERRIDE_ENV = "ANTIGRAVITY_CLI_CLIENT_VERSION";
+const versionOverrideSchema = z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/);
+const rejectedOverrides = new Set<string>();
+
+function readVersionOverride(envName: string): string | null {
+  const raw = process.env[envName];
+  if (raw === undefined || raw === "") return null;
+  const parsed = versionOverrideSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  if (!rejectedOverrides.has(envName)) {
+    rejectedOverrides.add(envName);
+    console.warn(`${LOG_TAG} Ignoring a malformed Antigravity version override`, {
+      env: envName,
+      expected: "x.y.z",
+    });
+  }
+  return null;
+}
+
+const ideState: ProductVersionState = { cache: null, inFlight: null, generation: 0 };
+const cliState: ProductVersionState = { cache: null, inFlight: null, generation: 0 };
+// This module reaches browser bundles (dashboard → provider registry → antigravityHeaders), so
+// it logs through console rather than the server logger, which pulls in fs.
+const LOG_TAG = "[ANTIGRAVITY_VERSION]";
+
+/**
+ * A short, bounded reason for the outage log. The raw error message is never logged: it can
+ * carry upstream text (#20151).
+ */
+function describeLookupFailure(error: unknown): string {
+  if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) {
+    return "timeout";
+  }
+  if (error instanceof SyntaxError) return "invalid_json";
+  if (error instanceof Error && /returned \d{3}$/.test(error.message)) {
+    return `http_${error.message.slice(-3)}`;
+  }
+  if (error instanceof Error && error.message === "Version response too large") return "too_large";
+  return error === null ? "unparseable" : "network";
+}
+
+/** Record one lookup's outcome, unless a cache clear made it stale (#20151). */
+function settleLookup(
+  state: ProductVersionState,
+  product: "ide" | "cli",
+  resolved: string | null,
+  version: string,
+  failure: unknown
+): void {
+  if (resolved) {
+    state.cache = { fetchedAt: Date.now(), version };
+    state.failedAt = undefined;
+    state.warnedAt = undefined;
+    return;
+  }
+  state.failedAt = Date.now();
+  if (state.warnedAt !== undefined) return;
+  state.warnedAt = state.failedAt;
+  console.warn(
+    `${LOG_TAG} Antigravity release lookup failed; reporting the fallback until it recovers`,
+    {
+      product,
+      version,
+      reason: describeLookupFailure(failure),
+    }
+  );
+}
 
 function normalizeVersion(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -74,9 +156,44 @@ async function fetchJsonWithTimeout(fetchImpl: FetchLike, url: string): Promise<
       throw new Error(`Version source ${url} returned ${response.status}`);
     }
 
-    return response.json();
+    return JSON.parse(await readBoundedBody(response, controller.signal));
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Read the body while the fetch deadline is still armed and stop at
+ * ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES, so a slow or oversized source cannot hold the
+ * lookup past its timeout or buffer an unbounded payload (#20306).
+ */
+async function readBoundedBody(response: Response, signal: AbortSignal): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Empty version response");
+  const cancel = () => {
+    void reader.cancel().catch(() => {});
+  };
+  signal.addEventListener("abort", cancel, { once: true });
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  try {
+    signal.throwIfAborted();
+    for (;;) {
+      const part = await reader.read();
+      signal.throwIfAborted();
+      if (part.done) break;
+      bytes += part.value.byteLength;
+      if (bytes > ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES) {
+        cancel();
+        throw new Error("Version response too large");
+      }
+      text += decoder.decode(part.value, { stream: true });
+    }
+    return text + decoder.decode();
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    reader.releaseLock();
   }
 }
 
@@ -99,6 +216,7 @@ function parseCliRelease(payload: unknown): string | null {
  */
 async function resolveProductVersion(
   state: ProductVersionState,
+  product: "ide" | "cli",
   fallbackVersion: string,
   sourceUrl: string,
   parsePayload: VersionParser,
@@ -120,33 +238,30 @@ async function resolveProductVersion(
     return pickNewestVersion(state.cache?.version, fallbackVersion) ?? fallbackVersion;
   }
 
+  // A clear during the lookup must not be undone by it finishing: the writes below only
+  // apply while the generation it started in is still current (#20151).
+  const generation = state.generation;
   state.inFlight = (async () => {
     let resolved: string | null = null;
+    let failure: unknown = null;
     try {
       resolved = parsePayload(await fetchJsonWithTimeout(fetchImpl, sourceUrl));
-    } catch {
+    } catch (error) {
+      failure = error;
       resolved = null;
     }
 
     const version =
       pickNewestVersion(resolved, state.cache?.version, fallbackVersion) ?? fallbackVersion;
-
-    if (resolved) {
-      state.cache = {
-        fetchedAt: Date.now(),
-        version,
-      };
-      state.failedAt = undefined;
-    } else {
-      state.failedAt = Date.now();
-    }
+    if (state.generation === generation) settleLookup(state, product, resolved, version, failure);
     return version;
   })();
 
   try {
     return await state.inFlight;
   } finally {
-    state.inFlight = null;
+    // Only the lookup that owns the slot may free it: a clear + new lookup already replaced it.
+    if (state.generation === generation) state.inFlight = null;
   }
 }
 
@@ -159,8 +274,11 @@ function seedVersionCache(state: ProductVersionState, version: string, fetchedAt
 }
 
 export function resolveAntigravityIdeVersion(fetchImpl: FetchLike = fetch): Promise<string> {
+  const override = readVersionOverride(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV);
+  if (override) return Promise.resolve(override);
   return resolveProductVersion(
     ideState,
+    "ide",
     ANTIGRAVITY_IDE_FALLBACK_VERSION,
     ANTIGRAVITY_IDE_RELEASE_FEED_URL,
     parseIdeReleaseFeed,
@@ -169,8 +287,11 @@ export function resolveAntigravityIdeVersion(fetchImpl: FetchLike = fetch): Prom
 }
 
 export function resolveAntigravityCliVersion(fetchImpl: FetchLike = fetch): Promise<string> {
+  const override = readVersionOverride(ANTIGRAVITY_CLI_VERSION_OVERRIDE_ENV);
+  if (override) return Promise.resolve(override);
   return resolveProductVersion(
     cliState,
+    "cli",
     ANTIGRAVITY_CLI_FALLBACK_VERSION,
     ANTIGRAVITY_CLI_RELEASE_URL,
     parseCliRelease,
@@ -179,11 +300,19 @@ export function resolveAntigravityCliVersion(fetchImpl: FetchLike = fetch): Prom
 }
 
 export function getCachedAntigravityIdeVersion(): string {
-  return ideState.cache?.version ?? ANTIGRAVITY_IDE_FALLBACK_VERSION;
+  return (
+    readVersionOverride(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV) ??
+    ideState.cache?.version ??
+    ANTIGRAVITY_IDE_FALLBACK_VERSION
+  );
 }
 
 export function getCachedAntigravityCliVersion(): string {
-  return cliState.cache?.version ?? ANTIGRAVITY_CLI_FALLBACK_VERSION;
+  return (
+    readVersionOverride(ANTIGRAVITY_CLI_VERSION_OVERRIDE_ENV) ??
+    cliState.cache?.version ??
+    ANTIGRAVITY_CLI_FALLBACK_VERSION
+  );
 }
 
 export function seedAntigravityIdeVersionCache(version: string, fetchedAt = Date.now()): void {
@@ -196,10 +325,12 @@ export function seedAntigravityCliVersionCache(version: string, fetchedAt = Date
 
 /** Reset both products' cache, in-flight lookup and failure backoff (tests and operator reloads). */
 export function clearAntigravityVersionCaches(): void {
-  ideState.cache = null;
-  ideState.inFlight = null;
-  ideState.failedAt = undefined;
-  cliState.cache = null;
-  cliState.inFlight = null;
-  cliState.failedAt = undefined;
+  for (const state of [ideState, cliState]) {
+    state.generation += 1;
+    state.cache = null;
+    state.inFlight = null;
+    state.failedAt = undefined;
+    state.warnedAt = undefined;
+  }
+  rejectedOverrides.clear();
 }
