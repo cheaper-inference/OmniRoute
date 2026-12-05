@@ -80415,7 +80415,7 @@
       }
     },
     "docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md": {
-      "source_hash": "df4bd69e545c6b6e0670d53512c53e1ed418611ea5cf04ef5e50311b41113b4c",
+      "source_hash": "e404dd303efbf0bd3339381cc31dce90c6f3d594ef4e7d16ea85d5b936100c6f",
       "locales": {
         "ar": {
           "source_hash": "df4bd69e545c6b6e0670d53512c53e1ed418611ea5cf04ef5e50311b41113b4c",
@@ -80618,9 +80618,26 @@
           "updated_at": "2026-10-17T14:56:46.694Z"
         },
         "zh-TW": {
-          "source_hash": "df4bd69e545c6b6e0670d53512c53e1ed418611ea5cf04ef5e50311b41113b4c",
-          "target_hash": "b6463a19a0fadb5ca2dfabfe7c196a2518858fc0d817247404cb4a523bcda742",
-          "updated_at": "2026-10-17T14:56:46.694Z"
+          "source_hash": "e404dd303efbf0bd3339381cc31dce90c6f3d594ef4e7d16ea85d5b936100c6f",
+          "target_hash": "ca98ac831ab857dffaedb110b493afaf0de08fa75c3da353e1ba00538fa5ec6c",
+          "section_hashes": [
+            "82d26183b47c",
+            "4a8fbd3ba2e0",
+            "a83be677778b",
+            "b51cde099451",
+            "64a94c8e4fe1",
+            "9f00cf3960ef",
+            "697fc762d052",
+            "67b2f2bed9fd",
+            "67b77551f9a7",
+            "2cb9196abb5f",
+            "36bd2774165d",
+            "1cfe6bbfd241",
+            "d8a196e98ad0",
+            "c7bc1f48d98a",
+            "9acad70ca7b7"
+          ],
+          "updated_at": "2026-12-05T21:51:58.734Z"
         },
         "el": {
           "source_hash": "df4bd69e545c6b6e0670d53512c53e1ed418611ea5cf04ef5e50311b41113b4c",
