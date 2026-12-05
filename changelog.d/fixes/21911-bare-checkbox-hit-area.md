@@ -1,0 +1,1 @@
+- **fix(dashboard):** bare checkboxes and radio items (rendered without a label) are clickable again — the hidden input now fills the 16×16 control instead of a 1×1 px corner ([#21911](https://github.com/cheaper-inference/OmniRoute/pull/21911)) — thanks @ramzezzz
