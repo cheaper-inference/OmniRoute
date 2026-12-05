@@ -77292,7 +77292,7 @@
       }
     },
     "docs/ops/BRANCH_PROTECTION_MAIN.md": {
-      "source_hash": "e1ce17414e65ba12c6a49d18149cf61d2b84d89a50e32df41a67a8a409f1816a",
+      "source_hash": "d1938ccd58456ac6eff7b686a20029be48c5903f6deaaa272cbf50faf7a2ccb0",
       "locales": {
         "pl": {
           "source_hash": "e1ce17414e65ba12c6a49d18149cf61d2b84d89a50e32df41a67a8a409f1816a",
@@ -77425,9 +77425,10 @@
           "updated_at": "2026-10-17T14:56:46.694Z"
         },
         "ja": {
-          "source_hash": "e1ce17414e65ba12c6a49d18149cf61d2b84d89a50e32df41a67a8a409f1816a",
-          "target_hash": "3016bcd23da1150560bc413ab2d57eac16525e366684fe299583214f18d77da7",
-          "updated_at": "2026-10-17T14:56:46.694Z"
+          "source_hash": "d1938ccd58456ac6eff7b686a20029be48c5903f6deaaa272cbf50faf7a2ccb0",
+          "target_hash": "11ccdda6f05a18057d0ebe9a9f2824eb866cc38a8561acb6df6c06c85efb644d",
+          "section_hashes": ["ef4ce55d3a66"],
+          "updated_at": "2026-12-05T21:40:50.501Z"
         },
         "ka": {
           "source_hash": "e1ce17414e65ba12c6a49d18149cf61d2b84d89a50e32df41a67a8a409f1816a",
