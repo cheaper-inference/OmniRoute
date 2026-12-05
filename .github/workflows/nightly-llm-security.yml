@@ -39,9 +39,9 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Build CLI bundle
         env:
           JWT_SECRET: ci-build-secret-with-sufficient-length-for-validation
@@ -127,9 +127,9 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
-        env:
-          ONNXRUNTIME_NODE_INSTALL: "skip"
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
         if: steps.gate.outputs.run == 'true'
       - name: Build CLI bundle
         if: steps.gate.outputs.run == 'true'
@@ -160,7 +160,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: steps.gate.outputs.run == 'true'
         with: { python-version: "3.12" }
-      - run: pip install garak
+      # #21014: pin exact garak release — this job holds PROMPTFOO_PROVIDER_KEY.
+      - run: pip install --disable-pip-version-check garak==0.17.1
         if: steps.gate.outputs.run == 'true'
       - name: garak limited probes
         if: steps.gate.outputs.run == 'true'

@@ -1,0 +1,1 @@
+- **fix(translator):** `tool_choice` now survives the Chat Completions to Responses translation. (thanks @youssefvdel)
