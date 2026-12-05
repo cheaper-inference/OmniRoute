@@ -603,6 +603,7 @@ export class GeminiWebExecutor extends BaseExecutor {
 
     let browser: any = null;
     let context: import("playwright").BrowserContext | null = null;
+    let bridge: import("../utils/socksBridge.ts").SocksBridge | null = null;
     let abortBrowser: (() => void) | null = null;
     try {
       if (signal?.aborted) {
@@ -617,25 +618,23 @@ export class GeminiWebExecutor extends BaseExecutor {
       };
       signal?.addEventListener("abort", abortBrowser, { once: true });
 
-      // #15076: apply the proxy configured for gemini-web. Resolved per context so the
-      // shared leased browser needs no invalidation when the proxy changes. The account's
-      // own assignment wins over the provider proxy, matching the non-browser path; a dead
-      // account pool fails closed instead of silently egressing from the host IP.
-      const { resolvePlaywrightProxyForConnection } = await import("../services/browserPool.ts");
-      const proxy = await resolvePlaywrightProxyForConnection(
-        "gemini-web",
-        credentials.connectionId
-      );
+      // Proxy setup and the bridge handoff live in proxyContext, so the failure path is
+      // testable without launching Chromium. The account's own assignment wins over the
+      // provider proxy (#15076), and a dead account pool fails closed.
+      const { openGeminiContext } = await import("./gemini-web/proxyContext.ts");
       // Resolving the account proxy awaits the settings DB and the guard, so an abort can
       // land between registering the listener and creating the context. Re-check rather
       // than let newContext run against a browser the listener already released.
       if (signal?.aborted) {
         throw signal.reason instanceof Error ? signal.reason : new Error("Request aborted");
       }
-      context = await browser.newContext({
-        userAgent: GEMINI_USER_AGENT,
-        ...(proxy ? { proxy } : {}),
-      });
+      const opened = await openGeminiContext(
+        browser,
+        { userAgent: GEMINI_USER_AGENT },
+        credentials.connectionId
+      );
+      context = opened.context;
+      bridge = opened.bridge;
       // The listener above is once-only and closes an already-assigned context, so an
       // abort that lands inside newContext() leaves the new context unowned. Close it
       // here rather than handing back a context nobody will release.
@@ -1069,6 +1068,9 @@ export class GeminiWebExecutor extends BaseExecutor {
       } catch {
         /* ignore close errors */
       }
+      // If closing the context threw before its close event fired, release the
+      // bridge here; the handle ignores a second release.
+      await bridge?.close().catch(() => {});
       if (browser) {
         const { releaseGeminiBrowser } = await import("./gemini-web/browserLease.ts");
         await releaseGeminiBrowser(browser);
