@@ -397,8 +397,12 @@ ahead of a fitting target whose limit comes only from the catalog. A stored over
 come from automatic model discovery as well as an operator edit. An undersized or unknown
 context window is not, by itself, a hard exclusion.
 
+Separately, if `evalRouting` is enabled, eligible recent evaluation results can reorder
+targets before the compatibility filter runs.
+
 When investigating a change in order, compare the attempted targets for the actual request
-with the saved list, and check the context windows and overrides on those targets.
+with the saved list. Check for eval-driven routing as well as the targets' context windows
+and overrides.
 The `Trying model N/M` log gives the position in the request's attempt order, not the
 configured slot. The MCP tool `omniroute_simulate_route` reports a fallback tree from the configured list.
 It accepts a token estimate for cost calculation, not a request body, and does not run
