@@ -1,1 +1,0 @@
-- **fix(translator):** web-cookie providers (adapta-web, blackbox-web, duckduckgo-web, gemini-web, and the other web-tool shim users) no longer inject the `<tool>` contract when the request sets `tool_choice: "none"`. Before, the model was told it had tools and could emit tool calls against the client intent.
