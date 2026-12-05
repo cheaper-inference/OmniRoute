@@ -2,95 +2,15 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": {
-    "batchId": "b236",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b236-757eb3340595",
-    "candidateSha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
-    "baseSha": "356ab7deb00410fb96a7e4eb7ae21bfd39b936dc",
-    "treeSha": "ddb5287f269bbdf5d40317dd60baa5247b48a0a8",
-    "prs": [
-      {
-        "n": 22115,
-        "head": "465430d24e8012d6fc1c67a1f70c757a116ec548",
-        "title": "fix(ci): queue ready --external lists only PRs whose review says merge-ready",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-05T01:27:08Z"
-      },
-      {
-        "n": 22118,
-        "head": "39feebb4f363e9b04239331440d5ab6c2c5bb624",
-        "title": "chore(ci): run only the static jobs on an omni-queue preflight ref",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-05T01:27:21Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-05T01:33:05.009Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
-    "chainPrs": [
-      {
-        "n": 21904,
-        "head": "9c6c65775375b56ee891c71a6c49e29f697bb089",
-        "title": "fix(veoaifree-web): forward session cookie on nonce fetch and fail fast on 403/-1",
-        "author": "nareshh74",
-        "labeledAt": "2026-12-05T01:17:41Z"
-      },
-      {
-        "n": 21870,
-        "head": "42b3184963be52f7de42c61fd26322cd4f21c68f",
-        "title": "fix(providers): keep inherited names out of the Antigravity alias tables",
-        "author": "TuanNancy",
-        "labeledAt": "2026-12-05T01:17:45Z"
-      },
-      {
-        "n": 20796,
-        "head": "6a932c894a82cd0f7ca1dd73c83315cb3bc2ee24",
-        "title": "feat(gemini-web): bridge authenticated SOCKS5 proxies through a loopback listener",
-        "author": "HouMinXi",
-        "labeledAt": "2026-12-05T01:17:49Z"
-      },
-      {
-        "n": 21206,
-        "head": "5141a709236e317f79adbac80df58be261350a67",
-        "title": "fix(sse): strip Gemini placeholder args from buffered SSE tool calls",
-        "author": "AyhamJo7",
-        "labeledAt": "2026-12-05T01:17:52Z"
-      },
-      {
-        "n": 20790,
-        "head": "7a71b45bb274372b61f067b0709ae6b74583987e",
-        "title": "fix(translator): emit a re-sent Gemini call once for Claude clients",
-        "author": "chuenchen309",
-        "labeledAt": "2026-12-05T01:17:56Z"
-      },
-      {
-        "n": 20675,
-        "head": "b81eb8765d63c067cd49f867442b90b744964a40",
-        "title": "feat(compression): opt-in Gemini tool-output projection for compression",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-05T01:18:00Z"
-      },
-      {
-        "n": 20841,
-        "head": "e99e076a972fbf8a9e1443a36b63f8140030fe21",
-        "title": "feat(gemini-web): upload image, video and file attachments",
-        "author": "PGSCOM",
-        "labeledAt": "2026-12-05T01:18:04Z"
-      },
-      {
-        "n": 21812,
-        "head": "76076de0c5ec7337e94417db728146e94e9e044c",
-        "title": "fix(providers): route DigitalOcean anthropic-claude-* through native /v1/messages (KEA-6323 Phase B)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-05T01:18:08Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
+      "ref": "omni-queue/release-v3.8.55/b236-757eb3340595",
+      "status": "green",
+      "startedAt": "2026-12-05T01:33:05.009Z",
+      "signatures": []
+    },
     {
       "baseSha": "356ab7deb00410fb96a7e4eb7ae21bfd39b936dc",
       "ref": "omni-queue/release-v3.8.55/b235-356ab7deb004",
@@ -153,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-04T17:03:53.765Z",
       "signatures": []
-    },
-    {
-      "baseSha": "270ee971b44fd78f9f7c4a416b6e6b384bf81cbc",
-      "ref": "omni-queue/release-v3.8.55/b226-270ee971b44f",
-      "status": "green",
-      "startedAt": "2026-12-04T16:24:05.270Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -185,34 +98,13 @@
   "counters": {
     "batchSeq": 236,
     "ciRuns": 243,
-    "landedPrs": 434,
-    "landedBatches": 149,
+    "landedPrs": 436,
+    "landedBatches": 150,
     "redBatches": 46,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T23:52:19.776Z",
-      "type": "land-blessed",
-      "batchId": "b184",
-      "prs": [
-        21974
-      ],
-      "sha": "7601ae45f288af71c111081b1d741b8de00de30d",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46998391068"
-    },
-    {
-      "at": "2026-12-02T23:52:23.486Z",
-      "type": "landed",
-      "batchId": "b184",
-      "prs": [
-        21974
-      ],
-      "sha": "7601ae45f288af71c111081b1d741b8de00de30d",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46998391068"
-    },
     {
       "at": "2026-12-02T23:52:44.714Z",
       "type": "batch-started",
@@ -3315,13 +3207,31 @@
       ],
       "sha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47464230223"
+    },
+    {
+      "at": "2026-12-05T01:54:32.058Z",
+      "type": "land-blessed",
+      "batchId": "b236",
+      "prs": [
+        22115,
+        22118
+      ],
+      "sha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47464230223"
+    },
+    {
+      "at": "2026-12-05T01:54:35.091Z",
+      "type": "landed",
+      "batchId": "b236",
+      "prs": [
+        22115,
+        22118
+      ],
+      "sha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47464230223"
     }
   ],
-  "updatedAt": "2026-12-05T01:54:29.302Z",
-  "batchWindow": 10,
-  "lastFullReadAt": "2026-12-05T01:52:19.617Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-05T01:54:29.302Z"
-  }
+  "updatedAt": "2026-12-05T01:54:47.082Z",
+  "batchWindow": 10
 }
