@@ -22,6 +22,20 @@ export const MODEL_ACCESS_DENIED_PATTERNS = [
   /\bmodel[\s\S]{0,60}?\b(?:access|permission)\b/i,
 ];
 
+/**
+ * #21868: the Codex backend refuses a model when the CALLER's Codex client is older than the
+ * model's minimum version ("The 'gpt-6-luna' model is not supported when using Codex with a
+ * ChatGPT account."). The account is entitled and a current client serves the same model in the
+ * same second, so this is a property of that single request — never a reason to lock the model
+ * or the account for other callers. The sentence also matches {@link isModelScoped400}, so the
+ * combo's model-scoped-400 branch has to carve it out explicitly.
+ */
+export function isClientVersionModelRefusal(errorText: string | null | undefined): boolean {
+  const text = String(errorText || "");
+  if (!text) return false;
+  return /\bis not supported when using codex with a chatgpt account\b/i.test(text);
+}
+
 /** #5249 / #2101: model-scoped 400s must not stop the combo. */
 export function isModelScoped400(errorText: string | null | undefined): boolean {
   const text = String(errorText || "");
