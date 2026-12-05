@@ -3,13 +3,34 @@
   "base": "release/v3.8.55",
   "paused": null,
   "inFlight": {
-    "batchId": "b240",
+    "batchId": "b241",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.55/b240-eb32cd9e896e",
-    "candidateSha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
-    "baseSha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
-    "treeSha": "ade74350c1e648ab99825cd9167d53cdbe168306",
+    "candidateRef": "omni-queue/release-v3.8.55/b241-593390b57445",
+    "candidateSha": "593390b574452f5bb2aa445c78b46b9113248e58",
+    "baseSha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
+    "treeSha": "6f44862b1cca35e8b27ef77c0540998b5e59169b",
     "prs": [
+      {
+        "n": 22156,
+        "head": "04fe68d01ae8d80e43ea4f06797bbb8c0ae4e829",
+        "title": "fix(translator): forward the reasoning alias to Gemini and Antigravity clients",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-05T09:25:13Z"
+      },
+      {
+        "n": 22159,
+        "head": "2665ee41d8c33635806742196db6f4d7ff784c7c",
+        "title": "fix(sse): forward stream failures to Gemini-native clients",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-05T09:25:21Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-05T09:26:32.645Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "ee1917b640475ddd0e10591f09f9f1081c30df01",
+    "chainPrs": [
       {
         "n": 22114,
         "head": "22bcf482ec89c34a85f0d9f96b56fad381cefc56",
@@ -80,14 +101,16 @@
         "author": "xiaoyaner0201",
         "labeledAt": "2026-12-05T09:19:14Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-05T09:20:09.473Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
+      "ref": "omni-queue/release-v3.8.55/b240-eb32cd9e896e",
+      "status": "green",
+      "startedAt": "2026-12-05T09:20:09.473Z",
+      "signatures": []
+    },
     {
       "baseSha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
       "ref": "omni-queue/release-v3.8.55/b239-ee1917b64047",
@@ -150,13 +173,6 @@
       "status": "green",
       "startedAt": "2026-12-04T20:37:36.258Z",
       "signatures": []
-    },
-    {
-      "baseSha": "1a9ed438ae2211e75021d4eca481fc5bcbbf3710",
-      "ref": "omni-queue/release-v3.8.55/b230-1a9ed438ae22",
-      "status": "green",
-      "startedAt": "2026-12-04T18:17:31.991Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -180,56 +196,15 @@
     }
   },
   "counters": {
-    "batchSeq": 241,
-    "ciRuns": 248,
-    "landedPrs": 441,
-    "landedBatches": 153,
+    "batchSeq": 242,
+    "ciRuns": 249,
+    "landedPrs": 451,
+    "landedBatches": 154,
     "redBatches": 47,
     "bisections": 14,
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-03T01:40:27.616Z",
-      "type": "batch-started",
-      "batchId": "b191",
-      "prs": [
-        21976,
-        21713
-      ],
-      "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
-      "detail": "2 PR(s) on 1a3339e79c63; window 8",
-      "labeledAt": {
-        "21713": "2026-12-03T01:19:35Z",
-        "21976": "2026-12-03T01:17:16Z"
-      },
-      "kind": "root",
-      "window": 8,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47013423079"
-    },
-    {
-      "at": "2026-12-03T02:00:50.137Z",
-      "type": "checks-green",
-      "batchId": "b191",
-      "prs": [
-        21976,
-        21713
-      ],
-      "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47016202696"
-    },
-    {
-      "at": "2026-12-03T02:01:10.524Z",
-      "type": "land-blessed",
-      "batchId": "b191",
-      "prs": [
-        21976,
-        21713
-      ],
-      "sha": "d151d1420844b53ab24876e0de5db41de73c11e2",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47016202696"
-    },
     {
       "at": "2026-12-03T02:01:13.850Z",
       "type": "landed",
@@ -3372,33 +3347,81 @@
       ],
       "sha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47505455309"
+    },
+    {
+      "at": "2026-12-05T09:41:20.273Z",
+      "type": "land-blessed",
+      "batchId": "b240",
+      "prs": [
+        22114,
+        21631,
+        21839,
+        22151,
+        22153,
+        19258,
+        22157,
+        22179,
+        22178,
+        20666
+      ],
+      "sha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47505455309"
+    },
+    {
+      "at": "2026-12-05T09:41:23.352Z",
+      "type": "landed",
+      "batchId": "b240",
+      "prs": [
+        22114,
+        21631,
+        21839,
+        22151,
+        22153,
+        19258,
+        22157,
+        22179,
+        22178,
+        20666
+      ],
+      "sha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47505455309"
+    },
+    {
+      "at": "2026-12-05T09:42:27.602Z",
+      "type": "batch-started",
+      "batchId": "b242",
+      "prs": [
+        22180
+      ],
+      "sha": "d9cee31cce82e971d8a57dab7cb411f58e4c52c3",
+      "detail": "1 PR(s) on 593390b57445; window 11; stacked on b241, compared with ee1917b64047",
+      "labeledAt": {
+        "22180": "2026-12-05T09:30:24Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47505455309"
     }
   ],
-  "updatedAt": "2026-12-05T09:41:17.421Z",
-  "batchWindow": 10,
-  "lastFullReadAt": "2026-12-05T09:25:55.138Z",
+  "updatedAt": "2026-12-05T09:42:29.242Z",
+  "batchWindow": 11,
+  "lastFullReadAt": "2026-12-05T09:41:57.153Z",
   "stack": [
     {
-      "batchId": "b241",
-      "candidateRef": "omni-queue/release-v3.8.55/b241-593390b57445",
-      "candidateSha": "593390b574452f5bb2aa445c78b46b9113248e58",
-      "baseSha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
+      "batchId": "b242",
+      "candidateRef": "omni-queue/release-v3.8.55/b242-d9cee31cce82",
+      "candidateSha": "d9cee31cce82e971d8a57dab7cb411f58e4c52c3",
+      "baseSha": "593390b574452f5bb2aa445c78b46b9113248e58",
       "compareSha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
-      "treeSha": "6f44862b1cca35e8b27ef77c0540998b5e59169b",
+      "treeSha": "acf2bcf3857e4d86e9ab724d168fedca1da2da77",
       "prs": [
         {
-          "n": 22156,
-          "head": "04fe68d01ae8d80e43ea4f06797bbb8c0ae4e829",
-          "title": "fix(translator): forward the reasoning alias to Gemini and Antigravity clients",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-05T09:25:13Z"
-        },
-        {
-          "n": 22159,
-          "head": "2665ee41d8c33635806742196db6f4d7ff784c7c",
-          "title": "fix(sse): forward stream failures to Gemini-native clients",
-          "author": "serenity-X",
-          "labeledAt": "2026-12-05T09:25:21Z"
+          "n": 22180,
+          "head": "3ff0885bed0c2a4413b9df06fbd83f70181d33e0",
+          "title": "test(translator): pin the Claude tool-result order on Vertex",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:30:24Z"
         }
       ],
       "chainPrs": [
@@ -3471,14 +3494,24 @@
           "title": "fix(providers): register Gemini 4 Neon tiers, pricing, alias and output cap",
           "author": "xiaoyaner0201",
           "labeledAt": "2026-12-05T09:19:14Z"
+        },
+        {
+          "n": 22156,
+          "head": "04fe68d01ae8d80e43ea4f06797bbb8c0ae4e829",
+          "title": "fix(translator): forward the reasoning alias to Gemini and Antigravity clients",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-05T09:25:13Z"
+        },
+        {
+          "n": 22159,
+          "head": "2665ee41d8c33635806742196db6f4d7ff784c7c",
+          "title": "fix(sse): forward stream failures to Gemini-native clients",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-05T09:25:21Z"
         }
       ],
-      "startedAt": "2026-12-05T09:26:32.645Z",
+      "startedAt": "2026-12-05T09:42:24.774Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-05T09:41:17.420Z"
-  }
+  ]
 }
