@@ -39,6 +39,8 @@ type GeminiToOpenAIState = {
   cacheEvidence?: "hit" | "miss" | "unreported" | "invalid";
   geminiReportedTotalTokens?: number;
   geminiCandidatesTokens?: number;
+  geminiThoughtsTokens?: number;
+  doneMarkerSeen?: boolean;
   usage?: {
     prompt_tokens: number;
     completion_tokens: number;
@@ -326,10 +328,131 @@ function emitFunctionCallPart(
   });
 }
 
+// Usage snapshots are cumulative: record the latest one on state.usage. A snapshot may arrive
+// on a chunk with no candidate (a usage-only tail), so this runs on that path too.
+function recordGeminiUsage(usageMeta, state) {
+  const previousUsage = state.usage;
+  const promptTokenCountRaw =
+    typeof usageMeta.promptTokenCount === "number" &&
+    Number.isFinite(usageMeta.promptTokenCount) &&
+    usageMeta.promptTokenCount >= 0
+      ? usageMeta.promptTokenCount
+      : (previousUsage?.prompt_tokens ?? 0);
+  const hasCachedCount = Object.prototype.hasOwnProperty.call(usageMeta, "cachedContentTokenCount");
+  const reportedCachedTokens = usageMeta.cachedContentTokenCount;
+  const cachedTokens =
+    typeof reportedCachedTokens === "number" &&
+    Number.isFinite(reportedCachedTokens) &&
+    reportedCachedTokens >= 0 &&
+    reportedCachedTokens <= promptTokenCountRaw
+      ? reportedCachedTokens
+      : undefined;
+  // Like the candidates count below, a snapshot that omits the thoughts count keeps the last one.
+  if (
+    typeof usageMeta.thoughtsTokenCount === "number" &&
+    Number.isFinite(usageMeta.thoughtsTokenCount) &&
+    usageMeta.thoughtsTokenCount >= 0
+  ) {
+    state.geminiThoughtsTokens = usageMeta.thoughtsTokenCount;
+  }
+  const thoughtsTokens = state.geminiThoughtsTokens ?? 0;
+  // Carry the candidates count itself: previousUsage.completion_tokens already holds
+  // candidates + thoughts, so reusing it here counted the thoughts twice.
+  if (
+    typeof usageMeta.candidatesTokenCount === "number" &&
+    Number.isFinite(usageMeta.candidatesTokenCount) &&
+    usageMeta.candidatesTokenCount >= 0
+  ) {
+    state.geminiCandidatesTokens = usageMeta.candidatesTokenCount;
+  }
+  let candidatesTokens = state.geminiCandidatesTokens ?? 0;
+  // Only provider-reported totals carry across snapshots. A derived total is
+  // recalculated from the current prompt and completion counts on each chunk.
+  const reportedTotalTokens = usageMeta.totalTokenCount;
+  if (
+    typeof reportedTotalTokens === "number" &&
+    Number.isFinite(reportedTotalTokens) &&
+    reportedTotalTokens >= 0
+  ) {
+    state.geminiReportedTotalTokens = reportedTotalTokens;
+  }
+  const totalTokens = state.geminiReportedTotalTokens ?? 0;
+
+  // prompt_tokens = promptTokenCount (includes cached tokens, matching claude-to-openai.js behavior)
+  const promptTokens = promptTokenCountRaw;
+
+  // Fallback calculation if candidatesTokenCount is 0 but totalTokenCount exists
+  if (candidatesTokens === 0 && totalTokens > 0) {
+    candidatesTokens = totalTokens - promptTokenCountRaw - thoughtsTokens;
+    if (candidatesTokens < 0) candidatesTokens = 0;
+  }
+
+  // completion_tokens = candidatesTokenCount + thoughtsTokenCount (match Go code)
+  const completionTokens = candidatesTokens + thoughtsTokens;
+
+  const previousCachedTokens = previousUsage?.prompt_tokens_details?.cached_tokens;
+
+  // Usage snapshots are cumulative. Keep the latest valid cache count, and do
+  // not erase it when a later snapshot omits cache metadata.
+  const effectiveCachedTokens =
+    cachedTokens ??
+    (!hasCachedCount &&
+    typeof previousCachedTokens === "number" &&
+    previousCachedTokens <= promptTokens
+      ? previousCachedTokens
+      : undefined);
+  const cacheEvidence = !hasCachedCount
+    ? "unreported"
+    : cachedTokens === undefined
+      ? "invalid"
+      : cachedTokens > 0
+        ? "hit"
+        : "miss";
+  state.cacheEvidence = cacheEvidence;
+  state.usage = {
+    prompt_tokens: promptTokens,
+    completion_tokens: completionTokens,
+    // Gemini may omit totalTokenCount; derive it instead of reporting 0.
+    total_tokens: totalTokens || promptTokens + completionTokens,
+  };
+  if (typeof effectiveCachedTokens === "number") {
+    state.usage.prompt_tokens_details = {
+      cached_tokens: effectiveCachedTokens,
+    };
+  }
+
+  // Add completion_tokens_details if reasoning tokens exist
+  if (thoughtsTokens > 0) {
+    state.usage.completion_tokens_details = {
+      reasoning_tokens: thoughtsTokens,
+    };
+  }
+}
+
+// The upstream sent [DONE] with no finishReason: the turn finished, so close it with "stop".
+// A chained client translator (Responses, Claude) needs that terminal or it flags a cut itself.
+function closeGeminiTurnOnDone(state) {
+  if (!state.messageId || state.finishReason || state.upstreamError) return null;
+  state.finishReason = "stop";
+  return [
+    {
+      id: `chatcmpl-${state.messageId}`,
+      object: "chat.completion.chunk",
+      created: Math.floor(Date.now() / 1000),
+      model: state.model,
+      choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+      ...(state.usage ? { usage: state.usage } : {}),
+    },
+  ];
+}
+
 // EOF with no finishReason is a cut turn, not a success: flag it like the Responses and Claude
-// translators do, so stream.ts fails the stream instead of closing it with a clean [DONE].
+// translators do, so stream.ts fails the stream instead of closing it with a clean [DONE]. An
+// upstream that sent its own [DONE] (stream.ts sets doneMarkerSeen) finished, so that is no cut.
 function flagTruncatedGeminiStream(state) {
-  if (!state?.messageId || state.finishReason || state.upstreamError) return;
+  if (!state?.messageId || state.finishReason || state.upstreamError || state.doneMarkerSeen) {
+    return;
+  }
   state.upstreamError = {
     status: 502,
     type: "server_error",
@@ -341,6 +464,7 @@ function flagTruncatedGeminiStream(state) {
 // Convert Gemini response chunk to OpenAI format
 export function geminiToOpenAIResponse(chunk, state) {
   if (!chunk) {
+    if (state?.doneMarkerSeen) return closeGeminiTurnOnDone(state);
     flagTruncatedGeminiStream(state);
     return null;
   }
@@ -391,7 +515,11 @@ export function geminiToOpenAIResponse(chunk, state) {
     }
 
     const promptFeedback = response.promptFeedback || chunk.promptFeedback;
-    if (!promptFeedback) return null;
+    if (!promptFeedback) {
+      const usageOnly = response.usageMetadata || chunk.usageMetadata;
+      if (usageOnly && typeof usageOnly === "object") recordGeminiUsage(usageOnly, state);
+      return null;
+    }
 
     if (!state.messageId) {
       state.messageId = response.responseId || `msg_${Date.now()}`;
@@ -709,104 +837,7 @@ export function geminiToOpenAIResponse(chunk, state) {
 
   // Usage metadata - extract before finish reason so we can include it
   const usageMeta = response.usageMetadata || chunk.usageMetadata;
-  if (usageMeta && typeof usageMeta === "object") {
-    const previousUsage = state.usage;
-    const promptTokenCountRaw =
-      typeof usageMeta.promptTokenCount === "number" &&
-      Number.isFinite(usageMeta.promptTokenCount) &&
-      usageMeta.promptTokenCount >= 0
-        ? usageMeta.promptTokenCount
-        : (previousUsage?.prompt_tokens ?? 0);
-    const hasCachedCount = Object.prototype.hasOwnProperty.call(
-      usageMeta,
-      "cachedContentTokenCount"
-    );
-    const reportedCachedTokens = usageMeta.cachedContentTokenCount;
-    const cachedTokens =
-      typeof reportedCachedTokens === "number" &&
-      Number.isFinite(reportedCachedTokens) &&
-      reportedCachedTokens >= 0 &&
-      reportedCachedTokens <= promptTokenCountRaw
-        ? reportedCachedTokens
-        : undefined;
-    const thoughtsTokens =
-      typeof usageMeta.thoughtsTokenCount === "number" &&
-      Number.isFinite(usageMeta.thoughtsTokenCount) &&
-      usageMeta.thoughtsTokenCount >= 0
-        ? usageMeta.thoughtsTokenCount
-        : 0;
-    // Carry the candidates count itself: previousUsage.completion_tokens already holds
-    // candidates + thoughts, so reusing it here counted the thoughts twice.
-    if (
-      typeof usageMeta.candidatesTokenCount === "number" &&
-      Number.isFinite(usageMeta.candidatesTokenCount) &&
-      usageMeta.candidatesTokenCount >= 0
-    ) {
-      state.geminiCandidatesTokens = usageMeta.candidatesTokenCount;
-    }
-    let candidatesTokens = state.geminiCandidatesTokens ?? 0;
-    // Only provider-reported totals carry across snapshots. A derived total is
-    // recalculated from the current prompt and completion counts on each chunk.
-    const reportedTotalTokens = usageMeta.totalTokenCount;
-    if (
-      typeof reportedTotalTokens === "number" &&
-      Number.isFinite(reportedTotalTokens) &&
-      reportedTotalTokens >= 0
-    ) {
-      state.geminiReportedTotalTokens = reportedTotalTokens;
-    }
-    const totalTokens = state.geminiReportedTotalTokens ?? 0;
-
-    // prompt_tokens = promptTokenCount (includes cached tokens, matching claude-to-openai.js behavior)
-    const promptTokens = promptTokenCountRaw;
-
-    // Fallback calculation if candidatesTokenCount is 0 but totalTokenCount exists
-    if (candidatesTokens === 0 && totalTokens > 0) {
-      candidatesTokens = totalTokens - promptTokenCountRaw - thoughtsTokens;
-      if (candidatesTokens < 0) candidatesTokens = 0;
-    }
-
-    // completion_tokens = candidatesTokenCount + thoughtsTokenCount (match Go code)
-    const completionTokens = candidatesTokens + thoughtsTokens;
-
-    const previousCachedTokens = previousUsage?.prompt_tokens_details?.cached_tokens;
-
-    // Usage snapshots are cumulative. Keep the latest valid cache count, and do
-    // not erase it when a later snapshot omits cache metadata.
-    const effectiveCachedTokens =
-      cachedTokens ??
-      (!hasCachedCount &&
-      typeof previousCachedTokens === "number" &&
-      previousCachedTokens <= promptTokens
-        ? previousCachedTokens
-        : undefined);
-    const cacheEvidence = !hasCachedCount
-      ? "unreported"
-      : cachedTokens === undefined
-        ? "invalid"
-        : cachedTokens > 0
-          ? "hit"
-          : "miss";
-    state.cacheEvidence = cacheEvidence;
-    state.usage = {
-      prompt_tokens: promptTokens,
-      completion_tokens: completionTokens,
-      // Gemini may omit totalTokenCount; derive it instead of reporting 0.
-      total_tokens: totalTokens || promptTokens + completionTokens,
-    };
-    if (typeof effectiveCachedTokens === "number") {
-      state.usage.prompt_tokens_details = {
-        cached_tokens: effectiveCachedTokens,
-      };
-    }
-
-    // Add completion_tokens_details if reasoning tokens exist
-    if (thoughtsTokens > 0) {
-      state.usage.completion_tokens_details = {
-        reasoning_tokens: thoughtsTokens,
-      };
-    }
-  }
+  if (usageMeta && typeof usageMeta === "object") recordGeminiUsage(usageMeta, state);
 
   // Finish reason - include usage in final chunk
   if (candidate.finishReason) {

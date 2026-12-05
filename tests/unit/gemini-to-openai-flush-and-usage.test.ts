@@ -172,3 +172,94 @@ test("gemini usage: a later snapshot without candidatesTokenCount keeps candidat
   assert.equal(state.usage?.completion_tokens, 15);
   assert.equal(state.usage?.completion_tokens_details?.reasoning_tokens, 5);
 });
+
+// --- #22143 review: usage kept across snapshots, a usage-only snapshot, [DONE] and the eof code ---
+
+test("a later snapshot that omits thoughtsTokenCount keeps the thought tokens", () => {
+  const state: TranslatorState = { toolCalls: new Map() };
+  geminiToOpenAIResponse(
+    {
+      responseId: "r1",
+      modelVersion: "gemini-2.5-pro",
+      candidates: [{ content: { role: "model", parts: [{ text: "a" }] }, index: 0 }],
+      usageMetadata: {
+        promptTokenCount: 1000,
+        candidatesTokenCount: 5,
+        thoughtsTokenCount: 14,
+        totalTokenCount: 1019,
+      },
+    },
+    state
+  );
+  geminiToOpenAIResponse(
+    {
+      responseId: "r1",
+      modelVersion: "gemini-2.5-pro",
+      candidates: [
+        { content: { role: "model", parts: [{ text: "b" }] }, index: 0, finishReason: "STOP" },
+      ],
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 10, totalTokenCount: 1024 },
+    },
+    state
+  );
+  const usage = state.usage as {
+    completion_tokens: number;
+    completion_tokens_details?: { reasoning_tokens: number };
+  };
+  assert.equal(usage.completion_tokens, 24);
+  assert.equal(usage.completion_tokens_details?.reasoning_tokens, 14);
+});
+
+test("a usage snapshot with no candidate is recorded, not dropped", () => {
+  const state: TranslatorState = { toolCalls: new Map() };
+  geminiToOpenAIResponse(cutChunk, state);
+  const out = geminiToOpenAIResponse(
+    {
+      modelVersion: "gemini-2.5-flash",
+      usageMetadata: { promptTokenCount: 1000, candidatesTokenCount: 7, totalTokenCount: 1007 },
+    },
+    state
+  );
+  assert.equal(out, null);
+  const usage = state.usage as { prompt_tokens: number; completion_tokens: number } | undefined;
+  assert.equal(usage?.prompt_tokens, 1000);
+  assert.equal(usage?.completion_tokens, 7);
+});
+
+async function failuresFor(frames: string[], clientFormat: string) {
+  const failures: Array<{ code?: string }> = [];
+  const stream = createSSEStream({
+    mode: "translate",
+    targetFormat: FORMATS.GEMINI,
+    sourceFormat: clientFormat,
+    provider: "gemini",
+    model: "gemini-2.5-flash",
+    body: { model: "gemini-2.5-flash", messages: [{ role: "user", content: "hi" }], stream: true },
+    onFailure: (failure: { code?: string }) => failures.push(failure),
+  });
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const frame of frames) controller.enqueue(encoder.encode(frame));
+      controller.close();
+    },
+  });
+  const text = await new Response(source.pipeThrough(stream)).text();
+  return { text, failures };
+}
+
+for (const clientFormat of [FORMATS.OPENAI, FORMATS.OPENAI_RESPONSES]) {
+  test(`gemini -> ${clientFormat}: a cut stream is reported as a stream_early_eof failure`, async () => {
+    const { failures } = await failuresFor([sseFrame(cutChunk)], clientFormat);
+    assert.equal(failures.length, 1);
+    assert.equal(failures[0].code, "stream_early_eof");
+  });
+
+  test(`gemini -> ${clientFormat}: an upstream [DONE] after the last chunk is a finish, not a cut`, async () => {
+    const { text, failures } = await failuresFor(
+      [sseFrame(cutChunk), "data: [DONE]\n\n"],
+      clientFormat
+    );
+    assert.equal(failures.length, 0, JSON.stringify(failures));
+    assert.doesNotMatch(text, /without a terminal marker/);
+  });
+}
