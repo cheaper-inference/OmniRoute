@@ -1,98 +1,110 @@
 {
   "schema": 1,
-  "collectedOn": "2026-12-02",
+  "collectedOn": "2026-12-04",
   "metrics": {
     "creators": {
-      "value": 2087,
-      "collectedAt": "2026-12-02T08:55:41Z"
+      "value": 2129,
+      "collectedAt": "2026-12-04T04:52:19Z"
+    },
+    "discordMembers": {
+      "value": 2567,
+      "collectedAt": "2026-12-04T16:57:31Z"
     },
     "dockerPulls": {
-      "value": 2233195,
-      "collectedAt": "2026-12-02T09:12:16Z"
+      "value": 2284326,
+      "collectedAt": "2026-12-04T16:57:31Z"
     },
     "facebookPosts": {
-      "value": 151,
-      "collectedAt": "2026-12-02T08:30:05Z"
+      "value": 161,
+      "collectedAt": "2026-12-04T04:41:11Z"
     },
     "facebookViews": {
-      "value": 7260226,
-      "collectedAt": "2026-12-02T08:30:05Z"
+      "value": 7672276,
+      "collectedAt": "2026-12-04T04:41:11Z"
     },
     "instagramVideos": {
-      "value": 605,
-      "collectedAt": "2026-12-02T09:09:08Z"
+      "value": 613,
+      "collectedAt": "2026-12-04T04:52:19Z"
     },
     "instagramViews": {
-      "value": 19147324,
-      "collectedAt": "2026-12-02T09:09:08Z"
+      "value": 17481636,
+      "collectedAt": "2026-12-04T04:52:19Z"
     },
     "linkedinPosts": {
       "value": 52,
-      "collectedAt": "2026-12-02T08:30:05Z"
+      "collectedAt": "2026-12-03T08:30:04Z"
     },
     "mentions": {
-      "value": 2193,
-      "collectedAt": "2026-12-02T08:30:05Z"
+      "value": 2231,
+      "collectedAt": "2026-12-03T08:30:04Z"
     },
     "npmDownloads30d": {
-      "value": 313119,
-      "collectedAt": "2026-12-02T09:12:16Z"
+      "value": 312067,
+      "collectedAt": "2026-12-04T16:57:31Z"
     },
     "redditPosts": {
-      "value": 904,
-      "collectedAt": "2026-12-02T09:11:52Z"
+      "value": 917,
+      "collectedAt": "2026-12-04T04:53:38Z"
     },
     "releaseDownloads": {
-      "value": 654771,
-      "collectedAt": "2026-12-02T09:12:16Z"
+      "value": 668664,
+      "collectedAt": "2026-12-04T16:57:31Z"
     },
     "repoClones14d": {
-      "value": 429606,
-      "collectedAt": "2026-12-02T09:12:16Z"
+      "value": 429846,
+      "collectedAt": "2026-12-04T16:57:31Z"
     },
     "repoViews14d": {
-      "value": 311676,
-      "collectedAt": "2026-12-02T09:12:16Z"
+      "value": 309830,
+      "collectedAt": "2026-12-04T16:57:31Z"
+    },
+    "telegramMembers": {
+      "value": 2379,
+      "collectedAt": "2026-12-04T16:57:31Z"
     },
     "threadsPosts": {
-      "value": 5,
-      "collectedAt": "2026-12-02T08:30:05Z"
+      "value": 7,
+      "collectedAt": "2026-12-04T04:41:11Z"
     },
     "tiktokVideos": {
-      "value": 670,
-      "collectedAt": "2026-12-02T09:09:08Z"
+      "value": 687,
+      "collectedAt": "2026-12-04T04:52:19Z"
     },
     "tiktokViews": {
-      "value": 11309098,
-      "collectedAt": "2026-12-02T09:09:08Z"
+      "value": 11554438,
+      "collectedAt": "2026-12-04T04:52:19Z"
     },
     "videoViews": {
-      "value": 45899610,
-      "collectedAt": "2026-12-02T08:55:41Z"
+      "value": 44665983,
+      "collectedAt": "2026-12-04T04:52:19Z"
     },
     "videos": {
-      "value": 3457,
-      "collectedAt": "2026-12-02T08:55:41Z"
+      "value": 3521,
+      "collectedAt": "2026-12-04T04:52:19Z"
     },
     "webPages": {
-      "value": 103,
-      "collectedAt": "2026-12-02T08:30:05Z"
+      "value": 101,
+      "collectedAt": "2026-12-04T04:41:11Z"
+    },
+    "whatsappFollowers": {
+      "value": 369,
+      "collectedAt": "2026-12-04T16:57:31Z"
     },
     "xPosts": {
-      "value": 978,
-      "collectedAt": "2026-12-02T09:11:52Z"
+      "value": 993,
+      "collectedAt": "2026-12-04T04:53:38Z"
     },
     "xViews": {
-      "value": 24235599,
-      "collectedAt": "2026-12-02T09:11:52Z"
+      "value": 24238636,
+      "collectedAt": "2026-12-04T04:53:38Z"
     },
     "youtubeVideos": {
-      "value": 2182,
-      "collectedAt": "2026-12-02T08:55:41Z"
+      "value": 2221,
+      "collectedAt": "2026-12-04T12:26:28Z"
     },
     "youtubeViews": {
-      "value": 15443188,
-      "collectedAt": "2026-12-02T08:55:41Z"
+      "value": 15629909,
+      "collectedAt": "2026-12-04T12:26:28Z"
     }
   }
 }

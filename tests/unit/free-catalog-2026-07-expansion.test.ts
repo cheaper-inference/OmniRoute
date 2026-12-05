@@ -16,24 +16,22 @@ import { AI_PROVIDERS } from "@/shared/constants/providers.ts";
 
 const byProvider = (id: string) => FREE_MODEL_BUDGETS.filter((m) => m.provider === id);
 
-test("navy is registered as ONE shared pool, never per-model", () => {
+test("navy registers exactly one quota for all five rows", () => {
   const rows = byProvider("navy");
-  assert.equal(rows.length, 1, "navy must stay a single pooled row");
-
-  const [pool] = rows;
-  // Upstream free plan: 150K tokens/day => 4.5M/month, drained by a per-model
-  // token_multiplier. Summing the ~149 free models would inflate this ~149x —
-  // exactly the overcounting we refuse to copy.
-  // Re-audit 2026-11-23: api.navy answered 403 to three methods and its public /v1/models
-  // publishes no quota, so the pool is retired as unverifiable (owner decision 2026-11-21, PN)
-  // and the 4.5M lives in the ledger, still as ONE row.
-  assert.equal(pool.monthlyTokens, 0);
-  assert.equal(pool.freeType, "discontinued");
-  assert.equal(pool.poolKey, "navy-free");
+  assert.equal(rows.length, 5);
+  assert.deepEqual(
+    rows.filter((r) => r.monthlyTokens > 0).map((r) => [r.modelId, r.monthlyTokens]),
+    [["shared-pool", 4_500_000]]
+  );
+  for (const row of rows) {
+    assert.equal(row.freeType, "recurring-daily");
+    assert.equal(row.poolKey, "navy-free");
+    assert.deepEqual(row.gates, ["discord"]);
+  }
   const ledger = RETIRED_FREE_ROWS.filter((r) => r.provider === "navy");
   assert.deepEqual(
-    ledger.map((r) => [r.modelId, r.poolKey, r.lastListedMonthlyTokens, r.reason]),
-    [["shared-pool", "navy-free", 4_500_000, "unverifiable"]]
+    ledger.map((r) => [r.modelId, r.poolKey, r.lastListedMonthlyTokens, r.reason, r.revivedAt]),
+    [["shared-pool", "navy-free", 4_500_000, "unverifiable", "2026-12-01"]]
   );
 });
 
@@ -41,9 +39,12 @@ test("ovhcloud and aihorde are keyless (no API key required)", () => {
   for (const id of ["ovhcloud", "aihorde"]) {
     const rows = byProvider(id);
     assert.ok(rows.length > 0, `${id} must be in the free catalog`);
+    // https://oai.aihorde.net/v1/models (2026-12-02): the worker feed dropped the old IDs.
+    const live = rows.filter(({ freeType }) => freeType !== "discontinued");
+    assert.ok(live.length > 0, `${id} has live offers`);
     assert.ok(
-      rows.every((m) => m.freeType === "keyless"),
-      `${id} free access needs no API key, so every row must be keyless`
+      live.every((m) => m.freeType === "keyless"),
+      `${id} uses keyless access`
     );
   }
 });
@@ -62,8 +63,10 @@ test("providers without a published TOKEN quota never inflate the headline", () 
       rows.every((m) => m.freeType === "recurring-uncapped" || m.freeType === "discontinued")
     );
     assert.ok(
-      rows.some((m) => m.freeType === "recurring-uncapped"),
-      `${id} keeps a live row`
+      id === "agnes"
+        ? rows.every((m) => m.freeType === "discontinued")
+        : rows.some((m) => m.freeType === "recurring-uncapped"),
+      `${id} recurring access agrees with the published pricing`
     );
   }
 
@@ -82,18 +85,16 @@ test("providers without a published TOKEN quota never inflate the headline", () 
     !totals.uncappedProviders.includes("requesty"),
     "Requesty has a recurring request quota"
   );
-  for (const id of ["agnes", "glm"]) {
-    assert.ok(
-      totals.uncappedProviders.includes(id),
-      `${id} must still be surfaced as an uncapped provider`
-    );
-  }
+  // https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02): free pricing is for trials.
+  assert.equal(totals.uncappedProviders.includes("agnes"), false);
+  assert.equal(totals.uncappedProviders.includes("glm"), true);
 });
 
 test("kilo free models carry the train-on-prompts warning", () => {
   const rows = byProvider("kilo-gateway");
-  // 12 since #17028 dropped openrouter/auto-beta, which Kilo prices as variable (-1), not free.
-  assert.ok(rows.length >= 12, "kilo catalog should track the live free list");
+  // https://api.kilo.ai/api/gateway/models (2026-12-02): four of the twelve IDs still list at zero cost.
+  assert.equal(rows.length, 12, "Kilo keeps historical rows for the retired routes");
+  assert.equal(rows.filter(({ freeType }) => freeType !== "discontinued").length, 4);
   // Kilo's public catalog reports mayTrainOnYourPrompts: true on every free
   // model. The privacy cost belongs next to the quota, not hidden.
   assert.ok(

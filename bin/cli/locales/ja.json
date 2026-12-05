@@ -941,7 +941,31 @@
   "radar": {
     "description": "ローカルのRadarカタログフィードを確認して同期",
     "status": "ローカルのRadar設定とフィードキャッシュの状態を表示",
-    "sync": "ローカルサーバー経由でカタログ、紹介、オファー、Intelを同期"
+    "sync": "ローカルサーバー経由でカタログ、紹介、オファー、Intelを同期",
+    "star": {
+      "description": "GitHubでロックを解除する",
+      "statusOption": "ローカルのレーダースターのステータスを表示する",
+      "forgetOption": "保存されたレーダースター認証をクリアします",
+      "recheckOption": "保存されたGitHubログインを使用してスターを確認します",
+      "jsonOption": "結果をJSONとして出力します",
+      "prompt": "GitHubでロックを解除します。 {verificationUri}に{userCode}と入力します。",
+      "unlocked": "@{login}としてロック解除されました。星をありがとう。",
+      "unlockedStatus": "レーダーのロックが解除されました。",
+      "locked": "レーダーはロックされています。オムニルート レーダー スターを実行してロックを解除します。",
+      "announced": "レーダーには{enforceAfter}からのGitHubスターが必要です。",
+      "notRequired": "現在、レーダーにはGitHubスターは必要ありません。",
+      "forgotten": "レーダースターの認証をクリアしました。",
+      "not_starred": "あなたのスターはまだ見つかりませんでした。リポジトリにスターを付けて、再度確認します。",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute,にアクセスしてから、オムニルート レーダー スター--recheckを実行します。",
+      "expired": "GitHub認証の有効期限が切れました。コマンドを再度実行します。",
+      "denied": "GitHub承認が拒否されました。",
+      "tryLater": "レーダースターの検証は一時的に利用できなくなります。後でもう一度試してください。",
+      "tokenInvalid": "オムニルートレーダースターでGitHub再度認可します。",
+      "notConfigured": "GitHubログインがローカル サーバーに設定されていません。",
+      "loginRequired": "オムニルート レーダー スターを実行してGitHubを承認します。",
+      "conflictingOptions": "--status、 --forget、または--recheckのいずれか 1 つだけを選択します。",
+      "error": "レーダースターのロック解除を完了できませんでした。"
+    }
   },
   "resilience": {
     "description": "レジリエンス機構を確認・管理",
@@ -1283,7 +1307,7 @@
     "scaffold": "新しいプラグインのボイラープレートを生成"
   },
   "launch": {
-    "description": "OmniRouteを参照するClaude Codeを起動（ローカルまたはリモート、--profile対応）",
+    "description": "OmniRouteを対象にAIコーディングツールを起動: omniroute launch <tool>（ツール名が指定されていない場合はClaude Code）",
     "token": "Claudeクライアントが送信するトークン（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "ポート{port}でOmniRouteに接続できません。'omniroute serve'で起動してください。",
     "notFound": "'claude' CLIがPATHに見つかりません。",
