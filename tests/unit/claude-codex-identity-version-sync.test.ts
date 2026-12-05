@@ -40,19 +40,19 @@ test("Claude CLI version constants are in lockstep across all 4 sources", () => 
   );
 });
 
-test("Claude CLI pin clears Anthropic's Opus 5.5 model gate (>= 2.1.280)", () => {
+test("Claude CLI pin clears Anthropic's Fable 5.2 / Opus 5.5 model gate (>= 2.1.290)", () => {
   const [major, minor, patch] = canonical.CLAUDE_CODE_CLIENT_VERSION.split(".").map(Number);
-  const meetsGate = major > 2 || (major === 2 && (minor > 1 || (minor === 1 && patch >= 280)));
+  const meetsGate = major > 2 || (major === 2 && (minor > 1 || (minor === 1 && patch >= 290)));
   assert.ok(
     meetsGate,
-    `claude-cli pin ${canonical.CLAUDE_CODE_CLIENT_VERSION} < 2.1.280 — Anthropic rejects claude-opus-5-5 with 400 "Claude Code ${canonical.CLAUDE_CODE_CLIENT_VERSION} does not support this model"`
+    `claude-cli pin ${canonical.CLAUDE_CODE_CLIENT_VERSION} < 2.1.290 — Anthropic rejects claude-fable-5-2 with 400 "Claude Code ${canonical.CLAUDE_CODE_CLIENT_VERSION} does not support this model; version 2.1.290 or newer is required"`
   );
 });
 
-test("Claude CLI wire versions match the captured 2.1.280 binary", () => {
-  assert.equal(canonical.CLAUDE_CODE_CLIENT_VERSION, "2.1.280");
+test("Claude CLI wire versions match the captured 2.1.335 binary", () => {
+  assert.equal(canonical.CLAUDE_CODE_CLIENT_VERSION, "2.1.335");
   assert.equal(canonical.CLAUDE_CODE_CLIENT_BUILD_REVISION, "1e2");
-  assert.equal(canonical.CLAUDE_CODE_CLIENT_BILLING_VERSION, "2.1.280.1e2");
+  assert.equal(canonical.CLAUDE_CODE_CLIENT_BILLING_VERSION, "2.1.335.1e2");
   assert.equal(canonical.CLAUDE_CODE_SDK_PACKAGE_VERSION, "0.112.1");
   assert.equal(canonical.CLAUDE_CODE_RUNTIME_VERSION, "v26.3.0");
   assert.equal(
