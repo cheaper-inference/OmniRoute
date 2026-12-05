@@ -84,6 +84,42 @@ test("createPiiSseTransform redacts PII split across chunk boundaries", async ()
   );
 });
 
+test("Chat usage metadata does not consume buffered answer text", async () => {
+  const usage = {
+    completion_tokens: 12,
+    usage_evidence: { input: { source: "reported", note: "trace@example.org" } },
+  };
+  const frames = [
+    { choices: [{ index: 0, delta: { reasoning_content: "Checking.", content: "Email: test@" } }] },
+    { choices: [{ index: 0, delta: { content: "example.com. Answer complete." } }] },
+    { choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage },
+  ];
+  const output = await testTransform(createPiiSseTransform(), [
+    ...frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`),
+    "data: [DONE]\n\n",
+  ]);
+  const events = output.split("\n").filter((line) => line.startsWith("data: "));
+  assert.equal(events.pop(), "data: [DONE]");
+  const chunks = events.map((line) => JSON.parse(line.slice(6)));
+  const final = chunks.pop();
+  const deltas = chunks.flatMap((chunk) => chunk.choices).map((choice) => choice.delta);
+
+  assert.equal(
+    deltas.map((delta) => delta.content ?? "").join(""),
+    "Email: [EMAIL_REDACTED]. Answer complete."
+  );
+  assert.equal(deltas.map((delta) => delta.reasoning_content ?? "").join(""), "Checking.");
+  assert.deepEqual(final.choices, frames[2].choices);
+  assert.deepEqual(final.usage, {
+    ...usage,
+    usage_evidence: { input: { source: "reported", note: "[EMAIL_REDACTED]" } },
+  });
+  assert.equal(
+    chunks.some((chunk) => chunk.usage),
+    false
+  );
+});
+
 test("createPiiSseTransform isolates buffered content by choice index", async () => {
   const transform = createPiiSseTransform({ windowSize: 10 });
   const first =
