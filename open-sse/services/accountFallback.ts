@@ -1,3 +1,5 @@
+import { isDigitalOceanPausedKey } from "../utils/digitaloceanError.ts";
+import { readDigitalOceanResetAt } from "./rateLimitManager/headers.ts";
 import {
   BACKOFF_STEPS_MS,
   EXECUTOR_CONTRACT_VIOLATION_CODE,
@@ -17,7 +19,7 @@ import {
   isNimFunctionDegraded,
 } from "../config/errorConfig.ts";
 import {
-  getCodebuddyRequestIllegalMatch,
+  getCodeBuddyBadRequestMatch,
   getOpencodeModelUnavailableMatch,
   getProviderErrorRuleMatch,
   resolveRuleMatchBody,
@@ -28,6 +30,7 @@ import {
 import * as rot from "./rotationConfig.ts";
 import { getM365FailureScope } from "./m365ErrorPolicy.ts";
 import { isContentPolicyRefusal } from "../utils/contentPolicyError.ts";
+import { isAntigravityRequestRefusal } from "./antigravity429Guard.ts";
 import { isRequestScopedMisalignmentRefusal } from "../utils/providerSafety.ts";
 import { isRegistryPassthroughProvider } from "./passthroughRegistry.ts";
 import {
@@ -62,7 +65,7 @@ import {
   isSelfHostedChatProvider,
 } from "../../src/shared/constants/providers";
 import { resolveUseUpstream429BreakerHints } from "../../src/shared/utils/providerHints";
-import { getCodexModelScope } from "../config/codexQuotaScopes.ts";
+import { getCodexModelLockScope } from "../config/codexQuotaScopes.ts";
 import {
   getQuotaScopedModelForProvider,
   isAntigravityQuotaProvider,
@@ -80,14 +83,17 @@ import {
   parseDelayString,
   MAX_SHORT_RETRY_HINT_MS,
   hasGoogleDailyQuotaViolation,
+  parseGoogleQuotaViolations,
 } from "./retryAfterJson.ts";
 import { googleDailyQuotaCooldownMs } from "./googleDailyQuota.ts";
+import { noteQuotaMetadata } from "../utils/resilienceActionsContext.ts";
 import { isMoonshotAccountBalanceExhausted } from "./usage/moonshotOpenPlatform.ts";
 import {
   isAnthropicAccountCreditExhausted,
   isAnthropicCreditProvider,
 } from "./accountFallback/anthropicAccountCredit.ts";
 import { isTpdRateLimit, resolveTpdCooldownMs, nextConfiguredResetMs } from "./dailyQuotaReset.ts";
+import { resolveRetryAfterHeaderMaxMs, resolveRetryAfterResetAtMs } from "./upstreamRetryAfter.ts";
 
 // Pre-compiled regex constants for hot-path retry parsing (avoid per-call compilation)
 const RETRY_AFTER_RE = /retry\s+after\s+(\d+)\s*s/i;
@@ -200,6 +206,8 @@ export type ProviderProfile = {
   providerCooldownMs: number;
   maxBackoffMultiplier?: number;
   backoffEscalationCount?: number;
+  /** B12: internal ceiling on a NEW wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
 };
 type JsonRecord = Record<string, unknown>;
 type RateLimitReasonValue = (typeof RateLimitReason)[keyof typeof RateLimitReason];
@@ -242,7 +250,17 @@ function toJsonRecord(value: unknown): JsonRecord {
 // same connection from counting multiple times toward the provider breaker.
 const CONNECTION_FAILURE_DEDUP_MS = 5000;
 const MAX_CONNECTION_FAILURE_DEDUP_ENTRIES = 10_000;
+let connectionFailureDedupLimit = MAX_CONNECTION_FAILURE_DEDUP_ENTRIES;
 const lastConnectionFailure = new Map<string, number>();
+
+/**
+ * Test-only: lower the per-connection dedupe cap so a test can exercise pruning with a
+ * few hundred failures instead of 10k (each failure creates a connection breaker, so the
+ * full cap cost minutes of CI time). Pass null to restore the production cap.
+ */
+export function __setConnectionFailureDedupLimitForTests(limit: number | null): void {
+  connectionFailureDedupLimit = limit ?? MAX_CONNECTION_FAILURE_DEDUP_ENTRIES;
+}
 
 // Per-provider network-error dedup: several combo targets on the SAME provider can
 // fail the same single network event (a VPN blip) in the same request. Without this,
@@ -254,7 +272,7 @@ const MAX_NETWORK_ERROR_DEDUP_ENTRIES = 1000;
 const lastNetworkErrorByProvider = new Map<string, number>();
 
 function pruneConnectionFailureDedupeEntries(): void {
-  while (lastConnectionFailure.size > MAX_CONNECTION_FAILURE_DEDUP_ENTRIES) {
+  while (lastConnectionFailure.size > connectionFailureDedupLimit) {
     const oldestKey = lastConnectionFailure.keys().next().value;
     if (typeof oldestKey !== "string") return;
     lastConnectionFailure.delete(oldestKey);
@@ -498,12 +516,20 @@ const PROVIDER_MODEL_UNSUPPORTED_PATTERNS = [
  * specific account keep rotating") should use MODEL_ACCESS_DENIED_PATTERNS /
  * isModelScoped400() instead — this helper is deliberately narrower.
  */
-export function isProviderModelUnsupported400(status: number, errorText: string): boolean {
+export function isProviderModelUnsupported400(
+  status: number,
+  errorText: string,
+  provider?: string | null,
+  errorCode?: string | null
+): boolean {
   if (status !== HTTP_STATUS.BAD_REQUEST) return false;
   if (AUTH_CREDENTIAL_ERROR_PATTERNS.some((p) => p.test(errorText))) return false;
   // Prefill rejection ("model does not support assistant message prefill") is request-shape.
   if (isAssistantPrefillUnsupportedError(errorText)) return false;
-  return PROVIDER_MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText));
+  return (
+    PROVIDER_MODEL_UNSUPPORTED_PATTERNS.some((p) => p.test(errorText)) &&
+    !getCodeBuddyBadRequestMatch(provider, status, null, errorText, errorCode)
+  );
 }
 
 export const MALFORMED_REQUEST_PATTERNS = [
@@ -663,6 +689,10 @@ function buildProviderProfile(
     maxBackoffMultiplier: PROVIDER_PROFILES[category].maxBackoffMultiplier,
     backoffEscalationCount: PROVIDER_PROFILES[category].backoffEscalationCount,
     providerCooldownMs: PROVIDER_PROFILES[category].providerCooldownMs,
+    retryAfterHeaderMaxMs: resolveRetryAfterHeaderMaxMs(
+      providerId ? getCanonicalLockProvider(providerId) : null,
+      resilience
+    ),
   } satisfies ProviderProfile;
 }
 
@@ -781,7 +811,7 @@ function getModelLockKey(
     reason === "not_found" || status === 404
       ? model
       : canonicalProvider === "codex"
-        ? getCodexModelScope(model)
+        ? getCodexModelLockScope(model)
         : getQuotaScopedModelForProvider(canonicalProvider, model) || model;
   return `${canonicalProvider}:${connectionId}:${lockModel}`;
 }
@@ -1673,6 +1703,44 @@ function bodyHint(retryAfterMs: number | null): DetailedRetryHint | null {
   return retryAfterMs !== null ? { retryAfterMs, provenance: "body" } : null;
 }
 
+/**
+ * #21831: record the quota metadata a 429 body reports (quotaId, its per-minute/per-day window,
+ * the RetryInfo delay and the reset ETA) on the attempt store, so the call-log row can tell a
+ * throttle apart from a daily exhaustion after the fact. Best-effort: the note is a no-op
+ * outside a request attempt, and any other status or body shape records nothing.
+ */
+export function noteQuotaMetadataFromError(
+  status: number,
+  body: unknown,
+  dailyReset?: { timezone?: unknown; hour?: unknown; nowMs?: number } | null,
+  nowMs: number = Date.now()
+): void {
+  if (status !== HTTP_STATUS.RATE_LIMITED) return;
+  const violations = parseGoogleQuotaViolations(body);
+  if (violations.length === 0) return;
+  // A PerDay window outlives its RetryInfo, and it is the one that parks a key until reset.
+  const primary = violations.find((violation) => violation.window === "per_day") ?? violations[0];
+  const hint = parseDetailedRetryHintFromJsonBody(body, MAX_PROVIDER_COOLDOWN_MS);
+  // Only google.rpc.RetryInfo is a literal retry delay; body-level hints (retry_after_ms, an
+  // ISO reset, ErrorInfo metadata) still give a usable ETA but must not be labelled as one.
+  const retryDelayMs = hint?.provenance === "google_rpc_retry_info" ? hint.retryAfterMs : null;
+  const clockMs = dailyReset?.nowMs ?? nowMs;
+  const resetAtMs =
+    primary.window === "per_day"
+      ? // The same reset configuration the cooldown uses, so the stored ETA and the park
+        // deadline cannot disagree.
+        clockMs + googleDailyQuotaCooldownMs({ ...(dailyReset ?? {}), nowMs: clockMs })
+      : hint !== null
+        ? clockMs + hint.retryAfterMs
+        : null;
+  noteQuotaMetadata({
+    quotaId: primary.quotaId,
+    quotaWindow: primary.window,
+    ...(retryDelayMs !== null ? { retryDelayMs } : {}),
+    ...(resetAtMs !== null ? { resetAtMs } : {}),
+  });
+}
+
 export function parseDetailedRetryFromErrorText(
   errorText: unknown,
   provider?: string | null,
@@ -1739,7 +1807,7 @@ export function parseRetryFromErrorText(
  * Compute total milliseconds from regex match groups (Xh)(Ym)(Zs)
  * Capped at 30 days to prevent adversarial/buggy upstream from locking indefinitely.
  */
-const MAX_PROVIDER_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const MAX_PROVIDER_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 function computeDurationMs(match: RegExpMatchArray): number | null {
   let totalMs = 0;
@@ -2003,6 +2071,10 @@ export function checkFallbackError(
     };
   }
 
+  if (isAntigravityRequestRefusal(provider, status, structuredError?.code)) {
+    return { shouldFallback: false, cooldownMs: 0, skipProviderBreaker: true };
+  }
+
   const previousResponseBindingMiss =
     structuredError?.code === "invalid_previous_response_binding" ||
     (status === 409 && /previous_response_id does not belong/i.test(String(errorText || "")));
@@ -2032,24 +2104,18 @@ export function checkFallbackError(
     HTTP_STATUS.GATEWAY_TIMEOUT,
   ]);
 
-  function parseResetFromHeaders(headers: Headers | Record<string, string> | null): number | null {
+  function parseResetFromHeaders(
+    headers: Headers | Record<string, string> | null,
+    nowMs: number = Date.now(),
+    retryAfterMaxMs?: number
+  ): number | null {
     if (!headers) return null;
     const recordHeaders = headers as Record<string, string>;
 
-    // Retry-After header
-    const retryAfter =
-      typeof (headers as Headers).get === "function"
-        ? (headers as Headers).get("retry-after")
-        : recordHeaders["retry-after"] || recordHeaders["Retry-After"];
-
-    if (retryAfter) {
-      const seconds = Number.parseInt(retryAfter, 10);
-      if (!Number.isNaN(seconds) && String(seconds) === String(retryAfter).trim()) {
-        return Date.now() + seconds * 1000;
-      }
-      const date = new Date(retryAfter);
-      if (!Number.isNaN(date.getTime())) return date.getTime();
-    }
+    // Retry-After header (strict and capped when the provider has a B12 ceiling; an invalid
+    // or expired value is discarded so the independent X-RateLimit-Reset below still applies).
+    const retryAfterAt = resolveRetryAfterResetAtMs(headers, nowMs, retryAfterMaxMs);
+    if (retryAfterAt !== null) return retryAfterAt;
 
     // X-RateLimit-Reset
     const rlReset =
@@ -2070,9 +2136,12 @@ export function checkFallbackError(
     retryAfterMs: number;
     provenance: RetryHintProvenance;
   } | null {
-    const resetTime = parseResetFromHeaders(headers);
+    const nowMs = Date.now();
+    const resetTime =
+      parseResetFromHeaders(headers, nowMs, profile?.retryAfterHeaderMaxMs) ??
+      (provider === "digitalocean" && status === 429 ? readDigitalOceanResetAt(headers) : null);
     if (resetTime) {
-      const waitMs = Math.max(resetTime - Date.now(), 0);
+      const waitMs = Math.max(resetTime - nowMs, 0);
       // Header hints bypass maxCooldownMs downstream, so clamp them here: an
       // epoch-like Retry-After must not lock the connection for decades.
       if (waitMs > 0)
@@ -2175,6 +2244,20 @@ export function checkFallbackError(
       usedUpstreamRetryHint: false,
       reason,
     };
+  }
+
+  if (provider === "digitalocean") {
+    if (status === 424) return buildRetryableFallback(RateLimitReason.SERVER_ERROR);
+    const paused = isDigitalOceanPausedKey(provider, status, errorStr);
+    if (paused || status === 429) {
+      return {
+        ...buildRetryableFallback(
+          paused ? RateLimitReason.AUTH_ERROR : RateLimitReason.RATE_LIMIT_EXCEEDED
+        ),
+        ruleScope: "connection",
+        skipProviderBreaker: true,
+      };
+    }
   }
 
   const m365Scope = getM365FailureScope(provider, status, errorText, structuredError);
@@ -2639,8 +2722,13 @@ export function checkFallbackError(
   if (status === HTTP_STATUS.BAD_REQUEST || status === HTTP_STATUS.UNPROCESSABLE_ENTITY) {
     const modelUnavailable = getOpencodeModelUnavailableMatch(provider, status, headers, errorStr);
     if (modelUnavailable) return ruleScopedResult(modelUnavailable);
-    // CodeBuddy Intl wraps its connection-wide WAF block in a 400 "request illegal".
-    const codebuddyBlocked = getCodebuddyRequestIllegalMatch(provider, status, headers, errorStr);
+    const codebuddyBlocked = getCodeBuddyBadRequestMatch(
+      provider,
+      status,
+      headers,
+      errorStr,
+      structuredError?.code
+    );
     if (codebuddyBlocked) return ruleScopedResult(codebuddyBlocked);
     // Check structured error codes first (more reliable, no false positives)
     // OpenAI:  error.code === "model_not_found"

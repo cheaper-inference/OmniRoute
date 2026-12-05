@@ -1,0 +1,1 @@
+- **feat(logs):** Request logs show the measured output rate and the longest gap for streamed responses. (thanks @NFUChen)

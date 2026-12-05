@@ -1,0 +1,1 @@
+- **fix(updater):** Docker installs are only notified once the new image is published. (thanks @mj10612)

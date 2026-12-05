@@ -1,0 +1,1 @@
+- The Free Tiers, Radar, and Promotions pages show when live Radar updates will require a GitHub star and let you unlock them with a GitHub device code.
