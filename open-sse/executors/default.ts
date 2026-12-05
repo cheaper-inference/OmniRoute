@@ -142,6 +142,17 @@ function applyZaiGlm53OpenAIDefaults<T>(
   return (next ?? body) as T;
 }
 
+/** Mistral's Chat Completions field for the OpenAI `seed` is `random_seed`; `seed` is rejected as extra. */
+function renameMistralSeed<T>(provider: string, body: T): T {
+  if (provider !== "mistral" || !body || typeof body !== "object" || Array.isArray(body)) {
+    return body;
+  }
+  const record = body as Record<string, unknown>;
+  if (!Object.prototype.hasOwnProperty.call(record, "seed")) return body;
+  const { seed, ...rest } = record;
+  return { ...rest, random_seed: record.random_seed ?? seed } as T;
+}
+
 function normalizeNvidiaToolCallId(id: unknown): unknown {
   if (id === null || id === undefined) return id;
   const value = String(id);
@@ -822,6 +833,7 @@ export class DefaultExecutor extends BaseExecutor {
       delete withoutClientMetadata.client_metadata;
       withDefaults = withoutClientMetadata;
     }
+    withDefaults = renameMistralSeed(this.provider, withDefaults);
     // Nous Research inference gateway (portal.nousresearch.com) requires a top-level
     // `tags` array containing at least a `user=` item on raw API-key requests (#11861).
     // Without `tags`, upstream returns 400 "missing tags".

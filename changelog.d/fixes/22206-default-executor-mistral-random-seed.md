@@ -1,0 +1,1 @@
+- **fix(executors):** the OpenAI `seed` request field is now sent to Mistral as its `random_seed` field (an explicit `random_seed` wins), so seeded requests to Mistral are reproducible instead of the seed being dropped or rejected ([#22206](https://github.com/cheaper-inference/OmniRoute/pull/22206))
