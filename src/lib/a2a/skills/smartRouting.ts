@@ -12,6 +12,26 @@ import { resolveRequestedComboModel } from "@omniroute/open-sse/utils/resolveReq
 
 const OMNIROUTE_BASE_URL = resolveOmniRouteBaseUrl();
 
+const DEFAULT_UPSTREAM_TIMEOUT_MS = 30_000;
+// The longest delay a Node timer takes; a larger one fires after 1 ms.
+const MAX_TIMER_MS = 2_147_483_647;
+
+/**
+ * How long the upstream /v1/chat/completions call may run, in milliseconds.
+ *
+ * OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS replaces the 30 s default, for requests whose answer
+ * takes longer. It must be a positive integer: unset, empty or anything else keeps the default,
+ * so a bad value never removes the bound. Read on each call. The task's own limits still apply:
+ * a cancel or the task TTL aborts the call whatever this value is.
+ */
+function upstreamTimeoutMs(): number {
+  const raw = process.env.OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS;
+  if (typeof raw !== "string" || raw.trim() === "") return DEFAULT_UPSTREAM_TIMEOUT_MS;
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) return DEFAULT_UPSTREAM_TIMEOUT_MS;
+  return Math.min(parsed, MAX_TIMER_MS);
+}
+
 async function routeFetch(
   path: string,
   options: RequestInit = {},
@@ -19,13 +39,12 @@ async function routeFetch(
 ): Promise<any> {
   const url = `${OMNIROUTE_BASE_URL}${path}`;
   const headers = buildSelfLoopHeaders(caller, OMNIROUTE_BASE_URL);
+  const timeout = AbortSignal.timeout(upstreamTimeoutMs());
   const res = await fetch(url, {
     ...options,
     headers,
-    // Stop the upstream call when the task is cancelled (orsurf-20), not only after 30 s.
-    signal: options.signal
-      ? AbortSignal.any([AbortSignal.timeout(30000), options.signal])
-      : AbortSignal.timeout(30000),
+    // Stop the upstream call when the task is cancelled (orsurf-20), not only at the timeout.
+    signal: options.signal ? AbortSignal.any([timeout, options.signal]) : timeout,
     // Never follow a redirect while carrying the caller's API key.
     redirect: "error",
   });

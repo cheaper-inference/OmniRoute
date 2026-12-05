@@ -143,6 +143,9 @@ export type A2ASkillHandler = (
 export const A2A_SKILL_HANDLERS: Record<string, A2ASkillHandler> = {
   "smart-routing": async (task, caller) => {
     const skillModule = await import("./skills/smartRouting");
+    // A cancel or the TTL can end the task while the module loads. Its abort signal is gone by
+    // then, so the upstream call would run on with nothing to stop it.
+    if (task.state !== "working") throw new Error(`Task ${task.id} is ${task.state}`);
     return skillModule.executeSmartRouting(task, caller);
   },
   "quota-management": async (task, caller) => {
