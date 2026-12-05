@@ -85,11 +85,16 @@ jobs:
       candidateBase: ${{ steps.candidate.outputs.BASE_SHA }}
       # 'true' on an omni-queue pre-admission ref (omni-queue/<base>/pf<PR>-<sha12>, as
       # scripts/merge-queue/candidate-base.mjs reads it), 'false' on every other omni-queue ref,
-      # empty on every other event. On a pre-admission ref only this job, `lint` and
-      # `candidate-preflight` run: every other job puts `needs.changes.outputs.preflight != 'true'`
-      # in front of its condition, or never runs there anyway (the pull-request-only jobs, and
-      # Coverage and SonarQube behind the skipped Unit Tests). A job added to this file takes the
-      # term too, unless it belongs on that ref (tests/unit/merge-queue/workflows.test.mjs).
+      # empty on every other event. On a pre-admission ref where this job succeeds, only this job,
+      # `lint` and `candidate-preflight` run: every other job puts
+      # `needs.changes.outputs.preflight != 'true'` in front of its condition, or never runs there
+      # anyway (the pull-request-only jobs, and Coverage and SonarQube behind the skipped Unit
+      # Tests). If this job fails at or before the step that gives the output, the term is true:
+      # `lint` and `candidate-preflight` are skipped and the three jobs whose condition starts
+      # with a status function (`quality-gate`, `admission-verdict`, `ci-summary`) still run, as
+      # on any other ref. Nothing reads their result on a pre-admission ref. A job added to this
+      # file takes the term too, unless it belongs on that ref
+      # (tests/unit/merge-queue/workflows.test.mjs).
       preflight: ${{ steps.candidate.outputs.PREFLIGHT }}
     steps:
       # Shallow on purpose. Every other job waits for this one (`needs: changes`), and the

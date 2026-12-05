@@ -1145,9 +1145,16 @@ output to `true`, from the `PREFLIGHT=` line of `candidate-base.mjs`. Then:
 - every other job a batch candidate runs is skipped: 20 jobs carry the term
   `needs.changes.outputs.preflight != 'true'` in front of their condition, `Gate / CI` and
   `CI Dashboard` among them, and `Coverage` and `SonarQube` wait for a job that term skips. No
-  `Gate / CI` check exists on a preflight commit;
+  `Gate / CI` check exists on that commit;
 - `quality.yml` does not start: its `push` trigger carries the negative pattern
   `!omni-queue/*/pf*`.
+
+The first two points hold when `Change Classification` succeeds. If it fails at or before the
+step that resolves the candidate base, it gives no `preflight` output and the term is true:
+`Lint` and `Candidate Pre-flight (static)` are skipped, and the three jobs whose condition starts
+with a status function still run, as on any other ref: `Quality Ratchet`, `Gate / CI` and
+`CI Dashboard`. A red `Gate / CI` can then exist on a preflight commit. Nothing reads the result
+of those three jobs on a preflight ref.
 
 On every other ref the output is `false` (a batch ref, a base-check ref) or empty (the step that
 resolves the candidate base does not run), the term is true, and it changes no job. The output
