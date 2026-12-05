@@ -2,29 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b4",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b4-309cdb21f4c5",
-    "candidateSha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
-    "baseSha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
-    "treeSha": "a1281c3fe66ca1c9b7281a3eb714958029fcaa95",
-    "prs": [
-      {
-        "n": 22242,
-        "head": "7982195e678dcf51d98ee5933423d57b48011766",
-        "title": "fix(sse): list verified uncapped free models from four existing providers (plan 05 W07)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-05T18:31:55Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-05T18:37:53.733Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
+      "ref": "omni-queue/release-v3.8.56/b4-309cdb21f4c5",
+      "status": "green",
+      "startedAt": "2026-12-05T18:37:53.733Z",
+      "signatures": []
+    },
     {
       "baseSha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
       "ref": "omni-queue/release-v3.8.56/b3-6e1d491d0988",
@@ -53,8 +39,8 @@
   "counters": {
     "batchSeq": 4,
     "ciRuns": 4,
-    "landedPrs": 4,
-    "landedBatches": 3,
+    "landedPrs": 5,
+    "landedBatches": 4,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -272,12 +258,28 @@
       ],
       "sha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47556811548"
+    },
+    {
+      "at": "2026-12-05T18:58:50.150Z",
+      "type": "land-blessed",
+      "batchId": "b4",
+      "prs": [
+        22242
+      ],
+      "sha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47556811548"
+    },
+    {
+      "at": "2026-12-05T18:58:52.677Z",
+      "type": "landed",
+      "batchId": "b4",
+      "prs": [
+        22242
+      ],
+      "sha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47556811548"
     }
   ],
-  "updatedAt": "2026-12-05T18:58:48.079Z",
-  "lastFullReadAt": "2026-12-05T18:54:33.258Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-05T18:58:48.079Z"
-  }
+  "updatedAt": "2026-12-05T18:58:56.854Z"
 }
