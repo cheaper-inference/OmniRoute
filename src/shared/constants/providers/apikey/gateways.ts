@@ -213,6 +213,18 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "CG",
     website: "https://cloudgpu.app/api",
   },
+  genmagic: {
+    id: "genmagic",
+    serviceKinds: ["llm"],
+    alias: "genmagic",
+    name: "GenMagic",
+    icon: "auto_awesome",
+    color: "#1D74F5",
+    textIcon: "GM",
+    website: "https://genmagic.co/developers",
+    apiHint:
+      "Create a GenMagic API key at https://genmagic.co/get-api-key (pay-as-you-go, no subscription).",
+  },
   fastrouter: {
     id: "fastrouter",
     serviceKinds: ["llm"],
