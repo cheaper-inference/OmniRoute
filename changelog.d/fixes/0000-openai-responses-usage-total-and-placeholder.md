@@ -1,2 +1,0 @@
-- **fix(sse):** a Chat Completions upstream that reports a zero or negative `total_tokens` now gives a Responses client `input + output` as the total, not the bad number
-- **fix(sse):** a zero usage placeholder after `finish_reason` no longer ends the Responses stream early, so `response.completed` carries the real trailing usage
