@@ -12,6 +12,20 @@ export interface QuotaPreflightConnection {
   quotaWindowThresholds?: Record<string, number> | null;
 }
 
+/** Provider-window default lookup chain: exact provider id, then canonical family parent. */
+function providerWindowDefaultsFor(
+  policy: QuotaPreflightPolicy,
+  provider: string
+): Record<string, number> {
+  const exact = policy.providerWindowDefaults[provider];
+  if (provider === "kimi-coding-apikey") {
+    const family = policy.providerWindowDefaults["kimi-coding"];
+    if (family && exact) return { ...family, ...exact };
+    if (family) return family;
+  }
+  return exact || {};
+}
+
 /** The dispatch latency gate, without fetching quota or claiming a connection lease. */
 export function shouldApplyQuotaCutoff(
   provider: string,
@@ -25,7 +39,7 @@ export function shouldApplyQuotaCutoff(
     return false;
   return (
     Object.keys(connection.quotaWindowThresholds || {}).length > 0 ||
-    Object.keys(policy.providerWindowDefaults[provider] || {}).length > 0 ||
+    Object.keys(providerWindowDefaultsFor(policy, provider)).length > 0 ||
     isQuotaPreflightEnabled(connection as Record<string, unknown>) ||
     creditOptIn ||
     policy.enabled === true ||
@@ -49,10 +63,11 @@ export function resolveMinRemainingPercent(
 ): number {
   const connection = connectionValue as QuotaPreflightConnection;
   if (windowName !== null) {
+    const defaults = providerWindowDefaultsFor(policy, provider);
     for (const name of lookupWindowNames(provider, windowName)) {
       const override = (connection.quotaWindowThresholds || {})[name];
       if (typeof override === "number") return override;
-      const providerDefault = (policy.providerWindowDefaults[provider] || {})[name];
+      const providerDefault = defaults[name];
       if (typeof providerDefault === "number") return providerDefault;
     }
   }
@@ -73,7 +88,7 @@ export function isConfiguredCutoff(
   const connection = connectionValue as QuotaPreflightConnection;
   if (windowName !== null) {
     const overrides = connection.quotaWindowThresholds || {};
-    const defaults = policy.providerWindowDefaults[provider] || {};
+    const defaults = providerWindowDefaultsFor(policy, provider);
     for (const name of lookupWindowNames(provider, windowName)) {
       if (Object.hasOwn(overrides, name) || Object.hasOwn(defaults, name)) return true;
     }

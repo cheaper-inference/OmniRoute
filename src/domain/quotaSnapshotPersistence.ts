@@ -106,12 +106,24 @@ function quotaWindowSnapshotIsCurrent(
 /** Interpretation-only snapshot metadata; the Codex owner epoch is opaque, never credentials. */
 function quotaSnapshotMetadata(
   codexOwnerEpoch: string | null,
-  fractionReported: boolean
+  fractionReported: boolean,
+  displayName?: string,
+  windowSeconds?: number | null
 ): string | null {
-  if (!codexOwnerEpoch && fractionReported) return null;
+  const cleanDisplayName =
+    typeof displayName === "string" && displayName.trim() ? displayName.trim() : null;
+  const cleanWindowSeconds =
+    typeof windowSeconds === "number" && Number.isFinite(windowSeconds) && windowSeconds > 0
+      ? windowSeconds
+      : null;
+  if (!codexOwnerEpoch && fractionReported && !cleanDisplayName && cleanWindowSeconds === null) {
+    return null;
+  }
   return JSON.stringify({
     ...(!fractionReported ? { fractionReported: false } : {}),
     ...(codexOwnerEpoch ? { codexOwnerEpoch } : {}),
+    ...(cleanDisplayName ? { displayName: cleanDisplayName } : {}),
+    ...(cleanWindowSeconds !== null ? { windowSeconds: cleanWindowSeconds } : {}),
   });
 }
 
@@ -178,7 +190,12 @@ function persistOneQuotaWindow(
       next_reset_at: normalized.resetAt,
       window_duration_ms: entry.windowDurationMs ?? null,
       // Persist only the interpretation, never the raw provider payload.
-      raw_data: quotaSnapshotMetadata(codexOwnerEpoch, fractionReported),
+      raw_data: quotaSnapshotMetadata(
+        codexOwnerEpoch,
+        fractionReported,
+        normalized.displayName,
+        normalized.windowSeconds
+      ),
     });
   } catch (error) {
     console.error("[quotaCache] Failed to save snapshot:", error);

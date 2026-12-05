@@ -57,7 +57,13 @@ export function buildAutoQuotaThresholds(
   const quotaPreflight = (resilienceSettings ?? resolveResilienceSettings(null))?.quotaPreflight;
   const defaultThresholdPercent = quotaPreflight?.defaultThresholdPercent ?? 2;
   const warnThresholdPercent = quotaPreflight?.warnThresholdPercent ?? 20;
-  const providerWindowMap = asThresholdMap(quotaPreflight?.providerWindowDefaults?.[provider]);
+  const providerWindowMap =
+    provider === "kimi-coding-apikey"
+      ? {
+          ...asThresholdMap(quotaPreflight?.providerWindowDefaults?.["kimi-coding"]),
+          ...asThresholdMap(quotaPreflight?.providerWindowDefaults?.[provider]),
+        }
+      : asThresholdMap(quotaPreflight?.providerWindowDefaults?.[provider]);
   const perConnectionWindowOverrides = asThresholdMap(connection?.quotaWindowThresholds);
 
   return {
