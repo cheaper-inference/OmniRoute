@@ -17,6 +17,8 @@ export const LOCAL_ONLY_DASHBOARD_PATHS = [
   "/api/plugins",
   "/api/tools/traffic-inspector/capture-modes",
   "/api/services/cliproxy/status",
+  "/api/services/cliproxy/accounts",
+  "/api/services/cliproxy/logs",
   "/api/services/9router/status",
   "/api/services/mux/status",
   "/api/services/bifrost/status",

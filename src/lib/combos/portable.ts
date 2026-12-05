@@ -87,6 +87,7 @@ export function toPortableComboStep(step: unknown): unknown {
     const out: JsonRecord = { model: `${providerId}/${pattern}`, providerId };
     if (typeof step.weight === "number") out.weight = step.weight;
     if (typeof step.label === "string") out.label = step.label;
+    if (step.schedule !== undefined) out.schedule = step.schedule;
     return out;
   }
   const out: JsonRecord = {};

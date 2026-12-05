@@ -1,0 +1,1 @@
+- **fix(sse):** Retire ended free offers, refresh the AI Horde worker models, and require an API key for Pollinations generation while preserving the published token totals. (#21981)

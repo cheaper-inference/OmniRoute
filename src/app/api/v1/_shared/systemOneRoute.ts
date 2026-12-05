@@ -41,6 +41,12 @@ import {
   isSystemOneCloudflareBackendEnabled,
   isSystemOneOllamaLocalBackendEnabled,
 } from "@/shared/utils/featureFlags";
+import { getCachedProviderNodes } from "@/lib/db/readCache";
+import {
+  SYSTEM_ONE_NODE_ID_PREFIX,
+  SYSTEM_ONE_NODE_TYPE,
+} from "@/shared/constants/systemOneProvider";
+import { systemOneNodePrefixSchema } from "@/shared/validation/schemas/provider";
 
 function optionsResponse() {
   return new Response(null, {
@@ -64,25 +70,68 @@ export function systemOneModelsGet(pathname: string) {
     getSpecialtyModelsResponse(request, pathname, isSystemOneCatalogModel);
 }
 
+/** Model id travels only in the JSON body. Reject path-like or oversized ids anyway. */
+const CUSTOM_SYSTEM_ONE_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$/;
+
+function readCustomUpstreamModel(model: string): { prefix: string; upstreamModel: string } | null {
+  const separator = model.indexOf("/");
+  if (separator < 0) return null;
+  const prefix = model.slice(0, separator);
+  const upstreamModel = model.slice(separator + 1).trim();
+  if (
+    !upstreamModel ||
+    upstreamModel.includes("..") ||
+    !CUSTOM_SYSTEM_ONE_MODEL.test(upstreamModel) ||
+    !systemOneNodePrefixSchema.safeParse(prefix).success
+  ) {
+    return null;
+  }
+  return { prefix, upstreamModel };
+}
+
+async function resolveCustomTarget(model: string): Promise<SystemOneTarget | null> {
+  const parsed = readCustomUpstreamModel(model);
+  if (!parsed) return null;
+
+  const nodes = await getCachedProviderNodes();
+  const normalizedPrefix = parsed.prefix.toLowerCase();
+  const matches = nodes.filter(
+    (node) => String(node?.prefix ?? "").toLowerCase() === normalizedPrefix
+  );
+  if (matches.length !== 1) return null;
+  const node = matches[0];
+  if (node?.type !== SYSTEM_ONE_NODE_TYPE) return null;
+  if (typeof node.id !== "string" || !node.id.startsWith(SYSTEM_ONE_NODE_ID_PREFIX)) return null;
+  if (typeof node.baseUrl !== "string" || !node.baseUrl) return null;
+  return {
+    backend: "custom",
+    provider: node.id,
+    upstreamModel: parsed.upstreamModel,
+    upstreamUrl: node.baseUrl,
+  };
+}
+
 /**
  * Decisions backend for the request model, or the 400 to return: unknown model,
  * or a Cloudflare (#16676) / local Ollama (#14667) model while that backend's
  * default-off flag is off.
  */
-function resolveEnabledTarget(
+async function resolveEnabledTarget(
   model: string | undefined
-): { target: SystemOneTarget } | { rejection: Response } {
-  const target = resolveSystemOneTarget(model);
+): Promise<{ target: SystemOneTarget } | { rejection: Response }> {
+  const target = resolveSystemOneTarget(model) ?? (await resolveCustomTarget(model ?? ""));
   if (!target) {
     return {
       rejection: errorResponse(
         HTTP_STATUS.BAD_REQUEST,
         `Unknown decisions model: ${model ?? "(missing)"}. Use "typesafe/<model>", ` +
           `a bare jev-* alias, "openrouter/<vendor>/<model>" for OpenRouter-hosted decisions models, ` +
+          `"subq/subq-snap-preview" for SubQ Decisions, ` +
           `"cloudflare-ai/<jev|clef|clef-flash>" for Cloudflare Workers AI ` +
           `(needs the SYSTEMONE_CLOUDFLARE_BACKEND_ENABLED feature flag), ` +
           `or "ollama-local/<model>" for a local Ollama ` +
-          `(needs the SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED feature flag).`
+          `(needs the SYSTEMONE_OLLAMA_LOCAL_BACKEND_ENABLED feature flag), ` +
+          `or "<prefix>/<model>" for a configured System One node.`
       ),
     };
   }
@@ -145,7 +194,7 @@ async function postHandler(request: Request): Promise<Response> {
   const body = validation.data;
   const model = typeof body.model === "string" ? body.model.trim() : undefined;
 
-  const resolved = resolveEnabledTarget(model);
+  const resolved = await resolveEnabledTarget(model);
   if ("rejection" in resolved) return resolved.rejection;
   const { target } = resolved;
 
