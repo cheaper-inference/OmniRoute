@@ -21,8 +21,10 @@
 -- fact without overloading `resilience_actions` (compact counters, closed key set).
 --
 -- All four are NULL for rows written before this migration, for attempts that were not
--- rate-limited, and for 429 bodies without a QuotaFailure detail. `retry_delay_ms` and
--- `reset_at` are epoch milliseconds (`call_logs.detail_pending_until` precedent).
+-- rate-limited, and for 429 bodies without a QuotaFailure detail. `retry_delay_ms` is a
+-- duration in milliseconds, and `reset_at` is a Unix timestamp in milliseconds.
+-- The runner checks the four columns before recording an already complete schema and
+-- skips existing columns when completing a partial schema.
 
 ALTER TABLE call_logs ADD COLUMN quota_id TEXT DEFAULT NULL;
 ALTER TABLE call_logs ADD COLUMN quota_window TEXT DEFAULT NULL;
