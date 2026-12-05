@@ -14,9 +14,10 @@ export const ANTIGRAVITY_VERSION_FAILURE_BACKOFF_MS = 15 * 60 * 1000;
 // buckets for newer models (e.g. Gemini 3.7 Flash) to IDE clients >= 2.5.5, and the public
 // updater feed can lag behind that, so the resolver never reports anything older than this.
 export const ANTIGRAVITY_IDE_FALLBACK_VERSION = "2.5.5";
-// CLI floor: the Google GitHub release at the time it was pinned (#20306). The live release
-// still wins whenever the lookup succeeds; this is only what a failed lookup reports.
-export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.5.9";
+// CLI floor: the Google GitHub release when it was last pinned (1.5.25 on 2026-12-05; was
+// 1.5.9 from #20306). The live release still wins whenever the lookup succeeds; this is only
+// what a failed lookup reports, so it should stay close to what the backend accepts.
+export const ANTIGRAVITY_CLI_FALLBACK_VERSION = "1.5.25";
 // Upper bound on a version response body; the feeds answer with a few KiB.
 export const ANTIGRAVITY_VERSION_MAX_RESPONSE_BYTES = 512 * 1024;
 
