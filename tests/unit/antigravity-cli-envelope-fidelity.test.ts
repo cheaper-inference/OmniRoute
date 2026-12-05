@@ -24,6 +24,11 @@ import {
 } from "../../open-sse/services/antigravityVersion.ts";
 
 const originalFetch = globalThis.fetch;
+const originalEnv = {
+  ANTIGRAVITY_CLI_CL: process.env.ANTIGRAVITY_CLI_CL,
+  OMNIROUTE_ANTIGRAVITY_WRITE_TRAJECTORY_ACLS:
+    process.env.OMNIROUTE_ANTIGRAVITY_WRITE_TRAJECTORY_ACLS,
+};
 
 const cliCreds = {
   accessToken: "ag-cli-token",
@@ -32,11 +37,18 @@ const cliCreds = {
   providerSpecificData: { clientProfile: "cli" },
 };
 
+test.beforeEach(() => {
+  for (const name of Object.keys(originalEnv)) delete process.env[name];
+});
+
 test.afterEach(() => {
   globalThis.fetch = originalFetch;
   clearAntigravityCliTrajectories();
   clearAntigravityVersionCaches();
-  delete process.env.OMNIROUTE_ANTIGRAVITY_WRITE_TRAJECTORY_ACLS;
+  for (const [name, value] of Object.entries(originalEnv)) {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  }
 });
 
 test("CLI changelist table and User-Agent match agy 1.5.10 / 1.5.12 / 1.5.18", () => {
