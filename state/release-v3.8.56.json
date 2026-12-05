@@ -25,7 +25,7 @@
         "labeledAt": "2026-12-05T17:40:37Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-05T17:50:58.913Z",
     "attempts": 0,
     "bisect": null,
@@ -57,7 +57,8 @@
         "Gate / CI",
         "Package Artifact"
       ]
-    }
+    },
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -234,8 +235,29 @@
       "sha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
       "detail": "re-running the failed jobs of b3 once (Gate / CI, Package Artifact) before bisecting",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47552252099"
+    },
+    {
+      "at": "2026-12-05T18:18:19.140Z",
+      "type": "checks-green",
+      "batchId": "b3",
+      "prs": [
+        22234,
+        22237
+      ],
+      "sha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
+      "detail": "green after re-running Gate / CI, Package Artifact (flaky)",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Package Artifact"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47552850360"
     }
   ],
-  "updatedAt": "2026-12-05T18:12:22.950Z",
-  "lastFullReadAt": "2026-12-05T18:07:54.324Z"
+  "updatedAt": "2026-12-05T18:18:34.930Z",
+  "lastFullReadAt": "2026-12-05T18:07:54.324Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-05T18:18:34.930Z"
+  }
 }
