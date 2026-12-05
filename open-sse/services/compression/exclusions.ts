@@ -48,18 +48,28 @@ export function normalizeCompressionExclusions(raw: unknown): CompressionExclusi
 
 /**
  * True when the given target matches any configured exclusion pattern. Matches
- * case-insensitively against both the bare model id and the `provider/model`
- * composite, so `gpt-5-6`, `openai/gpt-5-6` and `openai/*` all work.
+ * case-insensitively against the bare model id, the `provider/model` composite and,
+ * for a routed combo request, both `combo/<name>` and the bare `<name>` (#22018),
+ * so `gpt-5-6`, `openai/gpt-5-6`, `openai/*`, `combo/sub` and `sub` all work.
  */
 export function isCompressionExcluded(
-  target: { provider?: string | null; model?: string | null },
+  target: {
+    provider?: string | null;
+    model?: string | null;
+    /** Routed combo name, e.g. `sub` or `combo/sub` (#22018). */
+    comboName?: string | null;
+  },
   exclusions: CompressionExclusions | undefined
 ): boolean {
   if (!exclusions || exclusions.length === 0) return false;
 
   const model = (target.model ?? "").trim().toLowerCase();
   const provider = (target.provider ?? "").trim().toLowerCase();
-  if (!model && !provider) return false;
+  const rawCombo = (target.comboName ?? "").trim().toLowerCase();
+  // Derive both spellings so an operator can write either `combo/<name>` or `<name>`.
+  const bareCombo = rawCombo.startsWith("combo/") ? rawCombo.slice("combo/".length) : rawCombo;
+  const comboQualified = bareCombo ? `combo/${bareCombo}` : "";
+  if (!model && !provider && !bareCombo) return false;
 
   const composite = provider && model ? `${provider}/${model}` : "";
 
@@ -68,6 +78,8 @@ export function isCompressionExcluded(
     const regex = compilePattern(pattern);
     if (model && regex.test(model)) return true;
     if (composite && regex.test(composite)) return true;
+    if (bareCombo && regex.test(bareCombo)) return true;
+    if (comboQualified && regex.test(comboQualified)) return true;
   }
   return false;
 }
