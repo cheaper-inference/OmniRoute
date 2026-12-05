@@ -1,5 +1,9 @@
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch } from "../api.mjs";
+import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
+import { findOnPath } from "../launch/core/resolve-bin.mjs";
 import { emit, maskSecret } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -51,7 +55,52 @@ const logsSchema = [
   { key: "status", header: "Status" },
 ];
 
-export function registerUsage(program) {
+function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
+  const { output, timeout } = cmd.optsWithGlobals();
+  if (output !== "table" && output !== "json") {
+    process.stderr.write("Antigravity usage supports text and JSON. Use --output json for JSON.\n");
+    process.exitCode = 1;
+    return;
+  }
+
+  const timeoutMs = Number(timeout);
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
+    process.stderr.write("Antigravity usage requires a positive --timeout in milliseconds.\n");
+    process.exitCode = 1;
+    return;
+  }
+
+  const env = { ...buildSafeCliLaunchEnv(), ...operatorProxyEnv };
+  const executableName = process.platform === "win32" ? "agy.exe" : "agy";
+  const binary = findOnPath(executableName, env.PATH ?? env.Path);
+  if (!binary) {
+    process.stderr.write(
+      "Antigravity CLI (agy) was not found on PATH. Install it: https://antigravity.google/docs/cli/tutorial\n"
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const args = opts.json || output === "json" ? ["usage", "--json"] : ["usage"];
+  const { status, signal, error } = spawnSync(resolve(binary), args, {
+    env,
+    shell: false,
+    stdio: ["ignore", "inherit", "inherit"],
+    windowsHide: true,
+    timeout: timeoutMs,
+    killSignal: "SIGKILL",
+  });
+  if (error?.code === "ETIMEDOUT") {
+    process.stderr.write("Antigravity quota lookup timed out.\n");
+  } else if (error) {
+    process.stderr.write(`Could not run agy usage: ${error.message}\n`);
+  } else if (signal) {
+    process.stderr.write(`agy usage was interrupted by ${signal}.\n`);
+  }
+  process.exitCode = status ?? 1;
+}
+
+export function registerUsage(program, { operatorProxyEnv } = {}) {
   const usage = program.command("usage").description(t("usage.description"));
 
   // analytics
@@ -80,6 +129,12 @@ export function registerUsage(program) {
     .option("--provider <id>", t("usage.quota.provider"))
     .option("--check", t("usage.quota.check"))
     .action(runUsageQuota);
+
+  usage
+    .command("agy")
+    .description("Show quota for the locally signed-in Antigravity CLI account")
+    .option("--json", "Write the native quota response as JSON")
+    .action((opts, cmd) => runNativeAgyUsage(opts, cmd, operatorProxyEnv));
 
   // logs
   usage

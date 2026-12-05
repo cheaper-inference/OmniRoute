@@ -17,16 +17,20 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+const nativeAgyUsage = isNativeAgyUsageCommand(process.argv);
 let updateNotifier = null;
 try {
-  updateNotifier = (await import("update-notifier")).default;
+  if (!nativeAgyUsage) updateNotifier = (await import("update-notifier")).default;
 } catch {
   // update-notifier is optional in pruned standalone environments
 }
 import { isNativeBinaryCompatible } from "../scripts/build/native-binary-compat.mjs";
 import { getNodeRuntimeSupport, getNodeRuntimeWarning } from "./nodeRuntimeSupport.mjs";
 import { getDefaultDataDir } from "./cli/data-dir.mjs";
-import { shouldProvisionStorageKey } from "./cli/utils/storageKeyProvision.mjs";
+import {
+  isNativeAgyUsageCommand,
+  shouldProvisionStorageKey,
+} from "./cli/utils/storageKeyProvision.mjs";
 import { formatCliError } from "./cli/utils/formatCliError.mjs";
 import { isVersionFastPath } from "./cli/utils/versionFastPath.mjs";
 import { isStdoutData } from "./cli/utils/stdoutIsData.mjs";
@@ -48,6 +52,19 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT = join(__dirname, "..");
+
+// Capture the terminal's proxy settings before loading any OmniRoute .env files.
+const proxyKeys = new Set([
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+]);
+const operatorProxyEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([key]) => proxyKeys.has(key))
+);
 
 // Fast-path a bare `--version`/`-V` query BEFORE the tsx/esm registration, the
 // polyfill import, env-file loading, or Commander's command registration (~70
@@ -282,13 +299,13 @@ function loadEnvFile() {
   }
 }
 
-loadEnvFile();
+if (!nativeAgyUsage) loadEnvFile();
 
 // Next.js has no android branch in getCacheDirectory(): if ~/.cache (and tmp)
 // do not already exist it aborts the instrumentation hook, and every request
 // then returns a silent HTTP 500 even though the CLI still looks "running".
 // Create the cache dir (and set XDG_CACHE_HOME when unset) before serve/Next.
-{
+if (!nativeAgyUsage) {
   const { ensureAndroidCacheDir } = await import("./cli/utils/ensureAndroidCacheDir.mjs");
   ensureAndroidCacheDir();
 }
@@ -436,7 +453,7 @@ try {
   const { createProgram, loadCliPlugins } = await import(
     pathToFileURL(join(ROOT, "bin", "cli", "program.mjs")).href
   );
-  const program = createProgram();
+  const program = createProgram({ operatorProxyEnv });
   await loadCliPlugins(program);
   await program.parseAsync(process.argv);
 } catch (err) {
