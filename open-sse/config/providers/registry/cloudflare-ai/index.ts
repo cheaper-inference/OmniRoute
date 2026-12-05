@@ -26,27 +26,14 @@ export const cloudflare_aiProvider: RegistryEntry = {
       contextLength: 32768,
     },
     {
-      id: "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
-      name: "DeepSeek R1 Distill 32B (🆓)",
-      contextLength: 80000,
-    },
-    {
       id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
       name: "Llama 3.3 70B (FP8 Fast 🆓 ~150 resp/day)",
       contextLength: 24000,
     },
-    { id: "@cf/meta/llama-3.2-3b-instruct", name: "Llama 3.2 3B (🆓)", contextLength: 80000 },
-    { id: "@cf/qwen/qwq-32b", name: "QwQ 32B (🆓)", contextLength: 24000 },
     {
       id: "@cf/zai-org/glm-4.7-flash",
       name: "GLM 4.7 Flash (🆓)",
       contextLength: 131072,
-    },
-    {
-      id: "@cf/moonshotai/kimi-k2.6",
-      name: "Kimi K2.6 (🆓)",
-      contextLength: 262144,
-      supportsVision: true,
     },
     { id: "@cf/google/gemma-4-26b-a4b-it", name: "Gemma 4 26B (🆓)", contextLength: 262144 },
     // context_window from developers.cloudflare.com/workers-ai/models/mistral-small-3.1-24b-instruct/

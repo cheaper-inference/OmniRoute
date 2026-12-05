@@ -19,6 +19,7 @@ import { getExecutionConnectionId } from "./executionCredentials.ts";
 import {
   resolveAccountSemaphoreKey,
   resolveAccountSemaphoreMaxConcurrency,
+  resolveCappedTrackedAccountConcurrency,
   resolveModelSemaphore,
 } from "./executorHelpers.ts";
 import {
@@ -43,6 +44,7 @@ import {
 } from "../../config/codexTurnState.ts";
 import { HTTP_STATUS, STREAM_RECOVERY } from "../../config/constants.ts";
 import { parseRetryAfterMs } from "../../services/apiKeyRotator.ts";
+import { readCappedUpstreamRetryAfterMs } from "../../services/upstreamRetryAfter.ts";
 import { createRecoverableStream, makeContinuationBody } from "../../services/streamRecovery.ts";
 import { maybeWrapLengthContinuation } from "../../services/streamLengthContinuation.ts";
 import { persistCodexChildQuotaResponse } from "../../services/codexAccount/index.ts";
@@ -90,6 +92,7 @@ import { buildContinuationLogHooks } from "./recoveryTraceLogging.ts";
 import { formatStreamRecoveryRetryWarning } from "./streamErrorResult.ts";
 import { injectSystemPromptPostTranslation } from "../../services/systemPrompt.ts";
 import type { ToolDisclosureConfig } from "../../utils/toolDisclosure.ts";
+import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import { readComboDispatchFlags } from "../../services/combo/reasoningCheckpoint.ts";
 
 export type ChatCoreExecutorResult = {
@@ -111,9 +114,12 @@ export type ChatCoreExecutorResult = {
 };
 
 export type TrustedEffortContext = {
+  modelRequestDefaultsOutputLimit?: number;
+  modelRequestDefaultsById?: Parameters<typeof prepareUpstreamBody>[0]["modelRequestDefaultsById"];
   originModel?: string;
   resolvedThinkingEffort?: string | null;
   defaultThinkingEffort?: string | null;
+  modelServiceTier?: ModelServiceTierSelection;
 };
 
 type ChatLog =
@@ -168,6 +174,8 @@ export type ExecuteProviderRequestDeps = {
   ) => void;
   requestedModel: string;
   resilienceSettings: ResilienceSettings;
+  /** B12: per-provider ceiling (ms) for a wait taken from the upstream Retry-After header. */
+  retryAfterHeaderMaxMs?: number;
   settings: Record<string, unknown> | null | undefined;
   toolDisclosure?: ToolDisclosureConfig | null;
   skipUpstreamRetry: boolean;
@@ -244,6 +252,7 @@ export async function executeProviderRequest(
     recordKeyHealthStatus,
     requestedModel,
     resilienceSettings,
+    retryAfterHeaderMaxMs,
     settings,
     skipUpstreamRetry,
     nonReplayableRequest = false,
@@ -280,7 +289,9 @@ export async function executeProviderRequest(
           transport,
           failureDetail,
           response.status === HTTP_STATUS.RATE_LIMITED
-            ? parseRetryAfterMs(response.headers.get("retry-after"))
+            ? retryAfterHeaderMaxMs === undefined
+              ? parseRetryAfterMs(response.headers.get("retry-after"))
+              : readCappedUpstreamRetryAfterMs(response.headers, retryAfterHeaderMaxMs, Date.now())
             : null
         ),
       response.ok
@@ -345,9 +356,11 @@ export async function executeProviderRequest(
           const fencedCredentialsRefreshed: typeof onCredentialsRefreshed = onCredentialsRefreshed
             ? (next) => runWithCodexConnectionFence(ownerFence, () => onCredentialsRefreshed(next))
             : undefined;
+          const rateLimitProtectionEnabled =
+            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId);
           const configuredAccountConcurrency = resolveAccountSemaphoreMaxConcurrency(
             execCreds,
-            typeof attemptConnectionId === "string" && isRateLimitEnabled(attemptConnectionId)
+            rateLimitProtectionEnabled
           );
           const accountSemaphoreKey = resolveAccountSemaphoreKey({
             provider,
@@ -366,13 +379,18 @@ export async function executeProviderRequest(
           const providerDefaultConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]
               ?.defaultConnectionConcurrency;
-          const accountSemaphoreMaxConcurrency = accountSemaphoreKey
-            ? resolveConnectionConcurrencyCap(
-                configuredAccountConcurrency,
-                providerDefaultConcurrency,
-                accountSemaphoreKey
-              )
-            : configuredAccountConcurrency;
+          // The resolved cap wins; an uncapped account with a fresh-session threshold stays counted.
+          const accountSemaphoreMaxConcurrency = resolveCappedTrackedAccountConcurrency(
+            accountSemaphoreKey
+              ? resolveConnectionConcurrencyCap(
+                  configuredAccountConcurrency,
+                  providerDefaultConcurrency,
+                  accountSemaphoreKey
+                )
+              : configuredAccountConcurrency,
+            execCreds,
+            rateLimitProtectionEnabled
+          );
           const providerConcurrency =
             resilienceSettings.providerQuotaOverrides[canonicalProviderKey]?.providerConcurrency ??
             0;
