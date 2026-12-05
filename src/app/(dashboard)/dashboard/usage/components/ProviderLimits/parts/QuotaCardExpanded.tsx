@@ -257,7 +257,7 @@ function QuotaDetailRow({
             </span>
           </span>
           <span className="truncate leading-none">
-            {formatQuotaLabel(q.name) || t("creditsLabel")}
+            {q.displayName || formatQuotaLabel(q.name) || t("creditsLabel")}
           </span>
         </span>
         <span

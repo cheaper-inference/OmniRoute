@@ -576,10 +576,10 @@ function parseProviderQuotas(providerId: string, data: any) {
       .filter(([key]) => key === "credits_usd" || key === "credits_reserved")
       .map(([key, quota]) =>
         buildCreditsQuota(
-          key === "credits_usd" ? "Available" : "Reserved",
+          key,
           Number(quota?.remaining ?? 0),
           safePercentage(quota?.remainingPercentage) ?? 0,
-          { currency: "USD" }
+          { currency: "USD", displayName: key === "credits_usd" ? "Available" : "Reserved" }
         )
       );
   }
