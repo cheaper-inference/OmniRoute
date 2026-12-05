@@ -19,6 +19,8 @@ export const short = (sha) => sha.slice(0, 12);
 /** A queue with config.preflight `enabled` (false, "shadow", true; "absent" = no block at all). */
 export function harness(enabled, { mode = "live", ...preflight } = {}) {
   const h = createHarness({ mode });
+  // The harness starts from the shipped config, which carries the block (off).
+  delete h.config.preflight;
   if (enabled !== "absent") {
     h.config.preflight = {
       enabled,

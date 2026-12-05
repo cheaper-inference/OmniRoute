@@ -10,6 +10,11 @@
 //                                       the App writes omni-queue/land on that commit (emergency
 //                                       exit for a hotfix, sync-back or base repair); you land it
 //   npm run queue -- why <PR>           eligibility verdict + reasons, computed locally
+//   npm run queue -- preflight --base <branch>
+//                                       the pre-admission (config.preflight) of one base, from
+//                                       its state alone: the counters, the entries by status, why
+//                                       PRs were admitted without a verdict, and each red of the
+//                                       stored history with what became of it
 //   npm run queue -- history [--base <branch>] [--limit <n>]
 //   npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>]
 //                            [--base <branch>] [--bisections]
@@ -48,9 +53,10 @@ import { execFile } from "node:child_process";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
+import { DEFAULT_CONFIG_PATH, PREFLIGHT_DEFAULTS, isManagedBase, loadConfig } from "./config.mjs";
 import {
   FREEZE_LABEL,
+  PREFLIGHT_STATUSES,
   RESUME_EXPECT_PREFIX,
   RESUME_REFUSED_PREFIX,
   STATE_BRANCH,
@@ -61,7 +67,7 @@ import {
   stateFilePath,
   validateState,
 } from "./contracts.mjs";
-import { parallelView, roundDecisionText } from "./dashboard.mjs";
+import { parallelView, preflightLine, preflightMode, roundDecisionText } from "./dashboard.mjs";
 import { createGit } from "./gitexec.mjs";
 import { createGitHubClient, readLandingFiles } from "./github.mjs";
 import {
@@ -70,6 +76,7 @@ import {
   readArchive,
   summarizeBisections,
 } from "./history-archive.mjs";
+import { preflightStanding } from "./preflight.mjs";
 import {
   cmdApproveList,
   cmdReady,
@@ -115,6 +122,9 @@ export const USAGE = [
   "                                           write omni-queue/land on one commit (approvers",
   "                                           only, workflow_dispatch); then land it yourself",
   "  why <PR>                                 why a PR is (not) eligible",
+  "  preflight --base <branch>                the pre-admission report: its counters, the entries",
+  "                                           by status, why PRs had no verdict, and each red with",
+  "                                           what became of it (reads the state, writes nothing)",
   "  history [--base <branch>] [--limit <n>]  recent queue events (default limit 20)",
   "  history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>]",
   "                                           every stored event of those UTC days, one JSON",
@@ -162,6 +172,7 @@ const COMMANDS = [
   "resume",
   "bless",
   "why",
+  "preflight",
   "history",
   "ready",
   "approve",
@@ -199,6 +210,7 @@ const ALLOWED_FLAGS = {
   resume: [],
   bless: ["--sha", "--reason"],
   why: [],
+  preflight: ["--base"],
   history: [
     "--base",
     "--limit",
@@ -517,6 +529,8 @@ async function cmdStatus(ctx) {
             `${sanitizeTitle(gone.why)} · runs cancelled by a later tick`
         );
       }
+      const preflight = preflightLine(state, config);
+      if (preflight) out(preflight);
       const c = state.counters;
       out(
         `counters: landed ${c.landedPrs} PRs / ${c.landedBatches} batches · CI runs ${c.ciRuns} · ` +
@@ -885,6 +899,7 @@ async function cmdWhy(ctx) {
     }`
   );
   out(`lane: ${lane ?? "none"}`);
+  out(preflightWhyLine({ config, state, pull, lane, labeledAt: a.labeledAt, now: now() }));
   for (const action of verdict.actions ?? []) {
     out(
       action.type === "removeLabel"
@@ -892,6 +907,202 @@ async function cmdWhy(ctx) {
         : `next tick would comment (${action.key})`
     );
   }
+  return 0;
+}
+
+// ───────────────────────────── the pre-admission (config.preflight) ─────────────────────────────
+
+/**
+ * The `preflight:` line of `why`: how the pre-admission stands for the PR's current head, from
+ * the stored entry (state.preflight) and the local config. Nothing is read from GitHub for it.
+ * "off" without the block or with `enabled: false`. In shadow every value starts with "shadow,
+ * changes nothing: ". For a PR in a lane the `queued` and `testing` values end with "; lane
+ * <lane>: not held" (eligibility.preflightReason never holds a lane PR).
+ */
+function preflightWhyLine({ config, state, pull, lane, labeledAt, now }) {
+  const mode = preflightMode(config);
+  if (mode === null) return "preflight: off";
+  const entry = state?.preflight?.[String(pull.number)];
+  const standing = preflightStanding(entry, pull.headSha, labeledAt);
+  const notHeld = lane ? `; lane ${lane}: not held` : "";
+  const red = () => {
+    const names = (entry.failedChecks ?? []).map((check) => sanitizeTitle(check?.name));
+    return `red on ${short(entry.baseSha)}: ${names.filter(Boolean).join(", ") || "?"}`;
+  };
+  let value;
+  if (standing === "none") value = "no entry for this head yet";
+  else if (standing === "queued") value = `queued since ${fmtTime(entry.since)}${notHeld}`;
+  else if (standing === "testing") {
+    value =
+      `testing on ${short(entry.baseSha)} since ${fmtTime(entry.startedAt ?? entry.since)} ` +
+      `(${sanitizeTitle(entry.batchId ?? "?")}, attempt ${Number(entry.attempt)})${notHeld}`;
+  } else if (standing === "green") {
+    const started = Date.parse(entry.startedAt ?? "");
+    const age = Math.floor((Date.parse(now) - started) / 60_000);
+    const maxAge = config.preflight.maxAgeMinutes ?? PREFLIGHT_DEFAULTS.maxAgeMinutes;
+    const until = Number.isNaN(started) ? null : new Date(started + maxAge * 60_000).toISOString();
+    value =
+      `green on ${short(entry.baseSha)}, ${Number.isNaN(age) ? "?" : age} min old ` +
+      `(holds until ${fmtTime(until)} if the tip moves)`;
+  } else if (standing === "red") value = red();
+  else if (standing === "relabeled") {
+    value = `${red()}; labeled again at ${fmtTime(labeledAt)}: waits for a new run`;
+  } else if (standing === "infra") {
+    value = `no verdict (${sanitizeTitle(entry.why ?? "no reason recorded")}): admitted without it`;
+  } else if (PREFLIGHT_STATUSES.includes(entry.status)) {
+    // preflightStanding "unknown" for a status this version writes: a red that proves nothing.
+    value = `${sanitizeTitle(entry.status)} without its base or its commit: it holds nothing`;
+  } else {
+    value = `status ${sanitizeTitle(entry.status)}, which this version does not read: it holds nothing`;
+  }
+  return `preflight: ${mode === "shadow" ? "shadow, changes nothing: " : ""}${value}`;
+}
+
+/**
+ * Why a PR was admitted without a verdict, by how the reason the tick wrote starts
+ * (PreflightEntry.why, and the detail of a preflight-infra event; tick admitWithoutVerdict,
+ * composePreflight, preflight.preflightExpiry). The last one takes every other reason: the
+ * outcome of a run that ended without a verdict for the second time.
+ */
+const NO_VERDICT_CAUSES = [
+  ["could not start", /^could not start\b/],
+  ["not composable on the tip", /^not composable on\b/],
+  ["no verdict in time", /^no verdict within\b/],
+  ["red on a base without a green verdict", /^base [0-9a-f]+ has no green verdict/],
+  ["run ended without a verdict", /(?:)/],
+];
+/** A composition that leaves the PR out: the one cause that writes no event and counts nothing. */
+const NOT_COMPOSABLE = NO_VERDICT_CAUSES[1][0];
+
+/** `reasons` counted by NO_VERDICT_CAUSES: cause → count, every cause present, in that order. */
+function noVerdictCauses(reasons) {
+  const counts = new Map(NO_VERDICT_CAUSES.map(([cause]) => [cause, 0]));
+  for (const reason of reasons) {
+    const [cause] = NO_VERDICT_CAUSES.find(([, start]) => start.test(String(reason ?? "")));
+    counts.set(cause, counts.get(cause) + 1);
+  }
+  return counts;
+}
+
+/** The first line of the report: the mode and the keys of config.preflight, as the config has them. */
+function preflightConfigLine(config) {
+  const block = config.preflight;
+  if (!block) return "preflight: off (no preflight block in the config)";
+  const mode = { true: "on", shadow: "shadow" }[String(block.enabled)] ?? "off";
+  const key = (name) => block[name] ?? PREFLIGHT_DEFAULTS[name];
+  return (
+    `preflight: ${mode} · checks ${key("checks").join(", ")} · concurrency ${key("concurrency")} · ` +
+    `maxAgeMinutes ${key("maxAgeMinutes")} · maxPendingMinutes ${key("maxPendingMinutes")}`
+  );
+}
+
+/** The counter lines of the report (state.preflightStats), or one line when nothing was counted. */
+function preflightCounterLines(stats) {
+  if (!stats) return ["counters: none (no preflight was counted on this base)"];
+  const n = (key) => Number(stats[key]) || 0;
+  return [
+    `counters since ${fmtTime(stats.since)}:`,
+    `  started ${n("started")} · abandoned ${n("abandoned")} (dropped before a verdict: runs, and ` +
+      "waits whose PR went into a candidate)",
+    `  verdicts: green ${n("green")} · red ${n("red")} · with a verdict ${n("green") + n("red")}`,
+    `  admitted without a verdict, with a preflight-infra event: ${n("infra")}`,
+    `  greens re-run on a moved tip after maxAgeMinutes (expired): ${n("expired")}`,
+    `  against the queue: false red ${n("falseRed")} · caught ${n("caught")} · missed ${n("missed")}`,
+  ];
+}
+
+/** The entry lines of the report (state.preflight): how many per status, and why the infra ones. */
+function preflightEntryLines(stored) {
+  const entries = Object.values(stored ?? {});
+  if (!entries.length) return ["entries now: none"];
+  const of = (status) => entries.filter((entry) => entry?.status === status);
+  const infra = of("infra");
+  const lines = [
+    `entries now: ${of("testing").length} testing · ${of("queued").length} queued · ` +
+      `${of("green").length} green · ${of("red").length} red · ${infra.length} without a verdict`,
+  ];
+  if (infra.length) {
+    const causes = [...noVerdictCauses(infra.map((entry) => entry.why))].map(
+      ([cause, count]) =>
+        `${cause} ${count}${cause === NOT_COMPOSABLE ? " (no event, not counted)" : ""}`
+    );
+    lines.push(`  without a verdict, by cause: ${causes.join(" · ")}`);
+  }
+  return lines;
+}
+
+/**
+ * One line per preflight-red event of `history` (oldest first), with what became of the PR: the
+ * first later event that names it, `landed` or `culprit-found`, else "open". The head and the
+ * first error are printed while the stored entry is still the red of that run (`stored`:
+ * state.preflight); the event itself carries neither.
+ */
+function preflightRedLines(history, stored) {
+  const lines = [];
+  history.forEach((event, at) => {
+    if (event.type !== "preflight-red") return;
+    const [n] = event.prs ?? [];
+    const later = history
+      .slice(at + 1)
+      .find((e) => ["landed", "culprit-found"].includes(e.type) && (e.prs ?? []).includes(n));
+    const outcome = later
+      ? `${later.type === "landed" ? "landed" : "culprit"} in ${later.batchId ?? "?"}`
+      : "open";
+    const entry = stored?.[String(n)];
+    const sameRun = entry?.status === "red" && isSha(event.sha) && entry.candidateSha === event.sha;
+    const checks = (event.failedChecks ?? []).map((check) => sanitizeTitle(check?.name));
+    const base = /\bbase ([0-9a-f]{7,40})\b/.exec(String(event.detail ?? ""))?.[1] ?? "?";
+    lines.push(
+      `  ${fmtTime(event.at)}  #${n} ${event.batchId ?? "?"}  ` +
+        `${sameRun ? `head ${short(entry.head)}  ` : ""}base ${base}  ` +
+        `${checks.filter(Boolean).join(", ") || "?"}  →  ${outcome}`
+    );
+    if (sameRun && entry.error) lines.push(`      first error: ${sanitizeTitle(entry.error)}`);
+  });
+  return lines;
+}
+
+/**
+ * `preflight --base <branch>`: the report of the pre-admission of one base, from its state
+ * document alone (the counters of state.preflightStats, the entries of state.preflight, the
+ * preflight-infra and preflight-red events of the stored history). It reads nothing else and
+ * writes nothing. The counters are printed whatever the mode: they outlive a turn-off.
+ */
+async function cmdPreflight(ctx) {
+  const { gh, config, flags, positionals, out } = ctx;
+  if (positionals.length) throw new UsageError("preflight takes no positional arguments");
+  if (!flags.base) throw new UsageError("preflight needs --base <branch>");
+  const base = requireManagedBase(config, flags.base);
+  const state = await loadState(gh, base);
+  out(`== ${base}`);
+  out(preflightConfigLine(config));
+  if (!state) {
+    out("state: none yet (the queue has not run on this base)");
+    return 0;
+  }
+  for (const line of preflightCounterLines(state.preflightStats)) out(line);
+  for (const line of preflightEntryLines(state.preflight)) out(line);
+  const history = state.history ?? [];
+  const infra = history.filter((event) => event.type === "preflight-infra");
+  out(`preflight-infra events in the stored history: ${infra.length}`);
+  if (infra.length) {
+    const causes = [...noVerdictCauses(infra.map((event) => event.detail))]
+      .filter(([cause]) => cause !== NOT_COMPOSABLE)
+      .map(([cause, count]) => `${cause} ${count}`);
+    out(`  by cause: ${causes.join(" · ")}`);
+  }
+  const reds = history.filter((event) => event.type === "preflight-red").length;
+  out(`preflight-red events in the stored history: ${reds}`);
+  if (!reds) return 0;
+  for (const line of preflightRedLines(history, state.preflight)) out(line);
+  out(
+    "  what became of a red: the first later event of the stored history that names its PR " +
+      "(landed, culprit-found); a landing at the red head is what false red counts"
+  );
+  out(
+    "the stored history holds the last 200 events; older ones: npm run queue -- history --archive " +
+      `--since <YYYY-MM-DD> --base ${base}`
+  );
   return 0;
 }
 
@@ -1097,6 +1308,8 @@ export async function runCli(argv, deps = {}) {
         return await cmdDispatch(ctx, command);
       case "why":
         return await cmdWhy(ctx);
+      case "preflight":
+        return await cmdPreflight(ctx);
       case "ready":
       case "approve":
         return await runReadyCommand(command, ctx, deps);

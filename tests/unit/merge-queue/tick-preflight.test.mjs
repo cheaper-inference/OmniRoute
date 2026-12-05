@@ -10,6 +10,7 @@ import {
   initialState,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
+import { rotatedByClock } from "../../../scripts/merge-queue/preflight.mjs";
 import { withoutInvalidPreflight } from "../../../scripts/merge-queue/tick.mjs";
 import {
   BASE0,
@@ -817,8 +818,13 @@ test("at most concurrency preflights test at once, oldest first", async () => {
 test("a lane PR takes the next free slot", async () => {
   // "full": every labeled PR is read on every tick. "batch" (shipped): with #9 in flight the
   // tick is lean and reads only as many more PRs as slots are free, so the lane PR must be the
-  // one it reads.
-  for (const snapshot of ["full", "batch"]) {
+  // one it reads. Without the lane rule a lean tick takes the PRs without an entry in an order
+  // that turns with the clock (preflight.rotatedByClock), which on some clocks puts #3 first by
+  // itself: the "batch" half runs on several clocks, and at least one of them would read another
+  // PR first.
+  const runs = [["full", 0], ...[0, 1, 2, 3, 4, 5].map((seconds) => ["batch", seconds])];
+  const firstByClockAlone = [];
+  for (const [snapshot, seconds] of runs) {
     const h = harness(true, { concurrency: 1 });
     h.config.inFlightSnapshot = snapshot;
     h.addPr(9);
@@ -828,14 +834,20 @@ test("a lane PR takes the next free slot", async () => {
     // Three PRs arrive while #9 is tested; #3 is a hotfix, labeled last.
     for (const n of [1, 2, 3]) h.addPr(n);
     h.addLane(3, h.config.lanes.hotfixLabel);
+    h.clock.advance(seconds / 60);
+    if (snapshot === "batch") firstByClockAlone.push(rotatedByClock([1, 2, 3], h.clock.now())[0]);
     await h.tick();
     assert.deepEqual(
       await statuses(h, [1, 2, 3]),
       snapshot === "full" ? ["queued", "queued", "testing"] : [undefined, undefined, "testing"],
-      snapshot
+      `${snapshot}, ${seconds} s`
     );
     assert.equal((await entryOf(h, 3)).batchId, "pf3");
   }
+  assert.ok(
+    firstByClockAlone.some((n) => n !== 3),
+    `on one of these clocks the turning order alone reads another PR first: ${firstByClockAlone}`
+  );
 });
 
 test("on a lean tick a lane PR is read before an older wait, hotfix before base repair", async () => {
@@ -865,6 +877,46 @@ test("on a lean tick a lane PR is read before an older wait, hotfix before base 
   report(h, await entryOf(h, 3), GREEN);
   assert.deepEqual((await readBy()).sort(), [2, 9]);
   assert.deepEqual(await statuses(h, [1, 2, 3]), ["queued", "testing", "green"]);
+});
+
+test("a lean tick says which PRs it read for a slot and which of them started", async () => {
+  const h = harness(true, { concurrency: 2 });
+  h.config.inFlightSnapshot = "batch";
+  h.addPr(9);
+  await store(h, { 9: decided(h, 9, "green") });
+  const composing = await h.tick();
+  assert.deepEqual(await inFlightPrs(h), [9]);
+  assert.ok(!said(composing, /lean tick/), "a tick that reads every labeled PR has no such line");
+  const leanLines = (result) => result.decisions.filter((line) => /lean tick/.test(line));
+  // Two PRs arrive while #9 is tested: #1 still waits for its own PR gates, #2 is ready.
+  h.addPr(1);
+  h.addPr(2);
+  h.world.prGates.set(1, "pending");
+  assert.deepEqual(leanLines(await h.tick()), [
+    "preflight: lean tick read #1, #2 for a slot; started #2",
+  ]);
+  assert.deepEqual(await statuses(h, [1, 2]), [undefined, "testing"]);
+  // One slot is left: #1 is read again, and still cannot start.
+  assert.deepEqual(leanLines(await h.tick()), [
+    "preflight: lean tick read #1 for a slot; started none",
+  ]);
+  // No slot is free: nothing is read for one, and the line says so.
+  h.config.preflight.concurrency = 1;
+  assert.deepEqual(leanLines(await h.tick()), [
+    "preflight: lean tick read none for a slot; started none",
+  ]);
+  // Off: the same ticks say nothing of the pre-admission.
+  for (const enabled of [false, "absent"]) {
+    const off = harness(enabled);
+    off.config.inFlightSnapshot = "batch";
+    off.addPr(9);
+    await off.tick();
+    off.addPr(1);
+    off.addPr(2);
+    const lean = await off.tick();
+    assert.deepEqual(await inFlightPrs(off), [9]);
+    assert.ok(!said(lean, /preflight/i), lean.decisions.join("\n"));
+  }
 });
 
 test("a lane PR composed while testing abandons its preflight", async () => {

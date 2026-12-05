@@ -935,6 +935,13 @@ class Tick {
     this.preflightFailed = false;
     /** PRs whose preflight this tick read as red: leanSnapshot reads them (their label goes). */
     this.preflightReds = new Set();
+    /**
+     * For the log line of a lean tick (noteLeanPreflights), and for nothing else: the PRs this
+     * tick read for a free slot (null: no lean tick, or nothing could start), and the PRs whose
+     * run it started.
+     */
+    this.preflightSlotReads = null;
+    this.preflightStarted = [];
     /** The base tip readPreflights read for the expiry of a green verdict (once, when needed). */
     this.preflightTipSha = undefined;
     /**
@@ -7285,6 +7292,7 @@ class Tick {
       const entries = this.s.preflight ?? {};
       const testing = Object.values(entries).filter((e) => e?.status === "testing").length;
       const free = Math.max(0, this.preflightConcurrency() - testing);
+      this.preflightSlotReads = [];
       if (!free) return reads;
       const carries = (pull, name) =>
         Boolean(name) &&
@@ -7315,7 +7323,8 @@ class Tick {
         ...waiting.map((pr) => pr.n),
         ...rotatedByClock(fresh, this.now()),
       ];
-      return [...reads, ...order.slice(0, free)];
+      this.preflightSlotReads = order.slice(0, free);
+      return [...reads, ...this.preflightSlotReads];
     } catch (error) {
       this.preflightFailed = true;
       this.note(`preflight: choosing the PRs to read failed (${error?.message ?? error})`);
@@ -7454,7 +7463,28 @@ class Tick {
       if (next.length) await this.composePreflights(next.map((n) => startable.get(n)));
       // A PR of this tick's batch that got no slot (shadow) does not keep a wait.
       this.dropIdlePreflights();
+      this.noteLeanPreflights();
     });
+  }
+
+  /**
+   * The one log line of a lean tick about the pre-admission: the PRs it read for a free slot
+   * (preflightReads) and the ones whose run started, by PR number. It is how the shadow period
+   * sees a PR that is read tick after tick without starting, and a PR that is never read. A log
+   * line only: nothing is stored and nothing decides on it. None on a tick that read every
+   * labeled PR, on a paused base, in a dry run, and while the pre-admission is off.
+   */
+  noteLeanPreflights() {
+    if (!this.preflightSlotReads) return;
+    const list = (numbers) =>
+      [...numbers]
+        .sort((a, b) => a - b)
+        .map((n) => `#${n}`)
+        .join(", ") || "none";
+    this.note(
+      `preflight: lean tick read ${list(this.preflightSlotReads)} for a slot; ` +
+        `started ${list(this.preflightStarted)}`
+    );
   }
 
   /**
@@ -7528,6 +7558,7 @@ class Tick {
       startedAt,
     });
     this.countPreflight("started");
+    this.preflightStarted.push(pr.n);
     this.note(`${batchId}: pushed #${pr.n} as ${ref} (preflight on ${head12(tip)})`);
   }
 
