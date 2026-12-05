@@ -29,6 +29,7 @@ import {
   report,
   runFields,
   said,
+  seed,
   short,
   statsOf,
   store,
@@ -302,6 +303,77 @@ test("a PR in flight is not judged by the preflight rule before landing", async 
     [[1]]
   );
   assert.equal(state.preflight, undefined, "the entry of a landed PR goes");
+
+  // Nor when a candidate is composed again out of PRs the queue already admitted: here the
+  // segments of a bisection. #2..#4 have no verdict (a tick with the pre-admission off for one
+  // tick admitted them); the red batch is cut in halves, each read again before it is composed.
+  const g = harness(true);
+  await greenBase(g);
+  const greens = {};
+  for (const n of [1, 2, 3, 4]) {
+    g.addPr(n);
+    greens[n] = decided(g, n, "green");
+  }
+  await store(g, greens);
+  g.world.culprits.add(1);
+  await g.tick();
+  const root = (await g.state()).inFlight;
+  assert.deepEqual(
+    root.prs.map((pr) => pr.n),
+    [1, 2, 3, 4]
+  );
+  await seed(g, (stored) => {
+    for (const n of [2, 3, 4]) delete stored.preflight[n];
+  });
+  g.runCi(root.candidateSha);
+  await g.tick();
+  const bisecting = await g.state();
+  const segments = bisecting.inFlight.bisect.segments.map((segment) => segment.map((pr) => pr.n));
+  assert.deepEqual(segments, [
+    [1, 2],
+    [3, 4],
+  ]);
+  assert.deepEqual(
+    bisecting.inFlight.prs.map((pr) => pr.n),
+    [1, 2],
+    "no PR the queue had admitted is withdrawn as preflight-pending"
+  );
+  assert.deepEqual(
+    bisecting.history.filter((e) => e.type === "pr-dequeued"),
+    []
+  );
+});
+
+test("the tick hands the rule a log and the repository address only with enabled true", async () => {
+  for (const enabled of ["absent", false, "shadow", true]) {
+    const h = harness(enabled);
+    h.addPr(1);
+    const seen = [];
+    const evaluate = h.modules.eligibility.evaluateEligibility;
+    h.modules.eligibility.evaluateEligibility = (pr, ctx) => {
+      seen.push(ctx);
+      return evaluate(pr, ctx);
+    };
+    await h.tick();
+    assert.equal(seen.length, 1, String(enabled));
+    const [ctx] = seen;
+    if (enabled === true) {
+      assert.equal(ctx.repoWeb, `https://github.com/${REPOSITORY}`);
+      assert.equal(typeof ctx.note, "function");
+      const before = h.logs.length;
+      ctx.note("a line of the rule");
+      assert.ok(h.logs.slice(before).some((line) => line.includes("a line of the rule")));
+    } else {
+      assert.deepEqual(Object.keys(ctx).sort(), [
+        "baseSha",
+        "config",
+        "freezeIssues",
+        "now",
+        "state",
+      ]);
+      assert.equal(ctx.config, h.config, "the very config object, as before");
+    }
+  }
 });
 
 // ───────────────────────────── the counters ─────────────────────────────

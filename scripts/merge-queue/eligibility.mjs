@@ -90,6 +90,8 @@ import { preflightStanding } from "./preflight.mjs";
  * @property {boolean} [noWait]        selectBatch only: never wait for batch.maxWaitMinutes, take
  *                                     the eligible PRs up to the batch size at once (a link of a
  *                                     stacked chain); batch.minSize still applies
+ * @property {(line: string) => void} [note]  where the pre-admission rule logs that it failed
+ *                                     for a PR (preflightReasonOrNone); absent: not logged
  * @property {string} [repoWeb]        the repository's web address ("https://github.com/o/r"):
  *                                     the preflight-red comment links the commit's checks page
  *                                     with it (preflightReason); without it the commit is named
@@ -594,6 +596,29 @@ export function preflightReason(pr, ctx, approval) {
 }
 
 /**
+ * preflightReason as evaluateEligibility applies it. The rule runs for every labeled PR of every
+ * tick, and the pre-admission fails open: whatever the rule throws (an entry or a config it
+ * cannot read) is "no preflight reason" for this PR, with one line to `ctx.note` when the caller
+ * gave one. It never fails the verdict of the PR, and every other rule still decides.
+ * @param {PrSnapshot} pr
+ * @param {EligibilityContext} ctx
+ * @param {Approval} approval
+ * @returns {{code: "preflight-pending"|"preflight-red", detail: string, actions: Action[]}|null}
+ */
+export function preflightReasonOrNone(pr, ctx, approval) {
+  try {
+    return preflightReason(pr, ctx, approval);
+  } catch (error) {
+    const why = String(error?.message ?? error)
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200);
+    ctx.note?.(`#${pr.number}: the preflight rule failed (${why}); no preflight reason`);
+    return null;
+  }
+}
+
+/**
  * True when PR `n` is part of what the state has in flight: the candidate, its bisection
  * segments, a parallel round, a link of a stacked chain or a red batch waiting for its base check.
  */
@@ -896,7 +921,7 @@ export function evaluateEligibility(pr, ctx) {
   const gatesNotGreen = prGatesReason(pr, ctx);
   if (gatesNotGreen) reason(gatesNotGreen.code, gatesNotGreen.detail);
 
-  const preflight = preflightReason(pr, ctx, approval);
+  const preflight = preflightReasonOrNone(pr, ctx, approval);
   if (preflight) {
     reason(preflight.code, preflight.detail);
     preflight.actions.forEach(act);

@@ -13,6 +13,7 @@ import {
 import {
   evaluateEligibility,
   preflightReason,
+  preflightReasonOrNone,
   waitsOn,
 } from "../../../scripts/merge-queue/eligibility.mjs";
 
@@ -333,4 +334,32 @@ test("preflight-pending waits on nobody, preflight-red on the author; both are c
   assert.deepEqual(waitsOn(makePr(), pending, makeCtx(null)).who, []);
   const red = judge(makePr(), RED);
   assert.deepEqual(waitsOn(makePr(), red, makeCtx(RED)).who, ["author"]);
+});
+
+test("a rule that throws gives no preflight reason and one log line, never a failed verdict", () => {
+  // An entry no validated state can hold: the red's failed checks are not a list.
+  const broken = { ...RED, failedChecks: 5 };
+  assert.throws(
+    () => preflightReason(makePr(), makeCtx(broken), { labeledAt: LABELED }),
+    TypeError
+  );
+  const notes = [];
+  const ctx = makeCtx(broken, { note: (line) => notes.push(line) });
+  const result = evaluateEligibility(makePr(), ctx);
+  assert.equal(result.eligible, true, "admitted as without the pre-admission");
+  assert.deepEqual(result.reasons, []);
+  assert.deepEqual(result.actions, []);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /^#101: the preflight rule failed \(.+\); no preflight reason$/);
+  assert.ok(!notes[0].includes("\n"));
+  // Every other rule still decides, and a context without a log is fine.
+  const draft = evaluateEligibility(makePr({ draft: true }), makeCtx(broken));
+  assert.deepEqual(codes(draft), ["draft"]);
+  assert.equal(preflightReasonOrNone(makePr(), makeCtx(broken), { labeledAt: LABELED }), null);
+  // A rule that does not throw is passed through as it is.
+  const approval = { labeledAt: LABELED };
+  assert.deepEqual(
+    preflightReasonOrNone(makePr(), makeCtx(RED), approval),
+    preflightReason(makePr(), makeCtx(RED), approval)
+  );
 });

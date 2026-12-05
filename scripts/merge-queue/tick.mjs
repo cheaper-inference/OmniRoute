@@ -1970,7 +1970,8 @@ class Tick {
     let frozen = null;
     if (!prs.length) return { valid, dropped, frozen, snapshots };
     const ctx = {
-      config: this.config,
+      // The PRs read here were admitted already: the pre-admission rule asks nothing of them.
+      config: this.configWithoutPreflightRule(),
       freezeIssues: await this.freezeIssues(),
       state: this.s,
       now: this.now(),
@@ -6310,8 +6311,11 @@ class Tick {
       state: this.s,
       baseSha,
       now: this.now(),
-      // The preflight-red comment links the checks page of the preflight commit.
-      ...(this.preflightMode() === true ? { repoWeb: this.repoWeb } : {}),
+      // The preflight-red comment links the checks page of the preflight commit; a rule that
+      // throws for a PR says so in the tick's log.
+      ...(this.preflightMode() === true
+        ? { repoWeb: this.repoWeb, note: (line) => this.note(line) }
+        : {}),
     };
     const entries = [];
     const candidates = [];
@@ -6861,7 +6865,17 @@ class Tick {
    * is never held by a verdict this tick could not read or start.
    */
   eligibilityConfig() {
-    if (!this.preflightFailed || !this.config.preflight) return this.config;
+    return this.preflightFailed ? this.configWithoutPreflightRule() : this.config;
+  }
+
+  /**
+   * this.config with the pre-admission rule off: the same object unless `preflight.enabled` is
+   * `true`. It is what judges PRs the queue already admitted (revalidate: before a landing, at
+   * a recomposition, for the segments of a bisection): their candidate is their verdict, so a
+   * preflight verdict that is missing or expired changes nothing for them.
+   */
+  configWithoutPreflightRule() {
+    if (this.config.preflight?.enabled !== true) return this.config;
     return { ...this.config, preflight: { ...this.config.preflight, enabled: false } };
   }
 
