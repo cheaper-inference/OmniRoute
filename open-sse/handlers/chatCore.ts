@@ -285,6 +285,7 @@ import {
 import {
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
+  clientSentHonoredCacheControl,
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
@@ -2442,6 +2443,7 @@ async function handleChatCoreInner({
     targetModel: effectiveModel,
     settings: { alwaysPreserveClientCache: cacheControlMode },
     connectionCacheOverride,
+    clientSentCacheControl: clientSentHonoredCacheControl(provider, body),
   });
 
   if (preserveCacheControl) {
