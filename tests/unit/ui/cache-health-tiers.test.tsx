@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import CacheHealthTab from "@/app/(dashboard)/dashboard/analytics/CacheHealthTab";
 
@@ -11,6 +11,8 @@ const summary = {
   totalCalls: 3,
   cacheReadTotal: 500,
   cacheWriteTotal: 150,
+  cacheReadUnreportedCalls: 0,
+  unclassifiedCalls: 0,
   writeReadRatio: 0.3,
   warmCalls: 2,
   coldCalls: 1,
@@ -72,6 +74,118 @@ it("shows the real reported zero estimate", async () => {
   );
   render(<CacheHealthTab />);
   expect(await screen.findByText("$0.000000")).toBeTruthy();
+});
+
+it("keeps partial cache measurements visible without showing a missing read as zero", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        ...summary,
+        totalCalls: 1,
+        cacheReadTotal: 0,
+        cacheWriteTotal: 25,
+        cacheReadUnreportedCalls: 1,
+        unclassifiedCalls: 1,
+        warmCalls: 0,
+        coldCalls: 0,
+        verdict: "no-data",
+        byModel: [
+          {
+            model: "partial-model",
+            calls: 1,
+            cacheReadTotal: 0,
+            cacheWriteTotal: 25,
+            cacheReadUnreportedCalls: 1,
+            cacheWriteUnreportedCalls: 0,
+            unclassifiedCalls: 1,
+            writeReadRatio: 25,
+            heavyWriteCalls: 0,
+          },
+        ],
+      })
+    )
+  );
+  render(<CacheHealthTab />);
+
+  const readLabel = await screen.findByText("Tokens read");
+  expect(within(readLabel.parentElement!).getByText("—")).toBeTruthy();
+  expect(within(screen.getByText("Tokens written").parentElement!).getByText("25")).toBeTruthy();
+  expect(within(screen.getByText("Write / read").parentElement!).getByText("—")).toBeTruthy();
+  expect(screen.queryByText("No calls with cache accounting in this window.")).toBeNull();
+  expect(screen.getByText(/Totals include reported counters only/)).toBeTruthy();
+
+  const modelCells = within(screen.getByRole("row", { name: /partial-model/ })).getAllByRole(
+    "cell"
+  );
+  expect(modelCells[2].textContent).toBe("—");
+  expect(modelCells[3].textContent).toBe("25");
+  expect(modelCells[4].textContent).toBe("—");
+});
+
+it("shows unknown writes and their distribution without fabricated zero statistics", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        ...summary,
+        totalCalls: 1,
+        cacheReadTotal: 100,
+        cacheWriteTotal: 0,
+        cacheWriteUnreportedCalls: 1,
+        unclassifiedCalls: 1,
+        warmCalls: 0,
+        coldCalls: 0,
+        verdict: "no-data",
+      })
+    )
+  );
+  render(<CacheHealthTab />);
+
+  const writeLabel = await screen.findByText("Tokens written");
+  expect(within(writeLabel.parentElement!).getByText("—")).toBeTruthy();
+  expect(within(screen.getByText("Tokens read").parentElement!).getByText("100")).toBeTruthy();
+  expect(screen.getByText("No reported write measurements.")).toBeTruthy();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});
+
+it("keeps reported zero cache totals and ratio visible", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        ...summary,
+        totalCalls: 1,
+        cacheReadTotal: 0,
+        cacheWriteTotal: 0,
+        writeReadRatio: 0,
+        warmCalls: 0,
+        coldCalls: 0,
+        uncachedCalls: 1,
+      })
+    )
+  );
+  render(<CacheHealthTab />);
+
+  const readLabel = await screen.findByText("Tokens read");
+  expect(within(readLabel.parentElement!).getByText("0")).toBeTruthy();
+  expect(within(screen.getByText("Tokens written").parentElement!).getByText("0")).toBeTruthy();
+  expect(within(screen.getByText("Write / read").parentElement!).getByText("0.00")).toBeTruthy();
+});
+
+it("labels partial totals and withholds ratios that combine incomplete measurements", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({ ...summary, cacheReadUnreportedCalls: 1, unclassifiedCalls: 1 })
+    )
+  );
+  render(<CacheHealthTab />);
+
+  const readLabel = await screen.findByText("Tokens read");
+  expect(within(readLabel.parentElement!).getByText("500")).toBeTruthy();
+  expect(within(screen.getByText("Write / read").parentElement!).getByText("—")).toBeTruthy();
+  expect(screen.getByText(/Totals include reported counters only/)).toBeTruthy();
 });
 
 it("shows loading, empty and error states without invented tier values", async () => {

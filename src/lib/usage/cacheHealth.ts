@@ -17,6 +17,7 @@
  *   - the per-model split, because a healthy model averages away a sick one.
  */
 
+import { storedCacheWriteUsage } from "@omniroute/open-sse/utils/cacheWriteUsage.ts";
 import { getDbInstance } from "@/lib/db/core";
 import type { UtilizationTimeRange } from "@/shared/types/utilization";
 import {
@@ -38,6 +39,9 @@ export interface CacheHealthModelSummary {
   calls: number;
   cacheReadTotal: number;
   cacheWriteTotal: number;
+  cacheReadUnreportedCalls: number;
+  cacheWriteUnreportedCalls: number;
+  unclassifiedCalls: number;
   writeReadRatio: number;
   heavyWriteCalls: number;
 }
@@ -48,6 +52,9 @@ export interface CacheHealthSummary extends CacheWriteSummary {
   totalCalls: number;
   cacheReadTotal: number;
   cacheWriteTotal: number;
+  cacheReadUnreportedCalls: number;
+  /** Calls missing at least one valid counter; never treated as cache misses. */
+  unclassifiedCalls: number;
   /** `write / max(read, 1)`. Below ~0.2 is a warm loop; above 1 the prefix is being repaid. */
   writeReadRatio: number;
   /** Read something and read at least as much as it wrote — the loop is working. */
@@ -56,7 +63,7 @@ export interface CacheHealthSummary extends CacheWriteSummary {
   coldCalls: number;
   /** Read, but rewrote more than it read — the prefix moved under it. */
   rewriteCalls: number;
-  /** Neither read nor wrote: this route simply does not cache. Not a fault. */
+  /** Both read and write were explicitly reported as zero. Not a fault. */
   uncachedCalls: number;
   writeP50: number;
   writeP90: number;
@@ -89,8 +96,8 @@ const MIN_MEANINGFUL_WRITE = 1024;
  */
 const HEAVY_WRITE_MEDIAN_FACTOR = 10;
 
-const num = (v: number | null | undefined): number =>
-  typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
+const counter = (v: number | null | undefined): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
 
 /** Nearest-rank percentile over an ascending array. */
 function percentile(sortedAsc: number[], p: number): number {
@@ -111,6 +118,8 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
     totalCalls: 0,
     cacheReadTotal: 0,
     cacheWriteTotal: 0,
+    cacheReadUnreportedCalls: 0,
+    unclassifiedCalls: 0,
     writeReadRatio: 0,
     warmCalls: 0,
     coldCalls: 0,
@@ -131,30 +140,66 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
 
   let readTotal = 0;
   let writeTotal = 0;
+  let readUnreported = 0;
+  let unclassified = 0;
   let warm = 0;
   let cold = 0;
   let rewrite = 0;
   let uncached = 0;
   const writes: number[] = [];
-  const perModel = new Map<string, { calls: number; read: number; write: number; heavy: number }>();
+  const perModel = new Map<
+    string,
+    {
+      calls: number;
+      read: number;
+      write: number;
+      readUnreported: number;
+      writeUnreported: number;
+      unclassified: number;
+      heavy: number;
+    }
+  >();
+  const measuredRows = rows.map((r) => ({
+    ...r,
+    cacheRead: counter(r.cacheRead),
+    cacheCreation: storedCacheWriteUsage(
+      r.cacheCreation,
+      r.cacheCreation5m,
+      r.cacheCreation1h,
+      r.cacheCreationTierStatus
+    ).total,
+  }));
 
-  for (const r of rows) {
-    const read = num(r.cacheRead);
-    const write = num(r.cacheCreation);
-    readTotal += read;
-    writeTotal += write;
-    writes.push(write);
+  for (const r of measuredRows) {
+    const read = r.cacheRead;
+    const write = r.cacheCreation;
+    readTotal += read ?? 0;
+    writeTotal += write ?? 0;
+    if (read === null) readUnreported++;
+    if (write !== null) writes.push(write);
 
-    if (read === 0 && write === 0) uncached++;
+    if (read === null || write === null) unclassified++;
+    else if (read === 0 && write === 0) uncached++;
     else if (read === 0) cold++;
     else if (read >= write) warm++;
     else rewrite++;
 
     const key = r.model || "unknown";
-    const m = perModel.get(key) || { calls: 0, read: 0, write: 0, heavy: 0 };
+    const m = perModel.get(key) || {
+      calls: 0,
+      read: 0,
+      write: 0,
+      readUnreported: 0,
+      writeUnreported: 0,
+      unclassified: 0,
+      heavy: 0,
+    };
     m.calls++;
-    m.read += read;
-    m.write += write;
+    m.read += read ?? 0;
+    m.write += write ?? 0;
+    if (read === null) m.readUnreported++;
+    if (write === null) m.writeUnreported++;
+    if (read === null || write === null) m.unclassified++;
     perModel.set(key, m);
   }
 
@@ -164,21 +209,27 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
 
   let heavyCalls = 0;
   let heavyTokens = 0;
-  for (const r of rows) {
-    const write = num(r.cacheCreation);
-    if (write <= heavyWriteThreshold) continue;
+  for (const r of measuredRows) {
+    const write = r.cacheCreation;
+    if (write === null || write <= heavyWriteThreshold) continue;
     heavyCalls++;
     heavyTokens += write;
     const m = perModel.get(r.model || "unknown");
     if (m) m.heavy++;
   }
 
-  // Only calls that touched the cache at all get a say in the verdict — a route
-  // that never caches is an absence of caching, not a sick cache.
+  // Only complete measurements that touched the cache get a say in the verdict.
+  // Missing counters do not establish either a warm cache or a cache miss.
   const cacheTouching = warm + cold + rewrite;
   const warmShare = cacheTouching > 0 ? warm / cacheTouching : 1;
   const verdict: CacheHealthVerdict =
-    warmShare >= 0.6 ? "healthy" : warmShare >= 0.3 ? "degraded" : "thrash";
+    unclassified === rows.length
+      ? "no-data"
+      : warmShare >= 0.6
+        ? "healthy"
+        : warmShare >= 0.3
+          ? "degraded"
+          : "thrash";
 
   const byModel: CacheHealthModelSummary[] = [...perModel.entries()]
     .map(([model, m]) => ({
@@ -186,6 +237,9 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
       calls: m.calls,
       cacheReadTotal: m.read,
       cacheWriteTotal: m.write,
+      cacheReadUnreportedCalls: m.readUnreported,
+      cacheWriteUnreportedCalls: m.writeUnreported,
+      unclassifiedCalls: m.unclassified,
       writeReadRatio: ratio(m.write, m.read),
       heavyWriteCalls: m.heavy,
     }))
@@ -196,6 +250,8 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
     totalCalls: rows.length,
     cacheReadTotal: readTotal,
     cacheWriteTotal: writeTotal,
+    cacheReadUnreportedCalls: readUnreported,
+    unclassifiedCalls: unclassified,
     writeReadRatio: ratio(writeTotal, readTotal),
     warmCalls: warm,
     coldCalls: cold,
@@ -251,10 +307,9 @@ export interface CacheHealthResponse extends CacheHealthSummary {
 /**
  * Reads the cache columns of `call_logs` for the window and summarizes them.
  *
- * Only successful calls count: a 4xx/5xx never reached the provider cache, so
- * including them would dilute the ratio with requests that never had a chance
- * to hit. Rows where both counters are NULL are excluded at the SQL level —
- * those pre-date cache accounting and would show up as fake "uncached" calls.
+ * This view includes only successful calls. Rows without aggregate, tier, or
+ * diagnostic cache accounting are excluded at the SQL level. Partial
+ * measurements remain unclassified.
  */
 export function buildCacheHealthResponse(opts: {
   range: UtilizationTimeRange;
