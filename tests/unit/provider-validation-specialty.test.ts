@@ -867,6 +867,80 @@ test("google PSE validator rejects HTTP 400 (invalid key or cx) but keeps 429 va
   assert.deepEqual(statuses, [400, 429]);
 });
 
+test("google PSE validator probes the base URL saved on the connection", async () => {
+  const urls: string[] = [];
+  globalThis.fetch = async (url) => {
+    urls.push(String(url));
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  };
+
+  const custom = await validateProviderApiKey({
+    provider: "google-pse-search",
+    apiKey: "google-key",
+    providerSpecificData: {
+      cx: "engine-id",
+      baseUrl: " https://search.example.com/customsearch/v1/ ",
+    },
+  });
+  const blank = await validateProviderApiKey({
+    provider: "google-pse-search",
+    apiKey: "google-key",
+    providerSpecificData: { cx: "engine-id", baseUrl: "   " },
+  });
+
+  assert.equal(custom.valid, true);
+  assert.equal(blank.valid, true);
+  assert.equal(urls.length, 2);
+  assert.match(
+    urls[0],
+    /^https:\/\/search\.example\.com\/customsearch\/v1\?key=google-key&cx=engine-id&/
+  );
+  assert.match(
+    urls[1],
+    /^https:\/\/www\.googleapis\.com\/customsearch\/v1\?key=google-key&cx=engine-id&/
+  );
+});
+
+test("google PSE validator rejects a saved base URL that answers 404 or redirects", async () => {
+  let nextStatus = 404;
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /^https:\/\/search\.example\.com\/wrong\?key=/);
+    return new Response(nextStatus === 404 ? "not found" : null, {
+      status: nextStatus,
+      headers: nextStatus === 404 ? {} : { Location: "https://elsewhere.example.com/" },
+    });
+  };
+  const probe = () =>
+    validateProviderApiKey({
+      provider: "google-pse-search",
+      apiKey: "google-key",
+      providerSpecificData: { cx: "engine-id", baseUrl: "https://search.example.com/wrong" },
+    });
+
+  const missing = await probe();
+  assert.equal(missing.valid, false);
+  assert.equal(missing.error, "Google PSE validation failed. Check the base URL.");
+
+  // A redirect is never followed, so it already fails before any status policy applies.
+  for (const status of [301, 302, 307]) {
+    nextStatus = status;
+    const result = await probe();
+    assert.equal(result.valid, false, `HTTP ${status}`);
+    assert.equal(String(result.error).includes("google-key"), false, "the key is never echoed");
+  }
+});
+
+test("search validator keeps the lenient 404 policy for providers other than Google PSE", async () => {
+  globalThis.fetch = async () => new Response("not found", { status: 404 });
+
+  const linkup = await validateProviderApiKey({
+    provider: "linkup-search",
+    apiKey: "linkup-key",
+  });
+  assert.equal(linkup.valid, true);
+  assert.equal(linkup.error, null);
+});
+
 test("search validator keeps the lenient 400 policy for providers other than Google PSE", async () => {
   globalThis.fetch = async () =>
     new Response(JSON.stringify({ error: "bad request" }), { status: 400 });
@@ -1801,16 +1875,18 @@ test("specialty validator accepts Nous Research credentials on chat completions"
 test("BytePlus key validation reaches the Ark endpoint instead of 'not supported' (#3877)", async () => {
   // #3877: byteplus was in APIKEY_PROVIDERS but never registered in the routing
   // registry, so validation returned {unsupported:true} → UI showed "invalid" for any
-  // key. With the registry entry, a valid ark-... key probes the Ark /models endpoint
-  // with Bearer auth and validates.
-  let probedModelsUrl: string | null = null;
-  globalThis.fetch = async (url, init = {}) => {
+  // key. An existing connection with no endpoint mode uses the Standard chat
+  // probe, which checks that the key can use the ModelArk surface.
+  let probedChatUrl: string | null = null;
+  globalThis.fetch = async (url, init: RequestInit = {}) => {
     const target = String(url);
-    if (target === "https://ark.ap-southeast.bytepluses.com/api/v3/models") {
-      probedModelsUrl = target;
+    if (target === "https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions") {
+      probedChatUrl = target;
       const headers = toPlainHeaders(init.headers);
       assert.equal(headers.Authorization, "Bearer ark-test-key");
-      return new Response(JSON.stringify({ data: [{ id: "kimi-k2-thinking" }] }), { status: 200 });
+      assert.equal(init.method, "POST");
+      assert.equal(JSON.parse(String(init.body)).model, "seed-2.0");
+      return Response.json({ choices: [{ message: { role: "assistant", content: "ok" } }] });
     }
     throw new Error(`unexpected fetch: ${target}`);
   };
@@ -1822,7 +1898,7 @@ test("BytePlus key validation reaches the Ark endpoint instead of 'not supported
 
   assert.equal(result.unsupported, undefined, "byteplus must not be 'validation not supported'");
   assert.equal(result.valid, true);
-  assert.equal(probedModelsUrl, "https://ark.ap-southeast.bytepluses.com/api/v3/models");
+  assert.equal(probedChatUrl, "https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions");
 });
 
 test("specialty validator rejects invalid Nous Research credentials", async () => {

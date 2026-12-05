@@ -56,16 +56,19 @@ const OPTIONAL_CONFIG_KEYS = [
   "flakyReruns",
   "deterministicChecks",
   "confirmedRetryChecks",
+  "confirmedRetryProof",
   "prChecksRequired",
   "lanes",
   "voice",
   "parkedLabel",
   "protectedSurfaceFromBase",
+  "landingProtectedCheck",
   "reuse",
   "dependsOn",
   "parallel",
   "snapshotConcurrency",
   "inFlightSnapshot",
+  "localConflictCheck",
 ];
 /** Keys of `reuse` (validation reuse, tick reuseValidation): both required when it is present. */
 const REUSE_KEYS = ["enabled", "maxAgeMinutes"];
@@ -77,7 +80,14 @@ const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
 /** Optional key of `lanes`: the most hotfix batches in a row (left out: no cap). */
 const LANE_CAP_KEY = "maxConsecutive";
 /** Keys of the optional `parallel` block (left out: one candidate in flight, serial halves). */
-const PARALLEL_KEYS = ["prefixes", "stacked", "secondSignal", "elimination", "suspectFirst"];
+const PARALLEL_KEYS = [
+  "prefixes",
+  "stacked",
+  "secondSignal",
+  "elimination",
+  "suspectFirst",
+  "stackReadMinutes",
+];
 /** Most candidates one chain of stacked batches holds (tick MAX_STACK_DEPTH). */
 const MAX_STACKED = 4;
 /** Most prefixes a parallel bisection round may hold (bisect.MAX_PARALLEL_PREFIXES). */
@@ -291,6 +301,13 @@ function validateLanes(raw, errors) {
  *                                             of one whose log carries the verdict
  *                                             `confirmed` (every failed test failed twice) is
  *                                             classified like a deterministic one (M11)
+ * @property {boolean} [confirmedRetryProof]   optional, default false: such a confirmed failure
+ *                                             is also a proof like a deterministicChecks one: a
+ *                                             bisection's redProof (parallel.elimination), and a
+ *                                             candidate of one PR (not a lane batch) is dequeued
+ *                                             without the re-run of its failed jobs. Both runs
+ *                                             of the verdict shared one runner: a fault of that
+ *                                             runner can blame an innocent PR
  * @property {boolean} preferGreenPrChecks
  * @property {string} prGreenCheck             PR-level check preferred when selecting a batch
  * @property {string[]} prChecksRequired       optional, default []: PR-level checks that must be
@@ -301,6 +318,11 @@ function validateLanes(raw, errors) {
  *                                             the PR head (what landing changes) instead of the
  *                                             PR's file list; a diff GitHub cuts short or a
  *                                             failed read falls back to the file list
+ * @property {boolean} [landingProtectedCheck] optional, default false: right before a green
+ *                                             candidate lands, list what each PR merge commit
+ *                                             changes in it (land.landingChangedPaths) and keep
+ *                                             out a PR that changes a protectedPaths file without
+ *                                             protectedApprovalLabel bound to the tested head
  * @property {{hotfixLabel: string, baseRepairLabel: string, maxConsecutive?: number}|null} lanes
  *                                             optional, default null
  *                                             (no lanes): the label of each lane (eligibility
@@ -312,7 +334,7 @@ function validateLanes(raw, errors) {
  *                                             (state.laneStreak) a FIFO batch that can start goes
  *                                             before the next hotfix (tick startBatch); a base
  *                                             repair is neither held nor promoted
- * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean}} [parallel] optional, absent by default (= prefixes 1): how
+ * @property {{prefixes: number, stacked?: number, secondSignal?: boolean, elimination?: boolean, suspectFirst?: boolean, stackReadMinutes?: number}} [parallel] optional, absent by default (= prefixes 1): how
  *                                             many cumulative prefixes of a known-red segment
  *                                             one bisection round tests at the same time (tick
  *                                             startRound), 1 to 4; 1 = serial halves.
@@ -325,12 +347,24 @@ function validateLanes(raw, errors) {
  *                                             is dequeued without a run (M6c).
  *                                             suspectFirst (optional, default false): a known-red
  *                                             range of 2-3 PRs tests the PRs the suspects do not
- *                                             name first (M6c)
+ *                                             name first (M6c).
+ *                                             stackReadMinutes (optional, default none): with
+ *                                             inFlightSnapshot "batch", a tick whose chain can
+ *                                             take one more link reads every labeled PR once
+ *                                             that many minutes passed since the last full
+ *                                             read (tick leanSnapshot), at least 1
  * @property {"shadow"|"live"} mode
  * @property {number} [snapshotConcurrency]    optional, default 4 (pool.mjs), at most 10: labeled
  *                                             PRs the tick reads at once (1 = one at a time)
  * @property {"full"|"batch"} [inFlightSnapshot] optional, default "full": with a candidate in
  *                                             flight, read every labeled PR or only the batch's
+ * @property {boolean} [localConflictCheck]   optional, default false: a conflict GitHub reports
+ *                                             (mergeable false / dirty) is confirmed with git
+ *                                             merge-tree of the base tip and the head before
+ *                                             the PR leaves the queue (tick confirmConflict), and
+ *                                             it never withdraws a PR of a composed candidate
+ *                                             (tick revalidate: the composition decides). Needs
+ *                                             landing.mode "merge-ff"
  * @property {"app"|"owner"} voice             optional, default "app": whose token posts the queue's
  *                                             comments, removes its labels and writes its issues
  */
@@ -399,6 +433,9 @@ function validateReuse(raw, errors) {
  * deterministic and whose other PRs all landed green on that chain is dequeued without a run of
  * its own (bisect.eliminates). `suspectFirst` (optional boolean, default false) = a known-red
  * range of 2 or 3 PRs with one PR named by the suspects (M14) tests the other PRs first.
+ * `stackReadMinutes` (optional integer of at least 1, no default) = with inFlightSnapshot "batch",
+ * the minutes after a full read at which a tick whose chain can take one more link reads every
+ * labeled PR again (tick leanSnapshot). Left out, the key stays absent and no tick does.
  */
 function validateParallel(raw, errors) {
   const parallel = raw.parallel;
@@ -413,6 +450,9 @@ function validateParallel(raw, errors) {
   positiveInt(parallel.prefixes, "parallel.prefixes", errors, { max: MAX_PARALLEL_PREFIXES });
   if (parallel.stacked !== undefined) {
     positiveInt(parallel.stacked, "parallel.stacked", errors, { max: MAX_STACKED });
+  }
+  if (parallel.stackReadMinutes !== undefined) {
+    positiveInt(parallel.stackReadMinutes, "parallel.stackReadMinutes", errors);
   }
   for (const key of ["secondSignal", "elimination", "suspectFirst"]) {
     if (parallel[key] !== undefined && typeof parallel[key] !== "boolean") {
@@ -540,6 +580,9 @@ export function validateConfig(raw) {
     errors.push("flakyReruns: expected 0 (off) or 1 (re-run a red candidate's failed jobs once)");
   const deterministicChecks = classifiedCheckList(raw, "deterministicChecks", errors);
   const confirmedRetryChecks = classifiedCheckList(raw, "confirmedRetryChecks", errors);
+  // Left out = false (a confirmed retry is no proof), and the key stays absent from the config.
+  if (Object.hasOwn(raw, "confirmedRetryProof") && typeof raw.confirmedRetryProof !== "boolean")
+    errors.push("confirmedRetryProof: expected boolean");
   if (typeof raw.preferGreenPrChecks !== "boolean")
     errors.push("preferGreenPrChecks: expected boolean");
   if (!nonEmptyString(raw.prGreenCheck)) errors.push("prGreenCheck: invalid");
@@ -561,6 +604,9 @@ export function validateConfig(raw) {
     typeof raw.protectedSurfaceFromBase !== "boolean"
   )
     errors.push("protectedSurfaceFromBase: expected boolean");
+  // Left out = false (no landing-time check), and the key stays absent from the config.
+  if (Object.hasOwn(raw, "landingProtectedCheck") && typeof raw.landingProtectedCheck !== "boolean")
+    errors.push("landingProtectedCheck: expected boolean");
   const lanes = validateLanes(raw, errors);
   validateParallel(raw, errors);
   const parkedLabel = raw.parkedLabel === undefined ? "omni-queue-parked" : raw.parkedLabel;
@@ -602,6 +648,15 @@ export function validateConfig(raw) {
     !IN_FLIGHT_SNAPSHOTS.includes(raw.inFlightSnapshot)
   ) {
     errors.push(`inFlightSnapshot: expected one of ${IN_FLIGHT_SNAPSHOTS.join(", ")}`);
+  }
+  // Left out = false: GitHub's mergeability decides. squash-api lands through GitHub's own merge,
+  // which refuses a PR it reports as conflicting, so only merge-ff can rely on the local check.
+  if (Object.hasOwn(raw, "localConflictCheck")) {
+    if (typeof raw.localConflictCheck !== "boolean") {
+      errors.push("localConflictCheck: expected boolean");
+    } else if (raw.localConflictCheck && landing?.mode !== "merge-ff") {
+      errors.push('localConflictCheck: needs landing.mode "merge-ff"');
+    }
   }
   const voice = Object.hasOwn(raw, "voice") ? raw.voice : DEFAULT_VOICE;
   if (!VOICES.includes(voice)) errors.push(`voice: expected one of ${VOICES.join(", ")}`);

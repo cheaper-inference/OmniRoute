@@ -13,7 +13,8 @@
     "cancelled": "Abgebrochen.",
     "jsonOpt": "Ausgabe als JSON",
     "yesOpt": "Bestätigung überspringen",
-    "positiveIntegerRequired": "Der Grenzwert muss eine positive ganze Zahl sein."
+    "positiveIntegerRequired": "Der Grenzwert muss eine positive ganze Zahl sein.",
+    "starHint": "★ OmniRoute ist kostenlos. Wenn es geholfen hat, hilft ein Stern anderen, es zu finden: {url}"
   },
   "setup": {
     "title": "OmniRoute-Einrichtung",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "Lokale Radar-Katalog-Feeds prüfen und synchronisieren",
     "status": "Lokale Radar-Einstellungen und Feed-Cache-Status anzeigen",
-    "sync": "Katalog, Empfehlungen, Angebote und Intel über den lokalen Server synchronisieren"
+    "sync": "Katalog, Empfehlungen, Angebote und Intel über den lokalen Server synchronisieren",
+    "star": {
+      "description": "Mit GitHub freischalten",
+      "statusOption": "Zeigen Sie den Status des lokalen Radarsterns an",
+      "forgetOption": "Löschen Sie die gespeicherte Radarstern-Autorisierung",
+      "recheckOption": "Suchen Sie mit dem gespeicherten GitHub -Login nach dem Stern",
+      "jsonOption": "Drucken Sie das Ergebnis als JSON aus",
+      "prompt": "Mit GitHub freischalten. Geben Sie {userCode} bei {verificationUri} ein.",
+      "unlocked": "Freigeschaltet als {login}. Danke für den Stern.",
+      "unlockedStatus": "Radar ist freigeschaltet.",
+      "locked": "Radar ist gesperrt. Führen Sie Omniroute Radar Star aus, um es freizuschalten.",
+      "announced": "Für das Radar ist ein GitHub Stern von {enforceAfter} erforderlich.",
+      "notRequired": "Für Radar ist derzeit kein GitHub Stern erforderlich.",
+      "forgotten": "Radarstern-Autorisierung freigegeben.",
+      "not_starred": "Wir konnten Ihren Stern noch nicht finden. Starten Sie das Repository und überprüfen Sie es erneut.",
+      "recheckHint": "Besuchen Sie https://github.com/cheaper-inference/OmniRoute, und führen Sie dann Omniroute Radar Star --recheck aus.",
+      "expired": "GitHub -Autorisierung abgelaufen. Führen Sie den Befehl erneut aus.",
+      "denied": "GitHub Autorisierung wurde verweigert.",
+      "tryLater": "Die Radarsternüberprüfung ist vorübergehend nicht verfügbar. Versuchen Sie es später noch einmal.",
+      "tokenInvalid": "Autorisieren Sie GitHub erneut mit Omniroute Radar Star.",
+      "notConfigured": "GitHub -Anmeldung ist auf dem lokalen Server nicht konfiguriert.",
+      "loginRequired": "Führen Sie Omniroute Radar Star aus, um GitHub zu autorisieren.",
+      "conflictingOptions": "Wählen Sie nur --status, --forget oder --recheck.",
+      "error": "Die Freischaltung des Radarsterns konnte nicht abgeschlossen werden."
+    }
   },
   "resilience": {
     "description": "Resilienzmechanismen prüfen und verwalten",
@@ -1282,7 +1307,7 @@
     "scaffold": "Grundgerüst für ein neues Plugin erstellen"
   },
   "launch": {
-    "description": "Claude Code mit OmniRoute als Ziel starten (lokal oder remote, mit --profile)",
+    "description": "Starte ein KI-Coding-Tool für OmniRoute: omniroute launch <tool> (Claude Code, wenn kein Tool angegeben ist)",
     "token": "Token, das der Claude-Client senden soll (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ist unter {port} nicht erreichbar. Starten Sie es mit 'omniroute serve'.",
     "notFound": "Die 'claude'-CLI wurde in PATH nicht gefunden.",

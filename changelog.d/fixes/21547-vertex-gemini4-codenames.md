@@ -1,0 +1,1 @@
+- **fix(providers):** Keep Gemini 4 codename chat models (`gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`) in Vertex AI Model Garden publisher discovery (#21547 — thanks @70nyIT).

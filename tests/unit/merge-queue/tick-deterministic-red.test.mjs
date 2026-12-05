@@ -833,8 +833,8 @@ test("the shipped deterministicChecks name real jobs of ci.yml / quality.yml, an
     listed.filter((name) => never.test(name)),
     []
   );
-  // "Fast Quality Gates" runs the impacted unit tests in one of its steps, and the base check's
-  // unit shards report as "Fast Quality Gates (n/4)", the same name without its shard suffix.
+  // "Fast Quality Gates" runs no test since the impacted subset moved to the tia-shadow job (C4),
+  // but the shipped list does not name it yet (the job reaches the network in its scanner steps).
   assert.ok(!listed.includes("Fast Quality Gates"));
   // "Build" runs two standalone worker tests (node --test) after the production build.
   assert.ok(!listed.includes("Build"));
@@ -849,8 +849,14 @@ test("no step of a job listed in the shipped deterministicChecks runs tests", ()
     "Verify colocated LLMLingua worker: node --import tsx/esm --test " +
       "tests/integration/llmlingua-worker-standalone.int.test.ts",
   ]);
-  assert.equal(testSteps(jobs, "Fast Quality Gates").length, 1);
-  assert.match(testSteps(jobs, "Fast Quality Gates")[0], /^Impacted unit tests \(TIA subset/);
+  // The impacted subset runs in its shadow job (C4), out of every verdict; "Fast Quality Gates"
+  // runs none.
+  assert.deepEqual(testSteps(jobs, "Fast Quality Gates"), []);
+  assert.equal(testSteps(jobs, "Impacted unit tests (TIA shadow)").length, 1);
+  assert.match(
+    testSteps(jobs, "Impacted unit tests (TIA shadow)")[0],
+    /^Impacted unit tests \(TIA subset/
+  );
   assert.match(testSteps(jobs, "Unit Tests (${{ matrix.shard }}/16)").join("\n"), /test/);
   // An npm script that runs tests is found through package.json.
   assert.ok(packageScripts["test:vitest"], "package.json has the vitest script");

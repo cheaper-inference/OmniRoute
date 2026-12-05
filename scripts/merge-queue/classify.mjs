@@ -29,6 +29,22 @@ const INFRA_PATTERNS = [
   /the job was not acquired by runner/i,
 ];
 
+/**
+ * What scripts/ci/select-v8-coverage.mjs writes as an annotation of the Coverage job when GitHub's
+ * record of a unit shard lags behind the job (STEP_UNFINISHED there): the job completed with
+ * success, but after the selector's bounded re-reads its upload step is still listed as not done.
+ * On b177 and b178 (2026-12-02, run 46956868145) every shard had passed and uploaded its partial,
+ * the jobs listing still showed a step of shard 16 in_progress, and a re-run of the failed jobs
+ * read the same record: a red that says nothing about the code. Only that one reason, as the
+ * whole message of a failure annotation on COVERAGE_CHECK, is infrastructure. Every other
+ * V8_EVIDENCE_INCOMPLETE reason (a step or artifact renamed or missing, a matrix mismatch, an API
+ * refusal, an exception in the selector) can come from the change under test, so it stays a
+ * Coverage failure on the blame path: an infra reading would retry it, then pause the queue, and
+ * blame nobody. Next to an annotation naming a real failure, the failure stays the PR's too.
+ */
+const COVERAGE_EVIDENCE_RE = /^V8_EVIDENCE_INCOMPLETE:producer-step-unfinished$/;
+const COVERAGE_CHECK = "Coverage";
+
 /** Generic GitHub annotations that say a job failed/was cancelled without naming a test. */
 const GENERIC_PATTERNS = [
   /^process completed with exit code \d+\.?$/i,
@@ -63,23 +79,41 @@ function isGenericAnnotation(a) {
   return GENERIC_PATTERNS.some((re) => re.test(msg));
 }
 
-/** Failure annotations that point at a real test/gate (not infra, not generic job noise). */
-function specificFailures(annotations) {
+/** The Coverage job's evidence-gap annotation (COVERAGE_EVIDENCE_RE) on run `run`. */
+function isCoverageEvidenceGap(run, a) {
+  return (
+    normalizeCheckName(run?.name) === COVERAGE_CHECK &&
+    isFailureLevel(a) &&
+    COVERAGE_EVIDENCE_RE.test(text(a?.message).trim())
+  );
+}
+
+/**
+ * Failure annotations of run `run` that point at a real test/gate (not infra, not generic job
+ * noise, not the Coverage job's evidence gap).
+ */
+function specificFailures(annotations, run) {
   return (annotations ?? []).filter(
-    (a) => isFailureLevel(a) && !isInfraText(annotationText(a)) && !isGenericAnnotation(a)
+    (a) =>
+      isFailureLevel(a) &&
+      !isInfraText(annotationText(a)) &&
+      !isGenericAnnotation(a) &&
+      !isCoverageEvidenceGap(run, a)
   );
 }
 
 /**
  * Positive evidence of an infrastructure failure for one run: runner lost / shutdown signal,
  * "lost communication with the server", `CreateArtifact` 404, "No space left on device",
- * startup_failure, job-level timed_out, or cancelled without any failure annotation.
+ * startup_failure, job-level timed_out, cancelled without any failure annotation, or the Coverage
+ * job's evidence gap (COVERAGE_EVIDENCE_RE).
  * Any failure annotation naming a real test/gate wins over infra evidence (not infra).
  * @param {CheckRun} run
  * @param {Annotation[]} annotations
  */
 export function isInfraFailure(run, annotations) {
-  if (specificFailures(annotations).length > 0) return false;
+  if (specificFailures(annotations, run).length > 0) return false;
+  if ((annotations ?? []).some((a) => isCoverageEvidenceGap(run, a))) return true;
   const conclusion = run?.conclusion;
   if (conclusion === "startup_failure" || conclusion === "timed_out") return true;
   if (conclusion === "cancelled") return true;
@@ -378,7 +412,7 @@ export function retryEvidenceRuns({ failures, signatures, checks, failedSteps, a
 }
 
 function signatureKey(run, annotations) {
-  const parts = specificFailures(annotations)
+  const parts = specificFailures(annotations, run)
     .map((a) => {
       const label = text(a.title).trim() ? a.title : text(a.message).split("\n")[0];
       return normalizeKeyPart(`${text(a.path)} ${label}`);
