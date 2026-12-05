@@ -59,3 +59,32 @@ export function createGeminiToolCallIdPairing(newId: () => string) {
     },
   };
 }
+
+/**
+ * Id factory for the `functionCall` parts that carry no id: `call_gemini_0`, `call_gemini_1`, …
+ * by position, so the same history always translates to the same bytes (a random id breaks the
+ * upstream prompt cache). Every id the client set on a call or a response anywhere in
+ * `contents` is reserved first, so a generated id never collides with one already in the history.
+ */
+export function createStableGeminiCallIdFactory(contents: unknown): () => string {
+  const reserved = new Set<string>();
+  if (Array.isArray(contents)) {
+    for (const content of contents) {
+      const parts = (content as { parts?: unknown } | null)?.parts;
+      if (!Array.isArray(parts)) continue;
+      for (const part of parts) {
+        for (const key of ["functionCall", "functionResponse"] as const) {
+          const id = (part as Record<string, { id?: unknown } | undefined> | null)?.[key]?.id;
+          if (typeof id === "string" && id) reserved.add(id);
+        }
+      }
+    }
+  }
+  let seq = 0;
+  return () => {
+    let id = `call_gemini_${seq++}`;
+    while (reserved.has(id)) id = `call_gemini_${seq++}`;
+    reserved.add(id);
+    return id;
+  };
+}

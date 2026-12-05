@@ -47,3 +47,34 @@ test("a call id set by the client is kept", () => {
   const messages = geminiToOpenAIRequest("gpt-4.1", body, false).messages as Msg[];
   assert.equal(messages[0].tool_calls?.[0].id, "client-1");
 });
+
+// A client id that looks like a generated one must not be handed out again to an id-less call.
+const mixedHistory = () => ({
+  contents: [
+    { role: "user", parts: [{ text: "go" }] },
+    {
+      role: "model",
+      parts: [
+        { functionCall: { name: "get", args: { q: "a" } } },
+        { functionCall: { id: "call_gemini_0", name: "put", args: { q: "b" } } },
+      ],
+    },
+    {
+      role: "user",
+      parts: [
+        { functionResponse: { name: "get", response: { r: "1" } } },
+        { functionResponse: { id: "call_gemini_0", name: "put", response: { r: "2" } } },
+      ],
+    },
+  ],
+});
+
+test("an explicit id in the history is reserved before ids are generated", () => {
+  const messages = geminiToOpenAIRequest("gpt-4.1", mixedHistory(), false).messages as Msg[];
+  const callIds = messages.flatMap((m) => (m.tool_calls ?? []).map((c) => c.id));
+  assert.equal(callIds.length, 2);
+  assert.equal(new Set(callIds).size, 2, "call ids collide: " + callIds.join(", "));
+  assert.equal(callIds[1], "call_gemini_0");
+  const replyIds = messages.filter((m) => m.role === "tool").map((m) => m.tool_call_id);
+  assert.deepEqual(replyIds, callIds);
+});
