@@ -1435,9 +1435,9 @@ async function handleChatCoreInner({
   // reactive and last-resort compaction passes. Otherwise an operator selecting
   // "off" still has large histories rewritten by trim_tools/purify_history.
   let reactiveContextCompactionEnabled = false;
-  // Keep automatic-prefix-cached OpenCode history intact during the proactive pass.
+  // Keep the LiveZone prefix intact during the proactive pass.
   // Last-resort compaction at the concrete context ceiling remains enabled.
-  let protectOpenCodePrefix = false;
+  let protectLiveZonePrefix = false;
   // Native Codex history stays out of reactive/last-resort compaction unless the default-off
   // NATIVE_CODEX_REACTIVE_COMPACTION_ENABLED flag opts in (#16632; fails closed).
   const skipNativeCodexReactiveCompaction = shouldSkipNativeCodexReactiveCompaction(
@@ -1861,8 +1861,9 @@ async function handleChatCoreInner({
           compressionInputBody,
           cacheCtx
         );
-        protectOpenCodePrefix = preserveRawPrefixOnMiss && isOpenCodeLane(provider);
-        const useLiveZone = compressionConfig.liveZone?.enabled === true || protectOpenCodePrefix;
+        const useLiveZone =
+          compressionConfig.liveZone?.enabled === true ||
+          (preserveRawPrefixOnMiss && isOpenCodeLane(provider));
         const compressionPrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : undefined;
         const compressionOptions = {
           model: effectiveModel,
@@ -1946,6 +1947,10 @@ async function handleChatCoreInner({
             preserveRawPrefixOnMiss,
             runCompression,
           });
+          protectLiveZonePrefix =
+            preserveRawPrefixOnMiss &&
+            compressionConfig.targetTokens == null &&
+            compressionConfig.targetRatio == null;
         } else {
           result = await runCompression(compressionInputBody);
         }
@@ -2028,6 +2033,7 @@ async function handleChatCoreInner({
               effectiveModel,
               mode,
               stats: result.stats,
+              geminiPromptCacheMode: cacheCtx.geminiPromptCacheMode,
               connectionCacheOverride,
               isFeatureFlagEnabled,
               log,
@@ -2167,7 +2173,7 @@ async function handleChatCoreInner({
     if (
       reactiveContextCompactionEnabled &&
       !skipNativeCodexReactiveCompaction &&
-      !protectOpenCodePrefix &&
+      !protectLiveZonePrefix &&
       estimatedTokens > threshold
     ) {
       log?.info?.(

@@ -265,6 +265,114 @@ test("cacheSource 'semantic' is preserved", async () => {
   assert.equal(row.cacheSource, "semantic");
 });
 
+test("Vertex cache metadata follows the resolved model independently of the project ID", async (t) => {
+  const { getModelInfo } = await import("../../src/sse/services/model.ts");
+  const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
+  const { VertexExecutor } = await import("../../open-sse/executors/vertex.ts");
+  const { getVertexModelTransport, getVertexModelTargetFormat } =
+    await import("../../open-sse/config/vertexModels.ts");
+  const { detectCachingContext } =
+    await import("../../open-sse/services/compression/cachingAware.ts");
+  t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("unexpected network access");
+  });
+  t.mock.method(VertexExecutor.prototype, "execute", async ({ body, model }) => {
+    const transport = getVertexModelTransport(model);
+    const payload =
+      transport === "gemini"
+        ? {
+            candidates: [
+              { content: { role: "model", parts: [{ text: "OK" }] }, finishReason: "STOP" },
+            ],
+            usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 2, totalTokenCount: 14 },
+          }
+        : transport === "anthropic"
+          ? {
+              id: "fixture-claude",
+              type: "message",
+              role: "assistant",
+              content: [{ type: "text", text: "OK" }],
+              stop_reason: "end_turn",
+              usage: { input_tokens: 12, output_tokens: 2 },
+            }
+          : {
+              id: "fixture-mistral",
+              object: "chat.completion",
+              choices: [
+                { index: 0, message: { role: "assistant", content: "OK" }, finish_reason: "stop" },
+              ],
+              usage: { prompt_tokens: 12, completion_tokens: 2, total_tokens: 14 },
+            };
+    return {
+      response: Response.json(payload),
+      url: "https://example.invalid/vertex-test",
+      headers: {},
+      transformedBody: body,
+    };
+  });
+
+  for (const [name, resource, eligible] of [
+    [
+      "prefixed-project",
+      "projects/gemini-prod/locations/europe-west4/publishers/mistralai/models/mistral-large",
+      false,
+    ],
+    [
+      "plain-project",
+      "projects/my-project/locations/europe-west4/publishers/mistralai/models/mistral-large",
+      false,
+    ],
+    [
+      "gemini-resource",
+      "projects/my-project/locations/europe-west4/publishers/google/models/gemini-4-neon",
+      true,
+    ],
+    [
+      "claude-resource",
+      "projects/gemini-prod/locations/europe-west4/publishers/anthropic/models/claude-sonnet-4-6",
+      false,
+    ],
+    ["bare-partner", "mistral-large", false],
+  ] as const) {
+    await t.test(name, async () => {
+      const requested = `vertex/${resource}`;
+      const modelInfo = await getModelInfo(requested);
+      assert.equal(modelInfo.provider, "vertex");
+      assert.equal(modelInfo.model, resource);
+      const body = { model: requested, messages: [{ role: "user", content: name }], stream: false };
+      const correlationId = `vertex-cache-resource-${name}`;
+      const result = await handleChatCore({
+        body,
+        modelInfo,
+        credentials: { apiKey: "fixture-credential", projectId: "fixture-project" },
+        cachedSettings: { geminiPromptCacheMode: "implicit" },
+        correlationId,
+        log: { debug() {}, info() {}, warn() {}, error() {} },
+        clientRawRequest: {
+          endpoint: "/v1/chat/completions",
+          body: structuredClone(body),
+          headers: new Headers({ accept: "application/json" }),
+        },
+      } as Parameters<typeof handleChatCore>[0]);
+      assert.equal(result.response.status, 200, await result.response.text());
+      const row = await pollForCallLog(correlationId);
+      assert.ok(row);
+      assert.equal(
+        getOmniRouteMeta(row.responseBody)?.geminiPromptCache?.mode,
+        eligible ? "implicit" : undefined
+      );
+      const cacheContext = detectCachingContext(body, {
+        provider: "vertex",
+        model: modelInfo.model,
+        targetFormat: getVertexModelTargetFormat(modelInfo.model) ?? "gemini",
+        geminiPromptCacheMode: "implicit",
+      });
+      assert.equal(cacheContext.usesAutomaticPrefixCaching, eligible);
+      assert.equal(cacheContext.isCachingProvider, eligible || name === "claude-resource");
+    });
+  }
+});
+
 test("persists bounded Gemini cache evidence under request and response _omniroute metadata", async () => {
   const id = "attempt-gemini-cache-1";
   const geminiPromptCache = {

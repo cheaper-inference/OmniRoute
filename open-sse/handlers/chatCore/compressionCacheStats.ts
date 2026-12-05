@@ -8,7 +8,10 @@
  * affects the request. Behaviour is byte-identical to the previous inline block.
  */
 
-import type { ConnectionCacheOverride } from "../../utils/cacheControlPolicy.ts";
+import type {
+  ConnectionCacheOverride,
+  GeminiPromptCacheMode,
+} from "../../utils/cacheControlPolicy.ts";
 
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
 
@@ -31,6 +34,7 @@ export function recordCompressionCacheStats(args: {
   effectiveModel: string | null | undefined;
   mode: string;
   stats: { originalTokens: number; compressedTokens: number };
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null;
   connectionCacheOverride?: ConnectionCacheOverride | null;
   isFeatureFlagEnabled?: (key: string) => boolean;
   log?: LoggerLike;
@@ -43,6 +47,7 @@ export function recordCompressionCacheStats(args: {
         provider: args.provider,
         targetFormat: args.targetFormat,
         model: args.effectiveModel,
+        geminiPromptCacheMode: args.geminiPromptCacheMode,
         connectionCacheOverride: args.connectionCacheOverride ?? null,
       });
       const tokensSavedCompression = Math.max(
@@ -56,8 +61,7 @@ export function recordCompressionCacheStats(args: {
         cacheControlPresent: cacheContext.hasCacheControl,
         // Default: a hit is estimated only for an explicit cache_control marker sent to a
         // caching provider. With COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE on, automatic-prefix
-        // providers (OpenAI, Codex, Azure) also count on every request: that is a cache-ELIGIBILITY
-        // estimate, not an observed hit, so their reported hit rate trends toward 100%.
+        // providers and opted-in Gemini routes also count. This estimates cache eligibility.
         estimatedCacheHit:
           (cacheContext.hasCacheControl && cacheContext.isCachingProvider) ||
           (cacheContext.usesAutomaticPrefixCaching &&

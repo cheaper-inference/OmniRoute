@@ -15,6 +15,7 @@
  */
 
 import type { RoutingStrategyValue } from "../../src/shared/constants/routingStrategies";
+import { getVertexModelTransport, normalizeVertexModelId } from "../config/vertexModels.ts";
 
 /**
  * Cache control preservation modes
@@ -310,7 +311,12 @@ export function isImplicitGeminiCacheTarget(
     return hasGeminiModelSegment(model) || (!model && targetFormat?.toLowerCase() === "gemini");
   }
   if (providerId === "vertex" || providerId === "vertex-partner") {
-    return !isClaudeTargetFormat(targetFormat) && hasGeminiModelSegment(model);
+    return (
+      typeof model === "string" &&
+      !isClaudeTargetFormat(targetFormat) &&
+      /^gemini-/i.test(normalizeVertexModelId(model)) &&
+      getVertexModelTransport(model) === "gemini"
+    );
   }
   return isAntigravityGeminiCacheTarget(providerId, model);
 }
