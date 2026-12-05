@@ -179,8 +179,8 @@
     }
   },
   "counters": {
-    "batchSeq": 240,
-    "ciRuns": 247,
+    "batchSeq": 241,
+    "ciRuns": 248,
     "landedPrs": 441,
     "landedBatches": 153,
     "redBatches": 47,
@@ -188,18 +188,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-03T01:21:33.296Z",
-      "type": "land-blessed",
-      "batchId": "b190",
-      "prs": [
-        21973,
-        21984
-      ],
-      "sha": "1a3339e79c6382e789f8d562b06c7399948b51da",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47010786162"
-    },
     {
       "at": "2026-12-03T01:21:37.700Z",
       "type": "landed",
@@ -3357,8 +3345,127 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47503635885"
+    },
+    {
+      "at": "2026-12-05T09:26:36.505Z",
+      "type": "batch-started",
+      "batchId": "b241",
+      "prs": [
+        22156,
+        22159
+      ],
+      "sha": "593390b574452f5bb2aa445c78b46b9113248e58",
+      "detail": "2 PR(s) on eb32cd9e896e; window 10; stacked on b240, compared with ee1917b64047",
+      "labeledAt": {
+        "22156": "2026-12-05T09:25:13Z",
+        "22159": "2026-12-05T09:25:21Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47504160159"
     }
   ],
-  "updatedAt": "2026-12-05T09:20:16.631Z",
-  "batchWindow": 10
+  "updatedAt": "2026-12-05T09:26:38.300Z",
+  "batchWindow": 10,
+  "lastFullReadAt": "2026-12-05T09:25:55.138Z",
+  "stack": [
+    {
+      "batchId": "b241",
+      "candidateRef": "omni-queue/release-v3.8.55/b241-593390b57445",
+      "candidateSha": "593390b574452f5bb2aa445c78b46b9113248e58",
+      "baseSha": "eb32cd9e896e4b1039381a32fca930b0b16f85d8",
+      "compareSha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
+      "treeSha": "6f44862b1cca35e8b27ef77c0540998b5e59169b",
+      "prs": [
+        {
+          "n": 22156,
+          "head": "04fe68d01ae8d80e43ea4f06797bbb8c0ae4e829",
+          "title": "fix(translator): forward the reasoning alias to Gemini and Antigravity clients",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-05T09:25:13Z"
+        },
+        {
+          "n": 22159,
+          "head": "2665ee41d8c33635806742196db6f4d7ff784c7c",
+          "title": "fix(sse): forward stream failures to Gemini-native clients",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-05T09:25:21Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22114,
+          "head": "22bcf482ec89c34a85f0d9f96b56fad381cefc56",
+          "title": "chore(release): google-argon train of 4 PRs for v3.8.55 (2026-12-04)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:16:23Z"
+        },
+        {
+          "n": 21631,
+          "head": "15849fabedecd47a009aaf50b1da662e73529fb4",
+          "title": "feat(providers): add the LLMTR gateway",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:16:31Z"
+        },
+        {
+          "n": 21839,
+          "head": "b8372f6d585eec954cf8963f42fb35d5eb3c6ada",
+          "title": "fix(antigravity): dispatch Hydrogen with CLI transport",
+          "author": "isaquetrade",
+          "labeledAt": "2026-12-05T09:16:39Z"
+        },
+        {
+          "n": 22151,
+          "head": "634986a71063ae49b306830293cbaf2b6891af5e",
+          "title": "fix(release): credit merge-commit, legacy-train and stacked PRs in the changelog reconciler",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:16:46Z"
+        },
+        {
+          "n": 22153,
+          "head": "af73a2a995cc24cc58b1bde2c62eb81f5ad99e7e",
+          "title": "fix(api): honor Gemini discovery display labels",
+          "author": "fabioKoruja00",
+          "labeledAt": "2026-12-05T09:16:53Z"
+        },
+        {
+          "n": 19258,
+          "head": "6d612421003c25ff3483c581b068c2eca572aa16",
+          "title": "fix(routing): account for preferred timeout fallback in telemetry",
+          "author": "Bl0ck154",
+          "labeledAt": "2026-12-05T09:16:58Z"
+        },
+        {
+          "n": 22157,
+          "head": "d604a9f88e133e6eec1b238648aedf1bb6c84bb4",
+          "title": "feat(radar): update the vote count as soon as a vote is saved",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:17:06Z"
+        },
+        {
+          "n": 22179,
+          "head": "8a6a732fb44e402cba5288e0238a93a2b1ecfe62",
+          "title": "fix(antigravity): send agy 1.5.18 Accept/Accept-Encoding on CLI-profile requests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:17:13Z"
+        },
+        {
+          "n": 22178,
+          "head": "e811f87edb31dbfc9fc7b0649b4f1a18fc17b89a",
+          "title": "fix(gemini): keep hot thought signatures and fail empty-choices error frames",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T09:17:21Z"
+        },
+        {
+          "n": 20666,
+          "head": "f113f8cf96107f114e0abc08207ca7a9aa12d544",
+          "title": "fix(providers): register Gemini 4 Neon tiers, pricing, alias and output cap",
+          "author": "xiaoyaner0201",
+          "labeledAt": "2026-12-05T09:19:14Z"
+        }
+      ],
+      "startedAt": "2026-12-05T09:26:32.645Z",
+      "status": "testing"
+    }
+  ]
 }
