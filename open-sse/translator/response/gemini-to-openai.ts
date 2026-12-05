@@ -808,8 +808,22 @@ export function geminiToOpenAIResponse(chunk, state) {
   const usageMeta = response.usageMetadata || chunk.usageMetadata;
   if (usageMeta && typeof usageMeta === "object") recordGeminiUsage(usageMeta, state);
 
+  // A repeated finishReason chunk (a replayed final frame) must not end the choice twice. Its
+  // usage was stored above, so forward it on a chunk that carries no finish_reason.
+  const finishAlreadySent = Boolean(candidate.finishReason && state.finishReason);
+  if (finishAlreadySent && state.usage) {
+    results.push({
+      id: `chatcmpl-${state.messageId}`,
+      object: "chat.completion.chunk",
+      created: Math.floor(Date.now() / 1000),
+      model: state.model,
+      choices: [{ index: 0, delta: {}, finish_reason: null }],
+      usage: state.usage,
+    });
+  }
+
   // Finish reason - include usage in final chunk
-  if (candidate.finishReason) {
+  if (candidate.finishReason && !finishAlreadySent) {
     if (state.planningLeak) {
       const flushed = state.planningLeak.flush();
       if (flushed) {
