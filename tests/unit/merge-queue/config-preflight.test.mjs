@@ -173,3 +173,30 @@ test("any other key inside the block is refused, and the block is an object", ()
     assert.deepEqual(errorsOf(block), ["preflight: expected object"], JSON.stringify(block));
   }
 });
+
+test("preflight on or in shadow is refused together with dependsOn", () => {
+  const refused =
+    "preflight.enabled: must be false while dependsOn is true " +
+    "(a preflight tests a PR alone, without the PRs it depends on)";
+  for (const enabled of [true, "shadow"]) {
+    assert.deepEqual(
+      errorsOf({ ...FULL, enabled }, { dependsOn: true }),
+      [refused],
+      String(enabled)
+    );
+    // Without dependsOn, or with it off, the same block is valid.
+    assert.deepEqual(errorsOf({ ...FULL, enabled }, { dependsOn: false }), [], String(enabled));
+    const without = { ...shipped, preflight: { ...FULL, enabled } };
+    delete without.dependsOn;
+    assert.deepEqual(validateConfig(without).errors, [], String(enabled));
+  }
+  // Off is compatible with dependsOn, and so is a config without the block.
+  assert.deepEqual(errorsOf({ ...FULL, enabled: false }, { dependsOn: true }), []);
+  const noBlock = { ...shipped, dependsOn: true };
+  delete noBlock.preflight;
+  assert.deepEqual(validateConfig(noBlock).errors, []);
+  // A value of `enabled` that is refused anyway gets its own message only.
+  assert.deepEqual(errorsOf({ ...FULL, enabled: "on" }, { dependsOn: true }), [
+    'preflight.enabled: expected false, "shadow" or true',
+  ]);
+});

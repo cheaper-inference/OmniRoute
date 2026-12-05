@@ -455,7 +455,9 @@ function validateReuse(raw, errors) {
  * as without it): {enabled, checks?, maxAgeMinutes?, maxPendingMinutes?, concurrency?}. Every
  * problem goes to `errors`; returns the block with its defaults applied (PREFLIGHT_DEFAULTS), or
  * undefined when it is left out or is not an object.
- *  - `enabled`: required, one of PREFLIGHT_ENABLED;
+ *  - `enabled`: required, one of PREFLIGHT_ENABLED; only `false` together with `dependsOn: true`:
+ *    a preflight composes a PR alone on the base tip, so a PR that needs a "Depends-On" PR the
+ *    queue would compose before it could fail its static jobs there and be read as red;
  *  - `checks`: the jobs whose verdict a preflight reads: not empty, no empty name, no duplicate,
  *    and every name one of deterministicChecks. So none is a required, aggregate or advisory
  *    check (classifiedCheckList), and its failure is one the queue already takes as proof;
@@ -479,6 +481,11 @@ function validatePreflight(raw, errors) {
   }
   if (!PREFLIGHT_ENABLED.includes(block.enabled))
     errors.push('preflight.enabled: expected false, "shadow" or true');
+  else if (block.enabled !== false && Object.hasOwn(raw, "dependsOn") && raw.dependsOn === true)
+    errors.push(
+      "preflight.enabled: must be false while dependsOn is true " +
+        "(a preflight tests a PR alone, without the PRs it depends on)"
+    );
   const valueOf = (key) => (Object.hasOwn(block, key) ? block[key] : PREFLIGHT_DEFAULTS[key]);
   const checks = valueOf("checks");
   if (!Array.isArray(checks) || checks.length === 0) {
