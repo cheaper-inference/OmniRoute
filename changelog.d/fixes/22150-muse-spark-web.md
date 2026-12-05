@@ -1,3 +1,3 @@
 - **fix(executors):** Meta AI (muse-spark-web) no longer cuts a long thinking turn at 30 s in total; the 30 s timer now restarts on every frame and only fires after 30 s of silence.
 - **fix(executors):** Meta AI (muse-spark-web) now maps an HTTP 401 on the WebSocket handshake to a 401 with the cookie hint, instead of a retryable 502.
-- **fix(executors):** Meta AI (muse-spark-web) now answers 502 when the socket drops with close code 1006 after partial text, instead of returning the cut-off text as a complete 200 answer.
+- **fix(executors):** Meta AI (muse-spark-web) now answers 502 when the socket drops with close code 1006 after partial text, instead of returning the cut-off text as a complete 200 answer. ([#22150](https://github.com/cheaper-inference/OmniRoute/pull/22150))
