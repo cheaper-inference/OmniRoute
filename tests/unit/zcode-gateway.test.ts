@@ -113,6 +113,10 @@ function backend(t: TestContext, key: string, respond: () => Response) {
       session = h.get("x-session-id")!,
       nonce = h.get("x-client-nonce")!,
       version = h.get("x-client-version")!;
+    // One app version across the signed proof, the app-version header and the User-Agent.
+    assert.equal(version, "4.1.2");
+    assert.equal(h.get("x-zcode-app-version"), version);
+    assert.match(h.get("user-agent")!, /^ZCode\/4\.1\.2 ai-sdk\/provider-utils\//);
     assert.equal(
       verify(
         null,

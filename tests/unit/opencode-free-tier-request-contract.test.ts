@@ -310,7 +310,7 @@ test("an unknown body format only gets the streaming flag", () => {
 test("the user-agent contract accepts a versioned opencode client and rejects the rest", () => {
   assert.equal(satisfiesOpencodeUserAgentContract(DEFAULT_OPENCODE_USER_AGENT), true);
   assert.equal(satisfiesOpencodeUserAgentContract("opencode/1.17.0"), true);
-  assert.equal(satisfiesOpencodeUserAgentContract("opencode/beta/1.18.31/cli"), true);
+  assert.equal(satisfiesOpencodeUserAgentContract("opencode/beta/1.19.6/cli"), true);
   assert.equal(
     satisfiesOpencodeUserAgentContract("opencode/1.18.14 ai-sdk/provider-utils/4.0.23"),
     true

@@ -62,18 +62,18 @@ after(() => {
 });
 
 test("flag off: the synthesized identity is the current one, byte for byte", () => {
-  assert.equal(DEFAULT_OPENCODE_USER_AGENT, "opencode/1.18.31");
-  assert.equal(OPENCODE_CLI_VERSION_FALLBACK, "1.18.31");
+  assert.equal(DEFAULT_OPENCODE_USER_AGENT, "opencode/1.19.6");
+  assert.equal(OPENCODE_CLI_VERSION_FALLBACK, "1.19.6");
   for (const gated of [true, false]) {
     assert.deepEqual(resolveOpencodeCliDefaults("opencode-zen", gated), {
-      userAgent: "opencode/1.18.31",
+      userAgent: "opencode/1.19.6",
       client: "desktop",
       project: "global",
     });
   }
   // The 1.17 rule stands: a current 1.x OpenCode client keeps its own UA.
   assert.equal(satisfiesOpencodeUserAgentContract("opencode/1.17.0"), true);
-  assert.equal(satisfiesOpencodeUserAgentContract("opencode/beta/1.18.31/cli"), true);
+  assert.equal(satisfiesOpencodeUserAgentContract("opencode/beta/1.19.6/cli"), true);
   assert.equal(satisfiesOpencodeUserAgentContract("opencode/1.16.0"), false);
 });
 
@@ -87,7 +87,7 @@ test("flag on: the v2 identity, with a 2.x version even when the live cache hold
   });
   // A configured 1.x UA no longer satisfies a gated request under the v2 rule.
   const prior = process.env.OPENCODE_USER_AGENT;
-  process.env.OPENCODE_USER_AGENT = "opencode/1.18.31";
+  process.env.OPENCODE_USER_AGENT = "opencode/1.19.6";
   try {
     assert.equal(
       resolveOpencodeCliDefaults("opencode-zen", true, true)?.userAgent,
@@ -95,7 +95,7 @@ test("flag on: the v2 identity, with a 2.x version even when the live cache hold
     );
     assert.equal(
       resolveOpencodeCliDefaults("opencode-zen", true, false)?.userAgent,
-      "opencode/1.18.31"
+      "opencode/1.19.6"
     );
   } finally {
     if (prior === undefined) delete process.env.OPENCODE_USER_AGENT;
@@ -112,7 +112,7 @@ test("the v2 UA rule takes 2.x clients and rejects 1.x only when asked to", () =
   ]) {
     assert.equal(satisfiesOpencodeUserAgentContract(ua, true), true, ua);
   }
-  for (const ua of ["opencode/1.18.31", "opencode/beta/1.18.31/cli", "opencode", "curl/8.5.0"]) {
+  for (const ua of ["opencode/1.19.6", "opencode/beta/1.19.6/cli", "opencode", "curl/8.5.0"]) {
     assert.equal(satisfiesOpencodeUserAgentContract(ua, true), false, ua);
   }
   assert.equal(satisfiesOpencodeUserAgentContract(undefined, true), false);
@@ -133,7 +133,7 @@ test("gated header synthesis: v2 drops x-opencode-request and mirrors the sessio
   assert.match(v1["x-opencode-request"], /^msg_/);
   assert.equal(v1["x-opencode-session-id"], undefined);
   assert.equal(v1["x-session-affinity"], undefined);
-  assert.equal(v1["User-Agent"] ?? v1["user-agent"], "opencode/1.18.31");
+  assert.equal(v1["User-Agent"] ?? v1["user-agent"], "opencode/1.19.6");
   assert.equal(v1["x-opencode-client"], "desktop");
 
   const v2: Record<string, string> = {};
@@ -242,7 +242,7 @@ test("executor: the flag drives the identity on the real header path", () => {
   const off = withFlag(undefined, () =>
     new OpencodeExecutor("opencode-zen").buildHeaders(creds, true, null, FREE_MODEL)
   );
-  assert.equal(off["User-Agent"] ?? off["user-agent"], "opencode/1.18.31");
+  assert.equal(off["User-Agent"] ?? off["user-agent"], "opencode/1.19.6");
   assert.equal(off["x-opencode-client"], "desktop");
   assert.match(off["x-opencode-request"], /^msg_/);
   assert.equal(off["x-opencode-session-id"], undefined);

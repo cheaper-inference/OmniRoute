@@ -40,8 +40,8 @@ async function withEnv<T>(
   }
 }
 
-test("#12417 Claude pin stays the captured 2.1.280 binary", () => {
-  assert.equal(canonical.CLAUDE_CODE_CLIENT_VERSION, "2.1.280");
+test("#12417 Claude pin stays the captured 2.1.337 binary", () => {
+  assert.equal(canonical.CLAUDE_CODE_CLIENT_VERSION, "2.1.337");
 });
 
 test("#12417 getClaudeCodeClientVersion falls back to the captured pin", async () => {
@@ -71,8 +71,8 @@ test("#12417 getClaudeCodeClientVersion ignores an unsafe env override", async (
   });
 });
 
-test("#12417 Copilot pin stays the supported 1.0.91 CLI", () => {
-  assert.equal(copilot.GITHUB_COPILOT_CLI_VERSION, "1.0.91");
+test("#12417 Copilot pin stays the supported 1.0.121 CLI", () => {
+  assert.equal(copilot.GITHUB_COPILOT_CLI_VERSION, "1.0.121");
 });
 
 test("#12417 getGitHubCopilotCliVersion falls back to the captured pin", async () => {
@@ -114,7 +114,7 @@ test("#12417 applyFingerprint Copilot UA follows the env, pin const does not", a
       { model: "gpt-4o", messages: [] }
     );
     assert.equal(result.headers["User-Agent"], "GitHubCopilotChat/1.0.82");
-    assert.equal(copilot.GITHUB_COPILOT_CHAT_USER_AGENT, "GitHubCopilotChat/1.0.91");
+    assert.equal(copilot.GITHUB_COPILOT_CHAT_USER_AGENT, "GitHubCopilotChat/1.0.121");
   });
 });
 

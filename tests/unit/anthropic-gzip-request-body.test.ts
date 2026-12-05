@@ -110,7 +110,7 @@ test("a body carrying a signed cch token is compressed byte-exact, without paddi
   reset();
   const body = JSON.stringify({
     system: [
-      { type: "text", text: "x-anthropic-billing-header: cc_version=2.1.280.abc; cch=1a2b3;" },
+      { type: "text", text: "x-anthropic-billing-header: cc_version=2.1.337.abc; cch=1a2b3;" },
     ],
     messages: [{ role: "user", content: "y".repeat(10_000) }],
   });

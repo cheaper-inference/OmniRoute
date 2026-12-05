@@ -2,6 +2,7 @@
 // Mirrors tokenRefresh/providers/codebuddyCn.ts — same plugin-auth protocol
 // shape, WorkBuddy's own host. See src/lib/oauth/constants/oauth.ts
 // (WORKBUDDY_CONFIG) for the live verification notes.
+import { WORKBUDDY_USER_AGENT } from "../../../config/providerHeaderProfiles.ts";
 import { runCommittedWithProxyContext } from "../../../utils/proxyFetch.ts";
 import { sanitizeErrorMessage } from "../../../utils/errorSanitization.ts";
 import type { RefreshLogger } from "../shared.ts";
@@ -28,7 +29,7 @@ function postRefreshRequest(url: string, refreshToken: string, proxyConfig: unkn
         "X-Refresh-Token": refreshToken,
         "X-Product": "SaaS",
         "X-Domain": "www.workbuddy.ai",
-        "User-Agent": "WorkBuddy/5.5.6",
+        "User-Agent": WORKBUDDY_USER_AGENT,
       },
       body: "{}",
     })

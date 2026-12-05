@@ -213,7 +213,7 @@ test("Devin Desktop and bundled extension versions remain distinct validated val
 
     process.env.DEVIN_DESKTOP_VERSION = "not-a-version";
     process.env.DEVIN_DESKTOP_EXTENSION_VERSION = "3.6.27-beta";
-    assert.equal(resolveDevinDesktopVersion(), "3.6.27");
+    assert.equal(resolveDevinDesktopVersion(), "3.16.16");
     assert.equal(resolveDevinDesktopExtensionVersion(), "1.48.2");
   } finally {
     if (oldDesktop === undefined) delete process.env.DEVIN_DESKTOP_VERSION;
