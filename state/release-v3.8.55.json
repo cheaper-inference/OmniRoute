@@ -165,8 +165,8 @@
     }
   },
   "counters": {
-    "batchSeq": 235,
-    "ciRuns": 242,
+    "batchSeq": 236,
+    "ciRuns": 243,
     "landedPrs": 426,
     "landedBatches": 148,
     "redBatches": 46,
@@ -174,28 +174,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-02T23:32:43.133Z",
-      "type": "batch-started",
-      "batchId": "b186",
-      "prs": [
-        21974,
-        21977,
-        21751,
-        21688
-      ],
-      "sha": "8c59fc209c9806620ad21f4b61559780f72fff96",
-      "detail": "bisect of b183: 4 PR(s) on bc96ebf6891f; prefix 4 of 5 (parallel round)",
-      "labeledAt": {
-        "21688": "2026-12-02T23:05:02Z",
-        "21751": "2026-12-02T23:04:52Z",
-        "21974": "2026-12-02T23:04:35Z",
-        "21977": "2026-12-02T23:04:43Z"
-      },
-      "kind": "segment",
-      "root": "b183",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/46995385927"
-    },
     {
       "at": "2026-12-02T23:32:43.134Z",
       "type": "bisect-split",
@@ -3292,8 +3270,113 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47461058925"
+    },
+    {
+      "at": "2026-12-05T01:33:08.384Z",
+      "type": "batch-started",
+      "batchId": "b236",
+      "prs": [
+        22115,
+        22118
+      ],
+      "sha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
+      "detail": "2 PR(s) on 356ab7deb004; window 10; stacked on b235, compared with e5853e435d2c",
+      "labeledAt": {
+        "22115": "2026-12-05T01:27:08Z",
+        "22118": "2026-12-05T01:27:21Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47461961692"
     }
   ],
-  "updatedAt": "2026-12-05T01:24:31.183Z",
-  "batchWindow": 10
+  "updatedAt": "2026-12-05T01:33:10.782Z",
+  "batchWindow": 10,
+  "lastFullReadAt": "2026-12-05T01:32:37.533Z",
+  "stack": [
+    {
+      "batchId": "b236",
+      "candidateRef": "omni-queue/release-v3.8.55/b236-757eb3340595",
+      "candidateSha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
+      "baseSha": "356ab7deb00410fb96a7e4eb7ae21bfd39b936dc",
+      "compareSha": "e5853e435d2c3f613ef20f7d983e14bf0c318ac8",
+      "treeSha": "ddb5287f269bbdf5d40317dd60baa5247b48a0a8",
+      "prs": [
+        {
+          "n": 22115,
+          "head": "465430d24e8012d6fc1c67a1f70c757a116ec548",
+          "title": "fix(ci): queue ready --external lists only PRs whose review says merge-ready",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T01:27:08Z"
+        },
+        {
+          "n": 22118,
+          "head": "39feebb4f363e9b04239331440d5ab6c2c5bb624",
+          "title": "chore(ci): run only the static jobs on an omni-queue preflight ref",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T01:27:21Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21904,
+          "head": "9c6c65775375b56ee891c71a6c49e29f697bb089",
+          "title": "fix(veoaifree-web): forward session cookie on nonce fetch and fail fast on 403/-1",
+          "author": "nareshh74",
+          "labeledAt": "2026-12-05T01:17:41Z"
+        },
+        {
+          "n": 21870,
+          "head": "42b3184963be52f7de42c61fd26322cd4f21c68f",
+          "title": "fix(providers): keep inherited names out of the Antigravity alias tables",
+          "author": "TuanNancy",
+          "labeledAt": "2026-12-05T01:17:45Z"
+        },
+        {
+          "n": 20796,
+          "head": "6a932c894a82cd0f7ca1dd73c83315cb3bc2ee24",
+          "title": "feat(gemini-web): bridge authenticated SOCKS5 proxies through a loopback listener",
+          "author": "HouMinXi",
+          "labeledAt": "2026-12-05T01:17:49Z"
+        },
+        {
+          "n": 21206,
+          "head": "5141a709236e317f79adbac80df58be261350a67",
+          "title": "fix(sse): strip Gemini placeholder args from buffered SSE tool calls",
+          "author": "AyhamJo7",
+          "labeledAt": "2026-12-05T01:17:52Z"
+        },
+        {
+          "n": 20790,
+          "head": "7a71b45bb274372b61f067b0709ae6b74583987e",
+          "title": "fix(translator): emit a re-sent Gemini call once for Claude clients",
+          "author": "chuenchen309",
+          "labeledAt": "2026-12-05T01:17:56Z"
+        },
+        {
+          "n": 20675,
+          "head": "b81eb8765d63c067cd49f867442b90b744964a40",
+          "title": "feat(compression): opt-in Gemini tool-output projection for compression",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-05T01:18:00Z"
+        },
+        {
+          "n": 20841,
+          "head": "e99e076a972fbf8a9e1443a36b63f8140030fe21",
+          "title": "feat(gemini-web): upload image, video and file attachments",
+          "author": "PGSCOM",
+          "labeledAt": "2026-12-05T01:18:04Z"
+        },
+        {
+          "n": 21812,
+          "head": "76076de0c5ec7337e94417db728146e94e9e044c",
+          "title": "fix(providers): route DigitalOcean anthropic-claude-* through native /v1/messages (KEA-6323 Phase B)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T01:18:08Z"
+        }
+      ],
+      "startedAt": "2026-12-05T01:33:05.009Z",
+      "status": "testing"
+    }
+  ]
 }
