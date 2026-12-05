@@ -2,6 +2,7 @@ import {
   PROVIDER_ID_TO_ALIAS,
   PROVIDER_MODELS,
 } from "@omniroute/open-sse/config/providerModels.ts";
+import { splitGpt62ReasoningSelector } from "@omniroute/open-sse/config/gpt62Models.ts";
 import {
   hasKnownProviderModel,
   parseModel,
@@ -66,9 +67,10 @@ export function getNativeGeminiThinkingSpec(model: string): {
   fixedTier?: GeminiThinkingLevel;
 } {
   const id = model.slice(model.lastIndexOf("/") + 1).toLowerCase();
-  const match = /^gemini-4-(argon|carbon|hydrogen|neon)(?:-(low|medium|high|xhigh))?$/.exec(
-    id === "gemini-4" ? "gemini-4-argon" : id
-  );
+  const match =
+    /^gemini-4-(argon|carbon|hydrogen|neon)(?:-(?:tiered-)?(low|medium|high|xhigh))?$/.exec(
+      id === "gemini-4" ? "gemini-4-argon" : id
+    );
   if (match) {
     const family = GEMINI_4_NATIVE_THINKING[match[1] as keyof typeof GEMINI_4_NATIVE_THINKING];
     const levels: readonly GeminiThinkingLevel[] = family.levels;
@@ -249,11 +251,12 @@ function getRegistryModel(providerIdOrAlias: string | null, modelId: string | nu
   if (!Array.isArray(models)) return null;
   const normalizedModelId =
     providerAlias === "cnl" ? modelId.replace(/-(?:xhigh|high|medium|low)$/i, "") : modelId;
-  return (
-    models.find(
-      (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
-    ) || null
+  const exact = models.find(
+    (model) => model?.id === normalizedModelId || model?.aliases?.includes(normalizedModelId)
   );
+  if (exact) return exact;
+  const selector = splitGpt62ReasoningSelector(normalizedModelId);
+  return selector ? (models.find((model) => model.id === selector.baseModel) ?? null) : null;
 }
 
 /**

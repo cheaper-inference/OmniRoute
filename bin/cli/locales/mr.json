@@ -13,7 +13,8 @@
     "cancelled": "रद्द केले.",
     "jsonOpt": "JSON स्वरूपात आउटपुट द्या",
     "yesOpt": "पुष्टीकरण प्रॉम्प्ट वगळा",
-    "positiveIntegerRequired": "मर्यादा सकारात्मक पूर्णांक असणे आवश्यक आहे."
+    "positiveIntegerRequired": "मर्यादा सकारात्मक पूर्णांक असणे आवश्यक आहे.",
+    "starHint": "★ OmniRoute विनामूल्य आहे. जर त्याने मदत केली तर, तारा इतरांना ते शोधण्यात मदत करतो: {url}"
   },
   "setup": {
     "title": "OmniRoute सेटअप",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "स्थानिक Radar कॅटलॉग फीड्स तपासा आणि समक्रमित करा",
     "status": "स्थानिक Radar सेटिंग्ज आणि फीड कॅशेची स्थिती दाखवा",
-    "sync": "स्थानिक सर्व्हरद्वारे कॅटलॉग, रेफरल्स, ऑफर्स आणि Intel समक्रमित करा"
+    "sync": "स्थानिक सर्व्हरद्वारे कॅटलॉग, रेफरल्स, ऑफर्स आणि Intel समक्रमित करा",
+    "star": {
+      "description": "GitHub सह अनलॉक करा",
+      "statusOption": "स्थानिक रडार तारा स्थिती दर्शवा",
+      "forgetOption": "जतन केलेले रडार तारा अधिकृतता साफ करा",
+      "recheckOption": "जतन केलेले GitHub लॉगिन वापरून तारा तपासा",
+      "jsonOption": "परिणाम JSON म्हणून मुद्रित करा",
+      "prompt": "GitHub सह अनलॉक करा. {verificationUri} वर {userCode} प्रविष्ट करा.",
+      "unlocked": "@{login} म्हणून अनलॉक केले. तारेबद्दल धन्यवाद.",
+      "unlockedStatus": "रडार अनलॉक आहे.",
+      "locked": "रडार लॉक आहे. ते अनलॉक करण्यासाठी सर्वमार्गी रडार तारा चालवा.",
+      "announced": "रडारला {enforceAfter} कडून GitHub तारा आवश्यक असेल.",
+      "notRequired": "रडारला सध्या GitHub स्टारची आवश्यकता नाही.",
+      "forgotten": "रडार तारा अधिकृतता साफ केली.",
+      "not_starred": "आम्हाला तुमचा तारा अजून सापडला नाही. रेपॉजिटरी तारांकित करा, नंतर पुन्हा तपासा.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, भेट द्या नंतर सर्वदूर रडार स्टार --recheck चालवा.",
+      "expired": "GitHub अधिकृतता कालबाह्य झाली. पुन्हा कमांड चालवा.",
+      "denied": "GitHub अधिकृतता नाकारण्यात आली.",
+      "tryLater": "रडार तारा सत्यापन तात्पुरते अनुपलब्ध आहे. नंतर पुन्हा प्रयत्न करा.",
+      "tokenInvalid": "omniroute रडार स्टार सह GitHub पुन्हा अधिकृत करा.",
+      "notConfigured": "GitHub लॉगिन स्थानिक सर्व्हरवर कॉन्फिगर केलेले नाही.",
+      "loginRequired": "GitHub अधिकृत करण्यासाठी सर्वदूर रडार तारा चालवा.",
+      "conflictingOptions": "--status, --forget, किंवा --recheck पैकी फक्त एक निवडा.",
+      "error": "रडार तारा अनलॉक पूर्ण करू शकलो नाही."
+    }
   },
   "resilience": {
     "description": "लवचिकता यंत्रणा तपासा आणि व्यवस्थापित करा",
@@ -1282,7 +1307,7 @@
     "scaffold": "नवीन प्लगइनचा मूलभूत आराखडा तयार करा"
   },
   "launch": {
-    "description": "OmniRoute कडे निर्देशित केलेले Claude Code सुरू करा (स्थानिक किंवा दूरस्थ, --profile सह)",
+    "description": "OmniRoute कडे निर्देशित केलेले AI कोडिंग साधन सुरू करा: omniroute launch <tool> (कोणतेही साधन नमूद केले नसल्यास Claude Code)",
     "token": "Claude क्लायंटने पाठवायचे टोकन (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} वर OmniRoute उपलब्ध नाही. ते 'omniroute serve' वापरून सुरू करा.",
     "notFound": "PATH मध्ये 'claude' CLI आढळले नाही.",
