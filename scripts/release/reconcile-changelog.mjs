@@ -38,6 +38,11 @@
 //     stays covered through the `([#N](…/pull/N))` link the first pass appended to its bullet.
 //     Only the ORIGIN of a fragment (the commit that added it) still comes from git history.
 //
+// Merge commits are matched to PRs by their second parent (the PR head), including legacy
+// train members. The smallest landing range wins shared commits, and omni-queue takes precedence.
+// After generating entries, any in-cycle merged PR still lacking a primary reference gets an
+// entry from its title. Train carriers are excluded from this fallback for stacked PRs.
+//
 // Usage:
 //   node scripts/release/reconcile-changelog.mjs [--version 3.8.51] [--base <ref>] [--head <ref>]
 //        [--release-branch release/v3.8.51] [--credit 12255=backryun] [--carrier 11938]
@@ -328,13 +333,13 @@ export function landingUnits(rows) {
 
 /**
  * Rank commit authors by their GitHub login, using the PR author or mailmap name as a fallback.
- * A queue PR counts once per author, so contributors get credit for their own commits in it.
+ * A PR landed by merge counts once per author, including omni-queue landings.
  */
 export function rankAuthors(rows, limit = 25) {
   const counts = {};
   const names = {};
   const keys = new Map();
-  const countedQueuePrs = new Set();
+  const countedLandings = new Set();
   for (const r of rows) {
     if (BOT_RE.test(r.authorName)) continue;
     const maintainer =
@@ -347,10 +352,11 @@ export function rankAuthors(rows, limit = 25) {
     const k = keys.get(normalized);
     names[k] ??= {};
     names[k][r.authorName] = (names[k][r.authorName] || 0) + 1;
-    if (r.queue) {
-      const landing = `${r.queue.pr}:${normalized}`;
-      if (countedQueuePrs.has(landing)) continue;
-      countedQueuePrs.add(landing);
+    const landing = r.queue ?? r.merge;
+    if (landing) {
+      const key = `${landing.pr}:${normalized}`;
+      if (countedLandings.has(key)) continue;
+      countedLandings.add(key);
     }
     counts[k] = (counts[k] || 0) + 1;
   }
@@ -435,7 +441,7 @@ export function renderSection({
     ``,
     `### 🏆 Top 25 contributors this cycle`,
     ``,
-    `_By commits in \`${baseTip}..${headTip}\`, author identities consolidated via the commit author's GitHub login, the merged PR's login, and \`.mailmap\`. Bots excluded.${queued ? " A PR landed by omni-queue counts as one commit. Each author in the PR receives their own credit." : ""}_`,
+    `_By commits in \`${baseTip}..${headTip}\`, author identities consolidated via the commit author's GitHub login, the merged PR's login, and \`.mailmap\`. Bots excluded.${queued || merged ? " A PR landed by merge (omni-queue or merge commit) counts as one commit per author." : ""}_`,
     ``,
     `| # | Contributor | Commits |`,
     `| ---: | --- | ---: |`,
@@ -509,7 +515,7 @@ export function readCommits(
         pr: q ? q.pr : subjectPr,
         prAuthor: null,
         ...(q?.source === "merge"
-          ? { merge: q }
+          ? { merge: { ...q, subjectPr } }
           : q
             ? {
                 queue: {
@@ -655,15 +661,19 @@ export function readFragments(cwd = ROOT, prByCommit = null) {
 export function readReleaseHistory({ base, head, cwd = ROOT, prs }) {
   const range = `${base}..${head}`;
   const queueMap = queuePrByCommit({ range, cwd, trainAuthors: readTrainAuthors(cwd) });
-  const prByCommit = mergePrByCommit({ range, cwd, prs, queueMap });
+  const carrierPrs = new Set();
+  for (const { train } of queueMap.values()) if (train) carrierPrs.add(train);
+  const prByCommit = mergePrByCommit({ range, cwd, prs, queueMap, carrierPrs });
   return {
     rows: readCommits(base, head, cwd, prByCommit),
     fragments: readFragments(cwd, prByCommit),
+    cycleCommits: new Set(git(["rev-list", range], cwd).split("\n")),
+    carrierPrs,
   };
 }
 /**
- * PRs missing from the merged-PR list: every row PR (fetched as before), plus each merge-ff
- * `(#N)` subject (row `queue.subjectPr`, fragment `originSubjectPr`) that is a MERGED PR — the
+ * PRs missing from the merged-PR list: every row PR (fetched as before), plus each mapped
+ * `(#N)` subject that is a MERGED PR — the
  * only kind reconcile() may treat as a foreign squash. `fetchPr(n)` is injected for tests.
  */
 export function collectExtraPrs({ rows, fragments = [], known, fetchPr: fetch }) {
@@ -673,7 +683,7 @@ export function collectExtraPrs({ rows, fragments = [], known, fetchPr: fetch })
     if (p) extra.set(n, p);
   }
   const subjects = [
-    ...rows.map((r) => r.queue?.subjectPr),
+    ...rows.map((r) => (r.queue ?? r.merge)?.subjectPr),
     ...fragments.map((f) => f.originSubjectPr),
   ].filter((n) => n && !known.has(n) && !extra.has(n));
   for (const n of new Set(subjects)) {
@@ -692,6 +702,8 @@ export function reconcile({
   rows,
   prs,
   fragments,
+  cycleCommits = new Set(),
+  carrierPrs = new Set(),
   extraPrs = new Map(),
   credits = {},
   carriers = new Set(),
@@ -705,18 +717,22 @@ export function reconcile({
   special = {},
 }) {
   const prBy = new Map(prs.map((p) => [p.number, p]));
-  for (const [n, p] of extraPrs) if (!prBy.has(n)) prBy.set(n, p);
+  const mergedPrNumbers = new Set(prBy.keys());
+  for (const [n, p] of extraPrs) {
+    if (!prBy.has(n)) prBy.set(n, p);
+    if (p.state === "MERGED" || p.mergedAt) mergedPrNumbers.add(n);
+  }
   const prAuthor = (n) => prBy.get(n)?.author?.login || null;
-  // merge-ff rows: a `(#N)` subject naming a REAL merged PR other than the queue PR is a foreign
-  // squash the contributor merged into their branch; it keeps its own PR (row, credit, bullet).
-  // An N that is not a merged PR (an issue number) leaves the queue PR in place.
-  const foreignPr = (subjectPr, queuePr) =>
-    subjectPr && subjectPr !== queuePr && prBy.has(subjectPr) ? subjectPr : null;
+  // A foreign squash keeps its own merged PR. An issue number leaves the landing in place.
+  const foreignPr = (subjectPr, landingPr) =>
+    subjectPr && subjectPr !== landingPr && mergedPrNumbers.has(subjectPr) ? subjectPr : null;
   for (const r of rows) {
-    const own = r.queue ? foreignPr(r.queue.subjectPr, r.queue.pr) : null;
+    const landing = r.queue ?? r.merge;
+    const own = landing ? foreignPr(landing.subjectPr, landing.pr) : null;
     if (own) {
       r.pr = own;
       delete r.queue;
+      delete r.merge;
     }
   }
   for (const r of rows) r.prAuthor = r.pr ? prAuthor(r.pr) || r.queue?.author || null : null;
@@ -824,6 +840,8 @@ export function reconcile({
   const { uncovered } = computeCoverage(rows, allExisting, { originHashes, skipHashes });
 
   const gen = { features: [], fixes: [], maintenance: [] };
+  const creditedBullet = (text, reference, pr, fallbackAuthor = null) =>
+    addCredit(`- ${text} ${reference}`, [prAuthor(pr) || fallbackAuthor, ...(credits[pr] || [])]);
   const deps = [];
   const landingSubject = (r) =>
     r.merge?.title || r.queue?.title || (r.queue?.train && prBy.get(r.pr)?.title) || r.subject;
@@ -843,12 +861,7 @@ export function reconcile({
       continue;
     }
     const c = bulletFromSubject(landingSubject(r), special);
-    let bullet = `- ${c.text} ${reference(r)}`;
-    bullet = addCredit(bullet, [
-      r.pr ? prAuthor(r.pr) || r.queue?.author || null : null,
-      ...(r.pr ? credits[r.pr] || [] : []),
-    ]);
-    gen[sectionForType(c.type)].push(bullet);
+    gen[sectionForType(c.type)].push(creditedBullet(c.text, reference(r), r.pr, r.queue?.author));
   }
   if (deps.length) {
     gen.maintenance.push(
@@ -872,6 +885,21 @@ export function reconcile({
     const { kept: rest, dropped: dd } = dedupeBullets(merged.filter((b) => !existingSet.has(b)));
     dedupDropped.push(...dd);
     all[k] = [...kept, ...rest];
+  }
+
+  const cited = new Set(
+    Object.values(all)
+      .flat()
+      .flatMap((b) => [...primaryRefs(b)])
+  );
+  const stackedPrs = [];
+  for (const { number, title, mergeCommit } of prs) {
+    if (!cycleCommits.has(mergeCommit?.oid) || cited.has(number)) continue;
+    if (carrierPrs.has(number) || carriers.has(number)) continue;
+    const { type, text } = bulletFromSubject(title, special);
+    all[sectionForType(type)].push(creditedBullet(text, `(${prLink(repo, number)})`, number));
+    cited.add(number);
+    stackedPrs.push(number);
   }
 
   const ranking = rankAuthors(rows);
@@ -903,6 +931,8 @@ export function reconcile({
     dedupDropped,
     uncovered: uncovered.length,
     depsRolled: deps.length,
+    stacked: stackedPrs.length,
+    stackedPrs,
     ranking: ranking.top,
   };
   return { changelog: next, report };
@@ -958,7 +988,8 @@ export function main(argv = process.argv.slice(2)) {
     ? JSON.parse(fs.readFileSync(o.prs, "utf8"))
     : fetchMergedPrs(repo, releaseBranch);
   const known = new Set(prs.map((p) => p.number));
-  const { rows, fragments } = readReleaseHistory({ base, head, prs });
+  const history = readReleaseHistory({ base, head, prs });
+  const { rows, fragments } = history;
   const extraPrs = collectExtraPrs({ rows, fragments, known, fetchPr: (n) => fetchPr(repo, n) });
   const changelog = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf8");
   const baseTip = git(["rev-parse", "--short=10", base]);
@@ -978,9 +1009,8 @@ export function main(argv = process.argv.slice(2)) {
     changelog,
     version,
     repo,
-    rows,
+    ...history,
     prs,
-    fragments,
     extraPrs,
     credits: o.credit,
     carriers: o.carriers,
@@ -1002,11 +1032,12 @@ export function main(argv = process.argv.slice(2)) {
     }
   }
   if (o.report) fs.writeFileSync(o.report, JSON.stringify(report, null, 1));
-  const { dropped, mismatches, dedupDropped, ranking, ...summary } = report;
+  const { dropped, mismatches, dedupDropped, ranking, stackedPrs, ...summary } = report;
   console.log(`[reconcile-changelog] ${o.dryRun ? "(dry-run) " : ""}${JSON.stringify(summary)}`);
   for (const d of dropped) console.log(`  dropped: ${d.why} — ${d.first.slice(0, 90)}`);
   for (const m of mismatches) console.log(`  review: ${m}`);
   for (const d of dedupDropped) console.log(`  deduped: ${d.slice(0, 90)}`);
+  if (stackedPrs.length) console.log(`  stacked: ${stackedPrs.map((n) => `#${n}`).join(" ")}`);
   console.log(
     `[reconcile-changelog] next: npm run release:contributors -- ${version} --inject && npx prettier --write CHANGELOG.md && npm run release:sync-changelog-i18n -- ${version} <prev> && npm run check:changelog-integrity`
   );

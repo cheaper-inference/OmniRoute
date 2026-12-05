@@ -6,6 +6,7 @@ export function mergePrByCommit({
   range,
   prs,
   queueMap = new Map(),
+  carrierPrs = new Set(),
   cwd,
   runGit = defaultRunGit(cwd),
 }) {
@@ -37,9 +38,24 @@ export function mergePrByCommit({
       .split("\n")
       .filter(isSha);
     landings.push({
+      sha,
       commits,
       info: { pr: pr.number, author: pr.author?.login, title: pr.title, source: "merge" },
     });
+  }
+
+  // Merges carried by the queue are handled by its train metadata. For legacy landings,
+  // membership comes from the nested merge commits inside the carrier's landing range.
+  const legacyLandings = new Map(
+    landings.filter(({ sha }) => !queueMap.has(sha)).map(({ sha, info }) => [sha, info.pr])
+  );
+  for (const { sha, commits, info } of landings) {
+    if (!legacyLandings.has(sha)) continue;
+    if (
+      commits.some((commit) => legacyLandings.has(commit) && legacyLandings.get(commit) !== info.pr)
+    ) {
+      carrierPrs.add(info.pr);
+    }
   }
 
   // The smallest range owns a shared commit. A carrier receives only what its members left.

@@ -325,6 +325,22 @@ test("rankAuthors: a maintainer commit in a contributor's queue PR retains its o
   assert.deepEqual(rankAuthors(rows).counts, { alice: 1, diegosouzapw: 1 });
 });
 
+test("rankAuthors: a PR landed by merge commit counts once for each author", () => {
+  const merge = { pr: 34, author: "alice" };
+  const rows = [
+    { authorName: "Alice", prAuthor: "alice", merge },
+    { authorName: "Alice", prAuthor: "alice", merge },
+    { authorName: "Bob", authorEmail: "42+bob@users.noreply.github.com", prAuthor: "alice", merge },
+    { authorName: "Bob", authorEmail: "bob@users.noreply.github.com", prAuthor: "alice", merge },
+    queueRow(35, "Alice", "alice"),
+    { authorName: "Alice", prAuthor: "alice" },
+  ];
+  assert.deepEqual(rankAuthors(rows).top, [
+    ["Alice (@alice)", 3],
+    ["Bob (@bob)", 1],
+  ]);
+});
+
 test("renderSection: commits in the cycle count a queue PR once and name the queue PRs", () => {
   const base = {
     version: "9.9.9",
@@ -355,7 +371,10 @@ test("renderSection: commits in the cycle count a queue PR once and name the que
     /\| 📝 Commits in the cycle \(a PR landed by omni-queue counts once\) \| \*\*3\*\* \|/
   );
   assert.match(out, /\| 🚦 Pull requests landed by omni-queue \| \*\*1\*\* \|/);
-  assert.match(out, /A PR landed by omni-queue counts as one commit\./);
+  assert.match(
+    out,
+    /A PR landed by merge \(omni-queue or merge commit\) counts as one commit per author\./
+  );
 });
 
 test("reconcile: folds fragments under the version section, credits by fragment origin, drops shipped twins, generates the rest", () => {

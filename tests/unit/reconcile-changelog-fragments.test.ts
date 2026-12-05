@@ -191,10 +191,21 @@ test("readFragments: a queue map resolves the origin PR of a merge-ff commit; ab
   }
 });
 
-function reconcileHistory(cwd: string, base: string, prs: unknown[]) {
+function reconcileHistory<T extends { number: number }>(
+  cwd: string,
+  base: string,
+  prs: T[],
+  fetchPr: (n: number) => unknown = () => null
+) {
   const history = mod.readReleaseHistory({ base, head: "HEAD", cwd, prs });
+  const extraPrs = mod.collectExtraPrs({
+    ...history,
+    known: new Set(prs.map((pr) => pr.number)),
+    fetchPr,
+  });
   const { changelog, report } = mod.reconcile({
     ...history,
+    extraPrs,
     changelog: "# Changelog\n\n## [3.8.55] — TBD\n",
     version: "3.8.55",
     repo: REPO,
@@ -251,6 +262,97 @@ test("reconcile: a two-parent PR merge generates one credited bullet and one lan
   }
 });
 
+test("reconcile: foreign squash commits inside a merge keep their own PRs", () => {
+  const dir = makeRepo();
+  try {
+    const base = git(dir, "rev-parse", "HEAD");
+    git(dir, "switch", "-qc", "contributor");
+    commitFile(dir, "a", "foreign", "feat(a): add the foreign feature (#702)");
+    commitFile(dir, "b", "fetched", "fix(b): keep the fetched fix (#703)");
+    commitFile(dir, "c", "issue", "fix: a subject naming an issue (#704)");
+    const headRefOid = git(dir, "rev-parse", "HEAD");
+    git(dir, "switch", "-q", "main");
+    git(dir, "merge", "-q", "--no-ff", "contributor", "-m", "Merge pull request #701");
+    const { changelog, report } = reconcileHistory(
+      dir,
+      base,
+      [
+        {
+          number: 701,
+          headRefOid,
+          mergeCommit: { oid: git(dir, "rev-parse", "HEAD") },
+          title: "fix(c): landing title",
+          author: { login: "alice" },
+        },
+        { number: 702, title: "Different PR title", author: { login: "bob" } },
+      ],
+      (n) => (n === 703 ? { number: 703, state: "MERGED", author: { login: "carol" } } : null)
+    );
+
+    assert.match(changelog, /add the foreign feature \(\[#702\][^\n]* — thanks @bob/);
+    assert.match(changelog, /keep the fetched fix \(\[#703\][^\n]* — thanks @carol/);
+    assert.match(changelog, /landing title \(\[#701\][^\n]* — thanks @alice/);
+    assert.doesNotMatch(changelog, /Different PR title|pull\/704\)/);
+    assert.equal(report.bullets, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("reconcile: stacked PRs get titled, credited entries only when they landed in the cycle", () => {
+  const dir = makeRepo();
+  try {
+    const base = git(dir, "rev-parse", "HEAD");
+    git(dir, "switch", "-qc", "stack");
+    commitFile(dir, "a", "stacked feature", "wip: first stacked commit");
+    const first = git(dir, "rev-parse", "HEAD");
+    commitFile(dir, "b", "stacked fix", "wip: second stacked commit");
+    const second = git(dir, "rev-parse", "HEAD");
+    commitFile(dir, "c", "stack landing", "wip: stack landing commit");
+    const headRefOid = git(dir, "rev-parse", "HEAD");
+    git(dir, "switch", "-q", "main");
+    git(dir, "merge", "-q", "--no-ff", "stack", "-m", "Merge pull request #701");
+    const mergeCommit = { oid: git(dir, "rev-parse", "HEAD") };
+    const { changelog, report } = reconcileHistory(dir, base, [
+      { number: 701, headRefOid, mergeCommit, title: "docs(c): document the stack" },
+      {
+        number: 702,
+        headRefOid: first,
+        mergeCommit,
+        title: "feat(a): add a stacked feature",
+        author: { login: "alice" },
+      },
+      {
+        number: 703,
+        headRefOid: second,
+        mergeCommit: { oid: second },
+        title: "fix(b): fix the stacked result",
+        author: { login: "diegosouzapw" },
+      },
+      { number: 704, mergeCommit: { oid: base }, title: "fix: previous cycle" },
+      { number: 705, title: "fix: legacy cache without a merge OID" },
+    ]);
+
+    assert.match(
+      changelog,
+      /New Features\n\n- \*\*feat\(a\):\*\* add a stacked feature \(\[#702\][^\n]* — thanks @alice/
+    );
+    assert.match(
+      changelog,
+      /Bug Fixes\n\n- \*\*fix\(b\):\*\* fix the stacked result \(\[#703\][^\n]*/
+    );
+    assert.doesNotMatch(changelog, /pull\/(?:704|705)\)|thanks @diegosouzapw/);
+    assert.match(changelog, /Changelog entries \| \*\*3\*\*/);
+    assert.match(changelog, /Pull requests referenced \| \*\*3\*\*/);
+    assert.match(changelog, /Contributors credited in entries \| \*\*1\*\*/);
+    assert.match(changelog, /\| ✨ Features \| 1 \|/);
+    assert.match(changelog, /\| 🐛 Fixes \| 1 \|/);
+    assert.equal(report.stacked, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("reconcile: smaller train member ranges own their commits and fragment while a queue landing keeps precedence", () => {
   const dir = makeRepo();
   try {
@@ -287,8 +389,6 @@ test("reconcile: smaller train member ranges own their commits and fragment whil
       "-m",
       `Merge PR #704: fix(q): queue title (@dave)\n\nOmni-Queue-PR: 704\nOmni-Queue-Head: ${queueHead}\nOmni-Queue-Author: dave`
     );
-    const queueMerge = { oid: git(dir, "rev-parse", "HEAD") };
-
     const { changelog, report } = reconcileHistory(dir, base, [
       {
         number: 701,
@@ -314,7 +414,7 @@ test("reconcile: smaller train member ranges own their commits and fragment whil
       {
         number: 705,
         headRefOid: queueHead,
-        mergeCommit: queueMerge,
+        // A legacy cache can propose a different PR for the queue head without a landing OID.
         title: "fix(q): generic merge metadata",
         author: { login: "eve" },
       },
@@ -342,6 +442,54 @@ test("reconcile: smaller train member ranges own their commits and fragment whil
     assert.match(changelog, /Pull requests landed by merge commit \| \*\*2\*\*/);
     assert.match(changelog, /Pull requests landed by omni-queue \| \*\*1\*\*/);
     assert.equal(report.bullets, 3);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("reconcile: a queue train with only member commits does not get a stacked entry", () => {
+  const dir = makeRepo();
+  try {
+    commitFile(
+      dir,
+      "config/merge-queue/config.json",
+      '{"approvers":["owner"]}',
+      "chore: configure queue"
+    );
+    const base = git(dir, "rev-parse", "HEAD");
+    git(dir, "switch", "-qc", "member");
+    commitFile(dir, "a", "member", "fix: internal member commit");
+    const memberHead = git(dir, "rev-parse", "HEAD");
+    git(dir, "switch", "-qc", "train", base);
+    git(
+      dir,
+      "merge",
+      "-q",
+      "--no-ff",
+      "member",
+      "-m",
+      `Integrate the member\n\nMerge-Train-PR: 702\nMerge-Train-Head: ${memberHead}\nMerge-Train-Author: alice`
+    );
+    const trainHead = git(dir, "rev-parse", "HEAD");
+    git(dir, "switch", "-q", "main");
+    git(
+      dir,
+      "merge",
+      "-q",
+      "--no-ff",
+      "train",
+      "-m",
+      `Merge PR #701: chore: land the train (@owner)\n\nOmni-Queue-PR: 701\nOmni-Queue-Head: ${trainHead}\nOmni-Queue-Author: owner`
+    );
+    const mergeCommit = { oid: git(dir, "rev-parse", "HEAD") };
+    const { changelog, report } = reconcileHistory(dir, base, [
+      { number: 701, headRefOid: trainHead, mergeCommit, title: "chore: land the train" },
+      { number: 702, headRefOid: memberHead, mergeCommit, title: "fix: member change" },
+    ]);
+    assert.match(changelog, /member change \(\[#702\][^\n]* — thanks @alice/);
+    assert.doesNotMatch(changelog, /pull\/701\)/);
+    assert.equal(report.stacked, 0);
+    assert.equal(report.bullets, 1);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
