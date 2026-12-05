@@ -319,6 +319,74 @@ const FORWARDING_HEADERS = new Set([
   "x-client-ip",
 ]);
 
+// RFC 9110 §7.6.1 hop-by-hop headers (plus legacy `proxy-connection`). These apply only to a
+// single transport hop; relaying them lets a client's `Connection: close` collide with the
+// dashboard's `Connection: keep-alive` on Node's pooled loopback sockets (#21884).
+const HOP_BY_HOP_HEADERS = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "proxy-connection",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
+
+// Framing/routing headers that a `Connection` option token must never be allowed to strip.
+const CONNECTION_OPTION_PROTECTED_HEADERS = new Set(["host", "content-length"]);
+
+function collectConnectionNominatedHeaders(
+  headers: IncomingHttpHeaders,
+  extraProtected?: ReadonlySet<string>
+): Set<string> {
+  const nominated = new Set<string>();
+  for (const [name, raw] of Object.entries(headers)) {
+    if (name.toLowerCase() !== "connection" || raw === undefined) continue;
+    const values = Array.isArray(raw) ? raw : [raw];
+    for (const value of values) {
+      for (const token of value.split(",")) {
+        const lower = token.trim().toLowerCase();
+        if (
+          lower &&
+          !CONNECTION_OPTION_PROTECTED_HEADERS.has(lower) &&
+          !extraProtected?.has(lower)
+        ) {
+          nominated.add(lower);
+        }
+      }
+    }
+  }
+  return nominated;
+}
+
+function stripHopByHopHeaders(
+  headers: IncomingHttpHeaders,
+  extraProtected?: ReadonlySet<string>
+): IncomingHttpHeaders {
+  const nominated = collectConnectionNominatedHeaders(headers, extraProtected);
+  const cleaned: IncomingHttpHeaders = {};
+  for (const [name, value] of Object.entries(headers)) {
+    const lower = name.toLowerCase();
+    if (HOP_BY_HOP_HEADERS.has(lower) || nominated.has(lower)) continue;
+    cleaned[name] = value;
+  }
+  return cleaned;
+}
+
+function hasChunkedTransferEncoding(raw: string | string[] | undefined): boolean {
+  if (raw === undefined) return false;
+  const values = Array.isArray(raw) ? raw : [raw];
+  return values.some((value) =>
+    value.split(",").some((token) => token.trim().toLowerCase() === "chunked")
+  );
+}
+
+function hasHeaderIgnoreCase(headers: IncomingHttpHeaders, targetLower: string): boolean {
+  return Object.keys(headers).some((name) => name.toLowerCase() === targetLower);
+}
+
 function resolveClientPolicy(remoteAddress: string | undefined): ClientPolicy {
   const scope = classifyIpScope(remoteAddress);
   if (scope === "loopback") return { kind: "local" };
@@ -330,8 +398,9 @@ function resolveClientPolicy(remoteAddress: string | undefined): ClientPolicy {
 }
 
 /**
- * The headers relayed to the dashboard. A header that `dropped` names, by lower-case prefix or
- * exact lower-case name, is left out. `Host` and the forwarding headers are then set.
+ * The headers relayed to the dashboard. Hop-by-hop headers (RFC 9110 §7.6.1, including any header
+ * named in `Connection`) and any header that `dropped` names, by lower-case prefix or exact
+ * lower-case name, are left out. `Host` and the forwarding headers are then set.
  */
 export function buildBridgeRequestHeaders(
   headers: IncomingHttpHeaders,
@@ -339,31 +408,53 @@ export function buildBridgeRequestHeaders(
   dashboardPort: number,
   dropped: RequestHeaderDropRule = NO_REQUEST_HEADER_DROPS
 ): IncomingHttpHeaders {
-  const relayed: IncomingHttpHeaders = { ...headers, host: `127.0.0.1:${dashboardPort}` };
+  const policy = resolveClientPolicy(remoteAddress);
+  // For loopback peers (e.g. a local reverse proxy), never allow a client's `Connection`
+  // option to strip forwarding headers (`x-forwarded-for`, `x-real-ip`, `cf-connecting-ip`,
+  // etc.); otherwise a forwarded remote request would look like a local loopback request.
+  const relayed: IncomingHttpHeaders = stripHopByHopHeaders(
+    headers,
+    policy.kind === "local" ? FORWARDING_HEADERS : undefined
+  );
   for (const name of Object.keys(relayed)) {
     const lower = name.toLowerCase();
     const byPrefix = dropped.prefixes.some((prefix) => lower.startsWith(prefix));
-    if (byPrefix || dropped.names.includes(lower)) delete relayed[name];
+    if (lower === "host" || byPrefix || dropped.names.includes(lower)) delete relayed[name];
   }
-  const policy = resolveClientPolicy(remoteAddress);
+  relayed.host = `127.0.0.1:${dashboardPort}`;
   if (policy.kind === "remote") {
-    for (const name of FORWARDING_HEADERS) delete relayed[name];
+    for (const name of Object.keys(relayed)) {
+      if (FORWARDING_HEADERS.has(name.toLowerCase())) delete relayed[name];
+    }
     relayed["x-forwarded-for"] = policy.peer;
   } else if (policy.kind === "trusted-proxy") {
-    const chain = [headers["x-forwarded-for"], policy.peer].flat().filter(Boolean);
+    const survivingXff: string[] = [];
+    for (const [name, value] of Object.entries(relayed)) {
+      if (name.toLowerCase() !== "x-forwarded-for") continue;
+      delete relayed[name];
+      if (Array.isArray(value)) survivingXff.push(...value);
+      else if (value) survivingXff.push(value);
+    }
+    const chain = [...survivingXff, policy.peer].filter(Boolean);
     relayed["x-forwarded-for"] = chain.join(", ");
   }
   return relayed;
 }
 
-/** The upstream response headers copied to the client, without the role's dropped names. */
+/**
+ * The upstream response headers copied to the client, without hop-by-hop headers or the role's
+ * dropped names.
+ */
 function relayedResponseHeaders(
   role: BridgeRole,
   headers: IncomingHttpHeaders
 ): IncomingHttpHeaders {
-  if (role.droppedResponseHeaders.length === 0) return headers;
-  const relayed: IncomingHttpHeaders = { ...headers };
-  for (const name of role.droppedResponseHeaders) delete relayed[name];
+  const relayed = stripHopByHopHeaders(headers);
+  if (role.droppedResponseHeaders.length > 0) {
+    for (const name of Object.keys(relayed)) {
+      if (role.droppedResponseHeaders.includes(name.toLowerCase())) delete relayed[name];
+    }
+  }
   return relayed;
 }
 
@@ -389,6 +480,15 @@ function proxyRequest(
   if (body) {
     headers["content-length"] = String(body.length);
     delete headers.expect;
+  } else if (
+    hasChunkedTransferEncoding(req.headers["transfer-encoding"]) &&
+    !hasHeaderIgnoreCase(headers, "content-length")
+  ) {
+    // Reconstruct outbound chunked framing for streamed chunked requests after stripping the
+    // incoming hop-by-hop Transfer-Encoding header. Node's http.request does not auto-enable
+    // chunking for methods such as DELETE/GET/HEAD/OPTIONS/TRACE, so piping decoded bytes
+    // without an explicit Transfer-Encoding: chunked would emit unframed bytes on the socket.
+    headers["transfer-encoding"] = "chunked";
   }
   const targetReq = http.request(
     {
