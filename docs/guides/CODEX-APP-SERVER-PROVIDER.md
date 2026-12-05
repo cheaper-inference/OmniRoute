@@ -101,11 +101,13 @@ upstream requests.
   an explicit executable path, run that executable with `--version` instead.
 
 If you confirm the runtime is outdated, update it through its existing
-installation method. For the shipped sidecar, update and recreate the service
-from the intended image or build; restarting an unchanged image does not
-upgrade its CLI. For a host installation, restart the app-server service
-after updating the executable. Recheck the version, test the same OmniRoute
-connection, and retry the same model.
+installation method. The shipped sidecar inherits the exact `@openai/codex`
+pin from the [Dockerfile](../../Dockerfile), so rebuilding the same source
+keeps the same CLI version. Recreate the sidecar from a compatible image
+that already contains the newer CLI, or rebuild from source with a newer pin
+before recreating it. For a host installation, restart the app-server
+service after updating the executable. Recheck the version, test the same
+OmniRoute connection, and retry the same model.
 
 A healthy connection indicates the service is reachable and signed in, not
 that the account can use every model. If the same model still fails, check
