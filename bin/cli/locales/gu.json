@@ -941,7 +941,31 @@
   "radar": {
     "description": "સ્થાનિક Radar કૅટલૉગ ફીડ્સનું નિરીક્ષણ અને સમન્વય કરો",
     "status": "સ્થાનિક Radar સેટિંગ્સ અને ફીડ કૅશની સ્થિતિ બતાવો",
-    "sync": "સ્થાનિક સર્વર મારફતે કૅટલૉગ, રેફરલ્સ, ઑફર્સ અને Intel સમન્વયિત કરો"
+    "sync": "સ્થાનિક સર્વર મારફતે કૅટલૉગ, રેફરલ્સ, ઑફર્સ અને Intel સમન્વયિત કરો",
+    "star": {
+      "description": "GitHub સાથે અનલૉક કરો",
+      "statusOption": "સ્થાનિક રડાર સ્ટાર સ્થિતિ બતાવો",
+      "forgetOption": "સાચવેલ રડાર સ્ટાર અધિકૃતતા સાફ કરો",
+      "recheckOption": "સાચવેલ GitHub લોગિનનો ઉપયોગ કરીને સ્ટાર માટે તપાસો",
+      "jsonOption": "પરિણામ JSON તરીકે છાપો",
+      "prompt": "GitHub સાથે અનલૉક કરો. {verificationUri} પર {userCode} દાખલ કરો.",
+      "unlocked": "@{login} તરીકે અનલૉક કર્યું. તારા માટે આભાર.",
+      "unlockedStatus": "રડાર અનલોક છે.",
+      "locked": "રડાર લોક છે. તેને અનલૉક કરવા માટે omniroute રડાર સ્ટાર ચલાવો.",
+      "announced": "રડારને {enforceAfter} તરફથી GitHub સ્ટારની જરૂર પડશે.",
+      "notRequired": "રડારને હાલમાં GitHub સ્ટારની જરૂર નથી.",
+      "forgotten": "રડાર સ્ટાર અધિકૃતતા સાફ.",
+      "not_starred": "અમે હજી તમારો સ્ટાર શોધી શક્યા નથી. રીપોઝીટરીને સ્ટાર કરો, પછી ફરી તપાસો.",
+      "recheckHint": "https://github.com/cheaper-inference/OmniRoute, ની મુલાકાત લો પછી omniroute રડાર સ્ટાર --recheck ચલાવો.",
+      "expired": "GitHub અધિકૃતતા સમાપ્ત. આદેશ ફરીથી ચલાવો.",
+      "denied": "GitHub અધિકૃતતા નકારી હતી.",
+      "tryLater": "રડાર સ્ટાર ચકાસણી અસ્થાયી રૂપે અનુપલબ્ધ છે. પછીથી ફરી પ્રયાસ કરો.",
+      "tokenInvalid": "ઓમ્નીરાઉટ રડાર સ્ટાર સાથે ફરીથી GitHub અધિકૃત કરો.",
+      "notConfigured": "GitHub લૉગિન સ્થાનિક સર્વર પર ગોઠવેલ નથી.",
+      "loginRequired": "GitHub અધિકૃત કરવા માટે ઓમ્નીરાઉટ રડાર સ્ટાર ચલાવો.",
+      "conflictingOptions": "--status, --forget, અથવા --recheck માંથી માત્ર એક પસંદ કરો.",
+      "error": "રડાર સ્ટાર અનલોક પૂર્ણ કરી શકાયું નથી."
+    }
   },
   "resilience": {
     "description": "સ્થિતિસ્થાપકતા મિકેનિઝમ્સનું નિરીક્ષણ અને સંચાલન કરો",
@@ -1283,7 +1307,7 @@
     "scaffold": "નવા પ્લગઇન માટે બોઇલરપ્લેટ સ્કેફોલ્ડ કરો"
   },
   "launch": {
-    "description": "OmniRoute તરફ નિર્દેશિત Claude Code લૉન્ચ કરો (સ્થાનિક અથવા રિમોટ, --profile સાથે)",
+    "description": "OmniRoute તરફ નિર્દેશિત AI કોડિંગ ટૂલ લૉન્ચ કરો: omniroute launch <tool> (કોઈ ટૂલનું નામ ન આપ્યું હોય ત્યારે Claude Code)",
     "token": "Claude ક્લાયન્ટે મોકલવાનો ટોકન (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute {port} પર પહોંચી શકાય તેમ નથી. તેને 'omniroute serve' વડે શરૂ કરો.",
     "notFound": "'claude' CLI PATH માં મળ્યું નથી.",

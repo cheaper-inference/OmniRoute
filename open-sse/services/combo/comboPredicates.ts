@@ -381,6 +381,9 @@ const CREDENTIAL_AUTH_ERROR_CODES = new Set([
 const REQUEST_SCOPED_UPSTREAM_ERROR_CODES: Record<string, true> = {
   context_length_exceeded: true,
   context_window_exceeded: true,
+  // The provider completed the request, but its returned tool-call arguments
+  // were unusable. This must not poison connection, model, or provider health.
+  malformed_tool_call_arguments: true,
   upstream_empty_response: true,
   upstream_response_failed: true,
   // The upstream cancelled THIS attempt (the request itself was fine, the
@@ -635,7 +638,7 @@ export function shouldSkipConnDisable(
   }
   const isReqScoped400 =
     isRequestScoped400(result.status, errorText) ||
-    isProviderModelUnsupported400(result.status, errorText) ||
+    isProviderModelUnsupported400(result.status, errorText, provider, result.errorCode) ||
     isParamValidation400(errorText) ||
     (result.status === 400 &&
       !RATE_LIMIT_TEXT_PATTERNS.some((p) => p.test(errorText)) &&

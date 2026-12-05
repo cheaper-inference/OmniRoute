@@ -177,6 +177,8 @@ async function getBody(authenticated = false): Promise<Record<string, unknown>> 
 
 test("flag off => the baseline answers, unchanged contract, honest source tag", async () => {
   resetState();
+  process.env.RADAR_ENABLED = "false";
+  seedCache("community");
   const body = await getBody();
 
   const expected = computeFreeModelTotals();

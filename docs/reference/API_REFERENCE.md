@@ -1441,6 +1441,10 @@ ordinary inference API keys. Credential families, scopes, and curl examples:
 | `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Custom models and per-model overrides (add, update, hide/show, delete)                                                                                    |
 | `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, opt-in strict-connection validation and atomic custom-model registration; see [Model validation](../guides/MODEL-VALIDATION.md) |
 
+For Google AI Studio (`gemini`), a manual custom model name changes the display label on the
+matching model in `GET /v1/models` only when the active discovery catalog already advertises it.
+Adding a label does not publish a missing model or change its available endpoints or token limits.
+
 For synced/imported models, `PUT /api/provider-models` accepts `provider`, `modelId`, and
 `maxOutputTokenOverride`: a positive integer sets the manual output-token cap, and `null`
 clears it to restore the default. `GET /api/provider-models?provider=<provider>` returns these

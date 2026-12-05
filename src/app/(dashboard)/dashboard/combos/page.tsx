@@ -61,6 +61,8 @@ import {
 } from "./comboPagination";
 import { useComboPagination } from "./useComboPagination";
 import { ComboListToolbar, ComboPaginationNav } from "./ComboListControls";
+import ComboClientPresets from "./ComboClientPresets";
+import { useComboBulkActions } from "./useComboBulkActions";
 import { ResponseValidationEditor, type ResponseValidationValue } from "./ResponseValidationEditor";
 import ReasoningTokenBufferToggle from "./ReasoningTokenBufferToggle";
 import ComboTimeoutFields from "./ComboTimeoutFields";
@@ -1133,6 +1135,13 @@ function CombosPageContent() {
     }
   };
 
+  const bulk = useComboBulkActions(
+    filteredCombos,
+    (count) =>
+      requestConfirm({ message: t("bulkDeleteConfirm", { count }), confirmText: tc("delete") }),
+    fetchData
+  );
+
   // Mount load — placed after fetchData so the effect does not read the binding in its
   // TDZ (react-hooks/immutability); the call sits behind an async boundary
   // (react-hooks/set-state-in-effect).
@@ -1340,6 +1349,7 @@ function CombosPageContent() {
   };
 
   const handleFilterChange = (nextFilter) => {
+    bulk.clear();
     setComboPage(1);
     setReorderingAllCombos(false);
     resetComboDragState();
@@ -1382,6 +1392,7 @@ function CombosPageContent() {
   };
 
   const handleReorderAllToggle = () => {
+    bulk.clear();
     resetComboDragState();
     setReorderingAllCombos((enabled) => !enabled);
   };
@@ -1490,6 +1501,7 @@ function CombosPageContent() {
         creating={creatingKimiPreset}
         onCreate={handleCreateKimiPreset}
       />
+      <ComboClientPresets onApplied={fetchData} />
 
       {showUsageGuide && (
         <ComboUsageGuide
@@ -1587,6 +1599,13 @@ function CombosPageContent() {
           reordering={reorderingAllCombos}
           savingOrder={savingComboOrder}
           onToggleReorder={handleReorderAllToggle}
+          bulk={{
+            count: bulk.count,
+            busy: bulk.busy,
+            onToggleAll: bulk.toggleAll,
+            onApply: (strategy) => void bulk.run({ kind: "strategy", strategy }),
+            onDelete: () => void bulk.run({ kind: "delete" }),
+          }}
         />
       )}
 
@@ -1663,6 +1682,15 @@ function CombosPageContent() {
                 isDragged={comboDragIndex === index}
                 isDropTarget={comboDragOverIndex === index && comboDragIndex !== index}
                 isSelected={selectedIntelligentCombo?.id === combo.id}
+                bulkSelection={
+                  reorderingAllCombos
+                    ? null
+                    : {
+                        checked: bulk.selection.has(combo.id),
+                        disabled: bulk.busy !== null,
+                        toggle: () => bulk.toggle(combo.id),
+                      }
+                }
                 onDragStart={(e) => handleComboDragStart(e, index)}
                 onDragEnd={handleComboDragEnd}
               />
@@ -2043,6 +2071,7 @@ function ComboCardInner({
   isDragged,
   isDropTarget,
   isSelected,
+  bulkSelection,
   onDragStart,
   onDragEnd,
 }) {
@@ -2066,6 +2095,16 @@ function ComboCardInner({
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-0">
         <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0 w-full">
+          {bulkSelection && (
+            <Checkbox
+              aria-label={t("bulkSelectCombo", { name: combo.name })}
+              checked={bulkSelection.checked}
+              disabled={bulkSelection.disabled}
+              onChange={bulkSelection.toggle}
+              onClick={(event) => event.stopPropagation()}
+              className="shrink-0"
+            />
+          )}
           {showDragHandle && (
             <Button
               variant="ghost"

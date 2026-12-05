@@ -197,6 +197,7 @@ import {
   sanitizeBase,
   storedWithdrawalCount,
   validEventFields,
+  workflowRunIdOfJobUrl,
 } from "./contracts.mjs";
 import * as dashboardModule from "./dashboard.mjs";
 import * as dependsOnModule from "./depends-on.mjs";
@@ -899,12 +900,20 @@ class Tick {
      * ({ref, checks}): onPrRed turns them into the bisection's redProof (config.parallel.elimination).
      */
     this.redDeterministic = null;
+    this.redAfterRerun = null;
+    this.redConfirmed = null;
     /**
      * Candidate refs with a push run that concluded a later attempt (a re-run, whoever asked
      * for it), as the tick listed them (pushCheckRuns): the verdict read this tick is after a
      * re-run even when no `inFlight.rerun` record says so (verdictAfterRerun).
      */
     this.rerunConcluded = new Set();
+    /**
+     * Workflow run id → what this tick read of it by id (pushRunsOf): its event, branch and SHA,
+     * which never change, or null when GitHub has no such run. A run already known to be no
+     * push run of a given ref and SHA is not read again in the same tick.
+     */
+    this.runIdentities = new Map();
     /** PR number → {head, files} of every PR this tick read (snapshotPull): attachSuspects. */
     this.pullFiles = new Map();
     /** PR number → its "Depends-On" numbers, as read this tick (config.dependsOn only). */
@@ -1640,7 +1649,7 @@ class Tick {
 
   /**
    * Check runs on `sha` that the push of candidate ref `ref` produced: the runs of the check
-   * suites of the push-event workflow runs GitHub lists for that branch and SHA. Every other
+   * suites of the push-event workflow runs of that branch and SHA (pushRunsOf). Every other
    * run on the SHA is not ours and never enters the verdict:
    *  - the base's own push of a base-check SHA, and the other ref of an infra retry;
    *  - a pull request opened on the candidate commit. The SHA is public, so anybody can publish
@@ -1649,7 +1658,7 @@ class Tick {
    *    re-pushing or cancelling its author could turn the candidate red, pending or "infra", or
    *    supersede the candidate's own result with a later run of the same name. A check suite
    *    only says which branch, never which event, so the workflow run is what decides.
-   * Fail closed: without a ref, or while no push run is listed, no check run counts (the verdict
+   * Fail closed: without a ref, or while no push run is found, no check run counts (the verdict
    * stays pending and checks.NO_RUN_TIMEOUT_MINUTES applies).
    * Inside those suites only the check runs of the runs' REAL jobs count
    * (github.listWorkflowRunJobs, every attempt: a re-run's attempt 2 adds jobs to the same suite,
@@ -1669,13 +1678,11 @@ class Tick {
     if (!ref) return [];
     const runs = await this.gh.listCheckRuns(sha);
     if (!runs.length) return [];
-    const pushes = await this.gh.listWorkflowRuns({ branch: ref, headSha: sha, event: "push" });
+    const pushes = await this.pushRunsOf(sha, ref, runs);
     const suites = new Set();
     const jobs = new Set();
     for (const run of pushes) {
-      // The filters are re-checked here: a listing that ignored one must not widen the verdict.
-      const ours = run.event === "push" && run.headBranch === ref && run.headSha === sha;
-      if (!ours || run.checkSuiteId === null || run.checkSuiteId === undefined) continue;
+      if (run.checkSuiteId === null || run.checkSuiteId === undefined) continue;
       suites.add(run.checkSuiteId);
       if (run.runAttempt > 1 && run.status === "completed") this.rerunConcluded.add(ref);
       for (const job of await this.gh.listWorkflowRunJobs(run.id)) {
@@ -1690,6 +1697,52 @@ class Tick {
     const foreign = inSuites.filter((run) => !jobs.has(run.id));
     if (foreign.length) this.noteForeignChecks(foreign, sha, batchId);
     return inSuites.filter((run) => jobs.has(run.id));
+  }
+
+  /**
+   * The push workflow runs of candidate ref `ref` at `sha`, the runs whose suites hold the
+   * candidate's verdict (pushCheckRuns) and whose failed jobs are re-run (candidatePushRuns).
+   * GET /actions/runs filtered by branch, head_sha or event reads a delayed index: on b176
+   * (2026-12-02) it listed none of the candidate's push runs for 30+ minutes while every job was
+   * green, the tick said "checks pending" for 22 minutes and, past
+   * checks.NO_RUN_TIMEOUT_MINUTES, would have taken the infra path. So the runs named by the
+   * SHA's GitHub Actions check runs `checkRuns` (a job's html_url names its run,
+   * contracts.workflowRunIdOfJobUrl) are added to that listing, each read by id
+   * (github.getWorkflowRun: the run as GitHub holds it now). A check run whose suite reports
+   * another branch names no run of `ref`: not read. Whatever its source, a run is kept only when
+   * GitHub answers it as a push run of `ref` at `sha` (the filters re-checked: a listing that
+   * ignored one, or a check run naming a foreign run, must not widen what is read). The trust
+   * model is unchanged: a forged html_url can only name a run GitHub itself returns as a push
+   * run of this ref and SHA. A read that fails fails the caller, as the listing does. A run read
+   * this tick as no run, or as another event, branch or SHA, is not read again (runIdentities).
+   * @param {string} sha
+   * @param {string} ref
+   * @param {import("./checks.mjs").CheckRun[]} checkRuns  the check runs listed on `sha`
+   * @returns {Promise<import("./github.mjs").WorkflowRun[]>} the listed runs first, in order
+   */
+  async pushRunsOf(sha, ref, checkRuns) {
+    const listed = await this.gh.listWorkflowRuns({ branch: ref, headSha: sha, event: "push" });
+    const byId = new Map(listed.map((run) => [run.id, run]));
+    const ours = (run) => run.event === "push" && run.headBranch === ref && run.headSha === sha;
+    const named = new Set();
+    for (const checkRun of checkRuns) {
+      if (checkRun.headBranch && checkRun.headBranch !== ref) continue;
+      const runId = workflowRunIdOfJobUrl(checkRun.htmlUrl);
+      if (runId === null || byId.has(runId)) continue;
+      // Read this tick already as no run, or as another event, branch or SHA: never ours.
+      const known = this.runIdentities.get(runId);
+      if (known === null || (known && !ours(known))) continue;
+      named.add(runId);
+    }
+    for (const runId of named) {
+      const run = await this.gh.getWorkflowRun(runId);
+      this.runIdentities.set(
+        runId,
+        run ? { event: run.event, headBranch: run.headBranch, headSha: run.headSha } : null
+      );
+      if (run) byId.set(runId, run);
+    }
+    return [...byId.values()].filter(ours);
   }
 
   /**
@@ -3361,20 +3414,27 @@ class Tick {
       failedSteps: this.failedSteps,
       annotations,
     });
-    // config.parallel.elimination: only these may prove a red set (never the M11 retry below).
+    // config.parallel.elimination: only these may prove a red set; the M11 retry below only with
+    // config.confirmedRetryProof.
     const listedDeterministic = deterministic;
     // M11: a test job that already ran its failed files again, and saw each fail again.
     if (!deterministic.length && this.rerunApplies(f, verdict)) {
       deterministic = await this.confirmedRetryFailures(f, failures, signatures, annotations);
+      // A red an M11 confirmed retry decided: onPrRed keeps the root batch's checks too.
+      this.redConfirmed = deterministic.length ? f.candidateRef : null;
     }
     const rerun = this.rerunApplies(f, verdict, deterministic)
       ? await this.rerunFailed(f, failures, verdict)
       : { wait: false, skipped: this.rerunSkipped(f, verdict, deterministic) };
     if (rerun.wait) return; // nothing classified yet: the candidate's runs have not concluded
     // config.parallel.elimination: a red of config.deterministicChecks proves this candidate's PRs
-    // red (onPrRed). An M11 confirmed retry never does: its two runs shared one runner, and only
-    // the run of the PR alone on a new runner rules out a fault of that runner.
-    this.redDeterministic = { ref: f.candidateRef, checks: listedDeterministic };
+    // red (onPrRed). An M11 confirmed retry does only with config.confirmedRetryProof: its two runs
+    // shared one runner, and only the run of the PR alone on a new runner rules out a fault of
+    // that runner, the run elimination skips.
+    this.redDeterministic = {
+      ref: f.candidateRef,
+      checks: this.confirmedRetryProofOn() ? deterministic : listedDeterministic,
+    };
     // A batch red again after its failed jobs were re-run is the same red batch: counted once.
     if (!f.rerun) this.s.counters.redBatches += 1;
     const noRerun = rerun.refused ? `re-run refused (${rerun.refused})` : rerun.skipped;
@@ -3387,6 +3447,9 @@ class Tick {
         "is green (not landed on it)"
       : null;
     const what = [names, noRerun, flake].filter(Boolean).join("; ");
+    const rerunFields = this.redRerunFields(f, waited, rerun);
+    // A red read after the re-run of its failed jobs: onPrRed keeps the root batch's checks.
+    this.redAfterRerun = rerunFields.afterRerun ? f.candidateRef : null;
     const red = this.event("checks-red", {
       batchId: f.batchId,
       prs: prNumbers(f.prs),
@@ -3394,7 +3457,7 @@ class Tick {
       detail: withAdvisory(what, advisory),
       failedChecks: failedChecksOf(failures),
       ...advisoryFields(advisory),
-      ...this.redRerunFields(f, waited, rerun),
+      ...rerunFields,
     });
     if (rerun.skipped) this.note(`${f.batchId}: ${rerun.skipped}`);
     this.note(`${f.batchId} red (${names}): ${verdict.kind}`);
@@ -3546,20 +3609,35 @@ class Tick {
    * saw every one of them fail again: classify.retryEvidenceRuns picks the runs worth a read
    * (annotations already read, `annotations`), and classify.confirmedRetryIn reads the verdict
    * that scripts/ci/run-tests-with-retry.mjs left in this attempt's job log, after its
-   * annotations. Only for a candidate of two PRs or more that is not a lane batch. That failure is deterministic
-   * for rerunApplies: the re-run would repeat what the job did already. At most
-   * RETRY_EVIDENCE_LOGS logs, each read once within RETRY_EVIDENCE_TIMEOUT_MS. No list, no such
-   * job, a log that cannot be read or any other verdict: [] and today's path (wait for the
-   * candidate's runs, re-run its failed jobs).
+   * annotations. Only for a candidate that is not a lane batch, of two PRs or more (of one PR
+   * too with config.confirmedRetryProof). That failure is deterministic for rerunApplies: the
+   * re-run would repeat what the job did already. No list, no such job, a log that cannot be read
+   * or any other verdict: [] and today's path (wait for the candidate's runs, re-run its failed
+   * jobs).
    * @returns {Promise<string[]>}
    */
   async confirmedRetryFailures(f, failures, signatures, annotations) {
-    const checks = this.config.confirmedRetryChecks ?? [];
     // The second run of the failed files ran on the SAME runner: a fault of that runner (a port
     // held by an orphan process, a slow or full disk, a shared TMPDIR) fails them again. Only a
     // candidate of several PRs, out of the lanes, may skip the re-run: its bisection runs every
-    // segment again on new runners. A batch of one, or a lane batch, would be dequeued at once.
-    if (!checks.length || (f.prs ?? []).length < 2 || f.lane) return [];
+    // segment again on new runners. A batch of one would be dequeued at once: only when
+    // config.confirmedRetryProof accepts that risk. A lane batch never.
+    if (f.lane) return [];
+    if ((f.prs ?? []).length < 2 && !this.confirmedRetryProofOn()) return [];
+    return this.readConfirmedRetry(f.batchId, failures, signatures, annotations);
+  }
+
+  /**
+   * M11: the check (one name, without shard suffix) of the first failure among `failures` whose
+   * job, a check of config.confirmedRetryChecks, printed the verdict `confirmed`
+   * (classify.retryEvidenceRuns picks the runs worth a read, classify.confirmedRetryIn reads the
+   * verdict). At most RETRY_EVIDENCE_LOGS logs, each read once within RETRY_EVIDENCE_TIMEOUT_MS.
+   * No list, no such job, an unreadable log or another verdict: []. `batchId` names the log lines.
+   * @returns {Promise<string[]>}
+   */
+  async readConfirmedRetry(batchId, failures, signatures, annotations) {
+    const checks = this.config.confirmedRetryChecks ?? [];
+    if (!checks.length) return [];
     const runs = classifyModule.retryEvidenceRuns({
       failures,
       signatures,
@@ -3573,13 +3651,13 @@ class Tick {
         log = await this.gh.readJobLogTail(run.id, { timeoutMs: RETRY_EVIDENCE_TIMEOUT_MS });
       } catch (error) {
         this.note(
-          `${f.batchId}: log of ${run.name} unreadable, its retry verdict unknown: ` +
+          `${batchId}: log of ${run.name} unreadable, its retry verdict unknown: ` +
             `${error?.message ?? error}`
         );
         continue;
       }
       if (classifyModule.confirmedRetryIn(log, annotations?.[run.id] ?? [])) {
-        this.note(`${f.batchId}: every failed test of ${run.name} failed twice in its job`);
+        this.note(`${batchId}: every failed test of ${run.name} failed twice in its job`);
         return [classifyModule.normalizeCheckName(run.name)];
       }
     }
@@ -3597,19 +3675,13 @@ class Tick {
   }
 
   /**
-   * The push workflow runs of candidate `f`'s own ref and commit (the filters re-checked, as in
-   * pushCheckRuns: a listing that ignored one must not widen what the re-run reads).
+   * The push workflow runs of candidate `f`'s own ref and commit (pushRunsOf: the lagging
+   * filtered listing, plus the runs its check runs name, the filters re-checked so that neither
+   * widens what the re-run reads).
    */
   async candidatePushRuns(f) {
-    const runs = await this.gh.listWorkflowRuns({
-      branch: f.candidateRef,
-      headSha: f.candidateSha,
-      event: "push",
-    });
-    return runs.filter(
-      (run) =>
-        run.event === "push" && run.headBranch === f.candidateRef && run.headSha === f.candidateSha
-    );
+    const checkRuns = await this.gh.listCheckRuns(f.candidateSha);
+    return this.pushRunsOf(f.candidateSha, f.candidateRef, checkRuns);
   }
 
   /** True once config.checksTimeoutMinutes have passed since candidate `f` started (tick clock). */
@@ -3744,16 +3816,17 @@ class Tick {
    * `inFlight.rerun` for candidate `f` whose push runs `runs` re-run their failed jobs: the jobs
    * are the failures whose check suite belongs to one of those runs (all of them when none can be
    * matched, so waitForRerun still has the old failures to wait on); `afterMs` the newest GitHub
-   * timestamp this tick read (a result after it belongs to the re-run).
+   * timestamp this tick read of `f`'s checks (`observedMs`, the in-flight candidate's by default):
+   * a result after it belongs to the re-run.
    */
-  rerunRecord(f, failures, runs) {
+  rerunRecord(f, failures, runs, observedMs = this.inFlightObservedMs) {
     const suites = new Set(runs.map((run) => run.checkSuiteId));
     const names = (list) => [...new Set(list.map((run) => run.name))];
     const matched = names(failures.filter((run) => suites.has(run.checkSuiteId)));
     return {
       ref: f.candidateRef,
       requestedAt: this.now(),
-      afterMs: this.inFlightObservedMs ?? Date.parse(this.now()),
+      afterMs: observedMs ?? Date.parse(this.now()),
       runIds: runs.map((run) => run.id),
       jobs: matched.length ? matched : names(failures),
     };
@@ -4320,6 +4393,10 @@ class Tick {
         })
       : null;
     if (round) started.knownRed = prNumbers(valid);
+    // config.parallel: the confirmedRetryChecks jobs this root batch failed after the re-run of its
+    // failed jobs (probeRerunRefused: a round prefix red on one of them is not re-run).
+    const rootRed = this.rootRedChecksOf(red);
+    if (started && rootRed.length && this.parallelPrefixes() > 1) started.rootRedChecks = rootRed;
     // config.parallel.elimination: the root batch's red proves the PRs nobody withdrew.
     if (started && proof && dropped.length === 0) started.redProof = proof;
     this.s.counters.bisections += 1;
@@ -4449,6 +4526,31 @@ class Tick {
   }
 
   /**
+   * config.confirmedRetryProof (off when left out): a red whose failure is an M11 confirmed retry
+   * (a check of config.confirmedRetryChecks whose job saw every failed test fail twice) is a proof
+   * like a config.deterministicChecks red (onRed, probeDeterministic: the bisection's redProof
+   * under config.parallel.elimination), and a candidate of one PR with that red is dequeued
+   * without the re-run of its failed jobs (confirmedRetryFailures). Both runs of that verdict
+   * shared one runner: a fault of that runner can blame an innocent PR.
+   */
+  confirmedRetryProofOn() {
+    return this.config.confirmedRetryProof === true;
+  }
+
+  /**
+   * The checks of redProof `proof` that config.deterministicChecks does not list (names without
+   * shard suffix): only an M11 confirmed retry, with config.confirmedRetryProof on, puts one there.
+   */
+  checksBeyondDeterministic(proof) {
+    const listed = new Set(
+      (this.config.deterministicChecks ?? []).map(classifyModule.normalizeCheckName)
+    );
+    return (proof.checks ?? []).filter(
+      (name) => !listed.has(classifyModule.normalizeCheckName(name))
+    );
+  }
+
+  /**
    * config.parallel.suspectFirst (off when left out): a known-red range of 2 or 3 PRs with one
    * PR named by the suspects (M14) tests the other PRs first, the suspect last (M6c).
    */
@@ -4477,23 +4579,26 @@ class Tick {
   }
 
   /**
-   * The checks of a round prefix that failed deterministically (`failures`, its red runs):
-   * classify.deterministicFailures over config.deterministicChecks only. Never the confirmed
-   * retry of M11: both of its runs were on the same runner, and a fault of that runner (a port held
-   * by an orphan process, a full disk) fails them both; the PR's own run on a new runner is what
-   * rules that out, and elimination would skip it. [] = no proof.
+   * The checks of round prefix `batchId` that failed deterministically (`failures`, its red
+   * runs): classify.deterministicFailures over config.deterministicChecks. The confirmed retry of
+   * M11 (readConfirmedRetry) only with config.confirmedRetryProof: both of its runs were on the
+   * same runner, and a fault of that runner (a port held by an orphan process, a full disk) fails
+   * them both; the PR's own run on a new runner is what rules that out, and elimination would skip
+   * it. [] = no proof.
    */
-  async probeDeterministic(failures) {
+  async probeDeterministic(failures, batchId) {
     if (!failures.length) return [];
     const annotations = await this.annotationsFor(failures);
     const signatures = this.m.classify.extractSignatures(failures, annotations);
-    return classifyModule.deterministicFailures({
+    const listed = classifyModule.deterministicFailures({
       failures,
       signatures,
       checks: this.config.deterministicChecks,
       failedSteps: this.failedSteps,
       annotations,
     });
+    if (listed.length || !this.confirmedRetryProofOn()) return listed;
+    return this.readConfirmedRetry(batchId, failures, signatures, annotations);
   }
 
   /**
@@ -4525,6 +4630,18 @@ class Tick {
   async eliminate(bisect, pr, onto) {
     const proof = bisect.redProof;
     if (!this.eliminationOn() || !proof) return undefined;
+    // config.confirmedRetryProof off: only config.deterministicChecks may prove a red set, so a
+    // stored proof that names any other check (one a confirmed retry gave while the option was
+    // on) is no more, whatever config.confirmedRetryChecks lists now. Code from before the option
+    // trusts any stored proof: a code rollback waits until none of these is stored (runbook).
+    const retried = this.confirmedRetryProofOn() ? [] : this.checksBeyondDeterministic(proof);
+    if (retried.length) {
+      this.note(
+        `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${checkNames(retried)}, ` +
+          "proven by a confirmed retry, confirmedRetryProof is off): composed alone"
+      );
+      return undefined;
+    }
     const tip = onto?.sha ?? (await this.gh.getBranchSha(this.base));
     if (!bisectModule.eliminates(proof, pr, tip)) {
       this.note(
@@ -4700,7 +4817,9 @@ class Tick {
   /**
    * Read the verdicts of the round's prefixes, smallest first, until the round is decided
    * (bisect.decideRound): the first red prefix decides at once, the larger ones are abandoned.
-   * A timeout counts as red: a red verdict only narrows the range, it never blames a PR.
+   * A timeout counts as red: a red verdict only narrows the range, it never blames a PR. A red
+   * prefix whose failed jobs are re-run once (probeRerun) stays `testing` until that re-run
+   * concludes: the round waits for it, as for any prefix still running.
    */
   async processRound() {
     const round = this.s.round;
@@ -4708,21 +4827,30 @@ class Tick {
     for (const probe of sorted) {
       if (bisectModule.decideRound(round.probes, round.segment.length).decided) break;
       if (probe.status !== "testing") continue;
-      const { verdict, runs } = await this.evaluate(probe.candidateSha, probe.startedAt, {
-        ref: probe.candidateRef,
-        batchId: probe.batchId,
-      });
+      const { verdict, runs, observedMs } = await this.evaluate(
+        probe.candidateSha,
+        probe.startedAt,
+        { ref: probe.candidateRef, batchId: probe.batchId }
+      );
       if (verdict.verdict === "pending") continue;
+      // A red only a flaky unit test explains: its failed jobs run once more, the round waits.
+      const rerun =
+        verdict.verdict === "red"
+          ? await this.probeRerun(round, probe, verdict, observedMs)
+          : { wait: false, fields: {} };
+      if (rerun.wait) continue;
       probe.status = verdict.verdict === "green" ? "green" : "red";
       if (probe.status === "red" && this.secondSignalOn()) {
         Object.assign(probe, this.probeChecks(verdict, runs));
       }
       // config.parallel.elimination: a red prefix that failed deterministically is a proof.
       if (probe.status === "red" && this.eliminationOn()) {
-        probe.deterministic = await this.probeDeterministic(verdict.failures ?? []);
+        probe.deterministic = await this.probeDeterministic(verdict.failures ?? [], probe.batchId);
       }
       const failed = (verdict.failures ?? []).map((run) => run.name);
       const advisory = verdict.advisoryFailures ?? [];
+      // Green after its failed jobs were re-run: the jobs that failed first were flaky.
+      const flaky = probe.status === "green" && probe.rerun?.ref === probe.candidateRef;
       this.event(probe.status === "green" ? "checks-green" : "checks-red", {
         batchId: probe.batchId,
         prs: prNumbers(probe.prs),
@@ -4730,10 +4858,13 @@ class Tick {
         detail: withAdvisory(
           `prefix ${probe.size} of ${round.segment.length} (parallel round)` +
             (verdict.verdict === "timeout" ? "; no verdict in time, counted as red" : "") +
-            (failed.length ? `; failed: ${checkNames(failed)}` : ""),
+            (failed.length ? `; failed: ${checkNames(failed)}` : "") +
+            (flaky ? `; green after re-running ${jobList(probe.rerun.jobs)} (flaky)` : "") +
+            (rerun.note ? `; ${rerun.note}` : ""),
           advisory
         ),
         ...advisoryFields(advisory),
+        ...(flaky ? afterRerunFields(probe.rerun.jobs) : rerun.fields),
       });
     }
     const decision = bisectModule.decideRound(round.probes, round.segment.length);
@@ -4742,6 +4873,217 @@ class Tick {
       return this.note(`round of ${round.rootBatchId}: ${waiting} prefix(es) pending`);
     }
     return this.settleRound(round, decision);
+  }
+
+  /**
+   * The jobs (full names, shard suffix kept) of red root batch `red` that failed `failure` on a
+   * check of config.confirmedRetryChecks, when its red was read after the re-run of its failed
+   * jobs (onRed: redAfterRerun) or was decided by an M11 confirmed retry, which skipped that
+   * re-run (onRed: redConfirmed, confirmedRetryFailures): the strongest evidence of the
+   * bisection that a PR of it breaks those jobs (probeRerunRefused). [] otherwise (no re-run, a
+   * re-run given up, no confirmed verdict).
+   * @returns {string[]}
+   */
+  rootRedChecksOf(red) {
+    const ref = red?.candidateRef;
+    if (!ref || (this.redAfterRerun !== ref && this.redConfirmed !== ref)) return [];
+    const listed = new Set(
+      (this.config.confirmedRetryChecks ?? []).map(classifyModule.normalizeCheckName)
+    );
+    const names = (red.failures ?? [])
+      .filter((run) => run?.conclusion === "failure" && typeof run.name === "string" && run.name)
+      .filter((run) => listed.has(classifyModule.normalizeCheckName(run.name)))
+      .map((run) => run.name);
+    return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+  }
+
+  /**
+   * Why red round prefix `probe` (`verdict`, its checks; `round`, its round) gets no re-run of
+   * its failed jobs before the round decides on it, from what the verdict names alone (no read):
+   * config.flakyReruns off; a failure, the aggregate gates (config.aggregateChecks, which fail
+   * with any job) aside, that is not a plain `failure` of a check of
+   * config.confirmedRetryChecks; or a failed job the bisection's root batch failed too, after the
+   * re-run of its own failed jobs or with an M11 confirmed retry (bisect.rootRedChecks, same job
+   * name, shard suffix included): that red is the bisection's strongest evidence against a PR of
+   * this set, and a re-run would only give an intermittent culprit one more chance to land on a
+   * lucky green. Null when the re-run may be due (probeRerunProven reads the rest).
+   * @returns {string|null}
+   */
+  probeRerunRefused(round, verdict) {
+    if (!(this.config.flakyReruns > 0)) return "flakyReruns 0";
+    const checks = this.config.confirmedRetryChecks ?? [];
+    if (!checks.length) return "no confirmedRetryChecks";
+    const listed = new Set(checks.map(classifyModule.normalizeCheckName));
+    const aggregate = new Set(this.config.aggregateChecks ?? []);
+    const own = (verdict.failures ?? []).filter((run) => !aggregate.has(run.name));
+    const retryable = (run) =>
+      run.conclusion === "failure" && listed.has(classifyModule.normalizeCheckName(run.name));
+    if (!own.length || !own.every(retryable)) return "a failure outside confirmedRetryChecks";
+    const rootRed = round.bisect?.rootRedChecks ?? [];
+    const again = own.filter((run) => rootRed.includes(run.name)).map((run) => run.name);
+    if (again.length) {
+      return `root batch ${round.rootBatchId} was red on ${jobList(again)} too`;
+    }
+    return null;
+  }
+
+  /**
+   * Why red round prefix `probe` gets no re-run after all, from its annotations and job logs: a
+   * failure of config.deterministicChecks (a re-run cannot change it), or a job whose own retry
+   * saw every failed test fail twice (readConfirmedRetry, verdict `confirmed`): that red decides
+   * at once, without waiting for the prefix's other jobs, as onRed does for a root batch (and,
+   * like it, read again on every tick while a flaky prefix waits for its runs). Any other retry
+   * verdict (passedOnRetry, mixed, inconclusive, skipped, none, a log that cannot be read) is no
+   * proof of a red set: null.
+   * @returns {Promise<string|null>}
+   */
+  async probeRerunProven(probe, verdict) {
+    const failures = verdict.failures ?? [];
+    const annotations = await this.annotationsFor(failures);
+    const signatures = this.m.classify.extractSignatures(failures, annotations);
+    const deterministic = classifyModule.deterministicFailures({
+      failures,
+      signatures,
+      checks: this.config.deterministicChecks,
+      failedSteps: this.failedSteps,
+      annotations,
+    });
+    if (deterministic.length) return `deterministic failure in ${jobList(deterministic)}`;
+    const confirmed = await this.readConfirmedRetry(
+      probe.batchId,
+      failures,
+      signatures,
+      annotations
+    );
+    return confirmed.length ? `every failed test of ${jobList(confirmed)} failed twice` : null;
+  }
+
+  /**
+   * The re-run step of red round prefix `probe` (`verdict` red; `observedMs` the newest result
+   * time its checks showed), before the round decides on it. Answers `{wait: true}` while the
+   * round must wait for that prefix (it stays `testing`), else `{wait: false, fields, note}`: the
+   * prefix is red now, `fields` go on its checks-red event (contracts EVENT_RERUN_STATES,
+   * afterRerun) and `note` into its detail.
+   *  - a re-run on record (probe.rerun): waitForRerun, as for a root batch: waited for while it
+   *    has not concluded (up to config.checksTimeoutMinutes from the prefix's start, and
+   *    RERUN_START_MINUTES for one that never starts); concluded and still red: red, after the
+   *    re-run; given up: the red from before it;
+   *  - no record: probeRerunRefused (the verdict alone), then probeRerunProven (its reads) may
+   *    decide at once, without waiting for the prefix's other jobs; otherwise, as rerunFailed
+   *    does for a root batch, the prefix's push runs are waited for until each has concluded
+   *    (GitHub re-runs the failed jobs of a completed run only), a re-run in flight is adopted,
+   *    and the failed runs at their first attempt are re-run; `probe.rerun` is stored (once per
+   *    prefix) with a `flaky-rerun` event. Runs that cannot be listed, calls GitHub refuses, runs
+   *    re-run already, or runs not concluded by config.checksTimeoutMinutes: red now, as before.
+   * @returns {Promise<{wait: boolean, fields?: object, note?: string}>}
+   */
+  async probeRerun(round, probe, verdict, observedMs) {
+    const failures = verdict.failures ?? [];
+    if (probe.rerun) {
+      const waited = await this.waitForRerun(probe, failures);
+      if (waited === "wait") return { wait: true };
+      if (waited === "gave-up") {
+        return { wait: false, fields: { rerun: "gave-up" }, note: "re-run gave no verdict" };
+      }
+      return { wait: false, fields: afterRerunFields(probe.rerun.jobs), note: "red after re-run" };
+    }
+    const at = `prefix ${probe.size} of ${round.segment.length}`;
+    const notRerun = (why) => {
+      if (this.config.flakyReruns > 0) {
+        this.note(`${probe.batchId} (${at}): failed jobs not re-run (${why})`);
+      }
+      return { wait: false, fields: {} };
+    };
+    const refused = this.probeRerunRefused(round, verdict);
+    if (refused) return notRerun(refused);
+    const proven = await this.probeRerunProven(probe, verdict);
+    if (proven) return notRerun(proven);
+    let runs;
+    try {
+      runs = await this.candidatePushRuns(probe);
+    } catch (error) {
+      this.note(
+        `${probe.batchId}: workflow runs unreadable, failed jobs not re-run: ${error.message}`
+      );
+      return {
+        wait: false,
+        fields: { rerun: "refused" },
+        note: "re-run refused (runs unreadable)",
+      };
+    }
+    const open = runs.filter((run) => run.status !== "completed");
+    const inFlight = open.filter((run) => run.runAttempt > 1);
+    if (open.length && this.pastChecksTimeout(probe)) {
+      this.note(
+        `${probe.batchId}: ${open.length} run(s) of ${probe.candidateRef} not concluded after ` +
+          `${this.config.checksTimeoutMinutes} min: failed jobs not re-run`
+      );
+      return { wait: false, fields: { rerun: "none" } };
+    }
+    if (inFlight.length) {
+      probe.rerun = this.rerunRecord(probe, failures, inFlight, observedMs);
+      this.note(
+        `${probe.batchId} (${at}): a re-run of its failed jobs is in flight (workflow run ` +
+          `${probe.rerun.runIds.join(", ")}): the round waits for it, not re-run again`
+      );
+      return { wait: true };
+    }
+    if (open.length) {
+      this.note(
+        `${probe.batchId} (${at}): red on ${jobList(failures.map((run) => run.name))} only; ` +
+          `waiting for ${open.length} run(s) to conclude before re-running the failed jobs`
+      );
+      return { wait: true };
+    }
+    const failed = runs.filter((run) => FAILED_CONCLUSIONS.has(run.conclusion));
+    const fresh = failed.filter((run) => !(run.runAttempt > 1));
+    if (!fresh.length) {
+      this.note(
+        failed.length
+          ? `${probe.batchId}: its failed push run(s) were re-run already: not re-run again`
+          : `${probe.batchId}: no failed push run to re-run`
+      );
+      if (!failed.length) return { wait: false, fields: { rerun: "none" } };
+      const jobs = this.rerunRecord(probe, failures, failed, observedMs).jobs;
+      return { wait: false, fields: afterRerunFields(jobs), note: "red after re-run" };
+    }
+    const accepted = [];
+    const refusals = [];
+    for (const run of fresh) {
+      if (this.dryRun) {
+        this.note(`would re-run the failed jobs of workflow run ${run.id}`);
+        accepted.push(run);
+        continue;
+      }
+      try {
+        await this.gh.rerunFailedJobs(run.id);
+        accepted.push(run);
+      } catch (error) {
+        const status = error?.status ? ` (${error.status})` : "";
+        this.note(
+          `${probe.batchId}: re-run of workflow run ${run.id} refused${status}: ${error.message}`
+        );
+        refusals.push(error?.status ? String(error.status) : String(error?.message ?? error));
+      }
+    }
+    if (!accepted.length) {
+      const why = refusalReason(refusals);
+      return { wait: false, fields: { rerun: "refused" }, note: `re-run refused (${why})` };
+    }
+    probe.rerun = this.rerunRecord(probe, failures, accepted, observedMs);
+    const jobs = jobList(probe.rerun.jobs);
+    this.note(
+      `${probe.batchId} (${at}): failed jobs re-run once (${jobs}) before the round decides`
+    );
+    this.event("flaky-rerun", {
+      batchId: probe.batchId,
+      prs: prNumbers(probe.prs),
+      sha: probe.candidateSha,
+      detail:
+        `re-running the failed jobs of ${probe.batchId} (${at}, parallel round of ` +
+        `${round.rootBatchId}) once (${jobs}) before the round decides`,
+    });
+    return { wait: true };
   }
 
   /**
@@ -5139,7 +5481,13 @@ class Tick {
   /**
    * The PRs of the next link (extendStackOnce): the next lane batch, unless it is a base repair
    * (null: it waits for an idle queue) or a hotfix past config.lanes.maxConsecutive while a FIFO
-   * batch can go first, else the next FIFO batch.
+   * batch can go first, else the next FIFO batch. With config.inFlightSnapshot "batch" a FIFO link
+   * never waits for batch.maxWaitMinutes (selectBatch's noWait): a link forms only on a tick that
+   * reads every labeled PR (the one that opens the root batch, a promotion, or the periodic read
+   * of config.parallel.stackReadMinutes; leanSnapshot), so a wait would last until the next of
+   * those, or the next landing without that key. With "full" it waits like a root batch: every
+   * tick reads every PR, and a later one extends the chain. A link not composed for another
+   * reason than no candidate is noted.
    * @returns {{prs: PrRef[], lane: string|null}|null}
    */
   nextLink(candidates, ctx) {
@@ -5153,10 +5501,16 @@ class Tick {
     if (lane && !capped) return { prs: lane.batch, lane: lane.lane };
     const fifo = candidates.filter((c) => this.m.eligibility.laneOf(c.pr, ctx) === null);
     const selection = fifo.length
-      ? this.m.eligibility.selectBatch(fifo, { ...ctx, batchSize: this.batchWindow() })
+      ? this.m.eligibility.selectBatch(fifo, {
+          ...ctx,
+          batchSize: this.batchWindow(),
+          noWait: this.config.inFlightSnapshot === "batch",
+        })
       : null;
     if (selection?.batch?.length) return { prs: selection.batch, lane: null };
-    return lane ? { prs: lane.batch, lane: lane.lane } : null;
+    if (lane) return { prs: lane.batch, lane: lane.lane };
+    if (selection?.reason) this.note(`chain not extended: ${selection.reason}`);
+    return null;
   }
 
   // ─────────────────────────── composition ───────────────────────────
@@ -5891,6 +6245,7 @@ class Tick {
     this.pruneConflictChecked(pulls);
     await this.pruneParked(pulls);
     const lean = this.leanSnapshot();
+    this.trackFullRead(lean === null);
     const labeled = pulls.filter(
       (p) =>
         p.baseRef === this.base &&
@@ -6062,14 +6417,65 @@ class Tick {
     if (this.config.inFlightSnapshot !== "batch" || !f) return null;
     // A chain of stacked candidates (config.parallel.stacked) composes its next link out of the
     // labeled PRs no link holds (extendStack): the tick that promoted a candidate of the chain
-    // reads them all when it can grow the chain. Any other tick reads the PRs of the chain, and
-    // the PRs that are in no link wait for the next promotion or landing, as with one candidate.
+    // reads them all when it can grow the chain, and so does a periodic read of
+    // config.parallel.stackReadMinutes (stackReadDue). Any other tick reads the PRs of the chain,
+    // and the PRs that are in no link wait for the next of those reads or the next landing.
     if (this.promoted && this.chainCanGrow()) return null;
+    if (this.stackReadDue()) {
+      const minutes = this.config.parallel.stackReadMinutes;
+      this.note(
+        `periodic full read: the chain can take one more link (parallel.stackReadMinutes ${minutes})`
+      );
+      return null;
+    }
     return new Set([
       ...prNumbers(f.prs ?? []),
       ...(this.s.stack ?? []).flatMap((link) => prNumbers(link.prs)),
       ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
     ]);
+  }
+
+  /**
+   * config.parallel.stackReadMinutes in milliseconds, or null when no periodic full read applies:
+   * the key is left out, or config.inFlightSnapshot is not "batch" (every tick reads every
+   * labeled PR already).
+   * @returns {number|null}
+   */
+  stackReadEveryMs() {
+    const minutes = this.config.parallel?.stackReadMinutes;
+    if (this.config.inFlightSnapshot !== "batch" || !Number.isSafeInteger(minutes)) return null;
+    return minutes * 60_000;
+  }
+
+  /**
+   * Whether this tick makes the periodic full read of config.parallel.stackReadMinutes
+   * (leanSnapshot): the chain can take one more link (chainCanGrow), that many minutes passed
+   * since the last full read, and the App's client met no rate limit in this run (a full read
+   * costs requests for every labeled PR: after a rate-limited response the tick stays lean). The
+   * last full read is state.lastFullReadAt, or the start of the candidate in flight while no tick
+   * read every PR since: a root batch and a link are composed by a tick that read them all (a
+   * batch composed again in flight, by a lean tick, waits the full interval from its new start).
+   * A time that cannot be read is never due. The tick that makes the read says so in its log
+   * (leanSnapshot's note), which a lean tick and the read of a promotion do not.
+   */
+  stackReadDue() {
+    const every = this.stackReadEveryMs();
+    if (every === null || !this.chainCanGrow() || this.rateLimitHits() !== 0) return false;
+    const last = Date.parse(this.s.lastFullReadAt ?? this.s.inFlight.startedAt);
+    return Date.parse(this.now()) - last >= every;
+  }
+
+  /**
+   * Keep state.lastFullReadAt (stackReadDue) for this tick's snapshot, `full` = it reads every
+   * labeled PR: with a candidate in flight and a periodic full read configured, the time of a
+   * full read is stored; a lean one leaves it as it is. With nothing in flight the field goes:
+   * the next candidate counts from its own start. Never written without
+   * config.parallel.stackReadMinutes, nor by the ticks of an idle queue (each is a full read), so
+   * neither makes a state save.
+   */
+  trackFullRead(full) {
+    if (!this.s.inFlight) delete this.s.lastFullReadAt;
+    else if (full && this.stackReadEveryMs() !== null) this.s.lastFullReadAt = this.now();
   }
 
   /**

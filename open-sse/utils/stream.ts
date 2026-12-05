@@ -978,6 +978,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   let reportedChatTotal: number | undefined;
   const observeProviderPayload = (payload: unknown) => {
     reportedChatTotal = updateReportedChatTotal(payload, providerWireFormat, reportedChatTotal);
+    timing.observeProviderOutput(payload);
     observeBuyerCostMicro(payload);
     nativeClaudeUsage.observe(payload);
     nativeContent.observe(payload);
