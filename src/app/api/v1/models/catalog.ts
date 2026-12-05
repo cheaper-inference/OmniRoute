@@ -2027,8 +2027,6 @@ async function buildUnifiedModelsResponseCore(
         // Rows a discovery sync imported are stale on those providers and stay out (#8451).
         const curatedProvider = providerUsesCuratedModelsOnly(providerId);
         const speechProvider = getSpeechProviderForConnection(providerId);
-        // Skip Gemini — handled by syncedAvailableModels above
-        if (providerId === "gemini") continue;
         if (providerId === "reka") continue;
         const providerCustomModels: CustomModelEntry[] = Array.isArray(rawProviderCustomModels)
           ? rawProviderCustomModels.filter(
@@ -2036,6 +2034,24 @@ async function buildUnifiedModelsResponseCore(
                 !!model && typeof model === "object" && !Array.isArray(model)
             )
           : [];
+        if (providerId === "gemini") {
+          // A PUT that only edits another setting can seed name=id; keep discovery's
+          // display name in that case, and ignore labels copied in by importers.
+          for (const model of providerCustomModels) {
+            await maybeYieldCatalogBuild();
+            if (
+              model.source !== "manual" ||
+              model.isHidden === true ||
+              typeof model.id !== "string"
+            )
+              continue;
+            const name = typeof model.name === "string" ? model.name.trim() : "";
+            if (!name || name === model.id) continue;
+            const row = advertisedGeminiRows.get(model.id);
+            if (row) row.name = name;
+          }
+          continue;
+        }
         // For compatible providers, use the prefix from provider nodes
         const prefix = providerIdToPrefix[providerId];
         const alias = prefix || providerIdToAlias[providerId] || providerId;
