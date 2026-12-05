@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.55",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b239",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.55/b239-ee1917b64047",
+    "candidateSha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
+    "baseSha": "27d9b3e2ebfaa0b76cc316b71d5a3aafbe44205d",
+    "treeSha": "8a8de75d9cf45a4630684d92322f9bbe31873895",
+    "prs": [
+      {
+        "n": 22144,
+        "head": "f35faa9429a57625c42ff6a30baa145e8a93da37",
+        "title": "fix(quality): cover GHSA-9239 (tar) and glob 7 in Electron packaging in the dev-only audit exceptions",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T06:30:34Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-05T06:35:56.251Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "27d9b3e2ebfaa0b76cc316b71d5a3aafbe44205d",
@@ -96,8 +116,8 @@
     }
   },
   "counters": {
-    "batchSeq": 238,
-    "ciRuns": 245,
+    "batchSeq": 239,
+    "ciRuns": 246,
     "landedPrs": 440,
     "landedBatches": 152,
     "redBatches": 47,
@@ -105,16 +125,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-03T00:59:12.043Z",
-      "type": "checks-green",
-      "batchId": "b189",
-      "prs": [
-        21688
-      ],
-      "sha": "9b21908f0921610101fb2c29aebd00d13f0ea489",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47007688772"
-    },
     {
       "at": "2026-12-03T00:59:28.565Z",
       "type": "land-blessed",
@@ -3253,8 +3263,24 @@
       ],
       "sha": "27d9b3e2ebfaa0b76cc316b71d5a3aafbe44205d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47471852615"
+    },
+    {
+      "at": "2026-12-05T06:35:59.348Z",
+      "type": "batch-started",
+      "batchId": "b239",
+      "prs": [
+        22144
+      ],
+      "sha": "ee1917b640475ddd0e10591f09f9f1081c30df01",
+      "detail": "1 PR(s) on 27d9b3e2ebfa; window 10",
+      "labeledAt": {
+        "22144": "2026-12-05T06:30:34Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47489714801"
     }
   ],
-  "updatedAt": "2026-12-05T06:31:19.380Z",
+  "updatedAt": "2026-12-05T06:36:01.033Z",
   "batchWindow": 10
 }
