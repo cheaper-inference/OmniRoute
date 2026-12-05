@@ -34,6 +34,7 @@ import {
   RETAINED_BUDGET_EXCEEDED_MESSAGE,
 } from "../../utils/streamRetainedBudget.ts";
 import { getReadableReasoningValue } from "../../utils/reasoningFields.ts";
+import { resolveStreamErrorFrameStatus } from "../../utils/streamErrorFormat.ts";
 import {
   buildGeminiUsageMetadata,
   convertChunkWithUsage,
@@ -85,13 +86,15 @@ const RPC_STATUS_BY_CODE: Record<number, string> = {
   403: "PERMISSION_DENIED",
   404: "NOT_FOUND",
   429: "RESOURCE_EXHAUSTED",
+  500: "INTERNAL",
   503: "UNAVAILABLE",
+  504: "DEADLINE_EXCEEDED",
 };
 
 /** An in-band OpenAI error frame as the Google RPC error body a Gemini SDK reads. */
 function openAIErrorToGeminiError(error: NonNullable<OpenAIStreamChunk["error"]>) {
-  const code = Number(error.code);
-  const httpCode = Number.isInteger(code) && code >= 400 && code <= 599 ? code : 502;
+  // The pipeline writes textual codes ("rate_limit_exceeded"), not only numeric ones.
+  const httpCode = resolveStreamErrorFrameStatus(error);
   return {
     error: {
       code: httpCode,
