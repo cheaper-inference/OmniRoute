@@ -124,8 +124,9 @@ describe.each(["catalog", "passthrough"] as const)("%s model row", (kind) => {
     expect(onToggleHidden).not.toHaveBeenCalled();
 
     const retry = getButton(t("testModel"));
+    expect(retry).toBeInstanceOf(HTMLButtonElement);
     expect(retry?.disabled).toBe(false);
-    expect(retry?.querySelector('[data-icon="play_circle"]')).not.toBeNull();
+    expect(retry?.querySelector('[data-icon="play_circle"]')).toBeInstanceOf(Element);
     await act(async () => retry?.click());
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -139,7 +140,9 @@ describe.each(["catalog", "passthrough"] as const)("%s model row", (kind) => {
       "/api/models/test",
       expect.objectContaining(request)
     );
-    expect(getButton("OK")?.querySelector('[data-icon="check_circle"]')).not.toBeNull();
+    const success = getButton("OK");
+    expect(success).toBeInstanceOf(HTMLButtonElement);
+    expect(success?.querySelector('[data-icon="check_circle"]')).toBeInstanceOf(Element);
     expect(onToggleHidden).not.toHaveBeenCalled();
   });
 });
