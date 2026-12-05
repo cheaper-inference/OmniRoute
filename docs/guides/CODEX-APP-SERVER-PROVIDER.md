@@ -80,6 +80,38 @@ only when the file is absent or its token is stale (a backup is always taken).
   host codex is signed in; the "codex not installed" hint appears if the binary
   is missing.
 
+### Recover when a newer model fails
+
+First identify the transport on the affected connection. A local Codex CLI
+configured to send requests to OmniRoute is a **client**; check its version on
+the machine where you launch it. The `codex-app-server` provider (or a `codex`
+connection using the app-server transport) instead uses the CLI behind the
+configured app-server URL. Check that runtime, not a different `codex` on
+your workstation or in the OmniRoute app container. A plain `codex`
+connection using HTTP or Responses WebSocket does not use a host CLI for
+upstream requests.
+
+- **Shipped Compose sidecar:** from the Compose project directory, check the
+  CLI installed in the sidecar:
+  ```bash
+  docker compose --profile base --profile codex-app-server exec -T codex-app-server codex --version
+  ```
+- **Your own app-server:** run `codex --version` on its host under the same
+  user and environment that launches the service. If its launch command uses
+  an explicit executable path, run that executable with `--version` instead.
+
+If you confirm the runtime is outdated, update it through its existing
+installation method. For the shipped sidecar, update and recreate the service
+from the intended image or build; restarting an unchanged image does not
+upgrade its CLI. For a host installation, restart the app-server service
+after updating the executable. Recheck the version, test the same OmniRoute
+connection, and retry the same model.
+
+A healthy connection indicates the service is reachable and signed in, not
+that the account can use every model. If the same model still fails, check
+that it is available to that connection and account rather than treating
+every model error as evidence of an outdated CLI.
+
 ## 5. Residential / UDP egress (operator extra, not shipped)
 
 The generic sidecar above egresses over the container's normal network. An
