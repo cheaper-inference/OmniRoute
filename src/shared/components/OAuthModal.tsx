@@ -32,6 +32,7 @@ import OAuthErrorStep from "@/shared/components/oauthModal/OAuthErrorStep";
 import OAuthWaitingStep from "@/shared/components/oauthModal/OAuthWaitingStep";
 import CopilotPolicyStep from "@/shared/components/oauthModal/CopilotPolicyStep";
 import { getPasteTokenCopyKeys } from "@/shared/components/oauthModal/pasteTokenCopy";
+import { isCodexPersonalAccessToken } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
 import { parseGrokCliPasteToken } from "@/lib/oauth/utils/grokCliAuthJson";
 import { buildGoogleLoopbackHint } from "@/lib/oauth/utils/googleLoopbackHint";
 import { errorMessageFromBody } from "@/shared/utils/fetchError";
@@ -85,6 +86,7 @@ const TOKEN_PASTE_PROVIDERS = new Set([
   "claude",
   "antigravity",
   "agy",
+  "codex",
 ]);
 const IMPORT_TOKEN_ONLY_PROVIDERS = new Set(["devin-cli"]);
 // Devin Desktop opens on the key import (its long-standing default); browser sign-in is a tab.
@@ -366,6 +368,16 @@ function LegacyOAuthModal({
           return;
         }
         token = parsed.token;
+      }
+      if (provider === "codex") {
+        await submitCodexAccessToken(
+          raw,
+          undefined,
+          setStep,
+          onSuccess,
+          t("errorImportAccessToken")
+        );
+        return;
       }
       // POST to /import-token. Grok accepts full auth.json; Devin accepts bare keys.
       const res = await fetch(`/api/oauth/${provider}/import-token`, {
@@ -994,9 +1006,13 @@ function LegacyOAuthModal({
       // directly instead of a callback URL/code — mirrors the grok-cli
       // raw-token paste pattern. Routed through the access-token-only import
       // endpoint (#1290) instead of the authorization-code exchange below.
-      if (provider === "codex" && /^eyJ/.test(callbackUrl.trim())) {
+      const pastedCodexToken = callbackUrl.trim();
+      if (
+        provider === "codex" &&
+        (/^eyJ/.test(pastedCodexToken) || isCodexPersonalAccessToken(pastedCodexToken))
+      ) {
         await submitCodexAccessToken(
-          callbackUrl.trim(),
+          pastedCodexToken,
           undefined,
           setStep,
           onSuccess,
@@ -1161,7 +1177,7 @@ function LegacyOAuthModal({
                 onChange={(e) => setPasteToken(e.target.value)}
                 placeholder={t(pasteCopyKeys.placeholder)}
                 type="password"
-                label={t("apiKeyTokenLabel")}
+                label={t(provider === "codex" ? "codexPatTokenLabel" : "apiKeyTokenLabel")}
               />
             )}
             {error && <p className="text-sm text-error">{error}</p>}

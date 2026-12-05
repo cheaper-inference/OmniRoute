@@ -945,6 +945,7 @@ async function testApiKeyConnection(connection: any, allowLocalSpawn = true) {
       allowLocalSpawn,
       credentials: {
         accessToken: connection.accessToken,
+        projectId: connection.projectId,
         refreshToken: connection.refreshToken,
         expiresAt: connection.expiresAt,
       },
