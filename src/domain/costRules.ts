@@ -29,6 +29,7 @@ import {
   resetSpendBatchWriterForTests,
   spendBatchWriter,
 } from "@/lib/spend/batchWriter";
+import { registerDbStateResetter } from "@/lib/db/stateReset";
 import { recordLedgerFromCost } from "@/lib/usage/costLedgerRecorder";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { recordUnpricedKeyQuotaUsage } from "@/domain/keyQuota";
@@ -103,6 +104,17 @@ const RESET_TIME_REGEX = /^(\d{2}):(\d{2})$/;
 
 /** @type {Map<string, NormalizedBudgetConfig>} In-memory cache for budgets */
 const budgets = new Map<string, NormalizedBudgetConfig>();
+
+/**
+ * Forget the cached budgets so the next read comes from the database. Called
+ * when the database is replaced or its budget rows are rewritten outside
+ * setBudget (restore, import).
+ */
+export function clearBudgetCache(): void {
+  budgets.clear();
+}
+
+registerDbStateResetter(clearBudgetCache);
 
 function toNumber(value: unknown, fallback = 0): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
