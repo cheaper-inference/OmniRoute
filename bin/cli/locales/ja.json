@@ -1307,7 +1307,7 @@
     "scaffold": "新しいプラグインのボイラープレートを生成"
   },
   "launch": {
-    "description": "OmniRouteを参照するClaude Codeを起動（ローカルまたはリモート、--profile対応）",
+    "description": "OmniRouteを対象にAIコーディングツールを起動: omniroute launch <tool>（ツール名が指定されていない場合はClaude Code）",
     "token": "Claudeクライアントが送信するトークン（ANTHROPIC_AUTH_TOKEN）",
     "notRunning": "ポート{port}でOmniRouteに接続できません。'omniroute serve'で起動してください。",
     "notFound": "'claude' CLIがPATHに見つかりません。",

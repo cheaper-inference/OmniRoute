@@ -1307,7 +1307,7 @@
     "scaffold": "ഒരു പുതിയ പ്ലഗിൻ ബോയിലർപ്ലേറ്റ് സൃഷ്ടിക്കുക"
   },
   "launch": {
-    "description": "OmniRoute-ലേക്ക് പോയിന്റ് ചെയ്തുകൊണ്ട് Claude Code സമാരംഭിക്കുക (ലോക്കൽ അല്ലെങ്കിൽ റിമോട്ട്, --profile ഉപയോഗിച്ച്)",
+    "description": "OmniRoute-ലേക്ക് ചൂണ്ടിക്കാണിക്കുന്ന ഒരു AI കോഡിംഗ് ടൂൾ സമാരംഭിക്കുക: omniroute launch <tool> (ടൂൾ വ്യക്തമാക്കിയിട്ടില്ലെങ്കിൽ Claude Code)",
     "token": "Claude ക്ലയന്റ് അയയ്ക്കേണ്ട ടോക്കൺ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port}-ൽ OmniRoute ലഭ്യമല്ല. 'omniroute serve' ഉപയോഗിച്ച് അത് ആരംഭിക്കുക.",
     "notFound": "PATH-ൽ 'claude' CLI കണ്ടെത്തിയില്ല.",

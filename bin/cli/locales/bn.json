@@ -1307,7 +1307,7 @@
     "scaffold": "একটি নতুন প্লাগইনের বয়লারপ্লেট তৈরি করুন"
   },
   "launch": {
-    "description": "OmniRoute-এর দিকে নির্দেশিত Claude Code চালু করুন (লোকাল বা রিমোট, --profile সহ)",
+    "description": "OmniRoute-এর দিকে নির্দেশিত একটি AI কোডিং টুল চালু করুন: omniroute launch <tool> (কোনো টুলের নাম না দিলে Claude Code)",
     "token": "Claude ক্লায়েন্টের পাঠানোর জন্য টোকেন (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port}-এ OmniRoute অ্যাক্সেসযোগ্য নয়। 'omniroute serve' দিয়ে এটি চালু করুন।",
     "notFound": "PATH-এ 'claude' CLI পাওয়া যায়নি।",

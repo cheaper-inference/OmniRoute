@@ -1307,7 +1307,7 @@
     "scaffold": "Mepụta usoro ntọala maka plugin ọhụrụ"
   },
   "launch": {
-    "description": "Bido Claude Code ka ọ rụtụ aka na OmniRoute (mpaghara ma ọ bụ ime, site na --profile)",
+    "description": "Bido ngwa ọrụ ide koodu AI nke edoziri ka ọ jiri OmniRoute: omniroute launch <tool> (Claude Code ma ọ bụrụ na akpọghị ngwa ọrụ ọ bụla aha)",
     "token": "Token onye ahịa Claude kwesịrị iziga (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Enweghị ike iru OmniRoute na {port}. Jiri 'omniroute serve' bido ya.",
     "notFound": "Ahụghị CLI 'claude' na PATH.",

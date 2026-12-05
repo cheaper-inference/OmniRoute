@@ -301,9 +301,9 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  // #21989 replaced the hand-maintained table with the generated one (56 rows).
-  // W06 adds two rows, W07 adds four and W08 adds five.
-  assert.equal(oldRows.size, 56);
+  // The derived refresh wrote the generated table with the W06 rows (58 rows).
+  // W07 adds four rows and W08 adds four more.
+  assert.equal(oldRows.size, 58);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -313,8 +313,6 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
-    meldport: { before: undefined, after: ["recurring", "~3M", "—", "caution", "6"] },
-    lucidity: { before: undefined, after: ["recurring", "~1.9M", "—", "caution", "8"] },
     anyapi: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
     empiriolabs: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
     "llm-kiwi": { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },

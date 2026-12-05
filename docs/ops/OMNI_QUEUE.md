@@ -113,6 +113,16 @@ third-party install script runs next to the App token.
   new branch, so the queue **never force-pushes**. An infra retry of the same SHA gets a new batch
   id (`b42-r1`), a CI run on the bare base gets `omni-queue/<sanitized-base>/basecheck-<sha12>`,
   and its infra retry `basecheck-<sha12>-r1` (the SHA is named once).
+- **Preflight ref**: `omni-queue/<sanitized-base>/pf<PR number>-<sha12>`, and
+  `pf<PR number>-r1-<sha12>` for a repeat, is the name of a pre-admission run: one PR composed on
+  the base tip. The id comes from `preflightIdFor` and is recognised by `isPreflightId`
+  (`PREFLIGHT_ID_RE`) in `scripts/merge-queue/contracts.mjs`; no batch id (`b…`) and no base-check
+  id (`basecheck-…`) matches it. The ref has the shape of a batch ref, so `candidate-base.mjs`
+  holds it to the same rules (the SHA suffix names the pushed commit, the `Omni-Queue-Batch`
+  trailer names the same id, the base is proven) and then prints `PREFLIGHT=true`; for a batch
+  ref and a base-check ref it prints `PREFLIGHT=false`. **Nothing creates a preflight ref yet**:
+  the tick neither composes nor reads one. What CI does on such a ref is in [One check profile
+  for candidates and Release-Green](#one-check-profile-for-candidates-and-release-green).
 - **Merge commits**: one per PR, subject `Merge PR #N: <title> (@author)` (title flattened and
   truncated by `sanitizeTitle`), followed by machine-readable trailers: `Omni-Queue-PR`,
   `Omni-Queue-Head`, `Omni-Queue-Author`, `Omni-Queue-Base`, `Omni-Queue-Target`,
@@ -1125,6 +1135,36 @@ i18n completeness gates print `SKIP reason=pr-mode`). Release-Green runs them in
 (`Fast Quality Gates`) install the same pinned versions of gitleaks, osv-scanner and oasdiff, so a
 gate cannot give two verdicts on one candidate. Bump them in both files together;
 `tests/unit/merge-queue/workflows.test.mjs` fails when they differ.
+
+**A preflight ref runs three jobs of `ci.yml` and nothing of `quality.yml`.** On a push to a
+preflight ref ([Candidates](#candidates)) the `Change Classification` job sets its `preflight`
+output to `true`, from the `PREFLIGHT=` line of `candidate-base.mjs`. Then:
+
+- `Change Classification`, `Lint` and `Candidate Pre-flight (static)` run, with the candidate
+  base and on hosted runners, as on a batch candidate;
+- every other job a batch candidate runs is skipped: 20 jobs carry the term
+  `needs.changes.outputs.preflight != 'true'` in front of their condition, `Gate / CI` and
+  `CI Dashboard` among them, and `Coverage` and `SonarQube` wait for a job that term skips. No
+  `Gate / CI` check exists on that commit;
+- `quality.yml` does not start: its `push` trigger carries the negative pattern
+  `!omni-queue/*/pf*`.
+
+The first two points hold when `Change Classification` succeeds. If it fails at or before the
+step that resolves the candidate base, it gives no `preflight` output and the term is true:
+`Lint` and `Candidate Pre-flight (static)` are skipped, and the three jobs whose condition starts
+with a status function still run, as on any other ref: `Quality Ratchet`, `Gate / CI` and
+`CI Dashboard`. A red `Gate / CI` can then exist on a preflight commit. Nothing reads the result
+of those three jobs on a preflight ref.
+
+On every other ref the output is `false` (a batch ref, a base-check ref) or empty (the step that
+resolves the candidate base does not run), the term is true, and it changes no job. The output
+tests the ref alone, like the candidate base, so a `workflow_dispatch` on a preflight ref skips
+the same jobs. A job added to `ci.yml` takes the term unless it belongs on a preflight ref;
+`tests/unit/merge-queue/workflows.test.mjs` fails on a job that is in neither group.
+
+None of this has run on GitHub: no preflight ref exists yet, and only the App can push under
+`omni-queue/`. The skipped jobs and the trigger pattern are checked by tests that evaluate the
+two workflow files.
 
 ## Red candidates: classification, base check, bisection
 
@@ -2273,11 +2313,12 @@ links are stored in `stack`, in order.
 
 ### A PR labeled during the flight (`parallel.stackReadMinutes`)
 
-With `inFlightSnapshot` `batch`, the ticks between the one that opens a root batch and the next
-promotion or landing read only the PRs of the chain. A PR labeled in between is not read, so the
-chain does not take it even when it has room: it waits for that promotion or landing.
+With `inFlightSnapshot` `batch` and without this key, the ticks between the one that opens a root
+batch and the next promotion or landing read only the PRs of the chain. A PR labeled in between is
+not read, so the chain does not take it even when it has room: it waits for that promotion or
+landing.
 
-`parallel.stackReadMinutes` N (an integer of at least 1; not in the shipped config) adds a
+`parallel.stackReadMinutes` N (an integer of at least 1; shipped at 5) adds a
 periodic full read. A tick whose chain can take one more link reads every labeled PR once N
 minutes have passed since the last tick that read them all, and stacks a link at once when a PR
 is eligible.
@@ -2396,7 +2437,7 @@ differ.
 | `parallel.secondSignal`     | boolean                                                      | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a decided round also reads its larger red prefixes, and a check one of them failed that the first red prefix passed marks the range between them as a second culprit's (see [Second culprit signal](#second-culprit-signal-parallelsecondsignal)). `false` reads only the first red prefix.                                                                                                                                                                                                                                                                                                                                        |
 | `parallel.elimination`      | boolean                                                      | `false`; shipped `true`                                                    | A PR left alone in a red set whose red was deterministic (`deterministicChecks`, or M11) and whose other PRs all landed green since, each on the tip the one before left, is dequeued without a run of its own (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)). `false` runs it alone first.                                                                                                                                                                                                                                                                                                                                                      |
 | `parallel.suspectFirst`     | boolean                                                      | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a known-red range of 2 or 3 PRs with one PR named by the suspects tests the other PRs first, the suspect last (see [Suspect-first order](#suspect-first-order-parallelsuspectfirst)). `false` keeps the order of the batch.                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `parallel.stackReadMinutes` | integer, at least 1                                          | none (no periodic full read); not shipped                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
+| `parallel.stackReadMinutes` | integer, at least 1                                          | none (no periodic full read); shipped `5`                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
 
 ## CLI
 
@@ -2549,10 +2590,14 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    (`chain-conflict`); anything else, including the exit 1 git gives for an unknown commit, is
    `chain-error`, never a conflict.
 2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
-   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those with a review plan
-   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only), with its
-   verdict and stars (`older head` when the plan reviewed another head); the ones without a plan
-   are left out and counted on one line.
+   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those whose review plan
+   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only) says
+   `verdict: merge-ready`, with the verdict and stars on the line (`older head` when the plan
+   reviewed another head: a warning, it does not keep the PR out). A plan with any other verdict
+   (`fix-in-place`, `close-recommended`, `defer` and the rest) puts the PR under `Not ready`
+   with the reason `review-verdict: review <verdict>`, before any REST request is spent on it.
+   No plan, a plan without a `verdict` field and a plan marked `unanalyzed` are no review: those
+   PRs are left out and counted on one line. Without `--external` the plans are not read.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
    (`--holds <file>`; by default `_artifacts/omni-queue/ready/holds.txt` of the main checkout,
    which the central keeps, whatever `--out` says; the reason may hold spaces and accents), goes to the
@@ -4205,9 +4250,9 @@ a round in flight finishes as stored, the next red set is halved) and `"inFlight
 "full"` (read every labeled PR on every tick). `parallel.stacked` is shipped at 2 (a chain of two
 candidates, see [Stacked batches](#stacked-batches-parallelstacked)); `"stacked": 1` in `parallel`
 goes back to one candidate in flight, with no code rollback: a chain in flight finishes as stored
-and no new link is composed. `parallel.stackReadMinutes` is not shipped; once set, deleting the
-key goes back to a chain that grows only on the tick that opens the root batch or on a promotion,
-with no code rollback (see
+and no new link is composed. `parallel.stackReadMinutes` is shipped at 5 (a full read every 5
+minutes while a chain can grow); deleting the key from `parallel` goes back to a chain that grows
+only on the tick that opens the root batch or on a promotion, with no code rollback (see
 [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)).
 
 The four options the owner turned on on 2026-11-30 (`parallel.secondSignal`,

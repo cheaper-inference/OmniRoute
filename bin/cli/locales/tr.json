@@ -1307,7 +1307,7 @@
     "scaffold": "Yeni bir eklenti için başlangıç şablonu oluştur"
   },
   "launch": {
-    "description": "OmniRoute'u hedefleyen Claude Code'u başlat (yerel veya uzak, --profile ile)",
+    "description": "OmniRoute'u hedefleyen bir yapay zekâ kodlama aracı başlatın: omniroute launch <tool> (araç belirtilmediğinde Claude Code)",
     "token": "Claude istemcisinin göndermesi gereken token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute'a {port} üzerinden erişilemiyor. 'omniroute serve' ile başlatın.",
     "notFound": "'claude' CLI, PATH içinde bulunamadı.",

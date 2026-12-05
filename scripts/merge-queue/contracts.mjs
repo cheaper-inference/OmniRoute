@@ -1454,6 +1454,27 @@ export function batchIdFor(seq, retry = 0) {
 }
 
 /**
+ * Batch id of a pre-admission run: one PR composed on the base tip, tested before it may enter a
+ * batch. "pf<PR number>", or "pf<PR number>-r<n>" for a repeat. It can never be a batch id
+ * (batchIdFor: "b…") nor a base-check id ("basecheck-…").
+ */
+export const PREFLIGHT_ID_RE = /^pf[1-9]\d{0,6}(?:-r[1-9])?$/;
+
+/** Preflight id of a PR: (21345) → "pf21345"; attempt 2, the repeat: (21345, 2) → "pf21345-r1". */
+export function preflightIdFor(prNumber, attempt = 1) {
+  const id = attempt === 1 ? `pf${prNumber}` : `pf${prNumber}-r${attempt - 1}`;
+  if (!isPrNumber(prNumber) || !Number.isSafeInteger(attempt) || !PREFLIGHT_ID_RE.test(id)) {
+    throw new Error(`invalid preflight id: PR ${prNumber}, attempt ${attempt}`);
+  }
+  return id;
+}
+
+/** Whether `batchId` is a preflight id (the id alone, without the SHA suffix of a ref). */
+export function isPreflightId(batchId) {
+  return typeof batchId === "string" && PREFLIGHT_ID_RE.test(batchId);
+}
+
+/**
  * Candidate branch for a CI run on the bare base SHA (base-red discrimination):
  * basecheck-<sha12>, or basecheck-<sha12>-r<n> for infra retry n (the same SHA under a NEW ref).
  */
