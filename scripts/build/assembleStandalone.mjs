@@ -49,6 +49,10 @@
 import fs from "node:fs/promises";
 import fsSync from "node:fs";
 import path from "node:path";
+import {
+  isAntigravityGoTlsBinaryForHost,
+  resolveAntigravityGoTlsPaths,
+} from "./build-antigravity-go-tls.mjs";
 import { writePublicOpenApi } from "./publicOpenApi.mjs";
 import { colocateLlmlinguaOptionals, SEED_PACKAGES } from "./colocateOptionals.mjs";
 import { WREQ_JS_NATIVE_BINDINGS } from "./wreqJsNative.mjs";
@@ -110,15 +114,6 @@ export const NATIVE_ASSET_ENTRIES = [
     label: "TPROXY transparent-socket addon (Linux-only, opt-in)",
     src: ["src", "mitm", "tproxy", "native", "build", "Release", "transparent.node"],
     dest: ["src", "mitm", "tproxy", "native", "build", "Release", "transparent.node"],
-  },
-  {
-    // Optional Antigravity Go crypto/tls HTTP/1.1 sidecar binary. Built by
-    // build-antigravity-go-tls before assembly when Go is installed; absent on
-    // Go-less builds → syncNativeAssetsToDir skips it gracefully and runtime
-    // falls back to Node fetch().
-    label: "Antigravity Go TLS sidecar (optional)",
-    src: ["open-sse", "native", "antigravity-go-tls", "build"],
-    dest: ["open-sse", "native", "antigravity-go-tls", "build"],
   },
 ];
 
@@ -1221,7 +1216,14 @@ export function assembleStandalone({
   // 1. Copy <distDir>/standalone -> outDir (skip when outDir IS the standalone dir — in-place mode)
   fsSync.mkdirSync(resolvedOutDir, { recursive: true });
   if (resolvedOutDir !== standaloneDir) {
-    fsSync.cpSync(standaloneDir, resolvedOutDir, { recursive: true });
+    const sidecar = resolveAntigravityGoTlsPaths(standaloneDir).outputPath;
+    const sidecarBuildDir = path.dirname(sidecar);
+    fsSync.cpSync(standaloneDir, resolvedOutDir, {
+      recursive: true,
+      filter: (source) =>
+        path.dirname(source) !== sidecarBuildDir ||
+        (source === sidecar && isAntigravityGoTlsBinaryForHost(source)),
+    });
   }
 
   // 1.5. Standalone server.js is CJS — strip "type":"module" from the copied package.json.

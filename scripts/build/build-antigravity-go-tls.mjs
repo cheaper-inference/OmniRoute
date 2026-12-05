@@ -3,17 +3,27 @@
  * binary (`open-sse/native/antigravity-go-tls/build/antigravity-go-tls(.exe)`).
  *
  * Called from `build-next-isolated.mjs` before assembling the standalone bundle
- * so `assembleStandalone.mjs`'s `NATIVE_ASSET_ENTRIES` copies the compiled
- * binary when Go is available. A missing Go toolchain is NOT fatal — runtime
+ * when Go is available. A missing Go toolchain is NOT fatal — runtime
  * gracefully falls back to Node `fetch()` whenever the binary is absent.
  *
  * Security (Hard Rule #13): never use shell interpolation or download remote
  * build tools; invoke `go` directly with fixed argv arrays.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { readNativeBinaryTarget } from "./native-binary-compat.mjs";
+
+const GO_OS = new Map([
+  ["linux", "linux"],
+  ["darwin", "darwin"],
+  ["win32", "windows"],
+]);
+const GO_ARCH = new Map([
+  ["x64", "amd64"],
+  ["arm64", "arm64"],
+]);
 
 export function resolveAntigravityGoTlsPaths(projectRoot, platform = process.platform) {
   const nativeDir = path.join(projectRoot, "open-sse", "native", "antigravity-go-tls");
@@ -44,9 +54,12 @@ export function resolveGoBinary(deps = {}) {
  * @param {string} projectRoot
  * @param {{
  *   platform?: string,
- *   run?: (cmd: string, args: string[], cwd: string) => void,
+ *   arch?: string,
+ *   outputDir?: string,
+ *   run?: typeof defaultRun,
  *   exists?: (p: string) => boolean,
  *   mkdir?: (p: string) => void,
+ *   remove?: (p: string) => void,
  *   goBinary?: string | null,
  * }} [opts]
  * @returns {{ built: boolean, outputPath?: string, reason?: string }}
@@ -57,7 +70,19 @@ export function buildAntigravityGoTlsNative(projectRoot, opts = {}) {
   const exists = opts.exists ?? existsSync;
   const mkdir = opts.mkdir ?? ((dir) => mkdirSync(dir, { recursive: true }));
 
-  const { nativeDir, outputPath } = resolveAntigravityGoTlsPaths(projectRoot, platform);
+  const remove = opts.remove ?? ((file) => rmSync(file, { force: true }));
+  const paths = resolveAntigravityGoTlsPaths(projectRoot, platform);
+  const { nativeDir, binaryName } = paths;
+  const outputPath = opts.outputDir ? path.join(opts.outputDir, binaryName) : paths.outputPath;
+  try {
+    remove(outputPath);
+  } catch (error) {
+    return { built: false, reason: "could not remove previous sidecar: " + error.message };
+  }
+  const goOS = GO_OS.get(platform);
+  const goArch = GO_ARCH.get(opts.arch ?? process.arch);
+  if (!goOS || !goArch)
+    return { built: false, reason: "unsupported host platform or architecture" };
   if (!exists(path.join(nativeDir, "go.mod")) || !exists(path.join(nativeDir, "main.go"))) {
     return { built: false, reason: "Go sidecar sources absent (go.mod/main.go not found)" };
   }
@@ -69,7 +94,16 @@ export function buildAntigravityGoTlsNative(projectRoot, opts = {}) {
 
   try {
     mkdir(path.dirname(outputPath));
-    run(goBin, ["build", "-trimpath", "-ldflags=-s -w", "-o", outputPath, "."], nativeDir);
+    run(goBin, ["build", "-trimpath", "-ldflags=-s -w", "-o", outputPath, "."], nativeDir, {
+      ...process.env,
+      GOTOOLCHAIN: "local",
+      GOENV: "off",
+      GOFLAGS: "",
+      GOWORK: "off",
+      GOOS: goOS,
+      GOARCH: goArch,
+      CGO_ENABLED: "0",
+    });
   } catch (err) {
     return { built: false, reason: `go build failed: ${err?.message ?? String(err)}` };
   }
@@ -81,9 +115,25 @@ export function buildAntigravityGoTlsNative(projectRoot, opts = {}) {
   return { built: true, outputPath };
 }
 
-/** @type {(cmd: string, args: string[], cwd: string) => void} */
-function defaultRun(cmd, args, cwd) {
-  execFileSync(cmd, args, { cwd, stdio: "inherit" });
+/** @type {(cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv) => void} */
+function defaultRun(cmd, args, cwd, env) {
+  execFileSync(cmd, args, { cwd, env, stdio: "inherit" });
+}
+
+export function isAntigravityGoTlsBinaryForHost(binaryPath) {
+  const target = readNativeBinaryTarget(binaryPath);
+  return target?.platform === process.platform && target.architectures.includes(process.arch);
+}
+
+/** Replace any binary carried by the Next trace with this build's output. */
+export function stageAntigravityGoTlsBinary(bundleDir, builtPath) {
+  const { outputPath } = resolveAntigravityGoTlsPaths(bundleDir);
+  for (const platform of ["linux", "win32"]) {
+    rmSync(resolveAntigravityGoTlsPaths(bundleDir, platform).outputPath, { force: true });
+  }
+  if (!builtPath || !isAntigravityGoTlsBinaryForHost(builtPath)) return;
+  mkdirSync(path.dirname(outputPath), { recursive: true });
+  copyFileSync(builtPath, outputPath);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {

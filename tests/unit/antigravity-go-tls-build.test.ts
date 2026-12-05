@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   buildAntigravityGoTlsNative,
   resolveAntigravityGoTlsPaths,
+  stageAntigravityGoTlsBinary,
 } from "../../scripts/build/build-antigravity-go-tls.mjs";
 import {
   APP_STAGING_ALLOWED_EXACT_PATHS,
@@ -56,12 +58,25 @@ test("skips gracefully when Go toolchain is unavailable", () => {
 test("builds Go sidecar with fixed argv array and no shell interpolation", () => {
   const calls: Array<{ cmd: string; args: string[]; cwd: string }> = [];
   const mkdirCalls: string[] = [];
+  let outputExists = true;
   const res = buildAntigravityGoTlsNative(ROOT, {
     platform: "linux",
+    arch: "x64",
     goBinary: "/usr/local/go/bin/go",
     mkdir: (dir) => mkdirCalls.push(dir),
-    run: (cmd, args, cwd) => calls.push({ cmd, args, cwd }),
-    exists: (p) => p === GO_MOD || p === MAIN_GO || p === linuxOut,
+    remove: (file) => {
+      assert.equal(file, linuxOut);
+      outputExists = false;
+    },
+    run: (cmd, args, cwd, env) => {
+      assert.equal(outputExists, false, "old sidecar must be gone before Go starts");
+      assert.equal(env.GOTOOLCHAIN, "local");
+      assert.equal(env.GOOS, "linux");
+      assert.equal(env.GOARCH, "amd64");
+      calls.push({ cmd, args, cwd });
+      outputExists = true;
+    },
+    exists: (p) => p === GO_MOD || p === MAIN_GO || (p === linuxOut && outputExists),
   });
   assert.equal(res.built, true);
   assert.equal(res.outputPath, linuxOut);
@@ -101,7 +116,7 @@ test("reports built: false when go build finishes without output binary", () => 
   assert.match(res.reason ?? "", /produced no sidecar binary/i);
 });
 
-test("packaging allowlists and standalone native asset entries include Antigravity Go TLS sidecar", () => {
+test("packaging allows the staged sidecar without copying it from the checkout", () => {
   assert.ok(
     APP_STAGING_ALLOWED_EXACT_PATHS.includes(
       "open-sse/native/antigravity-go-tls/build/antigravity-go-tls"
@@ -116,7 +131,7 @@ test("packaging allowlists and standalone native asset entries include Antigravi
     PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS.includes("scripts/build/build-antigravity-go-tls.mjs")
   );
   assert.ok(
-    NATIVE_ASSET_ENTRIES.some(
+    !NATIVE_ASSET_ENTRIES.some(
       (entry) =>
         entry.src.join("/") === "open-sse/native/antigravity-go-tls/build" &&
         entry.dest.join("/") === "open-sse/native/antigravity-go-tls/build"
@@ -131,4 +146,42 @@ test("packaging allowlists and standalone native asset entries include Antigravi
     pkg.scripts["build:native:antigravity-go-tls"],
     "node scripts/build/build-antigravity-go-tls.mjs"
   );
+});
+
+test("standalone staging removes stale outputs for both platforms and ignores incompatible binaries", (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "antigravity-go-stage-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { outputPath: unixOutput } = resolveAntigravityGoTlsPaths(dir, "linux");
+  const { outputPath: windowsOutput } = resolveAntigravityGoTlsPaths(dir, "win32");
+  mkdirSync(path.dirname(unixOutput), { recursive: true });
+  writeFileSync(unixOutput, "old unix artifact");
+  writeFileSync(windowsOutput, "old windows artifact");
+  const invalid = path.join(dir, "not-a-native-binary");
+  writeFileSync(invalid, "not a native binary");
+
+  stageAntigravityGoTlsBinary(dir, invalid);
+
+  assert.equal(existsSync(unixOutput), false);
+  assert.equal(existsSync(windowsOutput), false);
+});
+
+test("stages only the explicit build output for the host platform", (t) => {
+  if (process.platform !== "linux" || !["x64", "arm64"].includes(process.arch)) {
+    return t.skip("fixture encodes a native Linux ELF header");
+  }
+  const dir = mkdtempSync(path.join(tmpdir(), "antigravity-go-current-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const buildOutput = path.join(dir, "fresh-result");
+  const elf = Buffer.alloc(20);
+  elf.writeUInt32BE(0x7f454c46);
+  elf[5] = 1;
+  elf.writeUInt16LE(process.arch === "x64" ? 62 : 183, 18);
+  writeFileSync(buildOutput, elf);
+
+  const { outputPath } = resolveAntigravityGoTlsPaths(dir);
+  stageAntigravityGoTlsBinary(dir, buildOutput);
+  assert.deepEqual(readFileSync(outputPath), elf);
+
+  stageAntigravityGoTlsBinary(dir, undefined);
+  assert.equal(existsSync(outputPath), false);
 });
