@@ -1,0 +1,1 @@
+- **fix(codex):** Send explicit overload errors directly to the existing model-scoped cooldown and account fallback instead of retrying the same account as a transport failure.
