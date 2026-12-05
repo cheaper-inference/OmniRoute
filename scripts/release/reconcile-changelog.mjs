@@ -54,6 +54,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveCycleBase } from "./list-uncovered-commits.mjs";
+import { mergePrByCommit } from "./merge-pr-history.mjs";
 import { queuePrByCommit, readTrainAuthors } from "../merge-queue/history-map.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -79,6 +80,8 @@ const TYPE_LABEL = {
   other: "🔀 Other",
 };
 const BOT_RE = /dependabot|\[bot\]|^app\//i;
+const DEPENDABOT_RE = /^(?:app\/)?dependabot(?:-preview)?(?:\[bot\])?$/i;
+const GITHUB_NOREPLY_RE = /^(?:\d+\+)?([A-Za-z0-9-]+)@users\.noreply\.github\.com$/i;
 
 // ───────────────────────────── pure helpers (unit-tested) ─────────────────────────────
 
@@ -304,43 +307,55 @@ export function computeCoverage(
 }
 
 /**
- * Landings in the cycle: one per commit, except that a PR landed by omni-queue (merge-ff keeps
- * every contributor commit, where a squash leaves one) counts once. Keeps the numbers comparable
- * with squash-only cycles.
+ * Landings in the cycle: one per direct or squash commit, and one per PR landed by a merge.
  */
 export function landingUnits(rows) {
   const queuePrs = new Set();
-  let count = 0;
+  const mergePrs = new Set();
+  let commits = 0;
   for (const r of rows) {
-    if (!r.queue) count++;
-    else if (!queuePrs.has(r.queue.pr)) {
-      queuePrs.add(r.queue.pr);
-      count++;
-    }
+    if (r.queue) queuePrs.add(r.queue.pr);
+    else if (r.merge) mergePrs.add(r.pr);
+    else commits++;
   }
-  return { count, queuePrs: queuePrs.size };
+  for (const n of queuePrs) mergePrs.delete(n);
+  return {
+    count: commits + queuePrs.size + mergePrs.size,
+    queuePrs: queuePrs.size,
+    ...(mergePrs.size ? { mergePrs: mergePrs.size } : {}),
+  };
 }
 
 /**
- * Rank authors by commits; key = GitHub login of the merged PR when known, else the mailmap name.
- * A PR landed by omni-queue counts as one commit (see landingUnits).
+ * Rank commit authors by their GitHub login, using the PR author or mailmap name as a fallback.
+ * A queue PR counts once per author, so contributors get credit for their own commits in it.
  */
 export function rankAuthors(rows, limit = 25) {
   const counts = {};
   const names = {};
+  const keys = new Map();
   const countedQueuePrs = new Set();
   for (const r of rows) {
     if (BOT_RE.test(r.authorName)) continue;
-    const k = r.prAuthor || r.authorName;
+    const maintainer =
+      /^(?:diegosouzapw|Diego Rodrigues de Sa e Souza)$/i.test(r.authorName) ||
+      /diegosouzapw/i.test(r.authorEmail ?? "");
+    const login = r.authorEmail?.match(GITHUB_NOREPLY_RE)?.[1] || r.prAuthor;
+    const identity = maintainer ? MAINTAINER : login || r.authorName;
+    const normalized = identity.toLowerCase();
+    if (!keys.has(normalized)) keys.set(normalized, identity);
+    const k = keys.get(normalized);
     names[k] ??= {};
     names[k][r.authorName] = (names[k][r.authorName] || 0) + 1;
     if (r.queue) {
-      if (countedQueuePrs.has(r.queue.pr)) continue;
-      countedQueuePrs.add(r.queue.pr);
+      const landing = `${r.queue.pr}:${normalized}`;
+      if (countedQueuePrs.has(landing)) continue;
+      countedQueuePrs.add(landing);
     }
     counts[k] = (counts[k] || 0) + 1;
   }
-  const display = (k) => Object.entries(names[k]).sort((a, b) => b[1] - a[1])[0][0];
+  const display = (k) =>
+    k === MAINTAINER ? MAINTAINER : Object.entries(names[k]).sort((a, b) => b[1] - a[1])[0][0];
   return {
     counts,
     top: Object.entries(counts)
@@ -383,14 +398,15 @@ export function renderSection({
     for (const n of refsIn(normalizeLinks(b))) if (prNumbers.has(n)) prRefs.add(n);
     for (const m of normalizeLinks(b).matchAll(/@([A-Za-z0-9_-]+)/g)) handles.add(m[1]);
   }
-  const humans = rows.filter((r) => !BOT_RE.test(r.authorName));
   const people = new Set([...Object.keys(ranking.counts), ...handles].map((x) => x.toLowerCase()));
-  // Squash-only cycles render exactly as before; with omni-queue landings a PR counts once.
   const units = landingUnits(rows);
   const queued = units.queuePrs > 0;
-  const commitsRow = queued
-    ? `| 📝 Commits in the cycle (a PR landed by omni-queue counts once) | **${fmt(units.count)}** |`
-    : `| 📝 Commits in the cycle | **${fmt(rows.length)}** |`;
+  const merged = units.mergePrs > 0;
+  const countLabel = merged
+    ? " (a PR landed by merge counts once)"
+    : queued
+      ? " (a PR landed by omni-queue counts once)"
+      : "";
   const lines = [
     `## [${version}] — ${dateSuffix}`,
     ``,
@@ -401,12 +417,13 @@ export function renderSection({
     `| | |`,
     `| --- | ---: |`,
     `| 👥 People who contributed | **${fmt(people.size)}** |`,
-    commitsRow,
+    `| 📝 Commits in the cycle${countLabel} | **${fmt(units.count)}** |`,
     ...(queued ? [`| 🚦 Pull requests landed by omni-queue | **${fmt(units.queuePrs)}** |`] : []),
+    ...(merged ? [`| 🔀 Pull requests landed by merge commit | **${fmt(units.mergePrs)}** |`] : []),
     `| 🔀 Pull requests referenced | **${fmt(prRefs.size)}** |`,
     `| 📋 Changelog entries | **${fmt(bullets.length)}** |`,
     `| 🙌 Contributors credited in entries | **${fmt(handles.size)}** |`,
-    `| 🤖 Automated dependency commits | ${rows.length - humans.length} |`,
+    `| 🤖 Automated dependency commits | ${rows.filter((r) => DEPENDABOT_RE.test(r.authorName)).length} |`,
     ``,
     `**Entries by type**`,
     ``,
@@ -418,7 +435,7 @@ export function renderSection({
     ``,
     `### 🏆 Top 25 contributors this cycle`,
     ``,
-    `_By commits in \`${baseTip}..${headTip}\`, author identities consolidated via \`.mailmap\` and the merged PR's GitHub login. Bots excluded.${queued ? " A PR landed by omni-queue counts as one commit." : ""}_`,
+    `_By commits in \`${baseTip}..${headTip}\`, author identities consolidated via the commit author's GitHub login, the merged PR's login, and \`.mailmap\`. Bots excluded.${queued ? " A PR landed by omni-queue counts as one commit. Each author in the PR receives their own credit." : ""}_`,
     ``,
     `| # | Contributor | Commits |`,
     `| ---: | --- | ---: |`,
@@ -446,11 +463,8 @@ export function repoSlug(cwd = ROOT) {
 /**
  * Non-merge commits in `base..head` with mailmap identities, PR number and co-author trailers.
  *
- * PR number: the `(#N)` suffix of a squash subject, or — for the original commits an omni-queue
- * merge-ff landing brought in (no `(#N)`) — the PR of the queue merge commit that carries them
- * (`prByCommit`, scripts/merge-queue/history-map.mjs). Such rows also get `queue` = {pr, author,
- * title, mergeSha, subjectPr}, plus `train` (the train's PR number) for a merge-train member; a
- * squash-only history maps nothing and reads exactly as before.
+ * The landing map supplies the PR of the merge that brought a commit into the cycle. Mapped
+ * rows carry `queue` or `merge` metadata. Otherwise use the `(#N)` suffix of a squash subject.
  * `subjectPr` keeps a `(#N)` suffix of a mapped commit: reconcile() restores it as the row's PR
  * when N is a real merged PR (a foreign squash the contributor merged into their branch).
  */
@@ -483,8 +497,6 @@ export function readCommits(
       const [hash, date, authorName, authorEmail, subject, coa] = r.split("\x1f");
       const refs = refsIn(subject);
       const prMatch = subject.match(/\(#(\d+)\)\s*$/);
-      // the queue merge knows which PR brought the commit in (a contributor `(#N)` may be an
-      // issue); the suffix is kept as `queue.subjectPr` for reconcile()'s foreign-squash check
       const q = prByCommit?.get(hash) ?? null;
       const subjectPr = prMatch ? Number(prMatch[1]) : null;
       return {
@@ -496,18 +508,20 @@ export function readCommits(
         refs,
         pr: q ? q.pr : subjectPr,
         prAuthor: null,
-        ...(q
-          ? {
-              queue: {
-                pr: q.pr,
-                author: q.author,
-                title: q.title,
-                mergeSha: q.mergeSha,
-                subjectPr,
-                ...(q.train === undefined ? {} : { train: q.train }),
-              },
-            }
-          : {}),
+        ...(q?.source === "merge"
+          ? { merge: q }
+          : q
+            ? {
+                queue: {
+                  pr: q.pr,
+                  author: q.author,
+                  title: q.title,
+                  mergeSha: q.mergeSha,
+                  subjectPr,
+                  ...(q.train === undefined ? {} : { train: q.train }),
+                },
+              }
+            : {}),
         coauthors: (coa || "")
           .split("\x1e")
           .map((s) => s.trim())
@@ -528,9 +542,9 @@ export function fetchMergedPrs(repo, releaseBranch) {
       "--base",
       releaseBranch,
       "--limit",
-      "1000",
+      "5000",
       "--json",
-      "number,title,author,body,closingIssuesReferences,mergedAt",
+      "number,title,author,body,closingIssuesReferences,mergedAt,headRefOid,mergeCommit",
     ])
   );
 }
@@ -616,7 +630,7 @@ export function readFragments(cwd = ROOT, prByCommit = null) {
     for (const f of paths) {
       const origin = origins.get(f) || { hash: "", subject: "" };
       const om = origin.subject.match(/\(#(\d+)\)\s*$/);
-      // merge-ff landing: the adding commit has no `(#N)`; its queue merge names the PR
+      // A mapped adding commit gets its PR from the merge that landed it.
       const q = origin.hash ? (prByCommit?.get(origin.hash) ?? null) : null;
       const qPr = q?.pr ?? null;
       const pm = f.match(/\/(\d{4,6})-/);
@@ -629,7 +643,7 @@ export function readFragments(cwd = ROOT, prByCommit = null) {
         prefixPr: pm ? Number(pm[1]) : null,
         // the adding commit's own `(#N)`, for reconcile()'s foreign-squash check (merge-ff only)
         // + the queue author, the credit when gh has no metadata for the queue PR
-        ...(qPr !== null
+        ...(qPr !== null && q.source !== "merge"
           ? { originSubjectPr: om ? Number(om[1]) : null, originQueueAuthor: q.author ?? null }
           : {}),
       });
@@ -638,6 +652,15 @@ export function readFragments(cwd = ROOT, prByCommit = null) {
   return out;
 }
 
+export function readReleaseHistory({ base, head, cwd = ROOT, prs }) {
+  const range = `${base}..${head}`;
+  const queueMap = queuePrByCommit({ range, cwd, trainAuthors: readTrainAuthors(cwd) });
+  const prByCommit = mergePrByCommit({ range, cwd, prs, queueMap });
+  return {
+    rows: readCommits(base, head, cwd, prByCommit),
+    fragments: readFragments(cwd, prByCommit),
+  };
+}
 /**
  * PRs missing from the merged-PR list: every row PR (fetched as before), plus each merge-ff
  * `(#N)` subject (row `queue.subjectPr`, fragment `originSubjectPr`) that is a MERGED PR — the
@@ -802,27 +825,25 @@ export function reconcile({
 
   const gen = { features: [], fixes: [], maintenance: [] };
   const deps = [];
-  const queueSubject = (r) =>
-    r.queue?.title || (r.queue?.train && prBy.get(r.pr)?.title) || r.subject;
-  // merge-ff landings keep every contributor commit: one generated bullet per queue PR, titled
-  // after the PR (the merge commit; for a merge-train member, the merged PR's own title when the
-  // metadata has it), not one per "wip"/"fix typo" commit
-  const queueBulleted = new Set();
+  const landingSubject = (r) =>
+    r.merge?.title || r.queue?.title || (r.queue?.train && prBy.get(r.pr)?.title) || r.subject;
+  const reference = (r) =>
+    r.pr ? `(${prLink(repo, r.pr)})` : `(direct commit \`${r.hash.slice(0, 10)}\`)`;
+  // A merge can retain many commits from the PR. Generate one entry for the entire landing.
+  const mergeBulleted = new Set();
   for (const r of [...uncovered].sort(
     (a, b) => (a.pr || 0) - (b.pr || 0) || a.date.localeCompare(b.date)
   )) {
-    if (r.queue) {
-      if (queueBulleted.has(r.pr)) continue;
-      queueBulleted.add(r.pr);
+    if (r.queue || r.merge) {
+      if (mergeBulleted.has(r.pr)) continue;
+      mergeBulleted.add(r.pr);
     }
-    // a collapsed queue PR is bot or human by its PR author, not by its first commit
-    if (BOT_RE.test(r.queue ? prAuthor(r.pr) || r.queue.author || r.authorName : r.authorName)) {
+    if (DEPENDABOT_RE.test(r.prAuthor || r.authorName)) {
       deps.push(r);
       continue;
     }
-    const c = bulletFromSubject(queueSubject(r), special);
-    let bullet = `- ${c.text}`;
-    bullet += r.pr ? ` (${prLink(repo, r.pr)})` : ` (direct commit \`${r.hash.slice(0, 10)}\`)`;
+    const c = bulletFromSubject(landingSubject(r), special);
+    let bullet = `- ${c.text} ${reference(r)}`;
     bullet = addCredit(bullet, [
       r.pr ? prAuthor(r.pr) || r.queue?.author || null : null,
       ...(r.pr ? credits[r.pr] || [] : []),
@@ -834,9 +855,9 @@ export function reconcile({
       `- **deps:** ${deps.length} Dependabot bumps — ${deps
         .map(
           (r) =>
-            `${queueSubject(r)
+            `${landingSubject(r)
               .replace(/^deps(\([^)]*\))?:\s*/, "")
-              .replace(/\s*\(#\d+\)\s*$/, "")} (${prLink(repo, r.pr)})`
+              .replace(/\s*\(#\d+\)\s*$/, "")} ${reference(r)}`
         )
         .join("; ")}`
     );
@@ -933,17 +954,11 @@ export function main(argv = process.argv.slice(2)) {
     console.log(`[reconcile-changelog] base = parent of the ${source} commit ${open.slice(0, 10)}`);
   }
   const repo = repoSlug();
-  const queueMap = queuePrByCommit({
-    range: `${base}..${head}`,
-    cwd: ROOT,
-    trainAuthors: readTrainAuthors(ROOT),
-  });
-  const rows = readCommits(base, head, ROOT, queueMap);
   const prs = o.prs
     ? JSON.parse(fs.readFileSync(o.prs, "utf8"))
     : fetchMergedPrs(repo, releaseBranch);
   const known = new Set(prs.map((p) => p.number));
-  const fragments = readFragments(ROOT, queueMap);
+  const { rows, fragments } = readReleaseHistory({ base, head, prs });
   const extraPrs = collectExtraPrs({ rows, fragments, known, fetchPr: (n) => fetchPr(repo, n) });
   const changelog = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf8");
   const baseTip = git(["rev-parse", "--short=10", base]);

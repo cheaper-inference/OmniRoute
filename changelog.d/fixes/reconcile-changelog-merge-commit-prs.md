@@ -1,0 +1,1 @@
+- **fix(release):** Credit pull requests landed by merge commits or legacy trains in changelog entries and fragments, consolidate contributor identities, and keep other bots out of the Dependabot rollup.
