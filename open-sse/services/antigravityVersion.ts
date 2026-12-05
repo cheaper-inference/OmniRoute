@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import { logger } from "../utils/logger.ts";
 
 const ANTIGRAVITY_IDE_RELEASE_FEED_URL =
@@ -37,6 +39,32 @@ type ProductVersionState = {
 
 type FetchLike = typeof fetch;
 type VersionParser = (payload: unknown) => string | null;
+
+// Operator override for the advertised client version (#19742). Google raises the minimum
+// Antigravity client version its backend accepts, and the public release feeds can lag behind
+// the new minimum; these variables let an operator advertise an accepted version without a new
+// build (mirrors CODEX_CLIENT_VERSION). The whole value must be a plain x.y.z: anything else,
+// including "v1.5.4" or "1.5.4-beta", is ignored with one warning, so only a well-formed version
+// reaches the wire. A valid override wins over the feed and the floor.
+export const ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV = "ANTIGRAVITY_IDE_CLIENT_VERSION";
+export const ANTIGRAVITY_CLI_VERSION_OVERRIDE_ENV = "ANTIGRAVITY_CLI_CLIENT_VERSION";
+const versionOverrideSchema = z.string().regex(/^\d{1,4}\.\d{1,4}\.\d{1,4}$/);
+const rejectedOverrides = new Set<string>();
+
+function readVersionOverride(envName: string): string | null {
+  const raw = process.env[envName];
+  if (raw === undefined || raw === "") return null;
+  const parsed = versionOverrideSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  if (!rejectedOverrides.has(envName)) {
+    rejectedOverrides.add(envName);
+    logger("ANTIGRAVITY_VERSION").warn("Ignoring a malformed Antigravity version override", {
+      env: envName,
+      expected: "x.y.z",
+    });
+  }
+  return null;
+}
 
 const ideState: ProductVersionState = { cache: null, inFlight: null, generation: 0 };
 const cliState: ProductVersionState = { cache: null, inFlight: null, generation: 0 };
@@ -243,6 +271,8 @@ function seedVersionCache(state: ProductVersionState, version: string, fetchedAt
 }
 
 export function resolveAntigravityIdeVersion(fetchImpl: FetchLike = fetch): Promise<string> {
+  const override = readVersionOverride(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV);
+  if (override) return Promise.resolve(override);
   return resolveProductVersion(
     ideState,
     "ide",
@@ -254,6 +284,8 @@ export function resolveAntigravityIdeVersion(fetchImpl: FetchLike = fetch): Prom
 }
 
 export function resolveAntigravityCliVersion(fetchImpl: FetchLike = fetch): Promise<string> {
+  const override = readVersionOverride(ANTIGRAVITY_CLI_VERSION_OVERRIDE_ENV);
+  if (override) return Promise.resolve(override);
   return resolveProductVersion(
     cliState,
     "cli",
@@ -265,11 +297,19 @@ export function resolveAntigravityCliVersion(fetchImpl: FetchLike = fetch): Prom
 }
 
 export function getCachedAntigravityIdeVersion(): string {
-  return ideState.cache?.version ?? ANTIGRAVITY_IDE_FALLBACK_VERSION;
+  return (
+    readVersionOverride(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV) ??
+    ideState.cache?.version ??
+    ANTIGRAVITY_IDE_FALLBACK_VERSION
+  );
 }
 
 export function getCachedAntigravityCliVersion(): string {
-  return cliState.cache?.version ?? ANTIGRAVITY_CLI_FALLBACK_VERSION;
+  return (
+    readVersionOverride(ANTIGRAVITY_CLI_VERSION_OVERRIDE_ENV) ??
+    cliState.cache?.version ??
+    ANTIGRAVITY_CLI_FALLBACK_VERSION
+  );
 }
 
 export function seedAntigravityIdeVersionCache(version: string, fetchedAt = Date.now()): void {
@@ -289,4 +329,5 @@ export function clearAntigravityVersionCaches(): void {
     state.failedAt = undefined;
     state.warnedAt = undefined;
   }
+  rejectedOverrides.clear();
 }
