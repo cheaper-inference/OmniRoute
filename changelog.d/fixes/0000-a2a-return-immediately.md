@@ -1,0 +1,1 @@
+- **fix(a2a):** `message/send` honors `configuration.returnImmediately` (A2A 1.0): it replies with the task in the `working` state at once and the task is followed with `tasks/get`, instead of always holding the call until the skill ends; blocking stays the default. The `smart-routing` skill's 30 s upstream timeout can be set with `OMNIROUTE_A2A_SMART_ROUTING_TIMEOUT_MS`

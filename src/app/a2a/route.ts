@@ -2,7 +2,9 @@
  * A2A JSON-RPC 2.0 Router — `/a2a` endpoint
  *
  * Methods:
- *   - message/send     — Synchronous task execution
+ *   - message/send     — Synchronous task execution; with
+ *                        `configuration.returnImmediately`, replies at once and the
+ *                        task is followed with tasks/get
  *   - message/stream   — SSE streaming execution
  *   - tasks/get        — Query task by ID
  *   - tasks/cancel     — Cancel task by ID
@@ -90,6 +92,19 @@ function buildV1Task(
   };
   if (typeof contextId === "string" && contextId) v1Task.contextId = contextId;
   return v1Task;
+}
+
+/**
+ * A2A 1.0 `SendMessageConfiguration.returnImmediately`: the caller wants the reply as soon as
+ * the task exists, in an in-progress state, and follows the task with `tasks/get`. Blocking is
+ * the default, so only an explicit `true` leaves it. `return_immediately` is the same field
+ * under its proto name.
+ */
+function wantsImmediateReturn(params: unknown): boolean {
+  const configuration = (params as { configuration?: unknown } | null | undefined)?.configuration;
+  if (!configuration || typeof configuration !== "object") return false;
+  const { returnImmediately, return_immediately } = configuration as Record<string, unknown>;
+  return returnImmediately === true || return_immediately === true;
 }
 
 type A2AMessage = { role: string; content: string };
@@ -232,6 +247,34 @@ export async function POST(req: NextRequest) {
       }
 
       const task = tm.createTask({ skill, messages, metadata: params?.metadata }, callerOwner);
+
+      if (wantsImmediateReturn(params)) {
+        tm.updateTask(task.id, "working");
+        // Not awaited: the skill runs on after the reply. Its outcome lands on the task
+        // (completed with the artifacts, or failed with the sanitized error) for tasks/get.
+        void executeA2ATaskWithState(tm, task, async (t) => {
+          // A cancel can land before the skill starts. The task's abort signal is gone by
+          // then, so a skill started now would run an upstream call that nothing stops.
+          if (t.state !== "working") throw new Error(`Task ${t.id} is ${t.state}`);
+          return handler(t, caller);
+        }).catch((err) => {
+          // The outcome is already on the task; a cancelled task ending is not an error.
+          if (task.state !== "cancelled") console.error("A2A ERROR TRACE:", err);
+        });
+
+        if (isV1Method) {
+          const contextId = params?.message?.contextId;
+          return jsonRpcResult(id, {
+            task: {
+              id: task.id,
+              status: { state: toV1State("working") },
+              ...(typeof contextId === "string" && contextId ? { contextId } : {}),
+            },
+          });
+        }
+        return jsonRpcResult(id, { task: { id: task.id, state: "working" } });
+      }
+
       try {
         tm.updateTask(task.id, "working");
         const result = await handler(task, caller);
