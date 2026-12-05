@@ -20,6 +20,8 @@ const { getSessionAccountAffinity, upsertSessionAccountAffinity } =
 const { executeChatWithBreaker } = await import("../../src/sse/handlers/chatHelpers.ts");
 const { getCircuitBreaker, resetAllCircuitBreakers } =
   await import("../../src/shared/utils/circuitBreaker.ts");
+const { createStreamFailureFinalizers, LATE_STREAM_VERDICT } =
+  await import("../../open-sse/utils/streamFailureFinalization.ts");
 
 const encoder = new TextEncoder();
 const PIN_TTL_MS = 60 * 60 * 1000;
@@ -72,11 +74,13 @@ function cutResponse() {
 }
 
 async function createConnection() {
+  // A distinct key per connection: the same key would resolve to the same connection.
+  const suffix = Math.random().toString(16).slice(2, 8);
   const conn = await providersDb.createProviderConnection({
     provider: "openai",
     authType: "apikey",
-    name: `openai-affinity-${Math.random().toString(16).slice(2, 8)}`,
-    apiKey: "sk-test-affinity-22014",
+    name: `openai-affinity-${suffix}`,
+    apiKey: `sk-test-affinity-22014-${suffix}`,
     isActive: true,
     testStatus: "active",
   });
@@ -98,13 +102,26 @@ async function runStream(
   connectionId: string,
   sessionKey: string,
   upstream: () => Response,
-  { request = CHAT_REQUEST, cancelAfterFirstChunk = false } = {}
+  {
+    request = CHAT_REQUEST,
+    cancelAfterFirstChunk = false,
+    servedConnectionId = connectionId,
+  }: {
+    request?: typeof CHAT_REQUEST;
+    cancelAfterFirstChunk?: boolean;
+    servedConnectionId?: string;
+  } = {}
 ) {
   const credentials = {
     connectionId,
     apiKey: "sk-test-affinity-22014",
     providerSpecificData: {},
   };
+  // An in-pipeline account rotation rewrites refreshedCredentials and leaves credentials alone.
+  const refreshedCredentials =
+    servedConnectionId === connectionId
+      ? credentials
+      : { ...credentials, connectionId: servedConnectionId };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => upstream();
   try {
@@ -114,7 +131,7 @@ async function runStream(
       body: request.body,
       provider: "openai",
       model: request.model,
-      refreshedCredentials: credentials,
+      refreshedCredentials,
       proxyInfo: null,
       log: console,
       clientRawRequest: { endpoint: request.endpoint, headers: {}, body: {} },
@@ -200,6 +217,22 @@ test("a stream cut mid-response (terminated) evicts the pin to its connection", 
   assert.equal(await waitForPin(sessionKey, null), null, "the failed connection is still pinned");
 });
 
+test("after an account rotation the pin to the account that served is evicted", async () => {
+  const selectedId = await createConnection();
+  const servedId = await createConnection();
+  assert.notEqual(servedId, selectedId);
+  const sessionKey = "prompt-cache:22014-rotated";
+  upsertSessionAccountAffinity(sessionKey, "openai", servedId, Date.now(), PIN_TTL_MS);
+
+  await runStream(selectedId, sessionKey, cutResponse, { servedConnectionId: servedId });
+
+  assert.equal(
+    await waitForPin(sessionKey, null),
+    null,
+    "the account that served the failed stream is still pinned"
+  );
+});
+
 test("a client that hangs up mid-stream keeps its pin", async () => {
   const connectionId = await createConnection();
   const sessionKey = "prompt-cache:22014-client-left";
@@ -210,9 +243,6 @@ test("a client that hangs up mid-stream keeps its pin", async () => {
 
   assert.equal(pinnedConnection(sessionKey), connectionId);
 });
-
-const { createStreamFailureFinalizers, LATE_STREAM_VERDICT } =
-  await import("../../open-sse/utils/streamFailureFinalization.ts");
 
 function finalizersWith(completionRecorded: boolean) {
   const completions: unknown[] = [];

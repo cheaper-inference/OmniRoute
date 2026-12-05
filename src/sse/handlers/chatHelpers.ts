@@ -643,10 +643,12 @@ export async function executeChatWithBreaker({
               ) {
                 return;
               }
+              // Like onRequestSuccess: after an in-pipeline rotation, the account that
+              // served (and failed) is in refreshedCredentials.
               await evictAffinityAfterStreamFailure(
                 sessionAffinityKey,
                 provider,
-                credentials.connectionId
+                refreshedCredentials?.connectionId || credentials.connectionId
               );
               // A 200 stream cut without an upstream status is a transport event, not an
               // account refusal: a real refusal carries its own status/code and keeps cooling.
