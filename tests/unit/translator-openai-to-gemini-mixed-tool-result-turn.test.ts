@@ -79,7 +79,10 @@ const TOOLS = [
 
 test("mixed tool-result turn keeps functionResponse parts last when only some tool calls resolve a signature", () => {
   const namespace = "mixed-sig-turn-test";
-  storeGeminiThoughtSignature(`${namespace}:call_a`, "CkYAc2ln");
+  // Only call_b resolves a signature. call_a precedes it, so it stays a signature-less text
+  // context; call_c follows it in the same parallel turn and stays native, because Gemini
+  // signs only the first functionCall of a parallel batch (#21395).
+  storeGeminiThoughtSignature(`${namespace}:call_b`, "CkYAc2ln");
 
   const result = openaiToGeminiRequest(
     "gemini-3.8-flash",
