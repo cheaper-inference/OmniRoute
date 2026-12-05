@@ -28,7 +28,7 @@ export async function buildMultipartBody(
   fields: Record<string, string | readonly string[]>,
   fileFieldName = "file"
 ): Promise<{ body: Uint8Array<ArrayBuffer>; contentType: string }> {
-  const boundary = "----OmniRouteAudioBoundary" + Date.now().toString(36);
+  const boundary = "----OmniRouteAudioBoundary" + crypto.randomUUID();
   const parts: Uint8Array[] = [];
   const encoder = new TextEncoder();
 

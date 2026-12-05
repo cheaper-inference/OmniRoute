@@ -26,9 +26,13 @@ import {
   isUpdateCheckDisabled,
   resolveDistTagsCached,
   resolveLatestVersionCached,
+  resolveUpdateAvailability,
 } from "@/lib/system/versionCheck";
 import { describeReleaseChannels } from "@/lib/system/releaseChannel";
-import { resolveGlobalOmniroutePath } from "@/lib/system/globalPackagePath";
+import {
+  readInstalledOmnirouteVersion,
+  resolveGlobalOmniroutePath,
+} from "@/lib/system/globalPackagePath";
 import { restartRunningServer } from "@/lib/system/processManagerRestart";
 import { formatUpdateInstallError } from "@/lib/system/updateInstallError";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
@@ -91,14 +95,15 @@ export async function GET(req: NextRequest) {
     bypassCache: /(?:^|,)\s*(?:no-cache|no-store)\b/i.test(cacheControl),
     storeResult: !/(?:^|,)\s*no-store\b/i.test(cacheControl),
   };
-  // OMNIROUTE_NO_UPDATE_NOTIFIER: no npm/GitHub/news egress and no "update available" banner
+  // OMNIROUTE_NO_UPDATE_NOTIFIER: no update-check or news egress and no "update available" banner
   // (offline / air-gapped / pinned installs). POST still updates on an explicit request.
   const updateCheckDisabled = isUpdateCheckDisabled();
-  const [latest, distTags, news, validation] = await Promise.all([
+  const [latest, distTags, news, validation, installedVersion] = await Promise.all([
     updateCheckDisabled ? null : resolveLatestVersionCached(cacheOptions),
     updateCheckDisabled ? null : resolveDistTagsCached(cacheOptions),
     updateCheckDisabled ? null : getNews(),
     validateAutoUpdateRuntime(config),
+    config.mode === "npm" ? readInstalledOmnirouteVersion() : null,
   ]);
   // Additive (rail 3.8.54): `channel` keeps meaning the deployment mode
   // (npm / source / docker-compose) the dashboard updater relies on; the npm
@@ -107,8 +112,15 @@ export async function GET(req: NextRequest) {
 
   const body = {
     current,
+    installedVersion,
+    restartRequired: installedVersion !== null && installedVersion !== current,
     latest: latest ?? "unavailable",
-    updateAvailable: isNewer(latest, current),
+    updateAvailable: await resolveUpdateAvailability(
+      latest,
+      installedVersion ?? current,
+      config.mode,
+      cacheOptions
+    ),
     updateCheckDisabled,
     channel: config.mode,
     autoUpdateSupported: validation.supported,

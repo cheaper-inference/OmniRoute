@@ -1,9 +1,14 @@
 import {
   canonicalizeAntigravityExactModel,
   releaseAntigravityLease,
+  resolveAntigravityLeaseWidth,
   tryAcquireAntigravityLease,
   type AntigravityLease,
-} from "./antigravityRoutingState";
+} from "@/sse/services/antigravityRoutingState.ts";
+import {
+  readConnectionProviderSpecificData,
+  reportMisplacedAntigravityLeaseWidth,
+} from "@/sse/services/antigravityLeaseWidth.ts";
 
 export type { AntigravityLease };
 
@@ -12,6 +17,8 @@ export type AntigravityLeaseUnavailable = {
   leaseUnavailable: true;
   selectedConnectionId: string;
   retryHintAtMs: number;
+  /** Effective width that was saturated, so a busy decision is diagnosable. */
+  width?: number;
 };
 
 type CredentialsWithRouting = { routing?: { leaseId?: string } };
@@ -22,16 +29,23 @@ type CredentialsWithRouting = { routing?: { leaseId?: string } };
  */
 export function reserveAntigravityLeaseForSelection(
   provider: string,
-  connection: { id: string } | null | undefined,
+  connection: { id: string; providerSpecificData?: unknown } | null | undefined,
   requestedModel: string | null | undefined,
   options: { reserveAntigravityLease?: boolean; routingRequestId?: string | null }
 ): { busy?: AntigravityLeaseUnavailable; lease?: AntigravityLease } {
   if (provider !== "antigravity" || !connection || options.reserveAntigravityLease !== true)
     return {};
+  // Surface a knob written on the connection root instead of inside
+  // providerSpecificData; otherwise the operator gets the default with no hint.
+  reportMisplacedAntigravityLeaseWidth(connection);
   const acquired = tryAcquireAntigravityLease({
     connectionId: connection.id,
     requestedModel,
     requestId: options.routingRequestId,
+    width: resolveAntigravityLeaseWidth(
+      readConnectionProviderSpecificData(connection),
+      requestedModel
+    ),
   });
   if (acquired.kind === "busy") {
     return {
@@ -39,6 +53,7 @@ export function reserveAntigravityLeaseForSelection(
         leaseUnavailable: true,
         selectedConnectionId: connection.id,
         retryHintAtMs: acquired.retryHintAtMs,
+        width: acquired.width,
       },
     };
   }

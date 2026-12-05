@@ -762,3 +762,24 @@ test("nightly refresh: the refresh step gets a translation engine, so it never w
     "the engine is chosen before the refresh runs"
   );
 });
+
+test("nightly refresh: reads public reach metrics before refreshing derived numbers", () => {
+  const reachIndex = steps.findIndex((s) => s.name === "Read the reach metrics");
+  const refreshIndex = steps.findIndex((s) => s.name === "Refresh derived numbers");
+  assert.ok(reachIndex >= 0 && reachIndex < refreshIndex);
+  const reach = steps[reachIndex];
+  assert.equal(reach.if, "steps.base.outputs.skip == 'false'");
+  assert.equal(reach.if, steps[refreshIndex].if);
+  assert.match(reach.run ?? "", /^set -euo pipefail$/m);
+  assert.match(
+    reach.run ?? "",
+    /node scripts\/release\/reach-facts\.mjs \| tee -a "\$GITHUB_STEP_SUMMARY"/
+  );
+});
+
+test("nightly refresh: reads reach metrics without export settings in the workflow", () => {
+  const reach = steps.find((s) => s.name === "Read the reach metrics");
+  assert.ok(reach);
+  assert.equal(Object.hasOwn(reach, "env"), false);
+  assert.doesNotMatch(read(NIGHTLY), /TRACKER_EXPORT/);
+});

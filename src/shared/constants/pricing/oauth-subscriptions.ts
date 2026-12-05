@@ -3,6 +3,8 @@
  * Pure data; merged by default-pricing.ts via spread (god-file decomposition; semantic split).
  */
 import {
+  GPT_6_2_ASTRA_PRICING,
+  GPT_6_2_SOL_PRICING,
   GPT_6_ASTRA_PRICING,
   CLAUDE_FABLE_5_2_PRICING,
   GPT_6_TERRA_PRICING,
@@ -16,6 +18,7 @@ import {
   GEMINI_4_ARGON_PROMO_PRICING,
   GEMINI_4_CARBON_PROMO_PRICING,
   GEMINI_4_HYDROGEN_PRICING,
+  GEMINI_4_NEON_PRICING,
   GPT_5_3_CODEX_PRICING,
   GPT_5_5_PRICING,
   GPT_5_6_LUNA_PRICING,
@@ -61,6 +64,14 @@ const ANTIGRAVITY_PRICING = {
   "gemini-4-hydrogen-medium": GEMINI_4_HYDROGEN_PRICING,
   "gemini-4-hydrogen-high": GEMINI_4_HYDROGEN_PRICING,
   "gemini-4-hydrogen-xhigh": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-tiered-high": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-tiered-xhigh": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-hydrogen-sonar": GEMINI_4_HYDROGEN_PRICING,
+  "gemini-4-neon": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-low": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-medium": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-high": GEMINI_4_NEON_PRICING,
+  "gemini-4-neon-xhigh": GEMINI_4_NEON_PRICING,
   "gemini-3.5-flash-lite": {
     input: 0.3,
     output: 2.5,
@@ -215,6 +226,9 @@ export const DEFAULT_PRICING_OAUTH = {
     "claude-haiku-5-5": CLAUDE_HAIKU_5_PRICING,
   },
   cx: {
+    // Standard API rates as a reference estimate for subscription usage.
+    "gpt-6.2-sol": GPT_6_2_SOL_PRICING,
+    "gpt-6.2-astra": GPT_6_2_ASTRA_PRICING,
     "gpt-6-astra": GPT_6_ASTRA_CODEX_PRICING,
     "gpt-6-astra-ultra": GPT_6_ASTRA_CODEX_PRICING,
     "gpt-6-astra-max": GPT_6_ASTRA_CODEX_PRICING,

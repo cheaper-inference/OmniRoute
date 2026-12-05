@@ -29,6 +29,7 @@ import { getDefaultDataDir } from "./cli/data-dir.mjs";
 import { shouldProvisionStorageKey } from "./cli/utils/storageKeyProvision.mjs";
 import { formatCliError } from "./cli/utils/formatCliError.mjs";
 import { isVersionFastPath } from "./cli/utils/versionFastPath.mjs";
+import { isStdoutData } from "./cli/utils/stdoutIsData.mjs";
 import { parseEnvValue } from "./cli/utils/parseEnvValue.mjs";
 import { describeVolatileEnvWarning } from "./cli/utils/volatileEnvPath.mjs";
 import {
@@ -91,23 +92,8 @@ if (shouldProvisionStorageKey(process.argv)) {
   }
 }
 
-// MCP stdio transport uses stdout exclusively for JSON-RPC messages. Redirect
-// console.log/warn to stderr before anything else runs — including the tsx/esm and
-// polyfill imports below, since those (and their transitive module graphs, e.g. DB
-// init) can themselves log during evaluation. Redirecting after those imports let
-// early output leak straight into the JSON-RPC stream and corrupt it client-side
-// (e.g. Claude Desktop: "Unexpected token 'D', \"[DB] Changi\"... is not valid JSON").
-//
-// `deploy` needs the same treatment for the same reason: it prints Kubernetes
-// YAML (or JSON) on stdout and is meant to be piped —
-// `omniroute deploy k8s | kubectl apply -f -`. Env-loading notices and DB
-// warnings on stdout make that YAML unparseable ("control characters are not
-// allowed"), so they belong on stderr where a human still sees them. Same for
-// `launch`/`gateway` --json output.
-const STDOUT_IS_DATA =
-  process.argv.includes("--mcp") || /^(deploy|launch|gateway)$/.test(process.argv[2]);
-
-if (STDOUT_IS_DATA) {
+// Machine-readable stdout (MCP, deploy, launch, gateway, `radar star` JSON): see isStdoutData.
+if (isStdoutData(process.argv)) {
   const { Console } = await import("node:console");
   const stderrConsole = new Console({ stdout: process.stderr, stderr: process.stderr });
   console.log = stderrConsole.log.bind(stderrConsole);

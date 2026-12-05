@@ -1,0 +1,1 @@
+- **feat(providers):** CloudGPU is available as an API-key gateway provider. (thanks @cloudgpuapp)
