@@ -1195,3 +1195,82 @@ test("classic failure still clears the stale LKGP pin", async () => {
     )
   );
 });
+
+// #21871 (CodeRabbit follow-up): the 1h model-scoped writer skipped a Codex client-version
+// refusal, but the two general Model Lockout writers could still charge it when the operator
+// configured 400. The refusal is a property of the caller's client, so no writer may lock the
+// model for every other caller. The control case proves the configured-400 path still records a
+// genuine model refusal, so the carve-out is not vacuous.
+async function runConfigured400Attempt(errorMessage: string, maxRetries: number) {
+  const { executeTargetAttempt } =
+    await import("../../../open-sse/services/combo/executeTargetAttempt.ts");
+  clearAllModelLockouts();
+  const provider = "codex";
+  const connectionId = "c-client-version";
+  const target = modelTarget({
+    provider,
+    modelStr: `${provider}/gpt-6-luna`,
+    connectionId,
+  });
+  const sibling = modelTarget({
+    provider: "openai",
+    modelStr: "openai/gpt-4o",
+    connectionId: "c-sibling",
+    stepId: "s2",
+    executionKey: "ek-2",
+  });
+  const deps = baseDeps({
+    maxRetries,
+    settings: {
+      modelLockout: {
+        enabled: true,
+        errorCodes: [400],
+        baseCooldownMs: 60_000,
+        maxCooldownMs: 120_000,
+      },
+    },
+    handleSingleModelWithTimeout: async () =>
+      Response.json(
+        { error: { message: errorMessage } },
+        {
+          status: 400,
+          headers: {
+            "content-type": "application/json",
+            "x-omniroute-selected-connection-id": connectionId,
+          },
+        }
+      ),
+  });
+  const state = emptyState({
+    orderedTargets: [target, sibling],
+    abortControllers: new Map([
+      [0, new AbortController()],
+      [1, new AbortController()],
+    ]),
+  });
+  await executeTargetAttempt({
+    index: 0,
+    state,
+    deps,
+    targetForAttempt: target,
+    profile: {},
+    protectedPriorityTarget: false,
+  });
+  return getModelLockoutInfo(provider, connectionId, "gpt-6-luna");
+}
+
+for (const maxRetries of [0, 1]) {
+  test(`a configured-400 lockout never charges a Codex client-version refusal (maxRetries=${maxRetries})`, async () => {
+    const lockout = await runConfigured400Attempt(
+      "The 'gpt-6-luna' model is not supported when using Codex with a ChatGPT account.",
+      maxRetries
+    );
+    assert.equal(lockout, null);
+  });
+}
+
+test("a configured-400 lockout still charges a genuine model refusal", async () => {
+  const lockout = await runConfigured400Attempt("The requested model is not supported", 0);
+  assert.ok(lockout, "the control must record a lockout, proving the configured-400 path runs");
+  assert.ok((lockout?.remainingMs ?? 0) > 0);
+});
