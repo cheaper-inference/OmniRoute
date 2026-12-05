@@ -164,25 +164,28 @@ type ToolHistoryEncoding = {
  * reject with 400 "No tool output found for function call <id>" (#15216). The call stays, so
  * the model still sees that it happened.
  */
+// function_call pairs with function_call_output, custom_tool_call (freeform tools such as
+// apply_patch) with custom_tool_call_output.
+const OUTPUT_TYPE_FOR_CALL: Record<string, string> = {
+  function_call: "function_call_output",
+  custom_tool_call: "custom_tool_call_output",
+};
+const OUTPUT_TYPES = new Set(Object.values(OUTPUT_TYPE_FOR_CALL));
+const isToolCall = (item: JsonRecord) =>
+  Boolean(item.call_id) && Object.hasOwn(OUTPUT_TYPE_FOR_CALL, item.type as string);
+const isToolOutput = (item: JsonRecord) => OUTPUT_TYPES.has(item.type as string);
+
 function repairToolHistory(input: JsonRecord[]): JsonRecord[] {
-  const knownCallIds = new Set(
-    input.filter((item) => item.type === "function_call" && item.call_id).map((i) => i.call_id)
-  );
+  const knownCallIds = new Set(input.filter(isToolCall).map((i) => i.call_id));
   // A blank call_id matches no call, so it is an orphan like any other unmatched id.
-  const kept = input.filter(
-    (item) => item.type !== "function_call_output" || knownCallIds.has(item.call_id)
-  );
-  const pairedCallIds = new Set(
-    kept
-      .filter((item) => item.type === "function_call_output" && item.call_id)
-      .map((i) => i.call_id)
-  );
+  const kept = input.filter((item) => !isToolOutput(item) || knownCallIds.has(item.call_id));
+  const pairedCallIds = new Set(kept.filter(isToolOutput).map((i) => i.call_id));
   const paired: JsonRecord[] = [];
   for (const item of kept) {
     paired.push(item);
-    if (item.type === "function_call" && item.call_id && !pairedCallIds.has(item.call_id)) {
+    if (isToolCall(item) && !pairedCallIds.has(item.call_id)) {
       paired.push({
-        type: "function_call_output",
+        type: OUTPUT_TYPE_FOR_CALL[item.type as string],
         call_id: item.call_id,
         output: "",
         status: "completed",
@@ -237,6 +240,36 @@ const STRICT_TOOL_HISTORY: ToolHistoryEncoding = {
   finishInput: rejectOrphanToolOutputs,
 };
 
+/**
+ * A Chat Completions freeform tool call `{ type: "custom", custom: { name, input } }` becomes a
+ * Responses `custom_tool_call` item. It is not a function call, so reading only `.function` dropped
+ * it (and its result) from the history.
+ */
+function chatCustomToolCallToResponses(
+  toolCall: JsonRecord,
+  toolHistory: ToolHistoryEncoding
+): JsonRecord | null {
+  if (toolCall.type !== "custom") return null;
+  const custom = toRecord(toolCall.custom);
+  const name = toString(custom.name).trim();
+  if (!name) return null;
+  return {
+    type: "custom_tool_call",
+    call_id: toolHistory.toolCallId(toolCall.id),
+    name,
+    input: toString(custom.input),
+    status: "completed",
+  };
+}
+
+/** Chat nests a freeform tool under `custom`; Responses declares `{ type: "custom", name, ... }`. */
+function flattenChatCustomTool(tool: JsonRecord): JsonRecord | null {
+  const custom = toRecord(tool.custom);
+  if (tool.type !== "custom" || !toString(custom.name).trim()) return null;
+  const { custom: _nested, ...rest } = tool;
+  return { ...rest, ...custom };
+}
+
 /** Encode Chat history as Responses input, repairing or rejecting inconsistent tool history. */
 export function openaiToOpenAIResponsesRequest(
   model: unknown,
@@ -259,6 +292,7 @@ export function openaiToOpenAIResponsesRequest(
   }
 
   const input = result.input as JsonRecord[];
+  const customCallIds = new Set<string>();
   const toolHistory = isStrictResponsesToolHistoryEnabled()
     ? STRICT_TOOL_HISTORY
     : REPAIRING_TOOL_HISTORY;
@@ -437,6 +471,12 @@ export function openaiToOpenAIResponsesRequest(
       if (Array.isArray(msg.tool_calls)) {
         for (const toolCallValue of msg.tool_calls) {
           const toolCall = toRecord(toolCallValue);
+          const customCall = chatCustomToolCallToResponses(toolCall, toolHistory);
+          if (customCall) {
+            customCallIds.add(customCall.call_id as string);
+            input.push(customCall);
+            continue;
+          }
           const fn = toRecord(toolCall.function);
           // Skip tool calls with empty names to avoid infinite placeholder_tool loops
           const fnName = toString(fn.name).trim();
@@ -471,9 +511,10 @@ export function openaiToOpenAIResponsesRequest(
 
     // Convert tool results
     if (role === "tool") {
+      const outputCallId = toolHistory.outputCallId(msg.tool_call_id);
       input.push({
-        type: "function_call_output",
-        call_id: toolHistory.outputCallId(msg.tool_call_id),
+        type: customCallIds.has(outputCallId) ? "custom_tool_call_output" : "function_call_output",
+        call_id: outputCallId,
         output:
           typeof msg.content === "string"
             ? msg.content
@@ -527,7 +568,7 @@ export function openaiToOpenAIResponsesRequest(
             : {}),
         };
       }
-      return toolValue;
+      return flattenChatCustomTool(tool) ?? toolValue;
     });
   }
 
