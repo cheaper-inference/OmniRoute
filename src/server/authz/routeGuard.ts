@@ -282,6 +282,12 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // stays authenticated under requireLogin=false. ALWAYS_PROTECTED rather than LOCAL_ONLY
   // so a remote client holding a manage-scope key (the use case) keeps working.
   "/api/v0/management",
+  // ACP custom-agent registry (#21010): POST registers a custom agent and runs
+  // execFileSync via detectInstalledAgents()/refreshAgentCache(); GET/DELETE also
+  // touch the live registry. Already LOCAL_ONLY above for non-local peers, and
+  // ALWAYS_PROTECTED here so private-LAN and loopback peers cannot register or
+  // trigger executable probes anonymously when requireLogin=false.
+  "/api/acp/agents",
 ];
 
 /**

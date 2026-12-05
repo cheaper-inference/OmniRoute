@@ -67,6 +67,7 @@ export const SECURITY_IMPACTING_SETTINGS_KEYS = [
   "entraDefaultKeyGroupId",
   "entraGraphFallbackEnabled",
   "entraGraphClientSecret",
+  "customAgents",
 ] as const;
 
 /**
