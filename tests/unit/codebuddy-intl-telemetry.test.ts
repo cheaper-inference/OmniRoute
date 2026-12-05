@@ -138,7 +138,7 @@ test("the batch envelope reports the CLI identity and the account", () => {
   const { session } = makeSession();
   const batch = session.buildBatch();
 
-  assert.equal(batch.version, "2.175.0");
+  assert.equal(batch.version, "2.189.0");
   assert.equal(batch.featureModule, "cli_local");
   assert.equal(batch.machineId, "machine-1");
   assert.equal(batch.sessionId, session.sessionId);

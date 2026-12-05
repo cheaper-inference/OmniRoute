@@ -8,6 +8,7 @@ import {
   hasMalformedDeepSeekToolMarkup,
   buildToolConversationPrompt,
 } from "../translator/deepseekWebTools.ts";
+import { DEEPSEEK_WEB_CLIENT_VERSION } from "./deepseek-web/clientVersion.ts";
 import { requestDeepSeekPowChallenge, type PowChallenge } from "./deepseek-web/pow.ts";
 import { DeepSeekImageError, uploadDeepSeekImages } from "./deepseek-web/image-upload.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
@@ -47,7 +48,7 @@ const FAKE_HEADERS: Record<string, string> = {
   "X-Client-Bundle-Id": "com.deepseek.chat",
   "X-Client-Locale": "en-US",
   "X-Client-Platform": "web",
-  "X-Client-Version": "2.0.0",
+  "X-Client-Version": DEEPSEEK_WEB_CLIENT_VERSION,
 };
 
 // ── Types ────────────────────────────────────────────────────────────────

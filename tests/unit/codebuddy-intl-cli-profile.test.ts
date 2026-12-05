@@ -23,9 +23,9 @@ import {
 } from "../../open-sse/config/providerHeaderProfiles.ts";
 
 test("the international user-agent pins the CLI profile, not the IDE", () => {
-  assert.equal(CODEBUDDY_INTL_USER_AGENT, "CLI/2.175.0 CodeBuddy/2.175.0");
+  assert.equal(CODEBUDDY_INTL_USER_AGENT, "CLI/2.189.0 CodeBuddy/2.189.0");
   assert.equal(CODEBUDDY_INTL_CLI_USER_AGENT, CODEBUDDY_INTL_USER_AGENT);
-  assert.equal(CODEBUDDY_INTL_CLI.version, "2.175.0");
+  assert.equal(CODEBUDDY_INTL_CLI.version, "2.189.0");
   assert.equal(CODEBUDDY_INTL_CLI.product, "CodeBuddy");
 });
 
@@ -41,7 +41,7 @@ test("chat headers identify the CLI client", () => {
   assert.equal(headers["X-Agent-Purpose"], "conversation");
   assert.equal(headers["X-IDE-Name"], "CLI");
   assert.equal(headers["X-IDE-Type"], "CLI");
-  assert.equal(headers["X-IDE-Version"], "2.175.0");
+  assert.equal(headers["X-IDE-Version"], "2.189.0");
   assert.equal(headers["X-Private-Data"], "false");
   assert.equal(headers["X-Domain"], "www.codebuddy.ai");
   assert.equal(headers["X-Product"], "SaaS");
@@ -60,7 +60,7 @@ test("the Stainless SDK block keeps the pinned SDK identity", () => {
   const headers = buildCodeBuddySdkHeaders();
   // SDK identity is pinned: it describes the client library, not the host.
   assert.equal(headers["x-stainless-lang"], "js");
-  assert.equal(headers["x-stainless-package-version"], "6.25.0");
+  assert.equal(headers["x-stainless-package-version"], "7.39.0");
   assert.equal(headers["x-stainless-runtime"], "node");
   assert.equal(headers["x-stainless-retry-count"], "0");
 });
@@ -105,7 +105,7 @@ test("telemetry headers use the captured report shape", () => {
   assert.equal(headers["User-Agent"], CODEBUDDY_INTL_CLI_USER_AGENT);
   assert.equal(headers["Content-Type"], "application/json");
   assert.equal(headers["X-IDE-Type"], "CLI");
-  assert.equal(headers["X-IDE-Version"], "2.175.0");
+  assert.equal(headers["X-IDE-Version"], "2.189.0");
 });
 
 test("a purpose cannot silently produce an undefined agent header", () => {

@@ -39,12 +39,12 @@ const REQUEST_RE = /^msg_[0-9a-f]{12}[0-9A-Za-z]{14}$/;
 // the tests below — these are caller-supplied, independent of OpencodeExecutor's own
 // env-driven defaults (covered separately by the OPENCODE_DEFAULTS constant + the
 // OpencodeExecutor.buildHeaders tests further down).
-const CLI_DEFAULTS = { userAgent: "opencode/1.18.31", client: "cli", project: "default" };
+const CLI_DEFAULTS = { userAgent: "opencode/1.19.6", client: "cli", project: "default" };
 
 // PR #10571's new synthesized defaults for OpencodeExecutor.buildHeaders() itself.
 // The user-agent default carries a version since 2026-09-17: the free tier refuses a
 // bare `opencode` and answers 426 below version 1.17.
-const OPENCODE_DEFAULTS = { userAgent: "opencode/1.18.31", client: "desktop", project: "global" };
+const OPENCODE_DEFAULTS = { userAgent: "opencode/1.19.6", client: "desktop", project: "global" };
 
 function withEnv(key: string, value: string | undefined, fn: () => void) {
   const saved = process.env[key];

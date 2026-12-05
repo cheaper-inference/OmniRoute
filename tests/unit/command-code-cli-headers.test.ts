@@ -10,18 +10,18 @@ const { COMMAND_CODE_VERSION, buildCommandCodeCliHeaders } =
   await import("../../open-sse/executors/commandCode.ts");
 
 // The /alpha/generate fallback and the API-key probe mimic the official Command
-// Code CLI. The CLI moved to 1.88.0 with `x-cli-environment: production` and
-// `x-cli-surface: cli`; OmniRoute still announced 1.15.1 / external, which the
-// upstream can fingerprint as a stale client.
+// Code CLI. The CLI moved to `x-cli-environment: production` and `x-cli-surface: cli`
+// at 1.88.0 and keeps that shape in 1.95.0; OmniRoute once announced 1.15.1 / external,
+// which the upstream can fingerprint as a stale client.
 
-test("COMMAND_CODE_VERSION defaults to the current CLI 1.88.0", () => {
-  assert.equal(COMMAND_CODE_VERSION, "1.88.0");
+test("COMMAND_CODE_VERSION defaults to the current CLI 1.95.0", () => {
+  assert.equal(COMMAND_CODE_VERSION, "1.95.0");
 });
 
 test("CLI fallback headers announce production, the cli surface and no taste learning", () => {
   const key = ["sk", "commandcode", "probe"].join("-");
   const headers = buildCommandCodeCliHeaders(key, "session-1");
-  assert.equal(headers["x-command-code-version"], "1.88.0");
+  assert.equal(headers["x-command-code-version"], "1.95.0");
   assert.equal(headers["x-cli-environment"], "production");
   assert.equal(headers["x-cli-surface"], "cli");
   assert.equal(headers["x-taste-learning"], "false");

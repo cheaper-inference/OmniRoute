@@ -184,7 +184,7 @@ test("GlmExecutor separates OpenAI-compatible coding headers from Anthropic head
   assert.equal(anthropicHeaders["anthropic-version"], "2023-06-01");
   assert.match(anthropicHeaders["anthropic-beta"], /claude-code-20250219/);
   assert.equal(anthropicHeaders["anthropic-dangerous-direct-browser-access"], "true");
-  // The advertised Claude Code version follows the canonical pin (bumped to 2.1.280 by
+  // The advertised Claude Code version follows the canonical pin (bumped to 2.1.337 by
   // #14627); read it from the constant so a future bump does not re-break this test.
   assert.equal(
     anthropicHeaders["User-Agent"],
