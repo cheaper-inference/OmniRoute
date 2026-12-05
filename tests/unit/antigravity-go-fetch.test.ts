@@ -1,10 +1,11 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { ChildProcess, execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import zlib from "node:zlib";
 import {
   ANTIGRAVITY_GO_TLS_FLAG,
@@ -13,12 +14,15 @@ import {
 } from "../../open-sse/utils/antigravityGoFetch.ts";
 import {
   AntigravityGoBridgeError,
-  setAntigravityGoBinaryPathForTest,
   setAntigravityGoBridgeForTest,
-  stopAntigravityGoBridgeForTest,
   type AntigravityGoBridgeLike,
   type AntigravityGoTargetMeta,
 } from "../../open-sse/utils/antigravityGoTlsClient.ts";
+import {
+  antigravityGoTlsPackagePath,
+  startAntigravityGoTlsAtBoot,
+  stopAntigravityGoBridgeForTest,
+} from "../../open-sse/utils/antigravityGoTlsStartup.ts";
 import {
   runWithAppliedProxyCapture,
   type AppliedProxySink,
@@ -68,7 +72,6 @@ function makeFakeBridge(
 
 after(async () => {
   setAntigravityGoBridgeForTest(null);
-  setAntigravityGoBinaryPathForTest(undefined);
   await stopAntigravityGoBridgeForTest();
 });
 
@@ -376,20 +379,20 @@ test("preserves connectGuard errors, redirect errors, pre-send fallback, and non
 });
 
 test("real Go sidecar binary end-to-end: gzip auto-decode, headers, SSE streaming, and AbortSignal", async (t) => {
-  const goVersion = spawnSync("go", ["version"], { encoding: "utf8" });
+  const goEnv = { ...process.env, GOTOOLCHAIN: "local" };
+  const goVersion = spawnSync("go", ["version"], { encoding: "utf8", env: goEnv });
   if (goVersion.status !== 0) {
     t.skip("go toolchain unavailable on this host");
     return;
   }
 
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), "agy-go-bridge-"));
-  const binPath = path.join(
-    tmpDir,
-    process.platform === "win32" ? "antigravity-go-tls.exe" : "antigravity-go-tls"
-  );
+  const binPath = antigravityGoTlsPackagePath(tmpDir);
+  mkdirSync(path.dirname(binPath), { recursive: true });
   execFileSync("go", ["build", "-o", binPath, "."], {
     cwd: path.join(process.cwd(), "open-sse", "native", "antigravity-go-tls"),
     stdio: "pipe",
+    env: goEnv,
   });
 
   let capturedAccept: string | undefined;
@@ -434,10 +437,9 @@ test("real Go sidecar binary end-to-end: gzip auto-decode, headers, SSE streamin
   assert.ok(address && typeof address === "object");
   const baseUrl = `http://127.0.0.1:${address.port}`;
 
-  setAntigravityGoBinaryPathForTest(binPath);
-
   try {
     await withGoTlsFlag(true, async () => {
+      await startAntigravityGoTlsAtBoot(tmpDir);
       const cliFetch = createAntigravityCliFetch("cli", { provider: "antigravity" });
 
       // 1. Gzipped JSON response + header fidelity
@@ -489,8 +491,60 @@ test("real Go sidecar binary end-to-end: gzip auto-decode, headers, SSE streamin
     });
   } finally {
     await stopAntigravityGoBridgeForTest();
-    setAntigravityGoBinaryPathForTest(undefined);
     await new Promise<void>((resolve) => server.close(() => resolve()));
     rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("only enabled boot can launch the sidecar; requests cannot start or restart it", async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "agy-go-boot-"));
+  const binary = antigravityGoTlsPackagePath(root);
+  mkdirSync(path.dirname(binary), { recursive: true });
+  writeFileSync(binary, "");
+  const server = http.createServer((req, res) => {
+    assert.ok(req.headers["x-bridge-token"]);
+    req.resume();
+    res.end('{"status":200,"headers":[]}\nsidecar');
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(async () => {
+    await stopAntigravityGoBridgeForTest();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    rmSync(root, { recursive: true, force: true });
+  });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  let launches = 0;
+  const launch = (binaryPath: string) => {
+    assert.equal(binaryPath, binary);
+    launches++;
+    const stdin = new PassThrough();
+    const stdout = new PassThrough();
+    const child = Object.assign(new ChildProcess(), { stdin, stdout, stderr: null });
+    stdin.once("data", () => stdout.write(JSON.stringify({ port: address.port }) + "\n"));
+    child.kill = () => {
+      child.emit("exit", null, "SIGTERM");
+      return true;
+    };
+    return child;
+  };
+  const cliFetch = createAntigravityCliFetch("cli", {
+    provider: "antigravity",
+    fallbackFetch: async () => new Response("fallback"),
+  });
+  const send = () => cliFetch("https://example.test", { method: "POST", body: "{}" });
+
+  await withGoTlsFlag(false, () => startAntigravityGoTlsAtBoot(root, launch));
+  await withGoTlsFlag(true, async () => {
+    assert.equal(await (await send()).text(), "fallback");
+    assert.equal(launches, 0);
+    await startAntigravityGoTlsAtBoot(root, launch);
+    assert.equal(await (await send()).text(), "sidecar");
+    await withGoTlsFlag(false, async () => {
+      assert.equal(await (await send()).text(), "fallback");
+    });
+    await stopAntigravityGoBridgeForTest();
+    assert.equal(await (await send()).text(), "fallback");
+    assert.equal(launches, 1);
+  });
 });

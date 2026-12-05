@@ -8,6 +8,7 @@
 
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isNextBuildPhase } from "@/lib/buildPhase";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
 
@@ -558,6 +559,16 @@ export async function startOptionalBootSubsystems(
     .map((subsystem) => subsystem.name);
 }
 
+async function startAntigravityGoTls(): Promise<void> {
+  if (isNextBuildPhase()) return;
+  // Install the DB-backed resolver before startup reads the flag.
+  await import("@/shared/utils/featureFlags");
+  const { startAntigravityGoTlsAtBoot } =
+    await import("@omniroute/open-sse/utils/antigravityGoTlsStartup.ts");
+  // Next standalone sets cwd to the app package; the dev launcher uses the repo root.
+  await startAntigravityGoTlsAtBoot(process.cwd());
+}
+
 export async function registerNodejs(): Promise<void> {
   markServerStarting();
 
@@ -631,6 +642,7 @@ export async function registerNodejs(): Promise<void> {
   await ensureDbReadyForBoot();
 
   await ensureSecrets();
+  await startAntigravityGoTls();
   await Promise.all([
     import("@/lib/env/runtimeEnv").then(({ enforceWebRuntimeEnv }) => enforceWebRuntimeEnv()),
     // Warn loudly at boot if STORAGE_ENCRYPTION_KEY is missing in production.

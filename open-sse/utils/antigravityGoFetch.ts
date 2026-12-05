@@ -1,6 +1,7 @@
 import type { AntigravityClientProfile } from "../services/antigravityClientProfile.ts";
 import { getAppliedProxyContext } from "./appliedProxyContext.ts";
 import {
+  ANTIGRAVITY_GO_TLS_FLAG,
   AntigravityGoBridgeError,
   hasAntigravityGoBridge,
   sendViaAntigravityGoBridge,
@@ -24,7 +25,7 @@ import { sanitizeTransportError } from "./proxyTransportError.ts";
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 import { withUpstreamStatusCapture } from "./upstreamStatusCapture.ts";
 
-export const ANTIGRAVITY_GO_TLS_FLAG = "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED";
+export { ANTIGRAVITY_GO_TLS_FLAG };
 
 const SUPPORTED_GO_PROXY_PROTOCOLS = new Set(["http:", "https:", "socks5:", "socks5h:"]);
 const ANTIGRAVITY_PROVIDERS = new Set(["antigravity", "agy"]);

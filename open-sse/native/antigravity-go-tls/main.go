@@ -166,7 +166,7 @@ func buildTransport(meta targetMeta) (*http.Transport, error) {
 func classifyBridgeError(err error) bridgeErrorPayload {
 	var guardErr *connectGuardError
 	if errors.As(err, &guardErr) {
-		return bridgeErrorPayload{Code: guardErr.code, Message: guardErr.msg}
+		return bridgeErrorPayload{Code: guardErr.code, Message: "Outbound host blocked"}
 	}
 	if errors.Is(err, context.Canceled) {
 		return bridgeErrorPayload{Code: "ERR_ABORTED", Message: "Request aborted"}
@@ -176,23 +176,23 @@ func classifyBridgeError(err error) bridgeErrorPayload {
 	}
 	var netErr net.Error
 	if errors.As(err, &netErr) && netErr.Timeout() {
-		return bridgeErrorPayload{Code: "ETIMEDOUT", Message: err.Error()}
+		return bridgeErrorPayload{Code: "ETIMEDOUT", Message: "Request timed out"}
 	}
 	msg := err.Error()
 	lower := strings.ToLower(msg)
 	switch {
 	case strings.Contains(lower, "connection refused"):
-		return bridgeErrorPayload{Code: "ECONNREFUSED", Message: msg}
+		return bridgeErrorPayload{Code: "ECONNREFUSED", Message: "Connection refused"}
 	case strings.Contains(lower, "no such host"):
-		return bridgeErrorPayload{Code: "ENOTFOUND", Message: msg}
+		return bridgeErrorPayload{Code: "ENOTFOUND", Message: "Host could not be resolved"}
 	case strings.Contains(lower, "connection reset"):
-		return bridgeErrorPayload{Code: "ECONNRESET", Message: msg}
+		return bridgeErrorPayload{Code: "ECONNRESET", Message: "Connection reset"}
 	case strings.Contains(lower, "x509:") || strings.Contains(lower, "tls:"):
-		return bridgeErrorPayload{Code: "ERR_TLS_CERT", Message: msg}
+		return bridgeErrorPayload{Code: "ERR_TLS_CERT", Message: "TLS connection failed"}
 	case strings.Contains(lower, "redirect_disallowed"):
 		return bridgeErrorPayload{Code: "ERR_REDIRECT_DISALLOWED", Message: "Redirect disallowed"}
 	default:
-		return bridgeErrorPayload{Code: "ERR_NETWORK", Message: msg}
+		return bridgeErrorPayload{Code: "ERR_NETWORK", Message: "Upstream request failed"}
 	}
 }
 
@@ -254,7 +254,7 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 		if err != nil {
 			writeBridgeError(w, http.StatusBadGateway, bridgeErrorPayload{
 				Code:    "ERR_PROXY_CONFIG",
-				Message: err.Error(),
+				Message: "Invalid proxy configuration",
 			})
 			return
 		}
@@ -271,7 +271,7 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 		if err != nil {
 			writeBridgeError(w, http.StatusBadRequest, bridgeErrorPayload{
 				Code:    "ERR_INVALID_REQUEST",
-				Message: err.Error(),
+				Message: "Invalid upstream request",
 			})
 			return
 		}
@@ -330,7 +330,7 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 		if err != nil {
 			writeBridgeError(w, http.StatusBadGateway, bridgeErrorPayload{
 				Code:    "ERR_ENCODE_META",
-				Message: err.Error(),
+				Message: "Could not encode upstream response metadata",
 			})
 			return
 		}

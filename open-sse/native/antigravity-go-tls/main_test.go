@@ -262,3 +262,21 @@ func TestSocks5HandshakeWithMockServer(t *testing.T) {
 		t.Fatalf("mock socks5 server: %v", err)
 	}
 }
+
+func TestProxyConfigurationErrorDoesNotEchoCredentials(t *testing.T) {
+	pool := newTransportPool()
+	defer pool.closeAll()
+	req := httptest.NewRequest(http.MethodPost, "/fetch", nil)
+	req.Header.Set("X-Bridge-Token", "test-secret")
+	req.Header.Set("X-Target-Meta", `{"url":"https://example.test","proxyUrl":"http://user:fixture-password@proxy.invalid:%"}`)
+	resp := httptest.NewRecorder()
+	newBridgeHandler("test-secret", pool).ServeHTTP(resp, req)
+
+	var payload bridgeErrorPayload
+	if err := json.Unmarshal(resp.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Code != "ERR_PROXY_CONFIG" || payload.Message != "Invalid proxy configuration" {
+		t.Fatalf("unexpected proxy error code or message")
+	}
+}

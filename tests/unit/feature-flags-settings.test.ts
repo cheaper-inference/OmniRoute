@@ -246,6 +246,7 @@ describe("featureFlagDefinitions", () => {
     assert.equal(def.category, "network");
     assert.equal(def.type, "boolean");
     assert.equal(def.defaultValue, "false");
+    assert.equal(def.requiresRestart, true);
   });
 
   it("defines control-plane proxy direct fallback as a network boolean flag disabled by default", () => {

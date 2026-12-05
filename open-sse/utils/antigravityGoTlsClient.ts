@@ -1,8 +1,6 @@
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
 import http from "node:http";
-import { dirname, join, resolve } from "node:path";
+
+export const ANTIGRAVITY_GO_TLS_FLAG = "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED";
 
 export interface AntigravityGoTargetMeta {
   url: string;
@@ -45,15 +43,7 @@ export class AntigravityGoBridgeError extends Error {
   }
 }
 
-const BINARY_SUBPATH = join(
-  "open-sse",
-  "native",
-  "antigravity-go-tls",
-  "build",
-  process.platform === "win32" ? "antigravity-go-tls.exe" : "antigravity-go-tls"
-);
-const MAX_WALK_UP = 8;
-const STARTUP_TIMEOUT_MS = 5_000;
+const BRIDGE_ENDPOINT_KEY = Symbol.for("omniroute.antigravityGoTls.endpoint");
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 
 const PRE_SEND_BRIDGE_CODES = new Set([
@@ -66,218 +56,30 @@ const PRE_SEND_BRIDGE_CODES = new Set([
   "ERR_INVALID_META",
 ]);
 
-let binaryPathOverrideForTest: string | null | undefined = undefined;
+interface BridgeEndpoint {
+  port: number;
+  token: string;
+}
+
+// Next.js can load startup instrumentation and route code in separate bundles.
+const processState = globalThis as typeof globalThis & {
+  [BRIDGE_ENDPOINT_KEY]?: BridgeEndpoint;
+};
 let bridgeOverrideForTest: AntigravityGoBridgeLike | null = null;
-
-function runtimeAnchors(): string[] {
-  const anchors: string[] = [];
-  if (typeof process.argv[1] === "string" && process.argv[1].length > 0) {
-    anchors.push(dirname(resolve(process.argv[1])));
-  }
-  const cwd = process.cwd();
-  if (!anchors.includes(cwd)) anchors.push(cwd);
-  return anchors;
-}
-
-/**
- * Resolve the optional compiled Go sidecar binary across dev and standalone layouts
- * without `import.meta.url` (Next.js standalone freezes build-machine paths).
- */
-export function resolveAntigravityGoBinaryPath(): string | null {
-  if (binaryPathOverrideForTest !== undefined) {
-    return binaryPathOverrideForTest && existsSync(binaryPathOverrideForTest)
-      ? binaryPathOverrideForTest
-      : null;
-  }
-  for (const anchor of runtimeAnchors()) {
-    let dir = anchor;
-    for (let depth = 0; depth < MAX_WALK_UP; depth++) {
-      const candidate = join(dir, BINARY_SUBPATH);
-      if (existsSync(candidate)) return candidate;
-      const parent = dirname(dir);
-      if (parent === dir) break;
-      dir = parent;
-    }
-  }
-  return null;
-}
-
-export function setAntigravityGoBinaryPathForTest(pathOrNull: string | null | undefined): void {
-  binaryPathOverrideForTest = pathOrNull;
-}
 
 export function setAntigravityGoBridgeForTest(bridge: AntigravityGoBridgeLike | null): void {
   bridgeOverrideForTest = bridge;
 }
 
+export function publishAntigravityGoBridgeEndpoint(endpoint: BridgeEndpoint): () => void {
+  processState[BRIDGE_ENDPOINT_KEY] = endpoint;
+  return () => {
+    if (processState[BRIDGE_ENDPOINT_KEY] === endpoint) delete processState[BRIDGE_ENDPOINT_KEY];
+  };
+}
+
 export function hasAntigravityGoBridge(): boolean {
-  return Boolean(bridgeOverrideForTest || resolveAntigravityGoBinaryPath());
-}
-
-interface BridgeHandle {
-  port: number;
-  token: string;
-  proc: ChildProcessWithoutNullStreams;
-}
-
-let activeBridge: BridgeHandle | null = null;
-let startingBridge: Promise<BridgeHandle | null> | null = null;
-let exitHookRegistered = false;
-
-function stopActiveBridge(): Promise<void> {
-  const current = activeBridge;
-  activeBridge = null;
-  if (!current) return Promise.resolve();
-  const proc = current.proc;
-  const exited =
-    proc.exitCode !== null || proc.signalCode !== null
-      ? Promise.resolve()
-      : new Promise<void>((resolveExit) => {
-          const timer = setTimeout(resolveExit, 1_500);
-          timer.unref?.();
-          proc.once("exit", () => {
-            clearTimeout(timer);
-            resolveExit();
-          });
-        });
-  try {
-    proc.stdin.end();
-  } catch {
-    // ignore closed stdin
-  }
-  try {
-    proc.kill();
-  } catch {
-    // ignore already exited child
-  }
-  return exited;
-}
-
-export async function stopAntigravityGoBridgeForTest(): Promise<void> {
-  startingBridge = null;
-  await stopActiveBridge();
-}
-
-function registerExitHook(): void {
-  if (exitHookRegistered) return;
-  exitHookRegistered = true;
-  process.once("exit", () => {
-    void stopActiveBridge();
-  });
-}
-
-function unrefChildStreams(proc: ChildProcessWithoutNullStreams): void {
-  proc.unref();
-  (proc.stdin as { unref?: () => void }).unref?.();
-  (proc.stdout as { unref?: () => void }).unref?.();
-  (proc.stderr as { unref?: () => void }).unref?.();
-}
-
-function spawnBridgeProcess(binaryPath: string): Promise<BridgeHandle | null> {
-  return new Promise((resolveStart) => {
-    let settled = false;
-    const token = randomBytes(24).toString("hex");
-    let proc: ChildProcessWithoutNullStreams;
-
-    try {
-      proc = spawn(binaryPath, [], {
-        stdio: ["pipe", "pipe", "pipe"],
-        windowsHide: true,
-      });
-    } catch {
-      resolveStart(null);
-      return;
-    }
-
-    registerExitHook();
-
-    let stdoutBuf = "";
-    const finish = (handle: BridgeHandle | null) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      proc.stdout.off("data", onStdout);
-      proc.off("error", onError);
-      proc.off("exit", onExit);
-      if (!handle) {
-        try {
-          proc.stdin.end();
-        } catch {
-          // ignore
-        }
-        try {
-          proc.kill();
-        } catch {
-          // ignore
-        }
-      }
-      resolveStart(handle);
-    };
-
-    const timer = setTimeout(() => finish(null), STARTUP_TIMEOUT_MS);
-    timer.unref?.();
-
-    const onError = () => finish(null);
-    const onExit = () => {
-      if (activeBridge?.proc === proc) activeBridge = null;
-      finish(null);
-    };
-
-    const onStdout = (chunk: Buffer) => {
-      stdoutBuf += chunk.toString("utf8");
-      const newlineIdx = stdoutBuf.indexOf("\n");
-      if (newlineIdx === -1) return;
-      const line = stdoutBuf.slice(0, newlineIdx).trim();
-      try {
-        const parsed = JSON.parse(line) as { port?: unknown };
-        if (typeof parsed.port === "number" && parsed.port > 0) {
-          const handle: BridgeHandle = { port: parsed.port, token, proc };
-          proc.once("exit", () => {
-            if (activeBridge?.proc === proc) activeBridge = null;
-          });
-          // Drain stdout/stderr and unref streams so an idle sidecar never keeps Node alive.
-          proc.stdout.resume();
-          proc.stderr.resume();
-          unrefChildStreams(proc);
-          finish(handle);
-          return;
-        }
-      } catch {
-        // invalid ready payload
-      }
-      finish(null);
-    };
-
-    proc.stdout.on("data", onStdout);
-    proc.once("error", onError);
-    proc.once("exit", onExit);
-    proc.stdin.on("error", () => {
-      // ignore EPIPE if child dies early
-    });
-    proc.stdin.write(`${token}\n`);
-  });
-}
-
-async function ensureBridgeHandle(): Promise<BridgeHandle | null> {
-  if (activeBridge && !activeBridge.proc.killed && activeBridge.proc.exitCode === null) {
-    return activeBridge;
-  }
-  activeBridge = null;
-  if (startingBridge) return startingBridge;
-
-  const binaryPath = resolveAntigravityGoBinaryPath();
-  if (!binaryPath) return null;
-
-  startingBridge = spawnBridgeProcess(binaryPath)
-    .then((handle) => {
-      if (handle) activeBridge = handle;
-      return handle;
-    })
-    .finally(() => {
-      startingBridge = null;
-    });
-
-  return startingBridge;
+  return Boolean(bridgeOverrideForTest || processState[BRIDGE_ENDPOINT_KEY]);
 }
 
 function toAsciiJson(value: unknown): string {
@@ -325,7 +127,7 @@ function parseMetaLine(lineBuf: Buffer): AntigravityGoBridgeResponseMeta {
 }
 
 function requestBridgeHandle(
-  handle: BridgeHandle,
+  handle: BridgeEndpoint,
   meta: AntigravityGoTargetMeta,
   body: Uint8Array | null,
   signal?: AbortSignal | null
@@ -377,12 +179,6 @@ function requestBridgeHandle(
         return;
       }
       const code = (err as NodeJS.ErrnoException).code || "ERR_BRIDGE_IO";
-      if (
-        (code === "ECONNREFUSED" || code === "ECONNRESET" || code === "EPIPE") &&
-        activeBridge?.proc === handle.proc
-      ) {
-        activeBridge = null;
-      }
       failBeforeHeaders(
         new AntigravityGoBridgeError(err.message, {
           code,
@@ -624,7 +420,7 @@ export async function sendViaAntigravityGoBridge(
   if (bridgeOverrideForTest) {
     return bridgeOverrideForTest.send(meta, body, signal);
   }
-  const handle = await ensureBridgeHandle();
+  const handle = processState[BRIDGE_ENDPOINT_KEY];
   if (!handle) return null;
   return requestBridgeHandle(handle, meta, body, signal);
 }
