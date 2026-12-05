@@ -65,6 +65,16 @@ test("documents keep their own concrete type instead of an image wildcard", () =
   assert.equal(inferMediaMimeTypeFromUrl("https://cdn.example.com/voice.mp3"), "audio/mpeg");
 });
 
+test("prototype property names are not MIME mappings", () => {
+  for (const name of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+    assert.equal(
+      inferMediaMimeTypeFromUrl(`https://cdn.example.com/a.${name}`),
+      "image/jpeg",
+      name
+    );
+  }
+});
+
 test("an unknown extension falls back to a concrete image type, never the wildcard", () => {
   assert.equal(
     inferMediaMimeTypeFromUrl("https://app.example.com/rails/active_storage/disk/xyz"),

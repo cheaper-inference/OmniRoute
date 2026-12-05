@@ -12,29 +12,33 @@
  * so the request is still well-formed for the image part that most callers carry.
  */
 
-/** Extension → concrete IANA media type. Keys are lowercase, without the dot. */
-const MEDIA_MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
+/**
+ * Extension → concrete IANA media type. Keys are lowercase, without the dot.
+ * A Map (not an object literal) so a URL ending in `.__proto__` / `.constructor`
+ * cannot read an inherited property and put an object in `fileData.mimeType`.
+ */
+const MEDIA_MIME_BY_EXTENSION = new Map([
   // Images accepted by Gemini / Antigravity (and the common web formats).
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  webp: "image/webp",
-  gif: "image/gif",
-  heic: "image/heic",
-  heif: "image/heif",
-  avif: "image/avif",
+  ["png", "image/png"],
+  ["jpg", "image/jpeg"],
+  ["jpeg", "image/jpeg"],
+  ["webp", "image/webp"],
+  ["gif", "image/gif"],
+  ["heic", "image/heic"],
+  ["heif", "image/heif"],
+  ["avif", "image/avif"],
   // Non-image media sharing the same `fileData` mapping (documents, video, audio).
-  pdf: "application/pdf",
-  mp4: "video/mp4",
-  webm: "video/webm",
-  mov: "video/quicktime",
-  m4v: "video/x-m4v",
-  mp3: "audio/mpeg",
-  wav: "audio/wav",
-  m4a: "audio/mp4",
-  ogg: "audio/ogg",
-  flac: "audio/flac",
-};
+  ["pdf", "application/pdf"],
+  ["mp4", "video/mp4"],
+  ["webm", "video/webm"],
+  ["mov", "video/quicktime"],
+  ["m4v", "video/x-m4v"],
+  ["mp3", "audio/mpeg"],
+  ["wav", "audio/wav"],
+  ["m4a", "audio/mp4"],
+  ["ogg", "audio/ogg"],
+  ["flac", "audio/flac"],
+]);
 
 /** Last path segment's extension of an absolute URL, without query/fragment. */
 function pathExtensionOf(url: string): string {
@@ -69,5 +73,5 @@ export function inferMediaMimeTypeFromUrl(
 ): string {
   if (typeof url !== "string" || url.length === 0) return fallback;
   const extension = pathExtensionOf(url);
-  return MEDIA_MIME_BY_EXTENSION[extension] ?? fallback;
+  return MEDIA_MIME_BY_EXTENSION.get(extension) ?? fallback;
 }
