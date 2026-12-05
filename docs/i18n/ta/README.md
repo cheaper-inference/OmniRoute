@@ -27,7 +27,7 @@
 
 > **உங்கள் சொந்த வழங்குநர் கணக்குகளைப் பயன்படுத்துங்கள்.** இது தனித்தனியாகத் தகுதியுடைய மூன்றாம் தரப்பு இலவச அடுக்குகளின் மதிப்பிடப்பட்ட மொத்தமாகும்; OmniRoute வழங்கும் டோக்கன் மானியம் அல்ல. பதிவு செய்து, தேவைப்படும் இடங்களில் நற்சான்றுகளைப் பெற்று, நீங்கள் பயன்படுத்தக்கூடிய வழங்குநர்களை இணைக்கவும்; ஒவ்வொரு வழங்குநரும் அதன் வரம்புகள், கிடைக்கும் நிலை மற்றும் விதிமுறைகளைக் கட்டுப்படுத்துகிறது.
 >
-> இலவச அடுக்குகளை கைமுறையாக அடுக்குவது சிரமமானது — டஜன் கணக்கான SDKகள், டஜன் கணக்கான விகித வரம்புகள், மேலும் உண்மையில் உங்களிடம் எவ்வளவு உள்ளது என்பது பற்றிய தெளிவின்மை. OmniRoute, **34 மீண்டும் நிகழும் pool keys முழுவதும் 465 இலவச-அடுக்கு உள்ளீடுகளை** பட்டியலிட்டு, **வெளியிடப்பட்ட நேர்மறை மாதாந்திர பட்ஜெட்டைக் கொண்ட 17 pools மற்றும் ஒவ்வொரு மாதிரிக்கும் ஐந்து Groq வரம்புகள்** ஆகியவற்றிலிருந்து token தலைப்புக் கணக்கை உருவாக்குகிறது; shared poolகள் மூலம் நகல்கள் நீக்கப்படுகின்றன. பிராந்திய அடையாளச் சரிபார்ப்புக்குப் பிறகே திறக்கப்படும் ஒதுக்கீடுகள் (இன்று: ModelScope) தனியாகக் காட்டப்படுகின்றன, பிராந்திய அடையாளச் சரிபார்ப்புக்குப் பின்னர் +~6M எனக் குறிப்பிடப்படுகின்றன, மேலும் தலைப்புக் கணக்கில் ஒருபோதும் சேர்க்கப்படுவதில்லை. இதன் முடிவு dashboard-ல் (`/dashboard/free-tiers`) தொடர்ந்து காணக்கூடியதாக இருக்கும்.
+> இலவச அடுக்குகளை கைமுறையாக அடுக்குவது சிரமமானது — டஜன் கணக்கான SDKகள், டஜன் கணக்கான விகித வரம்புகள், மேலும் உண்மையில் உங்களிடம் எவ்வளவு உள்ளது என்பது பற்றிய தெளிவின்மை. OmniRoute, **34 மீண்டும் நிகழும் pool keys முழுவதும் 465 இலவச-அடுக்கு உள்ளீடுகளை** பட்டியலிட்டு, **வெளியிடப்பட்ட நேர்மறை மாதாந்திர பட்ஜெட்டைக் கொண்ட 17 pools மற்றும் ஒவ்வொரு மாதிரிக்கும் ஐந்து Groq வரம்புகள்** ஆகியவற்றிலிருந்து token தலைப்புக் கணக்கை உருவாக்குகிறது; shared poolகள் மூலம் நகல்கள் நீக்கப்படுகின்றன. பிராந்திய அடையாளச் சரிபார்ப்புக்குப் பிறகே திறக்கப்படும் ஒதுக்கீடுகள் (இன்று: ModelScope) தனியாகக் காட்டப்படுகின்றன, பிராந்திய அடையாளச் சரிபார்ப்புக்குப் பின்னர் +~7M எனக் குறிப்பிடப்படுகின்றன, மேலும் தலைப்புக் கணக்கில் ஒருபோதும் சேர்க்கப்படுவதில்லை. இதன் முடிவு dashboard-ல் (`/dashboard/free-tiers`) தொடர்ந்து காணக்கூடியதாக இருக்கும்.
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute இலவச-அடுக்கு பட்ஜெட் அட்டை: மாதத்திற்கு நிலையான ~1.62B இலவச டோக்கன்கள், பதிவு கிரெடிட்களுடன் முதல் மாதத்தில் அதிகபட்சம் ~2.22B வரை; ஒரே endpoint-ன் பின்னால் 465 பட்டியலிடப்பட்ட இலவச-அடுக்கு உள்ளீடுகளை உள்ளடக்கிய 34 ஆவணப்படுத்தப்பட்ட மீண்டும் நிகழும் pool keys-களிலிருந்து. நேர்மையான pool-நகல் நீக்கப்பட்ட கணக்கு — ஒவ்வொரு shared pool-மும் ஒருமுறை மட்டுமே கணக்கிடப்படுகிறது; வெளியிடப்பட்ட நேர்மறை மாதாந்திர டோக்கன் பட்ஜெட்டைக் கொண்ட 17 மீண்டும் நிகழும் pools மற்றும் ஒவ்வொரு மாதிரிக்கும் ஐந்து Groq வரம்புகள் இதில் அடங்கும்; விதிமுறை-ஆபத்து பட்டியலில் 12 வழங்குநர்கள் தவிர்க்கப்பட வேண்டியவர்கள் எனக் குறிக்கப்பட்டுள்ளனர், எனவே முடிவு உங்களுடையது. பட்ஜெட் பட்டியில் Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (ஒவ்வொரு மாதிரிக்கும் ஐந்து வரம்புகள்) மற்றும் சிறிய pools, மேலும் முதல் மாத பதிவு கிரெடிட்கள் மற்றும் நிரந்தரமாக இலவசமான, டோக்கன் வரம்பில்லாத வழங்குநர்கள் தனியாகக் காட்டப்படுகின்றனர்; இதனால் அவை தலைப்புக் கணக்கை ஒருபோதும் அதிகரிக்காது. /dashboard/free-tiers இல் நேரடியாகப் பயன்படுத்தியதும் மீதமுள்ளதும் காட்டப்படும்."/>
 
@@ -94,6 +94,7 @@
 [![npm பதிப்பு](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
 ![NPM மாதாந்திரம்](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
 [![உரிமம்: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
 ![Docker பதிவிறக்கங்கள்](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
 ![Electron பதிவிறக்கங்கள்](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
 
@@ -249,7 +250,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 </div>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="வாக்குறுதி — ஒரே endpoint மற்றும் 394 வழங்குநர்கள். மற்றொரு ஆரோக்கியமான இலக்கு கிடைக்கும் வரை தானியங்கி fallback வழியமைப்பைத் தொடரச் செய்கிறது. ஆறு தூண்கள்: 394 வழங்குநர்கள் முழுவதும் மீள்திறன் கொண்ட fallback · தகுதியான பணிச்சுமைகளில் 95% வரை token சேமிப்பு · 150+ இலவச அடுக்குகள் மற்றும் தொடர்ந்து/விசையில்லாமல் எப்போதும் இலவசமான 51 வழங்குநர்களுடன் $0-ல் தொடங்கலாம் · ஒரே config மூலம் 39 CLI/agent ஒருங்கிணைப்புகள் · /v1 இல் OpenAI, Claude, Gemini மற்றும் Responses API இணக்கத்தன்மை · circuit breakers, TLS stealth, MCP 110 கருவிகள், A2A, memory, guardrails, evals மற்றும் 7,800+ கண்காணிக்கப்படும் test கோப்புகளில் 56,000+ நிலையான test அறிவிப்புகள் உள்ளிட்ட production கட்டுப்பாடுகள்."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="வாக்குறுதி — ஒரே endpoint மற்றும் 394 வழங்குநர்கள். மற்றொரு ஆரோக்கியமான இலக்கு கிடைக்கும் வரை தானியங்கி fallback வழியமைப்பைத் தொடரச் செய்கிறது. ஆறு தூண்கள்: 394 வழங்குநர்கள் முழுவதும் மீள்திறன் கொண்ட fallback · தகுதியான பணிச்சுமைகளில் 95% வரை token சேமிப்பு · 150+ இலவச அடுக்குகள் மற்றும் தொடர்ந்து/விசையில்லாமல் எப்போதும் இலவசமான 40 வழங்குநர்களுடன் $0-ல் தொடங்கலாம் · ஒரே config மூலம் 39 CLI/agent ஒருங்கிணைப்புகள் · /v1 இல் OpenAI, Claude, Gemini மற்றும் Responses API இணக்கத்தன்மை · circuit breakers, TLS stealth, MCP 110 கருவிகள், A2A, memory, guardrails, evals மற்றும் 7,800+ கண்காணிக்கப்படும் test கோப்புகளில் 56,000+ நிலையான test அறிவிப்புகள் உள்ளிட்ட production கட்டுப்பாடுகள்."/>
 
 <br/>
 <br/>
@@ -709,7 +710,7 @@ omniroute configure codex          # இதுவும்: claude opencode qwen
 
 </div>
 
-> **394 பதிவுசெய்யப்பட்ட வழங்குநர்கள்**, நியமன chat, media, search, local, cloud-agent மற்றும் system தொகுப்புகள் முழுவதும் உள்ளனர்; இதில் **153 வழங்குநர்கள் `hasFree: true` கண்டறிதல் மெட்டாடேட்டாவைக் கொண்டுள்ளனர்**. Chat model registry-யில் **239 வழங்குநர்கள் / 3,059 தனித்துவமான provider-model ஜோடிகள் / 1,475 மூல model ID-கள்** உள்ளன; தனியான இலவச-பட்ஜெட் பட்டியலில் **ஒவ்வொரு model-க்கும் 465 வரிசைகள்**, **34 தொடர்ச்சியான pool-கள்** மற்றும் **51 தொடர்ச்சியான/keyless free-forever வழங்குநர்கள்** உள்ளனர். இவை வடிவமைப்பின் அடிப்படையில் வெவ்வேறு denominator-களாகும்; வரையறைகள் மற்றும் pool-deduped கணக்கீடுகள் [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) மற்றும் [Free Tiers](docs/reference/FREE_TIERS.md)-ல் உள்ளன.
+> **394 பதிவுசெய்யப்பட்ட வழங்குநர்கள்**, நியமன chat, media, search, local, cloud-agent மற்றும் system தொகுப்புகள் முழுவதும் உள்ளனர்; இதில் **153 வழங்குநர்கள் `hasFree: true` கண்டறிதல் மெட்டாடேட்டாவைக் கொண்டுள்ளனர்**. Chat model registry-யில் **239 வழங்குநர்கள் / 3,059 தனித்துவமான provider-model ஜோடிகள் / 1,475 மூல model ID-கள்** உள்ளன; தனியான இலவச-பட்ஜெட் பட்டியலில் **ஒவ்வொரு model-க்கும் 465 வரிசைகள்**, **34 தொடர்ச்சியான pool-கள்** மற்றும் **40 தொடர்ச்சியான/keyless free-forever வழங்குநர்கள்** உள்ளனர். இவை வடிவமைப்பின் அடிப்படையில் வெவ்வேறு denominator-களாகும்; வரையறைகள் மற்றும் pool-deduped கணக்கீடுகள் [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) மற்றும் [Free Tiers](docs/reference/FREE_TIERS.md)-ல் உள்ளன.
 
 <div align="center">
 
@@ -784,7 +785,7 @@ omniroute configure codex          # இதுவும்: claude opencode qwen
   <tr><th align="left">தளம்</th><th align="left">நிறுவல்</th><th align="left">சிறப்பம்சங்கள்</th></tr>
   <tr><td align="left" nowrap>📦 <b>npm (உலகளாவிய)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">ஒரே கட்டளை, எந்த OS-லும்</td></tr>
   <tr><td align="left" nowrap>⚡ <b>Bun (உலகளாவிய)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">அதே registry tarball, வேகமான நிறுவல்கள்</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … diegosouzapw/omniroute</code></td><td align="left">பல கட்டமைப்புகள் <b>AMD64 + ARM64</b></td></tr>
+  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">பல கட்டமைப்புகள் <b>AMD64 + ARM64</b></td></tr>
   <tr><td align="left" nowrap>🖥️ <b>டெஸ்க்டாப் (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">நேட்டிவ் சாளரம் + system tray — <b>Windows / macOS / Linux</b></td></tr>
   <tr><td align="left" nowrap>🎩 <b>Menu-bar (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">சேவையகத்தைக் கண்காணித்து தானாகப் புதுப்பிக்கும் — <b>macOS</b></td></tr>
   <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>நேட்டிவ் <code>arm64</code></td><td align="left">Raspberry Pi, ARM சேவையகங்கள், Apple Silicon</td></tr>
@@ -1107,7 +1108,7 @@ Ollama tags:      http://localhost:20128/vscode/YOUR_KEY/api/tags
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 `:latest` என்பது வெளியிடப்பட்ட உயர்ந்த **நிலையான** SemVer பதிப்பைப் பின்தொடரும். இது git `main` கிளையைப் பின்தொடராது. GitOps-க்கு `:X.Y.Z` பதிப்பைக் குறிப்பிடவும். [Docker வெளியீட்டு சேனல்கள்](docs/guides/DOCKER_GUIDE.md#release-channels)-ஐப் பார்க்கவும். இந்த image **`OMNIROUTE_MEMORY_MB=1024`** மதிப்பைப் பயன்படுத்துகிறது. இது dashboard மற்றும் லேசான chat-க்கு போதுமானது. **Coding agents** (`POST /v1/responses` from Claude Code, Codex, Grok, …)-க்கு மிகவும் பெரிய V8 heap தேவைப்படும்; இல்லையெனில், இரண்டு ஒன்றுடன் ஒன்று மோதும் நீண்ட context-களின் கீழ் சுமார் 12 GiB-ல் process `FATAL ERROR` ஏற்படும். V8-க்கு வெளியே native buffers இருப்பதால், heap-ஐ விடப் பெரிய அளவில் container-ஐ அமைக்கவும்:
@@ -1121,7 +1122,7 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 முழு அட்டவணை: [Docker வழிகாட்டி — runtime RAM](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
@@ -1230,7 +1231,7 @@ dashboard இல்லாத, headless runtime-க்கு Docker `base` profil
 
 <div align="center">
 
-<sub>2026-10-18 அன்று டாஷ்போர்டின் நிலைப்படம் · மூலப் பட்டியல்: YT 1.352 | TT 334 | IG 290 · புதுப்பிப்பு இடைவெளி (நாட்கள்): YT 5 | TT 48 | IG 49</sub>
+<sub>2026-10-18 அன்று டாஷ்போர்டின் நிலைப்படம் · மூலப் பட்டியல்: YT 1.352 | TT 334 | IG 290 · புதுப்பிப்பு இடைவெளி (நாட்கள்): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1327,7 +1328,7 @@ dashboard இல்லாத, headless runtime-க்கு Docker `base` profil
   <tr><td nowrap><b>இயக்கநேரம்</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>மொழி</b></td><td>TypeScript 6.0 — <code>src/</code> மற்றும் <code>open-sse/</code> முழுவதும் <b>100% TypeScript</b> (v2.0 முதல் core-இல் <code>any</code> எதுவும் இல்லை)</td></tr>
   <tr><td nowrap><b>கட்டமைப்பு</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>தரவுத்தளம்</b></td><td>better-sqlite3 (SQLite, WAL journaling) + LowDB (JSON legacy) — 147 domain modules, 240 migrations</td></tr>
+  <tr><td nowrap><b>தரவுத்தளம்</b></td><td>better-sqlite3 (SQLite, WAL journaling) + LowDB (JSON legacy) — 147 domain modules, 268 migrations</td></tr>
   <tr><td nowrap><b>நினைவகம்</b></td><td>SQLite FTS5 full-text + int8-quantized vector embeddings, typed decay</td></tr>
   <tr><td nowrap><b>திட்டவடிவங்கள்</b></td><td>Zod 4 — MCP tool I/O validation + API contracts</td></tr>
   <tr><td nowrap><b>நெறிமுறைகள்</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1340,7 +1341,7 @@ dashboard இல்லாத, headless runtime-க்கு Docker `base` profil
   <tr><td nowrap><b>சோதனை</b></td><td>Node.js test runner + Vitest — 8,400+ கண்காணிக்கப்படும் test files-இல் (unit, integration, E2E, security, ecosystem) <b>60,000+ static test declarations</b></td></tr>
   <tr><td nowrap><b>தளங்கள்</b></td><td>Desktop (Electron) · Android (Termux) · PWA (any browser)</td></tr>
   <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — வெளியீட்டின்போது auto npm publish + Docker Hub</td></tr>
-  <tr><td nowrap><b>இணைப்புகள்</b></td><td><a href="https://omniroute.online">Website</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/diegosouzapw/omniroute">Docker Hub</a></td></tr>
+  <tr><td nowrap><b>இணைப்புகள்</b></td><td><a href="https://omniroute.online">Website</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
 <div align="center">
@@ -1448,7 +1449,7 @@ dashboard இல்லாத, headless runtime-க்கு Docker `base` profil
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>

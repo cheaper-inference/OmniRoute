@@ -27,7 +27,7 @@
 
 > **Tumia akaunti zako mwenyewe za watoa huduma.** Hii ni jumla inayokadiriwa kutoka viwango bure vya watoa huduma wa watu wengine vinavyostahiki kwa kujitegemea, si mgao wa tokeni kutoka OmniRoute. Jisajili, pata vitambulisho vinapohitajika, na unganisha watoa huduma unaoweza kutumia; kila mtoa huduma hudhibiti vikomo, upatikanaji na masharti yake.
 >
-> Kukusanya viwango bure mwenyewe ni kazi ngumu — SDK nyingi, vikomo vingi vya kasi, na hakuna njia ya kujua una kiasi gani hasa. OmniRoute inaorodhesha **maingizo 465 ya viwango bure katika funguo 34 za madimbwi yanayojirudia** na hukokotoa takwimu kuu ya tokeni kutoka kwenye **madimbwi 17 yenye bajeti chanya ya kila mwezi iliyochapishwa pamoja na vikomo vitano vya Groq kwa kila modeli**, vikiondolewa marudio kulingana na dimbwi linaloshirikiwa. Kiasi kinachofunguka tu baada ya ukaguzi wa utambulisho wa eneo (kwa sasa: ModelScope) huonyeshwa kando, +~6M nyuma ya uthibitishaji wa utambulisho wa eneo, na hakijumuishwi kamwe katika takwimu kuu. Matokeo yanaendelea kuonekana kwenye dashibodi (`/dashboard/free-tiers`).
+> Kukusanya viwango bure mwenyewe ni kazi ngumu — SDK nyingi, vikomo vingi vya kasi, na hakuna njia ya kujua una kiasi gani hasa. OmniRoute inaorodhesha **maingizo 465 ya viwango bure katika funguo 34 za madimbwi yanayojirudia** na hukokotoa takwimu kuu ya tokeni kutoka kwenye **madimbwi 17 yenye bajeti chanya ya kila mwezi iliyochapishwa pamoja na vikomo vitano vya Groq kwa kila modeli**, vikiondolewa marudio kulingana na dimbwi linaloshirikiwa. Kiasi kinachofunguka tu baada ya ukaguzi wa utambulisho wa eneo (kwa sasa: ModelScope) huonyeshwa kando, +~7M nyuma ya uthibitishaji wa utambulisho wa eneo, na hakijumuishwi kamwe katika takwimu kuu. Matokeo yanaendelea kuonekana kwenye dashibodi (`/dashboard/free-tiers`).
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kadi ya bajeti ya kiwango bure cha OmniRoute: ~tokeni milioni 1.62 za bure kwa mwezi kwa uthabiti, hadi ~bilioni 2.22 katika mwezi wa kwanza kwa mikopo ya kujisajili, kutoka funguo 34 za madimbwi yanayojirudia zilizowekwa kwenye kumbukumbu zinazofunika maingizo 465 ya viwango bure yaliyoorodheshwa kupitia sehemu moja ya kufikia. Hesabu ya uaminifu iliyopunguzwa marudio kwa madimbwi — kila dimbwi linaloshirikiwa limehesabiwa mara moja, ikiwa ni pamoja na madimbwi 17 yanayojirudia yenye bajeti chanya ya kila mwezi ya tokeni iliyochapishwa pamoja na vikomo vitano vya Groq kwa kila modeli; watoa huduma 12 wamewekewa alama ya kuepukwa katika katalogi ya hatari za masharti ili uamue. Upau wa bajeti unajumuisha Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (vikomo vitano kwa kila modeli) na madimbwi madogo zaidi, pamoja na mikopo ya kujisajili ya mwezi wa kwanza na watoa huduma wasiolipishwa kabisa bila kikomo cha tokeni walioonyeshwa kando ili wasiwahi kuongeza takwimu kuu. Kiasi kilichotumika/kilichosalia kinachoonekana moja kwa moja kwenye /dashboard/free-tiers."/>
 
@@ -93,7 +93,7 @@
 
 [![toleo la npm](https://img.shields.io/npm/v/omniroute?color=cb3837&logo=npm)](https://www.npmjs.com/package/omniroute)
 ![NPM kwa Mwezi](https://img.shields.io/npm/dm/omniroute?label=npm/month&color=cb3837&logo=npm)
-[![Docker Hub](https://img.shields.io/docker/v/diegosouzapw/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/diegosouzapw/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=2496ED)](https://hub.docker.com/r/cheaperinference/omniroute)
 [![Leseni: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 ![Upakuaji wa Docker](https://img.shields.io/docker/pulls/diegosouzapw/omniroute?label=docker%20pulls&logo=docker&color=2496ED)
 ![Upakuaji wa Electron](https://img.shields.io/github/downloads/diegosouzapw/omniroute/total?style=flat&label=electron%20downloads&logo=electron&color=47848F)
@@ -250,7 +250,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 </div>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Ahadi — Endpoint moja na watoa huduma 394. Fallback ya kiotomatiki huendeleza uelekezaji mradi tu kuna lengo lingine lenye afya. Nguzo sita: fallback thabiti katika watoa huduma 394 · hadi 95% ya uokoaji wa tokeni kwenye mizigo ya kazi inayostahiki · kuanza kwa $0 ukiwa na viwango zaidi ya 150 vya bila malipo na watoa huduma 51 wa bila malipo wa kudumu wanaorudiwa wasiohitaji ufunguo · miunganisho 39 ya CLI/agent kupitia usanidi mmoja · uoanifu na OpenAI, Claude, Gemini na Responses API kwenye /v1 · vidhibiti vya uzalishaji vinavyojumuisha vivunja mzunguko, TLS stealth, zana 110 za MCP, A2A, kumbukumbu, guardrails, evals na matamko ya majaribio tuli zaidi ya 56,000 katika faili za majaribio zinazofuatiliwa zaidi ya 7,800."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Ahadi — Endpoint moja na watoa huduma 394. Fallback ya kiotomatiki huendeleza uelekezaji mradi tu kuna lengo lingine lenye afya. Nguzo sita: fallback thabiti katika watoa huduma 394 · hadi 95% ya uokoaji wa tokeni kwenye mizigo ya kazi inayostahiki · kuanza kwa $0 ukiwa na viwango zaidi ya 150 vya bila malipo na watoa huduma 40 wa bila malipo wa kudumu wanaorudiwa wasiohitaji ufunguo · miunganisho 39 ya CLI/agent kupitia usanidi mmoja · uoanifu na OpenAI, Claude, Gemini na Responses API kwenye /v1 · vidhibiti vya uzalishaji vinavyojumuisha vivunja mzunguko, TLS stealth, zana 110 za MCP, A2A, kumbukumbu, guardrails, evals na matamko ya majaribio tuli zaidi ya 56,000 katika faili za majaribio zinazofuatiliwa zaidi ya 7,800."/>
 
 <br/>
 <br/>
@@ -703,7 +703,7 @@ ya historia ya shell yako. → [Muunganiko wa CLI](docs/guides/CLI-INTEGRATIONS.
 
 </div>
 
-> **Watoa huduma 394 waliosajiliwa** katika mikusanyo rasmi ya gumzo, media, utafutaji, ya ndani, mawakala wa wingu na mfumo, wakiwemo **153 wenye metadata ya ugunduzi ya `hasFree: true`**. Sajili ya miundo ya gumzo inashughulikia **watoa huduma 239 / jozi 3,059 tofauti za mtoa huduma na modeli / vitambulisho 1,475 ghafi vya modeli**; katalogi tofauti ya bajeti bila malipo ina **safu 465 za kila modeli**, **madimbwi 34 yanayojirudia** na **watoa huduma 51 wa bila malipo milele wanaojirudia/wasiohitaji ufunguo**. Hizi ni denomineta tofauti kwa makusudi; ufafanuzi na hesabu zilizoondoa marudio ya madimbwi zinapatikana kwenye [Marejeleo ya Watoa Huduma](docs/reference/PROVIDER_REFERENCE.md) na [Viwango vya Bila Malipo](docs/reference/FREE_TIERS.md).
+> **Watoa huduma 394 waliosajiliwa** katika mikusanyo rasmi ya gumzo, media, utafutaji, ya ndani, mawakala wa wingu na mfumo, wakiwemo **153 wenye metadata ya ugunduzi ya `hasFree: true`**. Sajili ya miundo ya gumzo inashughulikia **watoa huduma 239 / jozi 3,059 tofauti za mtoa huduma na modeli / vitambulisho 1,475 ghafi vya modeli**; katalogi tofauti ya bajeti bila malipo ina **safu 465 za kila modeli**, **madimbwi 34 yanayojirudia** na **watoa huduma 40 wa bila malipo milele wanaojirudia/wasiohitaji ufunguo**. Hizi ni denomineta tofauti kwa makusudi; ufafanuzi na hesabu zilizoondoa marudio ya madimbwi zinapatikana kwenye [Marejeleo ya Watoa Huduma](docs/reference/PROVIDER_REFERENCE.md) na [Viwango vya Bila Malipo](docs/reference/FREE_TIERS.md).
 
 <div align="center">
 
@@ -778,7 +778,7 @@ ya historia ya shell yako. → [Muunganiko wa CLI](docs/guides/CLI-INTEGRATIONS.
   <tr><th align="left">Jukwaa</th><th align="left">Usakinishaji</th><th align="left">Vivutio</th></tr>
   <tr><td align="left" nowrap>📦 <b>npm (kimataifa)</b></td><td align="left" nowrap><code>npm install -g omniroute</code></td><td align="left">Amri moja, OS yoyote</td></tr>
   <tr><td align="left" nowrap>⚡ <b>Bun (kimataifa)</b></td><td align="left" nowrap><code>bun add -g omniroute</code></td><td align="left">Tarball ileile ya registry, usakinishaji wa haraka zaidi</td></tr>
-  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … diegosouzapw/omniroute</code></td><td align="left">Multi-arch <b>AMD64 + ARM64</b></td></tr>
+  <tr><td align="left" nowrap>🐳 <b>Docker</b></td><td align="left" nowrap><code>docker run … cheaperinference/omniroute</code></td><td align="left">Multi-arch <b>AMD64 + ARM64</b></td></tr>
   <tr><td align="left" nowrap>🖥️ <b>Desktop (Electron)</b></td><td align="left" nowrap><code>npm run electron:build</code></td><td align="left">Dirisha asili + trei ya mfumo — <b>Windows / macOS / Linux</b></td></tr>
   <tr><td align="left" nowrap>🎩 <b>Upau wa menyu (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Husimamia na kusasisha seva kiotomatiki — <b>macOS</b></td></tr>
   <tr><td align="left" nowrap>💪 <b>ARM</b></td><td align="left" nowrap>native <code>arm64</code></td><td align="left">Raspberry Pi, seva za ARM, Apple Silicon</td></tr>
@@ -1101,7 +1101,7 @@ Tumia hizi tu kwa wateja ambao hawawezi kuambatisha `Authorization: Bearer ...`.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 `:latest` hufuata SemVer thabiti ya juu zaidi **iliyochapishwa**. Haifuatilii git `main`. Tumia `:X.Y.Z` kwa GitOps. Tazama [Vituo vya Utoaji vya Docker](docs/guides/DOCKER_GUIDE.md#release-channels). Picha hii inaweka **`OMNIROUTE_MEMORY_MB=1024`**. Hii inatosha kwa dashibodi na mazungumzo mepesi. **Mawakala wa kuandika msimbo** (`POST /v1/responses` kutoka Claude Code, Codex, Grok, …) wanahitaji heap kubwa zaidi ya V8; la sivyo mchakato hutoa `FATAL ERROR` kwenye takriban GiB 12 chini ya miktadha miwili mirefu inayopishana. Weka ukubwa wa kontena kuwa mkubwa kuliko heap (vihifadhi asilia hukaa nje ya V8):
@@ -1115,7 +1115,7 @@ docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 Jedwali kamili: [Mwongozo wa Docker — RAM ya wakati wa utekelezaji](docs/guides/DOCKER_GUIDE.md#runtime-ram-for-coding-agents).
@@ -1226,7 +1226,7 @@ mchakato huo huo kwenye mlango mmoja, kwa hivyo kwa sasa hakuna kifurushi tofaut
 
 <div align="center">
 
-<sub>Picha ya paneli mnamo 2026-10-18 · Katalogi ghafi: YT 1.352 | TT 334 | IG 290 · Usasishaji (siku): YT 5 | TT 48 | IG 49</sub>
+<sub>Picha ya paneli mnamo 2026-10-18 · Katalogi ghafi: YT 1.352 | TT 334 | IG 290 · Usasishaji (siku): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1323,7 +1323,7 @@ Vipimo kanoniki mnamo 2026-10-18: **video 1.976 za kipekee** · **mara 20.220.28
   <tr><td nowrap><b>Mazingira ya uendeshaji</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>Lugha</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> katika <code>src/</code> na <code>open-sse/</code> (<code>any</code> sifuri katika msingi tangu v2.0)</td></tr>
   <tr><td nowrap><b>Mfumo</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>Hifadhidata</b></td><td>better-sqlite3 (SQLite, uandishi wa WAL) + LowDB (JSON ya urithi) — moduli 147 za kikoa, uhamishaji 240</td></tr>
+  <tr><td nowrap><b>Hifadhidata</b></td><td>better-sqlite3 (SQLite, uandishi wa WAL) + LowDB (JSON ya urithi) — moduli 147 za kikoa, uhamishaji 268</td></tr>
   <tr><td nowrap><b>Kumbukumbu</b></td><td>Utafutaji wa maandishi kamili wa SQLite FTS5 + embeddings za vekta zenye quantization ya int8, decay yenye aina</td></tr>
   <tr><td nowrap><b>Schema</b></td><td>Zod 4 — uthibitishaji wa I/O wa zana za MCP + mikataba ya API</td></tr>
   <tr><td nowrap><b>Itifaki</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1336,7 +1336,7 @@ Vipimo kanoniki mnamo 2026-10-18: **video 1.976 za kipekee** · **mara 20.220.28
   <tr><td nowrap><b>Upimaji</b></td><td>Kiendeshaji cha majaribio cha Node.js + Vitest — <b>matangazo tuli ya majaribio zaidi ya 60,000</b> katika faili za majaribio zaidi ya 8,400 zinazofuatiliwa (unit, integration, E2E, security, ecosystem)</td></tr>
   <tr><td nowrap><b>Majukwaa</b></td><td>Kompyuta ya mezani (Electron) · Android (Termux) · PWA (kivinjari chochote)</td></tr>
   <tr><td nowrap><b>CI/CD</b></td><td>GitHub Actions — uchapishaji wa npm kiotomatiki + Docker Hub wakati wa toleo</td></tr>
-  <tr><td nowrap><b>Viungo</b></td><td><a href="https://omniroute.online">Tovuti</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/diegosouzapw/omniroute">Docker Hub</a></td></tr>
+  <tr><td nowrap><b>Viungo</b></td><td><a href="https://omniroute.online">Tovuti</a> · <a href="https://www.npmjs.com/package/omniroute">npm</a> · <a href="https://hub.docker.com/r/cheaperinference/omniroute">Docker Hub</a></td></tr>
 </table>
 
 <div align="center">
@@ -1444,7 +1444,7 @@ Vipimo kanoniki mnamo 2026-10-18: **video 1.976 za kipekee** · **mara 20.220.28
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>

@@ -1,0 +1,1 @@
+- **fix(i18n):** The built-in eval suite descriptions on the Evaluations tab come from message keys, so non-English dashboards can translate them (KEA-9362)

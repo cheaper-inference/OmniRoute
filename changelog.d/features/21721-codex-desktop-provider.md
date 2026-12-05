@@ -1,0 +1,1 @@
+- **feat(cli-tools):** OmniRoute can be added to Codex Desktop without replacing its default provider. (thanks @Amix29)

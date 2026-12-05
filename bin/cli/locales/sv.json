@@ -12,7 +12,9 @@
     "dryRun": "[simulering] skulle: {action}",
     "cancelled": "Avbruten.",
     "jsonOpt": "Utdata som JSON",
-    "yesOpt": "Hoppa över bekräftelse"
+    "yesOpt": "Hoppa över bekräftelse",
+    "positiveIntegerRequired": "Gränsen måste vara ett positivt heltal.",
+    "starHint": "★ OmniRoute är gratis. Om det hjälpte, hjälper en stjärna andra att hitta den: {url}"
   },
   "setup": {
     "title": "OmniRoute-konfiguration",
@@ -286,6 +288,7 @@
     "retentionOpt": "Behåll endast de senaste N säkerhetskopiorna",
     "passphrasePrompt": "Lösenfras för kryptering:",
     "noPassphrase": "En lösenfras krävs för en krypterad säkerhetskopia.",
+    "restoreDecryptFailed": "Backup {name} kunde inte dekrypteras (fel lösenfras eller skadad fil); ingenting ändrades.",
     "cloudFailed": "Varning: uppladdningen till molnet misslyckades. Den lokala säkerhetskopian sparades.",
     "cloudUploaded": "Säkerhetskopian har laddats upp till molnet: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Inspektera och synkronisera de lokala Radar-katalogflödena",
     "status": "Visa lokala Radar-inställningar och status för flödescachen",
-    "sync": "Synkronisera katalog, hänvisningar, erbjudanden och Intel via den lokala servern"
+    "sync": "Synkronisera katalog, hänvisningar, erbjudanden och Intel via den lokala servern",
+    "star": {
+      "description": "Lås upp med GitHub",
+      "statusOption": "Visa lokal radarstjärnastatus",
+      "forgetOption": "Rensa sparad radarstjärna auktorisering",
+      "recheckOption": "Sök efter stjärnan med hjälp av den sparade GitHub -inloggningen",
+      "jsonOption": "Skriv ut resultatet som JSON",
+      "prompt": "Lås upp med GitHub. Ange {userCode} vid {verificationUri}.",
+      "unlocked": "Upplåst som @{login}. Tack för stjärnan.",
+      "unlockedStatus": "Radarn är upplåst.",
+      "locked": "Radarn är låst. Kör omniroute radarstjärna för att låsa upp den.",
+      "announced": "Radar kommer att kräva en GitHub stjärna från {enforceAfter}.",
+      "notRequired": "Radar kräver för närvarande ingen GitHub stjärna.",
+      "forgotten": "Radarstjärna auktorisering rensad.",
+      "not_starred": "Vi kunde inte hitta din stjärna ännu. Stjärnmärk arkivet och kontrollera sedan igen.",
+      "recheckHint": "Besök https://github.com/cheaper-inference/OmniRoute, och kör sedan omniroute radar star --recheck.",
+      "expired": "GitHub -auktorisering har löpt ut. Kör kommandot igen.",
+      "denied": "GitHub -tillstånd nekades.",
+      "tryLater": "Radarstjärneverifiering är för tillfället inte tillgänglig. Försök igen senare.",
+      "tokenInvalid": "Auktorisera GitHub igen med omniroute radarstjärna.",
+      "notConfigured": "GitHub inloggningen är inte konfigurerad på den lokala servern.",
+      "loginRequired": "Kör omniroute radar star för att auktorisera GitHub.",
+      "conflictingOptions": "Välj bara en av --status, --forget eller --recheck.",
+      "error": "Det gick inte att slutföra upplåsningen av radarstjärnan."
+    }
   },
   "resilience": {
     "description": "Inspektera och hantera resiliensmekanismer",
@@ -972,7 +999,8 @@
       "description": "Hantera resilienskonfiguration",
       "threshold": "Feltröskel",
       "resetTimeout": "Tidsgräns för återställning i ms",
-      "baseCooldown": "Grundläggande nedkylningstid i ms"
+      "baseCooldown": "Grundläggande nedkylningstid i ms",
+      "p2cLatencyWeight": "p2c latensvikt, 0 (av) till 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Starta Claude Code ansluten till OmniRoute (lokalt eller på distans, med --profile)",
     "token": "Token som Claude-klienten ska skicka (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan inte nås på {port}. Starta det med 'omniroute serve'.",
-    "notFound": "CLI-verktyget 'claude' hittades inte i PATH."
+    "notFound": "CLI-verktyget 'claude' hittades inte i PATH.",
+    "toolsHelp": "Starta ett kodningsverktyg (startar automatiskt gatewayen, modelllista från dina anslutna leverantörer): omniroute launch <tool> [alternativ] [-- toolArgs...] omniroute launch --list list startbara verktyg omniroute launch <tool> --help alternativ för en verktygslansering (--model, --all-models, ...) Utan ett verktygsnamn med startalternativen ovan (Claudedeprec).",
+    "gatewayDescription": "Inspektera eller kontrollera gatewayen som omniroute-lanseringen startade"
   },
   "run": {
     "description": "Starta ett CLI-mål som stöds via OmniRoute"

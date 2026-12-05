@@ -12,7 +12,9 @@
     "dryRun": "[dry-run] se jaġixx {action}",
     "cancelled": "Kkanċellat.",
     "jsonOpt": "Output bħala JSON",
-    "yesOpt": "Qabżu l-prompt ta' konferma"
+    "yesOpt": "Qabżu l-prompt ta' konferma",
+    "positiveIntegerRequired": "Il-limitu għandu jkun numru sħiħ pożittiv.",
+    "starHint": "★ OmniRoute huwa b'xejn. Jekk għenet, stilla tgħin lil ħaddieħor isibha: {url}"
   },
   "setup": {
     "title": "Twaqqif ta' OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "Żomm biss l-aħħar N reżervi",
     "passphrasePrompt": "Passphrase tal-enkripta:",
     "noPassphrase": "Passphrase meħtieġ għal reżerv enkriptat.",
+    "restoreDecryptFailed": "Backup {name} ma setax jiġi decrypted (passphrase ħażina jew fajl bil-ħsara); ma nbidel xejn.",
     "cloudFailed": "Twissija: ittella' tal-cloud falla. Reżerv lokali ġie salvagardjat.",
     "cloudUploaded": "Reżerv cloud ittella': {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Ispezzjona u sunkronizza l-alimentazzjonijiet tal-katalgu Radar lokali",
     "status": "Uri l-istatus tal-settings lokali u l-cache tal-alimentazzjonijiet",
-    "sync": "Sınkraniżizza katalgu, referenzi, offerti, u Intel permezz tal-server lokali"
+    "sync": "Sınkraniżizza katalgu, referenzi, offerti, u Intel permezz tal-server lokali",
+    "star": {
+      "description": "Unlock bi GitHub",
+      "statusOption": "Uri l-istatus lokali tal-istilla tar-Radar",
+      "forgetOption": "Ċara l-awtorizzazzjoni tal-istilla tar-radar salvata",
+      "recheckOption": "Iċċekkja għall-istilla billi tuża l-login GitHub salvat",
+      "jsonOption": "Stampa r-riżultat bħala JSON",
+      "prompt": "Unlock ma GitHub. Daħħal {userCode} fi {verificationUri}.",
+      "unlocked": "Jinfetaħ bħala @{login}. Grazzi tal-istilla.",
+      "unlockedStatus": "Ir-radar jinfetaħ.",
+      "locked": "Ir-radar huwa msakkar. Mexxi l-istilla tar-radar omniroute biex tiftaħha.",
+      "announced": "Ir-radar se jeħtieġ stilla GitHub minn {enforceAfter}.",
+      "notRequired": "Radar bħalissa ma jeħtieġx stilla GitHub.",
+      "forgotten": "L-awtorizzazzjoni tal-istilla tar-radar ġiet approvata.",
+      "not_starred": "Għadna ma stajniex insibu l-istilla tiegħek. Star-repożitorju, imbagħad iċċekkja mill-ġdid.",
+      "recheckHint": "Żur https://github.com/cheaper-inference/OmniRoute, imbagħad run omniroute radar star --recheck.",
+      "expired": "GitHub awtorizzazzjoni skadiet. Mexxi l-kmand mill-ġdid.",
+      "denied": "GitHub awtorizzazzjoni ġiet miċħuda.",
+      "tryLater": "Il-verifika tal-istilla tar-radar mhix disponibbli temporanjament. Erġa' pprova aktar tard.",
+      "tokenInvalid": "Awtorizza GitHub mill-gdid bl omniroute radar star.",
+      "notConfigured": "GitHub login mhuwiex ikkonfigurat fuq is-server lokali.",
+      "loginRequired": "Mexxi omniroute radar star biex tawtorizza GitHub.",
+      "conflictingOptions": "Agħżel wieħed biss minn --status, --forget, jew --recheck.",
+      "error": "Ma setgħetx tlesti l-isblokk tal-istilla tar-radar."
+    }
   },
   "resilience": {
     "description": "Ispezzjona u immaniġġa l-mekkaniżmi tal-resiljenza",
@@ -972,7 +999,8 @@
       "description": "Immaniġġja l-konfigurazzjoni tar-reżiljenza",
       "threshold": "Limitu ta' falliment",
       "resetTimeout": "Timeout ta' reset f'ms",
-      "baseCooldown": "Cooldown bażiku f'ms"
+      "baseCooldown": "Cooldown bażiku f'ms",
+      "p2cLatencyWeight": "piż tal-latency p2c, 0 (mitfi) sa 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Ibbda Claude Code indirizzat lejn OmniRoute (lokali jew remot, b'--profile)",
     "token": "Token li l-klijent Claude għandu jibgħat (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute mhux aċċessibbli fuq {port}. Ibda b''omniroute serve'.",
-    "notFound": "Il-CLI 'claude' ma nstabx fil-PATH."
+    "notFound": "Il-CLI 'claude' ma nstabx fil-PATH.",
+    "toolsHelp": "Tnedija ta 'għodda ta' kodifikazzjoni (jibda awtomatikament il-portal, lista tal-mudelli mill-fornituri konnessi tiegħek): omniroute launch <tool> [għażliet] [-- toolArgs...] omniroute launch --list list launchable tools omniroute launch <tool> --help options for a tool launch (--model, --all-models, ...) Mingħajr bidu ta 'hawn fuq isem ta' għodda Claude .",
+    "gatewayDescription": "Spezzjona jew tikkontrolla l-portal li bdiet it-tnedija ta’ omniroute"
   },
   "run": {
     "description": "Nniedi target tal-CLI appoġġat permezz ta' OmniRoute"

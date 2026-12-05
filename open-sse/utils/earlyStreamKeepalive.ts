@@ -39,7 +39,7 @@ import {
   buildSyntheticResponsesFailureId,
 } from "./responsesSequence.ts";
 import { withUpstreamErrorDetail } from "./upstreamErrorDetail.ts";
-import { mergeAbortSignals } from "../executors/base/mergeAbortSignals.ts";
+import { mergeAbortSignalsUnpinned } from "../executors/base/mergeAbortSignals.ts";
 
 const ENCODER = new TextEncoder();
 const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
@@ -282,6 +282,8 @@ export type EarlyStreamKeepaliveOptions = {
    * pass the one returned by the helper).
    */
   deadlineController?: AbortController | null;
+  /** Abort pending handler work when the consumer cancels a synthetic stream. */
+  abortOnCancel?: boolean;
   /**
    * Absolute last-resort bound for the slow path, in ms. Internal default
    * (SLOW_PATH_DEADLINE_MS); non-positive disables. Never an exposed setting.
@@ -381,7 +383,7 @@ export function withDeadlineSignal(request: Request): {
 } {
   const deadlineController = new AbortController();
   const combined = request.signal
-    ? mergeAbortSignals(request.signal, deadlineController.signal)
+    ? mergeAbortSignalsUnpinned(request.signal, deadlineController.signal)
     : deadlineController.signal;
   const headers = new Headers(request.headers);
   // Internal routing token only (never logged, never forwarded upstream — the
@@ -792,11 +794,12 @@ export async function withEarlyStreamKeepalive(
         }
       }
     },
-    cancel() {
+    cancel(reason) {
       // Consumer (Next.js → client) went away — stop keepalives and release the upstream.
       aborted = true;
       stopDeadline();
       stopKeepalive();
+      if (options.abortOnCancel) deadlineController?.abort(reason);
       upstreamReader?.cancel().catch(() => {});
     },
   });

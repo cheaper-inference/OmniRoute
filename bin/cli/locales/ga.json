@@ -12,7 +12,9 @@
     "dryRun": "[triail thuras] dhéanfadh {action}",
     "cancelled": "Cealaithe.",
     "jsonOpt": "Aschur mar JSON",
-    "yesOpt": "Scipeáil an契ordheimhniú"
+    "yesOpt": "Scipeáil an契ordheimhniú",
+    "positiveIntegerRequired": "Ní mór teorainn a bheith ina slánuimhir dhearfach.",
+    "starHint": "Tá ★ OmniRoute saor in aisce. Má chabhraigh sé, cuidíonn réalta le daoine eile é a fháil: {url}"
   },
   "setup": {
     "title": "Socrú OmniRoute",
@@ -286,6 +288,7 @@
     "retentionOpt": "Coinnigh ach na N cúltaca is déanaí",
     "passphrasePrompt": "Pasfhocal criptithe:",
     "noPassphrase": "Tá pasfhocal ag teastáil le haghaidh cúltaca criptithe.",
+    "restoreDecryptFailed": "Níorbh fhéidir cúltaca {name} a dhíchriptiú (pasfhrása mícheart nó comhad damáiste); níor athraíodh aon rud.",
     "cloudFailed": "Rabhadh: theip ar uaslódáil scamall. Cúltaca áitiúil shábháilte.",
     "cloudUploaded": "Cúltaca scamall uaslódáilte: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Déan iniúch agus sioncronaigh na beathaí áitiúla de chatalog Radar",
     "status": "Taispeáin socruithe áitiúla Radar agus stádas taisce beatha",
-    "sync": "Sioncronaigh an chatalog, moltaí, tairiscintí, agus faisnéis trí an freastalaí áitiúil"
+    "sync": "Sioncronaigh an chatalog, moltaí, tairiscintí, agus faisnéis trí an freastalaí áitiúil",
+    "star": {
+      "description": "Díghlasáil le GitHub",
+      "statusOption": "Taispeáin stádas réalta Radar áitiúil",
+      "forgetOption": "Glan an t-údarú réalta Radar atá sábháilte",
+      "recheckOption": "Seiceáil le haghaidh an réalta ag baint úsáide as an logáil isteach GitHub shábháil",
+      "jsonOption": "Priontáil an toradh mar JSON",
+      "prompt": "Díghlasáil le GitHub. Cuir isteach {userCode} ag {verificationUri}.",
+      "unlocked": "Díghlasáilte mar @{login}. Go raibh maith agat as an réalta.",
+      "unlockedStatus": "Tá radar díghlasáilte.",
+      "locked": "Tá radar faoi ghlas. Rith réalta radar omniroute chun é a dhíghlasáil.",
+      "announced": "Beidh réalta GitHub ó {enforceAfter} ag teastáil ó radar.",
+      "notRequired": "Níl réalta GitHub de dhíth ar Radar faoi láthair.",
+      "forgotten": "Glanadh údarú réalta radar.",
+      "not_starred": "Níorbh fhéidir linn do réalta a aimsiú go fóill. Cuir réalta ar an stór, ansin seiceáil arís.",
+      "recheckHint": "Tabhair cuairt ar https://github.com/cheaper-inference/OmniRoute, ansin rith omniroute radar star --recheck.",
+      "expired": "údarú GitHub imithe in éag. Rith an t-ordú arís.",
+      "denied": "diúltaíodh údarú GitHub.",
+      "tryLater": "Níl fíorú réalta radar ar fáil faoi láthair. Bain triail eile as ar ball.",
+      "tokenInvalid": "Údaraigh GitHub arís le réalta radar omniroute.",
+      "notConfigured": "Níl logáil isteach GitHub cumraithe ar an bhfreastalaí áitiúil.",
+      "loginRequired": "Rith réalta radair omniroute chun GitHub a údarú .",
+      "conflictingOptions": "Roghnaigh ceann amháin de --status, --forget, nó --recheck.",
+      "error": "Níorbh fhéidir díghlasáil réalta Radar a chríochnú."
+    }
   },
   "resilience": {
     "description": "Déan iniúch agus bainistigh meicníochtaí athléimneachta",
@@ -972,7 +999,8 @@
       "description": "Bainistigh cumraíocht athléimneachta",
       "threshold": "Tairseach teipthe",
       "resetTimeout": "Athshocraigh am an tamaill i ms",
-      "baseCooldown": "Bun-am fuaraithe i ms"
+      "baseCooldown": "Bun-am fuaraithe i ms",
+      "p2cLatencyWeight": "meáchan latency p2c, 0 (as) go 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Seol Claude Code dírithe ar OmniRoute (logánta nó cianda, le --profile)",
     "token": "Comhartha a sheolfaidh an cliant Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Níl OmniRoute inrochtana ag {port}. Tosaigh é le 'omniroute serve'.",
-    "notFound": "Níor aimsíodh an CLI 'claude' i PATH."
+    "notFound": "Níor aimsíodh an CLI 'claude' i PATH.",
+    "toolsHelp": "Seoladh uirlis códaithe (auto-tosaíonn an geata, liosta samhail ó do sholáthraithe nasctha): omniroute seoladh <tool> [roghanna] [-- toolArgs...] omniroute seoladh liosta --list uirlisí seoltaí omniroute seoladh <tool> --help roghanna le haghaidh seoladh uirlis (--model, --all-models, ...) Gan ainm uirlis, a thosaíonn seoladh Cód Claude leis na roghanna thuas (neamhcheadaithe).",
+    "gatewayDescription": "Déan iniúchadh nó rialú ar an ngeata ar cuireadh tús leis an seoladh omniway"
   },
   "run": {
     "description": "Seol sprioc CLI a thacaítear trí OmniRoute"

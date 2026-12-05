@@ -12,7 +12,9 @@
     "dryRun": "[testkäivitus] tehakse {action}",
     "cancelled": "Tühistatud.",
     "jsonOpt": "Väljund JSON-formaadis",
-    "yesOpt": "Jäta kinnitusküsimus vahele"
+    "yesOpt": "Jäta kinnitusküsimus vahele",
+    "positiveIntegerRequired": "Limiit peab olema positiivne täisarv.",
+    "starHint": "★ OmniRoute on tasuta. Kui see aitas, aitab täht teistel seda leida: {url}"
   },
   "setup": {
     "title": "OmniRoute seadistus",
@@ -286,6 +288,7 @@
     "retentionOpt": "Säilita ainult viimased N varukoopiat",
     "passphrasePrompt": "Krüpteerimise salafraas:",
     "noPassphrase": "Krüpteeritud varukoopia jaoks on vajalik salafraas.",
+    "restoreDecryptFailed": "Varukoopiat {name} ei saanud dekrüpteerida (vale parool või kahjustatud fail); midagi ei muudetud.",
     "cloudFailed": "Hoiatus: pilvesalvestusse üleslaadimine ebaõnnestus. Kohalik varukoopia salvestati.",
     "cloudUploaded": "Pilve varukoopia üles laaditud: {url}",
     "auto": {
@@ -938,7 +941,31 @@
   "radar": {
     "description": "Uuri ja sünkroonib kohalikku Radar-kataloogi vooge",
     "status": "Näita kohalikke Radar-seadeid ja voo vahemälu olekut",
-    "sync": "Sünkroonib kataloogi, suunamised, pakkumised ja Intel kohaliku serveri kaudu"
+    "sync": "Sünkroonib kataloogi, suunamised, pakkumised ja Intel kohaliku serveri kaudu",
+    "star": {
+      "description": "Avage GitHub abil",
+      "statusOption": "Näita kohaliku Radari tähe olekut",
+      "forgetOption": "Kustutage salvestatud radari tähe autoriseerimine",
+      "recheckOption": "Kontrollige tärni, kasutades salvestatud GitHub sisselogimist",
+      "jsonOption": "Printige tulemus kujul JSON",
+      "prompt": "Avage GitHub abil. Sisestage {userCode} kohas {verificationUri}.",
+      "unlocked": "Avatud kui @{login}. Aitäh tähe eest.",
+      "unlockedStatus": "Radar on lukustamata.",
+      "locked": "Radar on lukus. Selle avamiseks käivitage omniroute radar star.",
+      "announced": "Radar vajab {enforceAfter}-st GitHub tähte.",
+      "notRequired": "Radar ei vaja praegu GitHub tähte.",
+      "forgotten": "Radari tähe luba kustutati.",
+      "not_starred": "Me ei leidnud teie tähte veel. Tähistage hoidla tärniga ja kontrollige seejärel uuesti.",
+      "recheckHint": "Külastage saiti https://github.com/cheaper-inference/OmniRoute, ja seejärel käivitage omniroute radar star --recheck.",
+      "expired": "GitHub luba aegus. Käivitage käsk uuesti.",
+      "denied": "GitHub volitus lükati tagasi.",
+      "tryLater": "Radari tähega kinnitamine pole ajutiselt saadaval. Proovige hiljem uuesti.",
+      "tokenInvalid": "Autoriseerige GitHub uuesti omniroute radari tähega.",
+      "notConfigured": "GitHub sisselogimine pole kohalikus serveris konfigureeritud.",
+      "loginRequired": "GitHub autoriseerimiseks käivitage omniroute radar star.",
+      "conflictingOptions": "Valige ainult üks --status, --forget või --recheck hulgast.",
+      "error": "Radari tähe avamist ei saanud lõpule viia."
+    }
   },
   "resilience": {
     "description": "Uuri ja halda vastupidavusmehhanisme",
@@ -972,7 +999,8 @@
       "description": "Halda vastupidavuse seadistust",
       "threshold": "Vea lävend",
       "resetTimeout": "Lähtestamise ajalõpp millisekundites",
-      "baseCooldown": "Baasjahtumisaeg millisekundites"
+      "baseCooldown": "Baasjahtumisaeg millisekundites",
+      "p2cLatencyWeight": "p2c latentsuskaal, 0 (väljas) kuni 20"
     }
   },
   "nodes": {
@@ -1282,7 +1310,9 @@
     "description": "Käivita Claude Code, mis suunatakse OmniRoute'i (kohalik või kaug, koos lipuga --profile)",
     "token": "Token, mille Claude klient peaks saatma (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ei ole aadressil {port} kättesaadav. Käivita see käsuga 'omniroute serve'.",
-    "notFound": "'claude' CLI-d ei leitud PATH-ist."
+    "notFound": "'claude' CLI-d ei leitud PATH-ist.",
+    "toolsHelp": "Käivitage kodeerimistööriist (käivitab automaatselt lüüsi, mudeliloendi teie ühendatud pakkujatelt): omniroute'i käivitamine <tool> [suvandid] [-- toolArgs...] omniroute'i käivitamine --list loend käivitatavad tööriistad omniroute'i käivitamine <tool> --help suvandid tööriista käivitamiseks (--model, --all-models valikud ülaltoodud tööriistaga, käivitamine ülaltoodud tööriistaga, ...) (aegunud).",
+    "gatewayDescription": "Kontrollige või kontrollige lüüsi, mille omniroute'i käivitamine algas"
   },
   "run": {
     "description": "Käivita toetatud CLI sihtmärk OmniRoute'i kaudu"
