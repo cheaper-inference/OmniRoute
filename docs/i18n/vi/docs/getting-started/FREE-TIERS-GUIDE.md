@@ -16,42 +16,42 @@ OmniRoute **tổng hợp** các kết nối đã được cấu hình vào một
 
 ---
 
-## Các nhà cung cấp quyền truy cập miễn phí tiêu biểu
+## Nhà cung cấp quyền truy cập miễn phí đại diện
 
-### Quyền truy cập định kỳ, không cần khóa hoặc không giới hạn
+### Truy cập định kỳ, không cần chìa khóa hoặc không giới hạn
 
-Các nhà cung cấp này có hình thức truy cập miễn phí định kỳ, không cần khóa hoặc không giới hạn trong danh mục đã được kiểm tra. “Không giới hạn” có nghĩa là không có mức trần token được công bố; các giới hạn về tốc độ, đồng thời, tài khoản, khu vực và chính sách vẫn có thể áp dụng:
+Các nhà cung cấp này có đường dẫn truy cập miễn phí định kỳ, không cần chìa khóa hoặc không giới hạn trong danh mục đã được kiểm tra. “Chưa khai thác” có nghĩa là không có giới hạn mã thông báo được công bố; Các giới hạn về tỷ giá, đồng thời, tài khoản, khu vực và chính sách vẫn có thể áp dụng:
 
-| Nhà cung cấp      | Mô hình                                                                                           | Hạn mức                                                                                                                                                        | Cách kết nối                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 và các mô hình khác                                   | Danh mục đã kiểm tra ước tính một quỹ dùng chung 25K token mỗi tháng                                                                                           | Quy trình OAuth/tài khoản; ToS được đánh dấu `avoid` trong danh mục                                 |
-| **Pollinations**  | Bộ mô hình không cần khóa hiện tại; một số mô hình trước đây đã ngừng hoạt động hoặc yêu cầu khóa | Không cần khóa; không có mức trần token được công bố                                                                                                           | Không cần thông tin xác thực của nhà cung cấp đối với các mô hình không cần khóa                    |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 và nhiều mô hình khác                 | Khóa API miễn phí (không giới hạn tốc độ, không cần thẻ); **mọi yêu cầu đều được ghi nhật ký** để phục vụ nghiên cứu (từ chối tham gia tại logfare.ai/consent) | Nhận khóa ngay tại logfare.ai/register; ToS/quyền riêng tư tại logfare.ai/tos và logfare.ai/privacy |
-| **Cloudflare AI** | Danh mục Workers AI                                                                               | Quỹ đã kiểm tra ước tính ~30M token/tháng dựa trên các đơn vị sử dụng được công bố                                                                             | Tài khoản Cloudflare và thông tin xác thực API                                                      |
-| **Gemini**        | Dòng Gemini Flash                                                                                 | Giới hạn tốc độ thay đổi theo dự án/mô hình; mức cấp token cố định hằng tháng không được bao gồm trong thông tin chính                                         | Khóa API Google AI Studio; kiểm tra các giới hạn đang áp dụng của dự án                             |
-| **Groq**          | Các mô hình Llama, GPT-OSS và Qwen                                                                | Quỹ đã kiểm tra ước tính ~15M token/tháng                                                                                                                      | Khóa API Groq; có áp dụng giới hạn tốc độ                                                           |
+| nhà cung cấp      | Người mẫu                                                                                      | hạn ngạch                                                                                                                                            | Cách kết nối                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 và các phiên bản khác                              | Danh mục đã được kiểm toán ước tính tổng cộng 25 nghìn mã thông báo được chia sẻ hàng tháng                                                          | dòng chảy OAuth/account ; ToS đã gắn cờ `avoid` trong danh mục                             |
+| **Thụ phấn**      | Bộ mô hình không cần chìa khóa hiện tại; một số mẫu cũ đã ngừng sản xuất hoặc cần có chìa khóa | Không cần chìa khóa; không có giới hạn mã thông báo được công bố                                                                                     | Không có thông tin xác thực của nhà cung cấp cho các mô hình không cần chìa khóa           |
+| **Giá vé**        | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, v.v.                              | Khóa API miễn phí (không giới hạn tỷ lệ, không cần thẻ);** mọi yêu cầu đều được ghi lại** để nghiên cứu (chọn không tham gia tại logfare.ai/consent) | Khóa tức thời tại logfare.ai/register; ToS/privacy và logfare.ai/tos và logfare.ai/privacy |
+| **Cloudflare AI** | Danh mục AI công nhân                                                                          | Ước tính nhóm đã được kiểm toán ~ 23 triệu tokens/month từ các đơn vị sử dụng đã xuất bản (danh mục được kiểm toán 23-11-2026)                       | tài khoản Cloudflare và thông tin đăng nhập API                                            |
+| **Gemini**        | gia đình Gemini Flash                                                                          | Giới hạn tỷ lệ project/model thay đổi; không có khoản trợ cấp mã thông báo cố định hàng tháng nào được đưa vào tiêu đề                               | khóa Google AI Studio API ; kiểm tra giới hạn hoạt động của dự án                          |
+| **Groq**          | các mô hình Llama, GPT-OSS và Qwen                                                             | Ước tính nhóm đã được kiểm toán ~ 24 triệu tokens/month (4 giới hạn cho mỗi mô hình, danh mục đã được kiểm toán vào ngày 23-11-2026)                 | Groq API ; áp dụng giới hạn tỷ lệ                                                          |
 
-### Khoản tặng khi đăng ký và tín dụng dành riêng cho từng nhà cung cấp
+### Tài trợ đăng ký và tín dụng dành riêng cho nhà cung cấp
 
-Các nhà cung cấp này cung cấp khoản tặng khi đăng ký hoặc tín dụng khuyến mại, tùy thuộc vào các quy tắc đủ điều kiện của họ. Theo xác minh vào 2026-10-08, [bảng giá Cerebras](https://www.cerebras.ai/pricing) yêu cầu phương thức thanh toán để nhận khoản tín dụng $5 một lần, hết hạn sau 30 ngày; đây không phải là hạn mức token định kỳ. [Giới hạn tốc độ của Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) thay đổi theo dự án, mô hình và cấp độ, vì vậy chúng không được quy đổi thành khoản cấp token hằng tháng được đảm bảo.
+Các nhà cung cấp này cung cấp các khoản tài trợ đăng ký hoặc tín dụng khuyến mại, tuân theo các quy định về tính đủ điều kiện của họ. Như được xác minh vào ngày 08 tháng 10 năm 2026, [giá Cerebras](https://www.cerebras.ai/pricing) yêu cầu phương thức thanh toán cho khoản tín dụng $5 một lần sẽ hết hạn sau 30 ngày; nó không phải là hạn ngạch mã thông báo định kỳ. [Giới hạn tỷ lệ Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) khác nhau tùy theo dự án, mô hình và cấp độ, vì vậy chúng không được chuyển đổi thành khoản cấp mã thông báo hàng tháng được đảm bảo.
 
-| Nhà cung cấp  | Tín dụng miễn phí                                                                        | Mô hình                       | Cách nhận                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------- |
-| **Cerebras**  | Khoản tín dụng khuyến mại $5 một lần; hết hạn sau 30 ngày                                | Danh mục suy luận hiện tại    | Tài khoản và phương thức thanh toán hợp lệ                                |
-| **DeepSeek**  | 5M token miễn phí                                                                        | DeepSeek V4                   | Đăng ký tại platform.deepseek.com                                         |
-| **LongCat**   | Khoản tặng một lần 10M token                                                             | LongCat 2.0                   | Khóa API + KYC; thanh toán theo mức sử dụng sau khi dùng hết khoản tặng   |
-| **Vertex AI** | Khoản tín dụng đăng ký $300, được biểu thị dưới dạng ~300M token trong mô hình ngân sách | Gemini và các mô hình đối tác | Tài khoản Google Cloud; áp dụng các quy tắc về thanh toán và điều kiện đủ |
+| nhà cung cấp | Tín dụng miễn phí                                                                                   | Người mẫu                     | Làm thế nào để có được                                                         |
+| ------------ | --------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
+| **Cerebras** | Tín dụng khuyến mại $5 một lần; hết hạn sau 30 ngày                                                 | Danh mục suy luận hiện tại    | Tài khoản và phương thức thanh toán hợp lệ                                     |
+| **DeepSeek** | 5 triệu token miễn phí                                                                              | DeepSeek V4                   | Đăng ký tại platform.deepseek.com                                              |
+| **LongCat**  | Cấp một lần 10 triệu token                                                                          | LongCat 2.0                   | khóa API + KYC; trả theo nhu cầu sau khi được cấp                              |
+| **Đỉnh AI**  | Tín dụng đăng ký 300 đô la được biểu thị dưới dạng mã thông báo ~ 300 triệu trong mô hình ngân sách | Gemini và các mô hình đối tác | tài khoản đám mây Google ; áp dụng các quy tắc thanh toán và tính đủ điều kiện |
 
-### Các hình thức truy cập hạn chế khác
+### Quyền truy cập hạn chế khác
 
-Các nhà cung cấp này có **gói miễn phí** với những giới hạn cụ thể:
+Những nhà cung cấp này có** bậc miễn phí** với giới hạn cụ thể:
 
-| Nhà cung cấp                            | Giới hạn miễn phí                                                                                         | Mô hình                           | Phù hợp nhất cho |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------- |
-| **GitHub Models**                       | Quỹ dùng chung đã kiểm tra ước tính ~18M token/tháng                                                      | Đánh giá nhiều loại mô hình       |
-| **Hugging Face**                        | Quỹ nhỏ định kỳ hằng tháng                                                                                | Thử nghiệm và đa dạng mô hình     |
-| **Các mô hình miễn phí của OpenRouter** | Quỹ dùng chung bị giới hạn theo số yêu cầu; khoản nạp tiền một lần không bắt buộc sẽ tăng hạn mức định kỳ | Danh mục dự phòng đa dạng         |
-| **AI Horde**                            | Năng lực cộng đồng không cần khóa; mức độ sẵn có thay đổi                                                 | Suy luận phân tán tùy theo cơ hội |
+| nhà cung cấp                    | Giới hạn miễn phí                                                                | Người mẫu                            | Tốt nhất cho |
+| ------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------ | ------------ |
+| **mô hình GitHub**              | Ước tính nhóm chia sẻ đã được kiểm toán ~ 18 triệu tokens/month                  | Đánh giá mô hình rộng                |
+| **ôm mặt**                      | Nhóm định kỳ nhỏ hàng tháng                                                      | Thí nghiệm và sự đa dạng của mô hình |
+| **mô hình miễn phí OpenRouter** | Nhóm chia sẻ giới hạn yêu cầu; tùy chọn nạp tiền một lần sẽ tăng trợ cấp định kỳ | Danh mục dự phòng rộng               |
+| **AI Horde**                    | Năng lực cộng đồng không cần chìa khóa; tình trạng sẵn có khác nhau              | Suy luận phân tán cơ hội             |
 
 ---
 
@@ -79,33 +79,53 @@ Sau đó, sử dụng `model: "auto"` và OmniRoute sẽ:
 
 ---
 
-## Cách kết nối các nhà cung cấp miễn phí
+## Cách kết nối nhà cung cấp miễn phí
 
-### Bước 1: Mở Dashboard
+### Bước 1: Mở Bảng điều khiển
 
 Truy cập `http://localhost:20128` trong trình duyệt của bạn.
 
-### Bước 2: Đi tới Providers
+### Bước 2: Đi tới Nhà cung cấp
 
-Nhấp vào **Providers** trong thanh bên.
+nhấp chuột** Nhà cung cấp** trong thanh bên.
 
-### Bước 3: Nhấp vào Add Provider
+### Bước 3: Nhấp vào Thêm nhà cung cấp
 
-Nhấp vào nút **+ Add Provider**.
+Bấm vào**+ Thêm nhà cung cấp** cái nút.
 
-### Bước 4: Chọn một nhà cung cấp miễn phí
+### Bước 4: Chọn nhà cung cấp miễn phí
 
-Duyệt qua danh mục và kiểm tra metadata hiện tại về `hasFree`, phương thức xác thực, hạn ngạch, quyền riêng tư và Điều khoản dịch vụ của từng nhà cung cấp. Thẻ nhà cung cấp và
-[Tài liệu tham khảo về các gói miễn phí](../reference/FREE_TIERS.md) phân biệt các hạn mức được cấp lại định kỳ,
-quyền truy cập không giới hạn/không cần khóa, tín dụng đăng ký, các mục đã ngừng cung cấp và các nguồn có mức rủi ro cao hơn.
+Duyệt qua danh mục và kiểm tra siêu dữ liệu `hasFree`, auth, hạn ngạch, quyền riêng tư và ToS hiện tại của mỗi nhà cung cấp. Thẻ nhà cung cấp và [Tham chiếu bậc miễn phí](../reference/FREE_TIERS.md) phân biệt các nhóm định kỳ, quyền truy cập uncapped/keyless, tín dụng đăng ký, các mục nhập đã ngừng và các nguồn có rủi ro cao hơn.
 
-### Bước 5: Nhấp vào Connect
+### Bước 5: Nhấp vào Kết nối
 
-Đối với nhà cung cấp `NOAUTH`, OmniRoute không yêu cầu thông tin xác thực của dịch vụ nguồn. Điều này không đảm bảo rằng dịch vụ nguồn chấp nhận các ứng dụng khách bên thứ ba hoặc còn dung lượng khả dụng. Các nhà cung cấp sử dụng OAuth và API key phải được kết nối thông qua quy trình tài khoản đã được tài liệu hóa của họ. Ứng dụng khách của bạn vẫn sử dụng API key OmniRoute hiển thị trong **Dashboard → Endpoints** khi tính năng xác thực bộ định tuyến được bật.
+Đối với nhà cung cấp `NOAUTH`, OmniRoute không yêu cầu thông tin xác thực ngược dòng. Điều này không đảm bảo rằng thượng nguồn chấp nhận khách hàng của bên thứ ba hoặc có năng lực sẵn có. Các nhà cung cấp khóa API và OAuth phải được kết nối thông qua luồng tài khoản được ghi lại của họ. Khách hàng của bạn vẫn sử dụng khóa OmniRoute API được tạo trong** Bảng điều khiển → API** (chỉ hiển thị một lần khi tạo) khi xác thực bộ định tuyến được bật.
 
 ### Bước 6: Lặp lại
 
-Kết nối với một số nhà cung cấp có điều khoản và mô hình quyền riêng tư phù hợp với trường hợp sử dụng của bạn.
+Kết nối một số nhà cung cấp có điều khoản và mô hình quyền riêng tư phù hợp với trường hợp sử dụng của bạn.
+
+---
+
+## Đến từ dsh "Mô hình miễn phí của chúng tôi"
+
+Plugin [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) dành cho máy chủ tác nhân dsh đạt đến hai luồng ngược dòng. OmniRoute đã có nhà cung cấp cho mỗi nhà cung cấp, nhưng chỉ một trong số đó là đường dẫn miễn phí trong OmniRoute:
+
+| Làn đường cắm      | Thượng nguồn                             | nhà cung cấp OmniRoute        | Miễn phí ở OmniRoute? | Làm thế nào để kết nối                                                        |
+| ------------------ | ---------------------------------------- | ----------------------------- | --------------------- | ----------------------------------------------------------------------------- |
+| kênh Kilo          | Cổng Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (bí danh `kg`) | Đúng                  | Khóa API tùy chọn: để trống để sử dụng nhóm miễn phí của cổng                 |
+| Làn đường miễn phí | OpenCode Zen (`opencode.ai`)             | `opencode-zen`                | KHÔNG                 | Khóa OpenCode API của riêng bạn từ [opencode.ai/zen](https://opencode.ai/zen) |
+
+**Kilo.** Gọi nhóm miễn phí là `kilo-gateway/<model>` hoặc `kg/<model>`, ví dụ `kg/kilo-auto/free` (bộ định tuyến tự động miễn phí của Kilo) hoặc một trong các mô hình `:free` của cổng. Bộ miễn phí quay; `kilo-gateway` chuyển qua các id mô hình không có trong danh sách tích hợp của OmniRoute, do đó, một mô hình mà cổng liệt kê ngày nay có thể được gọi trước khi danh mục bao gồm nó. Thẻ mô hình miễn phí của Kilo cho biết lời nhắc có thể được nhà cung cấp ngược dòng ghi lại và sử dụng để cải thiện dịch vụ của họ, vì vậy đừng gửi dữ liệu nhạy cảm.
+
+**OpenCode.** Làn đường miễn phí của plugin là ưu đãi không cần chìa khóa của OpenCode. OmniRoute không cung cấp ưu đãi đó dưới dạng quyền truy cập miễn phí:
+
+- Nhà cung cấp OpenCode không cần chìa khóa của OmniRoute đã bị xóa theo yêu cầu của nhà điều hành OpenCode(xem [Nhà cung cấp đã xóa](../reference/REMOVED_PROVIDERS.md) ).
+- [Tài liệu điểm cuối](https://opencode.ai/v2/docs/console/models/#endpoints) của OpenCode liên kết các ưu đãi trò chuyện miễn phí của nó với khách hàng của chính OpenCode, vì vậy OmniRoute không tính hoặc gắn nhãn chúng là miễn phí.
+
+Các id mô hình mà plugin hiển thị, chẳng hạn như `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` và `nemotron-3.5-lightning-free`, đều có trong danh mục `opencode-zen`. Kết nối `opencode-zen` với khóa OpenCode của riêng bạn để sử dụng chúng theo các điều khoản của tài khoản OpenCode của bạn.
+
+**Cổng cục bộ của plugin.** Plugin có thể hiển thị các mô hình của nó trên cổng tương thích OpenAI cục bộ ( `18899` mặc định). Bất kỳ điểm cuối nào như vậy đều có thể được thêm làm [nhà cung cấp tương thích với OpenAI tùy chỉnh](../guides/USER_GUIDE.md#custom-openai-compatible-providers), nhưng OmniRoute không cài đặt, khởi động hoặc cập nhật plugin và plugin quyết định luồng nào sẽ phục vụ từng yêu cầu. Các hạn chế OpenCode ở trên áp dụng cho ưu đãi của OpenCode cho dù khách hàng nào gửi yêu cầu.
 
 ---
 
@@ -148,18 +168,16 @@ truy cập của nhà cung cấp.
 
 ---
 
-## Phép tính gói miễn phí
+## Toán bậc miễn phí
 
-Danh mục đang hoạt động, đã loại bỏ trùng lặp theo nhóm dùng chung, hiện ghi nhận:
+Danh mục trực tiếp, không trùng lặp hiện đang báo cáo:
 
-| Chỉ số                           | Giá trị hiện tại đã kiểm tra | Diễn giải                                                                                              |
-| -------------------------------- | ---------------------------: | ------------------------------------------------------------------------------------------------------ |
-| Hạn mức định kỳ được định lượng  |       **~1.62B token/tháng** | Các nhóm dùng chung chỉ được tính một lần; không bao gồm các nhà cung cấp không giới hạn trong tổng số |
-| Tháng đầu tiên có ưu đãi đăng ký |             **~2.22B token** | Tổng định kỳ cộng với các khoản tín dụng một lần và định kỳ                                            |
+| Số liệu                            |         Giá trị được kiểm toán hiện tại | Phiên dịch                                                                                         |
+| ---------------------------------- | --------------------------------------: | -------------------------------------------------------------------------------------------------- |
+| Trợ cấp định lượng định kỳ         |        **~ 111M tokens/month miễn phí** | Nhóm dùng chung được tính một lần; loại trừ các nhà cung cấp chưa được khai thác khỏi tổng số tiền |
+| Tháng đầu tiên với trợ cấp đăng ký | **~ 111M trong tháng đầu tiên của bạn** | Tổng số định kỳ cộng với các khoản tín dụng một lần và định kỳ                                     |
 
-Đây là các ước tính trên toàn danh mục cho các tài khoản đủ điều kiện riêng biệt, không phải hạn mức do OmniRoute cung cấp hay dự đoán cho một bản cài đặt mới. Dung lượng bạn có thể sử dụng phụ thuộc vào các nhà cung cấp mà bạn kết nối và điều kiện hiện tại của họ. Các giá trị được tính từ `open-sse/config/freeModelCatalog.ts`; xem
-[Tài liệu tham khảo về các gói miễn phí](../reference/FREE_TIERS.md) để biết thông tin về việc loại bỏ trùng lặp theo nhóm dùng chung, các cờ ToS,
-các mục đã ngừng cung cấp và phương pháp tính khoản tín dụng đăng ký.
+Đây là ước tính trên toàn danh mục trên các tài khoản đủ điều kiện riêng biệt, không phải khoản trợ cấp do OmniRoute cung cấp hoặc dự đoán cho lượt cài đặt mới. Dung lượng sử dụng của bạn phụ thuộc vào nhà cung cấp mà bạn kết nối và điều kiện hiện tại của họ. Các giá trị được tính từ `open-sse/config/freeModelCatalog.ts`; hãy xem [Tài liệu tham khảo về bậc miễn phí](../reference/FREE_TIERS.md) để biết cách loại bỏ trùng lặp nhóm, cờ ToS, các mục nhập đã ngừng và phương pháp đăng ký tín dụng.
 
 ---
 
