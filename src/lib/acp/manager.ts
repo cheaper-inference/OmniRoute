@@ -8,6 +8,15 @@ import { appendCapped } from "./buffers";
 import { withDeadline } from "./deadline";
 import { buildAcpChildEnv, parseSpawnOptions, type AcpSpawnOptions } from "./launchConfig";
 import { NativeAcpClient, snapshotHttpMcpServers, type NativeAcpToolUpdate } from "./nativeClient";
+import type { NativeAcpUsageObservation, NativeAcpUsageUpdate } from "./usage";
+import {
+  AcpConversationPool,
+  AcpConversationError,
+  type AcpConversationIdentity,
+  type AcpConversationPoolOptions,
+  type AcpConversationPromptRequest,
+  type AcpConversationPromptResult,
+} from "./conversationPool";
 
 export type { AcpSpawnOptions } from "./launchConfig";
 
@@ -16,10 +25,17 @@ export interface NativeAcpSessionOptions {
   httpMcpServers?: readonly McpServerHttp[];
   /** Observes untrusted worker activity. The worker executes and receives its own tool calls. */
   onToolUpdate?: (update: NativeAcpToolUpdate) => void;
+  /** Observes context occupancy and reported session cost separately from token usage. */
+  onUsageUpdate?: (update: NativeAcpUsageUpdate) => void;
 }
 
 export type AcpPromptResult =
-  | { backendMode: "acp"; text: string; stopReason: StopReason }
+  | {
+      backendMode: "acp";
+      text: string;
+      stopReason: StopReason;
+      usage?: NativeAcpUsageObservation;
+    }
   | { backendMode: "stdio-adapter"; text: string };
 
 export interface AcpSession {
@@ -39,6 +55,33 @@ export interface AcpSession {
 
 export class AcpManager extends EventEmitter {
   private sessions = new Map<string, AcpSession>();
+  private readonly conversations: AcpConversationPool;
+
+  constructor(options: AcpConversationPoolOptions = {}) {
+    super();
+    this.conversations = new AcpConversationPool(
+      {
+        spawn: (agentId, spawnOptions, nativeOptions) =>
+          this.spawn(agentId, spawnOptions, nativeOptions),
+        getSession: (sessionId) => this.getSession(sessionId),
+        sendPromptResult: (sessionId, prompt, timeoutMs) =>
+          this.runPromptResult(sessionId, prompt, timeoutMs),
+        kill: (sessionId) => this.kill(sessionId),
+      },
+      options
+    );
+  }
+
+  /** Reuses an isolated official worker for compatible incremental conversation turns. */
+  sendConversationPrompt(
+    request: AcpConversationPromptRequest
+  ): Promise<AcpConversationPromptResult> {
+    return this.conversations.sendPrompt(request);
+  }
+
+  resetConversation(identity: AcpConversationIdentity): boolean {
+    return this.conversations.reset(identity);
+  }
 
   spawn(
     agentId: string,
@@ -79,6 +122,7 @@ export class AcpManager extends EventEmitter {
       this.initializeNative(session, cwd, {
         httpMcpServers,
         onToolUpdate: nativeOptions?.onToolUpdate,
+        onUsageUpdate: nativeOptions?.onUsageUpdate,
       });
     else
       child.stdout?.on("data", (chunk: Buffer) =>
@@ -109,6 +153,7 @@ export class AcpManager extends EventEmitter {
       session.alive = false;
       session.nativeRuntime?.close();
       this.sessions.delete(session.id);
+      this.conversations.forgetSession(session.id);
       this.emit("exit", { sessionId: session.id, code, signal });
     });
     child.on("error", () => {
@@ -125,13 +170,16 @@ export class AcpManager extends EventEmitter {
   private initializeNative(
     session: AcpSession,
     cwd: string,
-    { httpMcpServers, onToolUpdate }: NativeAcpSessionOptions = {}
+    { httpMcpServers, onToolUpdate, onUsageUpdate }: NativeAcpSessionOptions = {}
   ): void {
     const runtime = new NativeAcpClient(
       session.process,
       (text) => this.collectOutput(session, "stdout", text),
       (update) => {
         if (session.activePrompt && !session.stopping) onToolUpdate?.(update);
+      },
+      (update) => {
+        if (session.activePrompt && !session.stopping) onUsageUpdate?.(update);
       }
     );
     session.nativeRuntime = runtime;
@@ -167,6 +215,16 @@ export class AcpManager extends EventEmitter {
     prompt: string,
     timeoutMs = 120_000
   ): Promise<AcpPromptResult> {
+    if (this.conversations.ownsSession(sessionId))
+      throw new AcpConversationError("ACP_CONVERSATION_MANAGED_SESSION");
+    return this.runPromptResult(sessionId, prompt, timeoutMs);
+  }
+
+  private async runPromptResult(
+    sessionId: string,
+    prompt: string,
+    timeoutMs = 120_000
+  ): Promise<AcpPromptResult> {
     const session = this.sessions.get(sessionId);
     if (!session?.alive || session.stopping) throw new Error(`Session ${sessionId} is not alive`);
     if (session.activePrompt) throw new Error("ACP session already has an active prompt");
@@ -192,8 +250,8 @@ export class AcpManager extends EventEmitter {
     const operation = (async (): Promise<AcpPromptResult> => {
       await session.nativeReady;
       if (session.stopping) throw new Error("ACP session was terminated");
-      const stopReason = await session.nativeRuntime!.prompt(prompt);
-      return { backendMode: "acp", text: session.stdoutBuffer, stopReason };
+      const result = await session.nativeRuntime!.promptResult(prompt);
+      return { backendMode: "acp", text: session.stdoutBuffer, ...result };
     })();
     return withDeadline(operation, timeoutMs, () => {
       session.stopping = true;
@@ -243,6 +301,7 @@ export class AcpManager extends EventEmitter {
     if (!session) return false;
     session.stopping = true;
     this.sessions.delete(sessionId);
+    this.conversations.forgetSession(sessionId);
     session.nativeRuntime?.close();
     if (session.alive) {
       session.process.kill("SIGTERM");
@@ -262,6 +321,7 @@ export class AcpManager extends EventEmitter {
     return this.sessions.get(sessionId);
   }
   killAll(): void {
+    this.conversations.clear();
     for (const id of this.sessions.keys()) this.kill(id);
   }
 }

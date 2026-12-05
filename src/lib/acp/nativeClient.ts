@@ -2,11 +2,22 @@ import { type ChildProcess } from "node:child_process";
 import { Readable, Writable } from "node:stream";
 import * as acp from "@agentclientprotocol/sdk";
 import { boundedFrames } from "./buffers";
+import {
+  normalizeAcpUsage,
+  normalizeAcpUsageUpdate,
+  type NativeAcpUsageObservation,
+  type NativeAcpUsageUpdate,
+} from "./usage";
 
 export type NativeAcpToolUpdate = Extract<
   acp.SessionUpdate,
   { sessionUpdate: "tool_call" | "tool_call_update" }
 >;
+
+export interface NativeAcpPromptResult {
+  stopReason: acp.StopReason;
+  usage?: NativeAcpUsageObservation;
+}
 
 export function snapshotHttpMcpServers(
   servers: readonly acp.McpServerHttp[] = []
@@ -26,7 +37,8 @@ export class NativeAcpClient {
   constructor(
     child: ChildProcess,
     onText: (text: string) => void,
-    onToolUpdate?: (update: NativeAcpToolUpdate) => void
+    onToolUpdate?: (update: NativeAcpToolUpdate) => void,
+    onUsageUpdate?: (update: NativeAcpUsageUpdate) => void
   ) {
     if (!child.stdin || !child.stdout) throw new Error("ACP agent stdio is unavailable");
     const input = Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>;
@@ -43,6 +55,10 @@ export class NativeAcpClient {
           onText(update.content.text);
         if (update.sessionUpdate === "tool_call" || update.sessionUpdate === "tool_call_update")
           onToolUpdate?.(update);
+        if (update.sessionUpdate === "usage_update") {
+          const observation = normalizeAcpUsageUpdate(update);
+          if (observation) onUsageUpdate?.(observation);
+        }
       });
     this.connection = app.connect(acp.ndJsonStream(output, input.pipeThrough(boundedFrames())));
   }
@@ -65,12 +81,17 @@ export class NativeAcpClient {
   }
 
   async prompt(text: string): Promise<acp.StopReason> {
+    return (await this.promptResult(text)).stopReason;
+  }
+
+  async promptResult(text: string): Promise<NativeAcpPromptResult> {
     if (!this.sessionId) throw new Error("ACP session is not initialized");
-    const { stopReason } = await this.connection.agent.request(acp.methods.agent.session.prompt, {
+    const response = await this.connection.agent.request(acp.methods.agent.session.prompt, {
       sessionId: this.sessionId,
       prompt: [{ type: "text", text }],
     });
-    return stopReason;
+    const usage = normalizeAcpUsage(response.usage);
+    return { stopReason: response.stopReason, ...(usage ? { usage } : {}) };
   }
 
   async cancel(): Promise<void> {
