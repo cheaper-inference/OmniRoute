@@ -214,12 +214,9 @@ export function parseAgySignIn(raw: string): { email: string } | null {
   return { email };
 }
 
-/**
- * Start `agy acp --login` for a brand-new account home and resolve with the
- * link the operator has to open. The home is removed again when the sign-in is
- * cancelled, times out, or fails.
- */
-export async function startAgyLogin(options: AgyLoginOptions = {}): Promise<StartedAgyLogin> {
+type LoginLaunch = { env: NodeJS.ProcessEnv; spawnLogin: AgyLoginSpawn; binary: string };
+
+async function resolveLoginLaunch(options: AgyLoginOptions): Promise<LoginLaunch> {
   const env = options.env ?? process.env;
   const spawnLogin = options.spawn ?? defaultSpawn;
   const binary = options.binary ?? findAgyBinary(env, os.homedir());
@@ -230,7 +227,6 @@ export async function startAgyLogin(options: AgyLoginOptions = {}): Promise<Star
       "agy_not_found"
     );
   }
-
   // `acp --login` is 1.5+; below that the child answers with its usage text.
   const version = await agyVersion(binary, { env });
   if (version && compareVersions(version, MIN_AGY_VERSION) < 0) {
@@ -240,33 +236,40 @@ export async function startAgyLogin(options: AgyLoginOptions = {}): Promise<Star
       "agy_too_old"
     );
   }
+  return { env, spawnLogin, binary };
+}
 
-  for (const existing of [...pending.values()]) cancelAgyLogin(existing.id);
-
-  const { id, home } = newHome(env);
-  const linkTimeoutMs = options.linkTimeoutMs ?? LINK_TIMEOUT_MS;
-  const sessionTtlMs = options.sessionTtlMs ?? SESSION_TTL_MS;
-
-  let child: AgyLoginChild;
+function launchLoginChild(launch: LoginLaunch, home: string): AgyLoginChild {
   try {
     // Inside the account scope so childEnv hands the CLI that home: the token
     // then lands in tokenFile(home) instead of the shared keyring.
-    child = inAccount(home, () =>
-      spawnLogin({
-        binary,
+    return inAccount(home, () =>
+      launch.spawnLogin({
+        binary: launch.binary,
         args: ["acp", "--login"],
-        env: childEnv(env, { AGY_CLI_DISABLE_AUTO_UPDATE: "true" }),
+        env: childEnv(launch.env, { AGY_CLI_DISABLE_AUTO_UPDATE: "true" }),
       })
     );
   } catch {
     discardHome(home);
     throw new AgyLoginError("Could not start the agy sign-in.", 500, "spawn_failed");
   }
+}
 
-  const exit = new Promise<number | null>((resolve) => {
-    child.once("exit", (code) => resolve(code));
-    child.once("error", () => resolve(null));
-  });
+/**
+ * Read the child until the link appears. The process outlives this promise: it
+ * stays in `pending` so the operator can paste the code into the same sign-in.
+ */
+function waitForSignInLink(input: {
+  id: string;
+  home: string;
+  child: AgyLoginChild;
+  exit: Promise<number | null>;
+  options: AgyLoginOptions;
+}): Promise<StartedAgyLogin> {
+  const { id, home, child, exit, options } = input;
+  const linkTimeoutMs = options.linkTimeoutMs ?? LINK_TIMEOUT_MS;
+  const sessionTtlMs = options.sessionTtlMs ?? SESSION_TTL_MS;
 
   return new Promise<StartedAgyLogin>((resolve, reject) => {
     let output = "";
@@ -333,6 +336,34 @@ export async function startAgyLogin(options: AgyLoginOptions = {}): Promise<Star
   });
 }
 
+/**
+ * Start `agy acp --login` for a brand-new account home and resolve with the
+ * link the operator has to open. The home is removed again when the sign-in is
+ * cancelled, times out, or fails.
+ */
+export async function startAgyLogin(options: AgyLoginOptions = {}): Promise<StartedAgyLogin> {
+  const launch = await resolveLoginLaunch(options);
+  for (const existing of [...pending.values()]) cancelAgyLogin(existing.id);
+
+  const { id, home } = newHome(launch.env);
+  const child = launchLoginChild(launch, home);
+  const exit = new Promise<number | null>((resolve) => {
+    child.once("exit", (code) => resolve(code));
+    child.once("error", () => resolve(null));
+  });
+
+  return waitForSignInLink({ id, home, child, exit, options });
+}
+
+/** The code the sign-in page shows, or a refusal the route returns as a 400. */
+function normalizeLoginCode(code: string): string {
+  const value = String(code ?? "").trim();
+  if (!value || value.length > MAX_CODE_BYTES || /[\r\n]/.test(value)) {
+    throw new AgyLoginError("Paste the code the sign-in page shows.", 400, "code_rejected");
+  }
+  return value;
+}
+
 /** Turn the code the sign-in page shows into a stored sign-in for the account. */
 export async function finishAgyLogin(
   loginId: string,
@@ -347,10 +378,7 @@ export async function finishAgyLogin(
       "login_expired"
     );
   }
-  const value = String(code ?? "").trim();
-  if (!value || value.length > MAX_CODE_BYTES || /[\r\n]/.test(value)) {
-    throw new AgyLoginError("Paste the code the sign-in page shows.", 400, "code_rejected");
-  }
+  const value = normalizeLoginCode(code);
 
   login.settled = true;
   clearTimeout(login.ttl);

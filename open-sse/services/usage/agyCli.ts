@@ -415,6 +415,36 @@ export type AgyCliConnection = {
   providerSpecificData?: unknown;
 };
 
+/** The empty reading every failure path returns, with the plan the row knows. */
+function cliUsageUnavailable(plan: string | undefined, message: string): AgyCliUsage {
+  return {
+    plan: plan || "Unknown",
+    quotaGroups: [],
+    quotas: {},
+    quotaSource: "agyUsage",
+    message,
+  };
+}
+
+/** One `agy usage` read; a failure arms the backoff for this binary + home. */
+async function readUsageOnce(
+  binary: string,
+  home: string | null,
+  plan: string | undefined,
+  options: ReadAgyUsageOptions,
+  now: number
+): Promise<AgyCliUsage> {
+  const key = backoffKey(binary, home);
+  try {
+    const usage = await readAgyUsage(binary, { ...options, home });
+    backoffs.delete(key);
+    return { ...usage, plan: usage.plan === "Unknown" && plan ? plan : usage.plan };
+  } catch (error) {
+    noteFailure(key, error, now);
+    return cliUsageUnavailable(plan, error instanceof Error ? error.message : String(error));
+  }
+}
+
 /**
  * Read a connection's quota through the CLI.
  *
@@ -430,47 +460,21 @@ export async function getAgyCliUsage(
   const plan = typeof settings.agyTier === "string" ? settings.agyTier : undefined;
   const home = agyHomeOf(connection, options.env ?? process.env);
   const binary = options.binary ?? findAgyBinary(options.env ?? process.env, home ?? os.homedir());
-  if (!binary) {
-    return {
-      plan: plan || "Unknown",
-      quotaGroups: [],
-      quotas: {},
-      quotaSource: "agyUsage",
-      message: missingAgyUsageMessage(home),
-    };
-  }
+  if (!binary) return cliUsageUnavailable(plan, missingAgyUsageMessage(home));
 
   const now = options.now?.() ?? Date.now();
   const key = backoffKey(binary, home);
   if (isBackedOff(key, now)) {
-    return {
-      plan: plan || "Unknown",
-      quotaGroups: [],
-      quotas: {},
-      quotaSource: "agyUsage",
-      message: "agy: the last usage reading failed; retrying after the backoff window.",
-    };
+    return cliUsageUnavailable(
+      plan,
+      "agy: the last usage reading failed; retrying after the backoff window."
+    );
   }
 
   const pending = options.run ? null : inflight.get(key);
   if (pending) return pending;
 
-  const reading = (async () => {
-    try {
-      const usage = await readAgyUsage(binary, { ...options, home });
-      backoffs.delete(key);
-      return { ...usage, plan: usage.plan === "Unknown" && plan ? plan : usage.plan };
-    } catch (error) {
-      noteFailure(key, error, now);
-      return {
-        plan: plan || "Unknown",
-        quotaGroups: [],
-        quotas: {},
-        quotaSource: "agyUsage" as const,
-        message: error instanceof Error ? error.message : String(error),
-      };
-    }
-  })();
+  const reading = readUsageOnce(binary, home, plan, options, now);
 
   if (!options.run) {
     inflight.set(key, reading);

@@ -802,6 +802,22 @@ type AntigravityAttemptOutcome =
   | { action: "return"; result: SsePassthroughResult }
   | { action: "retry"; sameUrl: boolean; lastStatus?: number };
 
+/**
+ * The refresh verdict for a connection the agy CLI signs in.
+ *
+ * A converted connection may still carry the refresh token it had on HTTP, and
+ * the refresh path used to spend it — plus a project bootstrap — against Google
+ * for an account that is served by the CLI. Refuse instead of spending it.
+ */
+function agyAcpRefreshRefusal(log?: ExecutorLog | null): AntigravityCredentials {
+  log?.info?.("TOKEN", "Antigravity runs on the ACP transport — the agy CLI owns this sign-in");
+  return {
+    error: "unrecoverable_refresh_error",
+    code: "agy_acp_owns_sign_in",
+    reason: "this connection is served by the agy CLI; OmniRoute holds no token to refresh",
+  } as unknown as AntigravityCredentials;
+}
+
 export class AntigravityExecutor extends BaseExecutor {
   streamReadinessTimeoutMs?: number;
 
@@ -1142,23 +1158,8 @@ export class AntigravityExecutor extends BaseExecutor {
     credentials: AntigravityCredentials,
     log?: ExecutorLog | null
   ): Promise<AntigravityCredentials | null> {
-    // The ACP transport has no credential of ours to refresh: the agy CLI signs
-    // its own calls. A converted connection may still carry the refresh token it
-    // had on HTTP, and this path used to spend it — plus a project bootstrap —
-    // against Google for an account that is served by the CLI.
-    if (
-      isAgyAcpConnection({
-        provider: this.provider,
-        providerSpecificData: credentials.providerSpecificData,
-      })
-    ) {
-      log?.info?.("TOKEN", "Antigravity runs on the ACP transport — the agy CLI owns this sign-in");
-      return {
-        error: "unrecoverable_refresh_error",
-        code: "agy_acp_owns_sign_in",
-        reason: "this connection is served by the agy CLI; OmniRoute holds no token to refresh",
-      } as unknown as AntigravityCredentials;
-    }
+    const acp = { provider: this.provider, providerSpecificData: credentials.providerSpecificData };
+    if (isAgyAcpConnection(acp)) return agyAcpRefreshRefusal(log);
 
     if (!credentials.refreshToken) return null;
 

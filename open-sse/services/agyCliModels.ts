@@ -57,6 +57,8 @@ export type ReadAgyModelsOptions = {
   /** Skip the per-connection cache (an explicit refresh). */
   forceRefresh?: boolean;
   now?: () => number;
+  /** Test seam: the resolved CLI path, for a host that has no agy installed. */
+  binary?: string;
   /** Test seam. */
   run?: typeof spawnAgyUsage;
 };
@@ -77,7 +79,7 @@ export async function readAgyCliModels(
   }
 
   const home = agyHomeOf({ providerSpecificData: options.providerSpecificData });
-  const binary = findAgyBinary(process.env, home ?? os.homedir());
+  const binary = options.binary ?? findAgyBinary(process.env, home ?? os.homedir());
   if (!binary) {
     return {
       models: [],

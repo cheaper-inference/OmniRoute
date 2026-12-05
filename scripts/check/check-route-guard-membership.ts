@@ -290,6 +290,10 @@ export const KNOWN_TRANSITIVE_SPAWN_SINKS: Record<string, string> = {
     "G-09: opt-in `acp` transport for the agy/antigravity provider (spawns the operator's own agy CLI). " +
     "Off unless the connection or the deployment opts in; HTTP is the default and untouched. " +
     "Same freeze rationale as open-sse/services/qoderCliAcp.ts.",
+  "open-sse/services/usage/agyCli.ts":
+    "G-09: reads `agy usage` / `agy models` for a connection whose transport is `acp` (fixed argv, no request input; " +
+    "the operator's own installed and signed-in CLI). Reached from the quota and catalog paths only for those opt-in " +
+    "connections — HTTP connections never spawn. Same rationale as open-sse/services/agyCliAcp.ts.",
   "open-sse/services/qoderCliAcp.ts": `${G09_BASELINE} (child_process)`,
   "open-sse/services/qoderCliSpawn.ts": `${G09_BASELINE} (child_process)`,
   "open-sse/services/virtualDisplay.ts": `${G09_BASELINE} (child_process)`,

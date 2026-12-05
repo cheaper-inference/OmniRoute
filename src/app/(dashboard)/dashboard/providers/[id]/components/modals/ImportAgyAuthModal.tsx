@@ -364,12 +364,11 @@ function LocalTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
 }
 
 /**
- * The ACP tab: the CLI signs in and keeps the token, so "adding an account" is
- * two steps — open the link, then paste the code Google shows. The link lives
- * as long as the server keeps that sign-in alive (15 minutes); once it is gone,
- * the only honest answer is to start again.
+ * The ACP sign-in state: start → link + code → stored connection. The link
+ * lives as long as the server keeps that sign-in alive (15 minutes); once it is
+ * gone, the only honest answer is to start again.
  */
-function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
+function useAcpLogin(onSuccess: () => void) {
   const t = useTranslations("providers");
   const notify = useNotificationStore();
   const [step, setStep] = useState<"idle" | "starting" | "waiting" | "completing">("idle");
@@ -439,6 +438,14 @@ function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
     }
   };
 
+  return { step, url, code, setCode, error, start, finish, copyLink };
+}
+
+function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
+  const t = useTranslations("providers");
+  const { step, url, code, setCode, error, start, finish, copyLink } = useAcpLogin(onSuccess);
+  const waiting = step === "waiting" || step === "completing";
+
   return (
     <div className="space-y-4 pt-1">
       <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm space-y-2">
@@ -446,7 +453,7 @@ function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
         <p className="text-xs text-text-muted leading-relaxed">{t("agyImportAcpIntro")}</p>
       </div>
 
-      {step === "waiting" || step === "completing" ? (
+      {waiting ? (
         <>
           <div className="rounded-lg border border-border/60 bg-bg-subtle/40 p-3 space-y-2">
             <p className="text-xs text-text-muted">{t("agyImportAcpLinkReady")}</p>
@@ -474,7 +481,7 @@ function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
       ) : null}
 
       {error ? (
-        <div className="rounded p-2 bg-danger/10 border border-danger/20 text-xs text-danger">
+        <div className="rounded p-2 bg-error/10 border border-error/20 text-xs text-error">
           {error}
         </div>
       ) : null}
@@ -487,7 +494,7 @@ function AcpLoginTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
         >
           {t("cancel")}
         </Button>
-        {step === "waiting" || step === "completing" ? (
+        {waiting ? (
           <>
             <Button variant="secondary" onClick={start} disabled={step === "completing"}>
               {t("agyImportAcpRestart")}

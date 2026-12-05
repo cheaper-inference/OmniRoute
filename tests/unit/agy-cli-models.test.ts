@@ -52,6 +52,7 @@ test("the catalog is read once per connection and cached", async () => {
   const options = {
     connectionId: "conn-1",
     providerSpecificData: { transport: "acp" },
+    binary: "/fake/agy",
     run: async () => {
       calls += 1;
       return REAL_MODELS;
@@ -82,8 +83,14 @@ test("an explicit refresh bypasses the cache", async () => {
     calls += 1;
     return REAL_MODELS;
   };
-  await readAgyCliModels({ connectionId: "conn-3", run, now: () => 1 });
-  await readAgyCliModels({ connectionId: "conn-3", run, now: () => 2, forceRefresh: true });
+  await readAgyCliModels({ connectionId: "conn-3", binary: "/fake/agy", run, now: () => 1 });
+  await readAgyCliModels({
+    connectionId: "conn-3",
+    binary: "/fake/agy",
+    run,
+    now: () => 2,
+    forceRefresh: true,
+  });
   assert.equal(calls, 2);
 });
 
@@ -91,6 +98,7 @@ test("a CLI failure is reported, never a silent empty catalog", async () => {
   clearAgyModelCache();
   const result = await readAgyCliModels({
     connectionId: "conn-4",
+    binary: "/fake/agy",
     run: async () => {
       throw new Error("agy exited 1: not signed in");
     },

@@ -191,33 +191,44 @@ export async function findExistingAgyConnection(email: string): Promise<JsonReco
 
 // ──── Create / update connection ──────────────────────────────────────────────
 
+/**
+ * Refuse a token import aimed at a connection the agy CLI signs in.
+ *
+ * An ACP connection is signed in by the CLI, not by OmniRoute. The merge in
+ * `createConnectionFromAgyToken` spreads `existing.providerSpecificData`, so the
+ * transport marker would survive and the row would hold a token nobody uses
+ * while still routing through the CLI — an import that looks like it worked and
+ * changed nothing. Moving the connection back to HTTP is the operator's
+ * explicit step (services/agyTransport.ts).
+ */
+function refuseAgyAcpImport(existing: JsonRecord): void {
+  if (
+    isAgyAcpConnection({
+      provider: "agy",
+      providerSpecificData: toRecord(existing.providerSpecificData),
+    })
+  ) {
+    throw new AgyAuthFileError(
+      "This connection runs on the ACP transport: the agy CLI owns its sign-in. Switch it to HTTP before importing a token.",
+      409,
+      "agy_acp_uses_cli_signin"
+    );
+  }
+}
+
 export async function createConnectionFromAgyToken(
   enriched: EnrichedAgyAuth,
   options: CreateAgyConnectionOptions
 ): Promise<{ connection: JsonRecord; created: boolean }> {
   const resolvedEmail = options.email || enriched.email;
-
+  const degradedProject = antigravityDegradedProjectState("agy", {
+    projectId: enriched.projectId ?? "",
+    providerSpecificData: { projectId: enriched.projectId ?? "", clientProfile: "cli" },
+  });
   if (resolvedEmail) {
     const existing = await findExistingAgyConnection(resolvedEmail);
     if (existing) {
-      // An ACP connection is signed in by the agy CLI, not by OmniRoute. The
-      // merge below spreads `existing.providerSpecificData`, so the transport
-      // marker would survive and the row would hold a token nobody uses while
-      // still routing through the CLI — an import that looks like it worked and
-      // changed nothing. Refuse instead of guessing; moving the connection back
-      // to HTTP is the operator's explicit step (services/agyTransport.ts).
-      if (
-        isAgyAcpConnection({
-          provider: "agy",
-          providerSpecificData: toRecord(existing.providerSpecificData),
-        })
-      ) {
-        throw new AgyAuthFileError(
-          "This connection runs on the ACP transport: the agy CLI owns its sign-in. Switch it to HTTP before importing a token.",
-          409,
-          "agy_acp_uses_cli_signin"
-        );
-      }
+      refuseAgyAcpImport(existing);
       if (!options.overwriteExisting) {
         throw new AgyAuthFileError(
           "An Antigravity CLI connection for this account already exists. Pass overwriteExisting: true to replace it.",
@@ -225,11 +236,6 @@ export async function createConnectionFromAgyToken(
           "duplicate_account"
         );
       }
-
-      const degradedProject = antigravityDegradedProjectState("agy", {
-        projectId: enriched.projectId ?? "",
-        providerSpecificData: { projectId: enriched.projectId ?? "", clientProfile: "cli" },
-      });
 
       const updated = await updateProviderConnection(existing.id as string, {
         accessToken: enriched.accessToken,
@@ -275,10 +281,6 @@ export async function createConnectionFromAgyToken(
   }
 
   const name = options.name || resolvedEmail || "Antigravity CLI (imported)";
-  const degradedProject = antigravityDegradedProjectState("agy", {
-    projectId: enriched.projectId ?? "",
-    providerSpecificData: { projectId: enriched.projectId ?? "", clientProfile: "cli" },
-  });
 
   const connection = await createProviderConnection({
     provider: "agy",
