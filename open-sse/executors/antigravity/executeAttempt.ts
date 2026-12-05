@@ -12,7 +12,12 @@ import {
 // (file-size cap), mirroring the existing antigravity/streamingPassthrough.ts and
 // antigravity/sseCollect.ts submodule pattern.
 import { mergeAbortSignals, type ExecutorLog } from "../base.ts";
+import {
+  PROXY_FETCH_NO_REPLAY,
+  type FetchWithDispatcherOptions,
+} from "../../utils/proxyFetchTransportSupport.ts";
 import { applyFingerprint, isCliCompatEnabled } from "../../config/cliFingerprints.ts";
+import { selectAntigravityEffortTier } from "../../config/antigravityModelAliases.ts";
 import { copyAntigravityRequestForSerialization } from "./requestSerializationCopy.ts";
 import {
   buildAntigravityUpstreamError,
@@ -40,6 +45,7 @@ import {
   isAntigravityTrajectoryAclWritten,
   markAntigravityTrajectoryAclWritten,
   refreshAntigravityRequestIdTimestamp,
+  resolveAntigravityModelEnum,
 } from "../../services/antigravityIdentity.ts";
 import { buildAntigravityWriteTrajectoryAclsUrl } from "../../config/antigravityUpstream.ts";
 import { getAntigravityContentHeaders } from "../../services/antigravityHeaders.ts";
@@ -202,7 +208,7 @@ async function observeTimedAntigravitySend(
  */
 export async function fetchAntigravityWithReadinessTimeout(
   url: string,
-  init: RequestInit,
+  init: FetchWithDispatcherOptions,
   timeoutMs = FETCH_TIMEOUT_MS,
   metadata?: HttpAttemptMetadata,
   timing?: PhysicalSendTiming
@@ -336,6 +342,16 @@ function getRequestTargetModel(body: Record<string, unknown>): string {
   return typeof target === "string" && target.length > 0 ? target : "unknown";
 }
 
+function updateAntigravityRetryModelEnum(body: Record<string, unknown>, model: string): void {
+  const request = body.request as Record<string, unknown> | undefined;
+  if (!request) return;
+  const labels = { ...(request.labels as Record<string, unknown>) };
+  const modelEnum = resolveAntigravityModelEnum(model);
+  if (modelEnum) labels.model_enum = modelEnum;
+  else delete labels.model_enum;
+  body.request = { ...request, labels };
+}
+
 /** Sanitize unsupported schema metadata, then apply credits-first injection for one attempt. */
 export function finalizeAntigravityRequestBody(
   transformed: Record<string, unknown>,
@@ -363,6 +379,7 @@ function dumpAntigravityRequestDebug(
   clientProfile: unknown,
   log: SafeAntigravityLog
 ): void {
+  if (typeof log.debug !== "function") return;
   const safeHeaders = { ...finalHeaders };
   if (safeHeaders["Authorization"]) safeHeaders["Authorization"] = "Bearer ***";
   log.debug("AG_REQUEST_HEADERS", JSON.stringify(safeHeaders));
@@ -460,7 +477,9 @@ export async function sendAntigravityRequest(
   log: SafeAntigravityLog,
   retryAttempt: number,
   physicalSendCounter: { value: number },
-  correlationId: string | null
+  correlationId: string | null,
+  quotaAutoPing = false,
+  reasoningEffort?: unknown
 ): Promise<{
   response: Response;
   finalHeaders: Record<string, string>;
@@ -483,12 +502,7 @@ export async function sendAntigravityRequest(
     `[Antigravity] Execute - URL: ${url}, Model: ${model}, Target: ${getRequestTargetModel(transformedBody)}, RetryAttempt: ${retryAttempt}`
   );
 
-  // Dump outgoing headers (mask Authorization) and envelope shape for debugging.
-  // Gated behind an explicit typeof check (not just calling log.debug() unconditionally)
-  // so the JSON.stringify work below is skipped entirely when debug logging is off.
-  if (typeof log.debug === "function") {
-    dumpAntigravityRequestDebug(finalHeaders, transformedBody, clientProfile, log);
-  }
+  dumpAntigravityRequestDebug(finalHeaders, transformedBody, clientProfile, log);
 
   await prl.captureCurrentProviderBody(url, finalHeaders, serializedRequest.bodyString, log);
   const physicalSendOrdinal = ++physicalSendCounter.value;
@@ -497,8 +511,8 @@ export async function sendAntigravityRequest(
     `[Antigravity] PhysicalSend - RequestId: ${correlationId ?? "none"}, URL: ${url}, Model: ${model}, PhysicalSend: ${physicalSendOrdinal}, RetryAttempt: ${retryAttempt}`
   );
   // The Antigravity request payload is finite JSON even when the response is streamed.
-  // Keep the upload replayable instead of wrapping it in a one-shot ReadableStream; proxyFetch
-  // can then use its normal replay/fallback path without retaining a duplex upload stream.
+  // Ordinary calls can use the normal replay path with a finite upload. A quota
+  // auto-ping must not be resent after a transport failure that may have consumed it.
   let response = await fetchAntigravityWithReadinessTimeout(
     url,
     {
@@ -506,6 +520,7 @@ export async function sendAntigravityRequest(
       headers: finalHeaders,
       body: serializedRequest.bodyString,
       signal,
+      [PROXY_FETCH_NO_REPLAY]: quotaAutoPing,
     },
     FETCH_TIMEOUT_MS,
     {
@@ -516,6 +531,10 @@ export async function sendAntigravityRequest(
     },
     { correlationId, ordinal: physicalSendOrdinal }
   );
+
+  if (quotaAutoPing) {
+    return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
+  }
 
   if (response.status === HTTP_STATUS.FORBIDDEN && finalHeaders["x-goog-user-project"]) {
     const retryHeaders = { ...finalHeaders };
@@ -567,17 +586,19 @@ export async function sendAntigravityRequest(
           // module) forms an async ESM init cycle that deadlocks the bundled MCP server
           // on startup (tests/unit/build/mcp-bundle-startup.test.ts).
           const { cleanModelName } = await import("../antigravity.ts");
-          const reResolvedModel = await cleanModelName(
+          const refreshedModel = await cleanModelName(
             model,
             undefined,
             provider,
             credentials.connectionId
           );
+          const reResolvedModel = selectAntigravityEffortTier(refreshedModel, reasoningEffort);
           const retryBody: Record<string, unknown> = {
             ...transformedBody,
             model: reResolvedModel,
             requestId: refreshAntigravityRequestIdTimestamp(transformedBody.requestId),
           };
+          if (clientProfile === "cli") updateAntigravityRetryModelEnum(retryBody, reResolvedModel);
           const reSerialized = serializeAntigravityRequest(provider, headers, retryBody);
           const retryHeaders = reSerialized.headers;
           applyAntigravityClientProfileHeaders(retryHeaders, credentials, retryBody);
@@ -616,9 +637,8 @@ export async function sendAntigravityRequest(
     }
   }
 
-  // A 403 VALIDATION_REQUIRED carries Google's "verify your account" link. The client error
-  // envelope built from this response drops it (the link holds a continuation token), so it
-  // has to be stored here, while the raw body is still in hand (#16532 follow-up).
+  // Capture the reason and the operator's verification link before the client error
+  // envelope drops the upstream details and continuation token (#16532 follow-up).
   await rememberVerificationLink(provider, credentials.connectionId, response, log);
 
   return { response, finalHeaders, upstreamHttpSelection: selectHttpResponse(response) };
@@ -634,7 +654,7 @@ async function rememberVerificationLink(
   response: Response,
   log: SafeAntigravityLog
 ): Promise<void> {
-  // Only a 403 on a persisted connection can carry a verification link.
+  // The challenge is a 403 on a persisted connection.
   if (response.status !== HTTP_STATUS.FORBIDDEN || !connectionId) return;
   try {
     const rawBody = await response.clone().text();
@@ -647,6 +667,7 @@ async function rememberVerificationLink(
       connectionId,
       upstreamErrorBody: rawBody,
       message: "",
+      pauseRouting: true,
     });
   } catch (err) {
     log.warn(
@@ -815,7 +836,12 @@ async function buildUpstreamErrorResult(
     .clone()
     .text()
     .catch(() => "");
-  const errorBody = buildAntigravityUpstreamError(response.status, response.statusText, rawBody);
+  const errorBody = buildAntigravityUpstreamError(
+    response.status,
+    response.statusText,
+    rawBody,
+    response.headers
+  );
   const upstreamDiagnostic = projectAntigravityValidationDiagnostic(response.status, rawBody);
   return {
     upstreamHttpSelection: selectHttpResponse(response),

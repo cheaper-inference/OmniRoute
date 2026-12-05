@@ -220,6 +220,27 @@ test("CLI envelope omits synthetic topK/topP/safetySettings/VALIDATED toolConfig
   assert.match(String(req.sessionId), /^[1-9]\d*$/);
 });
 
+test("CLI model_enum describes the effort-selected envelope model", async () => {
+  const originalTierSelection = process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION;
+  process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION = "true";
+  try {
+    const envelope = await new AntigravityExecutor().transformRequest(
+      "gemini-3.8-flash-high",
+      { reasoning_effort: "low", request: { contents: [] } },
+      true,
+      cliCreds
+    );
+    assert.ok(!(envelope instanceof Response));
+    assert.equal(envelope.model, "gemini-3.8-flash-low");
+    const request = envelope.request as { labels: Record<string, string> };
+    assert.equal(request.labels.model_enum, "MODEL_PLACEHOLDER_M320");
+    assert.equal("reasoning_effort" in envelope, false);
+  } finally {
+    if (originalTierSelection === undefined) delete process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION;
+    else process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION = originalTierSelection;
+  }
+});
+
 test("resolveExecutionCredentials forwards antigravitySessionKey only for antigravity", () => {
   const agCreds = resolveExecutionCredentials({
     credentials: { accessToken: "t", providerSpecificData: {} },

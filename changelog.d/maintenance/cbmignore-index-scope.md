@@ -1,0 +1,1 @@
+- **chore:** `.cbmignore` keeps only the English locale files in the code-graph index, anchors the `_*/` rule to the repository root so nested `__tests__`, `_shared` and `_helpers` folders are indexed again, and re-includes four tracked source folders the indexer skipped by name. The index drops from 1.1M to 239k nodes.

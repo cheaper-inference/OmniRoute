@@ -13,16 +13,21 @@ const { replaceSyncedAvailableModelsForConnection, getSyncedAvailableModelsForCo
 const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
 const { __resetReactiveModelSyncForTests } =
   await import("../../src/lib/providerModels/reactiveModelSync.ts");
-const { seedAntigravityIdeVersionCache } =
+const { seedAntigravityCliVersionCache, seedAntigravityIdeVersionCache } =
   await import("../../open-sse/services/antigravityVersion.ts");
 const literal = "gemini-3.7-flash-high";
 const tiered = "gemini-3.7-flash-tiered";
 const connectionId = "selected-resync-account";
 const originalFetch = globalThis.fetch;
 
-type Wire = { model: string; project: string; requestId: string; request: unknown };
+type Wire = {
+  model: string;
+  project: string;
+  requestId: string;
+  request: { labels: Record<string, string> };
+};
 
-function seed(provider: string) {
+function seed(provider: string, initialModel: string) {
   const db = getDbInstance();
   const now = new Date().toISOString();
   db.prepare(
@@ -33,12 +38,14 @@ function seed(provider: string) {
   db.prepare("INSERT OR REPLACE INTO key_value (namespace,key,value) VALUES (?, ?, ?)").run(
     "syncedAvailableModels",
     `${provider}:${connectionId}`,
-    JSON.stringify([{ id: tiered }])
+    JSON.stringify([{ id: initialModel }])
   );
 }
 
-async function executeResync(provider: string, abortAfterSync = false) {
-  seed(provider);
+async function executeResync(provider: string, abortAfterSync = false, cli = false) {
+  const requestedModel = cli ? "gemini-3.8-flash-high" : literal;
+  const initialModel = cli ? "gemini-3.8-flash-tiered" : tiered;
+  seed(provider, initialModel);
   const wires: Wire[] = [];
   const urls: string[] = [];
   const signals: AbortSignal[] = [];
@@ -56,7 +63,9 @@ async function executeResync(provider: string, abortAfterSync = false) {
       syncCount++;
       // Intercept only HTTP transport. The real reactive-sync/scheduler calls this
       // boundary; the real DB writer persists the synthetic discovery result.
-      await replaceSyncedAvailableModelsForConnection(provider, connectionId, [{ id: literal }]);
+      await replaceSyncedAvailableModelsForConnection(provider, connectionId, [
+        { id: requestedModel },
+      ]);
       if (abortAfterSync) controller.abort(reason);
       return Response.json({ syncedModels: 1 });
     }
@@ -78,15 +87,23 @@ async function executeResync(provider: string, abortAfterSync = false) {
       }
     );
   };
-  const body = { request: { contents: [{ role: "user", parts: [{ text: "hello" }] }] } };
+  const body = {
+    ...(cli && { reasoning_effort: "low" }),
+    request: { contents: [{ role: "user", parts: [{ text: "hello" }] }] },
+  };
   const before = structuredClone(body);
   try {
     const pending = new AntigravityExecutor().execute({
-      model: literal,
+      model: requestedModel,
       body,
       stream: true,
       signal: controller.signal,
-      credentials: { connectionId, accessToken: "synthetic-token", projectId: "synthetic-project" },
+      credentials: {
+        connectionId,
+        accessToken: "synthetic-token",
+        projectId: "synthetic-project",
+        providerSpecificData: { clientProfile: cli ? "cli" : "ide" },
+      },
       log: {
         debug(_scope, message) {
           telemetry.push(message);
@@ -104,17 +121,26 @@ async function executeResync(provider: string, abortAfterSync = false) {
     assert.deepEqual(body, before, "caller request remains unchanged");
     assert.equal(syncCount, 1);
     assert.equal(wires.length, 2);
-    assert.equal(wires[0].model, tiered);
-    assert.equal(wires[1].model, literal);
+    assert.equal(wires[0].model, initialModel);
+    assert.equal(wires[1].model, cli ? "gemini-3.8-flash-low" : literal);
     assert.equal(urls[0], urls[1]);
     assert.notEqual(wires[0].requestId, wires[1].requestId);
-    assert.deepEqual(wires[0].request, wires[1].request);
+    if (cli) {
+      assert.equal(wires[0].request.labels.model_enum, "MODEL_PLACEHOLDER_M322");
+      assert.equal(wires[1].request.labels.model_enum, "MODEL_PLACEHOLDER_M320");
+      assert.deepEqual(wires[1].request, {
+        ...wires[0].request,
+        labels: { ...wires[0].request.labels, model_enum: "MODEL_PLACEHOLDER_M320" },
+      });
+    } else {
+      assert.deepEqual(wires[0].request, wires[1].request);
+    }
     assert.equal(wires[0].project, wires[1].project);
     assert.equal(telemetry.filter((line) => line.includes("[Antigravity] PhysicalSend")).length, 2);
     const stored = await getSyncedAvailableModelsForConnection(provider, connectionId);
     assert.deepEqual(
       stored.map((entry) => entry.id),
-      [literal]
+      [requestedModel]
     );
     if (abortAfterSync) assert.equal(signals[1].reason, reason);
   } finally {
@@ -152,4 +178,21 @@ for (const provider of ["antigravity", "agy"]) {
 }
 test("cancellation after successful resync propagates to the rebuilt retry", async () => {
   await executeResync("antigravity", true);
+});
+
+test("CLI 404 resync reapplies reasoning effort and updates model_enum for the refreshed target", async () => {
+  const originalTierSelection = process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION;
+  const originalTrajectoryAcls = process.env.OMNIROUTE_ANTIGRAVITY_WRITE_TRAJECTORY_ACLS;
+  process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION = "true";
+  delete process.env.OMNIROUTE_ANTIGRAVITY_WRITE_TRAJECTORY_ACLS;
+  seedAntigravityCliVersionCache("1.5.18");
+  try {
+    await executeResync("antigravity", false, true);
+  } finally {
+    if (originalTierSelection === undefined) delete process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION;
+    else process.env.ANTIGRAVITY_EFFORT_TIER_SELECTION = originalTierSelection;
+    if (originalTrajectoryAcls === undefined)
+      delete process.env.OMNIROUTE_ANTIGRAVITY_WRITE_TRAJECTORY_ACLS;
+    else process.env.OMNIROUTE_ANTIGRAVITY_WRITE_TRAJECTORY_ACLS = originalTrajectoryAcls;
+  }
 });
