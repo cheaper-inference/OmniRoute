@@ -32,7 +32,7 @@ test("a pin behind the published CLI is drift even when the other three match", 
   const drift = compareFingerprintPins(
     { ...PINS, "claude-code": "0.0.1" },
     {
-      "claude-code": published("2.1.280"),
+      "claude-code": published("2.1.337"),
       codex: published(PINS.codex),
       copilot: published(PINS.copilot),
       "grok-build": published(PINS["grok-build"]),
@@ -44,7 +44,7 @@ test("a pin behind the published CLI is drift even when the other three match", 
     ["claude-code"]
   );
   assert.equal(drift[0]?.pinned, "0.0.1");
-  assert.equal(drift[0]?.published, "2.1.280");
+  assert.equal(drift[0]?.published, "2.1.337");
 });
 
 test("pins that match the published CLI are not drift", () => {
@@ -90,22 +90,22 @@ test("grok reads the platform binary package, not the launcher", () => {
 });
 
 test("grok's wire version is the platform binary the launcher installs, not the platform package's latest tag", () => {
-  // Captured 2026-09-25: `@xai-official/grok@1.0.41` pins every platform binary
-  // to 1.0.41, and that binary hardcodes `x-grok-client-version: 1.0.41`. The
+  // Captured 2026-09-25: `@xai-official/grok@1.0.104` pins every platform binary
+  // to 1.0.104, and that binary hardcodes `x-grok-client-version: 1.0.104`. The
   // platform package's own `latest` dist-tag is frozen at 0.1.220 (May 2026),
   // so `npm view @xai-official/grok-linux-x64 version` reports a binary nobody
   // installs any more.
   const launcherOptionalDeps = {
-    "@xai-official/grok-linux-x64": "1.0.41",
-    "@xai-official/grok-darwin-arm64": "1.0.41",
+    "@xai-official/grok-linux-x64": "1.0.104",
+    "@xai-official/grok-darwin-arm64": "1.0.104",
   };
   assert.equal(
     platformVersionFromLauncherDeps(launcherOptionalDeps, "@xai-official/grok-linux-x64"),
-    "1.0.41"
+    "1.0.104"
   );
   assert.equal(
     platformVersionFromLauncherDeps([launcherOptionalDeps], "@xai-official/grok-linux-x64"),
-    "1.0.41",
+    "1.0.104",
     "npm view --json wraps the field in an array when the version has two dist-tags"
   );
   assert.equal(platformVersionFromLauncherDeps({}, "@xai-official/grok-linux-x64"), null);
@@ -121,5 +121,5 @@ test("grok's wire version is the platform binary the launcher installs, not the 
 
 test("the grok pin matches the platform binary shipped by the published launcher", () => {
   const grok = FINGERPRINT_SOURCES.find((source) => source.id === "grok-build");
-  assert.equal(grok?.pinned, "1.0.41");
+  assert.equal(grok?.pinned, "1.0.104");
 });

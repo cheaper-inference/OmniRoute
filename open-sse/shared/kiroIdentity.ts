@@ -1,6 +1,6 @@
 import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 
-const KIRO_IDE_VERSION = "1.4.154";
+const KIRO_IDE_VERSION = "1.6.42";
 const KIRO_SDK_VERSION = "1.0.0";
 const KIRO_SDK_CLIENTS = { runtime: "N,E", streaming: "E" } as const;
 

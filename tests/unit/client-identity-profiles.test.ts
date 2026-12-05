@@ -40,7 +40,7 @@ test("getClientIdentityProfileHeaders: unknown profile id falls back to no heade
 
 test("getClientIdentityProfileHeaders: known CLI profiles expose their preset headers", () => {
   const claudeCli = getClientIdentityProfileHeaders("claude-cli");
-  assert.equal(claudeCli["User-Agent"], "claude-cli/2.1.280 (external, cli)");
+  assert.equal(claudeCli["User-Agent"], "claude-cli/2.1.337 (external, cli)");
   assert.equal(claudeCli["X-App"], "cli");
 
   const codexCli = getClientIdentityProfileHeaders("codex-cli");
@@ -48,7 +48,7 @@ test("getClientIdentityProfileHeaders: known CLI profiles expose their preset he
   assert.equal(codexCli.originator, "codex_cli_rs");
 
   const geminiCli = getClientIdentityProfileHeaders("gemini-cli");
-  assert.equal(geminiCli["User-Agent"], "GeminiCLI/0.1.0 (linux; x64)");
+  assert.equal(geminiCli["User-Agent"], "GeminiCLI/0.72.0 (linux; x64)");
 });
 
 test("getClientIdentityProfileHeaders: returns a fresh mutable copy (catalog stays frozen)", () => {
@@ -56,7 +56,7 @@ test("getClientIdentityProfileHeaders: returns a fresh mutable copy (catalog sta
   headers["User-Agent"] = "tampered";
   assert.equal(
     CLIENT_IDENTITY_PROFILES["claude-cli"].headers["User-Agent"],
-    "claude-cli/2.1.280 (external, cli)"
+    "claude-cli/2.1.337 (external, cli)"
   );
 });
 
@@ -104,7 +104,7 @@ test("profile headers merged into customHeaders survive applyCustomHeaders sanit
     true
   ) as Record<string, string>;
 
-  assert.equal(headers["User-Agent"], "claude-cli/2.1.280 (external, cli)");
+  assert.equal(headers["User-Agent"], "claude-cli/2.1.337 (external, cli)");
   assert.equal(headers["X-App"], "cli");
   assert.equal(headers["Authorization"], "Bearer test-key");
 });
@@ -171,7 +171,7 @@ test("DefaultExecutor.execute sends the selected profile's headers for a compati
       },
     });
 
-    assert.equal(capturedHeaders["User-Agent"], "GeminiCLI/0.1.0 (linux; x64)");
+    assert.equal(capturedHeaders["User-Agent"], "GeminiCLI/0.72.0 (linux; x64)");
     assert.equal(capturedHeaders["Authorization"], "Bearer real-key");
   } finally {
     globalThis.fetch = originalFetch;

@@ -19,7 +19,7 @@ test("the registry advertises the CLI client, not the IDE", () => {
   assert.match(headers["User-Agent"], /^CLI\//);
   assert.equal(headers["X-IDE-Type"], "CLI");
   assert.equal(headers["X-IDE-Name"], "CLI");
-  assert.equal(headers["X-IDE-Version"], "2.175.0");
+  assert.equal(headers["X-IDE-Version"], "2.189.0");
 });
 
 test("every model captured in /v3/config is offered", () => {

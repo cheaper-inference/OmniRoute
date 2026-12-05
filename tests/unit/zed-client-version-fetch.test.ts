@@ -1,14 +1,17 @@
 /**
  * GitHub lookup for the advertised Zed editor version.
  *
- * Zed gates hosted completions on x-zed-version. The captured 0.200.0 pin is
+ * Zed gates hosted completions on x-zed-version. The captured 1.31.0 pin is
  * the floor; a newer dotted triple from zed-industries/zed replaces it for
  * 6 hours. A rejected fetch, a non-triple, or an older tag stays on the pin.
  */
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { minorAbove } from "../helpers/versionAbove.ts";
+
 const zed = await import("../../open-sse/executors/zedClientVersion.ts");
+const NEWER = minorAbove(zed.ZED_CLIENT_VERSION, 1);
 
 const ZED_RELEASE_URL = "https://api.github.com/repos/zed-industries/zed/releases/latest";
 
@@ -27,11 +30,11 @@ test("a fetched version newer than the pin is returned", async () => {
   const urls: string[] = [];
   const fetchMock = async (url: string | URL | Request) => {
     urls.push(String(url));
-    return jsonResponse({ tag_name: "v1.22.0" });
+    return jsonResponse({ tag_name: `v${NEWER}` });
   };
 
-  assert.equal(await zed.refreshZedClientVersion(fetchMock as typeof fetch), "1.22.0");
-  assert.equal(zed.getZedClientVersion(), "1.22.0");
+  assert.equal(await zed.refreshZedClientVersion(fetchMock as typeof fetch), NEWER);
+  assert.equal(zed.getZedClientVersion(), NEWER);
   assert.equal(urls.length, 1);
   assert.equal(urls[0], ZED_RELEASE_URL);
 });
@@ -45,5 +48,5 @@ test("a fetch that rejects falls back to the pin", async () => {
     await zed.refreshZedClientVersion(fetchMock as typeof fetch),
     zed.ZED_CLIENT_VERSION
   );
-  assert.equal(zed.getZedClientVersion(), "0.200.0");
+  assert.equal(zed.getZedClientVersion(), "1.31.0");
 });
