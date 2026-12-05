@@ -14,14 +14,13 @@
 
 import * as vm from "vm";
 
+import { getAllMiddlewareHooks } from "@/lib/db/middleware";
 import {
   type HookMiddleware,
   type HookConfig,
   type PreRequestHookContext,
   type HookResult,
-  type HookScope,
   type HookLogEntry,
-  HookPriority,
 } from "./types";
 
 // ── State (globalThis singleton) ──────────────────────────────────────────
@@ -339,6 +338,7 @@ export function updateHook(name: string, updates: Partial<HookConfig>): boolean 
  * Get a hook config by name.
  */
 export function getHook(name: string): HookConfig | undefined {
+  initPreRequestRegistry();
   return getRegistryState().hooks.get(name);
 }
 
@@ -346,6 +346,7 @@ export function getHook(name: string): HookConfig | undefined {
  * Get all registered hooks.
  */
 export function getAllHooks(): HookConfig[] {
+  initPreRequestRegistry();
   return Array.from(getRegistryState().hooks.values());
 }
 
@@ -382,6 +383,7 @@ export async function runHooks(
   context: PreRequestHookContext;
   response?: { status: number; body: Record<string, unknown> };
 }> {
+  initPreRequestRegistry();
   const state = getRegistryState();
   const hooks = Array.from(state.hooks.values())
     .filter(
@@ -479,9 +481,22 @@ export function getHookLogs(hookName?: string, limit = 50): HookLogEntry[] {
 
 /**
  * Initialize registry (idempotent).
+ * Loads persisted hooks from the database into the runtime registry (#21423).
  */
 export function initPreRequestRegistry(): void {
-  getRegistryState().initialized = true;
+  const state = getRegistryState();
+  if (state.initialized) return;
+  state.initialized = true;
+
+  try {
+    const hooks = getAllMiddlewareHooks();
+    if (Array.isArray(hooks)) {
+      loadHooksFromConfig(hooks);
+    }
+  } catch (err) {
+    // Fail-open if DB is not initialized yet or in mock test environment
+    console.warn("[Middleware] Failed to load hooks from database on startup:", err);
+  }
 }
 
 /**
@@ -495,6 +510,17 @@ export function clearAllHooks(): void {
 }
 
 /**
+ * Reset the registry completely including initialization flag (for testing).
+ */
+export function resetPreRequestRegistry(): void {
+  const state = getRegistryState();
+  state.hooks.clear();
+  state.middlewares.clear();
+  state.logs = [];
+  state.initialized = false;
+}
+
+/**
  * Get registry stats for health monitoring.
  */
 export function getRegistryStats(): {
@@ -504,6 +530,7 @@ export function getRegistryStats(): {
   comboScopedHooks: number;
   recentLogs: number;
 } {
+  initPreRequestRegistry();
   const state = getRegistryState();
   const hooks = Array.from(state.hooks.values());
   return {
