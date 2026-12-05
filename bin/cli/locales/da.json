@@ -1307,7 +1307,7 @@
     "scaffold": "Opret en skabelon til et nyt plugin"
   },
   "launch": {
-    "description": "Start Claude Code med forbindelse til OmniRoute (lokalt eller eksternt, med --profile)",
+    "description": "Start et AI-kodningsværktøj rettet mod OmniRoute: omniroute launch <tool> (Claude Code, når intet værktøj er angivet)",
     "token": "Token, som Claude-klienten skal sende (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute kan ikke nås på {port}. Start den med 'omniroute serve'.",
     "notFound": "'claude'-CLI'en blev ikke fundet i PATH.",

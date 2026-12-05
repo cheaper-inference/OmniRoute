@@ -1307,7 +1307,7 @@
     "scaffold": "Genereer de basisstructuur voor een nieuwe plug-in"
   },
   "launch": {
-    "description": "Start Claude Code, gericht op OmniRoute (lokaal of extern, met --profile)",
+    "description": "Start een AI-codeertool die op OmniRoute is gericht: omniroute launch <tool> (Claude Code als er geen tool is opgegeven)",
     "token": "Token die de Claude-client moet verzenden (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute is niet bereikbaar op {port}. Start het met 'omniroute serve'.",
     "notFound": "De 'claude'-CLI is niet gevonden in PATH.",

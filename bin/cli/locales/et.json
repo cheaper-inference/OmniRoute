@@ -1307,7 +1307,7 @@
     "scaffold": "Loo uue plugina põhistruktuur"
   },
   "launch": {
-    "description": "Käivita Claude Code, mis suunatakse OmniRoute'i (kohalik või kaug, koos lipuga --profile)",
+    "description": "Käivita OmniRoute'ile suunatud AI-kodeerimistööriist: omniroute launch <tool> (Claude Code, kui tööriista pole nimetatud)",
     "token": "Token, mille Claude klient peaks saatma (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ei ole aadressil {port} kättesaadav. Käivita see käsuga 'omniroute serve'.",
     "notFound": "'claude' CLI-d ei leitud PATH-ist.",
