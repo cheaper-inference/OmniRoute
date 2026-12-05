@@ -6,6 +6,10 @@
  * httpOnly cookie (the cookie holds the lookup id, not the WebAuthn challenge).
  * Registration challenges are also bound to the dashboard session id.
  */
+// Must stay the first import. @simplewebauthn/server reaches tsyringe through @peculiar/x509 2.x,
+// which needs this polyfill loaded first. Turbopack's production scope hoisting can evaluate
+// tsyringe ahead of the library's own polyfill import ("tsyringe requires a reflect polyfill").
+import "reflect-metadata";
 import { createHmac, randomBytes } from "node:crypto";
 import net from "node:net";
 import {

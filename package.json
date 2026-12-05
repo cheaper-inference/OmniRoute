@@ -437,6 +437,7 @@
     "react-markdown": "^10.1.0",
     "react-reconciler": "^0.33.0",
     "recharts": "^3.8.1",
+    "reflect-metadata": "0.2.2",
     "remark-gfm": "^4.0.1",
     "safe-regex": "^2.1.1",
     "selfsigned": "^5.5.0",
