@@ -1,1 +1,0 @@
-- **fix(codex):** Tool schemas with `uniqueItems` no longer break Codex requests. (thanks @mrnim94)

@@ -1307,7 +1307,7 @@
     "scaffold": "Δημιουργία βασικής δομής νέου πρόσθετου"
   },
   "launch": {
-    "description": "Εκκίνηση του Claude Code που δείχνει στο OmniRoute (τοπικά ή απομακρυσμένα, με --profile)",
+    "description": "Εκκινήστε ένα εργαλείο προγραμματισμού AI που στοχεύει στο OmniRoute: omniroute launch <tool> (Claude Code όταν δεν έχει καθοριστεί εργαλείο)",
     "token": "Διακριτικό που θα αποστέλλει ο Claude client (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Το OmniRoute δεν είναι προσβάσιμο στη θύρα {port}. Εκκινήστε το με 'omniroute serve'.",
     "notFound": "Το CLI 'claude' δεν βρέθηκε στο PATH.",

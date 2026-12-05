@@ -1307,7 +1307,7 @@
     "scaffold": "ایک نئے پلگ اِن کا بنیادی ڈھانچہ تیار کریں"
   },
   "launch": {
-    "description": "OmniRoute کی جانب اشارہ کرتے ہوئے Claude Code چلائیں (مقامی یا ریموٹ، --profile کے ساتھ)",
+    "description": "OmniRoute کی جانب متعین AI کوڈنگ ٹول لانچ کریں: omniroute launch <tool> (اگر کسی ٹول کا نام نہ دیا جائے تو Claude Code)",
     "token": "وہ ٹوکن جو Claude کلائنٹ کو بھیجنا چاہیے (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute سے {port} پر رابطہ نہیں ہو پا رہا۔ اسے 'omniroute serve' کے ساتھ شروع کریں۔",
     "notFound": "'claude' CLI، PATH میں نہیں ملا۔",

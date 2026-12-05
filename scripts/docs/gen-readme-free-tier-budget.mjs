@@ -8,9 +8,10 @@
 // snapshot (scripts/docs/readmeFacts.mjs), so regenerating on any branch reproduces the committed
 // card and only `npm run release:refresh-derived` moves it.
 //
-// The starred row sum is the headline. The footer explains how it is counted and gives the
-// recurring figure and, when signup credits raise it, the first-month figure. Those labels come
-// from the facts probe; fmtTokens() formats only the amounts in the body of the card.
+// The starred row sum is the headline. A note below the current-month strip explains how it is
+// counted and gives the recurring figure and, when signup credits raise it, the first-month
+// figure. Those labels come from the facts probe; fmtTokens() formats only the amounts in the
+// body of the card.
 // Output lives in docs/diagrams/free-tier-budget.svg.
 // tests/unit/docs/readme-free-tier-budget-svg.test.ts fails when the committed file no longer
 // matches this generator, and runs the counts gate's own validators on it (catalog entries,
@@ -28,12 +29,22 @@ import { svgOpen, gridDefs, esc, roleWidth } from "./readme-diagram-theme.mjs";
 import { README_FACTS, RF, readmeFact } from "./readmeFacts.mjs";
 
 const W = 1200;
-// The canvas with up to BASE_POOL_ROWS rows in the pool grid. Each row beyond that pushes what
-// sits below the grid down by one row and makes the canvas one row taller.
-const H = 914;
 const BASE_POOL_ROWS = 5;
+const POOL_FIRST_Y = 452;
 const POOL_ROW_PITCH = 30;
 const SIGNUP_SECTION_HEIGHT = 68;
+const FOOTER_OFFSET = 198;
+const FOOTER_H = 60;
+const NOTE_BASELINE_OFFSET = 18;
+const NOTE_LINE_PITCH = 16;
+// Base canvas with up to five pool rows, signup credits and a one-line note, plus bottom margin.
+const H =
+  POOL_FIRST_Y +
+  (BASE_POOL_ROWS - 1) * POOL_ROW_PITCH +
+  FOOTER_OFFSET +
+  FOOTER_H +
+  NOTE_BASELINE_OFFSET +
+  20;
 const NUMBER_WORDS = [
   "zero",
   "one",
@@ -135,7 +146,7 @@ export function buildFreeTierBudgetModel() {
 
   // Layout rows derived from the data.
   const gridRows = Math.ceil(pools.length / 4);
-  const lastRowY = 452 + (gridRows - 1) * POOL_ROW_PITCH;
+  const lastRowY = POOL_FIRST_Y + (gridRows - 1) * POOL_ROW_PITCH;
   const creditChips = fitChips(
     hasFirstMonthCredits ? oneTime.map((r) => `${r.provider} ${fmtTokens(r.v)}`) : [],
     60,
@@ -155,6 +166,16 @@ export function buildFreeTierBudgetModel() {
     kicker: ["FREE-TIER BUDGET · LIVE ON ", "/dashboard/free-tiers"],
     hero: [`${RF.rowSumTotalLabel}*`],
     heroLabel: ["FREE TOKENS / MONTH"],
+    stats: [
+      String(RF.providers),
+      "AI PROVIDERS",
+      RF.hasFreeLabel,
+      "WITH A FREE OFFER",
+      String(RF.freeAccessRows),
+      "FREE-ACCESS CATALOG ROWS",
+      String(RF.freePublishedPools),
+      "PUBLISHED QUOTA POOLS",
+    ],
     heroMeta: [
       `${RF.freePublishedPools} pools with a published quota`,
       " · ",
@@ -238,13 +259,27 @@ const dotClass = (i) => (i === 0 ? "accent stroke-ink" : tone(i));
 export async function renderReadmeFreeTierBudget() {
   const M = buildFreeTierBudgetModel();
   const C = M.copy;
-  const footerH = 128;
   const footerNoteX = 356 + Math.ceil(roleWidth("lbl", C.footer[1])) + 28;
+  const noteW = 1080;
+  const joinedNote = C.note.join(" ");
+  const noteLines = roleWidth("label-sm", joinedNote) <= noteW ? [joinedNote] : C.note;
+  for (const line of noteLines) {
+    const width = roleWidth("label-sm", line);
+    if (width > noteW) {
+      throw new Error(
+        `free-tier-budget: a footnote line is ${Math.ceil(width)} px wide and exceeds the ${noteW} px available below the current-month strip`
+      );
+    }
+  }
 
   const base = M.lastRowY; // 572 with five grid rows
   const omittedHeight = M.hasFirstMonthCredits ? 0 : SIGNUP_SECTION_HEIGHT;
   const lowerBase = base - omittedHeight;
-  const height = H + Math.max(0, M.gridRows - BASE_POOL_ROWS) * POOL_ROW_PITCH - omittedHeight;
+  const height =
+    H +
+    Math.max(0, M.gridRows - BASE_POOL_ROWS) * POOL_ROW_PITCH -
+    omittedHeight +
+    (noteLines.length - 1) * NOTE_LINE_PITCH;
   const Y = {
     credits: base + 50,
     chips: base + 60,
@@ -253,8 +288,34 @@ export async function renderReadmeFreeTierBudget() {
     uchips: lowerBase + 130,
     boost: lowerBase + 146,
     sep: lowerBase + 174,
-    foot: lowerBase + 198,
+    foot: lowerBase + FOOTER_OFFSET,
   };
+
+  const statsX = 716;
+  const statsY = 92;
+  const statsW = 424;
+  const statsH = 208;
+  const statColumnPitch = 196;
+  // The label under the big figure shares a baseline with the panel's bottom row of labels.
+  const statsLabelBottom = statsY + 72 + 92 + 24;
+  const headlineY = statsLabelBottom - 38;
+  const stats = [];
+  for (let i = 0; i < C.stats.length; i += 2) {
+    const col = (i / 2) % 2;
+    const row = Math.floor(i / 4);
+    const x = statsX + 36 + col * statColumnPitch;
+    const y = statsY + 72 + row * 92;
+    const maxWidth = col === 0 ? statColumnPitch - 16 : statsX + statsW - x - 24;
+    if (roleWidth("num", C.stats[i]) > maxWidth || roleWidth("lbl", C.stats[i + 1]) > maxWidth) {
+      throw new Error(
+        `free-tier-budget: stat "${C.stats[i + 1]}" exceeds its ${maxWidth} px column`
+      );
+    }
+    stats.push(
+      `  <text x="${x}" y="${y}" class="num">${esc(C.stats[i])}</text>\n` +
+        `  <text x="${x}" y="${y + 24}" class="lbl">${esc(C.stats[i + 1])}</text>\n`
+    );
+  }
 
   // Budget bar segments: 7px floor each, 1px gaps, the rest proportional to the pool budget.
   const BAR_X = 60;
@@ -272,7 +333,7 @@ export async function renderReadmeFreeTierBudget() {
 
   const grid = M.pools.map((p, i) => {
     const cx = 66 + (i % 4) * 280;
-    const cy = 452 + Math.floor(i / 4) * POOL_ROW_PITCH;
+    const cy = POOL_FIRST_Y + Math.floor(i / 4) * POOL_ROW_PITCH;
     return (
       `    <circle cx="${cx}" cy="${cy}" r="5" class="${dotClass(i)}"${i === 0 ? ' stroke-width="1"' : ""}/>` +
       `<text x="${cx + 12}" y="${cy + 4}" class="label">${esc(C.poolNames[i])}<tspan style="fill:var(--muted)">${esc(C.poolValues[i])}</tspan></text>`
@@ -311,9 +372,10 @@ export async function renderReadmeFreeTierBudget() {
       `      <stop offset="0%" style="stop-color:var(--surface)" stop-opacity="0.9"/>\n` +
       `      <stop offset="100%" style="stop-color:var(--surface)" stop-opacity="0"/>\n` +
       `    </radialGradient>\n` +
-      `    <path id="ftb-tk1" d="M 376,112 C 480,112 504,144 616,168"/>\n` +
-      `    <path id="ftb-tk2" d="M 392,200 C 480,184 536,176 640,192"/>\n` +
-      `    <path id="ftb-tk3" d="M 376,272 C 480,256 528,232 624,216"/>\n` +
+      // Tokens leave the right edge of the big figure and run into the counts panel.
+      `    <path id="ftb-tk1" d="M 316,${headlineY - 44} C 440,${headlineY - 44} 560,${statsY + 66} 704,${statsY + 66}"/>\n` +
+      `    <path id="ftb-tk2" d="M 316,${headlineY - 22} C 450,${headlineY - 22} 560,${statsY + 112} 704,${statsY + 112}"/>\n` +
+      `    <path id="ftb-tk3" d="M 316,${headlineY} C 440,${headlineY} 560,${statsY + 158} 704,${statsY + 158}"/>\n` +
       `    <clipPath id="ftb-bar-shape"><rect x="60" y="372" width="1080" height="18" rx="9"/></clipPath>\n` +
       `    <clipPath id="ftb-bar-reveal">\n` +
       `      <rect x="60" y="372" width="0" height="18">\n` +
@@ -326,7 +388,7 @@ export async function renderReadmeFreeTierBudget() {
       // header
       `  <text x="60" y="52" class="kicker">${esc(C.kicker[0])}<tspan style="fill:var(--ink)">${esc(C.kicker[1])}</tspan></text>\n` +
       // hero (left)
-      `  <ellipse cx="280" cy="180" rx="270" ry="130" fill="url(#ftb-glow)"><animate attributeName="rx" values="250;290;250" dur="4s" repeatCount="indefinite"/></ellipse>\n` +
+      `  <ellipse cx="280" cy="${headlineY - 48}" rx="270" ry="130" fill="url(#ftb-glow)"><animate attributeName="rx" values="250;290;250" dur="4s" repeatCount="indefinite"/></ellipse>\n` +
       `  <g class="ink">\n` +
       ["ftb-tk1", "ftb-tk2", "ftb-tk3"]
         .map(
@@ -336,9 +398,12 @@ export async function renderReadmeFreeTierBudget() {
         )
         .join("\n") +
       `\n  </g>\n` +
-      `  <text x="60" y="228" class="headline">${esc(C.hero[0])}</text>\n` +
-      `  <text x="62" y="266" class="kicker">${esc(C.heroLabel[0])}</text>\n` +
-      `  <text x="62" y="326" class="label-sm" style="fill:var(--muted)"><tspan style="fill:var(--ink)">${esc(C.heroMeta[0])}</tspan>${esc(C.heroMeta[1])}<tspan style="fill:var(--ink)">${esc(C.heroMeta[2])}</tspan>${esc(C.heroMeta[3])}</text>\n` +
+      `  <text x="60" y="${headlineY}" class="headline">${esc(C.hero[0])}</text>\n` +
+      `  <text x="62" y="${statsLabelBottom}" class="kicker">${esc(C.heroLabel[0])}</text>\n` +
+      `  <rect x="${statsX}" y="${statsY}" width="${statsW}" height="${statsH}" rx="12" class="surface" stroke-width="1"/>\n` +
+      `  <rect x="${statsX}" y="${statsY}" width="6" height="${statsH}" rx="3" class="accent"/>\n` +
+      stats.join("") +
+      `  <text x="62" y="326" class="label-sm" style="fill:var(--muted)">${esc(C.heroMeta.join(""))}</text>\n` +
       `  <text x="1140" y="326" text-anchor="end" class="label-sm" style="fill:var(--muted)">${esc(C.ladder[0])}</text>\n` +
       // budget bar
       `  <text x="60" y="356" class="lbl">${esc(C.barTitle[0])}<tspan style="fill:var(--ink)">${esc(C.barTitle[1])}</tspan></text>\n` +
@@ -359,7 +424,7 @@ export async function renderReadmeFreeTierBudget() {
       `  <text x="760" y="${Y.boost}" class="label"><tspan style="fill:var(--warn)">${esc(C.boost[0])}</tspan>${esc(C.boost[1])}<tspan style="fill:var(--ok)">${esc(C.boost[2])}</tspan></text>\n` +
       `  <text x="60" y="${Y.sep}" class="label-sm" style="fill:var(--muted)">${esc(C.separately[0])}</text>\n` +
       // footer strip
-      `  <rect x="60" y="${Y.foot}" width="1080" height="${footerH}" rx="12" class="surface" stroke-width="1"/>\n` +
+      `  <rect x="60" y="${Y.foot}" width="1080" height="${FOOTER_H}" rx="12" class="surface" stroke-width="1"/>\n` +
       `  <text x="84" y="${Y.foot + 22}" class="lbl">${esc(C.footer[0])}</text>\n` +
       `  <rect x="84" y="${Y.foot + 30}" width="240" height="8" rx="4" class="surface-muted rule" stroke-width="1"/>\n` +
       `  <rect x="85" y="${Y.foot + 31}" width="132" height="6" rx="3" class="ink"/>\n` +
@@ -368,11 +433,10 @@ export async function renderReadmeFreeTierBudget() {
       `  <circle cx="344" cy="${Y.foot + 34}" r="3.5" class="ok"><animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite"/></circle>\n` +
       `  <text x="356" y="${Y.foot + 38}" class="lbl" style="fill:var(--ok)">${esc(C.footer[1])}</text>\n` +
       `  <text x="${footerNoteX}" y="${Y.foot + 38}" class="label-sm" style="fill:var(--muted)">${esc(C.footer[2])}<tspan style="fill:var(--warn)">${esc(C.footer[3])}</tspan>${esc(C.footer[4])}</text>\n` +
-      `  <line x1="84" y1="${Y.foot + 56}" x2="1116" y2="${Y.foot + 56}" class="rule" stroke-width="1"/>\n` +
-      C.note
+      noteLines
         .map(
           (line, i) =>
-            `  <text x="84" y="${Y.foot + 84 + i * 20}" class="label">${esc(line)}</text>\n`
+            `  <text x="60" y="${Y.foot + FOOTER_H + NOTE_BASELINE_OFFSET + i * NOTE_LINE_PITCH}" class="label-sm" style="fill:var(--muted)">${esc(line)}</text>\n`
         )
         .join("") +
       "</svg>\n"
