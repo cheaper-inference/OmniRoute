@@ -1,0 +1,2 @@
+- **fix(api):** an assistant `tool_calls[].function.name` that is not a string (for example a number or an object) now returns a 400 (`messages[N].tool_calls[M].function.name: Expected a string`) instead of a 500 "fnName.trim is not a function"
+- **fix(kimi):** a Kimi Coding API-key connection (`kimi-coding-apikey`) that gets the "usage limit for this billing cycle" 403 now reads its usage first, like `kimi-coding`, so a temporary request window recovers at its reset time instead of marking the connection out of credits
