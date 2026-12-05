@@ -1,1 +1,0 @@
-- **fix(usage):** Streaming OpenAI to Claude responses now read a flat `usage.cached_tokens` (Moonshot / Kimi style) as the cache hit, so the Claude `usage` of a stream matches the non-streaming one (`cache_read_input_tokens` set, `input_tokens` without the cached part).
