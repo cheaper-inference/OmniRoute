@@ -733,6 +733,8 @@ export async function validateInnerAiProvider({ apiKey }: any) {
         credEmail = possibleEmail;
       }
     }
+    // A pasted cookie line carries more cookies after the token: keep the first value.
+    token = token.split(";")[0].trim();
 
     if (!credEmail) {
       return {
