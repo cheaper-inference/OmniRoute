@@ -1,1 +1,0 @@
-- **fix(veoaifree-web):** the homepage and admin-ajax replies are now read under the request timeout and the caller's abort signal, so a body that stalls after its headers no longer pins the request
