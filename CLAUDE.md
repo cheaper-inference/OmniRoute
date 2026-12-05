@@ -562,3 +562,19 @@ When parsing streaming LLM responses (e.g. Responses API), check if a chunk repr
 ### 3. Database Handles in Tests
 
 Ensure that any unit tests that trigger database migrations or establish SQLite connections call `resetDbInstance()` and properly clean up/close all DB handles in a `test.after(...)` hook. Failure to release database connection handles will cause Node's native test runner to hang indefinitely.
+
+---
+
+## Agent skills
+
+### Issue tracker
+
+Issues 存放在 GitHub Issues（`jayson92827/omniroute`，使用 `gh` CLI）。See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+使用默认五个 triage labels：`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`。See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context：repo 根目录 `GLOSSARY.md` + `docs/adr/`。See `docs/agents/domain.md`.
