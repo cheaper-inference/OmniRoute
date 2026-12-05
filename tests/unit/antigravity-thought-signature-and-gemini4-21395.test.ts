@@ -8,8 +8,8 @@
  *      instead of unconditionally injecting `skip_thought_signature_validator`, and
  *      emit unsigned parallel sibling `functionCall` parts natively (without the
  *      sentinel) when an earlier `functionCall` in the same turn has a real signature.
- *   3. `isGeminiTrailingModelTurnRejectingModel` must cover `gemini-4-*` (excluding
- *      image models) so trailing assistant/model turns are stripped before upstream.
+ *   3. Owner option 3: `isGeminiTrailingModelTurnRejectingModel` keeps the base scope,
+ *      so `gemini-4-*` is in the trailing-turn family only on Vertex.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -376,12 +376,14 @@ test("openaiToCloudCodeGeminiRequest respects signaturelessToolCallMode: context
   assert.equal(serialized.includes("previous_tool_result_context"), true);
 });
 
-test("gemini-4-* models strip trailing model turns while keeping gemini-4 image models untouched", () => {
-  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4-hydrogen-medium"), true);
-  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4-argon-high"), true);
-  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4.0-pro"), true);
-  assert.equal(isGeminiTrailingModelTurnRejectingModel("agy/gemini-4-hydrogen-medium"), true);
-  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4-pro-image"), false);
+test("gemini-4-* stays outside the trailing-turn family except on Vertex (owner option 3)", () => {
+  // The owner kept the base rule for #21439: Gemini 4.x is not in the trailing model turn
+  // family on Antigravity or the direct Gemini path; Vertex keeps its own Gemini 4.x scope.
+  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4-hydrogen-medium"), false);
+  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4-argon-high"), false);
+  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4-argon-high", "vertex"), true);
+  assert.equal(isGeminiTrailingModelTurnRejectingModel("vertex/gemini-4-argon", "vertex"), true);
+  assert.equal(isGeminiTrailingModelTurnRejectingModel("gemini-4-pro-image", "vertex"), false);
 
   const prefillBody = {
     messages: [
@@ -390,15 +392,10 @@ test("gemini-4-* models strip trailing model turns while keeping gemini-4 image 
     ],
   };
 
-  const agy = openaiToAntigravityRequest("gemini-4-hydrogen-medium", prefillBody, false, {
-    projectId: "proj-21395",
-  } as never) as AntigravityEnvelope;
-  assert.equal(agy.request.contents[agy.request.contents.length - 1]?.role, "user");
-
   const direct = openaiToGeminiRequest("gemini-4-hydrogen-medium", prefillBody, false) as {
     contents: GeminiContent[];
   };
-  assert.equal(direct.contents[direct.contents.length - 1]?.role, "user");
+  assert.equal(direct.contents[direct.contents.length - 1]?.role, "model");
 });
 
 test("ANTIGRAVITY_ALLOW_SIGNATURE_BYPASS=1 explicitly re-enables sentinel for unsigned turns but still skips it for signed parallel siblings", () => {
