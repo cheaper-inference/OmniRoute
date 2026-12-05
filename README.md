@@ -12,7 +12,7 @@
 
 **Created by [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 411 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 411 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 411 providers — 130+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 411 AI providers · 130+ with a free offer · 22 routing strategies · $0 to start. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
 </div>
 
@@ -78,13 +78,13 @@ Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live d
 
 <table>
   <tr>
-    <td align="center" width="25%"><b>394</b><br/><sub>providers</sub></td>
-    <td align="center" width="25%"><b>1,539</b><br/><sub>unique chat model IDs</sub></td>
-    <td align="center" width="25%"><b>140+</b><br/><sub>providers flagged with a free offer</sub></td>
+    <td align="center" width="25%"><b>411</b><br/><sub>providers</sub></td>
+    <td align="center" width="25%"><b>1,608</b><br/><sub>unique chat model IDs</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>providers flagged with a free offer</sub></td>
     <td align="center" width="25%"><b>22</b><br/><sub>public routing strategies</sub></td>
   </tr>
   <tr>
-    <td colspan="4" align="center"><sub>Chat counts measured in v3.8.54 (17 November 2026): 1,539 IDs across 3,186 provider/model pairs. The free-offer label follows the catalog audit below.</sub></td>
+    <td colspan="4" align="center"><sub>Chat counts measured in v3.8.55 (5 December 2026): 1,608 IDs across 3,324 provider/model pairs. The free-offer label follows the catalog audit below.</sub></td>
   </tr>
 </table>
 
@@ -226,7 +226,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # The Promise
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 411 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 411 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 40 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 411 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 411 providers · up to 95% token savings on eligible workloads · $0 to start with 130+ providers with a free offer and 40 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
@@ -427,7 +427,7 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
 
 ## What Sets OmniRoute Apart
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 411 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 411 providers, 130+ providers with a free offer, 22 routing strategies, 13-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
 <sub>📊 Full methodology &amp; per-feature detail vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -693,9 +693,9 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 411 registered providers. 140+ flagged with a free offer. 50 with free access: 47 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 296 catalog rows with free access, 262 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 411 registered providers. 130+ flagged with a free offer. 50 with free access: 47 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 296 catalog rows with free access, 262 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
-<sub>Chat catalog: static model lists from 250 of the providers, 3,186 provider/model pairs, 1,539 distinct raw model IDs.</sub>
+<sub>Chat catalog: static model lists from 254 of the providers, 3,324 provider/model pairs, 1,608 distinct raw model IDs.</sub>
 
 ### Every major lab — through one endpoint
 

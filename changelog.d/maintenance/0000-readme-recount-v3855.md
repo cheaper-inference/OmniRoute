@@ -1,0 +1,1 @@
+- **docs(readme):** re-measure the README provider total, the free-offer label and the chat-catalog counts (model IDs, provider/model pairs, providers with a static model list) for v3.8.55, and align the diagram alt texts with the numbers their SVGs show.
