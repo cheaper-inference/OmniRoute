@@ -78,13 +78,13 @@ Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live d
 
 <table>
   <tr>
-    <td align="center" width="25%"><b>411</b><br/><sub>providers</sub></td>
-    <td align="center" width="25%"><b>1,608</b><br/><sub>unique chat model IDs</sub></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>providers</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>unique chat model IDs</sub></td>
     <td align="center" width="25%"><b>130+</b><br/><sub>providers flagged with a free offer</sub></td>
     <td align="center" width="25%"><b>22</b><br/><sub>public routing strategies</sub></td>
   </tr>
   <tr>
-    <td colspan="4" align="center"><sub>Chat counts measured in v3.8.55 (5 December 2026): 1,608 IDs across 3,324 provider/model pairs. The free-offer label follows the catalog audit below.</sub></td>
+    <td colspan="4" align="center"><sub>Chat counts measured in v3.8.55 (5 December 2026): 1,614 IDs across 3,335 provider/model pairs. The free-offer label follows the catalog audit below.</sub></td>
   </tr>
 </table>
 
@@ -695,7 +695,7 @@ Each number counts something different. None of them is added to another.
 
 <img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 411 registered providers. 130+ flagged with a free offer. 50 with free access: 47 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 296 catalog rows with free access, 262 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
-<sub>Chat catalog: static model lists from 254 of the providers, 3,324 provider/model pairs, 1,608 distinct raw model IDs.</sub>
+<sub>Chat catalog: static model lists from 255 of the providers, 3,335 provider/model pairs, 1,614 distinct raw model IDs.</sub>
 
 ### Every major lab — through one endpoint
 
