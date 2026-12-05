@@ -1,1 +1,0 @@
-- **fix(readme):** Restore the v3.8.54 spacing of the hero stats, add a panel with the provider and catalog counts beside the free-tier budget headline, mute the small counts under it, and move the starred-total footnote below both cards in small muted type.
