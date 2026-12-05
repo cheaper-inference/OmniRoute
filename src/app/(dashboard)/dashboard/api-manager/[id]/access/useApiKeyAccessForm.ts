@@ -1,6 +1,7 @@
 import { MCP_CONNECT_SCOPE } from "@/shared/constants/managementScopes";
 import { COMPRESSION_READ_SCOPE } from "@/shared/constants/mcpScopes";
 import { useState, useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { SELF_ACCOUNT_QUOTA_SCOPE, SELF_USAGE_SCOPE } from "@/shared/constants/selfServiceScopes";
 import { hasProviderQuotaBypassScope } from "@/shared/constants/apiKeyPolicyScopes";
@@ -122,6 +123,7 @@ export interface ApiKeyAccessData {
   allowedEndpoints?: string[] | null;
   streamDefaultMode?: StreamDefaultMode | null;
   compressionEnabled?: boolean | null;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean | null;
   allowCcDiscoveryAliases?: boolean | null;
   catalogScope?: CatalogScope | null;
@@ -174,6 +176,7 @@ export interface ApiKeyAccessFormState {
   bypassProviderQuotaPolicyEnabled: boolean;
   streamDefaultMode: StreamDefaultMode;
   compressionEnabled: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos: boolean;
   allowCcDiscoveryAliases: boolean;
   catalogScope: CatalogScope;
@@ -317,6 +320,7 @@ function initialScopeState(apiKey: StoredApiKey) {
 type CatalogBehaviourField =
   | "streamDefaultMode"
   | "compressionEnabled"
+  | "compressionEngines"
   | "allowAutoCombos"
   | "allowCcDiscoveryAliases"
   | "catalogScope"
@@ -352,6 +356,7 @@ function initialCatalogBehaviourState(
   return {
     streamDefaultMode: apiKey?.streamDefaultMode === "json" ? "json" : "legacy",
     compressionEnabled: apiKey?.compressionEnabled !== false,
+    ...(apiKey?.compressionEngines != null && { compressionEngines: apiKey.compressionEngines }),
     allowAutoCombos: apiKey?.allowAutoCombos !== false,
     allowCcDiscoveryAliases: apiKey?.allowCcDiscoveryAliases !== false,
     catalogScope: apiKey?.catalogScope ?? "all",
@@ -479,7 +484,8 @@ function buildAccessSchedule(formState: ApiKeyAccessFormState): AccessSchedule |
 
 export function buildApiKeyAccessPayload(
   formState: ApiKeyAccessFormState,
-  originalKey: ApiKeyAccessData
+  originalKey: ApiKeyAccessData,
+  savedCompressionEngines = originalKey.compressionEngines ?? null
 ): Record<string, unknown> {
   const sanitizedName = sanitizeInput(formState.name);
 
@@ -512,6 +518,7 @@ export function buildApiKeyAccessPayload(
 
   // Endpoints
   const allowedEndpoints = formState.allowAllEndpoints ? [] : formState.selectedEndpoints;
+  const compressionEngines = formState.compressionEngines ?? null;
 
   return {
     name: sanitizedName,
@@ -539,6 +546,9 @@ export function buildApiKeyAccessPayload(
     allowedEndpoints,
     streamDefaultMode: formState.streamDefaultMode,
     compressionEnabled: formState.compressionEnabled,
+    ...(JSON.stringify(compressionEngines) !== JSON.stringify(savedCompressionEngines) && {
+      compressionEngines,
+    }),
     allowAutoCombos: formState.allowAutoCombos,
     allowCcDiscoveryAliases: formState.allowCcDiscoveryAliases,
     catalogScope: formState.catalogScope,
@@ -1132,6 +1142,13 @@ function useBehaviourSetters(setFormState: FormStateSetter) {
     [setFormState]
   );
 
+  const setCompressionEngines = useCallback(
+    (compressionEngines: CompressionEngineId[] | null) => {
+      setFormState((prev) => ({ ...prev, compressionEngines: compressionEngines ?? undefined }));
+    },
+    [setFormState]
+  );
+
   const setChaosModeEnabled = useCallback(
     (chaosModeEnabled: boolean) => {
       setFormState((prev) => ({ ...prev, chaosModeEnabled }));
@@ -1158,6 +1175,7 @@ function useBehaviourSetters(setFormState: FormStateSetter) {
     setAutoResolve,
     setStreamDefaultMode,
     setCompressionEnabled,
+    setCompressionEngines,
     setChaosModeEnabled,
     setAllowUsageCommand,
     setBypassProviderQuotaPolicyEnabled,
@@ -1208,8 +1226,12 @@ export function useApiKeyAccessForm(
   }, [tabErrors]);
 
   const buildPayload = useCallback((): Record<string, unknown> => {
-    return buildApiKeyAccessPayload(formState, initialKey || { id: "", name: "" });
-  }, [formState, initialKey]);
+    return buildApiKeyAccessPayload(
+      formState,
+      initialKey || { id: "", name: "" },
+      initialState.compressionEngines ?? null
+    );
+  }, [formState, initialKey, initialState.compressionEngines]);
 
   /** Adopt the current values as the saved baseline (used right after a successful PATCH). */
   const markClean = useCallback(() => {
