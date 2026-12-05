@@ -43,7 +43,7 @@ let saved: QuotaVisibilityMap;
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-function Harness() {
+function Harness({ data = quota }: { data?: typeof quota }) {
   const visibility = useQuotaVisibility(tr, notify);
   return (
     <>
@@ -51,7 +51,7 @@ function Harness() {
         <div key={id} data-account={id}>
           <QuotaCard
             connection={{ id, provider: "antigravity", name: id, isActive: true }}
-            quota={quota}
+            quota={data}
             loading={false}
             error={null}
             emailsVisible={true}
@@ -162,6 +162,44 @@ it("excludes a hidden critical group from the card color without changing other 
   await act(async () => {
     hide.click();
   });
+  expect(border()).toContain("--color-success");
+  expect(border("account-b")).toContain("--color-error");
+});
+
+it("hides the real gemini_4_argon group together with its argon_weekly row", async () => {
+  const argonQuota: typeof quota = {
+    quotas: [
+      { name: "gemini_session", remainingPercentage: 90 },
+      { name: "argon_weekly", remainingPercentage: 0 },
+    ],
+    raw: {
+      quotaGroups: [
+        groups[0],
+        {
+          id: "gemini_4_argon",
+          displayName: "Gemini 4 Argon",
+          windows: { weekly: { remainingPercentage: 0 } },
+          models: [],
+        },
+      ],
+    },
+  };
+  await act(async () => {
+    root.render(<Harness data={argonQuota} />);
+  });
+  const border = (id = "account-a") =>
+    card(id).querySelector('[data-slot="card"]')?.getAttribute("style");
+  expect(border()).toContain("--color-error");
+  const hide = card().querySelector<HTMLButtonElement>(
+    'button[aria-label="Hide this quota row: Gemini 4 Argon"]'
+  );
+  expect(hide).not.toBeNull();
+  await act(async () => {
+    hide!.click();
+  });
+  expect(headings()).toEqual(["Gemini Models"]);
+  expect(saved["account-a"].hidden).toContain("quota-group:gemini_4_argon");
+  // argon_weekly belongs to the hidden family, so its 0% no longer turns the card red.
   expect(border()).toContain("--color-success");
   expect(border("account-b")).toContain("--color-error");
 });
