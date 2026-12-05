@@ -1,0 +1,1 @@
+- **fix(codex):** GPT-6.2 Sol and Astra use the Codex input window measured on the backend, so local gates no longer reject requests below 872K tokens.

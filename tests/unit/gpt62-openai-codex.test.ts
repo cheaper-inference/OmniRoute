@@ -37,8 +37,8 @@ for (const provider of ["openai", "cx", "codex"]) {
 }
 
 for (const [model, codexWindow] of [
-  [SOL, 500_000],
-  [ASTRA, 272_000],
+  [SOL, 872_000],
+  [ASTRA, 872_000],
 ] as const) {
   test(`${model} reports provider-specific limits and capabilities for selector variants`, () => {
     assert.equal(getModelSpec(`openai/${model}`)?.contextWindow, 1_050_000);
