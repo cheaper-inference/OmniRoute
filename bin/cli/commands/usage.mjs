@@ -57,15 +57,15 @@ const logsSchema = [
 
 function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
   const { output, timeout } = cmd.optsWithGlobals();
-  if (output !== "table" && output !== "json") {
-    process.stderr.write("Antigravity usage supports text and JSON. Use --output json for JSON.\n");
+  if (!["table", "json"].includes(output)) {
+    process.stderr.write(`${t("usage.agy.error.output")}\n`);
     process.exitCode = 1;
     return;
   }
 
   const timeoutMs = Number(timeout);
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
-    process.stderr.write("Antigravity usage requires a positive --timeout in milliseconds.\n");
+    process.stderr.write(`${t("usage.agy.error.timeout_value")}\n`);
     process.exitCode = 1;
     return;
   }
@@ -74,9 +74,7 @@ function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
   const executableName = process.platform === "win32" ? "agy.exe" : "agy";
   const binary = findOnPath(executableName, env.PATH ?? env.Path);
   if (!binary) {
-    process.stderr.write(
-      "Antigravity CLI (agy) was not found on PATH. Install it: https://antigravity.google/docs/cli/tutorial\n"
-    );
+    process.stderr.write(`${t("usage.agy.error.not_found")}\n`);
     process.exitCode = 1;
     return;
   }
@@ -91,11 +89,11 @@ function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
     killSignal: "SIGKILL",
   });
   if (error?.code === "ETIMEDOUT") {
-    process.stderr.write("Antigravity quota lookup timed out.\n");
+    process.stderr.write(`${t("usage.agy.error.timeout")}\n`);
   } else if (error) {
-    process.stderr.write(`Could not run agy usage: ${error.message}\n`);
+    process.stderr.write(`${t("usage.agy.error.execution", { message: error.message })}\n`);
   } else if (signal) {
-    process.stderr.write(`agy usage was interrupted by ${signal}.\n`);
+    process.stderr.write(`${t("usage.agy.error.signal", { signal })}\n`);
   }
   process.exitCode = status ?? 1;
 }
@@ -132,8 +130,8 @@ export function registerUsage(program, { operatorProxyEnv } = {}) {
 
   usage
     .command("agy")
-    .description("Show quota for the locally signed-in Antigravity CLI account")
-    .option("--json", "Write the native quota response as JSON")
+    .description(t("usage.agy.description"))
+    .option("--json", t("usage.agy.json"))
     .action((opts, cmd) => runNativeAgyUsage(opts, cmd, operatorProxyEnv));
 
   // logs

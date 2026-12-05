@@ -37,6 +37,11 @@ export function isNativeAgyUsageCommand(argv) {
   let usageFound = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
+    if (arg === "--") {
+      return usageFound
+        ? args[index + 1] === "agy"
+        : args[index + 1] === "usage" && args[index + 2] === "agy";
+    }
     if (GLOBAL_VALUE_FLAGS.has(arg)) {
       index += 1;
       continue;

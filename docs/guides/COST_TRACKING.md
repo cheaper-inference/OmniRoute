@@ -320,8 +320,8 @@ from `agy usage`. Both `--json` and `--output json` return the native JSON
 response. The report belongs to the account signed in to that local CLI.
 For purchased credit balances, open the native
 [`/credits` panel](https://antigravity.google/docs/cli/commands/credits/).
-Antigravity CLI's [`useG1Credits` setting](https://antigravity.google/docs/cli/credits/#settings-configuration)
-lets eligible personal accounts use credits after their plan quota runs out.
+Credit use is opt-in. Enable [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration)
+in the Antigravity CLI settings for an eligible personal account to spend credits after your plan quota runs out.
 
 ### `omniroute pricing`
 

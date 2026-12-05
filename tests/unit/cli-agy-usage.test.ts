@@ -14,8 +14,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
+import { cliCoverageNodeArgs } from "../_helpers/cliCwdEnvHarness.ts";
 
 const cli = fileURLToPath(new URL("../../bin/omniroute.mjs", import.meta.url));
+const coverageArgs = cliCoverageNodeArgs(cli);
 const posix = { skip: process.platform === "win32" };
 const nativeJson = '{"fixture":"unmodified native payload"}\n';
 
@@ -55,7 +57,7 @@ ${action}
     const stdout = openSync(stdoutPath, "w");
     const stderr = openSync(stderrPath, "w");
     try {
-      const { status, error } = spawnSync(process.execPath, [cli, ...args], {
+      const { status, error } = spawnSync(process.execPath, [...coverageArgs, cli, ...args], {
         cwd: root,
         stdio: ["ignore", stdout, stderr],
         timeout: 15_000,
@@ -118,12 +120,22 @@ test("usage agy forwards JSON without startup notices or server environment", po
   assert.equal(readFileSync(envFile, "utf8"), originalEnv);
 });
 
+test("usage agy remains read-only after the global option terminator", posix, (t) => {
+  const { calls, dataDir, run } = fixture(t);
+  const result = run("--output", "json", "--", "usage", "agy");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, nativeJson);
+  assert.equal(result.stderr, "");
+  assert.equal(readFileSync(calls, "utf8"), "usage|--json|http://operator-proxy.test:8080||\n");
+  assert.equal(existsSync(dataDir), false);
+});
+
 test("usage agy preserves the native sign-in error and exit status", posix, (t) => {
   const { run } = fixture(t, "error");
   const result = run("usage", "agy", "--json");
   assert.equal(result.status, 19, result.stderr);
   assert.equal(result.stdout, "");
-  assert.match(result.stderr, /Please sign in to view account usage/);
+  assert.equal(result.stderr, "Please sign in to view account usage.\n");
 });
 
 test("usage agy reports when the native CLI is missing", posix, (t) => {
@@ -139,7 +151,8 @@ test("usage agy help and unsupported output do not run the native CLI", posix, (
   const { calls, run } = fixture(t);
   const help = run("usage", "agy", "--help");
   assert.equal(help.status, 0, help.stderr);
-  assert.match(help.stdout, /--json/);
+  assert.match(help.stdout, /Show quota for the locally signed-in Antigravity CLI account/);
+  assert.match(help.stdout, /--json\s+Write the native quota response as JSON/);
   const invalid = run("usage", "agy", "--output", "csv");
   assert.equal(invalid.status, 1, invalid.stderr);
   assert.match(invalid.stderr, /supports text and JSON/);
