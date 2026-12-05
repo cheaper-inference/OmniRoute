@@ -45,7 +45,19 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-05T17:36:19Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b3-6e1d491d0988",
+      "requestedAt": "2026-12-05T18:12:18.024Z",
+      "afterMs": 1796494308000,
+      "runIds": [
+        47550220737
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Package Artifact"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -71,7 +83,7 @@
     "ciRuns": 3,
     "landedPrs": 2,
     "landedBatches": 2,
-    "redBatches": 0,
+    "redBatches": 1,
     "bisections": 0,
     "culprits": 0
   },
@@ -187,8 +199,43 @@
       ],
       "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550799715"
+    },
+    {
+      "at": "2026-12-05T18:12:18.025Z",
+      "type": "checks-red",
+      "batchId": "b3",
+      "prs": [
+        22234,
+        22237
+      ],
+      "sha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
+      "detail": "Gate / CI, Package Artifact",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Package Artifact",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47552252099"
+    },
+    {
+      "at": "2026-12-05T18:12:18.026Z",
+      "type": "flaky-rerun",
+      "batchId": "b3",
+      "prs": [
+        22234,
+        22237
+      ],
+      "sha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
+      "detail": "re-running the failed jobs of b3 once (Gate / CI, Package Artifact) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47552252099"
     }
   ],
-  "updatedAt": "2026-12-05T18:07:59.378Z",
+  "updatedAt": "2026-12-05T18:12:22.950Z",
   "lastFullReadAt": "2026-12-05T18:07:54.324Z"
 }
