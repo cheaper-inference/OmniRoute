@@ -15,6 +15,15 @@ import {
   renderDashboard,
   upsertDashboard,
 } from "../../../scripts/merge-queue/dashboard.mjs";
+import {
+  LINT_RED,
+  decided,
+  entryOf,
+  greenBase as greenTip,
+  harness as preflightHarness,
+  report,
+  store,
+} from "./helpers/preflight-fakes.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
 const PRS = 10;
@@ -316,4 +325,48 @@ test("a pause with a batch in flight: batch pauses, resumes and lands as full", 
     full.decisions.flat().join("\n")
   );
   assert.equal(full.lands.length, 1, "landed after the resume");
+});
+
+// ── the pre-admission (config.preflight): what a lean tick reads besides the batch ──
+
+test("the lean snapshot reads at most the free slots more PRs", async () => {
+  const h = preflightHarness(true, { concurrency: 2 });
+  h.config.inFlightSnapshot = "batch";
+  await greenTip(h);
+  // A batch of #1..#3 (each with a green verdict) is in flight; seven more PRs are labeled.
+  const greens = {};
+  for (const n of [1, 2, 3]) {
+    h.addPr(n);
+    greens[n] = decided(h, n, "green");
+  }
+  await store(h, greens);
+  await h.tick();
+  const batch = (await h.state()).inFlight.prs.map((pr) => pr.n);
+  assert.deepEqual(batch, [1, 2, 3]);
+  for (let n = 4; n <= 10; n++) h.addPr(n);
+  const readBy = async () => {
+    h.gh.reads.length = 0;
+    await h.tick();
+    return pulled(h).sort((a, b) => a - b);
+  };
+  // Two free slots: the two lowest PRs without an entry, and they start.
+  assert.deepEqual(await readBy(), [1, 2, 3, 4, 5]);
+  assert.deepEqual(
+    [(await entryOf(h, 4)).status, (await entryOf(h, 5)).status],
+    ["testing", "testing"]
+  );
+  assert.equal(await entryOf(h, 6), undefined);
+  // No free slot: the batch only.
+  assert.deepEqual(await readBy(), [1, 2, 3]);
+  // #4 ends green and #5 red: the red one is read (its label goes), and two slots are free.
+  report(h, await entryOf(h, 4));
+  report(h, await entryOf(h, 5), LINT_RED);
+  assert.deepEqual(await readBy(), [1, 2, 3, 5, 6, 7]);
+  assert.ok(!h.gh.pulls.get(5).labels.includes(h.config.label), "the red PR lost its label");
+  assert.deepEqual(
+    [(await entryOf(h, 6)).status, (await entryOf(h, 7)).status],
+    ["testing", "testing"]
+  );
+  assert.equal(await entryOf(h, 8), undefined);
+  assert.equal((await h.state()).inFlight.batchId, "b1", "the batch in flight is untouched");
 });

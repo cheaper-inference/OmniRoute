@@ -554,6 +554,9 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {{name: string, conclusion: string, htmlUrl?: string}[]} [failedChecks]  red only
  * @property {string} [error]          red only: first annotation of the first failed check
  * @property {string} [why]            infra only: one line
+ * @property {boolean} [afterRed]      queued and testing only: the head's last verdict was red and
+ *                                     an approver labeled it again; a green of this run counts
+ *                                     as a false red
  */
 
 /**

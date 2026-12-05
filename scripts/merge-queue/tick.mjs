@@ -182,6 +182,7 @@ import {
   DASHBOARD_TITLE_PREFIX,
   FREEZE_LABEL,
   LAND_WITHDRAWALS_LIMIT,
+  PREFLIGHT_LIMIT,
   RESUME_EXPECT_PREFIX,
   appendEvent,
   baseCheckRef,
@@ -193,6 +194,7 @@ import {
   isPreflightId,
   isRealWorkflowJob,
   isSha,
+  preflightIdFor,
   resumeBlockers,
   resumeRefusal,
   sanitizeBase,
@@ -224,9 +226,11 @@ import * as landModule from "./land.mjs";
 import { SNAPSHOT_CONCURRENCY_DEFAULT, settleWithLimit } from "./pool.mjs";
 import {
   countPreflight,
+  nextPreflights,
   preflightError,
   preflightExpiry,
   preflightFailures,
+  preflightStanding,
   preflightVerdict,
 } from "./preflight.mjs";
 import { readQueueRefsProtection } from "./refs-guard.mjs";
@@ -1326,11 +1330,14 @@ class Tick {
     else if (this.repairOnlyPause() && idle) {
       await this.startBatch(queue, { repairOnly: true });
     } else if (this.s.paused) this.note(`paused (${this.s.paused.reason}): nothing composed`);
+    // A lane PR in flight: its candidate is its verdict now (the pre-admission, config.preflight).
+    this.dropComposedLanePreflights();
 
     if (!this.s.paused) await this.extendStack(queue);
     this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
+    await this.startPreflights(queue);
     this.guardPreflightState();
     await this.cleanupRefs(loadedRefs);
     this.endFreezeHold();
@@ -6283,7 +6290,7 @@ class Tick {
     this.pruneConflictChecked(pulls);
     await this.pruneParked(pulls);
     this.prunePreflights(pulls);
-    const lean = this.leanSnapshot();
+    const lean = this.leanSnapshot(pulls);
     this.trackFullRead(lean === null);
     const labeled = pulls.filter(
       (p) =>
@@ -6307,6 +6314,8 @@ class Tick {
     };
     const entries = [];
     const candidates = [];
+    // What startPreflights needs of every PR read here; nothing is kept while the feature is off.
+    const judged = this.preflightMode() === null ? null : [];
     const read = await this.readSnapshots(labeled);
     for (const summary of labeled) {
       let pr;
@@ -6345,11 +6354,12 @@ class Tick {
         waitsOn: eligible ? null : eligibilityModule.waitsOn(pr, verdict, ctx),
       });
       if (eligible) candidates.push({ pr, eligibility: verdict });
+      judged?.push({ pr, lane, verdict, eligible });
     }
     entries.sort(
       (a, b) => (a.labeledAt ?? "￿").localeCompare(b.labeledAt ?? "￿") || a.number - b.number
     );
-    return { entries, candidates, ctx, partial: lean !== null };
+    return { entries, candidates, ctx, partial: lean !== null, ...(judged ? { judged } : {}) };
   }
 
   /**
@@ -6457,9 +6467,12 @@ class Tick {
    * the batch is read as before: a removed label or a closed PR leaves it out of listOpenPulls'
    * labeled list either way, and a new head is seen by revalidate before landing. "full" (the
    * default) reads every labeled PR on every tick.
+   * With the pre-admission on (config.preflight), the PRs of preflightReads are read too: `pulls`
+   * is the list of open PRs they are chosen from.
+   * @param {{number: number, headSha: string, labels: string[], baseRef: string}[]} [pulls]
    * @returns {Set<number>|null}
    */
-  leanSnapshot() {
+  leanSnapshot(pulls = []) {
     const f = this.s.inFlight;
     if (this.config.inFlightSnapshot !== "batch" || !f) return null;
     // A chain of stacked candidates (config.parallel.stacked) composes its next link out of the
@@ -6479,6 +6492,7 @@ class Tick {
       ...prNumbers(f.prs ?? []),
       ...(this.s.stack ?? []).flatMap((link) => prNumbers(link.prs)),
       ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
+      ...this.preflightReads(pulls),
     ]);
   }
 
@@ -7212,6 +7226,230 @@ class Tick {
     } catch (error) {
       this.preflightFailed = true;
       this.note(`preflight: pruning the entries failed (${error?.message ?? error})`);
+    }
+  }
+
+  /** config.preflight.concurrency: the most preflights that test at once (default when unset). */
+  preflightConcurrency() {
+    const concurrency = this.config.preflight?.concurrency;
+    return Number.isSafeInteger(concurrency) && concurrency >= 1
+      ? concurrency
+      : PREFLIGHT_DEFAULTS.concurrency;
+  }
+
+  /**
+   * The PRs a lean snapshot (leanSnapshot) reads for the pre-admission besides the batch:
+   *  - with `enabled: true`, the PRs whose preflight this tick read as red: their label removal
+   *    and comment run through the eligibility actions of this tick;
+   *  - as many labeled PRs as slots are free (concurrency minus the `testing` entries), never
+   *    more: first the PRs whose `queued` entry is next in line (the oldest wait), then the PRs
+   *    without an entry for their head, lowest number first (the label time of a PR that was not
+   *    read is not known). A run starts only for a PR this tick read (startPreflights), so these
+   *    reads are what lets a preflight run while a batch is in flight.
+   * None of the second kind on a paused base or in a dry run (nothing starts there), and none at
+   * all while the feature is off. Each one costs a snapshotPull.
+   * @returns {number[]}
+   */
+  preflightReads(pulls) {
+    const mode = this.preflightMode();
+    if (mode === null) return [];
+    try {
+      const reads = mode === true ? [...this.preflightReds] : [];
+      if (this.s.paused || this.dryRun) return reads;
+      const { label } = this.config;
+      const entries = this.s.preflight ?? {};
+      const testing = Object.values(entries).filter((e) => e?.status === "testing").length;
+      const free = Math.max(0, this.preflightConcurrency() - testing);
+      if (!free) return reads;
+      const waiting = [];
+      const fresh = [];
+      for (const pull of pulls) {
+        const n = pull.number;
+        if (pull.baseRef !== this.base || !(pull.labels ?? []).includes(label)) continue;
+        if (this.touched.has(n) || eligibilityModule.prInFlight(this.s, n)) continue;
+        const entry = entries[String(n)];
+        if (!entry || entry.head !== pull.headSha) fresh.push(n);
+        else if (entry.status === "queued")
+          waiting.push({ n, since: Date.parse(entry.since) || 0 });
+      }
+      waiting.sort((a, b) => a.since - b.since || a.n - b.n);
+      fresh.sort((a, b) => a - b);
+      return [...reads, ...[...waiting.map((w) => w.n), ...fresh].slice(0, free)];
+    } catch (error) {
+      this.preflightFailed = true;
+      this.note(`preflight: choosing the PRs to read failed (${error?.message ?? error})`);
+      return [];
+    }
+  }
+
+  /**
+   * A lane PR that is in flight has its verdict coming from its own candidate (a lane batch is
+   * that PR alone on the tip): an entry of it still `queued` or `testing` goes, and the run of
+   * a `testing` one is abandoned.
+   */
+  dropComposedLanePreflights() {
+    const f = this.s.inFlight;
+    if (!this.s.preflight || !f?.lane || this.preflightMode() === null) return;
+    try {
+      for (const pr of f.prs ?? []) {
+        const entry = this.s.preflight?.[String(pr.n)];
+        if (entry?.status !== "queued" && entry?.status !== "testing") continue;
+        if (entry.status === "testing") {
+          this.abandonPreflight(pr.n, entry, `composed in ${f.batchId} (lane ${f.lane})`);
+          this.countPreflight("abandoned");
+        }
+        this.dropPreflight(pr.n);
+      }
+    } catch (error) {
+      this.preflightFailed = true;
+      this.note(`preflight: dropping the entry of a lane PR failed (${error?.message ?? error})`);
+    }
+  }
+
+  /**
+   * Whether PR `judged` (one PR of this tick's snapshot: its lane, its eligibility verdict and
+   * whether it is eligible) may get a preflight: it could be put in a candidate by this same tick
+   * if the pre-admission rule did not exist. So it is eligible, or, with `enabled: true`, its
+   * only reasons are "preflight-pending". A PR with any other reason (a freeze, a missing
+   * approval, red PR gates, a conflict…) gets none, nor one whose label this tick removed, nor a
+   * lane PR already in flight (its candidate is the verdict).
+   */
+  mayPreflight({ pr, lane, verdict, eligible }, mode) {
+    if (this.touched.has(pr.number)) return false;
+    const codes = (verdict.reasons ?? []).map((reason) => reason.code);
+    const onlyPending = codes.length > 0 && codes.every((code) => code === "preflight-pending");
+    if (!eligible && !(mode === true && onlyPending)) return false;
+    return !(lane && eligibilityModule.prInFlight(this.s, pr.number));
+  }
+
+  /**
+   * True when state.preflight can take one more entry. It stays under contracts.PREFLIGHT_LIMIT
+   * (the validator refuses the save above it): at the limit the decided entry (green, red,
+   * infra) with the oldest decision goes first. With none to drop there is no room, and the PR
+   * gets its entry in a later tick.
+   */
+  roomForPreflight() {
+    const entries = Object.entries(this.s.preflight ?? {});
+    if (entries.length < PREFLIGHT_LIMIT - 1) return true;
+    const decidedAt = ([, entry]) => Date.parse(entry?.decidedAt ?? "") || 0;
+    const [oldest] = entries
+      .filter(([, entry]) => ["green", "red", "infra"].includes(entry?.status))
+      .sort((a, b) => decidedAt(a) - decidedAt(b) || Number(a[0]) - Number(b[0]));
+    if (!oldest) return false;
+    this.dropPreflight(oldest[0]);
+    this.note(`preflight: entry of #${oldest[0]} (${oldest[1].status}) dropped to make room`);
+    return true;
+  }
+
+  /**
+   * Last step of the pre-admission in a tick, before the refs are cleaned. Skipped on a paused
+   * base and in a dry run. For the PRs this tick's snapshot read (`queue.judged`) that may get a
+   * preflight (mayPreflight):
+   *  1. a head without an entry gets a `queued` one, and so does a red head an approver labeled
+   *     again (a new wait: `since` now, attempt 1, the new label, no field of the old run);
+   *  2. while slots are free (config.preflight.concurrency), the next `queued` entries of those
+   *     PRs are composed and pushed (preflight.nextPreflights: a lane PR first, then the oldest
+   *     wait). A queued entry of a PR this tick did not read waits: nothing starts for a PR
+   *     whose reasons this tick does not know.
+   * @param {{judged?: {pr: object, lane: string|null, verdict: object, eligible: boolean}[]}} queue
+   */
+  async startPreflights(queue) {
+    const mode = this.preflightMode();
+    if (mode === null || this.s.paused || this.dryRun) return;
+    await this.preflightStep("starting the runs", async () => {
+      const lanes = {};
+      const startable = new Map();
+      for (const judged of queue?.judged ?? []) {
+        if (!this.mayPreflight(judged, mode)) continue;
+        const { pr, lane, verdict } = judged;
+        const key = String(pr.number);
+        const labelMs = Date.parse(String(verdict.approval?.labeledAt ?? ""));
+        const labeledAt = Number.isNaN(labelMs) ? undefined : new Date(labelMs).toISOString();
+        const standing = preflightStanding(this.s.preflight?.[key], pr.headSha, labeledAt);
+        if (standing === "none" || standing === "relabeled") {
+          if (standing === "none" && !this.roomForPreflight()) continue;
+          const head = { head: pr.headSha };
+          const since = this.now();
+          const afterRed = standing === "relabeled";
+          this.storePreflight(
+            key,
+            this.queuedPreflight(head, { since, attempt: 1, labeledAt, afterRed })
+          );
+        } else if (standing !== "queued") continue;
+        startable.set(pr.number, pr);
+        if (lane) lanes[key] = lane;
+      }
+      // The slots: every `testing` entry holds one; only the PRs read here compete for the rest.
+      const competing = Object.fromEntries(
+        Object.entries(this.s.preflight ?? {}).filter(
+          ([n, entry]) => entry?.status === "testing" || startable.has(Number(n))
+        )
+      );
+      const next = nextPreflights({
+        preflight: competing,
+        lanes,
+        concurrency: this.preflightConcurrency(),
+      });
+      if (next.length) await this.composePreflights(next.map((n) => startable.get(n)));
+    });
+  }
+
+  /**
+   * Compose each PR of `pulls` (snapshots; each has a `queued` entry) alone on the base tip and
+   * push it as "pf<N>" (the repeat: "pf<N>-r1"), with the functions a batch is composed with but
+   * NOT composeAndPush: a preflight is no batch. It moves no counter of the batches, sets nothing
+   * in flight, removes no label and writes no event; its commit is never signed and never gets a
+   * land status. One fetch brings the tip and every head. `startedAt` is when that tip was read.
+   * A composition that leaves the PR out (a conflict with the tip, a head already in the base, a
+   * head that moved) pushes nothing and writes nothing: the entry becomes `infra`, so the PR is
+   * not held by a verdict that cannot come and the rules that own those cases decide about it.
+   */
+  async composePreflights(pulls) {
+    const refs = pulls.map((pr) => {
+      const entry = this.s.preflight[String(pr.number)];
+      return { n: pr.number, head: entry.head, title: pr.title, author: pr.author };
+    });
+    const git = this.gitRepo();
+    const startedAt = this.now();
+    const { baseSha: tip, heads } = this.m.compose.fetchInputs({ git, base: this.base, prs: refs });
+    for (const pr of refs) {
+      const key = String(pr.n);
+      const entry = this.s.preflight[key];
+      const batchId = preflightIdFor(pr.n, entry.attempt);
+      const result = this.m.compose.composeCandidate({
+        git,
+        base: this.base,
+        baseSha: tip,
+        prs: [pr],
+        batchId,
+        heads,
+      });
+      if (!result.candidateSha || !(result.included ?? []).some((inc) => inc.n === pr.n)) {
+        const cause = result.excludedBaseConflict?.length
+          ? "it conflicts with the tip"
+          : result.alreadyInBase?.length
+            ? "its head is already in the base"
+            : result.excludedHeadMoved?.length
+              ? "its head moved"
+              : "nothing was composed";
+        const why = `not composable on ${head12(tip)}: ${cause}`;
+        this.storePreflight(key, this.decidedPreflight(entry, { status: "infra", why }));
+        this.note(`${batchId}: #${pr.n} ${why}; no preflight, the existing rules decide`);
+        continue;
+      }
+      const ref = candidateRef(this.base, batchId, result.candidateSha);
+      await this.pushRef(result.candidateSha, ref);
+      this.storePreflight(key, {
+        ...entry,
+        status: "testing",
+        batchId,
+        candidateRef: ref,
+        candidateSha: result.candidateSha,
+        baseSha: result.baseSha ?? tip,
+        startedAt,
+      });
+      this.countPreflight("started");
+      this.note(`${batchId}: pushed #${pr.n} as ${ref} (preflight on ${head12(tip)})`);
     }
   }
 

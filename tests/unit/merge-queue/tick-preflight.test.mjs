@@ -7,157 +7,35 @@ import test from "node:test";
 import {
   PREFLIGHT_LIMIT,
   candidateRef,
-  commentMarker,
   initialState,
-  preflightIdFor,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { withoutInvalidPreflight } from "../../../scripts/merge-queue/tick.mjs";
-import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
-
-const STATIC = "Candidate Pre-flight (static)";
-const CHECKS = ["Lint", STATIC];
-const BASE0 = fakeSha("base-0");
-const GREEN = { Lint: "success", [STATIC]: "success" };
-const LINT_RED = { Lint: "failure", [STATIC]: "success" };
-const short = (sha) => sha.slice(0, 12);
-
-/** A queue with config.preflight `enabled` (false, "shadow", true; "absent" = no block at all). */
-function harness(enabled, { mode = "live", ...preflight } = {}) {
-  const h = createHarness({ mode });
-  if (enabled !== "absent") {
-    h.config.preflight = {
-      enabled,
-      checks: [...CHECKS],
-      maxAgeMinutes: 60,
-      maxPendingMinutes: 30,
-      concurrency: 4,
-      ...preflight,
-    };
-  }
-  return h;
-}
-
-async function seed(h, change) {
-  const { state, version } = await h.store.load(BASE);
-  change(state);
-  assert.equal((await h.store.save(BASE, state, version, "seed")).ok, true);
-}
-
-/** The base tip `sha` has a green verdict (the landed candidate that made it). */
-const greenBase = (h, sha = h.gh.branches.get(BASE)) =>
-  seed(h, (state) => {
-    state.baseChecks = [
-      {
-        baseSha: sha,
-        ref: candidateRef(BASE, "b0", sha),
-        status: "green",
-        startedAt: "2026-11-13T10:30:00.000Z",
-        signatures: [],
-      },
-    ];
-  });
-
-/** When h.addPr(n) applied the queue label. */
-const labeledAt = (n) =>
-  new Date(Date.parse("2026-11-13T11:00:00.000Z") + n * 60_000).toISOString();
-
-/** The fields of a run of PR #n's preflight on `baseSha`, as the tick stores them. */
-function runFields(
-  h,
-  n,
-  { attempt = 1, baseSha = h.gh.branches.get(BASE), since = h.clock.now() } = {}
-) {
-  const batchId = preflightIdFor(n, attempt);
-  const candidateSha = fakeSha(`preflight|${n}|${attempt}|${baseSha}`);
-  return {
-    head: h.gh.pulls.get(n).headSha,
-    since,
-    attempt,
-    labeledAt: labeledAt(n),
-    batchId,
-    candidateRef: candidateRef(BASE, batchId, candidateSha),
-    candidateSha,
-    baseSha,
-    startedAt: since,
-  };
-}
-/** A `testing` entry of PR #n whose ref is on the fake origin. */
-function testing(h, n, options) {
-  const entry = { ...runFields(h, n, options), status: "testing" };
-  h.gh.branches.set(entry.candidateRef, entry.candidateSha);
-  return entry;
-}
-/** A decided entry (green, red, infra) of PR #n: its ref is gone. */
-const decided = (h, n, status, extra = {}) => ({
-  ...runFields(h, n, extra),
-  status,
-  decidedAt: h.clock.now(),
-  ...extra.fields,
-});
-const store = (h, entries) =>
-  seed(h, (state) => {
-    state.preflight = { ...(state.preflight ?? {}), ...entries };
-  });
-
-/**
- * The CI of preflight run `entry` reports: one check run per name of `results` (name →
- * conclusion, null = still running) in the suite of a push run of its ref, completed unless
- * `concluded` is false. Returns {ids: name → check run id, run: the workflow run}.
- */
-function report(h, entry, results = GREEN, { concluded = true } = {}) {
-  const failed = Object.values(results).some((c) => c !== null && c !== "success");
-  const checkSuiteId = h.workflowRun(entry.candidateSha, {
-    headBranch: entry.candidateRef,
-    status: concluded ? "completed" : "in_progress",
-    conclusion: concluded ? (failed ? "failure" : "success") : null,
-  });
-  const run = h.gh.workflowRuns.at(-1);
-  const at = h.clock.now();
-  const ids = {};
-  const list = h.gh.checkRuns.get(entry.candidateSha) ?? [];
-  for (const [name, conclusion] of Object.entries(results)) {
-    const id = h.world.runSeq++;
-    ids[name] = id;
-    list.push({
-      id,
-      name,
-      status: conclusion === null ? "in_progress" : "completed",
-      conclusion,
-      startedAt: at,
-      completedAt: conclusion === null ? null : at,
-      htmlUrl: `https://github.com/${REPOSITORY}/actions/runs/${run.id}/job/${id}`,
-      appSlug: "github-actions",
-      output: { title: null, summary: null, text: null },
-      checkSuiteId,
-    });
-  }
-  h.gh.checkRuns.set(entry.candidateSha, list);
-  return { ids, run };
-}
-
-const entryOf = async (h, n) => (await h.state()).preflight?.[String(n)];
-const eventsOf = async (h, type) => (await h.state()).history.filter((e) => e.type === type);
-const statsOf = async (h) => (await h.state()).preflightStats ?? {};
-const inFlightPrs = async (h) => ((await h.state()).inFlight?.prs ?? []).map((pr) => pr.n);
-const queueLabelRemovals = (h, n) =>
-  h.gh.writes.filter(
-    (w) => w.method === "removeLabel" && w.args[0] === n && w.args[1] === h.config.label
-  );
-const commentsOf = (h, n, key) =>
-  (h.gh.comments.get(n) ?? []).filter((c) => c.body.includes(commentMarker(key)));
-const preflightRefs = (h) =>
-  [...h.gh.branches.keys()].filter((name) => /\/pf\d+(-r\d)?-[0-9a-f]{12}$/.test(name));
-const said = (result, pattern) => result.decisions.some((line) => pattern.test(line));
-
-/** PR #n's stored `testing` entry, or one seeded for it when the tick started none. */
-async function testingEntry(h, n) {
-  const stored = await entryOf(h, n);
-  if (stored?.status === "testing") return stored;
-  const entry = testing(h, n);
-  await store(h, { [n]: entry });
-  return entry;
-}
+import {
+  BASE0,
+  GREEN,
+  LINT_RED,
+  STATIC,
+  commentsOf,
+  decided,
+  entryOf,
+  eventsOf,
+  greenBase,
+  harness,
+  inFlightPrs,
+  labeledAt,
+  preflightRefs,
+  queueLabelRemovals,
+  report,
+  runFields,
+  said,
+  short,
+  statsOf,
+  store,
+  testing,
+  testingEntry,
+} from "./helpers/preflight-fakes.mjs";
+import { BASE, REPOSITORY, fakeSha } from "./helpers/tick-fakes.mjs";
 
 // ───────────────────────────── the verdict ─────────────────────────────
 
@@ -664,4 +542,551 @@ test("preflight fields the validator refuses never reach the save", () => {
     Array.from({ length: PREFLIGHT_LIMIT + 1 }, (_, i) => [String(i + 1), entry])
   );
   assert.deepEqual(withoutInvalidPreflight({ ...state, preflight: many }).refused, ["preflight"]);
+});
+
+// ───────────────────────────── starting a run ─────────────────────────────
+
+const pfPushes = (h) => h.world.pushes.filter((push) => /\/pf\d+/.test(push.ref));
+const pfComposed = (h) => h.world.composeCalls.filter((call) => call.batchId.startsWith("pf"));
+const statusOf = async (h, n) => (await entryOf(h, n))?.status;
+const statuses = async (h, numbers) => Promise.all(numbers.map((n) => statusOf(h, n)));
+/** PR #n gets the queue label again, now. */
+function relabel(h, n) {
+  const pull = h.gh.pulls.get(n);
+  if (!pull.labels.includes(h.config.label)) pull.labels.push(h.config.label);
+  const at = h.clock.now();
+  h.gh.timelines
+    .get(n)
+    .push({ event: "labeled", actor: "diegosouzapw", label: h.config.label, createdAt: at });
+  return at;
+}
+
+test("a labeled PR with no other reason is composed alone on the tip as pf<N>, then batched on a green", async () => {
+  const h = harness(true);
+  h.addPr(1);
+  const now = h.clock.now();
+  await h.tick();
+  const entry = await entryOf(h, 1);
+  const [push] = pfPushes(h);
+  assert.deepEqual(entry, {
+    head: h.gh.pulls.get(1).headSha,
+    since: now,
+    status: "testing",
+    attempt: 1,
+    labeledAt: labeledAt(1),
+    batchId: "pf1",
+    candidateRef: candidateRef(BASE, "pf1", push.sha),
+    candidateSha: push.sha,
+    baseSha: BASE0,
+    startedAt: now,
+  });
+  assert.deepEqual(pfPushes(h), [{ ref: entry.candidateRef, sha: entry.candidateSha }]);
+  assert.deepEqual(pfComposed(h), [{ base: BASE, baseSha: BASE0, prs: [1], batchId: "pf1" }]);
+  const waiting = await h.state();
+  assert.equal(waiting.inFlight, null, "held until the verdict");
+  assert.deepEqual(
+    waiting.history.filter((e) => /preflight|batch-started/.test(e.type)),
+    []
+  );
+  assert.equal(waiting.preflightStats.started, 1);
+  report(h, entry, GREEN);
+  await h.tick();
+  assert.equal(await statusOf(h, 1), "green");
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  assert.equal((await statsOf(h)).green, 1);
+  assert.deepEqual(preflightRefs(h), [], "the ref of the decided run is gone");
+});
+
+test("a new head drops the verdict and starts a new run", async () => {
+  const h = harness(true);
+  h.addPr(1);
+  await h.tick();
+  const first = await entryOf(h, 1);
+  assert.equal(first.status, "testing");
+  h.gh.pulls.get(1).headSha = fakeSha("head-1-again");
+  await h.tick();
+  const second = await entryOf(h, 1);
+  assert.equal(second.head, fakeSha("head-1-again"));
+  assert.equal(second.status, "testing");
+  assert.notEqual(second.candidateSha, first.candidateSha);
+  const state = await h.state();
+  assert.deepEqual(
+    state.abandoned.map((gone) => gone.candidateRef),
+    [first.candidateRef]
+  );
+  assert.equal(state.preflightStats.abandoned, 1);
+  assert.equal(state.preflightStats.started, 2);
+  // A decided verdict goes the same way: it was about the other head.
+  report(h, second, GREEN);
+  await h.tick();
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  const g = harness(true);
+  g.addPr(2);
+  await store(g, { 2: decided(g, 2, "green") });
+  g.gh.pulls.get(2).headSha = fakeSha("head-2-again");
+  await g.tick();
+  assert.equal((await entryOf(g, 2)).head, fakeSha("head-2-again"));
+  assert.equal(await statusOf(g, 2), "testing");
+  assert.deepEqual(await inFlightPrs(g), []);
+});
+
+test("a green verdict on an older tip admits until maxAgeMinutes, then a new run starts", async () => {
+  const older = fakeSha("older-tip");
+  // 60 minutes after the tip was read: still admitted.
+  const h = harness(true);
+  h.addPr(1);
+  const green = decided(h, 1, "green", { baseSha: older });
+  await store(h, { 1: green });
+  h.clock.advance(60);
+  await h.tick();
+  assert.deepEqual(await entryOf(h, 1), green);
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  // One minute more: the PR waits for a run on the current tip.
+  const g = harness(true);
+  g.addPr(1);
+  await store(g, { 1: decided(g, 1, "green", { baseSha: older }) });
+  g.clock.advance(61);
+  const now = g.clock.now();
+  await g.tick();
+  const again = await entryOf(g, 1);
+  assert.deepEqual(
+    [again.status, again.baseSha, again.since, again.attempt],
+    ["testing", BASE0, now, 1]
+  );
+  assert.deepEqual(await inFlightPrs(g), []);
+  assert.equal((await statsOf(g)).expired, 1);
+});
+
+test("an infra outcome repeats once, then the PR enters a batch with its label", async () => {
+  const h = harness(true);
+  h.addPr(1);
+  await h.tick();
+  const first = await entryOf(h, 1);
+  report(h, first, { Lint: "cancelled", [STATIC]: "success" });
+  await h.tick();
+  const repeat = await entryOf(h, 1);
+  assert.deepEqual(
+    [repeat.status, repeat.attempt, repeat.batchId, repeat.since],
+    ["testing", 2, "pf1-r1", first.since]
+  );
+  assert.equal(repeat.candidateRef, candidateRef(BASE, "pf1-r1", repeat.candidateSha));
+  assert.deepEqual(
+    (await h.state()).abandoned.map((gone) => gone.candidateRef),
+    [first.candidateRef]
+  );
+  assert.deepEqual(await eventsOf(h, "preflight-infra"), [], "the first one is not final");
+  assert.deepEqual(await inFlightPrs(h), []);
+  report(h, repeat, { Lint: "cancelled", [STATIC]: "success" });
+  await h.tick();
+  const admitted = await entryOf(h, 1);
+  assert.deepEqual([admitted.status, admitted.why], ["infra", "Lint: cancelled"]);
+  const [event] = await eventsOf(h, "preflight-infra");
+  assert.deepEqual(
+    { batchId: event.batchId, prs: event.prs, detail: event.detail },
+    { batchId: "pf1-r1", prs: [1], detail: "Lint: cancelled" }
+  );
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  assert.equal(queueLabelRemovals(h, 1).length, 0);
+  assert.ok(h.gh.pulls.get(1).labels.includes(h.config.label));
+  assert.deepEqual(await eventsOf(h, "preflight-red"), []);
+});
+
+test("a queued entry counts toward maxPendingMinutes too", async () => {
+  const h = harness(true, { concurrency: 1 });
+  h.addPr(1);
+  h.addPr(2);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [1, 2]), ["testing", "queued"]);
+  h.clock.advance(31);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [1, 2]), ["infra", "infra"]);
+  const events = await eventsOf(h, "preflight-infra");
+  assert.deepEqual(
+    events.map((e) => [e.prs, e.batchId, e.detail]),
+    [
+      [[1], "pf1", "no verdict within 30 min"],
+      [[2], undefined, "no verdict within 30 min"],
+    ]
+  );
+  assert.deepEqual(await inFlightPrs(h), [1, 2]);
+});
+
+test("at most concurrency preflights test at once, oldest first", async () => {
+  const h = harness(true, { concurrency: 2 });
+  for (const n of [3, 4, 5]) h.addPr(n);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [3, 4, 5]), ["testing", "testing", "queued"]);
+  h.clock.advance(5);
+  h.addPr(1);
+  h.addPr(2);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [1, 2, 3, 4, 5]), [
+    "queued",
+    "queued",
+    "testing",
+    "testing",
+    "queued",
+  ]);
+  assert.equal(preflightRefs(h).length, 2);
+  // A slot frees: #5 waited longer than #1 and #2.
+  report(h, await entryOf(h, 3), GREEN);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [1, 2, 3, 4, 5]), [
+    "queued",
+    "queued",
+    "green",
+    "testing",
+    "testing",
+  ]);
+  assert.equal(preflightRefs(h).length, 2);
+  assert.equal((await statsOf(h)).started, 3);
+});
+
+test("a lane PR takes the next free slot", async () => {
+  const h = harness(true, { concurrency: 1 });
+  h.addPr(9);
+  await store(h, { 9: decided(h, 9, "green") });
+  await h.tick();
+  assert.deepEqual(await inFlightPrs(h), [9]);
+  // Three PRs arrive while #9 is tested; #3 is a hotfix, labeled last.
+  for (const n of [1, 2, 3]) h.addPr(n);
+  h.addLane(3, h.config.lanes.hotfixLabel);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [1, 2, 3]), ["queued", "queued", "testing"]);
+  assert.equal((await entryOf(h, 3)).batchId, "pf3");
+});
+
+test("a lane PR composed while testing abandons its preflight", async () => {
+  const h = harness(true, { concurrency: 1 });
+  h.addPr(9);
+  await store(h, { 9: decided(h, 9, "green") });
+  await h.tick();
+  const first = (await h.state()).inFlight;
+  h.addPr(3);
+  h.addLane(3, h.config.lanes.hotfixLabel);
+  await h.tick();
+  const entry = await entryOf(h, 3);
+  assert.equal(entry.status, "testing");
+  const { run } = report(h, entry, { Lint: null }, { concluded: false });
+  // #9 lands; the hotfix is composed at once, without waiting for its verdict.
+  h.runCi(first.candidateSha);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual([state.inFlight.lane, state.inFlight.prs.map((pr) => pr.n)], ["hotfix", [3]]);
+  assert.equal(state.preflight?.[3], undefined);
+  assert.deepEqual(
+    state.abandoned.map((gone) => gone.candidateRef),
+    [entry.candidateRef]
+  );
+  assert.equal(state.preflightStats.abandoned, 1);
+  await h.tick();
+  assert.deepEqual(
+    h.gh.writes.filter((w) => w.method === "cancelWorkflowRun").map((w) => w.args[0]),
+    [run.id]
+  );
+  assert.equal((await h.state()).preflight?.[3], undefined, "no new run while it is in flight");
+});
+
+test("a PR with any other reason gets no preflight ref", async () => {
+  for (const enabled of [true, "shadow"]) {
+    const h = harness(enabled);
+    // #1 carries a blocking label, #2 needs protected-approved, #3 waits for its own PR gates.
+    for (const n of [1, 2, 3]) h.addPr(n);
+    h.gh.pulls.get(1).labels.push(h.config.blockLabels[0]);
+    h.world.protectedPrs.add(2);
+    h.world.prGates.set(3, "pending");
+    await h.tick();
+    await h.tick();
+    assert.equal((await h.state()).preflight, undefined, String(enabled));
+    assert.deepEqual(pfComposed(h), []);
+    assert.deepEqual(preflightRefs(h), []);
+    // The other reason goes: now it is "eligible but for the preflight".
+    h.world.prGates.set(3, "success");
+    await h.tick();
+    assert.equal(await statusOf(h, 3), "testing", String(enabled));
+    assert.deepEqual(Object.keys((await h.state()).preflight), ["3"]);
+  }
+});
+
+test("a composition that leaves the PR out starts nothing", async () => {
+  const h = harness(true);
+  h.addPr(1);
+  h.addPr(2);
+  h.world.baseConflicts.add(1);
+  h.world.alreadyInBase.add(2);
+  await h.tick();
+  assert.deepEqual(pfPushes(h), []);
+  assert.deepEqual(preflightRefs(h), []);
+  const state = await h.state();
+  assert.deepEqual(
+    state.history.filter((e) => e.type.startsWith("preflight-")),
+    []
+  );
+  assert.equal(state.preflightStats, undefined, "no run started, nothing counted");
+  assert.deepEqual(
+    h.gh.writes.filter((w) => w.method === "removeLabel"),
+    []
+  );
+  // The PR is not held by a verdict that cannot come: the rules that own the case decide.
+  await h.tick();
+  const after = await h.state();
+  assert.deepEqual(
+    after.history.filter((e) => e.type === "pr-dequeued").map((e) => [e.prs, e.detail]),
+    [
+      [[1], "base-conflict"],
+      [[2], "already-in-base"],
+    ]
+  );
+  assert.deepEqual(pfPushes(h), []);
+});
+
+test("a new label after a red starts a new run", async () => {
+  const h = harness(true);
+  await greenBase(h);
+  h.addPr(1);
+  await h.tick();
+  const first = await entryOf(h, 1);
+  report(h, first, LINT_RED);
+  await h.tick();
+  assert.equal(await statusOf(h, 1), "red");
+  assert.equal(queueLabelRemovals(h, 1).length, 1);
+  await h.tick();
+  assert.equal(await statusOf(h, 1), "red", "the red stays while the PR has no label");
+  h.clock.advance(20);
+  // A real composition is a new commit (its committer date). The fake composes the same SHA
+  // again, so the results of the red run are taken off it here.
+  h.gh.checkRuns.delete(first.candidateSha);
+  const at = relabel(h, 1);
+  await h.tick();
+  const again = await entryOf(h, 1);
+  assert.deepEqual(
+    [again.status, again.attempt, again.since, again.labeledAt, again.afterRed],
+    ["testing", 1, at, at, true]
+  );
+  assert.equal(again.failedChecks, undefined, "no field of the red run");
+  assert.equal(queueLabelRemovals(h, 1).length, 1, "the new label is not removed");
+  // The new run passes: the red was wrong.
+  report(h, again, GREEN);
+  await h.tick();
+  const green = await entryOf(h, 1);
+  assert.equal(green.status, "green");
+  assert.equal(green.afterRed, undefined);
+  assert.equal((await statsOf(h)).falseRed, 1);
+  assert.deepEqual(await inFlightPrs(h), [1]);
+});
+
+test("a paused base starts no preflight", async () => {
+  const h = harness(true);
+  h.addPr(1);
+  await h.tick();
+  const entry = await entryOf(h, 1);
+  await h.tick({ action: "pause", reason: "maintenance" });
+  h.addPr(2);
+  report(h, entry, GREEN);
+  await h.tick();
+  assert.equal(await statusOf(h, 1), "green", "a running one is still read");
+  assert.equal(await entryOf(h, 2), undefined);
+  assert.equal(pfPushes(h).length, 1);
+  await h.tick({ action: "resume", reason: "done" });
+  assert.equal(await statusOf(h, 2), "testing");
+});
+
+test("a dry run starts no preflight", async () => {
+  const h = harness(true);
+  h.addPr(1);
+  await h.tick({ action: "dry-run" });
+  assert.deepEqual(pfPushes(h), []);
+  assert.deepEqual(pfComposed(h), []);
+  assert.deepEqual(preflightRefs(h), []);
+});
+
+test("preflights leave batchSeq, ciRuns, redBatches and batchWindow unchanged", async () => {
+  const h = harness(true);
+  await greenBase(h);
+  h.addPr(1);
+  h.addPr(2);
+  const before = await h.state();
+  await h.tick();
+  const testingBoth = await h.state();
+  assert.deepEqual(await statuses(h, [1, 2]), ["testing", "testing"]);
+  assert.deepEqual(testingBoth.counters, before.counters);
+  assert.equal(testingBoth.batchWindow, before.batchWindow);
+  for (const field of ["inFlight", "round", "stack"]) {
+    assert.deepEqual(testingBoth[field] ?? null, before[field] ?? null, field);
+  }
+  report(h, await entryOf(h, 1), LINT_RED);
+  report(h, await entryOf(h, 2), GREEN);
+  await h.tick();
+  const after = await h.state();
+  assert.deepEqual(await statuses(h, [1, 2]), ["red", "green"]);
+  // One batch, of the green PR: the only thing the counters saw.
+  assert.deepEqual([after.inFlight.batchId, after.inFlight.prs.map((pr) => pr.n)], ["b1", [2]]);
+  const { batchSeq, ciRuns, redBatches, bisections, culprits } = after.counters;
+  const zero = (v) => v ?? 0;
+  assert.deepEqual(
+    [batchSeq, ciRuns, zero(redBatches), zero(bisections), zero(culprits)],
+    [1, 1, 0, 0, 0]
+  );
+  assert.equal(after.batchWindow, before.batchWindow);
+  assert.deepEqual(
+    after.history.filter((e) => e.type === "batch-started").map((e) => e.batchId),
+    ["b1"]
+  );
+});
+
+test("a preflight commit never gets a land status", async () => {
+  const h = harness(true);
+  await greenBase(h);
+  for (const n of [1, 2, 3]) h.addPr(n);
+  await h.tick();
+  const shas = new Set(pfPushes(h).map((push) => push.sha));
+  assert.equal(shas.size, 3);
+  for (const n of [1, 2]) report(h, await entryOf(h, n), GREEN);
+  report(h, await entryOf(h, 3), LINT_RED);
+  await h.tick();
+  const f = (await h.state()).inFlight;
+  assert.ok(!shas.has(f.candidateSha), "the batch is another commit than any preflight");
+  h.runCi(f.candidateSha);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(
+    state.history.filter((e) => e.type === "landed").map((e) => e.prs),
+    [[1, 2]]
+  );
+  const statusWrites = h.gh.writes.filter((w) => w.method === "createCommitStatus");
+  assert.ok(statusWrites.length > 0, "the batch got its land status");
+  for (const { args } of statusWrites) assert.ok(!shas.has(args[0]), JSON.stringify(args));
+  for (const land of h.world.lands) assert.ok(!shas.has(land.candidateSha ?? land.sha));
+});
+
+// ───────────────────────────── shadow ─────────────────────────────
+
+/** Six PRs: a batch is composed, tested and landed; in shadow the preflights report in between. */
+async function shadowScenario(enabled) {
+  const h = harness(enabled);
+  await greenBase(h);
+  for (let n = 1; n <= 6; n++) h.addPr(n);
+  await h.tick();
+  const f = (await h.state()).inFlight;
+  const recorded = [];
+  for (let n = 1; n <= 6; n++) {
+    const entry = await entryOf(h, n);
+    if (entry) report(h, entry, n === 2 ? LINT_RED : GREEN);
+  }
+  await h.tick();
+  for (let n = 1; n <= 6; n++) recorded.push(await statusOf(h, n));
+  const stats = await statsOf(h);
+  h.runCi(f.candidateSha);
+  await h.tick();
+  await h.tick();
+  const state = await h.state();
+  // Not compared: the saves of the state (shadow stores its entries) and the preflight refs.
+  const stateWrite = (w) => ["putFileContent", "createOrphanBranch"].includes(w.method);
+  const own = (w) => !stateWrite(w) && !(w.method === "deleteBranch" && /\/pf\d+/.test(w.args[0]));
+  return {
+    recorded,
+    stats,
+    batch: f.prs.map((pr) => pr.n),
+    writes: h.gh.writes.filter(own).map(({ method, args }) => [method, args]),
+    lands: h.world.lands,
+    history: state.history.filter((e) => !e.type.startsWith("preflight-")),
+    state: { ...state, history: null, preflight: null, preflightStats: null, updatedAt: null },
+    preflightEvents: state.history.filter((e) => e.type.startsWith("preflight-")),
+  };
+}
+
+test("shadow: the verdict is recorded, eligibility and the batch are the same as with off", async () => {
+  const off = await shadowScenario(false);
+  const shadow = await shadowScenario("shadow");
+  assert.deepEqual(shadow.batch, off.batch);
+  assert.deepEqual(shadow.writes, off.writes, "same labels, comments, statuses and candidate refs");
+  assert.deepEqual(shadow.lands, off.lands);
+  assert.deepEqual(shadow.history, off.history);
+  assert.deepEqual(shadow.state, off.state);
+  // What shadow recorded on top.
+  assert.deepEqual(off.recorded, Array(6).fill(undefined));
+  assert.deepEqual(shadow.recorded.slice(0, 4), ["green", "red", "green", "green"]);
+  assert.equal(shadow.stats.started >= 4, true);
+  assert.deepEqual([shadow.stats.red, shadow.stats.green >= 3], [1, true]);
+  assert.deepEqual(
+    shadow.preflightEvents.map((e) => [e.type, e.prs, e.detail]),
+    [["preflight-red", [2], `Lint; base ${short(BASE0)}; shadow: label kept, no comment`]]
+  );
+  assert.deepEqual(off.preflightEvents, []);
+});
+
+test("the queue's own shadow mode: a red is a would-dequeue, the label stays", async () => {
+  const h = harness(true, { mode: "shadow" });
+  await greenBase(h);
+  h.addPr(1);
+  await h.tick();
+  report(h, await entryOf(h, 1), LINT_RED);
+  await h.tick();
+  assert.equal(await statusOf(h, 1), "red");
+  assert.deepEqual(
+    h.gh.writes.filter((w) => ["removeLabel", "commentOnce"].includes(w.method)),
+    []
+  );
+  const state = await h.state();
+  assert.deepEqual(
+    state.history.filter((e) => e.type === "would-dequeue").map((e) => [e.prs, e.detail]),
+    [[[1], "preflight-red"]]
+  );
+  const [event] = state.history.filter((e) => e.type === "preflight-red");
+  assert.equal(event.detail, `Lint; base ${short(BASE0)}; shadow: label kept, no comment`);
+  assert.equal(state.inFlight, null, "a red head is not batched");
+});
+
+// ───────────────────────────── limits ─────────────────────────────
+
+test("the entry limit is never reached", async () => {
+  // 199 stale reds (open PRs whose label went) fill the map; 60 labeled PRs arrive.
+  const h = harness(true);
+  const stale = {};
+  for (let n = 1; n < PREFLIGHT_LIMIT; n++) {
+    h.addPr(n, { labeled: false });
+    const decidedAt = new Date(Date.parse("2026-11-12T00:00:00.000Z") + n * 60_000).toISOString();
+    stale[n] = decided(h, n, "red", { fields: { decidedAt } });
+  }
+  await store(h, stale);
+  for (let n = 301; n <= 360; n++) h.addPr(n);
+  await h.tick();
+  const state = await h.state();
+  const kept = Object.keys(state.preflight).map(Number);
+  assert.equal(kept.length < PREFLIGHT_LIMIT, true, `${kept.length} entries`);
+  assert.deepEqual(validateState(state), []);
+  for (let n = 301; n <= 360; n++) assert.ok(state.preflight[n], `#${n} has an entry`);
+  // The oldest decided entries made the room.
+  const reds = kept.filter((n) => n < PREFLIGHT_LIMIT);
+  assert.equal(Math.min(...reds), PREFLIGHT_LIMIT - reds.length);
+  // Nothing decided to drop: no new entry at the limit, and the tick still saves.
+  const g = harness(true);
+  for (let n = 1; n <= PREFLIGHT_LIMIT + 30; n++) g.addPr(n);
+  await g.tick();
+  const full = await g.state();
+  assert.equal(Object.keys(full.preflight).length, PREFLIGHT_LIMIT - 1);
+  assert.deepEqual(validateState(full), []);
+});
+
+test("an error while a preflight starts does not stop the tick", async () => {
+  const h = harness(true);
+  h.addPr(1);
+  h.addPr(2);
+  await store(h, { 2: decided(h, 2, "green") });
+  const compose = h.modules.compose.composeCandidate;
+  h.modules.compose.composeCandidate = (input) => {
+    if (input.batchId.startsWith("pf")) throw new Error("git merge-tree failed (exit 128)");
+    return compose(input);
+  };
+  const result = await h.tick();
+  assert.ok(
+    said(result, /preflight: starting the runs failed \(git merge-tree failed \(exit 128\)\)/),
+    result.decisions.join("\n")
+  );
+  assert.deepEqual(await inFlightPrs(h), [2], "the batch of this tick is composed as always");
+  assert.equal(await statusOf(h, 1), "queued");
+  assert.deepEqual(preflightRefs(h), []);
+  h.modules.compose.composeCandidate = compose;
+  await h.tick();
+  assert.equal(await statusOf(h, 1), "testing");
 });
