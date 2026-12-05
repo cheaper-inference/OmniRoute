@@ -283,6 +283,8 @@ import {
   redactPendingBody,
 } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
 import {
+  isImplicitGeminiCacheTarget,
+  isOpenCodeLane,
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
   clientSentHonoredCacheControl,
@@ -343,7 +345,7 @@ import type {
   CompressionResult,
 } from "../services/compression/types.ts";
 import {
-  mustKeepOpenCodeHistoryVerbatim,
+  mustKeepAutomaticPrefixHistoryVerbatim,
   type CachingDetectionContext,
 } from "../services/compression/cachingAware.ts";
 import { runLiveZoneCompression } from "./chatCore/liveZoneCompression.ts";
@@ -1013,12 +1015,11 @@ async function handleChatCoreInner({
   // Consolidate settings reads — fetch once, reuse throughout the request
   const settings = cachedSettings ?? (await getCachedSettings());
   const geminiPromptCacheMode = normalizeGeminiPromptCacheMode(settings.geminiPromptCacheMode);
-  const isScopedGeminiCacheTarget =
-    (provider === "antigravity" || provider === "agy") &&
-    effectiveModel
-      .toLowerCase()
-      .split("/")
-      .some((segment) => segment.startsWith("gemini-"));
+  const isScopedGeminiCacheTarget = isImplicitGeminiCacheTarget(
+    provider,
+    effectiveModel,
+    targetFormat
+  );
   // Opt-in tool-source diagnostics (#1825): summarize the request's tool definitions
   // (count + MCP/hosted/client source breakdown + first names) as a single debug line.
   if (settings.logToolSources === true) {
@@ -1856,9 +1857,12 @@ async function handleChatCoreInner({
           connectionCacheOverride,
         };
         const compressionConfig = resolveCacheAwareConfig(config, compressionInputBody, cacheCtx);
-        // #18787: keep the upstream cacheable prefix untouched until a stable
-        // live-zone baseline exists; subsequent requests can still compress new tool outputs.
-        protectOpenCodePrefix = mustKeepOpenCodeHistoryVerbatim(compressionInputBody, cacheCtx);
+        const preserveRawPrefixOnMiss = mustKeepAutomaticPrefixHistoryVerbatim(
+          compressionInputBody,
+          cacheCtx
+        );
+        protectOpenCodePrefix = preserveRawPrefixOnMiss && isOpenCodeLane(provider);
+        const useLiveZone = compressionConfig.liveZone?.enabled === true || protectOpenCodePrefix;
         const compressionPrincipalId = apiKeyInfo?.id ? String(apiKeyInfo.id) : undefined;
         const compressionOptions = {
           model: effectiveModel,
@@ -1910,9 +1914,8 @@ async function handleChatCoreInner({
               ...compressionOptions,
               compressionStage: "post-translation" as const,
             });
-          // #18787: post-translation engines also need a separate frozen prefix.
-          // Keep their cache key distinct from the pre-translation live-zone entry.
-          runPostTranslationCompression = protectOpenCodePrefix
+          // Keep the post-translation prefix separate from the pre-translation entry.
+          runPostTranslationCompression = useLiveZone && preserveRawPrefixOnMiss
             ? (input) =>
                 runLiveZoneCompression({
                   compressionInputBody: input,
@@ -1929,7 +1932,7 @@ async function handleChatCoreInner({
             : compressTranslated;
         }
         let result: CompressionResult;
-        if (compressionConfig.liveZone?.enabled === true || protectOpenCodePrefix) {
+        if (useLiveZone) {
           // Live-zone lane extracted to chatCore/liveZoneCompression.ts (chatCore slice 2).
           result = await runLiveZoneCompression({
             compressionInputBody,
@@ -1940,7 +1943,7 @@ async function handleChatCoreInner({
             mode,
             effectiveModel,
             compressionConfig,
-            preserveRawPrefixOnMiss: protectOpenCodePrefix,
+            preserveRawPrefixOnMiss,
             runCompression,
           });
         } else {

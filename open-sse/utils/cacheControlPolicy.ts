@@ -22,7 +22,7 @@ import type { RoutingStrategyValue } from "../../src/shared/constants/routingStr
 export type CacheControlMode = "auto" | "always" | "never";
 export type GeminiPromptCacheMode = "off" | "implicit";
 
-/** Antigravity Gemini implicit caching is an operator opt-in: anything but "implicit" is off. */
+/** Gemini implicit cache protection is an operator opt-in. */
 export function normalizeGeminiPromptCacheMode(value: unknown): GeminiPromptCacheMode {
   return value === "implicit" ? "implicit" : "off";
 }
@@ -280,19 +280,39 @@ function isClaudeTargetFormat(targetFormat?: string | null): boolean {
   return targetFormat?.toLowerCase() === "claude";
 }
 
-/** Antigravity's implicit policy covers Gemini models, not its Claude/GPT lanes. */
+function hasGeminiModelSegment(model?: string | null): boolean {
+  return (
+    typeof model === "string" &&
+    model
+      .toLowerCase()
+      .split("/")
+      .some((segment) => segment.startsWith("gemini-"))
+  );
+}
+
+/** Identify the Gemini model family on Antigravity's mixed-model lane. */
 export function isAntigravityGeminiCacheTarget(
   provider: string | null | undefined,
   model?: string | null
 ): boolean {
   const providerId = provider?.toLowerCase();
-  return (
-    (providerId === "antigravity" || providerId === "agy") &&
-    String(model ?? "")
-      .toLowerCase()
-      .split("/")
-      .some((segment) => segment.startsWith("gemini-"))
-  );
+  return (providerId === "antigravity" || providerId === "agy") && hasGeminiModelSegment(model);
+}
+
+/** Identify the Gemini lanes covered by the implicit cache setting. */
+export function isImplicitGeminiCacheTarget(
+  provider: string | null | undefined,
+  model?: string | null,
+  targetFormat?: string | null
+): boolean {
+  const providerId = provider?.toLowerCase();
+  if (providerId === "gemini") {
+    return hasGeminiModelSegment(model) || (!model && targetFormat?.toLowerCase() === "gemini");
+  }
+  if (providerId === "vertex" || providerId === "vertex-partner") {
+    return !isClaudeTargetFormat(targetFormat) && hasGeminiModelSegment(model);
+  }
+  return isAntigravityGeminiCacheTarget(providerId, model);
 }
 
 /**
@@ -305,24 +325,25 @@ export function providerSupportsCaching(
   provider: string | null | undefined,
   targetFormat?: string | null,
   connectionCacheOverride?: ConnectionCacheOverride | null,
-  model?: string | null
+  model?: string | null,
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null
 ): boolean {
   if (!provider) return false;
   const providerId = provider.toLowerCase();
-  if (providerId === "antigravity" || providerId === "agy") {
-    // Antigravity carries Gemini, Claude, and GPT models. Only Gemini models
-    // are in this release's implicit-cache scope.
-    if (!isAntigravityGeminiCacheTarget(providerId, model)) return false;
-    if (typeof connectionCacheOverride?.supportsPromptCaching === "boolean") {
-      return connectionCacheOverride.supportsPromptCaching;
-    }
+  const isAntigravity = providerId === "antigravity" || providerId === "agy";
+  // Keep Antigravity's legacy capability limited to its Gemini models.
+  if (isAntigravity && !hasGeminiModelSegment(model)) return false;
+
+  const supportsPromptCaching = connectionCacheOverride?.supportsPromptCaching;
+  if (typeof supportsPromptCaching === "boolean") return supportsPromptCaching;
+  if (isAntigravity) return true;
+  if (
+    normalizeGeminiPromptCacheMode(geminiPromptCacheMode) === "implicit" &&
+    isImplicitGeminiCacheTarget(providerId, model, targetFormat)
+  ) {
     return true;
   }
-  if (typeof connectionCacheOverride?.supportsPromptCaching === "boolean") {
-    return connectionCacheOverride.supportsPromptCaching;
-  }
-  // Vertex is a mixed-format provider. Only its Anthropic Claude path accepts
-  // cache_control; Gemini and OpenAI-format partner models use other mechanisms.
+  // Vertex's Anthropic Claude path has its own explicit cache policy.
   if (providerId === "vertex" || providerId === "vertex-partner") {
     return isClaudeTargetFormat(targetFormat);
   }
@@ -349,14 +370,13 @@ export function providerUsesAutomaticPrefixCaching(
   provider: string | null | undefined,
   connectionCacheOverride?: ConnectionCacheOverride | null,
   model?: string | null,
-  geminiPromptCacheMode?: GeminiPromptCacheMode | null
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null,
+  targetFormat?: string | null
 ): boolean {
   if (!allowsAutomaticPrefixCaching(connectionCacheOverride)) return false;
-  // Opting into implicit Gemini caching makes the cacheable prefix worth protecting during
-  // compression. With the mode off, an Antigravity request keeps the generic rules below.
   if (
-    isAntigravityGeminiCacheTarget(provider, model) &&
-    normalizeGeminiPromptCacheMode(geminiPromptCacheMode) === "implicit"
+    normalizeGeminiPromptCacheMode(geminiPromptCacheMode) === "implicit" &&
+    isImplicitGeminiCacheTarget(provider, model, targetFormat)
   ) {
     return true;
   }

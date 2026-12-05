@@ -8,7 +8,6 @@
 
 import {
   isAntigravityGeminiCacheTarget,
-  isOpenCodeLane,
   normalizeGeminiPromptCacheMode,
   providerSupportsCaching,
   providerUsesAutomaticPrefixCaching,
@@ -109,7 +108,8 @@ export function detectCachingContext(
     provider,
     connectionCacheOverride,
     resolvedModel,
-    geminiPromptCacheMode
+    geminiPromptCacheMode,
+    targetFormat
   );
 
   return {
@@ -119,26 +119,29 @@ export function detectCachingContext(
     isCachingProvider:
       (geminiPromptCacheMode === "implicit" ||
         !isAntigravityGeminiCacheTarget(provider, resolvedModel)) &&
-      providerSupportsCaching(provider, targetFormat, connectionCacheOverride, resolvedModel),
+      providerSupportsCaching(
+        provider,
+        targetFormat,
+        connectionCacheOverride,
+        resolvedModel,
+        geminiPromptCacheMode
+      ),
     usesAutomaticPrefixCaching,
   };
 }
 
 /**
- * OpenCode's upstream automatic-prefix cache and retroactive history compression
- * cannot safely run together: stacked lite/session-dedup steps may rewrite
- * previously sent tool results, invalidating the prefix on the next turn.
- * The chatCore live-zone path uses this signal to preserve cold prefixes verbatim
- * and reuse them on subsequent turns while still processing new tool outputs.
- * Explicit per-connection cache overrides remain authoritative.
+ * Automatic-prefix caches rely on earlier turns staying intact. On a live-zone miss,
+ * preserve the submitted history so later turns can reuse it and compress new tool outputs.
  */
-export function mustKeepOpenCodeHistoryVerbatim(
+export function mustKeepAutomaticPrefixHistoryVerbatim(
   body: unknown,
   context: CachingDetectionContext = {}
 ): boolean {
-  const caching = detectCachingContext(body, context);
-  return caching.usesAutomaticPrefixCaching && isOpenCodeLane(caching.provider);
+  return detectCachingContext(body, context).usesAutomaticPrefixCaching;
 }
+
+export { mustKeepAutomaticPrefixHistoryVerbatim as mustKeepOpenCodeHistoryVerbatim };
 
 /**
  * Get a cache-aware strategy based on the given strategy and caching context.
