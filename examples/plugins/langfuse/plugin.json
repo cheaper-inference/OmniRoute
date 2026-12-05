@@ -1,6 +1,6 @@
 {
   "name": "langfuse",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Emits Langfuse generation traces for every LLM completion. Records prompt, response, model, usage, latency, and error details to Langfuse cloud or self-hosted.",
   "author": "chirag127",
   "license": "MIT",
@@ -10,7 +10,8 @@
   "hooks": {
     "onRequest": true,
     "onResponse": true,
-    "onError": true
+    "onError": true,
+    "onStreamComplete": true
   },
   "requires": {
     "permissions": []

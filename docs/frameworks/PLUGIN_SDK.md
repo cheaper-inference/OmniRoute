@@ -204,6 +204,15 @@ Field options: `default`, `min`, `max`, `enum`, `description`
 
 Config values are persisted in the database and accessible via the dashboard config page.
 
+A disk-installed plugin receives its own config as `ctx.config` on every hook: the `configSchema`
+defaults overridden by the saved values, read at call time. `onResponse` is called as
+`(ctx, response)` and `onError` as `(ctx, error)`, with `error` reduced to `{ name, message }`;
+both values are also available as `ctx.response` and `ctx.error`.
+
+What `onRequest` writes to `ctx.metadata`, returned or not, is visible to `onResponse` and
+`onError` of the same client request, including a failover attempt that skips `onRequest`.
+The stream-completion event carries no metadata: correlate it by `requestId`.
+
 ## Built-in Events
 
 | Event             | When                                      | Payload                       |
