@@ -32,6 +32,7 @@ import {
   windowsTreeKill,
   writeAccountToken,
 } from "../../open-sse/services/agyCliPlatform.ts";
+import { clearRegisteredDataDir, registerDataDir } from "../../open-sse/utils/registeredDataDir.ts";
 
 // ── Binary discovery ────────────────────────────────────────────────────────
 
@@ -198,6 +199,30 @@ test("accountsDir keeps the homes under the data directory", () => {
     assert.equal(accountsDir({}), path.join(process.env.DATA_DIR, "agy-homes"));
     assert.equal(accountsDir({ AGY_CLI_ACCOUNTS_DIR: "/custom/homes" }), "/custom/homes");
   } finally {
+    if (previous === undefined) delete process.env.DATA_DIR;
+    else process.env.DATA_DIR = previous;
+  }
+});
+
+test("accountsDir uses the directory the database resolved when DATA_DIR is unset", () => {
+  const previous = process.env.DATA_DIR;
+  const published = path.join(os.tmpdir(), "agy-registered-data-dir");
+  delete process.env.DATA_DIR;
+  try {
+    // What src/lib/db/core.ts publishes: the resolved directory, platform rules
+    // and all. Re-deriving it here is exactly what the boundary bridge avoids.
+    registerDataDir(published);
+    assert.equal(accountsDir({}), path.join(published, "agy-homes"));
+
+    // The operator's own DATA_DIR still wins over the published value.
+    const explicit = path.join(os.tmpdir(), "agy-explicit-data-dir");
+    assert.equal(accountsDir({ DATA_DIR: explicit }), path.join(explicit, "agy-homes"));
+
+    // Junk registrations are ignored rather than becoming a path segment.
+    registerDataDir("   ");
+    assert.equal(accountsDir({}), path.join(published, "agy-homes"));
+  } finally {
+    clearRegisteredDataDir();
     if (previous === undefined) delete process.env.DATA_DIR;
     else process.env.DATA_DIR = previous;
   }

@@ -38,6 +38,12 @@ import { agyVersion, compareVersions, MIN_AGY_VERSION } from "./usage/agyCli.ts"
 // Google's sign-in link, as agy prints it. Anchored on the host agy uses so a
 // line of unrelated output cannot be mistaken for the link.
 const SIGN_IN_LINK = /https:\/\/accounts\.google\.com\/[^\s"'<>]+/;
+/**
+ * How long a link that ends the buffer must stop growing before it is handed
+ * out. The CLI usually prints a whole line, but nothing guarantees a URL lands
+ * in one chunk, and a truncated link sends the operator to a broken page.
+ */
+const LINK_QUIET_MS = 300;
 /** What an agy without `acp --login` answers instead of a link. */
 const NO_LOGIN = /Prompts are read only from|unexpected argument "acp|Usage:/;
 const MAX_OUTPUT_BYTES = 64 * 1024;
@@ -101,8 +107,11 @@ type PendingLogin = {
   home: string;
   child: AgyLoginChild;
   exit: Promise<number | null>;
-  ttl: NodeJS.Timeout;
+  /** Set when the link arrives: the sign-in's own 15-minute window. */
+  ttl?: NodeJS.Timeout;
   settled: boolean;
+  /** Told when a newer start or the operator takes this sign-in away. */
+  onCancel?: () => void;
 };
 
 // One sign-in at a time: a second start ends the first, exactly as magpie does.
@@ -166,6 +175,9 @@ export function cancelAgyLogin(loginId: string): boolean {
   const login = pending.get(loginId);
   if (!login) return false;
   login.settled = true;
+  // A start that is still waiting for its link has to answer its caller too;
+  // killing the child alone would leave that request open until the timeout.
+  login.onCancel?.();
   killQuietly(login.child);
   forget(login, { dropHomeFolder: true });
   return true;
@@ -180,10 +192,27 @@ export function clearAgyLogins(): void {
   pending.clear();
 }
 
+/** Test seam: the sign-ins in flight or waiting for a code, oldest first. */
+export function pendingLoginIds(): string[] {
+  return [...pending.keys()];
+}
+
 function textOf(chunk: unknown): string {
   if (typeof chunk === "string") return chunk;
   if (chunk instanceof Uint8Array) return Buffer.from(chunk).toString("utf8");
   return "";
+}
+
+/**
+ * The sign-in link in what the CLI printed so far, and whether it is known to
+ * be whole: a link followed by whitespace ended; one that ends the buffer may
+ * still be growing.
+ */
+export function signInLinkIn(output: string): { url: string; complete: boolean } | null {
+  const match = SIGN_IN_LINK.exec(output);
+  if (!match) return null;
+  const after = output[match.index + match[0].length];
+  return { url: match[0], complete: after !== undefined && /\s/.test(after) };
 }
 
 /**
@@ -257,31 +286,66 @@ function launchLoginChild(launch: LoginLaunch, home: string): AgyLoginChild {
 }
 
 /**
- * Read the child until the link appears. The process outlives this promise: it
- * stays in `pending` so the operator can paste the code into the same sign-in.
+ * Read the child until the link appears. The process outlives this promise: the
+ * record is already in `pending`, so the operator can paste the code into the
+ * same sign-in and a newer start can end it.
  */
-function waitForSignInLink(input: {
-  id: string;
-  home: string;
-  child: AgyLoginChild;
-  exit: Promise<number | null>;
-  options: AgyLoginOptions;
-}): Promise<StartedAgyLogin> {
-  const { id, home, child, exit, options } = input;
+function waitForSignInLink(
+  login: PendingLogin,
+  options: AgyLoginOptions
+): Promise<StartedAgyLogin> {
+  const { home, child, exit } = login;
   const linkTimeoutMs = options.linkTimeoutMs ?? LINK_TIMEOUT_MS;
   const sessionTtlMs = options.sessionTtlMs ?? SESSION_TTL_MS;
 
   return new Promise<StartedAgyLogin>((resolve, reject) => {
     let output = "";
-    let settled = false;
+    let done = false;
+    let quiet: NodeJS.Timeout | undefined;
+
+    const stopWatching = () => {
+      clearTimeout(timer);
+      if (quiet) clearTimeout(quiet);
+      quiet = undefined;
+      login.onCancel = undefined;
+    };
 
     const fail = (error: AgyLoginError) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
+      if (done) return;
+      done = true;
+      stopWatching();
+      login.settled = true;
+      pending.delete(login.id);
       killQuietly(child);
       discardHome(home, exit);
       reject(error);
+    };
+
+    const settle = (url: string) => {
+      if (done) return;
+      done = true;
+      stopWatching();
+      // The sign-in stays usable until the operator finishes it or the TTL
+      // takes it away; the child is what keeps it alive, not this request.
+      login.ttl = setTimeout(() => cancelAgyLogin(login.id), sessionTtlMs);
+      login.ttl.unref?.();
+      resolve({ loginId: login.id, url });
+    };
+
+    // A newer start (or the operator's cancel) takes this record away while it
+    // is still waiting for the link: answer this caller instead of leaving it
+    // open until the timeout.
+    login.onCancel = () => {
+      if (done) return;
+      done = true;
+      stopWatching();
+      reject(
+        new AgyLoginError(
+          "This sign-in was replaced by a newer one. Start again and use its link.",
+          409,
+          "login_cancelled"
+        )
+      );
     };
 
     const timer = setTimeout(
@@ -290,35 +354,31 @@ function waitForSignInLink(input: {
     );
 
     const onData = (chunk: unknown) => {
-      if (settled) return;
+      if (done) return;
       output += textOf(chunk);
       if (output.length > MAX_OUTPUT_BYTES) {
         fail(new AgyLoginError("agy printed too much output.", 502, "output_too_large"));
         return;
       }
-      const link = SIGN_IN_LINK.exec(output)?.[0];
+      const link = signInLinkIn(output);
       if (!link) return;
-      settled = true;
-      clearTimeout(timer);
-      const login: PendingLogin = {
-        id: randomUUID(),
-        homeId: id,
-        home,
-        child,
-        exit,
-        ttl: setTimeout(() => cancelAgyLogin(login.id), sessionTtlMs),
-        settled: false,
-      };
-      login.ttl.unref?.();
-      pending.set(login.id, login);
-      resolve({ loginId: login.id, url: link });
+      // A link followed by whitespace is complete. One that ends the buffer may
+      // still be growing, and handing it out truncated sends the operator to a
+      // broken Google page: wait for the stream to go quiet instead.
+      if (link.complete) {
+        settle(link.url);
+        return;
+      }
+      if (quiet) clearTimeout(quiet);
+      quiet = setTimeout(() => settle(link.url), LINK_QUIET_MS);
+      quiet.unref?.();
     };
 
     child.stdout?.on("data", onData);
     child.stderr?.on("data", onData);
 
     void exit.then((code) => {
-      if (settled) return;
+      if (done) return;
       fail(
         NO_LOGIN.test(output)
           ? new AgyLoginError(
@@ -343,6 +403,11 @@ function waitForSignInLink(input: {
  */
 export async function startAgyLogin(options: AgyLoginOptions = {}): Promise<StartedAgyLogin> {
   const launch = await resolveLoginLaunch(options);
+
+  // One sign-in at a time, in-flight starts included. The record is registered
+  // before the link arrives (below), so a second start — from another tab — ends
+  // the first instead of leaving two CLIs waiting for a code. The loop is
+  // synchronous with the registration, so a start cannot slip between them.
   for (const existing of [...pending.values()]) cancelAgyLogin(existing.id);
 
   const { id, home } = newHome(launch.env);
@@ -352,7 +417,16 @@ export async function startAgyLogin(options: AgyLoginOptions = {}): Promise<Star
     child.once("error", () => resolve(null));
   });
 
-  return waitForSignInLink({ id, home, child, exit, options });
+  const login: PendingLogin = {
+    id: randomUUID(),
+    homeId: id,
+    home,
+    child,
+    exit,
+    settled: false,
+  };
+  pending.set(login.id, login);
+  return waitForSignInLink(login, options);
 }
 
 /** The code the sign-in page shows, or a refusal the route returns as a 400. */

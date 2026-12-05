@@ -33,7 +33,7 @@ import { inAccount, agyHomeOf, findAgyBinary } from "../services/agyCliPlatform.
 import { antigravityBodyToMessages } from "../services/agyPromptRender.ts";
 import { classify429, decide429, SHORT_COOLDOWN_MS } from "../services/antigravity429Engine.ts";
 import { markConnectionQuotaExhausted } from "./antigravity.ts";
-import { mergeConnectionProviderSpecificData } from "@/lib/db/providers";
+import { getRegisteredConnectionStore } from "../utils/registeredConnectionStore.ts";
 import type { ProviderCredentials } from "./base.ts";
 
 // The question lives in `services/agyTransport.ts` so every layer — this
@@ -233,14 +233,21 @@ function persistAgyTier(
     : {};
   const known = persistedTier.get(connectionId) ?? settings.agyTier;
   if (typeof known === "string" && known === tier.name) return;
+  // The connection store is registered by src/lib/db/providers.ts; the engine
+  // reaches the database through it instead of importing src/ (boundary
+  // ratchet). A process that never loaded the store simply skips the badge.
+  const store = getRegisteredConnectionStore();
+  if (!store) return;
   persistedTier.set(connectionId, tier.name);
-  void mergeConnectionProviderSpecificData(connectionId, {
-    agyTier: tier.name,
-    ...(tier.id ? { agyTierId: tier.id } : {}),
-  }).catch(() => {
-    // A failed badge write is not a failed turn; allow the next one to retry.
-    persistedTier.delete(connectionId);
-  });
+  void store
+    .mergeConnectionProviderSpecificData(connectionId, {
+      agyTier: tier.name,
+      ...(tier.id ? { agyTierId: tier.id } : {}),
+    })
+    .catch(() => {
+      // A failed badge write is not a failed turn; allow the next one to retry.
+      persistedTier.delete(connectionId);
+    });
 }
 
 // ── Running one request ─────────────────────────────────────────────────────

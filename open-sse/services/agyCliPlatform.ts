@@ -22,7 +22,7 @@ import path from "node:path";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
 
-import { resolveDataDir } from "@/lib/dataPaths";
+import { getRegisteredDataDir } from "../utils/registeredDataDir.ts";
 
 // ── Account homes (account.mjs) ─────────────────────────────────────────────
 
@@ -33,6 +33,21 @@ const accountScope = new AsyncLocalStorage<AccountScope>();
 const HOME_ID = /^[a-z0-9]{8,32}$/;
 
 /**
+ * The data directory the rest of the install uses.
+ *
+ * `DATA_DIR` when it is set (the documented setup, Docker, the test runners),
+ * otherwise the directory `src/lib/db/core.ts` resolved and published through
+ * `registeredDataDir.ts` — the platform folder, the legacy-folder rule and the
+ * unwritable-path fallback are decided there, never re-derived here. The last
+ * fallback covers a process that never loaded the database.
+ */
+function dataDir(env: NodeJS.ProcessEnv): string {
+  const configured = String(env.DATA_DIR || process.env.DATA_DIR || "").trim();
+  if (configured) return path.resolve(configured);
+  return getRegisteredDataDir() ?? path.join(os.homedir(), ".omniroute");
+}
+
+/**
  * Where the extra accounts' homes live: one folder per account under the
  * OmniRoute data directory, so they sit beside the rest of this install's
  * state instead of in the operator's `~/.local/state`.
@@ -41,7 +56,7 @@ export function accountsDir(env: NodeJS.ProcessEnv = process.env): string {
   const configured =
     typeof env.AGY_CLI_ACCOUNTS_DIR === "string" ? env.AGY_CLI_ACCOUNTS_DIR.trim() : "";
   if (configured) return configured;
-  return path.join(resolveDataDir(), "agy-homes");
+  return path.join(dataDir(env), "agy-homes");
 }
 
 /** The folder of the account home `id` names, or null when `id` is not one. */
@@ -119,6 +134,29 @@ export function dropHome(home: string | null | undefined): void {
     fs.rmSync(home, { recursive: true, force: true });
   } catch {
     /* already gone, or held open by a running agy */
+  }
+}
+
+/**
+ * Remove the home of a sign-in whose connection was never saved.
+ *
+ * The CLI already stored a renewable token there, and without a row nothing can
+ * reach it again: it would sit on disk as a live credential the dashboard can
+ * neither use nor revoke. Only an id this module would hand out is accepted, so
+ * a failed sign-in cannot become a recursive delete of an arbitrary path.
+ *
+ * Retries are deliberate: on Windows the folder outlives the child by a moment,
+ * and a killed agy recreates `.gemini` as it exits.
+ */
+export function discardAccountHome(homeId: unknown, env: NodeJS.ProcessEnv = process.env): boolean {
+  const home = homeOf(homeId, env);
+  if (!home) return false;
+  try {
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    return true;
+  } catch {
+    setTimeout(() => dropHome(home), 5_000).unref?.();
+    return false;
   }
 }
 

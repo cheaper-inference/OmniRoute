@@ -19,6 +19,8 @@ import {
   clearAgyLogins,
   finishAgyLogin,
   parseAgySignIn,
+  pendingLoginIds,
+  signInLinkIn,
   startAgyLogin,
   type AgyLoginChild,
   type AgyLoginSpawn,
@@ -251,4 +253,119 @@ test("parseAgySignIn accepts agy's nested shape and refuses one without a refres
 test("accountsDir honours AGY_CLI_ACCOUNTS_DIR", () => {
   const env = { AGY_CLI_ACCOUNTS_DIR: "/tmp/x" } as NodeJS.ProcessEnv;
   assert.equal(accountsDir(env), "/tmp/x");
+});
+
+// ── The link has to be whole ────────────────────────────────────────────────
+
+test("a link split across chunks is handed over complete, never truncated", async () => {
+  const { dir, env, cleanup } = tempEnv();
+  const child = makeChild();
+  const { spawn } = makeSpawner(child);
+  try {
+    // The first chunk ends mid-URL — the shape that used to reach the dashboard
+    // as `...auth?client_id=x&code_` and open a broken Google page.
+    setTimeout(() => {
+      child.stdout.write("Open this link: https://accounts.google.com/o/oauth2/auth?client_id=x");
+    }, 5);
+    setTimeout(() => child.stdout.write("&code_challenge=y\n"), 40);
+
+    const started = await startAgyLogin({ env, binary: BINARY, spawn, linkTimeoutMs: 2_000 });
+    assert.equal(started.url, LINK);
+
+    cancelAgyLogin(started.loginId);
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally {
+    cleanup();
+  }
+});
+
+test("a link that never ends waits for silence instead of cutting the URL", async () => {
+  const { env, cleanup } = tempEnv();
+  const child = makeChild();
+  const { spawn } = makeSpawner(child);
+  try {
+    // No trailing newline at all: the quiet window is what closes it.
+    setTimeout(() => child.stdout.write(LINK), 5);
+    const started = await startAgyLogin({
+      env,
+      binary: BINARY,
+      spawn,
+      linkTimeoutMs: 2_000,
+    });
+    assert.equal(started.url, LINK);
+    cancelAgyLogin(started.loginId);
+  } finally {
+    cleanup();
+  }
+});
+
+test("signInLinkIn only closes a link that ended in the output", () => {
+  const cut = signInLinkIn("https://accounts.google.com/o/oauth2/auth?client_id=x&cod");
+  assert.deepEqual(cut, {
+    url: "https://accounts.google.com/o/oauth2/auth?client_id=x&cod",
+    complete: false,
+  });
+  const whole = signInLinkIn(`${LINK}\nPaste the code:`);
+  assert.deepEqual(whole, { url: LINK, complete: true });
+  assert.equal(signInLinkIn("no link here\n"), null);
+});
+
+// ── One sign-in at a time, in-flight starts included ────────────────────────
+
+test("a second start ends the first, in-flight start included", async () => {
+  const { dir, env, cleanup } = tempEnv();
+  const children: FakeChild[] = [];
+  const spawn: AgyLoginSpawn = () => {
+    const child = makeChild();
+    children.push(child);
+    return child as unknown as AgyLoginChild;
+  };
+  try {
+    // Both tabs press the button before either has a link: the second start
+    // must not leave the first CLI waiting for a code nobody will send.
+    const first = startAgyLogin({ env, binary: BINARY, spawn, linkTimeoutMs: 2_000 });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    const second = startAgyLogin({ env, binary: BINARY, spawn, linkTimeoutMs: 2_000 });
+
+    await assert.rejects(
+      () => first,
+      (error: unknown) => error instanceof AgyLoginError && error.code === "login_cancelled"
+    );
+
+    setTimeout(() => children[1].stdout.write(`${LINK}\n`), 10);
+    const started = await second;
+
+    assert.equal(children.length, 2, "the second start spawned its own CLI");
+    assert.equal(children[0].killed, true, "the first CLI was stopped");
+    assert.equal(children[1].killed, false);
+    assert.equal(fs.readdirSync(dir).length, 1, "only the live sign-in keeps a home");
+
+    cancelAgyLogin(started.loginId);
+    assert.deepEqual(fs.readdirSync(dir), []);
+  } finally {
+    cleanup();
+  }
+});
+
+test("cancelling a start still waiting for its link answers its caller", async () => {
+  const { env, cleanup } = tempEnv();
+  const child = makeChild();
+  const started = startAgyLogin({
+    env,
+    binary: BINARY,
+    spawn: () => child as unknown as AgyLoginChild,
+    linkTimeoutMs: 5_000,
+  });
+  // Let the child exist, then take the sign-in away before any output arrives.
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const loginId = pendingLoginIds()[0];
+  assert.ok(loginId, "the in-flight start is registered before its link arrives");
+  assert.equal(cancelAgyLogin(loginId), true);
+
+  await assert.rejects(
+    () => started,
+    (error: unknown) => error instanceof AgyLoginError && error.code === "login_cancelled"
+  );
+  assert.equal(child.killed, true);
+  cleanup();
 });
