@@ -635,6 +635,19 @@ export function ensurePassthroughCacheBreakpoints(
   return body;
 }
 
+/** Providers whose Claude Messages upstream takes OmniRoute-managed cache breakpoints. */
+function acceptsClaudeCacheBreakpoints(provider: string | null): boolean {
+  return (
+    provider === "claude" ||
+    provider === "anthropic" ||
+    provider === "vertex" ||
+    provider === "vertex-partner" ||
+    // KEA-6323: DigitalOcean's native /v1/messages documents cache_control (5m / 1h).
+    provider === "digitalocean" ||
+    !!provider?.startsWith?.("anthropic-compatible-")
+  );
+}
+
 // Prepare request for Claude format endpoints
 // - Cleanup cache_control (unless preserveCacheControl=true for passthrough)
 // - Filter empty messages
@@ -671,14 +684,7 @@ export function prepareClaudeRequest(
 
   // 1. System: remove all cache_control, add only to the last block with the provider TTL
   // In passthrough mode, preserve existing cache_control markers
-  const isVertexClaudeProvider = provider === "vertex" || provider === "vertex-partner";
-  const supportsPromptCaching =
-    provider === "claude" ||
-    provider === "anthropic" ||
-    isVertexClaudeProvider ||
-    provider?.startsWith?.("anthropic-compatible-");
-  // Vertex's documented default is a five-minute ephemeral cache. Omitting ttl is
-  // both cheaper and compatible with Claude models that reject the optional 1h TTL.
+  const supportsPromptCaching = acceptsClaudeCacheBreakpoints(provider);
   const isKimiCoding = provider === "kimi-coding" || provider === "kimi-coding-apikey";
 
   // Non-Anthropic Claude-shape providers (kimi-coding, glmt, zai, …) cannot

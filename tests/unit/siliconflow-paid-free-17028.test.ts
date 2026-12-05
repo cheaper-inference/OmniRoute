@@ -47,16 +47,31 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // 466 → 507: E1a adds sourced recurring quotas for seven existing providers.
     // Added identities: Zylo 10 + Requesty 5 + Routeway 7 + Twigpine 1 + Onomeo 4 + DGrid 1 + Naga 13.
     // Seven new recurring pools: 25 → 32.
+    // 507 → 542: E1b adds eight MegaNova, ten Free.ai, two Aion and fifteen Kenari identities.
+    // Ungated recurring pools: 32 → 35. Aion's token quota requires a verified card.
+    // 542 → 530: E2 adds three Doubao IDs, renames one DeepSeek ID, and removes 15 stale IDs.
+    // Recurring pools: 35 → 35. E2 changes signup credits and unmetered access only.
+    // 530 → 573: E1c adds 14 BytePlus, nine OpenRouter and 20 xKiro identities.
+    // Ungated recurring pools: 35 → 35. Nara's restored pool requires Telegram.
+    // 573 → 578: W03c adds one Cloudflare and four Navy identities; api-airforce has no free models.
+    // 578 → 636: W04 adds 47 Septor, six Gizmo, three Kiosapi and two Plugsky identities.
+    // Ungated recurring pools: 35 → 38. Gizmo adds no independent numeric quota.
+    // 636 → 638: W05 adds three AI Horde worker IDs and removes one stale identity.
+    // Ungated recurring pools: 37 → 31 after the W05 retirements.
+    // W05b: 638 → 638 identities. Spark Lite takes the place of Liquid's invalid ID
+    // in the count; NLP Cloud replaces its invalid ID with ChatDolphin.
+    // Hash c0e720012c63 → 2eb482505a0b. Ungated recurring pools: 31 → 27.
+    // W06 adds six Meldport and eight Lucidity identities: 638 → 652.
+    // Ungated recurring pools: 27 → 29. Synth is rate-limited without a daily cap.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 507);
+    assert.equal(new Set(identities).size, 652);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "aeed77d4f37d17141190be25c986cbd5d7f1883ef68b430697fdb9c956d5df82"
+      "4cb0173958793abcfb6b6743049d7853fd5370305017712217be8451dc392855"
     );
-    assert.equal(totals.modelCount, 507);
-    // #19385 preserves UncloseAI's retired row for history and removes its live keyless pool.
-    assert.equal(totals.poolCount, 32);
+    assert.equal(totals.modelCount, 652);
+    assert.equal(totals.poolCount, 29);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

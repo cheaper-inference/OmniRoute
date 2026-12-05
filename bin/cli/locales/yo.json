@@ -13,7 +13,8 @@
     "cancelled": "A ti fagilé.",
     "jsonOpt": "Ṣe àbájáde gẹ́gẹ́ bí JSON",
     "yesOpt": "Fo ìbéèrè ìmúdájú",
-    "positiveIntegerRequired": "Iye ààlà gbọ́dọ̀ jẹ́ odidi nọ́ńbà rere."
+    "positiveIntegerRequired": "Iye ààlà gbọ́dọ̀ jẹ́ odidi nọ́ńbà rere.",
+    "starHint": "★ OmniRoute jẹ ọfẹ. Ti o ba ṣe iranlọwọ, irawọ kan ṣe iranlọwọ fun awọn miiran lati wa: {url}"
   },
   "setup": {
     "title": "Ìṣètò OmniRoute",
@@ -940,7 +941,31 @@
   "radar": {
     "description": "Ṣàyẹ̀wò kí o sì mú àwọn feed katalọ́ọ̀gù Radar agbègbè bá ara wọn mu",
     "status": "Ṣàfihàn àwọn ààtò Radar agbègbè àti ipò cache feed",
-    "sync": "Mú katalọ́ọ̀gù, àwọn referral, àwọn offer, àti Intel bá ara wọn mu nípasẹ̀ server agbègbè"
+    "sync": "Mú katalọ́ọ̀gù, àwọn referral, àwọn offer, àti Intel bá ara wọn mu nípasẹ̀ server agbègbè",
+    "star": {
+      "description": "Ṣii silẹ pẹlu GitHub",
+      "statusOption": "Ṣe afihan ipo irawọ Reda agbegbe",
+      "forgetOption": "Ko aṣẹ irawọ Rada ti o fipamọ kuro",
+      "recheckOption": "Ṣayẹwo irawo naa nipa lilo iwọle GitHub ti o fipamọ",
+      "jsonOption": "Sita esi bi JSON",
+      "prompt": "Ṣii silẹ pẹlu GitHub. Tẹ {userCode} ni {verificationUri}.",
+      "unlocked": "Ṣii silẹ bi @{login}. O ṣeun fun irawọ naa.",
+      "unlockedStatus": "Rada ti wa ni ṣiṣi silẹ.",
+      "locked": "Reda ti wa ni titiipa. Ṣiṣe irawọ radar omniroute lati ṣii.",
+      "announced": "Rada yoo nilo irawọ GitHub kan lati {enforceAfter}.",
+      "notRequired": "Rada lọwọlọwọ ko nilo irawọ GitHub kan.",
+      "forgotten": "Aṣẹ irawo Rada ti nso.",
+      "not_starred": "A ko le ri irawọ rẹ sibẹsibẹ. Star ibi ipamọ, lẹhinna ṣayẹwo lẹẹkansi.",
+      "recheckHint": "Ṣabẹwo https://github.com/cheaper-inference/OmniRoute, lẹhinna ṣiṣe irawọ radar omniroute --recheck.",
+      "expired": "GitHub ašẹ ti pari. Ṣiṣe aṣẹ naa lẹẹkansi.",
+      "denied": "GitHub ti kọ aṣẹ.",
+      "tryLater": "Ijẹrisi irawọ Rada ko si fun igba diẹ. Gbiyanju lẹẹkansi nigbamii.",
+      "tokenInvalid": "Fun aṣẹ GitHub lẹẹkansi pẹlu irawọ radar omniroute.",
+      "notConfigured": "iwọle GitHub ni tunto lori olupin agbegbe.",
+      "loginRequired": "Ṣiṣe irawọ radar omniroute lati fun laṣẹ GitHub.",
+      "conflictingOptions": "Yan ọkan ninu --status, --forget, tabi --recheck.",
+      "error": "Ko le pari ṣiṣi irawo Radar."
+    }
   },
   "resilience": {
     "description": "Ṣàyẹ̀wò kí o sì ṣàkóso àwọn ọ̀nà ìfaradà",
@@ -1282,7 +1307,7 @@
     "scaffold": "Ṣẹ̀dá àwòṣe ìpilẹ̀ plugin tuntun"
   },
   "launch": {
-    "description": "Ṣí Claude Code tí a darí sí OmniRoute (àdúgbò tàbí jíjìnnà, pẹ̀lú --profile)",
+    "description": "Ṣe ìfilọ́lẹ̀ irinṣẹ́ kíkọ kóòdù AI kan tí a tọ́ sí OmniRoute: omniroute launch <tool> (Claude Code nígbà tí a kò bá darúkọ irinṣẹ́ kankan)",
     "token": "Token tí Claude client gbọ́dọ̀ fi ránṣẹ́ (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "A kò lè dé OmniRoute ní {port}. Bẹ̀rẹ̀ rẹ̀ pẹ̀lú 'omniroute serve'.",
     "notFound": "A kò rí CLI 'claude' nínú PATH.",
