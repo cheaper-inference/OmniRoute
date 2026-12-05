@@ -62,6 +62,72 @@ test("metadata-only sessions survive translation; explicit caller keys retain pr
     explicitKey
   );
 });
+
+const codexMetadataSession = "019a0000-1111-4222-8333-123456789abc";
+for (const [label, metadata] of [
+  ["metadata.session_id", { session_id: codexMetadataSession }],
+  ["metadata.sessionId", { sessionId: codexMetadataSession }],
+  [
+    "metadata.user_id.session_id",
+    { user_id: JSON.stringify({ session_id: codexMetadataSession }) },
+  ],
+  ["metadata.user_id.sessionId", { user_id: JSON.stringify({ sessionId: codexMetadataSession }) }],
+] as const) {
+  test(`Codex preparation scopes a session from ${label} to the same key as a session header`, async () => {
+    const opts = { provider: "codex", targetFormat: "openai-responses" };
+    const expected = (await prepare(codexMetadataSession, "tenant-a", opts)).prompt_cache_key;
+    assertGeneratedCacheKey(expected);
+    const actual = await prepare("unused", "tenant-a", {
+      ...opts,
+      clientRawRequest: { headers: {} },
+      rawBody: { metadata },
+    });
+    assert.equal(actual.prompt_cache_key, expected);
+  });
+}
+
+test("valid header and body hints take precedence over Codex metadata", async () => {
+  const opts = { provider: "codex", targetFormat: "openai-responses" };
+  const metadata = {
+    session_id: "bad/session",
+    sessionId: "direct-session",
+    user_id: JSON.stringify({ sessionId: "nested-session" }),
+  };
+  const direct = (await prepare("direct-session", "tenant-a", opts)).prompt_cache_key;
+  const header = (await prepare("header-session", "tenant-a", opts)).prompt_cache_key;
+  const body = (await prepare("body-session", "tenant-a", opts)).prompt_cache_key;
+  assertGeneratedCacheKey(direct);
+  assert.equal(
+    (
+      await prepare("header-session", "tenant-a", {
+        ...opts,
+        rawBody: { conversation_id: "body-session", metadata },
+      })
+    ).prompt_cache_key,
+    header
+  );
+  assert.equal(
+    (
+      await prepare("unused", "tenant-a", {
+        ...opts,
+        clientRawRequest: { headers: {} },
+        rawBody: { conversation_id: "body-session", metadata },
+      })
+    ).prompt_cache_key,
+    body
+  );
+  assert.equal(
+    (
+      await prepare("unused", "tenant-a", {
+        ...opts,
+        clientRawRequest: { headers: {} },
+        rawBody: { metadata },
+      })
+    ).prompt_cache_key,
+    direct
+  );
+});
+
 test("account, provider and model boundaries remain distinct across OpenAI and Codex", async () => {
   const base = (await prepare("session-a")).prompt_cache_key;
   for (const extra of [

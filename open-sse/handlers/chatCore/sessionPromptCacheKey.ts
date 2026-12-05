@@ -33,17 +33,21 @@ function readHeader(headers: unknown, name: string): unknown {
   return Object.entries(headers).find(([key]) => key.toLowerCase() === name)?.[1];
 }
 
-/** Extract a validated session ID from bounded JSON in Claude metadata.user_id. */
+/** Read direct session metadata before inspecting bounded JSON in Claude metadata.user_id. */
 function metadataSession(body?: Body): string | null {
   const metadata = body?.metadata;
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
-  const userId = (metadata as Body).user_id;
+  const fields = metadata as Body;
+  const direct = sessionId(fields.session_id) || sessionId(fields.sessionId);
+  if (direct) return direct;
+
+  const userId = fields.user_id;
   if (typeof userId !== "string" || userId.length > 8192) return null;
   try {
     const parsed: unknown = JSON.parse(userId);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? sessionId((parsed as Body).session_id)
-      : null;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const user = parsed as Body;
+    return sessionId(user.session_id) || sessionId(user.sessionId);
   } catch {
     return null;
   }
