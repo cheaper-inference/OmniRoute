@@ -3442,8 +3442,13 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
-            if (parsed && !markUpstreamDone(parsed, state)) {
-              if (emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (parsed && emitTranslatedFailureAndAbort(controller, parsed)) return;
+            if (
+              parsed &&
+              !markUpstreamDone(parsed, state) &&
+              (targetFormat !== FORMATS.OPENAI_RESPONSES ||
+                !isDuplicateResponsesSequence(parsed.sequence_number))
+            ) {
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
               // Extract usage from remaining buffer — if the usage-bearing event
@@ -3483,7 +3488,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 }
               }
 
-              collectTranslatedText(parsed, state, targetFormat, isDuplicateResponsesSequence);
+              collectTranslatedText(parsed, state, targetFormat);
               // #18600 — restore aliases before translation on the flush-path
               // partial buffer too (same seam as the main translate loop).
               if (
