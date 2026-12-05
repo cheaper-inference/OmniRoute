@@ -1,0 +1,1 @@
+- **fix(executors):** A 429 response that the executor discards before it retries the same URL now has its body cancelled, so the upstream connection is released during the wait. ([#22200](https://github.com/cheaper-inference/OmniRoute/pull/22200))
