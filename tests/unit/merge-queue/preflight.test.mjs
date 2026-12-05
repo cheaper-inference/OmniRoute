@@ -13,6 +13,7 @@ import {
   nextPreflights,
   preflightExpiry,
   preflightFailures,
+  preflightStanding,
   preflightVerdict,
 } from "../../../scripts/merge-queue/preflight.mjs";
 
@@ -532,5 +533,36 @@ test("preflightStats: empty counters since a moment, and one increment per outco
       /unknown preflight counter/,
       String(key)
     );
+  }
+});
+
+test("how an entry stands for a head and an approval label", () => {
+  const head = "a".repeat(40);
+  const other = "b".repeat(40);
+  const at = "2026-12-08T09:00:00.000Z";
+  const later = "2026-12-08T09:30:00.000Z";
+  const ran = { baseSha: "c".repeat(40), candidateSha: "d".repeat(40) };
+  const entry = (status, extra = {}) => ({ head, since: at, status, attempt: 1, ...ran, ...extra });
+  assert.equal(preflightStanding(undefined, head, at), "none");
+  assert.equal(preflightStanding(null, head, at), "none");
+  // An entry of another head says nothing about this one.
+  assert.equal(preflightStanding(entry("green"), other, at), "none");
+  for (const status of ["queued", "testing", "green", "infra"]) {
+    assert.equal(preflightStanding(entry(status, { labeledAt: at }), head, later), status);
+  }
+  // A red belongs to the approval label it ran under: the same label, or one that cannot be read.
+  assert.equal(preflightStanding(entry("red", { labeledAt: at }), head, at), "red");
+  assert.equal(preflightStanding(entry("red", { labeledAt: later }), head, at), "red");
+  assert.equal(preflightStanding(entry("red", { labeledAt: at }), head, null), "red");
+  assert.equal(preflightStanding(entry("red", { labeledAt: at }), head, "not a date"), "red");
+  // A newer label, or a red that does not say which label it ran under: a new run.
+  assert.equal(preflightStanding(entry("red", { labeledAt: at }), head, later), "relabeled");
+  assert.equal(preflightStanding(entry("red"), head, at), "relabeled");
+  // A status this version does not write holds nothing and reds nothing; nor does a red that
+  // names no base or no commit.
+  assert.equal(preflightStanding(entry("later-status"), head, at), "unknown");
+  for (const field of ["baseSha", "candidateSha"]) {
+    const bare = entry("red", { labeledAt: at, [field]: undefined });
+    assert.equal(preflightStanding(bare, head, at), "unknown");
   }
 });

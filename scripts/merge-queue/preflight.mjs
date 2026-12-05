@@ -7,7 +7,7 @@
 
 import { FAILING_CONCLUSIONS, REQUIRED_CHECK_APP, latestByName } from "./checks.mjs";
 import { deterministicFailures, extractSignatures, normalizeCheckName } from "./classify.mjs";
-import { PREFLIGHT_STAT_KEYS, QUEUE_LANES, workflowRunIdOfJobUrl } from "./contracts.mjs";
+import { PREFLIGHT_STAT_KEYS, QUEUE_LANES, isSha, workflowRunIdOfJobUrl } from "./contracts.mjs";
 
 /**
  * @typedef {import("./checks.mjs").CheckRun} CheckRun
@@ -166,12 +166,41 @@ function failedChecksOf(failures, names) {
   });
 }
 
-// ───────────────────────────── the free slots ─────────────────────────────
-
 const toMs = (iso) => {
   const ms = Date.parse(String(iso ?? ""));
   return Number.isNaN(ms) ? null : ms;
 };
+
+// ───────────────────────────── an entry and its head ─────────────────────────────
+
+/**
+ * How `entry` (state.preflight[<PR number>], or nothing) stands for PR head `head` under the
+ * approval label applied at `labeledAt` (ISO, or null when it is not known):
+ *  - "none": no entry, or the entry of another head: this head has no verdict and no wait yet;
+ *  - "queued", "testing", "green", "infra": the entry's status;
+ *  - "red": a red verdict under the label it ran under;
+ *  - "relabeled": a red verdict, and the approval label is newer than the entry's `labeledAt` (or
+ *    the entry does not say which label it ran under): an approver asked again, so the head needs
+ *    a new run. A label whose time cannot be read is never newer;
+ *  - "unknown": a status this version does not write, or a red that names no base or no commit:
+ *    it holds nothing and proves nothing.
+ * @param {import("./contracts.mjs").PreflightEntry|null|undefined} entry
+ * @param {string} head
+ * @param {string|null|undefined} labeledAt
+ * @returns {"none"|"queued"|"testing"|"green"|"infra"|"red"|"relabeled"|"unknown"}
+ */
+export function preflightStanding(entry, head, labeledAt) {
+  if (!entry || entry.head !== head) return "none";
+  if (entry.status === "red") {
+    const label = toMs(labeledAt);
+    const ran = toMs(entry.labeledAt);
+    if (label !== null && (ran === null || label > ran)) return "relabeled";
+    return isSha(entry.baseSha) && isSha(entry.candidateSha) ? "red" : "unknown";
+  }
+  return ["queued", "testing", "green", "infra"].includes(entry.status) ? entry.status : "unknown";
+}
+
+// ───────────────────────────── the free slots ─────────────────────────────
 
 /** Position of `lane` in the line for a slot: contracts.QUEUE_LANES in order, then no lane. */
 function laneRank(lane) {
