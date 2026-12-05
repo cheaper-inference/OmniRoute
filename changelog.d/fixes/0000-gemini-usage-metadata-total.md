@@ -1,0 +1,1 @@
+- **fix(translator):** Gemini `usageMetadata.totalTokenCount` is now prompt plus completion tokens when the OpenAI-format upstream sends no `total_tokens` (it was 0 for the Gemini-format client)
