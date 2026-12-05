@@ -1,5 +1,6 @@
 import type { HealthAccount, HealthReason, HealthStatus } from "./healthOverview";
 import { parseRuntimeTimestamp } from "./runtimeCooldown";
+import { quotaWindowBase } from "@omniroute/open-sse/services/quotaWindowBase.ts";
 
 export type DisplayKind = "ok" | "cd5" | "cdw" | "act" | "paused" | "empty";
 export type DisplayFilter = DisplayKind | "all" | "critical" | "alert";
@@ -136,7 +137,7 @@ function selectWaterPercentages(
     poolId || bypassed ? locallyLimited : locallyLimited.filter((cell) => cell.scope !== "scoped");
   const alternatives = new Map<string, typeof waterCells>();
   for (const cell of waterCells) {
-    const base = cell.name.replace(/_freetrial$/, "");
+    const base = quotaWindowBase(cell.name);
     const key = JSON.stringify([cell.scope, cell.scopeId, base]);
     alternatives.set(key, [...(alternatives.get(key) || []), cell]);
   }
