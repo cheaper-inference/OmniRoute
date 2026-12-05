@@ -6059,6 +6059,8 @@
     "stepProgress": "सेटअप की प्रगति"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "नए सत्र की रूटिंग सीमा (0 = छूट)",
+    "newSessionMaxConcurrentInvalid": "नए सत्र की रूटिंग सीमा 0 से {max} तक एक पूर्ण संख्या होनी चाहिए।",
     "openRouterRouting": {
       "title": "OpenRouter रूटिंग नीति",
       "description": "सटीक फ़िल्टर चैट, एम्बेडिंग और सिस्टम वन पर लागू होता है। अज्ञात परिशुद्धता वाले मॉडल सहेजे गए फ़िल्टर से मुक्त हैं। ज़ीरो डेटा रिटेंशन (ZDR) अपस्ट्रीम रूटिंग को प्रतिबंधित करता है और समर्पित छवि और वीडियो अनुरोधों को ब्लॉक करता है जब तक कि आप अपवाद की अनुमति नहीं देते।",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "एंटीग्रेविटी क्लाउड कोड अनुरोधों के लिए वैकल्पिक ओवरराइड। Google OAuth के दौरान खोजे गए प्रोजेक्ट का उपयोग करने के लिए खाली छोड़ दें।",
     "antigravityClientProfileLabel": "क्लाइंट प्रोफ़ाइल",
     "antigravityClientProfileHint": "चुनें कि OmniRoute API को कौन सी Antigravity क्लाइंट पहचान प्रस्तुत करता है।",
+    "antigravityIdeModelAvailabilityHint": "यदि जेमिनी 4 आर्गन, कार्बन, या नियॉन गायब है या 404 लौटाता है, तो क्लाइंट प्रोफ़ाइल को CLI पर स्विच करें। मॉडल की उपलब्धता आपके खाते पर भी निर्भर करती है।",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast टियर सक्रिय है",
@@ -17232,6 +17235,13 @@
     "title": "समर्थक ऑफ़र",
     "subtitle": "Radar से आधिकारिक छूट, क्रेडिट, परीक्षण और समीक्षा किए गए पार्टनर लाभ।",
     "weeklyUpdates": "हर सप्ताह नए मुफ़्त ऑफ़र और प्रमोशन जोड़े जाते हैं। राडार पर वास्तविक संख्या को बढ़ते हुए देखें।",
+    "feedback": {
+      "works": "कार्य ({count})",
+      "ended": "समाप्त ({count})",
+      "reviewPending": "लोगों ने बताया कि शायद यह ख़त्म हो गया है। हम जाँच कर रहे हैं.",
+      "needsSync": "वोट करने के लिए रडार सिंक चालू करें।",
+      "failed": "आपका वोट नहीं पड़ा. बाद में पुन: प्रयास।"
+    },
     "backToRadar": "Radar पर वापस जाएँ",
     "loading": "ऑफ़र लोड हो रहे हैं...",
     "refresh": "ऑफ़र रीफ़्रेश करें",

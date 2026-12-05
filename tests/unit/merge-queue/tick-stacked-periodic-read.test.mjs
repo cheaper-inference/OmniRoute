@@ -7,6 +7,7 @@
 // The harness's fake selectBatch never waits: these scenarios run the real one.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
 import { candidateRef, validateState } from "../../../scripts/merge-queue/contracts.mjs";
 import { selectBatch } from "../../../scripts/merge-queue/eligibility.mjs";
 import { BASE, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
@@ -317,6 +318,14 @@ test("lastFullReadAt goes when nothing is in flight", async () => {
   ({ state } = await step(h, { ci: true }));
   assert.equal(state.inFlight, null, "the root landed and nothing else is labeled");
   assert.equal("lastFullReadAt" in state, false);
+});
+
+test("the shipped config makes the periodic full read every 5 minutes (owner, 2026-12-04)", () => {
+  const shipped = loadConfig();
+  assert.equal(shipped.parallel.stackReadMinutes, 5);
+  // The key acts only on a chain whose ticks are lean, which the shipped config has.
+  assert.ok(shipped.parallel.stacked > 1, "a chain of stacked candidates");
+  assert.equal(shipped.inFlightSnapshot, "batch");
 });
 
 test("validateState: lastFullReadAt is an ISO time when present", async () => {

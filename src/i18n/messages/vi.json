@@ -6059,6 +6059,8 @@
     "stepProgress": "Tiến độ thiết lập"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Ngưỡng định tuyến phiên mới (tắt 0 = )",
+    "newSessionMaxConcurrentInvalid": "Ngưỡng định tuyến phiên mới phải là số nguyên từ 0 đến {max}.",
     "openRouterRouting": {
       "title": "chính sách định tuyến OpenRouter",
       "description": "Bộ lọc chính xác áp dụng cho trò chuyện, nội dung nhúng và Hệ thống Một. Các mô hình có độ chính xác không được tiết lộ sẽ được miễn khỏi bộ lọc đã lưu. Không lưu giữ dữ liệu (ZDR) hạn chế định tuyến ngược dòng và chặn các yêu cầu hình ảnh và video chuyên dụng trừ khi bạn cho phép một ngoại lệ.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Ghi đè tùy chọn cho các yêu cầu Antigravity Cloud Code. Để trống để sử dụng dự án được phát hiện trong quá trình Google OAuth.",
     "antigravityClientProfileLabel": "Hồ sơ ứng dụng khách",
     "antigravityClientProfileHint": "Chọn danh tính ứng dụng khách Antigravity mà OmniRoute sẽ sử dụng khi kết nối với API.",
+    "antigravityIdeModelAvailabilityHint": "Nếu Gemini 4 Argon, Carbon hoặc Neon bị thiếu hoặc trả về 404, hãy chuyển hồ sơ khách hàng sang CLI. Tính khả dụng của mô hình cũng phụ thuộc vào tài khoản của bạn.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Gói Codex Fast đang hoạt động",
@@ -17231,6 +17234,13 @@
     "title": "Ưu đãi dành cho người ủng hộ",
     "subtitle": "Các chương trình giảm giá, khoản tín dụng, dùng thử chính thức và quyền lợi từ đối tác đã được Radar đánh giá.",
     "weeklyUpdates": "Ưu đãi và khuyến mãi miễn phí mới được thêm vào mỗi tuần. Xem con số thực tăng lên trên Radar.",
+    "feedback": {
+      "works": "Hoạt động ({count})",
+      "ended": "Đã kết thúc ({count})",
+      "reviewPending": "Mọi người báo cáo điều này có thể đã kết thúc. Chúng tôi đang kiểm tra.",
+      "needsSync": "Bật đồng bộ hóa Radar để bỏ phiếu.",
+      "failed": "Phiếu bầu của bạn đã không được thông qua. Hãy thử lại sau."
+    },
     "backToRadar": "Quay lại Radar",
     "loading": "Đang tải ưu đãi...",
     "refresh": "Làm mới ưu đãi",

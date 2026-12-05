@@ -6059,6 +6059,8 @@
     "stepProgress": "Maendeleo ya usanidi"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Kiwango kipya cha uelekezaji wa kikao (zimepunguzwa kwa = 0)",
+    "newSessionMaxConcurrentInvalid": "Kizingiti cha uelekezaji wa kipindi kipya lazima kiwe nambari nzima kutoka 0 hadi {max}.",
     "openRouterRouting": {
       "title": "OpenRouter sera ya uelekezaji",
       "description": "Kichujio cha usahihi kinatumika kwa gumzo, upachikaji na Mfumo wa Kwanza. Miundo yenye usahihi ambao haujafichuliwa hazijaondolewa kwenye kichujio kilichohifadhiwa. Uhifadhi wa Data Sifuri (ZDR) huzuia uelekezaji wa juu na kuzuia maombi maalum ya picha na video isipokuwa ukiruhusu hali isiyofuata kanuni.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Kubatilisha kwa hiari kwa maombi ya Msimbo wa Wingu wa Antigravity. Acha wazi ili kutumia mradi uliogunduliwa wakati wa OAuth ya Google.",
     "antigravityClientProfileLabel": "Wasifu wa mteja",
     "antigravityClientProfileHint": "Chagua utambulisho gani wa mteja wa Antigravity ambao OmniRoute inawasilisha kwa API.",
+    "antigravityIdeModelAvailabilityHint": "Ikiwa Gemini 4 Argon, Carbon, au Neon haipo au inarejesha 404, badilisha wasifu wa mteja hadi CLI. Upatikanaji wa mfano pia unategemea akaunti yako.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Kiwango cha Codex Fast kiko hai",
@@ -17232,6 +17235,13 @@
     "title": "Ofa za wafuasi",
     "subtitle": "Punguzo rasmi, salio, vipindi vya majaribio na manufaa ya washirika yaliyokaguliwa kutoka Radar.",
     "weeklyUpdates": "Ofa na ofa mpya zisizolipishwa huongezwa kila wiki. Tazama nambari halisi inavyokua kwenye Rada.",
+    "feedback": {
+      "works": "Hufanya kazi ({count})",
+      "ended": "Imeisha ({count})",
+      "reviewPending": "Watu waliripoti hii inaweza kuwa iliisha. Tunaangalia.",
+      "needsSync": "Washa usawazishaji wa Rada ili kupiga kura.",
+      "failed": "Kura yako haikupitishwa. Jaribu tena baadaye."
+    },
     "backToRadar": "Rudi kwenye Radar",
     "loading": "Inapakia ofa...",
     "refresh": "Onyesha upya ofa",

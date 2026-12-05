@@ -6059,6 +6059,8 @@
     "stepProgress": "Progreso ng pag-setup"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Bagong-session routing threshold (0 = off)",
+    "newSessionMaxConcurrentInvalid": "Ang threshold sa pagruruta ng bagong session ay dapat na isang buong numero mula 0 hanggang {max}.",
     "openRouterRouting": {
       "title": "patakaran sa pagruruta OpenRouter",
       "description": "Nalalapat ang precision filter sa chat, mga pag-embed, at System One. Ang mga modelong may hindi isiniwalat na katumpakan ay hindi kasama sa naka-save na filter. Ang Zero Data Retention (ZDR) ay naghihigpit sa upstream na pagruruta at hinaharangan ang nakalaang mga kahilingan sa larawan at video maliban kung papayagan mo ang isang pagbubukod.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Opsyonal na override para sa mga kahilingan sa Antigravity Cloud Code. Iwanang blangko upang magamit ang proyektong natuklasan sa panahon ng Google OAuth.",
     "antigravityClientProfileLabel": "Profile ng client",
     "antigravityClientProfileHint": "Pumili kung aling identidad ng Antigravity client ang ipapakita ng OmniRoute sa API.",
+    "antigravityIdeModelAvailabilityHint": "Kung ang Gemini 4 Argon, Carbon, o Neon ay nawawala o nagbabalik ng 404, ilipat ang profile ng kliyente sa CLI. Ang availability ng modelo ay depende rin sa iyong account.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Aktibo ang Codex Fast tier",
@@ -17232,6 +17235,13 @@
     "title": "Mga alok para sa mga tagasuporta",
     "subtitle": "Mga opisyal na diskuwento, credit, trial, at nasuring mga benepisyo mula sa mga kasosyo ng Radar.",
     "weeklyUpdates": "Ang mga bagong libreng alok at promosyon ay idinaragdag bawat linggo. Panoorin ang tunay na bilang na lumalaki sa Radar.",
+    "feedback": {
+      "works": "Mga gawa ({count})",
+      "ended": "Natapos na ({count})",
+      "reviewPending": "Iniulat ng mga tao na maaaring natapos na ito. Sinusuri namin.",
+      "needsSync": "I-on ang Radar sync para bumoto.",
+      "failed": "Hindi natuloy ang boto mo. Subukan ulit mamaya."
+    },
     "backToRadar": "Bumalik sa Radar",
     "loading": "Nilo-load ang mga alok...",
     "refresh": "I-refresh ang mga alok",

@@ -61,15 +61,17 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W05b: 638 → 638 identities. Spark Lite takes the place of Liquid's invalid ID
     // in the count; NLP Cloud replaces its invalid ID with ChatDolphin.
     // Hash c0e720012c63 → 2eb482505a0b. Ungated recurring pools: 31 → 27.
+    // W06 adds six Meldport and eight Lucidity identities: 638 → 652.
+    // Ungated recurring pools: 27 → 29. Synth is rate-limited without a daily cap.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 638);
+    assert.equal(new Set(identities).size, 652);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "2eb482505a0bc135c10a145a25af0b72a4fbf1e8442a53ea2a4cf505aa163cd0"
+      "4cb0173958793abcfb6b6743049d7853fd5370305017712217be8451dc392855"
     );
-    assert.equal(totals.modelCount, 638);
-    assert.equal(totals.poolCount, 27);
+    assert.equal(totals.modelCount, 652);
+    assert.equal(totals.poolCount, 29);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

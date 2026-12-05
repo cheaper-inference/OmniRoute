@@ -6059,6 +6059,8 @@
     "stepProgress": "Napredak postavljanja"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Prag usmjeravanja nove sesije (isključeno 0 = )",
+    "newSessionMaxConcurrentInvalid": "Prag usmjeravanja nove sesije mora biti cijeli broj od 0 do {max}.",
     "openRouterRouting": {
       "title": "OpenRouter politika usmjeravanja",
       "description": "Precizni filtar primjenjuje se na chat, ugradnje i System One. Modeli s neotkrivenom preciznošću izuzeti su iz spremljenog filtra. Zero Data Retention (ZDR) ograničava uzvodno usmjeravanje i blokira namjenske slikovne i video zahtjeve osim ako ne dopustite iznimku.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Neobavezno nadjačavanje za zahtjeve Antigravity Cloud Code. Ostavite prazno za korištenje projekta otkrivenog tijekom Google OAuth provjere autentičnosti.",
     "antigravityClientProfileLabel": "Profil klijenta",
     "antigravityClientProfileHint": "Odaberite koji klijentski identitet za Antigravity OmniRoute predstavlja API-ju.",
+    "antigravityIdeModelAvailabilityHint": "Ako Gemini 4 Argon, Carbon ili Neon nedostaje ili vraća 404, prebacite profil klijenta na CLI. Dostupnost modela također ovisi o vašem računu.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Razina Codex Fast je aktivna",
@@ -17232,6 +17235,13 @@
     "title": "Ponude za podupiratelje",
     "subtitle": "Službeni popusti, krediti, probni periodi i provjerene partnerske pogodnosti iz Radara.",
     "weeklyUpdates": "Nove besplatne ponude i promocije dodaju se svaki tjedan. Gledajte kako pravi broj raste na radaru.",
+    "feedback": {
+      "works": "Djeluje ({count})",
+      "ended": "Završeno ({count})",
+      "reviewPending": "Ljudi su prijavili da je ovo možda završilo. Provjeravamo.",
+      "needsSync": "Uključite radarsku sinkronizaciju za glasanje.",
+      "failed": "Vaš glas nije prošao. Pokušajte ponovno kasnije."
+    },
     "backToRadar": "Natrag na Radar",
     "loading": "Učitavanje ponuda...",
     "refresh": "Osvježi ponude",

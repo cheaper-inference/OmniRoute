@@ -6059,6 +6059,8 @@
     "stepProgress": "Sozlash jarayoni"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Yangi seans marshrutlash chegarasi (0 = chegirma)",
+    "newSessionMaxConcurrentInvalid": "Yangi seans marshrutlash chegarasi 0 dan {max} gacha boʻlgan butun son boʻlishi kerak.",
     "openRouterRouting": {
       "title": "OpenRouter marshrutlash siyosati",
       "description": "Aniqlik filtri chat, o'rnatish va birinchi tizim uchun amal qiladi. Aniqligi oshkor etilmagan modellar saqlangan filtrdan ozod qilinadi. Nolinchi maʼlumotlarni saqlash (ZDR) yuqori oqim marshrutini cheklaydi va istisnoga ruxsat bermasangiz, maxsus tasvir va video soʻrovlarini bloklaydi.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code soʻrovlari uchun ixtiyoriy qayta belgilash. Google OAuth vaqtida aniqlangan loyihadan foydalanish uchun boʻsh qoldiring.",
     "antigravityClientProfileLabel": "Mijoz profili",
     "antigravityClientProfileHint": "OmniRoute APIga qaysi Antigravity mijoz identifikatorini taqdim etishini tanlang.",
+    "antigravityIdeModelAvailabilityHint": "Agar Gemini 4 Argon, Carbon yoki Neon yo'qolsa yoki 404 ni qaytarsa, mijoz profilini CLI ga o'tkazing. Model mavjudligi ham hisobingizga bog'liq.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast tarifi faol",
@@ -17232,6 +17235,13 @@
     "title": "Homiylar uchun takliflar",
     "subtitle": "Radar taqdim etadigan rasmiy chegirmalar, kreditlar, sinov muddatlari va tekshirilgan hamkor imtiyozlari.",
     "weeklyUpdates": "Har hafta yangi bepul takliflar va aktsiyalar qo'shiladi. Radarda haqiqiy raqam o'sishiga qarang.",
+    "feedback": {
+      "works": "Ishlar ({count})",
+      "ended": "Tugadi ({count})",
+      "reviewPending": "Odamlar bu tugagan bo'lishi mumkinligini xabar qilishdi. Tekshirayapmiz.",
+      "needsSync": "Ovoz berish uchun Radar sinxronlashni yoqing.",
+      "failed": "Sizning ovozingiz o'tmadi. Keyinroq qayta urinib ko‘ring."
+    },
     "backToRadar": "Radar sahifasiga qaytish",
     "loading": "Takliflar yuklanmoqda...",
     "refresh": "Takliflarni yangilash",

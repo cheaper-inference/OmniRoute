@@ -6059,6 +6059,8 @@
     "stepProgress": "सेटअप प्रगति"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "नयाँ-सत्र राउटिंग थ्रेसहोल्ड (0 = बन्द)",
+    "newSessionMaxConcurrentInvalid": "नयाँ-सत्र राउटिंग थ्रेसहोल्ड 0 देखि {max} सम्मको पूर्ण संख्या हुनुपर्छ।",
     "openRouterRouting": {
       "title": "OpenRouter मार्ग नीति",
       "description": "सटीक फिल्टर च्याट, एम्बेडिङ, र प्रणाली एक मा लागू हुन्छ। अज्ञात परिशुद्धता भएका मोडेलहरूलाई सुरक्षित गरिएको फिल्टरबाट छुट दिइन्छ। Zero Data Retention (ZDR) ले अपस्ट्रिम राउटिङलाई प्रतिबन्धित गर्छ र तपाईंले अपवादलाई अनुमति नदिएसम्म समर्पित छवि र भिडियो अनुरोधहरूलाई रोक्छ।",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code अनुरोधहरूका लागि वैकल्पिक ओभरराइड। Google OAuth का क्रममा पत्ता लागेको परियोजना प्रयोग गर्न खाली छोड्नुहोस्।",
     "antigravityClientProfileLabel": "क्लाइन्ट प्रोफाइल",
     "antigravityClientProfileHint": "OmniRoute ले API समक्ष कुन Antigravity क्लाइन्ट पहिचान प्रस्तुत गर्ने हो, छान्नुहोस्।",
+    "antigravityIdeModelAvailabilityHint": "यदि Gemini 4 Argon, Carbon, वा Neon हराइरहेको छ वा 404 फर्काउँछ भने, ग्राहक प्रोफाइललाई CLI मा स्विच गर्नुहोस्। मोडेल उपलब्धता पनि तपाइँको खाता मा निर्भर गर्दछ।",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast टियर सक्रिय छ",
@@ -17232,6 +17235,13 @@
     "title": "समर्थकहरूका अफरहरू",
     "subtitle": "Radar बाट आधिकारिक छुट, क्रेडिट, परीक्षण अवधि र समीक्षा गरिएका साझेदार लाभहरू।",
     "weeklyUpdates": "नयाँ नि: शुल्क प्रस्तावहरू र पदोन्नतिहरू प्रत्येक हप्ता थपिन्छन्। राडारमा वास्तविक संख्या बढेको हेर्नुहोस्।",
+    "feedback": {
+      "works": "कामहरू ({count})",
+      "ended": "समाप्त भयो ({count})",
+      "reviewPending": "मानिसहरूले रिपोर्ट गरे कि यो समाप्त भएको हुन सक्छ। हामी जाँच गर्दैछौं।",
+      "needsSync": "भोट गर्न रडार सिंक खोल्नुहोस्।",
+      "failed": "तपाईंको भोट पास भएन। पछि फेरि प्रयास गर्नुहोस्।"
+    },
     "backToRadar": "Radar मा फर्कनुहोस्",
     "loading": "अफरहरू लोड हुँदैछन्...",
     "refresh": "अफरहरू रिफ्रेस गर्नुहोस्",

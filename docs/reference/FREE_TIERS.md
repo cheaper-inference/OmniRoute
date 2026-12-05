@@ -19,13 +19,13 @@ These figures describe separate third-party accounts and eligibility conditions 
 
 | Metric                                   | Tokens / month    | Meaning                                                                                                                                                                                                                                                    |
 | ---------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Documented recurring grant (steady)**  | **~106M**         | Free-tier **pools** (per-model catalog), each shared pool counted **once**. The live source behind `/api/free-tier/summary` and the dashboard's Free-Tier Budget page. **Use this number.**                                                                |
-| **+ first month with signup credits**    | **~106M**         | Steady + one-time signup credits, deduped per account. **First month only** — does not recur. **Today it equals the steady figure:** no signup credit in the catalog has a public token amount, so none is added.                                          |
+| **Documented recurring grant (steady)**  | **~111M**         | Free-tier **pools** (per-model catalog), each shared pool counted **once**. The live source behind `/api/free-tier/summary` and the dashboard's Free-Tier Budget page. **Use this number.**                                                                |
+| **+ first month with signup credits**    | **~111M**         | Steady + one-time signup credits, deduped per account. **First month only** — does not recur. **Today it equals the steady figure:** no signup credit in the catalog has a public token amount, so none is added.                                          |
 | **+ permanently free, no published cap** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real recurring access, rate/concurrency-limited, **no token cap to count**. Listed, never summed (counting them at `RPM×24/7` is the inflation we reject).          |
 | **+ deposit-unlock boost**               | **+~24M**         | A one-time **$10** OpenRouter top-up raises its free pool from 50 → 1000 req/day. Reported separately so it never inflates the steady number.                                                                                                              |
 | **+ behind a regional identity check**   | **+~7M**          | `modelscope` (Alibaba Cloud binding + mainland-China real-name verification). Real recurring quota, exposed as `gatedRecurringTokens` / `gatedProviders` and on the dashboard. Never summed into the headline: +~7M behind regional identity verification. |
 
-**Honest headline:** _OmniRoute catalogs **~106M free tokens** a month that you can actually use, from 24 pools with a published quota, plus a long tail of permanently-free, no-cap providers. RTK + Caveman compression (15–95% token savings) stretches that further._
+**Honest headline:** _OmniRoute catalogs **~111M free tokens** a month that you can actually use, from 26 pools with a published quota, plus a long tail of permanently-free, no-cap providers. RTK + Caveman compression (15–95% token savings) stretches that further._
 
 > _Historical notes. The figures below describe the catalog at the time; they are not today's numbers._
 >
@@ -47,7 +47,7 @@ Biggest **documented** contributors to the real figure today: `groq` 24M (4 per-
 
 ## Correction, November 2026
 
-Until this release, this page and the README said 1.62 billion free tokens a month. That was wrong. Four pools carried 93% of it, and all four had changed at the provider while our catalog stayed the same. The real figure today is ~106M free tokens a month. The table puts what changed at each provider next to what we got wrong.
+Until this release, this page and the README said 1.62 billion free tokens a month. That was wrong. Four pools carried 93% of it, and all four had changed at the provider while our catalog stayed the same. The real figure today is ~111M free tokens a month. The table puts what changed at each provider next to what we got wrong.
 
 | What changed at the provider (date, source)                                                                       | What we got wrong (what, since when)                                                                      |
 | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -76,7 +76,7 @@ A row counts toward the free figures when all of this holds:
 
 What each public count means:
 
-- **Providers with free access** (48 today: 45 with an API key, 2 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
+- **Providers with free access** (50 today: 47 with an API key, 2 without a key, 1 through a tool account): providers with at least one catalog row that gives free access, by how you reach it.
 - **Catalog rows with free access** (214 today): one row per provider and model.
 - **Pools with a published quota** (12 today): the shared quotas behind the real figure, each counted once.
 - **Distinct free models** (185 today): the rows grouped by model ID.
@@ -88,9 +88,9 @@ Every count is catalogued, not tested per call: it says what the catalog lists, 
 
 Three figures come from the same catalog, audited on 2026-11-23:
 
-- **The real figure, ~106M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. Signup credits add nothing to it today.
-- **The big figure, ~11.7B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 94.6% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
-- **The live catalog, ~632M summed per live row**: the same row-by-row sum without the ended offers.
+- **The real figure, ~111M free tokens a month.** Each shared quota is counted once, so five models behind one daily allowance are one allowance. This is what one account at each provider can actually use. Signup credits add nothing to it today.
+- **The big figure, ~11.7B summed row by row**, ended offers included. This is the way other catalogs count. Almost all of it is history: 94.5% from offers that no longer exist. The README marks this figure with an asterisk. Its footnote gives the row-sum label, the real figure and a link to this section.
+- **The live catalog, ~650M summed per live row**: the same row-by-row sum without the ended offers.
 
 The row-by-row method (`row-sum-v1`) follows four rules:
 
@@ -204,7 +204,7 @@ purpose.
 ## Methodology & caveats
 
 - Numbers are **upper-bound estimates** from each provider's documented free-tier limits, last checked on **2026-11-23** for every row with a quota. Free tiers change constantly — re-verify before relying on a figure.
-- **What an entry actually vouches for.** No entry carries a per-row confidence rating, and the API serves none — treat every figure above as an estimate of the same, unstated quality. Two facts are different, because they are curated by hand rather than inferred: 83 entries carry an independently documented hard stop (39 of them the xKiro rows, which all share one daily allowance), and 33 entries carry a prompt-training disclosure. `hardStopGuaranteed` is set only when the provider's own terms say that exceeding the free allowance refuses the request rather than silently starting to bill you, with the source in a comment next to the entry; it is never defaulted to `true`, and an entry nobody has verified stays unset. So a missing hard-stop flag means "not established", not "known to bill you". **STRICT mode** (the opt-in `freeAccessPolicy=strict` routing guard) only trusts entries that carry the flag; every other free tier is excluded as `no-hard-stop` (see `open-sse/services/autoCombo/strictZeroCostFilter.ts`). When the guard filters a pool, the operator-visible log reports both the exclusion count and its `no-hard-stop` share.
+- **What an entry actually vouches for.** No entry carries a per-row confidence rating, and the API serves none — treat every figure above as an estimate of the same, unstated quality. Two facts are different, because they are curated by hand rather than inferred: 89 entries carry an independently documented hard stop (39 of them the xKiro rows, which all share one daily allowance), and 41 entries carry a prompt-training disclosure. `hardStopGuaranteed` is set only when the provider's own terms say that exceeding the free allowance refuses the request rather than silently starting to bill you, with the source in a comment next to the entry; it is never defaulted to `true`, and an entry nobody has verified stays unset. So a missing hard-stop flag means "not established", not "known to bill you". **STRICT mode** (the opt-in `freeAccessPolicy=strict` routing guard) only trusts entries that carry the flag; every other free tier is excluded as `no-hard-stop` (see `open-sse/services/autoCombo/strictZeroCostFilter.ts`). When the guard filters a pool, the operator-visible log reports both the exclusion count and its `no-hard-stop` share.
 - `estMonthlyFreeTokens` = recurring monthly tokens only. **One-time signup credits do not recur** and count as 0. Discontinued tiers are also 0.
 - Daily token cap → `monthly = daily × 30`. Only RPD documented → `RPD × ~800 output tokens × 30`. Only RPM/TPM (no daily cap) → **uncapped** (see below).
 - **Free access, but no published token cap** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): these are rate/concurrency-limited. We classify them `recurring-uncapped` and **never sum them** — multiplying `RPM × 24/7 × 30d` would produce a fantasy ceiling (the inflation we reject). NVIDIA's API is trial-use only; see its ToS caveat below.
@@ -346,8 +346,10 @@ Most "free tokens per month" figures in this space are sums of per-model labels.
 | `routeway`       | recurring     | ~4.8M                            | —                  | caution   | 7      |
 | `gitlawb`        | recurring     | ~3.6M                            | —                  | ok        | 1      |
 | `onomeo`         | recurring     | ~3.5M                            | —                  | caution   | 6      |
+| `meldport`       | recurring     | ~3M                              | —                  | caution   | 6      |
 | `dgrid`          | recurring     | ~2.4M                            | —                  | caution   | 1      |
 | `naga-ac`        | recurring     | ~2.4M                            | —                  | caution   | 13     |
+| `lucidity`       | recurring     | ~1.9M                            | —                  | caution   | 8      |
 | `bazaarlink`     | recurring     | ~1.4M                            | —                  | caution   | 1      |
 | `kenari`         | recurring     | ~1.2M                            | —                  | caution   | 15     |
 | `kiosapi`        | recurring     | ~1.2M                            | —                  | caution   | 3      |

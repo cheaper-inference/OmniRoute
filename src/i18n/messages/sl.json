@@ -6059,6 +6059,8 @@
     "stepProgress": "Napredek nastavitve"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Prag usmerjanja nove seje (0 = izklopljen)",
+    "newSessionMaxConcurrentInvalid": "Prag usmerjanja nove seje mora biti celo število od 0 do {max}.",
     "openRouterRouting": {
       "title": "politika usmerjanja OpenRouter",
       "description": "Natančni filter velja za klepet, vdelave in System One. Modeli z nerazkrito natančnostjo so izvzeti iz shranjenega filtra. Zero Data Retention (ZDR) omejuje usmerjanje navzgor in blokira namenske slikovne in video zahteve, razen če dovolite izjemo.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Izbirna preglasitev za zahteve Antigravity Cloud Code. Če želite uporabiti projekt, zaznan med Google OAuth, pustite prazno.",
     "antigravityClientProfileLabel": "Profil odjemalca",
     "antigravityClientProfileHint": "Izberite, s katero identiteto odjemalca Antigravity se OmniRoute predstavi vmesniku API.",
+    "antigravityIdeModelAvailabilityHint": "Če Gemini 4 Argon, Carbon ali Neon manjka ali vrne 404, preklopite profil odjemalca na CLI. Razpoložljivost modela je odvisna tudi od vašega računa.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Raven Codex Fast je aktivna",
@@ -17232,6 +17235,13 @@
     "title": "Ponudbe za podpornike",
     "subtitle": "Uradni popusti, dobroimetja, preizkusna obdobja in preverjene partnerske ugodnosti storitve Radar.",
     "weeklyUpdates": "Nove brezplačne ponudbe in promocije so dodane vsak teden. Oglejte si, kako resnično število raste na radarju.",
+    "feedback": {
+      "works": "Deluje ({count})",
+      "ended": "Končano ({count})",
+      "reviewPending": "Ljudje so poročali, da se je to morda končalo. Preverjamo.",
+      "needsSync": "Za glasovanje vklopite radarsko sinhronizacijo.",
+      "failed": "Vaš glas ni šel skozi. Poskusite znova pozneje."
+    },
     "backToRadar": "Nazaj na Radar",
     "loading": "Nalaganje ponudb ...",
     "refresh": "Osveži ponudbe",

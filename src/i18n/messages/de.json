@@ -960,8 +960,8 @@
     "topologyModelsOffHint": "Modellknoten ausblenden",
     "badgeToastUnlocked": "Abzeichen freigeschaltet!",
     "batchListSearchPlaceholder": "Suche nach ID, Endpunkt, Modell…",
-    "batchListDeleteAllCompletedTitle": "Löschen Sie alle abgeschlossenen Chargen",
-    "batchListBatchesTable": "Chargen",
+    "batchListDeleteAllCompletedTitle": "Alle abgeschlossenen Batches löschen",
+    "batchListBatchesTable": "Batch-Aufträge",
     "changelogViewerLoading": "Änderungsprotokoll von GitHub wird geladen...",
     "profile": "Profil",
     "passkeysTitle": "Passschlüssel",
@@ -3030,7 +3030,7 @@
   "media": {
     "title": "Medien-Playground",
     "subtitle": "Erstelle Bilder, Videos und Musik",
-    "model": "Model",
+    "model": "Modell",
     "prompt": "Prompt",
     "generate": "Generieren",
     "generating": "Wird generiert...",
@@ -6059,6 +6059,8 @@
     "stepProgress": "Einrichtungsfortschritt"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Schwellenwert für das Routing neuer Sitzungen (0 = aus)",
+    "newSessionMaxConcurrentInvalid": "Der Schwellenwert für das Routing neuer Sitzungen muss eine ganze Zahl zwischen 0 und {max} sein.",
     "openRouterRouting": {
       "title": "OpenRouter Routing-Richtlinie",
       "description": "Der Präzisionsfilter gilt für Chat, Einbettungen und System One. Modelle mit nicht offengelegter Präzision sind vom gespeicherten Filter ausgenommen. Zero Data Retention (ZDR) schränkt das Upstream-Routing ein und blockiert dedizierte Bild- und Videoanfragen, sofern Sie keine Ausnahme zulassen.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Optionale Überschreibung für Antigravity Cloud Code-Anfragen. Lassen Sie das Feld leer, um das während Google OAuth erkannte Projekt zu verwenden.",
     "antigravityClientProfileLabel": "Client-Profil",
     "antigravityClientProfileHint": "Wählen Sie, welche Antigravity-Client-Identität OmniRoute der API übermittelt.",
+    "antigravityIdeModelAvailabilityHint": "Wenn Gemini 4 Argon, Carbon oder Neon fehlt oder einen 404 zurückgibt, ändern Sie das Client-Profil auf CLI. Die Modellverfügbarkeit hängt auch von Ihrem Konto ab.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast-Stufe ist aktiv",
@@ -12614,7 +12617,7 @@
     "noPromptCacheData": "Es wurde noch keine anbieterseitige Prompt-Cache-Aktivität erfasst.",
     "noTrendData": "In den letzten 24 Stunden wurde keine Prompt-Cache-Aktivität erfasst.",
     "signature": "Signatur",
-    "model": "Model",
+    "model": "Modell",
     "created": "Erstellt",
     "expires": "Läuft ab",
     "actions": "Aktionen",
@@ -12867,8 +12870,8 @@
   "proxyRegistry": {
     "selectAllProxies": "Alle Proxys auswählen",
     "selectProxy": "{name} auswählen",
-    "title": "Title",
-    "description": "Description",
+    "title": "Proxy-Registry",
+    "description": "Wiederverwendbare Proxys speichern und Zuweisungen nachverfolgen.",
     "importLegacy": "Legacy importieren",
     "bulkAssign": "Massenzuweisung",
     "addProxy": "Proxy hinzufügen",
@@ -17232,6 +17235,13 @@
     "title": "Angebote für Unterstützer",
     "subtitle": "Offizielle Rabatte, Guthaben, Testzeiträume und geprüfte Partnervorteile von Radar.",
     "weeklyUpdates": "Jede Woche kommen neue kostenlose Angebote und Aktionen hinzu. Beobachten Sie, wie die tatsächliche Zahl auf dem Radar wächst.",
+    "feedback": {
+      "works": "Werke ({count})",
+      "ended": "Beendet ({count})",
+      "reviewPending": "Die Leute haben berichtet, dass dies möglicherweise beendet ist. Wir prüfen.",
+      "needsSync": "Aktivieren Sie die Radarsynchronisierung, um abzustimmen.",
+      "failed": "Ihre Abstimmung wurde nicht angenommen. Versuchen Sie es später noch einmal."
+    },
     "backToRadar": "Zurück zu Radar",
     "loading": "Angebote werden geladen...",
     "refresh": "Angebote aktualisieren",

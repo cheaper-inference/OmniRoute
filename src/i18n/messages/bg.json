@@ -6059,6 +6059,8 @@
     "stepProgress": "Напредък на настройването"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Праг за маршрутизиране на нова сесия (0 = изключен)",
+    "newSessionMaxConcurrentInvalid": "Прагът за маршрутизиране на нова сесия трябва да бъде цяло число от 0 до {max}.",
     "openRouterRouting": {
       "title": "OpenRouter политика за маршрутизиране",
       "description": "Прецизният филтър се прилага за чат, вграждания и System One. Моделите с неразкрита точност са освободени от запазения филтър. Zero Data Retention (ZDR) ограничава маршрутизирането нагоре по веригата и блокира специални заявки за изображения и видео, освен ако не разрешите изключение.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Незадължителна отмяна за заявки за Antigravity Cloud Code. Оставете празно, за да използвате проекта, открит по време на Google OAuth.",
     "antigravityClientProfileLabel": "Профил на клиента",
     "antigravityClientProfileHint": "Изберете коя клиентска идентичност на Antigravity да представя OmniRoute пред API.",
+    "antigravityIdeModelAvailabilityHint": "Ако Gemini 4 Argon, Carbon или Neon липсва или връща 404, превключете клиентския профил на CLI. Наличността на модела също зависи от вашия акаунт.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Нивото Codex Fast е активно",
@@ -17232,6 +17235,13 @@
     "title": "Оферти за поддръжници",
     "subtitle": "Официални отстъпки, кредити, пробни периоди и проверени партньорски предимства от Radar.",
     "weeklyUpdates": "Всяка седмица се добавят нови безплатни оферти и промоции. Гледайте как реалният брой расте на радара.",
+    "feedback": {
+      "works": "Работи ({count})",
+      "ended": "Приключи ({count})",
+      "reviewPending": "Хората съобщиха, че това може да е приключило. Проверяваме.",
+      "needsSync": "Включете радарното синхронизиране, за да гласувате.",
+      "failed": "Вашият глас не мина. Опитайте отново по-късно."
+    },
     "backToRadar": "Назад към Radar",
     "loading": "Офертите се зареждат...",
     "refresh": "Обновяване на офертите",

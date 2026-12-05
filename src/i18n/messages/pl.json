@@ -6059,6 +6059,8 @@
     "stepProgress": "Postęp konfiguracji"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Próg routingu nowej sesji (0 = wyłączone)",
+    "newSessionMaxConcurrentInvalid": "Próg routingu nowej sesji musi być liczbą całkowitą od 0 do {max}.",
     "openRouterRouting": {
       "title": "polityka routingu OpenRouter",
       "description": "Filtr precyzyjny dotyczy czatu, osadzania i System One. Modele o nieujawnionej precyzji są wyłączone z zapisanego filtra. Zero Data Retention (ZDR) ogranicza routing upstream i blokuje dedykowane żądania obrazów i wideo, chyba że zezwolisz na wyjątek.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Opcjonalne nadpisanie dla żądań Antigravity Cloud Code. Pozostaw puste, aby użyć projektu wykrytego podczas Google OAuth.",
     "antigravityClientProfileLabel": "Profil klienta",
     "antigravityClientProfileHint": "Wybierz, którą tożsamość klienta Antigravity OmniRoute ma prezentować w API.",
+    "antigravityIdeModelAvailabilityHint": "Jeśli brakuje Gemini 4 Argon, Carbon lub Neon lub zwracany jest błąd 404, zmień profil klienta na CLI. Dostępność modelu zależy również od Twojego konta.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Klasa usług (tier) Codex Fast jest aktywna",
@@ -17232,6 +17235,13 @@
     "title": "Oferty dla wspierających",
     "subtitle": "Oficjalne rabaty, środki, okresy próbne i zweryfikowane korzyści partnerskie oferowane przez Radar.",
     "weeklyUpdates": "Co tydzień dodawane są nowe bezpłatne oferty i promocje. Obserwuj, jak na radarze rośnie rzeczywista liczba.",
+    "feedback": {
+      "works": "Działa ({count})",
+      "ended": "Zakończone ({count})",
+      "reviewPending": "Ludzie zgłaszali, że to mogło się zakończyć. Sprawdzamy.",
+      "needsSync": "Włącz synchronizację radaru, aby głosować.",
+      "failed": "Twój głos nie przeszedł. Spróbuj ponownie później."
+    },
     "backToRadar": "Wróć do sekcji Radar",
     "loading": "Wczytywanie ofert...",
     "refresh": "Odśwież oferty",

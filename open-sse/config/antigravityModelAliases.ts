@@ -57,7 +57,9 @@ export const ANTIGRAVITY_PRO_FALLBACK_CHAINS: Readonly<Record<string, readonly s
  */
 export function getAntigravityModelFallbacks(modelId: string): readonly string[] {
   if (!modelId) return [];
-  return ANTIGRAVITY_PRO_FALLBACK_CHAINS[modelId] ?? [];
+  return (
+    ownAlias(ANTIGRAVITY_PRO_FALLBACK_CHAINS as Record<string, readonly string[]>, modelId) ?? []
+  );
 }
 
 export const ANTIGRAVITY_REVERSE_MODEL_ALIASES: AntigravityModelAliasMap = Object.freeze({
@@ -128,9 +130,18 @@ const ANTIGRAVITY_RETIRED_MODEL_IDS = new Set([
 const ANTIGRAVITY_NON_CHAT_MODEL_PATTERN =
   /(?:^|[-_])(image|imagen|audio|tts|embedding|embed|video|veo)(?:[-_]|$)/i;
 
+/**
+ * Read an alias-table entry without walking the prototype chain (#21855). The tables are plain
+ * frozen objects, so `table["constructor"]` would answer with `Object` and every caller that
+ * treats the id as a string would crash on the next string operation.
+ */
+function ownAlias<T>(table: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
 export function resolveAntigravityModelId(modelId: string): string {
   if (!modelId) return modelId;
-  return (ANTIGRAVITY_MODEL_ALIASES as AntigravityModelAliasMap)[modelId] || modelId;
+  return ownAlias(ANTIGRAVITY_MODEL_ALIASES as AntigravityModelAliasMap, modelId) || modelId;
 }
 
 // Opt-in (ANTIGRAVITY_EFFORT_TIER_SELECTION): let the client's reasoning_effort
@@ -172,7 +183,7 @@ export function selectAntigravityEffortTier(upstreamId: string, reasoningEffort:
 
 export function toClientAntigravityModelId(modelId: string): string {
   if (!modelId) return modelId;
-  return ANTIGRAVITY_REVERSE_MODEL_ALIASES[modelId] || modelId;
+  return ownAlias(ANTIGRAVITY_REVERSE_MODEL_ALIASES, modelId) || modelId;
 }
 
 // Retired/hidden upstream preview buckets that must be dropped from client-facing usage.
@@ -200,7 +211,7 @@ export function getClientVisibleAntigravityModelName(
   modelId: string,
   fallbackName?: string
 ): string {
-  return CLIENT_VISIBLE_MODEL_NAMES[modelId] || fallbackName || modelId;
+  return ownAlias(CLIENT_VISIBLE_MODEL_NAMES, modelId) || fallbackName || modelId;
 }
 
 export function isUserCallableAntigravityModelId(modelId: string): boolean {

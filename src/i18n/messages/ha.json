@@ -6059,6 +6059,8 @@
     "stepProgress": "Ci gaban saiti"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Sabon-zama routing ƙofa (0 = kashe)",
+    "newSessionMaxConcurrentInvalid": "Matekin tuƙi sabon zama dole ne ya zama cikakken lamba daga 0 zuwa {max}.",
     "openRouterRouting": {
       "title": "OpenRouter tsarin zirga-zirga",
       "description": "Madaidaicin tacewa ya shafi hira, haɗawa, da System One. Samfura masu madaidaicin da ba a bayyana ba an keɓe su daga ajiyar tacewa. Riƙewar Bayanin Sifili (ZDR) yana ƙuntata hanyoyin kai sama da toshe hotuna da buƙatun bidiyo sai dai idan kun ba da izinin keɓantawa.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Zaɓin sauya aikin da ake amfani da shi ne don buƙatun Antigravity Cloud Code. Bar shi babu komai don amfani da aikin da aka gano yayin Google OAuth.",
     "antigravityClientProfileLabel": "Bayanan martabar abokin ciniki",
     "antigravityClientProfileHint": "Zaɓi shaidar abokin cinikin Antigravity da OmniRoute zai gabatar wa API.",
+    "antigravityIdeModelAvailabilityHint": "Idan Gemini 4 Argon, Carbon, ko Neon ya ɓace ko ya dawo da 404, canza bayanin martabar abokin ciniki zuwa CLI. Samfuran samfurin kuma ya dogara da asusun ku.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Matakin Codex Fast yana aiki",
@@ -17232,6 +17235,13 @@
     "title": "Tayoyin masu tallafawa",
     "subtitle": "Rangwamen hukuma, kuɗaɗen amfani, gwaji, da fa'idodin abokan hulɗa da Radar ya tantance.",
     "weeklyUpdates": "Ana ƙara sabbin tayin kyauta da tallace-tallace kowane mako. Kalli ainihin lambar girma akan Radar.",
+    "feedback": {
+      "works": "Aiki ({count})",
+      "ended": "Ƙarshe ({count})",
+      "reviewPending": "Mutane sun ba da rahoton hakan na iya ƙarewa. Muna dubawa.",
+      "needsSync": "Kunna daidaitawar Radar don yin zabe.",
+      "failed": "Kuri'ar ku ba ta yi nasara ba. A sake gwadawa daga baya."
+    },
     "backToRadar": "Koma zuwa Radar",
     "loading": "Ana loda tayoyi...",
     "refresh": "Sabunta tayoyi",

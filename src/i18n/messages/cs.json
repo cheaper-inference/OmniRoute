@@ -6059,6 +6059,8 @@
     "stepProgress": "Průběh nastavení"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Práh směrování nové relace (0 = vypnuto)",
+    "newSessionMaxConcurrentInvalid": "Práh směrování nové relace musí být celé číslo od 0 do {max}.",
     "openRouterRouting": {
       "title": "zásady směrování OpenRouter",
       "description": "Přesný filtr se vztahuje na chat, vkládání a System One. Modely s nezveřejněnou přesností jsou vyjmuty z uloženého filtru. Zero Data Retention (ZDR) omezuje upstream směrování a blokuje vyhrazené požadavky na obrázky a video, pokud nepovolíte výjimku.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Volitelné přepsání požadavků Antigravity Cloud Code. Ponechte prázdné, chcete-li použít projekt objevený během Google OAuth.",
     "antigravityClientProfileLabel": "Profil klienta",
     "antigravityClientProfileHint": "Vyberte, jakou identitu klienta Antigravity bude OmniRoute prezentovat rozhraní API.",
+    "antigravityIdeModelAvailabilityHint": "Pokud Gemini 4 Argon, Carbon nebo Neon chybí nebo vrací 404, přepněte profil klienta na CLI. Dostupnost modelu závisí také na vašem účtu.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Úroveň Codex Fast je aktivní",
@@ -17232,6 +17235,13 @@
     "title": "Nabídky pro podporovatele",
     "subtitle": "Oficiální slevy, kredity, zkušební období a prověřené partnerské výhody od Radaru.",
     "weeklyUpdates": "Každý týden jsou přidávány nové bezplatné nabídky a akce. Sledujte, jak skutečné číslo roste na radaru.",
+    "feedback": {
+      "works": "Práce ({count})",
+      "ended": "Ukončeno ({count})",
+      "reviewPending": "Lidé hlásili, že to možná skončilo. Provádíme kontrolu.",
+      "needsSync": "Chcete-li hlasovat, zapněte synchronizaci radaru.",
+      "failed": "Váš hlas neprošel. Zkuste to znovu později."
+    },
     "backToRadar": "Zpět na Radar",
     "loading": "Načítání nabídek...",
     "refresh": "Obnovit nabídky",

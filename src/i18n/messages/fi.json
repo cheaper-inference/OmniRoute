@@ -6059,6 +6059,8 @@
     "stepProgress": "Määrityksen edistyminen"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Uuden istunnon reitityskynnys (0 = pois)",
+    "newSessionMaxConcurrentInvalid": "Uuden istunnon reitityskynnyksen on oltava kokonaisluku väliltä 0 - {max}.",
     "openRouterRouting": {
       "title": "OpenRouter reitityskäytäntö",
       "description": "Tarkkuussuodatin koskee chattia, upotuksia ja System Onea. Mallit, joiden tarkkuus on paljastamaton, on vapautettu tallennetusta suodattimesta. Zero Data Retention (ZDR) rajoittaa ylävirran reititystä ja estää erilliset kuva- ja videopyynnöt, ellet salli poikkeusta.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Valinnainen ohitus Antigravity Cloud Code -pyyntöille. Jätä tyhjäksi, jos haluat käyttää Google OAuthin aikana löydettyä projektia.",
     "antigravityClientProfileLabel": "Asiakasprofiili",
     "antigravityClientProfileHint": "Valitse, minkä Antigravity-asiakasidentiteetin OmniRoute esittää API:lle.",
+    "antigravityIdeModelAvailabilityHint": "Jos Gemini 4 Argon, Carbon tai Neon puuttuu tai palauttaa 404:n, vaihda asiakasprofiiliksi CLI. Mallin saatavuus riippuu myös tilistäsi.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast -taso on aktiivinen",
@@ -17232,6 +17235,13 @@
     "title": "Tarjoukset tukijoille",
     "subtitle": "Virallisia alennuksia, krediittejä, kokeilujaksoja ja tarkistettuja kumppanietuja Radarilta.",
     "weeklyUpdates": "Uusia ilmaisia tarjouksia ja kampanjoita lisätään joka viikko. Katso todellinen luku kasvaa tutkassa.",
+    "feedback": {
+      "works": "Toimii ({count})",
+      "ended": "päättynyt ({count})",
+      "reviewPending": "Ihmiset ilmoittivat, että tämä on saattanut päättyä. Tarkistamme.",
+      "needsSync": "Ota tutkasynkronointi käyttöön äänestääksesi.",
+      "failed": "Äänesi ei mennyt läpi. Yritä myöhemmin uudelleen."
+    },
     "backToRadar": "Takaisin Radariin",
     "loading": "Ladataan tarjouksia...",
     "refresh": "Päivitä tarjoukset",

@@ -6059,6 +6059,8 @@
     "stepProgress": "Progress tal-konfigurazzjoni"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Limitu tar-rotta għal sessjoni ġdida (0 = off)",
+    "newSessionMaxConcurrentInvalid": "Il-limitu tar-rotta ta' sessjoni ġdida għandu jkun numru sħiħ minn 0 sa {max}.",
     "openRouterRouting": {
       "title": "OpenRouter routing policy",
       "description": "Il-filtru ta 'preċiżjoni japplika għaċ-chat, l-inkorporazzjonijiet, u s-Sistema Waħda. Mudelli bi preċiżjoni mhux żvelata huma eżenti mill-filtru salvat. Żero Żamma tad-Dejta (ZDR) tirrestrinġi r-rotot upstream u timblokka talbiet dedikati għall-immaġni u l-vidjo sakemm ma tippermettix eċċezzjoni.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Valur ta’ sostituzzjoni fakultattiv għal talbiet ta’ Antigravity Cloud Code. Ħallih vojt biex tuża l-proġett misjub waqt Google OAuth.",
     "antigravityClientProfileLabel": "Profil tal-klijent",
     "antigravityClientProfileHint": "Agħżel liema identità tal-klijent Antigravity jippreżenta OmniRoute lill-API.",
+    "antigravityIdeModelAvailabilityHint": "Jekk Gemini 4 Argon, Carbon, jew Neon ikun nieqes jew jirritorna 404, aqleb il-profil tal-klijent għal CLI. Id-disponibbiltà tal-mudell tiddependi wkoll fuq il-kont tiegħek.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Il-livell Codex Fast huwa attiv",
@@ -17232,6 +17235,13 @@
     "title": "Offerti għas-sostenituri",
     "subtitle": "Skontijiet uffiċjali, krediti, provi u benefiċċji tal-imsieħba evalwati minn Radar.",
     "weeklyUpdates": "Offerti u promozzjonijiet b'xejn ġodda jiżdiedu kull ġimgħa. Ara n-numru reali jikber fuq ir-Radar.",
+    "feedback": {
+      "works": "Xogħlijiet ({count})",
+      "ended": "Ended ({count})",
+      "reviewPending": "In-nies irrappurtaw dan jista’ jkun spiċċa. Qed niċċekkjaw.",
+      "needsSync": "Ixgħel is-sinkronizzazzjoni tar-radar biex tivvota.",
+      "failed": "Il-vot tiegħek ma għaddax. Erġa' pprova aktar tard."
+    },
     "backToRadar": "Lura għal Radar",
     "loading": "Qed jittellgħu l-offerti...",
     "refresh": "Aġġorna l-offerti",

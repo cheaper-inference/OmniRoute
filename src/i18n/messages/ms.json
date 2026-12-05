@@ -6059,6 +6059,8 @@
     "stepProgress": "Kemajuan persediaan"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Ambang penghalaan sesi baharu (0 = dimatikan)",
+    "newSessionMaxConcurrentInvalid": "Ambang penghalaan sesi baharu mestilah nombor bulat dari 0 hingga {max}.",
     "openRouterRouting": {
       "title": "dasar penghalaan OpenRouter",
       "description": "Penapis ketepatan digunakan untuk sembang, benam dan Sistem Satu. Model dengan ketepatan yang tidak didedahkan dikecualikan daripada penapis yang disimpan. Pengekalan Data Sifar (ZDR) mengehadkan penghalaan huluan dan menyekat permintaan imej dan video khusus melainkan anda membenarkan pengecualian.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Penggantian pilihan untuk permintaan Kod Awan Antigraviti. Biarkan kosong untuk menggunakan projek yang ditemui semasa Google OAuth.",
     "antigravityClientProfileLabel": "Profil klien",
     "antigravityClientProfileHint": "Pilih identiti klien Antigravity yang dibentangkan oleh OmniRoute kepada API.",
+    "antigravityIdeModelAvailabilityHint": "Jika Gemini 4 Argon, Carbon atau Neon tiada atau mengembalikan 404, tukar profil pelanggan kepada CLI. Ketersediaan model juga bergantung pada akaun anda.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Tier Fast Codex aktif",
@@ -17232,6 +17235,13 @@
     "title": "Tawaran untuk penyokong",
     "subtitle": "Diskaun rasmi, kredit, percubaan dan manfaat rakan kongsi yang telah disemak daripada Radar.",
     "weeklyUpdates": "Tawaran dan promosi percuma baharu ditambah setiap minggu. Tonton bilangan sebenar berkembang di Radar.",
+    "feedback": {
+      "works": "Bekerja ({count})",
+      "ended": "Tamat ({count})",
+      "reviewPending": "Orang yang melaporkan perkara ini mungkin telah tamat. Kami sedang menyemak.",
+      "needsSync": "Hidupkan penyegerakan Radar untuk mengundi.",
+      "failed": "Undi anda tidak berjaya. Cuba lagi nanti."
+    },
     "backToRadar": "Kembali ke Radar",
     "loading": "Memuatkan tawaran...",
     "refresh": "Muat semula tawaran",

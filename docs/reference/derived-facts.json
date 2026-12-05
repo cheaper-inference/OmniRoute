@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "version": "3.8.55",
-  "providers": 403,
-  "providerReferenceTotal": 403,
-  "migrations": 267,
+  "providers": 411,
+  "providerReferenceTotal": 411,
+  "migrations": 268,
   "locales": 67,
   "routingStrategies": 22,
   "scoringFactors": 16,
@@ -18,19 +18,19 @@
   "a2aSkills": 6,
   "cloudAgents": 4,
   "code": {
-    "freeSteady": 106361000,
-    "entries": 638,
-    "freeFirst": 106361000,
+    "freeSteady": 111281000,
+    "entries": 652,
+    "freeFirst": 111281000,
     "freeGated": 6600000,
-    "freePools": 27,
+    "freePools": 29,
     "engines": 13,
     "cliTotal": 39,
     "cliCode": 28,
     "cliAgent": 11,
     "mcpTools": 110,
     "mcpScopes": 33,
-    "providers": 403,
-    "freeForever": 38,
+    "providers": 411,
+    "freeForever": 40,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -42,18 +42,18 @@
     "catalogDate": "2026-12-04",
     "sortBy": "reliability",
     "intelligentKeys": 16,
-    "hardStop": 83,
-    "trainsOnPrompts": 33,
-    "freeTierCount": 56,
-    "freeTierReg": 56,
-    "manifestFreeTier": 56,
+    "hardStop": 89,
+    "trainsOnPrompts": 41,
+    "freeTierCount": 58,
+    "freeTierReg": 58,
+    "manifestFreeTier": 58,
     "freeTierBudget": {
-      "steady": 106361000,
-      "first": 106361000,
+      "steady": 111281000,
+      "first": 111281000,
       "boost": 52800000,
       "gated": 6600000,
-      "poolCount": 27,
-      "modelCount": 638,
+      "poolCount": 29,
+      "modelCount": 652,
       "discontinued": 310,
       "avoidProviders": 11,
       "pools": [
@@ -112,6 +112,12 @@
           "caps": 0
         },
         {
+          "provider": "meldport",
+          "name": "Meldport",
+          "tokens": 3000000,
+          "caps": 0
+        },
+        {
           "provider": "dgrid",
           "name": "DGrid",
           "tokens": 2400000,
@@ -121,6 +127,12 @@
           "provider": "naga-ac",
           "name": "Naga.ac",
           "tokens": 2400000,
+          "caps": 0
+        },
+        {
+          "provider": "lucidity",
+          "name": "Lucidity Composite",
+          "tokens": 1920000,
           "caps": 0
         },
         {
@@ -196,6 +208,7 @@
         "GLM Coding",
         "iFlytek Spark",
         "Kilo Gateway",
+        "Lucidity Composite",
         "NLP Cloud",
         "NVIDIA NIM",
         "SEA-LION",
@@ -204,38 +217,38 @@
       ],
       "gatedProviderNames": ["Aion Labs", "ModelScope"]
     },
-    "headlineSteady": 106336000,
-    "headlineFirst": 106336000,
+    "headlineSteady": 111256000,
+    "headlineFirst": 111256000,
     "headlineGated": 6600000,
     "headlineSocialGated": 229500000,
-    "rowSumLive": 632100000,
+    "rowSumLive": 650100000,
     "rowSumRetired": 11099000000,
-    "rowSumTotal": 11731100000,
-    "rowSumRetiredShare": 0.9461,
+    "rowSumTotal": 11749100000,
+    "rowSumRetiredShare": 0.9447,
     "freeProviders": {
-      "total": 48,
-      "apiKey": 45,
+      "total": 50,
+      "apiKey": 47,
       "keyless": 2,
       "toolAccount": 1,
       "webChat": 0
     },
-    "freeModels": 256,
-    "freeAccessRows": 282,
-    "freePublishedPools": 24,
-    "hasFreeProviders": 135,
+    "freeModels": 262,
+    "freeAccessRows": 296,
+    "freePublishedPools": 26,
+    "hasFreeProviders": 138,
     "freeSearchProviders": 8,
     "freeAudioProviders": 1,
-    "headlineSteadyLabel": "~106M",
-    "headlineFirstLabel": "~106M",
-    "rowSumLiveLabel": "~632M",
+    "headlineSteadyLabel": "~111M",
+    "headlineFirstLabel": "~111M",
+    "rowSumLiveLabel": "~650M",
     "rowSumTotalLabel": "~11.7B",
     "publicFreeTierBudget": {
-      "steady": 106336000,
-      "first": 106336000,
+      "steady": 111256000,
+      "first": 111256000,
       "boost": 52800000,
       "gated": 6600000,
-      "poolCount": 22,
-      "modelCount": 567,
+      "poolCount": 24,
+      "modelCount": 581,
       "discontinued": 285,
       "avoidProviders": 0,
       "pools": [
@@ -294,6 +307,12 @@
           "caps": 0
         },
         {
+          "provider": "meldport",
+          "name": "Meldport",
+          "tokens": 3000000,
+          "caps": 0
+        },
+        {
           "provider": "dgrid",
           "name": "DGrid",
           "tokens": 2400000,
@@ -303,6 +322,12 @@
           "provider": "naga-ac",
           "name": "Naga.ac",
           "tokens": 2400000,
+          "caps": 0
+        },
+        {
+          "provider": "lucidity",
+          "name": "Lucidity Composite",
+          "tokens": 1920000,
           "caps": 0
         },
         {
@@ -371,6 +396,7 @@
         "Gemini",
         "GLM Coding",
         "Kilo Gateway",
+        "Lucidity Composite",
         "NVIDIA NIM",
         "SEA-LION",
         "SparkDesk",
@@ -452,6 +478,14 @@
         "models": "6"
       },
       {
+        "provider": "meldport",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~3M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
         "provider": "dgrid",
         "freeType": "recurring",
         "realTokensPerMonth": "~2.4M",
@@ -466,6 +500,14 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "13"
+      },
+      {
+        "provider": "lucidity",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~1.9M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "8"
       },
       {
         "provider": "bazaarlink",

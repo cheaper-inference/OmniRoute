@@ -239,7 +239,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // The five W04 providers have aliases matching their IDs (+5: 457 -> 462).
   // SubQ Decisions adds one shared provider id and alias (462 -> 463).
   // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
-  assert.equal(RESERVED_PREFIX_COUNT, 465);
+  // The six W06 providers also use their IDs as aliases (+6: 465 -> 471).
+  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 471.
+  assert.equal(RESERVED_PREFIX_COUNT, 471);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

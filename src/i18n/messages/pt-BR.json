@@ -6059,6 +6059,8 @@
     "stepProgress": "Progresso da configuração"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Limite de roteamento de nova sessão (0 = off)",
+    "newSessionMaxConcurrentInvalid": "O limite de roteamento de nova sessão deve ser um número inteiro de 0 a {max}.",
     "openRouterRouting": {
       "title": "política de roteamento OpenRouter",
       "description": "O filtro de precisão se aplica a chat, incorporações e System One. Modelos com precisão não divulgada estão isentos do filtro salvo. Zero Data Retention (ZDR) restringe o roteamento upstream e bloqueia solicitações dedicadas de imagem e vídeo, a menos que você permita uma exceção.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Substituição opcional para solicitações de código de nuvem antigravidade. Deixe em branco para usar o projeto descoberto durante o Google OAuth.",
     "antigravityClientProfileLabel": "Perfil do cliente",
     "antigravityClientProfileHint": "Escolha qual identidade de cliente Antigravity o OmniRoute apresenta à API.",
+    "antigravityIdeModelAvailabilityHint": "Se Gemini 4 Argon, Carbon ou Neon estiver ausente ou retornar um 404, altere o perfil do cliente para CLI. A disponibilidade do modelo também depende da sua conta.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "A Camada Rápida do Codex está ativa",
@@ -17232,6 +17235,13 @@
     "title": "Ofertas para apoiadores",
     "subtitle": "Descontos, créditos, testes oficiais e benefícios de parceiros revisados pelo Radar.",
     "weeklyUpdates": "Novas ofertas e promoções gratuitas são adicionadas todas as semanas. Veja o número real crescer no Radar.",
+    "feedback": {
+      "works": "Obras ({count})",
+      "ended": "Terminou ({count})",
+      "reviewPending": "Pessoas relataram que isso pode ter terminado. Estamos verificando.",
+      "needsSync": "Ative a sincronização do radar para votar.",
+      "failed": "Seu voto não foi aprovado. Tente novamente mais tarde."
+    },
     "backToRadar": "Voltar ao Radar",
     "loading": "Carregando ofertas...",
     "refresh": "Atualizar ofertas",

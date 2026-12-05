@@ -6059,6 +6059,8 @@
     "stepProgress": "Kurulum ilerlemesi"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Yeni oturum yönlendirme eşiği (0 = kapalı)",
+    "newSessionMaxConcurrentInvalid": "Yeni oturum yönlendirme eşiği 0 ile {max} arasında bir tam sayı olmalıdır.",
     "openRouterRouting": {
       "title": "OpenRouter yönlendirme politikası",
       "description": "Hassas filtre sohbet, yerleştirmeler ve System One için geçerlidir. Açıklanmayan hassasiyete sahip modeller kaydedilen filtreden muaftır. Sıfır Veri Saklama (ZDR), bir istisnaya izin vermediğiniz sürece yukarı akış yönlendirmesini kısıtlar ve özel görüntü ve video isteklerini engeller.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Yerçekimine Karşı Bulut Kodu istekleri için isteğe bağlı geçersiz kılma. Google OAuth sırasında keşfedilen projeyi kullanmak için boş bırakın.",
     "antigravityClientProfileLabel": "İstemci profili",
     "antigravityClientProfileHint": "OmniRoute'un API'ye hangi Antigravity istemci kimliğini sunacağını seçin.",
+    "antigravityIdeModelAvailabilityHint": "Gemini 4 Argon, Carbon veya Neon eksikse veya 404 döndürüyorsa istemci profilini CLI olarak değiştirin. Modelin kullanılabilirliği aynı zamanda hesabınıza da bağlıdır.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast katmanı etkin",
@@ -17232,6 +17235,13 @@
     "title": "Destekçilere özel teklifler",
     "subtitle": "Radar'dan resmî indirimler, krediler, deneme fırsatları ve incelenmiş iş ortağı avantajları.",
     "weeklyUpdates": "Her hafta yeni ücretsiz teklifler ve promosyonlar eklenmektedir. Radarda gerçek sayının büyümesini izleyin.",
+    "feedback": {
+      "works": "Çalışır ({count})",
+      "ended": "Sona erdi ({count})",
+      "reviewPending": "İnsanlar bunun sona ermiş olabileceğini bildirdi. Kontrol ediyoruz.",
+      "needsSync": "Oy vermek için Radar senkronizasyonunu açın.",
+      "failed": "Oyunuz kabul edilmedi. Daha sonra tekrar deneyin."
+    },
     "backToRadar": "Radar'a dön",
     "loading": "Teklifler yükleniyor...",
     "refresh": "Teklifleri yenile",

@@ -6059,6 +6059,8 @@
     "stepProgress": "تقدم الإعداد"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "حد توجيه الجلسة الجديدة (إيقاف 0 = )",
+    "newSessionMaxConcurrentInvalid": "يجب أن يكون حد توجيه الجلسة الجديدة عددًا صحيحًا من 0 إلى {max}.",
     "openRouterRouting": {
       "title": "سياسة التوجيه OpenRouter",
       "description": "ينطبق مرشح الدقة على الدردشة والتضمينات والنظام One. النماذج ذات الدقة غير المعلنة معفاة من عامل التصفية المحفوظ. يقيد الاحتفاظ بالبيانات الصفرية (ZDR) التوجيه الأولي ويحظر طلبات الصور والفيديو المخصصة ما لم تسمح باستثناء.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "تجاوز اختياري لطلبات Antigravity Cloud Code. اتركه بالكامل لاستخدام المشروع الذي تم اكتشافه أثناء Google OAuth.",
     "antigravityClientProfileLabel": "الملف الشخصي للعميل",
     "antigravityClientProfileHint": "اختر هوية عميل Antigravity التي يقدمها OmniRoute إلى واجهة برمجة التطبيقات.",
+    "antigravityIdeModelAvailabilityHint": "إذا كان Gemini 4 Argon أو Carbon أو Neon مفقودًا أو قام بإرجاع 404، فقم بتبديل ملف تعريف العميل إلى CLI. يعتمد توفر النموذج أيضًا على حسابك.",
     "antigravityClientProfileIde": "بيئة تطوير متكاملة",
     "antigravityClientProfileCli": "أداة التشغيل / CLI",
     "codexFastTierActiveChip": "طبقة Codex السريعة نشطة",
@@ -17232,6 +17235,13 @@
     "title": "عروض الداعمين",
     "subtitle": "خصومات وأرصدة وفترات تجريبية رسمية ومزايا شركاء خضعت للمراجعة من Radar.",
     "weeklyUpdates": "تتم إضافة العروض والعروض الترويجية المجانية الجديدة كل أسبوع. شاهد العدد الحقيقي ينمو على الرادار.",
+    "feedback": {
+      "works": "أعمال ({count})",
+      "ended": "انتهى ({count})",
+      "reviewPending": "أبلغ الناس أن هذا ربما يكون قد انتهى. نحن نتحقق.",
+      "needsSync": "قم بتشغيل مزامنة الرادار للتصويت.",
+      "failed": "لم يمر تصويتك. حاول مرة أخرى لاحقًا."
+    },
     "backToRadar": "العودة إلى Radar",
     "loading": "جارٍ تحميل العروض...",
     "refresh": "تحديث العروض",
