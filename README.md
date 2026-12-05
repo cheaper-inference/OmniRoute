@@ -12,7 +12,7 @@
 
 **Created by [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 411 providers — 130+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 411 AI providers · 130+ with a free offer · 22 routing strategies · $0 to start. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 412 providers — 130+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 412 AI providers · 130+ with a free offer · 22 routing strategies · $0 to start. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
 </div>
 
@@ -226,7 +226,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # The Promise
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 411 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 411 providers · up to 95% token savings on eligible workloads · $0 to start with 130+ providers with a free offer and 40 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 412 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 412 providers · up to 95% token savings on eligible workloads · $0 to start with 130+ providers with a free offer and 40 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
@@ -427,7 +427,7 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
 
 ## What Sets OmniRoute Apart
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 411 providers, 130+ providers with a free offer, 22 routing strategies, 13-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 412 providers, 130+ providers with a free offer, 22 routing strategies, 13-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
 <sub>📊 Full methodology &amp; per-feature detail vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -689,11 +689,11 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 <a id="ai-providers"></a>
 
-## 411 AI Providers, 50 With Free Access
+## 412 AI Providers, 50 With Free Access
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 411 registered providers. 130+ flagged with a free offer. 50 with free access: 47 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 296 catalog rows with free access, 262 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 412 registered providers. 130+ flagged with a free offer. 50 with free access: 47 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 296 catalog rows with free access, 262 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
 <sub>Chat catalog: static model lists from 255 of the providers, 3,335 provider/model pairs, 1,614 distinct raw model IDs.</sub>
 
@@ -728,7 +728,7 @@ Each number counts something different. None of them is added to another.
   </tr>
 </table>
 
-<sub>18 of 411 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 of 412 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -1402,7 +1402,7 @@ What OmniRoute is built with, as declared in [`package.json`](package.json) on `
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x from 22.22.2, and 24.x to 26.x). Bun 1.4.2 is pinned only to run a few build scripts and a best-effort compatibility path; it is not a supported runtime</td></tr>
   <tr><td nowrap><b>Language</b></td><td>TypeScript 6 for the app and the streaming engine (<code>src/</code> and <code>open-sse/</code>); the <code>omniroute</code> CLI in <code>bin/</code> is ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, with the vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 268 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 269 migrations</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings with typed decay; optional Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts and MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) with A2A v1.0 client compatibility</td></tr>
