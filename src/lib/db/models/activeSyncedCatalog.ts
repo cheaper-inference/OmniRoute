@@ -237,6 +237,10 @@ async function unionCustomModels(
     const overlay = Object.fromEntries(
       Object.entries(model).filter(([, value]) => value !== undefined)
     ) as Partial<SyncedAvailableModel>;
+    // #21284: An imported/discovered model should preserve its provenance when overlaid.
+    if (existing.source !== undefined && overlay.source !== undefined) {
+      delete overlay.source;
+    }
     const mergedRow = { ...existing, ...overlay, id: model.id };
     // A custom overlay is operator-owned, not registry-derived: drop the
     // stale union marker unless the overlay itself re-declares the origin.
