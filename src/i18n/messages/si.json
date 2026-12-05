@@ -6059,6 +6059,8 @@
     "stepProgress": "පිහිටුවීමේ ප්රගතිය"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "නව සැසි මාර්ගගත කිරීමේ සීමාව (0 = අඩු)",
+    "newSessionMaxConcurrentInvalid": "නව සැසි මාර්ගගත කිරීමේ සීමාව 0 සිට {max} දක්වා පූර්ණ සංඛ්‍යාවක් විය යුතුය.",
     "openRouterRouting": {
       "title": "OpenRouter මාර්ගගත කිරීමේ ප්‍රතිපත්තිය",
       "description": "නිරවද්‍ය පෙරහන කතාබස්, කාවැද්දීම සහ System One සඳහා අදාළ වේ. අනාවරණය නොකළ නිරවද්‍යතාවයකින් යුත් මාදිලි සුරකින ලද පෙරහනෙන් නිදහස් වේ. Zero Data Retention (ZDR) ඔබ ව්‍යතිරේකයකට ඉඩ දෙන්නේ නම් මිස උඩුගත මාර්ගගත කිරීම සීමා කරන අතර කැප වූ රූප සහ වීඩියෝ ඉල්ලීම් අවහිර කරයි.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code ඉල්ලීම් සඳහා විකල්ප අතික්රමණයකි. Google OAuth අතරතුර සොයාගත් ව්යාපෘතිය භාවිත කිරීමට හිස්ව තබන්න.",
     "antigravityClientProfileLabel": "සේවාලාභී පැතිකඩ",
     "antigravityClientProfileHint": "OmniRoute විසින් API වෙත ඉදිරිපත් කරන Antigravity සේවාලාභී අනන්යතාව තෝරන්න.",
+    "antigravityIdeModelAvailabilityHint": "Gemini 4 Argon, Carbon, හෝ Neon අස්ථානගත වී ඇත්නම් හෝ 404 ආපසු ලබා දෙන්නේ නම්, සේවාදායක පැතිකඩ CLI වෙත මාරු කරන්න. ආදර්ශ ලබා ගැනීමේ හැකියාව ද ඔබගේ ගිණුම මත රඳා පවතී.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast ස්තරය සක්රියයි",
@@ -17232,6 +17235,13 @@
     "title": "සහායක දීමනා",
     "subtitle": "Radar වෙතින් නිල වට්ටම්, ක්රෙඩිට්, අත්හදා බැලීම් සහ සමාලෝචිත හවුල්කරු ප්රතිලාභ.",
     "weeklyUpdates": "සෑම සතියකම නව නොමිලේ දීමනා සහ ප්‍රවර්ධන එකතු වේ. රේඩාර් මත සැබෑ සංඛ්‍යාව වර්ධනය වන ආකාරය නරඹන්න.",
+    "feedback": {
+      "works": "වැඩ ({count})",
+      "ended": "අවසන් ({count})",
+      "reviewPending": "මිනිසුන් වාර්තා කළේ මෙය අවසන් වී ඇති බවයි. අපි පරීක්ෂා කරනවා.",
+      "needsSync": "ඡන්දය දීමට රේඩාර් සමමුහුර්තකරණය ක්‍රියාත්මක කරන්න.",
+      "failed": "ඔබේ ඡන්දය ගියේ නැහැ. පසුව නැවත උත්සාහ කරන්න."
+    },
     "backToRadar": "Radar වෙත ආපසු",
     "loading": "දීමනා පූරණය වෙමින්...",
     "refresh": "දීමනා නැවුම් කරන්න",

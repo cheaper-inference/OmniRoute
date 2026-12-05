@@ -6059,6 +6059,8 @@
     "stepProgress": "پیشرفت راهاندازی"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "آستانه مسیریابی جلسه جدید (0 = خاموش)",
+    "newSessionMaxConcurrentInvalid": "آستانه مسیریابی جلسه جدید باید یک عدد کامل از 0 تا {max} باشد.",
     "openRouterRouting": {
       "title": "سیاست مسیریابی OpenRouter",
       "description": "فیلتر دقیق برای چت، جاسازیها و System One اعمال میشود. مدل های با دقت نامشخص از فیلتر ذخیره شده مستثنی هستند. Zero Data Retention (ZDR) مسیریابی بالادستی را محدود میکند و درخواستهای اختصاصی تصویر و ویدیو را مسدود میکند، مگر اینکه استثنایی را مجاز کنید.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "لغو اختیاری برای درخواست‌های Antigravity Cloud Code. برای استفاده از پروژه کشف شده در Google OAuth، آن را خالی بگذارید.",
     "antigravityClientProfileLabel": "پروفایل کلاینت",
     "antigravityClientProfileHint": "انتخاب کنید که OmniRoute کدام هویت کلاینت Antigravity را به API ارائه دهد.",
+    "antigravityIdeModelAvailabilityHint": "اگر Gemini 4 Argon، Carbon یا Neon وجود ندارد یا یک 404 برمی گرداند، نمایه مشتری را به CLI تغییر دهید. در دسترس بودن مدل نیز به حساب شما بستگی دارد.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "سطح Codex Fast فعال است",
@@ -17232,6 +17235,13 @@
     "title": "پیشنهادهای حامیان",
     "subtitle": "تخفیفها، اعتبارها، دورههای آزمایشی رسمی و مزایای بررسیشده شرکای Radar.",
     "weeklyUpdates": "پیشنهادات و تبلیغات رایگان جدید هر هفته اضافه می شود. رشد عدد واقعی را در رادار تماشا کنید.",
+    "feedback": {
+      "works": "آثار ({count})",
+      "ended": "پایان یافت ({count})",
+      "reviewPending": "مردم گزارش دادند که این ممکن است به پایان رسیده باشد. در حال بررسی هستیم",
+      "needsSync": "برای رای دادن، همگام سازی رادار را روشن کنید.",
+      "failed": "رای شما اجرا نشد بعداً دوباره امتحان کنید."
+    },
     "backToRadar": "بازگشت به Radar",
     "loading": "در حال بارگیری پیشنهادها...",
     "refresh": "تازهسازی پیشنهادها",

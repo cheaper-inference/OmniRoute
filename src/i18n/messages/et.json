@@ -6059,6 +6059,8 @@
     "stepProgress": "Seadistamise edenemine"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Uue seansi marsruutimise lävi (0 = off)",
+    "newSessionMaxConcurrentInvalid": "Uue seansi marsruutimise lävi peab olema täisarv vahemikus 0 kuni {max}.",
     "openRouterRouting": {
       "title": "OpenRouter marsruutimise poliitika",
       "description": "Täppisfilter rakendub vestlusele, manustele ja System One'ile. Avaldamata täpsusega mudelid on salvestatud filtrist vabastatud. Zero Data Retention (ZDR) piirab ülesvoolu marsruutimist ja blokeerib spetsiaalsed pildi- ja videopäringud, kui te ei luba erandit.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Valikuline alistus Antigravity Cloud Code päringute jaoks. Jätke tühjaks, et kasutada Google OAuth käigus tuvastatud projekti.",
     "antigravityClientProfileLabel": "Kliendiprofiil",
     "antigravityClientProfileHint": "Valige, millise Antigravity kliendiidentiteediga OmniRoute end API-le esitleb.",
+    "antigravityIdeModelAvailabilityHint": "Kui Gemini 4 Argon, Carbon või Neon puudub või tagastab 404, muutke kliendiprofiil CLI. Mudeli saadavus sõltub ka teie kontost.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast tasand on aktiivne",
@@ -17232,6 +17235,13 @@
     "title": "Toetajate pakkumised",
     "subtitle": "Ametlikud allahindlused, krediidid, prooviperioodid ja kontrollitud partnerihüved Radarilt.",
     "weeklyUpdates": "Igal nädalal lisandub uusi tasuta pakkumisi ja tutvustusi. Vaadake, kuidas tegelik arv Radaris kasvab.",
+    "feedback": {
+      "works": "Töötab ({count})",
+      "ended": "Lõppenud ({count})",
+      "reviewPending": "Inimesed teatasid, et see võib lõppeda. Me kontrollime.",
+      "needsSync": "Hääletamiseks lülitage sisse Radari sünkroonimine.",
+      "failed": "Teie hääl ei läinud läbi. Proovige hiljem uuesti."
+    },
     "backToRadar": "Tagasi Radarisse",
     "loading": "Pakkumiste laadimine...",
     "refresh": "Värskenda pakkumisi",

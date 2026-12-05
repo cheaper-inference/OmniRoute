@@ -6059,6 +6059,8 @@
     "stepProgress": "سیٹ اپ کی پیش رفت"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "نئے سیشن روٹنگ کی حد (0 = آف)",
+    "newSessionMaxConcurrentInvalid": "نئے سیشن کی روٹنگ کی حد 0 سے {max} تک پوری تعداد میں ہونی چاہیے۔",
     "openRouterRouting": {
       "title": "OpenRouter روٹنگ پالیسی",
       "description": "درستگی کا فلٹر چیٹ، ایمبیڈنگز، اور سسٹم ون پر لاگو ہوتا ہے۔ نامعلوم درستگی والے ماڈلز محفوظ کردہ فلٹر سے مستثنیٰ ہیں۔ زیرو ڈیٹا ریٹینشن (ZDR) اپ اسٹریم روٹنگ پر پابندی لگاتا ہے اور مخصوص تصویر اور ویڈیو کی درخواستوں کو روکتا ہے جب تک کہ آپ استثناء کی اجازت نہ دیں۔",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "اینٹی گریوٹی کلاؤڈ کوڈ کی درخواستوں کے لیے اختیاری اوور رائڈ۔ Google OAuth کے دوران دریافت ہونے والے پروجیکٹ کو استعمال کرنے کے لیے خالی چھوڑ دیں۔",
     "antigravityClientProfileLabel": "کلائنٹ پروفائل",
     "antigravityClientProfileHint": "منتخب کریں کہ OmniRoute، API کو کون سی Antigravity کلائنٹ شناخت پیش کرے۔",
+    "antigravityIdeModelAvailabilityHint": "اگر Gemini 4 Argon، Carbon، یا Neon غائب ہے یا 404 واپس کرتا ہے، تو کلائنٹ پروفائل کو CLI پر سوئچ کریں۔ ماڈل کی دستیابی بھی آپ کے اکاؤنٹ پر منحصر ہے۔",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast ٹیئر فعال ہے",
@@ -17232,6 +17235,13 @@
     "title": "حامیوں کی پیشکشیں",
     "subtitle": "Radar کی جانب سے سرکاری رعایتیں، کریڈٹس، آزمائشی مدتیں اور شراکت داروں کے جائزہ شدہ فوائد۔",
     "weeklyUpdates": "نئی مفت پیشکشیں اور پروموشنز ہر ہفتے شامل کیے جاتے ہیں۔ ریڈار پر حقیقی تعداد بڑھتے دیکھیں۔",
+    "feedback": {
+      "works": "کام ({count})",
+      "ended": "ختم ہوا ({count})",
+      "reviewPending": "لوگوں نے اطلاع دی کہ یہ ختم ہو گیا ہے۔ ہم چیک کر رہے ہیں۔",
+      "needsSync": "ووٹ دینے کے لیے ریڈار سنک کو آن کریں۔",
+      "failed": "آپ کا ووٹ نہیں گزرا۔ بعد میں دوبارہ کوشش کریں۔"
+    },
     "backToRadar": "Radar پر واپس جائیں",
     "loading": "پیشکشیں لوڈ ہو رہی ہیں...",
     "refresh": "پیشکشیں ریفریش کریں",

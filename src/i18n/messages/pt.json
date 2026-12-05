@@ -6059,6 +6059,8 @@
     "stepProgress": "Progresso da configuração"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Limite de encaminhamento de nova sessão (0 = off)",
+    "newSessionMaxConcurrentInvalid": "O limite de encaminhamento de novas sessões deve ser um número inteiro de 0 a {max}.",
     "openRouterRouting": {
       "title": "política de encaminhamento OpenRouter",
       "description": "O filtro de precisão aplica-se ao chat, incorporações e System One. Os modelos com precisão não divulgada estão isentos do filtro guardado. Zero Data Retention (ZDR) restringe o encaminhamento upstream e bloqueia pedidos de imagem e vídeo dedicados, a menos que permita uma exceção.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Substituição opcional para pedidos de código de nuvem antigravidade. Deixe em branco para usar o projeto descoberto durante o Google OAuth.",
     "antigravityClientProfileLabel": "Perfil do cliente",
     "antigravityClientProfileHint": "Escolha qual a identidade de cliente Antigravity que o OmniRoute apresenta à API.",
+    "antigravityIdeModelAvailabilityHint": "Se o Gemini 4 Argon, Carbon ou Neon estiver ausente ou devolver um 404, altere o perfil do cliente para CLI. A disponibilidade do modelo também depende da sua conta.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "O nível Codex Fast está ativo",
@@ -17232,6 +17235,13 @@
     "title": "Ofertas para apoiantes",
     "subtitle": "Descontos oficiais, créditos, avaliações e benefícios de parceiros avaliados do Radar.",
     "weeklyUpdates": "Novas ofertas e promoções gratuitas são adicionadas todas as semanas. Veja o número real a crescer no Radar.",
+    "feedback": {
+      "works": "Obras ({count})",
+      "ended": "Terminou ({count})",
+      "reviewPending": "As pessoas relataram que isso pode ter terminado. Estamos a verificar.",
+      "needsSync": "Ative a sincronização do radar para votar.",
+      "failed": "O seu voto não foi aprovado. Tente novamente mais tarde."
+    },
     "backToRadar": "Voltar ao radar",
     "loading": "A carregar ofertas…",
     "refresh": "Atualizar ofertas",

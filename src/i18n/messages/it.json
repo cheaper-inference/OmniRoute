@@ -6059,6 +6059,8 @@
     "stepProgress": "Avanzamento della configurazione"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Soglia di routing della nuova sessione (0 = disattivato)",
+    "newSessionMaxConcurrentInvalid": "La soglia di instradamento della nuova sessione deve essere un numero intero compreso tra 0 e {max}.",
     "openRouterRouting": {
       "title": "politica di instradamento OpenRouter",
       "description": "Il filtro di precisione si applica a chat, incorporamenti e System One. I modelli con precisione non dichiarata sono esentati dal filtro salvato. Zero Data Retention (ZDR) limita il routing upstream e blocca le richieste di immagini e video dedicate a meno che tu non consenta un'eccezione.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Override facoltativo per le richieste di Antigravity Cloud Code. Lascia vuoto per utilizzare il progetto scoperto durante Google OAuth.",
     "antigravityClientProfileLabel": "Profilo client",
     "antigravityClientProfileHint": "Scegli quale identità client Antigravity viene presentata da OmniRoute all'API.",
+    "antigravityIdeModelAvailabilityHint": "Se Gemini 4 Argon, Carbon o Neon manca o restituisce un 404, cambia il profilo client in CLI. La disponibilità del modello dipende anche dal tuo account.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Il livello Codex Fast è attivo",
@@ -17232,6 +17235,13 @@
     "title": "Offerte per i sostenitori",
     "subtitle": "Sconti ufficiali, crediti, periodi di prova e vantaggi verificati offerti dai partner di Radar.",
     "weeklyUpdates": "Ogni settimana vengono aggiunte nuove offerte gratuite e promozioni. Guarda il numero reale crescere sul radar.",
+    "feedback": {
+      "works": "Opere ({count})",
+      "ended": "Finito ({count})",
+      "reviewPending": "Le persone hanno riferito che potrebbe essere finita. Stiamo controllando.",
+      "needsSync": "Attiva la sincronizzazione radar per votare.",
+      "failed": "Il tuo voto non è andato a buon fine. Riprova più tardi."
+    },
     "backToRadar": "Torna a Radar",
     "loading": "Caricamento delle offerte...",
     "refresh": "Aggiorna le offerte",

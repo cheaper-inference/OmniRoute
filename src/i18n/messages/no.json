@@ -6059,6 +6059,8 @@
     "stepProgress": "Oppsettsfremdrift"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Rutingterskel for ny økt (0 = av)",
+    "newSessionMaxConcurrentInvalid": "Rutingterskel for ny økt må være et helt tall fra 0 til {max}.",
     "openRouterRouting": {
       "title": "OpenRouter -rutingspolicy",
       "description": "Presisjonsfilteret gjelder for chat, innebygging og System One. Modeller med ikke avslørt presisjon er unntatt fra det lagrede filteret. Zero Data Retention (ZDR) begrenser oppstrøms ruting og blokkerer dedikerte bilde- og videoforespørsler med mindre du tillater et unntak.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Valgfri overstyring for Antigravity Cloud Code-forespørsler. La feltet stå tomt for å bruke prosjektet som ble oppdaget under Google OAuth.",
     "antigravityClientProfileLabel": "Klientprofil",
     "antigravityClientProfileHint": "Velg hvilken Antigravity-klientidentitet OmniRoute presenterer for API-et.",
+    "antigravityIdeModelAvailabilityHint": "Hvis Gemini 4 Argon, Carbon eller Neon mangler eller returnerer en 404, bytt klientprofilen til CLI. Modelltilgjengeligheten avhenger også av kontoen din.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast-nivået er aktivt",
@@ -17232,6 +17235,13 @@
     "title": "Supportertilbud",
     "subtitle": "Offisielle rabatter, kreditter, prøveperioder og kvalitetssikrede partnerfordeler fra Radar.",
     "weeklyUpdates": "Nye gratis tilbud og kampanjer legges til hver uke. Se det reelle antallet vokse på radaren.",
+    "feedback": {
+      "works": "Fungerer ({count})",
+      "ended": "Avsluttet ({count})",
+      "reviewPending": "Folk rapporterte at dette kan ha avsluttet. Vi sjekker.",
+      "needsSync": "Slå på radarsynkronisering for å stemme.",
+      "failed": "Stemmen din gikk ikke gjennom. Prøv igjen senere."
+    },
     "backToRadar": "Tilbake til Radar",
     "loading": "Laster inn tilbud ...",
     "refresh": "Oppdater tilbud",

@@ -6059,6 +6059,8 @@
     "stepProgress": "Quraşdırma gedişatı"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Yeni sessiya marşrutlaşdırma həddi (0 = endirim)",
+    "newSessionMaxConcurrentInvalid": "Yeni sessiyanın marşrutlaşdırma həddi 0 ilə {max} arasında tam ədəd olmalıdır.",
     "openRouterRouting": {
       "title": "OpenRouter marşrutlaşdırma siyasəti",
       "description": "Dəqiq filtr söhbətə, yerləşdirmələrə və Sistem Birinə aiddir. Açıqlanmayan dəqiqliyə malik modellər saxlanılan filtrdən azaddır. Sıfır Məlumat Saxlanması (ZDR) yuxarı marşrutu məhdudlaşdırır və istisnaya icazə verməyincə, xüsusi təsvir və video sorğularını bloklayır.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code sorğuları üçün istəyə bağlı dəyişdirmə. Google OAuth zamanı aşkarlanmış layihədən istifadə etmək üçün boş saxlayın.",
     "antigravityClientProfileLabel": "Müştəri profili",
     "antigravityClientProfileHint": "OmniRoute-un API-yə hansı Antigravity müştəri kimliyini təqdim edəcəyini seçin.",
+    "antigravityIdeModelAvailabilityHint": "Əkizlər 4 Arqon, Karbon və ya Neon yoxdursa və ya 404 qaytarırsa, müştəri profilini CLI-ya dəyişin. Modelin mövcudluğu hesabınızdan da asılıdır.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast səviyyəsi aktivdir",
@@ -17232,6 +17235,13 @@
     "title": "Dəstəkçi təklifləri",
     "subtitle": "Radar-dan rəsmi endirimlər, kreditlər, sınaq müddətləri və nəzərdən keçirilmiş tərəfdaş üstünlükləri.",
     "weeklyUpdates": "Hər həftə yeni pulsuz təkliflər və promosyonlar əlavə olunur. Radarda həqiqi rəqəmin böyüməsinə baxın.",
+    "feedback": {
+      "works": "Əsərləri ({count})",
+      "ended": "Bitdi ({count})",
+      "reviewPending": "İnsanlar bunun bitmiş ola biləcəyini bildirdilər. Biz yoxlayırıq.",
+      "needsSync": "Səs vermək üçün Radar sinxronizasiyasını yandırın.",
+      "failed": "Səsiniz keçmədi. Daha sonra yenidən cəhd edin."
+    },
     "backToRadar": "Radar-a qayıt",
     "loading": "Təkliflər yüklənir...",
     "refresh": "Təklifləri yenilə",

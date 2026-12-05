@@ -6059,6 +6059,8 @@
     "stepProgress": "Progres penyiapan"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Ambang perutean sesi baru (nonaktif 0 = )",
+    "newSessionMaxConcurrentInvalid": "Ambang batas perutean sesi baru harus berupa bilangan bulat dari 0 hingga {max}.",
     "openRouterRouting": {
       "title": "kebijakan perutean OpenRouter",
       "description": "Filter presisi berlaku untuk obrolan, penyematan, dan System One. Model dengan presisi yang dirahasiakan dikecualikan dari filter tersimpan. Retensi Data Nol (ZDR) membatasi perutean upstream dan memblokir permintaan gambar dan video khusus kecuali Anda mengizinkan pengecualian.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Penggantian opsional untuk permintaan Antigravity Cloud Code. Biarkan kosong untuk menggunakan proyek yang ditemukan selama Google OAuth.",
     "antigravityClientProfileLabel": "Profil klien",
     "antigravityClientProfileHint": "Pilih identitas klien Antigravity mana yang disajikan OmniRoute ke API.",
+    "antigravityIdeModelAvailabilityHint": "Jika Gemini 4 Argon, Carbon, atau Neon hilang atau mengembalikan 404, alihkan profil klien ke CLI. Ketersediaan model juga tergantung pada akun Anda.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Tingkat Codex Fast aktif",
@@ -17232,6 +17235,13 @@
     "title": "Penawaran pendukung",
     "subtitle": "Diskon resmi, kredit, uji coba, dan manfaat mitra yang telah ditinjau oleh Radar.",
     "weeklyUpdates": "Penawaran dan promosi gratis baru ditambahkan setiap minggu. Saksikan jumlah sebenarnya bertambah di Radar.",
+    "feedback": {
+      "works": "Bekerja ({count})",
+      "ended": "Berakhir ({count})",
+      "reviewPending": "Orang-orang melaporkan ini mungkin telah berakhir. Kami sedang memeriksa.",
+      "needsSync": "Aktifkan sinkronisasi Radar untuk memilih.",
+      "failed": "Suara Anda tidak lolos. Coba lagi nanti."
+    },
     "backToRadar": "Kembali ke Radar",
     "loading": "Memuat penawaran...",
     "refresh": "Segarkan penawaran",

@@ -6059,6 +6059,8 @@
     "stepProgress": "સેટઅપની પ્રગતિ"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "નવા-સત્ર રૂટીંગ થ્રેશોલ્ડ (0 = બંધ)",
+    "newSessionMaxConcurrentInvalid": "નવા-સત્ર રૂટીંગ થ્રેશોલ્ડ 0 થી {max} સુધીની પૂર્ણ સંખ્યા હોવી આવશ્યક છે.",
     "openRouterRouting": {
       "title": "OpenRouter રૂટીંગ નીતિ",
       "description": "ચોકસાઇ ફિલ્ટર ચેટ, એમ્બેડિંગ્સ અને સિસ્ટમ વન પર લાગુ થાય છે. અપ્રગટ ચોકસાઇવાળા મોડલ્સને સાચવેલા ફિલ્ટરમાંથી મુક્તિ આપવામાં આવી છે. ઝીરો ડેટા રીટેન્શન (ZDR) અપસ્ટ્રીમ રૂટીંગને પ્રતિબંધિત કરે છે અને સમર્પિત ઇમેજ અને વિડિયો વિનંતીઓને અવરોધિત કરે છે સિવાય કે તમે અપવાદને મંજૂરી આપો.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "એન્ટિગ્રેવિટી ક્લાઉડ કોડ વિનંતીઓ માટે વૈકલ્પિક ઓવરરાઇડ. Google OAuth દરમિયાન શોધાયેલ પ્રોજેક્ટનો ઉપયોગ કરવા માટે ખાલી છોડો.",
     "antigravityClientProfileLabel": "ક્લાયન્ટ પ્રોફાઇલ",
     "antigravityClientProfileHint": "OmniRoute API સમક્ષ કઈ Antigravity ક્લાયન્ટ ઓળખ રજૂ કરે છે તે પસંદ કરો.",
+    "antigravityIdeModelAvailabilityHint": "જો Gemini 4 Argon, Carbon, અથવા Neon ખૂટે છે અથવા 404 પરત કરે છે, તો ક્લાયન્ટ પ્રોફાઇલને CLI પર સ્વિચ કરો. મોડલની ઉપલબ્ધતા પણ તમારા એકાઉન્ટ પર આધારિત છે.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast ટાયર સક્રિય છે",
@@ -17232,6 +17235,13 @@
     "title": "સમર્થકો માટેની ઑફરો",
     "subtitle": "Radar તરફથી સત્તાવાર ડિસ્કાઉન્ટ, ક્રેડિટ્સ, ટ્રાયલ્સ અને સમીક્ષા કરેલા ભાગીદાર લાભો.",
     "weeklyUpdates": "દર અઠવાડિયે નવી મફત ઑફર્સ અને પ્રમોશન ઉમેરવામાં આવે છે. રડાર પર વાસ્તવિક સંખ્યા વધતી જુઓ.",
+    "feedback": {
+      "works": "કામ ({count})",
+      "ended": "સમાપ્ત ({count})",
+      "reviewPending": "લોકોએ જાણ કરી કે આ કદાચ સમાપ્ત થઈ ગયું છે. અમે તપાસ કરી રહ્યા છીએ.",
+      "needsSync": "મત આપવા માટે રડાર સિંક ચાલુ કરો.",
+      "failed": "તમારો મત પસાર થયો નથી. પછીથી ફરી પ્રયાસ કરો."
+    },
     "backToRadar": "Radar પર પાછા જાઓ",
     "loading": "ઑફરો લોડ થઈ રહી છે...",
     "refresh": "ઑફરો રિફ્રેશ કરો",

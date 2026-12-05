@@ -6059,6 +6059,8 @@
     "stepProgress": "ਸੈੱਟਅੱਪ ਦੀ ਪ੍ਰਗਤੀ"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "ਨਵਾਂ ਸੈਸ਼ਨ ਰੂਟਿੰਗ ਥ੍ਰੈਸ਼ਹੋਲਡ (0 = ਬੰਦ)",
+    "newSessionMaxConcurrentInvalid": "ਨਵਾਂ-ਸ਼ੈਸ਼ਨ ਰਾਊਟਿੰਗ ਥ੍ਰੈਸ਼ਹੋਲਡ 0 ਤੋਂ {max} ਤੱਕ ਪੂਰੀ ਸੰਖਿਆ ਹੋਣੀ ਚਾਹੀਦੀ ਹੈ।",
     "openRouterRouting": {
       "title": "OpenRouter ਰੂਟਿੰਗ ਨੀਤੀ",
       "description": "ਸ਼ੁੱਧਤਾ ਫਿਲਟਰ ਚੈਟ, ਏਮਬੈਡਿੰਗ ਅਤੇ ਸਿਸਟਮ ਵਨ 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ। ਅਣਦੱਸੀ ਸ਼ੁੱਧਤਾ ਵਾਲੇ ਮਾਡਲਾਂ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕੀਤੇ ਫਿਲਟਰ ਤੋਂ ਛੋਟ ਦਿੱਤੀ ਗਈ ਹੈ। ਜ਼ੀਰੋ ਡੇਟਾ ਰੀਟੈਂਸ਼ਨ (ZDR) ਅੱਪਸਟ੍ਰੀਮ ਰੂਟਿੰਗ ਨੂੰ ਪ੍ਰਤਿਬੰਧਿਤ ਕਰਦਾ ਹੈ ਅਤੇ ਸਮਰਪਿਤ ਚਿੱਤਰ ਅਤੇ ਵੀਡੀਓ ਬੇਨਤੀਆਂ ਨੂੰ ਰੋਕਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇੱਕ ਅਪਵਾਦ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਦਿੰਦੇ ਹੋ।",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code ਬੇਨਤੀਆਂ ਲਈ ਵਿਕਲਪਿਕ ਓਵਰਰਾਈਡ। Google OAuth ਦੌਰਾਨ ਖੋਜੇ ਗਏ ਪ੍ਰੋਜੈਕਟ ਦੀ ਵਰਤੋਂ ਕਰਨ ਲਈ ਖਾਲੀ ਛੱਡੋ।",
     "antigravityClientProfileLabel": "ਕਲਾਇੰਟ ਪ੍ਰੋਫਾਈਲ",
     "antigravityClientProfileHint": "ਚੁਣੋ ਕਿ OmniRoute API ਨੂੰ ਕਿਹੜੀ Antigravity ਕਲਾਇੰਟ ਪਛਾਣ ਪੇਸ਼ ਕਰੇ।",
+    "antigravityIdeModelAvailabilityHint": "ਜੇਕਰ Gemini 4 Argon, Carbon, ਜਾਂ Neon ਗੁੰਮ ਹੈ ਜਾਂ 404 ਵਾਪਸ ਕਰਦਾ ਹੈ, ਤਾਂ ਕਲਾਇੰਟ ਪ੍ਰੋਫਾਈਲ ਨੂੰ CLI ਵਿੱਚ ਬਦਲੋ। ਮਾਡਲ ਦੀ ਉਪਲਬਧਤਾ ਤੁਹਾਡੇ ਖਾਤੇ 'ਤੇ ਵੀ ਨਿਰਭਰ ਕਰਦੀ ਹੈ।",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast ਟੀਅਰ ਸਰਗਰਮ ਹੈ",
@@ -17232,6 +17235,13 @@
     "title": "ਸਮਰਥਕਾਂ ਲਈ ਪੇਸ਼ਕਸ਼ਾਂ",
     "subtitle": "Radar ਵੱਲੋਂ ਅਧਿਕਾਰਤ ਛੋਟਾਂ, ਕ੍ਰੈਡਿਟ, ਟ੍ਰਾਇਲ ਅਤੇ ਸਮੀਖਿਆ ਕੀਤੇ ਗਏ ਸਹਿਭਾਗੀ ਲਾਭ।",
     "weeklyUpdates": "ਨਵੀਆਂ ਮੁਫ਼ਤ ਪੇਸ਼ਕਸ਼ਾਂ ਅਤੇ ਤਰੱਕੀਆਂ ਹਰ ਹਫ਼ਤੇ ਸ਼ਾਮਲ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ ਹਨ। ਰਾਡਾਰ 'ਤੇ ਅਸਲ ਸੰਖਿਆ ਵਧਦੇ ਦੇਖੋ।",
+    "feedback": {
+      "works": "ਕੰਮ ({count})",
+      "ended": "ਸਮਾਪਤ ({count})",
+      "reviewPending": "ਲੋਕਾਂ ਨੇ ਰਿਪੋਰਟ ਕੀਤੀ ਕਿ ਸ਼ਾਇਦ ਇਹ ਖਤਮ ਹੋ ਗਿਆ ਹੈ। ਅਸੀਂ ਜਾਂਚ ਕਰ ਰਹੇ ਹਾਂ।",
+      "needsSync": "ਵੋਟ ਪਾਉਣ ਲਈ ਰਾਡਾਰ ਸਿੰਕ ਚਾਲੂ ਕਰੋ।",
+      "failed": "ਤੁਹਾਡੀ ਵੋਟ ਨਹੀਂ ਲੰਘੀ। ਬਾਅਦ ਵਿੱਚ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।"
+    },
     "backToRadar": "Radar 'ਤੇ ਵਾਪਸ ਜਾਓ",
     "loading": "ਪੇਸ਼ਕਸ਼ਾਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ...",
     "refresh": "ਪੇਸ਼ਕਸ਼ਾਂ ਰਿਫ੍ਰੈਸ਼ ਕਰੋ",

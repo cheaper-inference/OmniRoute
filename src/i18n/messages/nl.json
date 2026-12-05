@@ -6059,6 +6059,8 @@
     "stepProgress": "Voortgang van de configuratie"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Routeringsdrempel voor nieuwe sessie (0 = uit)",
+    "newSessionMaxConcurrentInvalid": "De routeringsdrempel voor nieuwe sessies moet een geheel getal zijn tussen 0 en {max}.",
     "openRouterRouting": {
       "title": "OpenRouter -routeringsbeleid",
       "description": "Het precisiefilter is van toepassing op chat, insluitingen en System One. Modellen met geheime precisie zijn vrijgesteld van het opgeslagen filter. Zero Data Retention (ZDR) beperkt de upstream-routering en blokkeert speciale beeld- en videoverzoeken, tenzij u een uitzondering toestaat.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Optionele overschrijving voor Antigravity Cloud Code-verzoeken. Laat dit veld leeg om het project te gebruiken dat tijdens Google OAuth is ontdekt.",
     "antigravityClientProfileLabel": "Clientprofiel",
     "antigravityClientProfileHint": "Kies welke Antigravity-clientidentiteit OmniRoute aan de API presenteert.",
+    "antigravityIdeModelAvailabilityHint": "Als Gemini 4 Argon, Carbon of Neon ontbreekt of een 404 retourneert, schakel dan het klantprofiel over naar CLI. De beschikbaarheid van modellen is ook afhankelijk van uw account.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast-tier is actief",
@@ -17232,6 +17235,13 @@
     "title": "Aanbiedingen voor supporters",
     "subtitle": "Officiële kortingen, tegoeden, proefperiodes en beoordeelde partnervoordelen van Radar.",
     "weeklyUpdates": "Elke week worden er nieuwe gratis aanbiedingen en promoties toegevoegd. Bekijk het echte aantal groeien op de radar.",
+    "feedback": {
+      "works": "Werken ({count})",
+      "ended": "Beëindigd ({count})",
+      "reviewPending": "Mensen meldden dat dit mogelijk is geëindigd. We zijn aan het controleren.",
+      "needsSync": "Schakel radarsynchronisatie in om te stemmen.",
+      "failed": "Uw stem is niet doorgekomen. Probeer het later opnieuw."
+    },
     "backToRadar": "Terug naar Radar",
     "loading": "Aanbiedingen laden...",
     "refresh": "Aanbiedingen vernieuwen",

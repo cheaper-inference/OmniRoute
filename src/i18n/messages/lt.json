@@ -6059,6 +6059,8 @@
     "stepProgress": "Sąrankos eiga"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Naujo seanso maršruto parinkimo slenkstis (0 = nuolaida)",
+    "newSessionMaxConcurrentInvalid": "Naujo seanso maršruto parinkimo slenkstis turi būti sveikas skaičius nuo 0 iki {max}.",
     "openRouterRouting": {
       "title": "OpenRouter maršruto parinkimo politika",
       "description": "Tikslus filtras taikomas pokalbiams, įterpimams ir „System One“. Neatskleidžiamo tikslumo modeliams išsaugotas filtras netaikomas. Nulinis duomenų išsaugojimas (ZDR) riboja nukreipimą prieš srovę ir blokuoja tam skirtas vaizdų ir vaizdo įrašų užklausas, nebent leidžiate išimtį.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Pasirinktinis projekto ID, skirtas Antigravity Cloud Code užklausoms. Palikite lauką tuščią, kad būtų naudojamas per Google OAuth aptiktas projektas.",
     "antigravityClientProfileLabel": "Kliento profilis",
     "antigravityClientProfileHint": "Pasirinkite, kurią Antigravity kliento tapatybę OmniRoute nurodys API.",
+    "antigravityIdeModelAvailabilityHint": "Jei trūksta Gemini 4 Argon, Carbon arba Neon arba grąžinamas 404, perjunkite kliento profilį į CLI. Modelio prieinamumas taip pat priklauso nuo jūsų paskyros.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Aktyvi Codex sparčioji pakopa",
@@ -17232,6 +17235,13 @@
     "title": "Rėmėjų pasiūlymai",
     "subtitle": "Oficialios nuolaidos, kreditai, bandomieji laikotarpiai ir patikrintos partnerių privilegijos iš Radar.",
     "weeklyUpdates": "Kiekvieną savaitę pridedami nauji nemokami pasiūlymai ir akcijos. Stebėkite, kaip tikrasis skaičius auga radare.",
+    "feedback": {
+      "works": "Darbai ({count})",
+      "ended": "Baigėsi ({count})",
+      "reviewPending": "Žmonės pranešė, kad tai galėjo baigtis. Mes tikriname.",
+      "needsSync": "Norėdami balsuoti, įjunkite radaro sinchronizavimą.",
+      "failed": "Jūsų balsavimas nepraėjo. Vėliau bandykite dar kartą."
+    },
     "backToRadar": "Grįžti į Radar",
     "loading": "Įkeliami pasiūlymai...",
     "refresh": "Atnaujinti pasiūlymus",

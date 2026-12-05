@@ -6059,6 +6059,8 @@
     "stepProgress": "Progresul configurării"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Pragul de rutare a sesiunii noi (0 = off)",
+    "newSessionMaxConcurrentInvalid": "Pragul de rutare a sesiunii noi trebuie să fie un număr întreg de la 0 la {max}.",
     "openRouterRouting": {
       "title": "politica de rutare OpenRouter",
       "description": "Filtrul de precizie se aplică chatului, înglobărilor și System One. Modelele cu precizie nedezvăluită sunt exceptate de la filtrul salvat. Zero Data Retention (ZDR) restricționează rutarea în amonte și blochează solicitările dedicate de imagini și videoclipuri, cu excepția cazului în care permiteți o excepție.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Suprascriere opțională pentru solicitările Codului Antigravity Cloud. Lăsați necompletat pentru a utiliza proiectul descoperit în timpul Google OAuth.",
     "antigravityClientProfileLabel": "Profil client",
     "antigravityClientProfileHint": "Alegeți ce identitate de client Antigravity prezintă OmniRoute către API.",
+    "antigravityIdeModelAvailabilityHint": "Dacă Gemini 4 Argon, Carbon sau Neon lipsește sau returnează un 404, comutați profilul clientului la CLI. Disponibilitatea modelului depinde și de contul dvs.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Nivelul Codex Fast este activ",
@@ -17232,6 +17235,13 @@
     "title": "Oferte pentru susținători",
     "subtitle": "Reduceri oficiale, credite, perioade de încercare și beneficii ale partenerilor, evaluate de Radar.",
     "weeklyUpdates": "Noi oferte gratuite și promoții sunt adăugate în fiecare săptămână. Urmăriți cum crește numărul real pe Radar.",
+    "feedback": {
+      "works": "Lucrări ({count})",
+      "ended": "S-a încheiat ({count})",
+      "reviewPending": "Oamenii au raportat că s-ar putea să se fi încheiat. Verificăm.",
+      "needsSync": "Activați sincronizarea radar pentru a vota.",
+      "failed": "Votul tău nu a trecut. Încercați din nou mai târziu."
+    },
     "backToRadar": "Înapoi la Radar",
     "loading": "Se încarcă ofertele...",
     "refresh": "Reîmprospătează ofertele",

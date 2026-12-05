@@ -6059,6 +6059,8 @@
     "stepProgress": "Хід налаштування"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Поріг маршрутизації нового сеансу (0 = вимкнено)",
+    "newSessionMaxConcurrentInvalid": "Порогове значення маршрутизації нового сеансу має бути цілим числом від 0 до {max}.",
     "openRouterRouting": {
       "title": "політика маршрутизації OpenRouter",
       "description": "Фільтр точності застосовується до чату, вставок і System One. Моделі з нерозкритою точністю звільняються від збереженого фільтра. Zero Data Retention (ZDR) обмежує висхідну маршрутизацію та блокує виділені запити зображень і відео, якщо ви не дозволите виключення.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Додаткове перевизначення для запитів на код Antigravity Cloud. Залиште поле порожнім, щоб використовувати проект, виявлений під час Google OAuth.",
     "antigravityClientProfileLabel": "Профіль клієнта",
     "antigravityClientProfileHint": "Виберіть, яку клієнтську ідентичність Antigravity OmniRoute представляє API.",
+    "antigravityIdeModelAvailabilityHint": "Якщо Gemini 4 Argon, Carbon або Neon відсутній або повертає 404, змініть профіль клієнта на CLI. Доступність моделі також залежить від вашого облікового запису.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast tier активний",
@@ -17232,6 +17235,13 @@
     "title": "Пропозиції для прихильників",
     "subtitle": "Офіційні знижки, кредити, пробні періоди та перевірені партнерські переваги від Radar.",
     "weeklyUpdates": "Щотижня додаються нові безкоштовні пропозиції та акції. Спостерігайте за зростанням реального числа на радарі.",
+    "feedback": {
+      "works": "Працює ({count})",
+      "ended": "Завершено ({count})",
+      "reviewPending": "Люди повідомили, що це могло закінчитися. Ми перевіряємо.",
+      "needsSync": "Щоб проголосувати, увімкніть синхронізацію радара.",
+      "failed": "Ваш голос не пройшов. Повторіть спробу пізніше."
+    },
     "backToRadar": "Назад до Radar",
     "loading": "Завантаження пропозицій...",
     "refresh": "Оновити пропозиції",

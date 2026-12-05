@@ -6059,6 +6059,8 @@
     "stepProgress": "Iestatīšanas progress"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "Jaunas sesijas maršrutēšanas slieksnis (0 = off)",
+    "newSessionMaxConcurrentInvalid": "Jaunas sesijas maršrutēšanas slieksnim ir jābūt veselam skaitlim no 0 līdz {max}.",
     "openRouterRouting": {
       "title": "OpenRouter maršrutēšanas politika",
       "description": "Precizitātes filtrs attiecas uz tērzēšanu, iegulšanu un System One. Modeļi ar neizpaužamu precizitāti ir atbrīvoti no saglabātā filtra. Zero Data Retention (ZDR) ierobežo augšupējo maršrutēšanu un bloķē īpašus attēlu un video pieprasījumus, ja vien nepieļaujat izņēmumu.",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Neobligāta projekta pārrakstīšana Antigravity Cloud Code pieprasījumiem. Atstājiet tukšu, lai izmantotu Google OAuth laikā atrasto projektu.",
     "antigravityClientProfileLabel": "Klienta profils",
     "antigravityClientProfileHint": "Izvēlieties, ar kuru Antigravity klienta identitāti OmniRoute sevi piesaka API.",
+    "antigravityIdeModelAvailabilityHint": "Ja trūkst Gemini 4 Argon, Carbon vai Neon vai atgriež 404, pārslēdziet klienta profilu uz CLI. Modeļa pieejamība ir atkarīga arī no jūsu konta.",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "CLI",
     "codexFastTierActiveChip": "Codex Fast līmenis ir aktīvs",
@@ -17232,6 +17235,13 @@
     "title": "Piedāvājumi atbalstītājiem",
     "subtitle": "Oficiālās atlaides, kredīti, izmēģinājuma periodi un izvērtētas partneru priekšrocības no Radar.",
     "weeklyUpdates": "Katru nedēļu tiek pievienoti jauni bezmaksas piedāvājumi un akcijas. Skatieties, kā radarā aug reālais skaitlis.",
+    "feedback": {
+      "works": "Darbi ({count})",
+      "ended": "Beigās ({count})",
+      "reviewPending": "Cilvēki ziņoja, ka tas varētu būt beidzies. Mēs pārbaudām.",
+      "needsSync": "Lai balsotu, ieslēdziet radara sinhronizāciju.",
+      "failed": "Jūsu balsojums neizdevās. Vēlāk mēģiniet vēlreiz."
+    },
     "backToRadar": "Atpakaļ uz Radar",
     "loading": "Notiek piedāvājumu ielāde...",
     "refresh": "Atsvaidzināt piedāvājumus",

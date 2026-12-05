@@ -6059,6 +6059,8 @@
     "stepProgress": "セットアップの進捗"
   },
   "providers": {
+    "newSessionMaxConcurrentLabel": "新しいセッションのルーティングしきい値 (0 =オフ)",
+    "newSessionMaxConcurrentInvalid": "新しいセッションのルーティングしきい値は、 0 から{max}までの整数である必要があります。",
     "openRouterRouting": {
       "title": "OpenRouterルーティング ポリシー",
       "description": "精度フィルターはチャット、埋め込み、および System One に適用されます。精度が公開されていないモデルは、保存されたフィルターから除外されます。ゼロ データ保持 (ZDR) は、例外を許可しない限り、アップストリーム ルーティングを制限し、専用の画像およびビデオのリクエストをブロックします。",
@@ -7142,6 +7144,7 @@
     "antigravityProjectIdHint": "Antigravity Cloud Code リクエストのオプションのオーバーライド。 Google OAuth 中に検出されたプロジェクトを使用する場合は、空白のままにします。",
     "antigravityClientProfileLabel": "クライアントプロファイル",
     "antigravityClientProfileHint": "OmniRoute が API に提示する Antigravity クライアント識別情報を選択します。",
+    "antigravityIdeModelAvailabilityHint": "Gemini 4 Argon、Carbon、または Neon が見つからない場合、または 404 を返す場合は、クライアント プロファイルをCLIに切り替えます。モデルの利用可能性はアカウントによっても異なります。",
     "antigravityClientProfileIde": "IDE",
     "antigravityClientProfileCli": "Harness / CLI",
     "codexFastTierActiveChip": "Codex Fast ティアがアクティブです",
@@ -17232,6 +17235,13 @@
     "title": "サポーター向けオファー",
     "subtitle": "Radar が確認した公式割引、クレジット、トライアル、パートナー特典です。",
     "weeklyUpdates": "新しい無料オファーやプロモーションが毎週追加されます。レーダー上で実際の数値が増加するのを観察してください。",
+    "feedback": {
+      "works": "作品 ({count})",
+      "ended": "終了 ({count})",
+      "reviewPending": "人々はこれが終わったかもしれないと報告しました。確認中です。",
+      "needsSync": "投票するにはレーダー同期をオンにしてください。",
+      "failed": "あなたの投票は通過しませんでした。後でもう一度試してください。"
+    },
     "backToRadar": "Radar に戻る",
     "loading": "オファーを読み込み中...",
     "refresh": "オファーを更新",
