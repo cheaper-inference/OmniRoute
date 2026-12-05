@@ -14,7 +14,7 @@ process.env.JWT_SECRET = managementJwtSecret;
 process.env.CATALOG_BUILD_TIMEOUT_MS = "120000";
 
 const { resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { addCustomModel, replaceSyncedAvailableModelsForConnection } =
+const { addCustomModel, removeCustomModel, replaceSyncedAvailableModelsForConnection } =
   await import("../../src/lib/db/models.ts");
 const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const { createCombo, deleteComboByName } = await import("../../src/lib/db/combos.ts");
@@ -75,6 +75,16 @@ async function updateModel(id: string, updates: Record<string, unknown>) {
   assert.equal(response.status, 200, await response.text());
 }
 
+async function restoreDiscovery() {
+  await replaceSyncedAvailableModelsForConnection("gemini", connectionId, [
+    { id: visible, name: "Discovered Gemini", inputTokenLimit: 123456, outputTokenLimit: 2048 },
+    { id: unchanged, name: "Discovered default label" },
+    { id: imported, name: "Discovered imported label" },
+    { id: hidden, name: "Hidden discovery" },
+    { id: excluded, name: "Excluded discovery" },
+  ]);
+}
+
 test.before(async () => {
   await updateSettings({ hideAutoCombos: true, modelVisibilityDenylist: [`gemini/${hidden}`] });
   const connection = await createProviderConnection({
@@ -88,13 +98,7 @@ test.before(async () => {
   });
   assert.ok(typeof connection.id === "string");
   connectionId = connection.id;
-  await replaceSyncedAvailableModelsForConnection("gemini", connectionId, [
-    { id: visible, name: "Discovered Gemini", inputTokenLimit: 123456, outputTokenLimit: 2048 },
-    { id: unchanged, name: "Discovered default label" },
-    { id: imported, name: "Discovered imported label" },
-    { id: hidden, name: "Hidden discovery" },
-    { id: excluded, name: "Excluded discovery" },
-  ]);
+  await restoreDiscovery();
 });
 
 test.after(async () => {
@@ -133,7 +137,13 @@ test("Gemini publishes the operator name without changing discovered row metadat
   assert.equal(row(after, imported).name, row(before, imported).name);
 });
 
-test("a matching catalog ID alone does not apply a Gemini label to another owner", async () => {
+test("a matching catalog ID alone does not apply a Gemini label to another owner", async (t) => {
+  t.after(async () => {
+    await removeCustomModel("gemini", visible);
+  });
+  await updateModel(visible, { modelName: customLabel });
+  assert.equal(row(await rows(), visible).name, customLabel);
+
   const comboName = `gemini/${visible}`;
   await createCombo({ name: comboName, strategy: "priority", models: [`gemini/${unchanged}`] });
   try {
@@ -145,7 +155,14 @@ test("a matching catalog ID alone does not apply a Gemini label to another owner
   }
 });
 
-test("removing live discovery does not apply a label to a fallback or create a row", async () => {
+test("removing live discovery does not apply a label to a fallback or create a row", async (t) => {
+  t.after(async () => {
+    await restoreDiscovery();
+    await removeCustomModel("gemini", visible);
+  });
+  await updateModel(visible, { modelName: customLabel });
+  assert.equal(row(await rows(), visible).name, customLabel);
+
   await replaceSyncedAvailableModelsForConnection("gemini", connectionId, []);
   assert.ok(!(await rows()).some((entry) => entry.name === customLabel));
 });
