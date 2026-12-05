@@ -1,1 +1,0 @@
-- **fix(syntx):** a chat message whose `role` is not a string (for example a number) no longer ends a SYNTX request in a 502 that shows an internal `toLowerCase` error; the message is treated as having no role
