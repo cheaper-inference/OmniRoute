@@ -49,6 +49,7 @@ import {
 import * as log from "@/sse/utils/logger";
 import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import {
   resolveImageRouteModel,
   resolveImageModelPrefix,
@@ -1227,4 +1228,4 @@ async function postHandler(request: Request, _context?: unknown) {
   );
 }
 
-export const POST = postHandler;
+export const POST = withEndUserAttribution(postHandler);

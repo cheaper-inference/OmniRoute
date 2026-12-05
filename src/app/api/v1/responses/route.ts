@@ -8,6 +8,7 @@ import { resolveResponsesApiModel } from "@/app/api/internal/codex-responses-ws/
 import { getModelInfo, getComboForModel } from "@/sse/services/model";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { withEndUserAttribution } from "@/lib/usage/verifiedEndUser";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
 import {
   admitChatRequest,
@@ -276,4 +277,4 @@ async function postHandler(request: any) {
   }
 }
 
-export const POST = postHandler;
+export const POST = withEndUserAttribution(postHandler);
