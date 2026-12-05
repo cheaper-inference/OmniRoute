@@ -1,0 +1,2 @@
+- **fix(providers):** A Command Code CLI reply that ends with the finish reason `error`, `other` or `unknown` now fails the request instead of ending as a clean `stop`.
+- **fix(providers):** A Command Code CLI tool call whose input is not a JSON object now fails the request instead of calling the tool with `{}`.
