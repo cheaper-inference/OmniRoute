@@ -61,7 +61,7 @@ ln -sfn /opt/omniroute/.env /opt/omniroute.env
 # Pre-pull images so first boot is faster
 echo "Pulling OmniRoute stack images (${OMNIROUTE_IMAGE})..."
 docker pull "${OMNIROUTE_IMAGE}"
-docker pull docker.io/library/redis:8.6.5-alpine
+docker pull docker.io/library/redis:8.8.5-alpine
 
 systemctl enable fail2ban
 systemctl restart fail2ban
