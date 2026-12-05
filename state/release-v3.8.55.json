@@ -116,8 +116,8 @@
     }
   },
   "counters": {
-    "batchSeq": 237,
-    "ciRuns": 244,
+    "batchSeq": 238,
+    "ciRuns": 245,
     "landedPrs": 436,
     "landedBatches": 150,
     "redBatches": 46,
@@ -125,16 +125,6 @@
     "culprits": 10
   },
   "history": [
-    {
-      "at": "2026-12-03T00:12:44.442Z",
-      "type": "checks-green",
-      "batchId": "b187",
-      "prs": [
-        21977
-      ],
-      "sha": "13b3ac50c1257edaf44e7e3014e6bbeb68d44bdf",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47001331456"
-    },
     {
       "at": "2026-12-03T00:12:59.695Z",
       "type": "land-blessed",
@@ -3250,8 +3240,73 @@
       "kind": "root",
       "window": 10,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47467889473"
+    },
+    {
+      "at": "2026-12-05T02:38:53.160Z",
+      "type": "batch-started",
+      "batchId": "b238",
+      "prs": [
+        22120,
+        22121,
+        22122
+      ],
+      "sha": "27d9b3e2ebfaa0b76cc316b71d5a3aafbe44205d",
+      "detail": "3 PR(s) on aca933d70be2; window 10; stacked on b237, compared with 757eb3340595",
+      "labeledAt": {
+        "22120": "2026-12-05T02:32:44Z",
+        "22121": "2026-12-05T02:32:50Z",
+        "22122": "2026-12-05T02:32:57Z"
+      },
+      "kind": "root",
+      "window": 10,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47468704401"
     }
   ],
-  "updatedAt": "2026-12-05T02:30:50.429Z",
-  "batchWindow": 10
+  "updatedAt": "2026-12-05T02:38:55.031Z",
+  "batchWindow": 10,
+  "lastFullReadAt": "2026-12-05T02:38:27.968Z",
+  "stack": [
+    {
+      "batchId": "b238",
+      "candidateRef": "omni-queue/release-v3.8.55/b238-27d9b3e2ebfa",
+      "candidateSha": "27d9b3e2ebfaa0b76cc316b71d5a3aafbe44205d",
+      "baseSha": "aca933d70be29ff868a9fa10e6be0b349c410d0f",
+      "compareSha": "757eb334059558a1c6eac3df339934b9fc9cca2a",
+      "treeSha": "1afb31500ba4b3d162765cf106cccb705e5bedb4",
+      "prs": [
+        {
+          "n": 22120,
+          "head": "87cd50a3fe16fbc7cff0ed346fb4067ccc902053",
+          "title": "fix(dashboard): show the local-only notice on the CLIProxyAPI account card for remote sessions",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T02:32:44Z"
+        },
+        {
+          "n": 22121,
+          "head": "aa3978688f7baa4c89a4a5d85fa1c53e6b8128ca",
+          "title": "fix(i18n): translate the German proxy registry, model and batch labels",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T02:32:50Z"
+        },
+        {
+          "n": 22122,
+          "head": "8456bf18c40406f28095c489172f01577e98ed9f",
+          "title": "fix(i18n): show the built-in eval suite descriptions through message keys",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T02:32:57Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22130,
+          "head": "f7bcec23681dc8f2d5c0a4e20c4108bfbede1d86",
+          "title": "chore(docs): refresh derived numbers on release/v3.8.55",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-05T02:18:04Z"
+        }
+      ],
+      "startedAt": "2026-12-05T02:38:49.861Z",
+      "status": "testing"
+    }
+  ]
 }
