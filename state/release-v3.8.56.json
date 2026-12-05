@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b5",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b5-4d428dbfd748",
+    "candidateSha": "4d428dbfd74872e3d76f6dfeaf2716666641a9b1",
+    "baseSha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
+    "treeSha": "961b5eb4fb4112d10b518ef2b9abdefb7ed57a76",
+    "prs": [
+      {
+        "n": 22257,
+        "head": "d23dc25dc44b231879dfd3f7200e3e85f42907eb",
+        "title": "fix(sse): list verified free models and signup credits from four existing providers (plan 05 W08)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T21:31:28Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-05T21:41:11.151Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
@@ -37,8 +57,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 4,
-    "ciRuns": 4,
+    "batchSeq": 5,
+    "ciRuns": 5,
     "landedPrs": 5,
     "landedBatches": 4,
     "redBatches": 1,
@@ -279,7 +299,23 @@
       ],
       "sha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47556811548"
+    },
+    {
+      "at": "2026-12-05T21:41:13.780Z",
+      "type": "batch-started",
+      "batchId": "b5",
+      "prs": [
+        22257
+      ],
+      "sha": "4d428dbfd74872e3d76f6dfeaf2716666641a9b1",
+      "detail": "1 PR(s) on 309cdb21f4c5; window 6",
+      "labeledAt": {
+        "22257": "2026-12-05T21:31:28Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47572536173"
     }
   ],
-  "updatedAt": "2026-12-05T21:32:05.085Z"
+  "updatedAt": "2026-12-05T21:41:15.202Z"
 }
