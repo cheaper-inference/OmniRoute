@@ -35,7 +35,7 @@ function identityMatches(
 ): boolean {
   const headers = new Headers(headersInit);
   const machineId = opaqueTokenFingerprint(seed);
-  const identity = `KiroIDE-1.4.154-${machineId}`;
+  const identity = `KiroIDE-1.6.42-${machineId}`;
   const metrics = client === "streaming" ? "E" : "N,E";
   const agent = headers.get("user-agent") ?? "";
   return (

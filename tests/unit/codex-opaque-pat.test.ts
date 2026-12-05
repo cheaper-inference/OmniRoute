@@ -10,7 +10,7 @@ import path from "node:path";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-codex-opaque-pat-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
-process.env.CODEX_CLIENT_VERSION = "0.165.0";
+process.env.CODEX_CLIENT_VERSION = "0.174.0";
 
 const WHOAMI_URL = "https://auth.openai.com/api/accounts/v1/user-auth-credential/whoami";
 const OAUTH_TOKEN_URL = "https://auth.openai.com/oauth/token";

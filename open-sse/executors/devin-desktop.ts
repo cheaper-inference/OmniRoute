@@ -19,7 +19,7 @@ const DEVIN_DESKTOP_AUTH_PATH = "/exa.auth_pb.AuthService/GetUserJwt";
 const DEVIN_DESKTOP_CHAT_URL = `${DEVIN_DESKTOP_BASE_URL}${DEVIN_DESKTOP_CHAT_PATH}`;
 
 const DEVIN_UPSTREAM_IDE_NAME = "windsurf";
-const VERIFIED_DEVIN_DESKTOP_VERSION = "3.6.27";
+const VERIFIED_DEVIN_DESKTOP_VERSION = "3.16.16";
 // The installed Desktop bundle exposes codeiumVersion 1.48.2. The exact runtime
 // getter has not been independently proven, so keep this distinct from the app
 // version and allow a validated override rather than claiming they are equal.

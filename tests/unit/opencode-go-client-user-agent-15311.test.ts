@@ -116,8 +116,8 @@ test("R3: Go fills a User-Agent when the client sends none", () => {
 
 test("R4: Go keeps a genuine OpenCode CLI User-Agent", () => {
   withEnv(CLEAN_ENV, () => {
-    const headers = goHeaders({ "User-Agent": "opencode/1.18.31" });
-    assert.equal(userAgentOf(headers), "opencode/1.18.31");
+    const headers = goHeaders({ "User-Agent": "opencode/1.19.6" });
+    assert.equal(userAgentOf(headers), "opencode/1.19.6");
   });
 });
 
