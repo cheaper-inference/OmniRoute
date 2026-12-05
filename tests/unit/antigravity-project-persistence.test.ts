@@ -175,3 +175,51 @@ test("persistDiscoveredAntigravityProjectId keeps metadata written after the cal
   assert.equal(psd?.tier, "updated-tier", "metadata written after the snapshot is preserved");
   assert.equal(psd?.clientProfile, "desktop");
 });
+
+test("persistDiscoveredAntigravityProjectId writes the column and the metadata together or not at all", async () => {
+  const connection = await providersDb.createProviderConnection({
+    provider: "antigravity",
+    authType: "oauth",
+    name: "persist-project-atomic",
+    email: "persist-project-atomic@example.test",
+    accessToken: "token",
+    refreshToken: "refresh",
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    providerSpecificData: { tier: "atomic-tier" },
+    isActive: true,
+    testStatus: "active",
+  });
+
+  // Fail the second provider_connections UPDATE issued by the persist call. A split
+  // write (column first, metadata second) would leave the two copies diverged.
+  const db = core.getDbInstance() as unknown as {
+    prepare: (sql: string) => { run: (...params: unknown[]) => unknown };
+  };
+  const originalPrepare = db.prepare;
+  let updates = 0;
+  db.prepare = function (this: unknown, sql: string) {
+    const statement = originalPrepare.call(this, sql);
+    if (!/^\s*UPDATE provider_connections\b/i.test(sql)) return statement;
+    const originalRun = statement.run;
+    statement.run = function (this: unknown, ...params: unknown[]) {
+      updates += 1;
+      if (updates === 2) throw new Error("simulated metadata write failure");
+      return originalRun.apply(this, params);
+    };
+    return statement;
+  };
+  try {
+    await persistDiscoveredAntigravityProjectId(connection.id, "atomic-project-1");
+  } finally {
+    db.prepare = originalPrepare;
+  }
+
+  const updated = await providersDb.getProviderConnectionById(connection.id);
+  const psd = updated?.providerSpecificData as Record<string, unknown>;
+  assert.equal(
+    updated?.projectId ?? null,
+    (psd?.projectId as string | undefined) ?? null,
+    "the projectId column and providerSpecificData.projectId must not diverge"
+  );
+  assert.equal(psd?.tier, "atomic-tier");
+});

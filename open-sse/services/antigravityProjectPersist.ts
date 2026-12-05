@@ -12,7 +12,7 @@
  * already persists at OAuth-exchange time (`src/lib/oauth/providers/antigravity.ts`).
  */
 
-import { mergeConnectionProviderSpecificData, updateProviderConnection } from "@/lib/db/providers";
+import { persistConnectionProjectId, updateProviderConnection } from "@/lib/db/providers";
 import { isUsableAntigravityProjectId } from "./antigravityProjectBootstrap.ts";
 
 type AntigravityProjectConnectionLike = {
@@ -132,14 +132,10 @@ export async function persistDiscoveredAntigravityProjectId(
 ): Promise<void> {
   if (!connectionId || !isUsableAntigravityProjectId(discoveredProjectId)) return;
   try {
-    // The column write keeps the other fields of the current row. Patch the
-    // stored key from the value read inside the same write transaction: the
-    // caller's snapshot may predate a concurrent metadata update and must not
-    // replace the whole providerSpecificData object.
-    await updateProviderConnection(connectionId, { projectId: discoveredProjectId });
-    await mergeConnectionProviderSpecificData(connectionId, {
-      projectId: discoveredProjectId,
-    });
+    // One write for the column and providerSpecificData.projectId, patched from the
+    // value read inside the same transaction: the caller's snapshot may predate a
+    // concurrent metadata update and must not replace the whole object (#20459).
+    await persistConnectionProjectId(connectionId, discoveredProjectId);
   } catch {
     // Non-fatal: persistence failure must never block the in-flight request.
   }
