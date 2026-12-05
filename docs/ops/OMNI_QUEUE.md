@@ -2550,10 +2550,14 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    (`chain-conflict`); anything else, including the exit 1 git gives for an unknown commit, is
    `chain-error`, never a conflict.
 2. Scope. By default only our own PRs: the author is in `approvers`, or the head is a branch of
-   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those with a review plan
-   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only), with its
-   verdict and stars (`older head` when the plan reviewed another head); the ones without a plan
-   are left out and counted on one line.
+   this repository (not a fork) and the author is not a bot (dependabot is never ours). `--external` lists the others, and only those whose review plan
+   `_tasks/pipeline/prs/1-analyzed/<N>-*.plan.md` (`--plans` elsewhere; read-only) says
+   `verdict: merge-ready`, with the verdict and stars on the line (`older head` when the plan
+   reviewed another head: a warning, it does not keep the PR out). A plan with any other verdict
+   (`fix-in-place`, `close-recommended`, `defer` and the rest) puts the PR under `Not ready`
+   with the reason `review-verdict: review <verdict>`, before any REST request is spent on it.
+   No plan, a plan without a `verdict` field and a plan marked `unanalyzed` are no review: those
+   PRs are left out and counted on one line. Without `--external` the plans are not read.
 3. Held. A PR with a label of `blockLabels`, or with a line `#<N> <reason>` in the holds file
    (`--holds <file>`; by default `_artifacts/omni-queue/ready/holds.txt` of the main checkout,
    which the central keeps, whatever `--out` says; the reason may hold spaces and accents), goes to the
