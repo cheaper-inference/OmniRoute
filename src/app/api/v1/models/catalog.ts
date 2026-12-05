@@ -3,6 +3,11 @@ import { PROVIDER_MODELS, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers";
 import { getUnavailableLocalCliProviderKeys } from "@/shared/services/localCliAvailability";
 import { getCombos } from "@/lib/db/combos";
+import {
+  getOperatorInputModalities,
+  hasOperatorInputModalities,
+} from "@/lib/db/models/operatorInputModalities";
+import { hasNativeVideoComboTarget } from "@/lib/guardrails/nativeVideoComboTarget";
 import { createHiddenModelLookup } from "@/lib/hiddenModelLookup";
 import { getSettings } from "@/lib/db/settings";
 import { getUserDatabaseSettings } from "@/lib/db/databaseSettings";
@@ -2514,6 +2519,28 @@ async function buildUnifiedModelsResponseCore(
               hasEligibleConnectionForModel(scopedQoderPatConnections, model.id)
           );
         }
+      }
+    }
+    const comboByName = new Map(combos.map((combo) => [combo.name, combo]));
+    for (const row of hasOperatorInputModalities ? finalModels : []) {
+      if (row.owned_by !== "combo" || typeof row.id !== "string") continue;
+      const combo = comboByName.get(row.id);
+      if (!combo) continue;
+      const declared = getOperatorInputModalities("combo", row.id);
+      const hasVideo = await hasNativeVideoComboTarget(
+        row.id,
+        getVisibleComboTargets(combo) as Parameters<typeof hasNativeVideoComboTarget>[1],
+        { apiKey, apiKeyInfo: earlyKeyMeta }
+      );
+      if (hasVideo || declared?.includes("pdf")) {
+        row.input_modalities = [
+          ...new Set([
+            "text",
+            ...(row.input_modalities ?? []),
+            ...(hasVideo ? ["video"] : []),
+            ...(declared?.includes("pdf") ? ["pdf"] : []),
+          ]),
+        ];
       }
     }
     // ?configuredOnly — hide models that have no eligible DB connection.
