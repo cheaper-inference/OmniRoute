@@ -133,7 +133,11 @@ import { createDeepSeekDsmlNormalizer } from "./deepseekDsmlStream.ts";
 import { drainTranslateFlushTail } from "./translateFlushTail.ts";
 import { isTerminalStreamPayload, markUpstreamDone } from "./streamTerminalHelpers.ts";
 import { restoreResponsesToolNames } from "../translator/helpers/responsesToolNameRestore.ts";
-import { withBuyerCostMicro, type StreamCompletePayload } from "./streamCompletePayload.ts";
+import {
+  createUpstreamTerminalObserver,
+  withBuyerCostMicro,
+  type StreamCompletePayload,
+} from "./streamCompletePayload.ts";
 import { readBuyerCostMicro, registerStreamBuyerCost } from "./buyerCostMicro.ts";
 
 function isLateOutputProbeEnabled(): boolean {
@@ -970,6 +974,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const nativeClaudeUsage = createNativeClaudeUsageTracker(body);
   const nativeContent = createGeneratedContentTracker();
   const observedContentLength = () => nativeContent.getLength();
+  const upstreamTerminal = createUpstreamTerminalObserver();
   // Log metadata only: the payload (and so the client wire) is left as it was.
   const observeBuyerCostMicro = (payload: unknown) => {
     const reportedCost = readBuyerCostMicro(payload);
@@ -979,6 +984,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   const observeProviderPayload = (payload: unknown) => {
     reportedChatTotal = updateReportedChatTotal(payload, providerWireFormat, reportedChatTotal);
     timing.observeProviderOutput(payload);
+    upstreamTerminal.observe(payload, providerWireFormat);
     observeBuyerCostMicro(payload);
     nativeClaudeUsage.observe(payload);
     nativeContent.observe(payload);
@@ -2989,6 +2995,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 forward(controller, encoder.encode(output));
               },
               pushProviderPayload: observeProviderPayload,
+              noteProviderDone: upstreamTerminal.noteDone,
               pushClientPayload: (payload: unknown) => clientPayloadCollector.push(payload),
               sanitizeUsagePayload: usageGuard.sanitizePassthrough,
               setPassthroughResponsesId: (value: string) => {
@@ -3404,6 +3411,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                 outcomeRecorded = true;
                 onComplete({
                   status: 200,
+                  upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                   usage,
                   cacheEvidence: usage?.cache_evidence as StreamCompletePayload["cacheEvidence"],
                   responseBody,
@@ -3486,6 +3494,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               pushProviderPayload: (payload) => {
                 observeProviderPayload(payload);
               },
+              noteProviderDone: upstreamTerminal.noteDone,
               emitFailureAndAbort: (ctrl, parsed) =>
                 emitTranslatedFailureAndAbort(
                   ctrl as TransformStreamDefaultController<Uint8Array>,
@@ -3523,7 +3532,9 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           if (buffer.trim()) {
             const parsed = parseSSELine(buffer.trim());
-            if (parsed && !markUpstreamDone(parsed, state)) {
+            if (parsed && markUpstreamDone(parsed, state)) {
+              upstreamTerminal.noteDone();
+            } else if (parsed) {
               if (emitTranslatedFailureAndAbort(controller, parsed)) return;
               if (targetFormat === FORMATS.OPENAI) normalizeArrayContentChunk(parsed);
               observeProviderPayload(parsed);
@@ -3817,6 +3828,7 @@ export function createSSEStream(options: StreamOptions = {}) {
               outcomeRecorded = true;
               onComplete({
                 status: 200,
+                upstreamTerminalObserved: upstreamTerminal.wasObserved(),
                 usage: accountingUsage,
                 cacheEvidence: state?.cacheEvidence,
                 responseBody,
