@@ -22,6 +22,12 @@ const SIX_MODELS = [
   "gemini/gemini-2.5-pro",
 ];
 
+// Registry windows used by the exclusion cases below (open-sse/config/providers/registry).
+const GLM_45 = "glm/glm-4.5"; // 128000
+const GLM_52 = "glm/glm-5.2"; // 1000000
+const CODESTRAL = "mistral/codestral-latest"; // 131072
+const AIHORDE = "aihorde/aphrodite/TheDrummer/Cydonia-24B-v4.3"; // 32768, no-auth provider
+
 test.after(() => {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -114,4 +120,89 @@ test("a combo with a fixed context returns it without building alias tables", ()
 test("an isolated call without a resolution is unchanged", () => {
   const combo = { name: "shared-context-isolated", models: ["glm/glm-5.2"] };
   assert.equal(comboContext.computeComboContextLength(combo, []), 1000000);
+});
+
+// The two endpoints must agree on a combo's window. /v1/models drops hidden
+// members (catalog.ts getVisibleComboTargets) and seats with no active
+// connection (catalogHelpers.ts selectComboLimitPool); /api/combos used to
+// take the minimum over every member and so reported the smaller number.
+test("a hidden member does not shrink the computed window, matching /v1/models", async () => {
+  const modelsDb = await import("../../src/lib/db/models.ts");
+  const { getHiddenChatModels } = await import("../../src/lib/hiddenChatModels.ts");
+  const { isComboModelVisible } = await import(
+    "@omniroute/open-sse/services/combo/comboVisibility.ts"
+  );
+  const combo = { name: "shared-context-hidden", models: [GLM_45, GLM_52] };
+
+  // Baseline: without exclusions the hidden 128k member still bounds the combo.
+  assert.equal(comboContext.computeComboContextLength(combo, []), 128000);
+
+  modelsDb.mergeModelCompatOverride("glm", "glm-4.5", { isHidden: true });
+  try {
+    const hidden = await getHiddenChatModels();
+    assert.equal(isComboModelVisible(GLM_45, "glm", hidden), false, "glm-4.5 is hidden");
+    assert.equal(isComboModelVisible(GLM_52, "glm", hidden), true, "glm-5.2 stays visible");
+
+    const result = comboContext.computeComboContextLength(combo, [], undefined, {
+      isHidden: (target) => !isComboModelVisible(target.modelStr ?? "", target.providerId, hidden),
+    });
+    assert.equal(result, 1000000, "the hidden member must not bound the window");
+  } finally {
+    modelsDb.mergeModelCompatOverride("glm", "glm-4.5", { isHidden: null });
+  }
+});
+
+test("a non-routable seat does not shrink the window unless every seat is non-routable", async () => {
+  const providersDb = await import("../../src/lib/db/providers.ts");
+  const combo = { name: "shared-context-unroutable", models: [GLM_45, CODESTRAL] };
+
+  // No connection at all: every seat is non-routable, so the conservative
+  // minimum over all seats is kept (same fallback as selectComboLimitPool).
+  assert.equal(comboContext.computeComboContextLength(combo, [], undefined, { connections: [] }), 128000);
+
+  // Only mistral has an active connection: the glm seat is never routed to,
+  // so it must not bound the window.
+  const connection = await providersDb.createProviderConnection({
+    provider: "mistral",
+    authType: "apikey",
+    name: "shared-context-mistral",
+    apiKey: "test-key",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  assert.equal(
+    comboContext.computeComboContextLength(combo, [], undefined, {
+      connections: [{ id: connection.id, provider: "mistral" }],
+    }),
+    131072,
+    "a seat whose provider has no active connection must not bound the window"
+  );
+});
+
+test("a blocked no-auth provider is not routable either", async () => {
+  const providersDb = await import("../../src/lib/db/providers.ts");
+  const combo = { name: "shared-context-blocked-noauth", models: [AIHORDE, GLM_52] };
+
+  await providersDb.createProviderConnection({
+    provider: "glm",
+    authType: "apikey",
+    name: "shared-context-glm",
+    apiKey: "test-key",
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+  const connections = [{ provider: "glm" }];
+  const glmOnly = { connections, blockedProviders: [] };
+  assert.equal(comboContext.computeComboContextLength(combo, [], undefined, glmOnly), 32768);
+
+  assert.equal(
+    comboContext.computeComboContextLength(combo, [], undefined, {
+      ...glmOnly,
+      blockedProviders: ["aihorde"],
+    }),
+    1000000,
+    "a blocked no-auth provider has no route, so it must not bound the window"
+  );
 });
