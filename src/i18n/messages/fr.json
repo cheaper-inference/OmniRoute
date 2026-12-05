@@ -2033,7 +2033,7 @@
     "connect": "Connexion",
     "intel": "Informations",
     "mediaProviders": "Fournisseurs de médias",
-    "offers": "Promotions",
+    "offers": "Offres promotionnelles",
     "onboarding": "Intégration"
   },
   "home": {
@@ -16479,7 +16479,7 @@
     "modelEnabled": "Activé localement",
     "localStateSaveFailed": "Échec de l’enregistrement des paramètres Radar locaux",
     "guidedCombos": "Combinaisons guidées",
-    "offers": "Promotions",
+    "offers": "Offres promotionnelles",
     "intel": "Informations"
   },
   "starInvite": {
@@ -17255,7 +17255,7 @@
     "terms": "Conditions du programme"
   },
   "radarOffersPage": {
-    "title": "Promotions",
+    "title": "Offres promotionnelles",
     "subtitle": "Offres à durée limitée proposées par des fournisseurs d’IA. Chaque offre est vérifiée par une personne avant d’apparaître ici.",
     "weeklyUpdates": "De nouvelles offres et promotions gratuites sont ajoutées chaque semaine. Regardez le nombre réel augmenter sur le radar.",
     "feedback": {
