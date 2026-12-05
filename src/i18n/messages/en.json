@@ -6622,6 +6622,7 @@
     "reauthenticateConnection": "Re-authenticate this connection",
     "verifyAccount": "Verify account",
     "verifyAccountHint": "Google requires you to verify this account. Open the link, complete the check, then retry.",
+    "verifyGoogleAge": "Verify age on Google",
     "proxyConfig": "Proxy config",
     "aliasExistsAlert": "Alias \"{alias}\" already exists. Please use a different model or edit existing alias.",
     "aliasInputPlaceholder": "alias name",
