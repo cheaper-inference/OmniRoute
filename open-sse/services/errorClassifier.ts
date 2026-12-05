@@ -197,7 +197,8 @@ export function isAntigravityAccountVerificationRequired(
   if (!isAntigravityQuotaProvider(provider)) return false;
   const text = `${responseBodyToString(body)}\n${message}`;
   return (
-    (/\bvalidation_required\b/i.test(text) || isAccountVerificationRequired(text)) &&
+    (/\b(?:validation_required|restricted_age)\b/i.test(text) ||
+      isAccountVerificationRequired(text)) &&
     !isAccountDeactivated(text)
   );
 }
