@@ -18,6 +18,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readCacheWriteUsage } from "../../open-sse/utils/cacheWriteUsage.ts";
 
 const { openaiToClaudeResponse } =
   await import("../../open-sse/translator/response/openai-to-claude.ts");
@@ -74,6 +75,79 @@ test("#11817 — cache_creation_tokens on a trailing chunk is mapped too", () =>
     cache_creation_input_tokens: 100,
   });
 });
+
+test("malformed cache aliases do not turn a trailing Claude usage block into a measured zero", () => {
+  const state = newState();
+  openaiToClaudeResponse(
+    {
+      choices: [],
+      usage: {
+        prompt_tokens: 100,
+        completion_tokens: 5,
+        prompt_tokens_details: { cached_tokens: 0 },
+        cache_read_input_tokens: 0.5,
+      },
+    },
+    state
+  );
+
+  assert.deepEqual(state.usage, { input_tokens: 100, output_tokens: 5 });
+});
+
+for (const { name, cacheRead, writeInPrompt, fresh, write, tierCounts } of [
+  {
+    name: "fit only in-prompt writes to the space left after cache reads",
+    cacheRead: 80,
+    writeInPrompt: true,
+    fresh: 0,
+    write: 20,
+    tierCounts: [null, null],
+  },
+  {
+    name: "remove writes that cannot fit beside a fully cached prompt",
+    cacheRead: 100,
+    writeInPrompt: true,
+    fresh: 0,
+    write: 0,
+    tierCounts: [null, null],
+  },
+  {
+    name: "preserve measured writes outside the prompt and their tiers",
+    cacheRead: 24,
+    writeInPrompt: false,
+    fresh: 76,
+    write: 70,
+    tierCounts: [50, 20],
+  },
+]) {
+  test(`Claude streaming usage can ${name}`, () => {
+    const state = newState();
+    openaiToClaudeResponse(
+      {
+        choices: [],
+        usage: {
+          prompt_tokens: 100,
+          completion_tokens: 5,
+          prompt_tokens_details: {
+            cached_tokens: cacheRead,
+            cache_creation_tokens: 70,
+            cache_creation_in_prompt: writeInPrompt,
+          },
+          cache_creation: { ephemeral_5m_input_tokens: 50, ephemeral_1h_input_tokens: 20 },
+        },
+      },
+      state
+    );
+
+    const usage = state.usage as Record<string, unknown>;
+    assert.equal(usage.input_tokens, fresh);
+    assert.equal(usage.cache_read_input_tokens, cacheRead);
+    assert.equal(usage.cache_creation_input_tokens ?? 0, write);
+    const accounting = readCacheWriteUsage(usage);
+    assert.equal(accounting.total ?? 0, write);
+    assert.deepEqual([accounting.fiveMinute, accounting.oneHour], tierCounts);
+  });
+}
 
 test("#11817 — a usage-only chunk still emits no Claude events", () => {
   const state = newState();

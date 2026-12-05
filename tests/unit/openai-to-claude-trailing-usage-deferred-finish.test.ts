@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { translateNonStreamingResponse } from "../../open-sse/handlers/responseTranslator.ts";
+import { FORMATS } from "../../open-sse/translator/formats.ts";
 import { openaiToClaudeResponse } from "../../open-sse/translator/response/openai-to-claude.ts";
 
 type ClaudeUsage = {
@@ -373,6 +375,25 @@ const CACHE_READ_CASES: Array<[name: string, details: Record<string, unknown>, e
     ["Responses detail explicit zero", { input_tokens_details: { cached_tokens: 0 } }, 0],
     ["flat Claude-compatible explicit zero", { cache_read_input_tokens: 0 }, 0],
     ["positive count", { prompt_tokens_details: { cached_tokens: 43264 } }, 43264],
+    [
+      "flat Chat positive takes precedence over Responses and Claude aliases",
+      {
+        cached_tokens: 20,
+        input_tokens_details: { cached_tokens: 7 },
+        cache_read_input_tokens: 99,
+      },
+      20,
+    ],
+    [
+      "a compatibility zero does not mask a valid positive",
+      { cached_tokens: 0, cache_read_input_tokens: 20 },
+      20,
+    ],
+    [
+      "oversized read is bounded by the prompt",
+      { prompt_tokens_details: { cached_tokens: "60000" } },
+      50000,
+    ],
     ["omitted count", { prompt_tokens_details: {}, input_tokens_details: {} }],
     [
       "invalid counts",
@@ -383,12 +404,19 @@ const CACHE_READ_CASES: Array<[name: string, details: Record<string, unknown>, e
       },
     ],
     [
-      "valid fallback after invalid count",
+      "zero fallback alongside an invalid count is unknown",
       {
         prompt_tokens_details: { cached_tokens: NaN },
         input_tokens_details: { cached_tokens: 0 },
       },
-      0,
+    ],
+    [
+      "positive fallback after invalid count",
+      {
+        prompt_tokens_details: { cached_tokens: NaN },
+        input_tokens_details: { cached_tokens: 24 },
+      },
+      24,
     ],
   ];
 
@@ -412,7 +440,40 @@ for (const [name, details, expected] of CACHE_READ_CASES) {
       ...(expected === undefined ? {} : { cache_read_input_tokens: expected }),
     };
 
-    assert.deepEqual(state.usage, usage);
-    assert.deepEqual(events.find((event) => event.type === "message_delta")?.usage, usage);
+    const response = translateNonStreamingResponse(
+      {
+        choices: [{ message: { role: "assistant", content: "OK" }, finish_reason: "stop" }],
+        usage: { prompt_tokens: 50000, completion_tokens: 7, ...details },
+      },
+      FORMATS.OPENAI,
+      FORMATS.CLAUDE
+    );
+    assert.deepEqual(response.usage, usage, "JSON");
+    assert.deepEqual(state.usage, usage, "SSE state");
+    assert.deepEqual(
+      events.find((event) => event.type === "message_delta")?.usage,
+      usage,
+      "SSE wire"
+    );
   });
 }
+
+test("later chunks without usage retain an explicit cache-read zero", () => {
+  const state = createState();
+  const events = collectEvents(
+    [
+      {
+        choices: [{ index: 0, delta: { content: "OK" }, finish_reason: null }],
+        usage: { prompt_tokens: 100, completion_tokens: 7, cached_tokens: 0 },
+      },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      null,
+    ],
+    state
+  );
+  assert.deepEqual(events.find((event) => event.type === "message_delta")?.usage, {
+    input_tokens: 100,
+    output_tokens: 7,
+    cache_read_input_tokens: 0,
+  });
+});
