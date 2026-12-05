@@ -21,8 +21,12 @@
 // the local repository.
 //
 // SCOPE. By default only our own PRs: author in config.approvers, or a head branch in this
-// repository (not a fork). --external lists the others, and only those with a review plan in
-// _tasks/pipeline/prs/1-analyzed/<N>-*.plan.md (read-only); the rest is counted on one line.
+// repository (not a fork). --external lists the others, and only those whose review plan in
+// _tasks/pipeline/prs/1-analyzed/<N>-*.plan.md (read-only) says `verdict: merge-ready`
+// (LANDING_REVIEW_VERDICTS). A plan with any other verdict puts the PR under "not ready"
+// (review-verdict), before any REST request. No plan, a plan without a verdict and a plan marked
+// `unanalyzed` are no review: those PRs are left out and counted on one line. The review plans
+// of our own PRs are not read.
 //
 // HELD. A PR with a blocking label (config.blockLabels) or a line "#N reason" in the holds file
 // (--holds, default holds.txt next to the lists) is listed as held, with the reason, and stays
@@ -73,6 +77,11 @@ export const AGENT_SURFACE_GLOBS = Object.freeze([
   "**/llm.txt",
   "skills/**/SKILL.md",
 ]);
+
+/** Verdicts of a review plan that let an external PR into the block (ready --external). */
+export const LANDING_REVIEW_VERDICTS = new Set(["merge-ready"]);
+/** The verdict of a plan nobody analyzed yet: a marker, not a review. */
+const UNANALYZED_VERDICT = "unanalyzed";
 
 /** Refs an earlier version of ready wrote; removed when seen (nothing writes them now). */
 const LEGACY_REF_PREFIX = "refs/omni-queue-ready/";
@@ -848,7 +857,12 @@ export function renderReadyMarkdown(list) {
       `Agent surface items (${agent.join(", ")}) stay out of the block unless named with --only and --include-agent-surface.`
     );
   }
-  if (list.withoutReview) lines.push("", `Without a review plan (left out): ${list.withoutReview}`);
+  if (list.withoutReview) {
+    lines.push(
+      "",
+      `Without a review (no plan, or a plan not analyzed yet; left out): ${list.withoutReview}`
+    );
+  }
   lines.push("", `## Held (${list.held.length})`, "");
   for (const p of list.held) {
     lines.push(`- #${p.number} @ ${short(p.headSha)} ${p.title}: held by ${p.heldBy}`);
@@ -922,9 +936,11 @@ function prepareChain(ctx, env, base, prs) {
 }
 
 /**
- * Split the open PRs of the batch: out of scope (other authors, or external without a review
- * plan: counted), held, failing a cheap rule, or survivors for the REST pass. A PR whose only
- * cheap reason is mergeable-unknown waits in `pending` for settleMergeable.
+ * Split the open PRs of the batch: out of scope (other authors, or external without a review:
+ * no plan, no verdict in it, or `unanalyzed`; counted), not ready because the review plan of an
+ * external PR says a verdict outside LANDING_REVIEW_VERDICTS, held, failing a cheap rule, or
+ * survivors for the REST pass. A PR whose only cheap reason is mergeable-unknown waits in
+ * `pending` for settleMergeable.
  */
 function triage(ctx, env) {
   const { config, flags } = ctx;
@@ -940,8 +956,13 @@ function triage(ctx, env) {
     if (isOwnPull(config, lite) === Boolean(flags.external)) continue;
     if (flags.external) {
       const review = reviewOf(ctx.plansDir, lite.number);
-      if (!review) {
+      if (!review?.verdict || review.verdict === UNANALYZED_VERDICT) {
         out.withoutReview += 1;
+        continue;
+      }
+      if (!LANDING_REVIEW_VERDICTS.has(review.verdict)) {
+        const reason = { code: "review-verdict", detail: `review ${review.verdict}` };
+        out.notReady.push(notReadyEntry(lite, [reason]));
         continue;
       }
       out.reviews.set(lite.number, review);

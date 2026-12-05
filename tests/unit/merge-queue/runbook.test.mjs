@@ -88,11 +88,11 @@ function configKeys() {
 
 /**
  * The keys validateConfig reads that config.json leaves out on purpose: an option with no "off"
- * value, which ships off by being absent. parallel.stackReadMinutes (the periodic full read that
- * lets a stacked chain grow) is turned on by a config change of its own. A key that config.json
- * comes to write leaves this list: the test below fails until it does.
+ * value, which ships off by being absent. None today: parallel.stackReadMinutes (the periodic
+ * full read that lets a stacked chain grow) was one until config.json came to write it. A key
+ * that config.json comes to write leaves this list: the test below fails until it does.
  */
-const NOT_SHIPPED = ["parallel.stackReadMinutes"];
+const NOT_SHIPPED = [];
 
 test("the config-key probe records top-level, nested and optional keys", () => {
   const keys = configKeys();

@@ -1307,7 +1307,7 @@
     "scaffold": "Generează structura de bază pentru un plugin nou"
   },
   "launch": {
-    "description": "Lansează Claude Code configurat pentru OmniRoute (local sau la distanță, cu --profile)",
+    "description": "Lansați un instrument de programare cu IA configurat pentru OmniRoute: omniroute launch <tool> (Claude Code dacă nu este specificat niciun instrument)",
     "token": "Tokenul pe care clientul Claude trebuie să îl trimită (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nu este accesibil la {port}. Pornește-l cu 'omniroute serve'.",
     "notFound": "CLI-ul 'claude' nu a fost găsit în PATH.",
