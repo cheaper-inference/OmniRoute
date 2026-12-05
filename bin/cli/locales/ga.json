@@ -941,7 +941,31 @@
   "radar": {
     "description": "Déan iniúch agus sioncronaigh na beathaí áitiúla de chatalog Radar",
     "status": "Taispeáin socruithe áitiúla Radar agus stádas taisce beatha",
-    "sync": "Sioncronaigh an chatalog, moltaí, tairiscintí, agus faisnéis trí an freastalaí áitiúil"
+    "sync": "Sioncronaigh an chatalog, moltaí, tairiscintí, agus faisnéis trí an freastalaí áitiúil",
+    "star": {
+      "description": "Díghlasáil le GitHub",
+      "statusOption": "Taispeáin stádas réalta Radar áitiúil",
+      "forgetOption": "Glan an t-údarú réalta Radar atá sábháilte",
+      "recheckOption": "Seiceáil le haghaidh an réalta ag baint úsáide as an logáil isteach GitHub shábháil",
+      "jsonOption": "Priontáil an toradh mar JSON",
+      "prompt": "Díghlasáil le GitHub. Cuir isteach {userCode} ag {verificationUri}.",
+      "unlocked": "Díghlasáilte mar @{login}. Go raibh maith agat as an réalta.",
+      "unlockedStatus": "Tá radar díghlasáilte.",
+      "locked": "Tá radar faoi ghlas. Rith réalta radar omniroute chun é a dhíghlasáil.",
+      "announced": "Beidh réalta GitHub ó {enforceAfter} ag teastáil ó radar.",
+      "notRequired": "Níl réalta GitHub de dhíth ar Radar faoi láthair.",
+      "forgotten": "Glanadh údarú réalta radar.",
+      "not_starred": "Níorbh fhéidir linn do réalta a aimsiú go fóill. Cuir réalta ar an stór, ansin seiceáil arís.",
+      "recheckHint": "Tabhair cuairt ar https://github.com/cheaper-inference/OmniRoute, ansin rith omniroute radar star --recheck.",
+      "expired": "údarú GitHub imithe in éag. Rith an t-ordú arís.",
+      "denied": "diúltaíodh údarú GitHub.",
+      "tryLater": "Níl fíorú réalta radar ar fáil faoi láthair. Bain triail eile as ar ball.",
+      "tokenInvalid": "Údaraigh GitHub arís le réalta radar omniroute.",
+      "notConfigured": "Níl logáil isteach GitHub cumraithe ar an bhfreastalaí áitiúil.",
+      "loginRequired": "Rith réalta radair omniroute chun GitHub a údarú .",
+      "conflictingOptions": "Roghnaigh ceann amháin de --status, --forget, nó --recheck.",
+      "error": "Níorbh fhéidir díghlasáil réalta Radar a chríochnú."
+    }
   },
   "resilience": {
     "description": "Déan iniúch agus bainistigh meicníochtaí athléimneachta",
@@ -1283,7 +1307,7 @@
     "scaffold": "Creadum i mbunchaighde breiseáin nua"
   },
   "launch": {
-    "description": "Seol Claude Code dírithe ar OmniRoute (logánta nó cianda, le --profile)",
+    "description": "Seol uirlis códaithe IS atá dírithe ar OmniRoute: omniroute launch <tool> (Claude Code nuair nach sonraítear aon uirlis)",
     "token": "Comhartha a sheolfaidh an cliant Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Níl OmniRoute inrochtana ag {port}. Tosaigh é le 'omniroute serve'.",
     "notFound": "Níor aimsíodh an CLI 'claude' i PATH.",

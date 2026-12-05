@@ -351,7 +351,8 @@ async function postHandler(request, context) {
       provider,
       null,
       narrowConnectionScope(allowedConnections, syncedEndpointRoute?.connectionIds ?? null),
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     if (!credentials) {
       return errorResponse(
@@ -381,7 +382,8 @@ async function postHandler(request, context) {
       provider,
       null,
       allowedConnections,
-      requestedModel
+      requestedModel,
+      { serviceKind: "image" }
     );
     const keylessRejection = await keylessProviderRejection(
       provider,

@@ -871,6 +871,8 @@ export async function registerNodejs(): Promise<void> {
   // open-sse handlers renew OAuth tokens through a registered refresher (the Grok media
   // routes load no other src/sse module), so it must be in place before the first request.
   await import("@/sse/services/tokenRefresh");
+  // chatCore resolves DotHoosh model formats and limits through a registered lookup.
+  await import("@/lib/providerModels/dothoosh");
 
   // Proactively start the credential-health sweep at boot so stale web-session
   // connections (cookies that expired overnight) get re-probed and recovered on

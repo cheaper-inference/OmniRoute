@@ -263,14 +263,7 @@
       "addedAt": "2026-11-25",
       "source": "public-docs",
       "mustContain": ["1 000 requests per day"],
-      "backs": [
-        {
-          "provider": "api-airforce",
-          "poolKey": "api-airforce",
-          "monthlyTokens": 24000000
-        }
-      ],
-      "note": "The free plan still advertises 1,000 requests/day, supporting the 24M-token estimate at 800 tokens per request over 30 days."
+      "note": "Track the advertised Free plan. Both advertised free models returned HTTP 402 paid_model_required with a Free key on 2026-12-03."
     },
     {
       "id": "onomeo-info",

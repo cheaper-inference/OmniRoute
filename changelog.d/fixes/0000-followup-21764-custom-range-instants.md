@@ -1,0 +1,1 @@
+- Preserve the exact start and end times when applying an unchanged custom analytics range, including during a daylight-saving overlap.
