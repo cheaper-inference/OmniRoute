@@ -177,7 +177,11 @@ export async function runLogsCommand(opts = {}) {
       for (const line of parts) processLine(line);
     }
     if (buffer) processLine(buffer);
-    if (exportPath) console.log(t("logs.exported", { path: exportPath }));
+    if (exportPath) {
+      // A successful export with no matching entries still produces an empty file.
+      appendFileSync(exportPath, "", "utf8");
+      console.log(t("logs.exported", { path: exportPath }));
+    }
   } catch (err) {
     if (err.name === "AbortError") {
       console.log(t("logs.stopped"));
