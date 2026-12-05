@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
+</picture>
 
 <br/>
 <br/>
@@ -9,14 +12,14 @@
 
 **Created by [Diego Souza](https://github.com/diegosouzapw)**
 
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 395 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 395 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~117M a month counting each shared quota once."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 403 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 403 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~106M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.4B\* Free Tokens / Month Across Third-Party Free Tiers
+## ~11.7B\* Free Tokens / Month Across Third-Party Free Tiers
 
 </div>
 
@@ -27,15 +30,15 @@ Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live d
 
 > **Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
 >
-> Stacking free tiers by hand means dozens of SDKs, dozens of rate limits and no clear idea of what you have left. OmniRoute keeps 252 catalog rows with free access and computes the real figure from 19 pools with a published quota, each shared pool counted once. Quotas that only open after a regional identity check (today, ModelScope) are shown apart, +~6M behind regional identity verification, and never added to the real figure. What is left shows up on the dashboard (`/dashboard/free-tiers`).
+> Stacking free tiers by hand means dozens of SDKs, dozens of rate limits and no clear idea of what you have left. OmniRoute keeps 282 catalog rows with free access and computes the real figure from 24 pools with a published quota, each shared pool counted once. Quotas that only open after a regional identity check (today, ModelScope) are shown apart, +~7M behind regional identity verification, and never added to the real figure. What is left shows up on the dashboard (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~117M a month counting each shared quota once. Up to ~181M in your first month with one-time signup credits. 19 pools with a published quota and 252 catalog rows with free access behind one endpoint, catalog audited 2026-11-27. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~106M a month counting each shared quota once. 24 pools with a published quota and 282 catalog rows with free access behind one endpoint, catalog audited 2026-12-04. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ~117M a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ~106M a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
 > Animated summary of the live `/dashboard/free-tiers` page. How each figure is counted: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
 >
-> <sub>Catalog last audited on 2026-11-27. The figures move both ways. A provider ends a free tier and the real number drops. A new one lands and it climbs. We publish what the catalog computes, never a rounded-up best case.</sub>
+> <sub>Catalog last audited on 2026-12-04. The figures move both ways. A provider ends a free tier and the real number drops. A new one lands and it climbs. We publish what the catalog computes, never a rounded-up best case.</sub>
 
 <br/>
 
@@ -111,11 +114,11 @@ Every section of this README, grouped by what you want to do.
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Start**               | [Install, connect, first request](#install-connect-a-provider-then-route-through-one-endpoint) · [Quick Start](#quick-start) · [More install methods](#more-install-methods--docker-source-pnpm-arch) · [Free-tier token budget](#free-tokens) · [Languages](#languages)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | **Understand**          | [The Promise](#the-promise) · [Why OmniRoute?](#why-omniroute) · [What sets OmniRoute apart](#what-sets-omniroute-apart) · [The gateway keeps growing](#the-gateway-keeps-growing) · [What's new](#whats-new)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Route**               | [Combos](#combos-the-flagship) · [Zero-config `auto`](#zero-config-just-use-auto) · [22 routing strategies](#or-build-your-own-22-routing-strategies) · [Resilience layers](#resilience-is-built-in-3-independent-layers) · [OmniRoute Radar](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **Route**               | [Combos](#combos-the-flagship) · [Zero-config `auto`](#zero-config-just-use-auto) · [22 routing strategies](#routing-strategies) · [Resilience layers](#resilience-is-built-in-3-independent-layers) · [OmniRoute Radar](#omniroute-radar)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Providers and tools** | [AI providers](#ai-providers) · [Every major lab](#every-major-lab--through-one-endpoint) · [Free every day or month](#free-every-day-or-month) · [Trials and signup credits](#trial-and-signup-credits) · [Compatible CLIs and coding agents](#compatible-clis--coding-agents)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Run it**              | [Where OmniRoute runs](#where-omniroute-runs) · [OmniCopilot for VS Code](#omnicopilot-omniroute-inside-vs-codes-native-copilot-chat) · [OmniRouteTray for macOS](#omniroutetray-omniroute-in-the-macos-menu-bar) · [Private and local-first](#private--local-first)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **CLI and protocols**   | [Full CLI, MCP and A2A](#full-cli-mcp-and-a2a) · [The CLI](#a-real-cli-not-just-start) · [Remote mode](#remote-mode-the-cli-on-your-laptop-omniroute-on-a-server) · [Connect an agent](#connect-an-agent)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **Save tokens**         | [Compression overview](#save-1595-tokens--automatically) · [How it works](#how-it-works--pipeline-architecture--savings-math) · [The 12-engine stack](#the-12-engine-stack) · [Output styles and per-request control](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **Save tokens**         | [Compression overview](#save-1595-tokens--automatically) · [How it works](#how-it-works--pipeline-architecture--savings-math) · [The 13-engine stack](#engine-stack) · [Output styles and per-request control](#beyond-the-engines--output-styles-the-adaptive-dial--per-request-control)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | **See it**              | [OmniRoute in action](#omniroute-in-action) · [Video guides](#video-guides)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **Reference**           | [Tech stack](#tech-stack) · [Documentation](#documentation) · [New users](#if-you-are-new-to-omniroute) · [Operators](#if-you-are-deploying-or-operating-a-server) · [Routing docs](#if-you-want-to-control-how-requests-are-routed) · [Spend and quota](#if-you-want-to-track-spend-and-quota) · [Provider guides](#if-you-are-connecting-a-specific-provider) · [Tokens and context](#if-you-want-to-save-tokens-or-add-context) · [Coding tools and CLI](#if-you-use-a-coding-tool-or-the-omniroute-cli) · [API](#if-you-are-building-against-the-api) · [Extensions and traffic](#if-you-want-to-extend-omniroute-or-watch-its-traffic) · [Upstream proxies](#if-you-route-upstream-traffic-through-proxies) · [Security review](#if-you-are-reviewing-security) · [Code](#if-you-want-to-understand-the-code) · [Contributing](#if-you-want-to-contribute) · [Asset notes](#if-you-are-looking-for-asset-notes) |
 | **Community**           | [Community and help](#community--help) · [Join the community](#join-the-community) · [Top contributors](#top-contributors) · [By merged pull requests](#external-contributors-by-merged-pull-requests) · [By GitHub-attributed commits](#github-attributed-commits) · [All contributors](#1200-contributors) · [How to contribute](#how-to-contribute) · [Releasing a new version](#releasing-a-new-version) · [Stars](#stars) · [StarMapper](#starmapper)                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -223,7 +226,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # The Promise
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 395 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 395 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 44 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 403 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 403 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 38 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
@@ -352,6 +355,8 @@ Variants tune the weights. Last-known-good routing stays with the last successfu
 
 Category and optional tier examples include `auto/coding:fast`, `auto/coding:free`, `auto/reasoning:pro` and `auto/vision`. If no connected candidate matches, the request returns HTTP 503 and the pool stays narrow. [Auto-Combo guide](./docs/routing/AUTO-COMBO.md) · [Subscription-first routing](./docs/routing/SUBSCRIPTION_LADDER.md)
 
+<a id="routing-strategies"></a>
+
 ### Or build your own: 22 routing strategies
 
 ```bash
@@ -422,7 +427,7 @@ Banned, expired and out-of-credit connections are terminal states, not cooldowns
 
 ## What Sets OmniRoute Apart
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 395 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 403 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
 <sub>📊 Full methodology &amp; per-feature detail vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
@@ -684,11 +689,11 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 <a id="ai-providers"></a>
 
-## 395 AI Providers, 54 With Free Access
+## 403 AI Providers, 48 With Free Access
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 395 registered providers. 140+ flagged with a free offer. 54 with free access: 48 with an API key, 5 without a key, 1 through a tool account and 0 through a web chat. 252 catalog rows with free access, 219 distinct free models, 40 recurring or keyless providers, and 19 pools with a published quota. ~11.4B free tokens a month adding up every catalog row, ended offers included; ~117M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 403 registered providers. 140+ flagged with a free offer. 48 with free access: 45 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 282 catalog rows with free access, 256 distinct free models, 40 recurring or keyless providers, and 24 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~106M a month counting each shared quota once."/>
 
 <sub>Chat catalog: static model lists from 250 of the providers, 3,186 provider/model pairs, 1,539 distinct raw model IDs.</sub>
 
@@ -723,7 +728,7 @@ Each number counts something different. None of them is added to another.
   </tr>
 </table>
 
-<sub>18 of 395 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 of 403 registered providers shown. See all of them in the [Provider Reference](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
@@ -808,13 +813,13 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-02.
+Collected on 2026-12-03.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   313,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,233,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   654,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| npm downloads, last 30 days        |   307,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,256,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   660,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -982,7 +987,7 @@ claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream 
 
 ### How it works — pipeline, architecture & savings math
 
-<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: an illustrative 10,000-token client request passes through 12 composable engines — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra and OmniGlyph — and can reach the provider at about 1,080 tokens in the documented stacked example. Structured content is protected by preservation guards and per-step fidelity gates; explicit lossy or experimental modes may transform eligible content."/>
+<img src="./docs/diagrams/compression-pipeline.svg" width="100%" alt="OmniRoute compression pipeline: an illustrative 10,000-token client request passes through 13 composable engines — Session-Dedup, CCR, Lite, RTK, Responses Tool Output, Headroom, Relevance, Caveman, Aggressive, LLMLingua-2, Ultra and OmniGlyph — and can reach the provider at about 1,080 tokens in the documented stacked example. Structured content is protected by preservation guards and per-step fidelity gates; explicit lossy or experimental modes may transform eligible content."/>
 
 Default stacked combo runs `RTK → Caveman`. When both act on the same tool/context payload, savings compound:
 
@@ -994,9 +999,11 @@ range    = 78.4 – 94.6%
 
 Code blocks, URLs, JSON and structured data are **always protected** by the preservation engine.
 
-> **Why use many tokens when few tokens do the trick?** Every request passes through OmniRoute's compression pipeline **transparently** — no client changes. It's now a **stack of 12 composable engines** that run in order and mix & match per routing combo — building on ideas from [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua), and [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
+> **Why use many tokens when few tokens do the trick?** Every request passes through OmniRoute's compression pipeline **transparently** — no client changes. It's now a **stack of 13 composable engines** that run in order and mix & match per routing combo — building on ideas from [RTK](https://github.com/rtk-ai/rtk), [Caveman](https://github.com/JuliusBrussee/caveman) (⭐ 90K+), [LLMLingua-2](https://github.com/microsoft/LLMLingua), and [Troglodita](https://github.com/leninejunior/troglodita) (PT-BR).
 
-### The 12-engine stack
+<a id="engine-stack"></a>
+
+### The 13-engine stack
 
 Engines run in pipeline order; each is independently toggleable and configurable per combo:
 
@@ -1344,12 +1351,12 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,182 |     15,443,188 |
-| Instagram                                     |       605 |     19,147,324 |
-| TikTok                                        |       670 |     11,309,098 |
-| **Total**                                     | **3,457** | **45,899,610** |
+| YouTube                                       |     2,199 |     15,533,297 |
+| Instagram                                     |       609 |     17,330,344 |
+| TikTok                                        |       678 |     11,375,080 |
+| **Total**                                     | **3,486** | **44,238,721** |
 
-Snapshot of 2026-12-02: **3,457 unique videos** (YouTube 2,182 · TikTok 670 · Instagram 605), **45,899,610 known views**, **2,087 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-03: **3,486 unique videos** (YouTube 2,199 · TikTok 678 · Instagram 609), **44,238,721 known views**, **2,105 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 
@@ -1395,7 +1402,7 @@ What OmniRoute is built with, as declared in [`package.json`](package.json) on `
   <tr><td nowrap><b>Runtime</b></td><td>Node.js <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code> (22.x from 22.22.2, and 24.x to 26.x). Bun 1.4.2 is pinned only to run a few build scripts and a best-effort compatibility path; it is not a supported runtime</td></tr>
   <tr><td nowrap><b>Language</b></td><td>TypeScript 6 for the app and the streaming engine (<code>src/</code> and <code>open-sse/</code>); the <code>omniroute</code> CLI in <code>bin/</code> is ES-module JavaScript</td></tr>
   <tr><td nowrap><b>Framework</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4, with the vendored Keak CI UI Kit (<code>packages/ui-kit</code>)</td></tr>
-  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 260 migrations</td></tr>
+  <tr><td nowrap><b>Database</b></td><td>SQLite with WAL journaling through better-sqlite3, with a driver fallback chain — 178 modules in <code>src/lib/db/</code>, 267 migrations</td></tr>
   <tr><td nowrap><b>Memory</b></td><td>SQLite FTS5 full-text search + int8-quantized vector embeddings with typed decay; optional Qdrant</td></tr>
   <tr><td nowrap><b>Schemas</b></td><td>Zod 4 — API contracts and MCP tool input/output validation</td></tr>
   <tr><td nowrap><b>Protocols</b></td><td>MCP (stdio / SSE / Streamable HTTP, 110 tools) + A2A v0.3 (JSON-RPC 2.0 + SSE) with A2A v1.0 client compatibility</td></tr>
@@ -1532,7 +1539,7 @@ Cost estimation, quota tracking, team budgets and free-tier data. Subject: **Usa
 | [Key Templates](docs/guides/KEY-TEMPLATES.md)                             | Reusable, secret-free snapshots of API key settings                   | `docs/guides/KEY-TEMPLATES.md`             |
 | [Cached input reporting](docs/ops/CACHED_INPUT_REPORTING.md)              | How cache-read tokens are shown in analytics                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Quota Telemetry](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                      | Provider quota telemetry versus accounting                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 19 pools with a published quota and 252 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
+| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 24 pools with a published quota and 282 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
 | [Free Provider Rankings](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Arena ELO rankings and real-traffic reliability for free providers    | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoring & Observability](docs/ops/MONITORING_GUIDE.md)                | Health endpoints, metrics and logs                                    | `docs/ops/MONITORING_GUIDE.md`             |
 | [Monitoring & Costs navigation](docs/architecture/MONITORING_SECTIONS.md) | Structure of the monitoring and cost pages                            | `docs/architecture/MONITORING_SECTIONS.md` |

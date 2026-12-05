@@ -39,6 +39,11 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   "meganova-ai": 1_200_000,
   "free-ai": 800_000,
   kenari: 1_200_000,
+  kiosapi: 1_200_000,
+  plugsky: 7_500_000,
+  septor: 1_200_000,
+  meldport: 3_000_000,
+  lucidity: 1_920_000,
 };
 
 /**
@@ -46,7 +51,16 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
  * non-personal use. Source: ToS attention table in docs/reference/FREE_TIERS.md.
  */
 export const FREE_TIER_TOS: Record<string, TosVerdict> = {
+  // https://cheapllm.shop/terms (2026-11-27): free inference cannot be shared through a router.
+  "cheapllm-shop": "avoid",
+  // https://www.neosantara.xyz/en/terms (2026-12-04): the service includes the API and bars automated access.
+  neosantara: "avoid",
   "duckduckgo-web": "avoid",
+  // Section 8.2 authorizes training with client data unless the user opts out (2026-12-02).
+  // https://wiki.agnes-ai.com/en/docs/terms-of-service.md
+  // https://wiki.agnes-ai.cn/zh-Hans/docs/terms-of-service.md
+  agnes: "caution",
+  "agnes-cn": "caution",
   agy: "avoid",
   antigravity: "avoid", // Both registered IDs use the same Antigravity integration.
   kiro: "avoid",

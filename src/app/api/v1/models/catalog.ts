@@ -30,6 +30,10 @@ import { getAllModerationModels } from "@omniroute/open-sse/config/moderationReg
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
 import {
+  SUBQ_SYSTEMONE_MODEL,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
+import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
   providerUsesAuthoritativeLiveCatalog,
@@ -510,17 +514,20 @@ async function buildUnifiedModelsResponseCore(
 
     // Get active provider connections
     let connections = [];
+    let dashboardConnections: ReturnType<typeof createLazyConnectionView>[] = [];
     let totalConnectionCount = 0; // Track if DB has ANY connections (even disabled)
     try {
-      connections = (await getCachedRawProviderConnections()).map(createLazyConnectionView);
-      totalConnectionCount = connections.length;
+      dashboardConnections = (await getCachedRawProviderConnections()).map(
+        createLazyConnectionView
+      );
+      totalConnectionCount = dashboardConnections.length;
       // Filter to only active connections
-      connections = connections.filter((c) => c.isActive !== false);
+      connections = dashboardConnections.filter((c) => c.isActive !== false);
     } catch (e) {
       // If database not available, show no provider models (safe default)
       console.log("[catalog] Could not fetch providers:", e);
     }
-    connections = withEnvApiKeyCatalogConnections(connections);
+    connections = withEnvApiKeyCatalogConnections(connections, dashboardConnections);
 
     // Get provider nodes (for compatible providers with custom prefixes)
     let providerNodes = [];
@@ -1236,7 +1243,9 @@ async function buildUnifiedModelsResponseCore(
     let syncedModelsByProvider: Record<string, SyncedAvailableModel[]> = {};
     try {
       await yieldCatalogBuildTurn();
-      syncedModelsByProvider = await getAllActiveSyncedModels();
+      syncedModelsByProvider = await getAllActiveSyncedModels({
+        includeAntigravityClientEffortModels: true,
+      });
       await yieldCatalogBuildTurn();
     } catch (e) {
       // DB unavailable — log and fall through; static models remain as defaults.
@@ -1409,6 +1418,9 @@ async function buildUnifiedModelsResponseCore(
       // or via the `cx` alias — check all three so a hide from any of them
       // suppresses the bare model id here.
       if (isModelHiddenBulk("codex", modelId) || isModelHiddenBulk("openai", modelId)) continue;
+      // #20970: same (provider, model) pair the auto/* pool checks via
+      // modelExposureFilter.ts, so an exact allowlist restricts these rows too.
+      if (shouldHideByExposure("codex", modelId)) continue;
 
       const alias = providerIdToAlias.codex || "cx";
       const aliasId = `${alias}/${modelId}`;
@@ -1681,6 +1693,9 @@ async function buildUnifiedModelsResponseCore(
           // #9293: respect per-model hidden flags (e.g. operator hid google/chirp-3
           // from the OpenRouter provider, so it should not appear in the live catalog).
           if (isModelHiddenBulk("openrouter", openRouterModel.id)) continue;
+          // #20970: the auto/* pool checks ("openrouter", <vendor/model>) — use the
+          // raw OpenRouter id, not the `openrouter/`-qualified listing id.
+          if (shouldHideByExposure("openrouter", openRouterModel.id)) continue;
           const supportedParameters = Array.isArray(openRouterModel.supported_parameters)
             ? openRouterModel.supported_parameters
             : [];
@@ -1969,6 +1984,28 @@ async function buildUnifiedModelsResponseCore(
         created: timestamp,
         owned_by: musicModel.provider,
         type: "music",
+      });
+    }
+
+    const { id: subqModel, name: subqModelName } = SUBQ_SYSTEMONE_MODEL;
+    const subqProvider = SUBQ_SYSTEMONE_PROVIDER_ID;
+    if (
+      isProviderActive(subqProvider) &&
+      providerSupportsModel(subqProvider, subqModel) &&
+      !isModelHiddenBulk(subqProvider, subqModel, null, "decisions") &&
+      !shouldHidePaid(subqProvider, subqModel) &&
+      !shouldHideByExposure(subqProvider, subqModel)
+    ) {
+      models.push({
+        id: `${subqProvider}/${subqModel}`,
+        object: "model",
+        created: timestamp,
+        owned_by: subqProvider,
+        root: subqModel,
+        name: subqModelName,
+        type: "decisions",
+        api_format: "systemone",
+        supported_endpoints: ["decisions"],
       });
     }
 

@@ -343,9 +343,14 @@ const DIGITALOCEAN_RESPONSES_MODELS = new Set([
   "openai-gpt-6-sol",
 ]);
 
-/** DigitalOcean picks the wire per model; every other ID stays on Chat Completions. */
+/**
+ * DigitalOcean picks the wire per model: `anthropic-claude-*` uses the native Messages API
+ * (the only one that carries `cache_control`), the Responses-only IDs use /v1/responses and
+ * every other ID stays on Chat Completions.
+ */
 function digitalOceanTargetFormat(alias: string, bareModelId: string): string | null {
   if (alias !== "digitalocean") return null;
+  if (bareModelId.startsWith("anthropic-claude-")) return "claude";
   return DIGITALOCEAN_RESPONSES_MODELS.has(bareModelId) ? "openai-responses" : "openai";
 }
 

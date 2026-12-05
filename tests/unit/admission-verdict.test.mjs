@@ -445,9 +445,14 @@ for (const profile of ["ci", "quality"]) {
     const unrequestedName = `Admission not requested / ${profile === "ci" ? "CI" : "Quality"}`;
     assert.ok(verdict.name.endsWith(`&& '${checkName}' || '${unrequestedName}' }}`), verdict.name);
     // Classification failure still reaches always(); PR title/body edits remain excluded.
-    assert.match(
-      verdict.if,
-      /^\$\{\{ always\(\) && !\(github\.event_name == 'pull_request' && github\.event\.action == 'edited' && !github\.event\.changes\.base && \(github\.event\.changes\.body \|\| github\.event\.changes\.title\)\) && /
+    // Gate / CI also stays off an omni-queue preflight ref. The term is true when `changes` gives
+    // no output, so a failed classification still reaches the gate.
+    const preflight = profile === "ci" ? "needs.changes.outputs.preflight != 'true' && " : "";
+    const metadataEdit =
+      "!(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title))";
+    assert.ok(
+      verdict.if.startsWith(`\${{ always() && ${preflight}${metadataEdit} && `),
+      verdict.if
     );
     assert.deepEqual(workflow.on.pull_request.branches, ["main", "release/**"]);
     // Push runs only for main since 2026-10-18: each change already ran the matrix on its
@@ -456,7 +461,11 @@ for (const profile of ["ci", "quality"]) {
     // 30 hosted slots). See tests/unit/build/push-storm-diet.test.ts.
     // omni-queue/** (2026-11-13): the omni-queue merge-queue candidates run the full profile
     // on push (tests/unit/merge-queue/workflows.test.mjs).
-    assert.deepEqual(workflow.on.push.branches, ["main", "omni-queue/**"]);
+    // quality.yml leaves out the preflight refs (a negative pattern starts no run).
+    assert.deepEqual(
+      workflow.on.push.branches,
+      profile === "ci" ? ["main", "omni-queue/**"] : ["main", "omni-queue/**", "!omni-queue/*/pf*"]
+    );
     assert.ok(workflow.on.merge_group.types.includes("checks_requested"));
     for (const [id, job] of Object.entries(workflow.jobs)) {
       assert.ok(!String(job.if).includes("'hotfix'"), "a label cannot waive candidate evidence");

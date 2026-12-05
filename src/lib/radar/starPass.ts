@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { decodePublicCred, resolvePublicCred } from "@omniroute/open-sse/utils/publicCreds.ts";
 import { readResponseTextWithinCap } from "@omniroute/open-sse/utils/responseBodyCap.ts";
-import { beginRadarStarVerification, getRadarStarState } from "@/lib/db/radar";
+import { beginRadarStarVerification, getRadarStarState } from "@/lib/db/radarStar";
 
 export const GITHUB_DEVICE_CODE_URL = "https://github.com/login/device/code";
 export const GITHUB_DEVICE_TOKEN_URL = "https://github.com/login/oauth/access_token";
@@ -241,14 +241,23 @@ export async function verifyAndStore(
   }
 }
 
+export function starAuthHeader(): Record<string, string> {
+  const { pass } = getRadarStarState();
+  return pass ? { Authorization: `Bearer ${pass}` } : {};
+}
+
 export async function ensureFreshStarPass(
-  deps: StarDeps = {}
+  deps: StarDeps & { force?: boolean } = {}
 ): Promise<"none" | "fresh" | "renewed" | "locked" | "unavailable"> {
   try {
     const { pass, passExpiresAt, githubToken } = getRadarStarState();
     if (!pass) return "none";
     const now = (deps.now ?? (() => new Date()))();
-    if (passExpiresAt && Date.parse(passExpiresAt) - now.getTime() >= STAR_PASS_RENEW_BEFORE_MS) {
+    if (
+      !deps.force &&
+      passExpiresAt &&
+      Date.parse(passExpiresAt) - now.getTime() >= STAR_PASS_RENEW_BEFORE_MS
+    ) {
       return "fresh";
     }
     if (!githubToken) return "none";

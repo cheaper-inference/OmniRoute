@@ -41,6 +41,8 @@
   "tests/unit/radar-links.test.ts": "PR #21502: Radar is free for everyone (D35); contributor claim and supporter plan URL resolution was removed. The private admin link remains covered.",
   "tests/unit/radar-db.test.ts": "PR #21502: Radar is free for everyone (D35); setRadarKey no longer exists. Tests for writing and clearing keys were removed, and opt-out now exercises the cache invalidation assertions.",
   "tests/unit/radar-optin-rules-copy.test.ts": "PR #21502: the access-tier copy is removed (D35); pt-BR assertions move to the translation wave, which feature PRs cannot write. The English assertions now pin public access and privacy.",
+  "tests/unit/star-invite-no-github-api.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O convite continua sem rede. O desbloqueio usa rotas locais e a verificação não escreve no GitHub nem pede escopo.",
+  "tests/unit/radar-everything-free-copy.test.ts": "Decisão do dono de 2026-11-23: a estrela passa a liberar o dado ao vivo (adendo de design §1.1). O novo namespace descreve o desbloqueio e a cópia anterior fica publicada até a K-T.",
   "_deletedWithReplacement": {
     "_comment": "Deleções de arquivo de teste com SUBSTITUTO verificado (o gate exige que o replacement exista no HEAD e seja arquivo de teste). Uso restrito ao caso 'reescrito em outro path sem rename detectável pelo -M do git'. Cada entrada precisa de reason com PR ref e passa por revisão humana no release PR. Prune após o release mergear para main.",
     "tests/unit/radar-supporter-key-format.test.ts": {
