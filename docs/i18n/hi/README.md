@@ -27,7 +27,7 @@
 
 > **अपने provider accounts का उपयोग करें।** यह अलग-अलग पात्र तृतीय-पक्ष निःशुल्क स्तरों का अनुमानित कुल योग है, OmniRoute की ओर से कोई token grant नहीं। साइन अप करें, जहाँ आवश्यक हो वहाँ credentials प्राप्त करें, और जिन providers का आप उपयोग कर सकते हैं उन्हें connect करें; प्रत्येक provider अपनी limits, availability और terms नियंत्रित करता है।
 >
-> निःशुल्क स्तरों को हाथ से जोड़ना कठिन है — दर्जनों SDKs, दर्जनों rate limits, और यह पता नहीं कि आपके पास वास्तव में कितना उपलब्ध है। OmniRoute **34 recurring pool keys में 465 free-tier entries** को catalog करता है और token headline की गणना **published positive monthly budget वाले 17 pools तथा प्रति-model Groq caps वाले पाँच pools** से करता है, जिसे shared pool के आधार पर deduplicate किया जाता है। वे quotas जो केवल regional identity check के बाद उपलब्ध होते हैं (आज: ModelScope), अलग दिखाए जाते हैं; regional identity verification के पीछे अतिरिक्त ~6M होते हैं और उन्हें headline में कभी नहीं जोड़ा जाता। परिणाम dashboard (`/dashboard/free-tiers`) पर दिखाई देता रहता है।
+> निःशुल्क स्तरों को हाथ से जोड़ना कठिन है — दर्जनों SDKs, दर्जनों rate limits, और यह पता नहीं कि आपके पास वास्तव में कितना उपलब्ध है। OmniRoute **34 recurring pool keys में 465 free-tier entries** को catalog करता है और token headline की गणना **published positive monthly budget वाले 17 pools तथा प्रति-model Groq caps वाले पाँच pools** से करता है, जिसे shared pool के आधार पर deduplicate किया जाता है। वे quotas जो केवल regional identity check के बाद उपलब्ध होते हैं (आज: ModelScope), अलग दिखाए जाते हैं; regional identity verification के पीछे अतिरिक्त ~7M होते हैं और उन्हें headline में कभी नहीं जोड़ा जाता। परिणाम dashboard (`/dashboard/free-tiers`) पर दिखाई देता रहता है।
 
 <img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card: प्रति माह ~1.62B निःशुल्क टोकन स्थिर रूप से, signup credits के साथ पहले महीने में अधिकतम ~2.22B, 34 documented recurring pool keys से, जो एक endpoint के पीछे catalog की गई 465 free-tier entries को कवर करती हैं। ईमानदार pool-deduped गणना — प्रत्येक shared pool को एक बार गिना गया है, जिसमें published positive monthly token budget वाले 17 recurring pools और प्रति-model Groq caps वाले पाँच pools शामिल हैं; terms-risk catalog में 12 providers को avoid के रूप में चिह्नित किया गया है, इसलिए निर्णय आप लें। Budget bar में Mistral 1B, Nara 210M, LLM7 150M, xKiro 150M, Groq 30M (पाँच per-model caps) और छोटे pools शामिल हैं, साथ ही पहले महीने के signup credits और permanently-free no-token-cap providers को अलग से दिखाया गया है, ताकि वे headline को कभी न बढ़ाएँ। /dashboard/free-tiers पर live used/remaining।"/>
 
@@ -71,7 +71,7 @@
 
 <div align="center">
 
-|                           |          v3.8.50          | **v3.8.51** |      `v3.8.55+`       |
+|                           |          v3.8.50          | **v3.8.51** |      `v3.8.56+`       |
 | ------------------------- | :-----------------------: | :---------: | :-------------------: |
 | 🌐 प्रदाता                |            352            |   **358**   |          394          |
 | 🧠 विशिष्ट चैट मॉडल ID    |           1320            |  **1374**   |         1491          |
@@ -599,7 +599,7 @@ Radar ऑप्ट-इन और केवल-GET है। OmniRoute क्ल�
 
 </div>
 
-> **v3.8.20 → v3.8.55** की हालिया प्रमुख विशेषताएँ। पूरा इतिहास [`CHANGELOG.md`](CHANGELOG.md) में देखें।
+> **v3.8.20 → v3.8.56** की हालिया प्रमुख विशेषताएँ। पूरा इतिहास [`CHANGELOG.md`](CHANGELOG.md) में देखें।
 
 - **⚖️ `quota-weighted` रूटिंग** — 20वीं कॉम्बो रणनीति समाप्त हो चुके खातों को छोड़ देती है, फिर शेष खातों में बचे हुए कोटा ÷ इन-फ्लाइट लोड के अनुपात में चयन करती है और मौजूदा वार्तालापों को उसी खाते से जोड़े रखती है। → [Auto-Combo](docs/routing/AUTO-COMBO.md)
 - **🧰 हेडलेस मोड** — `omniroute serve --headless` (या `OMNIROUTE_HEADLESS=1`) केवल `/v1/*` प्रॉक्सी इंजन चलाता है; डैशबोर्ड और केवल-डैशबोर्ड वाले सबसिस्टम बंद रहते हैं। → [हेडलेस मोड](docs/guides/HEADLESS.md)
@@ -1046,7 +1046,7 @@ omniroute
 ```
 
 > 💡 `npm warn ERESOLVE` या peer-dep चेतावनियाँ दिख रही हैं? [वे हानिरहित हैं](docs/guides/TROUBLESHOOTING.md#npm-install-warnings-eresolve--peer--deprecated)।
-> **npm 11 या उसके बाद का संस्करण इस्तेमाल कर रहे हैं?** npm पैकेज lifecycle scripts को तब तक रोक सकता है, जब तक उन्हें अनुमति न दी जाए। OmniRoute का `postinstall` (`node scripts/build/postinstall.mjs`) इसकी native runtime files तैयार करने के लिए आवश्यक है। globally इंस्टॉल करते समय npm की चेतावनी में बताए गए पैकेजों को अनुमति दें। OmniRoute 3.8.55 द्वारा रिपोर्ट किए गए पैकेज सेट के लिए:
+> **npm 11 या उसके बाद का संस्करण इस्तेमाल कर रहे हैं?** npm पैकेज lifecycle scripts को तब तक रोक सकता है, जब तक उन्हें अनुमति न दी जाए। OmniRoute का `postinstall` (`node scripts/build/postinstall.mjs`) इसकी native runtime files तैयार करने के लिए आवश्यक है। globally इंस्टॉल करते समय npm की चेतावनी में बताए गए पैकेजों को अनुमति दें। OmniRoute 3.8.56 द्वारा रिपोर्ट किए गए पैकेज सेट के लिए:
 >
 > ```bash
 > npm install -g --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute
@@ -1228,7 +1228,7 @@ OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 भी इसे 
 
 <div align="center">
 
-<sub>2026-10-18 को पैनल का स्नैपशॉट · अपरिष्कृत कैटलॉग: YT 1.352 | TT 334 | IG 290 · नवीनता (दिन): YT 5 | TT 48 | IG 49</sub>
+<sub>2026-10-18 को पैनल का स्नैपशॉट · अपरिष्कृत कैटलॉग: YT 1.352 | TT 334 | IG 290 · नवीनता (दिन): YT 5 | TT 50 | IG 49</sub>
 
 <table>
   <tr>
@@ -1325,7 +1325,7 @@ OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 भी इसे 
   <tr><td nowrap><b>रनटाइम</b></td><td>Node.js 22.x / 24.x LTS — <code>&gt;=22.22.2 &lt;23 || &gt;=24.0.0 &lt;27</code></td></tr>
   <tr><td nowrap><b>भाषा</b></td><td>TypeScript 6.0 — <b>100% TypeScript</b> <code>src/</code> और <code>open-sse/</code> में (v2.0 से कोर में शून्य <code>any</code>)</td></tr>
   <tr><td nowrap><b>फ़्रेमवर्क</b></td><td>Next.js 16 + React 19 + Tailwind CSS 4</td></tr>
-  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 (SQLite, WAL जर्नलिंग) + LowDB (JSON विरासत) — 147 डोमेन मॉड्यूल, 259 माइग्रेशन</td></tr>
+  <tr><td nowrap><b>डेटाबेस</b></td><td>better-sqlite3 (SQLite, WAL जर्नलिंग) + LowDB (JSON विरासत) — 147 डोमेन मॉड्यूल, 269 माइग्रेशन</td></tr>
   <tr><td nowrap><b>मेमोरी</b></td><td>SQLite FTS5 पूर्ण-पाठ + int8-क्वांटाइज़्ड वेक्टर एम्बेडिंग्स, टाइप्ड डिके</td></tr>
   <tr><td nowrap><b>स्कीमा</b></td><td>Zod 4 — MCP टूल I/O सत्यापन + API अनुबंध</td></tr>
   <tr><td nowrap><b>प्रोटोकॉल</b></td><td>MCP (stdio / HTTP / SSE) + A2A v0.3 (JSON-RPC 2.0 + SSE)</td></tr>
@@ -1446,7 +1446,7 @@ OMNIROUTE_SKIP_POSTINSTALL=1 npm install -g omniroute   # CI=1 भी इसे 
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">59</td><td align="right">126,220</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">48</td><td align="right">811,771</td></tr>
+  <tr><td align="center">17</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">50</td><td align="right">811,771</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">46</td><td align="right">151,229</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/MumuTW"><b>MumuTW</b></a></td><td align="center">43</td><td align="right">28,166</td></tr>
   <tr><td align="center">19</td><td align="left"><a href="https://github.com/QuangBlue"><b>QuangBlue</b></a></td><td align="center">43</td><td align="right">13,112</td></tr>
@@ -1838,7 +1838,7 @@ MIT License - विवरण के लिए [LICENSE](LICENSE) देखे�
 
 **[⬆ शीर्ष पर वापस जाएँ](#-omniroute)** · ओपन-सोर्स AI समुदाय के लिए ❤️ से निर्मित।
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा निर्मित · OmniRoute v3.8.55 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> द्वारा निर्मित · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
 <!-- समुदाय के प्रश्नोत्तर के लिए GitHub Discussions सक्षम हैं -->

@@ -13,6 +13,7 @@ import { NextResponse } from "next/server";
 import { setTokenLimitSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { buildErrorBody, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { seedWindowUsageFromHistory } from "@omniroute/open-sse/services/tokenLimitCounter";
 
 import {
   TokenLimit,
@@ -34,9 +35,11 @@ export async function GET(request: Request) {
         status: 400,
       });
     }
+    const now = Date.now();
     const limits = listTokenLimits(apiKeyId).map((limit: TokenLimit) => {
-      const usage = getWindowUsage(limit);
-      const window = resetWindowIfElapsed(limit);
+      const counted = getWindowUsage(limit, now);
+      const usage = limit.metric ? counted : counted || seedWindowUsageFromHistory(limit, now);
+      const window = resetWindowIfElapsed(limit, now);
       return {
         ...limit,
         tokensUsed: usage,
@@ -66,18 +69,8 @@ export async function POST(request: Request) {
     if (isValidationFailure(validation)) {
       return NextResponse.json({ error: validation.error }, { status: 400 });
     }
-    const { id, apiKeyId, scopeType, scopeValue, tokenLimit, resetInterval, resetTime, enabled } =
-      validation.data;
-    const limit = upsertTokenLimit({
-      id,
-      apiKeyId,
-      scopeType,
-      scopeValue,
-      tokenLimit,
-      resetInterval,
-      resetTime,
-      enabled,
-    });
+    const { tokenLimit } = validation.data;
+    const limit = upsertTokenLimit({ ...validation.data, tokenLimit });
     return NextResponse.json({ success: true, limit });
   } catch (error) {
     if (error instanceof TokenLimitConflictError) {

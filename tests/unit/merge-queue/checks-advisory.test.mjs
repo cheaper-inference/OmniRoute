@@ -10,15 +10,16 @@ import { evaluateChecks } from "../../../scripts/merge-queue/checks.mjs";
 const config = loadConfig();
 const [GATE_CI, GATE_QUALITY, INTEGRITY] = config.requiredChecks;
 /**
- * The advisory jobs of the ci profile of config/quality/admission-policy.json, as ci.yml names
- * them, but for PROTOCOLS: advisory for the gate and still deciding in the queue (the exception
- * of advisory-contract.test.mjs).
+ * The advisory jobs of config/quality/admission-policy.json, as their workflows name them: those of
+ * the ci profile but for PROTOCOLS (advisory for the gate and still deciding in the queue, the
+ * exception of advisory-contract.test.mjs), then the quality profile's TIA shadow job (C4).
  */
 const ADVISORY_JOBS = [
   "Docs Lint (prose — advisory)",
   "i18n Validation (all languages)",
   "SonarQube",
   "PR Coverage Comment",
+  "Impacted unit tests (TIA shadow)",
 ];
 const PROTOCOLS = "Protocol Clients E2E (live server, advisory)";
 const STARTED = "2026-11-13T10:00:00.000Z";
