@@ -1,0 +1,1 @@
+- **fix(security):** the Obsidian WebDAV vault and the local corpus root refuse hidden folders in the home directory (`~/.ssh`, `~/.config/...`), macOS `~/Library` and Windows `AppData` (document folders such as iCloud Drive stay allowed), and any directory that contains the home directory
