@@ -1,0 +1,1 @@
+- **fix(resilience):** A 404 model lockout locks only the missing model, not its whole codex/antigravity quota family ([#21895](https://github.com/cheaper-inference/OmniRoute/pull/21895)) — thanks @abhisheksharma2411
