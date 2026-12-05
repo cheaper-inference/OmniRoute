@@ -6,7 +6,9 @@ import {
   handleOpenAIImageEdit,
   handleOpenRouterImageEdit,
   handleSyntxImageGeneration,
+  resolveKieMarketUpstreamModelId,
 } from "@omniroute/open-sse/handlers/imageGeneration.ts";
+import { KIE_IMAGE_MEDIA_CONTRACTS } from "@omniroute/open-sse/config/providers/registry/kie/mediaInputs.ts";
 import {
   falImageEditBody,
   falImageEditMaxReferences,
@@ -93,6 +95,43 @@ export async function OPTIONS() {
 }
 
 const MAX_NON_CODEX_IMAGE_EDIT_REFERENCES = 1;
+
+/**
+ * KIE models that take a source picture: the Market models with a documented
+ * image field (kie/mediaInputs.ts) plus the dedicated Flux Kontext API (one
+ * `inputImage`). Returns how many reference pictures the model accepts, or null
+ * when the model cannot edit.
+ */
+function kieImageEditMaxReferences(
+  providerConfig: ReturnType<typeof getImageProvider> | null,
+  model: string
+): number | null {
+  if (providerConfig?.format !== "kie-image") return null;
+  const entry = providerConfig.models?.find((m) => m.id === model);
+  if (entry?.kieFluxKontextModel) return 1;
+  const images = KIE_IMAGE_MEDIA_CONTRACTS.get(resolveKieMarketUpstreamModelId(model))?.images;
+  if (!images) return null;
+  return images.shape === "string" ? 1 : (images.max ?? 1);
+}
+
+function kieImageEditBody(
+  modelStr: string,
+  prompt: string,
+  size: string | null,
+  images: Array<{ bytes: Buffer; mime: string }>,
+  options: Record<string, unknown> | undefined
+): Record<string, unknown> {
+  return {
+    model: modelStr,
+    prompt,
+    size: size ?? undefined,
+    n: 1,
+    referenceImages: images,
+    ...(options?.mask !== undefined ? { mask: options.mask } : {}),
+    ...(options?.mask_url !== undefined ? { mask_url: options.mask_url } : {}),
+    ...(options?.input !== undefined ? { input: options.input } : {}),
+  };
+}
 
 /** Keep the legacy hosted-tool bound while matching the documented GPT Image edit cap. */
 function validateCodexReferencesForModel(
@@ -266,7 +305,8 @@ function classifyImageEditTarget(
       providerConfig.format === "leonardo-image" ||
       (providerConfig.format === "fal-ai" &&
         isFalImageEditModel(parsed.model, getFalCompatibilityPreparer() !== null)) ||
-      providerConfig.id === "openrouter"
+      providerConfig.id === "openrouter" ||
+      kieImageEditMaxReferences(providerConfig, parsed.model) !== null
     ) {
       return parsed.provider ? { credKey: parsed.provider } : null;
     }
@@ -451,6 +491,22 @@ async function dispatchImageEditTarget(
       credentials: credentials as never,
       log,
       initImage: images[0] ?? null,
+    })) as ImageComboDispatchResult;
+  }
+
+  const kieMaxRefs = kieImageEditMaxReferences(providerConfig, parsed.model);
+  if (kieMaxRefs !== null) {
+    if (images.length > kieMaxRefs) {
+      return {
+        success: false,
+        status: HTTP_STATUS.BAD_REQUEST,
+        error: `KIE ${parsed.model} image edit supports at most ${kieMaxRefs} reference image(s)`,
+      };
+    }
+    return (await handleImageGeneration({
+      body: kieImageEditBody(modelStr, prompt, size, images, ctx.options),
+      credentials: credentials as never,
+      log,
     })) as ImageComboDispatchResult;
   }
 
@@ -742,16 +798,19 @@ async function postHandler(request: Request, _context?: unknown) {
   // reference images; other non-Codex stay at 1.
   const isGeminiImageEdit =
     providerConfig?.format === "gemini-image" || parsed.provider === "antigravity";
+  const kieMaxRefs = kieImageEditMaxReferences(providerConfig, parsed.model);
   const maxRefsForProvider =
-    providerConfig?.format === "adobe-firefly-image"
-      ? 4
-      : providerConfig?.format === "codex-responses"
-        ? Number.POSITIVE_INFINITY
-        : providerConfig?.format === "fal-ai" && isFalImageEditModel(parsed.model, falNative)
-          ? falImageEditMaxReferences(parsed.model)
-          : isGeminiImageEdit
-            ? GEMINI_IMAGE_MAX_REFERENCES
-            : MAX_NON_CODEX_IMAGE_EDIT_REFERENCES;
+    kieMaxRefs !== null
+      ? kieMaxRefs
+      : providerConfig?.format === "adobe-firefly-image"
+        ? 4
+        : providerConfig?.format === "codex-responses"
+          ? Number.POSITIVE_INFINITY
+          : providerConfig?.format === "fal-ai" && isFalImageEditModel(parsed.model, falNative)
+            ? falImageEditMaxReferences(parsed.model)
+            : isGeminiImageEdit
+              ? GEMINI_IMAGE_MAX_REFERENCES
+              : MAX_NON_CODEX_IMAGE_EDIT_REFERENCES;
   if (providerConfig?.format !== "codex-responses" && imageInputCount > maxRefsForProvider) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
@@ -759,7 +818,9 @@ async function postHandler(request: Request, _context?: unknown) {
         ? "Adobe Firefly image edit supports at most 4 reference images"
         : isGeminiImageEdit
           ? `Antigravity image edit supports at most ${GEMINI_IMAGE_MAX_REFERENCES} reference images`
-          : "This image edit provider currently supports only one reference image"
+          : kieMaxRefs !== null
+            ? `KIE ${parsed.model} image edit supports at most ${kieMaxRefs} reference image(s)`
+            : "This image edit provider currently supports only one reference image"
     );
   }
   // Built-in Codex uses its native Responses hosted tool for stateless reference-image edits.
@@ -1067,6 +1128,53 @@ async function postHandler(request: Request, _context?: unknown) {
     );
   }
 
+  // KIE: the kie-image handler uploads the pictures to KIE's file store and sends
+  // them in the field each Market model documents (kie/mediaInputs.ts).
+  if (kieMaxRefs !== null) {
+    const credentials = await getProviderCredentialsWithQuotaPreflight(
+      parsed.provider,
+      null,
+      allowedConnections,
+      resolvedModel,
+      { serviceKind: "image" }
+    );
+    if (!credentials) {
+      return errorResponse(
+        HTTP_STATUS.UNAUTHORIZED,
+        `No credentials for provider: ${parsed.provider}`
+      );
+    }
+    if (isAllRateLimitedCredentials(credentials)) {
+      const limited = credentials as { retryAfter?: string; retryAfterHuman?: string };
+      return unavailableResponse(
+        HTTP_STATUS.RATE_LIMITED,
+        `[${parsed.provider}] All accounts rate limited`,
+        limited.retryAfter,
+        limited.retryAfterHuman
+      );
+    }
+    const { credentials: finalCreds, result } = await executeImageWithCredentialFallback({
+      provider: parsed.provider,
+      requestedModel: resolvedModel,
+      credentials,
+      allowedConnections,
+      execute: (creds) =>
+        handleImageGeneration({
+          body: kieImageEditBody(resolvedModel, prompt, size, images, input.options),
+          credentials: creds,
+          log,
+        }),
+    });
+    if (result.success) {
+      if (finalCreds) await clearRecoveredProviderState(finalCreds);
+      return jsonResponse(result.data);
+    }
+    return jsonResponse(
+      toJsonErrorPayload(result.error, "Image edit provider error"),
+      result.status
+    );
+  }
+
   // Antigravity Gemini Image-to-Image editing support; Muse Image (muse-code) edits ride
   // the same handleImageGeneration path, which posts imageBytes to Meta's /images/edits.
   if (isGeminiImageEdit || providerConfig?.format === "muse-image") {
@@ -1140,7 +1248,7 @@ async function postHandler(request: Request, _context?: unknown) {
     return errorResponse(
       HTTP_STATUS.BAD_REQUEST,
       `Image edit is not supported for built-in provider "${parsed.provider}". ` +
-        `Use adobe-firefly, syntx, codex, leonardo, or a custom OpenAI-compatible image provider.`
+        `Use adobe-firefly, syntx, codex, leonardo, a KIE image-to-image/edit model, or a custom OpenAI-compatible image provider.`
     );
   }
 
