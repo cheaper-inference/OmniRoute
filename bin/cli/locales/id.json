@@ -1307,7 +1307,7 @@
     "scaffold": "Buat kerangka boilerplate plugin baru"
   },
   "launch": {
-    "description": "Luncurkan Claude Code yang diarahkan ke OmniRoute (lokal atau jarak jauh, dengan --profile)",
+    "description": "Luncurkan alat pemrograman AI yang diarahkan ke OmniRoute: omniroute launch <tool> (Claude Code jika tidak ada alat yang disebutkan)",
     "token": "Token yang harus dikirim oleh klien Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute tidak dapat dijangkau di {port}. Jalankan dengan 'omniroute serve'.",
     "notFound": "CLI 'claude' tidak ditemukan di PATH.",
