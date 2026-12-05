@@ -776,6 +776,116 @@ const STREAM_MODE = {
   PASSTHROUGH: "passthrough", // No translation, normalize output, extract usage
 };
 
+// ── Call-log accumulation (translate mode) ──────────────────────────────────
+// The transform loop and both flush paths fold every raw provider chunk into the snapshot,
+// so a stream that ends right after its last delta still logs it (#21339). The per-format
+// readers are module-level so each stays below the complexity ratchet.
+
+type ProviderChunk = NonNullable<ReturnType<typeof parseSSELine>>;
+type CallLogAccumulationState = {
+  accumulatedContent?: string;
+  accumulatedReasoning?: string;
+} | null;
+
+/** Append visible text to the snapshot; returns its length for the content total. */
+function appendAccumulatedContent(
+  state: CallLogAccumulationState,
+  text: string,
+  field: "accumulatedContent" | "accumulatedReasoning" = "accumulatedContent"
+): number {
+  const current = state?.[field];
+  if (current !== undefined) state![field] = appendBoundedText(current, text);
+  return text.length;
+}
+
+function accumulateOpenAIText(parsed: ProviderChunk, state: CallLogAccumulationState): number {
+  const content = parsed.choices?.[0]?.delta?.content;
+  if (typeof content === "string") return appendAccumulatedContent(state, content);
+  if (!Array.isArray(content)) return 0;
+  let added = 0;
+  for (const part of content) {
+    if (typeof part?.text === "string") added += appendAccumulatedContent(state, part.text);
+  }
+  return added;
+}
+
+function accumulateOpenAIReasoning(parsed: ProviderChunk, state: CallLogAccumulationState): number {
+  const delta = parsed.choices?.[0]?.delta;
+  const readable = getReadableReasoningValue(delta);
+  let added = readable ? appendAccumulatedContent(state, readable, "accumulatedReasoning") : 0;
+  // Mirror only client-unsupported reasoning aliases into `reasoning_content`.
+  // Gate on reasoning_content being ABSENT (not on getReadableReasoningValue
+  // which also includes the `reasoning` string): OpenRouter thinking models
+  // return BOTH `reasoning` and `reasoning_details[].text`, and `reasoning`
+  // alone previously skipped the mirror, dropping thinking traces for clients
+  // that only read `reasoning_content` (#12665).
+  const hasReasoningContent =
+    typeof delta?.reasoning_content === "string" && delta.reasoning_content.length > 0;
+  if (hasReasoningContent) return added;
+  const mirrored = getUnsupportedReasoningValue(delta);
+  if (typeof mirrored !== "string" || mirrored.length === 0) return added;
+  parsed.choices![0].delta!.reasoning_content = mirrored;
+  delete parsed.choices![0].delta!.thinking;
+  delete parsed.choices![0].delta!.thought;
+  added += appendAccumulatedContent(state, mirrored, "accumulatedReasoning");
+  return added;
+}
+
+function accumulateGeminiText(
+  parsed: ProviderChunk,
+  targetFormat: string | undefined,
+  state: CallLogAccumulationState
+): number {
+  // Cloud Code API wraps in { response: { candidates: [...] } }, so unwrap.
+  // Only applies to Gemini-family formats — skip for OpenAI, Claude, etc.
+  if (targetFormat !== FORMATS.GEMINI && targetFormat !== FORMATS.ANTIGRAVITY) return 0;
+  const parts = unwrapGeminiChunk(parsed).candidates?.[0]?.content?.parts;
+  if (!parts) return 0;
+  let added = 0;
+  for (const part of parts) {
+    if (typeof part?.text === "string") added += appendAccumulatedContent(state, part.text);
+  }
+  return added;
+}
+
+function responsesEventTypeOf(parsed: ProviderChunk): string | null {
+  return typeof parsed.type === "string" && parsed.type.startsWith("response.")
+    ? parsed.type
+    : null;
+}
+
+/**
+ * Responses-API upstream (e.g. grok-cli): only output_text deltas are the visible answer.
+ * Reasoning reaches accumulatedReasoning through the response translator (replayable text on
+ * output_item.done), and the `.done` events repeat the full text as snapshots, so the generic
+ * `delta`/`text` fallback must not see these events at all.
+ */
+function accumulateResponsesText(
+  parsed: ProviderChunk,
+  responsesEventType: string | null,
+  state: CallLogAccumulationState
+): number {
+  if (!responsesEventType || typeof parsed.delta !== "string") return 0;
+  return responsesEventType === "response.output_text.delta"
+    ? appendAccumulatedContent(state, parsed.delta)
+    : parsed.delta.length;
+}
+
+/** Generic fallback: delta string, top-level content/text (e.g. some SSE payloads). */
+function accumulateGenericText(
+  parsed: ProviderChunk,
+  responsesEventType: string | null,
+  state: CallLogAccumulationState
+): number {
+  if (responsesEventType || state?.accumulatedContent === undefined) return 0;
+  let added = 0;
+  for (const field of ["delta", "content", "text"] as const) {
+    const value = parsed[field];
+    if (typeof value === "string") added += appendAccumulatedContent(state, value);
+  }
+  return added;
+}
+
 /**
  * Create unified SSE transform stream with idle timeout protection.
  * If the upstream provider stops sending data for STREAM_IDLE_TIMEOUT_MS,
@@ -978,110 +1088,16 @@ export function createSSEStream(options: StreamOptions = {}) {
    *
    * Returns whether the chunk carried a Claude text delta (feeds `translateHasContent`).
    */
-  const accumulateProviderChunk = (parsed: NonNullable<ReturnType<typeof parseSSELine>>) => {
-    // Claude format
+  const accumulateProviderChunk = (parsed: ProviderChunk) => {
     const claudeDelta = collectClaudeDelta(parsed.delta, state);
-    totalContentLength += claudeDelta.contentLength;
-
-    // OpenAI format
-    if (parsed.choices?.[0]?.delta?.content) {
-      const c = parsed.choices[0].delta.content;
-      if (typeof c === "string") {
-        totalContentLength += c.length;
-        if (state?.accumulatedContent !== undefined)
-          state.accumulatedContent = appendBoundedText(state.accumulatedContent, c);
-      } else if (Array.isArray(c)) {
-        for (const part of c) {
-          if (part?.text && typeof part.text === "string") {
-            totalContentLength += part.text.length;
-            if (state?.accumulatedContent !== undefined)
-              state.accumulatedContent = appendBoundedText(state.accumulatedContent, part.text);
-          }
-        }
-      }
-    }
-    const openAiDelta = parsed.choices?.[0]?.delta;
-    const openAiReasoning = getReadableReasoningValue(openAiDelta);
-    if (openAiReasoning) {
-      totalContentLength += openAiReasoning.length;
-      if (state?.accumulatedReasoning !== undefined)
-        state.accumulatedReasoning = appendBoundedText(state.accumulatedReasoning, openAiReasoning);
-    }
-    // Mirror only client-unsupported reasoning aliases into `reasoning_content`.
-    // Gate on reasoning_content being ABSENT (not on getReadableReasoningValue
-    // which also includes the `reasoning` string): OpenRouter thinking models
-    // return BOTH `reasoning` and `reasoning_details[].text`, and `reasoning`
-    // alone previously skipped the mirror, dropping thinking traces for clients
-    // that only read `reasoning_content` (#12665).
-    const openAiReasoningContent =
-      typeof openAiDelta?.reasoning_content === "string" && openAiDelta.reasoning_content.length > 0
-        ? openAiDelta.reasoning_content
-        : "";
-    if (!openAiReasoningContent) {
-      const delta = openAiDelta;
-      const r = getUnsupportedReasoningValue(delta);
-      if (typeof r === "string" && r.length > 0) {
-        parsed.choices![0].delta!.reasoning_content = r;
-        delete parsed.choices![0].delta!.thinking;
-        delete parsed.choices![0].delta!.thought;
-        totalContentLength += r.length;
-        if (state?.accumulatedReasoning !== undefined)
-          state.accumulatedReasoning = appendBoundedText(state.accumulatedReasoning, r);
-      }
-    }
-
-    // Gemini / Cloud Code format - may have multiple parts
-    // Cloud Code API wraps in { response: { candidates: [...] } }, so unwrap.
-    // Only applies to Gemini-family formats — skip for OpenAI, Claude, etc.
-    const isGeminiFormat = targetFormat === FORMATS.GEMINI || targetFormat === FORMATS.ANTIGRAVITY;
-    const geminiChunk = isGeminiFormat ? unwrapGeminiChunk(parsed) : parsed;
-    const geminiParts = geminiChunk.candidates?.[0]?.content?.parts;
-    if (geminiParts) {
-      for (const part of geminiParts) {
-        if (part.text && typeof part.text === "string") {
-          totalContentLength += part.text.length;
-          if (state?.accumulatedContent !== undefined)
-            state.accumulatedContent = appendBoundedText(state.accumulatedContent, part.text);
-        }
-      }
-    }
-
-    // Responses-API upstream (e.g. grok-cli): only output_text deltas are the
-    // visible answer. Reasoning reaches accumulatedReasoning through the response
-    // translator (replayable text on output_item.done), and the `.done` events
-    // repeat the full text as snapshots, so the generic `delta`/`text` fallback
-    // below must not see these events at all.
-    const responsesEventType =
-      typeof parsed.type === "string" && parsed.type.startsWith("response.") ? parsed.type : null;
-    if (responsesEventType) {
-      const d = parsed.delta;
-      if (typeof d === "string") {
-        totalContentLength += d.length;
-        if (
-          responsesEventType === "response.output_text.delta" &&
-          state?.accumulatedContent !== undefined
-        ) {
-          state.accumulatedContent = appendBoundedText(state.accumulatedContent, d);
-        }
-      }
-    }
-
-    // Generic fallback: delta string, top-level content/text (e.g. some SSE payloads)
-    if (!responsesEventType && state?.accumulatedContent !== undefined) {
-      if (typeof parsed.delta === "string") {
-        state.accumulatedContent = appendBoundedText(state.accumulatedContent, parsed.delta);
-        totalContentLength += parsed.delta.length;
-      }
-      if (typeof parsed.content === "string") {
-        state.accumulatedContent = appendBoundedText(state.accumulatedContent, parsed.content);
-        totalContentLength += parsed.content.length;
-      }
-      if (typeof parsed.text === "string") {
-        state.accumulatedContent = appendBoundedText(state.accumulatedContent, parsed.text);
-        totalContentLength += parsed.text.length;
-      }
-    }
-
+    const responsesEventType = responsesEventTypeOf(parsed);
+    totalContentLength +=
+      claudeDelta.contentLength +
+      accumulateOpenAIText(parsed, state) +
+      accumulateOpenAIReasoning(parsed, state) +
+      accumulateGeminiText(parsed, targetFormat, state) +
+      accumulateResponsesText(parsed, responsesEventType, state) +
+      accumulateGenericText(parsed, responsesEventType, state);
     return claudeDelta.hasText;
   };
   const nativeClaudeUsage = createNativeClaudeUsageTracker(body);
