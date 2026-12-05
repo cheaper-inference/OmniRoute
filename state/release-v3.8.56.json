@@ -2,20 +2,57 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b1",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b1-019721c92173",
+    "candidateSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+    "baseSha": "2d9b7742c976eb7e7d5e123271818cf02feafa86",
+    "treeSha": "503d9629850714bdc37d84031b8c970b5ead2f42",
+    "prs": [
+      {
+        "n": 22231,
+        "head": "156a97ab9e99a73c9c94905414039177f9411174",
+        "title": "test(providers): build the DigitalOcean error fixture key at runtime",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T17:18:22Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-05T17:29:59.616Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 0,
-    "ciRuns": 0,
+    "batchSeq": 1,
+    "ciRuns": 1,
     "landedPrs": 0,
     "landedBatches": 0,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
   },
-  "history": [],
-  "updatedAt": "2026-12-05T16:42:47.677Z"
+  "history": [
+    {
+      "at": "2026-12-05T17:30:05.585Z",
+      "type": "batch-started",
+      "batchId": "b1",
+      "prs": [
+        22231
+      ],
+      "sha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
+      "detail": "1 PR(s) on 2d9b7742c976; window 6",
+      "labeledAt": {
+        "22231": "2026-12-05T17:18:22Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47548123304"
+    }
+  ],
+  "updatedAt": "2026-12-05T17:30:07.265Z"
 }
