@@ -1,0 +1,1 @@
+- **fix(deploy):** The Kustomize base and the Helm chart no longer pair the mutable `latest` image tag with `imagePullPolicy: IfNotPresent`, so a node pulls the current image on restart instead of running whatever it cached first. Helm chart version bumped to 0.1.3. ([#21642](https://github.com/cheaper-inference/OmniRoute/pull/21642) — thanks @abhisheksharma2411)
