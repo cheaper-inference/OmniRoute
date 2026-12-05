@@ -4,10 +4,9 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance/index";
 import { getProviderAuditTarget } from "@/lib/compliance/providerAudit";
 import { AgyAuthFileError } from "@/lib/oauth/utils/agyAuthImport";
-import { createAgyAcpConnection } from "@/lib/oauth/utils/agyAcpAccounts";
+import { persistAgyAcpConnection } from "@/lib/oauth/utils/agyAcpAccounts";
 import { sanitizeProviderSpecificDataForResponse } from "@/lib/providers/requestDefaults";
 import { AgyLoginError, finishAgyLogin } from "@omniroute/open-sse/services/agyCliLogin.ts";
-import { discardAccountHome } from "@omniroute/open-sse/services/agyCliPlatform.ts";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { completeAgyAcpLoginSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
@@ -53,22 +52,13 @@ export async function POST(request: Request) {
 
   try {
     const signedIn = await finishAgyLogin(loginId, code);
-    let connection: Record<string, unknown>;
-    try {
-      connection = await createAgyAcpConnection({
-        homeId: signedIn.homeId,
-        email: signedIn.email,
-        name,
-      });
-    } catch (error) {
-      // The CLI stored a renewable token in a home no row will reference. Without
-      // its connection the sign-in is unreachable — the dashboard cannot use it
-      // or revoke it — so it is removed rather than left on disk as a live
-      // credential. A row that was already written keeps its home: only a failed
-      // create reaches this branch.
-      discardAccountHome(signedIn.homeId);
-      throw error;
-    }
+    // The helper owns the invariant: a row that is written keeps its home, a
+    // refused create removes the sign-in the CLI already stored there.
+    const connection = await persistAgyAcpConnection({
+      homeId: signedIn.homeId,
+      email: signedIn.email,
+      name,
+    });
 
     logAuditEvent({
       action: "provider.credentials.imported",

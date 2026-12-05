@@ -242,3 +242,159 @@ test("an ACP catalog read comes from `agy models` and never calls the network", 
     fs.rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+test("ACP health asks the CLI and never calls the network", async () => {
+  const fake = installFakeAgy();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "agy-no-fetch-health-"));
+  try {
+    useFakeAgy(fake, scratch);
+    await withFetchSpy(async (calls) => {
+      const { testAgyAcpConnection } =
+        await import("../../src/app/api/providers/[id]/test/agyAcpHealth.ts");
+      const health = await testAgyAcpConnection({
+        id: "conn-no-fetch-health",
+        provider: "agy",
+        providerSpecificData: { transport: "acp" },
+      });
+      assert.ok(health);
+      assert.equal(health.valid, true, "the CLI answered with this account's buckets");
+      assert.deepEqual(calls, []);
+    });
+  } finally {
+    restoreEnv();
+    fake.cleanup();
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+/**
+ * A CLI that exists and always fails: discovery cannot escape to another install
+ * on the host, and every reading has nothing to report.
+ */
+function brokenAgy(): { path: string; cleanup: () => void } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-broken-bin-"));
+  const script = path.join(dir, "agy.mjs");
+  fs.writeFileSync(script, "process.exit(1);\n");
+  const launcher = path.join(dir, process.platform === "win32" ? "agy.cmd" : "agy");
+  if (process.platform === "win32") {
+    fs.writeFileSync(launcher, `@echo off\r\n"${process.execPath}" "${script}" %*\r\n`);
+  } else {
+    fs.writeFileSync(launcher, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, {
+      mode: 0o700,
+    });
+  }
+  return { path: launcher, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
+}
+
+test("ACP health with a broken CLI reports the failure instead of falling back to HTTP", async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "agy-no-fetch-health-broken-"));
+  const fake = brokenAgy();
+  try {
+    useFakeAgy(fake, scratch);
+    await withFetchSpy(async (calls) => {
+      const { testAgyAcpConnection } =
+        await import("../../src/app/api/providers/[id]/test/agyAcpHealth.ts");
+      const health = await testAgyAcpConnection({
+        id: "conn-no-fetch-health-broken",
+        provider: "agy",
+        providerSpecificData: { transport: "acp" },
+      });
+      assert.ok(health);
+      assert.equal(health.valid, false, "an unreadable account is never presented as healthy");
+      assert.ok(health.error, "the operator gets the reason");
+      assert.deepEqual(calls, [], "the HTTP surface is not the fallback");
+    });
+  } finally {
+    restoreEnv();
+    fake.cleanup();
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+// ── A failure is not a reason to reach the network ──────────────────────────
+//
+// The ACP promise is "the CLI is the only surface", not "the CLI is the surface
+// while it works". Every failure path below used to be the tempting place to
+// fall back to the Google API — which is exactly the traffic this transport
+// exists to avoid. The spy fails the test on the first URL.
+
+test("a chat the CLI cannot run fails closed instead of trying Google", async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "agy-no-fetch-turn-fail-"));
+  const fake = brokenAgy();
+  try {
+    useFakeAgy(fake, scratch);
+    await withFetchSpy(async (calls) => {
+      const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
+      const acp = await import("../../open-sse/services/agyCliAcp.ts");
+      try {
+        const result = await new AntigravityExecutor().execute({
+          model: "gemini-3-pro",
+          body: {
+            request: {
+              contents: [{ role: "user", parts: [{ text: "hello" }] }],
+              systemInstruction: { role: "system", parts: [{ text: "be brief" }] },
+            },
+          },
+          stream: true,
+          credentials: {
+            accessToken: "unused",
+            connectionId: "conn-no-fetch-turn-fail",
+            providerSpecificData: { transport: "acp" },
+          } as never,
+        });
+        const response = "response" in result ? result.response : result;
+        assert.notEqual(response.status, 200, "a broken CLI cannot answer");
+      } finally {
+        await acp.shutdownAgyPool();
+      }
+      assert.deepEqual(calls, [], "no Google surface on the failure path either");
+    });
+  } finally {
+    restoreEnv();
+    fake.cleanup();
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("a quota read the CLI cannot answer reports the CLI, never the network", async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "agy-no-fetch-usage-fail-"));
+  const fake = brokenAgy();
+  try {
+    useFakeAgy(fake, scratch);
+    await withFetchSpy(async (calls) => {
+      const { getUsageForProvider } = await import("../../open-sse/services/usage.ts");
+      const usage = (await getUsageForProvider({
+        provider: "agy",
+        accessToken: "unused",
+        providerSpecificData: { transport: "acp" },
+        id: "conn-no-fetch-usage-fail",
+      })) as Record<string, unknown>;
+      assert.equal(usage.quotaSource, "agyUsage", "the reading still names the CLI");
+      assert.equal(Object.keys(usage.quotas as Record<string, unknown>).length, 0);
+      assert.deepEqual(calls, [], "an unreadable quota is empty, not a Google call");
+    });
+  } finally {
+    restoreEnv();
+    fake.cleanup();
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("a catalog read the CLI cannot answer reports the failure, never the network", async () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "agy-no-fetch-models-fail-"));
+  const fake = brokenAgy();
+  try {
+    useFakeAgy(fake, scratch);
+    await withFetchSpy(async (calls) => {
+      const { readAgyCliModels } = await import("../../open-sse/services/agyCliModels.ts");
+      const reading = await readAgyCliModels({ connectionId: "conn-no-fetch-models-fail" });
+      assert.ok(reading.failure, "the operator gets the reason the catalog is empty");
+      assert.deepEqual(reading.models, []);
+      assert.deepEqual(calls, [], "the model list is never fetched from Google");
+    });
+  } finally {
+    restoreEnv();
+    fake.cleanup();
+    fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});

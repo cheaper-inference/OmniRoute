@@ -15,7 +15,7 @@
  */
 import { createProviderConnection } from "@/lib/db/providers";
 import { isAgyAcpConnection } from "@omniroute/open-sse/services/agyTransport.ts";
-import { homeOf } from "@omniroute/open-sse/services/agyCliPlatform.ts";
+import { discardAccountHome, homeOf } from "@omniroute/open-sse/services/agyCliPlatform.ts";
 
 import { AgyAuthFileError, findExistingAgyConnection } from "./agyAuthImport";
 
@@ -27,12 +27,32 @@ export type CreateAgyAcpConnectionOptions = {
 };
 
 /**
+ * Create the connection, or remove the sign-in's home and rethrow.
+ *
+ * By the time this runs the CLI has already stored a renewable token in the
+ * account home. If the row cannot be created — the account already has one, the
+ * write fails — nothing points at that home, so the dashboard can neither use
+ * the sign-in nor revoke it: it is removed instead of left on disk. A row that
+ * was written keeps its home; only a failed create reaches the cleanup.
+ */
+export async function persistAgyAcpConnection(
+  options: CreateAgyAcpConnectionOptions
+): Promise<Record<string, unknown>> {
+  try {
+    return await createAgyAcpConnection(options);
+  } catch (error) {
+    discardAccountHome(options.homeId);
+    throw error;
+  }
+}
+
+/**
  * Create the ACP connection for a signed-in account, or refuse with the reason.
  *
  * The email is required: without it the row cannot be matched against an
  * existing account, and two rows would silently route to the same CLI sign-in.
  */
-export async function createAgyAcpConnection(
+async function createAgyAcpConnection(
   options: CreateAgyAcpConnectionOptions
 ): Promise<Record<string, unknown>> {
   const home = homeOf(options.homeId);
