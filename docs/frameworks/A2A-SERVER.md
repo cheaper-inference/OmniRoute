@@ -108,8 +108,10 @@ confirmed combo, retaining an unconfirmed request as `requestedCombo`.
 `message/send` waits for the skill by default. With `configuration.returnImmediately: true`
 (A2A 1.0 `SendMessageConfiguration`; the proto name `return_immediately` is accepted too), the
 reply comes back as soon as the task is created, while the skill keeps running. Follow the task
-with `tasks/get` until its state is `completed` (the artifacts are on the task), `failed` (one
-`error` artifact carries the message) or `cancelled`. The skill's result `metadata` (for
+with `tasks/get` until its state is `completed` (the artifacts are on the task), `failed` (a
+skill that fails leaves one `error` artifact carrying the message; a task that outlives its TTL
+has an empty `artifacts` array and its last `events` entry carries the message, `Task expired`
+or `TTL expired`) or `cancelled`. The skill's result `metadata` (for
 `smart-routing`: routing explanation, cost envelope, policy verdict) is not stored on the task:
 `tasks/get` returns the artifacts, and only the blocking reply or the stream carries that
 metadata.

@@ -250,6 +250,34 @@ test("returnImmediately: a task cancelled before the skill starts never starts i
   }
 });
 
+test("a smart-routing task cancelled while the skill module loads never calls upstream", async () => {
+  const originalFetch = globalThis.fetch;
+  let upstreamCalls = 0;
+  globalThis.fetch = (async () => {
+    upstreamCalls++;
+    return Response.json({ choices: [{ message: { content: "done" } }] });
+  }) as typeof globalThis.fetch;
+
+  try {
+    const tm = getTaskManager();
+    const task = tm.createTask({
+      skill: "smart-routing",
+      messages: [{ role: "user", content: "hi" }],
+    });
+    tm.updateTask(task.id, "working");
+
+    // The handler awaits its skill module before it runs the skill, so a cancel issued right
+    // after the call lands in between. The task's abort signal is gone by then.
+    const running = taskExecution.A2A_SKILL_HANDLERS["smart-routing"](task);
+    tm.cancelTask(task.id);
+
+    await assert.rejects(running, /is cancelled/);
+    assert.equal(upstreamCalls, 0, "the upstream call of a cancelled task was started");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("returnImmediately: the A2A 1.0 SendMessage alias answers TASK_STATE_WORKING", async () => {
   const { reply } = await sendWhileSkillRuns("SendMessage", { returnImmediately: true });
 

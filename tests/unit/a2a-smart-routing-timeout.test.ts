@@ -10,6 +10,7 @@ import { test } from "node:test";
 // Keep the task manager's persistence away from a real user database.
 import "../_setup/isolateDataDir.ts";
 
+const core = await import("../../src/lib/db/core.ts");
 const { getTaskManager } = await import("../../src/lib/a2a/taskManager.ts");
 const smartRouting = await import("../../src/lib/a2a/skills/smartRouting.ts");
 
@@ -51,6 +52,8 @@ test.afterEach(() => {
 
 test.after(() => {
   getTaskManager().destroy();
+  // newWorkingTask() persists the task, which opens the SQLite handle.
+  core.resetDbInstance();
 });
 
 test("the upstream call keeps the 30 s timeout when the variable is unset", async () => {
