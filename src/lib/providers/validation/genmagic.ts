@@ -15,6 +15,13 @@ export async function validateGenmagicProvider({
   });
 
   if (response.ok) return { valid: true, error: null };
+  if (response.status === 429) {
+    return {
+      valid: true,
+      error: null,
+      warning: "Provider accepted the key but is rate limited (429)",
+    };
+  }
   if (response.status === 401 || response.status === 403) {
     return { valid: false, error: "Invalid API key" };
   }

@@ -69,3 +69,15 @@ test("GenMagic sends chat completions with Bearer credentials", async (t) => {
   assert.equal(new Headers(options.headers).get("authorization"), `Bearer ${VALID_KEY}`);
   assert.equal(JSON.parse(String(options.body)).model, model);
 });
+
+test("GenMagic preserves valid credentials when usage lookup returns 429", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    assert.equal(url, USAGE_URL);
+    return Response.json({ error: { message: "Rate limit exceeded" } }, { status: 429 });
+  });
+
+  const result = await validateProviderApiKey({ provider: "genmagic", apiKey: VALID_KEY });
+  assert.equal(result.valid, true, JSON.stringify(result));
+  assert.equal(result.error, null);
+  assert.match(String((result as { warning?: string }).warning ?? ""), /429|rate limited/i);
+});
