@@ -1,0 +1,1 @@
+- **fix(sse):** The `no-think/` model alias now removes client-supplied `thinking` blocks from Chat Completions requests so Claude translation honors `reasoning_effort: "none"`.

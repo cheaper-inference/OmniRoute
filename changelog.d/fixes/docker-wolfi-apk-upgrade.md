@@ -1,0 +1,1 @@
+- **fix(docker):** the Wolfi runtime stage of the Node and Bun images runs `apk upgrade` before `apk add`, so glibc, openssl and the other packages of the pinned wolfi-base follow the package index of the build instead of waiting for the next digest bump

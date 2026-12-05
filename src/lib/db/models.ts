@@ -5,11 +5,16 @@
  */
 
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import {
+  isCheaperInferenceBatchVariant,
+  isUnverifiedCheaperInferenceBatchVariant,
+} from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 
 import { getDbInstance } from "./core";
 import { withCodexConnectionWrite, StaleCodexOperationError } from "./codexConnectionFences";
 import { isSyncedAtFresh } from "./models/syncedCatalogFreshness";
 import { getProviderConnectionsCount, touchConnectionSyncedModelsAt } from "./providers";
+import { getModelAliases } from "./models/aliases";
 import { type JsonRecord, getKeyValue } from "./models/shared";
 import {
   normalizeSyncedAvailableModels,
@@ -99,6 +104,17 @@ function notifyQuotaCombosForProvider(providerId: string): void {
   })();
 }
 
+function parseCustomModels(providerId: string, value: string) {
+  const models = JSON.parse(value);
+  if ((providerId !== "cheaperinference" && providerId !== "cinf") || !Array.isArray(models)) {
+    return models;
+  }
+  return models.filter(
+    (model) =>
+      typeof model?.id !== "string" || !isUnverifiedCheaperInferenceBatchVariant(providerId, model)
+  );
+}
+
 export async function getCustomModels(providerId?: string) {
   const db = getDbInstance();
   if (providerId) {
@@ -106,18 +122,9 @@ export async function getCustomModels(providerId?: string) {
       .prepare("SELECT value FROM key_value WHERE namespace = 'customModels' AND key = ?")
       .get(providerId);
     const value = getKeyValue(row).value;
-    return value ? JSON.parse(value) : [];
+    return value ? parseCustomModels(providerId, value) : [];
   }
-  const rows = db
-    .prepare("SELECT key, value FROM key_value WHERE namespace = 'customModels'")
-    .all();
-  const result: Record<string, unknown> = {};
-  for (const row of rows) {
-    const { key, value } = getKeyValue(row);
-    if (!key || value === null) continue;
-    result[key] = JSON.parse(value);
-  }
-  return result;
+  return getAllCustomModels();
 }
 
 export async function getAllCustomModels() {
@@ -129,9 +136,37 @@ export async function getAllCustomModels() {
   for (const row of rows) {
     const { key, value } = getKeyValue(row);
     if (!key || value === null) continue;
-    result[key] = JSON.parse(value);
+    result[key] = parseCustomModels(key, value);
   }
   return result;
+}
+
+/** Aliases offered as model choices must obey the same discovery policy as the catalog. */
+export async function getSelectableModelAliases() {
+  const aliases = await getModelAliases();
+  const batchAliases = new Map<string, string>();
+  for (const [alias, value] of Object.entries(aliases)) {
+    if (typeof value !== "string") continue;
+    const target = value.trim();
+    const slash = target.indexOf("/");
+    if (slash < 0) continue;
+    const modelId = target.slice(slash + 1);
+    if (isCheaperInferenceBatchVariant(target.slice(0, slash), modelId)) {
+      batchAliases.set(alias, modelId);
+    }
+  }
+  if (batchAliases.size === 0) return aliases;
+
+  const byConnection = await getSyncedAvailableModelsByConnection("cheaperinference");
+  const supportedIds = new Set(
+    Object.values(byConnection)
+      .flat()
+      .map((model) => model.id)
+  );
+  for (const [alias, modelId] of batchAliases) {
+    if (!supportedIds.has(modelId)) delete aliases[alias];
+  }
+  return aliases;
 }
 
 export async function addCustomModel(
