@@ -171,10 +171,10 @@ function captureRuntimeCommand(t: TestContext) {
   return { stdout, stderr, spawn };
 }
 
-async function runRuntimeCommand(args: string[]) {
+async function runRuntimeCommand(args: string[], operatorProxyEnv?: Record<string, string>) {
   const { registerRuntime } = await import("../../bin/cli/commands/runtime.mjs");
   const program = new Command().option("--output <format>").exitOverride();
-  registerRuntime(program);
+  registerRuntime(program, { operatorProxyEnv });
   await program.parseAsync(["--output", "json", ...args], { from: "user" });
 }
 
@@ -223,4 +223,93 @@ test("repair --keytar reports failure on Termux without starting a hook", async 
     "✗ keytar repair failed. Check the installed version and package permissions.\n"
   );
   assert.equal(process.exitCode, 1);
+});
+
+function useAgyFixturePath(t: TestContext, executable = true) {
+  const binDir = mkdtempSync(join(tmpDir, "agy fixture path "));
+  const oldPath = process.env.PATH;
+  const oldApiKey = process.env.OMNIROUTE_API_KEY;
+  process.env.PATH = binDir;
+  process.env.OMNIROUTE_API_KEY = "fixture-server-credential";
+  t.after(() => {
+    if (oldPath === undefined) delete process.env.PATH;
+    else process.env.PATH = oldPath;
+    if (oldApiKey === undefined) delete process.env.OMNIROUTE_API_KEY;
+    else process.env.OMNIROUTE_API_KEY = oldApiKey;
+  });
+  const binary = join(binDir, process.platform === "win32" ? "agy.exe" : "agy");
+  if (executable) writeFileSync(binary, "fixture executable", { mode: 0o700 });
+  return binary;
+}
+
+test("runtime update-agy delegates once to the installed native updater", async (t) => {
+  const { spawn } = captureRuntimeCommand(t);
+  const binary = useAgyFixturePath(t);
+  await runRuntimeCommand(["runtime", "update-agy"]);
+  assert.equal(spawn.mock.callCount(), 1);
+  const [command, args, options] = spawn.mock.calls[0].arguments;
+  assert.equal(command, binary);
+  assert.deepEqual(args, ["update"]);
+  assert.equal(options.shell, false);
+  assert.deepEqual(options.stdio, ["ignore", "inherit", "inherit"]);
+  assert.equal(options.env.OMNIROUTE_API_KEY, undefined);
+  assert.equal(process.exitCode, 0);
+});
+
+test("runtime update-agy uses only the captured operator proxy settings", async (t) => {
+  const { spawn } = captureRuntimeCommand(t);
+  useAgyFixturePath(t);
+  const priorProxy = process.env.http_proxy;
+  process.env.http_proxy = "http://late-config.invalid:8080";
+  t.after(() => {
+    if (priorProxy === undefined) delete process.env.http_proxy;
+    else process.env.http_proxy = priorProxy;
+  });
+
+  await runRuntimeCommand(["runtime", "update-agy"], {
+    HTTPS_PROXY: "http://terminal-proxy.invalid:3128",
+    no_proxy: "localhost",
+  });
+
+  const [, , { env }] = spawn.mock.calls[0].arguments;
+  assert.equal(env.HTTPS_PROXY, "http://terminal-proxy.invalid:3128");
+  assert.equal(env.no_proxy, "localhost");
+  assert.equal(env.http_proxy, undefined);
+  assert.equal(env.OMNIROUTE_API_KEY, undefined);
+});
+
+test("runtime update-agy reports a missing native executable without starting anything", async (t) => {
+  const { spawn, stderr } = captureRuntimeCommand(t);
+  useAgyFixturePath(t, false);
+  await runRuntimeCommand(["runtime", "update-agy"]);
+  assert.equal(spawn.mock.callCount(), 0);
+  assert.match(stderr.mock.calls[0].arguments[0], /Antigravity CLI.*not found on PATH/);
+  assert.equal(process.exitCode, 1);
+});
+
+test("runtime update-agy propagates the vendor exit status", async (t) => {
+  const { spawn } = captureRuntimeCommand(t);
+  useAgyFixturePath(t);
+  spawn.mock.mockImplementation(() => ({ status: 19 }));
+  await runRuntimeCommand(["runtime", "update-agy"]);
+  assert.equal(process.exitCode, 19);
+});
+
+test("runtime update-agy reports a failed process start", async (t) => {
+  const { spawn, stderr } = captureRuntimeCommand(t);
+  useAgyFixturePath(t);
+  spawn.mock.mockImplementation(() => ({ status: null, error: new Error("Permission denied") }));
+  await runRuntimeCommand(["runtime", "update-agy"]);
+  assert.match(stderr.mock.calls[0].arguments[0], /Could not run agy update: Permission denied/);
+  assert.equal(process.exitCode, 1);
+});
+
+test("runtime help makes the updater discoverable without running it", async (t) => {
+  const { spawn, stdout } = captureRuntimeCommand(t);
+  useAgyFixturePath(t);
+  await assert.rejects(runRuntimeCommand(["runtime", "--help"]), {
+    code: "commander.helpDisplayed",
+  });
+  assert.match(stdout.mock.calls.map(({ arguments: [message] }) => message).join(""), /update-agy/);
+  assert.equal(spawn.mock.callCount(), 0);
 });

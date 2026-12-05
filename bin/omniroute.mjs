@@ -49,6 +49,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT = join(__dirname, "..");
 
+// Capture the terminal's proxy settings before loading any OmniRoute .env files.
+const proxyKeys = new Set([
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "http_proxy",
+  "https_proxy",
+  "no_proxy",
+]);
+const operatorProxyEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([key]) => proxyKeys.has(key))
+);
+
 // Fast-path a bare `--version`/`-V` query BEFORE the tsx/esm registration, the
 // polyfill import, env-file loading, or Commander's command registration (~70
 // modules — DB, providers, OAuth, etc.) run. None of that work is needed to answer
@@ -436,7 +449,7 @@ try {
   const { createProgram, loadCliPlugins } = await import(
     pathToFileURL(join(ROOT, "bin", "cli", "program.mjs")).href
   );
-  const program = createProgram();
+  const program = createProgram({ operatorProxyEnv });
   await loadCliPlugins(program);
   await program.parseAsync(process.argv);
 } catch (err) {
