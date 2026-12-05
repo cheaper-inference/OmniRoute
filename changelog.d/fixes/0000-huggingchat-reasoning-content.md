@@ -1,1 +1,0 @@
-- **fix(huggingchat):** HuggingChat thinking tokens (`reasoning` events) now reach the client as `reasoning_content`, in the stream and in the non-stream response; before they were dropped
