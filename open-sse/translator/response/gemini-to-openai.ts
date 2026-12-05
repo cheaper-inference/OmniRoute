@@ -328,86 +328,60 @@ function emitFunctionCallPart(
   });
 }
 
+// A token count Gemini reported: a finite, non-negative number, else undefined.
+function geminiCount(value) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
+}
+
+// Cache side of a usage snapshot: the evidence label and the cached count to report.
+// Snapshots are cumulative, so the latest valid cache count is kept when a later one omits it.
+function geminiCacheUsage(usageMeta, promptTokens, previousUsage) {
+  const hasCachedCount = Object.prototype.hasOwnProperty.call(usageMeta, "cachedContentTokenCount");
+  const reported = geminiCount(usageMeta.cachedContentTokenCount);
+  const cachedTokens = reported !== undefined && reported <= promptTokens ? reported : undefined;
+  const previousCachedTokens = previousUsage?.prompt_tokens_details?.cached_tokens;
+  const keepPrevious =
+    !hasCachedCount &&
+    typeof previousCachedTokens === "number" &&
+    previousCachedTokens <= promptTokens;
+  let cacheEvidence: "hit" | "miss" | "unreported" | "invalid" = "unreported";
+  if (hasCachedCount)
+    cacheEvidence = cachedTokens === undefined ? "invalid" : cachedTokens > 0 ? "hit" : "miss";
+  return {
+    cacheEvidence,
+    effectiveCachedTokens: cachedTokens ?? (keepPrevious ? previousCachedTokens : undefined),
+  };
+}
+
 // Usage snapshots are cumulative: record the latest one on state.usage. A snapshot may arrive
-// on a chunk with no candidate (a usage-only tail), so this runs on that path too.
+// on a chunk with no candidate (a usage-only tail), so this runs on that path too. A count a
+// snapshot omits keeps its last reported value: previousUsage.completion_tokens already holds
+// candidates + thoughts, so the two are carried separately. Only provider-reported totals carry
+// across snapshots; a derived total is recalculated on each chunk.
 function recordGeminiUsage(usageMeta, state) {
   const previousUsage = state.usage;
-  const promptTokenCountRaw =
-    typeof usageMeta.promptTokenCount === "number" &&
-    Number.isFinite(usageMeta.promptTokenCount) &&
-    usageMeta.promptTokenCount >= 0
-      ? usageMeta.promptTokenCount
-      : (previousUsage?.prompt_tokens ?? 0);
-  const hasCachedCount = Object.prototype.hasOwnProperty.call(usageMeta, "cachedContentTokenCount");
-  const reportedCachedTokens = usageMeta.cachedContentTokenCount;
-  const cachedTokens =
-    typeof reportedCachedTokens === "number" &&
-    Number.isFinite(reportedCachedTokens) &&
-    reportedCachedTokens >= 0 &&
-    reportedCachedTokens <= promptTokenCountRaw
-      ? reportedCachedTokens
-      : undefined;
-  // Like the candidates count below, a snapshot that omits the thoughts count keeps the last one.
-  if (
-    typeof usageMeta.thoughtsTokenCount === "number" &&
-    Number.isFinite(usageMeta.thoughtsTokenCount) &&
-    usageMeta.thoughtsTokenCount >= 0
-  ) {
-    state.geminiThoughtsTokens = usageMeta.thoughtsTokenCount;
-  }
-  const thoughtsTokens = state.geminiThoughtsTokens ?? 0;
-  // Carry the candidates count itself: previousUsage.completion_tokens already holds
-  // candidates + thoughts, so reusing it here counted the thoughts twice.
-  if (
-    typeof usageMeta.candidatesTokenCount === "number" &&
-    Number.isFinite(usageMeta.candidatesTokenCount) &&
-    usageMeta.candidatesTokenCount >= 0
-  ) {
-    state.geminiCandidatesTokens = usageMeta.candidatesTokenCount;
-  }
-  let candidatesTokens = state.geminiCandidatesTokens ?? 0;
-  // Only provider-reported totals carry across snapshots. A derived total is
-  // recalculated from the current prompt and completion counts on each chunk.
-  const reportedTotalTokens = usageMeta.totalTokenCount;
-  if (
-    typeof reportedTotalTokens === "number" &&
-    Number.isFinite(reportedTotalTokens) &&
-    reportedTotalTokens >= 0
-  ) {
-    state.geminiReportedTotalTokens = reportedTotalTokens;
-  }
-  const totalTokens = state.geminiReportedTotalTokens ?? 0;
-
   // prompt_tokens = promptTokenCount (includes cached tokens, matching claude-to-openai.js behavior)
-  const promptTokens = promptTokenCountRaw;
-
+  const promptTokens = geminiCount(usageMeta.promptTokenCount) ?? previousUsage?.prompt_tokens ?? 0;
+  state.geminiThoughtsTokens =
+    geminiCount(usageMeta.thoughtsTokenCount) ?? state.geminiThoughtsTokens;
+  state.geminiCandidatesTokens =
+    geminiCount(usageMeta.candidatesTokenCount) ?? state.geminiCandidatesTokens;
+  state.geminiReportedTotalTokens =
+    geminiCount(usageMeta.totalTokenCount) ?? state.geminiReportedTotalTokens;
+  const thoughtsTokens = state.geminiThoughtsTokens ?? 0;
+  const totalTokens = state.geminiReportedTotalTokens ?? 0;
+  let candidatesTokens = state.geminiCandidatesTokens ?? 0;
   // Fallback calculation if candidatesTokenCount is 0 but totalTokenCount exists
   if (candidatesTokens === 0 && totalTokens > 0) {
-    candidatesTokens = totalTokens - promptTokenCountRaw - thoughtsTokens;
-    if (candidatesTokens < 0) candidatesTokens = 0;
+    candidatesTokens = Math.max(0, totalTokens - promptTokens - thoughtsTokens);
   }
-
   // completion_tokens = candidatesTokenCount + thoughtsTokenCount (match Go code)
   const completionTokens = candidatesTokens + thoughtsTokens;
-
-  const previousCachedTokens = previousUsage?.prompt_tokens_details?.cached_tokens;
-
-  // Usage snapshots are cumulative. Keep the latest valid cache count, and do
-  // not erase it when a later snapshot omits cache metadata.
-  const effectiveCachedTokens =
-    cachedTokens ??
-    (!hasCachedCount &&
-    typeof previousCachedTokens === "number" &&
-    previousCachedTokens <= promptTokens
-      ? previousCachedTokens
-      : undefined);
-  const cacheEvidence = !hasCachedCount
-    ? "unreported"
-    : cachedTokens === undefined
-      ? "invalid"
-      : cachedTokens > 0
-        ? "hit"
-        : "miss";
+  const { cacheEvidence, effectiveCachedTokens } = geminiCacheUsage(
+    usageMeta,
+    promptTokens,
+    previousUsage
+  );
   state.cacheEvidence = cacheEvidence;
   state.usage = {
     prompt_tokens: promptTokens,
@@ -416,16 +390,11 @@ function recordGeminiUsage(usageMeta, state) {
     total_tokens: totalTokens || promptTokens + completionTokens,
   };
   if (typeof effectiveCachedTokens === "number") {
-    state.usage.prompt_tokens_details = {
-      cached_tokens: effectiveCachedTokens,
-    };
+    state.usage.prompt_tokens_details = { cached_tokens: effectiveCachedTokens };
   }
-
   // Add completion_tokens_details if reasoning tokens exist
   if (thoughtsTokens > 0) {
-    state.usage.completion_tokens_details = {
-      reasoning_tokens: thoughtsTokens,
-    };
+    state.usage.completion_tokens_details = { reasoning_tokens: thoughtsTokens };
   }
 }
 
