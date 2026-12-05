@@ -997,7 +997,7 @@ test("provider models route retries Antigravity discovery endpoints before retur
 
     assert.equal(init.method, "POST");
     assert.equal(init.headers.Authorization, "Bearer ag-access");
-    assert.match(init.headers["User-Agent"], /^antigravity\/ide\/1\.22\.2 /);
+    assert.match(init.headers["User-Agent"], /^antigravity\/hub\/1\.22\.2 /);
     assert.equal(init.headers["x-goog-api-client"], undefined);
     // Use a model id that is in the current user-callable Antigravity allowlist, otherwise
     // filterUserCallableAntigravityModels() drops it and discovery silently yields 0 models
@@ -1006,9 +1006,10 @@ test("provider models route retries Antigravity discovery endpoints before retur
       models: [
         { id: "gemini-3.1-pro-high", displayName: "Gemini 3.1 Pro (High)" },
         { id: "gemini-pro-agent", displayName: "Gemini 3.1 Pro (High)" },
-        { id: "gemini-3.8-flash-high", displayName: "Gemini 3.8 Flash High" },
-        { id: "gemini-3.8-flash-medium", displayName: "Gemini 3.8 Flash Medium" },
-        { id: "gemini-3.8-flash-high", displayName: "Gemini 3.8 Flash High" },
+        { id: "gemini-4-neon-xhigh", displayName: "upstream-neon-xhigh" },
+        { id: "gemini-4-hydrogen-high", displayName: "Gemini 4 Hydrogen High" },
+        { id: "gemini-4-hydrogen-medium", displayName: "Gemini 4 Hydrogen Medium" },
+        { id: "gemini-4-hydrogen-high", displayName: "Gemini 4 Hydrogen High" },
         { id: "gemini-3.6-flash-high", displayName: "upstream-3.6-high" },
         { id: "gemini-3.6-flash-medium", displayName: "upstream-3.6-medium" },
         { id: "gemini-3.6-flash-low", displayName: "upstream-3.6-low" },
@@ -1041,16 +1042,16 @@ test("provider models route retries Antigravity discovery endpoints before retur
   // Antigravity Gemini ids declare inline media input (Cloud Code generateContent).
   const media = ["text", "image", "audio", "video", "pdf"];
   assert.deepEqual(body.models, [
-    // Callable aliases and repeated upstream IDs keep their shared catalog display names.
-    { id: "gemini-3.1-pro-high", name: "Gemini 3.1 Pro (High)", supportedInputTypes: media },
-    { id: "gemini-pro-agent", name: "Gemini 3.1 Pro (High)", supportedInputTypes: media },
-    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)", supportedInputTypes: media },
+    // Retired ids are dropped; callable and repeated upstream IDs keep their shared catalog
+    // display names and come back in catalog order, whatever order the upstream used.
+    { id: "gemini-4-neon-xhigh", name: "Gemini 4 Neon (Extra High)", supportedInputTypes: media },
+    { id: "gemini-4-hydrogen-high", name: "Gemini 4 Hydrogen (High)", supportedInputTypes: media },
+    { id: "gemini-4-hydrogen-high", name: "Gemini 4 Hydrogen (High)", supportedInputTypes: media },
     {
-      id: "gemini-3.8-flash-medium",
-      name: "Gemini 3.8 Flash (Medium)",
+      id: "gemini-4-hydrogen-medium",
+      name: "Gemini 4 Hydrogen (Medium)",
       supportedInputTypes: media,
     },
-    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)", supportedInputTypes: media },
   ]);
 });
 
@@ -1121,7 +1122,11 @@ test("provider models route falls back through all Antigravity discovery endpoin
     body.models.some((model) => model.id === "gemini-3.1-pro-high"),
     false
   );
-  assert.ok(body.models.some((model) => model.id === "gemini-pro-agent"));
+  assert.equal(
+    body.models.some((model) => model.id === "gemini-pro-agent"),
+    false
+  );
+  assert.ok(body.models.some((model) => model.id === "gemini-4-hydrogen-high"));
   assert.equal(
     body.models.some((model) => model.id === "gemini-3-pro-preview"),
     false

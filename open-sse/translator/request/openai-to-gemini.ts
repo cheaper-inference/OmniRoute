@@ -1139,6 +1139,15 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
 
   if (isClaude) {
     cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(body);
+  } else {
+    // openaiToGeminiBase capped the budget with the provider-neutral spec. Antigravity serves
+    // some models with a higher limit (Gemini 4: 262144 vs 65536), so cap again from the
+    // caller's request with the Antigravity catalog.
+    const antigravityCap = capMaxOutputTokens(
+      { provider: "antigravity", model },
+      (body.max_tokens ?? body.max_completion_tokens) as number | undefined
+    );
+    if (antigravityCap !== null) cloudCodeRequest.generationConfig.maxOutputTokens = antigravityCap;
   }
 
   const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials);

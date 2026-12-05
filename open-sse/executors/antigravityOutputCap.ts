@@ -10,13 +10,14 @@ import { isDiscoverableAntigravityModelId } from "../config/antigravityModelAlia
  * backend rejects with HTTP 400 "Invalid Argument". 16384 was the ceiling
  * confirmed safe at the time, via successful 200 OK runs with
  * claude-sonnet-4-6 and gemini-pro-agent across both Ask and Agent modes.
+ * Google has since removed both models.
  *
- * Both of those models are catalogue-known today, so neither one reaches this
- * constant anymore: they get their own declared limit via
- * `resolveAntigravityOutputCap` (65536 and 65535, respectively). The higher
- * limit holds against the live upstream. A gemini-3.7-flash-high request came
- * back with completion_tokens 16754 and finish_reason "stop", which exceeds
- * 16384 on its own and so cannot be an artifact of thinking-token accounting.
+ * Every model in the catalogue gets its own declared limit via
+ * `resolveAntigravityOutputCap`, so only an unknown id reaches this constant.
+ * Limits above 16384 hold against the live upstream: a gemini-3.7-flash-high
+ * request came back with completion_tokens 16754 and finish_reason "stop",
+ * which exceeds 16384 on its own and so cannot be an artifact of
+ * thinking-token accounting.
  *
  * Note also that #779 was reported against Copilot Chat in Agent mode, a path
  * that does not reach this executor, so 16384 arrived with that port rather
@@ -31,10 +32,10 @@ export const MAX_ANTIGRAVITY_OUTPUT_TOKENS = 16384;
  * The output ceiling this specific model accepts, or the conservative
  * fallback above when the id is not in the catalogue.
  *
- * The declared limits are not uniform: most Antigravity models publish
- * 65535 or 65536, but gpt-oss-120b-medium publishes 32768. A single global
- * ceiling either starves the first group or lets an oversized request
- * through to the second, so the number has to come from the model.
+ * The declared limits are not uniform: the Gemini 4 tiers publish 262144 and the
+ * Claude 5.5 tiers 128000 (`:fetchAvailableModels` on a consumer account, 2026-12-05).
+ * A single global ceiling either starves Gemini 4 or lets an oversized request through
+ * to Claude, so the number has to come from the model.
  */
 export function resolveAntigravityOutputCap(modelId: string | null | undefined): number {
   const id = typeof modelId === "string" ? modelId.trim() : "";
@@ -50,8 +51,8 @@ export function resolveAntigravityOutputCap(modelId: string | null | undefined):
       : MAX_ANTIGRAVITY_OUTPUT_TOKENS;
   } catch {
     // DB not available (build phase, transient error) -- fall through to the
-    // conservative fallback, the same guard cleanModelName uses above for
-    // its own MITM alias lookup.
+    // conservative fallback, the same guard cleanModelName uses for its own
+    // MITM alias lookup.
     return MAX_ANTIGRAVITY_OUTPUT_TOKENS;
   }
 }

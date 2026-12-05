@@ -56,13 +56,14 @@ const idOf = (selected: unknown): string | null => {
   return typeof id === "string" ? id : null;
 };
 
-const OLD = ["claude-opus-4-6-thinking", "claude-sonnet-4-6"];
-const ULTRA = [...OLD, OPUS55, "claude-opus-5-5-high"];
+// Hydrogen is on every plan; the 5.5 Claude models are Ultra-only.
+const EVERY_PLAN = ["gemini-4-hydrogen-high", "gemini-4-hydrogen-low"];
+const ULTRA = [...EVERY_PLAN, OPUS55, "claude-opus-5-5-high"];
 
 test("a 5.5 request skips the accounts whose plan does not list it", async () => {
   await resetStorage();
-  const pro1 = await account("pro1", 1, OLD);
-  const pro2 = await account("pro2", 2, OLD);
+  const pro1 = await account("pro1", 1, EVERY_PLAN);
+  const pro2 = await account("pro2", 2, EVERY_PLAN);
   const ultra = await account("ultra", 3, ULTRA);
 
   const first = await auth.getProviderCredentials(PROVIDER, null, null, OPUS55);
@@ -75,22 +76,25 @@ test("a 5.5 request skips the accounts whose plan does not list it", async () =>
   assert.notEqual(idOf(next), pro2);
 });
 
-test("a model every account lists keeps all accounts eligible (4.6 failover intact)", async () => {
+test("a model every account lists keeps all accounts eligible (Hydrogen failover intact)", async () => {
   await resetStorage();
   const a = await account("a", 1, ULTRA);
-  const b = await account("b", 2, OLD);
+  const b = await account("b", 2, EVERY_PLAN);
 
   assert.equal(
-    idOf(await auth.getProviderCredentials(PROVIDER, null, null, "claude-sonnet-4-6")),
+    idOf(await auth.getProviderCredentials(PROVIDER, null, null, "gemini-4-hydrogen-high")),
     a
   );
-  assert.equal(idOf(await auth.getProviderCredentials(PROVIDER, a, null, "claude-sonnet-4-6")), b);
+  assert.equal(
+    idOf(await auth.getProviderCredentials(PROVIDER, a, null, "gemini-4-hydrogen-high")),
+    b
+  );
 });
 
 test("fails open when no account advertises the model (stale or incomplete lists)", async () => {
   await resetStorage();
-  const a = await account("a", 1, OLD);
-  await account("b", 2, OLD);
+  const a = await account("a", 1, EVERY_PLAN);
+  await account("b", 2, EVERY_PLAN);
 
   const selected = await auth.getProviderCredentials(PROVIDER, null, null, "claude-opus-9-9-low");
   assert.equal(idOf(selected), a, "an unlisted model must not empty the pool");
@@ -119,7 +123,7 @@ test("inventoryOrFailOpen: keeps the inventory only when some account advertises
 
 test("an account the operator pinned is not vetoed, but a combo-derived pin still is", async () => {
   await resetStorage();
-  const pro = await account("pro", 1, OLD);
+  const pro = await account("pro", 1, EVERY_PLAN);
   const ultra = await account("ultra", 2, ULTRA);
 
   const pinned = await auth.getProviderCredentials(PROVIDER, null, null, OPUS55, {
@@ -141,10 +145,10 @@ test("an account the operator pinned is not vetoed, but a combo-derived pin stil
   assert.equal(idOf(automatic), ultra, "automatic selection still follows the live inventory");
 });
 
-test("a model only the agy accounts list (Gemini 4 Argon) skips the antigravity-provider accounts", async () => {
+test("a model only the agy accounts list (Gemini 4 Neon) skips the antigravity-provider accounts", async () => {
   await resetStorage();
-  const ARGON = "gemini-4-argon-low";
-  const proAccount = await account("pro", 1, OLD);
+  const NEON = "gemini-4-neon-low";
+  const proAccount = await account("pro", 1, EVERY_PLAN);
   const agy = (await providersDb.createProviderConnection({
     provider: "agy",
     authType: "oauth",
@@ -154,18 +158,18 @@ test("a model only the agy accounts list (Gemini 4 Argon) skips the antigravity-
     isActive: true,
   })) as { id: string };
   await modelsDb.replaceSyncedAvailableModelsForConnection("agy", agy.id, [
-    { id: ARGON, name: ARGON },
-    ...OLD.map((id) => ({ id, name: id })),
+    { id: NEON, name: NEON },
+    ...EVERY_PLAN.map((id) => ({ id, name: id })),
   ]);
 
-  const first = await auth.getProviderCredentials(PROVIDER, null, null, ARGON);
-  assert.equal(idOf(first), agy.id, "only the agy account advertises Argon");
+  const first = await auth.getProviderCredentials(PROVIDER, null, null, NEON);
+  assert.equal(idOf(first), agy.id, "only the agy account advertises Neon");
   assert.notEqual(idOf(first), proAccount);
 });
 
 test("an inactive or deleted account's leftover synced row does not empty the pool", async () => {
   await resetStorage();
-  const active = await account("active-pro", 1, OLD);
+  const active = await account("active-pro", 1, EVERY_PLAN);
   // A disabled Ultra account keeps its synced row after being switched off.
   const disabled = (await providersDb.createProviderConnection({
     provider: PROVIDER,
@@ -197,8 +201,8 @@ test("an inactive or deleted account's leftover synced row does not empty the po
 
 test("a combo pin on an antigravity account still sees the agy inventory for an agy-only model", async () => {
   await resetStorage();
-  const ARGON = "gemini-4-argon-low";
-  const proAccount = await account("pro", 1, OLD);
+  const NEON = "gemini-4-neon-low";
+  const proAccount = await account("pro", 1, EVERY_PLAN);
   const agy = (await providersDb.createProviderConnection({
     provider: "agy",
     authType: "oauth",
@@ -208,20 +212,20 @@ test("a combo pin on an antigravity account still sees the agy inventory for an 
     isActive: true,
   })) as { id: string };
   await modelsDb.replaceSyncedAvailableModelsForConnection("agy", agy.id, [
-    { id: ARGON, name: ARGON },
-    ...OLD.map((id) => ({ id, name: id })),
+    { id: NEON, name: NEON },
+    ...EVERY_PLAN.map((id) => ({ id, name: id })),
   ]);
 
-  const comboTarget = await auth.getProviderCredentials(PROVIDER, null, null, ARGON, {
+  const comboTarget = await auth.getProviderCredentials(PROVIDER, null, null, NEON, {
     forcedConnectionId: proAccount,
   });
   assert.equal(
     idOf(comboTarget),
     null,
-    "the agy account lists Argon, so a combo step pinned to the antigravity account is skipped"
+    "the agy account lists Neon, so a combo step pinned to the antigravity account is skipped"
   );
 
-  const operatorPinned = await auth.getProviderCredentials(PROVIDER, null, null, ARGON, {
+  const operatorPinned = await auth.getProviderCredentials(PROVIDER, null, null, NEON, {
     forcedConnectionId: proAccount,
     explicitConnectionPin: true,
   });
@@ -233,8 +237,8 @@ test("a combo pin on an antigravity account still sees the agy inventory for an 
 test("a Gemini 4 Carbon request (bare or tiered) skips accounts whose plan does not list it", async () => {
   await resetStorage();
   const CARBON_TIERS = ["gemini-4-carbon-low", "gemini-4-carbon-medium", "gemini-4-carbon-high"];
-  const pro = await account("pro-user", 1, [...OLD, "gemini-4-argon-medium"]);
-  const ultra = await account("ultra-user", 2, [...OLD, ...CARBON_TIERS]);
+  const pro = await account("pro-user", 1, [...EVERY_PLAN, "gemini-4-neon-medium"]);
+  const ultra = await account("ultra-user", 2, [...EVERY_PLAN, ...CARBON_TIERS]);
 
   const bareSelect = await auth.getProviderCredentials(PROVIDER, null, null, "gemini-4-carbon");
   assert.equal(

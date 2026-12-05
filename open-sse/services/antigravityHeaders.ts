@@ -57,6 +57,11 @@ export const ANTIGRAVITY_IDE_NODE_X_GOOG_API_CLIENT = "gl-node/22.21.1";
 // darwin/arm64 regardless of the host OmniRoute happens to run on (#8098). The IDE /
 // CLI / IDE-Node User-Agent split (#8013) is preserved — only the platform token is fixed.
 //
+// The IDE does not talk to Cloud Code itself: it spawns the same Go binary as the CLI in
+// hub mode (`agy --hub`), and every request carries the hub's User-Agent. Captured live from
+// Antigravity IDE 2.9.0 on macOS arm64:
+// `antigravity/hub/2.38.0 (aidev_client; os_type=darwin; arch=arm64; cl=1036773067)`.
+//
 // The CLI path (agy, a Go binary) has no such constraint: it reports the real host in
 // Go's runtime.GOOS/GOARCH dialect, captured live from `agy 1.4.4` on Windows x64 as
 // `os_type=windows; arch=amd64`. Node's own names ("win32"/"x64") are a giveaway.
@@ -93,23 +98,34 @@ export function resolveAntigravityGoPlatform(
   };
 }
 
-// `cl` is Google's internal Piper changelist for the build that shipped a given CLI
-// version — not derivable from the version, and not exposed by the public manifests
-// (only version/url/sha512 are). Seeded from the native capture; refresh when bumping.
-const ANTIGRAVITY_KNOWN_CHANGELISTS: Record<string, string> = {
-  "1.4.4": "1003595037",
-};
+// One released build of the Go binary. The CLI and the hub are the same binary, so a build
+// pins its CLI version, its hub version and its changelist together. `changelist` is
+// Google's internal Piper changelist: not derivable from a version and not exposed by the
+// public manifests. Read it from the build stamp inside the released `agy` binary
+// ("changelist N with baseline N") and add a row when bumping the version floors.
+const ANTIGRAVITY_KNOWN_BUILDS: ReadonlyArray<{ cli: string; hub: string; changelist: string }> = [
+  { cli: "1.5.25", hub: "2.38.0", changelist: "1036773067" },
+];
+
+function resolveBuildChangelist(product: "cli" | "hub", version: string): string | null {
+  const override = process.env.ANTIGRAVITY_CLI_CL?.trim();
+  if (override) return override;
+  return ANTIGRAVITY_KNOWN_BUILDS.find((build) => build[product] === version)?.changelist ?? null;
+}
 
 /**
- * Resolve the CLI build changelist: explicit override, then the known-version table.
+ * Resolve the build changelist for a CLI version: explicit override, then the known builds.
  * Returns `null` when the version has no recorded changelist, so the caller omits `cl=`
  * entirely — a stale changelist paired with a newer version is a worse fingerprint than
  * no changelist at all.
  */
 export function resolveAntigravityCliChangelist(version: string): string | null {
-  const override = process.env.ANTIGRAVITY_CLI_CL?.trim();
-  if (override) return override;
-  return ANTIGRAVITY_KNOWN_CHANGELISTS[version] ?? null;
+  return resolveBuildChangelist("cli", version);
+}
+
+/** The same lookup for a hub version, which is what the IDE profile advertises. */
+export function resolveAntigravityHubChangelist(version: string): string | null {
+  return resolveBuildChangelist("hub", version);
 }
 
 function withOptionalBearerAuth(
@@ -122,8 +138,12 @@ function withOptionalBearerAuth(
   return headers;
 }
 
-export function antigravityIdeUserAgent(version = getCachedAntigravityIdeVersion()): string {
-  return `antigravity/ide/${version} ${ANTIGRAVITY_OS_TYPE}/${ANTIGRAVITY_ARCH}`;
+export function antigravityIdeUserAgent(
+  version = getCachedAntigravityIdeVersion(),
+  changelist = resolveAntigravityHubChangelist(version)
+): string {
+  const clToken = changelist ? `; cl=${changelist}` : "";
+  return `antigravity/hub/${version} (aidev_client; os_type=${ANTIGRAVITY_OS_TYPE}; arch=${ANTIGRAVITY_ARCH}${clToken})`;
 }
 
 export function antigravityCliUserAgent(

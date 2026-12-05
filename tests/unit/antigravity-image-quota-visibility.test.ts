@@ -15,10 +15,8 @@ process.env.API_KEY_SECRET = "test-ag-image-quota-secret";
 
 const core = await import("../../src/lib/db/core.ts");
 const { getUsageForProvider } = await import("../../open-sse/services/usage.ts");
-const {
-  isDiscoverableAntigravityModelId,
-  isUserVisibleAntigravityQuotaModelId,
-} = await import("../../open-sse/config/antigravityModelAliases.ts");
+const { isDiscoverableAntigravityModelId, isUserVisibleAntigravityQuotaModelId } =
+  await import("../../open-sse/config/antigravityModelAliases.ts");
 const originalFetch = globalThis.fetch;
 
 const RESET_IN_2_HOURS = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
@@ -34,7 +32,7 @@ test("image quota visibility stays separate from chat discovery", () => {
   assert.equal(isUserVisibleAntigravityQuotaModelId("gemini-3.1-flash-image"), true);
   assert.equal(isUserVisibleAntigravityQuotaModelId("gemini-3-pro-image-preview"), true);
 
-  assert.equal(isUserVisibleAntigravityQuotaModelId("gemini-3.8-flash-high"), true);
+  assert.equal(isUserVisibleAntigravityQuotaModelId("gemini-4-hydrogen-high"), true);
   assert.equal(isUserVisibleAntigravityQuotaModelId("gemini-3.1-flash-tts-preview"), false);
   assert.equal(isUserVisibleAntigravityQuotaModelId("tab_flash_lite_preview"), false);
   assert.equal(isUserVisibleAntigravityQuotaModelId("gemini-3.5-flash-preview"), false);

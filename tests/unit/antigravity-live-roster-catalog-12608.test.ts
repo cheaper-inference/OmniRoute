@@ -9,6 +9,10 @@
  * the shared `-tiered` Flash ids (3.6, 3.7, 3.8) and `gemini-3-flash`, and no
  * `gemini-3.7-flash-high|medium|low`. A mocked roster proves the code matches THIS shape; it
  * cannot prove Google still answers that way.
+ *
+ * Google later removed nine of those rows from the roster (RETIRED_SINCE_ROSTER_IDS below).
+ * They are now in ANTIGRAVITY_RETIRED_MODEL_IDS, so discovery hides them even when an account
+ * still lists them.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -56,14 +60,22 @@ const LIVE_ROSTER_IDS = [
   "claude-opus-5-5-high",
 ] as const;
 
-// Served-and-observed ids the refresh must NOT hide (the PR retired these three).
-const LIVE_FLASH_IDS_THAT_MUST_STAY = [
+// Rows of the #15568 roster that Google has since removed: hidden even though the stub lists them.
+const RETIRED_SINCE_ROSTER_IDS = [
+  "claude-sonnet-4-6",
   "gemini-3.7-flash-tiered",
+  "gemini-3.1-flash-lite",
+  "gemini-3.1-pro-low",
+  "gemini-3.8-flash-tiered",
+  "claude-opus-4-6-thinking",
+  "gemini-pro-agent",
+  "gpt-oss-120b-medium",
+  "gemini-3.1-pro-high",
+  // The upstream still returns these with a quota bucket, but leaves them out of
+  // `agentModelSorts`: the consumer clients do not offer them in the model selector.
   "gemini-3.6-flash-tiered",
   "gemini-3-flash",
-  "gemini-3.1-flash-lite",
   "gemini-3.5-flash-lite",
-  "gemini-3.8-flash-tiered",
 ] as const;
 
 // Absent from the captured roster AND already retired/non-chat: must stay hidden.
@@ -131,31 +143,24 @@ test.after(() => {
 });
 
 for (const provider of ["antigravity", "agy"] as const) {
-  test(`#12608 ${provider}: discovery keeps every served shared -tiered/Flash id from the live roster`, async () => {
-    const discovered = await discover(provider);
-    for (const id of LIVE_FLASH_IDS_THAT_MUST_STAY) {
-      assert.ok(discovered.has(id), `${provider}: ${id} is served live and must stay discoverable`);
-    }
-  });
-
   test(`#12608 ${provider}: discovery still hides stale / non-chat ids absent from the live roster`, async () => {
     const discovered = await discover(provider);
     for (const id of STALE_IDS_THAT_STAY_HIDDEN) {
       assert.equal(discovered.has(id), false, `${provider}: ${id} must stay hidden`);
     }
   });
-}
 
-test("#12608 the 3.7 display tiers alias to a -tiered id that discovery does not hide", async () => {
-  const { resolveAntigravityModelId } =
-    await import("../../open-sse/config/antigravityModelAliases.ts");
-  for (const display of ["gemini-3.7-flash", "gemini-3.7-flash-high", "gemini-3.7-flash-low"]) {
-    const upstream = resolveAntigravityModelId(display);
-    assert.equal(upstream, "gemini-3.7-flash-tiered");
-    assert.equal(isDiscoverableAntigravityModelId(upstream), true, "alias target must stay listed");
-    assert.equal(isDiscoverableAgyModelId(upstream), true, "alias target must stay listed (agy)");
-  }
-});
+  test(`${provider}: discovery hides roster ids Google removed after #15568`, async () => {
+    const discovered = await discover(provider);
+    for (const id of RETIRED_SINCE_ROSTER_IDS) {
+      assert.equal(discovered.has(id), false, `${provider}: ${id} is retired and must be hidden`);
+    }
+    // The Claude 5.5 rows of the same roster are still served and stay listed.
+    for (const id of LIVE_ROSTER_IDS.filter((rosterId) => rosterId.includes("-5-5-"))) {
+      assert.ok(discovered.has(id), `${provider}: ${id} is served live and must stay discoverable`);
+    }
+  });
+}
 
 test("#12608 AGY keeps the quota rows of image-only models (no regression from the chat-only pattern)", () => {
   for (const id of ["gemini-3.1-flash-image", "gemini-3-pro-image-preview"]) {

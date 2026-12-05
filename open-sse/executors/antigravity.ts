@@ -1,6 +1,5 @@
 import { selectHttpResponse } from "../utils/providerHttpAttempts.ts";
 import crypto, { randomUUID } from "crypto";
-import { isAntigravityPreResponseTimeout } from "../services/antigravityTimeout.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -43,10 +42,7 @@ import {
 } from "../services/antigravityProjectBootstrap.ts";
 import { persistDiscoveredAntigravityProjectId } from "../services/antigravityProjectPersist.ts";
 import { markAntigravityMissingCloudCodeProject } from "../services/antigravityProjectPersistence.ts";
-import {
-  getAntigravityModelFallbacks,
-  selectAntigravityEffortTier,
-} from "../config/antigravityModelAliases.ts";
+import { selectAntigravityEffortTier } from "../config/antigravityModelAliases.ts";
 import {
   shouldStripCloudCodeThinking,
   stripCloudCodeThinkingConfig,
@@ -80,10 +76,6 @@ import {
   type SafeAntigravityLog,
 } from "./antigravity/executeAttempt.ts";
 import {
-  handleAntigravityFallbackChainError,
-  handleAntigravityFallback400,
-} from "./antigravity/proFallbackChain.ts";
-import {
   getAntigravityClientProfile,
   resolveAntigravityClientVersion,
 } from "../services/antigravityClientProfile.ts";
@@ -103,7 +95,7 @@ const LONG_RETRY_THRESHOLD_MS = 60_000;
 // infra hiccups ("Agent execution terminated", "high traffic", capacity errors).
 const ANTIGRAVITY_TRANSIENT_RETRY_MAX_MS = 15_000;
 // Bounded per-URL auto-retry count for both the Retry-After-driven short retry and
-// the no-Retry-After transient/429 backoff loop in executeOnce().
+// the no-Retry-After transient/429 backoff loop in execute().
 const MAX_AUTO_RETRIES = 3;
 
 export function resolveAntigravityBodyRetryHint(
@@ -673,10 +665,6 @@ export type AntigravityExecuteInput = ExecuteInput & {
   quotaAutoPing?: boolean;
 };
 
-function resolveAntigravityFallbackChain(input: AntigravityExecuteInput, upstreamModel: string) {
-  return input.quotaAutoPing ? [] : getAntigravityModelFallbacks(upstreamModel);
-}
-
 /** Base per-url-index attempt context, before the request has been sent. */
 type AntigravityAttemptContext = {
   url: string;
@@ -722,7 +710,7 @@ type AntigravityRateLimitContext = AntigravityAttemptContext & {
 };
 
 /**
- * Outcome of handling a 429/503 response — tells executeOnce()'s loop what to do next.
+ * Outcome of handling a 429/503 response — tells execute()'s loop what to do next.
  * `lastStatus` mirrors the original inline code, which only updated the outer
  * `lastStatus` variable when NOT retrying the same url (i.e. on retryNextUrl/fallthrough,
  * never on the bounded-short-retry or transient-auto-retry same-url paths).
@@ -733,7 +721,7 @@ type AntigravityRateLimitOutcome =
   | { action: "retryNextUrl"; lastStatus: number }
   | { action: "fallthrough"; retryMs: number | null; lastStatus: number };
 
-/** Outcome of one full per-url attempt in executeOnce() — return a result, or retry. */
+/** Outcome of one full per-url attempt in execute() — return a result, or retry. */
 type AntigravityAttemptOutcome =
   | { action: "return"; result: SsePassthroughResult }
   | { action: "retry"; sameUrl: boolean; lastStatus?: number };
@@ -767,9 +755,9 @@ export class AntigravityExecutor extends BaseExecutor {
     void model;
     const baseUrls = this.getBaseUrls();
     const baseUrl = baseUrls[urlIndex] || baseUrls[0];
-    // Always use streaming endpoint — the non-streaming `generateContent` causes
-    // upstream 400 errors for some models (e.g. gpt-oss-120b-medium) because the
-    // Cloud Code API internally converts to OpenAI format and injects
+    // Always use streaming endpoint — the non-streaming `generateContent` caused
+    // upstream 400 errors for gpt-oss-120b-medium (since removed by Google) because
+    // the Cloud Code API internally converted to OpenAI format and injected
     // stream_options without setting stream=true.  chatCore already handles
     // SSE→JSON conversion for non-streaming client requests.
     return `${baseUrl}/v1internal:streamGenerateContent?alt=sse`;
@@ -777,14 +765,11 @@ export class AntigravityExecutor extends BaseExecutor {
 
   buildHeaders(credentials: AntigravityCredentials, _stream = true): Record<string, string> {
     const clientProfile = getAntigravityClientProfile(credentials);
+    // Both official clients are the same Go binary (the IDE runs it in hub mode): it requests
+    // SSE through `?alt=sse` alone and sends no Accept header.
     const raw: Record<string, string> = {
       ...getAntigravityContentHeaders(clientProfile, credentials.accessToken),
     };
-    // The native Go CLI requests SSE through `?alt=sse` alone and sends no Accept header;
-    // only the IDE/Electron profile advertises `text/event-stream`.
-    if (clientProfile !== "cli") {
-      raw.Accept = "text/event-stream";
-    }
     // Scrub proxy/fingerprint headers that reveal non-native traffic
     return scrubProxyAndFingerprintHeaders(raw);
   }
@@ -794,7 +779,6 @@ export class AntigravityExecutor extends BaseExecutor {
     body: unknown,
     _stream: boolean,
     credentials: AntigravityCredentials,
-    modelIdOverride?: string,
     signal?: AbortSignal
   ): Promise<AntigravityRequestEnvelope | Response> {
     // Project ID resolution: prefer OAuth-stored projectId over incoming body.project
@@ -921,12 +905,7 @@ export class AntigravityExecutor extends BaseExecutor {
       return resp as unknown as never;
     }
 
-    const upstreamModel = await cleanModelName(
-      model,
-      modelIdOverride,
-      this.provider,
-      credentials?.connectionId
-    );
+    const upstreamModel = await cleanModelName(model, this.provider);
     const isClaude = upstreamModel.toLowerCase().includes("claude");
     // #10104: newer Gemini endpoints reject a request ending on a `model` turn with
     // HTTP 400 "Requests ending with a model turn are not supported" — the same
@@ -1016,7 +995,7 @@ export class AntigravityExecutor extends BaseExecutor {
         ? stripTrailingAntigravityAssistantTurn(
             normalizeAntigravityGeminiSystemInstruction(rawTransformedRequest)
           )
-        : // Other chat models (gemini-4-argon-high, gpt-oss-120b-medium): no trailing-turn strip
+        : // Other chat models (the Gemini 4 family): no trailing-turn strip
           // and no identity rewrite, but empty system parts are rejected the same way.
           dropEmptyAntigravitySystemParts(rawTransformedRequest);
 
@@ -1291,8 +1270,8 @@ export class AntigravityExecutor extends BaseExecutor {
 
     // Guard against indefinite hangs when the upstream sends headers but
     // stalls on the body.  Inherit the global FETCH_TIMEOUT_MS (default 600 s,
-    // overridable via env) so reasoning-heavy models (gemini-3.1-pro-high on
-    // large prompts) are not killed by a hardcoded 120 s ceiling.
+    // overridable via env) so reasoning-heavy models on large prompts are not
+    // killed by a hardcoded 120 s ceiling.
     const SSE_COLLECT_TIMEOUT_MS = FETCH_TIMEOUT_MS;
 
     const collect = async () => {
@@ -1398,18 +1377,6 @@ export class AntigravityExecutor extends BaseExecutor {
     return collect();
   }
 
-  /**
-   * #3786 — Drive the per-request Pro-family upstream-id FALLBACK CHAIN.
-   *
-   * The upstream silently renamed the Gemini 3.1 Pro-high id (HTTP 400 on the old id) and the
-   * live id cannot be known from static analysis (competitor proxies disagree). When the
-   * resolved upstream id has a fallback chain (see ANTIGRAVITY_PRO_FALLBACK_CHAINS) we try the
-   * requested id first and, ONLY on a 400, retry the next candidate until one succeeds (2xx)
-   * or the chain is exhausted — then the original 400 surfaces (sanitized, hard rule #12).
-   *
-   * Off the happy path entirely: a model with no chain, or whose first id is not a 400, makes
-   * exactly the same single call as before (zero extra upstream requests).
-   */
   async execute(input: AntigravityExecuteInput) {
     // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
     // account offers them in the native app/CLI. Select the CLI transport for
@@ -1428,84 +1395,7 @@ export class AntigravityExecutor extends BaseExecutor {
         },
       };
     }
-    const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
-    await resolveAntigravityClientVersion(getAntigravityClientProfile(input.credentials));
-
-    // Look up the chain by the NORMALLY-resolved upstream id (honours MITM/static aliases).
-    // If a MITM alias remapped the id away from a known Pro tier, no chain applies → fast path.
-    const resolvedUpstreamId = await cleanModelName(
-      input.model,
-      undefined,
-      this.provider,
-      input.credentials.connectionId
-    );
-    const chain = resolveAntigravityFallbackChain(input, resolvedUpstreamId);
-
-    if (chain.length <= 1) {
-      // No fallback chain (flash, claude, plain pro, unknown) → single attempt, unchanged.
-      return this.executeOnce(input, undefined, physicalSendCounter);
-    }
-
-    let firstResult: Awaited<ReturnType<AntigravityExecutor["executeOnce"]>> | null = null;
-    for (let i = 0; i < chain.length; i++) {
-      const candidate = chain[i];
-      let result: Awaited<ReturnType<AntigravityExecutor["executeOnce"]>>;
-      try {
-        result = await this.executeOnce(input, candidate, physicalSendCounter);
-      } catch (error) {
-        if (isAntigravityPreResponseTimeout(error)) throw error;
-        const outcome = handleAntigravityFallbackChainError(
-          input,
-          error,
-          candidate,
-          i,
-          chain,
-          firstResult,
-          resolvedUpstreamId
-        );
-        switch (outcome.action) {
-          case "throw":
-            throw outcome.error;
-          case "return":
-            return outcome.result;
-          default:
-            continue;
-        }
-      }
-
-      // Success (or any non-400) on a candidate → return immediately.
-      if (result.response.status !== HTTP_STATUS.BAD_REQUEST) {
-        return result;
-      }
-
-      // Remember the FIRST 400 so the exhausted-chain case surfaces the original error.
-      if (!firstResult) firstResult = result;
-
-      const outcome400 = handleAntigravityFallback400(
-        input,
-        result,
-        firstResult,
-        candidate,
-        i,
-        chain,
-        resolvedUpstreamId
-      );
-      if (outcome400.action === "return") return outcome400.result;
-    }
-
-    // Unreachable (loop always returns), but keeps the type checker happy.
-    return firstResult ?? this.executeOnce(input, undefined, physicalSendCounter);
-  }
-
-  /**
-   * #3786 — Run the request once for a SINGLE resolved upstream model id. The Pro-family
-   * fallback chain in `execute()` calls this per candidate (`modelIdOverride`), retrying the
-   * next id on a 400. `modelIdOverride === undefined` is the normal (non-chain) path and
-   * preserves the prior behavior exactly. Returns the executor result plus the upstream
-   * status of the first response so `execute()` can decide whether to fall through. @internal
-   */
-  private async executeOnce(
-    {
+    const {
       model,
       body,
       stream,
@@ -1515,10 +1405,8 @@ export class AntigravityExecutor extends BaseExecutor {
       upstreamExtraHeaders,
       correlationId = null,
       quotaAutoPing = false,
-    }: AntigravityExecuteInput,
-    modelIdOverride?: string,
-    physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 }
-  ) {
+    } = input;
+    const physicalSendCounter: AntigravityPhysicalSendCounter = { value: 0 };
     await resolveAntigravityClientVersion(getAntigravityClientProfile(credentials));
     const fallbackCount = quotaAutoPing ? 1 : this.getFallbackCount();
     const l = toSafeAntigravityLog(log);
@@ -1560,7 +1448,6 @@ export class AntigravityExecutor extends BaseExecutor {
         body,
         upstreamStream,
         credentials,
-        modelIdOverride,
         signal ?? undefined
       );
 
@@ -1663,7 +1550,7 @@ export class AntigravityExecutor extends BaseExecutor {
    * same/next url, or a Google One AI credits retry), fall back on other retryable
    * statuses, optionally embed a long Retry-After, then build the final non-streaming
    * or streaming result. Returns a result to hand back from execute(), or a retry
-   * instruction for executeOnce()'s loop to act on (continue, optionally urlIndex--).
+   * instruction for execute()'s loop to act on (continue, optionally urlIndex--).
    */
   private async runAntigravityAttempt(
     ctx: AntigravityAttemptContext
@@ -1772,11 +1659,10 @@ export class AntigravityExecutor extends BaseExecutor {
   }
 
   /**
-   * #3786 — Non-streaming callers (stream: false) keep the buffered
-   * collect-to-JSON contract: `execute()` (including the Pro-family
-   * fallback-chain retry loop) inspects `result.response` directly and
-   * expects a synthesized `chat.completion` JSON body, not a raw SSE
-   * pass-through. Passthrough is reserved for actual streaming clients
+   * Non-streaming callers (stream: false) keep the buffered collect-to-JSON
+   * contract: they expect a synthesized `chat.completion` JSON body in
+   * `result.response`, not a raw SSE pass-through. Passthrough is reserved
+   * for actual streaming clients
    * (buildFinalAntigravityResult's stream:true branch), where the client
    * itself drains the SSE bytes — collectStreamToResponse already uses
    * FETCH_TIMEOUT_MS (no hardcoded 120s ceiling), so long-thinking models

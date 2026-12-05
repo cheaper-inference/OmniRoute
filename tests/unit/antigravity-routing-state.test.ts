@@ -12,23 +12,20 @@ const state = await import("../../src/sse/services/antigravityRoutingState.ts");
 test.beforeEach(() => state.__resetAntigravityRoutingStateForTests());
 
 test("canonicalizes prefix, case and aliases onto the callable upstream id", () => {
-  // Every `gemini-3.7-flash-*` tier is callable only as the tiered endpoint.
+  // Gemini 4 bare ids are callable only at a tier id.
+  assert.equal(state.canonicalizeAntigravityExactModel("gemini-4-neon"), "gemini-4-neon-high");
   assert.equal(
-    state.canonicalizeAntigravityExactModel("gemini-3.7-flash-high"),
-    "gemini-3.7-flash-tiered"
+    state.canonicalizeAntigravityExactModel("  ANTIGRAVITY/Gemini-4-Carbon "),
+    "gemini-4-carbon-medium"
   );
   assert.equal(
-    state.canonicalizeAntigravityExactModel("  ANTIGRAVITY/Gemini-3.7-Flash-Medium "),
-    "gemini-3.7-flash-tiered"
+    state.canonicalizeAntigravityExactModel("agy/gemini-4-hydrogen"),
+    "gemini-4-hydrogen-high"
   );
   assert.equal(
-    state.canonicalizeAntigravityExactModel("agy/gemini-3.7-flash-low"),
-    "gemini-3.7-flash-tiered"
+    state.canonicalizeAntigravityExactModel("claude-sonnet-5-5-high"),
+    "claude-sonnet-5-5-high"
   );
-  // The Antigravity alias table wins over the generic catalog alias: the `-high`
-  // pro tier is callable as gemini-pro-agent, NOT as plain gemini-3.1-pro.
-  assert.equal(state.canonicalizeAntigravityExactModel("gemini-3.1-pro-high"), "gemini-pro-agent");
-  assert.equal(state.canonicalizeAntigravityExactModel("gemini-3.1-pro"), "gemini-3.1-pro");
   assert.equal(state.canonicalizeAntigravityExactModel(null), "");
 });
 
@@ -81,25 +78,25 @@ test("a lease fences the same connection and model, and only that pair", () => {
 test("aliases of one upstream model contend for the same lease", () => {
   const held = state.tryAcquireAntigravityLease({
     connectionId: "account-a",
-    requestedModel: "gemini-3.7-flash-high",
+    requestedModel: "gemini-4-neon",
     requestId: "request-a",
     now: 1_000,
   });
   assert.equal(held.kind, "acquired");
   if (held.kind !== "acquired") return;
 
-  // `-medium` and `-high` are two catalog names for gemini-3.7-flash-tiered.
+  // The bare `gemini-4-neon` alias and `gemini-4-neon-high` are one upstream model.
   assert.deepEqual(
     state.getAntigravityLeaseAvailability({
       connectionId: "account-a",
-      requestedModel: "gemini-3.7-flash-medium",
+      requestedModel: "gemini-4-neon-high",
     }),
     { available: false, retryHintAtMs: held.lease.retryHintAtMs }
   );
   assert.deepEqual(
     state.getAntigravityLeaseAvailability({
       connectionId: "account-a",
-      requestedModel: "antigravity/gemini-3.7-flash-tiered",
+      requestedModel: "antigravity/gemini-4-neon-high",
     }),
     { available: false, retryHintAtMs: held.lease.retryHintAtMs }
   );
@@ -107,7 +104,7 @@ test("aliases of one upstream model contend for the same lease", () => {
   assert.deepEqual(
     state.getAntigravityLeaseAvailability({
       connectionId: "account-a",
-      requestedModel: "gemini-3.1-pro",
+      requestedModel: "gemini-4-neon-medium",
     }),
     { available: true }
   );
@@ -116,7 +113,7 @@ test("aliases of one upstream model contend for the same lease", () => {
 test("release is fenced by lease id and restores availability", () => {
   const acquired = state.tryAcquireAntigravityLease({
     connectionId: "account-a",
-    requestedModel: "gemini-3.7-flash-high",
+    requestedModel: "gemini-4-neon",
     requestId: "request-a",
     now: 1_000,
   });
@@ -129,7 +126,7 @@ test("release is fenced by lease id and restores availability", () => {
   assert.equal(
     state.getAntigravityLeaseAvailability({
       connectionId: "account-a",
-      requestedModel: "gemini-3.7-flash-medium",
+      requestedModel: "gemini-4-neon-high",
     }).available,
     false
   );
@@ -138,7 +135,7 @@ test("release is fenced by lease id and restores availability", () => {
   assert.deepEqual(
     state.getAntigravityLeaseAvailability({
       connectionId: "account-a",
-      requestedModel: "gemini-3.7-flash-medium",
+      requestedModel: "gemini-4-neon-high",
     }),
     { available: true }
   );
@@ -146,7 +143,7 @@ test("release is fenced by lease id and restores availability", () => {
   // Double release is a no-op, and a late release cannot free the NEXT holder.
   const second = state.tryAcquireAntigravityLease({
     connectionId: "account-a",
-    requestedModel: "gemini-3.7-flash-medium",
+    requestedModel: "gemini-4-neon-high",
     requestId: "request-b",
     now: 2_000,
   });
@@ -155,7 +152,7 @@ test("release is fenced by lease id and restores availability", () => {
   assert.equal(
     state.getAntigravityLeaseAvailability({
       connectionId: "account-a",
-      requestedModel: "gemini-3.7-flash-high",
+      requestedModel: "gemini-4-neon",
     }).available,
     false
   );
@@ -986,44 +983,6 @@ test("a caller without a width fails closed to the default", () => {
     now: 1_001,
   });
   assert.equal(noWidth.kind, "busy");
-});
-
-test("family resolution follows the canonical id across the gemini/claude boundary", () => {
-  // These aliases really exist: the requested id is gemini-*, the upstream id is
-  // claude-*. A resolver keyed on the requested id would take the wrong family.
-  const requested = "gemini-claude-sonnet-4-5-thinking";
-  const canonical = state.canonicalizeAntigravityExactModel(requested);
-  assert.equal(canonical, "claude-sonnet-4-6");
-
-  const claudeWide = { antigravityLeaseWidth: { claude: 2 } };
-  assert.equal(state.resolveAntigravityLeaseWidth(claudeWide, requested), 2);
-  assert.equal(state.resolveAntigravityLeaseWidth(claudeWide, "claude-4-6-sonnet"), 2);
-  // A claude-only map leaves gemini models at the default.
-  assert.equal(state.resolveAntigravityLeaseWidth(claudeWide, "gemini-3.8-flash-medium"), 1);
-
-  const geminiWide = { antigravityLeaseWidth: { gemini: 3 } };
-  // Same requested id, but its canonical family is claude, so gemini: 3 must NOT apply.
-  assert.equal(state.resolveAntigravityLeaseWidth(geminiWide, requested), 1);
-  assert.equal(state.resolveAntigravityLeaseWidth(geminiWide, "gemini-3.8-flash-medium"), 3);
-
-  // The width is honoured on the acquire path too, not only by the resolver.
-  for (const requestId of ["c1", "c2"]) {
-    assert.equal(
-      state.tryAcquireAntigravityLease({
-        connectionId: "claude-wide",
-        requestedModel: "claude-4-6-sonnet",
-        requestId,
-        now: 1_000,
-        width: state.resolveAntigravityLeaseWidth(claudeWide, "claude-4-6-sonnet"),
-      }).kind,
-      "acquired"
-    );
-  }
-
-  // Hostile model ids cannot throw or select a family.
-  for (const hostile of ["constructor", "__proto__", 123 as unknown as string, undefined]) {
-    assert.equal(state.resolveAntigravityLeaseWidth(geminiWide, hostile), 1);
-  }
 });
 
 test("selection surfaces the saturated width alongside the busy verdict", async () => {

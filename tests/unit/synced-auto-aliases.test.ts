@@ -119,10 +119,10 @@ test("getSyncedAutoAliases reads the live synced catalog", async () => {
   const connectionId = String((connection as Record<string, unknown>).id);
 
   await replaceSyncedAvailableModelsForConnection("agy", connectionId, [
-    { id: "gemini-3.7-flash-high", name: "Gemini 3.7 Flash (High)" },
-    { id: "gemini-3.7-flash-medium", name: "Gemini 3.7 Flash (Medium)" },
+    { id: "gemini-4-neon-high", name: "Gemini 4 Neon (High)" },
+    { id: "gemini-4-neon-medium", name: "Gemini 4 Neon (Medium)" },
   ]);
 
   const aliases = await getSyncedAutoAliases();
-  assert.equal(aliases["gemini-3.7-flash"], "agy/gemini-3.7-flash-high");
+  assert.equal(aliases["gemini-4-neon"], "agy/gemini-4-neon-high");
 });

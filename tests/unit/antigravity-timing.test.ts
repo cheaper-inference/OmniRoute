@@ -44,7 +44,7 @@ test("measures actual header and first delta phases with null unavailable networ
     {
       enabled: true,
       connectionId: "fixture-account",
-      model: "agy/gemini-3.8-flash",
+      model: "agy/gemini-4-neon",
       correlationId: requestId,
       emit: (event) => events.push(event),
     },
@@ -77,7 +77,7 @@ test("measures actual header and first delta phases with null unavailable networ
   assert.equal(first.firstMeaningfulDeltaFromHeadersMs, 45);
   assert.equal(first.firstMeaningfulDeltaFromSendMs, 70);
   assert.equal(first.requestId, requestId);
-  assert.equal(first.model, "gemini-3.8-flash-high");
+  assert.equal(first.model, "gemini-4-neon-high");
   assert.equal(events.filter((event) => event.phase === "complete").length, 1);
   const serialized = JSON.stringify(events);
   for (const forbidden of [
@@ -101,7 +101,7 @@ test("idle duration and inflight count are per account and end on actual lifecyc
       {
         enabled: true,
         connectionId: id,
-        model: "gemini-3.8-flash-high",
+        model: "gemini-4-neon-high",
         emit: (event) => events.push(event),
       },
       () => tracker.fetch(async () => new Response(new ReadableStream()))
@@ -175,7 +175,7 @@ test("unread upstream errors close timing immediately and keep original bodies u
       {
         enabled: true,
         connectionId: "retry-account",
-        model: "gemini-3.8-flash-tiered",
+        model: "gemini-4-neon-medium",
         emit: (event) => events.push(event),
       },
       () =>
@@ -207,7 +207,7 @@ test("unread successful stream expires telemetry without cancelling upstream tra
       {
         enabled: true,
         connectionId: "unread-ok",
-        model: "gemini-3.8-flash-tiered",
+        model: "gemini-4-neon-medium",
         emit: (event) => events.push(event),
       },
       () => tracker.fetch(async () => response)
@@ -247,7 +247,7 @@ test("request abort and failed fetch release per-account timing slots exactly on
       {
         enabled: true,
         connectionId: "abort-account",
-        model: "gemini-3.8-flash-tiered",
+        model: "gemini-4-neon-medium",
         emit: (event) => events.push(event),
       },
       () => tracker.fetch(send, signal)
@@ -278,7 +278,7 @@ test("a pre-response abort reports its own phase before the fetch rejection", as
     {
       enabled: true,
       connectionId: "timeout-account",
-      model: "gemini-3.8-flash",
+      model: "gemini-4-neon",
       emit: (event) => events.push(event),
     },
     () =>
@@ -303,7 +303,7 @@ test("timing events retain the request id and physical retry ordinal", async () 
     {
       enabled: true,
       connectionId: "retry-account",
-      model: "gemini-3.8-flash",
+      model: "gemini-4-neon",
       correlationId: requestId,
       physicalSendOrdinal: 4,
       emit: (event) => events.push(event),
@@ -329,7 +329,7 @@ test("Antigravity physical fetch opt-in wraps actual transport; default stays un
     delete process.env.OMNIROUTE_ANTIGRAVITY_TIMING_TELEMETRY;
     const meta = {
       provider: "antigravity",
-      model: "gemini-3.8-flash-high",
+      model: "gemini-4-neon-high",
       connectionId: "timing-connection",
       endpoint: "antigravity_generate",
     };
@@ -384,7 +384,7 @@ test("opt-in timing on the bounded path keeps the attempt on the wrapped Respons
         60_000,
         {
           provider: "antigravity",
-          model: "gemini-3.8-flash-high",
+          model: "gemini-4-neon-high",
           connectionId: "bounded-connection",
           endpoint: "antigravity_generate",
         },

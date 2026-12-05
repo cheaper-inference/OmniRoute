@@ -79,14 +79,13 @@ function sanitize(headers: Record<string, unknown>): Record<string, unknown> {
         /Macintosh; Intel Mac OS X 10_15_7|Windows NT 10\.0; Win64; x64|X11; Linux x86_64/g,
         "<PLATFORM>"
       )
-      .replace(/(antigravity\/ide\/\d+\.\d+\.\d+) [^/\s]+\/[^\s)]+/g, "$1 <OS>/<ARCH>")
       // The Muse Code client User-Agent reports the host as `<os>-<arch>` (museCodeClientUserAgent).
       .replace(
         /(muse-build\/\d+\.\d+\.\d+ \((?:non-)?interactive; )[a-z0-9]+-[a-z0-9_]+(;)/g,
         "$1<OS>-<ARCH>$2"
       )
       .replace(
-        /(antigravity\/cli\/\d+\.\d+\.\d+ \(aidev_client; os_type=)[^;]+(; arch=)[^;]+(; auth_method=[^)]+\))/g,
+        /(antigravity\/cli\/\d+\.\d+\.\d+ \(aidev_client; os_type=)[^;]+(; arch=)[^;]+((?:; cl=\d+)?; auth_method=[^)]+\))/g,
         "$1<OS>$2<ARCH>$3"
       )
       .replace(/kimi-\d{10,}/g, "kimi-<TS>")

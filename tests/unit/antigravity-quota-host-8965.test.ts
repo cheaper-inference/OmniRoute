@@ -90,7 +90,7 @@ test("#8965: quota reads use the runtime host (daily-cloudcode-pa), not cloudcod
           json: async () => ({
             buckets: [
               {
-                modelId: "gemini-3.8-flash-high",
+                modelId: "gemini-4-neon-high",
                 remainingFraction: 0.4,
                 resetTime: RESET_IN_2_HOURS,
               },
@@ -104,10 +104,10 @@ test("#8965: quota reads use the runtime host (daily-cloudcode-pa), not cloudcod
           ok: true,
           json: async () => ({
             models: {
-              "gemini-3.8-flash-high": {
+              "gemini-4-neon-high": {
                 quotaInfo: { remainingFraction: 1.0, resetTime: RESET_IN_2_HOURS },
               },
-              "gemini-3.8-flash-medium": {
+              "gemini-4-neon-medium": {
                 quotaInfo: { remainingFraction: 0.8, resetTime: RESET_IN_2_HOURS },
               },
             },
@@ -149,9 +149,9 @@ test("#8965: quota reads use the runtime host (daily-cloudcode-pa), not cloudcod
 
   // The per-model quota should come from retrieveUserQuota (the live source),
   // NOT fetchAvailableModels (the stale catalog fallback).
-  assert.ok(quotas["gemini-3.8-flash-high"], "gemini-3.8-flash-high quota present");
+  assert.ok(quotas["gemini-4-neon-high"], "gemini-4-neon-high quota present");
   assert.equal(
-    quotas["gemini-3.8-flash-high"].quotaSource,
+    quotas["gemini-4-neon-high"].quotaSource,
     "retrieveUserQuota",
     "quota source is retrieveUserQuota (live), not fetchAvailableModels"
   );
@@ -199,7 +199,7 @@ test("#8965 behavioral impact: live quota source + weekly bucket unreachable whe
           json: async () => ({
             buckets: [
               {
-                modelId: "gemini-3.8-flash-high",
+                modelId: "gemini-4-neon-high",
                 remainingFraction: 0.4,
                 resetTime: RESET_IN_2_HOURS,
               },
@@ -213,7 +213,7 @@ test("#8965 behavioral impact: live quota source + weekly bucket unreachable whe
           ok: true,
           json: async () => ({
             models: {
-              "gemini-3.8-flash-high": {
+              "gemini-4-neon-high": {
                 quotaInfo: { remainingFraction: 1.0, resetTime: RESET_IN_2_HOURS },
               },
             },
@@ -252,9 +252,9 @@ test("#8965 behavioral impact: live quota source + weekly bucket unreachable whe
   const quotas = (result as UsageResult).quotas;
 
   // The per-model quota MUST come from retrieveUserQuota — the live signal.
-  assert.ok(quotas["gemini-3.8-flash-high"], "gemini-3.8-flash-high quota present");
+  assert.ok(quotas["gemini-4-neon-high"], "gemini-4-neon-high quota present");
   assert.equal(
-    quotas["gemini-3.8-flash-high"].quotaSource,
+    quotas["gemini-4-neon-high"].quotaSource,
     "retrieveUserQuota",
     "quota source is retrieveUserQuota (live), not fetchAvailableModels"
   );
@@ -278,7 +278,7 @@ test("quota RPC and summary retain daily-to-regular fallback", async () => {
         return Response.json({
           buckets: [
             {
-              modelId: "gemini-3.8-flash-high",
+              modelId: "gemini-4-neon-high",
               remainingFraction: 0.4,
               resetTime: RESET_IN_2_HOURS,
             },
@@ -319,8 +319,8 @@ test("quota RPC and summary retain daily-to-regular fallback", async () => {
   );
   assert.ok(result && "quotas" in result);
   const quotas = (result as UsageResult).quotas;
-  assert.equal(quotas["gemini-3.8-flash-high"].quotaSource, "retrieveUserQuota");
-  assert.equal(quotas["gemini-3.8-flash-high"].remainingPercentage, 40);
+  assert.equal(quotas["gemini-4-neon-high"].quotaSource, "retrieveUserQuota");
+  assert.equal(quotas["gemini-4-neon-high"].remainingPercentage, 40);
   assert.equal(quotas.gemini_weekly.remainingPercentage, 60);
   for (const hosts of Object.values(calls)) {
     assert.deepEqual(hosts, ["daily-cloudcode-pa.googleapis.com", "cloudcode-pa.googleapis.com"]);

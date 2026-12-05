@@ -27,55 +27,40 @@ import { createComboModelVisibility } from "./combo/comboVisibility.ts";
 // ── Model Family Definitions ─────────────────────────────────────────────────
 
 /**
+ * Family entries for one model served only at effort tiers. A failed tier hops to the nearest
+ * lower tier first, then to the nearest higher one. When the bare id is served too, it is
+ * served at `bareTier` and shares that tier's list; omit `bareTier` when only the tier ids
+ * exist, so the entry of an unrelated bare id with the same name is left alone.
+ */
+function effortTierFamily(
+  base: string,
+  tiersHighestFirst: readonly string[],
+  bareTier?: string
+): Record<string, readonly string[]> {
+  const fallbacksFor = (tier: string) => {
+    const index = tiersHighestFirst.indexOf(tier);
+    const lower = tiersHighestFirst.slice(index + 1);
+    const higher = tiersHighestFirst.slice(0, index).reverse();
+    return [...lower, ...higher].map((sibling) => `${base}-${sibling}`);
+  };
+  const family: Record<string, readonly string[]> = bareTier
+    ? { [base]: fallbacksFor(bareTier) }
+    : {};
+  for (const tier of tiersHighestFirst) family[`${base}-${tier}`] = fallbacksFor(tier);
+  return family;
+}
+
+/**
  * Ordered candidate lists per model family.
  * First entry is the most preferred; fallback proceeds in order.
  */
 const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
-  // Gemini 3 / 3.1 Pro family — ordered by preference
-  "gemini-3-pro": [
-    "gemini-3.1-pro-preview",
-    "gemini-3-pro-preview",
-    "gemini-3.1-pro-high",
-    "gemini-3-pro-high",
-    "gemini-3.1-pro-low",
-    "gemini-3-pro-low",
-  ],
-  "gemini-3.1-pro": [
-    "gemini-3.1-pro-preview",
-    "gemini-3-pro-preview",
-    "gemini-3.1-pro-high",
-    "gemini-3-pro-high",
-    "gemini-3.1-pro-low",
-    "gemini-3-pro-low",
-  ],
-  "gemini-3-pro-preview": [
-    "gemini-3.1-pro-preview",
-    "gemini-3-pro-high",
-    "gemini-3.1-pro-high",
-    "gemini-3-pro-low",
-    "gemini-3.1-pro-low",
-  ],
-  "gemini-3.1-pro-preview": [
-    "gemini-3-pro-preview",
-    "gemini-3.1-pro-high",
-    "gemini-3-pro-high",
-    "gemini-3.1-pro-low",
-    "gemini-3-pro-low",
-  ],
-  "gemini-3-pro-high": [
-    "gemini-3.1-pro-high",
-    "gemini-3-pro-preview",
-    "gemini-3.1-pro-preview",
-    "gemini-3-pro-low",
-    "gemini-3.1-pro-low",
-  ],
-  "gemini-3.1-pro-high": [
-    "gemini-3-pro-high",
-    "gemini-3.1-pro-preview",
-    "gemini-3-pro-preview",
-    "gemini-3.1-pro-low",
-    "gemini-3-pro-low",
-  ],
+  // Gemini 3 / 3.1 Pro ids fall back to the 3.1 Pro preview.
+  "gemini-3-pro": ["gemini-3.1-pro-preview"],
+  "gemini-3.1-pro": ["gemini-3.1-pro-preview"],
+  "gemini-3-pro-preview": ["gemini-3.1-pro-preview"],
+  "gemini-3-pro-high": ["gemini-3.1-pro-preview"],
+  "gemini-3.1-pro-high": ["gemini-3.1-pro-preview"],
 
   // Gemini 2.5 Pro family
   "gemini-2.5-pro": ["gemini-2.5-pro-preview-06-05", "gemini-2.5-pro-exp-03-25"],
@@ -89,33 +74,21 @@ const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
   "gpt-6-astra-xhigh": ["gpt-6-astra-max", "gpt-6-astra-ultra", "gpt-6-astra-high", "gpt-6-astra"],
   "gpt-6-astra": ["gpt-6-astra-max", "gpt-6-astra-ultra", "gpt-6-astra-high"],
 
-  // Gemini 3.8 Flash effort aliases. Live onmi-gemini3.6 pins
-  // agy/gemini-3.8-flash-high; empty-content 502 hops medium then low.
-  "gemini-3.8-flash-high": [
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-low",
-    "gemini-3.8-flash-tiered",
-    "gemini-3.8-flash",
-  ],
-  "gemini-3.8-flash-medium": [
-    "gemini-3.8-flash-low",
-    "gemini-3.8-flash-tiered",
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash",
-  ],
-  "gemini-3.8-flash-low": [
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-tiered",
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash",
-  ],
-  "gemini-3.8-flash-tiered": [
-    "gemini-3.8-flash-medium",
-    "gemini-3.8-flash-high",
-    "gemini-3.8-flash-low",
-    "gemini-3.8-flash",
-  ],
-  "gemini-3.8-flash": ["gemini-3.8-flash-medium", "gemini-3.8-flash-high", "gemini-3.8-flash-low"],
+  // Gemini 3.8 Flash effort-suffixed ids fall back to the bare model.
+  "gemini-3.8-flash-high": ["gemini-3.8-flash"],
+  "gemini-3.8-flash-medium": ["gemini-3.8-flash"],
+  "gemini-3.8-flash-low": ["gemini-3.8-flash"],
+  "gemini-3.8-flash-tiered": ["gemini-3.8-flash"],
+
+  // Gemini 4 on Antigravity: each model is served only at its effort tiers. The bare-id tiers
+  // mirror ANTIGRAVITY_MODEL_ALIASES (antigravityModelAliases.ts).
+  ...effortTierFamily("gemini-4-neon", ["xhigh", "high", "medium", "low"], "high"),
+  ...effortTierFamily("gemini-4-hydrogen", ["xhigh", "high", "medium", "low"], "high"),
+  ...effortTierFamily("gemini-4-carbon", ["high", "medium", "low"], "medium"),
+  // Claude 5.5 on Antigravity is one upstream id per tier, with no bare id. The bare
+  // `claude-*-5-5` entries further down belong to the providers that serve those ids.
+  ...effortTierFamily("claude-opus-5-5", ["high", "medium", "low"]),
+  ...effortTierFamily("claude-sonnet-5-5", ["high", "medium", "low"]),
 
   // Claude Mythos family — prefer the previous Fable before falling to Opus
   // tiers and then the cheaper Sonnet, matching the flagship ordering.
@@ -128,7 +101,7 @@ const FAMILY_FALLBACK_TEMPLATES: Record<string, readonly string[]> = {
   "claude-opus-5": ["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-5"],
   "claude-opus-4-8": ["claude-opus-4-7", "claude-opus-4-6", "claude-sonnet-5"],
   "claude-opus-4-7": ["claude-opus-4-6", "claude-opus-4-5-20251101", "claude-sonnet-5"],
-  "claude-opus-4-6": ["claude-opus-4-6-thinking", "claude-opus-4-5-20251101", "claude-sonnet-5"],
+  "claude-opus-4-6": ["claude-opus-4-5-20251101", "claude-sonnet-5"],
   "claude-opus-4-6-thinking": ["claude-opus-4-6", "claude-opus-4-5-20251101"],
 
   // Claude Sonnet family — Sonnet 5 is the newest tier; degrade to 4.6 → 4.5 → 4.
@@ -226,7 +199,7 @@ function resolveCandidateNotation(candidate: string, supportedIds: Set<string>):
 function resolveFamilyContext(currentModel: string, providerHint?: string | null) {
   const parsed = parseModel(currentModel);
   const bareModel = parsed.model || currentModel;
-  // Alias first: parseModel("agy/gemini-3.8-flash-high") canonicalizes
+  // Alias first: parseModel("agy/gemini-4-neon-high") canonicalizes
   // provider to antigravity. Family hop must use the catalog the combo
   // actually named (agy) or the explicit hint. Only a provider written in the
   // model id itself prefixes the output: a bare id + hint stays bare (T30).

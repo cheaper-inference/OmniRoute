@@ -1,3 +1,9 @@
+/**
+ * A 404 awaits a reactive model sync for the selected account, then retries once with the
+ * model re-resolved from what the sync wrote. The per-account Flash wire ids this file was
+ * written for (#16237) left with Gemini 3.7 / 3.8 Flash; the re-resolution now reads the
+ * MITM alias table, which a sync of an `antigravity` connection rewrites.
+ */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -8,15 +14,21 @@ const dataDir = mkdtempSync(join(tmpdir(), "antigravity-resync-16237-"));
 process.env.DATA_DIR = dataDir;
 process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 const { getDbInstance, resetDbInstance } = await import("../../src/lib/db/core.ts");
-const { replaceSyncedAvailableModelsForConnection, getSyncedAvailableModelsForConnection } =
-  await import("../../src/lib/db/models.ts");
+const {
+  replaceSyncedAvailableModelsForConnection,
+  getSyncedAvailableModelsForConnection,
+  setMitmAliasAll,
+} = await import("../../src/lib/db/models.ts");
 const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
 const { __resetReactiveModelSyncForTests } =
   await import("../../src/lib/providerModels/reactiveModelSync.ts");
 const { seedAntigravityIdeVersionCache } =
   await import("../../open-sse/services/antigravityVersion.ts");
-const literal = "gemini-3.7-flash-high";
-const tiered = "gemini-3.7-flash-tiered";
+const requested = "gemini-4-neon";
+// Static alias of the bare id, sent before the sync.
+const initial = "gemini-4-neon-high";
+// MITM alias target the sync writes, sent on the retry.
+const resynced = "gemini-4-neon-low";
 const connectionId = "selected-resync-account";
 const originalFetch = globalThis.fetch;
 
@@ -33,7 +45,7 @@ function seed(provider: string) {
   db.prepare("INSERT OR REPLACE INTO key_value (namespace,key,value) VALUES (?, ?, ?)").run(
     "syncedAvailableModels",
     `${provider}:${connectionId}`,
-    JSON.stringify([{ id: tiered }])
+    JSON.stringify([{ id: initial }])
   );
 }
 
@@ -55,8 +67,12 @@ async function executeResync(provider: string, abortAfterSync = false) {
       assert.ok(new Headers(init.headers).has("x-model-sync-internal-auth"));
       syncCount++;
       // Intercept only HTTP transport. The real reactive-sync/scheduler calls this
-      // boundary; the real DB writer persists the synthetic discovery result.
-      await replaceSyncedAvailableModelsForConnection(provider, connectionId, [{ id: literal }]);
+      // boundary; the real DB writers persist the synthetic discovery result.
+      await replaceSyncedAvailableModelsForConnection(provider, connectionId, [{ id: resynced }]);
+      // Like managedModelImport, only an `antigravity` sync rewrites the MITM alias table.
+      if (provider === "antigravity") {
+        await setMitmAliasAll("antigravity", { [requested]: `antigravity/${resynced}` });
+      }
       if (abortAfterSync) controller.abort(reason);
       return Response.json({ syncedModels: 1 });
     }
@@ -82,7 +98,7 @@ async function executeResync(provider: string, abortAfterSync = false) {
   const before = structuredClone(body);
   try {
     const pending = new AntigravityExecutor().execute({
-      model: literal,
+      model: requested,
       body,
       stream: true,
       signal: controller.signal,
@@ -104,8 +120,8 @@ async function executeResync(provider: string, abortAfterSync = false) {
     assert.deepEqual(body, before, "caller request remains unchanged");
     assert.equal(syncCount, 1);
     assert.equal(wires.length, 2);
-    assert.equal(wires[0].model, tiered);
-    assert.equal(wires[1].model, literal);
+    assert.equal(wires[0].model, initial);
+    assert.equal(wires[1].model, provider === "antigravity" ? resynced : initial);
     assert.equal(urls[0], urls[1]);
     assert.notEqual(wires[0].requestId, wires[1].requestId);
     assert.deepEqual(wires[0].request, wires[1].request);
@@ -114,7 +130,7 @@ async function executeResync(provider: string, abortAfterSync = false) {
     const stored = await getSyncedAvailableModelsForConnection(provider, connectionId);
     assert.deepEqual(
       stored.map((entry) => entry.id),
-      [literal]
+      [resynced]
     );
     if (abortAfterSync) assert.equal(signals[1].reason, reason);
   } finally {
@@ -130,9 +146,6 @@ test.beforeEach(() => {
   db.prepare(
     "DELETE FROM key_value WHERE namespace IN ('syncedAvailableModels', 'mitmAlias')"
   ).run();
-  db.prepare(
-    "INSERT INTO key_value (namespace,key,value) VALUES ('mitmAlias','antigravity',?)"
-  ).run(JSON.stringify({ [literal]: `antigravity/${tiered}` }));
 });
 test.after(() => {
   globalThis.fetch = originalFetch;
@@ -146,7 +159,7 @@ test.after(() => {
 });
 
 for (const provider of ["antigravity", "agy"]) {
-  test(`404 resync re-reads the same ${provider} account before its bounded retry`, async () => {
+  test(`404 resync re-resolves the ${provider} model before its bounded retry`, async () => {
     await executeResync(provider);
   });
 }

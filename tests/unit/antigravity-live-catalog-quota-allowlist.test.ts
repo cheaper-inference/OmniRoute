@@ -8,11 +8,17 @@ import {
 } from "../../src/lib/usage/providerLimits/quotaNormalize.ts";
 
 test("quota key allowed: static model IDs are always allowed", () => {
-  assert.equal(isUsageQuotaKeyAllowed("antigravity", "claude-sonnet-4-6"), true);
-  assert.equal(isUsageQuotaKeyAllowed("antigravity", "gemini-3.7-flash-high"), true);
-  assert.equal(isUsageQuotaKeyAllowed("agy", "claude-sonnet-4-6"), true);
-  // #12608 retired the per-tier 3.7 ids from AGY (absent from the live roster); 3.8 is the live tier.
-  assert.equal(isUsageQuotaKeyAllowed("agy", "gemini-3.8-flash-medium"), true);
+  assert.equal(isUsageQuotaKeyAllowed("antigravity", "claude-sonnet-5-5-high"), true);
+  assert.equal(isUsageQuotaKeyAllowed("antigravity", "gemini-4-hydrogen-high"), true);
+  assert.equal(isUsageQuotaKeyAllowed("agy", "claude-sonnet-5-5-high"), true);
+  assert.equal(isUsageQuotaKeyAllowed("agy", "gemini-4-neon-medium"), true);
+});
+
+test("quota key allowed: ids Google removed from the roster are rejected", () => {
+  for (const provider of ["antigravity", "agy"]) {
+    assert.equal(isUsageQuotaKeyAllowed(provider, "claude-sonnet-4-6"), false, provider);
+    assert.equal(isUsageQuotaKeyAllowed(provider, "gemini-3.8-flash-medium"), false, provider);
+  }
 });
 
 test("quota key allowed: future dynamic live catalog model IDs are allowed when in liveModelIds set", () => {
@@ -35,14 +41,14 @@ test("quota key allowed: future dynamic live catalog model IDs are allowed when 
 test("normalizeUsageQuotasForProvider preserves future models from live discovery", () => {
   const liveSet = new Set(["gemini-3.9-flash-high"]);
   const rawQuotas = {
-    "gemini-3.7-flash-high": { remainingFraction: 0.8 },
+    "gemini-4-hydrogen-high": { remainingFraction: 0.8 },
     "gemini-3.9-flash-high": { remainingFraction: 1.0 },
     "non-existent-retired-model": { remainingFraction: 0.0 },
   };
 
   const normalized = normalizeUsageQuotasForProvider("antigravity", rawQuotas, liveSet);
   assert.ok(normalized);
-  assert.ok(normalized["gemini-3.7-flash-high"], "static model preserved");
+  assert.ok(normalized["gemini-4-hydrogen-high"], "static model preserved");
   assert.ok(normalized["gemini-3.9-flash-high"], "future live model preserved");
   assert.equal(normalized["non-existent-retired-model"], undefined, "unsupported model stripped");
 });
@@ -52,7 +58,7 @@ test("sanitizeUsageQuotasForProvider handles full usage object with live model i
   const usage = {
     provider: "agy",
     quotas: {
-      "gemini-3.8-flash-medium": { remainingFraction: 0.9 },
+      "gemini-4-neon-medium": { remainingFraction: 0.9 },
       "gemini-3.9-flash-medium": { remainingFraction: 1.0 },
       // agy strips non-chat ids via the discoverable denylist (#12866), not unknown ids.
       tab_flash_lite_preview: { remainingFraction: 0.0 },
@@ -62,7 +68,7 @@ test("sanitizeUsageQuotasForProvider handles full usage object with live model i
   const sanitized = sanitizeUsageQuotasForProvider("agy", usage, liveSet);
   assert.ok(sanitized.quotas);
   const quotas = sanitized.quotas as Record<string, unknown>;
-  assert.ok(quotas["gemini-3.8-flash-medium"]);
+  assert.ok(quotas["gemini-4-neon-medium"]);
   assert.ok(quotas["gemini-3.9-flash-medium"]);
   assert.equal(quotas["tab_flash_lite_preview"], undefined);
 });

@@ -107,7 +107,7 @@ test("AntigravityExecutor.buildHeaders includes native headers without OmniRoute
   const headers = executor.buildHeaders({ accessToken: "ag-token" }, false);
 
   assert.equal(headers.Authorization, "Bearer ag-token");
-  assert.equal(headers.Accept, "text/event-stream");
+  assert.equal(headers.Accept, undefined);
   assert.equal(headers["User-Agent"], antigravityIdeUserAgent("2.1.1"));
   assert.equal(headers["X-OmniRoute-Source"], undefined);
 });
@@ -126,9 +126,9 @@ test("AntigravityExecutor.buildHeaders omits Accept and x-goog-user-project on t
   assert.equal(headers.Accept, undefined);
   assert.equal(headers["x-goog-user-project"], undefined);
   assert.match(headers["User-Agent"], /^antigravity\/cli\/1\.4\.4 \(aidev_client; os_type=/);
-  // The IDE profile keeps sending Accept.
+  // The IDE sends through the same Go binary (hub mode), so it omits Accept as well.
   const ideHeaders = executor.buildHeaders({ accessToken: "ag-token" }, true);
-  assert.equal(ideHeaders.Accept, "text/event-stream");
+  assert.equal(ideHeaders.Accept, undefined);
 });
 
 test("Antigravity header scrub removes OmniRoute internal headers", () => {
@@ -143,7 +143,7 @@ test("Antigravity header scrub removes OmniRoute internal headers", () => {
   assert.equal(headers["X-OmniRoute-Source"], undefined);
   assert.equal(headers["X-OmniRoute-No-Cache"], undefined);
   assert.equal(headers["X-Forwarded-For"], undefined);
-  assert.equal(headers["Accept-Encoding"], "gzip, deflate, br");
+  assert.equal(headers["Accept-Encoding"], "gzip");
 });
 
 test("AntigravityExecutor.transformRequest normalizes model, project and contents", async () => {
@@ -438,6 +438,26 @@ test("AntigravityExecutor.transformRequest treats whitespace-only project values
     throw new Error("Unexpected Response from transformRequest");
   assert.equal(bodyFallback.project, "body-project");
 });
+
+for (const credentials of [undefined, null, {}]) {
+  const label = credentials === undefined ? "undefined" : credentials === null ? "null" : "empty";
+  test(`AntigravityExecutor.transformRequest preserves body project with ${label} credentials`, async () => {
+    const body = {
+      project: "synthetic-project",
+      request: { contents: [{ role: "user", parts: [{ text: "hello" }] }] },
+    };
+    const result = await new AntigravityExecutor().transformRequest(
+      "gemini-4-carbon",
+      body,
+      true,
+      credentials
+    );
+    if (result instanceof Response) throw new Error("Unexpected Response from transformRequest");
+    assert.equal(result.project, "synthetic-project");
+    assert.equal(result.model, "gemini-4-carbon-medium");
+    assert.equal(result.request.contents[0].parts[0].text, "hello");
+  });
+}
 
 test("AntigravityExecutor.transformRequest allows body project overrides when the env flag is enabled", async () => {
   const executor = new AntigravityExecutor();
@@ -1190,7 +1210,7 @@ test("AntigravityExecutor.execute applies CLI fingerprint when enabled", async (
     assert.equal(headers["User-Agent"], antigravityIdeUserAgent("2.1.1"));
     assert.equal(headers["x-client-name"], undefined);
     assert.equal(headers["x-client-version"], undefined);
-    assert.equal(headers["x-goog-user-project"], "project-1");
+    assert.equal(headers["x-goog-user-project"], undefined);
     assert.deepEqual(Object.keys(parsedBody), [
       "project",
       "requestId",

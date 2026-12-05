@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { shouldRetrySameAccountTransport } from "../../src/sse/services/sameAccountTransportRetry.ts";
 import { isAntigravityPreResponseTimeout } from "../../open-sse/services/antigravityTimeout.ts";
 import { createUpstreamStartTimeoutError } from "../../open-sse/handlers/chatCore/upstreamTimeouts.ts";
-import { handleAntigravityFallbackChainError } from "../../open-sse/executors/antigravity/proFallbackChain.ts";
 import { AntigravityExecutor } from "../../open-sse/executors/antigravity.ts";
 import {
   seedAntigravityIdeVersionCache,
@@ -34,11 +33,7 @@ test("confirmed timeout is never a same-account transport retry, even with reset
 });
 
 test("outer pre-header timeout carries Antigravity-only marker without tagging other providers", () => {
-  const antigravity = createUpstreamStartTimeoutError(
-    12000,
-    "antigravity",
-    "gemini-3.8-flash-high"
-  );
+  const antigravity = createUpstreamStartTimeoutError(12000, "antigravity", "gemini-4-neon-high");
   assert.equal(isAntigravityPreResponseTimeout(antigravity), true);
   assert.equal((antigravity as Error & { code?: string }).code, code);
   const other = createUpstreamStartTimeoutError(12000, "codex", "gpt-test");
@@ -97,27 +92,7 @@ test("forced connections and emitted output prohibit retries", () => {
   );
 });
 
-test("Pro candidate fallback preserves the exact timeout instead of hiding or replaying it", () => {
-  const error = Object.assign(new Error("headers timeout"), { code });
-  const outcome = handleAntigravityFallbackChainError(
-    {
-      model: "gemini-3.1-pro-low",
-      body: {},
-      stream: true,
-      credentials: {},
-    },
-    error,
-    "gemini-3.1-pro-low",
-    0,
-    ["gemini-3.1-pro-low", "gemini-3-pro-low"],
-    null,
-    "gemini-3.1-pro-low"
-  );
-  assert.equal(outcome.action, "throw");
-  if (outcome.action === "throw") assert.equal(outcome.error, error);
-});
-
-test("executor sends a confirmed header timeout only once across all URLs and Pro ids", async () => {
+test("executor sends a confirmed header timeout only once across all URLs", async () => {
   seedAntigravityIdeVersionCache("2.1.1");
   const original = globalThis.fetch;
   let sends = 0;
@@ -129,7 +104,7 @@ test("executor sends a confirmed header timeout only once across all URLs and Pr
     const executor = new AntigravityExecutor();
     await assert.rejects(
       executor.execute({
-        model: "gemini-3.1-pro-low",
+        model: "gemini-4-neon-low",
         body: { messages: [{ role: "user", content: "fixture" }] },
         stream: true,
         credentials: { accessToken: "fixture", projectId: "fixture-project" },

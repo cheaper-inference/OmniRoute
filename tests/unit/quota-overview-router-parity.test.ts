@@ -105,8 +105,8 @@ for (const [provider, builder, model] of [
   ["zai", f.glm, "glm-5"],
   ["opencode-go", f.glm, "glm-5"],
   ["github", f.github, "gpt-5"],
-  ["antigravity", f.antigravity, "gemini-3-flash"],
-  ["agy", f.antigravity, "gemini-3-flash"],
+  ["antigravity", f.antigravity, "gemini-4-neon-low"],
+  ["agy", f.antigravity, "gemini-4-neon-low"],
 ] as const) {
   for (const pct of [80, 0])
     table.push({
@@ -249,7 +249,7 @@ for (const provider of ["antigravity", "agy"] as const) {
     provider,
     raw: () => f.antigravity(0, 80),
     model: "claude-sonnet-4",
-    restricted: "gemini-3-flash",
+    restricted: "gemini-4-neon-low",
     pool: "gemini",
     permitted: true,
   });
@@ -266,7 +266,7 @@ for (const provider of ["antigravity", "agy"] as const) {
       };
     },
     model: "claude-sonnet-4-5",
-    restricted: "gemini-3-flash",
+    restricted: "gemini-4-neon-low",
     permitted: true,
   });
 }
