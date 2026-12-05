@@ -269,7 +269,7 @@ test("Vertex cache metadata follows the resolved model independently of the proj
   const { getModelInfo } = await import("../../src/sse/services/model.ts");
   const { handleChatCore } = await import("../../open-sse/handlers/chatCore.ts");
   const { VertexExecutor } = await import("../../open-sse/executors/vertex.ts");
-  const { getVertexModelTransport, getVertexModelTargetFormat } =
+  const { getVertexModelTransport, getVertexModelTargetFormat, normalizeVertexModelId } =
     await import("../../open-sse/config/vertexModels.ts");
   const { detectCachingContext } =
     await import("../../open-sse/services/compression/cachingAware.ts");
@@ -327,6 +327,7 @@ test("Vertex cache metadata follows the resolved model independently of the proj
       "projects/my-project/locations/europe-west4/publishers/google/models/gemini-4-neon",
       true,
     ],
+    ["gemini-short-resource", "models/gemini-4-neon", true],
     [
       "claude-resource",
       "projects/gemini-prod/locations/europe-west4/publishers/anthropic/models/claude-sonnet-4-6",
@@ -339,6 +340,11 @@ test("Vertex cache metadata follows the resolved model independently of the proj
       const modelInfo = await getModelInfo(requested);
       assert.equal(modelInfo.provider, "vertex");
       assert.equal(modelInfo.model, resource);
+      assert.equal(
+        getVertexModelTransport(modelInfo.model),
+        eligible ? "gemini" : name === "claude-resource" ? "anthropic" : "mistral"
+      );
+      if (eligible) assert.equal(normalizeVertexModelId(modelInfo.model), "gemini-4-neon");
       const body = { model: requested, messages: [{ role: "user", content: name }], stream: false };
       const correlationId = `vertex-cache-resource-${name}`;
       const result = await handleChatCore({
