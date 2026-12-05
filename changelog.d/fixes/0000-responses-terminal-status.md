@@ -1,1 +1,0 @@
-- **fix(responses):** a Chat Completions upstream that ends a stream with `finish_reason: "error"` and no error object now ends a `/v1/responses` stream with `response.failed` and an `error` object, not `response.completed`
