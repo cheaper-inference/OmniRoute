@@ -1070,6 +1070,108 @@ test("a preflight commit never gets a land status", async () => {
   for (const land of h.world.lands) assert.ok(!shas.has(land.candidateSha ?? land.sha));
 });
 
+// ───────────────────────────── waits that cannot run ─────────────────────────────
+
+test("a queued entry whose PR is in a candidate is dropped, not timed out", async () => {
+  // Shadow, one slot: the three PRs are batched at once; #1 gets the slot, #2 and #3 would wait
+  // for one while they are tested in the batch, and then run out their hold bound.
+  const h = harness("shadow", { concurrency: 1 });
+  await greenBase(h);
+  for (const n of [1, 2, 3]) h.addPr(n);
+  await h.tick();
+  assert.deepEqual(await inFlightPrs(h), [1, 2, 3]);
+  assert.deepEqual(await statuses(h, [1, 2, 3]), ["testing", undefined, undefined]);
+  assert.equal((await statsOf(h)).abandoned, 2);
+  report(h, await entryOf(h, 1), GREEN);
+  await h.tick();
+  h.clock.advance(35);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [1, 2, 3]), ["green", undefined, undefined]);
+  assert.deepEqual(
+    await eventsOf(h, "preflight-infra"),
+    [],
+    "no event for a wait that could not run"
+  );
+  const stats = await statsOf(h);
+  assert.deepEqual([stats.started, stats.green, stats.abandoned, stats.infra], [1, 1, 2, 0]);
+  // A testing entry of a PR in the batch keeps running: its verdict is what shadow measures.
+  assert.equal(pfPushes(h).length, 1);
+  assert.equal((await h.state()).abandoned, undefined, "no run was cancelled");
+});
+
+test("a lane PR composed as a link of a chain drops its preflight", async () => {
+  const h = harness(true, { concurrency: 2 });
+  h.config.parallel = { prefixes: 1, stacked: 2 };
+  // #9 is in flight and #8 is the link stacked on it: the chain is full.
+  h.addPr(9);
+  await store(h, { 9: decided(h, 9, "green") });
+  await h.tick();
+  const first = (await h.state()).inFlight;
+  h.addPr(8);
+  await store(h, { 8: decided(h, 8, "green") });
+  await h.tick();
+  assert.deepEqual(
+    (await h.state()).stack.map((link) => link.prs.map((pr) => pr.n)),
+    [[8]]
+  );
+  // A hotfix arrives: it waits for the chain, and its preflight uses that wait.
+  h.addPr(3);
+  h.addLane(3, h.config.lanes.hotfixLabel);
+  await h.tick();
+  const entry = await entryOf(h, 3);
+  assert.equal(entry.status, "testing");
+  const { run } = report(h, entry, { Lint: null }, { concluded: false });
+  // #9 lands, #8 is the candidate in flight now, and the hotfix is stacked on it as a link.
+  h.runCi(first.candidateSha);
+  await h.tick();
+  const state = await h.state();
+  assert.deepEqual(
+    state.stack.map((link) => [link.lane, link.prs.map((pr) => pr.n)]),
+    [["hotfix", [3]]]
+  );
+  assert.equal(state.preflight?.[3], undefined, "its candidate is its verdict now");
+  assert.ok(state.abandoned.some((gone) => gone.candidateRef === entry.candidateRef));
+  assert.equal(state.preflightStats.abandoned, 1);
+  await h.tick();
+  assert.ok(
+    h.gh.writes.some((w) => w.method === "cancelWorkflowRun" && w.args[0] === run.id),
+    "its run is cancelled"
+  );
+});
+
+test("a pause does not run queued entries out into preflight-infra events", async () => {
+  const h = harness(true, { concurrency: 1 });
+  h.addPr(1);
+  h.addPr(2);
+  await h.tick();
+  assert.deepEqual(await statuses(h, [1, 2]), ["testing", "queued"]);
+  await h.tick({ action: "pause", reason: "maintenance" });
+  assert.deepEqual(
+    await statuses(h, [1, 2]),
+    ["testing", undefined],
+    "nothing starts under a pause"
+  );
+  h.clock.advance(40);
+  await h.tick();
+  // The run of #1 had its 30 minutes and gave no verdict: that one is a real outcome.
+  assert.deepEqual(await statuses(h, [1, 2]), ["infra", undefined]);
+  assert.deepEqual(
+    (await eventsOf(h, "preflight-infra")).map((e) => e.prs),
+    [[1]]
+  );
+  const now = h.clock.now();
+  await h.tick({ action: "resume", reason: "done" });
+  // After the resume #2 starts its wait anew: it is not admitted without a verdict.
+  const fresh = await entryOf(h, 2);
+  assert.deepEqual([fresh.status, fresh.since], ["testing", now]);
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  assert.deepEqual(
+    (await eventsOf(h, "preflight-infra")).map((e) => e.prs),
+    [[1]]
+  );
+  assert.equal((await statsOf(h)).abandoned ?? 0, 0, "a wait dropped by a pause is not counted");
+});
+
 // ───────────────────────────── shadow ─────────────────────────────
 
 /** Six PRs: a batch is composed, tested and landed; in shadow the preflights report in between. */

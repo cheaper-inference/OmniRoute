@@ -1331,10 +1331,11 @@ class Tick {
     else if (this.repairOnlyPause() && idle) {
       await this.startBatch(queue, { repairOnly: true });
     } else if (this.s.paused) this.note(`paused (${this.s.paused.reason}): nothing composed`);
-    // A lane PR in flight: its candidate is its verdict now (the pre-admission, config.preflight).
-    this.dropComposedLanePreflights();
 
     if (!this.s.paused) await this.extendStack(queue);
+    // The pre-admission (config.preflight): a PR this tick put in a candidate no longer waits
+    // for a slot, and a lane PR's candidate is its verdict.
+    this.dropIdlePreflights();
     this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
@@ -6983,6 +6984,7 @@ class Tick {
    * decides eligibility in this same tick:
    *  - off: every `testing` entry is abandoned and state.preflight goes (the counters stay);
    *    without stored entries this does nothing at all;
+   *  - the waits and runs that can no longer serve go first (dropIdlePreflights);
    *  - each `testing` entry: its check runs are read and judged (readPreflight);
    *  - then the clock (expirePreflights): a green on an older tip past maxAgeMinutes needs a new
    *    run, and an entry that waited longer than maxPendingMinutes admits its PR.
@@ -6992,9 +6994,12 @@ class Tick {
     if (enabled !== true && enabled !== "shadow") return this.turnPreflightsOff();
     if (!this.s.preflight) return;
     await this.preflightStep("reading the verdicts", async () => {
+      this.dropIdlePreflights();
       for (const n of Object.keys(this.s.preflight ?? {})) {
         if (this.s.preflight?.[n]?.status === "testing") await this.readPreflight(n);
       }
+      // Again: a run read above without a verdict left a wait for its repeat.
+      this.dropIdlePreflights();
       await this.expirePreflights();
     });
   }
@@ -7319,26 +7324,46 @@ class Tick {
   }
 
   /**
-   * A lane PR that is in flight has its verdict coming from its own candidate (a lane batch is
-   * that PR alone on the tip): an entry of it still `queued` or `testing` goes, and the run of
-   * a `testing` one is abandoned.
+   * True when PR `n` is in a LANE candidate: the candidate in flight or a link of the chain,
+   * composed for a lane (a lane candidate is one PR alone on the tip, as its preflight is).
    */
-  dropComposedLanePreflights() {
-    const f = this.s.inFlight;
-    if (!this.s.preflight || !f?.lane || this.preflightMode() === null) return;
+  inLaneCandidate(n) {
+    const has = (candidate) =>
+      Boolean(candidate?.lane) && (candidate.prs ?? []).some((pr) => pr?.n === n);
+    return has(this.s.inFlight) || (this.s.stack ?? []).some(has);
+  }
+
+  /**
+   * Drop the entries whose wait or run can no longer serve, with no `preflight-infra` event
+   * (left alone, each would run out its hold bound and be counted as a PR admitted without a
+   * verdict, which it is not):
+   *  - a `queued` entry whose PR is in a candidate (eligibility.prInFlight: a batch, a link of
+   *    a chain, a segment, a probe): the candidate is the verdict, no slot is asked for it any
+   *    more. Counted `abandoned`;
+   *  - a `testing` entry of a PR in a LANE candidate (inLaneCandidate): that candidate is the
+   *    same PR alone on the tip, so the run is abandoned too. Counted `abandoned`. The
+   *    `testing` entry of any other PR in flight keeps running: its verdict is what the
+   *    counters falseRed, caught and missed compare with the queue's own;
+   *  - on a paused base, every `queued` entry: nothing starts there, and the time of a pause is
+   *    not time a run could have used. Not counted; the PR starts a new wait after the resume.
+   */
+  dropIdlePreflights() {
+    if (!this.s.preflight || this.preflightMode() === null) return;
     try {
-      for (const pr of f.prs ?? []) {
-        const entry = this.s.preflight?.[String(pr.n)];
-        if (entry?.status !== "queued" && entry?.status !== "testing") continue;
-        if (entry.status === "testing") {
-          this.abandonPreflight(pr.n, entry, `composed in ${f.batchId} (lane ${f.lane})`);
+      for (const [n, entry] of Object.entries(this.s.preflight)) {
+        const queued = entry?.status === "queued";
+        if (!queued && entry?.status !== "testing") continue;
+        const number = Number(n);
+        if (eligibilityModule.prInFlight(this.s, number)) {
+          if (!queued && !this.inLaneCandidate(number)) continue;
+          if (!queued) this.abandonPreflight(n, entry, "its PR is in a lane candidate");
           this.countPreflight("abandoned");
-        }
-        this.dropPreflight(pr.n);
+          this.dropPreflight(n);
+        } else if (queued && this.s.paused) this.dropPreflight(n);
       }
     } catch (error) {
       this.preflightFailed = true;
-      this.note(`preflight: dropping the entry of a lane PR failed (${error?.message ?? error})`);
+      this.note(`preflight: dropping idle entries failed (${error?.message ?? error})`);
     }
   }
 
@@ -7427,6 +7452,8 @@ class Tick {
         concurrency: this.preflightConcurrency(),
       });
       if (next.length) await this.composePreflights(next.map((n) => startable.get(n)));
+      // A PR of this tick's batch that got no slot (shadow) does not keep a wait.
+      this.dropIdlePreflights();
     });
   }
 
@@ -7690,12 +7717,6 @@ class Tick {
 export const STALL_CLEAR_COMPLETED_TICKS = 2;
 
 /**
- * The causes of a stalled verdict (dashboard.assessHealthDetail `causes`) that open a new episode
- * inside the open one `episode`: a kind (the rule that fired) the episode does not carry
- * (`kinds`; none for an episode written before it existed), whose own `since` is later than the
- * episode's opening (`openedAt`, else its `since`). An unchanged or reworded cause opens nothing.
- */
-/**
  * `state` without the pre-admission fields (`preflight`, `preflightStats`) when validateState
  * refuses one of them, and what it refused (at most three, for the event); the same state and
  * no refusal otherwise, or without the fields. The pre-admission fails open: its fields never
@@ -7715,6 +7736,12 @@ export function withoutInvalidPreflight(state) {
   return { state: kept, refused: refused.slice(0, 3) };
 }
 
+/**
+ * The causes of a stalled verdict (dashboard.assessHealthDetail `causes`) that open a new episode
+ * inside the open one `episode`: a kind (the rule that fired) the episode does not carry
+ * (`kinds`; none for an episode written before it existed), whose own `since` is later than the
+ * episode's opening (`openedAt`, else its `since`). An unchanged or reworded cause opens nothing.
+ */
 function newCauses(episode, causes) {
   const kinds = new Set(Array.isArray(episode.kinds) ? episode.kinds : []);
   const opened = Date.parse(episode.openedAt ?? episode.since ?? "");

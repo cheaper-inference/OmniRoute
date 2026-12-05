@@ -367,7 +367,7 @@ export function emptyPreflightStats(now) {
  * with counter `key` one higher. Returns a NEW object. What each counter counts:
  *  - `started`: a run was pushed; `green`, `red`: its verdict; `infra`: a PR was admitted without
  *    a verdict; `expired`: a green on an older tip passed maxAgeMinutes; `abandoned`: a run was
- *    dropped before a verdict;
+ *    dropped before a verdict, or a wait for a slot ended because its PR went into a candidate;
  *  - `falseRed`: a PR landed whose entry is `red` for the landed head, or a new run of a red
  *    head ended green;
  *  - `caught`: the queue blamed, on its own, a PR whose entry is `red` for that head;
