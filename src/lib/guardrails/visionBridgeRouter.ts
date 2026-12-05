@@ -84,7 +84,9 @@ const DEFAULT_ROUTER_CONFIG: VisionBridgeRouterConfig = {
 
 // In-memory latency tracker (would be Redis in production)
 const latencyStore = new Map<string, LatencyRecord[]>();
-const selectionCache = new Map<string, { modelId: string; expiresAt: number }>();
+type SelectionEntry = { modelId: string; expiresAt: number };
+type SelectionFlight = { deps: VisionBridgeRouterDeps; result: Promise<string | null> };
+let selectionCache = new Map<string, SelectionEntry>();
 /**
  * Keys that recently resolved to "no vision-capable model has usable
  * credentials". `getVisionCapableModels` walks every provider in
@@ -92,7 +94,15 @@ const selectionCache = new Map<string, { modelId: string; expiresAt: number }>()
  * this an install with images and no usable describer repeats that scan on
  * the request path for every image of every request.
  */
-const noCandidateCache = new Map<string, number>();
+let noCandidateCache = new Map<string, number>();
+let pendingSelections = new Map<string, Set<SelectionFlight>>();
+
+function sameSelectionChecks(a: VisionBridgeRouterDeps, b: VisionBridgeRouterDeps): boolean {
+  return a.hasUsableCredentials === b.hasUsableCredentials &&
+    a.getActiveSyncedCatalog === b.getActiveSyncedCatalog &&
+    a.isModelLocked === b.isModelLocked &&
+    a.isBlockedNoAuthProvider === b.isBlockedNoAuthProvider;
+}
 
 /**
  * Record a latency measurement for a model.
@@ -459,9 +469,10 @@ async function resolveCachedSelection(
   cacheKey: string,
   virtualCombo: string | undefined,
   deps: VisionBridgeRouterDeps,
-  scoped = false
+  scoped = false,
+  cache = selectionCache
 ): Promise<string | null> {
-  const cached = selectionCache.get(cacheKey);
+  const cached = cache.get(cacheKey);
   if (!cached || cached.expiresAt <= Date.now()) return null;
 
   if (await cachedModelRemainsAvailable(cached.modelId, deps)) {
@@ -469,7 +480,7 @@ async function resolveCachedSelection(
     if (!virtualCombo && !scoped) return cached.modelId;
     if ((await checkCreds(cached.modelId)) !== false) return virtualCombo ?? cached.modelId;
   }
-  selectionCache.delete(cacheKey);
+  if (cache.get(cacheKey) === cached) cache.delete(cacheKey);
   return null;
 }
 
@@ -485,6 +496,16 @@ export async function getBestVisionModel(
   deps: VisionBridgeRouterDeps = {}
 ): Promise<string | null> {
   const fullConfig = { ...DEFAULT_ROUTER_CONFIG, ...config };
+  fullConfig.excludedModels = [...fullConfig.excludedModels];
+  deps = {
+    hasUsableCredentials: deps.hasUsableCredentials,
+    getActiveSyncedCatalog: deps.getActiveSyncedCatalog,
+    isModelLocked: deps.isModelLocked,
+    isBlockedNoAuthProvider: deps.isBlockedNoAuthProvider,
+  };
+  const positive = selectionCache;
+  const negative = noCandidateCache;
+  const flights = pendingSelections;
   const virtualCombo = resolveVirtualCombo(fullConfig.fixedModel);
 
   // If fixed model is configured, validate it has usable credentials first.
@@ -499,6 +520,7 @@ export async function getBestVisionModel(
     // Only skip credential validation when the check is indeterminate (null).
     // A confirmed `false` means fall through to auto-selection.
     if (await isFixedModelSelectable(fullConfig.fixedModel, usable, deps)) {
+      if (flights !== pendingSelections) return getBestVisionModel(config, deps);
       return fullConfig.fixedModel;
     }
   }
@@ -516,46 +538,92 @@ export async function getBestVisionModel(
     cacheKey,
     virtualCombo,
     deps,
-    Boolean(fullConfig.cacheScope)
+    Boolean(fullConfig.cacheScope),
+    positive
   );
+  if (flights !== pendingSelections) return getBestVisionModel(config, deps);
   if (cachedPick) return cachedPick;
 
   // A recent scan already proved nothing here is usable. Re-running it costs a
   // full PROVIDER_MODELS walk plus a credential lookup per candidate, all on
   // the request path, and it cannot succeed until credentials or provider
   // blocks change.
-  const noCandidateUntil = noCandidateCache.get(cacheKey);
+  const noCandidateUntil = negative.get(cacheKey);
   if (noCandidateUntil !== undefined) {
     if (noCandidateUntil > Date.now()) return null;
-    noCandidateCache.delete(cacheKey);
+    negative.delete(cacheKey);
   }
 
+  // Return the concrete member of a virtual combo so a follower rechecks exactly
+  // its own choice even if a different flight finishes under the same cache key.
+  const scan = () => selectAndCacheVisionModel(fullConfig, deps, cacheKey, positive, negative);
+  const finish = async (result: Promise<string | null>): Promise<string | null> => {
+    const member = await result;
+    if (flights !== pendingSelections) return getBestVisionModel(config, deps);
+    return member === null ? null : virtualCombo ?? member;
+  };
+  // A zero negative TTL explicitly asks to rescan on every call.
+  const numbers = [fullConfig.noCandidateCacheTtlMs, fullConfig.selectionCacheTtlMs,
+    fullConfig.minLatencySamples, fullConfig.maxFallbackAttempts];
+  if (fullConfig.noCandidateCacheTtlMs === 0 || !numbers.every(Number.isFinite)) return finish(scan());
+  const key = JSON.stringify([fullConfig.cacheScope ?? null, fullConfig.fixedModel ?? null,
+    [...fullConfig.excludedModels].sort(), ...numbers]);
+  let group = flights.get(key);
+  const existing = group && [...group].find(flight => sameSelectionChecks(flight.deps, deps));
+  if (existing) {
+    const shared = await existing.result;
+    if (flights !== pendingSelections) return getBestVisionModel(config, deps);
+    if (shared === null) return null;
+    // A follower never inherits a permission to a model solely from the leader.
+    const check = deps.hasUsableCredentials ?? hasUsableCredentialsForModel;
+    const available = await cachedModelRemainsAvailable(shared, deps);
+    const permitted = available && (await check(shared)) !== false;
+    if (flights !== pendingSelections) return getBestVisionModel(config, deps);
+    if (permitted) return virtualCombo ?? shared;
+    return finish(scan());
+  }
+  if (!group) flights.set(key, group = new Set());
+  const flight = { deps, result: Promise.resolve().then(scan) };
+  group.add(flight);
+  try {
+    return await finish(flight.result);
+  } finally {
+    group.delete(flight);
+    if (group.size === 0) flights.delete(key);
+  }
+}
+
+async function selectAndCacheVisionModel(
+  config: VisionBridgeRouterConfig,
+  deps: VisionBridgeRouterDeps,
+  cacheKey: string,
+  positive: Map<string, SelectionEntry>,
+  negative: Map<string, number>
+): Promise<string | null> {
   // Get all vision-capable candidates
   const candidates = await getVisionCapableModels(deps);
 
   // Select best model
-  const best = selectBestModel(candidates, fullConfig);
+  const best = selectBestModel(candidates, config);
 
   if (!best) {
     // No vision-capable candidate has usable credentials on this instance
-    if (fullConfig.noCandidateCacheTtlMs > 0) {
-      noCandidateCache.set(cacheKey, Date.now() + fullConfig.noCandidateCacheTtlMs);
+    if (config.noCandidateCacheTtlMs > 0) {
+      negative.set(cacheKey, Date.now() + config.noCandidateCacheTtlMs);
     }
     return null;
   }
 
   // A usable candidate appeared, so any remembered failure is stale.
-  noCandidateCache.delete(cacheKey);
+  negative.delete(cacheKey);
 
   // Cache the selection
-  selectionCache.set(cacheKey, {
+  positive.set(cacheKey, {
     modelId: best.fullName,
-    expiresAt: Date.now() + fullConfig.selectionCacheTtlMs,
+    expiresAt: Date.now() + config.selectionCacheTtlMs,
   });
 
-  // A virtual combo is returned as-is once the pool proves at least one
-  // vision-capable member is usable; it rotates its own members downstream.
-  return virtualCombo ?? best.fullName;
+  return best.fullName;
 }
 
 /**
@@ -591,8 +659,10 @@ export async function getFallbackModels(
  * Clear the selection cache (e.g., after config change).
  */
 export function clearSelectionCache(): void {
-  selectionCache.clear();
-  noCandidateCache.clear();
+  // An older asynchronous scan may still finish. Its writes belong to its own generation.
+  selectionCache = new Map();
+  noCandidateCache = new Map();
+  pendingSelections = new Map();
 }
 
 /**
