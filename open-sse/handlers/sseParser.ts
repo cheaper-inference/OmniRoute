@@ -454,12 +454,17 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
           input: contentBlock.input ?? {},
           inputJson: "",
         });
-      } else {
+      } else if (blockType === "text" || blockType === "") {
         blocks.set(index, {
           type: "text",
           index,
           text: toString(contentBlock.text),
         });
+      } else {
+        // redacted_thinking, server_tool_use, web_search_tool_result and any
+        // other block type: keep it as received. `block` is the Claude block,
+        // `type` only marks how this parser stores it.
+        blocks.set(index, { type: "passthrough", index, block: contentBlock, inputJson: "" });
       }
       continue;
     }
@@ -470,6 +475,11 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       const delta = toRecord(payload.delta);
       const deltaType = toString(delta.type);
       const existing = blocks.get(index);
+
+      if (deltaType === "input_json_delta" && existing && existing.type === "passthrough") {
+        existing.inputJson += toString(delta.partial_json);
+        continue;
+      }
 
       if (deltaType === "input_json_delta") {
         const toolUse =
@@ -542,6 +552,8 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
 
   const content = [];
   const toolUseCompleteness: boolean[] = [];
+  // Passthrough tool calls (server_tool_use, ...) whose input never finished.
+  const incompletePassthroughToolCalls = new Set<unknown>();
   for (const block of [...blocks.values()].sort((a, b) => a.index - b.index)) {
     if (block.type === "text") {
       if (block.text) content.push({ type: "text", text: block.text });
@@ -559,6 +571,25 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       continue;
     }
 
+    if (block.type === "passthrough") {
+      const hasInputJson = block.inputJson.trim().length > 0;
+      const entry = hasInputJson
+        ? { ...block.block, input: tryParseJson(block.inputJson) }
+        : block.block;
+      content.push(entry);
+      const isToolCall = hasInputJson || toString(block.block.type).endsWith("tool_use");
+      if (
+        isToolCall &&
+        !isClaudeToolUseComplete(
+          { inputJson: block.inputJson, input: block.block.input },
+          closedBlockIndexes.has(block.index)
+        )
+      ) {
+        incompletePassthroughToolCalls.add(entry);
+      }
+      continue;
+    }
+
     const input = block.inputJson.trim().length > 0 ? tryParseJson(block.inputJson) : block.input;
     content.push({ type: "tool_use", id: block.id, name: block.name, input });
     toolUseCompleteness.push(isClaudeToolUseComplete(block, closedBlockIndexes.has(block.index)));
@@ -571,6 +602,15 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
   }
   // #18460 follow-up — a tool_use cut mid input_json_delta must not reach the client.
   const keptToolUses = withholdCutToolCalls(streamCut, toolUseCompleteness, Boolean);
+  const withoutCutToolUses =
+    keptToolUses.length === toolUseCompleteness.length
+      ? content
+      : content.filter((block) => block.type !== "tool_use");
+  // The same holds for a passthrough tool call. Only the cut block is withheld:
+  // an earlier, complete server tool call stays with the result that follows it.
+  const finalContent = streamCut
+    ? withoutCutToolUses.filter((block) => !incompletePassthroughToolCalls.has(block))
+    : withoutCutToolUses;
 
   return markTruncatedStreamBody(
     {
@@ -578,10 +618,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
       type: "message",
       role,
       model,
-      content:
-        keptToolUses.length === toolUseCompleteness.length
-          ? content
-          : content.filter((block) => block.type !== "tool_use"),
+      content: finalContent,
       stop_reason: stopReason,
       ...(stopSequence ? { stop_sequence: stopSequence } : {}),
       ...(Object.keys(usage).length > 0 ? { usage } : {}),

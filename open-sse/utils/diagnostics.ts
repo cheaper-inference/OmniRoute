@@ -294,6 +294,11 @@ export function detectMalformedNonStream(
       if (b.type === "tool_use" && typeof b.id === "string" && (b.id as string).length > 0) {
         return true;
       }
+      // A server tool call (web search, ...) is output in the same way: a turn
+      // can hold only the call and its result, with no text.
+      if (b.type === "server_tool_use" && typeof b.id === "string" && (b.id as string).length > 0) {
+        return true;
+      }
       return false;
     });
     if (hasOutput) return null;
