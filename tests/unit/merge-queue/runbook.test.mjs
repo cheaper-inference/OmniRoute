@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { validateConfig } from "../../../scripts/merge-queue/config.mjs";
 import { EVENT_TYPES, INELIGIBLE_REASONS } from "../../../scripts/merge-queue/contracts.mjs";
+import { NOT_COMPOSABLE_CAUSES, noVerdictReason } from "../../../scripts/merge-queue/preflight.mjs";
 
 const RUNBOOK = readFileSync(new URL("../../../docs/ops/OMNI_QUEUE.md", import.meta.url), "utf8");
 
@@ -179,4 +180,37 @@ test("the pre-admission is in the runbook's tables: both reasons, who waits, and
   assert.equal(fields.length, 1, "the rollback row of the two state fields");
   // The section the others point to.
   assert.ok(lines.includes("## Preflight (`preflight`)"), "the runbook has a Preflight section");
+});
+
+test("the Preflight section quotes the reasons and the why values as the code writes them", () => {
+  const start = RUNBOOK.indexOf("\n## Preflight (`preflight`)\n");
+  const end = RUNBOOK.indexOf("\n## Configuration keys\n");
+  assert.ok(start !== -1 && end > start, "the section is there, before the configuration keys");
+  const section = RUNBOOK.slice(start, end).replace(/\s+/g, " ");
+  // The reason of each cause of "no verdict", from the table the tick builds them with.
+  for (const reason of [
+    noVerdictReason.couldNotStart("<cause>"),
+    noVerdictReason.inTime("<N>"),
+    noVerdictReason.baseNotGreen("<sha12>"),
+    noVerdictReason.notComposable("<sha12>", NOT_COMPOSABLE_CAUSES.conflict),
+  ]) {
+    assert.ok(section.includes(`\`${reason}\``), reason);
+  }
+  for (const why of Object.values(NOT_COMPOSABLE_CAUSES)) assert.ok(section.includes(why), why);
+  // Every value of the `preflight:` line of `why` that is not one of the five statuses.
+  for (const value of [
+    "preflight: off",
+    "preflight: no entry for this head yet",
+    "labeled again at <time>: waits for a new run",
+    "preflight: red without its base or its commit: it holds nothing",
+    "preflight: status <status>, which this version does not read: it holds nothing",
+  ]) {
+    assert.ok(section.includes(value), value);
+  }
+  // The older CLI and the events: said for the day the shadow period starts.
+  assert.ok(section.includes("`state of <base> is invalid`"), "what an older checkout prints");
+  // Health: the wait counts only when no eligible PR waits next to it.
+  const health = RUNBOOK.slice(RUNBOOK.indexOf("**Waiting on a preflight.**")).replace(/\s+/g, " ");
+  assert.ok(health.startsWith("**Waiting on a preflight.**"));
+  assert.ok(health.slice(0, 400).includes("no pause and no eligible PR"), health.slice(0, 400));
 });

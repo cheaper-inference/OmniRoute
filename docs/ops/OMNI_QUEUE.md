@@ -1922,10 +1922,11 @@ record: the retry is a new run with a new start. While the hold is open the in-f
 apply; after it ends, the in-flight rule counts from `endedAt`.
 
 **Waiting on a preflight.** Labeled PRs whose only reason is `preflight-pending`, with nothing in
-flight and no pause, make the queue `waiting`, not stalled:
+flight, no pause and no eligible PR, make the queue `waiting`, not stalled:
 `<n> labeled PR(s) waiting for a preflight verdict with nothing in flight: nobody needs to act`.
 None of the rules above counts that wait: such a PR is not eligible, and the tick ends the wait of
-each entry within `preflight.maxPendingMinutes` (see [Preflight](#preflight-preflight)).
+each entry within `preflight.maxPendingMinutes` (see [Preflight](#preflight-preflight)). An
+eligible PR next to them is the waiting rule's business, as before, and that rule can stall.
 
 **`failedTicks`.** A tick that throws is recorded by `main()`, which adds one to `failedTicks` (and
 sets `failedSince` on the first) in the save of its `error` event. A tick that completes deletes
@@ -2443,11 +2444,11 @@ The decisions are in `scripts/merge-queue/preflight.mjs`; the tick's steps are `
 
 ### The three values of `preflight.enabled`
 
-| Value             | What a tick does                                                                                                                                                                                                            | Eligibility                                                                                                                                      |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `false` (shipped) | Nothing: no ref, no request, no state field, no log line. Entries a config with it on left in the state are deleted at the next tick and their runs cancelled (`preflight off: stored entries dropped`); the counters stay. | Unchanged.                                                                                                                                       |
-| `"shadow"`        | Starts a run for each labeled PR that is eligible, reads the verdicts, counts them and writes the `preflight-red` and `preflight-infra` events.                                                                             | Unchanged: no PR is held, no label is removed, no comment is posted. The detail of a `preflight-red` ends with `shadow: label kept, no comment`. |
-| `true`            | The same, for each labeled PR whose only reason is `preflight-pending`, and for each eligible lane PR.                                                                                                                      | A PR in no lane is held (`preflight-pending`) until its verdict; a red one loses its queue label (`preflight-red`).                              |
+| Value             | What a tick does                                                                                                                                                                                                                                                    | Eligibility                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `false` (shipped) | Nothing: no ref, no request, no state field, no log line. Entries a config with it on left in the state are deleted at the next tick (`preflight off: stored entries dropped`), and the tick after it cancels their runs and deletes their refs; the counters stay. | Unchanged.                                                                                                                                       |
+| `"shadow"`        | Starts a run for each labeled PR that is eligible, reads the verdicts, counts them and writes the `preflight-red` and `preflight-infra` events.                                                                                                                     | Unchanged: no PR is held, no label is removed, no comment is posted. The detail of a `preflight-red` ends with `shadow: label kept, no comment`. |
+| `true`            | The same, for each labeled PR whose only reason is `preflight-pending`, and for each eligible lane PR.                                                                                                                                                              | A PR in no lane is held (`preflight-pending`) until its verdict; a red one loses its queue label (`preflight-red`).                              |
 
 `"shadow"` and `true` are refused while `dependsOn` is `true`, with the message
 `preflight.enabled: must be false while dependsOn is true (a preflight tests a PR alone, without the PRs it depends on)`:
@@ -2458,7 +2459,8 @@ the label stays, as for every other removal.
 
 Every check of `preflight.checks` must be one of `deterministicChecks`, with `enabled: false`
 too: a pull request that takes `Lint` out of `deterministicChecks` must change `preflight.checks`
-with it, or the config is refused.
+with it, or the config is refused
+(`preflight.checks[0]: "Lint" must be one of deterministicChecks`).
 
 ### Which PRs get a run, and in what order
 
@@ -2507,13 +2509,13 @@ stays `testing` and the next tick reads again.
 
 A PR admitted without a verdict has one of five causes. The report (below) counts them apart:
 
-| Cause                                 | The reason, as stored and printed                                                                                     | `preflight-infra` event | Counter `infra` |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------------- |
-| could not start                       | `could not start: <cause>` (the composition or the push threw for this PR; the others still start)                    | yes, without `batchId`  | yes             |
-| not composable on the tip             | `not composable on <sha12>: it conflicts with the tip`, `… its head is already in the base` or `… its head moved`     | no                      | no              |
-| no verdict in time                    | `no verdict within <N> min` (`preflight.maxPendingMinutes`, the wait for a slot included)                             | yes                     | yes             |
-| red on a base without a green verdict | `base <sha12> has no green verdict` (no repeat: a red base tip would otherwise turn every preflight red)              | yes                     | yes             |
-| run ended without a verdict           | the outcome of the second run, per check: `Lint: cancelled`, `Lint: failure, not deterministic`, `Lint: no check run` | yes                     | yes             |
+| Cause                                 | The reason, as stored and printed                                                                                                           | `preflight-infra` event | Counter `infra` |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------------- |
+| could not start                       | `could not start: <cause>` (the composition or the push threw for this PR; the others still start)                                          | yes, without `batchId`  | yes             |
+| not composable on the tip             | `not composable on <sha12>: it conflicts with the tip`, `… its head is already in the base`, `… its head moved` or `… nothing was composed` | no                      | no              |
+| no verdict in time                    | `no verdict within <N> min` (`preflight.maxPendingMinutes`, the wait for a slot included)                                                   | yes                     | yes             |
+| red on a base without a green verdict | `base <sha12> has no green verdict` (no repeat: a red base tip would otherwise turn every preflight red)                                    | yes                     | yes             |
+| run ended without a verdict           | the outcome of the second run, per check: `Lint: cancelled`, `Lint: failure, not deterministic`, `Lint: no check run`                       | yes                     | yes             |
 
 A PR that is not composable on the tip is admitted so that the rule that owns its case decides, as
 without the pre-admission: a `pr-dequeued` event for a conflict with the base or a head already in
@@ -2531,16 +2533,18 @@ and no count: its PR starts a new wait after the resume.
 **`npm run queue -- why <PR>`** prints one `preflight:` line after `lane:`, from the stored entry
 of the PR's current head:
 
-| Line                                                                                 | Means                                                                                                |
-| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `preflight: off`                                                                     | no `preflight` block, or `enabled: false`                                                            |
-| `preflight: no entry for this head yet`                                              | no tick stored one: the PR is not labeled, another rule holds it, or no tick read it since the label |
-| `preflight: queued since <time>`                                                     | it waits for a free slot                                                                             |
-| `preflight: testing on <base12> since <time> (<id>, attempt <n>)`                    | its run is in CI; attempt 2 is the one repeat                                                        |
-| `preflight: green on <base12>, <n> min old (holds until <time> if the tip moves)`    | admitted; the time is `preflight.maxAgeMinutes` after its base was read                              |
-| `preflight: red on <base12>: <checks>`                                               | the verdict that removes the label (with `enabled: true`)                                            |
-| `preflight: red on <base12>: <checks>; labeled again at <time>: waits for a new run` | an approver labeled the red head again: the red no longer counts                                     |
-| `preflight: no verdict (<reason>): admitted without it`                              | one of the five causes above                                                                         |
+| Line                                                                                 | Means                                                                                                 |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `preflight: off`                                                                     | no `preflight` block, or `enabled: false`                                                             |
+| `preflight: no entry for this head yet`                                              | no tick stored one: the PR is not labeled, another rule holds it, or no tick read it since the label  |
+| `preflight: queued since <time>`                                                     | it waits for a free slot                                                                              |
+| `preflight: testing on <base12> since <time> (<id>, attempt <n>)`                    | its run is in CI; attempt 2 is the one repeat                                                         |
+| `preflight: green on <base12>, <n> min old (holds until <time> if the tip moves)`    | admitted; the time is `preflight.maxAgeMinutes` after its base was read                               |
+| `preflight: red on <base12>: <checks>`                                               | the verdict that removes the label (with `enabled: true`)                                             |
+| `preflight: red on <base12>: <checks>; labeled again at <time>: waits for a new run` | an approver labeled the red head again: the red no longer counts                                      |
+| `preflight: no verdict (<reason>): admitted without it`                              | one of the five causes above                                                                          |
+| `preflight: red without its base or its commit: it holds nothing`                    | a stored red that names no base tip or no preflight commit proves nothing: no reason, the label stays |
+| `preflight: status <status>, which this version does not read: it holds nothing`     | an entry a later version of the engine wrote: no reason either                                        |
 
 For a lane PR the `queued` and `testing` lines end with `; lane hotfix: not held` (or
 `lane base-repair`). In shadow every value starts with `shadow, changes nothing: `. The reasons of
@@ -2616,14 +2620,18 @@ Counted on the code, with the fake GitHub of the tests, not measured on GitHub: 
 entry costs 4 API requests per tick (check runs, check suites, the runs of its ref, the jobs of
 its CI run), plus one read of annotations per failed listed job on every tick until the verdict;
 each start costs one read of the new ref, and the read of the pull request (several requests)
-when the tick read it only for this. With `"enabled": false` the tick makes no request for it.
+when the tick read it only for this. On top of those: one read of a CI run by its id on each tick
+while GitHub's filtered listing of runs does not show it yet; one read of the base tip per tick
+while a green older than `preflight.maxAgeMinutes` waits out of flight; and, for each abandoned
+run, three reads and one cancel per run still going in the tick that cancels it. With
+`"enabled": false` the tick makes no request for it.
 
 ### Turning it off
 
 One line, `"enabled": false` in the `preflight` block of `config/merge-queue/config.json` on the
-default branch, with no code rollback. The next tick deletes the entries from the state and the
-refs of the runs still testing (the tick after it cancels what still runs of them), and the PRs
-that were held are eligible in that same tick. The counters stay. A code rollback is in
+default branch, with no code rollback. The next tick deletes the entries from the state, and the
+PRs that were held are eligible in that same tick. The runs still testing are abandoned by it:
+the tick after it cancels what still runs of them and deletes their refs. The counters stay. A code rollback is in
 [Rolling the code back](#rolling-the-code-back).
 
 ### Before it is turned on
@@ -2643,6 +2651,16 @@ approves) is where it is first seen. What it has to show before `true`:
   ticks that read a PR without starting it;
 - the API requests per tick and the queue wait of the candidates' jobs, before and after.
 
+The report covers the stored history only, the last 200 events, and prints no minutes from a start
+to its verdict: for the shadow period the whole history comes from
+`npm run queue -- history --archive --since <YYYY-MM-DD> --base <base>`, and the minutes from the
+preflight runs themselves.
+
+From the first `preflight-red` or `preflight-infra` event in the state, the queue CLI of a
+checkout older than this change refuses the state (`state of <base> is invalid`, for `status`,
+`why` and `history` alike): operators update every checkout they run `npm run queue` from before
+the shadow period starts.
+
 The criterion to turn it on (design of 2026-12-04): at least 50 preflights with a verdict, no
 false red, at least one caught. Turning it on is the owner's decision.
 
@@ -2657,6 +2675,8 @@ false red, at least one caught. Turning it on is the owner's decision.
 - Stored entries are not queue work: a base whose last labeled PR left is no longer visited, so an
   entry of that PR, and the ref of a `testing` one, stay until the base has a labeled PR again or
   a tick is dispatched for it.
+- `missed` is compared only at the blame: a green read later in the tick of the blame is not
+  counted (a red in that order is: `false red` and `caught` count in either order).
 
 ## Configuration keys
 
