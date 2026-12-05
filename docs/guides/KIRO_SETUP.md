@@ -174,6 +174,66 @@ included — because the Kiro IDE gateway rejects `TokenType=API_KEY` and
 
 ---
 
+## Fix for "This version of Kiro is no longer supported" with an API key: Worker gateway
+
+Kiro rejects clients whose `User-Agent` and request shape it does not recognize as a current
+client. Older OmniRoute builds see this as `403` (and later `400`) with
+`This version of Kiro is no longer supported. Please update to the latest version of Kiro to
+continue.` ([#19607](https://github.com/cheaper-inference/OmniRoute/issues/19607),
+[#19748](https://github.com/cheaper-inference/OmniRoute/issues/19748)). Patching headers inside
+OmniRoute only lasts until Kiro bumps the gate again.
+
+A Kiro **API key** (`ksk_...`) works without any of that if the request looks like the official
+Kiro CLI sends it. A small Cloudflare Worker can do that translation outside OmniRoute, so a Kiro
+client bump is a one-line change in the Worker instead of an OmniRoute release:
+
+1. The Worker accepts OpenAI `chat/completions` (and `/v1/responses`, `/v1/models`).
+2. It forwards to `https://runtime.us-east-1.kiro.dev/v1/responses` with the CLI identity:
+   `User-Agent: KiroCLI/<version> ...`, `x-amzn-kiro-origin: KIRO_CLI`, `tokentype: API_KEY`,
+   `Authorization: Bearer <ksk_ key>`, and `origin: "KIRO_CLI"` in the body.
+3. It maps the streamed Responses events (text, reasoning, tool calls, usage) back to OpenAI
+   chunks, and builds `/v1/models` from Kiro's `ListAvailableModels`.
+
+A ready implementation (single `worker.js`, MIT, with deploy steps and a `/credits` route) is at
+[github.com/harshaxyZ/kiro-proxy](https://github.com/harshaxyZ/kiro-proxy).
+
+### Setup (about five minutes)
+
+```bash
+git clone https://github.com/harshaxyZ/kiro-proxy.git && cd kiro-proxy
+npx wrangler login
+npx wrangler secret put KIRO_API_KEY   # your ksk_ key
+npx wrangler secret put PROXY_KEYS     # a gateway key you choose, comma-separate for several
+npx wrangler deploy
+```
+
+Then add it to OmniRoute as a normal OpenAI-compatible provider, not as the built-in Kiro provider:
+
+1. **Dashboard -> Providers -> Add Provider -> OpenAI Compatible**, API type **Chat Completions**.
+2. Prefix: any short value other than `kiro` (that prefix is reserved), for example `kiroproxy`.
+3. Base URL: `https://kiro-openai-proxy.<your-subdomain>.workers.dev/v1`.
+4. API key: your `PROXY_KEYS` gateway key, or a `ksk_` key. OmniRoute stores one key per
+   connection, so either way every caller of this provider uses the credits behind it.
+5. Save, run the key check, enable the connection, then **Import from /models**.
+
+Models are then addressed as `kiroproxy/<model-id>`. In one test setup the check passed, all 22 models
+imported, and a test message ("What is 1 + 1?") returned `2`.
+
+Notes:
+
+- Anyone who can call your OmniRoute provider spends the Kiro credits behind the connection's stored
+  key. OmniRoute sends that stored key to the Worker on every call. Use a key you are willing to share.
+- Kiro bills in credits, not tokens, so OmniRoute's token usage for this provider is an estimate.
+  The Worker adds `usage.kiro_credits` to `/v1/chat/completions` responses only when Kiro reports
+  it for the call (`/v1/responses` is passed through unchanged and does not get the field). It also
+  has a `GET /credits` route that returns the account's usage and limits as reported by Kiro
+  (unofficial, best effort).
+- This relies on Kiro CLI behavior that is not a documented public API. If requests start failing
+  again, bump `CLI_VERSION` / `KAS_VERSION` at the top of `worker.js` to a current Kiro CLI, then run
+  `npx wrangler deploy`. Editing the local file does not update the deployed Worker.
+
+---
+
 ## OIDC Client Expiry
 
 AWS SSO OIDC public clients typically expire after 90 days
