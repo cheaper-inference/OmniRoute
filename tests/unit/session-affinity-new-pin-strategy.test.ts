@@ -22,20 +22,17 @@ const factory = await import("../../src/lib/db/sessionAffinity/storeFactory.ts")
 const pin = await import("../../src/sse/services/sessionAffinityPin.ts");
 const auth = await import("../../src/sse/services/auth.ts");
 const oauthOccupancy = await import("../../open-sse/services/oauthSessionOccupancy.ts");
+const quotaCache = await import("../../src/domain/quotaCache.ts");
 
 const TTL = 60_000;
+const HOUR = 60 * 60 * 1000;
 const MODEL = "gpt-5.5";
 const held: Array<() => void> = [];
 // Every account strategy, by where a new session starts.
-const LRU_START_STRATEGIES = [
-  "round-robin",
-  "least-used",
-  "p2c",
-  "random",
-  "strict-random",
-  "expiry-first",
-];
+const ROTATION_START_STRATEGIES = ["round-robin", "least-used"];
+const RANDOM_START_STRATEGIES = ["p2c", "random", "strict-random"];
 const ROUTED_START_STRATEGIES = ["fill-first", "priority", "cost-optimized"];
+const QUOTA_START_STRATEGIES = ["expiry-first"];
 
 // In-memory command double only; no Redis server or Lua execution.
 class FakeRedis {
@@ -146,6 +143,7 @@ test.beforeEach(async () => {
 
 test.afterEach(() => {
   held.splice(0).forEach((release) => release());
+  quotaCache.__clearForTests();
   factory._setSessionAffinityRedisForTests(null);
   delete process.env.OMNIROUTE_SESSION_AFFINITY_STORE;
 });
@@ -166,19 +164,17 @@ function candidates() {
 }
 const firstInPool = <T>(pool: T[]) => pool[0];
 
-test("only spreading strategies keep the LRU session start", () => {
+test("every account strategy has a new-session test group", () => {
   assert.deepEqual(
-    [...LRU_START_STRATEGIES, ...ROUTED_START_STRATEGIES].sort(),
+    [
+      ...ROTATION_START_STRATEGIES,
+      ...RANDOM_START_STRATEGIES,
+      ...ROUTED_START_STRATEGIES,
+      ...QUOTA_START_STRATEGIES,
+    ].sort(),
     [...ACCOUNT_FALLBACK_STRATEGY_VALUES].sort(),
     "list every account strategy in exactly one group"
   );
-  for (const strategy of ACCOUNT_FALLBACK_STRATEGY_VALUES) {
-    assert.equal(
-      pin.startsNewSessionsOnLru(strategy),
-      LRU_START_STRATEGIES.includes(strategy),
-      strategy
-    );
-  }
 });
 
 for (const driver of ["sqlite", "redis"] as const) {
@@ -273,8 +269,8 @@ for (const strategy of ROUTED_START_STRATEGIES) {
   });
 }
 
-for (const strategy of LRU_START_STRATEGIES) {
-  test(`${strategy}: new sessions keep the LRU start`, async () => {
+for (const strategy of ROTATION_START_STRATEGIES) {
+  test(`${strategy}: new sessions start on the rotation step`, async () => {
     await settingsDb.updateSettings({ fallbackStrategy: strategy, sessionAffinityTtlMs: TTL });
     const { top, middle, idle } = await seedAccounts();
 
@@ -285,6 +281,166 @@ for (const strategy of LRU_START_STRATEGIES) {
     assert.deepEqual([first, second, third], [idle, middle, top]);
   });
 }
+
+for (const strategy of RANDOM_START_STRATEGIES) {
+  test(`${strategy}: a new session stays on the account that served it`, async () => {
+    await settingsDb.updateSettings({ fallbackStrategy: strategy, sessionAffinityTtlMs: TTL });
+    await seedAccounts();
+
+    const first = await selectFor("random-start");
+
+    assert.ok(first);
+    assert.equal(pinOf("random-start"), first);
+    assert.equal(await selectFor("random-start"), first);
+    assert.equal(await selectFor("random-start"), first);
+  });
+}
+
+async function seedClaude(name: string, priority: number, lastUsedAt: string | null) {
+  const created = await providersDb.createProviderConnection({
+    provider: "claude",
+    authType: "oauth",
+    name,
+    accessToken: `access-${name}`,
+    refreshToken: `refresh-${name}`,
+    isActive: true,
+    testStatus: "active",
+    priority,
+  });
+  assert.ok(created?.id);
+  if (lastUsedAt) await providersDb.updateProviderConnection(created.id, { lastUsedAt });
+  return created.id as string;
+}
+
+function weeklyQuota(connectionId: string, remainingPercentage: number, resetInHours: number) {
+  quotaCache.setQuotaCache(connectionId, "claude", {
+    "weekly (7d)": {
+      remainingPercentage,
+      resetAt: new Date(Date.now() + resetInHours * HOUR).toISOString(),
+    },
+  });
+}
+
+/** LRU order is idle, late, soon; the soonest weekly reset is on the most recently used one. */
+async function seedExpiryPool(expiryFirstOrder: "rate" | "deadline") {
+  await settingsDb.updateSettings({
+    sessionAffinityTtlMs: TTL,
+    providerStrategies: { claude: { fallbackStrategy: "expiry-first", expiryFirstOrder } },
+  });
+  const soon = await seedClaude("expiry-soon", 1, agoIso(1_000));
+  const late = await seedClaude("expiry-late", 2, agoIso(60_000));
+  const idle = await seedClaude("expiry-idle", 3, null);
+  weeklyQuota(soon, 90, 20);
+  weeklyQuota(late, 90, 80);
+  weeklyQuota(idle, 90, 150);
+  return { soon, late, idle };
+}
+
+async function selectClaude(sessionKey: string) {
+  const creds = await auth.getProviderCredentials("claude", null, null, null, {
+    sessionKey,
+    reserveOAuthSession: true,
+  });
+  creds?.releaseOAuthSession?.();
+  return creds?.connectionId;
+}
+
+function claudePinOf(sessionKey: string) {
+  return affinityDb.getSessionAccountAffinity(sessionKey, "claude", TTL)?.connectionId;
+}
+
+test("expiry-first: a new session starts on the account whose quota expires first", async () => {
+  const { soon } = await seedExpiryPool("rate");
+
+  assert.equal(await selectClaude("expiry-new"), soon, "LRU would have pinned the idle account");
+  assert.equal(claudePinOf("expiry-new"), soon);
+});
+
+test("expiry-first rate order: a new session spread off a busy account is pinned where it runs", async () => {
+  const { soon, late } = await seedExpiryPool("rate");
+  held.push(oauthOccupancy.reserveOAuthSession(soon, "expiry-busy"));
+
+  assert.equal(await selectClaude("expiry-rate-busy"), late);
+  assert.equal(claudePinOf("expiry-rate-busy"), late);
+});
+
+test("expiry-first deadline order: a new session stays on the nearest deadline while another runs there", async () => {
+  const { soon } = await seedExpiryPool("deadline");
+  held.push(oauthOccupancy.reserveOAuthSession(soon, "expiry-busy"));
+
+  assert.equal(await selectClaude("expiry-deadline"), soon);
+  assert.equal(claudePinOf("expiry-deadline"), soon);
+});
+
+for (const [label, takeOut, putBack] of [
+  [
+    "is deactivated",
+    (id: string) => providersDb.updateProviderConnection(id, { isActive: false }),
+    (id: string) => providersDb.updateProviderConnection(id, { isActive: true }),
+  ],
+  [
+    "is rate limited",
+    (id: string) =>
+      providersDb.updateProviderConnection(id, { rateLimitedUntil: futureIso(600_000) }),
+    (id: string) => providersDb.updateProviderConnection(id, { rateLimitedUntil: null }),
+  ],
+] as const) {
+  test(`expiry-first: a session whose account ${label} moves to the strategy's next pick and stays`, async () => {
+    const { soon, late } = await seedExpiryPool("rate");
+    assert.equal(await selectClaude("expiry-failover"), soon);
+
+    await takeOut(soon);
+    assert.equal(
+      await selectClaude("expiry-failover"),
+      late,
+      "next account by expiry, not LRU idle"
+    );
+    assert.equal(claudePinOf("expiry-failover"), late);
+
+    await putBack(soon);
+    assert.equal(await selectClaude("expiry-failover"), late, "the new pin keeps the prompt cache");
+  });
+}
+
+test("expiry-first: a retry that excludes the failed pinned account re-pins to the strategy's next pick", async () => {
+  const { soon, late } = await seedExpiryPool("rate");
+  assert.equal(await selectClaude("expiry-retry"), soon);
+
+  const retry = await auth.getProviderCredentials("claude", soon, null, null, {
+    sessionKey: "expiry-retry",
+    reserveOAuthSession: true,
+  });
+  retry?.releaseOAuthSession?.();
+
+  assert.equal(retry?.connectionId, late);
+  assert.equal(claudePinOf("expiry-retry"), late);
+  assert.equal(await selectClaude("expiry-retry"), late);
+});
+
+test("round-robin: a new session spread to a less busy peer is pinned to that peer", async () => {
+  await settingsDb.updateSettings({ fallbackStrategy: "round-robin", sessionAffinityTtlMs: TTL });
+  const { idle } = await seedAccounts();
+  held.push(oauthOccupancy.reserveOAuthSession(idle, "idle-busy"));
+
+  const served = await selectFor("spread-pin");
+
+  assert.notEqual(served, idle, "spreading moves the start off the busy LRU account");
+  assert.equal(pinOf("spread-pin"), served, "the pin names the account that served it");
+  assert.equal(await selectFor("spread-pin"), served);
+});
+
+test("round-robin: OAuth session spreading does not move a pinned session", async () => {
+  await settingsDb.updateSettings({ fallbackStrategy: "round-robin", sessionAffinityTtlMs: TTL });
+  const { top } = await seedAccounts();
+  affinityDb.upsertSessionAccountAffinity("pinned-busy", "codex", top, Date.now(), TTL);
+  held.push(oauthOccupancy.reserveOAuthSession(top, "other-1"));
+  held.push(oauthOccupancy.reserveOAuthSession(top, "other-2"));
+
+  const selected = await selectFor("pinned-busy");
+
+  assert.equal(selected, top, "a less busy peer must not take the pinned session's request");
+  assert.equal(pinOf("pinned-busy"), top);
+});
 
 test("fill-first: an existing pin is kept although a new session would start elsewhere", async () => {
   await settingsDb.updateSettings({ fallbackStrategy: "fill-first", sessionAffinityTtlMs: TTL });
