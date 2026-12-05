@@ -1,0 +1,1 @@
+- **feat(search):** AI/ML API connections can be used for web search and web fetch. (thanks @Lookoff-AIMLAPI)

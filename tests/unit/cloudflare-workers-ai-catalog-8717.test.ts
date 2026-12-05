@@ -10,8 +10,8 @@
  * live replacements present; the Neurons/day budget sits on exactly one live
  * entry (poolKey cloudflare-ai dedupes by max). Re-audit 2026-11-23
  * (developers.cloudflare.com/workers-ai/platform/pricing/): 10,000 Neurons/day priced on
- * @cf/zai-org/glm-4.7-flash ⇒ 22.7M tokens/month; kimi-k2.6 needs a paid billing method and is
- * kept as discontinued.
+ * @cf/zai-org/glm-4.7-flash ⇒ 22.7M tokens/month. Models deprecated on 2026-11-20
+ * stay in the free catalog as discontinued rows through the next release.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -27,14 +27,11 @@ const DEAD_CLOUDFLARE_MODEL_IDS = [
 
 const LIVE_CLOUDFLARE_MODEL_IDS = [
   "@cf/mistral/mistral-7b-instruct-v0.2-lora",
-  "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b",
   "@cf/qwen/qwen2.5-coder-32b-instruct",
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-  "@cf/meta/llama-3.2-3b-instruct",
-  "@cf/qwen/qwq-32b",
   "@cf/zai-org/glm-4.7-flash",
-  "@cf/moonshotai/kimi-k2.6",
   "@cf/google/gemma-4-26b-a4b-it",
+  "@cf/mistralai/mistral-small-3.1-24b-instruct",
 ] as const;
 
 function cloudflareCatalogIds(): string[] {
@@ -58,9 +55,11 @@ test("#8717: FREE_MODEL_BUDGETS must not list dead Cloudflare Workers AI model I
 });
 
 test("#8717: FREE_MODEL_BUDGETS must list live Cloudflare Workers AI replacements", () => {
-  const ids = cloudflareCatalogIds();
+  const liveIds = FREE_MODEL_BUDGETS.filter(
+    (m) => m.provider === "cloudflare-ai" && m.freeType === "recurring-daily"
+  ).map((m) => m.modelId);
   for (const live of LIVE_CLOUDFLARE_MODEL_IDS) {
-    assert.ok(ids.includes(live), `live model ${live} missing from freeModelCatalog`);
+    assert.ok(liveIds.includes(live), `live model ${live} missing from freeModelCatalog`);
   }
 });
 
@@ -103,5 +102,5 @@ test("#8717: the Neurons/day budget sits on one live entry, GLM 4.7 Flash (re-au
   const kimi = FREE_MODEL_BUDGETS.find(
     (m) => m.provider === "cloudflare-ai" && m.modelId === "@cf/moonshotai/kimi-k2.6"
   );
-  assert.equal(kimi?.freeType, "discontinued", "kimi-k2.6 requires a paid billing method");
+  assert.equal(kimi?.freeType, "discontinued", "kimi-k2.6 was deprecated on 2026-11-20");
 });

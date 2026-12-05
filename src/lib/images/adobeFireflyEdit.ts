@@ -80,7 +80,8 @@ export async function handleAdobeFireflyEditRequest(params: {
     parsed.provider,
     null,
     allowedConnections,
-    resolvedModel
+    resolvedModel,
+    { serviceKind: "image" }
   );
   if (!credentials) {
     return errorResponse(

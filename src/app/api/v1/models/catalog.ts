@@ -21,10 +21,18 @@ import {
 } from "@omniroute/open-sse/config/imageRegistry";
 import { aiHordeImageCatalog } from "@omniroute/open-sse/services/aihordeImageCatalog";
 import { getAllRerankModels } from "@omniroute/open-sse/config/rerankRegistry";
-import { getAllAudioModels } from "@omniroute/open-sse/config/audioRegistry";
+import {
+  getAllAudioModels,
+  getSpeechProviderForConnection,
+} from "@omniroute/open-sse/config/audioRegistry";
+import { isCustomSpeechModel, SPEECH_ENDPOINT } from "@omniroute/open-sse/config/customSpeechModel";
 import { getAllModerationModels } from "@omniroute/open-sse/config/moderationRegistry";
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
+import {
+  SUBQ_SYSTEMONE_MODEL,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
 import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
@@ -45,7 +53,7 @@ import {
   SYNCED_AVAILABLE_MODELS_MALFORMED,
   type SyncedAvailableModel,
   getAllCustomModels,
-  getModelAliases,
+  getSelectableModelAliases,
   getHiddenModelsByProvider,
 } from "@/lib/db/models";
 import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
@@ -54,6 +62,7 @@ import {
   getCachedRawProviderConnections,
   getCachedProviderNodes,
 } from "@/lib/db/readCache";
+import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
   isDiscoveryImportedCustomSource,
@@ -65,6 +74,7 @@ import { ensureCursorAutoCatalogEntry } from "@/lib/providerModels/cursorAutoCat
 import { mergeCustomModelMetadata } from "@/lib/providers/modelMetadataPrecedence";
 import { getOpenRouterCatalog } from "@/lib/catalog/openrouterCatalog";
 import { hasEligibleConnectionForModel } from "@/domain/connectionModelRules";
+import { canUseQoderImageCredentials } from "@omniroute/open-sse/services/qoderCapabilities.ts";
 import {
   INTERNAL_PROXY_ERROR,
   getCanonicalModelMetadata,
@@ -91,6 +101,7 @@ import {
 } from "@/lib/providerNodePrefixes";
 import {
   applyCatalogPostFilters,
+  dropEffortTierRows,
   finalizeCatalogResponse,
   syntheticVariantListingIds,
 } from "./catalogResponse";
@@ -127,6 +138,7 @@ import {
   hasRoutableComboConnection,
   selectComboLimitPool,
   visionDerivedModalities,
+  fallbackCatalogInputModalities,
   getConnectionScopedEffortTiers,
   type ConnectionScopedReasoningCatalog,
   memoizeTargetMetadata,
@@ -235,6 +247,16 @@ function resolveCombosOnly(
   return settings?.exposeCombosOnly === true && options.ignoreExposeCombosOnly !== true;
 }
 
+function resolveCatalogCacheVisibility(settings: Record<string, unknown> | null | undefined) {
+  return {
+    // #10831: a disabled router and hideAutoCombos both suppress auto/*, so they
+    // share one cache dimension.
+    hideAutoCombos: settings?.hideAutoCombos === true || settings?.autoRoutingEnabled === false,
+    hideNoThinkVariants: settings?.hideNoThinkVariants === true,
+    leanCatalog: settings?.leanCatalog === true,
+  };
+}
+
 /** Requests already retried once after LaunchSessionChangedError (never retried twice). */
 const launchRetriedRequests = new WeakSet<Request>();
 
@@ -320,12 +342,7 @@ export async function getUnifiedModelsResponse(
       { corsHeaders, diagnosticHeaders },
       (req) => buildCatalogPayload(req, buildFlags),
       {
-        // #10831: a disabled router hides auto/* just as hideAutoCombos does, so
-        // the two collapse into one cache dimension — the resulting catalogs are
-        // identical and do not need separate entries.
-        hideAutoCombos:
-          settingsForAuth?.hideAutoCombos === true || settingsForAuth?.autoRoutingEnabled === false,
-        hideNoThinkVariants: settingsForAuth?.hideNoThinkVariants === true,
+        ...resolveCatalogCacheVisibility(settingsForAuth),
         exposeCombosOnly: buildFlags.combosOnly,
         scheduleBackgroundRefresh: options.scheduleBackgroundRefresh,
         revealHidden: buildFlags.revealHidden,
@@ -437,10 +454,27 @@ async function buildUnifiedModelsResponseCore(
     const capabilityResolutionSnapshot = createModelCapabilityResolutionSnapshot();
     const { aliasToProviderId, providerIdToAlias } = buildAliasMaps();
     const _qp = new URL(request.url).searchParams.get("prefix");
+    // Lean catalog: real provider ids only, so the dual alias+canonical rows collapse
+    // to canonical. An explicit ?prefix= still wins.
+    const leanCatalog = settings.leanCatalog === true;
     const prefixMode =
-      _qp === "alias" || _qp === "canonical" || _qp === "dual" ? _qp : getModelsCatalogPrefixMode();
+      _qp === "alias" || _qp === "canonical" || _qp === "dual"
+        ? _qp
+        : leanCatalog
+          ? "canonical"
+          : getModelsCatalogPrefixMode();
     const includeAlias = prefixMode !== "canonical";
     const includeCanonical = prefixMode !== "alias";
+    // No-auth providers never get a canonical row (see the canonical branches below), so in
+    // lean mode their alias row is the only routable listing and must stay. Scoped to
+    // leanCatalog: an explicit ?prefix=canonical / MODELS_CATALOG_PREFIX_MODE=canonical keeps its
+    // pre-lean behavior (#11632) and must not gain extra alias rows.
+    const noAuthAliasOnly = (
+      canonicalProviderId: string,
+      alias: string,
+      providerId?: string
+    ): boolean =>
+      leanCatalog && !includeAlias && isNoAuthProviderKey(canonicalProviderId, providerId, alias);
     const modelsDevEffortTiers = isModelsDevEffortTiersEnabled(); // #15944, default off
     const resolveCanonicalProviderId = (aliasOrProviderId: string, fallbackProviderId?: string) =>
       resolveCanonicalProviderIdFromMaps(aliasToProviderId, aliasOrProviderId, fallbackProviderId);
@@ -461,7 +495,8 @@ async function buildUnifiedModelsResponseCore(
     // hideAutoCombos — which only unadvertises ids that still route when sent
     // explicitly — a disabled router rejects every auto/* id with a 400, so
     // listing them offers the client a choice that cannot succeed.
-    const hideAuto = settings.hideAutoCombos === true || settings.autoRoutingEnabled === false;
+    const hideAuto =
+      settings.hideAutoCombos === true || settings.autoRoutingEnabled === false || leanCatalog;
     const shouldHidePaid = (
       providerKey: string,
       modelId: string,
@@ -479,16 +514,20 @@ async function buildUnifiedModelsResponseCore(
 
     // Get active provider connections
     let connections = [];
+    let dashboardConnections: ReturnType<typeof createLazyConnectionView>[] = [];
     let totalConnectionCount = 0; // Track if DB has ANY connections (even disabled)
     try {
-      connections = (await getCachedRawProviderConnections()).map(createLazyConnectionView);
-      totalConnectionCount = connections.length;
+      dashboardConnections = (await getCachedRawProviderConnections()).map(
+        createLazyConnectionView
+      );
+      totalConnectionCount = dashboardConnections.length;
       // Filter to only active connections
-      connections = connections.filter((c) => c.isActive !== false);
+      connections = dashboardConnections.filter((c) => c.isActive !== false);
     } catch (e) {
       // If database not available, show no provider models (safe default)
       console.log("[catalog] Could not fetch providers:", e);
     }
+    connections = withEnvApiKeyCatalogConnections(connections, dashboardConnections);
 
     // Get provider nodes (for compatible providers with custom prefixes)
     let providerNodes = [];
@@ -826,12 +865,11 @@ async function buildUnifiedModelsResponseCore(
         typeof spec?.supportsVision === "boolean" ? spec.supportsVision : undefined;
       const knownVision = syncedVision ?? registryVision ?? specVision;
 
-      const inputModalities =
-        syncedInputModalities.length > 0
-          ? syncedInputModalities
-          : knownVision === true
-            ? ["text", "image"]
-            : undefined;
+      const inputModalities = fallbackCatalogInputModalities(
+        syncedInputModalities,
+        canonical.modalities.input,
+        knownVision
+      );
       const outputModalities =
         syncedOutputModalities.length > 0
           ? syncedOutputModalities
@@ -1010,7 +1048,8 @@ async function buildUnifiedModelsResponseCore(
       prefixMode,
       aliasToProviderId,
       isSyntheticVariantHidden,
-      hideNoThinkVariants: settings.hideNoThinkVariants === true,
+      hideNoThinkVariants: settings.hideNoThinkVariants === true || leanCatalog,
+      disableEffortVariants: leanCatalog,
       allowCcDiscoveryAliases: earlyKeyMeta?.allowCcDiscoveryAliases !== false,
       // Launch-session server view (`olx_` bearer); null for every other caller.
       launchView: launchViewFromKeyMetadata(earlyKeyMeta),
@@ -1047,7 +1086,11 @@ async function buildUnifiedModelsResponseCore(
         timestamp,
         (c) => buildComboCatalogMetadata(c, getVisibleComboTargets(c))
       );
-      const quotaFinal = await applyCatalogPostFilters(request, quotaModels, postFilterContext);
+      const quotaFinal = await applyCatalogPostFilters(
+        request,
+        dropEffortTierRows(quotaModels, leanCatalog),
+        postFilterContext
+      );
       return finalizeCatalogResponse(request, quotaFinal, () => undefined, {
         ...corsHeaders,
         ...diagnosticHeaders,
@@ -1200,7 +1243,9 @@ async function buildUnifiedModelsResponseCore(
     let syncedModelsByProvider: Record<string, SyncedAvailableModel[]> = {};
     try {
       await yieldCatalogBuildTurn();
-      syncedModelsByProvider = await getAllActiveSyncedModels();
+      syncedModelsByProvider = await getAllActiveSyncedModels({
+        includeAntigravityClientEffortModels: true,
+      });
       await yieldCatalogBuildTurn();
     } catch (e) {
       // DB unavailable — log and fall through; static models remain as defaults.
@@ -1324,7 +1369,7 @@ async function buildUnifiedModelsResponseCore(
         // so dual mode cannot double up. Same class as #11832 (custom nodes,
         // PR #11918), which only widened the synced/custom/alias-backed loops.
         const selfAliased = canonicalProviderId === alias;
-        if (includeAlias || selfAliased) {
+        if (includeAlias || selfAliased || noAuthAliasOnly(canonicalProviderId, alias)) {
           models.push({
             id: aliasId,
             object: "model",
@@ -1373,6 +1418,9 @@ async function buildUnifiedModelsResponseCore(
       // or via the `cx` alias — check all three so a hide from any of them
       // suppresses the bare model id here.
       if (isModelHiddenBulk("codex", modelId) || isModelHiddenBulk("openai", modelId)) continue;
+      // #20970: same (provider, model) pair the auto/* pool checks via
+      // modelExposureFilter.ts, so an exact allowlist restricts these rows too.
+      if (shouldHideByExposure("codex", modelId)) continue;
 
       const alias = providerIdToAlias.codex || "cx";
       const aliasId = `${alias}/${modelId}`;
@@ -1407,6 +1455,8 @@ async function buildUnifiedModelsResponseCore(
       }
     }
 
+    // Operator labels may decorate Gemini discovery rows, never create them.
+    const advertisedGeminiRows = new Map<string, { name?: string }>();
     try {
       for (const [providerId, syncedModels] of Object.entries(syncedModelsByProvider)) {
         await maybeYieldCatalogBuild();
@@ -1538,6 +1588,11 @@ async function buildUnifiedModelsResponseCore(
               : {}),
           };
 
+          const isGeminiDiscoveryRow =
+            providerId === "gemini" &&
+            syncedOwnedBy === "gemini" &&
+            sm.catalogOrigin !== "registry" &&
+            aliasId === `gemini/${sm.id}`;
           const existingAliasModel = models.find((model) => model.id === aliasId);
           if (existingAliasModel) {
             const mergedCapabilities = mergeSyncedCapabilities(
@@ -1557,18 +1612,25 @@ async function buildUnifiedModelsResponseCore(
             PROVIDER_MODELS[canonicalProviderId],
           ]);
           const syncedNameField = syncedName ? { name: syncedName } : {};
-          if (includeAlias || Boolean(prefix) || selfAliased) {
-            models.push({
+          if (
+            includeAlias ||
+            Boolean(prefix) ||
+            selfAliased ||
+            noAuthAliasOnly(canonicalProviderId, alias, providerId)
+          ) {
+            const aliasRow = {
               id: aliasId,
               object: "model",
               created: timestamp,
-              owned_by: resolvePublicOwnerId(providerId, canonicalProviderId),
+              owned_by: syncedOwnedBy,
               permission: [],
               root: sm.id,
               parent: null,
               ...syncedFields,
               ...syncedNameField,
-            });
+            };
+            models.push(aliasRow);
+            if (isGeminiDiscoveryRow) advertisedGeminiRows.set(sm.id, aliasRow);
           }
           if ((includeAlias || Boolean(prefix)) && modelType === "audio") {
             models.push({
@@ -1640,6 +1702,9 @@ async function buildUnifiedModelsResponseCore(
           // #9293: respect per-model hidden flags (e.g. operator hid google/chirp-3
           // from the OpenRouter provider, so it should not appear in the live catalog).
           if (isModelHiddenBulk("openrouter", openRouterModel.id)) continue;
+          // #20970: the auto/* pool checks ("openrouter", <vendor/model>) — use the
+          // raw OpenRouter id, not the `openrouter/`-qualified listing id.
+          if (shouldHideByExposure("openrouter", openRouterModel.id)) continue;
           const supportedParameters = Array.isArray(openRouterModel.supported_parameters)
             ? openRouterModel.supported_parameters
             : [];
@@ -1790,6 +1855,10 @@ async function buildUnifiedModelsResponseCore(
         // Keep the last good snapshot (or none) if Horde is unreachable.
       }
     }
+    const qoderImageConnections = getConnectionsForProvider(
+      "qoder",
+      providerIdToAlias.qoder
+    ).filter(canUseQoderImageCredentials);
     for (const imgModel of getAllImageModels()) {
       await maybeYieldCatalogBuild();
       if (!isProviderActive(imgModel.provider)) continue;
@@ -1799,6 +1868,11 @@ async function buildUnifiedModelsResponseCore(
           ? parsedImageModel.model
           : getSpecialtyModelRelativeId(imgModel.id, imgModel.provider);
       if (!providerSupportsModel(imgModel.provider, rawModelId)) continue;
+      if (
+        imgModel.provider === "qoder" &&
+        !hasEligibleConnectionForModel(qoderImageConnections, rawModelId)
+      )
+        continue;
       if (isModelHiddenBulk(imgModel.provider, rawModelId, null, "images")) continue;
       models.push({
         id: imgModel.id,
@@ -1834,13 +1908,21 @@ async function buildUnifiedModelsResponseCore(
       });
     }
 
-    // Add audio models (filtered by active providers)
-    for (const audioModel of getAllAudioModels()) {
+    const customModelsMap = await getAllCustomModels().catch(() => {
+      console.log("Could not fetch custom models");
+      return {};
+    });
+
+    // Add built-in and custom audio models using the audio routing prefix.
+    for (const audioModel of getAllAudioModels(customModelsMap)) {
       await maybeYieldCatalogBuild();
-      if (!isProviderActive(audioModel.provider)) continue;
+      const connectionProvider = audioModel.credentialProviderId ?? audioModel.provider;
+      if (!isProviderActive(connectionProvider) || blockedProviders.has(audioModel.provider))
+        continue;
       const rawModelId = getSpecialtyModelRelativeId(audioModel.id, audioModel.provider);
-      if (!providerSupportsModel(audioModel.provider, rawModelId)) continue;
-      if (isModelHiddenBulk(audioModel.provider, rawModelId, null, "audio")) continue;
+      if (!providerSupportsModel(connectionProvider, rawModelId)) continue;
+      if (isModelHiddenBulk(audioModel.provider, rawModelId, connectionProvider, "audio")) continue;
+      if (audioModel.custom && shouldHideByExposure(connectionProvider, rawModelId)) continue;
       models.push({
         id: audioModel.id,
         object: "model",
@@ -1848,6 +1930,15 @@ async function buildUnifiedModelsResponseCore(
         owned_by: audioModel.provider,
         type: "audio",
         subtype: audioModel.subtype,
+        ...(audioModel.custom
+          ? {
+              name: audioModel.name,
+              root: rawModelId,
+              custom: true,
+              api_format: SPEECH_ENDPOINT,
+              supported_endpoints: [SPEECH_ENDPOINT],
+            }
+          : {}),
       });
     }
 
@@ -1905,17 +1996,37 @@ async function buildUnifiedModelsResponseCore(
       });
     }
 
+    const { id: subqModel, name: subqModelName } = SUBQ_SYSTEMONE_MODEL;
+    const subqProvider = SUBQ_SYSTEMONE_PROVIDER_ID;
+    if (
+      isProviderActive(subqProvider) &&
+      providerSupportsModel(subqProvider, subqModel) &&
+      !isModelHiddenBulk(subqProvider, subqModel, null, "decisions") &&
+      !shouldHidePaid(subqProvider, subqModel) &&
+      !shouldHideByExposure(subqProvider, subqModel)
+    ) {
+      models.push({
+        id: `${subqProvider}/${subqModel}`,
+        object: "model",
+        created: timestamp,
+        owned_by: subqProvider,
+        root: subqModel,
+        name: subqModelName,
+        type: "decisions",
+        api_format: "systemone",
+        supported_endpoints: ["decisions"],
+      });
+    }
+
     // Add custom models (user-defined)
     try {
-      const customModelsMap = (await getAllCustomModels()) as Record<string, unknown>;
       for (const [providerId, rawProviderCustomModels] of Object.entries(customModelsMap)) {
         await maybeYieldCatalogBuild();
         // Curated providers publish no upstream catalog, but an operator-added id is a
         // local decision: it must reach /v1/models or it is unusable for routing (#18018).
         // Rows a discovery sync imported are stale on those providers and stay out (#8451).
         const curatedProvider = providerUsesCuratedModelsOnly(providerId);
-        // Skip Gemini — handled by syncedAvailableModels above
-        if (providerId === "gemini") continue;
+        const speechProvider = getSpeechProviderForConnection(providerId);
         if (providerId === "reka") continue;
         const providerCustomModels: CustomModelEntry[] = Array.isArray(rawProviderCustomModels)
           ? rawProviderCustomModels.filter(
@@ -1923,6 +2034,24 @@ async function buildUnifiedModelsResponseCore(
                 !!model && typeof model === "object" && !Array.isArray(model)
             )
           : [];
+        if (providerId === "gemini") {
+          // A PUT that only edits another setting can seed name=id; keep discovery's
+          // display name in that case, and ignore labels copied in by importers.
+          for (const model of providerCustomModels) {
+            await maybeYieldCatalogBuild();
+            if (
+              model.source !== "manual" ||
+              model.isHidden === true ||
+              typeof model.id !== "string"
+            )
+              continue;
+            const name = typeof model.name === "string" ? model.name.trim() : "";
+            if (!name || name === model.id) continue;
+            const row = advertisedGeminiRows.get(model.id);
+            if (row) row.name = name;
+          }
+          continue;
+        }
         // For compatible providers, use the prefix from provider nodes
         const prefix = providerIdToPrefix[providerId];
         const alias = prefix || providerIdToAlias[providerId] || providerId;
@@ -1943,6 +2072,7 @@ async function buildUnifiedModelsResponseCore(
 
         for (const model of providerCustomModels) {
           await maybeYieldCatalogBuild();
+          if (speechProvider && isCustomSpeechModel(model)) continue;
           const modelId = typeof model.id === "string" ? model.id : null;
           if (!modelId) continue;
           // A stored row can carry a stacked copy of this node's own prefix
@@ -2038,7 +2168,13 @@ async function buildUnifiedModelsResponseCore(
           // Preserve catalog identity and discovered metadata, but let every field
           // explicitly stored on the custom row determine the effective metadata.
           const aliasId = `${alias}/${bareModelId}`;
-          const existingIndex = models.findIndex((m) => m.id === aliasId);
+          // In canonical mode (incl. lean) the alias row may be suppressed, so the surviving
+          // row is the canonical one; look it up too so the overlay is not skipped.
+          const canonicalRowId = `${canonicalProviderId}/${bareModelId}`;
+          let existingIndex = models.findIndex((m) => m.id === aliasId);
+          if (existingIndex === -1 && !includeAlias && canonicalRowId !== aliasId) {
+            existingIndex = models.findIndex((m) => m.id === canonicalRowId);
+          }
           if (existingIndex !== -1) {
             const existing = models[existingIndex] as Record<string, unknown> & { id: string };
             const { endpoints, apiFormat } = customOverlayEndpointFields(model, existing);
@@ -2056,7 +2192,7 @@ async function buildUnifiedModelsResponseCore(
                     }
                 : null;
             models[existingIndex] = mergeCustomModelMetadata(existing, {
-              id: aliasId,
+              id: existing.id,
               ...(typeof model.name === "string" ? { name: model.name } : {}),
               ...(apiFormat ? { api_format: apiFormat } : {}),
               ...overlayEndpoints(endpoints),
@@ -2087,7 +2223,12 @@ async function buildUnifiedModelsResponseCore(
             ? getCustomVisionCapabilityFields(model, aliasId, bareModelId)
             : null;
 
-          if (includeAlias || Boolean(prefix) || selfAliased) {
+          if (
+            includeAlias ||
+            Boolean(prefix) ||
+            selfAliased ||
+            noAuthAliasOnly(canonicalProviderId, alias, providerId)
+          ) {
             models.push({
               id: aliasId,
               object: "model",
@@ -2152,7 +2293,7 @@ async function buildUnifiedModelsResponseCore(
     // active (or noAuth+unblocked), model must not be hidden, and the canonical alias
     // entry must not already exist (so we don't shadow combo / synced / custom rows).
     try {
-      const modelAliases = await getModelAliases();
+      const modelAliases = await getSelectableModelAliases();
       const aliasBacked = extractAliasBackedModels(modelAliases);
       for (const { providerKey, modelId } of aliasBacked) {
         await maybeYieldCatalogBuild();
@@ -2361,10 +2502,26 @@ async function buildUnifiedModelsResponseCore(
           apiKeyPermissions,
           maybeYieldCatalogBuild
         );
+        const allowedIds = keyMeta.allowedConnections;
+        if (allowedIds?.length) {
+          const scopedQoderPatConnections = qoderImageConnections.filter((conn) =>
+            allowedIds.includes(conn.id)
+          );
+          finalModels = finalModels.filter(
+            (model) =>
+              model.owned_by !== "qoder" ||
+              model.type !== "image" ||
+              hasEligibleConnectionForModel(scopedQoderPatConnections, model.id)
+          );
+        }
       }
     }
     // ?configuredOnly — hide models that have no eligible DB connection.
-    finalModels = await applyCatalogPostFilters(request, finalModels, postFilterContext);
+    finalModels = await applyCatalogPostFilters(
+      request,
+      dropEffortTierRows(finalModels, leanCatalog),
+      postFilterContext
+    );
 
     const getDefaultContextFallback = (model: any): number | undefined => {
       if (typeof model.context_length === "number") return undefined;
