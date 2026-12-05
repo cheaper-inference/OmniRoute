@@ -3,23 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b2",
+    "batchId": "b3",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b2-ad34244758b0",
-    "candidateSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
-    "baseSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
-    "treeSha": "8600f4c30049f5841dbe825021dec996b980deb9",
+    "candidateRef": "omni-queue/release-v3.8.56/b3-6e1d491d0988",
+    "candidateSha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
+    "baseSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+    "treeSha": "691d78468fb306fb5df24181d79061adebf5ecb5",
     "prs": [
       {
-        "n": 22233,
-        "head": "c5193bf39329d283c5dd6c9e3c38ca8b0890dbb6",
-        "title": "feat(docker): add the DigitalOcean Marketplace image kit and a manual rebuild workflow",
+        "n": 22234,
+        "head": "dd8440da5944f2b7c1956bc8329d0f2e1af7fcb6",
+        "title": "fix(ci): cap Vitest workers on CI and isolate batch UI tests (rest of #20858)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-05T17:36:19Z"
+        "labeledAt": "2026-12-05T17:40:31Z"
+      },
+      {
+        "n": 22237,
+        "head": "63fc122003a5e85e6632ba41c0429459d43470ff",
+        "title": "fix(sse): raise the Antigravity CLI fallback version to 1.5.25",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T17:40:37Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-05T17:37:18.982Z",
+    "stage": "testing",
+    "startedAt": "2026-12-05T17:50:58.913Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "2d9b7742c976eb7e7d5e123271818cf02feafa86",
@@ -30,11 +37,24 @@
         "title": "test(providers): build the DigitalOcean error fixture key at runtime",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-05T17:18:22Z"
+      },
+      {
+        "n": 22233,
+        "head": "c5193bf39329d283c5dd6c9e3c38ca8b0890dbb6",
+        "title": "feat(docker): add the DigitalOcean Marketplace image kit and a manual rebuild workflow",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-05T17:36:19Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+      "ref": "omni-queue/release-v3.8.56/b2-ad34244758b0",
+      "status": "green",
+      "startedAt": "2026-12-05T17:37:18.982Z",
+      "signatures": []
+    },
     {
       "baseSha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
       "ref": "omni-queue/release-v3.8.56/b1-019721c92173",
@@ -49,8 +69,8 @@
   "counters": {
     "batchSeq": 3,
     "ciRuns": 3,
-    "landedPrs": 1,
-    "landedBatches": 1,
+    "landedPrs": 2,
+    "landedBatches": 2,
     "redBatches": 0,
     "bisections": 0,
     "culprits": 0
@@ -146,56 +166,29 @@
       ],
       "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550799715"
-    }
-  ],
-  "updatedAt": "2026-12-05T17:57:42.351Z",
-  "lastFullReadAt": "2026-12-05T17:50:35.174Z",
-  "stack": [
+    },
     {
-      "batchId": "b3",
-      "candidateRef": "omni-queue/release-v3.8.56/b3-6e1d491d0988",
-      "candidateSha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
-      "baseSha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
-      "compareSha": "2d9b7742c976eb7e7d5e123271818cf02feafa86",
-      "treeSha": "691d78468fb306fb5df24181d79061adebf5ecb5",
+      "at": "2026-12-05T17:57:44.495Z",
+      "type": "land-blessed",
+      "batchId": "b2",
       "prs": [
-        {
-          "n": 22234,
-          "head": "dd8440da5944f2b7c1956bc8329d0f2e1af7fcb6",
-          "title": "fix(ci): cap Vitest workers on CI and isolate batch UI tests (rest of #20858)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T17:40:31Z"
-        },
-        {
-          "n": 22237,
-          "head": "63fc122003a5e85e6632ba41c0429459d43470ff",
-          "title": "fix(sse): raise the Antigravity CLI fallback version to 1.5.25",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T17:40:37Z"
-        }
+        22233
       ],
-      "chainPrs": [
-        {
-          "n": 22231,
-          "head": "156a97ab9e99a73c9c94905414039177f9411174",
-          "title": "test(providers): build the DigitalOcean error fixture key at runtime",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T17:18:22Z"
-        },
-        {
-          "n": 22233,
-          "head": "c5193bf39329d283c5dd6c9e3c38ca8b0890dbb6",
-          "title": "feat(docker): add the DigitalOcean Marketplace image kit and a manual rebuild workflow",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-05T17:36:19Z"
-        }
+      "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550799715"
+    },
+    {
+      "at": "2026-12-05T17:57:48.234Z",
+      "type": "landed",
+      "batchId": "b2",
+      "prs": [
+        22233
       ],
-      "startedAt": "2026-12-05T17:50:58.913Z",
-      "status": "testing"
+      "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47550799715"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-05T17:57:42.351Z"
-  }
+  "updatedAt": "2026-12-05T17:57:55.927Z",
+  "lastFullReadAt": "2026-12-05T17:57:51.734Z"
 }
