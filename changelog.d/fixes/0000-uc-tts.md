@@ -1,1 +1,0 @@
-- **fix(handlers):** UC text-to-speech now answers HTTP 502 when the WebSocket errors, times out or is aborted after some audio arrived, instead of returning the cut-off MP3 as a 200 audio response.
