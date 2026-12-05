@@ -244,6 +244,9 @@ function toCall(callItem: unknown): ResponsesWebSearchCall | null {
   const id = typeof record.id === "string" ? record.id : "";
   if (!id) return null;
   const action = toRecord(record.action);
+  // Only a search is a search call: open_page / find_in_page read a page and carry no query. An
+  // action with no type is the older search shape.
+  if (action.type !== undefined && action.type !== "search") return null;
   const items: ResponsesWebSearchHit[] = [];
   if (Array.isArray(action.sources)) {
     for (const source of action.sources) {
@@ -251,7 +254,12 @@ function toCall(callItem: unknown): ResponsesWebSearchCall | null {
       if (hit) items.push(hit);
     }
   }
-  return { id, query: typeof action.query === "string" ? action.query : "", items };
+  // A batched search sends `queries[]`; `query` (the first or only one) wins when both exist.
+  const queries = Array.isArray(action.queries)
+    ? action.queries.filter((value): value is string => typeof value === "string")
+    : [];
+  const query = typeof action.query === "string" ? action.query : queries.join("; ");
+  return { id, query, items };
 }
 
 /** Normalize one `url_citation` annotation (or null for any other annotation type). */
