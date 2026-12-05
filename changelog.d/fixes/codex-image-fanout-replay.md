@@ -1,0 +1,1 @@
+- **fix(images):** Prevent credential fallback from repeating a Codex image batch after partial success or an interrupted submission. ([#21900](https://github.com/cheaper-inference/OmniRoute/pull/21900))

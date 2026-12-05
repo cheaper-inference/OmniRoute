@@ -44,6 +44,7 @@ type CodexImagesFailure = {
   error: unknown;
   retryable: boolean;
   quotaResetAtMs?: number;
+  ambiguous?: boolean;
 };
 type CodexImagesOutcome = CodexImagesSuccess | CodexImagesFailure;
 
@@ -99,6 +100,7 @@ function readImagesResponse(raw: string): CodexImagesOutcome {
       status: 502,
       error: "Codex Images API returned no b64_json image",
       retryable: false,
+      ambiguous: true,
     };
   }
   return {
@@ -255,6 +257,7 @@ export async function handleCodexImagesApi({
         status: 502,
         error: `Image provider error: ${message}`,
         retryable: false,
+        ambiguous: true,
       };
     }
     let raw: string;
@@ -268,6 +271,7 @@ export async function handleCodexImagesApi({
         status: 502,
         error: `Image provider response error: ${message}`,
         retryable: false,
+        ambiguous: true,
       };
     }
     if (!response.ok) {
@@ -280,7 +284,7 @@ export async function handleCodexImagesApi({
         ok: false,
         status: response.status,
         error: safeError,
-        retryable: isCodexChatGptModelAccessError(response.status, raw, model),
+        retryable: response.status !== 429 && isCodexChatGptModelAccessError(response.status, raw, model),
         quotaResetAtMs: getImageQuotaResetAtMs(response.status, raw),
       };
     }
@@ -290,23 +294,33 @@ export async function handleCodexImagesApi({
   const outcomes = await Promise.all(Array.from({ length: requestedCount }, () => fetchOne()));
   const retryImageQuota = recordImageQuotaCooldown(provider, model, connectionId, outcomes);
 
+  const failures = outcomes.filter(isFailure);
+  if (failures.length > 0) {
+    const ambiguousBatch = failures.length !== outcomes.length || failures.some((f) => f.ambiguous);
+    const isAccountRejection = (failure: CodexImagesFailure) =>
+      !failure.ambiguous &&
+      (failure.retryable || failure.status === 401 || (failure.quotaResetAtMs ?? 0) > 0);
+    const safeToReplay = !ambiguousBatch && failures.every(isAccountRejection);
+    const failure = failures.find((f) => !isAccountRejection(f)) || failures[0];
+    return saveImageErrorResult({
+      provider,
+      model,
+      status: failure.status,
+      startTime,
+      error: failure.error,
+      requestBody: requestBodyForLog,
+      path: logPath,
+      ...(safeToReplay && (failure.retryable || retryImageQuota) ? { retryable: true } : {}),
+      ...(ambiguousBatch ? { submissionState: "ambiguous" as const } : {}),
+    });
+  }
+
   const collected: string[] = [];
   let created: number | null = null;
   let outputFormat: string | null = null;
   let usage: unknown = undefined;
   for (const outcome of outcomes) {
-    if (isFailure(outcome)) {
-      return saveImageErrorResult({
-        provider,
-        model,
-        status: outcome.status,
-        startTime,
-        error: outcome.error,
-        requestBody: requestBodyForLog,
-        path: logPath,
-        ...(outcome.retryable || retryImageQuota ? { retryable: true } : {}),
-      });
-    }
+    if (isFailure(outcome)) continue;
     collected.push(...outcome.images);
     created = created ?? outcome.created;
     outputFormat = outputFormat ?? outcome.outputFormat;
