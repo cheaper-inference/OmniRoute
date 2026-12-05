@@ -809,7 +809,11 @@ function accumulateOpenAIText(parsed: ProviderChunk, state: CallLogAccumulationS
   return added;
 }
 
-function accumulateOpenAIReasoning(parsed: ProviderChunk, state: CallLogAccumulationState): number {
+function accumulateOpenAIReasoning(
+  parsed: ProviderChunk,
+  state: CallLogAccumulationState,
+  mirrorAliases: boolean
+): number {
   const delta = parsed.choices?.[0]?.delta;
   const readable = getReadableReasoningValue(delta);
   let added = readable ? appendAccumulatedContent(state, readable, "accumulatedReasoning") : 0;
@@ -824,9 +828,13 @@ function accumulateOpenAIReasoning(parsed: ProviderChunk, state: CallLogAccumula
   if (hasReasoningContent) return added;
   const mirrored = getUnsupportedReasoningValue(delta);
   if (typeof mirrored !== "string" || mirrored.length === 0) return added;
-  parsed.choices![0].delta!.reasoning_content = mirrored;
-  delete parsed.choices![0].delta!.thinking;
-  delete parsed.choices![0].delta!.thought;
+  // The flush paths only fold the text into the call log. Mutating the payload there would
+  // add a thinking block the base flush never emitted (#21339 review).
+  if (mirrorAliases) {
+    parsed.choices![0].delta!.reasoning_content = mirrored;
+    delete parsed.choices![0].delta!.thinking;
+    delete parsed.choices![0].delta!.thought;
+  }
   added += appendAccumulatedContent(state, mirrored, "accumulatedReasoning");
   return added;
 }
@@ -843,7 +851,13 @@ function accumulateGeminiText(
   if (!parts) return 0;
   let added = 0;
   for (const part of parts) {
-    if (typeof part?.text === "string") added += appendAccumulatedContent(state, part.text);
+    if (typeof part?.text !== "string") continue;
+    // `thought: true` reaches the client as reasoning (gemini-to-openai.ts), so the snapshot
+    // must keep it out of the visible answer.
+    added +=
+      part.thought === true
+        ? appendAccumulatedContent(state, part.text, "accumulatedReasoning")
+        : appendAccumulatedContent(state, part.text);
   }
   return added;
 }
@@ -1088,13 +1102,16 @@ export function createSSEStream(options: StreamOptions = {}) {
    *
    * Returns whether the chunk carried a Claude text delta (feeds `translateHasContent`).
    */
-  const accumulateProviderChunk = (parsed: ProviderChunk) => {
+  const accumulateProviderChunk = (
+    parsed: ProviderChunk,
+    options: { mirrorReasoningAliases?: boolean } = {}
+  ) => {
     const claudeDelta = collectClaudeDelta(parsed.delta, state);
     const responsesEventType = responsesEventTypeOf(parsed);
     totalContentLength +=
       claudeDelta.contentLength +
       accumulateOpenAIText(parsed, state) +
-      accumulateOpenAIReasoning(parsed, state) +
+      accumulateOpenAIReasoning(parsed, state, options.mirrorReasoningAliases !== false) +
       accumulateGeminiText(parsed, targetFormat, state) +
       accumulateResponsesText(parsed, responsesEventType, state) +
       accumulateGenericText(parsed, responsesEventType, state);
@@ -3505,7 +3522,11 @@ export function createSSEStream(options: StreamOptions = {}) {
                 observeProviderPayload(payload);
               },
               accumulateContent: (parsed) => {
-                accumulateProviderChunk(parsed as NonNullable<ReturnType<typeof parseSSELine>>);
+                // Snapshot-only: the base flush never mirrored reasoning aliases into the
+                // payload, and translating here must keep the client events unchanged.
+                accumulateProviderChunk(parsed as NonNullable<ReturnType<typeof parseSSELine>>, {
+                  mirrorReasoningAliases: false,
+                });
               },
               emitFailureAndAbort: (ctrl, parsed) =>
                 emitTranslatedFailureAndAbort(
@@ -3551,7 +3572,14 @@ export function createSSEStream(options: StreamOptions = {}) {
               // A stream that ends on this partial line still delivered the delta to the
               // client through `translateResponse` below; fold it into the call-log
               // snapshot with the same accumulation the transform loop runs (#21339).
-              accumulateProviderChunk(parsed);
+              // A replayed Responses sequence_number was already folded by the loop, so
+              // accumulating it again would duplicate the delta in the snapshot.
+              const replayedResponsesDelta =
+                targetFormat === FORMATS.OPENAI_RESPONSES &&
+                isDuplicateResponsesSequence(parsed.sequence_number);
+              if (!replayedResponsesDelta) {
+                accumulateProviderChunk(parsed, { mirrorReasoningAliases: false });
+              }
               // Extract usage from remaining buffer — if the usage-bearing event
               // (e.g. response.completed) is the last SSE line, it ends up here
               // in the flush handler where extractUsage was not called.

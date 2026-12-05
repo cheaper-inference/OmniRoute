@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
-type ChatMessage = { content?: string | null };
+type ChatMessage = { content?: string | null; reasoning_content?: string };
 type OnCompletePayload = { responseBody?: { choices?: Array<{ message?: ChatMessage }> } };
 
 const encoder = new TextEncoder();
@@ -20,7 +20,11 @@ const sse = (payload: unknown) => `data: ${JSON.stringify(payload)}\n\n`;
 async function runStream(
   chunks: string[],
   formats: { targetFormat: string; sourceFormat: string }
-): Promise<{ clientText: string; content: string | null | undefined }> {
+): Promise<{
+  clientText: string;
+  content: string | null | undefined;
+  message: ChatMessage | undefined;
+}> {
   let completed: OnCompletePayload | undefined;
   const source = new ReadableStream({
     start(controller) {
@@ -42,7 +46,8 @@ async function runStream(
       })
     )
   ).text();
-  return { clientText, content: completed?.responseBody?.choices?.[0]?.message?.content };
+  const message = completed?.responseBody?.choices?.[0]?.message;
+  return { clientText, content: message?.content, message };
 }
 
 const claudeHead = [
@@ -155,4 +160,71 @@ test("Responses upstream: a final output_text delta with no trailing newline rea
 test("Responses upstream: a final output_text delta with one trailing newline reaches the call log", async () => {
   const { content } = await runStream([...responsesHead, `${responsesFinal}\n`], responsesFormats);
   assert.equal(content, "Hello world");
+});
+
+// Review follow-ups: the flush paths fold the held delta into the call log without changing
+// the payload the translator sees, without mixing Gemini thoughts into the visible answer, and
+// without folding a replayed Responses sequence twice.
+test("a thinking-only final delta is logged as reasoning without adding a client thinking block", async () => {
+  const finalDelta = `data: ${JSON.stringify({
+    choices: [{ delta: { content: "answer", thinking: "internal plan" }, finish_reason: "stop" }],
+  })}`;
+  const { clientText, content, message } = await runStream(
+    [sse({ choices: [{ delta: { role: "assistant" } }] }), finalDelta],
+    { targetFormat: FORMATS.OPENAI, sourceFormat: FORMATS.CLAUDE }
+  );
+  assert.equal(content, "answer");
+  assert.equal(message?.reasoning_content, "internal plan", "the call log keeps the reasoning");
+  assert.ok(
+    !clientText.includes("thinking_delta"),
+    "the base flush emitted no thinking block, so the flush must not add one"
+  );
+});
+
+test("Gemini thought parts stay in reasoning and out of the visible call-log answer", async () => {
+  const chunks = [
+    sse({
+      candidates: [{ content: { role: "model", parts: [{ thought: true, text: "plan " }] } }],
+    }),
+    `data: ${JSON.stringify({
+      candidates: [
+        { content: { role: "model", parts: [{ text: "world" }] }, finishReason: "STOP" },
+      ],
+    })}`,
+  ];
+  const { content, message } = await runStream(chunks, geminiFormats);
+  assert.equal(content, "world");
+  assert.equal(message?.reasoning_content, "plan");
+});
+
+test("a replayed Responses sequence_number is not accumulated twice on the partial flush", async () => {
+  const delta = {
+    type: "response.output_text.delta",
+    item_id: "msg_1",
+    delta: "Hello ",
+    sequence_number: 2,
+  };
+  const head = [
+    sse({ type: "response.created", response: { id: "resp_1", status: "in_progress" } }),
+    sse({
+      type: "response.output_item.added",
+      output_index: 0,
+      item: { type: "message", id: "msg_1", role: "assistant", content: [] },
+    }),
+    sse(delta),
+  ];
+  const completed = `data: ${JSON.stringify({
+    type: "response.completed",
+    response: {
+      id: "resp_1",
+      status: "completed",
+      output: [],
+      usage: { input_tokens: 9, output_tokens: 1, total_tokens: 10 },
+    },
+  })}`;
+  const { content } = await runStream(
+    [...head, `data: ${JSON.stringify(delta)}\n${completed}`],
+    responsesFormats
+  );
+  assert.equal(content, "Hello", "the replayed delta was already folded by the loop");
 });
