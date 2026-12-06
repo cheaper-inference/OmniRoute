@@ -1,5 +1,9 @@
 import { register } from "../registry.ts";
-import { cacheCreationFields, mergeCacheCreationFields } from "../../utils/cacheWriteUsage.ts";
+import {
+  applyCacheWriteAlias,
+  cacheCreationFields,
+  mergeCacheCreationFields,
+} from "../../utils/cacheWriteUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { initThinkState, applyThinkTag, flushThinkBuffer } from "../../utils/thinkTagParser.ts";
 import { storeClaudeThinkingBlocks } from "../../services/claudeThinkingStore.ts";
@@ -425,6 +429,7 @@ export function claudeToOpenAIResponse(chunk, state) {
               finalChunk.usage.prompt_tokens_details.cache_creation_tokens = cacheCreationTokens;
               finalChunk.usage.prompt_tokens_details.cache_creation_in_prompt = false;
             }
+            applyCacheWriteAlias(finalChunk.usage.prompt_tokens_details);
           }
         }
 
@@ -459,7 +464,7 @@ export function claudeToOpenAIResponse(chunk, state) {
                     : {}),
                   ...(cachedTokens > 0 || cacheCreationTokens > 0
                     ? {
-                        prompt_tokens_details: {
+                        prompt_tokens_details: applyCacheWriteAlias({
                           ...cacheCreationFields(state.usage),
                           ...(cachedTokens > 0 ? { cached_tokens: cachedTokens } : {}),
                           ...(cacheCreationTokens > 0
@@ -468,7 +473,7 @@ export function claudeToOpenAIResponse(chunk, state) {
                                 cache_creation_in_prompt: false,
                               }
                             : {}),
-                        },
+                        }),
                       }
                     : {}),
                 },
