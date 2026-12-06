@@ -320,3 +320,57 @@ func TestBridgeRejectsProtocolUpgrade(t *testing.T) {
 		t.Errorf("bridge error code = %q, want ERR_INVALID_STATUS", payload.Code)
 	}
 }
+
+func closedLoopbackURL(t *testing.T) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return "http://" + addr
+}
+
+func bridgeFailure(t *testing.T, targetURL string) bridgeErrorPayload {
+	t.Helper()
+	pool := newTransportPool()
+	defer pool.closeAll()
+	req := httptest.NewRequest(http.MethodPost, "/fetch", strings.NewReader("{}"))
+	req.Header.Set("X-Bridge-Token", "fixture-token")
+	req.Header.Set("X-Target-Meta", `{"url":"`+targetURL+`","method":"POST"}`)
+	res := httptest.NewRecorder()
+	newBridgeHandler("fixture-token", pool).ServeHTTP(res, req)
+	if res.Code != http.StatusBadGateway {
+		t.Fatalf("bridge status = %d, want %d", res.Code, http.StatusBadGateway)
+	}
+	var payload bridgeErrorPayload
+	if err := json.Unmarshal(res.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	return payload
+}
+
+// F6: a failure after a followed redirect already reached the upstream, so the Node wrapper
+// must not replay the POST. A failure on the first hop stays a pre-send failure.
+func TestBridgeMarksFailuresAfterRedirectAsAfterResponse(t *testing.T) {
+	refused := closedLoopbackURL(t)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		w.Header().Set("Location", refused+"/next")
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer upstream.Close()
+
+	afterRedirect := bridgeFailure(t, upstream.URL+"/start")
+	if afterRedirect.Code != "ECONNREFUSED" || !afterRedirect.AfterResponse {
+		t.Fatalf("after redirect = %+v, want ECONNREFUSED with afterResponse", afterRedirect)
+	}
+
+	firstHop := bridgeFailure(t, refused+"/start")
+	if firstHop.Code != "ECONNREFUSED" || firstHop.AfterResponse {
+		t.Fatalf("first hop = %+v, want ECONNREFUSED without afterResponse", firstHop)
+	}
+}
