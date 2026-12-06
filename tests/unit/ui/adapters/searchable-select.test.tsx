@@ -264,6 +264,30 @@ describe("SearchableSelectField real kit composition", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["wheel", (target: HTMLElement) => fireEvent.wheel(target, { deltaY: 100 })],
+    [
+      "touch",
+      (target: HTMLElement) =>
+        fireEvent.touchMove(target, { changedTouches: [{ clientX: 0, clientY: 100 }] }),
+    ],
+  ])("lets the picker scroll by %s while the modal keeps the background locked", (_, scroll) => {
+    const s = render(
+      <Modal isOpen onClose={() => {}} title="Edit combo">
+        <SearchableSelectField
+          label="Model"
+          value="provider/first"
+          options={options}
+          onValueChange={() => {}}
+        />
+      </Modal>
+    );
+    fireEvent.click(s.getByRole("button", { name: "Model" }));
+
+    expect(scroll(document.body)).toBe(false);
+    expect(scroll(s.getByRole("option", { name: "Renée" }))).toBe(true);
+  });
+
   it("portaled options and clear-search Tab order work inside the real modal focus scope", async () => {
     const user = userEvent.setup();
     const close = vi.fn();
