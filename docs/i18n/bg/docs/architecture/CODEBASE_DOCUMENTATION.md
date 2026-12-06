@@ -4,18 +4,11 @@
 
 ---
 
-> **Версия:** v3.8.51
-> **Последно актуализирано:** 2026-06-28
-> **Аудитория:** Инженери, които допринасят към OmniRoute или изграждат интеграции върху него.
+> **Версия:** v3.8.51** Публика:** Инженери, които допринасят за OmniRoute или изграждат интеграции върху него.
 >
-> За архитектурни диаграми на високо ниво и обосновката зад всяка подсистема прочетете
-> [ARCHITECTURE.md](./ARCHITECTURE.md). За задълбочена информация относно отделните подсистеми
-> (Auto Combo, MCP сървър, A2A сървър, Skills, Memory, Cloud Agents, Resilience,
-> Compression и др.) вижте предназначените за тях файлове в тази директория `docs/`.
+> За диаграми на архитектура на високо ниво и мотивите зад всяка подсистема, прочетете [ARCHITECTURE.md](./ARCHITECTURE.md). За дълбоки гмуркания на отделни подсистеми (Auto Combo, MCP сървър, A2A сървър, умения, памет, облачни агенти, устойчивост, компресия и т.н.) вижте техните специални файлове в тази `docs/` директория.
 
-Този файл описва **какво съществува в хранилището в момента**, така че нов инженер
-да може да се ориентира в дървото, да разбере слоевете по време на изпълнение и да знае къде да добавя код,
-без да създава нови модули.
+Този файл описва** what exists in the repository today** така че нов инженер да може да навигира в дървото, да разбере наслояването по време на изпълнение и да знае къде да добави код, без да измисля нови модули.
 
 ---
 
@@ -430,14 +423,14 @@ open-sse/
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, плюс `claudeIdentity.ts` (помощник за споделена самоличност) и `index.ts` (регистър).
 
-> Забележка: доставчиците, които не са изброени тук, се обслужват от `default.ts` използвайки генеричния OpenAI-съвместим изпълнител. Пълният каталог на доставчиците (403 доставчици) се намира в `src/shared/constants/providers.ts`.
+> Забележка: доставчиците, които не са изброени тук, се обслужват от `default.ts` използвайки генеричния OpenAI-съвместим изпълнител. Пълният каталог на доставчиците (412 доставчици) се намира в `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
 Превод Hub-and-Spoke (OpenAI е центърът).
 
 - **9 заявки за преводачи** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **9 преводачи на отговор** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 отговора преводачи** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
 - **9 помощници** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, плюс помощни тестове.
 - **Помощници за изображения** (`translator/image/sizeMapper.ts`).
 - Най-високо ниво: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
@@ -566,35 +559,14 @@ bin/
 
 ## 8. `scripts/`
 
-Организирана в 6 подпапки според предназначението.
+Организирани в 6 подпапки по предназначение.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, както и помощните инструменти само за четене за проследяване на PR:
-  `ci-discriminate.sh` (класифицира сигнатурите на неуспешните проверки на даден PR като собствени /
-  наследени / неизвестни спрямо референтен PR или проблема за неуспешни проверки в базовия клон) и `audit-worktree.sh`
-  (променени файлове, защитени области, премахнати проверки, брой потискания, останали
-  временни tsconfig файлове, HEAD на PR спрямо локалния HEAD — преди PR на даден изпълнител да бъде приет).
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs` плюс помощниците за гледане на деца PR само за четене `ci-discriminate.sh` (сортира подписите за неуспешна проверка на PR в собствени/наследени/неизвестни спрямо препратка PR или проблемът с базово червено) и `audit-worktree.sh` (мръсни файлове, защитени повърхности, премахнати твърдения, преброяване на потискане, остатъчни tmp tsconfigs, PR глава срещу локален HEAD — преди да бъде приет PR на работник).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` маркира версии, изрично приписани на OmniRoute (3.6.x и по-стари). Проверката игнорира датите.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 

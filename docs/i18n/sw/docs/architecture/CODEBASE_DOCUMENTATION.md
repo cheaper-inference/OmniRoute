@@ -5,16 +5,15 @@
 ---
 
 > **Toleo:** v3.8.51
-> **Ilisasishwa mwisho:** 2026-06-28
 > **Hadhira:** Wahandisi wanaochangia OmniRoute au wanaounda miunganisho juu yake.
 >
-> Kwa michoro ya usanifu wa kiwango cha juu na maelezo ya mantiki ya kila mfumo mdogo, soma
+> Kwa michoro ya usanifu wa kiwango cha juu na maelezo ya sababu zilizo nyuma ya kila mfumo mdogo, soma
 > [ARCHITECTURE.md](./ARCHITECTURE.md). Kwa uchambuzi wa kina wa mifumo midogo mahususi
-> (Auto Combo, seva ya MCP, seva ya A2A, Ujuzi, Kumbukumbu, Mawakala wa Wingu, Ustahimilivu,
-> Mfinyazo, n.k.) angalia faili zao mahususi katika saraka hii ya `docs/`.
+> (Auto Combo, seva ya MCP, seva ya A2A, Skills, Memory, Cloud Agents, Resilience,
+> Compression, n.k.) tazama faili zao maalum katika saraka hii ya `docs/`.
 
-Faili hii inaeleza **kilichopo kwenye hazina kwa sasa** ili mhandisi mpya
-aweze kuvinjari muundo wa saraka, kuelewa mpangilio wa tabaka wakati wa utekelezaji, na kujua mahali pa kuongeza msimbo
+Faili hii inaeleza **kilichopo katika hazina leo** ili mhandisi mpya
+aweze kuvinjari mti, kuelewa upangaji wa tabaka za wakati wa utekelezaji, na kujua mahali pa kuongeza msimbo
 bila kubuni moduli mpya.
 
 ---
@@ -455,65 +454,65 @@ Gawanya katika subdirectory zenye mada maalum:
 
 ## 4. `open-sse/` — Nafasi ya kazi ya injini ya utiririshaji
 
-Nafasi ya kazi tofauti ya npm inayochapishwa kama `@omniroute/open-sse`. Inamiliki
+Nafasi tofauti ya kazi ya npm iliyochapishwa kama `@omniroute/open-sse`. Inasimamia
 uchakataji wa maombi, vitekelezaji, watafsiri, huduma, kibadilishaji, na seva ya MCP.
 
 ```
 open-sse/
-├── index.ts                Eksporti za umma
+├── index.ts                Uhamishaji wa umma
 ├── package.json            Manifesti ya nafasi ya kazi
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Sajili za watoa huduma, profaili za vichwa, utambulisho, …
+├── config/                 Rejesta za watoa huduma, wasifu wa vichwa, utambulisho, …
 ├── handlers/               Vishughulikiaji vya maombi (mazungumzo, embeddings, sauti, picha, …)
 ├── executors/              Moduli 170 za vitekelezaji vya watoa huduma (madarasa ya vitekelezaji + wasaidizi wa kila mtoa huduma)
-├── translator/             Ubadilishaji wa umbizo (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Kibadilishaji cha mtiririko wa Responses API ↔ Chat Completions
-├── services/               Moduli zaidi ya 80 za huduma (mchanganyiko, fallback, viwango, utambulisho, …)
-├── utils/                  Wasaidizi wa utiririshaji, mteja wa TLS, AWS SigV4, utafutaji kupitia proksi, …
-└── mcp-server/             Seva ya MCP (usafirishaji 3, scope 33, zana 110)
+├── translator/             Ugeuzi wa miundo (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Kibadilishaji cha mtiririko cha Responses API ↔ Chat Completions
+├── services/               Moduli 80+ za huduma (michanganyiko, fallback, viwango, utambulisho, …)
+├── utils/                  Wasaidizi wa utiririshaji, mteja wa TLS, AWS SigV4, fetch ya proksi, …
+└── mcp-server/             Seva ya MCP (usafirishaji 3, maeneo 33, zana 110)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Handler                 | Purpose                                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Bomba kuu la mazungumzo (akiba, kikomo cha kasi, uelekezaji wa mchanganyiko, usambazaji wa kitekelezaji) |
-| `responsesHandler.ts`   | Sehemu ya kuingilia ya OpenAI Responses API                                                              |
-| `embeddings.ts`         | Embeddings                                                                                               |
-| `imageGeneration.ts`    | Uzalishaji wa picha                                                                                      |
-| `audioSpeech.ts`        | Maandishi hadi matamshi                                                                                  |
-| `audioTranscription.ts` | Matamshi hadi maandishi                                                                                  |
-| `videoGeneration.ts`    | Uzalishaji wa video                                                                                      |
-| `musicGeneration.ts`    | Uzalishaji wa muziki                                                                                     |
-| `rerank.ts`             | Upangaji wa pili                                                                                         |
-| `moderations.ts`        | Udhibiti                                                                                                 |
-| `search.ts`             | Utafutaji wa wavuti                                                                                      |
-| `sseParser.ts`          | Kichanganua matukio ya SSE                                                                               |
-| `usageExtractor.ts`     | Kutoa hesabu za tokeni kutoka kwenye mitiririko ya juu                                                   |
-| `responseSanitizer.ts`  | Kuondoa data isiyo ya lazima mahususi kwa mtoa huduma                                                    |
-| `responseTranslator.ts` | Kiunganishi kati ya jibu la mtoa huduma na safu ya utafsiri                                              |
+| Handler                 | Purpose                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `chatCore.ts`           | Mchakato mkuu wa mazungumzo (akiba, kikomo cha kasi, uelekezaji wa mchanganyiko, usambazaji wa kitekelezaji) |
+| `responsesHandler.ts`   | Sehemu ya kuingilia ya OpenAI Responses API                                                                  |
+| `embeddings.ts`         | Embeddings                                                                                                   |
+| `imageGeneration.ts`    | Uzalishaji wa picha                                                                                          |
+| `audioSpeech.ts`        | Maandishi-hadi-hotuba                                                                                        |
+| `audioTranscription.ts` | Hotuba-hadi-maandishi                                                                                        |
+| `videoGeneration.ts`    | Uzalishaji wa video                                                                                          |
+| `musicGeneration.ts`    | Uzalishaji wa muziki                                                                                         |
+| `rerank.ts`             | Upangaji upya                                                                                                |
+| `moderations.ts`        | Udhibiti                                                                                                     |
+| `search.ts`             | Utafutaji wa wavuti                                                                                          |
+| `sseParser.ts`          | Kichanganua matukio ya SSE                                                                                   |
+| `usageExtractor.ts`     | Kuchota hesabu za tokeni kutoka kwenye mitiririko ya juu                                                     |
+| `responseSanitizer.ts`  | Kuondoa kelele mahususi za mtoa huduma                                                                       |
+| `responseTranslator.ts` | Kiunganishi kati ya jibu la mtoa huduma na safu ya utafsiri                                                  |
 
 ### 4.2 `open-sse/executors/`
 
-Moduli 170 za vitekelezaji za kiwango cha juu (`*.ts`, ukiondoa `base.ts`, `index.ts` na majaribio — hesabu
+Moduli 170 za vitekelezaji vya kiwango cha juu (`*.ts` ukiondoa `base.ts`, `index.ts` na majaribio — hesabu
 `npm run check:docs-counts` hupima). Kila darasa la kitekelezaji hurithi kutoka kwa `BaseExecutor` (`base.ts`),
 moja kwa moja au kupitia `DefaultExecutor` au kitekelezaji kingine; moduli zilizobaki ni
-wasaidizi wa kila mtoa huduma (skimu za zana, adapta za fetch/TTS, vishughulikiaji vya tofauti maalum). Vitekelezaji ni pamoja na:
+wasaidizi wa kila mtoa huduma (mifumo ya zana, adapta za fetch/TTS, vishughulikiaji vya tofauti). Vitekelezaji vinajumuisha:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
 `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
 `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
 `pollinations`, `qoder`, `vertex`, `devin-desktop`, pamoja na
-`claudeIdentity.ts` (msaidizi wa utambulisho unaoshirikiwa) na `index.ts` (sajili).
+`claudeIdentity.ts` (msaidizi wa utambulisho unaoshirikiwa) na `index.ts` (rejesta).
 
-> Dokezo: watoa huduma ambao hawajaorodheshwa hapa huhudumiwa na `default.ts` kwa kutumia kitekelezaji cha jumla
-> kinachooana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 403) iko katika
+> Kumbuka: watoa huduma ambao hawajaorodheshwa hapa huhudumiwa na `default.ts` kwa kutumia kitekelezaji cha jumla
+> kinachooana na OpenAI. Katalogi kamili ya watoa huduma (watoa huduma 412) iko katika
 > `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Utafsiri wa kitovu-na-miale (OpenAI ndicho kitovu).
+Utafsiri wa kitovu-na-matawi (OpenAI ndiyo kitovu).
 
 - **Watafsiri 9 wa maombi** (`translator/request/`):
   `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
@@ -532,7 +531,7 @@ Utafsiri wa kitovu-na-miale (OpenAI ndicho kitovu).
 ### 4.4 `open-sse/transformer/`
 
 - `responsesTransformer.ts` — Kigeuzi cha Responses API ↔ Chat
-  Completions kinachotegemea `TransformStream` (kinachotumiwa na njia ya jumla ya `responses/`).
+  Completions kinachotegemea `TransformStream` (kinachotumiwa na njia ya `responses/` ya catch-all).
 
 ### 4.5 `open-sse/services/`
 
@@ -540,52 +539,52 @@ Mambo muhimu (orodha kamili iko chini ya `open-sse/services/`):
 
 | Wasiwasi                 | Faili                                                                                                                                                                                                                                                    |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Uelekezaji wa combo      | `combo.ts` (mikakati 22), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
+| Uelekezaji wa Combo      | `combo.ts` (mikakati 22), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                      |
 | Injini ya Auto Combo     | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Ustahimilivu             | `accountFallback.ts` (kipindi cha kupoa + kufungiwa), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                              |
-| Viwango                  | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Uhifadhi wa akiba        | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Uelewa wa uelekezaji     | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Ustahimilivu             | `accountFallback.ts` (kipindi cha kupoa + kufungia), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                               |
+| Viwango vya matumizi     | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Kuhifadhi akiba          | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Akili ya uelekezaji      | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
 | Ushughulikiaji wa modeli | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Ukandamizaji             | `compression/` — uunganishaji kamili wa injini ya ukandamizaji                                                                                                                                                                                           |
+| Mfinyazo                 | `compression/` — muunganisho kamili wa injini ya mfinyazo                                                                                                                                                                                                |
 | Tokeni + kipindi         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Ngazi / manifesti        | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| Ngazi / manifest         | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
 | IP / mtandao             | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
 | Makundi                  | `batchProcessor.ts`                                                                                                                                                                                                                                      |
 | Matumizi                 | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **zana 110 za kipekee** zimeunganishwa katika `server.ts` (45 za kanoni katika `schemas/tools.ts` +
-  moduli za kumbukumbu, ujuzi, ujuzi wa GitHub, pool, uchezaji wa michezo,
-  programu-jalizi, Notion, Obsidian, korpasi ya ndani na ukandamizaji — muungano
+- **zana 110 za kipekee** zilizounganishwa katika `server.ts` (zana 45 za msingi katika `schemas/tools.ts` +
+  moduli za kumbukumbu, ujuzi, ujuzi wa GitHub, bwawa, uchezaji wa michezo,
+  programu-jalizi, Notion, Obsidian, mkusanyo wa ndani na mfinyazo — muungano
   umehesabiwa na `countUniqueMcpTools`).
-- **Usafirishaji 3**: stdio, HTTP Streamable, SSE.
-- **Maeneo 33** yanayotekelezwa wakati wa kuendesha — orodha ya msingi katika `src/shared/constants/mcpScopes.ts`, seti kamili ni muungano wa maeneo yaliyotangazwa na kila moduli ya zana.
+- **njia 3 za usafirishaji**: stdio, HTTP Streamable, SSE.
+- **mawanda 33** yanayotekelezwa wakati wa utekelezaji — orodha ya msingi katika `src/shared/constants/mcpScopes.ts`, seti kamili ni muungano wa mawanda yaliyotangazwa na kila moduli ya zana.
 - Jedwali la ukaguzi: `mcp_tool_audit` (hujazwa na `audit.ts`).
 - Faili: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
   pamoja na majaribio yaliyo chini ya `__tests__/`.
-- Tazama [MCP-SERVER.md](../frameworks/MCP-SERVER.md) kwa katalogi kamili ya zana.
+- Angalia [MCP-SERVER.md](../frameworks/MCP-SERVER.md) kwa katalogi kamili ya zana.
 
 ### 4.7 `open-sse/config/`
 
 Rejista za watoa huduma (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), rejista za modeli kwa kila umbizo (`audioRegistry.ts`,
+`providerHeaderProfiles.ts`), rejista za modeli kwa kila muundo (`audioRegistry.ts`,
 `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
 `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
-vsaidizi vya utambulisho (`codexIdentity.ts`, `codexInstructions.ts`,
+vishirikishi vya utambulisho (`codexIdentity.ts`, `codexInstructions.ts`,
 `anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
 `cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-vsaidizi vya vitambulisho (`credentialLoader.ts`, `codexClient.ts`), na
+vishirikishi vya vitambulisho (`credentialLoader.ts`, `codexClient.ts`), na
 viunganishi vya wingu (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
 `maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
 `ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Misingi ya utiririshaji na wasaidizi wa watoa huduma: `stream.ts`, `streamHandler.ts`,
+Misingi ya utiririshaji na visaidizi vya watoa huduma: `stream.ts`, `streamHandler.ts`,
 `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
 `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
 `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
@@ -678,7 +677,7 @@ Amri za kawaida:
 
 ## 8. `scripts/`
 
-Imepangwa katika folda ndogo 6 kulingana na madhumuni.
+Yamepangwa katika folda ndogo 6 kulingana na madhumuni.
 
 - **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
   `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
@@ -690,16 +689,20 @@ Imepangwa katika folda ndogo 6 kulingana na madhumuni.
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, pamoja na visaidizi vya kusimamia PR vya kusoma pekee
-  `ci-discriminate.sh` (hupanga saini za ukaguzi ulioshindwa wa PR katika makundi ya kwake / zilizorithiwa /
-  zisizojulikana kwa kuzilinganisha na PR ya marejeleo au suala la msingi lililoshindwa) na `audit-worktree.sh`
-  (faili chafu, maeneo yaliyolindwa, uthibitishaji ulioondolewa, idadi ya ukandamizaji, tsconfig za muda
-  zilizosalia, kichwa cha PR dhidi ya HEAD ya ndani — kabla ya PR ya mfanyakazi kukubaliwa).
+  `system-info.mjs`, pamoja na wasaidizi wa kusimamia PR kwa kusoma tu
+  `ci-discriminate.sh` (hupanga saini za ukaguzi ulioshindwa wa PR katika
+  za mwenyewe / zilizorithiwa / zisizojulikana dhidi ya PR ya marejeleo au
+  hitilafu ya base-red) na `audit-worktree.sh`
+  (faili chafu, maeneo yaliyolindwa, asserts zilizoondolewa, hesabu za
+  suppression, tsconfigs za muda zilizobaki, PR head dhidi ya HEAD ya ndani —
+  kabla ya PR ya worker kukubaliwa).
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+  `check-deprecated-versions.mjs` huashiria matoleo yaliyotajwa wazi kuwa ya
+  OmniRoute (3.6.x na ya awali). Ukaguzi huo hupuuza tarehe.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,

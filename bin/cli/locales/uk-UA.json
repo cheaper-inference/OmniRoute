@@ -1307,7 +1307,7 @@
     "scaffold": "Створити каркас нового плагіна"
   },
   "launch": {
-    "description": "Запустити Claude Code, спрямований на OmniRoute (локальний або віддалений, із --profile)",
+    "description": "Запустіть інструмент ШІ для програмування, спрямований на OmniRoute: omniroute launch <tool> (Claude Code, якщо інструмент не вказано)",
     "token": "Токен, який має надсилати клієнт Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute недоступний на порту {port}. Запустіть його командою 'omniroute serve'.",
     "notFound": "CLI 'claude' не знайдено в PATH.",

@@ -1307,7 +1307,7 @@
     "scaffold": "새 플러그인 보일러플레이트 생성"
   },
   "launch": {
-    "description": "OmniRoute를 가리키도록 Claude Code 실행(로컬 또는 원격, --profile 사용)",
+    "description": "OmniRoute를 대상으로 AI 코딩 도구 실행: omniroute launch <tool> (도구를 지정하지 않으면 Claude Code)",
     "token": "Claude 클라이언트가 전송해야 하는 토큰(ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port}에서 OmniRoute에 연결할 수 없습니다. 'omniroute serve'로 시작하세요.",
     "notFound": "PATH에서 'claude' CLI를 찾을 수 없습니다.",

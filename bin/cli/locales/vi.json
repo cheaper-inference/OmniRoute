@@ -1307,7 +1307,7 @@
     "scaffold": "Tạo khung mã mẫu cho plugin mới"
   },
   "launch": {
-    "description": "Khởi chạy Claude Code trỏ đến OmniRoute (cục bộ hoặc từ xa, với --profile)",
+    "description": "Khởi chạy một công cụ lập trình AI trỏ đến OmniRoute: omniroute launch <tool> (Claude Code khi không chỉ định công cụ)",
     "token": "Token mà ứng dụng Claude cần gửi (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Không thể truy cập OmniRoute tại {port}. Hãy khởi động bằng 'omniroute serve'.",
     "notFound": "Không tìm thấy CLI 'claude' trong PATH.",

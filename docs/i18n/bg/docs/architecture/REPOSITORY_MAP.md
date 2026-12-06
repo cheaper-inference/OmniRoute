@@ -4,9 +4,9 @@
 
 ---
 
-> **Какво живее къде: всяка проследена директория от най-високо ниво и основен файл с цел от един ред.** Последна актуализация: 2026-11-13 (OmniRoute v3.8.54)
+> **Какво живее къде: всяка проследена директория от най-високо ниво и основен файл с цел от един ред.**
 >
-> Използвайте тази карта, за да се ориентирате в кодовата база, след което следвайте връзките към съответните документи. Броят на файловете беше измерен с `git ls-files` на датата по-горе. Те се променят с почти всяко издание, така че ги третирайте като порядъци.
+> Използвайте тази карта, за да се ориентирате в кодовата база, след което следвайте връзките към съответните документи. Броят на файловете идва от `git ls-files` и се променя с почти всяко издание. Отнасяйте се към тях като към порядъци.
 
 ## Дърво от най-високо ниво
 
@@ -225,6 +225,8 @@ src/
 
 API маршрутите следват `Route → CORS → Zod validation → optional auth → policy → handler`; вижте [ARCHITECTURE.md](ARCHITECTURE.md) и [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Радарните екрани са видими по подразбиране. Синхронизирането на емисията започва след съгласие от екрана с радар или безплатни нива. Вижте [Активиране на радар](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — сървърни библиотеки
 
 Приблизително 90 подпапки плюс около 90 модула от най-високо ниво. Основни групи:
@@ -256,7 +258,7 @@ API маршрутите следват `Route → CORS → Zod validation → o
 | `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Проверки на изправността на фоновите идентификационни данни и верига за опресняване |
 | `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Дезинфектанти за отговор на поточно предаване                                       |
 | `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Жизнен цикъл на процеса                                                             |
-| `*.stub.ts`                                                    | Мъничетата на профил на компилация, сменени с псевдоними в `next.config.mjs`        |
+| `*.stub.ts`                                                    | Пънчетата на профил на компилация, сменени с псевдоними в `next.config.mjs`         |
 
 ### `src/lib/db/` — база данни
 
@@ -454,12 +456,13 @@ scripts/
 | Скрипт                                                              | Цел                                                                                                         |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` бегач                                                                           |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (самостоятелна компилация Next.js )                                                         |
+| `build/build-next-isolated.mjs`                                     | Създава Next.js след естествената проверка на зависимостта в `npm run build` и `npm run build:fast`         |
+| `build/colocate-standalone.mjs`                                     | Групира самостоятелни работници, след като Next.js успее в `npm run build`                                  |
 | `build/prepublish.ts`                                               | `npm run build:cli`: сглобява npm `dist/`                                                                   |
 | `build/postinstall.mjs`                                             | npm `postinstall` кука                                                                                      |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (регенерира PROVIDER_REFERENCE.md)                                         |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (генерира `src/app/docs/lib/openapi.generated.ts`)                                          |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (генерира `src/app/docs/lib/openapi.generated.ts`)                                     |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (огледала на документи)                                                                  |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                   |
 | `release/aggregate-changelog.mjs`                                   | Сгъва `changelog.d/` фрагменти в `CHANGELOG.md`                                                             |

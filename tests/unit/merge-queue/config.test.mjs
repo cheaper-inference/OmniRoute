@@ -10,6 +10,7 @@ import { z } from "zod";
 import {
   DEFAULT_CONFIG_PATH,
   LANDING_ACTORS,
+  PREFLIGHT_DEFAULTS,
   VOICES,
   isManagedBase,
   loadConfig,
@@ -142,6 +143,17 @@ const ConfigSchema = z
         stackReadMinutes: z.number().int().min(1).optional(),
       })
       .optional(),
+    // optional: the pre-admission (one PR tested alone on the base tip before it may enter a
+    // batch); only `enabled` is required with the block, the other keys have defaults
+    preflight: z
+      .strictObject({
+        enabled: z.union([z.literal(false), z.literal("shadow"), z.literal(true)]),
+        checks: z.array(z.string().trim().min(1)).min(1).refine(unique).optional(),
+        maxAgeMinutes: z.number().int().min(5).max(1440).optional(),
+        maxPendingMinutes: z.number().int().min(10).max(240).optional(),
+        concurrency: z.number().int().min(1).max(16).optional(),
+      })
+      .optional(),
     mode: z.enum(["shadow", "live"]),
     // optional: who performs the queue's comments, label removals and issue writes
     voice: z.enum(["app", "owner"]).default("app"),
@@ -182,13 +194,31 @@ const ConfigSchema = z
   )
   // an advisory check never makes a candidate red: its failure is never classified
   .refine((c) => !c.deterministicChecks.some((name) => c.advisoryChecks.includes(name)))
-  .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext));
+  .refine((c) => ![...c.requiredChecks, ...c.aggregateChecks].includes(c.landing.statusContext))
+  // a preflight check (the listed ones, or the defaults) is a deterministic check: only those
+  // can prove a PR red
+  .refine(
+    (c) =>
+      !c.preflight ||
+      (c.preflight.checks ?? PREFLIGHT_DEFAULTS.checks).every((name) =>
+        c.deterministicChecks.includes(name)
+      )
+  )
+  // a preflight tests a PR alone, without the PRs it depends on
+  .refine((c) => !c.preflight || c.preflight.enabled === false || c.dependsOn !== true);
 
 test("the shipped config passes the Zod schema and the runtime validator", () => {
   const parsed = ConfigSchema.safeParse(raw);
   assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues ?? []));
   assert.deepEqual(validateConfig(raw), { ok: true, config: raw, errors: [] });
   assert.equal(loadConfig().label, "omni-queue");
+});
+
+test("the shipped config writes the preflight block, every key at its default", () => {
+  const { enabled, ...others } = raw.preflight ?? {};
+  assert.ok([false, "shadow", true].includes(enabled), JSON.stringify(raw.preflight));
+  assert.deepEqual(others, { ...PREFLIGHT_DEFAULTS });
+  assert.deepEqual(others.checks, ["Lint", "Candidate Pre-flight (static)"]);
 });
 
 test("parkedLabel defaults, accepts an override and rejects colliding and invalid labels", () => {
@@ -867,9 +897,19 @@ const MUTATIONS = {
   "valid: no aggregate checks": (c) => (c.aggregateChecks = []),
   "valid: flakyReruns off": (c) => (c.flakyReruns = 0),
   "valid: flakyReruns left out (default 1)": (c) => delete c.flakyReruns,
-  "valid: no deterministic check": (c) => (c.deterministicChecks = []),
+  // A preflight check must be a deterministic one, so these two go together with the block.
+  "valid: no deterministic check (and no preflight block)": (c) => {
+    c.deterministicChecks = [];
+    delete c.preflight;
+  },
+  "invalid: no deterministic check under the preflight block": (c) => (c.deterministicChecks = []),
   "valid: an advisory check that is no deterministic one": (c) => c.advisoryChecks.push("Prose"),
-  "valid: deterministicChecks left out (default [])": (c) => delete c.deterministicChecks,
+  "valid: deterministicChecks left out (default []), no preflight block": (c) => {
+    delete c.deterministicChecks;
+    delete c.preflight;
+  },
+  "invalid: deterministicChecks left out under the preflight block": (c) =>
+    delete c.deterministicChecks,
   "valid: no PR gate required": (c) => (c.prChecksRequired = []),
   "valid: prChecksRequired left out (default [])": (c) => delete c.prChecksRequired,
   "valid: adaptive off": (c) => (c.batch.adaptive = false),
@@ -934,6 +974,25 @@ const MUTATIONS = {
   "valid: inFlightSnapshot left out (default full)": (c) => delete c.inFlightSnapshot,
   "valid: inFlightSnapshot batch": (c) => (c.inFlightSnapshot = "batch"),
   "invalid: inFlightSnapshot unknown": (c) => (c.inFlightSnapshot = "none"),
+  "valid: preflight left out (off)": (c) => delete c.preflight,
+  "valid: preflight shadow": (c) => (c.preflight.enabled = "shadow"),
+  "valid: preflight on": (c) => (c.preflight.enabled = true),
+  "valid: preflight with enabled alone (defaults)": (c) => (c.preflight = { enabled: false }),
+  "invalid: preflight without enabled": (c) => delete c.preflight.enabled,
+  "invalid: preflight enabled as text": (c) => (c.preflight.enabled = "true"),
+  "invalid: preflight unknown key": (c) => (c.preflight.maxRuns = 3),
+  "invalid: preflight check that is not deterministic": (c) =>
+    (c.preflight.checks = ["Lint", "Unit Tests"]),
+  "invalid: preflight default checks no longer deterministic": (c) =>
+    (c.deterministicChecks = c.deterministicChecks.filter((name) => name !== "Lint")),
+  "invalid: preflight maxAgeMinutes 4": (c) => (c.preflight.maxAgeMinutes = 4),
+  "invalid: preflight maxPendingMinutes 241": (c) => (c.preflight.maxPendingMinutes = 241),
+  "invalid: preflight concurrency 17": (c) => (c.preflight.concurrency = 17),
+  "invalid: preflight shadow with dependsOn": (c) => {
+    c.preflight.enabled = "shadow";
+    c.dependsOn = true;
+  },
+  "valid: preflight off with dependsOn": (c) => (c.dependsOn = true),
 };
 
 for (const [name, mutate] of Object.entries(MUTATIONS)) {

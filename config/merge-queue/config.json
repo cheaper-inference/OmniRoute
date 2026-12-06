@@ -71,6 +71,13 @@
     "suspectFirst": true,
     "stackReadMinutes": 5
   },
+  "preflight": {
+    "enabled": false,
+    "checks": ["Lint", "Candidate Pre-flight (static)"],
+    "maxAgeMinutes": 60,
+    "maxPendingMinutes": 30,
+    "concurrency": 4
+  },
   "protectedPaths": [
     "**/AGENTS.md",
     "**/CLAUDE.md",
