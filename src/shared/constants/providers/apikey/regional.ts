@@ -167,7 +167,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "ZA",
     website: "https://z.ai/model-api",
-    apiHint: "Create an API key at https://z.ai/manage-apikey/apikey-list.",
+    hasFree: true,
+    freeNote:
+      "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash are free on the standard API. Z.AI's terms allow model improvement using individual users' content and require explicit consent for API customers' content.",
+    apiHint:
+      "GLM 4.7 Flash, GLM 4.5 Flash, and GLM 4.6V Flash use the standard API. Create a Standard API Key at https://z.ai/manage-apikey/apikey-list.",
   },
   alibaba: {
     id: "alibaba",
@@ -559,8 +563,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#4F46E5",
     textIcon: "IL",
     website: "https://internlm.intern-ai.org.cn/",
-    hasFree: true,
-    freeNote: "Free monthly quota ~1M input / 3M output tokens (~10 RPM)",
+    hasFree: false,
+    freeNote:
+      "The legacy InternLM API routes requests to Intern-S2 and retires on 2027-01-26. The replacement service handles its testing quota separately.",
+    apiHint: "Use a legacy InternLM API key for this endpoint before it retires on 2027-01-26.",
   },
   "ant-ling": {
     id: "ant-ling",
@@ -613,9 +619,10 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "TY",
     website: "https://docs.opentyphoon.ai",
     apiHint:
-      "Typhoon is OpenAI-compatible on /v1. Built by SCB 10X (Thailand); typhoon-v2.5-30b-a3b-instruct is a thai-first, multilingual model.",
+      "Create a free Typhoon API key and use typhoon-v2.5-30b-a3b-instruct. Typhoon uses API inputs to improve its models.",
     hasFree: true,
-    freeNote: "Free API key with a 5 req/s and 200 req/m rate limit.",
+    freeNote:
+      "The free research API allows 5 requests per second and 200 per minute. Typhoon uses inputs to improve the model.",
   },
   apmix: {
     id: "apmix",

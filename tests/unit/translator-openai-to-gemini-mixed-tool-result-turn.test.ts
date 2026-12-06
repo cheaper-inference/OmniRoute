@@ -4,13 +4,19 @@
 // 400 "Requests ending with a model turn are not supported unless the last part is a
 // function response". Split into its own file (parent file is at its frozen size cap).
 
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 
 const { openaiToGeminiRequest } =
   await import("../../open-sse/translator/request/openai-to-gemini.ts");
 const { storeGeminiThoughtSignature } =
   await import("../../open-sse/services/geminiThoughtSignatureStore.ts");
+
+const { closeDbInstance } = await import("../../src/lib/db/core.ts");
+
+after(() => {
+  closeDbInstance();
+});
 
 type GeminiPart = Record<string, unknown>;
 type GeminiContent = { role?: string; parts?: GeminiPart[] };
@@ -73,7 +79,10 @@ const TOOLS = [
 
 test("mixed tool-result turn keeps functionResponse parts last when only some tool calls resolve a signature", () => {
   const namespace = "mixed-sig-turn-test";
-  storeGeminiThoughtSignature(`${namespace}:call_a`, "CkYAc2ln");
+  // Only call_b resolves a signature. call_a precedes it, so it stays a signature-less text
+  // context; call_c follows it in the same parallel turn and stays native, because Gemini
+  // signs only the first functionCall of a parallel batch (#21395).
+  storeGeminiThoughtSignature(`${namespace}:call_b`, "CkYAc2ln");
 
   const result = openaiToGeminiRequest(
     "gemini-3.8-flash",
@@ -144,4 +153,36 @@ test("trailing model turn is stripped for provider-qualified Gemini 3.x model id
       `${model}: request must not end on a model turn`
     );
   }
+});
+
+test("Claude models preserve function-response-first ordering and are not reordered to last", () => {
+  const namespace = "claude-sig-turn-test";
+  storeGeminiThoughtSignature(`${namespace}:call_a`, "CkYAc2ln");
+
+  const result = openaiToGeminiRequest(
+    "claude-sonnet-5",
+    {
+      messages: [
+        ...parallelToolCallMessages(),
+        { role: "user", content: "additional user text after tools" },
+      ],
+      tools: TOOLS,
+    },
+    true,
+    { _provider: "vertex", _signatureNamespace: namespace },
+    { signaturelessToolCallMode: "context" }
+  );
+
+  const toolResultTurn = (result.contents as GeminiContent[]).find(
+    (content) => content.role === "user" && content.parts?.some((p) => p.functionResponse)
+  );
+  assert.ok(toolResultTurn, "expected a tool-result user turn");
+
+  const kinds = toolResultTurn.parts!.map(partKind);
+  const firstFunctionResponse = kinds.indexOf("functionResponse");
+  const lastText = kinds.lastIndexOf("text");
+  assert.ok(
+    firstFunctionResponse < lastText,
+    `Claude models must keep functionResponse before user text, got order: ${kinds.join(", ")}`
+  );
 });
