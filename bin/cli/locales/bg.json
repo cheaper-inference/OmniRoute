@@ -1307,7 +1307,7 @@
     "scaffold": "Създаване на шаблон за нова приставка"
   },
   "launch": {
-    "description": "Стартиране на Claude Code, насочен към OmniRoute (локално или отдалечено, с --profile)",
+    "description": "Стартирайте инструмент за програмиране с ИИ, насочен към OmniRoute: omniroute launch <tool> (Claude Code, когато не е посочен инструмент)",
     "token": "Токенът, който клиентът Claude трябва да изпрати (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute не е достъпен на {port}. Стартирайте го с 'omniroute serve'.",
     "notFound": "CLI инструментът 'claude' не беше намерен в PATH.",

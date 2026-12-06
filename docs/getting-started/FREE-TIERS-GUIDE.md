@@ -205,7 +205,7 @@ The live, pool-deduplicated catalog currently reports:
 | Metric                         |         Current audited value | Interpretation                                                      |
 | ------------------------------ | ----------------------------: | ------------------------------------------------------------------- |
 | Recurring quantified grant     |    **~111M free tokens/month** | Shared pools counted once; excludes uncapped providers from the sum |
-| First month with signup grants | **~111M in your first month** | Recurring total plus one-time and recurring credits                 |
+| First month with signup grants | **~241M in your first month** | Recurring total plus one-time and recurring credits                 |
 
 These are catalog-wide estimates across separate eligible accounts, not an allowance supplied by OmniRoute or a prediction for a fresh installation. Your usable capacity depends on the providers you connect and their current conditions. The values are computed from `open-sse/config/freeModelCatalog.ts`; see the
 [Free Tiers Reference](../reference/FREE_TIERS.md) for pool deduplication, ToS flags,

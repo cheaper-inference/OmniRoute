@@ -1,0 +1,1 @@
+- **fix(usage):** Price claude-haiku-5.5, claude-sonnet-5.5 and claude-opus-5.5 (plus the -fast and -batch variants) on Cheaper Inference with the charged rates from its "Models & pricing" page, so requests to them without an upstream-reported cost are no longer shown as "No price set" (KEA-9953, [#22255](https://github.com/cheaper-inference/OmniRoute/pull/22255)).
