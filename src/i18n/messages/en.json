@@ -120,6 +120,8 @@
     "selectAll": "Select everyone on this page",
     "setBudget": "Set personal budget",
     "removeBudget": "Remove personal budget",
+    "removeTitle": "Remove personal budgets?",
+    "removeBody": "{count, plural, one {# person will lose their personal budget} other {# people will lose their personal budget}}. Their group's rule applies again.",
     "bulkSelected": "{count, plural, one {# person selected} other {# people selected}}",
     "bulkSet": "Set budget",
     "bulkClear": "Clear selection",

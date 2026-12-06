@@ -50,6 +50,7 @@ export default function PeopleTab() {
   const [selected, setSelected] = useState<Record<string, PersonRow>>({});
   const [editing, setEditing] = useState<PersonRow[] | null>(null);
   const [viewing, setViewing] = useState<PersonRow | null>(null);
+  const [removing, setRemoving] = useState<PersonRow[] | null>(null);
   const [notice, setNotice] = useState("");
   const write = useWrite();
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -83,12 +84,20 @@ export default function PeopleTab() {
   const label = (rs: PersonRow[]) =>
     rs.length === 1 ? personName(rs[0]) : t("bulkSelected", { count: rs.length });
 
-  async function remove(rs: PersonRow[]) {
-    const ruleIds = rs.flatMap((r) => r.overrideIds);
-    if (ruleIds.length === 0) return;
+  /** Opens the confirmation for the people of `rs` who have a personal budget. */
+  function askRemove(rs: PersonRow[]) {
+    const withBudget = rs.filter((r) => r.overrideIds.length > 0);
+    if (withBudget.length === 0) return;
+    write.setError("");
+    setRemoving(withBudget);
+  }
+  async function confirmRemove() {
+    if (!removing) return;
+    const ruleIds = removing.flatMap((r) => r.overrideIds);
     const done = await write.run(() => budgetApi.removeOverrides(ruleIds));
     if (!done) return;
     await reload();
+    setRemoving(null);
     setSelected({});
     setNotice(t("removed"));
   }
@@ -108,7 +117,11 @@ export default function PeopleTab() {
             label={t("search")}
             type="search"
             value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              // A selection is only meaningful for the rows it was made on.
+              setSelected({});
+            }}
           />
         </div>
         <div className="w-56">
@@ -118,6 +131,7 @@ export default function PeopleTab() {
             onChange={(e) => {
               setStatus(e.target.value as PeopleFilter);
               setPage(1);
+              setSelected({});
             }}
           >
             {FILTERS.map((f) => (
@@ -153,7 +167,7 @@ export default function PeopleTab() {
             size="sm"
             variant="outline"
             disabled={write.pending || !chosen.some((r) => r.overrideIds.length > 0)}
-            onClick={() => void remove(chosen)}
+            onClick={() => askRemove(chosen)}
           >
             {t("removeBudget")}
           </Button>
@@ -206,7 +220,7 @@ export default function PeopleTab() {
                     onToggle={() => toggle(row)}
                     onOpen={() => setViewing(row)}
                     onEdit={() => setEditing([row])}
-                    onRemove={() => void remove([row])}
+                    onRemove={() => askRemove([row])}
                   />
                 ))}
               </tbody>
@@ -242,6 +256,24 @@ export default function PeopleTab() {
           onClose={() => setEditing(null)}
           onDone={(m) => void applied(m)}
         />
+      )}
+      {removing && (
+        <Modal isOpen title={t("removeTitle")} onClose={() => !write.pending && setRemoving(null)}>
+          <p className="mb-4 text-sm">{t("removeBody", { count: removing.length })}</p>
+          {write.error && (
+            <p role="alert" className="mb-2 text-sm text-error">
+              {t(`error${write.error}`)}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" disabled={write.pending} onClick={() => setRemoving(null)}>
+              {t("cancel")}
+            </Button>
+            <Button variant="danger" loading={write.pending} onClick={() => void confirmRemove()}>
+              {t("removeBudget")}
+            </Button>
+          </div>
+        </Modal>
       )}
       {viewing && (
         <Modal isOpen title={personName(viewing)} onClose={() => setViewing(null)}>
