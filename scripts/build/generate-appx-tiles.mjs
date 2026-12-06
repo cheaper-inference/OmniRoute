@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 
 const assets = new URL("../../electron/assets/", import.meta.url);
@@ -31,6 +31,6 @@ export async function generateAppxTiles({ source, outputDir } = {}) {
   );
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await generateAppxTiles();
 }

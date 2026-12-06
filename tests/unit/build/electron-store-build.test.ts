@@ -237,6 +237,21 @@ test("the Store build entry reports a missing identity and exits 1", () => {
   );
 });
 
+test(
+  "the Store build entry rejects a valid identity off Windows and exits 1",
+  { skip: process.platform === "win32" },
+  () => {
+    const result = spawnSync(process.execPath, [storeBuildScript], {
+      encoding: "utf8",
+      timeout: 15_000,
+      env: { ...process.env, ...storeEnv },
+    });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Microsoft Store packages must be built on Windows\./);
+  }
+);
+
 test("buildStorePackage rethrows an electron-builder spawn error", async () => {
   const { buildStorePackage } = await import("../../../scripts/build/electron-store-build.mjs");
   const failure = new Error("builder failed");

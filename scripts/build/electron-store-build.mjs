@@ -1,5 +1,5 @@
 import { spawnSync as nodeSpawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolveLocalBinEntry } from "./buildToolRunner.mjs";
 
 const ELECTRON_DIR = fileURLToPath(new URL("../../electron/", import.meta.url));
@@ -57,7 +57,7 @@ export function buildStorePackage(deps = {}) {
   return packaged.status ?? 1;
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     process.exitCode = buildStorePackage();
   } catch (error) {

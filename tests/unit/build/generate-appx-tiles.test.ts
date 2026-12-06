@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -30,11 +30,14 @@ test("generateAppxTiles writes the four Store tile sizes from the app icon", asy
     ([name]) => new URL(`../../../electron/assets/appx/${name}`, import.meta.url)
   );
   const before = await Promise.all(committed.map((url) => sha256(url)));
+  const mtimesBefore = await Promise.all(committed.map(async (url) => (await stat(url)).mtimeMs));
 
   await generateAppxTiles({ source, outputDir });
 
   const after = await Promise.all(committed.map((url) => sha256(url)));
+  const mtimesAfter = await Promise.all(committed.map(async (url) => (await stat(url)).mtimeMs));
   assert.deepEqual(after, before);
+  assert.deepEqual(mtimesAfter, mtimesBefore);
 
   const written = (await readdir(outputDir)).sort();
   assert.deepEqual(written, expectedTiles.map(([name]) => name).sort());
