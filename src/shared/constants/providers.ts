@@ -157,6 +157,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "laozhang",
   "vercel-ai-gateway",
   "unorouter",
+  "crowllm",
   "xkiro",
   "agentrouter",
   "thebai",
