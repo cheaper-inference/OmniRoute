@@ -1,0 +1,1 @@
+- **fix(kiro):** Kiro usage frames that name the cache-write count `cacheCreationInputTokens` now report it as `cache_creation_input_tokens` instead of zero.
