@@ -2,7 +2,74 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b15",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b15-ee200dd1e2a3",
+    "candidateSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+    "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
+    "treeSha": "28117bee1dd16f03194aaf63f3346eff9b090ce8",
+    "prs": [
+      {
+        "n": 22299,
+        "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
+        "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T11:11:56Z"
+      },
+      {
+        "n": 22296,
+        "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
+        "title": "chore(ci): the boundary ratchet names the edges a change adds",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T11:12:02Z"
+      }
+    ],
+    "stage": "landing",
+    "startedAt": "2026-12-06T11:37:41.657Z",
+    "attempts": 0,
+    "bisect": {
+      "rootBatchId": "b13",
+      "segments": [
+        [
+          {
+            "n": 22299,
+            "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
+            "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-06T11:11:56Z"
+          },
+          {
+            "n": 22296,
+            "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
+            "title": "chore(ci): the boundary ratchet names the edges a change adds",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-06T11:12:02Z"
+          }
+        ],
+        [
+          {
+            "n": 22297,
+            "head": "d79d53f5068bce843f2668d7b85b5ab3b5530b8f",
+            "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
+            "author": "diegosouzapw",
+            "labeledAt": "2026-12-06T11:12:07Z"
+          }
+        ]
+      ],
+      "culprits": [],
+      "landed": [],
+      "steps": 2,
+      "hang": false,
+      "knownRed": [
+        22297
+      ],
+      "rootRedChecks": [
+        "Unit Tests (8/16)"
+      ]
+    },
+    "landAttempts": 1
+  },
   "baseChecks": [
     {
       "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
@@ -857,123 +924,48 @@
       "sha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
       "detail": "round of 2 prefixes of 3 PRs (1, 2), all on 3f3bb5cf68ea",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47644750796"
-    }
-  ],
-  "updatedAt": "2026-12-06T11:37:53.793Z",
-  "batchWindow": 6,
-  "round": {
-    "rootBatchId": "b13",
-    "segment": [
-      {
-        "n": 22299,
-        "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
-        "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T11:11:56Z"
-      },
-      {
-        "n": 22296,
-        "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
-        "title": "chore(ci): the boundary ratchet names the edges a change adds",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T11:12:02Z"
-      },
-      {
-        "n": 22297,
-        "head": "d79d53f5068bce843f2668d7b85b5ab3b5530b8f",
-        "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T11:12:07Z"
-      }
-    ],
-    "bisect": {
-      "rootBatchId": "b13",
-      "segments": [
-        [
-          {
-            "n": 22299,
-            "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
-            "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:11:56Z"
-          },
-          {
-            "n": 22296,
-            "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
-            "title": "chore(ci): the boundary ratchet names the edges a change adds",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:12:02Z"
-          },
-          {
-            "n": 22297,
-            "head": "d79d53f5068bce843f2668d7b85b5ab3b5530b8f",
-            "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:12:07Z"
-          }
-        ]
+    },
+    {
+      "at": "2026-12-06T11:58:44.396Z",
+      "type": "checks-green",
+      "batchId": "b14",
+      "prs": [
+        22299
       ],
-      "culprits": [],
-      "landed": [],
-      "steps": 0,
-      "hang": false,
-      "knownRed": [
+      "sha": "e6cd11af48ee44f587cd788ca7606249e34d76d1",
+      "detail": "prefix 1 of 3 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
+    },
+    {
+      "at": "2026-12-06T11:58:47.360Z",
+      "type": "checks-green",
+      "batchId": "b15",
+      "prs": [
+        22299,
+        22296
+      ],
+      "sha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+      "detail": "prefix 2 of 3 (parallel round)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
+    },
+    {
+      "at": "2026-12-06T11:58:47.361Z",
+      "type": "bisect-split",
+      "batchId": "b15",
+      "prs": [
         22299,
         22296,
         22297
       ],
-      "rootRedChecks": [
-        "Unit Tests (8/16)"
-      ]
-    },
-    "onto": null,
-    "startedAt": "2026-12-06T11:37:45.629Z",
-    "probes": [
-      {
-        "batchId": "b14",
-        "candidateRef": "omni-queue/release-v3.8.56/b14-e6cd11af48ee",
-        "candidateSha": "e6cd11af48ee44f587cd788ca7606249e34d76d1",
-        "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
-        "treeSha": "7b4266480288ffa01c87dce1100c9c1c7469b43a",
-        "prs": [
-          {
-            "n": 22299,
-            "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
-            "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:11:56Z"
-          }
-        ],
-        "size": 1,
-        "startedAt": "2026-12-06T11:37:25.977Z",
-        "status": "testing"
-      },
-      {
-        "batchId": "b15",
-        "candidateRef": "omni-queue/release-v3.8.56/b15-ee200dd1e2a3",
-        "candidateSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
-        "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
-        "treeSha": "28117bee1dd16f03194aaf63f3346eff9b090ce8",
-        "prs": [
-          {
-            "n": 22299,
-            "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
-            "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:11:56Z"
-          },
-          {
-            "n": 22296,
-            "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
-            "title": "chore(ci): the boundary ratchet names the edges a change adds",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:12:02Z"
-          }
-        ],
-        "size": 2,
-        "startedAt": "2026-12-06T11:37:41.657Z",
-        "status": "testing"
-      }
-    ]
+      "sha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+      "detail": "prefix of 2 green, lands first; the culprit is within #22297",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
+    }
+  ],
+  "updatedAt": "2026-12-06T11:59:00.024Z",
+  "batchWindow": 6,
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-06T11:59:00.024Z"
   }
 }
