@@ -1,7 +1,7 @@
-FROM node:26.12.1-bookworm-slim
+FROM node:26.14.0-bookworm-slim
 
-ARG CLAUDE_CODE_VERSION=2.1.258
-ARG DEVIN_CLI_VERSION=3000.2.17
+ARG CLAUDE_CODE_VERSION=2.1.337
+ARG DEVIN_CLI_VERSION=3000.16.16
 ARG TARGETARCH
 
 RUN apt-get update \
@@ -18,8 +18,8 @@ RUN --network=none node "$(npm root --global)/@anthropic-ai/claude-code/install.
 
 RUN set -eu; \
   case "${TARGETARCH}" in \
-    amd64) devin_arch=x86_64-unknown-linux; devin_sha=f0e1e9363afc6ee68c4ef87bab4aeb7ff5cc08a5fa838350ef3ceefdbb2a2be2 ;; \
-    arm64) devin_arch=aarch64-unknown-linux; devin_sha=116dc71ef085a922bc3ff0ea0377d4b26c529a431d58246e36572913e2d25624 ;; \
+    amd64) devin_arch=x86_64-unknown-linux; devin_sha=1cb9f1395caa1b430154fd8c9420d1f174d5b6a4fa211f472a4bfe957bc84c45 ;; \
+    arm64) devin_arch=aarch64-unknown-linux; devin_sha=bfec88bd4d63fc91531b56f18567d07bf6553e57685b24ee26a48457e0040939 ;; \
     *) echo "Unsupported TARGETARCH=${TARGETARCH}" >&2; exit 1 ;; \
   esac; \
   curl -fsSL "https://static.devin.ai/cli/${DEVIN_CLI_VERSION}/devin-${DEVIN_CLI_VERSION}-${devin_arch}.tar.gz" -o /tmp/devin.tar.gz; \
