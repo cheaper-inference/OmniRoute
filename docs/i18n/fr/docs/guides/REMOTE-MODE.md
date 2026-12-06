@@ -44,45 +44,37 @@ votre ordinateur portable                OmniRoute distant (VPS)
 
 ---
 
-## Connexion
+## De liaison
 
-### Avec le mot de passe de gestion (amorçage)
+### Avec le mot de passe de gestion (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Mot de passe de gestion pour http://192.168.0.15:20128 : ********
-# ✔ Connecté à http://192.168.0.15:20128 — contexte « 192.168.0.15 » (portée : admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Le flux avec mot de passe génère par défaut un jeton **admin** (vous détenez le mot
-de passe, vous disposez donc déjà d’un contrôle total). Réduisez la portée avec
-`--scope` :
+Le flux de mots de passe crée un** administrateur** token par défaut (vous détenez le mot de passe, vous avez donc déjà le contrôle total). Downscope avec `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Options : `--port <p>` (lorsque l’hôte n’en possède pas), `--name <ctx>` (nom du
-contexte), `--scope read|write|admin`. Une URL complète est respectée telle quelle :
-`omniroute connect https://omni.example.com`.
+Options : `--port <p>` (lorsque l'hôte n'en a pas), `--name <ctx>` (nom du contexte), `--scope read|write|admin`. Un URL complet est honoré tel quel : `omniroute connect https://omni.example.com`.
 
-Lorsque l’authentification à deux facteurs du tableau de bord est activée sur le
-serveur (Settings → Security), le mot de passe seul est refusé : l’interface de
-ligne de commande demande alors le code fourni par l’application
-d’authentification (ou un code de récupération). Fournissez-le à l’avance avec
-`--totp <code>` pour une utilisation non interactive.
+Lorsque le serveur a activé l'authentification à deux facteurs sur le tableau de bord (Paramètres → Security), le mot de passe seul est refusé : le CLI demande alors le code à l'application d'authentification (ou un code de récupération). Passez-le dès le départ avec `--totp <code>` pour une utilisation non interactive.
 
-### Avec un jeton pré-généré
+Le flux de mot de passe suit la politique de connexion du tableau de bord. Lorsque OIDC est le seul chemin de connexion ou que la connexion par mot de passe uniquement est activée, `omniroute connect` est refusé avec `403` de la même manière qu'une connexion par mot de passe sur un tableau de bord ; en mode mot de passe uniquement, il fonctionne toujours à partir de l'hôte lui-même. Utilisez plutôt un jeton pré-généré (section suivante).
 
-Générez un jeton avec une portée définie dans le tableau de bord (ou avec
-`omniroute tokens create`), puis collez-le — aucun mot de passe n’est nécessaire :
+### Avec un token pré-généré
+
+Générez un jeton étendu dans le tableau de bord (ou avec `omniroute tokens create`) et collez-le — sans mot de passe :
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-L’interface de ligne de commande le valide via `GET /api/cli/whoami` et
-l’enregistre comme contexte actif.
+Le CLI le valide via `GET /api/cli/whoami` et l'enregistre comme contexte actif.
 
 ---
 

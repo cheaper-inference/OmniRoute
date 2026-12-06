@@ -50,37 +50,31 @@ il tuo laptop                            OmniRoute remoto (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Password di gestione per http://192.168.0.15:20128: ********
-# ✔ Connesso a http://192.168.0.15:20128 — contesto '192.168.0.15' (ambito: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Il flusso con password genera per impostazione predefinita un token **admin** (poiché
-si dispone della password, si ha già il controllo completo). Ridurre l'ambito con
-`--scope`:
+Il flusso delle password conia un** amministratore** token per impostazione predefinita (hai la password, quindi hai già il pieno controllo). Downscope con `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opzioni: `--port <p>` (quando l'host non ne specifica una), `--name <ctx>` (nome del contesto),
-`--scope read|write|admin`. Un URL completo viene rispettato così com'è:
-`omniroute connect https://omni.example.com`.
+Opzioni: `--port <p>` (quando l'host non ne ha), `--name <ctx>` (nome del contesto), `--scope read|write|admin`. Uno URL completo viene onorato così com'è: `omniroute connect https://omni.example.com`.
 
-Quando nel dashboard è abilitata l'autenticazione a due fattori (Impostazioni →
-Sicurezza), la sola password viene rifiutata: la CLI richiede quindi il codice
-dell'app di autenticazione (o un codice di recupero). Passarlo in anticipo con
-`--totp <code>` per l'utilizzo non interattivo.
+Quando sul server è abilitata l'autenticazione a due fattori della dashboard (Impostazioni → Sicurezza), viene rifiutata solo la password: CLI chiede poi il codice all'app di autenticazione (o un codice di ripristino). Passalo in anticipo con `--totp <code>` per uso non interattivo.
 
-### Con un token pre-generato
+Il flusso della password segue i criteri di accesso del dashboard. Quando OIDC è l'unico percorso di accesso o è attivo l'accesso con sola passkey, `omniroute connect` viene rifiutato con `403` allo stesso modo dell'accesso tramite password del dashboard; in modalità solo passkey funziona ancora dall'host stesso. Utilizza invece un token pregenerato (sezione successiva).
 
-Generare un token con ambito nel dashboard (o con `omniroute tokens create`) e
-incollarlo: non è necessaria alcuna password:
+### Con un token pregenerato
+
+Genera un token con ambito nella dashboard (o con `omniroute tokens create`) e incollalo — senza password necessaria:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-La CLI lo convalida tramite `GET /api/cli/whoami` e lo salva come contesto attivo.
+CLI lo convalida tramite `GET /api/cli/whoami` e lo salva come contesto attivo.
 
 ---
 

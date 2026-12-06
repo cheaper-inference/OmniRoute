@@ -46,38 +46,35 @@ jūsų nešiojamasis kompiuteris             nuotolinė „OmniRoute“ (VPS)
 
 ## Prisijungimas
 
-### Naudojant administravimo slaptažodį (paleidimas)
+### Su valdymo slaptažodžiu (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Administravimo slaptažodis, skirtas http://192.168.0.15:20128: ********
-# ✔ Prisijungta prie http://192.168.0.15:20128 — kontekstas '192.168.0.15' (aprėptis: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Pagal numatytuosius nustatymus slaptažodžio eiga sugeneruoja **admin** prieigos raktą (jūs turite slaptažodį, todėl jau turite visišką kontrolę). Apribokite aprėptį naudodami `--scope`:
+Slaptažodžių srautas minta an** admin** prieigos raktas pagal numatytuosius nustatymus (turite slaptažodį, todėl jau turite visišką valdymą). Sumažėjimas su `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Parinktys: `--port <p>` (kai pagrindinis kompiuteris jo neturi), `--name <ctx>` (konteksto pavadinimas),
-`--scope read|write|admin`. Visas URL naudojamas toks, koks yra:
-`omniroute connect https://omni.example.com`.
+Parinktys: `--port <p>` (kai priegloba neturi), `--name <ctx>` (konteksto pavadinimas), `--scope read|write|admin`. Visas URL gerbiamas toks, koks yra: `omniroute connect https://omni.example.com`.
 
-Kai serveryje įjungtas valdymo skydelio dviejų veiksnių autentifikavimas (Nustatymai →
-Saugumas), vien slaptažodis atmetamas: tada CLI paprašo autentifikavimo programėlės sugeneruoto kodo
-(arba atkūrimo kodo). Neinteraktyviam naudojimui perduokite jį iš anksto naudodami `--totp <code>`.
+Kai serveryje įjungtas dviejų veiksnių autentifikavimas prietaisų skydelyje (nustatymai → Security), atmetamas vien slaptažodis: tada CLI paprašys kodo iš autentifikavimo programos (arba atkūrimo kodo). Perduokite jį priekyje naudodami `--totp <code>`, kad galėtumėte naudoti neinteraktyviai.
 
-### Naudojant iš anksto sugeneruotą prieigos raktą
+Slaptažodžių srautas atitinka prietaisų skydelio prisijungimo politiką. Kai OIDC yra vienintelis prisijungimo kelias arba prisijungimas tik slaptažodžiu, `omniroute connect` atmetamas naudojant `403` taip pat, kaip ir prietaisų skydelio slaptažodžio prisijungimas; tik slaptažodžio režimu jis vis tiek veikia iš paties pagrindinio kompiuterio. Vietoj to naudokite iš anksto sugeneruotą prieigos raktą (kita dalis).
 
-Sugeneruokite aprėpties prieigos raktą valdymo skydelyje (arba naudodami `omniroute tokens create`) ir
-įklijuokite jį — slaptažodžio nereikia:
+### Su iš anksto sugeneruotu žetonu
+
+Sugeneruokite aprėpties prieigos raktą prietaisų skydelyje (arba naudodami `omniroute tokens create`) ir įklijuokite jį — nereikia slaptažodžio:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI patikrina jį naudodamas `GET /api/cli/whoami` ir išsaugo kaip aktyvų kontekstą.
+CLI patvirtina jį per `GET /api/cli/whoami` ir išsaugo kaip aktyvų kontekstą.
 
 ---
 

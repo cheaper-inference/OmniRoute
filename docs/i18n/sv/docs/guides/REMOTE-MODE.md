@@ -44,42 +44,37 @@ din bärbara dator                       OmniRoute på fjärrservern (VPS)
 
 ---
 
-## Ansluta
+## Ansluter
 
-### Med administrationslösenordet (bootstrap)
+### Med hanteringslösenordet (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Administrationslösenord för http://192.168.0.15:20128: ********
-# ✔ Ansluten till http://192.168.0.15:20128 — kontext '192.168.0.15' (omfattning: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Lösenordsflödet utfärdar som standard en **admin**-token (du har lösenordet, så
-du har redan full kontroll). Begränsa omfattningen med `--scope`:
+Lösenordsflödet ger en** administration** token som standard (du håller lösenordet, så du har redan full kontroll). Downscope med `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Alternativ: `--port <p>` (när värden saknar port), `--name <ctx>` (kontextnamn),
-`--scope read|write|admin`. En fullständig URL används som den är:
-`omniroute connect https://omni.example.com`.
+Alternativ: `--port <p>` (när värden inte har någon), `--name <ctx>` (kontextnamn), `--scope read|write|admin`. En full URL är hedrad som den är: `omniroute connect https://omni.example.com`.
 
-När servern har aktiverat tvåfaktorsautentisering för instrumentpanelen (Settings →
-Security) avvisas lösenordet ensamt: CLI:t frågar då efter koden från
-autentiseringsappen (eller en återställningskod). Ange den i förväg med `--totp <code>` för
-icke-interaktiv användning.
+När servern har tvåfaktorsautentisering på instrumentpanelen aktiverad (Settings → Security), nekas bara lösenordet: CLI ber sedan om koden från autentiseringsappen (eller en återställningskod). Skicka den i förväg med `--totp <code>` för icke-interaktiv användning.
+
+Lösenordsflödet följer instrumentpanelens inloggningspolicy. När OIDC är den enda inloggningssökvägen, eller inloggning med endast lösenordsnyckel är aktiverad, nekas `omniroute connect` med `403` på samma sätt som en inloggning för instrumentpanelens lösenord är; i endast lösenordsläge fungerar det fortfarande från själva värden. Använd en förgenererad token istället (nästa avsnitt).
 
 ### Med en förgenererad token
 
-Generera en token med begränsad omfattning i instrumentpanelen (eller med `omniroute tokens create`) och
-klistra in den — inget lösenord behövs:
+Generera en scoped token i instrumentpanelen (eller med `omniroute tokens create`) och klistra in den — inget lösenord behövs:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI:t validerar den via `GET /api/cli/whoami` och sparar den som den aktiva kontexten.
+CLI validerar det via `GET /api/cli/whoami` och sparar det som det aktiva sammanhanget.
 
 ---
 

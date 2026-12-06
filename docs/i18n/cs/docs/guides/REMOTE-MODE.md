@@ -44,36 +44,31 @@ váš notebook                             vzdálený OmniRoute (VPS)
 
 ---
 
-## Připojení
+## Spojovací
 
 ### S heslem pro správu (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Heslo pro správu pro http://192.168.0.15:20128: ********
-# ✔ Připojeno k http://192.168.0.15:20128 — kontext „192.168.0.15“ (rozsah: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tok při použití hesla ve výchozím nastavení vydá token **správce** (heslo máte,
-takže již máte plnou kontrolu). Rozsah můžete zmenšit pomocí `--scope`:
+Heslo flow razítka an** admin** token ve výchozím nastavení (držíte heslo, takže již máte plnou kontrolu). Downscope s `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Možnosti: `--port <p>` (pokud hostitel žádný nemá), `--name <ctx>` (název kontextu),
-`--scope read|write|admin`. Úplná URL se použije beze změny:
-`omniroute connect https://omni.example.com`.
+Možnosti: `--port <p>` (pokud hostitel žádný nemá), `--name <ctx>` (kontextový název), `--scope read|write|admin`. Úplné URL se ctí tak, jak je: `omniroute connect https://omni.example.com`.
 
-Když má server povolené dvoufaktorové ověřování řídicího panelu (Nastavení →
-Zabezpečení), samotné heslo je odmítnuto: CLI vás poté požádá o kód z
-autentizační aplikace (nebo o obnovovací kód). Pro neinteraktivní použití jej
-předejte předem pomocí `--totp <code>`.
+Když má server povolenou dvoufaktorovou autentizaci řídicího panelu (Nastavení → Security), je odmítnuto pouze heslo: CLI pak požádá o kód z aplikace pro ověřování (nebo kód pro obnovení). Pro neinteraktivní použití to předejte dopředu se `--totp <code>`.
+
+Tok hesel se řídí zásadami přihlašování na řídicím panelu. Když je OIDC jedinou přihlašovací cestou nebo je zapnuté přihlášení pouze pomocí hesla, `omniroute connect` je odmítnuto s `403` stejně jako přihlášení heslem řídicího panelu; v režimu pouze s přístupovým klíčem stále funguje ze samotného hostitele. Místo toho použijte předem vygenerovaný token (další část).
 
 ### S předem vygenerovaným tokenem
 
-Vygenerujte token s určeným rozsahem v řídicím panelu (nebo pomocí `omniroute tokens create`) a
-vložte jej — heslo není potřeba:
+Vygenerujte token s rozsahem na řídicím panelu (nebo pomocí `omniroute tokens create`) a vložte jej — bez nutnosti hesla:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx

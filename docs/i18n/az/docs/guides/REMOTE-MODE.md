@@ -41,42 +41,37 @@ noutbukunuz                              uzaq OmniRoute (VPS)
 
 ---
 
-## Qoşulma
+## Qoşulur
 
 ### İdarəetmə parolu ilə (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 üçün idarəetmə parolu: ********
-# ✔ http://192.168.0.15:20128 ünvanına qoşuldu — kontekst '192.168.0.15' (əhatə: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parol axını defolt olaraq **admin** tokeni yaradır (parol sizdə olduğuna görə
-artıq tam nəzarətə maliksiniz). `--scope` ilə əhatəni məhdudlaşdırın:
+Parol axını mints an** admin** defolt olaraq token (şifrəni saxlayırsınız, ona görə də artıq tam nəzarətə sahibsiniz). `--scope` ilə aşağı baxış:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Seçimlər: `--port <p>` (hostda port olmadıqda), `--name <ctx>` (kontekst adı),
-`--scope read|write|admin`. Tam URL olduğu kimi qəbul edilir:
-`omniroute connect https://omni.example.com`.
+Seçimlər: `--port <p>` (ev sahibinin heç biri olmadıqda), `--name <ctx>` (kontekst adı), `--scope read|write|admin`. Tam URL olduğu kimi şərəfləndirilir: `omniroute connect https://omni.example.com`.
 
-Serverdə panel üçün iki faktorlu autentifikasiya aktiv olduqda (Parametrlər →
-Təhlükəsizlik), yalnız paroldan istifadə qəbul edilmir: CLI bundan sonra
-autentifikator tətbiqindəki kodu (və ya bərpa kodunu) istəyir. İnteraktiv olmayan
-istifadə üçün kodu əvvəlcədən `--totp <code>` ilə ötürün.
+Serverdə iki faktorlu autentifikasiya aktiv olduqda (Settings → Security) yalnız paroldan imtina edilir: sonra CLI autentifikator proqramından (və ya bərpa kodu) kodu soruşur. Qeyri-interaktiv istifadə üçün onu `--totp <code>` ilə önə keçirin.
 
-### Əvvəlcədən yaradılmış token ilə
+Parol axını idarə panelinin daxil olma siyasətinə uyğundur. OIDC yeganə giriş yolu olduqda və ya yalnız keçid açarı ilə giriş aktiv olduqda, `omniroute connect` `403` ilə idarə panelinə parol girişi kimi rədd edilir; yalnız keçid açarı rejimində hələ də hostun özündən işləyir. Əvəzində əvvəlcədən yaradılmış işarədən istifadə edin (növbəti bölmə).
 
-Paneldə (və ya `omniroute tokens create` ilə) əhatəli token yaradın və onu
-daxil edin — parola ehtiyac yoxdur:
+### Əvvəlcədən yaradılmış işarə ilə
+
+İdarə panelində əhatəli nişan yaradın (və ya `omniroute tokens create` ilə) və onu — parola ehtiyac olmadan yapışdırın:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI onu `GET /api/cli/whoami` vasitəsilə yoxlayır və aktiv kontekst kimi yadda saxlayır.
+CLI onu `GET /api/cli/whoami` vasitəsilə təsdiqləyir və aktiv kontekst kimi saxlayır.
 
 ---
 

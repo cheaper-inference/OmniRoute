@@ -44,40 +44,37 @@ omniroute configure codex                # ← 根據遠端目錄寫入本機 Co
 
 ---
 
-## 連線
+## 連接中
 
-### 使用管理密碼（啟動引導）
+### 使用管理密碼（bootstrap）
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 的管理密碼：********
-# ✔ 已連線至 http://192.168.0.15:20128 — 內容「192.168.0.15」（範圍：admin）
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-密碼流程預設會簽發 **admin** 權杖（您持有密碼，因此已具備完整控制權）。使用 `--scope` 縮小權限範圍：
+密碼流程會產生一個**行政**預設情況下令牌（您持有密碼，因此您已經擁有完全控制權）。使用`--scope`下視鏡：
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-選項：`--port <p>`（主機未指定連接埠時）、`--name <ctx>`（內容名稱）、
-`--scope read|write|admin`。完整 URL 會依原樣使用：
-`omniroute connect https://omni.example.com`。
+選項： `--port <p>` （主機沒有時）、 `--name <ctx>` （上下文名稱）、 `--scope read|write|admin`。完整的URL按原樣授予： `omniroute connect https://omni.example.com`。
 
-當伺服器啟用儀表板雙因素驗證時（設定 →
-安全性），僅使用密碼會被拒絕：CLI 接著會要求您輸入驗證器應用程式中的代碼
-（或復原代碼）。在非互動式使用中，請使用 `--totp <code>` 預先提供代碼。
+當伺服器啟用儀表板雙重認證（設定→安全性）時，僅密碼會被拒絕：然後CLI會向身份驗證器應用程式要求代碼（或恢復代碼）。使用`--totp <code>`將其預先傳遞以進行非互動式使用。
 
-### 使用預先產生的權杖
+密碼流程遵循儀表板的登入策略。當OIDC是唯一登入路徑，或啟用僅密碼登入時， `omniroute connect`會被`403`拒絕，就像儀表板密碼登入一樣；在僅密鑰模式下，它仍然可以從主機本身運行。請改用預先產生的令牌（下一節）。
 
-在儀表板中（或使用 `omniroute tokens create`）產生具範圍限制的權杖，然後
-貼上權杖即可 — 不需要密碼：
+### 使用預先產生的令牌
+
+在儀表板中產生範圍令牌（或使用`omniroute tokens create`）並將其貼上到—無需密碼：
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI 會透過 `GET /api/cli/whoami` 驗證權杖，並將其儲存為使用中的內容。
+CLI透過`GET /api/cli/whoami`驗證它並將其儲存為活動上下文。
 
 ---
 

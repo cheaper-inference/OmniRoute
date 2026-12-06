@@ -48,40 +48,35 @@ vaš laptop                               udaljeni OmniRoute (VPS)
 
 ## Povezivanje
 
-### Lozinkom za upravljanje (bootstrap)
+### Sa upravljačkom lozinkom (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Lozinka za upravljanje za http://192.168.0.15:20128: ********
-# ✔ Povezano na http://192.168.0.15:20128 — kontekst '192.168.0.15' (opseg: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tok lozinke podrazumijevano izdaje token **admin** (imate lozinku, pa već
-imate potpunu kontrolu). Smanjite opseg pomoću `--scope`:
+Protok lozinke iskazuje an** admin** token prema zadanim postavkama (zadržite lozinku, tako da već imate potpunu kontrolu). Downscope sa `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opcije: `--port <p>` (kada host nema port), `--name <ctx>` (naziv konteksta),
-`--scope read|write|admin`. Puni URL se koristi bez izmjena:
-`omniroute connect https://omni.example.com`.
+Opcije: `--port <p>` (kada ga host nema), `--name <ctx>` (ime konteksta), `--scope read|write|admin`. Potpuni URL se poštuje kakav jeste: `omniroute connect https://omni.example.com`.
 
-Kada je u kontrolnoj tabli omogućena dvofaktorska autentifikacija (Postavke →
-Sigurnost), sama lozinka se odbija: CLI tada traži kod iz aplikacije za
-autentifikaciju (ili kod za oporavak). Unesite ga unaprijed pomoću `--totp <code>`
-za neinteraktivnu upotrebu.
+Kada server ima omogućenu dvofaktorsku autentifikaciju na kontrolnoj tabli (Postavke → Security), sama lozinka se odbija: CLI tada traži kod od aplikacije za autentifikaciju (ili kod za oporavak). Prenesite ga naprijed sa `--totp <code>` za neinteraktivnu upotrebu.
 
-### Unaprijed generisanim tokenom
+Tok lozinke prati politiku prijave na kontrolnoj tabli. Kada je OIDC jedina putanja za prijavu ili je uključena prijava samo sa šifrom, `omniroute connect` se odbija sa `403` na isti način kao i prijava lozinkom na kontrolnoj tabli; u načinu rada samo s pristupnim ključem i dalje radi sa samog hosta. Umjesto toga koristite unaprijed generirani token (sljedeći odjeljak).
 
-Generišite token s ograničenim opsegom u kontrolnoj tabli (ili pomoću `omniroute tokens create`) i
-zalijepite ga — lozinka nije potrebna:
+### Sa unaprijed generiranim tokenom
+
+Generirajte token s opsegom na kontrolnoj tabli (ili sa `omniroute tokens create`) i zalijepite ga — bez lozinke:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI ga provjerava putem `GET /api/cli/whoami` i pohranjuje kao aktivni kontekst.
+CLI ga potvrđuje preko `GET /api/cli/whoami` i sprema ga kao aktivni kontekst.
 
 ---
 

@@ -43,42 +43,37 @@ dizüstü bilgisayarınız                   uzak OmniRoute (VPS)
 
 ---
 
-## Bağlanma
+## Bağlanıyor
 
-### Yönetim parolasıyla (bootstrap)
+### Yönetim şifresi ile (önyükleme)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 için yönetim parolası: ********
-# ✔ http://192.168.0.15:20128 adresine bağlanıldı — '192.168.0.15' bağlamı (kapsam: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parola akışı varsayılan olarak bir **admin** token'ı üretir (parolaya sahip
-olduğunuz için zaten tam denetime sahipsiniz). `--scope` ile kapsamı daraltın:
+Parola akışı bir** yönetici** token varsayılan olarak (şifre sizde olduğundan tam kontrole sahipsiniz). `--scope` ile aşağı kapsam:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Seçenekler: `--port <p>` (ana bilgisayarın bağlantı noktası yoksa), `--name <ctx>`
-(bağlam adı), `--scope read|write|admin`. Tam URL olduğu gibi kabul edilir:
-`omniroute connect https://omni.example.com`.
+Seçenekler: `--port <p>` (ana makinede hiçbiri bulunmadığında), `--name <ctx>` (bağlam adı), `--scope read|write|admin`. Tam bir URL olduğu gibi kabul edilir: `omniroute connect https://omni.example.com`.
 
-Sunucuda pano iki faktörlü kimlik doğrulaması etkinleştirildiğinde (Ayarlar →
-Güvenlik), yalnızca parola kabul edilmez: CLI bu durumda kimlik doğrulayıcı
-uygulamasındaki kodu (veya kurtarma kodunu) ister. Etkileşimsiz kullanım için
-`--totp <code>` ile kodu önceden iletin.
+Sunucuda kontrol panelinde iki faktörlü kimlik doğrulama etkinleştirildiğinde (Ayarlar → Güvenliği), yalnızca şifre reddedilir: CLI daha sonra kimlik doğrulayıcı uygulamasından kodu (veya bir kurtarma kodunu) ister. Etkileşimli olmayan kullanım için bunu `--totp <code>` ile önceden iletin.
 
-### Önceden oluşturulmuş token ile
+Şifre akışı, kontrol panelinin oturum açma politikasını takip eder. OIDC tek oturum açma yolu olduğunda veya yalnızca parolayla oturum açma açık olduğunda, `omniroute connect` kontrol paneli parolasıyla oturum açmayla aynı şekilde `403` ile reddedilir; yalnızca geçiş anahtarı modunda hala ana bilgisayarın kendisinden çalışır. Bunun yerine önceden oluşturulmuş bir jeton kullanın (sonraki bölüm).
 
-Panoda (veya `omniroute tokens create` ile) kapsamı belirlenmiş bir token oluşturun
-ve yapıştırın — parola gerekmez:
+### Önceden oluşturulmuş bir jetonla
+
+Kontrol panelinde (veya `omniroute tokens create` ile) kapsamlı bir belirteç oluşturun ve bunu şifreye gerek kalmadan — yapıştırın:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI, token'ı `GET /api/cli/whoami` üzerinden doğrular ve etkin bağlam olarak kaydeder.
+CLI bunu `GET /api/cli/whoami` aracılığıyla doğrular ve aktif bağlam olarak kaydeder.
 
 ---
 

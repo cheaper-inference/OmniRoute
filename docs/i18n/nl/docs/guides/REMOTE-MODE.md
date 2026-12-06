@@ -46,33 +46,29 @@ je laptop                                externe OmniRoute (VPS)
 
 ## Verbinden
 
-### Met het beheerderswachtwoord (bootstrap)
+### Met het beheerwachtwoord (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Beheerderswachtwoord voor http://192.168.0.15:20128: ********
-# ✔ Verbonden met http://192.168.0.15:20128 — context '192.168.0.15' (bereik: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-De wachtwoordstroom maakt standaard een **admin**-token aan (je hebt het wachtwoord, dus je hebt al volledige controle). Beperk het bereik met `--scope`:
+De wachtwoordstroom munt een** beheerder** token standaard (u bezit het wachtwoord, dus u heeft al volledige controle). Downscope met `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opties: `--port <p>` (wanneer de host geen poort heeft), `--name <ctx>` (contextnaam),
-`--scope read|write|admin`. Een volledige URL wordt ongewijzigd gebruikt:
-`omniroute connect https://omni.example.com`.
+Opties: `--port <p>` (als de host er geen heeft), `--name <ctx>` (contextnaam), `--scope read|write|admin`. Een volledige URL wordt gehonoreerd zoals hij is: `omniroute connect https://omni.example.com`.
 
-Wanneer op de server tweefactorauthenticatie voor het dashboard is ingeschakeld (Instellingen →
-Beveiliging), wordt alleen het wachtwoord geweigerd: de CLI vraagt vervolgens om de code uit de
-authenticator-app (of een herstelcode). Geef deze vooraf door met `--totp <code>` voor
-niet-interactief gebruik.
+Wanneer op de server dashboard tweefactorauthenticatie is ingeschakeld (Instellingen → Beveiliging), wordt alleen het wachtwoord geweigerd: de CLI vraagt vervolgens om de code van de authenticator-app (of een herstelcode). Geef het vooraf door met `--totp <code>` voor niet-interactief gebruik.
+
+De wachtwoordstroom volgt het aanmeldingsbeleid van het dashboard. Wanneer OIDC het enige aanmeldingspad is, of inloggen met alleen een wachtwoord is ingeschakeld, wordt `omniroute connect` geweigerd met `403` op dezelfde manier als inloggen met een dashboardwachtwoord; in de modus met alleen een sleutel werkt het nog steeds vanaf de host zelf. Gebruik in plaats daarvan een vooraf gegenereerd token (volgende sectie).
 
 ### Met een vooraf gegenereerd token
 
-Genereer een token met een bepaald bereik in het dashboard (of met `omniroute tokens create`) en
-plak het — er is geen wachtwoord nodig:
+Genereer een scoped token in het dashboard (of met `omniroute tokens create`) en plak het — geen wachtwoord nodig:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx

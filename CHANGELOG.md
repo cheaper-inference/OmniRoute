@@ -98,24 +98,24 @@ _Living section — reconciled 2026-12-05 from all cycle commits (`e9c9f1dd84` �
 
 | | |
 | --- | ---: |
-| 👥 People who contributed | **188** |
+| 👥 People who contributed | **190** |
 | 📝 Commits in the cycle (a PR landed by merge counts once) | **979** |
 | 🚦 Pull requests landed by omni-queue | **542** |
-| 🔀 Pull requests landed by merge commit | **307** |
-| 🔀 Pull requests referenced | **943** |
-| 📋 Changelog entries | **1,064** |
-| 🙌 Contributors credited in entries | **188** |
+| 🔀 Pull requests landed by merge commit | **309** |
+| 🔀 Pull requests referenced | **945** |
+| 📋 Changelog entries | **1,072** |
+| 🙌 Contributors credited in entries | **190** |
 | 🤖 Automated dependency commits | 5 |
 
 **Entries by type**
 
 | Type | Count |
 | --- | ---: |
-| 🐛 Fixes | 654 |
+| 🐛 Fixes | 660 |
 | ✨ Features | 201 |
 | 🧪 Tests | 62 |
 | 🧹 Chore | 68 |
-| 📚 Docs | 36 |
+| 📚 Docs | 38 |
 | ⚡ Performance | 20 |
 | ⚙️ CI | 14 |
 | ♻️ Refactor | 4 |
@@ -352,6 +352,12 @@ _By commits in `e9c9f1dd84..47fc79c799`, author identities consolidated via the 
 
 ### 🐛 Bug Fixes
 
+- **fix(auth):** Source builds compiled with Turbopack (`next build --turbopack`, chosen automatically on hosts with more than 16 GiB of RAM or with `OMNIROUTE_USE_TURBOPACK=1`) no longer stop collecting page data for the passkey routes with "tsyringe requires a reflect polyfill": `@simplewebauthn/server` now loads through Node instead of the server bundle. The npm package and the Docker image, both built with webpack, were not affected. ([#22273](https://github.com/cheaper-inference/OmniRoute/pull/22273))
+- **fix(security):** SYNTX chat `image_url` attachments are now downloaded through the shared remote-media guard (public hosts only, HTTPS on every hop, redirects re-checked, 20 MB cap) — thanks @abhisheksharma2411
+- **fix(security):** the Obsidian WebDAV vault and the local corpus root refuse hidden folders in the home directory (`~/.ssh`, `~/.config/...`), macOS `~/Library` and Windows `AppData` (document folders such as iCloud Drive stay allowed), and any directory that contains the home directory — thanks @backryun
+- **fix(security):** the Obsidian WebDAV file service checks the saved vault folder again on every request and refuses paths that leave the vault through a symbolic link. A vault saved earlier in a folder that is now refused, or that overlaps the data directory, answers 403 until a dedicated folder is chosen in the dashboard — thanks @backryun
+- **fix(sse):** payload rules ignore and reject a path with a `__proto__`, `constructor` or `prototype` segment, so a rule can no longer write to or delete from `Object.prototype` — thanks @backryun
+- **fix(auth):** `POST /api/cli/connect` follows the dashboard sign-in policy: the management password no longer mints an access token while OIDC is the only sign-in path, or from a remote peer in passkey-only mode — thanks @backryun
 - **fix(security):** the A2A endpoint now passes a failed skill's error through `sanitizeErrorMessage()` before it reaches the client, so the `message/send` and `tasks/cancel` JSON-RPC errors, the `message/stream` failure event and the failed task's artifact no longer carry absolute paths or stack frames; the error-sanitization gate now scans `src/app/a2a` and `src/lib/a2a` ([#21149](https://github.com/cheaper-inference/OmniRoute/pull/21149))
 - **fix(ci):** The impacted unit tests (TIA) no longer gate `Fast Quality Gates`: they run in a shadow job, `Impacted unit tests (TIA shadow)`, on pull requests only, outside `Gate / Quality`, and a failing subset leaves a warning. `ci.yml` `Unit Tests (N/16)` stays the unit-suite verdict. The merge queue's base check no longer runs the unit suite under the `Fast Quality Gates` name (the shards from [#20967](https://github.com/cheaper-inference/OmniRoute/pull/20967) are gone), so a batch's gate failure is compared only with the base's gates ([#21784](https://github.com/cheaper-inference/OmniRoute/pull/21784))
 - **fix(usage):** Preserve an explicit zero cache-read count in Chat Completions → Claude responses without inventing a count when upstream did not report one. ([#20949](https://github.com/cheaper-inference/OmniRoute/pull/20949)) — thanks @KiaroSama
@@ -1012,6 +1018,8 @@ _By commits in `e9c9f1dd84..47fc79c799`, author identities consolidated via the 
 
 ### 📝 Maintenance
 
+- **docs(i18n):** retranslate the documentation mirrors for v3.8.55: 151 English sources across the 66 locales, audited for lost references and structure (direct commits `3b4b8f7ede`, `3a3e817aa9`, `0a0a36db8d`)
+- **docs(i18n):** re-sync the `CLAUDE.md` mirrors ([#22249](https://github.com/cheaper-inference/OmniRoute/pull/22249))
 - **test(sse):** Guard native Claude streaming through Cheaper Inference: upstream-reported usage in message_start/message_delta is recorded as reported tokens with a price, and a stream without usage is recorded as estimated (KEA-9953). ([#21887](https://github.com/cheaper-inference/OmniRoute/pull/21887))
 - **docs(readme):** dark-theme polish to match the site: the two card diagrams highlight in the kit copper instead of green, the Pollinations, Roo Code and Qoder icons follow the reader's theme, the remaining shields.io badges use copper on ink (partner tags keep their own colors) and the video placeholders use the site surface color. ([#21264](https://github.com/cheaper-inference/OmniRoute/pull/21264))
 - **docs(readme):** the dashboard screenshot at the top of the README follows the reader's theme: a dark capture joins the light one, and both now show the v3.8.55 Usage page with the same sample data. ([#22078](https://github.com/cheaper-inference/OmniRoute/pull/22078))
@@ -1229,6 +1237,7 @@ _By commits in `e9c9f1dd84..47fc79c799`, author identities consolidated via the 
 
 
 
+
 ### 🙌 Contributors
 
 Thanks to everyone whose work landed in v3.8.55:
@@ -1237,6 +1246,7 @@ Thanks to everyone whose work landed in v3.8.55:
 | --- | --- |
 | [@70nyIT](https://github.com/70nyIT) | #21547 |
 | [@Abelo9996](https://github.com/Abelo9996) | #20071 |
+| [@abhisheksharma2411](https://github.com/abhisheksharma2411) | direct commit / report |
 | [@adevwithpurpose](https://github.com/adevwithpurpose) | #19876, #19877, #21863 |
 | [@adivekar-utexas](https://github.com/adivekar-utexas) | #20096 |
 | [@afonsoft](https://github.com/afonsoft) | #20095 |
@@ -1260,6 +1270,7 @@ Thanks to everyone whose work landed in v3.8.55:
 | [@ayenz](https://github.com/ayenz) | direct commit / report |
 | [@AyhamJo7](https://github.com/AyhamJo7) | #21051, #21163, #21187, #21206, #21228 |
 | [@b84330808](https://github.com/b84330808) | #20108 |
+| [@backryun](https://github.com/backryun) | direct commit / report |
 | [@BelphegorPrime](https://github.com/BelphegorPrime) | #20852 |
 | [@binyangzhu000-sudo](https://github.com/binyangzhu000-sudo) | direct commit / report |
 | [@Bl0ck154](https://github.com/Bl0ck154) | #18738, #19258, #19592, #19667, #19680, #19681, #19867, #19890, #19948, #19949, #19950, #20178, #20331 |
