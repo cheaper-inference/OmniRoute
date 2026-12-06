@@ -13,7 +13,6 @@ import {
   assertContributionsMatch,
   assertRegistryWave,
   assertRiskNoticeWave,
-  type WaveFixture,
 } from "./_helpers/freeProviderWave.ts";
 
 const PROVIDER = "inferbase";
@@ -21,26 +20,6 @@ const API_ROOT = "https://api.inferbase.ai/v1";
 const CHAT_URL = `${API_ROOT}/chat/completions`;
 const API_KEY = "test-key";
 const MESSAGES = [{ role: "user", content: "Hello" }];
-const WAVE: WaveFixture = {
-  expectations: {
-    inferbase: {
-      live: [],
-      absent: ["auto"],
-      hasFree: false,
-      freeNote: /50 managed requests.*\$0\.50.*per day/i,
-      contribution: {
-        real: 0,
-        firstMonth: 0,
-        gated: 0,
-        socialGated: 0,
-        boost: 0,
-        rowSumLive: 0,
-        publishedPools: 0,
-      },
-      lastWave: "W10",
-    },
-  },
-};
 
 test.after(resetDbInstance);
 
@@ -71,9 +50,9 @@ test("W10 registers Inferbase's specialized executor and only the documented Aut
   assertRiskNoticeWave([{ id: PROVIDER, tos: "caution" }]);
 });
 
-test("W10 leaves Inferbase out of the free catalog after the documented allowance changed", () => {
-  assertCatalogWave([PROVIDER], WAVE);
-  assertContributionsMatch([PROVIDER], WAVE);
+test("W10 counts Inferbase's documented daily free managed requests", () => {
+  assertCatalogWave([PROVIDER]);
+  assertContributionsMatch([PROVIDER]);
 });
 
 test("Inferbase lists Auto from the public model endpoint and validates keys using a protected endpoint", () => {

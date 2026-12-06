@@ -8,9 +8,9 @@ export const APIKEY_PROVIDERS_COVERAGE_INFERBASE = {
     textIcon: "IF",
     website: "https://inferbase.ai",
     serviceKinds: ["llm"],
-    hasFree: false,
+    hasFree: true,
     freeNote:
-      "Inferbase documents 50 managed requests and $0.50 of model usage per day for eligible models priced up to $2 per million output tokens. The planned 100-request allowance was not confirmed, so OmniRoute does not count this offer in its free catalog.",
+      "The Free plan includes 50 managed requests and $0.50 of model usage per day on models priced up to $2 per million output tokens, with 10 managed requests per minute per organization. With paid overflow disabled or no credit available, daily limits return HTTP 402 (free_plan_limit) and the per-minute limit returns HTTP 429. Sign up with email or Google, no card required.",
     apiHint: "Create an API key in Inferbase and use the auto routing model.",
   },
 } as const;
