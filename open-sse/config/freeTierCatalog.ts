@@ -44,6 +44,10 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   septor: 1_200_000,
   meldport: 3_000_000,
   lucidity: 1_920_000,
+  synap: 1_500_000,
+  "bee-heossi": 2_000_000,
+  miapi: 80_000,
+  inferbase: 1_200_000,
 };
 
 /**

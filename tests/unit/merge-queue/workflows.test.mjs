@@ -3806,9 +3806,9 @@ test("ci.yml: off a preflight ref the term is true, and every event schedules wh
 });
 
 test("every shipped preflight.checks name is a job that runs on a preflight ref", () => {
-  // `preflight.checks` of config.json when the block is there; the two static checks otherwise.
-  const checks = queueConfig.preflight?.checks ?? ["Lint", "Candidate Pre-flight (static)"];
-  assert.ok(checks.length > 0);
+  // The names come from the shipped config, never from a copy typed here.
+  const checks = queueConfig.preflight?.checks;
+  assert.ok(Array.isArray(checks) && checks.length > 0, "config.json writes preflight.checks");
   const ci = loadWorkflow("ci.yml");
   const ctx = preflightContext();
   const scheduled = scheduledJobs(ci, ctx);

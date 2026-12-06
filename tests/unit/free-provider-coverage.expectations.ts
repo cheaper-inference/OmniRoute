@@ -311,6 +311,16 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ],
     absent: ["z-ai/glm-5.3-flash:free", "lucidityai/synth-2.5-pro:free"],
   },
+  // https://inferbase.ai/pricing and billing docs (2026-12-06)
+  inferbase: daily(
+    1_200_000,
+    "requests",
+    "inferbase",
+    ["auto"],
+    "caution",
+    /50 managed requests.*\$0\.50.*per day.*\$2.*million output tokens.*10.*requests per minute.*402.*free_plan_limit.*email or Google.*no card/i,
+    { lastWave: "W10" }
+  ),
   cherryin: {
     ...e2({ live: [], hasFree: false, freeNote: /paying users after their first payment/i }),
     lastWave: "C1",
@@ -330,6 +340,93 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
   shengsuanyun: {
     ...e2({ live: [], hasFree: false, freeNote: /available account balance/i }),
     lastWave: "C1",
+  },
+  synap: daily(
+    1_500_000,
+    "tokens",
+    "synap-free",
+    ["qwen3-coder-30b"],
+    "caution",
+    /50,000 tokens and 10 requests per day from day 8/i,
+    { lastWave: "N2" }
+  ),
+  "bee-heossi": {
+    live: [
+      {
+        modelId: "bee-cell",
+        freeType: "recurring-monthly",
+        monthlyTokens: 2_000_000,
+        poolKey: "bee-free",
+        tos: "caution",
+        trainsOnPrompts: true,
+      },
+    ],
+    unit: "tokens",
+    hasFree: true,
+    freeNote: /5-hour.*2,000,000-token monthly ceiling/i,
+    contribution: {
+      real: 2_000_000,
+      firstMonth: 2_000_000,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 2_000_000,
+      publishedPools: 1,
+    },
+    lastWave: "N2",
+  },
+  miapi: {
+    live: [
+      {
+        modelId: "miapi-grounded",
+        freeType: "recurring-monthly",
+        monthlyTokens: 80_000,
+        poolKey: "miapi-free",
+        tos: "caution",
+      },
+    ],
+    unit: "requests",
+    hasFree: true,
+    freeNote: /100 queries per month/i,
+    contribution: {
+      real: 80_000,
+      firstMonth: 80_000,
+      gated: 0,
+      socialGated: 0,
+      boost: 0,
+      rowSumLive: 0,
+      publishedPools: 1,
+    },
+    lastWave: "N2",
+  },
+  simplellm: {
+    ...e2({ live: [], hasFree: false, freeNote: /ended on December 1, 2026/i }),
+    lastWave: "N2",
+  },
+  aihubmix: {
+    ...e2({
+      live: uncapped(["coding-kimi-k3-free"], "aihubmix-free", "caution"),
+      hasFree: true,
+      freeNote: /10 trial calls.*\$1.*100 requests and 1,000,000 tokens per day/i,
+    }),
+    lastWave: "N2",
+  },
+  infron: {
+    ...e2({
+      live: uncapped(["z-ai/glm-5.3:free"], "infron-free", "caution"),
+      absent: ["qwen/qwen3.8-max-preview:free"],
+      hasFree: true,
+      freeNote: /\$5.*1,000 requests per day/i,
+    }),
+    lastWave: "N2",
+  },
+  zro: {
+    ...e2({
+      live: uncapped(["deepseek-v4.1-flash"], "zro-free", "ok"),
+      hasFree: true,
+      freeNote: /free daily.*may retain request content and logs/i,
+    }),
+    lastWave: "N2",
   },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {

@@ -241,8 +241,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
   // The six W06 providers also use their IDs as aliases (+6: 465 -> 471).
   // LLMTR reserves its id and its short alias (+2: 471 -> 473).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 473.
-  assert.equal(RESERVED_PREFIX_COUNT, 473);
+  // QwenWork and QwenWork Enterprise add their IDs and aliases (+4: 473 -> 477),
+  // W09 reserves seven provider IDs (477 -> 484) and W10 adds Inferbase (484 -> 485),
+  // measured by the prefix probe.
+  assert.equal(RESERVED_PREFIX_COUNT, 485);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

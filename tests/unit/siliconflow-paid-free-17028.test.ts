@@ -66,15 +66,16 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W07 adds eight identities for four existing providers: 652 → 660. Pools stay at 29.
     // W08 adds nine uncapped and signup identities: 660 → 669.
     // W08z adds three Z.AI Flash identities: 669 → 672. Recurring pools stay at 29.
+    // W10 adds Inferbase's identity and numeric pool: 678 → 679 and 32 → 33.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 672);
+    assert.equal(new Set(identities).size, 679);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "cc950d2b1ed59c64754fbc3ddcfd6e2621c947ba1771ef03b980bbc34e7eccf9"
+      "1fd64ff9ef1bfbf16ccea34af3fa2dffecd95520250f96fb371516d49a7301ba"
     );
-    assert.equal(totals.modelCount, 672);
-    assert.equal(totals.poolCount, 29);
+    assert.equal(totals.modelCount, 679);
+    assert.equal(totals.poolCount, 33);
     assert.equal(totals.uncappedProviders.includes("siliconflow"), false);
   });
 

@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-04";
+export const FREE_CATALOG_CURATED_AT = "2026-12-06";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -1022,4 +1022,32 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://regolo.ai/pricing/ (2026-12-04).
   // The card-free trial lasts 30 days at 1M weighted tokens a day. GPT OSS 120B uses a 1× multiplier.
   { provider: "regolo", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 30_000_000, freeType: "one-time-initial", poolKey: "regolo-trial", tos: "ok", gates: ["new-accounts-only"] },
+
+  // evidence: api-public https://synap402.com/api/account/free-tier (2026-12-06)
+  // The recurring allowance starts on day 8: 50,000 tokens per day × 30 days.
+  { provider: "synap", modelId: "qwen3-coder-30b", displayName: "Qwen3 Coder 30B", monthlyTokens: 1_500_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "synap-free", tos: "caution" },
+
+  // evidence: public-page https://bee.heossi.com/pricing and api-public https://api.bee.heossi.com/bee/v1/models (2026-12-06)
+  // The API Free plan refills every five hours and is capped at 2M tokens per month.
+  { provider: "bee-heossi", modelId: "bee-cell", displayName: "Bee Cell", monthlyTokens: 2_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "bee-free", tos: "caution", trainsOnPrompts: true },
+
+  // evidence: public-page https://miapi.uk/#pricing (2026-12-06)
+  // Estimate 80,000 tokens per month from 100 queries × the catalog's 800 tokens per request.
+  { provider: "miapi", modelId: "miapi-grounded", displayName: "MIAPI Grounded", monthlyTokens: 80_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "miapi-free", tos: "caution" },
+
+  // evidence: public-page https://aihubmix.com/models and https://aihubmix.com/models/free (2026-12-06)
+  // The documented trial and top-up conditions are described in the provider note.
+  { provider: "aihubmix", modelId: "coding-kimi-k3-free", displayName: "Coding Kimi K3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "aihubmix-free", tos: "caution" },
+
+  // evidence: public-page https://infron.ai/docs/overview/free-models and api-public https://llm.onerouter.pro/v1/models (2026-12-06)
+  // Standard zero-priced access is subject to the balance requirement in the provider note.
+  { provider: "infron", modelId: "z-ai/glm-5.3:free", displayName: "GLM 5.3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "infron-free", tos: "caution" },
+
+  // evidence: public-page https://zro.moonmath.ai/pricing and https://zro.moonmath.ai/docs/api (2026-12-06)
+  // Free daily usage is documented without a numeric allowance.
+  { provider: "zro", modelId: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zro-free", tos: "ok" },
+
+  // evidence: public-page https://inferbase.ai/pricing and https://inferbase.ai/docs/organization-and-account/billing#the-free-plan (2026-12-06)
+  // 50 managed requests/day × 800 tokens/request × 30 days = 1.2M estimated monthly tokens per organization.
+  { provider: "inferbase", modelId: "auto", displayName: "Inferbase Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "inferbase", tos: "caution" },
 ];

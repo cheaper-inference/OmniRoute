@@ -22,6 +22,7 @@ import {
   conflictReason,
   laneOf,
   parkedReason,
+  preflightReasonOrNone,
   prGatesReason,
   selectLane,
 } from "../../../../scripts/merge-queue/eligibility.mjs";
@@ -766,11 +767,20 @@ export function createFakeModules(world) {
           : [];
       if (inFlight) reasons.push({ code: "in-flight", detail: "" });
       if (processed) reasons.push({ code: "shadow-processed", detail: "" });
+      const approvalOfLabel = { valid: !!labeledAt, actor: "owner", labeledAt, reason: null };
+      // The real pre-admission rule (eligibility.preflightReasonOrNone, as evaluateEligibility
+      // applies it): nothing unless config.preflight.enabled is true.
+      const preflight = preflightReasonOrNone(pr, ctx, approvalOfLabel);
+      if (preflight) reasons.push({ code: preflight.code, detail: preflight.detail });
       return {
         eligible: reasons.length === 0,
         reasons,
-        actions: [...(world.eligibilityActions(pr) ?? []), ...conflictActions],
-        approval: { valid: !!labeledAt, actor: "owner", labeledAt, reason: null },
+        actions: [
+          ...(world.eligibilityActions(pr) ?? []),
+          ...conflictActions,
+          ...(preflight?.actions ?? []),
+        ],
+        approval: approvalOfLabel,
         protectedSurface: false,
       };
     },
