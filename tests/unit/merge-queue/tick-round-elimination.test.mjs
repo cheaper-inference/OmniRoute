@@ -4,10 +4,11 @@
 // and landed (b136), and the queue still spent b137 (~12 min of CI) on #21696 alone to confirm
 // what the two runs already proved. With elimination, a red that was deterministic (a check of
 // config.deterministicChecks that failed in a step of its own; never a test M11 saw fail twice,
-// whose two runs shared one runner) plus green landings of every other PR of that red set, each on the tip the one before left, blame
-// the PR left alone without a run. With suspectFirst, a known-red range of 2-3 PRs whose suspect
-// (M14) is named tests the other PRs first, so the suspect falls out by elimination. Both off:
-// today's history, cycles and runs.
+// whose two runs shared one runner) plus green landings of every other PR of that red set, each on
+// the tip the one before left, blame the PR left alone if they rebuild the original order. With
+// suspectFirst, a known-red range of 2-3 PRs whose suspect (M14) is named tests the other PRs first.
+// A suspect moved out of its original order gets its own run. Both off: unchanged history, cycles
+// and runs.
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -166,6 +167,106 @@ const SUSPECTS = [
   [BOUNDARY, B2],
 ];
 
+// The three green prefixes end at #6, #9 and #12. The root's suspects are available when the
+// round narrows the known-red range to [#1, #2, #3].
+const LEADING_PRS = [4, 5, 6, 7, 8, 9, 10, 11, 12];
+const ORDER_BATCH = [...LEADING_PRS, 1, 2, 3];
+const ORDER_PROBES = [ORDER_BATCH.join(), ...[3, 6, 9].map((n) => LEADING_PRS.slice(0, n).join())];
+
+test("suspect-first: a middle suspect that passes in the new order runs alone and lands", async () => {
+  const h = await queued(
+    { prs: ORDER_BATCH, culprits: [] },
+    { elimination: true, suspectFirst: true }
+  );
+  const checkFile = "tests/unit/order-dependent.test.ts";
+  h.gh.files.set(2, [checkFile]);
+  h.world.culpritChecks.set(2, LINT);
+  const runCi = h.runCi;
+  h.runCi = (sha, options) => {
+    const order = [];
+    for (let c = h.world.compositions.get(sha); c; c = h.world.compositions.get(c.baseSha)) {
+      order.unshift(...c.prs);
+    }
+    // #1 and #3 set x to 1, #2 resets it to 0 and adds a check for x = 0.
+    const edits = order.filter((n) => n <= 3);
+    if (edits.includes(2) && edits.at(-1) !== 2) h.world.culprits.add(2);
+    try {
+      runCi(sha, options);
+      if (h.world.culprits.has(2)) {
+        const job = h.gh.checkRuns.get(sha).find((run) => run.name === LINT);
+        h.gh.jobLogs.set(job.id, `test at ${checkFile}:1:1\n✖ ${checkFile} (12ms)`);
+      }
+    } finally {
+      h.world.culprits.delete(2);
+    }
+  };
+
+  const { state } = await measure(h, ORDER_BATCH);
+  assert.ok(
+    ofType(state, "bisect-split").some((e) =>
+      e.detail?.includes("known red range of 3: #2 named by the suspects; testing #1, #3 first")
+    ),
+    ofType(state, "bisect-split")
+      .map((e) => e.detail)
+      .join("\n")
+  );
+  assert.deepEqual(
+    {
+      composed: composed(h),
+      eliminated: eliminated(state),
+      merged: merged(h),
+    },
+    { composed: [...ORDER_PROBES, "1,3", "2"], eliminated: [], merged: [1, 2, 3, ...LEADING_PRS] }
+  );
+  assert.deepEqual(culpritsOf(state), []);
+});
+
+test("suspect-first: a middle suspect that fails alone is blamed by its own run", async () => {
+  const h = await queued(
+    { prs: ORDER_BATCH, culprits: [[2, LINT]] },
+    { elimination: true, suspectFirst: true }
+  );
+  const tick = h.tick;
+  const decisions = [];
+  h.tick = async () => {
+    const result = await tick();
+    decisions.push(...result.decisions);
+    return result;
+  };
+
+  const { state } = await measure(h, [1, 3, ...LEADING_PRS], { suspects: [[LINT, 2]] });
+  assert.deepEqual(composed(h), [...ORDER_PROBES, "1,3", "2"]);
+  assert.deepEqual(merged(h), [1, 3, ...LEADING_PRS]);
+  assert.deepEqual(eliminated(state), []);
+  assert.deepEqual(culpritsOf(state), [2]);
+  assert.equal(ofType(state, "culprit-found")[0].sha, h.world.pushes.at(-1).sha);
+  assert.ok(!h.gh.pulls.get(2).labels.includes(h.config.label), "#2 dequeued");
+  assert.match(
+    decisions.join("\n"),
+    /#2: no culprit by elimination \(b1 red on [0-9a-f]{12}, tip now [0-9a-f]{12}, green landings followed by the remaining PR are in a different order than the red set\): composed alone/
+  );
+});
+
+test("suspect-first: a suspect already last is eliminated without its own run", async () => {
+  const h = await queued(
+    { prs: ORDER_BATCH, culprits: [[3, LINT]] },
+    { elimination: true, suspectFirst: true }
+  );
+
+  const { state } = await measure(h, [1, 2, ...LEADING_PRS], { suspects: [[LINT, 3]] });
+  assert.ok(
+    ofType(state, "bisect-split").some(
+      (e) =>
+        e.detail === "known red range of 3: #3 named by the suspects; testing #1, #2 first, #3 last"
+    )
+  );
+  assert.deepEqual(composed(h), [...ORDER_PROBES, "1,2"]);
+  assert.deepEqual(merged(h), [1, 2, ...LEADING_PRS]);
+  assert.deepEqual(eliminated(state), [3]);
+  assert.deepEqual(culpritsOf(state), [3]);
+  assert.ok(!h.gh.pulls.get(3).labels.includes(h.config.label), "#3 dequeued");
+});
+
 // ─────────────────────────────── pure functions ───────────────────────────────
 
 const SHA_T = fakeSha("tip-T");
@@ -247,7 +348,7 @@ test("b127 live: #20885 lands green, #21696 is the culprit by elimination, no ru
   assert.ok(!h.gh.pulls.get(B).labels.includes(h.config.label), "#21696 dequeued");
 });
 
-test("b127 measured: elimination saves 2 cycles and 2 runs, suspect-first one more of each", async () => {
+test("b127 measured: elimination saves 2 cycles and 2 runs, suspect-first still runs a reordered suspect", async () => {
   const off = await measure(await queued(B127), INNOCENTS, { suspects: SUSPECTS });
   const elim = await measure(await queued(B127, { elimination: true }), INNOCENTS, {
     suspects: SUSPECTS,
@@ -266,8 +367,8 @@ test("b127 measured: elimination saves 2 cycles and 2 runs, suspect-first one mo
   }
   assert.deepEqual([off.cycles, off.runs, eliminated(off.state)], [12, 17, []]);
   assert.deepEqual([elim.cycles, elim.runs, eliminated(elim.state)], [10, 15, [B, B2]]);
-  assert.deepEqual([both.cycles, both.runs, eliminated(both.state)], [9, 14, [A, B, B2]]);
-  // suspect first: the range #21610, #20885 tests #20885 first, #21610 falls out by elimination
+  assert.deepEqual([both.cycles, both.runs, eliminated(both.state)], [10, 15, [B, B2]]);
+  // #20885 runs first, so #21610 needs its own run in this order.
   assert.ok(
     ofType(both.state, "bisect-split").some(
       (e) =>
@@ -275,7 +376,7 @@ test("b127 measured: elimination saves 2 cycles and 2 runs, suspect-first one mo
         "known red range of 2: #21610 named by the suspects; testing #20885 first, #21610 last"
     )
   );
-  assert.ok(!composed(both.h).includes(String(A)), "#21610 alone never ran");
+  assert.ok(composed(both.h).includes(String(A)), "#21610 alone ran");
 });
 
 test("options off (and left out): the same history, cycles and runs as without the keys", async () => {
