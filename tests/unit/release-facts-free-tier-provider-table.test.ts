@@ -303,9 +303,9 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  // The derived refresh wrote the generated table with the W06 rows (58 rows).
-  // W07 adds four rows, W08 adds four more and W08z adds Z.AI.
-  assert.equal(oldRows.size, 58);
+  // The derived refresh (#22285) wrote the generated table with the W07, W08 and W08z rows (67 rows).
+  // W09 adds six more.
+  assert.equal(oldRows.size, 67);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -321,15 +321,6 @@ test("the live table differs from the hand-maintained table only in the recorded
     aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
     infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
     zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
-    anyapi: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
-    empiriolabs: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
-    "llm-kiwi": { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    mixlayer: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
-    opper: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "4"] },
-    typhoon: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    zai: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
-    dahl: { before: undefined, after: ["signup credit", "—", "100M", "caution", "3"] },
-    regolo: { before: undefined, after: ["signup credit", "—", "30M", "ok", "1"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(

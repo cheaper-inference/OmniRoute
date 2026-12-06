@@ -28,6 +28,25 @@ export async function mergeConnectionProviderSpecificData(
   patch:
     Record<string, unknown> | ((current: Record<string, unknown>) => Record<string, unknown> | null)
 ): Promise<void> {
+  mergeInTransaction(id, patch, null);
+}
+
+/**
+ * Write a runtime-discovered project id to the `project_id` column and to
+ * `providerSpecificData.projectId` in ONE update, inside the same transaction that
+ * reads the current metadata, so the two copies can never diverge (#20459).
+ */
+export async function persistConnectionProjectId(id: string, projectId: string): Promise<void> {
+  mergeInTransaction(id, { projectId }, projectId);
+}
+
+function mergeInTransaction(
+  id: string,
+  patch:
+    | Record<string, unknown>
+    | ((current: Record<string, unknown>) => Record<string, unknown> | null),
+  projectIdColumn: string | null
+): void {
   const db = getDbInstance() as unknown as DbLike;
   // Transaction so a concurrent merge cannot lose a key: the SELECT and
   // UPDATE must observe the same row version (codex account-state precedent).
@@ -50,9 +69,15 @@ export async function mergeConnectionProviderSpecificData(
     // a console cookie, an executor minting a bearer) is enveloped exactly like a
     // full-row write; values already stored as envelopes are left as they are.
     const stored = encryptConnectionFields({ providerSpecificData: merged }).providerSpecificData;
-    db.prepare(
-      "UPDATE provider_connections SET provider_specific_data = ?, updated_at = ? WHERE id = ?"
-    ).run(JSON.stringify(stored), new Date().toISOString(), id);
+    if (projectIdColumn === null) {
+      db.prepare(
+        "UPDATE provider_connections SET provider_specific_data = ?, updated_at = ? WHERE id = ?"
+      ).run(JSON.stringify(stored), new Date().toISOString(), id);
+    } else {
+      db.prepare(
+        "UPDATE provider_connections SET provider_specific_data = ?, project_id = ?, updated_at = ? WHERE id = ?"
+      ).run(JSON.stringify(stored), projectIdColumn, new Date().toISOString(), id);
+    }
     invalidateDbCache("connections", id, { skipModelCatalog: true });
   })();
 }

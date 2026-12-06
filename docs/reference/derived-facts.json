@@ -19,8 +19,8 @@
   "cloudAgents": 4,
   "code": {
     "freeSteady": 111281000,
-    "entries": 652,
-    "freeFirst": 111281000,
+    "entries": 672,
+    "freeFirst": 241281000,
     "freeGated": 6600000,
     "freePools": 29,
     "engines": 13,
@@ -30,7 +30,7 @@
     "mcpTools": 110,
     "mcpScopes": 33,
     "providers": 412,
-    "freeForever": 40,
+    "freeForever": 47,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -43,17 +43,17 @@
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
-    "trainsOnPrompts": 41,
-    "freeTierCount": 58,
-    "freeTierReg": 58,
-    "manifestFreeTier": 58,
+    "trainsOnPrompts": 45,
+    "freeTierCount": 67,
+    "freeTierReg": 67,
+    "manifestFreeTier": 67,
     "freeTierBudget": {
       "steady": 111281000,
-      "first": 111281000,
+      "first": 241281000,
       "boost": 52800000,
       "gated": 6600000,
       "poolCount": 29,
-      "modelCount": 652,
+      "modelCount": 672,
       "discontinued": 310,
       "avoidProviders": 11,
       "pools": [
@@ -202,23 +202,39 @@
           "caps": 0
         }
       ],
-      "oneTime": [],
+      "oneTime": [
+        {
+          "provider": "dahl",
+          "v": 100000000
+        },
+        {
+          "provider": "regolo",
+          "v": 30000000
+        }
+      ],
       "uncappedNames": [
+        "AnyAPI AI",
+        "EmpirioLabs AI",
         "Gemini",
         "GLM Coding",
         "iFlytek Spark",
         "Kilo Gateway",
+        "LLM.Kiwi",
         "Lucidity Composite",
+        "Mixlayer",
         "NLP Cloud",
         "NVIDIA NIM",
+        "Opper",
         "SEA-LION",
         "SparkDesk",
-        "Token Harbor"
+        "Token Harbor",
+        "Typhoon",
+        "Z.AI"
       ],
       "gatedProviderNames": ["Aion Labs", "ModelScope"]
     },
     "headlineSteady": 111256000,
-    "headlineFirst": 111256000,
+    "headlineFirst": 241256000,
     "headlineGated": 6600000,
     "headlineSocialGated": 229500000,
     "rowSumLive": 650100000,
@@ -226,29 +242,29 @@
     "rowSumTotal": 11749100000,
     "rowSumRetiredShare": 0.9447,
     "freeProviders": {
-      "total": 50,
-      "apiKey": 47,
+      "total": 59,
+      "apiKey": 56,
       "keyless": 2,
       "toolAccount": 1,
       "webChat": 0
     },
-    "freeModels": 262,
-    "freeAccessRows": 296,
+    "freeModels": 278,
+    "freeAccessRows": 316,
     "freePublishedPools": 26,
-    "hasFreeProviders": 138,
+    "hasFreeProviders": 136,
     "freeSearchProviders": 8,
     "freeAudioProviders": 1,
     "headlineSteadyLabel": "~111M",
-    "headlineFirstLabel": "~111M",
+    "headlineFirstLabel": "~241M",
     "rowSumLiveLabel": "~650M",
     "rowSumTotalLabel": "~11.7B",
     "publicFreeTierBudget": {
       "steady": 111256000,
-      "first": 111256000,
+      "first": 241256000,
       "boost": 52800000,
       "gated": 6600000,
       "poolCount": 24,
-      "modelCount": 581,
+      "modelCount": 601,
       "discontinued": 285,
       "avoidProviders": 0,
       "pools": [
@@ -391,16 +407,32 @@
           "caps": 0
         }
       ],
-      "oneTime": [],
+      "oneTime": [
+        {
+          "provider": "dahl",
+          "v": 100000000
+        },
+        {
+          "provider": "regolo",
+          "v": 30000000
+        }
+      ],
       "uncappedNames": [
+        "AnyAPI AI",
+        "EmpirioLabs AI",
         "Gemini",
         "GLM Coding",
         "Kilo Gateway",
+        "LLM.Kiwi",
         "Lucidity Composite",
+        "Mixlayer",
         "NVIDIA NIM",
+        "Opper",
         "SEA-LION",
         "SparkDesk",
-        "Token Harbor"
+        "Token Harbor",
+        "Typhoon",
+        "Z.AI"
       ],
       "gatedProviderNames": ["Aion Labs", "ModelScope"]
     },
@@ -590,6 +622,22 @@
         "models": "2"
       },
       {
+        "provider": "anyapi",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "empiriolabs",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
         "provider": "gemini",
         "freeType": "uncapped",
         "realTokensPerMonth": "uncapped\\*",
@@ -630,6 +678,22 @@
         "models": "4"
       },
       {
+        "provider": "llm-kiwi",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "mixlayer",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "1"
+      },
+      {
         "provider": "nlpcloud",
         "freeType": "uncapped",
         "realTokensPerMonth": "uncapped\\*",
@@ -644,6 +708,14 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "1"
+      },
+      {
+        "provider": "opper",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "ok",
+        "models": "4"
       },
       {
         "provider": "sealion",
@@ -668,6 +740,22 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "2"
+      },
+      {
+        "provider": "typhoon",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "zai",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "uncapped\\*",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
       },
       {
         "provider": "aion",
@@ -723,6 +811,22 @@
         "realTokensPerMonth": "—",
         "firstMonthCredit": "—",
         "tos": "ambiguous",
+        "models": "1"
+      },
+      {
+        "provider": "dahl",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "100M",
+        "tos": "caution",
+        "models": "3"
+      },
+      {
+        "provider": "regolo",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "30M",
+        "tos": "ok",
         "models": "1"
       },
       {
