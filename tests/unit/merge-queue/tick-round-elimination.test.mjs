@@ -313,7 +313,7 @@ test("suspect-first: a suspect already last is eliminated without its own run", 
   assert.ok(!h.gh.pulls.get(3).labels.includes(h.config.label), "#3 dequeued");
 });
 
-test("elimination rereads the base exactly once after rechecking the head and before label removal", async () => {
+test("elimination rereads the base exactly once, then rechecks the head before label removal", async () => {
   const h = await queued(
     { prs: ORDER_BATCH, culprits: [[3, LINT]] },
     { elimination: true, suspectFirst: true }
@@ -331,20 +331,63 @@ test("elimination rereads the base exactly once after rechecking the head and be
     ({ method, args }) => method === "getPull" && args[0] === 3
   );
   assert.ok(lastHeadRead >= 0, "the culprit head was rechecked");
-  assert.deepEqual(beforeRemoval.slice(lastHeadRead - 1), [
+  assert.deepEqual(beforeRemoval.slice(lastHeadRead - 2), [
+    { method: "getBranchSha", args: [BASE] },
     { method: "getBranchSha", args: [BASE] },
     { method: "getPull", args: [3] },
-    { method: "getBranchSha", args: [BASE] },
   ]);
 });
 
-test("a base advance during the culprit head recheck keeps the PR queued for its ordinary run", async () => {
+// After #1 and #2 land, the elimination checks the proof tip and then reads the base again
+// before removing #3's label. Inject a change into that second read only.
+function onEliminationTipReread(h, onRead) {
+  const { getBranchSha } = h.gh;
+  let reads = 0;
+  h.gh.getBranchSha = async (branch) => {
+    const tip = await getBranchSha(branch);
+    if (branch === BASE && h.gh.pulls.get(1).merged && h.gh.pulls.get(2).merged && ++reads === 2) {
+      return onRead(tip);
+    }
+    return tip;
+  };
+}
+
+test("a head push during the final tip read takes the existing head-moved path and keeps the label", async () => {
+  const h = await queued(
+    { prs: ORDER_BATCH, culprits: [[3, LINT]] },
+    { elimination: true, suspectFirst: true }
+  );
+  const pull = h.gh.pulls.get(3);
+  const newHead = fakeSha("new-head-for-3");
+  onEliminationTipReread(h, (tip) => {
+    pull.headSha = newHead;
+    return tip;
+  });
+
+  await step(h);
+  let state = await step(h);
+  await nameSuspects(h, [[LINT, 3]]);
+  // Stop at the tick that sees the push. The new head may get its own run after that.
+  for (let i = 0; i < 40 && pull.headSha !== newHead && (state.inFlight || state.round); i++) {
+    state = await step(h);
+  }
+  assert.equal(pull.headSha, newHead, "#3's head changed during the final tip read");
+  assert.ok(pull.labels.includes(h.config.label), "the new head keeps the queue label");
+  assert.ok(!h.writesOf("removeLabel").some(({ args }) => args[0] === 3));
+  assert.ok(
+    ofType(state, "culprit-found").some(
+      (e) =>
+        e.prs.includes(3) && e.detail.endsWith(`head moved to ${newHead.slice(0, 12)}, label kept`)
+    )
+  );
+});
+
+test("a base advance during the final tip read keeps the PR queued for its ordinary run", async () => {
   const h = await queued(
     { prs: ORDER_BATCH, culprits: [[3, LINT]] },
     { elimination: true, suspectFirst: true }
   );
   const externalTip = fakeSha("base-with-fix-for-3");
-  const { getPull } = h.gh;
   const { tick } = h;
   const decisions = [];
   let proofTip;
@@ -353,25 +396,20 @@ test("a base advance during the culprit head recheck keeps the PR queued for its
     decisions.push(...result.decisions);
     return result;
   };
-  h.gh.getPull = async (n) => {
-    const lastRead = h.gh.reads.at(-1);
-    const pull = await getPull(n);
-    if (
-      !proofTip &&
-      n === 3 &&
-      h.gh.pulls.get(1).merged &&
-      h.gh.pulls.get(2).merged &&
-      lastRead?.method === "getBranchSha" &&
-      lastRead.args[0] === BASE
-    ) {
-      proofTip = h.gh.branches.get(BASE);
-      h.gh.branches.set(BASE, externalTip);
-      h.world.culprits.delete(3);
-    }
-    return pull;
-  };
+  onEliminationTipReread(h, (tip) => {
+    proofTip = tip;
+    h.gh.branches.set(BASE, externalTip);
+    h.world.culprits.delete(3);
+    return externalTip;
+  });
 
-  const { state } = await measure(h, ORDER_BATCH, { suspects: [[LINT, 3]] });
+  let candidate;
+  const { state } = await measure(h, ORDER_BATCH, {
+    suspects: [[LINT, 3]],
+    hook: ({ inFlight }) => {
+      if (nums(inFlight?.prs ?? []).join() === "3") candidate = inFlight;
+    },
+  });
   assert.ok(proofTip, "the base advanced after the original proof tip read");
   assert.deepEqual(eliminated(state), [], "#3 was not eliminated on the old tip");
   assert.deepEqual(culpritsOf(state), []);
@@ -390,7 +428,44 @@ test("a base advance during the culprit head recheck keeps the PR queued for its
       `#3: no culprit by elimination (base tip moved from ${proofTip.slice(0, 12)} to ${externalTip.slice(0, 12)} before label removal): continuing on the ordinary bisection path`
     )
   );
+  assert.equal(candidate.bisect.redProof, undefined, "the ordinary run carries no stale proof");
 });
+
+for (const unavailable of ["missing ref", "request failed"]) {
+  test(`an unreadable final tip (${unavailable}) drops the red proof and #3 runs alone`, async () => {
+    const h = await queued(
+      { prs: ORDER_BATCH, culprits: [[3, LINT]] },
+      { elimination: true, suspectFirst: true }
+    );
+    onEliminationTipReread(h, () => {
+      if (unavailable === "request failed") throw new Error("GET base tip failed");
+      return null;
+    });
+    const { tick } = h;
+    const decisions = [];
+    h.tick = async () => {
+      const result = await tick();
+      decisions.push(...result.decisions);
+      return result;
+    };
+
+    let candidate;
+    const { state } = await measure(h, [1, 2, ...LEADING_PRS], {
+      suspects: [[LINT, 3]],
+      hook: ({ inFlight }) => {
+        if (nums(inFlight?.prs ?? []).join() === "3") candidate = inFlight;
+      },
+    });
+    assert.ok(
+      decisions.includes(
+        "#3: no culprit by elimination (base tip could not be read before label removal): continuing on the ordinary bisection path"
+      )
+    );
+    assert.deepEqual(eliminated(state), []);
+    assert.deepEqual(culpritsOf(state), [3], "only #3's own run blamed it");
+    assert.equal(candidate.bisect.redProof, undefined, "the ordinary run carries no stale proof");
+  });
+}
 
 // ─────────────────────────────── pure functions ───────────────────────────────
 

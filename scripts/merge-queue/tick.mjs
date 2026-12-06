@@ -4487,7 +4487,6 @@ class Tick {
     });
   }
 
-  /** Returns false if an elimination was canceled because the base tip changed. */
   async dequeueCulprit(
     pr,
     failures,
@@ -4500,17 +4499,6 @@ class Tick {
     const failed = elimination ? `${names}; ${elimination.evidence}` : names;
     const current = await this.gh.getPull(pr.n);
     const headMoved = current.state === "open" && current.headSha !== pr.head;
-    // The head read can outlive the proof's tip. Recheck it before the live label write.
-    if (elimination && !headMoved && !this.shadow && !this.dryRun) {
-      const tip = await this.gh.getBranchSha(this.base);
-      if (tip !== elimination.tip) {
-        this.note(
-          `#${pr.n}: no culprit by elimination (base tip moved from ${head12(elimination.tip)} ` +
-            `to ${tip ? head12(tip) : "(missing)"} before label removal): continuing on the ordinary bisection path`
-        );
-        return false;
-      }
-    }
     this.countPreflightOutcome([pr], "caught", failures);
     if (headMoved) {
       // A newer head was pushed (and maybe re-approved) after this candidate: the label now
@@ -4707,8 +4695,9 @@ class Tick {
   /**
    * config.parallel.elimination: dequeue `pr` (segments[0] of `bisect`, alone) without a run when
    * the bisection's redProof blames it on the tip it would be composed on (`onto`, else the base
-   * tip). Returns the bisection after the culprit (null when it is over), or undefined when the
-   * proof does not hold and the PR is composed as today.
+   * tip). Returns the bisection after the culprit (null when it is over), false when the final
+   * tip read invalidates the proof, or undefined when elimination does not apply. Both false
+   * and undefined leave the PR to the ordinary bisection path.
    */
   async eliminate(bisect, pr, onto) {
     const proof = bisect.redProof;
@@ -4747,10 +4736,23 @@ class Tick {
     const evidence =
       `by elimination: ${red}, deterministic (${checkNames(proof.checks)}); ${rest}; ` +
       `#${pr.n} on ${head12(tip)} rebuilds that set, no run of its own`;
-    const outcome = await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, {
-      elimination: { tip: proof.tip, evidence },
+    // Reread the live tip before dequeueCulprit rechecks the head, so a push during this
+    // read is visible to the existing head-moved check.
+    if (!this.shadow && !this.dryRun) {
+      const liveTip = await this.gh.getBranchSha(this.base).catch(() => null);
+      if (liveTip !== proof.tip) {
+        const reason = liveTip
+          ? `base tip moved from ${head12(proof.tip)} to ${head12(liveTip)}`
+          : "base tip could not be read";
+        this.note(
+          `#${pr.n}: no culprit by elimination (${reason} before label removal): continuing on the ordinary bisection path`
+        );
+        return false;
+      }
+    }
+    await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, {
+      elimination: { evidence },
     });
-    if (outcome === false) return undefined;
     const advanced = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
     return advanced.bisect
       ? { ...bisectModule.withoutRedProof(advanced.bisect), steps: bisect.steps }
@@ -6096,7 +6098,9 @@ class Tick {
         const alone = { ...current, segments: [segment, ...current.segments.slice(1)] };
         const after = await this.eliminate(alone, segment[0], onto);
         if (after === null) break;
-        if (after !== undefined) {
+        if (after === false) {
+          current = bisectModule.withoutRedProof(current);
+        } else if (after !== undefined) {
           current = after;
           again = false;
           merged = null;

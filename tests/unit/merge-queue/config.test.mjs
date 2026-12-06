@@ -219,6 +219,7 @@ test("culprit by elimination requires merge-ff landings", () => {
   const config = clone();
   config.landing.mode = "squash-api";
   config.localConflictCheck = false;
+  config.parallel.elimination = true;
   assert.deepEqual(validateConfig(config).errors, [
     'parallel.elimination: needs landing.mode "merge-ff"',
   ]);
