@@ -737,7 +737,8 @@ openclaude --provider openai
     // to ~/.pi/agent and moves wholesale with PI_CODING_AGENT_DIR. See
     // src/shared/services/piConfig.ts.
     settingsFile: "~/.pi/agent/models.json",
-    // Hand-edit fallback shown by the guided card's manual-configuration block.
+    // Hand-edit fallback shown by the guided card's manual-configuration block. The compat keys make
+    // Pi send prompt_cache_key=<session id> and an x-session-id header (both read as the session key).
     codeBlock: {
       language: "json",
       code: [
@@ -747,6 +748,11 @@ openclaude --provider openai
         '      "baseUrl": "http://127.0.0.1:20128/v1",',
         '      "api": "openai-completions",',
         '      "apiKey": "sk_omniroute",',
+        '      "compat": {',
+        '        "promptCacheKeyMode": "enabled",',
+        '        "sendSessionAffinityHeaders": true,',
+        '        "sessionAffinityFormat": "openrouter"',
+        "      },",
         '      "models": [',
         '        { "id": "auto/best-coding", "name": "OmniRoute best-coding" }',
         "      ]",
