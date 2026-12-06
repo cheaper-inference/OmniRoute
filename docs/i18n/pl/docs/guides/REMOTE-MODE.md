@@ -44,42 +44,37 @@ Twój laptop                              zdalny OmniRoute (VPS)
 
 ---
 
-## Łączenie
+## Złączony
 
-### Za pomocą hasła zarządzania (bootstrap)
+### Z hasłem zarządzającym (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Hasło zarządzania dla http://192.168.0.15:20128: ********
-# ✔ Połączono z http://192.168.0.15:20128 — kontekst „192.168.0.15” (zakres: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Przepływ z użyciem hasła domyślnie tworzy token **administratora** (masz hasło, więc
-masz już pełną kontrolę). Ogranicz zakres za pomocą `--scope`:
+Przepływ hasła jest miętowy** administrator** token domyślnie (posiadasz hasło, więc masz już pełną kontrolę). Downscope z `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opcje: `--port <p>` (gdy host nie ma portu), `--name <ctx>` (nazwa kontekstu),
-`--scope read|write|admin`. Pełny adres URL jest honorowany bez zmian:
-`omniroute connect https://omni.example.com`.
+Opcje: `--port <p>` (jeśli host nie ma żadnego), `--name <ctx>` (nazwa kontekstowa), `--scope read|write|admin`. Pełne URL jest honorowane w niezmienionej postaci: `omniroute connect https://omni.example.com`.
 
-Gdy na serwerze jest włączone uwierzytelnianie dwuskładnikowe pulpitu
-(Ustawienia → Bezpieczeństwo), samo hasło zostanie odrzucone: CLI poprosi wtedy
-o kod z aplikacji uwierzytelniającej (lub kod odzyskiwania). W przypadku użycia
-nieinteraktywnego przekaż go z wyprzedzeniem za pomocą `--totp <code>`.
+Gdy serwer ma włączone uwierzytelnianie dwuskładnikowe w panelu kontrolnym (Ustawienia → Security), samo hasło jest odrzucane: CLI następnie prosi o kod z aplikacji uwierzytelniającej (lub kod odzyskiwania). Podaj to z góry za pomocą `--totp <code>` do użytku nieinteraktywnego.
 
-### Za pomocą wstępnie wygenerowanego tokenu
+Przepływ haseł jest zgodny z zasadami logowania w panelu kontrolnym. Gdy OIDC jest jedyną ścieżką logowania lub włączone jest logowanie tylko za pomocą hasła, `omniroute connect` jest odrzucane za pomocą `403` w taki sam sposób, jak logowanie za pomocą hasła do panelu kontrolnego; w trybie tylko hasła nadal działa z poziomu samego hosta. Zamiast tego użyj wstępnie wygenerowanego tokena (następna sekcja).
 
-Wygeneruj token o określonym zakresie w pulpicie (lub za pomocą `omniroute tokens create`)
-i wklej go — hasło nie jest potrzebne:
+### Z wstępnie wygenerowanym tokenem
+
+Wygeneruj token o określonym zasięgu na pulpicie nawigacyjnym (lub za pomocą `omniroute tokens create`) i wklej go — bez konieczności podawania hasła:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI weryfikuje go za pomocą `GET /api/cli/whoami` i zapisuje jako aktywny kontekst.
+CLI sprawdza to poprzez `GET /api/cli/whoami` i zapisuje jako aktywny kontekst.
 
 ---
 

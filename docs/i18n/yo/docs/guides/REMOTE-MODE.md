@@ -44,41 +44,37 @@ kọ̀ǹpútà alágbèéká rẹ                     OmniRoute jíjìn (VPS)
 
 ---
 
-## Sísopọ̀
+## Nsopọ
 
-### Pẹ̀lú ọ̀rọ̀ aṣínà ìṣàkóso (ìbẹ̀rẹ̀)
+### Pẹlu ọrọ igbaniwọle iṣakoso (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Ọ̀rọ̀ aṣínà ìṣàkóso fún http://192.168.0.15:20128: ********
-# ✔ A ti sopọ̀ mọ́ http://192.168.0.15:20128 — àyíká '192.168.0.15' (scope: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Ìlànà ọ̀rọ̀ aṣínà ń dá àmi **admin** sílẹ̀ ní àìpẹ̀kun (nítorí pé o ní ọ̀rọ̀ aṣínà, o ti ní àkóso kíkún tẹ́lẹ̀). Dín àyè rẹ̀ kù pẹ̀lú `--scope`:
+Awọn ọrọigbaniwọle sisan mints ohun** abojuto** ami nipasẹ aiyipada (o di ọrọ igbaniwọle mu, nitorinaa o ti ni iṣakoso ni kikun). Downscope pẹlu `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Àwọn àṣàyàn: `--port <p>` (nígbà tí host kò bá ní ọ̀kan), `--name <ctx>` (orúkọ àyíká),
-`--scope read|write|admin`. URL kíkún ni a máa bọ̀wọ̀ fún gẹ́gẹ́ bí ó ṣe rí:
-`omniroute connect https://omni.example.com`.
+Awọn aṣayan: `--port <p>` (nigbati agbalejo ko ni), `--name <ctx>` (orukọ ọrọ), `--scope read|write|admin`. URL ti o kun ni ola bi-is: `omniroute connect https://omni.example.com`.
 
-Nígbà tí ìfàṣẹsí ìgbésẹ̀ méjì dashboard bá ṣiṣẹ́ (Settings →
-Security), ọ̀rọ̀ aṣínà nìkan ni a kọ̀: CLI yóò béèrè fún kóòdù láti inú
-ìṣàfilọ́lẹ̀ ìfàṣẹsí (tàbí kóòdù ìmúpadàbọ̀sípò). Fìránṣẹ́ sí i ṣáájú pẹ̀lú `--totp <code>` fún
-lílò láìsí ìbáṣepọ̀.
+Nigbati olupin naa ba ni dasibodu ijẹrisi ifosiwewe meji ṣiṣẹ (Eto → Aabo), ọrọ igbaniwọle nikan ni a kọ: CLI lẹhinna beere koodu naa lati inu ohun elo ijẹrisi (tabi koodu imularada). Ṣe lọ siwaju pẹlu `--totp <code>` fun lilo ti kii ṣe ibaraẹnisọrọ.
 
-### Pẹ̀lú àmi tí a ṣe jáde tẹ́lẹ̀
+Ṣiṣan ọrọ igbaniwọle tẹle ilana iwọle ti dasibodu naa. Nigbati OIDC jẹ ọna iwọle nikan, tabi iwọle-bọtini-iwọle nikan wa ni titan, `omniroute connect` kọ pẹlu `403` ni ọna kanna ti iwọle dasibodu ọrọ igbaniwọle jẹ; ni ipo bọtini-iwọle nikan o tun ṣiṣẹ lati ọdọ agbalejo funrararẹ. Lo ami-ipilẹ-tẹlẹ dipo (apakan ti o tẹle).
 
-Ṣe àmi kan tí a yan àyè rẹ̀ nínú dashboard (tàbí pẹ̀lú `omniroute tokens create`) kí o
-sì lẹ̀ mọ́ ọn — kò nílò ọ̀rọ̀ aṣínà:
+### Pẹlu ami ti ipilẹṣẹ tẹlẹ
+
+Ṣe àmi kan ti o ni iwọn ninu dasibodu (tabi pẹlu `omniroute tokens create`) ki o si lẹẹmọ — ko si ọrọ igbaniwọle ti o nilo:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI máa ń fọwọ́sí rẹ̀ nípasẹ̀ `GET /api/cli/whoami`, ó sì ń fipamọ́ rẹ̀ gẹ́gẹ́ bí àyíká tó ń ṣiṣẹ́.
+CLI naa jẹri rẹ nipasẹ `GET /api/cli/whoami` o si fi pamọ bi ipo ti nṣiṣe lọwọ.
 
 ---
 

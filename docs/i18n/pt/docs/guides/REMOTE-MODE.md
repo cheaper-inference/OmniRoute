@@ -44,43 +44,37 @@ o seu portátil                            OmniRoute remoto (VPS)
 
 ---
 
-## Ligação
+## Conectando
 
-### Com a palavra-passe de gestão (bootstrap)
+### Com a password de gestão (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Palavra-passe de gestão para http://192.168.0.15:20128: ********
-# ✔ Ligado a http://192.168.0.15:20128 — contexto '192.168.0.15' (âmbito: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-O fluxo da palavra-passe cria, por predefinição, um token **admin** (como tem a
-palavra-passe, já dispõe de controlo total). Reduza o âmbito com `--scope`:
+O fluxo de palavras-passe cria um** administrador** token por defeito (mantém a password, por isso já tem controlo total). Downscope com `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opções: `--port <p>` (quando o anfitrião não tem nenhuma), `--name <ctx>` (nome
-do contexto), `--scope read|write|admin`. Um URL completo é utilizado tal como
-está:
-`omniroute connect https://omni.example.com`.
+Opções: `--port <p>` (quando o host não possui nenhum), `--name <ctx>` (nome do contexto), `--scope read|write|admin`. Um URL completo é respeitado tal como está: `omniroute connect https://omni.example.com`.
 
-Quando a autenticação de dois fatores do painel estiver ativada (Definições →
-Segurança), a palavra-passe, por si só, é recusada: nesse caso, a CLI pede o
-código da aplicação autenticadora (ou um código de recuperação). Forneça-o
-antecipadamente com `--totp <code>` para utilização não interativa.
+Quando o servidor tem a autenticação de dois fatores do painel ativada ( → Security Settings), apenas a palavra-passe é recusada: o CLI solicita então o código da aplicação autenticadora (ou um código de recuperação). Passe antecipadamente com `--totp <code>` para uso não interativo.
+
+O fluxo de palavras-passe segue a política de login do painel. Quando OIDC é o único caminho de início de sessão ou o início de sessão apenas com chave de acesso está ativado, `omniroute connect` é recusado com `403` da mesma forma que um início de sessão com palavra-passe do painel; no modo de chave de acesso apenas, ainda funciona no próprio host. Utilize um token pré-gerado (secção seguinte).
 
 ### Com um token pré-gerado
 
-Gere um token com âmbito no painel (ou com `omniroute tokens create`) e
-cole-o — não é necessária nenhuma palavra-passe:
+Gere um token com âmbito definido no painel (ou com `omniroute tokens create`) e cole-o — sem necessidade de password:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-A CLI valida-o através de `GET /api/cli/whoami` e guarda-o como o contexto ativo.
+O CLI valida-o via `GET /api/cli/whoami` e guarda-o como contexto ativo.
 
 ---
 

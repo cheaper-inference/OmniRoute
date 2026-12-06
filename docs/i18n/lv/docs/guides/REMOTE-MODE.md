@@ -46,40 +46,35 @@ jūsu klēpjdators                         attālais OmniRoute (VPS)
 
 ## Savienojuma izveide
 
-### Ar pārvaldības paroli (sākotnējā iestatīšana)
+### Ar pārvaldības paroli (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Pārvaldības parole vietnei http://192.168.0.15:20128: ********
-# ✔ Izveidots savienojums ar http://192.168.0.15:20128 — konteksts '192.168.0.15' (tvērums: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Paroles plūsma pēc noklusējuma izveido **admin** pilnvaru (jums ir parole, tāpēc
-jums jau ir pilna kontrole). Ierobežojiet tvērumu ar `--scope`:
+Paroles plūsma mints an** admin** marķieris pēc noklusējuma (jūs turat paroli, tāpēc jums jau ir pilnīga kontrole). Samazināšanās ar `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opcijas: `--port <p>` (ja resursdatoram tā nav), `--name <ctx>` (konteksta nosaukums),
-`--scope read|write|admin`. Pilns URL tiek izmantots, kā norādīts:
-`omniroute connect https://omni.example.com`.
+Opcijas: `--port <p>` (ja saimniekdatoram tāda nav), `--name <ctx>` (konteksta nosaukums), `--scope read|write|admin`. Pilns URL tiek ievērots tāds, kāds tas ir: `omniroute connect https://omni.example.com`.
 
-Ja serverī ir iespējota informācijas paneļa divu faktoru autentifikācija (Iestatījumi →
-Drošība), ar paroli vien nepietiek: CLI pēc tam pieprasa kodu no
-autentifikatora lietotnes (vai atkopšanas kodu). Nenoteiktai lietošanai nododiet to iepriekš
-ar `--totp <code>`.
+Ja serverī ir iespējota informācijas paneļa divu faktoru autentifikācija (Settings → Security), parole tiek atteikta: CLI pēc tam pieprasa kodu no autentifikācijas lietotnes (vai atkopšanas kodu). Nododiet to priekšā ar `--totp <code>`, lai to izmantotu neinteraktīvi.
 
-### Ar iepriekš ģenerētu pilnvaru
+Paroles plūsma atbilst informācijas paneļa pierakstīšanās politikai. Ja OIDC ir vienīgais pierakstīšanās ceļš vai ir ieslēgta pieteikšanās tikai ar ieejas atslēgu, `omniroute connect` tiek atteikts ar `403` tāpat kā informācijas paneļa paroles pieteikšanās; tikai piekļuves atslēgas režīmā tas joprojām darbojas no paša saimniekdatora. Tā vietā izmantojiet iepriekš ģenerētu marķieri (nākamā sadaļa).
 
-Ģenerējiet tvēruma pilnvaru informācijas panelī (vai ar `omniroute tokens create`) un
-ielīmējiet to — parole nav nepieciešama:
+### Ar iepriekš ģenerētu marķieri
+
+Ģenerējiet tvēruma marķieri informācijas panelī (vai ar `omniroute tokens create`) un ielīmējiet to — bez paroles:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI validē to, izmantojot `GET /api/cli/whoami`, un saglabā to kā aktīvo kontekstu.
+CLI to apstiprina, izmantojot `GET /api/cli/whoami`, un saglabā to kā aktīvo kontekstu.
 
 ---
 

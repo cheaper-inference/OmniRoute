@@ -46,43 +46,35 @@ az Ön laptopja                           távoli OmniRoute (VPS)
 
 ## Csatlakozás
 
-### A kezelési jelszóval (bootstrap)
+### A felügyeleti jelszóval (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kezelési jelszó ehhez: http://192.168.0.15:20128: ********
-# ✔ Csatlakoztatva ehhez: http://192.168.0.15:20128 — „192.168.0.15” kontextus (hatókör: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-A jelszavas folyamat alapértelmezés szerint **admin** tokent hoz létre (mivel
-Önnél van a jelszó, így már teljes hozzáféréssel rendelkezik). A hatókör
-szűkítéséhez használja a `--scope` kapcsolót:
+A jelszófolyamat an** admin** alapértelmezésben a token (megtartod a jelszót, így már teljes irányításod van). Downscope a `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Lehetőségek: `--port <p>` (ha a gazdagép nem ad meg portot),
-`--name <ctx>` (kontextus neve), `--scope read|write|admin`. A teljes URL változatlanul
-használható:
-`omniroute connect https://omni.example.com`.
+Opciók: `--port <p>` (ha a gazdagépnek nincs), `--name <ctx>` (kontextusnév), `--scope read|write|admin`. A teljes URL úgy tekinti, ahogy van: `omniroute connect https://omni.example.com`.
 
-Ha a kiszolgálón engedélyezve van az irányítópult kétfaktoros hitelesítése
-(Settings → Security), a jelszó önmagában nem fogadható el: a CLI ezután bekéri a
-hitelesítő alkalmazásból származó kódot (vagy egy helyreállítási kódot). Nem
-interaktív használat esetén adja meg előre a `--totp <code>` kapcsolóval.
+Ha a kiszolgálón engedélyezve van az irányítópult kéttényezős hitelesítése (Settings → Security), a jelszó önmagában elutasításra kerül: a CLI ezután kéri a kódot a hitelesítő alkalmazástól (vagy egy helyreállítási kódot). Adja előre `--totp <code>` -vel a nem interaktív használatra.
 
-### Előre létrehozott tokennel
+A jelszófolyamat az irányítópult bejelentkezési szabályzatát követi. Ha OIDC az egyetlen bejelentkezési útvonal, vagy a csak jelszóval történő bejelentkezés be van kapcsolva, `omniroute connect` `403` -vel ugyanúgy elutasításra kerül, mint az irányítópult jelszavas bejelentkezéskor; csak jelszót használó módban továbbra is magától a gazdagéptől működik. Használjon helyette egy előre generált tokent (következő szakasz).
 
-Hozzon létre hatókörhöz kötött tokent az irányítópulton (vagy a következővel:
-`omniroute tokens create`), majd illessze be — nincs szükség jelszóra:
+### Előre generált tokennel
+
+Hozzon létre egy hatókörű tokent az irányítópulton (vagy `omniroute tokens create` segítségével), és illessze be — jelszó nélkül:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-A CLI a tokent a `GET /api/cli/whoami` használatával ellenőrzi, majd aktív
-kontextusként menti.
+A CLI `GET /api/cli/whoami` keresztül érvényesíti és elmenti aktív kontextusként.
 
 ---
 

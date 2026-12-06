@@ -44,42 +44,37 @@ den bærbare datamaskinen din             ekstern OmniRoute (VPS)
 
 ---
 
-## Tilkobling
+## Kobler til
 
 ### Med administrasjonspassordet (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Administrasjonspassord for http://192.168.0.15:20128: ********
-# ✔ Koblet til http://192.168.0.15:20128 — kontekst '192.168.0.15' (omfang: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Passordflyten oppretter som standard et **admin**-token (du har passordet, så
-du har allerede full kontroll). Begrens omfanget med `--scope`:
+Passordflyten gir en** admin** token som standard (du har passordet, slik at du allerede har full kontroll). Downscope med `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Alternativer: `--port <p>` (når verten ikke har noen), `--name <ctx>` (kontekstnavn),
-`--scope read|write|admin`. En fullstendig URL brukes som den er:
-`omniroute connect https://omni.example.com`.
+Alternativer: `--port <p>` (når verten ikke har noen), `--name <ctx>` (kontekstnavn), `--scope read|write|admin`. En full URL æres som den er: `omniroute connect https://omni.example.com`.
 
-Når serveren har aktivert tofaktorautentisering for kontrollpanelet (Innstillinger →
-Sikkerhet), blir passordet alene avvist: CLI-en ber da om koden fra
-autentiseringsappen (eller en gjenopprettingskode). Oppgi den på forhånd med
-`--totp <code>` for ikke-interaktiv bruk.
+Når serveren har aktivert dashbord-tofaktorautentisering (Settings → Security), blir bare passordet nektet: CLI ber deretter om koden fra autentiseringsappen (eller en gjenopprettingskode). Send den foran med `--totp <code>` for ikke-interaktiv bruk.
 
-### Med et forhåndsgenerert token
+Passordflyten følger dashbordets påloggingspolicy. Når OIDC er den eneste påloggingsstien, eller pålogging med kun passord er på, nektes `omniroute connect` med `403` på samme måte som en dashboard-passordpålogging er; i tilgangsnøkkelmodus fungerer det fortsatt fra verten selv. Bruk et forhåndsgenerert token i stedet (neste seksjon).
 
-Generer et token med angitt omfang i kontrollpanelet (eller med `omniroute tokens create`) og
-lim det inn — passord er ikke nødvendig:
+### Med en forhåndsgenerert token
+
+Generer et scoped token i dashbordet (eller med `omniroute tokens create`) og lim det inn — uten passord:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI-en validerer det via `GET /api/cli/whoami` og lagrer det som den aktive konteksten.
+CLI validerer den via `GET /api/cli/whoami` og lagrer den som den aktive konteksten.
 
 ---
 

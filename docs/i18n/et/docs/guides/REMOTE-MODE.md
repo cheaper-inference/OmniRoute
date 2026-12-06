@@ -46,40 +46,35 @@ sinu sülearvuti                          OmniRoute'i kaugserver (VPS)
 
 ## Ühendamine
 
-### Haldusparooliga (algkäivitus)
+### Haldusparooliga (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Haldusparool aadressile http://192.168.0.15:20128: ********
-# ✔ Ühendatud aadressiga http://192.168.0.15:20128 — kontekst „192.168.0.15“ (ulatus: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Paroolivoog väljastab vaikimisi **admin**-märgise (kuna teil on parool, on teil
-juba täielik kontroll). Piirake ulatust võtmega `--scope`:
+Paroolivoog loob an** admin** vaikimisi token (teil on parool, nii et teil on juba täielik kontroll). Allakäik `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Valikud: `--port <p>` (kui hostil port puudub), `--name <ctx>` (konteksti nimi),
-`--scope read|write|admin`. Täielikku URL-i kasutatakse muutmata kujul:
-`omniroute connect https://omni.example.com`.
+Valikud: `--port <p>` (kui hostil seda pole), `--name <ctx>` (konteksti nimi), `--scope read|write|admin`. Täisväärtust URL austatakse sellisel kujul, nagu see on: `omniroute connect https://omni.example.com`.
 
-Kui serveris on juhtpaneeli kahefaktoriline autentimine lubatud (Settings →
-Security), lükatakse ainult parool tagasi: CLI küsib seejärel autentimisrakenduse
-koodi (või taastamiskoodi). Mitteinteraktiivseks kasutamiseks edastage see ette
-argumendiga `--totp <code>`.
+Kui serveris on armatuurlaua kahefaktoriline autentimine lubatud (Settings → Security), keeldutakse ainult parooli andmisest: CLI küsib seejärel autentimisrakendusest koodi (või taastekoodi). Andke see mitteinteraktiivseks kasutamiseks ette `--totp <code>`.
 
-### Eelnevalt loodud märgisega
+Paroolivoog järgib armatuurlaua sisselogimispoliitikat. Kui OIDC on ainus sisselogimistee või ainult pääsukoodiga sisselogimine on sisse lülitatud, keeldutakse `omniroute connect` koos `403` samamoodi nagu armatuurlaua parooli sisselogimine; ainult parooli režiimis töötab see ikkagi hostist endast. Kasutage selle asemel eelnevalt loodud märki (järgmine jaotis).
 
-Looge juhtpaneelil (või käsuga `omniroute tokens create`) piiratud ulatusega märgis
-ja kleepige see siia — parooli pole vaja:
+### Eelgenereeritud märgiga
+
+Looge armatuurlaual (või `omniroute tokens create` abil) ulatusega token ja kleepige see — parooli pole vaja:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI valideerib selle päringuga `GET /api/cli/whoami` ja salvestab aktiivse kontekstina.
+CLI kinnitab selle `GET /api/cli/whoami` kaudu ja salvestab selle aktiivse kontekstina.
 
 ---
 

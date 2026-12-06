@@ -50,36 +50,31 @@ seu laptop                               OmniRoute remoto (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Senha de gerenciamento para http://192.168.0.15:20128: ********
-# ✔ Conectado a http://192.168.0.15:20128 — contexto '192.168.0.15' (escopo: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-O fluxo de senha cria um token **admin** por padrão (você possui a senha, portanto
-já tem controle total). Reduza o escopo com `--scope`:
+O fluxo de senha cria um** administrador** token por padrão (você mantém a senha, então já tem controle total). Downscope com `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opções: `--port <p>` (quando o host não tiver uma porta), `--name <ctx>` (nome do
-contexto), `--scope read|write|admin`. Uma URL completa é respeitada como está:
-`omniroute connect https://omni.example.com`.
+Opções: `--port <p>` (quando o host não possui nenhum), `--name <ctx>` (nome do contexto), `--scope read|write|admin`. Um URL completo é respeitado como está: `omniroute connect https://omni.example.com`.
 
-Quando a autenticação de dois fatores do dashboard estiver habilitada (Configurações →
-Segurança), a senha sozinha será recusada: a CLI solicitará o código do aplicativo
-autenticador (ou um código de recuperação). Informe-o antecipadamente com
-`--totp <code>` para uso não interativo.
+Quando o servidor tem a autenticação de dois fatores do painel habilitada (Configurações → Security), apenas a senha é recusada: o CLI então solicita o código do aplicativo autenticador (ou um código de recuperação). Passe antecipadamente com `--totp <code>` para uso não interativo.
+
+O fluxo de senha segue a política de login do painel. Quando OIDC é o único caminho de login ou o login somente com chave de acesso está ativado, `omniroute connect` é recusado com `403` da mesma forma que um login com senha do painel; no modo somente chave de acesso, ele ainda funciona no próprio host. Use um token pré-gerado (próxima seção).
 
 ### Com um token pré-gerado
 
-Gere um token com escopo no dashboard (ou com `omniroute tokens create`) e
-cole-o — nenhuma senha é necessária:
+Gere um token com escopo definido no painel (ou com `omniroute tokens create`) e cole-o — sem necessidade de senha:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-A CLI o valida por meio de `GET /api/cli/whoami` e o salva como o contexto ativo.
+O CLI o valida via `GET /api/cli/whoami` e o salva como contexto ativo.
 
 ---
 

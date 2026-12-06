@@ -47,39 +47,35 @@ do ríomhaire glúine                       OmniRoute cianda (VPS)
 
 ## Ag nascadh
 
-### Leis an bhfocal faire bainistíochta (tosú)
+### Leis an bpasfhocal bainistíochta (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Focal faire bainistíochta do http://192.168.0.15:20128: ********
-# ✔ Ceangailte le http://192.168.0.15:20128 — comhthéacs '192.168.0.15' (raon feidhme: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Cruthaíonn sreabhadh an fhocail faire comhartha **admin** de réir réamhshocraithe (tá an focal faire agat, mar sin tá smacht iomlán agat cheana féin). Laghdaigh an raon feidhme le `--scope`:
+Nósann an sreabhadh pasfhocal agus** riarthoir** chomhartha de réir réamhshocraithe (tá an focal faire agat, mar sin tá smacht iomlán agat cheana féin). Downscope le `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Roghanna: `--port <p>` (nuair nach bhfuil ceann ag an óstach), `--name <ctx>` (ainm an chomhthéacs),
-`--scope read|write|admin`. Glactar le URL iomlán mar atá:
-`omniroute connect https://omni.example.com`.
+Roghanna: `--port <p>` (nuair nach bhfuil aon cheann ag an ósta), `--name <ctx>` (ainm comhthéacs), `--scope read|write|admin`. Tugtar onóir URL iomlán mar a leanas: `omniroute connect https://omni.example.com`.
 
-Nuair atá fíordheimhniú dhá fhachtóir don deais cumasaithe ag an bhfreastalaí (Socruithe →
-Slándáil), diúltaítear don fhocal faire leis féin: iarrann an CLI an cód ón
-aip fhíordheimhnitheora (nó cód aisghabhála) ansin. Cuir ar aghaidh é roimh ré le
-`--totp <code>` le húsáid neamh-idirghníomhach.
+Nuair a bhíonn fíordheimhniú dhá fhachtóir cumasaithe ag an bhfreastalaí (Socruithe → Security), diúltaítear don phasfhocal amháin: iarrann an CLI ansin an cód ón aip fíordheimhnitheora (nó cód aisghabhála). Cuir `--totp <code>` ar aghaidh chun tosaigh é le húsáid neamh-idirghníomhach.
+
+Leanann an sreabhadh pasfhocail polasaí síniú isteach an deais. Nuair is OIDC an t-aon chosán sínithe isteach, nó nuair atá logáil isteach passkey amháin ar siúl, diúltaítear `omniroute connect` le `403` ar an mbealach céanna le logáil isteach pasfhocal ar an deais; i mód passkey amháin oibríonn sé fós ón ósta féin. Úsáid dearbhán réamhghinte ina ionad sin (an chéad chuid eile).
 
 ### Le comhartha réamhghinte
 
-Gin comhartha a bhfuil raon feidhme aige sa deais (nó le `omniroute tokens create`) agus
-greamaigh isteach é — níl focal faire ag teastáil:
+Gin comhartha scóipe sa deais (nó le `omniroute tokens create`) agus greamaigh — gan focal faire de dhíth:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-Déanann an CLI é a bhailíochtú trí `GET /api/cli/whoami` agus sábhálann sé é mar an comhthéacs gníomhach.
+Déanann an CLI é a bhailíochtú trí `GET /api/cli/whoami` agus sábhálann sé é mar chomhthéacs gníomhach.
 
 ---
 

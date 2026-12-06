@@ -46,39 +46,35 @@ il-laptop tiegħek                        OmniRoute remot (VPS)
 
 ## Konnessjoni
 
-### Bil-password amministrattiva (bootstrap)
+### Bil-password tal-ġestjoni (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Password amministrattiva għal http://192.168.0.15:20128: ********
-# ✔ Konness ma' http://192.168.0.15:20128 — kuntest '192.168.0.15' (ambitu: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Il-fluss tal-password joħloq token **admin** b’mod awtomatiku (inti għandek il-password, għalhekk diġà għandek kontroll sħiħ). Naqqas l-ambitu b’`--scope`:
+Il-fluss tal-password mints an** admin** token awtomatikament (int iżżomm il-password, għalhekk diġà għandek kontroll sħiħ). Downscope ma `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Għażliet: `--port <p>` (meta l-host ma jkollux port), `--name <ctx>` (isem tal-kuntest),
-`--scope read|write|admin`. URL sħiħa tiġi onorata kif inhi:
-`omniroute connect https://omni.example.com`.
+Għażliet: `--port <p>` (meta l-ospitant ma jkollu xejn), `--name <ctx>` (isem tal-kuntest), `--scope read|write|admin`. URL sħiħ huwa onorat kif inhu: `omniroute connect https://omni.example.com`.
 
-Meta s-server ikollu l-awtentikazzjoni b’żewġ fatturi tad-dashboard attivata (Settings →
-Security), il-password waħedha tiġi rrifjutata: il-CLI mbagħad titlob il-kodiċi mill-app
-tal-awtentikatur (jew kodiċi ta’ rkupru). Għaddih minn qabel b’`--totp <code>` għall-użu
-mhux interattiv.
+Meta s-server ikollu l-awtentikazzjoni b'żewġ fatturi tad-dashboard attivata (Settings → Security), il-password waħedha tiġi rrifjutata: iż- CLI imbagħad jitlob il-kodiċi mill-app awtentikatur (jew kodiċi ta 'rkupru). Għaddiha bil-quddiem `--totp <code>` għal użu mhux interattiv.
 
-### B’token iġġenerat minn qabel
+Il-fluss tal-password isegwi l-politika ta' dħul tad-dashboard. Meta OIDC hija l-unika passaġġ ta' dħul, jew il-login b'passkey-only ikun mixgħul, `omniroute connect` jiġi rrifjutat `403` bl-istess mod li l-login tal-password tad-dashboard huwa; fil-modalità passkey-only għadha taħdem mill-host innifsu. Uża token iġġenerat minn qabel minflok (sezzjoni li jmiss).
 
-Iġġenera token b’ambitu speċifiku fid-dashboard (jew b’`omniroute tokens create`) u
-waħħlu — m’hemmx bżonn password:
+### B'token iġġenerat minn qabel
+
+Iġġenera token b'ambitu fid-dashboard (jew bi `omniroute tokens create`) u waħħalha — l-ebda password meħtieġa:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-Il-CLI tivvalidah permezz ta’ `GET /api/cli/whoami` u ssalvah bħala l-kuntest attiv.
+Iż- CLI tivvalidaha permezz `GET /api/cli/whoami` u tissejvjah bħala l-kuntest attiv.
 
 ---
 

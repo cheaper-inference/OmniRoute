@@ -44,37 +44,37 @@ omniroute configure codex                # ← 根据远程目录写入本地 Co
 
 ---
 
-## 连接
+## 连接中
 
-### 使用管理密码（引导设置）
+### 使用管理密码（bootstrap）
 
 ```bash
 omniroute connect 192.168.0.15
-# 请输入 http://192.168.0.15:20128 的管理密码：********
-# ✔ 已连接到 http://192.168.0.15:20128 — 上下文 '192.168.0.15'（作用域：admin）
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-密码流程默认会生成一个**管理员**令牌（你持有密码，因此已经拥有完全控制权限）。使用 `--scope` 缩小权限范围：
+密码流程会产生一个**行政**默认情况下令牌（您持有密码，因此您已经拥有完全控制权）。使用`--scope`下视镜：
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-选项：`--port <p>`（主机未指定端口时使用）、`--name <ctx>`（上下文名称）、
-`--scope read|write|admin`。完整 URL 将按原样使用：
-`omniroute connect https://omni.example.com`。
+选项： `--port <p>` （当主机没有时）、 `--name <ctx>` （上下文名称）、 `--scope read|write|admin`。完整的URL按原样授予： `omniroute connect https://omni.example.com`。
 
-当服务器启用了控制面板双因素身份验证（设置 → 安全）时，仅使用密码会被拒绝：此时 CLI 会要求输入身份验证器应用中的验证码（或恢复码）。对于非交互式使用，可通过 `--totp <code>` 预先传入验证码。
+当服务器启用仪表板双因素身份验证（设置→安全性）时，仅密码会被拒绝：然后CLI会向身份验证器应用程序请求代码（或恢复代码）。使用`--totp <code>`将其预先传递以进行非交互式使用。
+
+密码流程遵循仪表板的登录策略。当OIDC是唯一登录路径，或者启用仅密码登录时， `omniroute connect`会被`403`拒绝，就像仪表板密码登录一样；在仅密钥模式下，它仍然可以从主机本身运行。请改用预先生成的令牌（下一节）。
 
 ### 使用预先生成的令牌
 
-在控制面板中（或使用 `omniroute tokens create`）生成一个指定作用域的令牌，然后粘贴该令牌 — 无需密码：
+在仪表板中（或使用`omniroute tokens create`）生成范围令牌并将其粘贴到—无需密码：
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI 会通过 `GET /api/cli/whoami` 验证该令牌，并将其保存为活动上下文。
+CLI通过`GET /api/cli/whoami`验证它并将其保存为活动上下文。
 
 ---
 

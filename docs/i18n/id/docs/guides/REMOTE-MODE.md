@@ -50,30 +50,25 @@ laptop Anda                              OmniRoute jarak jauh (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kata sandi manajemen untuk http://192.168.0.15:20128: ********
-# ✔ Terhubung ke http://192.168.0.15:20128 — konteks '192.168.0.15' (cakupan: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Alur kata sandi menerbitkan token **admin** secara default (Anda memegang kata
-sandi, jadi Anda sudah memiliki kontrol penuh). Batasi cakupan dengan `--scope`:
+Aliran kata sandi mencetak an** admin** token secara default (Anda memegang kata sandi, jadi Anda sudah memiliki kendali penuh). Downscope dengan `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opsi: `--port <p>` (saat host tidak memiliki port), `--name <ctx>` (nama konteks),
-`--scope read|write|admin`. URL lengkap digunakan apa adanya:
-`omniroute connect https://omni.example.com`.
+Opsi: `--port <p>` (jika host tidak memilikinya), `--name <ctx>` (nama konteks), `--scope read|write|admin`. URL penuh dihormati apa adanya: `omniroute connect https://omni.example.com`.
 
-Saat server mengaktifkan autentikasi dua faktor dasbor (Pengaturan →
-Keamanan), kata sandi saja akan ditolak: CLI kemudian meminta kode dari
-aplikasi autentikator (atau kode pemulihan). Berikan kode tersebut sejak awal
-dengan `--totp <code>` untuk penggunaan non-interaktif.
+Ketika server mengaktifkan otentikasi dua faktor dasbor (Pengaturan → Keamanan), kata sandi saja ditolak: CLI kemudian meminta kode dari aplikasi pengautentikasi (atau kode pemulihan). Sebarkan terlebih dahulu dengan `--totp <code>` untuk penggunaan non-interaktif.
 
-### Dengan token yang dibuat sebelumnya
+Alur kata sandi mengikuti kebijakan masuk dasbor. Ketika OIDC adalah satu-satunya jalur masuk, atau login hanya kunci sandi diaktifkan, `omniroute connect` ditolak dengan `403` dengan cara yang sama seperti login kata sandi dasbor; dalam mode hanya kunci sandi, ini masih berfungsi dari host itu sendiri. Gunakan token yang sudah dibuat sebelumnya (bagian selanjutnya).
 
-Buat token dengan cakupan tertentu di dasbor (atau dengan `omniroute tokens create`) lalu
-tempelkan — tidak diperlukan kata sandi:
+### Dengan token yang sudah dibuat sebelumnya
+
+Hasilkan token cakupan di dasbor (atau dengan `omniroute tokens create`) dan tempelkan — tanpa perlu kata sandi:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx

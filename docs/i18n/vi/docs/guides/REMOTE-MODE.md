@@ -44,42 +44,37 @@ máy tính xách tay của bạn                 OmniRoute từ xa (VPS)
 
 ---
 
-## Kết nối
+## Đang kết nối
 
-### Với mật khẩu quản trị (bootstrap)
+### Với mật khẩu quản lý (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Mật khẩu quản trị cho http://192.168.0.15:20128: ********
-# ✔ Đã kết nối tới http://192.168.0.15:20128 — ngữ cảnh '192.168.0.15' (phạm vi: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Luồng mật khẩu mặc định tạo một token **admin** (bạn nắm giữ mật khẩu, vì vậy
-bạn đã có toàn quyền kiểm soát). Hạ phạm vi quyền bằng `--scope`:
+Luồng mật khẩu tạo ra một** quản trị viên** mã thông báo theo mặc định (bạn giữ mật khẩu, do đó bạn có toàn quyền kiểm soát). Downscope với `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Các tùy chọn: `--port <p>` (khi máy chủ không có cổng), `--name <ctx>` (tên ngữ cảnh),
-`--scope read|write|admin`. URL đầy đủ được sử dụng nguyên trạng:
-`omniroute connect https://omni.example.com`.
+Tùy chọn: `--port <p>` (khi máy chủ không có), `--name <ctx>` (tên ngữ cảnh), `--scope read|write|admin`. Một URL đầy đủ được vinh danh như hiện tại: `omniroute connect https://omni.example.com`.
 
-Khi máy chủ bật xác thực hai yếu tố cho bảng điều khiển (Cài đặt →
-Bảo mật), chỉ mật khẩu sẽ bị từ chối: CLI sau đó yêu cầu mã từ ứng dụng
-xác thực (hoặc mã khôi phục). Truyền mã trước bằng `--totp <code>` để sử dụng
-không tương tác.
+Khi máy chủ đã bật xác thực hai yếu tố trên trang tổng quan (Cài đặt → Security), riêng mật khẩu sẽ bị từ chối: CLI sau đó sẽ yêu cầu mã từ ứng dụng xác thực (hoặc mã khôi phục). Chuyển nó lên trước `--totp <code>` để sử dụng không tương tác.
 
-### Với token được tạo trước
+Luồng mật khẩu tuân theo chính sách đăng nhập của trang tổng quan. Khi OIDC là đường dẫn đăng nhập duy nhất hoặc đăng nhập chỉ bằng mật mã được bật, `omniroute connect` bị từ chối bằng `403` giống như cách đăng nhập mật khẩu trang tổng quan; ở chế độ chỉ có mật khẩu, nó vẫn hoạt động từ chính máy chủ. Thay vào đó, hãy sử dụng mã thông báo được tạo trước (phần tiếp theo).
 
-Tạo một token có phạm vi trong bảng điều khiển (hoặc bằng `omniroute tokens create`) rồi
-dán token đó vào — không cần mật khẩu:
+### Với mã thông báo được tạo trước
+
+Tạo mã thông báo có phạm vi trong bảng điều khiển (hoặc với `omniroute tokens create`) và dán nó — mà không cần mật khẩu:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI xác thực token thông qua `GET /api/cli/whoami` và lưu token đó làm ngữ cảnh đang hoạt động.
+CLI xác thực nó thông qua `GET /api/cli/whoami` và lưu nó dưới dạng ngữ cảnh hoạt động.
 
 ---
 

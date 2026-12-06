@@ -46,33 +46,29 @@ laptopul dvs.                            OmniRoute la distanță (VPS)
 
 ## Conectare
 
-### Cu parola de administrare (bootstrap)
+### Cu parola de management (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Parola de administrare pentru http://192.168.0.15:20128: ********
-# ✔ Conectat la http://192.168.0.15:20128 — context „192.168.0.15” (domeniu: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Fluxul bazat pe parolă generează implicit un token **admin** (dețineți parola, așadar aveți deja control deplin). Restrângeți domeniul de aplicare cu `--scope`:
+Fluxul de parole menționează an** admin** simbol în mod implicit (dețineți parola, deci aveți deja controlul total). Downscope cu `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opțiuni: `--port <p>` (când gazda nu are unul), `--name <ctx>` (numele contextului),
-`--scope read|write|admin`. Un URL complet este utilizat ca atare:
-`omniroute connect https://omni.example.com`.
+Opțiuni: `--port <p>` (când gazda nu are niciuna), `--name <ctx>` (nume context), `--scope read|write|admin`. Un URL complet este onorat așa cum este: `omniroute connect https://omni.example.com`.
 
-Când autentificarea dashboardului cu doi factori este activată (Setări →
-Securitate), parola singură este refuzată: CLI vă solicită apoi codul din aplicația
-de autentificare (sau un cod de recuperare). Transmiteți-l în avans cu `--totp <code>` pentru utilizare
-non-interactivă.
+Când serverul are activată autentificarea cu doi factori de bord (Setări → Security), doar parola este refuzată: CLI cere apoi codul din aplicația de autentificare (sau un cod de recuperare). Transmiteți-l în față cu `--totp <code>` pentru utilizare non-interactivă.
 
-### Cu un token generat în prealabil
+Fluxul de parole urmează politica de conectare a tabloului de bord. Când OIDC este singura cale de conectare sau autentificarea numai cu cheie de acces este activată, `omniroute connect` este refuzat cu `403` în același mod în care este autentificarea cu parola de la tabloul de bord; în modul doar cu cheie de acces, încă funcționează de la gazdă în sine. Folosiți în schimb un simbol pregenerat (secțiunea următoare).
 
-Generați un token cu domeniu de aplicare în dashboard (sau cu `omniroute tokens create`) și
-inserați-l — nu este necesară nicio parolă:
+### Cu un token pregenerat
+
+Generați un token cu scop în tabloul de bord (sau cu `omniroute tokens create`) și inserați-l — fără a fi nevoie de parolă:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
