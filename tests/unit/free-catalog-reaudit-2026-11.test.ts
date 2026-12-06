@@ -366,9 +366,10 @@ test("catalog counts after the re-audit", () => {
   // W06 adds two API-key offers with catalog rows.
   // W07 adds four uncapped API-key offers.
   // W08 adds two uncapped and two signup-credit API-key offers.
-  assert.equal(c.providersWithFreeOffer.total, 58);
+  // W08z adds the uncapped Z.AI API-key offer.
+  assert.equal(c.providersWithFreeOffer.total, 59);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 55,
+    "api-key": 56,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -382,8 +383,26 @@ test("catalog counts after the re-audit", () => {
   // W06 adds 14 counted access rows, including six previously uncounted model IDs.
   // W07 adds eight access rows and seven unique model IDs.
   // W08 adds nine access rows and eight unique model IDs.
-  assert.equal(c.accessRows, 313);
-  assert.equal(c.freeModels, 277);
+  // W08z adds three access rows and one unique model ID.
+  assert.equal(c.accessRows, 316);
+  assert.equal(c.freeModels, 278);
+});
+
+test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
+  const flash = rows("zai");
+  assert.deepEqual(flash.map((row) => row.modelId).sort(), [
+    "glm-4.5-flash",
+    "glm-4.6v-flash",
+    "glm-4.7-flash",
+  ]);
+  for (const row of flash) {
+    assert.equal(row.freeType, "recurring-uncapped");
+    assert.equal(row.poolKey, "zai-flash-free");
+    assert.equal(row.tos, "caution");
+    assert.equal(row.trainsOnPrompts, true);
+    assert.equal(row.monthlyTokens, 0);
+    assert.equal(row.creditTokens, 0);
+  }
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
