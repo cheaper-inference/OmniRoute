@@ -46,14 +46,12 @@ async function runRepairAction(opts, cmd) {
   }
 }
 
-function runAgyUpdateAction(operatorProxyEnv) {
-  const env = { ...buildSafeCliLaunchEnv(), ...operatorProxyEnv };
+function runAgyUpdateAction(operatorAgyEnv) {
+  const env = { ...buildSafeCliLaunchEnv(), ...operatorAgyEnv };
   const executableName = process.platform === "win32" ? "agy.exe" : "agy";
   const binary = findOnPath(executableName, env.PATH ?? env.Path);
   if (!binary) {
-    process.stderr.write(
-      "Antigravity CLI (agy) was not found on PATH. Install it first: https://antigravity.google/docs/cli/tutorial\n"
-    );
+    process.stderr.write(`${t("runtime.agy.error.not_found")}\n`);
     process.exitCode = 1;
     return;
   }
@@ -64,12 +62,13 @@ function runAgyUpdateAction(operatorProxyEnv) {
     stdio: ["ignore", "inherit", "inherit"],
     windowsHide: true,
   });
-  if (error) process.stderr.write(`Could not run agy update: ${error.message}\n`);
-  else if (signal) process.stderr.write(`agy update was interrupted by ${signal}.\n`);
+  if (error)
+    process.stderr.write(`${t("runtime.agy.error.execution", { message: error.message })}\n`);
+  else if (signal) process.stderr.write(`${t("runtime.agy.error.signal", { signal })}\n`);
   process.exitCode = status ?? 1;
 }
 
-export function registerRuntime(program, { operatorProxyEnv } = {}) {
+export function registerRuntime(program, { operatorAgyEnv } = {}) {
   const runtime = program
     .command("runtime")
     .description(t("runtime.description") || "Manage native runtime dependencies");
@@ -92,8 +91,8 @@ export function registerRuntime(program, { operatorProxyEnv } = {}) {
 
   runtime
     .command("update-agy")
-    .description("Update the installed Antigravity CLI using its official updater")
-    .action(() => runAgyUpdateAction(operatorProxyEnv));
+    .description(t("runtime.agy.description"))
+    .action(() => runAgyUpdateAction(operatorAgyEnv));
 
   runtime
     .command("repair")

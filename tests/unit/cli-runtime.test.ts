@@ -1,11 +1,20 @@
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Command } from "commander";
+import { nativeAgyFixture, nativeAgyFixtureProxy } from "../_helpers/nativeAgyCliFixture.ts";
 
 let tmpDir: string;
 let origDataDir: string | undefined;
@@ -171,10 +180,10 @@ function captureRuntimeCommand(t: TestContext) {
   return { stdout, stderr, spawn };
 }
 
-async function runRuntimeCommand(args: string[], operatorProxyEnv?: Record<string, string>) {
+async function runRuntimeCommand(args: string[], operatorAgyEnv?: Record<string, string>) {
   const { registerRuntime } = await import("../../bin/cli/commands/runtime.mjs");
   const program = new Command().option("--output <format>").exitOverride();
-  registerRuntime(program, { operatorProxyEnv });
+  registerRuntime(program, { operatorAgyEnv });
   await program.parseAsync(["--output", "json", ...args], { from: "user" });
 }
 
@@ -313,3 +322,45 @@ test("runtime help makes the updater discoverable without running it", async (t)
   assert.match(stdout.mock.calls.map(({ arguments: [message] }) => message).join(""), /update-agy/);
   assert.equal(spawn.mock.callCount(), 0);
 });
+
+function assertNativeUpdate(t: TestContext, readOnly: boolean) {
+  const { calls, dataDir, run } = nativeAgyFixture(t, "update");
+  if (readOnly) chmodSync(dataDir, 0o500);
+  const result = run(
+    "-q",
+    "--output=json",
+    "--lang",
+    "en",
+    "--api-key",
+    "reset-password",
+    "--",
+    "runtime",
+    "update-agy"
+  );
+  assert.equal(result.status, 19, result.stderr);
+  assert.equal(existsSync(join(dataDir, ".env")), false);
+  assert.equal(result.stdout, "native stdout\n");
+  assert.equal(result.stderr, "native stderr\n");
+  assert.equal(
+    readFileSync(calls, "utf8"),
+    JSON.stringify({
+      command: "update",
+      args: [],
+      proxy: nativeAgyFixtureProxy,
+      routerProxy: null,
+      key: null,
+    }) + "\n"
+  );
+}
+
+test("runtime update-agy delegates once without provisioning in a writable data directory", (t) => {
+  assertNativeUpdate(t, false);
+});
+
+test(
+  "runtime update-agy runs with an owned read-only data directory",
+  { skip: process.platform === "win32" },
+  (t) => {
+    assertNativeUpdate(t, true);
+  }
+);

@@ -90,7 +90,7 @@ import { registerPlugin } from "./plugin.mjs";
 import { registerRadar } from "./radar.mjs";
 import { registerPacks } from "./packs.mjs";
 
-export function registerCommands(program, { operatorProxyEnv } = {}) {
+export function registerCommands(program, { operatorAgyEnv } = {}) {
   registerMemory(program);
   registerSkills(program);
   registerAudit(program);
@@ -150,7 +150,7 @@ export function registerCommands(program, { operatorProxyEnv } = {}) {
   registerEnv(program);
   registerTestProvider(program);
   registerCompletion(program);
-  registerRuntime(program, { operatorProxyEnv });
+  registerRuntime(program, { operatorAgyEnv });
   registerTray(program);
   registerAutostart(program);
   registerRepl(program);

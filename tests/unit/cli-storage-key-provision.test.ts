@@ -40,3 +40,14 @@ test("storage key: defensive on non-array input → fail-safe to provisioning", 
   // @ts-expect-error intentional bad input
   assert.equal(shouldProvisionStorageKey(undefined), true);
 });
+
+test("storage key: only the parsed native Antigravity commands skip provisioning", () => {
+  assert.equal(
+    shouldProvisionStorageKey(argv("-q", "--output=json", "--", "runtime", "update-agy")),
+    false
+  );
+  assert.equal(shouldProvisionStorageKey(argv("--context", "runtime", "usage", "agy")), false);
+  assert.equal(shouldProvisionStorageKey(argv("--context", "runtime", "serve")), true);
+  assert.equal(shouldProvisionStorageKey(argv("runtime", "check")), true);
+  assert.equal(shouldProvisionStorageKey(argv("usage", "quota")), true);
+});
