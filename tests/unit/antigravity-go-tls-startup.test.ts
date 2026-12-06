@@ -1,8 +1,10 @@
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
+import { ChildProcess } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { PassThrough } from "node:stream";
 import { ANTIGRAVITY_GO_TLS_FLAG } from "../../open-sse/utils/antigravityGoTlsClient.ts";
 import {
   antigravityGoTlsPackagePath,
@@ -74,4 +76,52 @@ test("boot ignores binaries outside the app root, including symlink targets", as
 
   writeFileSync(packaged, "");
   assert.equal(resolveAntigravityGoBinaryPath(appRoot), null, "cache the missing binary");
+});
+
+test("launches the sidecar with only PATH and certificate settings", async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "agy-go-env-"));
+  const binary = antigravityGoTlsPackagePath(root);
+  mkdirSync(path.dirname(binary), { recursive: true });
+  writeFileSync(binary, "");
+  t.after(async () => {
+    await stopAntigravityGoBridgeForTest();
+    rmSync(root, { recursive: true, force: true });
+  });
+  enableGoTls(t);
+
+  const allowed = {
+    PATH: "/fixture/bin",
+    SSL_CERT_FILE: "/fixture/ca.pem",
+    SSL_CERT_DIR: "/fixture/ca",
+  };
+  const systemRoot = "C:\\FixtureWindows";
+  const env = { ...allowed, SystemRoot: systemRoot, JWT_SECRET: "fixture-value" };
+  for (const [key, value] of Object.entries(env)) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    t.after(() => {
+      if (previous === undefined) delete process.env[key];
+      else process.env[key] = previous;
+    });
+  }
+
+  let childEnv: NodeJS.ProcessEnv | undefined;
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  const child = Object.assign(new ChildProcess(), { stdin, stdout, stderr: null });
+  stdin.once("data", () => stdout.end());
+  child.kill = () => true;
+
+  await startAntigravityGoTlsAtBoot(
+    root,
+    (_binary: string, _args?: string[], options?: { env?: NodeJS.ProcessEnv }) => {
+      childEnv = options?.env;
+      return child;
+    }
+  );
+
+  assert.deepEqual(
+    childEnv,
+    process.platform === "win32" ? { ...allowed, SystemRoot: systemRoot } : allowed
+  );
 });

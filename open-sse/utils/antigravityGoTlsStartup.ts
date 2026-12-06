@@ -1,4 +1,8 @@
-import { spawn, type ChildProcessByStdio } from "node:child_process";
+import {
+  spawn,
+  type ChildProcessByStdio,
+  type SpawnOptionsWithStdioTuple,
+} from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
@@ -13,6 +17,12 @@ import {
 import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 
 type SidecarProcess = ChildProcessByStdio<Writable, Readable, null>;
+type LaunchSidecar = (
+  binaryPath: string,
+  args: string[],
+  options: SpawnOptionsWithStdioTuple<"pipe", "pipe", "ignore">
+) => SidecarProcess;
+const SIDECAR_ENV_KEYS = ["PATH", "SSL_CERT_FILE", "SSL_CERT_DIR"];
 const readySchema = z.object({ port: z.number().int().min(1).max(65535) });
 const APP_ROOT_KEY = Symbol.for("omniroute.appRoot");
 const resolvedBinaryPaths = new Map<string, string | null>();
@@ -94,13 +104,24 @@ function waitForReady(child: SidecarProcess, token: string): Promise<number | un
   });
 }
 
-function spawnSidecar(binaryPath: string): SidecarProcess {
-  return spawn(binaryPath, [], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+function sidecarEnvironment(): NodeJS.ProcessEnv {
+  const names =
+    process.platform === "win32" ? [...SIDECAR_ENV_KEYS, "SystemRoot"] : SIDECAR_ENV_KEYS;
+  const env: NodeJS.ProcessEnv = {};
+  for (const name of names) {
+    const value = process.env[name];
+    if (value !== undefined) env[name] = value;
+  }
+  return env;
 }
 
-async function openSidecar(binaryPath: string, launch: typeof spawnSidecar): Promise<void> {
+async function openSidecar(binaryPath: string, launch: LaunchSidecar): Promise<void> {
   const token = randomBytes(24).toString("hex");
-  const child = launch(binaryPath);
+  const child = launch(binaryPath, [], {
+    env: sidecarEnvironment(),
+    stdio: ["pipe", "pipe", "ignore"],
+    windowsHide: true,
+  });
   const port = await waitForReady(child, token);
   if (!port || child.exitCode !== null || child.signalCode !== null) {
     child.kill();
@@ -118,7 +139,7 @@ async function openSidecar(binaryPath: string, launch: typeof spawnSidecar): Pro
 /** Called during server boot. Request code can only read the published endpoint. */
 export async function startAntigravityGoTlsAtBoot(
   appRoot?: string,
-  launch = spawnSidecar
+  launch: LaunchSidecar = spawn
 ): Promise<void> {
   if (!isRegisteredFeatureFlagEnabled(ANTIGRAVITY_GO_TLS_FLAG)) return;
   const binaryPath = resolveAntigravityGoBinaryPath(appRoot);
