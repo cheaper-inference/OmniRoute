@@ -1,4 +1,5 @@
 import type { ProviderLimitsCacheEntry } from "@/lib/db/providerLimits";
+import { projectClaudeExtraUsageDisplay } from "@/shared/utils/claudeExtraUsageDisplay";
 import { sanitizeProviderBillingStatus } from "@/shared/utils/providerBilling";
 import { GROK_BUILD_ADDITIONAL_CREDITS_URL } from "@/shared/utils/grokBilling";
 import { parseCodexPaidCredits } from "@/lib/providers/codexPaidCredits";
@@ -53,6 +54,7 @@ export function toProviderLimitsCacheEntry(
     ...(Array.isArray(usage.modelUsage)
       ? { modelUsage: usage.modelUsage as Array<Record<string, unknown>> }
       : {}),
+    ...projectClaudeExtraUsageDisplay(usage.extraUsage),
   };
 }
 
