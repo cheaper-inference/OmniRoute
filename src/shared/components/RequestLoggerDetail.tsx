@@ -31,6 +31,7 @@ import {
   useTransientFlag,
 } from "@/shared/components/RequestLoggerDetail.sections";
 import { getResilienceBadges } from "@/shared/components/requestLoggerResilience";
+import { getQuotaBadge } from "@/shared/components/requestLoggerQuota";
 import { cn } from "@/shared/utils/cn";
 import { computeLogTps, formatLogRate } from "@/shared/utils/logTps";
 import Badge from "./Badge";
@@ -640,6 +641,10 @@ export function RequestLoggerDetailPanel({
     log.resilienceActions || detail?.resilienceActions || null,
     (key, values) => t(key as never, values as never)
   );
+  // #21831: the provider-reported quota window of a rate-limited attempt.
+  const quotaBadge = getQuotaBadge(log.quota ?? detail?.quota ?? null, (key, values) =>
+    t(key as never, values as never)
+  );
   const accountLabel = formatLogAccount(
     detail?.account || log.account,
     detail?.connectionId ?? log.connectionId,
@@ -997,6 +1002,11 @@ export function RequestLoggerDetailPanel({
                   {badge.label}
                 </span>
               ))}
+              {quotaBadge && (
+                <span key={quotaBadge.key} title={quotaBadge.title}>
+                  {quotaBadge.label}
+                </span>
+              )}
             </div>
             <CallContentProvenanceBadges
               hasContent={detail?.hasContent ?? log.hasContent}

@@ -4,6 +4,10 @@ import {
   getOriginalFetch,
   resolveProxyForRequest,
 } from "@omniroute/open-sse/utils/proxyFetch.ts";
+import {
+  registerSafeOutboundFetch,
+  type RegisteredSafeOutboundFetch,
+} from "@omniroute/open-sse/utils/registeredSafeOutboundFetch.ts";
 import { isConnectGuardRefusal } from "@omniroute/open-sse/utils/connectGuardDispatcher.ts";
 import { FetchTimeoutError, fetchWithTimeout } from "@/shared/utils/fetchTimeout";
 import {
@@ -567,3 +571,6 @@ export function getSafeOutboundFetchErrorStatus(error: unknown) {
 
   return null;
 }
+
+// open-sse reaches this guarded fetch through its registration (boundary ratchet).
+registerSafeOutboundFetch(safeOutboundFetch as RegisteredSafeOutboundFetch);

@@ -146,6 +146,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "cherryin",
   "neosantara",
   "shengsuanyun",
+  "aihubmix",
+  "infron",
   "openrouter",
   "synthetic",
   "kilo-gateway",
@@ -214,6 +216,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "daoxe",
   "gisoo",
   "atlascloud",
+  "llmtr",
 ]);
 
 export const ENTERPRISE_CLOUD_PROVIDER_IDS = new Set([

@@ -389,6 +389,8 @@ export async function testOAuthConnection(
     };
   }
 
+  const fetchProbe = config.fetchProbe ?? getOAuthTestFetcher(connection);
+
   // Check if token exists
   if (!connection.accessToken) {
     // If the refresh token is also missing on a refreshable provider,
@@ -514,8 +516,7 @@ export async function testOAuthConnection(
     // upstream returns 400 (auth ok) instead of 405/415.
     if (config.body && !builtProbe) fetchInit.body = config.body;
     if (builtProbe?.body) fetchInit.body = builtProbe.body;
-    const testFetch = getOAuthTestFetcher(connection);
-    const res = await testFetch(url, fetchInit);
+    const res = await fetchProbe(url, fetchInit);
 
     // Some providers (Antigravity family) reject a stale access token with 400
     // instead of 401/403. If the token has not been refreshed yet and the
@@ -564,7 +565,7 @@ export async function testOAuthConnection(
         else if (builtProbe?.body) retryInit.body = builtProbe.body;
         let retryRes: Response;
         try {
-          retryRes = await testFetch(retryUrl, retryInit);
+          retryRes = await fetchProbe(retryUrl, retryInit);
         } catch {
           // Network failure on the retry: the refresh itself succeeded and
           // is persisted — report it as a (recoverable) upstream error with
@@ -741,7 +742,7 @@ export async function testOAuthConnection(
         };
         if (builtProbe?.body) retryInit.body = builtProbe.body;
         else if (config.body) retryInit.body = config.body;
-        const retryRes = await testFetch(url, retryInit);
+        const retryRes = await fetchProbe(url, retryInit);
 
         const retryInconclusiveBody =
           Array.isArray(config.inconclusiveStatuses) &&

@@ -1307,7 +1307,7 @@
     "scaffold": "plugin boilerplate အသစ်တစ်ခုကို ဖန်တီးရန်"
   },
   "launch": {
-    "description": "OmniRoute သို့ ချိတ်ဆက်ထားသော Claude Code ကို စတင်ရန် (local သို့မဟုတ် remote၊ --profile ဖြင့်)",
+    "description": "OmniRoute ကို ရည်ညွှန်းထားသည့် AI ကုဒ်ရေးကိရိယာကို စတင်ပါ: omniroute launch <tool> (ကိရိယာအမည် မသတ်မှတ်ထားပါက Claude Code)",
     "token": "Claude client က ပေးပို့သင့်သည့် token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} တွင် OmniRoute ကို ဆက်သွယ်၍မရပါ။ 'omniroute serve' ဖြင့် စတင်ပါ။",
     "notFound": "PATH တွင် 'claude' CLI ကို ရှာမတွေ့ပါ။",

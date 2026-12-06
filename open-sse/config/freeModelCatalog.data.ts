@@ -25,7 +25,7 @@ import type { FreeModelBudget } from "./freeModelCatalog.ts";
  * rewrites file timestamps on every deploy, which would report a months-old
  * catalog as "updated today". Bump this whenever the entries below change.
  */
-export const FREE_CATALOG_CURATED_AT = "2026-12-04";
+export const FREE_CATALOG_CURATED_AT = "2026-12-06";
 
 export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: api-public https://agentrouter.org/api/status (2026-11-28), the JSON the signup page reads — FAQ
@@ -403,8 +403,8 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://docs.nlpcloud.com/#chatbot (2026-12-04) lists chatdolphin.
   // https://nlpcloud.com/ describes limited throughput on the Free plan; new signups are waitlisted.
   { provider: "nlpcloud", modelId: "chatdolphin", displayName: "ChatDolphin", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "nlpcloud", tos: "avoid" },
-  // evidence: public-page https://portal.nousresearch.com/ (2026-10-15): Free models only,
-  // but no named Hermes-4 coverage; omit those unverified rows until evidence establishes access.
+  // evidence: public-page https://portal.nousresearch.com/compare (2026-12-04).
+  // Portal API keys use pay-as-you-go credits separately from the free Hermes plan.
   // evidence: public-page https://novita.ai/referral (2026-11-27)
   // “Give $10, Earn $10 In LLM API credits”
   // The referral credit is in USD; the former Llama model ID is absent from the public model list.
@@ -970,4 +970,80 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   { provider: "lucidity", modelId: "particle-ai/particle-1:free", displayName: "Particle 1 (Free)", monthlyTokens: 1_920_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "lucidity-daily-free", tos: "caution", trainsOnPrompts: true },
   // The Synth route has no daily cap and is limited to five free/BYOK requests a minute per account.
   { provider: "lucidity", modelId: "lucidityai/synth-2.5-flash", displayName: "Synth 2.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "lucidity-synth", tos: "caution", trainsOnPrompts: true },
+
+  // evidence: public-page https://anyapi.ai/pricing (2026-12-04)
+  // Free accounts get these zero-price models without a card. API calls are limited.
+  // The daily allowance is in proprietary anyTokens, so it adds no model-token quota.
+  { provider: "anyapi", modelId: "qwen/qwen3.8-27b:free", displayName: "Qwen3.8 27B (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "anyapi-free", tos: "caution" },
+  { provider: "anyapi", modelId: "inclusionai/ling-3.0-flash-fin:free", displayName: "Ling 3.0 Flash Fin (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "anyapi-free", tos: "caution" },
+  { provider: "anyapi", modelId: "inclusionai/ling-3.0-flash-sante:free", displayName: "Ling 3.0 Flash Sante (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "anyapi-free", tos: "caution" },
+
+  // evidence: api-public https://api.empiriolabs.ai/v1/models and public-page https://empiriolabs.ai/pricing (2026-12-04)
+  // Pay-as-you-go accounts start at $0. Base inference is free on these three models.
+  // The proxy restriction in section 21 of the terms applies to paid subscription allowances.
+  { provider: "empiriolabs", modelId: "glm-4-7-flash", displayName: "GLM-4.7 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "empiriolabs-free", tos: "caution" },
+  { provider: "empiriolabs", modelId: "glm-4-5-flash", displayName: "GLM-4.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "empiriolabs-free", tos: "caution" },
+  { provider: "empiriolabs", modelId: "glm-4-6v-flash", displayName: "GLM-4.6V Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "empiriolabs-free", tos: "caution" },
+
+  // evidence: public-page https://docs.llm.kiwi/limits and api-public https://api.llm.kiwi/v1/models (2026-12-04)
+  // The limits guide documents card-free API access. The live model list confirms auto.
+  { provider: "llm-kiwi", modelId: "auto", displayName: "LLM.Kiwi Auto", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "llmkiwi-free", tos: "caution" },
+
+  // evidence: public-page https://www.mixlayer.com/pricing and https://docs.mixlayer.com/credits-and-limits (2026-12-04)
+  // Mixlayer prices this model at $0 in both directions and requires no prepaid credit.
+  { provider: "mixlayer", modelId: "qwen/qwen3.5-4b-free", displayName: "Qwen 3.5 4B (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "mixlayer-free", tos: "ok" },
+
+  // evidence: api-public https://api.opper.ai/v3/models and public-page https://opper.ai/pricing (2026-12-04).
+  // The public directory lists zero input and output prices on these routes. Free API keys require no card.
+  { provider: "opper", modelId: "gemini/gemma-4-26b-moe", displayName: "Gemma 4 26B A4B IT", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "opper-free", tos: "ok" },
+  { provider: "opper", modelId: "gemini/gemma-4-31b", displayName: "Gemma 4 31B IT", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "opper-free", tos: "ok" },
+  { provider: "opper", modelId: "poolside/laguna-s-2.1", displayName: "Laguna S 2.1", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "opper-free", tos: "ok" },
+  { provider: "opper", modelId: "poolside/laguna-xs-2.1", displayName: "Laguna XS 2.1", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "opper-free", tos: "ok" },
+
+  // evidence: public-page https://docs.opentyphoon.ai/en/faq/ and api-public https://api.opentyphoon.ai/v1/models (2026-12-04).
+  // The research API is free. https://opentyphoon.ai/tac grants rights to use inputs for "developing and training the Company's Artificial Intelligence models".
+  { provider: "typhoon", modelId: "typhoon-v2.5-30b-a3b-instruct", displayName: "Typhoon v2.5 30B A3B Instruct", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "typhoon", tos: "caution", trainsOnPrompts: true },
+
+  // evidence: public-page https://docs.z.ai/guides/overview/pricing.md (2026-12-05).
+  // Free input and output on the standard API, with no published monthly token allowance.
+  // https://docs.z.ai/legal-agreement/terms-of-use.md permits ML improvement using individual users'
+  // non-personal content and requires explicit consent to use API customers' content for improvement.
+  { provider: "zai", modelId: "glm-4.7-flash", displayName: "GLM 4.7 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zai-flash-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "zai", modelId: "glm-4.5-flash", displayName: "GLM 4.5 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zai-flash-free", tos: "caution", trainsOnPrompts: true },
+  { provider: "zai", modelId: "glm-4.6v-flash", displayName: "GLM 4.6V Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zai-flash-free", tos: "caution", trainsOnPrompts: true },
+
+  // evidence: public-page https://inference.dahl.global/docs/tokens (2026-12-04).
+  // A new account gets one 100M-token pool. Allocate tokens to a key before use.
+  // Unfunded accounts lose unused free tokens after seven days without a request.
+  { provider: "dahl", modelId: "MiniMaxAI/MiniMax-M2.7", displayName: "MiniMax M2.7", monthlyTokens: 0, creditTokens: 100_000_000, freeType: "one-time-initial", poolKey: "dahl", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "dahl", modelId: "deepseek-ai/DeepSeek-V4-Flash-0731", displayName: "DeepSeek V4 Flash", monthlyTokens: 0, creditTokens: 100_000_000, freeType: "one-time-initial", poolKey: "dahl", tos: "caution", gates: ["new-accounts-only"] },
+  { provider: "dahl", modelId: "zai-org/GLM-5.3-Flash", displayName: "GLM 5.3 Flash", monthlyTokens: 0, creditTokens: 100_000_000, freeType: "one-time-initial", poolKey: "dahl", tos: "caution", gates: ["new-accounts-only"] },
+
+  // evidence: public-page https://regolo.ai/pricing/ (2026-12-04).
+  // The card-free trial lasts 30 days at 1M weighted tokens a day. GPT OSS 120B uses a 1× multiplier.
+  { provider: "regolo", modelId: "gpt-oss-120b", displayName: "GPT OSS 120B", monthlyTokens: 0, creditTokens: 30_000_000, freeType: "one-time-initial", poolKey: "regolo-trial", tos: "ok", gates: ["new-accounts-only"] },
+
+  // evidence: api-public https://synap402.com/api/account/free-tier (2026-12-06)
+  // The recurring allowance starts on day 8: 50,000 tokens per day × 30 days.
+  { provider: "synap", modelId: "qwen3-coder-30b", displayName: "Qwen3 Coder 30B", monthlyTokens: 1_500_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "synap-free", tos: "caution" },
+
+  // evidence: public-page https://bee.heossi.com/pricing and api-public https://api.bee.heossi.com/bee/v1/models (2026-12-06)
+  // The API Free plan refills every five hours and is capped at 2M tokens per month.
+  { provider: "bee-heossi", modelId: "bee-cell", displayName: "Bee Cell", monthlyTokens: 2_000_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "bee-free", tos: "caution", trainsOnPrompts: true },
+
+  // evidence: public-page https://miapi.uk/#pricing (2026-12-06)
+  // Estimate 80,000 tokens per month from 100 queries × the catalog's 800 tokens per request.
+  { provider: "miapi", modelId: "miapi-grounded", displayName: "MIAPI Grounded", monthlyTokens: 80_000, creditTokens: 0, freeType: "recurring-monthly", poolKey: "miapi-free", tos: "caution" },
+
+  // evidence: public-page https://aihubmix.com/models and https://aihubmix.com/models/free (2026-12-06)
+  // The documented trial and top-up conditions are described in the provider note.
+  { provider: "aihubmix", modelId: "coding-kimi-k3-free", displayName: "Coding Kimi K3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "aihubmix-free", tos: "caution" },
+
+  // evidence: public-page https://infron.ai/docs/overview/free-models and api-public https://llm.onerouter.pro/v1/models (2026-12-06)
+  // Standard zero-priced access is subject to the balance requirement in the provider note.
+  { provider: "infron", modelId: "z-ai/glm-5.3:free", displayName: "GLM 5.3 (Free)", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "infron-free", tos: "caution" },
+
+  // evidence: public-page https://zro.moonmath.ai/pricing and https://zro.moonmath.ai/docs/api (2026-12-06)
+  // Free daily usage is documented without a numeric allowance.
+  { provider: "zro", modelId: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zro-free", tos: "ok" },
 ];
