@@ -48,7 +48,7 @@ async function save(provider: string | undefined, model: string | undefined, tim
   );
 }
 
-test("a request with no model or no provider is still counted after the usage purge", async () => {
+test("the usage purge counts unnamed requests and preserves the named summary row", async () => {
   updateDatabaseSettings({ retention: { usageHistory: 30 } } as never);
   const old = new Date(Date.now() - 40 * 86_400_000).toISOString();
   await save("openai", undefined, old); // the writer stores model NULL
@@ -82,9 +82,7 @@ test("a request with no model or no provider is still counted after the usage pu
   const after = await analytics();
   assert.equal(after.summary.totalRequests, 4, "every purged request is still counted");
   assert.deepEqual(labels(after), ["openai/gpt-4o:1", "openai/unknown:2", "unknown/gpt-4o:1"]);
-});
 
-test("a request with both names keeps its own summary row", () => {
   const rows = core
     .getDbInstance()
     .prepare(
@@ -93,6 +91,7 @@ test("a request with both names keeps its own summary row", () => {
     .all() as Array<{ provider: string; model: string; total_requests: number }>;
   assert.equal(
     rows.find((row) => row.provider === "openai" && row.model === "gpt-4o")?.total_requests,
-    1
+    1,
+    "the purge stores one request for the named provider and model"
   );
 });
