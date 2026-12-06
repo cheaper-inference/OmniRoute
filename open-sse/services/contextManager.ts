@@ -109,7 +109,7 @@ function estimateStringChars(value: string): number {
 }
 
 function loadNativeStringEstimator(): ((value: string) => number) | undefined {
-  if (process.env.FAST_ANYTHING_DISABLE || process.platform !== "linux" || process.arch !== "x64") {
+  if (process.platform !== "linux" || process.arch !== "x64") {
     return undefined;
   }
   const addonPath = resolve(".build/next/native/context-string-estimate.linux-x64-gnu.node");

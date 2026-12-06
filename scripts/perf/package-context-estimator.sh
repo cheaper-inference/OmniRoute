@@ -15,8 +15,7 @@ install -m 755 "$artifact" "$addon_rel"
 trap 'rm -f -- "$addon_rel"' EXIT
 
 # Exercise the real call site with the addon present, before it is moved into the package.
-env -u FAST_ANYTHING_DISABLE NODE_ENV=test DATA_DIR="$runner_temp/package-estimator-data" \
-  APP_LOG_LEVEL=error node --import tsx/esm --input-type=module - <<'JS'
+smoke_source=$(cat <<'JS'
 import { strict as assert } from 'node:assert';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -27,6 +26,10 @@ assert.ok(createRequire(import.meta.url).cache[addon], 'The estimator must load 
 const value = 'a\u{20000}\u3000\ud800\\\u0000'.repeat(16);
 assert.equal(estimateTokens([value]), Math.ceil((JSON.stringify([value]).length + 16 * 6) / 4));
 JS
+)
+# Optional database drivers resolve dependencies relative to the process entrypoint.
+NODE_ENV=test DATA_DIR="$runner_temp/package-estimator-data" APP_LOG_LEVEL=error \
+  node --import tsx/esm --input-type=module --eval "$smoke_source" "$PWD/package.json"
 
 mv "$addon_rel" "dist/$addon_rel"
 pack_json=$(npm pack --ignore-scripts --json --pack-destination "$package_dir")

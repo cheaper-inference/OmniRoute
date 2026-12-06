@@ -178,11 +178,11 @@ jobs:
                       head = os.environ["GITHUB_SHA"]
                       before = push["before"]
                       require(all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (head, before)), "A pushed revision is invalid.")
-                      default_branch = push["repository"]["default_branch"]
-                      if push["ref"] == f"refs/heads/{default_branch}" and before != "0" * 40:
+                      if before != "0" * 40:
                           base = before
                       else:
-                          # Include the branch's complete delta even if an earlier push did not finish scanning.
+                          # New refs have no previous tip. Cover their delta from the default branch.
+                          default_branch = push["repository"]["default_branch"]
                           result = subprocess.run(
                               ["git", "-C", str(workspace), "merge-base", head, "refs/remotes/origin/" + default_branch],
                               capture_output=True, text=True, timeout=60,
