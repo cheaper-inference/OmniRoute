@@ -27,6 +27,7 @@ import {
   estimateCalibratedFinalInputTokens,
   estimateFinalInputTokenBreakdown,
 } from "./chatCore/contextEstimation.ts";
+import { resolveLastResortMessageBudget } from "./chatCore/lastResortBudget.ts";
 import { buildClaudePassthroughBody } from "./chatCore/claudePassthroughBody.ts";
 export {
   extractSystemRoleMessages,
@@ -108,6 +109,7 @@ import {
 import { checkResourcePressureGuard } from "../utils/resourcePressure.ts";
 import { normalizeHeaders } from "../utils/headers.ts";
 import { resolveChatCoreRequestFormat } from "./chatCore/requestFormat.ts";
+import { getRegisteredDotHooshModelResolver } from "../utils/registeredDotHooshModelResolver.ts";
 import { resolveChatCoreTargetFormat } from "./chatCore/targetFormat.ts";
 import { resolveOmniGlyphTransport } from "../services/compression/imageTransportPolicy.ts";
 import { usesClaudeBridge } from "./chatCore/agentRouterProtocol.ts";
@@ -283,6 +285,7 @@ import {
 import {
   normalizeGeminiPromptCacheMode,
   shouldPreserveCacheControl,
+  clientSentHonoredCacheControl,
   resolveConnectionCacheOverride,
 } from "../utils/cacheControlPolicy.ts";
 import { getCachedSettings } from "@/lib/db/readCache";
@@ -326,9 +329,10 @@ import { computeRequestHash, shouldDeduplicate } from "../services/requestDedup.
 import {
   compressContext,
   estimateTokens,
-  getTokenLimit,
+  resolveTokenLimit,
   getComboTargetTokenLimit,
   resolveComboContextLimit,
+  type TokenLimitResolution,
 } from "../services/contextManager.ts";
 import { resolveBackgroundTaskRedirect } from "./chatCore/backgroundRedirect.ts";
 import { resolveCopilotAuto } from "./chatCore/copilotAutoModel.ts";
@@ -896,12 +900,16 @@ async function handleChatCoreInner({
 
   // Wire target-format resolution extracted to chatCore/targetFormat.ts (#3501); `alias` is reused
   // downstream when stripping the alias/ prefix off the upstream model id.
+  const dotHooshModel = provider === "dothoosh"
+    ? await getRegisteredDotHooshModelResolver()?.(effectiveModel, connectionId || credentials?.connectionId || null)
+    : undefined;
   const { alias, targetFormat } = resolveChatCoreTargetFormat({
     provider,
     resolvedModel,
     apiFormat,
     sourceFormat,
     customModelTargetFormat,
+    supportedFormats: dotHooshModel?.supportedFormats,
     providerSpecificData: credentials?.providerSpecificData,
     nativeXaiResponsesPassthrough,
     nativeOpenAICompatibleResponsesPassthrough,
@@ -1439,15 +1447,27 @@ async function handleChatCoreInner({
   // combo-resolved override survives to the final enforceOutputTokenBudget() call
   // further down — see #8378 (context limit resolved by the combo was silently
   // discarded because it only existed inside this `if` block).
-  let contextLimit = getTokenLimit(provider, effectiveModel);
+  // DotHoosh reports each model's own window in its catalog: a sourced number, so it is enforced.
+  const ownTokenLimit: TokenLimitResolution =
+    typeof dotHooshModel?.contextWindow === "number"
+      ? { limit: dotHooshModel.contextWindow, specific: true }
+      : resolveTokenLimit(provider, effectiveModel);
+  let contextLimit = ownTokenLimit.limit;
+  // False when `contextLimit` is only a passthrough provider's unsourced default for a model it
+  // has no data for (resolveTokenLimit().placeholder): the upstream may serve a far larger window,
+  // so the number must neither reject the request nor trigger compaction. An explicit
+  // max_input_tokens cap (effectiveInputCap) and a combo's own context_length stay enforced.
+  let contextLimitEnforced = !ownTokenLimit.placeholder;
   const contextWindowChecksDisabled = areContextWindowChecksDisabled();
   const effectiveInputCap = contextWindowChecksDisabled
     ? null
     : toPositiveInteger(
         resolveInputTokenCapForGate({ provider, model: effectiveModel }, { isCombo })
       );
-  const getEffectiveCompactionCeiling = (limit: number) =>
-    effectiveInputCap != null ? Math.min(limit, effectiveInputCap) : limit;
+  const getEffectiveCompactionCeiling = (limit: number) => {
+    const windowCeiling = contextLimitEnforced ? limit : Number.POSITIVE_INFINITY;
+    return effectiveInputCap != null ? Math.min(windowCeiling, effectiveInputCap) : windowCeiling;
+  };
   // Strict model proofs cannot invoke auxiliary compression providers or prewarmers.
   // This trusted in-process fence is never accepted from a client header/body.
   if (!validationExecutorFence && body && Array.isArray(allMessages) && allMessages.length > 0) {
@@ -1759,9 +1779,10 @@ async function handleChatCoreInner({
       }
       const compressionInputBody = body as Record<string, unknown>;
       // Adaptive context-budget (Sub-project C): model context window + request max_tokens drive
-      // the budget target. getTokenLimit is already imported; provider/effectiveModel resolved above.
+      // the budget target. Reuse the same resolution that set contextLimitEnforced, so a
+      // CONTEXT_LENGTH_* env change mid-request cannot swap in the placeholder window.
       const adaptiveModelContextLimit =
-        provider && effectiveModel ? getTokenLimit(provider, effectiveModel) : null;
+        provider && effectiveModel && contextLimitEnforced ? ownTokenLimit.limit : null;
       const requestMaxTokens =
         typeof (compressionInputBody as Record<string, unknown>)?.max_tokens === "number"
           ? ((compressionInputBody as Record<string, unknown>).max_tokens as number)
@@ -1849,7 +1870,7 @@ async function handleChatCoreInner({
           // fragment list), and lite.ts's gate (`supportsVision !== false`) treated that
           // false as "strip every image_url block". Resolves to `null` for genuinely unknown
           // models, which is intentionally NOT `false` so the gate still preserves images.
-          supportsVision: getResolvedModelCapabilities({ provider, model: effectiveModel })
+          supportsVision: dotHooshModel?.supportsVision ?? getResolvedModelCapabilities({ provider, model: effectiveModel })
             .supportsVision,
           // OmniGlyph uses a measured provider/image-fidelity allowlist. Direct HTTP
           // alone is not proof that a route preserves PNG bytes and dimensions.
@@ -2104,6 +2125,7 @@ async function handleChatCoreInner({
           comboContextLength,
         });
         contextLimit = resolved.limit;
+        contextLimitEnforced = !resolved.placeholder;
         log?.info?.(
           "CONTEXT",
           `Combo context limit: ${resolved.limit} (source=${resolved.source})`
@@ -2226,61 +2248,100 @@ async function handleChatCoreInner({
   // getTokenLimit(provider, effectiveModel) re-fetch, which would silently
   // discard that combo-aware override and re-widen the last-resort budget.
   const finalContextLimit = contextLimit;
-  const toolsReserve = finalInputBreakdown.tools;
 
   const effectiveCompactionCeiling = getEffectiveCompactionCeiling(finalContextLimit);
 
   // Last-resort compaction against the concrete input budget (not the 70% threshold).
   // Covers cases where the proactive pass was skipped or still left the request oversized (#8560).
-  if (
+  // One compressContext pass sizes messages to `ceiling - tools` and stops. System,
+  // instructions, and the learned calibration factor sit outside that target, so the
+  // gate can still be over. Repeat from the gate's own numbers until the request fits
+  // or a pass stops making progress. The ceiling stays the target's live limit.
+  let lastResortPasses = 0;
+  let compressScale = 1;
+  while (
     reactiveContextCompactionEnabled &&
     !skipNativeCodexReactiveCompaction &&
     finalEstimatedInputTokens >= effectiveCompactionCeiling &&
-    body
+    body &&
+    lastResortPasses < 3
   ) {
-    const lastResortTarget = Math.max(1, effectiveCompactionCeiling - toolsReserve - 1);
+    const messageBudget = resolveLastResortMessageBudget({
+      ceiling: effectiveCompactionCeiling,
+      calibratedTokens: finalEstimatedInputTokens,
+      messages: finalInputBreakdown.messages,
+      tools: finalInputBreakdown.tools,
+      system: finalInputBreakdown.system,
+      instructions: finalInputBreakdown.instructions,
+      total: finalInputBreakdown.total,
+    });
+    if (messageBudget == null) break;
+
+    const beforeTokens = finalEstimatedInputTokens;
+    const beforeMessages = finalInputBreakdown.messages;
+    const maxTokens = Math.max(1, Math.floor(messageBudget * compressScale));
     const lastResortAdapter = adaptBodyForCompression(body as Record<string, unknown>);
     const lastResortResult = compressContext(lastResortAdapter.body, {
       provider,
       model: effectiveModel,
-      maxTokens: lastResortTarget,
+      maxTokens,
       reserveTokens: 0,
     });
-    if (lastResortResult.compressed && lastResortResult.body) {
-      body = lastResortAdapter.adapted
-        ? lastResortAdapter.restore(lastResortResult.body as Record<string, unknown>, {
-            dropMissingMappedItems: true,
-          })
-        : lastResortResult.body;
-      finalInputBreakdown = estimateFinalInputTokenBreakdown(
-        body as Record<string, unknown>
+    lastResortPasses += 1;
+    if (!(lastResortResult.compressed && lastResortResult.body)) {
+      const compressCount = Number(
+        lastResortResult.stats?.final ?? lastResortResult.stats?.original ?? 0
       );
-      finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
-        body,
-        provider,
-        effectiveModel,
-        finalInputBreakdown
-      );
-      log?.info?.(
-        "CONTEXT",
-        `Last-resort context compaction: ${lastResortResult.stats?.original} → ${lastResortResult.stats?.final} message tokens ` +
-          `(final input ${finalInputBreakdown.total}: messages=${finalInputBreakdown.messages}, ` +
-          `tools=${finalInputBreakdown.tools}, system=${finalInputBreakdown.system}, ` +
-          `instructions=${finalInputBreakdown.instructions}; limit ${finalContextLimit})`
-      );
+      // compressContext counts messages in its own units. When that count is lower
+      // than the gate, the gate budget looks "already fits" and the pass no-ops.
+      if (
+        compressScale === 1 &&
+        beforeMessages > compressCount &&
+        compressCount > 0 &&
+        maxTokens >= compressCount
+      ) {
+        compressScale = compressCount / beforeMessages;
+        continue;
+      }
+      break;
+    }
+    body = lastResortAdapter.adapted
+      ? lastResortAdapter.restore(lastResortResult.body as Record<string, unknown>, {
+          dropMissingMappedItems: true,
+        })
+      : lastResortResult.body;
+    finalInputBreakdown = estimateFinalInputTokenBreakdown(body as Record<string, unknown>);
+    finalEstimatedInputTokens = estimateCalibratedFinalInputTokens(
+      body,
+      provider,
+      effectiveModel,
+      finalInputBreakdown
+    );
+    log?.info?.(
+      "CONTEXT",
+      `Last-resort context compaction: ${lastResortResult.stats?.original} → ${lastResortResult.stats?.final} message tokens ` +
+        `(final input ${finalInputBreakdown.total}: messages=${finalInputBreakdown.messages}, ` +
+        `tools=${finalInputBreakdown.tools}, system=${finalInputBreakdown.system}, ` +
+        `instructions=${finalInputBreakdown.instructions}; limit ${finalContextLimit})`
+    );
+    if (
+      finalEstimatedInputTokens >= beforeTokens &&
+      finalInputBreakdown.messages >= beforeMessages
+    ) {
+      break;
     }
   }
 
   const calibrationEstimatedInputTokens = finalEstimatedInputTokens; // #14931 pairing
   const modelOutputCap = toPositiveInteger(
-    getExplicitModelOutputCap({ provider, model: effectiveModel })
+    dotHooshModel?.outputTokenLimit ?? getExplicitModelOutputCap({ provider, model: effectiveModel })
   );
   // enforceOutputTokenBudget against the concrete target + the reject / adjusted-fields logs:
   // extracted to chatCore/finalOutputBudget.ts (chatCore slice 2).
   const outputBudget = enforceFinalOutputTokenBudget({
     body: body as Record<string, unknown>,
     finalEstimatedInputTokens,
-    finalContextLimit,
+    finalContextLimit: contextLimitEnforced ? finalContextLimit : null,
     contextWindowChecksDisabled,
     modelOutputCap,
     effectiveInputCap,
@@ -2382,6 +2443,7 @@ async function handleChatCoreInner({
     targetModel: effectiveModel,
     settings: { alwaysPreserveClientCache: cacheControlMode },
     connectionCacheOverride,
+    clientSentCacheControl: clientSentHonoredCacheControl(provider, body),
   });
 
   if (preserveCacheControl) {
@@ -2718,7 +2780,9 @@ async function handleChatCoreInner({
   // === /Quota Share enforcement PRE-hook ===
   if (isFeatureFlagEnabled("CAPABILITY_FILTER_ENABLED")) {
     const fit = checkRequestCapabilityFit(
-      getResolvedModelCapabilities({ provider, model: effectiveModel }),
+      { ...getResolvedModelCapabilities({ provider, model: effectiveModel }),
+        ...(typeof dotHooshModel?.supportsVision === "boolean" ? { supportsVision: dotHooshModel.supportsVision } : {}),
+      },
       deriveRequestCapabilityRequirements(body as Record<string, unknown>),
       provider
     );

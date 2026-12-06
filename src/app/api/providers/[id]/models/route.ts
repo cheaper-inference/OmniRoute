@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/codexConnectionFences";
 import {
   getProviderConnectionFamilyIds,
+  resolveProviderId,
   isClaudeCodeCompatibleProvider,
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
@@ -50,6 +51,10 @@ import {
 import { getStaticQoderModels } from "@omniroute/open-sse/services/qoderCli.ts";
 import { getCodexDiscoveryMode } from "@/shared/services/codexDiscoveryPolicy";
 import { deriveConfigFromRegistryModelsUrl } from "./discoveryConfig";
+import {
+  buildDotHooshConnectionModelsResponse,
+  buildDotHooshPublicModelsResponse,
+} from "./discovery/dothoosh";
 import { recordDiscoveryOutcome } from "./discovery/discoveryOutcome";
 import {
   buildTokenPlanCatalogRequest,
@@ -255,6 +260,9 @@ export async function GET(
     }
 
     if (!connection) {
+      if (resolveProviderId(id) === "dothoosh") {
+        return await buildDotHooshPublicModelsResponse(refresh, excludeHidden);
+      }
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
@@ -274,6 +282,7 @@ export async function GET(
       return NextResponse.json({ error: "Invalid connection provider" }, { status: 400 });
     }
     const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(provider);
+    const isDotHoosh = provider === "dothoosh";
     if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
     // Resolve proxy for this provider (provider-level → global → direct)
@@ -295,7 +304,7 @@ export async function GET(
             typeof model === "object" &&
             typeof model.id === "string" &&
             !(
-              (usesCuratedModelsOnly || provider === "qwenwork-enterprise") &&
+              (usesCuratedModelsOnly || isDotHoosh || provider === "qwenwork-enterprise") &&
               isDiscoveryImportedCustomSource(model.source)
             )
               ? [model]
@@ -398,7 +407,8 @@ export async function GET(
     // use the synced list as the authoritative source instead of static models.
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced = usesCuratedModelsOnly ? [] : await getSyncedAvailableModels(provider);
+      const allSynced =
+        usesCuratedModelsOnly || isDotHoosh ? [] : await getSyncedAvailableModels(provider);
       const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
@@ -611,6 +621,21 @@ export async function GET(
       return catalog.source === "api" && models.length > 0
         ? buildApiDiscoveryResponse(models)
         : buildResponse({ provider, connectionId, models, source: catalog.source });
+    }
+
+    if (isDotHoosh) {
+      return (
+        maybeReturnCachedDiscovery() ??
+        maybeReturnAutoFetchDisabled() ??
+        (await buildDotHooshConnectionModelsResponse({
+          apiKey,
+          connectionId,
+          cached: cachedDiscoveryModels,
+          signal: request.signal,
+          respond: buildResponse,
+          persistAndRespond: buildApiDiscoveryResponse,
+        }))
+      );
     }
 
     if (provider === "reka") {

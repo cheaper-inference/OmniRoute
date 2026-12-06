@@ -108,6 +108,16 @@ its index carries a "moved to `ghcr.io/cheaper-inference/omniroute`" description
 `GHCR_LEGACY_TOKEN` secret (a classic personal access token of `diegosouzapw` with
 `write:packages`); without it that job skips with a "Legacy GHCR mirror skipped" warning.
 
+### DigitalOcean Marketplace image
+
+After a stable release, manually dispatch the
+[DigitalOcean Marketplace image workflow](../../.github/workflows/digitalocean-marketplace.yml)
+with the release version. It proceeds only when `cheaperinference/omniroute:latest`
+has the same digest as that version's tag. The default `submit=false` rehearses the
+snapshot build and HTTPS smoke test. Set `submit=true` to send the tested snapshot
+to DigitalOcean for review. See the [image kit](../../deploy/digitalocean/README.md)
+for credentials and manual build instructions.
+
 ## Hotfix Fast-Lane (label `hotfix`)
 
 A PR labeled `hotfix` skips the heavy CI matrix (9-shard E2E, coverage ratchet,
@@ -138,7 +148,7 @@ matrix automatically, without any label.
 - [ ] All open Linear/issue items for this version are closed or pushed to next milestone
 - [ ] CI green on `release/vX.Y.0` branch
 - [ ] No `TODO(release)` markers in code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker base image up to date (currently `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` base image up to date (currently `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Version & Changelog
 

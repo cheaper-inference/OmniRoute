@@ -13,6 +13,7 @@ import { APIKEY_PROVIDERS_ENTERPRISE } from "./enterprise-cloud";
 import { APIKEY_PROVIDERS_REGIONAL } from "./regional";
 import { APIKEY_PROVIDERS_SPECIALTY } from "./specialty-media";
 import { APIKEY_PROVIDERS_COVERAGE_N1 } from "./coverage-n1";
+import { APIKEY_PROVIDERS_COVERAGE_C1 } from "./coverage-c1";
 
 export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_GATEWAYS,
@@ -24,4 +25,5 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_REGIONAL,
   ...APIKEY_PROVIDERS_SPECIALTY,
   ...APIKEY_PROVIDERS_COVERAGE_N1,
+  ...APIKEY_PROVIDERS_COVERAGE_C1,
 };

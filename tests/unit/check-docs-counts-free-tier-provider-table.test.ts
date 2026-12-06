@@ -139,7 +139,11 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
     ({ provider }: { provider: string }) => provider
   );
   // W05b: 57 → 56 rendered provider rows after removing Liquid.
-  assert.equal(providerLines.length, 56);
+  // W06: 56 → 58 after adding the Meldport and Lucidity pools.
+  // W07 adds four providers with uncapped access: 58 → 62.
+  // W08 adds two uncapped offers and two signup-credit offers: 62 → 66.
+  // W08z adds the uncapped Z.AI offer: 66 → 67.
+  assert.equal(providerLines.length, 67);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

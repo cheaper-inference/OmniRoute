@@ -873,6 +873,8 @@ export async function registerNodejs(): Promise<void> {
   await import("@/sse/services/tokenRefresh");
   // open-sse makes SSRF-guarded calls (QwenWork) through the registered safe outbound fetch.
   await import("@/shared/network/safeOutboundFetch");
+  // chatCore resolves DotHoosh model formats and limits through a registered lookup.
+  await import("@/lib/providerModels/dothoosh");
 
   // Proactively start the credential-health sweep at boot so stale web-session
   // connections (cookies that expired overnight) get re-probed and recovered on
