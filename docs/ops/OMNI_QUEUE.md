@@ -2695,7 +2695,7 @@ false red, at least one caught. Turning it on is the owner's decision.
 The workflow reads the copy on the default branch. Every key without a default is required, except
 `landing.identity`, which is required or refused depending on `landing.actor` (see its row), and
 `landing.signing: "ssh"`, which needs `landing.actor: "owner"`. An unknown key, top-level or in
-`batch`, `landing`, `landing.identity` or `lanes`, is refused. Rolling the engine back past the change that
+`batch`, `landing`, `landing.identity`, `lanes` or `approvalClasses`, is refused. Rolling the engine back past the change that
 added `reuse` and `dependsOn` reverts `config.json` with it: the older `validateConfig` refuses both
 as unknown keys.
 "Shipped" is the value in the config file of this repository.
@@ -2761,6 +2761,9 @@ differ.
 | `preflight.maxAgeMinutes`     | integer 5 to 1440                                                     | `60`; shipped `60`                                                         | How long a green verdict still admits a PR once the base tip has moved, counted from when the base it ran on was read; after it the PR gets a new run. On the tip it ran on a green has no time limit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `preflight.maxPendingMinutes` | integer 10 to 240                                                     | `30`; shipped `30`                                                         | The longest a PR waits for a verdict, the wait for a free slot and the one repeat included. After it the PR is admitted without one (`preflight-infra`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `preflight.concurrency`       | integer 1 to 16                                                       | `4`; shipped `4`                                                           | Preflight runs at the same time. On a tick that reads only the batch in flight (`inFlightSnapshot` `batch`), also the most labeled PRs read for a free slot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `approvalClasses.enabled`     | boolean                                                               | required with `approvalClasses`; absent block = off; shipped `false`       | Allows the CLI to apply the queue label when invoked with `approve --class` and the PR passes [approval by class](#approval-by-class).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `approvalClasses.classes`     | non-empty list of `L0` or `L1`                                        | required with `approvalClasses`; shipped `["L0", "L1"]`                    | Which classes the CLI may approve when explicitly invoked with `--class`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `approvalClasses.maxPerRun`   | integer, 1 to 50                                                      | required with `approvalClasses`; shipped `10`                              | The most label attempts in one invocation of `approve --class`. A dry run uses the same cap for its preview.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## CLI
 
@@ -2780,6 +2783,7 @@ npm run queue -- history [--base <branch>] [--limit <n>]
 npm run queue -- history --archive --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--bisections] [--max-snapshots <n>]
 npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>] [--holds <file>]
 npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run] [--include-agent-surface] [--holds <file>]
+npm run queue -- approve --list <file.json> --class [--only 1,3,5] [--dry-run] [--holds <file>]
 npm run queue -- approval-shadow --since <YYYY-MM-DD> [--until <YYYY-MM-DD>] [--base <branch>] [--summary] [--max-snapshots <n>]
 ```
 
@@ -2934,7 +2938,7 @@ refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts
    failed or reports a new high or critical alert (`CodeQL: <summary> — needs the SecNovos
 session`): a new alert lands as an open alert on the release and counts in the CodeQL ratchet. `approve` reads the same file and
    refuses an item held since the list.
-4. Each ready line is numbered and says: own or external; `needs protected-approved`
+4. Each ready line is numbered and shows its approval class, own or external, `needs protected-approved`
    (below); `AGENT SURFACE` (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `llm.txt`,
    `skills/**/SKILL.md`, or a file list GitHub cut short); the CodeQL check when it is not green;
    the open SonarCloud issues of the PR (public `api/issues/search`, `unknown` when it does not
@@ -2958,7 +2962,7 @@ session`): a new alert lands as an open alert on the release and counts in the C
 
 5. API budget. The `gh` token is the owner's, and its hourly REST quota also lands the queue.
    `ready` reads the open PRs of the base in GraphQL pages of 25: state, head, base, 20 labels,
-   mergeable, author, 100 file paths, and the head's check-run rollup (name, status, conclusion of
+   mergeable, author, up to 100 file paths with additions, deletions and change types, and the head's check-run rollup (name, status, conclusion of
    its first 100 runs); no timeline. A page GitHub answers with 502 or 504, or does not answer in
    time, is asked again from the same cursor with 15 PRs, then 10, at most twice, in one attempt each, and the smaller
    size stays for the next pages; a page that still fails ends the reading, and the list is
@@ -2999,6 +3003,61 @@ session`): a new alert lands as an open alert on the release and counts in the C
 The labels go out with the caller's `gh` token, so the `approval` job records the approval for
 that login, as for a label applied by hand. A push after the list changes the head: `approve`
 then refuses that item, and a new `ready` lists the new head.
+
+### Approval by class
+
+Approval by class ships off. A person or session invokes it with
+`npm run queue -- approve --list <file.json> --class` after generating a `ready` list. The
+CLI reads `approvalClasses` from its local `config/merge-queue/config.json` or the file selected
+by `OMNI_QUEUE_CONFIG`. In live mode, the `omni-queue` label admits a PR to the queue for
+landing. Queue startup validates the block. The CLI uses it to decide class approvals.
+
+Both commands use `classifyPull`, defined in
+[`scripts/merge-queue/approval-shadow.mjs`](../../scripts/merge-queue/approval-shadow.mjs).
+The two classes available for this rule are:
+
+- **L0** covers changes confined to eligible documentation, changelog fragments or translated
+  mirrors, as defined by `L0_CLASSES`.
+- **L1** covers low-risk changes of at most 1,000 added and deleted lines combined. Changes
+  to existing tests or allowlists, medium-risk core paths and sensitive paths fall into higher
+  classes under the classifier. L2 and L3 stay with the owner.
+
+`ready` shows the class in the Markdown and writes `class` and `classReasons` for each ready
+item in JSON. The command uses the file metadata in its existing reads. A legacy cache that
+stores only paths can use metadata from the already-read GraphQL page. If that metadata does
+not cover the file list, the item is classified L3 with `file-list-incomplete`. Its placement
+in the ready list follows the usual rules.
+
+`approve --class` considers the selected entries of that list in order. It reads each PR again,
+classifies its current files and requires the same head SHA and base as the list. The head
+branch must belong to this repository and the PR must pass the ownership rule from
+[`ready`](#block-approval-ready-and-approve). The current class must be in the configured set.
+If the list carries a class and the current class differs, the owner gets the item with
+the reason. Lists written before the class fields were added use the fresh classification.
+
+The CLI requires green PR gates, computed mergeability and a clean chain. It leaves drafts,
+held or blocked PRs, PRs with a CodeQL hold, and PRs with open SonarCloud issues or an unavailable
+SonarCloud result for the owner. A release freeze or an open `base-red` issue for the base
+blocks class approval. A protected path on the landing diff when that rule is enabled, an
+unreadable landing diff, or an agent surface also bars class approval. Both
+`--include-agent-surface` and `--allow-codeql-red` are usage errors with `--class`.
+Each skipped item is reported as `left for the owner` with its reason. With class approval
+off, a write invocation exits non-zero. Use `--dry-run` to preview with the configured classes
+and cap, or with L0, L1 and a cap of 10 when the block is absent.
+
+Before applying the label, the CLI posts a comment keyed by
+`<!-- omni-queue:class-approved:<head12> -->`. The authenticated GitHub login and configured
+approvers can supply the existing comment for that head. The CLI then checks the head again
+and appends one JSON line to `class-approvals.jsonl` in the default ready directory
+(`_artifacts/omni-queue/ready/` of the main checkout). The entry contains `time`, `pr`,
+`head` (full SHA), `class`, `reasons`, `listFile` (absolute path), and `actor` (the
+authenticated GitHub login). Only then does the CLI apply `omni-queue`. A comment or local
+record failure leaves the PR unlabeled. An attempted label that fails or is removed because
+the head moved can leave a comment and a local record. A dry run only prints the preview.
+
+To turn class approval off for subsequent runs, set `"enabled": false` in the
+`approvalClasses` block of the config the CLI reads. To take a queued PR out of the queue,
+remove its `omni-queue` label.
 
 ## Shadow mode and live mode
 
@@ -4518,7 +4577,8 @@ configuration always go back together. The keys the latest series of pull reques
 `deterministicChecks`, `batch.windowFloor`, `lanes.maxConsecutive`, `batch.onRed`,
 `protectedSurfaceFromBase`, `confirmedRetryChecks`, `confirmedRetryProof`, `reuse`, `dependsOn`,
 `parallel`, `snapshotConcurrency`, `inFlightSnapshot`, `localConflictCheck`,
-`landingProtectedCheck` and `preflight`: the code from before the series refuses each of them.
+`landingProtectedCheck`, `preflight` and `approvalClasses`: the code from before the series
+refuses each of them.
 `snapshotConcurrency` is shipped at its default (4), `inFlightSnapshot` at `batch`,
 `localConflictCheck` at `true`, `landingProtectedCheck` at `true` and `confirmedRetryProof` at
 `false`: to go back to the code before them, delete the five from the config with the rollback
@@ -4666,8 +4726,7 @@ Rolling forward again goes the same way: the release rulesets absent (re-apply t
 [Cut-over and rollback](#cut-over-and-rollback), step 6) or the head blessed while a queue runs,
 and the state edited first, by the column "Before rolling forward again".
 
-What the re-runs, the adaptive batch, the lanes, the health checks and the final fix wave added to
-the state, and what the code before them does with each:
+State and configuration additions and what the code before each addition does with them:
 
 | Added                                                                  | The code before it                                                                                | Before rolling back                                                                                                                                                                                                                                    | Before rolling forward again                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4690,6 +4749,7 @@ the state, and what the code before them does with each:
 | stored withdrawals as work                                             | does not visit a base whose only work is a stored withdrawal, nor does its watchdog judge it      | nothing more than step 1, which empties both lists                                                                                                                                                                                                     | nothing                                                                                                                                                                       |
 | `preflight-red` and `preflight-infra` events                           | refuses the document                                                                              | remove them                                                                                                                                                                                                                                            | nothing                                                                                                                                                                       |
 | `preflight`, `preflightStats`                                          | carries them along unread; its ref cleanup deletes the preflight refs                             | nothing                                                                                                                                                                                                                                                | nothing: the first tick prunes or deletes the entries; remove `preflightStats` to count from zero                                                                             |
+| `approvalClasses` config block                                         | refuses the config because the key is unknown, even when disabled                                 | remove the block with the code rollback                                                                                                                                                                                                                | restore the block with `enabled: false`                                                                                                                                       |
 
 `pr-checks-not-green` is never stored, so it needs nothing; nor are `preflight-pending` and
 `preflight-red` (the reasons: the `preflight-red` event is the row above).
