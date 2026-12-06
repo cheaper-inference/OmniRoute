@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 24,
-    "ciRuns": 24,
+    "batchSeq": 25,
+    "ciRuns": 25,
     "landedPrs": 32,
     "landedBatches": 20,
     "redBatches": 3,
@@ -1368,9 +1368,55 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47675560721"
+    },
+    {
+      "at": "2026-12-06T17:11:59.446Z",
+      "type": "batch-started",
+      "batchId": "b25",
+      "prs": [
+        22313
+      ],
+      "sha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
+      "detail": "1 PR(s) on 2ba9e79fcb78; window 6; stacked on b24, compared with e6bce671ba45",
+      "labeledAt": {
+        "22313": "2026-12-06T17:11:04Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47677568425"
     }
   ],
-  "updatedAt": "2026-12-06T16:58:57.841Z",
+  "updatedAt": "2026-12-06T17:12:01.141Z",
   "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T16:58:52.041Z"
+  "lastFullReadAt": "2026-12-06T17:11:32.489Z",
+  "stack": [
+    {
+      "batchId": "b25",
+      "candidateRef": "omni-queue/release-v3.8.56/b25-4b0c84f65ed5",
+      "candidateSha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
+      "baseSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
+      "compareSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
+      "treeSha": "231ba9035b397a9c6e9af354939a20e97a86a897",
+      "prs": [
+        {
+          "n": 22313,
+          "head": "701e073993857c2ac5b78dab54ced7892642debb",
+          "title": "fix(startup): log the model-catalog warmup as skipped when /v1/models requires auth",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T17:11:04Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22282,
+          "head": "da3355c41e1ad92cce9acb7ff0bb4e1db2e0d42e",
+          "title": "chore(ci): run the whole-tree gates in the fast job of a queue candidate",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T16:48:00Z"
+        }
+      ],
+      "startedAt": "2026-12-06T17:11:55.300Z",
+      "status": "testing"
+    }
+  ]
 }
