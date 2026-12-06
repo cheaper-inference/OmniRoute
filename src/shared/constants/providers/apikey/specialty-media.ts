@@ -162,13 +162,11 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     icon: "sort",
     color: "#111827",
     textIcon: "AF",
-    website:
-      "https://assetfeed.com/models?utm_source=cheaper-inference-omniroute&utm_medium=integration",
+    website: "https://assetfeed.com/models",
     authHint:
       "Bearer API key from assetfeed.com/api-keys for the AssetFeed embeddings and rerank APIs.",
     notice: {
-      apiKeyUrl:
-        "https://assetfeed.com/api-keys?utm_source=cheaper-inference-omniroute&utm_medium=integration",
+      apiKeyUrl: "https://assetfeed.com/api-keys",
     },
   },
   "jina-ai": {
