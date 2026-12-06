@@ -58,7 +58,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { classifyPull, TIERS } from "./approval-shadow.mjs";
-import { isManagedBase } from "./config.mjs";
+import { isManagedBase, validateConfig } from "./config.mjs";
 import { readLandingFiles } from "./github.mjs";
 import {
   BASE_RED_LABEL,
@@ -104,6 +104,7 @@ const CODEQL_CHECK = "CodeQL";
 const SONAR_API = "https://sonarcloud.io/api/issues/search";
 const SONAR_TIMEOUT_MS = 10_000;
 const CLASS_PREVIEW_DEFAULTS = { classes: ["L0", "L1"], maxPerRun: 10 };
+const CLASS_POLICY_FILE = "config/merge-queue/config.json";
 const PROBE_IDENTITY = { name: "omni-queue ready", email: "ready@omni-queue.invalid" };
 
 const lower = (s) => String(s ?? "").toLowerCase();
@@ -1657,12 +1658,58 @@ async function approveByClass(ctx, list, chosen, env, policy, actor) {
   return failed ? 1 : 0;
 }
 
+/** True when the local block and the default-branch block disagree on enabled, classes or maxPerRun. */
+function classPolicyDiffers(local, remote) {
+  const localClasses = local?.classes ?? [];
+  const remoteClasses = remote.classes ?? [];
+  return (
+    local?.enabled !== remote.enabled ||
+    local?.maxPerRun !== remote.maxPerRun ||
+    localClasses.length !== remoteClasses.length ||
+    localClasses.some((tier, index) => tier !== remoteClasses[index])
+  );
+}
+
+/**
+ * The class policy of the repository's default branch, read once (contents API, ref omitted).
+ * Returns null when the block is off or absent. Throws when the file cannot be used.
+ */
+async function defaultBranchClassPolicy(ctx) {
+  let file;
+  try {
+    file = await ctx.gh.getFileContent(CLASS_POLICY_FILE);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`approval by class could not read the default branch policy: ${message}`);
+  }
+  if (!file?.content) {
+    throw new Error(
+      `approval by class could not read the default branch policy: ${CLASS_POLICY_FILE} is absent on the default branch`
+    );
+  }
+  let raw;
+  try {
+    raw = JSON.parse(file.content);
+  } catch {
+    throw new Error(
+      `approval by class could not read the default branch policy: ${CLASS_POLICY_FILE} is not JSON`
+    );
+  }
+  const result = validateConfig(raw);
+  if (!result.ok) {
+    throw new Error(
+      `approval by class could not read the default branch policy: ${result.errors[0]}`
+    );
+  }
+  return result.config.approvalClasses?.enabled === true ? result.config.approvalClasses : null;
+}
+
 /** Apply the owner's block or check each selected PR against the opt-in class policy. */
 export async function cmdApproveList(ctx) {
   const { config, flags, out, err } = ctx;
   if (!flags.list) throw ctx.usage("approve needs --list <ready list .json>");
   const dry = Boolean(flags["dry-run"]);
-  const policy = config.approvalClasses ?? CLASS_PREVIEW_DEFAULTS;
+  let policy = config.approvalClasses ?? CLASS_PREVIEW_DEFAULTS;
   let classActor;
   if (flags.class) {
     for (const flag of ["include-agent-surface", "allow-codeql-red"]) {
@@ -1695,6 +1742,24 @@ export async function cmdApproveList(ctx) {
         );
         return 1;
       }
+      let remote;
+      try {
+        remote = await defaultBranchClassPolicy(ctx);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        err(`${message}: nothing labeled`);
+        return 1;
+      }
+      if (!remote) {
+        err("approval by class is off on the default branch: nothing labeled");
+        return 1;
+      }
+      if (classPolicyDiffers(config.approvalClasses, remote)) {
+        out(
+          `approval by class: using the default branch policy (classes ${remote.classes.join(", ")}; maxPerRun ${remote.maxPerRun}); the local file differs`
+        );
+      }
+      policy = remote;
     }
     if (dry && policy.enabled !== true) out("Preview if class approval were on (no writes).");
   }

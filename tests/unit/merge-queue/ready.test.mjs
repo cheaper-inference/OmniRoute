@@ -158,6 +158,14 @@ function fakeChain(fake, verdict = () => ({ clean: true, skipped: [] })) {
 async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
   const fake = await startFakeGitHub({ token: "ready-token", now: () => NOW });
   t.after(() => fake.close());
+  // A real --class run reads this file from the default branch. Seed it only when the local
+  // policy is on, so those tests exercise the matching case unless they publish another file.
+  if (cliConfig.approvalClasses?.enabled === true) {
+    fake.commitFiles({
+      branch: fake.repoInfo.default_branch,
+      files: { "config/merge-queue/config.json": JSON.stringify(cliConfig) },
+    });
+  }
   let tip = TIP;
   fake.refs.set(`heads/${BASE}`, tip);
   const resolver = graphqlFrom(fake, () => tip);
@@ -1016,6 +1024,16 @@ const classWrites = (fake) =>
   );
 const approveClass = (list, ...args) => ["approve", "--list", list, "--class", ...args];
 const classAudit = (ctx) => readFileSync(auditPath(ctx), "utf8").trim().split("\n").map(JSON.parse);
+const POLICY_PATH = "/contents/config/merge-queue/config.json";
+const policyReads = (fake, from = 0) =>
+  fake.requests.slice(from).filter((r) => r.method === "GET" && r.path === POLICY_PATH);
+const publishDefaultPolicy = (fake, cfg) =>
+  fake.commitFiles({
+    branch: fake.repoInfo.default_branch,
+    files: { "config/merge-queue/config.json": JSON.stringify(cfg) },
+  });
+const differsLine = (classes, maxPerRun) =>
+  `approval by class: using the default branch policy (classes ${classes.join(", ")}; maxPerRun ${maxPerRun}); the local file differs`;
 
 test("approve --class: shipped and absent policy are off, and dry-run previews without writes", async (t) => {
   const { approvalClasses: _, ...oldConfig } = config;
@@ -1468,6 +1486,120 @@ test("approve --class gives two pull requests with the same head different token
   const second = tokenFor(11, head);
   assert.notEqual(first, second);
   assert.deepEqual(labelPosts(ctx.fake), [`10:omni-queue,${first}`, `11:omni-queue,${second}`]);
+});
+
+test("approve --class refuses when the default branch has approval by class off", async (t) => {
+  const local = classConfig();
+  const ctx = await setup(t, { config: local });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, {
+    ...local,
+    approvalClasses: { ...local.approvalClasses, enabled: false },
+  });
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(
+    ctx.lines.err.join("\n"),
+    /approval by class is off on the default branch: nothing labeled/
+  );
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(
+    ctx.fake.requests.slice(before).filter((r) => r.method !== "GET"),
+    []
+  );
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class refuses when the default branch policy cannot be read", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  ctx.fake.inject({ method: "GET", path: POLICY_PATH, status: 403, times: 2 });
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(
+    ctx.lines.err.join("\n"),
+    /approval by class could not read the default branch policy:.*nothing labeled/
+  );
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(
+    ctx.fake.requests.slice(before).filter((r) => r.method !== "GET"),
+    []
+  );
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.err.join("\n"), /could not read the default branch policy/);
+});
+
+test("approve --class uses the default branch classes and maxPerRun when the local file differs", async (t) => {
+  const ctx = await setup(t, { config: classConfig(10, ["L0"]) });
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, classConfig(10, ["L0", "L1"]));
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(10), classPost(11)]);
+  assert.deepEqual(
+    ctx.lines.out.filter((line) => line.includes("using the default branch policy")),
+    [differsLine(["L0", "L1"], 10)]
+  );
+  assert.equal(policyReads(ctx.fake).length, 1);
+  assert.equal(policyReads(ctx.fake)[0].query.ref, undefined);
+
+  const capped = await setup(t, { config: classConfig(10) });
+  readyPull(capped.fake, 10);
+  readyPull(capped.fake, 11, { files: ["README.md"] });
+  const cappedList = await readyList(capped);
+  publishDefaultPolicy(capped.fake, classConfig(1));
+  assert.equal(await capped.run(approveClass(cappedList)), 0, capped.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(capped.fake), [classPost(10)]);
+  assert.ok(capped.lines.out.some((line) => line.includes("maxPerRun (1)")));
+  assert.deepEqual(
+    capped.lines.out.filter((line) => line.includes("using the default branch policy")),
+    [differsLine(["L0", "L1"], 1)]
+  );
+  assert.equal(policyReads(capped.fake).length, 1);
+});
+
+test("approve --class reads the matching default branch policy once and does not say it differs", async (t) => {
+  const local = classConfig();
+  const ctx = await setup(t, { config: local });
+  readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, local);
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(10)]);
+  assert.equal(policyReads(ctx.fake).length, 1);
+  assert.equal(policyReads(ctx.fake)[0].query.ref, undefined);
+  assert.equal(
+    ctx.lines.out.some((line) => line.includes("using the default branch policy")),
+    false
+  );
+});
+
+test("approve --class preview stays on the local policy and does not read the default branch", async (t) => {
+  const ctx = await setup(t, { config: classConfig(10, ["L0"]) });
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  publishDefaultPolicy(ctx.fake, classConfig(1, ["L1"]));
+  const before = ctx.fake.requests.length;
+  assert.equal(await ctx.run(approveClass(list, "--dry-run")), 0);
+  const during = ctx.fake.requests.slice(before);
+  assert.deepEqual(
+    during.filter((r) => r.method !== "GET"),
+    []
+  );
+  assert.deepEqual(policyReads(ctx.fake, before), []);
+  const out = ctx.lines.out.join("\n");
+  assert.match(out, /#11 .*would apply omni-queue.*L0/);
+  assert.match(out, /#10: left for the owner.*L1 \(low-risk\)/);
+  assert.equal(out.includes("using the default branch policy"), false);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
 });
 
 test("approve --class leaves the item for the owner when repository label creation fails", async (t) => {
