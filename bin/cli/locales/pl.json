@@ -1307,7 +1307,7 @@
     "scaffold": "Wygeneruj szablon nowej wtyczki"
   },
   "launch": {
-    "description": "Uruchom Claude Code skonfigurowany do pracy z OmniRoute (lokalnym lub zdalnym, z --profile)",
+    "description": "Uruchom narzędzie AI do programowania skierowane na OmniRoute: omniroute launch <tool> (Claude Code, jeśli nie podano nazwy narzędzia)",
     "token": "Token, który klient Claude powinien wysyłać (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute jest nieosiągalny na porcie {port}. Uruchom go poleceniem 'omniroute serve'.",
     "notFound": "Nie znaleziono CLI 'claude' w PATH.",

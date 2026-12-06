@@ -1307,7 +1307,7 @@
     "scaffold": "Ƙirƙiri samfurin farko na sabon plugin"
   },
   "launch": {
-    "description": "Ƙaddamar da Claude Code da aka nuna masa OmniRoute (na gida ko na nesa, tare da --profile)",
+    "description": "Ƙaddamar da kayan aikin rubuta lamba na AI da aka danganta da OmniRoute: omniroute launch <tool> (Claude Code idan ba a ambaci wani kayan aiki ba)",
     "token": "Token da ya kamata abokin cinikin Claude ya aika (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Ba a iya isa ga OmniRoute a {port}. Fara shi da 'omniroute serve'.",
     "notFound": "Ba a sami CLI na 'claude' a PATH ba.",
