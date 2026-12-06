@@ -2,7 +2,34 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b6",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b6-795ea66522ad",
+    "candidateSha": "795ea66522ad82a475e5b3707b5e829269941ec0",
+    "baseSha": "4d428dbfd74872e3d76f6dfeaf2716666641a9b1",
+    "treeSha": "f43aefdcc12963268ba07be7f31b42ff411d0b63",
+    "prs": [
+      {
+        "n": 22235,
+        "head": "93b83ab83c2fcaa5a9078c6d233ed6d78dd503df",
+        "title": "docs(radar): document the static signed host and the feed contract",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T00:57:39Z"
+      },
+      {
+        "n": 22255,
+        "head": "e7e0ff8357db999b5e20791871a6aacdc4bf80db",
+        "title": "fix(usage): price the claude-*-5.5 models on Cheaper Inference (KEA-9953)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T00:57:43Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T01:13:42.703Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "4d428dbfd74872e3d76f6dfeaf2716666641a9b1",
@@ -44,8 +71,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 5,
-    "ciRuns": 5,
+    "batchSeq": 6,
+    "ciRuns": 6,
     "landedPrs": 6,
     "landedBatches": 5,
     "redBatches": 1,
@@ -333,7 +360,25 @@
       ],
       "sha": "4d428dbfd74872e3d76f6dfeaf2716666641a9b1",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47574420081"
+    },
+    {
+      "at": "2026-12-06T01:13:45.841Z",
+      "type": "batch-started",
+      "batchId": "b6",
+      "prs": [
+        22235,
+        22255
+      ],
+      "sha": "795ea66522ad82a475e5b3707b5e829269941ec0",
+      "detail": "2 PR(s) on 4d428dbfd748; window 6",
+      "labeledAt": {
+        "22235": "2026-12-06T00:57:39Z",
+        "22255": "2026-12-06T00:57:43Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47591919781"
     }
   ],
-  "updatedAt": "2026-12-06T00:58:13.657Z"
+  "updatedAt": "2026-12-06T01:13:47.240Z"
 }
