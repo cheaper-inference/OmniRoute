@@ -565,8 +565,7 @@ async function startAntigravityGoTls(): Promise<void> {
   await import("@/shared/utils/featureFlags");
   const { startAntigravityGoTlsAtBoot } =
     await import("@omniroute/open-sse/utils/antigravityGoTlsStartup.ts");
-  // Next standalone sets cwd to the app package; the dev launcher uses the repo root.
-  await startAntigravityGoTlsAtBoot(process.cwd());
+  await startAntigravityGoTlsAtBoot();
 }
 
 export async function registerNodejs(): Promise<void> {

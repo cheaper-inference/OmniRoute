@@ -1,7 +1,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { ChildProcess, execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -516,7 +516,7 @@ test("only enabled boot can launch the sidecar; requests cannot start or restart
   assert.ok(address && typeof address === "object");
   let launches = 0;
   const launch = (binaryPath: string) => {
-    assert.equal(binaryPath, binary);
+    assert.equal(binaryPath, realpathSync(binary));
     launches++;
     const stdin = new PassThrough();
     const stdout = new PassThrough();

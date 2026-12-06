@@ -1,7 +1,7 @@
 import { spawn, type ChildProcessByStdio } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { realpathSync, statSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import { z } from "zod";
@@ -14,6 +14,8 @@ import { isRegisteredFeatureFlagEnabled } from "./registeredFeatureFlag.ts";
 
 type SidecarProcess = ChildProcessByStdio<Writable, Readable, null>;
 const readySchema = z.object({ port: z.number().int().min(1).max(65535) });
+const APP_ROOT_KEY = Symbol.for("omniroute.appRoot");
+const resolvedBinaryPaths = new Map<string, string | null>();
 let starting: Promise<void> | undefined;
 let sidecar: SidecarProcess | undefined;
 
@@ -26,6 +28,42 @@ export function antigravityGoTlsPackagePath(appRoot: string): string {
     "build",
     process.platform === "win32" ? "antigravity-go-tls.exe" : "antigravity-go-tls"
   );
+}
+
+function getAppRoot(): string | undefined {
+  const configuredRoot = (globalThis as { [APP_ROOT_KEY]?: string })[APP_ROOT_KEY];
+  if (configuredRoot) return configuredRoot;
+
+  // Standalone Next embeds its config and skips next.config.mjs at runtime.
+  const entry = process.argv[1];
+  if (!process.env.__NEXT_PRIVATE_STANDALONE_CONFIG || !entry || !isAbsolute(entry)) return;
+  try {
+    const server = realpathSync(entry);
+    if (["server.js", "server-ws.mjs"].includes(basename(server))) return dirname(server);
+  } catch {
+    // Missing entry point: leave the optional sidecar disabled.
+  }
+}
+
+function findPackagedBinary(appRoot: string): string | null {
+  try {
+    const root = realpathSync(appRoot);
+    const binary = realpathSync(antigravityGoTlsPackagePath(root));
+    const fromRoot = relative(root, binary);
+    if (fromRoot === ".." || fromRoot.startsWith(`..${sep}`) || isAbsolute(fromRoot)) return null;
+    return statSync(binary).isFile() ? binary : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveAntigravityGoBinaryPath(appRoot = getAppRoot()): string | null {
+  if (!appRoot || !isAbsolute(appRoot)) return null;
+  const cached = resolvedBinaryPaths.get(appRoot);
+  if (cached !== undefined) return cached;
+  const binary = findPackagedBinary(appRoot);
+  resolvedBinaryPaths.set(appRoot, binary);
+  return binary;
 }
 
 function readPort(line: string): number | undefined {
@@ -79,12 +117,12 @@ async function openSidecar(binaryPath: string, launch: typeof spawnSidecar): Pro
 
 /** Called during server boot. Request code can only read the published endpoint. */
 export async function startAntigravityGoTlsAtBoot(
-  appRoot: string,
+  appRoot?: string,
   launch = spawnSidecar
 ): Promise<void> {
   if (!isRegisteredFeatureFlagEnabled(ANTIGRAVITY_GO_TLS_FLAG)) return;
-  const binaryPath = antigravityGoTlsPackagePath(appRoot);
-  if (!existsSync(binaryPath)) return;
+  const binaryPath = resolveAntigravityGoBinaryPath(appRoot);
+  if (!binaryPath) return;
   starting ??= openSidecar(binaryPath, launch).catch(() => {
     console.warn("[AntigravityGoTls] Sidecar startup failed");
   });
