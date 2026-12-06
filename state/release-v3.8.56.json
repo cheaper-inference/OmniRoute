@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b19",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b19-fe155d0b6dfd",
+    "candidateSha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
+    "baseSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
+    "treeSha": "dbecd673d79368777d1d25a6d3bb82df4568f69b",
+    "prs": [
+      {
+        "n": 22297,
+        "head": "26d275254c3b135e96711203a7e275422ad23f7b",
+        "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T14:06:14Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T14:15:13.377Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 18,
-    "ciRuns": 18,
+    "batchSeq": 19,
+    "ciRuns": 19,
     "landedPrs": 27,
     "landedBatches": 15,
     "redBatches": 3,
@@ -1097,8 +1117,24 @@
       ],
       "sha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47653341800"
+    },
+    {
+      "at": "2026-12-06T14:15:18.235Z",
+      "type": "batch-started",
+      "batchId": "b19",
+      "prs": [
+        22297
+      ],
+      "sha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
+      "detail": "1 PR(s) on 6d5d7a7bcf43; window 6",
+      "labeledAt": {
+        "22297": "2026-12-06T14:06:14Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47659670125"
     }
   ],
-  "updatedAt": "2026-12-06T13:10:26.180Z",
+  "updatedAt": "2026-12-06T14:15:19.566Z",
   "batchWindow": 6
 }
