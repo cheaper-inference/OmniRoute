@@ -64,6 +64,7 @@ import {
   BASE_RED_LABEL,
   FREEZE_LABEL,
   baseRedTitle,
+  commentMarker,
   isProtectedPath,
   isSha,
   sanitizeBase,
@@ -777,46 +778,31 @@ function itemClass(config, pull, snapshot, manifest, landing) {
  * its file list, its check runs and its landing diff (landingOf). `ctx.chain` decides the chain
  * (null skips it).
  * @returns {Promise<{ready: boolean, reasons: {code: string, detail: string}[], item: object,
- *   files: string[], pull: object, recheckPull?: Function}>}
+ *   files: string[], pull: object, landing: object|null}>}
  */
 export async function assessPull(ctx, n, env) {
   const { gh, config, eligibility } = ctx;
   const classDetails = ctx.flags?.class === true;
-  const withHeadRepository = (raw) => ({
-    ...raw,
-    crossRepo: raw.headRepoFullName !== `${gh.owner}/${gh.repo}`,
-  });
   const raw = await gh.getPull(n);
-  const pull = withHeadRepository(raw);
+  const pull = { ...raw, crossRepo: raw.headRepoFullName !== `${gh.owner}/${gh.repo}` };
   const [manifest, checkRuns, landing] = await Promise.all([
     classDetails ? gh.listPullFileManifest(n, { classDetails }) : gh.listPullFileManifest(n),
     gh.listCheckRuns(pull.headSha),
     landingOf(ctx, env, pull),
   ]);
   const prChecks = await readPrGates(gh, eligibility, config, pull, checkRuns);
-  const review = (current) => {
-    const snapshot = snapshotOf(current, manifest.files, manifest.listed, prChecks, landing);
-    const judged = judgeSnapshot(ctx, env, snapshot);
-    const reasons = [...judged.reasons];
-    const held = holdReason(config, ctx.holds, current);
-    if (held) reasons.push({ code: "held", detail: held });
-    const item = itemOf(ctx, current, snapshot, judged, checkRuns, landing);
-    if (classDetails) Object.assign(item, itemClass(config, current, snapshot, manifest, landing));
-    return { ready: reasons.length === 0, reasons, item, files: manifest.files, pull: current };
-  };
-  const res = review(pull);
-  if (res.ready && ctx.chain) {
+  const snapshot = snapshotOf(pull, manifest.files, manifest.listed, prChecks, landing);
+  const judged = judgeSnapshot(ctx, env, snapshot);
+  const reasons = [...judged.reasons];
+  const held = holdReason(config, ctx.holds, pull);
+  if (held) reasons.push({ code: "held", detail: held });
+  const item = itemOf(ctx, pull, snapshot, judged, checkRuns, landing);
+  if (classDetails) Object.assign(item, itemClass(config, pull, snapshot, manifest, landing));
+  if (reasons.length === 0 && ctx.chain) {
     const chain = chainReason(ctx, env, pull, manifest.files);
-    if (chain) {
-      res.reasons.push(chain);
-      res.ready = false;
-    }
+    if (chain) reasons.push(chain);
   }
-  if (classDetails) {
-    // Reuse the same judgment on the PR metadata read just before the label is written.
-    res.recheckPull = (current) => review(withHeadRepository(current));
-  }
-  return res;
+  return { ready: reasons.length === 0, reasons, item, files: manifest.files, pull, landing };
 }
 
 /** The cheap rules over a GraphQL lite pull (no REST): its reasons, [] when it may be ready. */
@@ -1286,9 +1272,13 @@ function refusal(ctx, list, item, res) {
     return `it now targets ${res.pull.baseRef}, the list was made for ${list.base}`;
   }
   if (res.item.headSha !== item.headSha) {
-    return `head is ${short(res.item.headSha)}, the list approved ${short(item.headSha)}`;
+    const prefix = ctx.flags.class ? "head moved: " : "";
+    return `${prefix}head is ${short(res.item.headSha)}, the list approved ${short(item.headSha)}`;
   }
   if (!res.ready) return res.reasons.map((r) => `${r.code}: ${r.detail}`).join("; ");
+  if (ctx.flags.class && !ctx.flags["dry-run"] && touchesAgentSurface(res.landing?.files ?? [])) {
+    return "touches an agent surface on the landing diff";
+  }
   if (res.item.agentSurface && !ctx.flags["include-agent-surface"]) {
     if (ctx.flags.class) return "touches an agent surface or the file list is incomplete";
     return "touches an agent surface now: needs --include-agent-surface";
@@ -1321,15 +1311,13 @@ function refusal(ctx, list, item, res) {
  * never named. Returns {ok: true} or {ok: false, why, left}: `left` = the labels this call applied
  * that are still on the PR (a failed label or a failed removal).
  */
-async function labelPinned(ctx, item, labels, beforeWrite = null) {
+async function labelPinned(ctx, item, labels) {
   const { gh } = ctx;
   const headNow = async () => (await gh.getPull(item.number)).headSha;
   const moved = (sha) =>
     `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
   const before = await gh.getPull(item.number);
   if (before.headSha !== item.headSha) return { ok: false, why: moved(before.headSha), left: [] };
-  const why = beforeWrite?.(before);
-  if (why) return { ok: false, why, left: [] };
   const applied = [];
   try {
     for (const label of labels) {
@@ -1373,34 +1361,23 @@ function rememberLabel(env, item, res) {
   env.heads[item.number] = item.headSha;
 }
 
-async function commentClassApproval(ctx, item, actor, tier, reasons) {
+async function commentClassApproval(ctx, item, key, tier, reasons) {
   const head = short(item.headSha);
   const body =
     `Queued under approval class ${tier} (${reasons.join(", ")}): a pull request of this repository with green gates, ` +
     "no CodeQL hold, no open Sonar issue, no protected path and no agent surface, " +
     `at head ${head}. Rule: docs/ops/OMNI_QUEUE.md, "Approval by class". ` +
-    "To take it out of the queue, remove the `omni-queue` label.";
+    "To take it out of the queue, remove the \`omni-queue\` label.";
+  let posted;
   try {
-    await ctx.gh.commentOnce(item.number, `class-approved:${head}`, body, {
-      actorLogin: actor,
-      alsoLogins: ctx.config.approvers,
-      markerFirst: true,
-    });
+    ({ posted } = await ctx.gh.commentOnce(item.number, key, body));
   } catch (error) {
     throw new Error(`class approval comment failed: ${error.message}`);
   }
+  if (!posted) throw new Error("class approval comment marker already exists");
 }
 
-function appendClassApproval(ctx, item, actor, tier, reasons) {
-  const record = {
-    time: ctx.now(),
-    pr: item.number,
-    head: item.headSha,
-    class: tier,
-    reasons,
-    listFile: resolve(ctx.flags.list),
-    actor,
-  };
+function appendClassApproval(ctx, record) {
   try {
     mkdirSync(ctx.readyDir, { recursive: true });
     appendFileSync(join(ctx.readyDir, "class-approvals.jsonl"), `${JSON.stringify(record)}\n`, {
@@ -1412,65 +1389,187 @@ function appendClassApproval(ctx, item, actor, tier, reasons) {
   }
 }
 
+async function classAssessment(ctx, list, item, env, policy) {
+  const { gh } = ctx;
+  const res = await assessPull(ctx, item.number, env);
+  const why = classRefusal(ctx, list, item, res, policy);
+  if (why) return { res, why };
+  const sonar = await sonarOf(ctx.fetchFn, { owner: gh.owner, repo: gh.repo, n: item.number });
+  return {
+    res,
+    why:
+      sonar.open === 0
+        ? null
+        : sonar.open > 0
+          ? `Sonar has ${sonar.open} open issue(s)`
+          : "Sonar could not be verified",
+  };
+}
+
+function blockedBase(base, blockers) {
+  const named = blockers.map((b) => `${b.code} #${b.issue}`).join(", ");
+  return `${base} is blocked (${named})`;
+}
+
+/** Re-read the entire assessment, including the chain and its base tip, after the comment. */
+async function reassessClass(ctx, list, item, policy, first) {
+  const env = await baseEnv(ctx, list.base);
+  if (env.blockers.length) throw new Error(blockedBase(list.base, env.blockers));
+  if (env.batch.stopped) throw new Error(`could not read every open PR: ${env.batch.stopped}`);
+  prepareChain(ctx, env, list.base, [{ n: item.number, head: item.headSha }]);
+  const fresh = { ...ctx, holds: ctx.reloadHolds() };
+  const { res, why } = await classAssessment(fresh, list, item, env, policy);
+  if (why) throw new Error(why);
+  if (
+    res.item.class !== first.class ||
+    res.item.classReasons.join(", ") !== first.classReasons.join(", ")
+  ) {
+    throw new Error(
+      `classification changed since the comment (now ${res.item.class}: ${res.item.classReasons.join(", ")})`
+    );
+  }
+}
+
+async function verifyClassHead(gh, item, repoPath) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    let head;
+    try {
+      const { data } = await gh.request("GET", `${repoPath}/pulls/${item.number}`, {
+        retry: false,
+      });
+      head = data?.head?.sha;
+    } catch {
+      continue;
+    }
+    if (!isSha(head)) continue;
+    if (head === item.headSha) return;
+    throw new Error(`head moved to ${short(head)} while labeling (listed ${short(item.headSha)})`);
+  }
+  throw new Error("could not verify the head after 3 attempts");
+}
+
+async function removeClassLabel(ctx, item, reason) {
+  try {
+    await ctx.gh.removeLabel(item.number, ctx.config.label);
+    return `${reason}; the ${ctx.config.label} label was removed again`;
+  } catch (error) {
+    return `${reason}; FAILED TO REMOVE ${ctx.config.label}, CHECK #${item.number} MANUALLY: ${error.message}`;
+  }
+}
+
+/**
+ * A fresh comment ties each attempt to the head seen by the CLI. The label POST has no head
+ * precondition, so verify its result and compensate on a failed or ambiguous write.
+ */
+async function attemptClassLabel(ctx, list, item, policy, actor, first, onLabelPost) {
+  const { gh, config, out } = ctx;
+  const time = ctx.now();
+  const stamp = new Date(time)
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
+  const commentKey = `class-approved:${short(item.headSha)}:${stamp}`;
+  const { class: tier, classReasons: reasons } = first;
+  await commentClassApproval(ctx, item, commentKey, tier, reasons);
+
+  // commentOnce intentionally returns no comment ID. Use the exact actor and marker to find
+  // the comment we just wrote, for its server timestamp and for cleanup after a refusal.
+  const marker = commentMarker(commentKey);
+  const findComment = async () =>
+    (await gh.listIssueComments(item.number)).find(
+      (entry) => entry.author === actor && entry.body.endsWith(`\n\n${marker}`)
+    );
+  let comment;
+  let postAttempted = false;
+  const record = {
+    time,
+    pr: item.number,
+    head: item.headSha,
+    class: tier,
+    reasons,
+    listFile: resolve(ctx.flags.list),
+    actor,
+    commentKey,
+  };
+  const auditOutcome = (reason) =>
+    appendClassApproval(ctx, {
+      ...record,
+      time: ctx.now(),
+      event: "outcome",
+      outcome: reason ? "not-labeled" : "labeled",
+      ...(reason ? { reason } : {}),
+    });
+
+  try {
+    appendClassApproval(ctx, { ...record, event: "attempt" });
+    comment = await findComment();
+    const created = Date.parse(comment?.createdAt);
+    if (!Number.isFinite(created))
+      throw new Error("class approval comment creation time could not be verified");
+    await reassessClass(ctx, list, item, policy, first);
+    if (
+      Math.max(Date.parse(ctx.now()) - created, Date.parse(ctx.now()) - Date.parse(time)) > 60_000
+    ) {
+      throw new Error("class approval comment is more than 60 seconds old");
+    }
+    const repoPath = `/repos/${gh.owner}/${gh.repo}`;
+    postAttempted = true;
+    onLabelPost();
+    // Do not replay a timed-out POST after the freshness window, or after it already applied.
+    await gh.request("POST", `${repoPath}/issues/${item.number}/labels`, {
+      body: { labels: [config.label] },
+      retry: false,
+    });
+    await verifyClassHead(gh, item, repoPath);
+    auditOutcome(null);
+  } catch (error) {
+    let reason = sanitizeTitle(String(error?.message ?? error));
+    if (postAttempted) reason = await removeClassLabel(ctx, item, reason);
+    try {
+      comment ??= await findComment();
+      if (!comment) throw new Error("could not find the posted comment");
+      await gh.deleteIssueComment(comment.id);
+    } catch (cleanupError) {
+      reason += `; could not delete the class approval comment: ${cleanupError.message}`;
+    }
+    try {
+      auditOutcome(reason);
+    } catch (auditError) {
+      out(`#${item.number}: could not record the outcome — ${auditError.message}`);
+    }
+    throw new Error(reason);
+  }
+}
+
 /** Same assessment as block approval, with class-only vetoes and a per-run write limit. */
-async function approveByClass(ctx, list, chosen, env, policy) {
+async function approveByClass(ctx, list, chosen, env, policy, actor) {
   const { gh, config, flags, out } = ctx;
   const dry = Boolean(flags["dry-run"]);
   const left = (item, why) => out(`#${item.number}: left for the owner — ${why}`);
   let used = 0;
   let failed = false;
-  let actor;
   for (const item of chosen) {
     try {
-      const res = await assessPull(ctx, item.number, env);
-      const why = classRefusal(ctx, list, item, res, policy);
+      const { res, why } = await classAssessment(ctx, list, item, env, policy);
       if (why) {
         left(item, why);
-        continue;
-      }
-      const sonar = await sonarOf(ctx.fetchFn, { owner: gh.owner, repo: gh.repo, n: item.number });
-      if (sonar.open !== 0) {
-        left(
-          item,
-          sonar.open > 0 ? `Sonar has ${sonar.open} open issue(s)` : "Sonar could not be verified"
-        );
         continue;
       }
       if (used >= policy.maxPerRun) {
         left(item, `reached approvalClasses.maxPerRun (${policy.maxPerRun})`);
         continue;
       }
-      const { class: tier, classReasons } = res.item;
+      const tier = res.item.class;
       const line = `#${item.number} @ ${short(item.headSha)}`;
       if (dry) {
         used += 1;
         out(`${line}: would apply ${config.label} (class ${tier})`);
       } else {
         const { blockers } = await baseBlockers(gh, ctx.eligibility, list.base);
-        if (blockers.length) {
-          const named = blockers.map((b) => `${b.code} #${b.issue}`).join(", ");
-          left(item, `${list.base} is blocked (${named})`);
-          failed = true;
-          continue;
-        }
-        actor ??= await gh.getAuthenticatedLogin();
-        if (!actor) throw new Error("could not identify the GitHub token's login");
-        await commentClassApproval(ctx, item, actor, tier, classReasons);
-        const labeled = await labelPinned(ctx, item, [config.label], (current) => {
-          const changed = classRefusal(ctx, list, item, res.recheckPull(current), policy);
-          if (changed) return changed;
-          // Record the attempt before the network write so a local failure cannot leave an
-          // unrecorded label. A failed or rolled-back label can leave an audit entry.
-          appendClassApproval(ctx, item, actor, tier, classReasons);
+        if (blockers.length) throw new Error(blockedBase(list.base, blockers));
+        await attemptClassLabel(ctx, list, item, policy, actor, res.item, () => {
           used += 1;
-          return null;
         });
-        if (!labeled.ok) {
-          if (labeled.left.length) out(`left on #${item.number}: ${labeled.left.join(", ")}`);
-          left(item, labeled.why);
-          failed = true;
-          continue;
-        }
         out(`${line}: applied ${config.label} (class ${tier})`);
       }
       rememberLabel(env, item, res);
@@ -1489,6 +1588,7 @@ export async function cmdApproveList(ctx) {
   if (!flags.list) throw ctx.usage("approve needs --list <ready list .json>");
   const dry = Boolean(flags["dry-run"]);
   const policy = config.approvalClasses ?? CLASS_PREVIEW_DEFAULTS;
+  let classActor;
   if (flags.class) {
     for (const flag of ["include-agent-surface", "allow-codeql-red"]) {
       if (flags[flag]) throw ctx.usage(`--class cannot be combined with --${flag}`);
@@ -1500,6 +1600,26 @@ export async function cmdApproveList(ctx) {
     if (config.mode !== "live") {
       err("approval by class requires queue mode live: nothing labeled");
       return 1;
+    }
+    if (!dry) {
+      if (config.protectedSurfaceFromBase !== true || config.landingProtectedCheck !== true) {
+        err(
+          "approval by class requires protectedSurfaceFromBase and landingProtectedCheck to both be true: nothing labeled"
+        );
+        return 1;
+      }
+      classActor = await ctx.gh.getAuthenticatedLogin();
+      if (
+        !classActor ||
+        !config.approvers.some((login) => login.toLowerCase() === classActor.toLowerCase())
+      ) {
+        err(
+          classActor
+            ? `approval by class refused: ${classActor} is not an approver`
+            : "approval by class could not identify the GitHub token's login"
+        );
+        return 1;
+      }
     }
     if (dry && policy.enabled !== true) out("Preview if class approval were on (no writes).");
   }
@@ -1541,7 +1661,7 @@ export async function cmdApproveList(ctx) {
     list.base,
     chosen.map((i) => ({ n: i.number, head: i.headSha }))
   );
-  if (flags.class) return approveByClass(ctx, list, chosen, env, policy);
+  if (flags.class) return approveByClass(ctx, list, chosen, env, policy, classActor);
   for (const item of chosen) {
     const res = await assessPull(ctx, item.number, env);
     const why = refusal(ctx, list, item, res);

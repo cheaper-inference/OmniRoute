@@ -11,6 +11,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
 import { runCli } from "../../../scripts/merge-queue/cli.mjs";
+import { commentMarker } from "../../../scripts/merge-queue/contracts.mjs";
 import { createGit } from "../../../scripts/merge-queue/gitexec.mjs";
 import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
 import {
@@ -155,7 +156,7 @@ function fakeChain(fake, verdict = () => ({ clean: true, skipped: [] })) {
 }
 
 async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
-  const fake = await startFakeGitHub({ token: "ready-token" });
+  const fake = await startFakeGitHub({ token: "ready-token", now: () => NOW });
   t.after(() => fake.close());
   let tip = TIP;
   const resolver = graphqlFrom(fake, () => tip);
@@ -283,10 +284,10 @@ const landingPath = (n, tip = TIP) => `/compare/${tip}...${sha(`head-${n}`)}`;
  * Answer the next read of PR `n`'s landing diff with `files` instead of the PR's own file list
  * (what the fake answers by default), compared against `baseSha`.
  */
-function landingDiff(fake, n, files, { baseSha = TIP } = {}) {
+function landingDiff(fake, n, files, { baseSha = TIP, tip = TIP } = {}) {
   fake.inject({
     method: "GET",
-    path: landingPath(n),
+    path: landingPath(n, tip),
     status: 200,
     body: {
       base_commit: { sha: baseSha },
@@ -1007,6 +1008,7 @@ const classWrites = (fake) =>
     (r) => r.method === "POST" && /^\/issues\/\d+\/(comments|labels)$/.test(r.path)
   );
 const approveClass = (list, ...args) => ["approve", "--list", list, "--class", ...args];
+const classAudit = (ctx) => readFileSync(auditPath(ctx), "utf8").trim().split("\n").map(JSON.parse);
 
 test("approve --class: shipped and absent policy are off, and dry-run previews without writes", async (t) => {
   const { approvalClasses: _, ...oldConfig } = config;
@@ -1122,25 +1124,27 @@ test("approve --class honors configured classes and --only on a list without cla
   assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*L1 \(low-risk\)/);
 });
 
-test("approve --class writes the exact comment before labeling, once per head, and appends each audit record", async (t) => {
+test("approve --class writes the exact fresh comment before each label and audits both events", async (t) => {
   const ctx = await setup(t, { config: classConfig() });
   const pull = readyPull(ctx.fake, 10, { files: ["README.md"] });
   const list = await readyList(ctx);
   const head = pull.head.sha;
   const short = head.slice(0, 12);
   const body =
-    `<!-- omni-queue:class-approved:${short} -->\n` +
     "Queued under approval class L0 (mechanical:docs): a pull request of this repository with green gates, " +
     "no CodeQL hold, no open Sonar issue, no protected path and no agent surface, " +
     `at head ${short}. Rule: docs/ops/OMNI_QUEUE.md, "Approval by class". ` +
     "To take it out of the queue, remove the `omni-queue` label.";
-  // An untrusted author cannot supply the comment that is required before labeling.
-  ctx.fake.comments.set(10, [{ id: 1, user: { login: "contributor" }, body }]);
+  const key = (time) => `class-approved:${short}:${time}`;
+  const comment = (time) => `${body}\n\n${commentMarker(key(time))}`;
+  ctx.fake.comments.set(10, [
+    { id: 1, user: { login: "contributor" }, body: comment("20261129T175959Z") },
+  ]);
   assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
   assert.deepEqual(
     classWrites(ctx.fake).map((r) => [r.path, r.body]),
     [
-      ["/issues/10/comments", { body }],
+      ["/issues/10/comments", { body: comment("20261129T180000Z") }],
       ["/issues/10/labels", { labels: ["omni-queue"] }],
     ]
   );
@@ -1153,16 +1157,50 @@ test("approve --class writes the exact comment before labeling, once per head, a
     listFile: list,
     actor: "diegosouzapw",
   };
-  assert.equal(readFileSync(auditPath(ctx), "utf8"), `${JSON.stringify(record)}\n`);
+  const records = (time, stamp) => {
+    const entry = { ...record, time, commentKey: key(stamp) };
+    return [
+      { ...entry, event: "attempt" },
+      { ...entry, event: "outcome", outcome: "labeled" },
+    ];
+  };
+  assert.deepEqual(classAudit(ctx), records(NOW, "20261129T180000Z"));
   assert.equal(await ctx.run(approveClass(list)), 0);
   assert.equal(classWrites(ctx.fake).length, 2, "an already labeled PR is left alone");
   pull.labels.length = 0;
-  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  const later = "2026-11-29T18:00:01.000Z";
+  ctx.fake.now = () => later;
+  assert.equal(await ctx.run(approveClass(list), { now: () => later }), 0);
   assert.deepEqual(
-    classWrites(ctx.fake).map((r) => r.path),
-    ["/issues/10/comments", "/issues/10/labels", "/issues/10/labels"]
+    classWrites(ctx.fake).map((r) => [r.path, r.body]),
+    [
+      ["/issues/10/comments", { body: comment("20261129T180000Z") }],
+      ["/issues/10/labels", { labels: ["omni-queue"] }],
+      ["/issues/10/comments", { body: comment("20261129T180001Z") }],
+      ["/issues/10/labels", { labels: ["omni-queue"] }],
+    ]
   );
-  assert.equal(readFileSync(auditPath(ctx), "utf8"), `${JSON.stringify(record)}\n`.repeat(2));
+  assert.deepEqual(classAudit(ctx), [
+    ...records(NOW, "20261129T180000Z"),
+    ...records(later, "20261129T180001Z"),
+  ]);
+});
+
+test("approve --class stops when commentOnce finds the same marker", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const existing = {
+    id: 1,
+    user: { login: "contributor" },
+    body: `unrelated text\n\n${commentMarker(`class-approved:${pull.head.sha.slice(0, 12)}:20261129T180000Z`)}`,
+  };
+  ctx.fake.comments.set(10, [existing]);
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /left for the owner.*comment marker already exists/);
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), [existing]);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
 });
 
 test("approve --class refuses a PR when its comment or local audit cannot be written", async (t) => {
@@ -1179,6 +1217,7 @@ test("approve --class refuses a PR when its comment or local audit cannot be wri
   assert.equal(await ctx.run(approveClass(list)), 1);
   assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*audit failed/);
   assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
 });
 
 test("approve --class pins the head again after recording the comment", async (t) => {
@@ -1194,8 +1233,220 @@ test("approve --class pins the head again after recording the comment", async (t
   assert.equal(await ctx.run(approveClass(list)), 1);
   assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*head moved/);
   assert.deepEqual(labelPosts(ctx.fake), []);
-  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+  assert.deepEqual(
+    classAudit(ctx).map((record) => [record.event, record.outcome]),
+    [
+      ["attempt", undefined],
+      ["outcome", "not-labeled"],
+    ]
+  );
 });
+
+for (const [name, change, reason] of [
+  [
+    "a gate turns red",
+    ({ fake }) => {
+      fake.checkRuns.get(sha("head-10"))[0].conclusion = "failure";
+    },
+    /pr-checks-not-green/,
+  ],
+  [
+    "CodeQL fails",
+    ({ fake }) => {
+      fake.addCheckRun(sha("head-10"), { name: "CodeQL", conclusion: "failure" });
+    },
+    /CodeQL/,
+  ],
+  [
+    "base-red opens",
+    ({ fake }) => {
+      fake.addIssue({ title: `🔴 Release branch not green: ${BASE}`, labels: ["base-red"] });
+    },
+    /base-red/,
+  ],
+  [
+    "a freeze opens",
+    ({ fake }) => {
+      fake.addIssue({
+        title: "🔒 release-freeze: v3.8.55 in progress",
+        labels: ["release-freeze"],
+      });
+    },
+    /base-frozen/,
+  ],
+  [
+    "a hold is added",
+    ({ outDir }) => {
+      writeFileSync(join(outDir, "holds.txt"), "#10 hold added during comment\n");
+    },
+    /held: hold added during comment/,
+  ],
+  [
+    "Sonar gains an open issue",
+    (_ctx, sonar) => {
+      sonar[10] = 1;
+    },
+    /Sonar has 1 open/,
+  ],
+  [
+    "the class changes",
+    ({ fake }) => {
+      fake.files.get(10)[0].filename = "README.md";
+    },
+    /class changed from L1 to L0/,
+  ],
+  [
+    "the PR becomes a draft",
+    ({ fake }) => {
+      fake.pulls.get(10).draft = true;
+    },
+    /draft/,
+  ],
+  [
+    "mergeability changes",
+    ({ fake }) => {
+      fake.pulls.get(10).mergeable = false;
+    },
+    /mergeable|conflict/,
+  ],
+  [
+    "a blocking label is added",
+    ({ fake }) => {
+      fake.pulls.get(10).labels.push({ name: "hold" });
+    },
+    /label hold/,
+  ],
+  ...[
+    ["scripts/merge-queue/tick.mjs", /protected landing surface/],
+    ["src/llm.txt", /agent surface/],
+  ].map(([path, reason]) => [
+    `the base advances and adds ${path} to the landing diff`,
+    ({ fake, setTip }) => {
+      const tip = sha("advanced-base-tip");
+      setTip(tip);
+      landingDiff(fake, 10, [path], { baseSha: tip, tip });
+    },
+    reason,
+  ]),
+]) {
+  test(`approve --class deletes its comment and refuses to label when ${name} during the comment`, async (t) => {
+    const sonar = {};
+    const ctx = await setup(t, { config: classConfig(), sonar });
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    const comment = ctx.gh.commentOnce;
+    ctx.gh.commentOnce = async (...args) => {
+      const result = await comment(...args);
+      change(ctx, sonar);
+      return result;
+    };
+    assert.equal(await ctx.run(approveClass(list)), 1, ctx.lines.out.join("\n"));
+    assert.match(ctx.lines.out.join("\n"), reason);
+    assert.deepEqual(labelPosts(ctx.fake), []);
+    assert.deepEqual(ctx.fake.comments.get(10), []);
+    const [attempt, outcome] = classAudit(ctx);
+    assert.equal(attempt.event, "attempt");
+    assert.equal(outcome.event, "outcome");
+    assert.equal(outcome.outcome, "not-labeled");
+    assert.match(outcome.reason, reason);
+  });
+}
+
+for (const failReads of [false, true]) {
+  test(`approve --class removes the label when ${failReads ? "all three verification reads fail" : "the POST is processed on a different head"}`, async (t) => {
+    const ctx = await setup(t, { config: classConfig(1) });
+    const pull = readyPull(ctx.fake, 10);
+    readyPull(ctx.fake, 11);
+    const list = await readyList(ctx);
+    const request = ctx.gh.request;
+    const addLabels = ctx.gh.addLabels;
+    const beforePost = () => {
+      if (failReads) {
+        for (let read = 0; read < 3; read += 1) {
+          ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 403 });
+        }
+      } else {
+        pull.head.sha = sha("head-at-label-post");
+      }
+    };
+    ctx.gh.request = async (method, path, opts) => {
+      if (method === "POST" && path.endsWith("/issues/10/labels")) beforePost();
+      return request(method, path, opts);
+    };
+    ctx.gh.addLabels = async (n, labels) => {
+      if (n === 10) beforePost();
+      return addLabels(n, labels);
+    };
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    const requests = ctx.fake.requests;
+    const post = requests.findIndex((r) => r.method === "POST" && r.path === "/issues/10/labels");
+    assert.ok(post >= 0, "the fake received the label POST");
+    assert.equal(
+      requests.slice(post + 1).filter((r) => r.path === "/pulls/10").length,
+      failReads ? 3 : 1
+    );
+    assert.ok(
+      requests
+        .slice(post + 1)
+        .some((r) => r.method === "DELETE" && r.path === "/issues/10/labels/omni-queue")
+    );
+    assert.deepEqual(pull.labels, []);
+    assert.deepEqual(ctx.fake.comments.get(10), []);
+    assert.deepEqual(
+      labelPosts(ctx.fake),
+      ["10:omni-queue"],
+      "a rolled-back POST consumes the cap"
+    );
+    const [attempt, outcome] = classAudit(ctx);
+    assert.equal(attempt.event, "attempt");
+    assert.equal(outcome.outcome, "not-labeled");
+    const reason = failReads ? /could not verify the head after 3 attempts/ : /head moved/;
+    assert.match(outcome.reason, reason);
+    assert.match(ctx.lines.out.join("\n"), reason);
+  });
+}
+
+test("approve --class does not label after the GitHub comment is more than 60 seconds old", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const comment = ctx.gh.commentOnce;
+  let now = NOW;
+  ctx.gh.commentOnce = async (...args) => {
+    const result = await comment(...args);
+    now = "2026-11-29T18:01:01.000Z";
+    return result;
+  };
+  assert.equal(await ctx.run(approveClass(list), { now: () => now }), 1);
+  assert.match(ctx.lines.out.join("\n"), /comment is more than 60 seconds old/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+  assert.equal(classAudit(ctx).at(-1).outcome, "not-labeled");
+});
+
+for (const [name, override, reason] of [
+  [
+    "protectedSurfaceFromBase is false",
+    { protectedSurfaceFromBase: false },
+    /protectedSurfaceFromBase/,
+  ],
+  ["landingProtectedCheck is false", { landingProtectedCheck: false }, /landingProtectedCheck/],
+  ["the login is not an approver", { approvers: ["another-login"] }, /diegosouzapw.*not.*approver/],
+]) {
+  test(`approve --class refuses to run when ${name}`, async (t) => {
+    const ctx = await setup(t, { config: classConfig() });
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    assert.equal(
+      await ctx.run(approveClass(list), { config: { ...classConfig(), ...override } }),
+      1
+    );
+    assert.match(ctx.lines.err.join("\n"), reason);
+    assert.deepEqual(classWrites(ctx.fake), []);
+    assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+  });
+}
 
 test("approve --class writes nothing during freeze, base-red or shadow mode", async (t) => {
   const ctx = await setup(t, { config: classConfig() });

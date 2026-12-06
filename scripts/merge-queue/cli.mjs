@@ -1158,6 +1158,7 @@ async function runReadyCommand(command, ctx, deps) {
   const readyDir = deps.readyDir ?? defaultReadyDir(home);
   const outDir = deps.outDir ?? readyDir;
   const holdsPath = ctx.flags.holds ? resolve(ctx.flags.holds) : join(readyDir, "holds.txt");
+  const reloadHolds = () => loadHolds(holdsPath, { required: Boolean(ctx.flags.holds) });
   const readyCtx = {
     ...ctx,
     eligibility,
@@ -1169,7 +1170,8 @@ async function runReadyCommand(command, ctx, deps) {
     counter: deps.counter ?? ctx.gh.requestCounter ?? null,
     fetchFn: deps.fetch ?? globalThis.fetch,
     plansDir: ctx.flags.plans ? resolve(ctx.flags.plans) : defaultPlansDir(common),
-    holds: loadHolds(holdsPath, { required: Boolean(ctx.flags.holds) }),
+    holds: reloadHolds(),
+    reloadHolds,
     readyDir,
     defaultOutDir: outDir,
     loadState: (base) => loadState(ctx.gh, base),

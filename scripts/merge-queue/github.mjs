@@ -94,8 +94,7 @@ export class GitHubError extends Error {
  *            createdAt: string}[]>} listIssueComments
  * @property {(n: number, body: string) => Promise<{id: number}>} createIssueComment
  * @property {(n: number, key: string, body: string, opts?: {reader?: GitHubClient|null,
- *            alsoLogins?: string[], actorLogin?: string, markerFirst?: boolean})
- *            => Promise<{posted: boolean}>} commentOnce
+ *            alsoLogins?: string[]}) => Promise<{posted: boolean}>} commentOnce
  *            posts `body + "\n\n" + contracts.commentMarker(key)` unless a comment on issue/PR n
  *            already contains that marker (then {posted:false}). The ONLY way queue code comments.
  *            After posting it re-reads the comments: when two writers raced (approval job + tick,
@@ -104,8 +103,6 @@ export class GitHubError extends Error {
  *            `reader` = the client that lists the comments (the App's: every read stays the
  *            App's), the POST and DELETE stay this client's; `alsoLogins` = more logins whose
  *            markers count next to botLogin (the owner's login, read from the owner's token)
- *            actorLogin enables author matching for a user client without botLogin;
- *            markerFirst puts the marker on the first line and matches it there
  * @property {(commentId: number) => Promise<void>} deleteIssueComment   404 = already gone
  * @property {(opts: {labels?: string[], state?: "open"|"closed"|"all"}) => Promise<{number: number,
  *            title: string, body: string, labels: string[], state: string,
@@ -1140,29 +1137,16 @@ export function createGitHubClient(options) {
 
     deleteIssueComment,
 
-    async commentOnce(
-      n,
-      key,
-      body,
-      { reader = null, alsoLogins = [], actorLogin = null, markerFirst = false } = {}
-    ) {
+    async commentOnce(n, key, body, { reader = null, alsoLogins = [] } = {}) {
       const marker = commentMarker(key);
       // Logins whose markers are the queue's own: the App's, and the owner's under the owner
       // voice. Exact logins only, as GitHub returns them; nobody else's marker ever counts.
-      const trusted =
-        botLogin || actorLogin
-          ? new Set([botLogin, actorLogin, ...alsoLogins].filter(Boolean))
-          : null;
-      const ours = (c) =>
-        (!trusted || trusted.has(c.author)) &&
-        (markerFirst ? c.body.startsWith(`${marker}\n`) : c.body.includes(marker));
+      const trusted = botLogin ? new Set([botLogin, ...alsoLogins.filter(Boolean)]) : null;
+      const ours = (c) => c.body.includes(marker) && (!trusted || trusted.has(c.author));
       // Under the owner voice the App's client reads, this (the owner's) client writes.
       const list = reader ? (m) => reader.listIssueComments(m) : listIssueComments;
       if ((await list(n)).some(ours)) return { posted: false };
-      const { id } = await createIssueComment(
-        n,
-        markerFirst ? `${marker}\n${body}` : `${body}\n\n${marker}`
-      );
+      const { id } = await createIssueComment(n, `${body}\n\n${marker}`);
       // Read-then-write is not atomic: another writer may have posted the same marker meanwhile,
       // and each POST replayed after a 5xx may have left one more copy. The lowest id wins; drop
       // every newer copy written by a trusted login (never a comment of someone else).
