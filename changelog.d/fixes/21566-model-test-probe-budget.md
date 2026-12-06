@@ -1,0 +1,1 @@
+- **fix(testing):** The streaming model probe now asks for 256 output tokens instead of 64. A thinking model that cannot express "minimal" falls back to its own default level, so hidden reasoning consumed the whole budget and a healthy model was reported as `Provider returned HTTP 200 but no text content` ([#21285](https://github.com/cheaper-inference/OmniRoute/issues/21285))
