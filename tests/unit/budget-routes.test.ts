@@ -18,6 +18,7 @@ const counters = await import("../../src/lib/db/budgetCounters.ts");
 const cache = await import("../../src/lib/budget/planCache.ts");
 const windows = await import("../../src/lib/budget/windows.ts");
 const enforce = await import("../../src/lib/budget/enforce.ts");
+const ledger = await import("../../src/lib/db/costLedger.ts");
 const { inferRequiredScope } = await import("../../src/server/authz/accessScopes.ts");
 const { makeManagementSessionRequest } = await import("../helpers/managementSession.ts");
 const rulesRoute = await import("../../src/app/api/budget-rules/rules/route.ts");
@@ -609,4 +610,146 @@ test("people: an exempt person whose shared pool is used up is blocked", async (
     (blocked.rows as Array<Json>).map((r) => r.keyId),
     ["ex4"]
   );
+});
+
+// ---------------------------------------------------------------------------
+// Rule edits seed counters only for what is new, and never overwrite a counter
+// ---------------------------------------------------------------------------
+
+type Counted = "key" | "group";
+function counterKey(type: Counted, id: string, period: "daily" | "monthly") {
+  return {
+    subjectType: type,
+    subjectId: id,
+    period,
+    windowStart: windows.windowStartMs(period, Date.now()),
+  };
+}
+const readCounter = (type: Counted, id: string, period: "daily" | "monthly") =>
+  counters.sqliteBudgetCounterStore.read(counterKey(type, id, period)).spentUsd;
+const writeCounter = (type: Counted, id: string, period: "daily" | "monthly", usd: number) =>
+  counters.sqliteBudgetCounterStore.set(counterKey(type, id, period), usd);
+const counterRowExists = (type: Counted, id: string, period: "daily" | "monthly") =>
+  db()
+    .prepare(
+      "SELECT 1 FROM budget_spend_counters WHERE subject_type = ? AND subject_id = ? AND period = ? AND window_start = ?"
+    )
+    .get(type, id, period, windows.windowStartMs(period, Date.now())) !== undefined;
+function ledgerSpend(keyId: string, amountUsd: number) {
+  ledger.recordLedgerEntry({
+    apiKeyId: keyId,
+    provider: "openai",
+    model: "gpt-4o",
+    amountUsd,
+    success: true,
+    timestamp: new Date().toISOString(),
+  });
+}
+async function createRule(body: Json): Promise<{ id: string }> {
+  const res = await rulesRoute.POST(await req("/api/budget-rules/rules", "POST", body));
+  assert.equal(res.status, 201);
+  return (await json(res)).rule as { id: string };
+}
+
+test("an amount-only PATCH keeps the pool's spend after a member left", async () => {
+  addKey("pa");
+  addKey("pb");
+  addGroup("gpool", ["pa", "pb"]);
+  const pool = await createRule({
+    groupId: "gpool",
+    kind: "pooled",
+    period: "monthly",
+    amountUsd: 100,
+  });
+  enforce.recordBudgetRuleSpend("pa", 40);
+  ledgerSpend("pa", 40);
+  assert.equal(readCounter("group", "gpool", "monthly"), 40);
+  db().prepare("DELETE FROM key_group_members WHERE key_id = 'pa'").run();
+  cache.invalidateBudgetPlans();
+
+  const res = await ruleIdRoute.PATCH(
+    await req(`/api/budget-rules/rules/${pool.id}`, "PATCH", { amountUsd: 120 }),
+    idParams(pool.id)
+  );
+  assert.equal(res.status, 200);
+  assert.equal(readCounter("group", "gpool", "monthly"), 40);
+});
+
+test("deleting one rule leaves every other counter alone", async () => {
+  addKey("da");
+  addGroup("gdel", ["da"]);
+  await createRule({ groupId: "gdel", kind: "per_member", period: "monthly", amountUsd: 50 });
+  await createRule({ groupId: "gdel", kind: "pooled", period: "monthly", amountUsd: 500 });
+  const daily = await createRule({
+    groupId: "gdel",
+    kind: "per_member",
+    period: "daily",
+    amountUsd: 5,
+  });
+  // Counters ahead of the ledger: the ledger is written asynchronously.
+  writeCounter("key", "da", "monthly", 9);
+  writeCounter("group", "gdel", "monthly", 9);
+  ledgerSpend("da", 2);
+
+  const res = await ruleIdRoute.DELETE(
+    await req(`/api/budget-rules/rules/${daily.id}`, "DELETE"),
+    idParams(daily.id)
+  );
+  assert.equal(res.status, 200);
+  assert.equal(readCounter("key", "da", "monthly"), 9);
+  assert.equal(readCounter("group", "gdel", "monthly"), 9);
+});
+
+test("creating a daily rule does not touch the monthly pool counter", async () => {
+  addKey("ca");
+  addGroup("gcreate", ["ca"]);
+  await createRule({ groupId: "gcreate", kind: "pooled", period: "monthly", amountUsd: 100 });
+  writeCounter("group", "gcreate", "monthly", 40);
+  ledgerSpend("ca", 5);
+
+  await createRule({ groupId: "gcreate", kind: "per_member", period: "daily", amountUsd: 10 });
+  assert.equal(readCounter("group", "gcreate", "monthly"), 40);
+  assert.equal(readCounter("key", "ca", "daily"), 5);
+});
+
+test("creating a rule keeps an existing counter row and seeds a missing one from the ledger", async () => {
+  addKey("sa");
+  addKey("sb");
+  addGroup("gseed", ["sa", "sb"]);
+  writeCounter("key", "sa", "monthly", 9);
+  ledgerSpend("sa", 2);
+  ledgerSpend("sb", 3);
+  assert.equal(counterRowExists("key", "sb", "monthly"), false);
+
+  await createRule({ groupId: "gseed", kind: "per_member", period: "monthly", amountUsd: 50 });
+  assert.equal(readCounter("key", "sa", "monthly"), 9);
+  assert.equal(readCounter("key", "sb", "monthly"), 3);
+  assert.equal(counterRowExists("group", "gseed", "monthly"), false);
+
+  await createRule({ groupId: "gseed", kind: "pooled", period: "monthly", amountUsd: 500 });
+  assert.equal(readCounter("group", "gseed", "monthly"), 5);
+});
+
+test("a PATCH that changes the period seeds only the new period", async () => {
+  addKey("ma");
+  addGroup("gmove", ["ma"]);
+  const rule = await createRule({
+    groupId: "gmove",
+    kind: "per_member",
+    period: "daily",
+    amountUsd: 10,
+  });
+  await createRule({ groupId: "gmove", kind: "pooled", period: "daily", amountUsd: 100 });
+  writeCounter("key", "ma", "daily", 7);
+  writeCounter("group", "gmove", "daily", 7);
+  ledgerSpend("ma", 4);
+
+  const res = await ruleIdRoute.PATCH(
+    await req(`/api/budget-rules/rules/${rule.id}`, "PATCH", { period: "monthly" }),
+    idParams(rule.id)
+  );
+  assert.equal(res.status, 200);
+  assert.equal(readCounter("key", "ma", "monthly"), 4);
+  assert.equal(readCounter("key", "ma", "daily"), 7);
+  assert.equal(readCounter("group", "gmove", "daily"), 7);
 });

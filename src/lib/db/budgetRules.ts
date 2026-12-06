@@ -287,6 +287,14 @@ export function getOverrideRules(keyIds: string[], nowMs: number): Map<string, B
   return out;
 }
 
+export function listRulesForGroup(groupId: string): BudgetRule[] {
+  return (
+    getDbInstance()
+      .prepare("SELECT * FROM budget_rules WHERE scope_type = 'group' AND scope_id = ?")
+      .all(groupId) as RuleRow[]
+  ).map(toRule);
+}
+
 export function getMemberKeyIds(groupId: string): string[] {
   return (
     getDbInstance()

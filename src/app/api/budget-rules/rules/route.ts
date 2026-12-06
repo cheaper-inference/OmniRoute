@@ -39,7 +39,7 @@ export async function POST(request: Request): Promise<Response> {
         status: 409,
       });
     }
-    trySeed({ groupId });
+    trySeed({ groupId }, { periods: [period] });
     audit(request, "budget_rule.create", rule.id, { groupId, kind, period, amountUsd });
     return NextResponse.json({ rule }, { status: 201 });
   } catch (error) {

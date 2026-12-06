@@ -20,8 +20,10 @@ type Stmt = ReturnType<Db["prepare"]>;
 interface Statements {
   add: Stmt;
   set: Stmt;
+  setIfAbsent: Stmt;
   markUnpriced: Stmt;
   read: Stmt;
+  has: Stmt;
 }
 
 // Keyed by DB instance: a reset/new instance gets fresh statements, never a closed handle's.
@@ -44,6 +46,11 @@ function statements(): { db: Db; st: Statements } {
          ON CONFLICT (subject_type, subject_id, period, window_start, provider)
          DO UPDATE SET spent_usd = excluded.spent_usd`
       ),
+      setIfAbsent: db.prepare(
+        `INSERT INTO budget_spend_counters (subject_type, subject_id, period, window_start, provider, spent_usd)
+         VALUES (?, ?, ?, ?, '', ?)
+         ON CONFLICT (subject_type, subject_id, period, window_start, provider) DO NOTHING`
+      ),
       markUnpriced: db.prepare(
         `INSERT INTO budget_spend_counters (subject_type, subject_id, period, window_start, provider, spent_usd, unpriced_at)
        VALUES (?, ?, ?, ?, '', 0, ?)
@@ -52,6 +59,10 @@ function statements(): { db: Db; st: Statements } {
       ),
       read: db.prepare(
         `SELECT spent_usd, unpriced_at FROM budget_spend_counters
+          WHERE subject_type = ? AND subject_id = ? AND period = ? AND window_start = ? AND provider = ''`
+      ),
+      has: db.prepare(
+        `SELECT 1 FROM budget_spend_counters
           WHERE subject_type = ? AND subject_id = ? AND period = ? AND window_start = ? AND provider = ''`
       ),
     };
@@ -72,6 +83,14 @@ export const sqliteBudgetCounterStore: BudgetCounterStore = {
 
   set(key, spentUsd) {
     statements().st.set.run(...args(key), spentUsd);
+  },
+
+  setIfAbsent(key, spentUsd) {
+    statements().st.setIfAbsent.run(...args(key), spentUsd);
+  },
+
+  has(key) {
+    return statements().st.has.get(...args(key)) !== undefined;
   },
 
   markUnpriced(keys, atMs) {

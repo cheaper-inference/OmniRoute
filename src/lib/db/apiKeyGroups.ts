@@ -142,6 +142,9 @@ export function updateKeyGroup(
   }
   // A rename changes budget labels; deactivation switches the group's budget off.
   if (result.changes > 0) invalidateBudgetPlans();
+  if (result.changes > 0 && updates.isActive === true && !existing.isActive) {
+    seedReactivatedGroupBudget(id);
+  }
   return result.changes > 0 ? getKeyGroup(id) : existing;
 }
 
@@ -246,14 +249,27 @@ export function addKeyToGroup(keyId: string, groupId: string): boolean {
 }
 
 /**
- * A new member's own allowance counters start from the ledger. Pool counters are left
- * alone: a pool counts only spend made while a member. Never breaks the membership write.
+ * A new member's own allowance counters start from the ledger, overwriting any row: a period
+ * the key did not track before was not counted, so its row may be stale. Pool counters are
+ * left alone: a pool counts only spend made while a member. Never breaks the membership write.
  */
 function seedNewMemberBudget(keyId: string): void {
   try {
-    seedBudgetCounters({ keyId });
+    seedBudgetCounters({ keyId }, {}, { force: true });
   } catch (error) {
     console.error("[DB] Budget counter seeding failed after a group membership change:", error);
+  }
+}
+
+/**
+ * A group that was switched off counted nothing and was in no plan, so its counters are stale
+ * or missing: restart them from the ledger. Never breaks the group update.
+ */
+function seedReactivatedGroupBudget(groupId: string): void {
+  try {
+    seedBudgetCounters({ groupId }, {}, { force: true });
+  } catch (error) {
+    console.error("[DB] Budget counter seeding failed after a group was switched on:", error);
   }
 }
 

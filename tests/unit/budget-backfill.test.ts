@@ -15,6 +15,7 @@ const enforce = await import("../../src/lib/budget/enforce.ts");
 const backfill = await import("../../src/lib/budget/backfill.ts");
 const windows = await import("../../src/lib/budget/windows.ts");
 const cache = await import("../../src/lib/budget/planCache.ts");
+const groups = await import("../../src/lib/db/apiKeyGroups.ts");
 
 const NOW = Date.parse("2030-01-15T12:00:00Z");
 const clock = { now: () => NOW };
@@ -135,4 +136,93 @@ test("deleting and recreating a rule keeps a person's spend", () => {
   const v = enforce.checkBudgetRules("bf-del", clock);
   assert.equal(v.allowed, false);
   assert.equal(v.spentUsd, 6);
+});
+
+test("seeding keeps an existing counter row unless forced", () => {
+  addKey("bf-keep");
+  addGroup("bf-g5", ["bf-keep"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g5", kind: "per_member", period: "monthly", amountUsd: 10 },
+    null
+  );
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g5", kind: "pooled", period: "monthly", amountUsd: 100 },
+    null
+  );
+  spend("bf-keep", 7, "2030-01-10T00:00:00Z");
+  store.set(ck("key", "bf-keep", "monthly"), 3);
+  store.set(ck("group", "bf-g5", "monthly"), 4);
+  backfill.seedBudgetCounters({ groupId: "bf-g5" }, clock);
+  assert.equal(store.read(ck("key", "bf-keep", "monthly")).spentUsd, 3);
+  assert.equal(store.read(ck("group", "bf-g5", "monthly")).spentUsd, 4);
+  backfill.seedBudgetCounters({ groupId: "bf-g5" }, clock, { force: true });
+  assert.equal(store.read(ck("key", "bf-keep", "monthly")).spentUsd, 7);
+  assert.equal(store.read(ck("group", "bf-g5", "monthly")).spentUsd, 7);
+});
+
+test("seeding limited to some periods leaves the other periods alone", () => {
+  addKey("bf-per");
+  addGroup("bf-g6", ["bf-per"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g6", kind: "per_member", period: "daily", amountUsd: 10 },
+    null
+  );
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g6", kind: "pooled", period: "monthly", amountUsd: 100 },
+    null
+  );
+  spend("bf-per", 2, "2030-01-15T01:00:00Z");
+  backfill.seedBudgetCounters({ groupId: "bf-g6" }, clock, { periods: ["daily"] });
+  assert.equal(store.read(ck("key", "bf-per", "daily")).spentUsd, 2);
+  assert.equal(store.has(ck("group", "bf-g6", "monthly")), false);
+});
+
+test("a group switched back on starts its counters from the ledger", () => {
+  const nowIso = new Date().toISOString();
+  const live = (type: "key" | "group", id: string) => ({
+    subjectType: type,
+    subjectId: id,
+    period: "monthly" as const,
+    windowStart: windows.windowStartMs("monthly", Date.now()),
+  });
+  addKey("bf-re");
+  const g = groups.createKeyGroup("bf-reactivated", "");
+  groups.addKeyToGroup("bf-re", g.id);
+  spend("bf-re", 50, nowIso);
+  // A counter left over from before the group was switched off.
+  store.set(live("key", "bf-re"), 3);
+  groups.updateKeyGroup(g.id, { isActive: false });
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: g.id, kind: "per_member", period: "monthly", amountUsd: 10 },
+    null
+  );
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: g.id, kind: "pooled", period: "monthly", amountUsd: 100 },
+    null
+  );
+  backfill.seedBudgetCounters({ groupId: g.id });
+
+  groups.updateKeyGroup(g.id, { isActive: true });
+  const v = enforce.checkBudgetRules("bf-re");
+  assert.equal(v.allowed, false);
+  assert.equal(v.spentUsd, 50);
+  assert.equal(store.read(live("group", g.id)).spentUsd, 50);
+});
+
+test("a failed seed never breaks switching a group back on", () => {
+  addKey("bf-fail");
+  const g = groups.createKeyGroup("bf-fail-group", "");
+  groups.addKeyToGroup("bf-fail", g.id);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: g.id, kind: "per_member", period: "monthly", amountUsd: 10 },
+    null
+  );
+  groups.updateKeyGroup(g.id, { isActive: false });
+  db().exec("ALTER TABLE request_cost_ledger RENAME TO request_cost_ledger_hidden");
+  try {
+    const updated = groups.updateKeyGroup(g.id, { isActive: true });
+    assert.equal(updated?.isActive, true);
+  } finally {
+    db().exec("ALTER TABLE request_cost_ledger_hidden RENAME TO request_cost_ledger");
+  }
 });

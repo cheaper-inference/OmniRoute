@@ -24,7 +24,10 @@ export async function PATCH(request: Request, { params }: Ctx): Promise<Response
     const current = getBudgetRule(id);
     if (!current || current.scopeType !== "group") throw new BudgetRuleError("not_found");
     const rule = updateBudgetRule(id, validation.data);
-    trySeed({ groupId: rule.scopeId });
+    // Only a new period needs seeding: an amount change keeps the counters as they are.
+    if (rule.period !== current.period) {
+      trySeed({ groupId: rule.scopeId }, { periods: [rule.period] });
+    }
     audit(request, "budget_rule.update", id, validation.data);
     return NextResponse.json({ rule });
   } catch (error) {
@@ -40,7 +43,6 @@ export async function DELETE(request: Request, { params }: Ctx): Promise<Respons
     const current = getBudgetRule(id);
     if (!current || current.scopeType !== "group") throw new BudgetRuleError("not_found");
     deleteBudgetRules([id], "group");
-    trySeed({ groupId: current.scopeId });
     audit(request, "budget_rule.delete", id, { groupId: current.scopeId });
     return NextResponse.json({ deleted: 1 });
   } catch (error) {
