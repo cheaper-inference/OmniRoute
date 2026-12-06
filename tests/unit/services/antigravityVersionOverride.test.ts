@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   ANTIGRAVITY_CLI_FALLBACK_VERSION,
   ANTIGRAVITY_CLI_VERSION_OVERRIDE_ENV,
+  ANTIGRAVITY_HUB_VERSION_OVERRIDE_ENV,
   ANTIGRAVITY_IDE_FALLBACK_VERSION,
   ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV,
   clearAntigravityVersionCaches,
@@ -12,6 +13,11 @@ import {
   resolveAntigravityCliVersion,
   resolveAntigravityIdeVersion,
 } from "../../../open-sse/services/antigravityVersion.ts";
+import {
+  ANTIGRAVITY_IDE_APP_VERSION,
+  antigravityIdeNodeUserAgent,
+  antigravityIdeUserAgent,
+} from "../../../open-sse/services/antigravityHeaders.ts";
 
 // When a valid override is set, the resolver must not touch the release feed or GitHub.
 const forbiddenFetch = (() => {
@@ -34,10 +40,42 @@ async function withEnv(name: string, value: string | undefined, run: () => Promi
   }
 }
 
-test("the IDE override wins over the feed and the floor, even below the floor (#19742)", async () => {
-  await withEnv(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV, "2.0.0", async () => {
+test("the hub override wins over the feed and the floor, even below the floor (#19742)", async () => {
+  await withEnv(ANTIGRAVITY_HUB_VERSION_OVERRIDE_ENV, "2.0.0", async () => {
     assert.equal(await resolveAntigravityIdeVersion(forbiddenFetch), "2.0.0");
     assert.equal(getCachedAntigravityIdeVersion(), "2.0.0");
+    assert.match(antigravityIdeUserAgent(), /^antigravity\/hub\/2\.0\.0 /);
+  });
+});
+
+for (const pinned of ["2.5.5", "2.9.0"]) {
+  test(`an existing IDE pin of ${pinned} is never sent as a hub version`, async () => {
+    await withEnv(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV, pinned, async () => {
+      // The hub line still comes from the feed or the floor.
+      assert.equal(
+        await resolveAntigravityIdeVersion(unavailableFetch),
+        ANTIGRAVITY_IDE_FALLBACK_VERSION
+      );
+      assert.equal(getCachedAntigravityIdeVersion(), ANTIGRAVITY_IDE_FALLBACK_VERSION);
+      assert.match(
+        antigravityIdeUserAgent(),
+        new RegExp(`^antigravity/hub/${ANTIGRAVITY_IDE_FALLBACK_VERSION.replace(/\./g, "\\.")} `)
+      );
+      // The pin keeps naming the IDE application, on the login and onboarding User-Agent.
+      assert.equal(
+        antigravityIdeNodeUserAgent(),
+        `antigravity/${pinned} darwin/arm64 google-api-nodejs-client/10.3.0`
+      );
+    });
+  });
+}
+
+test("without an IDE pin the login User-Agent reports the built-in application version", async () => {
+  await withEnv(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV, undefined, async () => {
+    assert.equal(
+      antigravityIdeNodeUserAgent(),
+      `antigravity/${ANTIGRAVITY_IDE_APP_VERSION} darwin/arm64 google-api-nodejs-client/10.3.0`
+    );
   });
 });
 
@@ -61,7 +99,7 @@ for (const malformed of ["not-a-version", "v1.5.4", "1.5.4-beta.2", " 1.5.4", "1
 }
 
 test("without an override the resolvers keep their floors on a failed lookup (#19742)", async () => {
-  await withEnv(ANTIGRAVITY_IDE_VERSION_OVERRIDE_ENV, undefined, async () => {
+  await withEnv(ANTIGRAVITY_HUB_VERSION_OVERRIDE_ENV, undefined, async () => {
     assert.equal(
       await resolveAntigravityIdeVersion(unavailableFetch),
       ANTIGRAVITY_IDE_FALLBACK_VERSION
