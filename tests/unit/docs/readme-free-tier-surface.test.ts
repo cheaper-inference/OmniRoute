@@ -192,8 +192,21 @@ test("every ~N token figure in the free-tier sections is classified", () => {
 test("the big figure has a section footnote or the full pair in alt text", () => {
   const claims = locateFreeTokenClaims(README) as Claim[];
   const big = claims.filter((c) => c.key === "rowSum:total");
-  assert.equal(big.length, 4, "title and three image alt texts");
-  assert.equal(big.filter((c) => c.via === "asterisk").length, 1, "only the title is starred");
+  assert.equal(big.length, 5, "hero headline, section title and three image alt texts");
+  assert.equal(
+    big.filter((c) => c.via === "asterisk").length,
+    2,
+    "the hero headline and the section title are starred, each with its own footnote"
+  );
+  const headline = README.split("\n").find((l) => l.startsWith(`**${BIG}\\* free tokens a month.`));
+  assert.ok(headline, "the hero headline leads with the starred big figure");
+  const hero = README.slice(0, README.indexOf('<a id="free-tokens"></a>'));
+  assert.ok(
+    hero.includes(
+      `<sub>\\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ${REAL} a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>`
+    ),
+    "the hero carries the same footnote as the free-tokens section"
+  );
   const v = checkRowSumPlacement(README, { methodPage: false });
   assert.equal(v.ok, true, v.detail);
   assert.doesNotMatch(README, /row by row|per live row/i);
