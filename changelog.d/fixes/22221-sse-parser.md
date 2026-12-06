@@ -1,0 +1,3 @@
+- **fix(streaming):** A buffered chat stream with `n` above 1 now returns every choice with its own text and finish reason, instead of folding all choices into choice 0.
+- **fix(streaming):** A buffered chat chunk written as two `data:` fields of one SSE event is now joined before parsing, so its text is no longer dropped.
+- **fix(streaming):** Two tool calls that reuse one index with different ids in a buffered chat stream now stay two calls. ([#22221](https://github.com/cheaper-inference/OmniRoute/pull/22221))
