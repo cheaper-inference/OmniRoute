@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { BudgetRuleError } from "@/lib/db/budgetRules";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance";
-import { seedBudgetCountersChunked, type SeedOptions } from "./backfill";
+import { seedBudgetCounters, seedBudgetCountersChunked, type SeedOptions } from "./backfill";
 import { createLogger } from "@/shared/utils/logger";
 
 const log = createLogger("budget/routes");
@@ -45,8 +45,10 @@ export function audit(
 }
 
 /**
- * Best-effort seed after an admin write, for the written rule's period only (a large group is read in chunks so the server keeps serving requests); counters that
- * already have a row are kept. A failure must not fail the write.
+ * Best-effort seed of a group after an admin write, for the written rule's period only. A
+ * large group is read in chunks so the server keeps serving requests; call it in the same
+ * synchronous step as the rule write (no `await` in between), because the counters it owns are
+ * decided there. Counters that already have a row are kept. A failure must not fail the write.
  */
 export async function trySeed(
   scope: { keyId: string } | { groupId: string },
@@ -56,5 +58,19 @@ export async function trySeed(
     await seedBudgetCountersChunked(scope, {}, opts);
   } catch (error) {
     log.warn({ err: error instanceof Error ? error.message : String(error) }, "seed failed");
+  }
+}
+
+/**
+ * Best-effort seed of several people's own counters, all in one synchronous step: no request
+ * can record spend between a key's "no row yet" and its seed. A failure must not fail the write.
+ */
+export function trySeedKeys(keyIds: string[], opts: Pick<SeedOptions, "periods"> = {}): void {
+  for (const keyId of keyIds) {
+    try {
+      seedBudgetCounters({ keyId }, {}, opts);
+    } catch (error) {
+      log.warn({ err: error instanceof Error ? error.message : String(error) }, "seed failed");
+    }
   }
 }

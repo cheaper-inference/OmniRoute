@@ -288,3 +288,87 @@ test("chunked seeding without force keeps counters that already have a row", asy
   assert.equal(store.read(ck("key", members[0], "monthly")).spentUsd, 7.5);
   assert.equal(store.read(ck("key", members[1], "monthly")).spentUsd, 2);
 });
+
+function ledgerAfterSeedStart(keyId: string, amountUsd: number) {
+  spend(keyId, amountUsd, new Date(Date.now() + 60_000).toISOString());
+}
+
+test("spend recorded while a chunked seed runs is kept next to the ledger history (member and pool)", async () => {
+  const members = bigGroup("bf-race", 30);
+  const live = (type: "key" | "group", id: string) => ({
+    subjectType: type,
+    subjectId: id,
+    period: "monthly" as const,
+    windowStart: windows.windowStartMs("monthly", Date.now()),
+  });
+  // History sits in the ledger at the start of this month, before the seed begins.
+  for (const m of members) {
+    db().prepare("DELETE FROM request_cost_ledger WHERE api_key_id = ?").run(m);
+    spend(m, 60, new Date(live("key", m).windowStart + 1000).toISOString());
+  }
+  const seeding = backfill.seedBudgetCountersChunked(
+    { groupId: "bf-race" },
+    {},
+    {
+      periods: ["monthly"],
+    }
+  );
+  // A member finishes a request while the seed is reading other members' ledgers.
+  await new Promise((resolve) => setImmediate(resolve));
+  enforce.recordBudgetRuleSpend(members[25], 0.1);
+  ledgerAfterSeedStart(members[25], 0.1);
+  await seeding;
+  assert.equal(store.read(live("key", members[25])).spentUsd.toFixed(2), "60.10");
+  assert.equal(store.read(live("key", members[0])).spentUsd, 60);
+  assert.equal(store.read(live("group", "bf-race")).spentUsd.toFixed(2), "1800.10");
+  const verdict = enforce.checkBudgetRules(members[25]);
+  assert.equal(verdict.allowed, false);
+});
+
+test("a switched-on group (force) keeps spend recorded during its chunked seed", async () => {
+  const members = bigGroup("bf-race-force", 30);
+  const live = (type: "key" | "group", id: string) => ({
+    subjectType: type,
+    subjectId: id,
+    period: "monthly" as const,
+    windowStart: windows.windowStartMs("monthly", Date.now()),
+  });
+  for (const m of members) {
+    db().prepare("DELETE FROM request_cost_ledger WHERE api_key_id = ?").run(m);
+    spend(m, 60, new Date(live("key", m).windowStart + 1000).toISOString());
+  }
+  const seeding = backfill.seedBudgetCountersChunked(
+    { groupId: "bf-race-force" },
+    {},
+    {
+      force: true,
+      periods: ["monthly"],
+    }
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  enforce.recordBudgetRuleSpend(members[2], 5);
+  ledgerAfterSeedStart(members[2], 5);
+  await seeding;
+  assert.equal(store.read(live("key", members[2])).spentUsd, 65);
+  assert.equal(store.read(live("group", "bf-race-force")).spentUsd, 1805);
+});
+
+test("a group deleted while its seed runs gets no counter rows back", async () => {
+  bigGroup("bf-gone", 30);
+  const seeding = backfill.seedBudgetCountersChunked(
+    { groupId: "bf-gone" },
+    {},
+    {
+      periods: ["monthly"],
+    }
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  groups.deleteKeyGroup("bf-gone");
+  await seeding;
+  const rows = db()
+    .prepare(
+      "SELECT COUNT(*) AS n FROM budget_spend_counters WHERE subject_type = 'group' AND subject_id = ?"
+    )
+    .get("bf-gone") as { n: number };
+  assert.equal(rows.n, 0);
+});

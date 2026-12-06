@@ -332,7 +332,7 @@ function PersonRowView({
       <TableCell>
         {a ? (
           <>
-            {a.label}
+            {!row.override && a.label}
             {row.override && (
               <Badge size="sm" variant="info" className="ml-1">
                 {t("personal")}

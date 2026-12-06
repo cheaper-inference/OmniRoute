@@ -89,6 +89,16 @@ function send(url: string, method: string, body: unknown) {
   });
 }
 
+const MAX_IDS_PER_REQUEST = 500;
+
+function chunkIds(ids: string[]): string[][] {
+  const parts: string[][] = [];
+  for (let i = 0; i < ids.length; i += MAX_IDS_PER_REQUEST) {
+    parts.push(ids.slice(i, i + MAX_IDS_PER_REQUEST));
+  }
+  return parts;
+}
+
 export const budgetApi = {
   createRule: (body: { groupId: string; kind: string; period: string; amountUsd: number }) =>
     send("/api/budget-rules/rules", "POST", body),
@@ -96,13 +106,27 @@ export const budgetApi = {
     send(`/api/budget-rules/rules/${encodeURIComponent(id)}`, "PATCH", body),
   deleteRule: (id: string) =>
     readJson(`/api/budget-rules/rules/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  setOverrides: (body: unknown) =>
-    send("/api/budget-rules/overrides", "POST", body) as Promise<{
-      updated: number;
-      skipped: Array<{ keyId: string; reason: string }>;
-    }>,
-  removeOverrides: (ruleIds: string[]) =>
-    send("/api/budget-rules/overrides", "DELETE", { ruleIds }),
+  /** The API accepts 500 people per request; a larger selection is sent in several. */
+  setOverrides: async (body: { keyIds: string[] } & Record<string, unknown>) => {
+    const merged: { updated: number; skipped: Array<{ keyId: string; reason: string }> } = {
+      updated: 0,
+      skipped: [],
+    };
+    for (const keyIds of chunkIds(body.keyIds)) {
+      const part = (await send("/api/budget-rules/overrides", "POST", { ...body, keyIds })) as {
+        updated: number;
+        skipped: Array<{ keyId: string; reason: string }>;
+      };
+      merged.updated += part.updated;
+      merged.skipped.push(...part.skipped);
+    }
+    return merged;
+  },
+  removeOverrides: async (ruleIds: string[]) => {
+    for (const part of chunkIds(ruleIds)) {
+      await send("/api/budget-rules/overrides", "DELETE", { ruleIds: part });
+    }
+  },
 };
 
 /** Runs one write with a pending flag and an i18n error key; resolves to the result or null. */

@@ -4,6 +4,7 @@ import {
   deleteBudgetRules,
   deleteKeyOverridesOfType,
   getExistingKeyIds,
+  getOverrideRules,
   runInBudgetTransaction,
   upsertBudgetRule,
 } from "@/lib/db/budgetRules";
@@ -13,7 +14,7 @@ import {
 } from "@/shared/validation/schemas/budgetRules";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveBudgetPlan } from "@/lib/budget/resolver";
-import { audit, badRequest, budgetErrorResponse, trySeed } from "@/lib/budget/routeHelpers";
+import { audit, badRequest, budgetErrorResponse, trySeedKeys } from "@/lib/budget/routeHelpers";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,10 @@ export async function POST(request: Request): Promise<Response> {
       .map((keyId) => ({ keyId, reason: "unknown_key" }));
     const targets = keyIds.filter((k) => existing.has(k));
 
+    // "Add" without a date keeps the end date the person already has, so a temporary boost
+    // does not silently become permanent.
+    const existingOverrides =
+      op === "add" && endsAt === undefined ? getOverrideRules(targets, Date.now()) : null;
     runInBudgetTransaction(() => {
       for (const keyId of targets) {
         let amount: number | null;
@@ -57,15 +62,17 @@ export async function POST(request: Request): Promise<Response> {
             kind: "per_member",
             period: rulePeriod,
             amountUsd: amount,
-            endsAt: endsAt ?? null,
+            endsAt:
+              endsAt ??
+              existingOverrides?.get(keyId)?.find((r) => r.period === period)?.endsAt ??
+              null,
           },
           null
         );
       }
     });
     // "No limit" has no amount to count against, so only a numeric budget is seeded.
-    if (op !== "exempt")
-      for (const keyId of targets) await trySeed({ keyId }, { periods: [period] });
+    if (op !== "exempt") trySeedKeys(targets, { periods: [period] });
     audit(request, "budget_override.bulk", `${targets.length} keys`, {
       op,
       period,

@@ -1,6 +1,12 @@
-import { getMemberKeyIds, listRulesForGroup, runInBudgetTransaction } from "@/lib/db/budgetRules";
+import {
+  getExistingKeyIds,
+  getMemberKeyIds,
+  groupExists,
+  listRulesForGroup,
+  runInBudgetTransaction,
+} from "@/lib/db/budgetRules";
 import { sqliteBudgetCounterStore } from "@/lib/db/budgetCounters";
-import { sumLedgerSince } from "@/lib/db/costLedger";
+import { sumLedgerBetween, sumLedgerSince } from "@/lib/db/costLedger";
 import type { BudgetCounterStore, CounterKey } from "./counterStore";
 import type { BudgetDeps } from "./enforce";
 import { resolveBudgetPlan } from "./resolver";
@@ -33,89 +39,11 @@ export interface SeedOptions {
  * counters (the sum of current members' ledger spend). A group that is switched off is in no
  * plan, so nothing is seeded for it until it is switched back on.
  */
-interface SeedWrite {
-  key: CounterKey;
-  value: number;
-}
-
 interface SeedContext {
   nowMs: number;
   store: BudgetCounterStore;
   opts: SeedOptions;
   wanted: (period: BudgetPeriod) => boolean;
-}
-
-/** Whether the ledger has to be read for this counter at all (an existing row is kept). */
-function needsSeed(ctx: SeedContext, key: CounterKey): boolean {
-  return ctx.opts.force === true || !ctx.store.has(key);
-}
-
-function applySeedWrites(ctx: SeedContext, writes: SeedWrite[]): void {
-  if (writes.length === 0) return;
-  runInBudgetTransaction(() => {
-    for (const { key, value } of writes) {
-      if (ctx.opts.force) ctx.store.set(key, value);
-      else if (!ctx.store.has(key)) ctx.store.setIfAbsent(key, value);
-    }
-  });
-}
-
-function keySeedWrites(ctx: SeedContext, keyId: string, periods: BudgetPeriod[]): SeedWrite[] {
-  const writes: SeedWrite[] = [];
-  for (const period of periods) {
-    const windowStart = windowStartMs(period, ctx.nowMs);
-    const key: CounterKey = { subjectType: "key", subjectId: keyId, period, windowStart };
-    if (needsSeed(ctx, key)) {
-      writes.push({ key, value: sumLedgerSince(keyId, new Date(windowStart).toISOString()) });
-    }
-  }
-  return writes;
-}
-
-/**
- * Reads the ledger for a group's counters one member at a time and yields after each member, so
- * a caller can give the event loop back between members. Nothing is written here: the caller
- * applies the returned writes in one short transaction, so no request can land between "no row
- * yet" and "seeded".
- */
-function* groupSeedWrites(ctx: SeedContext, groupId: string): Generator<void, SeedWrite[], void> {
-  const keyIds = getMemberKeyIds(groupId);
-  const memberPeriods = new Set(
-    listRulesForGroup(groupId)
-      .filter((r) => r.kind === "per_member" && r.amountUsd !== null && ctx.wanted(r.period))
-      .map((r) => r.period)
-  );
-  const poolPeriods = new Set<BudgetPeriod>();
-  const plans = keyIds.map((keyId) => ({ keyId, plan: resolveBudgetPlan(keyId, ctx.nowMs) }));
-  for (const { plan } of plans) {
-    for (const pool of plan.pools) {
-      if (pool.groupId === groupId && ctx.wanted(pool.period)) poolPeriods.add(pool.period);
-    }
-  }
-  const writes: SeedWrite[] = [];
-  for (const { keyId, plan } of plans) {
-    writes.push(
-      ...keySeedWrites(
-        ctx,
-        keyId,
-        plan.trackedPeriods.filter((p) => memberPeriods.has(p))
-      )
-    );
-    yield;
-  }
-  for (const period of poolPeriods) {
-    const windowStart = windowStartMs(period, ctx.nowMs);
-    const key: CounterKey = { subjectType: "group", subjectId: groupId, period, windowStart };
-    if (!needsSeed(ctx, key)) continue;
-    const since = new Date(windowStart).toISOString();
-    let total = 0;
-    for (const keyId of keyIds) {
-      total += sumLedgerSince(keyId, since);
-      yield;
-    }
-    writes.push({ key, value: total });
-  }
-  return writes;
 }
 
 function makeContext(deps: BudgetDeps, opts: SeedOptions): SeedContext {
@@ -127,9 +55,113 @@ function makeContext(deps: BudgetDeps, opts: SeedOptions): SeedContext {
   };
 }
 
+/**
+ * A person's own counters are small, so they are read and written in one synchronous step: no
+ * request can record spend between "no row yet" and "seeded".
+ */
 function seedKeyScope(ctx: SeedContext, keyId: string): void {
   const periods = resolveBudgetPlan(keyId, ctx.nowMs).trackedPeriods.filter(ctx.wanted);
-  applySeedWrites(ctx, keySeedWrites(ctx, keyId, periods));
+  runInBudgetTransaction(() => {
+    for (const period of periods) {
+      const windowStart = windowStartMs(period, ctx.nowMs);
+      const key: CounterKey = { subjectType: "key", subjectId: keyId, period, windowStart };
+      if (ctx.opts.force)
+        ctx.store.set(key, sumLedgerSince(keyId, new Date(windowStart).toISOString()));
+      else if (!ctx.store.has(key)) {
+        ctx.store.setIfAbsent(key, sumLedgerSince(keyId, new Date(windowStart).toISOString()));
+      }
+    }
+  });
+}
+
+/** One counter of a group seed: where to add the ledger sum, and how to read it in steps. */
+interface SeedTask {
+  key: CounterKey;
+  /** Set for a member's own counter; unset for the group's pool counter. */
+  keyId: string | null;
+  read: () => Generator<void, number, void>;
+}
+
+function* readKeySum(keyId: string, windowStart: number, untilIso: string) {
+  yield;
+  return sumLedgerBetween(keyId, new Date(windowStart).toISOString(), untilIso);
+}
+
+function* readPoolSum(keyIds: string[], windowStart: number, untilIso: string) {
+  const since = new Date(windowStart).toISOString();
+  let total = 0;
+  for (const keyId of keyIds) {
+    total += sumLedgerBetween(keyId, since, untilIso);
+    yield;
+  }
+  return total;
+}
+
+/**
+ * Decides, in one synchronous step and in one transaction, which counters this seed owns and
+ * starts each of them at zero (`set` when `force`, otherwise only counters with no row). From
+ * that moment spend recorded by requests lands on those rows through the normal `add`, so the
+ * ledger sums read afterwards are added on top instead of replacing or skipping the row. The
+ * sums stop at the seed's start time, so spend recorded after it is never counted twice.
+ */
+function planGroupSeed(ctx: SeedContext, groupId: string): SeedTask[] {
+  const keyIds = getMemberKeyIds(groupId);
+  const memberPeriods = new Set(
+    listRulesForGroup(groupId)
+      .filter((r) => r.kind === "per_member" && r.amountUsd !== null && ctx.wanted(r.period))
+      .map((r) => r.period)
+  );
+  const plans = keyIds.map((keyId) => ({ keyId, plan: resolveBudgetPlan(keyId, ctx.nowMs) }));
+  const poolPeriods = new Set<BudgetPeriod>();
+  for (const { plan } of plans) {
+    for (const pool of plan.pools) {
+      if (pool.groupId === groupId && ctx.wanted(pool.period)) poolPeriods.add(pool.period);
+    }
+  }
+  const untilIso = new Date(ctx.nowMs).toISOString();
+  const tasks: SeedTask[] = [];
+  const claim = (key: CounterKey): boolean => {
+    if (ctx.opts.force) {
+      ctx.store.set(key, 0);
+      return true;
+    }
+    if (ctx.store.has(key)) return false;
+    ctx.store.setIfAbsent(key, 0);
+    return true;
+  };
+  runInBudgetTransaction(() => {
+    for (const { keyId, plan } of plans) {
+      for (const period of plan.trackedPeriods.filter((p) => memberPeriods.has(p))) {
+        const windowStart = windowStartMs(period, ctx.nowMs);
+        const key: CounterKey = { subjectType: "key", subjectId: keyId, period, windowStart };
+        if (claim(key)) {
+          tasks.push({ key, keyId, read: () => readKeySum(keyId, windowStart, untilIso) });
+        }
+      }
+    }
+    for (const period of poolPeriods) {
+      const windowStart = windowStartMs(period, ctx.nowMs);
+      const key: CounterKey = { subjectType: "group", subjectId: groupId, period, windowStart };
+      if (claim(key)) {
+        tasks.push({ key, keyId: null, read: () => readPoolSum(keyIds, windowStart, untilIso) });
+      }
+    }
+  });
+  return tasks;
+}
+
+/**
+ * Reads each claimed counter's ledger sum (yielding between reads) and adds it. A person or
+ * group deleted in the meantime is skipped, so no row is written back for a subject that is gone.
+ */
+function* runGroupSeed(ctx: SeedContext, groupId: string, tasks: SeedTask[]) {
+  for (const task of tasks) {
+    const total: number = yield* task.read();
+    const stillThere =
+      task.keyId === null ? groupExists(groupId) : getExistingKeyIds([task.keyId]).size > 0;
+    if (stillThere && total > 0) ctx.store.add([task.key], total);
+    yield;
+  }
 }
 
 export function seedBudgetCounters(
@@ -139,23 +171,27 @@ export function seedBudgetCounters(
 ): void {
   const ctx = makeContext(deps, opts);
   if ("keyId" in scope) return seedKeyScope(ctx, scope.keyId);
-  const work = groupSeedWrites(ctx, scope.groupId);
-  let step = work.next();
-  while (!step.done) step = work.next();
-  applySeedWrites(ctx, step.value);
+  const work = runGroupSeed(ctx, scope.groupId, planGroupSeed(ctx, scope.groupId));
+  while (!work.next().done);
 }
 
-/** Members whose ledger is read before the event loop gets a turn (about 4 ms at 2000 rows each). */
-export const SEED_CHUNK_MEMBERS = 10;
+/** Ledger reads done before the event loop gets a turn (each is a few hundred microseconds). */
+export const SEED_CHUNK_STEPS = 10;
 
 const yieldToEventLoop = () => new Promise<void>((resolve) => setImmediate(resolve));
 
 /**
  * Same result as {@link seedBudgetCounters}, but a group is read in chunks of
- * {@link SEED_CHUNK_MEMBERS} members with a turn of the event loop in between, so saving a rule
- * for a large group does not stall every in-flight request and stream. The ledger is read while
- * requests keep running and the counters are written at the end, so spend recorded in that
- * short window can be missed by a `force` seed. A key scope is small and stays synchronous.
+ * {@link SEED_CHUNK_STEPS} reads with a turn of the event loop in between, so saving a rule for
+ * a large group does not stall every in-flight request and stream.
+ *
+ * Which counters the seed owns is decided, and each starts at zero, in the same synchronous
+ * step as the caller's rule write; the ledger sums (bounded at that moment) are added after.
+ * Spend recorded while the seed runs therefore neither creates a row the seed would skip nor is
+ * overwritten by it. A `force` seed (a group switched back on) restarts its counters at zero, so
+ * spend counted but not yet in the ledger at that moment is dropped. A key scope is small and
+ * stays synchronous. If the seed fails midway, its unread counters keep only the spend recorded
+ * since the seed started.
  */
 export async function seedBudgetCountersChunked(
   scope: Scope,
@@ -164,12 +200,9 @@ export async function seedBudgetCountersChunked(
 ): Promise<void> {
   const ctx = makeContext(deps, opts);
   if ("keyId" in scope) return seedKeyScope(ctx, scope.keyId);
-  const work = groupSeedWrites(ctx, scope.groupId);
+  const work = runGroupSeed(ctx, scope.groupId, planGroupSeed(ctx, scope.groupId));
   let steps = 0;
-  let step = work.next();
-  while (!step.done) {
-    if (++steps % SEED_CHUNK_MEMBERS === 0) await yieldToEventLoop();
-    step = work.next();
+  while (!work.next().done) {
+    if (++steps % SEED_CHUNK_STEPS === 0) await yieldToEventLoop();
   }
-  applySeedWrites(ctx, step.value);
 }

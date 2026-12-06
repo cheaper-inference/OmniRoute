@@ -753,3 +753,34 @@ test("a PATCH that changes the period seeds only the new period", async () => {
   assert.equal(readCounter("key", "ma", "daily"), 7);
   assert.equal(readCounter("group", "gmove", "daily"), 7);
 });
+
+test("overrides: adding to a personal budget without a date keeps its end date", async () => {
+  addKey("ke1");
+  const future = new Date(Date.now() + 10 * 86_400_000).toISOString();
+  await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["ke1"],
+      op: "set",
+      amountUsd: 70,
+      period: "monthly",
+      endsAt: future,
+    })
+  );
+  const res = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["ke1"],
+      op: "add",
+      amountUsd: 10,
+      period: "monthly",
+    })
+  );
+  assert.equal(res.status, 200);
+  const stored = core
+    .getDbInstance()
+    .prepare(
+      "SELECT amount_usd, ends_at FROM budget_rules WHERE scope_type = 'key' AND scope_id = ?"
+    )
+    .get("ke1") as { amount_usd: number; ends_at: string | null };
+  assert.equal(stored.amount_usd, 80);
+  assert.equal(new Date(stored.ends_at as string).toISOString(), future);
+});

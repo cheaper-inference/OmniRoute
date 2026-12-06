@@ -1,6 +1,6 @@
-import { ApiError, readJson, errorKey, money } from "../teams/helpers";
+import { readJson, errorKey, money } from "../teams/helpers";
 
-export { ApiError, readJson, errorKey, money };
+export { readJson, errorKey, money };
 
 export type BudgetPeriod = "daily" | "weekly" | "monthly" | "total";
 export type RuleKind = "per_member" | "pooled";
