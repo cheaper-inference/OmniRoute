@@ -43,6 +43,27 @@ test("estimateTokens gives supplementary Han (Extension B) characters the CJK we
   assert.ok(estimateTokens(messages) >= 300);
 });
 
+test("estimateTokens combines exact JSON escapes and CJK weights on string leaves", () => {
+  const cases: ReadonlyArray<readonly [string, number]> = [
+    ['"\\\u0000\b\t\n\f\r\u001f', 0],
+    ["\ud800x\udc00\udbff", 0],
+    ["\u2fff\u3000\u9fff\ua000", 2],
+    ["\uabff\uac00\ud7af\ud7b0", 2],
+    ["\uf8ff\uf900\ufaff\ufb00", 2],
+    ["\u{1ffff}\u{20000}\u{2fa1f}\u{2fa20}", 2],
+    ["\ud800\u{20000}\udc00\u0000", 1],
+  ];
+
+  for (const [part, cjkCharacters] of cases) {
+    const repetitions = 17;
+    const input = [part.repeat(repetitions)];
+    const expected = Math.ceil(
+      (JSON.stringify(input).length + cjkCharacters * repetitions * 3) / 4
+    );
+    assert.equal(estimateTokens(input), expected, JSON.stringify(input));
+  }
+});
+
 test("estimateTokens weights CJK in a repeated (aliased) object like a fresh copy", () => {
   const shared = { text: "中".repeat(400) };
   const aliased = [shared, shared];
