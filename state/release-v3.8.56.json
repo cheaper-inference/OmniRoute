@@ -3,61 +3,25 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b16",
+    "batchId": "b17",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b16-b46e3c94c198",
-    "candidateSha": "b46e3c94c198b89e465ef39d677e247228043705",
+    "candidateRef": "omni-queue/release-v3.8.56/b17-1fc64e58ea55",
+    "candidateSha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
     "baseSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
-    "treeSha": "933156f5791cbe4becac5e209ca16bcb5394e6cd",
+    "treeSha": "1766a3c40c6a7501f82cf60b650d05831721fab3",
     "prs": [
       {
-        "n": 22297,
-        "head": "d79d53f5068bce843f2668d7b85b5ab3b5530b8f",
-        "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T11:12:07Z"
+        "n": 20459,
+        "head": "585ad040d8069a60c0a48379fd3263da7442446a",
+        "title": "refactor(sse): unify Antigravity project persistence into one module",
+        "author": "maxmad64bis",
+        "labeledAt": "2026-12-06T11:31:15Z"
       }
     ],
     "stage": "testing",
-    "startedAt": "2026-12-06T11:59:20.533Z",
+    "startedAt": "2026-12-06T12:35:11.041Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b13",
-      "segments": [
-        [
-          {
-            "n": 22297,
-            "head": "d79d53f5068bce843f2668d7b85b5ab3b5530b8f",
-            "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:12:07Z"
-          }
-        ]
-      ],
-      "culprits": [],
-      "landed": [
-        22299,
-        22296
-      ],
-      "steps": 3,
-      "hang": false,
-      "rootRedChecks": [
-        "Unit Tests (8/16)"
-      ]
-    },
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b16-b46e3c94c198",
-      "requestedAt": "2026-12-06T12:17:57.982Z",
-      "afterMs": 1796559454000,
-      "runIds": [
-        47646712572
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (8/16)",
-        "Unit Tests (1/16)"
-      ]
-    }
+    "bisect": null
   },
   "baseChecks": [
     {
@@ -135,13 +99,13 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 16,
-    "ciRuns": 16,
+    "batchSeq": 17,
+    "ciRuns": 17,
     "landedPrs": 25,
     "landedBatches": 13,
     "redBatches": 3,
     "bisections": 1,
-    "culprits": 0
+    "culprits": 1
   },
   "history": [
     {
@@ -1021,8 +985,62 @@
       "sha": "b46e3c94c198b89e465ef39d677e247228043705",
       "detail": "re-running the failed jobs of b16 once (Gate / CI, Unit Tests (8/16), Unit Tests (1/16)) before dequeuing #22297",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47648434591"
+    },
+    {
+      "at": "2026-12-06T12:34:54.336Z",
+      "type": "checks-red",
+      "batchId": "b16",
+      "prs": [
+        22297
+      ],
+      "sha": "b46e3c94c198b89e465ef39d677e247228043705",
+      "detail": "Gate / CI, Unit Tests (8/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "none",
+      "afterRerun": true,
+      "rerunChecks": [
+        "Gate / CI",
+        "Unit Tests"
+      ],
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47650028052"
+    },
+    {
+      "at": "2026-12-06T12:34:57.026Z",
+      "type": "culprit-found",
+      "batchId": "b16",
+      "prs": [
+        22297
+      ],
+      "sha": "b46e3c94c198b89e465ef39d677e247228043705",
+      "detail": "Gate / CI, Unit Tests (8/16)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47650028052"
+    },
+    {
+      "at": "2026-12-06T12:35:15.257Z",
+      "type": "batch-started",
+      "batchId": "b17",
+      "prs": [
+        20459
+      ],
+      "sha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
+      "detail": "1 PR(s) on ee200dd1e2a3; window 6",
+      "labeledAt": {
+        "20459": "2026-12-06T11:31:15Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47650028052"
     }
   ],
-  "updatedAt": "2026-12-06T12:18:03.513Z",
+  "updatedAt": "2026-12-06T12:35:16.505Z",
   "batchWindow": 6
 }
