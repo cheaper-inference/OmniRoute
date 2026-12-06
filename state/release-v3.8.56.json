@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b17",
+    "batchId": "b18",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b17-1fc64e58ea55",
-    "candidateSha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
-    "baseSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
-    "treeSha": "1766a3c40c6a7501f82cf60b650d05831721fab3",
+    "candidateRef": "omni-queue/release-v3.8.56/b18-6d5d7a7bcf43",
+    "candidateSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
+    "baseSha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
+    "treeSha": "9dbabc00cde76872342d4d64c569629e4e1c7c5a",
     "prs": [
+      {
+        "n": 21715,
+        "head": "a3d6a58a7fde006bae8975a714e7cdbbfe5c5dbf",
+        "title": "feat(providers): add QwenWork and QwenWork Enterprise",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T12:42:44Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T12:50:15.797Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+    "chainPrs": [
       {
         "n": 20459,
         "head": "585ad040d8069a60c0a48379fd3263da7442446a",
@@ -17,14 +31,16 @@
         "author": "maxmad64bis",
         "labeledAt": "2026-12-06T11:31:15Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T12:35:11.041Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
+      "ref": "omni-queue/release-v3.8.56/b17-1fc64e58ea55",
+      "status": "green",
+      "startedAt": "2026-12-06T12:35:11.041Z",
+      "signatures": []
+    },
     {
       "baseSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
       "ref": "omni-queue/release-v3.8.56/b15-ee200dd1e2a3",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-05T21:41:11.151Z",
       "signatures": []
-    },
-    {
-      "baseSha": "309cdb21f4c595e84d58f2884a0a48ab63c27ccc",
-      "ref": "omni-queue/release-v3.8.56/b4-309cdb21f4c5",
-      "status": "green",
-      "startedAt": "2026-12-05T18:37:53.733Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,8 +111,8 @@
   "counters": {
     "batchSeq": 18,
     "ciRuns": 18,
-    "landedPrs": 25,
-    "landedBatches": 13,
+    "landedPrs": 26,
+    "landedBatches": 14,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1066,43 +1075,30 @@
       ],
       "sha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47652021990"
-    }
-  ],
-  "updatedAt": "2026-12-06T12:56:33.789Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T12:49:49.419Z",
-  "stack": [
+    },
     {
-      "batchId": "b18",
-      "candidateRef": "omni-queue/release-v3.8.56/b18-6d5d7a7bcf43",
-      "candidateSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
-      "baseSha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
-      "compareSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
-      "treeSha": "9dbabc00cde76872342d4d64c569629e4e1c7c5a",
+      "at": "2026-12-06T12:56:36.455Z",
+      "type": "land-blessed",
+      "batchId": "b17",
       "prs": [
-        {
-          "n": 21715,
-          "head": "a3d6a58a7fde006bae8975a714e7cdbbfe5c5dbf",
-          "title": "feat(providers): add QwenWork and QwenWork Enterprise",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T12:42:44Z"
-        }
+        20459
       ],
-      "chainPrs": [
-        {
-          "n": 20459,
-          "head": "585ad040d8069a60c0a48379fd3263da7442446a",
-          "title": "refactor(sse): unify Antigravity project persistence into one module",
-          "author": "maxmad64bis",
-          "labeledAt": "2026-12-06T11:31:15Z"
-        }
+      "sha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47652021990"
+    },
+    {
+      "at": "2026-12-06T12:56:39.884Z",
+      "type": "landed",
+      "batchId": "b17",
+      "prs": [
+        20459
       ],
-      "startedAt": "2026-12-06T12:50:15.797Z",
-      "status": "testing"
+      "sha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47652021990"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T12:56:33.788Z"
-  }
+  "updatedAt": "2026-12-06T12:56:47.749Z",
+  "batchWindow": 6,
+  "lastFullReadAt": "2026-12-06T12:56:43.388Z"
 }
