@@ -1,0 +1,1 @@
+- **fix(responses):** a Chat Completions upstream that ends a stream with `finish_reason: "error"` and no error object now ends a `/v1/responses` stream with `response.failed` and an `error` object, not `response.completed` ([#22219](https://github.com/cheaper-inference/OmniRoute/pull/22219))
