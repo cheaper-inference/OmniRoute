@@ -2491,7 +2491,7 @@ function getSharedCatalogBase(
   }
 
   const inFlight = catalogBaseInFlight.get(cacheKey);
-  if (inFlight) return inFlight;
+  if (inFlight !== undefined) return inFlight;
 
   const promise = buildUnifiedModelsCatalogBase(prefix, settings, revealHidden)
     .then((base) => {
