@@ -10,6 +10,10 @@
 import { getDbInstance } from "@/lib/db/core";
 import { randomUUID } from "crypto";
 import { invalidateModelCatalogCache } from "./readCache";
+import { invalidateBudgetPlans } from "@/lib/budget/planCache";
+import { seedBudgetCounters } from "@/lib/budget/backfill";
+import { deleteRulesForGroup } from "./budgetRules";
+import { sqliteBudgetCounterStore } from "./budgetCounters";
 
 // ── Types ────────────────────────────────────────────────────────────────
 
@@ -136,13 +140,21 @@ export function updateKeyGroup(
   if (catalogInvalidationNeeded && result.changes > 0) {
     invalidateModelCatalogCache();
   }
+  // A rename changes budget labels; deactivation switches the group's budget off.
+  if (result.changes > 0) invalidateBudgetPlans();
   return result.changes > 0 ? getKeyGroup(id) : existing;
 }
 
 export function deleteKeyGroup(id: string): boolean {
   const db = getDbInstance() as any;
-  // CASCADE deletes permissions and members
-  const result = db.prepare("DELETE FROM key_groups WHERE id = ?").run(id);
+  // CASCADE deletes permissions and members; budget rules and pool counters go with them.
+  const result = db.transaction(() => {
+    const deleted = db.prepare("DELETE FROM key_groups WHERE id = ?").run(id);
+    deleteRulesForGroup(id);
+    sqliteBudgetCounterStore.deleteSubject("group", id);
+    return deleted;
+  })();
+  invalidateBudgetPlans();
   if (result.changes > 0) {
     invalidateModelCatalogCache();
     return true;
@@ -224,10 +236,24 @@ export function addKeyToGroup(keyId: string, groupId: string): boolean {
       .run(keyId, groupId);
     if (result.changes > 0) {
       invalidateModelCatalogCache();
+      invalidateBudgetPlans();
+      seedNewMemberBudget(keyId);
     }
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * A new member's own allowance counters start from the ledger. Pool counters are left
+ * alone: a pool counts only spend made while a member. Never breaks the membership write.
+ */
+function seedNewMemberBudget(keyId: string): void {
+  try {
+    seedBudgetCounters({ keyId });
+  } catch (error) {
+    console.error("[DB] Budget counter seeding failed after a group membership change:", error);
   }
 }
 
@@ -238,6 +264,7 @@ export function removeKeyFromGroup(keyId: string, groupId: string): boolean {
     .run(keyId, groupId);
   if (result.changes > 0) {
     invalidateModelCatalogCache();
+    invalidateBudgetPlans();
   }
   return result.changes > 0;
 }
