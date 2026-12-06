@@ -6,7 +6,10 @@ import {
 } from "@/app/api/v1/_shared/fishAudioProxy";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import {
+  enforceClientApiMutationAuth,
+  enforceClientApiRouteAuth,
+} from "@/shared/utils/clientApiRouteAuth";
 
 export async function OPTIONS() {
   return fishAudioOptionsResponse();
@@ -14,7 +17,8 @@ export async function OPTIONS() {
 
 async function resolveVoiceRequest(
   request: Request,
-  params: Promise<{ provider: string; voiceId: string }>
+  params: Promise<{ provider: string; voiceId: string }>,
+  requireMutationAuth = false
 ): Promise<{ pathname: string } | { rejection: Response }> {
   const { provider, voiceId } = await params;
   if (!isFishAudioVoiceProvider(provider)) {
@@ -28,7 +32,9 @@ async function resolveVoiceRequest(
   if (!isSafeFishAudioVoiceId(voiceId)) {
     return { rejection: errorResponse(HTTP_STATUS.BAD_REQUEST, "Invalid Fish Audio voice ID") };
   }
-  const authRejection = await enforceClientApiRouteAuth(request);
+  const authRejection = requireMutationAuth
+    ? await enforceClientApiMutationAuth(request)
+    : await enforceClientApiRouteAuth(request);
   if (authRejection) return { rejection: authRejection };
   return { pathname: `/model/${voiceId}` };
 }
@@ -46,7 +52,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ provider: string; voiceId: string }> }
 ) {
-  const resolved = await resolveVoiceRequest(request, params);
+  const resolved = await resolveVoiceRequest(request, params, true);
   if ("rejection" in resolved) return resolved.rejection;
   return proxyFishAudioRequest(request, resolved.pathname, {
     method: "PATCH",
@@ -59,7 +65,7 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ provider: string; voiceId: string }> }
 ) {
-  const resolved = await resolveVoiceRequest(request, params);
+  const resolved = await resolveVoiceRequest(request, params, true);
   if ("rejection" in resolved) return resolved.rejection;
   return proxyFishAudioRequest(request, resolved.pathname, { method: "DELETE" });
 }

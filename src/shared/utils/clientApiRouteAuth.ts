@@ -19,11 +19,13 @@
  * @module shared/utils/clientApiRouteAuth
  */
 
-import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { NextResponse } from "next/server";
+import { buildErrorBody, errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
-import { resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
+import { extractApiKeyCandidates, resolveClientApiKey } from "@/sse/services/clientApiKeyResolver";
 import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
 import { isDashboardSessionAuthenticated } from "@/shared/utils/apiAuth";
+import { CORS_HEADERS, credentialRejectionHeaders } from "@/shared/utils/cors";
 import {
   anthropicErrorResponse,
   isAnthropicMessagesPath,
@@ -62,4 +64,35 @@ export async function enforceClientApiRouteAuth(request: Request): Promise<Respo
   if (await isDashboardSessionAuthenticated(request)) return null;
 
   return isRequireApiKeyEnabled() ? unauthorizedResponse(request, "Authentication required") : null;
+}
+
+/**
+ * Authenticate a state-mutating client-API request at the route level (#21012).
+ *
+ * Unlike {@link enforceClientApiRouteAuth}, state mutations NEVER admit
+ * anonymous callers or degrade an invalid key to anonymous under
+ * `REQUIRE_API_KEY=false`:
+ *   - a valid API key (Bearer, `x-api-key`, `x-goog-api-key`) → allowed;
+ *   - an invalid/unresolvable presented key → 401 "Invalid API key" (even
+ *     alongside a dashboard session cookie), preserving the #5242 Origin echo;
+ *   - an authenticated dashboard session without a key → allowed;
+ *   - anything else → 401 "Authentication required".
+ */
+export async function enforceClientApiMutationAuth(request: Request): Promise<Response | null> {
+  const { valid, rejection } = await resolveClientApiKey(request);
+  if (valid || rejection) return rejection ?? null;
+
+  if (extractApiKeyCandidates(request).length > 0) {
+    return NextResponse.json(buildErrorBody(HTTP_STATUS.UNAUTHORIZED, "Invalid API key"), {
+      status: HTTP_STATUS.UNAUTHORIZED,
+      headers: credentialRejectionHeaders(request),
+    });
+  }
+
+  if (await isDashboardSessionAuthenticated(request)) return null;
+
+  return NextResponse.json(buildErrorBody(HTTP_STATUS.UNAUTHORIZED, "Authentication required"), {
+    status: HTTP_STATUS.UNAUTHORIZED,
+    headers: CORS_HEADERS,
+  });
 }
