@@ -9,6 +9,7 @@ import {
   CANDIDATE_PREFIX,
   EVENT_TYPES,
   HISTORY_LIMIT,
+  PREFLIGHT_ID_RE,
   STATE_BRANCH,
   TRAILERS,
   appendEvent,
@@ -21,14 +22,17 @@ import {
   commentMarker,
   dashboardTitle,
   initialState,
+  isPreflightId,
   isProtectedPath,
   matchesGlob,
   parseCandidateRef,
   parseQueueTrailers,
+  preflightIdFor,
   sanitizeBase,
   sanitizeTitle,
   stateFilePath,
   validateState,
+  workflowRunIdOfJobUrl,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { authEnv, createGit, GitError } from "../../../scripts/merge-queue/gitexec.mjs";
 import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
@@ -76,6 +80,114 @@ test("ref naming is deterministic, unique per SHA and round-trips", () => {
   assert.equal(parseCandidateRef("omni-queue/a/b/c"), null);
   assert.equal(stateFilePath("release/v3.8.54"), "state/release-v3.8.54.json");
   assert.equal(dashboardTitle("release/v3.8.54"), "🚦 omni-queue: release/v3.8.54");
+});
+
+test("a preflight id is pf<PR number>, with -r<n> for a repeat, and nothing else", () => {
+  assert.equal(preflightIdFor(21345), "pf21345");
+  assert.equal(preflightIdFor(21345, 1), "pf21345");
+  // Attempt 2 is the one repeat after an infrastructure outcome.
+  assert.equal(preflightIdFor(21345, 2), "pf21345-r1");
+  assert.equal(preflightIdFor(1), "pf1");
+  assert.equal(preflightIdFor(9999999, 10), "pf9999999-r9");
+  for (const id of ["pf1", "pf21345", "pf21345-r1", "pf9999999", "pf9999999-r9"]) {
+    assert.equal(isPreflightId(id), true, id);
+    assert.match(id, PREFLIGHT_ID_RE);
+  }
+  for (const id of [
+    "",
+    "pf",
+    "pf0",
+    "pf021345",
+    "pf12345678",
+    "pf21345-r0",
+    "pf21345-r10",
+    "pf21345-r",
+    "pf21345-r1-r1",
+    "PF21345",
+    "xpf21345",
+    "pf21345x",
+    "pf-21345",
+    "pf2.5",
+    " pf21345",
+    "pf21345\n",
+    // The id is the part of the ref before the SHA suffix, never the whole last segment.
+    `pf21345-${"a".repeat(12)}`,
+    null,
+    undefined,
+    21345,
+    ["pf21345"],
+  ]) {
+    assert.equal(isPreflightId(id), false, JSON.stringify(id));
+  }
+  for (const [prNumber, attempt] of [
+    [0],
+    [-7],
+    [2.5],
+    ["21345"],
+    [null],
+    [undefined],
+    [10000000],
+    [21345, 0],
+    [21345, 11],
+    [21345, 1.5],
+    [21345, "2"],
+    [21345, null],
+  ]) {
+    assert.throws(
+      () => preflightIdFor(prNumber, attempt),
+      /invalid preflight id/,
+      JSON.stringify([prNumber, attempt])
+    );
+  }
+});
+
+test("a preflight ref has the shape of a candidate ref", () => {
+  const ref = candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_A);
+  assert.equal(ref, `omni-queue/release-v3.8.54/pf21345-${"a".repeat(12)}`);
+  const repeat = candidateRef("release/v3.8.54", preflightIdFor(21345, 2), SHA_A);
+  assert.equal(repeat, `omni-queue/release-v3.8.54/pf21345-r1-${"a".repeat(12)}`);
+  for (const name of [ref, repeat]) {
+    // One segment for the base and one for the id, under the candidate prefix: the trigger glob
+    // of ci.yml and the ruleset of the queue's refs (omni-queue/**/*) cover it as they cover a
+    // batch candidate, and the state branch stays outside.
+    assert.equal(name.startsWith(CANDIDATE_PREFIX), true);
+    assert.equal(name.split("/").length, 3);
+    assert.equal(matchesGlob(name, "omni-queue/**"), true);
+    assert.equal(matchesGlob(name, "omni-queue/**/*"), true);
+    const parsed = parseCandidateRef(`refs/heads/${name}`);
+    assert.equal(parsed.sanitizedBase, "release-v3.8.54");
+    // The same kind as a batch candidate: candidate-base.mjs holds it to the rules of one.
+    assert.equal(parsed.kind, "batch");
+    // The id of the ref is the preflight id plus the SHA suffix every batch ref carries.
+    assert.equal(isPreflightId(parsed.id.replace(/-[0-9a-f]{12}$/, "")), true, parsed.id);
+  }
+  assert.notEqual(ref, candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_B));
+});
+
+test("no batch id and no base-check id is a preflight id, and no preflight id is one of them", () => {
+  // Every batch id comes from batchIdFor and starts with "b"; a base check starts with
+  // "basecheck-". Neither can be taken for a preflight, whatever the sequence or the retry.
+  for (const seq of [0, 1, 9, 42, 21345, 9999999]) {
+    for (const retry of [0, 1, 9, 12]) {
+      const id = batchIdFor(seq, retry);
+      assert.equal(isPreflightId(id), false, id);
+      assert.equal(id.startsWith("b"), true, id);
+    }
+  }
+  for (const retry of [0, 1, 12]) {
+    const { id, kind } = parseCandidateRef(baseCheckRef("release/v3.8.54", SHA_B, retry));
+    assert.equal(kind, "base-check");
+    assert.equal(isPreflightId(id), false, id);
+  }
+  // The other way: a preflight id is never a batch id of batchIdFor nor a base-check id, so a
+  // preflight ref is never read as a base check (which resolves to itself, with no trailer).
+  for (const id of [preflightIdFor(1), preflightIdFor(21345), preflightIdFor(21345, 2)]) {
+    assert.equal(id.startsWith("b"), false, id);
+    assert.equal(baseCheckSha12(id), null, id);
+    assert.equal(baseCheckSha12(`${id}-${"a".repeat(12)}`), null, id);
+    const ref = candidateRef("release/v3.8.54", id, SHA_A);
+    assert.notEqual(parseCandidateRef(ref).kind, "base-check", ref);
+  }
 });
 
 test("unsafe names are refused", () => {
@@ -168,6 +280,31 @@ test("state documents validate and keep a bounded history", () => {
   assert.ok(EVENT_TYPES.includes("would-land"));
 });
 
+test("state.alertedEpisodes is optional and holds at most 50 nonempty strings", () => {
+  const state = initialState("release/v3.8.54");
+  const keys = Array.from({ length: 50 }, (_, i) => `parked:b${i}`);
+  assert.deepEqual(validateState(state), []);
+  for (const alertedEpisodes of [[], keys]) {
+    assert.deepEqual(validateState({ ...state, alertedEpisodes }), []);
+  }
+  for (const alertedEpisodes of [null, "parked:b1", [""], [1], [...keys, "parked:new"]]) {
+    assert.deepEqual(validateState({ ...state, alertedEpisodes }), ["alertedEpisodes"]);
+  }
+});
+
+test("state.batchWindow: absent in older documents; a positive integer when present", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  assert.equal(Object.hasOwn(state, "batchWindow"), false);
+  assert.deepEqual(validateState(state), [], "a state without it still loads");
+  for (const ok of [1, 6, 12, 40]) {
+    // 40: above any maxSize, still valid; the read clamps it (eligibility.currentBatchWindow)
+    assert.deepEqual(validateState({ ...state, batchWindow: ok }), [], String(ok));
+  }
+  for (const bad of [0, -1, 2.5, "6", null, true]) {
+    assert.deepEqual(validateState({ ...state, batchWindow: bad }), ["batchWindow"], String(bad));
+  }
+});
+
 test("would-dequeue (shadow mode) is a history event the state document accepts", () => {
   assert.ok(EVENT_TYPES.includes("would-dequeue"));
   const state = initialState("release/v3.8.54", NOW);
@@ -219,6 +356,25 @@ test("protected-surface globs match instruction files at any depth only", () => 
   }
 });
 
+test("protected-surface globs match the derived-refresh autoland guards", () => {
+  const { protectedPaths } = loadConfig();
+  for (const path of [
+    "scripts/release/derived-refresh-autoland.mjs",
+    "config/quality/derived-paths/new-family.json",
+    "scripts/check/check-pr-derived-paths.mjs",
+    "scripts/docs/freeTierProviderTable.mjs",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), true, path);
+  }
+  for (const path of [
+    "scripts/release/nested/derived-refresh-x.mjs",
+    "scripts/docs/freeTierProviderTableOther.mjs",
+    "config/quality/quality-baseline.json",
+  ]) {
+    assert.equal(isProtectedPath(path, protectedPaths), false, path);
+  }
+});
+
 test("approval contexts and bot identity", () => {
   assert.deepEqual(APPROVAL_CONTEXTS, {
     queue: "omni-queue/approval",
@@ -254,14 +410,17 @@ test("gitexec keeps the token out of argv and redacts it from errors", () => {
   }
 });
 
-test("gitexec: no git child process sees OMNI_QUEUE_TOKEN or OMNI_QUEUE_LAND_TOKEN", () => {
-  // The tick's own environment holds both tokens; git authenticates through GIT_CONFIG_* only.
-  const saved = {
-    OMNI_QUEUE_TOKEN: process.env.OMNI_QUEUE_TOKEN,
-    OMNI_QUEUE_LAND_TOKEN: process.env.OMNI_QUEUE_LAND_TOKEN,
+test("gitexec: Git and its children receive neither the tick's tokens nor its alert secrets", () => {
+  const secrets = {
+    OMNI_QUEUE_TOKEN: "ghs_app_token_in_the_tick_env",
+    OMNI_QUEUE_LAND_TOKEN: "ghp_land_token_in_the_tick_env",
+    OMNI_QUEUE_ALERT_EMAIL_TO: "alerts@example.invalid",
+    OMNI_QUEUE_SMTP_USER: "sender@example.invalid",
+    OMNI_QUEUE_SMTP_APP_PASSWORD: "fake-app-password",
   };
-  process.env.OMNI_QUEUE_TOKEN = "ghs_app_token_in_the_tick_env";
-  process.env.OMNI_QUEUE_LAND_TOKEN = "ghp_land_token_in_the_tick_env";
+  const names = Object.keys(secrets);
+  const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  Object.assign(process.env, secrets);
   const dir = mkdtempSync(join(tmpdir(), "omni-queue-git-env-"));
   try {
     // A shell alias prints the environment git hands its child processes.
@@ -273,7 +432,7 @@ test("gitexec: no git child process sees OMNI_QUEUE_TOKEN or OMNI_QUEUE_LAND_TOK
       for (const lines of [dump(git), dump(git, { env: { OMNI_QUEUE_LAND_TOKEN: "per-call" } })]) {
         assert.ok(lines.length > 3, "the environment was printed");
         assert.ok(lines.some((l) => l.startsWith("GIT_TERMINAL_PROMPT=")));
-        for (const name of ["OMNI_QUEUE_TOKEN", "OMNI_QUEUE_LAND_TOKEN"]) {
+        for (const name of names) {
           assert.ok(!lines.some((l) => l.startsWith(`${name}=`)), `${name} reached git`);
         }
       }
@@ -325,4 +484,59 @@ test("protected globs also match paths that contain a newline (fail closed)", ()
   assert.equal(isProtectedPath(".claude/a\nb", protectedPaths), true);
   assert.equal(matchesGlob("src/a\nb.ts", "src/*.ts"), true);
   assert.equal(matchesGlob("src/a/b.ts", "src/*.ts"), false);
+});
+
+test("validateState accepts legacy pauses and validates automatic probes and their schedule", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  state.paused = { reason: "error", since: NOW, detail: "waiting", baseSha: null, issue: null };
+  assert.deepEqual(validateState(state), []);
+  const auto = { probe: "retry", attempts: 1, nextProbeAt: "2026-11-13T12:10:00.000Z" };
+  for (const probe of [
+    "retry",
+    "land-credential",
+    "land-token-present",
+    "queue-refs-protected",
+    "withdrawals-empty",
+  ]) {
+    state.paused.auto = { ...auto, probe };
+    assert.deepEqual(validateState(state), [], probe);
+  }
+  for (const invalid of [
+    null,
+    [],
+    { ...auto, probe: "unknown" },
+    { ...auto, attempts: 0 },
+    { ...auto, attempts: 1.5 },
+    { ...auto, attempts: "1" },
+    { ...auto, nextProbeAt: "tomorrow" },
+    { ...auto, nextProbeAt: "2026-11-13" },
+  ]) {
+    state.paused.auto = invalid;
+    assert.ok(validateState(state).includes("paused.auto"), JSON.stringify(invalid));
+  }
+  state.paused = { ...state.paused, reason: "manual", auto };
+  assert.ok(validateState(state).includes("paused.auto"), "a manual pause must stay manual");
+});
+
+test("workflowRunIdOfJobUrl reads the run id of a job's html_url, and nothing else", () => {
+  const repo = "https://github.com/cheaper-inference/OmniRoute";
+  assert.equal(
+    workflowRunIdOfJobUrl(`${repo}/actions/runs/46926653953/job/143648698430`),
+    46926653953
+  );
+  // A check run created through the Checks API, the run page itself, a foreign shape: none.
+  for (const url of [
+    `${repo}/runs/143648698430`,
+    `${repo}/actions/runs/46926653953`,
+    `${repo}/actions/runs/46926653953/job/`,
+    `${repo}/actions/runs/0x1/job/2`,
+    `${repo}/actions/runs/99999999999999999999/job/2`,
+    "not a url",
+    "",
+    null,
+    undefined,
+    42,
+  ]) {
+    assert.equal(workflowRunIdOfJobUrl(url), null, String(url));
+  }
 });

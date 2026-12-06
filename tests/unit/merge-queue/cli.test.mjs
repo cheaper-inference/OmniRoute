@@ -7,6 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { DEFAULT_CONFIG_PATH, loadConfig } from "../../../scripts/merge-queue/config.mjs";
 import {
+  RESUME_REFUSED_PREFIX,
   initialState,
   STATE_BRANCH,
   stateFilePath,
@@ -18,7 +19,9 @@ import { sha, startFakeGitHub } from "./helpers/fake-github.mjs";
 const BASE = "release/v3.8.54";
 const BLESS_SHA = sha("hotfix-commit");
 const NOW = "2026-11-13T12:00:00Z";
-const config = loadConfig();
+// protectedSurfaceFromBase pinned to today's rule (the PR's file list): these fixtures build PR
+// snapshots without landingFiles; protected-surface-three-dot.test.mjs covers the shipped true.
+const config = { ...loadConfig(), protectedSurfaceFromBase: false };
 
 async function setup(t) {
   const fake = await startFakeGitHub({ token: "cli-token" });
@@ -198,7 +201,7 @@ test("status shows in-flight state and labeled PRs per discovered base", async (
   fake.addPull({ number: 10, labels: ["omni-queue"], base: { ref: "main" } });
   assert.equal(await run(["status"]), 0);
   const text = lines.out.join("\n");
-  assert.match(text, /^repository acme\/widget · mode shadow · label omni-queue/);
+  assert.match(text, /^repository acme\/widget · mode live · label omni-queue/);
   assert.match(text, /== release\/v3\.8\.54/);
   assert.match(text, /paused: no/);
   assert.match(
@@ -213,6 +216,83 @@ test("status shows in-flight state and labeled PRs per discovered base", async (
   assert.ok(!text.includes("== main"), "unmanaged bases are skipped");
   assert.ok(!text.includes("#9 "));
   assert.equal(lines.err.length, 0);
+});
+
+test("status shows a parallel round and the links of a chain as in flight", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const at = "2026-11-13T09:00:00Z";
+  const ref = (n) => ({ n, head: sha(`h${n}`), title: `t${n}`, author: "a", labeledAt: at });
+  const probe = (id, size) => ({
+    batchId: id,
+    candidateRef: `omni-queue/release-v3.8.54/${id}-${sha(id).slice(0, 12)}`,
+    candidateSha: sha(id),
+    baseSha: sha("tip"),
+    treeSha: null,
+    prs: [ref(1), ref(2), ref(3)].slice(0, size),
+    size,
+    startedAt: at,
+    status: "testing",
+  });
+  const segment = [ref(1), ref(2), ref(3)];
+  writeState(fake, {
+    ...sampleState(),
+    inFlight: null,
+    round: {
+      rootBatchId: "b3",
+      segment,
+      bisect: { rootBatchId: "b3", segments: [segment], culprits: [], landed: [], steps: 1 },
+      onto: null,
+      startedAt: at,
+      probes: [probe("b4", 1), probe("b5", 2)],
+    },
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  const text = lines.out.join("\n");
+  assert.match(text, /in flight: parallel round of b3 · 2 prefix\(es\) of 3 PRs/);
+  assert.match(text, /b5 prefix 2 · testing/);
+  assert.ok(!text.includes("in flight: nothing"), text);
+  lines.out.length = 0;
+  const state = sampleState();
+  writeState(fake, {
+    ...state,
+    stack: [
+      {
+        ...probe("b9", 1),
+        baseSha: state.inFlight.candidateSha,
+        compareSha: state.inFlight.baseSha,
+        prs: [ref(9)],
+        chainPrs: state.inFlight.prs,
+      },
+    ],
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  assert.match(lines.out.join("\n"), /stacked b9 · testing · on [0-9a-f]{12} · #9/);
+});
+
+test("status counts the stored land-status withdrawals of each list when there are any", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const entry = (name) => ({
+    sha: sha(name),
+    batchId: "b7",
+    candidateSha: sha("c"),
+    why: "left the landing stage",
+    since: "2026-11-13T09:00:00Z",
+    attempts: 2,
+  });
+  writeState(fake, {
+    ...sampleState(),
+    landWithdrawals: [entry("w1"), entry("w2")],
+    landWithdrawalsOverflow: [entry("w3")],
+  });
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  assert.ok(
+    lines.out.includes("stored withdrawals: 2 in landWithdrawals, 1 in landWithdrawalsOverflow"),
+    lines.out.join("\n")
+  );
+  lines.out.length = 0;
+  writeState(fake, sampleState());
+  assert.equal(await run(["status", "--base", BASE]), 0);
+  assert.ok(!lines.out.some((line) => line.startsWith("stored withdrawals")), "none: no line");
 });
 
 test("status --base on a base without state, and with nothing labeled", async (t) => {
@@ -267,6 +347,53 @@ test("without --base, a paused base with no labeled PR still shows in status and
   assert.ok(lines.out.includes("== release/v3.8.55"));
   assert.ok(lines.out.includes("2026-11-13 09:30Z  base-red-paused  red"));
   assert.ok(lines.out.includes("== release/v3.8.54"));
+});
+
+test("status prints the heartbeat age and STALE", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  // NOW is 12:00. In flight, saved at 10:00: work, 2 h old → STALE.
+  writeState(fake, sampleState());
+  // Saved 6 h ago, nothing in flight, no pause, nothing labeled: idle, so only the age.
+  writeState(fake, initialState("release/v3.8.55", "2026-11-13T06:00:00Z"));
+  // Labeled PRs, saved 90 min ago: not STALE yet (the limit is exclusive; an idle healthy base
+  // saves every 60 to 65 minutes and scheduled runs are often late).
+  writeState(fake, initialState("release/v3.8.56", "2026-11-13T10:30:00Z"));
+  fake.addPull({ number: 21, labels: ["omni-queue"], base: { ref: "release/v3.8.56" } });
+  // Labeled PRs, saved 91 min ago → STALE.
+  writeState(fake, initialState("release/v3.8.57", "2026-11-13T10:29:00Z"));
+  fake.addPull({ number: 22, labels: ["omni-queue"], base: { ref: "release/v3.8.57" } });
+  // Paused, nothing labeled, saved 3 h ago: a pause is work → STALE.
+  writeState(fake, {
+    ...initialState("release/v3.8.58", "2026-11-13T09:00:00Z"),
+    paused: {
+      reason: "manual",
+      since: "2026-11-13T08:00:00Z",
+      baseSha: null,
+      detail: "",
+      issue: null,
+    },
+  });
+  // Only a draft is labeled, saved 2 h ago: ticks visit a base with a labeled draft too
+  // (discoverBases, the watchdog), so it is work → STALE.
+  writeState(fake, initialState("release/v3.8.59", "2026-11-13T10:00:00Z"));
+  fake.addPull({
+    number: 23,
+    labels: ["omni-queue"],
+    draft: true,
+    base: { ref: "release/v3.8.59" },
+  });
+  assert.equal(await run(["status"]), 0);
+  const text = lines.out.join("\n");
+  const section = (base) => text.split(`== ${base}\n`)[1].split("\n== ")[0];
+  const stale = " · STALE: no tick has saved it for more than 90 min while the base has work";
+  assert.ok(section("release/v3.8.54").includes(`state saved 2 h ago${stale}`), text);
+  assert.ok(section("release/v3.8.55").includes("state saved 6 h ago\n"), text);
+  assert.ok(section("release/v3.8.56").includes("state saved 1 h 30 min ago\n"), text);
+  assert.ok(section("release/v3.8.57").includes(`state saved 1 h 31 min ago${stale}`), text);
+  assert.ok(section("release/v3.8.58").includes(`state saved 3 h ago${stale}`), text);
+  assert.ok(section("release/v3.8.59").includes(`state saved 2 h ago${stale}`), text);
+  assert.equal(text.match(/STALE/g).length, 4);
+  assert.equal(lines.err.length, 0);
 });
 
 test("status reports a corrupt state document as an error (exit 1)", async (t) => {
@@ -541,6 +668,77 @@ test("a resume names the pause it saw and never claims a newer pause was cleared
   assert.doesNotMatch(lines.out.join("\n"), /resume applied/);
 });
 
+test("resume is refused at once while the overflow holds entries: nothing dispatched", async (t) => {
+  const { run, lines, fake, gh } = await setup(t);
+  await applyAction(gh, fake, { base: BASE, action: "pause", reason: "x" });
+  const s = JSON.parse((await gh.getFileContent(stateFilePath(BASE), STATE_BRANCH)).content);
+  const entry = (name) => ({
+    sha: sha(name),
+    batchId: "b7",
+    candidateSha: sha("c"),
+    why: "left the landing stage",
+    since: "2026-11-13T09:00:00Z",
+    attempts: 2,
+  });
+  writeState(fake, {
+    ...s,
+    landWithdrawals: [entry("w1")],
+    landWithdrawalsOverflow: [entry("w2")],
+  });
+  assert.equal(await run(["resume", BASE]), 1);
+  assert.deepEqual(fake.dispatches, []);
+  assert.ok(lines.err.at(-1).startsWith(`${BASE}: ${RESUME_REFUSED_PREFIX}`), lines.err.at(-1));
+  assert.match(lines.err.at(-1), /landWithdrawalsOverflow holds 1 entry/);
+});
+
+test("the resume wait loop stops on the tick's refusal event, with its reason", async (t) => {
+  const { run, lines, fake, gh } = await setup(t);
+  await applyAction(gh, fake, { base: BASE, action: "pause", reason: "x" });
+  let polls = 0;
+  const sleep = async () => {
+    polls += 1;
+    if (polls === 1) {
+      // The tick refused the resume: the overflow filled after the CLI read the state.
+      const s = JSON.parse((await gh.getFileContent(stateFilePath(BASE), STATE_BRANCH)).content);
+      const detail = `${RESUME_REFUSED_PREFIX}: landWithdrawalsOverflow holds 1 entry`;
+      writeState(fake, {
+        ...s,
+        history: [...s.history, { at: nextEventAt(), type: "error", detail }],
+      });
+    }
+  };
+  const confirm = { sleep, confirmTimeoutMs: 60_000, confirmIntervalMs: 1000 };
+  assert.equal(await run(["resume", BASE], confirm), 1);
+  assert.equal(polls, 1, "stopped at the refusal, not at the timeout");
+  assert.match(
+    lines.err.at(-1),
+    new RegExp(`${RESUME_REFUSED_PREFIX}: landWithdrawalsOverflow holds 1 entry`)
+  );
+});
+
+test("Y3 (re-review Q-CLI): a refusal event older than the dispatch does not stop the resume wait loop", async (t) => {
+  const { run, lines, fake, gh } = await setup(t);
+  await applyAction(gh, fake, { base: BASE, action: "pause", reason: "x" });
+  // A refusal of an earlier attempt, already in the history when the command runs.
+  const s0 = JSON.parse((await gh.getFileContent(stateFilePath(BASE), STATE_BRANCH)).content);
+  const old = `${RESUME_REFUSED_PREFIX}: landWithdrawalsOverflow holds 1 entry (an earlier attempt)`;
+  writeState(fake, {
+    ...s0,
+    history: [...s0.history, { at: nextEventAt(), type: "error", detail: old }],
+  });
+  let polls = 0;
+  const sleep = async () => {
+    polls += 1;
+    if (polls === 2) await applyAction(gh, fake, fake.dispatches[0].inputs);
+  };
+  const confirm = { sleep, confirmTimeoutMs: 60_000, confirmIntervalMs: 1000 };
+  assert.equal(await run(["resume", BASE], confirm), 0, lines.err.join("\n"));
+  assert.equal(polls, 2, "waited past the old refusal");
+  assert.equal(fake.dispatches.length, 1);
+  assert.equal(lines.out.at(-1), `resume applied to ${BASE}`);
+  assert.deepEqual(lines.err, []);
+});
+
 test("API failure during dispatch → exit 1", async (t) => {
   const { run, lines, fake } = await setup(t);
   fake.inject({
@@ -668,6 +866,91 @@ test("why on an unmanaged base skips the state and reports eligibility", async (
   assert.equal(await run(["why", "999"], { eligibility }), 1, "missing PR → API error");
 });
 
+test("why shows quarantine until the base moves, then holds a retried head", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 53, labels: [config.label, config.parkedLabel] });
+  fake.timeline.set(53, [
+    {
+      event: "labeled",
+      actor: { login: "diegosouzapw" },
+      created_at: "2026-11-13T11:00:00Z",
+      label: { name: config.label },
+    },
+  ]);
+  fake.statuses.set(pull.head.sha, [
+    {
+      context: "omni-queue/approval",
+      state: "success",
+      creator: { login: "omni-queue[bot]" },
+      created_at: "2026-11-13T11:00:05Z",
+      description: "approved by diegosouzapw",
+    },
+  ]);
+  const state = initialState(BASE, NOW);
+  const baseSha = sha("quarantine-base");
+  state.parked = {
+    53: { head: pull.head.sha, baseSha, reason: "branch protection", at: NOW, retried: false },
+  };
+  writeState(fake, state);
+  fake.refs.set(`heads/${BASE}`, baseSha);
+  const why = async () => {
+    lines.out.length = 0;
+    assert.equal(await run(["why", "53"], { config: { ...config, prChecksRequired: [] } }), 0);
+    return lines.out.join("\n");
+  };
+
+  assert.match(await why(), /parked: branch protection; will retry once when the base moves/);
+  fake.refs.set(`heads/${BASE}`, sha("advanced-base"));
+  assert.match(await why(), /verdict: ELIGIBLE/);
+  state.parked[53].retried = true;
+  writeState(fake, state);
+  assert.match(await why(), /parked: until the head changes/);
+});
+
+test("G6 (T14-a): why judges the PR gates and the lane as the tick does (real eligibility)", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const labeled = (label, created_at = "2026-11-13T11:00:00Z") => ({
+    event: "labeled",
+    actor: { login: "diegosouzapw" },
+    created_at,
+    label: { name: label },
+  });
+  const pull = fake.addPull({ number: 52, labels: ["omni-queue"] });
+  fake.timeline.set(52, [labeled("omni-queue")]);
+  fake.statuses.set(pull.head.sha, [
+    {
+      context: "omni-queue/approval",
+      state: "success",
+      creator: { login: "omni-queue[bot]" },
+      created_at: "2026-11-13T11:00:05Z",
+      description: "approved",
+    },
+  ]);
+  for (const name of config.prChecksRequired) {
+    fake.addCheckRun(pull.head.sha, {
+      name,
+      conclusion: name === "API Route Typecheck" ? "failure" : "success",
+    });
+  }
+  assert.equal(await run(["why", "52"]), 0);
+  let text = lines.out.join("\n");
+  assert.match(text, /verdict: NOT eligible/);
+  assert.match(text, /- pr-checks-not-green: API Route Typecheck failure/);
+  assert.match(
+    text,
+    /PR gates \(prChecksRequired\): Gate \/ CI success; Gate \/ Quality success; API Route Typecheck failure/
+  );
+  assert.match(text, /lane: none/);
+  // An approver puts it in the base-repair lane: the PR gates no longer apply, as in the tick.
+  fake.pulls.get(52).labels.push({ name: config.lanes.baseRepairLabel });
+  fake.timeline.get(52).push(labeled(config.lanes.baseRepairLabel, "2026-11-13T11:01:00Z"));
+  lines.out.length = 0;
+  assert.equal(await run(["why", "52"]), 0);
+  text = lines.out.join("\n");
+  assert.ok(!/pr-checks-not-green/.test(text), text);
+  assert.match(text, /lane: base-repair/);
+});
+
 // ───────────────────────────── gh token / repository discovery ─────────────────────────────
 
 test("without an injected client the CLI asks `gh` for the repository and token", async (t) => {
@@ -727,4 +1010,75 @@ test("without an injected client the CLI asks `gh` for the repository and token"
     await runCli(["status", "--repo", "not a repo"], { exec, config, out() {}, err() {} }),
     2
   );
+});
+
+test("status and why show the automatic pause probe and next check", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  fake.addPull({ number: 50, labels: ["omni-queue"] });
+  writeState(fake, {
+    ...sampleState(),
+    paused: {
+      reason: "error",
+      since: "2026-11-13T10:00:00Z",
+      baseSha: null,
+      detail: "landing credential rejected",
+      issue: null,
+      auto: { probe: "land-credential", attempts: 1, nextProbeAt: "2026-11-13T12:10:00Z" },
+    },
+  });
+  for (const args of [
+    ["status", "--base", BASE],
+    ["why", "50"],
+  ]) {
+    lines.out.length = 0;
+    assert.equal(await run(args), 0);
+    assert.ok(
+      lines.out.includes("auto-resumes: land-credential; next check 2026-11-13 12:10Z"),
+      lines.out.join("\n")
+    );
+  }
+});
+
+test("why with protectedSurfaceFromBase judges the diff from the base tip it reads", async (t) => {
+  const { run, lines, fake } = await setup(t);
+  const pull = fake.addPull({ number: 54, labels: ["omni-queue"] });
+  const tip = sha("why-tip");
+  fake.refs.set(`heads/${pull.base.ref}`, tip);
+  // The PR below changed AGENTS.md and landed; GitHub still lists it for this stacked PR.
+  fake.files.set(54, [
+    { filename: "AGENTS.md", status: "modified" },
+    { filename: "src/a.ts", status: "modified" },
+  ]);
+  const path = `/compare/${tip}...${pull.head.sha}`;
+  const answer = (files) => ({ base_commit: { sha: tip }, files });
+  fake.inject({
+    method: "GET",
+    path,
+    status: 200,
+    body: answer([{ filename: "src/a.ts", status: "modified" }]),
+  });
+  const on = { ...config, protectedSurfaceFromBase: true };
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  let text = lines.out.join("\n");
+  assert.match(text, /protected surface: no/);
+  assert.match(text, /judged on the diff from the tip of .+ \(1 file\(s\)\)/);
+  // GitHub cuts the comparison short: the surface is incomplete, so protected.
+  const many = Array.from({ length: 300 }, (_, i) => ({ filename: `f/${i}`, status: "added" }));
+  fake.inject({ method: "GET", path, status: 200, body: answer(many) });
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"], { config: on }), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.match(text, /diff from the tip of .+ incomplete \(GitHub listed 300 files, its cap\)/);
+  // The comparison cannot be read: why fails instead of judging another list.
+  fake.inject({ method: "GET", path, status: 404, body: { message: "Not Found" } });
+  assert.equal(await run(["why", "54"], { config: on }), 1);
+  // Option off: no comparison read, no extra line.
+  const before = fake.requests.filter((r) => r.path.startsWith("/compare/")).length;
+  lines.out.length = 0;
+  assert.equal(await run(["why", "54"]), 0);
+  text = lines.out.join("\n");
+  assert.match(text, /protected surface: yes/);
+  assert.ok(!/judged on|incomplete/.test(text), text);
+  assert.equal(fake.requests.filter((r) => r.path.startsWith("/compare/")).length, before);
 });

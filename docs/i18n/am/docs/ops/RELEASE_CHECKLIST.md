@@ -4,12 +4,10 @@
 
 ---
 
-> **መጨረሻ የተዘመነው:** 2026-08-28 — v3.8.51
-> ለራስ-ሰር ሥራ Claude Code skillsን የሚጠቀም የተቀላጠፈ የልቀት ፍሰት።
+> Ավտոմատացման համար Claude Code-ի հմտություններն օգտագործող պարզեցված թողարկման հոսք։
 >
-> **በልቀቶች መካከል queue/branchን አረንጓዴ አድርገው ያቆዩ:** [RELEASE_GREEN.md](./RELEASE_GREEN.md)ን ይመልከቱ
-> (`/green-prs` ቤተሰብ + `npm run check:release-green` + `/babysit` + የምሽት ሩጫ)። ይህን
-> በየጊዜው — በተለይም ከዚህ የማረጋገጫ ዝርዝር **በፊት** — ማስኬድ የልቀት PR አረንጓዴ ሆኖ እንዲጀምር ያደርጋል።
+> **Թողարկումների միջև պահեք հերթը/ճյուղը կանաչ վիճակում․** տեսեք [RELEASE_GREEN.md](./RELEASE_GREEN.md)
+> (`/green-prs` ընտանիք + `npm run check:release-green` + `/babysit` + գիշերային գործարկում)։ Սա պարբերաբար գործարկելը — և հատկապես **այս ստուգաթերթից առաջ** — թողարկման PR-ի մեկնարկը կանաչ է դարձնում։
 
 ## በአጭሩ
 
@@ -35,32 +33,54 @@ npm run test:e2e           # አማራጭ ቢሆንም ይመከራል
 /capture-release-evidences-cc
 ```
 
-## npm የታመነ ሕትመት (ነባሪ ከv3.8.51) — በጥያቄ ተዘጋጅቷል፣ እንደ ውድቀት በቀጥታ
+## npm Trusted Publishing (ከv3.8.51 ጀምሮ ነባሪ) — በጥያቄ ላይ የሚዘጋጅ፣ እንደ አማራጭ ቀጥታ
 
-`npm-publish.yml` ያትማል** npm የታመነ ህትመት (OIDC)** በነባሪ፡ የ `stage-npm` ስራ (github-hosted) GitHub's id-tokenን ለአጭር ጊዜ የሚቆይ npm ምስክር ወረቀት ይለውጣል — በማከማቻ ሚስጥሮች ውስጥ ለረጅም ጊዜ የሚቆይ npm የለም፣ የ2FA ጥያቄ የለም፣ የፕሮቬንሽኑ ተያይዟል። አሁን 2FA የሚዘልሉ ቶከኖች ጡረታ እየወጡ በመሆናቸው የማለፊያው npm ማዕቀብ ነው። የ WS1.3 ዋስትናን ሲይዝ ፕሮጀክቱ እስከ v3.8.48 የነበረውን ሙሉ በሙሉ አውቶማቲክ ፍሰት ይመልሳል (የፈሰሰ ማስመሰያ ብቻውን ማተም አይችልም — ምንም ምልክት የለም)።
+`npm-publish.yml` በነባሪነት በ**npm Trusted Publishing (OIDC)** በኩል ያትማል፦
+`stage-npm` ስራ (በGitHub የሚስተናገድ) የGitHub id-tokenን በመለዋወጥ ለዚያ ሩጫ አጭር ጊዜ የሚሰራ npm
+ማረጋገጫ ያገኛል — በሪፖዚቶሪው secrets ውስጥ ረጅም ጊዜ የሚሰራ npm token የለም፣ የ2FA ጥያቄ የለም፣ provenance ተያይዟል።
+ይህ አሁን የ2FAን የሚያልፉ tokens እየተወገዱ በመሆናቸው npm የጣለውን ገደብ የሚያልፍ መንገድ ነው፤
+እስከ v3.8.48 ድረስ ፕሮጀክቱ የነበረውን ሙሉ በሙሉ ራስ-ሰር ፍሰት ይመልሳል፣ በተመሳሳይም
+የWS1.3 ዋስትናን ይጠብቃል (የተሰረቀ token ብቻውን ማተም አይችልም — token የለም)።
 
-**የአንድ ጊዜ ማዋቀር (ባለቤት)፦** npmjs.com → ጥቅል `omniroute` → ቅንጅቶች → _የታመነ አታሚ_ → GitHub ባለቤት `diegosouzapw`, repo `OmniRoute`, የስራ ፍሰት `npm-publish.yml` (አካባቢ: የለም)። ያ እስኪኖር ድረስ፣ አውቶማቲክ እርምጃው በ `ENEEDAUTH`: እንደገና መላክ በ `publish_mode=staged` (ከታች) ወይም `direct`.
+**የአንድ ጊዜ ማዋቀር (ባለቤት):** npmjs.com → package `omniroute` → Settings → _Trusted
+Publisher_ → GitHub፦ owner `diegosouzapw`፣ repo `OmniRoute`፣ workflow `npm-publish.yml`
+(environment: none)። ይህ እስኪኖር ድረስ ራስ-ሰር ደረጃው በ`ENEEDAUTH` ይሳካል፦
+በ`publish_mode=staged` (ከታች ያለው) ወይም `direct` እንደገና ያስጀምሩ።
 
-### ደረጃ ያለው ህትመት (በጥያቄ — `publish_mode=staged`)
+`npm-publish.yml`ን በcandidate ref ላይ `dry_run=true` በማድረግ ያስጀምሩ፤ ይህም ሳያትሙ የtarball እና የመጫኛ ማትሪክሱን ለማረጋገጥ ያስችላል። የሩጫ ማጠቃለያው SHA-256ን ይመዘግባል።
 
-የ npm-የህትመት የስራ ፍሰት ከአሁን በኋላ በቀጥታ አይታተም፡ የታሸገውን ታርቦል (`check:pack-boot`) ያስነሳል እና `npm stage publish` — ያስኬዳል ትክክለኛው ባይቶች በመዝገቡ ላይ ቆመዋል።** መጫን አይቻልም** ባለቤቱ እስኪፈቅድ ድረስ. የሰው 2FA በር ማስረጃውን ወደ AFTER ተንቀሳቅሷል፣ከሱ በፊት አልነበረም።
+### የተዘጋጀ ህትመት (በጥያቄ — `publish_mode=staged`)
 
-**የስራ ሂደቱ አረንጓዴ ከሆነ በኋላ የባለቤቱ ፍሰት**
+የnpm-publish workflow ከአሁን በኋላ በቀጥታ አያትምም፦ መጀመሪያ የታሸገውን tarball
+(`check:pack-boot`) ያስነሳል፣ ከዚያም `npm stage publish`ን ያስኬዳል — ትክክለኛዎቹ bytes በregistry ላይ ይቀመጣሉ፣ **ባለቤቱ እስኪያጸድቀው ድረስ መጫን አይቻልም**። የሰው 2FA መግቢያ ከማረጋገጫው በፊት ሳይሆን ከእሱ በኋላ ተደርጓል።
 
-1. `npm stage list omniroute` — የመድረክ መታወቂያውን ያግኙ (በተጨማሪም በስራ ሂደት ማጠቃለያ ላይ ታትሟል)።
-2. የተደረደሩትን ባይቶች ያረጋግጡ (የሚመከር) `npm stage download <id>`፣ ከዚያ የወረደውን ታርቦል ወደ ቴምፕ ቅድመ ቅጥያ ጫን እና አስነሳው (`npm run check:pack-boot` አውቶማቲክ የሆነ ተመሳሳይ ጥቅል → በ CI ውስጥ → boot verdict ጫን)።
-3. `npm stage approve <id>` — የ2FA ጥያቄው IS ማተም። `npm stage reject <id>` ያስወግዳል.
-4. የድህረ-ህትመት መረብ፡ የድህረ-ህትመት አረጋጋጭ (WS1.4 የ v3.8.49 እቅድ) የታተመውን ስሪት ከህዝብ መዝገብ ቤት በንጹህ ማጠራቀሚያ ውስጥ ይጭናል እና ቡት ያደርገዋል።
+**Workflow አረንጓዴ ከሆነ በኋላ የባለቤቱ ፍሰት፦**
 
-**የአደጋ ጊዜ ውድቀት;** `workflow_dispatch` ከ `publish_mode=direct` ጋር ትሩፋቱን ወደነበረበት ይመልሳል `npm publish` (ማዘጋጀት በራሱ የተሳሳቱ ከሆነ ብቻ ይጠቀሙበት፤ ምክንያቱን ይመዝግቡ)።
+1. `npm stage list omniroute` — የstage idን ያግኙ (በworkflow ማጠቃለያ ውስጥም ይታተማል)።
+2. የተዘጋጁትን bytes ያረጋግጡ (የሚመከር)፦ `npm stage download <id>`፣ ከዚያ የወረደውን tarball ወደ temp prefix ይጫኑና ያስነሱት (`npm run check:pack-boot` በCI ውስጥ ተመሳሳዩን pack→install→boot ውጤት በራስ-ሰር ያረጋግጣል)።
+3. `npm stage approve <id>` — የ2FA ጥያቄው ራሱ ህትመቱ ነው። `npm stage reject <id>` ይጥላል።
+4. ከህትመት በኋላ ያለው ማረጋገጫ (የv3.8.49 እቅድ WS1.4) የታተመውን ስሪት ከpublic registry በንጹህ container ውስጥ ይጭናልና ያስነሳዋል።
 
-**የአንድ ጊዜ ማጠንከሪያ (ባለቤት፣ npmjs.com)፦** የታመነ አሳታሚውን በደረጃ-ብቻ ሁነታ `omniroute` ስለዚህ የፈሰሰ ረጅም ዕድሜ ያለው ቶከን ከየትኛውም ቦታ `npm publish` በቀጥታ CI አይችልም — የባለቤቱ 2FA ብቻ ይለቀቃል።
+**የአስቸኳይ ጊዜ አማራጭ:** `workflow_dispatch`ን ከ`publish_mode=direct` ጋር መጠቀም የቀድሞውን ፈጣን `npm publish` ይመልሳል (staging ራሱ ችግር ሲያመጣ ብቻ ይጠቀሙበት፤ ምክንያቱን ይመዝግቡ)።
 
-**የተሰበረ-የተሰራ የመጫወቻ መጽሐፍ (ያልተለወጠ)፦** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` እንደ ነባሪ ምላሽ (ደቂቃዎች ፣ ሊቀለበስ የሚችል); `npm unpublish` በ 72h/no-dependents መስኮት ውስጥ ብቻ እና እንደ መጀመሪያው እንቅስቃሴ በጭራሽ። Docker: ስሪቱን በጭራሽ አትፃፍ — rollback `latest` ወደ መጨረሻው ጥሩ መፍጨት እየጠቆመ ነው።
+**የአንድ ጊዜ ማጠናከሪያ (ባለቤት፣ npmjs.com):** ለ`omniroute` Trusted Publisherን በstage-only mode ያዋቅሩ፤ ይህም የተሰረቀ ረጅም ጊዜ የሚሰራ token ከየትኛውም ቦታ በቀጥታ `npm publish` እንዳያደርግ ይከላከላል — CI stage ማድረግ ብቻ ይችላል፤ የባለቤቱ 2FA ብቻ ይለቃል።
 
-**Docker Hub `latest` (በእያንዳንዱ የተረጋጋ SemVer ህትመት ያስፈልጋል)** የ `docker-publish` የስራ ፍሰት መለያ መስጠት አለበት።** ሁለቱም** `X.Y.Z` እና፣ `should-promote-latest.sh` ሲስማማ ይህ ከፍተኛው የተረጋጋ SemVer ነው፣ `:latest` ከ** ተመሳሳይ መፍጨት** . ከስራው በኋላ፡ Hub `latest` መፍጨት ከአዲሱ SemVer መፈጨት ጋር እኩል ነው እና `last_updated` ተንቀሳቅሷል። ማስታወሻዎች በሚለቀቁበት ጊዜ በgit ላይ ብቻ ስላሉ ጥገናዎች ሲናገሩ `:latest` በአሮጌው ግንባታ ላይ አይተዉት። ፈጣን አስጀማሪዎችን ያዘጋጁ `:latest`; GitOps መሰካት አለበት `X.Y.Z`. [Docker የሚለቀቁትን ቻናሎች](../guides/DOCKER_GUIDE.md#release-channels) እና #10317 ይመልከቱ።
+**የተበላሸ artifact መመሪያ (ሳይለወጥ):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` እንደ ነባሪ ፈጣን ምላሽ ይጠቀሙ (ደቂቃዎች ውስጥ፣ ሊቀለበስ የሚችል)፤ `npm unpublish` የሚጠቀሙት በ72h/no-dependents መስኮት ውስጥ ብቻ ነው፣ እና በፍጹም የመጀመሪያ እርምጃ አይሁን። Docker፦ የversion tagን በፍጹም እንደገና አትጻፉ — rollback ማለት `latest`ን ወደ መጨረሻው ጥሩ digest እንደገና ማመልከት ነው።
 
-**Docker Hub ድርጅት ማከማቻ (`cheaperinference/omniroute`):** Docker Hub ማከማቻን በስም ቦታዎች መካከል ማንቀሳቀስ አይችልም፣ስለዚህ `diegosouzapw/omniroute` የመጎተት ታሪኩን እና እያንዳንዱን ልቀት ይይዛል፣ እና `docker-publish` `mirror-org-dockerhub` ስራ እያንዳንዱን የተለቀቀ እትም (እና `:latest` ሲተዋወቅ) ከ `ghcr.io/cheaper-inference/omniroute` ወደ ድርጅቱ ማከማቻ ይቀዳል። የ `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ሚስጥሮችን ያስፈልገዋል; ያለ እነርሱ ስራው አረንጓዴ ሆኖ ይቆያል "Docker Hub org መስታወት ተዘለለ" ማስጠንቀቂያ እና ሌሎች መዝገቦች በመደበኛነት ያትማሉ። የተለቀቀውን ስሪት በኋላ እዚያ ለማተም ያሂዱ** ድርጊቶች → Docker ምስልን ወደ Docker Hub org → አሂድ የስራ ፍሰት** በ `version=X.Y.Z` (እና `promote_latest` ለከፍተኛው የተረጋጋ ስሪት): ያሉትን ምስሎች ይገለብጣል, እንደገና አይገነባም.
+**Docker Hub `latest` (በእያንዳንዱ የተረጋጋ SemVer ህትመት ላይ ያስፈልጋል):** `docker-publish`
+workflow ሁለቱንም `X.Y.Z` እና `should-promote-latest.sh` ይህ ከፍተኛው የተረጋጋ SemVer መሆኑን ሲያረጋግጥ `:latest`ን
+በ**ተመሳሳይ digest** መለያ መስጠት አለበት። ከjob በኋላ፦ የHub `latest` digest ከአዲሱ SemVer digest ጋር እኩል ይሆናል፣ `last_updated`ም ይቀየራል። የrelease notes ስለ git ላይ ብቻ ስላሉ ማሻሻያዎች እያወሩ ሳሉ `:latest`ን በአሮጌ build ላይ አትተዉ። Compose quickstarts `:latest`ን ይጠቀማሉ፤ GitOps ግን `X.Y.Z`ን መሰካት መቀጠል አለበት። [Docker የህትመት ቻናሎች](../guides/DOCKER_GUIDE.md#release-channels) እና #10317 ይመልከቱ።
+
+**Docker Hub የድርጅት repository (`cheaperinference/omniroute`):** Docker Hub repositoryን በnamespaces መካከል ማንቀሳቀስ ስለማይችል፣ `diegosouzapw/omniroute` የpull ታሪኩን እና እያንዳንዱን release ይዞ ይቆያል፣ እና የ`docker-publish` `mirror-org-dockerhub` job እያንዳንዱን የተለቀቀ version (እንዲሁም ሲተዋወቅ `:latest`) ከ`ghcr.io/cheaper-inference/omniroute` ወደ የድርጅቱ repository ይቀዳል። ይህ `DOCKERHUB_ORG_USERNAME` /
+`DOCKERHUB_ORG_TOKEN` secretsን ይፈልጋል፤ እነዚህ ከሌሉ job በ" Docker Hub org
+mirror skipped" ማስጠንቀቂያ አረንጓዴ ሆኖ ይቀራል፣ ሌሎቹ registryዎች ግን በመደበኛነት ያትማሉ። በኋላ የተለቀቀ version እዚያ ላይ ለማተም፣ **Actions → Mirror Docker image to the Docker Hub org → Run
+workflow** ን `version=X.Y.Z` ጋር ያስኪዱ (እና ለከፍተኛው የተረጋጋ version `promote_latest`ን ያክሉ)፦ ያሉትን images ብቻ ይቀዳል፣ እንደገና አይገነባም። የዚያ repository የDocker Hub overview በእጅ ተዘጋጅቷል፦ የOrganization Access Tokensን ለማርትዕ የሚያስችለው API አይቀበላቸውም።
+
+ይኸው workflow እስከ 2027-06-30 ድረስ እያንዳንዱን release ወደ የቆየው GHCR package
+`ghcr.io/diegosouzapw/omniroute` ይቀዳል፣ ስለዚህ እስከዚያ ድረስ በእሱ ላይ የተሰኩ installs መዘመን ይቀጥላሉ፤
+index ውስጥ "moved to `ghcr.io/cheaper-inference/omniroute`" የሚል መግለጫ አለው። ይህ
+`GHCR_LEGACY_TOKEN` secretን (የ`diegosouzapw` classic personal access token ከ
+`write:packages`) ይፈልጋል፤ እሱ ከሌለ job በ"Legacy GHCR mirror skipped" ማስጠንቀቂያ ይዘላል።
 
 ## የHotfix ፈጣን መስመር (መለያ `hotfix`)
 
@@ -86,205 +106,207 @@ unit shards፣ integration፣ vitest፣ lint/typecheck፣ docs-sync፣ `check:pa
 
 ## ዝርዝር የማረጋገጫ ዝርዝር
 
-### ቅድመ-መለቀቅ
+### ከልቀት በፊት
 
-- [ ] ለዚህ ልቀት የታለሙ ሁሉም PRs ወደ `release/vX.Y.0` ተዋህደዋል
-- [ ] ለዚህ እትም ሁሉም ክፍት Linear/issue እቃዎች ተዘግተዋል ወይም ወደሚቀጥለው ምዕራፍ ተወስደዋል።
-- [ ] CI አረንጓዴ በ `release/vX.Y.0` ቅርንጫፍ ላይ
-- [ ] በኮድ ውስጥ `TODO(release)` ምልክቶች የሉም `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker ቤዝ ምስል የዘመነ (በአሁኑ `node:24.15.0-trixie-slim`)
+- [ ] ለዚህ ልቀት የታለሙ ሁሉም PRዎች ወደ `release/vX.Y.0` ተዋህደዋል
+- [ ] ለዚህ ስሪት ክፍት የሆኑ ሁሉም Linear/የጉዳይ ንጥሎች ተዘግተዋል ወይም ወደሚቀጥለው ሚልስቶን ተላልፈዋል
+- [ ] CI በ `release/vX.Y.0` ቅርንጫፍ ላይ አረንጓዴ ነው
+- [ ] በኮዱ ውስጥ ምንም `TODO(release)` ምልክቶች የሉም፦ `grep -r "TODO(release)" src/ open-sse/`
+- [ ] የDocker መነሻ ምስል ወቅታዊ ነው (በአሁኑ ጊዜ `node:24.15.0-trixie-slim`)
 
-### ስሪት እና ለውጥ ሎግ
+### ስሪት እና የለውጥ መዝገብ
 
-- [ ] `/version-bump-cc <patch|minor|major>` (Claude ኮድ ችሎታ)
-  - እብጠቶች `package.json`, `electron/package.json`
-  - ከመጨረሻው መለያ ጀምሮ `CHANGELOG.md` ከgit commits ያድሳል
-  - README.md ባጆችን ያዘምናል።
-- [ ] በእጅ CHANGELOG.md ይገምግሙ እና አስፈላጊ ከሆነ መልዕክቶችን ያጽዱ
-- [ ] በ `CHANGELOG.md` ውስጥ ያለው የቅርብ ጊዜ የሴምቨር ክፍል `package.json` ስሪት ጋር እኩል መሆኑን ያረጋግጡ
-- [ ] ለመጪው ሥራ `## [Unreleased]` እንደ መጀመሪያው የመለወጫ ክፍል ያቆዩት።
-- [ ] አዘምን `docs/openapi.yaml` → `info.version` `package.json` ስሪት ጋር እኩል መሆን አለበት።
+- [ ] `/version-bump-cc <patch|minor|major>` ያስኪዱ (የClaude Code ክህሎት)
+  - `package.json`፣ `electron/package.json` ያዘምናል
+  - ካለፈው ቴግ ጀምሮ ካሉ የgit ኮሚቶች `CHANGELOG.md`ን እንደገና ያመነጫል
+  - የREADME.md ባጆችን ያዘምናል
+- [ ] `CHANGELOG.md`ን በእጅ ይመልከቱ እና ካስፈለገ የኮሚት መልዕክቶችን ያጽዱ
+- [ ] በ `CHANGELOG.md` ውስጥ ያለው የቅርብ ጊዜ semver ክፍል ከ `package.json` ስሪት ጋር እኩል መሆኑን ያረጋግጡ
+- [ ] ለሚመጣው ሥራ `## [Unreleased]`ን እንደ የመጀመሪያው የለውጥ መዝገብ ክፍል ያቆዩ
+- [ ] `docs/openapi.yaml` → `info.version` ከ `package.json` ስሪት ጋር እኩል መሆን አለበት
 
 ### የኮድ ጥራት
 
-- [ ] `npm run lint` — 0 ስህተቶች (ማስጠንቀቂያዎች አስቀድመው ነበሩ)
-- [ ] `npm run typecheck:core` — ንጹህ
-- [ ] `npm run typecheck:noimplicit:core` — ንጹህ (ጥብቅ)
-- [ ] `npm run check:cycles:ratchet` — በቀዘቀዘው `metrics.cycles` ጣሪያ ውስጥ (ባዶ `check:cycles` በማንኛውም ዑደት 1 ይወጣል፣ #15281)
-- [ ] `npm run check:any-budget:t11` — በበጀት ውስጥ
-- [ ] `npm run check:route-validation:t06` — ንጹህ
-- [ ] `npm run check:node-runtime` — የሚደገፈው Runtime ፎቅ ተገናኘ (`>=22.22.2 <23`፣ `>=24.0.0 <27`፣ per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`፣ ከ `package.json` `engines` ጋር የተስተካከለ)
+- [ ] `npm run lint` — 0 ስህተቶች (ማስጠንቀቂያዎች ከዚህ በፊት የነበሩ ናቸው)
+- [ ] `npm run typecheck:core` — ንጹሕ
+- [ ] `npm run typecheck:noimplicit:core` — ንጹሕ (ጥብቅ)
+- [ ] `npm run check:cycles:ratchet` — በተቀመጠው የ `metrics.cycles` ጣሪያ ውስጥ ነው (ባዶ `check:cycles` በማንኛውም ዑደት ላይ 1 ይመልሳል፣ #15281)
+- [ ] `npm run check:any-budget:t11` — በተፈቀደው በጀት ውስጥ ነው
+- [ ] `npm run check:route-validation:t06` — ንጹሕ
+- [ ] `npm run check:node-runtime` — የሚደገፈው የሩንታይም ዝቅተኛ ደረጃ ተሟልቷል (`>=22.22.2 <23`፣ `>=24.0.0 <27`፣ በ `src/shared/utils/nodeRuntimeSupport.ts` ውስጥ ባለው `SUPPORTED_NODE_RANGE` መሠረት፤ ከ `package.json` `engines` ጋር የተመጣጠነ)
 
-### በመሞከር ላይ
+### ሙከራ
 
-- [ ] `npm run test:unit` — ማለፍ
-- [ ] `npm run test:vitest` — ማለፊያ (MCP አገልጋይ፣ autoCombo፣ መሸጎጫ)
-- [ ] `npm run test:coverage` — በር 60/60/60/60 ረክቷል (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — ማለፊያ (ከተለወጠ DB / ተቆጣጣሪዎችን ይንኩ)
-- [ ] `npm run test:combo:matrix` — ማለፊያ (የጥምር ስትራቴጂ ማትሪክስ፡ ሁሉንም 22 የህዝብ ማዞሪያ ስልቶች ምርጫ ውሳኔዎችን በቆራጥነት ያረጋግጣል፣የኮምቦ ማዘዋወርን፣የስትራቴጂ አፈታትን ወይም የውድቀት አመክንዮ ሲነኩ ያሂዱ)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (የተዘጋው የእውነተኛ ወደላይ ጭስ፣ ተነባቢ-ብቻ DB ቅጽበታዊ ገጽ እይታ ከ VPS `root@192.168.0.15` ምንጮች፣ እውነተኛ አቅራቢዎችን ይመታል፣ ክሬዲቶች ያስከፍላል፣ በ CI በጭራሽ አይሰራም፣ ያለ ደጃፍ በንጽህና ይዘላል)
-- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS የቀጥታ ጭስ፡ 7 HTTP በቀጥታ `.15` አገልጋይ ላይ በግልጽ መስቀለኛ መንገድ ESM በኩል፣ `ssh root@192.168.0.15` ያስፈልገዋል፣ creates/deletes `__live_test__*` ጥምር ብቻ፣ እውነተኛ አቅራቢዎችን ይመታል፣ በጭራሽ CI ውስጥ አይሰራም)
-- [ ] `npm run test:e2e` — ማለፊያ (UI ለውጦች)
-- [ ] `npm run test:protocols:e2e` — ማለፊያ (MCP/A2A ለውጦች)
-- [ ] `npm run test:ecosystem` — ማለፍ
+- [ ] `npm run test:unit` — አልፏል
+- [ ] `npm run test:vitest` — አልፏል (MCP ሰርቨር፣ autoCombo፣ ካሽ)
+- [ ] `npm run test:coverage` — 60/60/60/60 መስፈርት ተሟልቷል (መግለጫዎች/መስመሮች/ተግባራት/ቅርንጫፎች)
+- [ ] `npm run test:integration` — አልፏል (ለውጦች የDB/ሃንድለሮችን የሚነኩ ከሆነ)
+- [ ] `npm run test:combo:matrix` — አልፏል (የcombo ስትራቴጂ ማትሪክስ፦ ሁሉም 22 የህዝብ ራውቲንግ ስትራቴጂዎች የሚመረጡበትን ውሳኔ በወሳኝነት ያረጋግጣል፤ combo ራውቲንግን፣ የስትራቴጂ መፍታትን ወይም የመጠባበቂያ ሎጂክን ሲነኩ ያስኪዱ)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **አማራጭ/በእጅ** (የተገደበ የእውነተኛ upstream smoke ሙከራ፤ ከ VPS `root@192.168.0.15` ተነባቢ-ብቻ የDB ቅጽበታዊ ቅጂ ያመነጫል፤ እውነተኛ አቅራቢዎችን ይመታል፣ ክሬዲቶችን ያስከፍላል፤ በፍጹም CI ውስጥ አይሠራም፤ ያለ መቆጣጠሪያው በንጹሕ ሁኔታ ይዘላል)
+- [ ] `npm run test:combo:live:vps` — **አማራጭ/በእጅ** (Phase-3 VPS የቀጥታ smoke ሙከራ፦ በቀላል Node ESM በኩል በቀጥታ `.15` ሰርቨር ላይ 7 HTTP ሁኔታዎች፤ `ssh root@192.168.0.15` ያስፈልጋል፤ `__live_test__*` የሚባሉ ኮምቦዎችን ብቻ ይፈጥራል/ይሰርዛል፤ እውነተኛ አቅራቢዎችን ይመታል፤ በፍጹም CI ውስጥ አይሠራም)
+- [ ] `npm run test:e2e` — አልፏል (የUI ለውጦች)
+- [ ] `npm run test:protocols:e2e` — አልፏል (የMCP/A2A ለውጦች)
+- [ ] `npm run test:ecosystem` — አልፏል
 
-### መንጠቆዎች (Husky የተረጋገጠ)
+### ሁክዎች (Husky ተረጋግጧል)
 
-Husky መንጠቆዎች በ `.husky/` ይኖራሉ እና በራስ-ሰር በgit ኦፕሬሽኖች ይሰራሉ።
+የHusky ሁክዎች በ `.husky/` ውስጥ ይኖራሉ እና በgit ሥራዎች ላይ በራስ-ሰር ይሠራሉ።
 
-- **ቅድመ ቁርጠኝነት፡-** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **ቅድመ-ግፋ** ፈጣን መወሰኛ በሮች — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (ነቅቷል 2026-06-13)። ሆን ብሎ `test:unit` አያካትትም (ቀርፋፋ፣ በ CI `test-unit` ስራ የተሸፈነ)።
-  - የመልቀቂያ ቅርንጫፎችን ከመግፋትዎ በፊት `npm run test:unit` እራስዎ ያሂዱ።
+- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **pre-push:** ፈጣን እና ወሳኝ መግቢያ ሙከራዎች — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (በ2026-06-13 የተነቃ)። `test:unit`ን ሆን ብሎ አያካትትም (ዘገምተኛ ነው፤ በCI `test-unit` ሥራ ይሸፈናል)።
+  - የልቀት ቅርንጫፎችን ከመግፋትዎ በፊት `npm run test:unit`ን በእጅ ያስኪዱ።
 
-መንጠቆው ካልተሳካ፡ ዋናውን ችግር ያስተካክሉ፣ በ `--no-verify` አያልፉ።
+አንድ ሁክ ካልተሳካ፦ ዋናውን ችግር ያስተካክሉ፣ በ `--no-verify` አያልፉት።
 
-### የተለመዱ ግዴታዎች
+### የተለመዱ ኮሚቶች
 
-ሁሉም ከእስር የተለቀቁ ድርጊቶች `type(scope): subject` ቅርጸትን መከተል አለባቸው።
+ከልቀት ጋር የተያያዙ ሁሉም ኮሚቶች `type(scope): subject` ቅርጸትን መከተል አለባቸው።
 
-**ተቀባይነት ያላቸው ዓይነቶች፡-** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**ትክክለኛ ዓይነቶች፦** `feat`፣ `fix`፣ `refactor`፣ `docs`፣ `test`፣ `chore`፣ `perf`፣ `style`፣ `ci`
 
-**ልክ የሆኑ ወሰኖች** `db` `authz` `sse` `translator` `oauth` `domain` `dashboard` `executors` `api` `cloud-agent` `docker` `a2a` `skills` `memory` `guardrails` `cli` `compression` `auto-combo` `ci` `resilience` `providers` `mcp`
+**ትክክለኛ ወሰኖች፦** `db`፣ `sse`፣ `oauth`፣ `dashboard`፣ `api`፣ `cli`፣ `docker`፣ `ci`፣ `mcp`፣ `a2a`፣ `memory`፣ `skills`፣ `cloud-agent`፣ `guardrails`፣ `compression`፣ `auto-combo`፣ `resilience`፣ `providers`፣ `executors`፣ `translator`፣ `domain`፣ `authz`
 
-ለውጦችን መስበር፡ ከስፋቱ በኋላ `BREAKING CHANGE:` footer ወይም `!` ይጨምሩ (ለምሳሌ `feat(api)!: drop /v0`)።
+የሚያፈርሱ ለውጦች፦ `BREAKING CHANGE:` ግርጌን ያክሉ ወይም ከወሰኑ በኋላ `!` ያስቀምጡ (ለምሳሌ፦ `feat(api)!: drop /v0`)።
 
-### ሰነድ
+### ሰነዶች
 
-- [ ] `npm run check:docs-sync` ያልፋል (በቅድመ-ቁርጠኝነት በራስ-ሰር የሚካሄድ)
-- [ ] `npm run check:docs-all` ያልፋል (ዣንጥላ፡ docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` መውጫዎች 0 — ኮድ ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env ውል አልተበላሸም።
-- [ ] `npm run check:doc-links` 0 — ይወጣል ምንም የተሰበረ የውስጥ ምልክት ማድረጊያ ማጣቀሻዎች እንደገና ከተዋቀሩ በኋላ
-- [ ] `docs/architecture/ARCHITECTURE.md` ለ storage/runtime ተንሸራታች ተገምግሟል
-- [ ] `docs/guides/TROUBLESHOOTING.md` ለ env var እና ለተግባራዊ ተንሸራታች ተገምግሟል
-- [ ] `.env.example` ከተለወጠ `docs/reference/ENVIRONMENT.md` ዘምኗል
-- [ ] አዲስ ባህሪ UI ካለው `docs/guides/USER_GUIDE.md` ይጠቅሳል
-- [ ] አዲስ ባህሪ API ካለው `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` የዘመነ
-- [ ] አዲስ ባህሪ ሞጁል ከሆነ፡ የተወሰነ `docs/<MODULE>.md` አለ።
-- [ ] ከተለወጠ ለውጥ: `docs/guides/TROUBLESHOOTING.md` የስደት ማስታወሻ አለው
+- [ ] `npm run check:docs-sync` አልፏል (በpre-commit በራስ-ሰር ይሠራል)
+- [ ] `npm run check:docs-all` አልፏል። የሚመክረው `check:deprecated-versions` በግልጽ ለOmniRoute የተመደቡ ስሪቶችን (3.6.x እና ከዚያ በፊት) ይጠቁማል እና ቀኖችን ችላ ይላል።
+- [ ] `npm run check:env-doc-sync` 0 ይመልሳል — የኮድ ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` የአካባቢ ተለዋዋጭ ውል እንደተጠበቀ ነው
+- [ ] `npm run check:doc-links` 0 ይመልሳል — እንደገና አደረጃጀት ከተደረገ በኋላ የተሰበሩ የውስጥ markdown ማጣቀሻዎች የሉም
+- [ ] `docs/architecture/ARCHITECTURE.md` የማከማቻ/ሩንታይም ልዩነትን በተመለከተ ተገምግሟል
+- [ ] `docs/guides/TROUBLESHOOTING.md` የአካባቢ ተለዋዋጮችን እና የአሠራር ልዩነትን በተመለከተ ተገምግሟል
+- [ ] `.env.example` ከተቀየረ፦ `docs/reference/ENVIRONMENT.md` ተዘምኗል
+- [ ] አዲሱ ባህሪ UI ካለው፦ `docs/guides/USER_GUIDE.md` ይጠቅሰዋል
+- [ ] አዲሱ ባህሪ API ካለው፦ `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` ተዘምነዋል
+- [ ] አዲሱ ባህሪ ሞጁል ከሆነ፦ የተለየ `docs/<MODULE>.md` አለ
+- [ ] የሚያፈርስ ለውጥ ከሆነ፦ `docs/guides/TROUBLESHOOTING.md` የሽግግር ማስታወሻ አለው
 
 ### i18n
 
-- [ ] `npm run i18n:check` 0 — የትርጉም ሁኔታ (`.i18n-state.json`) ይወጣል ከምንጭ ሰነዶች (በጥብቅ ሁነታ ምንም የተንሸራተቱ ምንጮች የሉም፣ የማስጠንቀቂያ ሁነታ ምክር ለመጨረሻ ደቂቃ የሰነድ ንክኪዎች ተቀባይነት አለው፣ ግን መለያ ከማድረጉ በፊት 0 መሆን አለበት)
-- [ ] `npm run i18n:check-ui-coverage` በ 80% ሽፋን ወለል ላይ ወይም ከዚያ በላይ በእያንዳንዱ UI አካባቢ ከ0 — ይወጣል
-- [ ] `npm run i18n:sync-ui:dry` በሁሉም 66 ኢላማ አካባቢዎች ( `en` ምንጭ በስተቀር እያንዳንዱ አካባቢ) 0 የጎደሉ ቁልፎችን ዘግቧል።
-- [ ] የእንግሊዘኛ ሰነዶች ምንጭ ከተቀየረ፣ መለያ ከመስጠትዎ በፊት `npm run i18n:run` ( `OMNIROUTE_TRANSLATION_API_KEY` in `.env` ያስፈልገዋል) ያሂዱ
-- [ ] አነስተኛ ከሆነ የትርጉም አስተዋጽዖዎች ወደ ቀጣዩ ልቀት ሊተላለፉ ይችላሉ (ትራክ በ CHANGELOG)
+- [ ] `npm run i18n:check` 0 ይመልሳል — የትርጉም ሁኔታ (`.i18n-state.json`) ከምንጭ ሰነዶች ጋር ተመሳስሏል (በጥብቅ ሁነታ የተዛቡ ምንጮች የሉም፤ የማስጠንቀቂያ ሁነታ ምክራዊ ውጤት ለመጨረሻ ደቂቃ የሰነድ ንክኪዎች ተቀባይነት አለው፣ ነገር ግን ከቴግ በፊት 0 መሆን አለበት)
+- [ ] `npm run i18n:check-ui-coverage` 0 ይመልሳል — እያንዳንዱ የUI ቋንቋ በ80% የሽፋን ዝቅተኛ ገደብ ላይ ወይም ከዚያ በላይ ነው
+- [ ] `npm run i18n:sync-ui:dry` በሁሉም 66 የታለሙ ቋንቋዎች 0 የጎደሉ ቁልፎችን ያሳያል (`en` ምንጭ ከሆነው በስተቀር ሁሉም ቋንቋዎች)
+- [ ] የእንግሊዝኛ ምንጭ ሰነዶች ከተቀየሩ፣ ከቴግ በፊት `npm run i18n:run`ን ያስኪዱ (በ `.env` ውስጥ `OMNIROUTE_TRANSLATION_API_KEY` ያስፈልጋል)
+- [ ] የትርጉም አስተዋጽኦዎች ጥቃቅን ከሆኑ ወደሚቀጥለው ልቀት ሊተላለፉ ይችላሉ (በCHANGELOG ውስጥ ይከታተሉ)
 
-### የውሂብ ጎታ ማይግሬሽን
+### የዳታቤዝ ማሻሻያዎች
 
-- [ ] `src/lib/db/migrations/` አዲስ ፋይሎች ካሉት፡-
-  - [ ] እያንዳንዱ ፍልሰት ኃይለኛ ነው (`CREATE TABLE IF NOT EXISTS`፣ ወዘተ.)
-  - [ ] በግብይቶች የታሸጉ ስደት
-  - [ ] በትክክል ተቆጥሯል (በቅደም ተከተል ምንም ክፍተቶች የሉም)
-- [ ] በአዲስ ጫን ላይ ሞክር `~/.omniroute/omniroute.db` ሰርዝ እና `npm run dev` ን አሂድ
-- [ ] አሁን ባለው ጭነት ላይ ይሞክሩት ምትኬ DB, ስደትን ያሂዱ, ንድፍ ያረጋግጡ
-- [ ] WAL ፋይሎች (`-wal`፣ `-shm`) ፍልሰት ሠንጠረዦችን እንደገና ከጻፈ በትክክል ተይዟል።
+- [ ] `src/lib/db/migrations/` አዲስ ፋይሎች ካሉት፦
+  - [ ] እያንዳንዱ migration idempotent ነው (`CREATE TABLE IF NOT EXISTS` ወዘተ)
+  - [ ] Migrations በtransactions ውስጥ ተከትለዋል
+  - [ ] በትክክል ተቆጥረዋል (በተከታታይ ውስጥ ክፍተት የለም)
+- [ ] በአዲስ መጫኛ ላይ ሞክር፦ `~/.omniroute/omniroute.db` ሰርዝና `npm run dev` አስኪድ
+- [ ] በነባር መጫኛ ላይ ሞክር፦ DB ምትኬ አስቀምጥ፣ migration አስኪድ፣ schema አረጋግጥ
+- [ ] Migration ሠንጠረዦችን እንደገና ከገነባ የWAL ፋይሎች (`-wal`, `-shm`) በትክክል መያዛቸውን አረጋግጥ
 
-### የአቅራቢ ካታሎግ (Zod-የተረጋገጠ)
+### የProvider ካታሎግ (በZod የተረጋገጠ)
 
-- [ ] `src/shared/constants/providers.ts` Zod schema በጭነት ጊዜ የሚሰራ
-  - [ ] ሁሉም አቅራቢዎች የሚፈለጉ መስኮች አሏቸው (`id`፣ `label`፣ `kind`፣ ወዘተ.)
-  - [ ] `freeNote` ለአዲስ ነፃ አቅራቢዎች ተሰጥቷል።
-  - [ ] OAuth አቅራቢዎች `oauthConfig` በ `src/lib/oauth/constants/oauth.ts` ተመዝግበዋል።
-- [ ] አዲስ አቅራቢ ከጨመረ፡ ተጓዳኝ ፈጻሚ በ `open-sse/executors/`
-- [ ] የOpenAI ቅርጸት ካልሆነ፡ ተርጓሚ በ `open-sse/translator/`
-- [ ] በ `open-sse/config/providerRegistry.ts` ውስጥ የተመዘገቡ ሞዴሎች
-- [ ] የዩኒት ሙከራዎች በ `tests/unit/` ሽፋን ሰጪ ምደባ እና ማዘዋወር
+- [ ] `src/shared/constants/providers.ts` Zod schema በመጫኛ ጊዜ ልክ ነው
+  - [ ] ሁሉም providers አስፈላጊ መስኮች አሏቸው (`id`, `label`, `kind` ወዘተ)
+  - [ ] ለአዳዲስ ነፃ providers `freeNote` ቀርቧል
+  - [ ] OAuth providers `oauthConfig` በ`src/lib/oauth/constants/oauth.ts` ውስጥ ተመዝግቧል
+- [ ] አዲስ provider ከተጨመረ፦ ተዛማጅ executor በ`open-sse/executors/` ውስጥ አለ
+- [ ] የOpenAI ያልሆነ format ከሆነ፦ translator በ`open-sse/translator/` ውስጥ አለ
+- [ ] Models በ`open-sse/config/providerRegistry.ts` ውስጥ ተመዝግበዋል
+- [ ] በ`tests/unit/` ውስጥ ያሉ unit tests የprovider ምደባንና routingን ይሸፍናሉ
 
-### ዴስክቶፕ (Electron)
+### Desktop (Electron)
 
-`electron/` ከተለወጠ፡-
+`electron/` ከተቀየረ፦
 
 - [ ] `npm run electron:smoke:packaged` ያልፋል
-- [ ] ግንባታዎች ቢያንስ ለአንዱ `:win`፣ `:mac`፣ `:linux` የተፈተኑ ናቸው።
-- [ ] የኮድ ፊርማ ማረጋገጫዎች ጊዜው አላለፉም (ከተፈረሙ)
-- [ ] `electron/package.json` ስሪት ከ `package.json` ስር ጋር ይዛመዳል
-- [ ] ወደ `stable` ከተለቀቀ የሰርጥ አመልካች በራስ-አዘምን ተዘምኗል
+- [ ] Builds ቢያንስ ለአንዱ `:win`, `:mac`, `:linux` ተፈትነዋል
+- [ ] Code signing certs አልጠኑም (signing እየተደረገ ከሆነ)
+- [ ] የ`electron/package.json` version ከroot `package.json` ጋር ይመሳሰላል
+- [ ] Auto-update channel pointer ወደ `stable` እንዲያመለክት ተዘምኗል (ልቀት እየተደረገ ከሆነ)
 
-### አቀማመጥ ይገንቡ
+### የBuild አቀማመጥ
 
-ማከማቻው ሶስት የተለያዩ የውጤት ማውጫዎችን — በጭራሽ አያዋህዳቸውም ይጠቀማል።
+Repositoryው ሦስት የተለያዩ output directories ይጠቀማል — በፍጹም አትቀላቅሏቸው፦
 
-| ማውጫ       | ዓላማ                                              | ተከታትሏል?    |
-| --------- | ------------------------------------------------ | ---------- |
-| `src/`    | የመተግበሪያ ምንጭ (TypeScript / TSX)                   | አዎ         |
-| `.build/` | መካከለኛ — `next build` ውፅዓት (`distDir`) ይገንቡ       | አይ (የተገለለ) |
-| `dist/`   | ሊላክ የሚችል npm ጥቅል — በ `assembleStandalone` የተሰበሰበ | አይ (የተገለለ) |
+| Directory | ዓላማ                                                  | Tracked?        |
+| --------- | ---------------------------------------------------- | --------------- |
+| `src/`    | የመተግበሪያ ምንጭ (TypeScript / TSX)                       | Yes             |
+| `.build/` | የBuild መካከለኛ ውጤቶች — `next build` output (`distDir`)  | No (gitignored) |
+| `dist/`   | ለመላክ የሚዘጋጅ npm bundle — በ`assembleStandalone` የሚሰበሰብ | No (gitignored) |
 
-> **ኦፕሬተር ማስታወሻ፡-** የርቀት VPS ምስል ማውጫ `/usr/lib/node_modules/omniroute/app/` ይቀራል። ብቻ** in-repo** የግንባታ ውጤት ተንቀሳቅሷል (`app/` → `dist/`). የማሰማራት ችሎታ rsync `dist/` ይዘቶችን ወደ ሩቅ `app/` dir — ምንም VPS መንገድ ለውጥ አያስፈልግም።
+> **የኦፕሬተር ማስታወሻ፦** የremote VPS image directory እንደቀድሞው `/usr/lib/node_modules/omniroute/app/` ሆኖ ይቆያል።
+> የተንቀሳቀሰው **በrepository ውስጥ ያለው** build output ብቻ ነው (`app/` → `dist/`)። የdeploy skills
+> `dist/` ይዘቶችን ወደ remote `app/` dir rsync ያደርጋሉ — ምንም የVPS path ለውጥ አያስፈልግም።
 
-**ነጠላ-ግንባታ ፍሰት;**
+**የአንድ-build ፍሰት፦**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (clean)
-  └─ next build → .build/next/   (intermediates)
-  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ rm -rf .build dist          (ንጹህ ማድረግ)
+  └─ next build → .build/next/   (መካከለኛ ውጤቶች)
+  └─ assembleStandalone          (standalone + static + public + natives → dist/ ይቀዳል)
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-NOT አሂድ `npm run build` ን እና የተለየ `npm run build:cli` ን ለማሰማራት — ይጠቀሙ `npm run build:release` ን በአንድ ትእዛዝ ንፁህ መልሶ የገነባ + sentinel።
+ለdeploy `npm run build` ከዚያም በተለየ `npm run build:cli` አታስኪድ — ንጹህ rebuild + sentinel በአንድ command የሚያደርገውን `npm run build:release` ተጠቀም።
 
-### የቅርስ ማረጋገጫ
+### የArtifact ማረጋገጫ
 
-- [ ] `npm run build:release` ይሳካለታል እና `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, ወይም ሌላ የአካባቢ ቅሪት
-- [ ] `dist/server.js` ከግንባታ በኋላ አለ።
-- [ ] አማራጭ የሀገር ውስጥ የታሸገ የአሂድ ጊዜ ጭስ `npm run dev:candidate -- validate` `npm run dev:candidate -- build` በኋላ የታሸገውን ታርቦን በገለልተኛ `DATA_DIR` ላይ ካስነሳ እና `/api/health` + `/v1/models` ይፈትሻል ( [የአስተዋጽኦ ወርቃማ መንገድን](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ይመልከቱ)
+- [ ] `npm run build:release` በተሳካ ሁኔታ ያበቃል እና `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` ንጹህ ነው — `app.__qa_backup`, `scripts/scratch`, `package-lock.json` ወይም ሌላ የአካባቢ ቅሪት የለም
+- [ ] ከbuild በኋላ `dist/server.js` አለ
+- [ ] አማራጭ የአካባቢ packaged-runtime smoke፦ `npm run dev:candidate -- validate` ከዚያ `npm run dev:candidate -- build` ማስኬድ የታሸገውን tarball በተነጠለ `DATA_DIR` ያስነሳል እና `/api/health` + `/v1/models` ይፈትሻል ([Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ይመልከቱ)
 
-### መለያ መስጠት እና መልቀቅ
+### Tagging እና ልቀት
 
-- [ ] `/generate-release-cc` አሂድ (Claude ኮድ ችሎታ)
-  - `vX.Y.Z` መለያ ይፈጥራል
-  - መለያ እና ቅርንጫፍ ይገፋል።
-  - GitHub ልቀትን በለውጥ አካል ይከፍታል።
-  - Electron ጫኚዎችን ያያይዛል (ከተገነባ)
-- [ ] ወይም በእጅ፡-
+- [ ] `/generate-release-cc` (Claude Code skill) አስኪድ፦
+  - Tag `vX.Y.Z` ይፈጥራል
+  - Tag እና branch ይገፋል
+  - የGitHub Release ከchangelog body ጋር ይከፍታል
+  - Electron installers ከተገነቡ ያያይዛል
+- [ ] ወይም በእጅ፦
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### አሰማር
+### Deploy
 
-የማሰማራት ችሎታ የብርሃን ሪሲንክ ፍሰት — no `npm pack`፣ no `npm i -g`:
+የDeploy skills ቀላል የrsync ፍሰት ይጠቀማሉ — `npm pack` የለም፣ `npm i -g` የለም፦
 
-- [ ] ከዒላማው ጋር የሚዛመድ የማሰማራት ችሎታ ይጠቀሙ፡-
-  - `/deploy-vps-local-cc` — አካባቢያዊ VPS (192.168.0.15)
+- [ ] ከታለመው ጋር የሚስማማውን deploy skill ተጠቀም፦
+  - `/deploy-vps-local-cc` — local VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — ሁለቱም
-- [ ] ከማሰማራቱ በፊት፣ `dist/BUILD_SHA` == `git rev-parse --short HEAD` ያረጋግጡ
-- [ ] ግንባታ `node_modules` እውነተኛ በሆነበት ቦታ መሮጥ አለበት (ዋና ቼክ ወይም `npm ci`'d worktree — NOT ሲምሊንክ ያለው የስራ ዛፍ)
-- [ ] የተዘረጋው የጭስ ሙከራ ምሳሌ፡-
-  - `/dashboard/health` → ፈትሽ የሥሪት ሕብረቁምፊ መለቀቅን ይክፈቱ
-  - በሚታወቅ አቅራቢ ላይ የ `/v1/chat/completions` ጥያቄን ያሂዱ
-  - `/api/monitoring/health` መመለሻዎችን `CLOSED` ወረዳ መግቻዎችን ያረጋግጡ
-  - MCP ማጓጓዣዎች ምላሽን ያረጋግጡ (`/mcp` HTTP፣ `/mcp-sse` SSE)
+- [ ] ከdeploy በፊት `dist/BUILD_SHA` == `git rev-parse --short HEAD` መሆኑን አረጋግጥ
+- [ ] Build መስራት ያለበት `node_modules` እውነተኛ በሆነት ቦታ ነው (main checkout ወይም `npm ci` የተደረገበት worktree — symlinked worktree አይደለም)
+- [ ] የተዘረጋውን instance በsmoke test ፈትሽ፦
+  - `/dashboard/health` ክፈት → version string ከrelease ጋር እንደሚመሳሰል አረጋግጥ
+  - በሚታወቅ provider ላይ `/v1/chat/completions` request አስኪድ
+  - `/api/monitoring/health` `CLOSED` circuit breakers እንደሚመልስ አረጋግጥ
+  - MCP transports ምላሽ እንደሚሰጡ አረጋግጥ (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### ከተለቀቀ በኋላ
+### ከልቀት በኋላ
 
-- [ ] `/capture-release-evidences-cc` (Claude ኮድ ችሎታ)
-  - አዳዲስ ባህሪያትን WebP screenshots/recordings ይይዛል
-  - ማስታወሻዎችን/ብሎግ ለመልቀቅ ተያይዟል።
-- [ ] GitHub ውይይቶችን/ Discord ከእስር ማስታወቂያ ጋር ያዘምኑ
-- [ ] ለቀጣዩ ስሪት ወሳኝ ምዕራፍ ይክፈቱ
-- [ ] አስፈላጊ ከሆነ፡ ለውስጠ-መተግበሪያ ባነር ፒን ውይይት ወይም በ `news.json` ውስጥ ይለጥፉ
+- [ ] `/capture-release-evidences-cc` (Claude Code skill) አስኪድ
+  - የአዳዲስ features WebP screenshots/recordings ይይዛል
+  - ከrelease notes / blog post ጋር ያያይዛል
+- [ ] GitHub Discussions / Discord በrelease announcement አዘምን
+- [ ] ለሚቀጥለው version milestone ክፈት
+- [ ] ወሳኝ ከሆነ፦ discussion pin አድርግ ወይም በ`news.json` ውስጥ ለin-app banner ለጥፍ
 
-### ራዳር የህዝብ ማስጀመሪያ በር
+### የRadar የህዝብ-ልቀት መግቢያ መስፈርት
 
-የራዳር ማስታወቂያ ሆን ተብሎ በ `active: false` የተፈጸመ ነው። ከታች ያለው እያንዳንዱ ንጥል ከተረጋገጠ በኋላ ማግበር የተለየ ለውጥ ነው፡-
+የRadar announcement ሆን ተብሎ `active: false` እንዲሆን ተcommit ተደርጓል። ማንቃት ከሚከተሉት እያንዳንዱ ነገር ማስረጃ ከተገኘ በኋላ የሚደረግ የተለየ ለውጥ ነው፦
 
-- [ ] ሁሉም የተደራረቡ ራዳር PRs ተዋህደዋል እና የመልቀቂያ ጫፍ CI አረንጓዴ ነው።
-- [ ] `RADAR_ENABLED` አሁንም በነባሪነት OSS ራዳር መንገዶችን ያሰምሩ እና ያጨሱ
-- [ ] በተሰየመው የራዳር አስተናጋጅ ላይ `GET /planos`፣ `/termos`፣ `/privacidade` እና `/reembolso` ያጨሱ
-- [ ] በግል አገልግሎት ውስጥ ኦፕሬተር identity/contact/address እና በባለቤት የተፈቀደ የህግ ግምገማን ይመዝግቡ
-- [ ] መልመጃ Stripe Checkout እና የተፈረመው የድር መንጠቆ በሙከራ ሁነታ ላይ ብቻ
-- [ ] አንድ የተመሰጠረ የግብይት-ኢሜል መላኪያ ከተፈቀደው sender/domain ጋር ልምምድ ያድርጉ
-- [ ] ምትኬን ወደነበረበት መመለስ እና አንድ ክትትል የሚደረግበት፣ በጀት የተያዘለት ጥናት አሂድ
-- [ ] የልገሳ ማስረጃዎችን ከመቀበልዎ በፊት የ BRL/PIX ግምገማ ፖሊሲን ያጽድቁ
-- [ ] ይፋዊ Checkoutን ከቀደምት በሮች በኋላ ብቻ ያንቁ፣ ከዚያ አዲሱን `news.json` ID ያግብሩ
-- [ ] የመነሻ ባነርን ያረጋግጡ የተተረጎመ ቅጂ ይጠቀማል እና አዲስ ID የቆየ ID ከተሰናበተ በኋላ እንደገና ይታያል
+- [ ] ሁሉም የተደራረቡ Radar PRs ተmerge ተደርገዋል እና release-tip CI አልፏል
+- [ ] Deploy አድርገህ Radar screens በነባሪ እንደሚታዩ እና feed sync opt-in እስኪደረግ ድረስ idle እንደሚሆን አረጋግጥ
+- [ ] በተጠቀሰው Radar host `GET /planos`, `/termos`, `/privacidade`, እና `/reembolso` smoke ፈተና አድርግ
+- [ ] የኦፕሬተር ማንነት/የመገናኛ መረጃ/አድራሻ እና በowner የጸደቀ legal review በprivate service መመዝገቡን አረጋግጥ
+- [ ] Stripe Checkout እና signed webhook በtest mode ብቻ አስኪድ
+- [ ] የተፈቀደ sender/domain ተጠቅመህ አንድ encrypted transactional-email delivery አስኪድ
+- [ ] Backup restore እና አንድ በቁጥጥር ስር ያለ፣ በbudget የተገደበ research run አረጋግጥ
+- [ ] Donation evidence ከመቀበል በፊት የBRL/PIX review policy አጽድቅ
+- [ ] የህዝብ Checkout የሚቀጥሉት መግቢያ መስፈርቶች ከተሟሉ በኋላ ብቻ አንቃ፣ ከዚያም አዲሱን `news.json` ID አንቃ
+- [ ] Home banner localized copy እንደሚጠቀም እና የቆየ ID ከተወገደ በኋላ አዲስ ID እንደሚታይ አረጋግጥ
 
 ## የተካተቱ አገልግሎቶች ፈጣን ሙከራ (v3.8.4+)
 
@@ -358,108 +380,80 @@ NOT አሂድ `npm run build` ን እና የተለየ `npm run build:cli` ን �
 
 ## 3.9.0 LTS መቁረጥ (በ3.8.58 የተለማመደ)
 
-ከv3.8.59 በኋላ ቀጣዩ ስሪት 3.9.0 ነው፣ እና የመጨረሻው commit ሁለት ረጅም ጊዜ የሚቆዩ ቅርንጫፎች ይሆናል፦
-`stable/v3` (የv3 LTS መስመር፣ npm `latest`) እና `develop` (v4፣ ወደ 4.0.0 የተጨመረ፣ npm
-`nightly`)። የቅርንጫፍ/ቻናል ሞዴሉ፣ forward-port እና መለያዎቹ በ
-[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ውስጥ ይገኛሉ፤ ዕቅዱም በ[ROADMAP](../../ROADMAP.md) (ደረጃ 3) ውስጥ ይገኛል። መቁረጡ አንድ ጊዜ ብቻ ይከናወናል፤
-3.8.58 በfork ላይ ከመጀመሪያ እስከ መጨረሻ ልምምድ ያደርግበታል፣ 3.8.59 ደግሞ በ
-[GO/NO-GO የማረጋገጫ ዝርዝር](./LTS_GO_NO_GO.md) ይዘጋል።
+ከv3.8.59 በኋላ ቀጣዩ ስሪት 3.9.0 ሲሆን፣ የዚህ ስሪት ጫፍ ሁለት ረጅም ጊዜ የሚቆዩ ቅርንጫፎች ይሆናል፦
+`stable/v3` (የv3 LTS መስመር፣ npm `latest`) እና `develop` (v4፣ ወደ 4.0.0 የተሻሻለ፣ npm
+`nightly`)። የቅርንጫፍ/ቻናል ሞዴሉ፣ የፊት-ማስገባት እና መለያዎች በ
+[RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ውስጥ ይገኛሉ፤ ዕቅዱም በ [ROADMAP](../../ROADMAP.md) (ደረጃ 3) ውስጥ ነው። መቁረጡ አንድ ጊዜ ብቻ ይካሄዳል፤
+3.8.58 በአንድ fork ላይ ከመጀመሪያ እስከ መጨረሻ ይለማመደዋል፣ እና 3.8.59 በ
+[LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) የመጨረሻ ውሳኔ ዝርዝር ይዘጋል።
 
-### የሙከራ አሂድ (ለንባብ ብቻ፣ በማንኛውም ጊዜ ደህንነቱ የተጠበቀ)
+### የሙከራ አሂድ (ማንበብ ብቻ፣ በማንኛውም ጊዜ ደህና)
 
 ```bash
-npm run release:dry-run-lts-cut                       # እውነተኛው መቁረጥ፦ 3.9.0 ከHEAD፣ የቀድሞው tag v3.8.59
-npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # የምንጭ commitን አስ固定
+npm run release:dry-run-lts-cut                       # እውነተኛው መቁረጥ፦ 3.9.0 ከ HEAD፣ የቀድሞ መለያ v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # የምንጭ ኮሚቱን ይወስናል
 ```
 
-`scripts/release/dry-run-lts-cut.mjs` ምንም ነገር አያስፈጽምም፦ git እና `gh`ን አንብቦ
-ሙሉውን ቅደም ተከተል ያትማል — ቅድመ ሁኔታዎች (ምንጩ ይፈታል፣ የምንጭ repositoryው ሙሉ history አለው —
-shallow clone `stable/v3`ን push ማድረግ አይችልም፣ ተቀባዩ ወገን በመጀመሪያው
-grafted parent ላይ packን ውድቅ ያደርጋል፤ ስለዚህ ከሙሉ clone ላይ ይቁረጡ ወይም መጀመሪያ `git fetch --unshallow origin` ያሂዱ —
-የቀድሞው tag አለ፣ `package.json` የዒላማው ስሪት ነው፣ የ`release-freeze` issue ክፍት ነው፣
-እና በነባር release branch ላይ ክፍት `Release branch not green` issue የለም —
-የሌለ branch `?` ያልታወቀ ብሎ ይመልሳል፣ ፈጽሞ green አይባልም —
-የMergify `release` queue ተዋቅሯል (G11፦ `queue_rules`፣ `checks_timeout`፣
-መለያ `queue`)፣ የ`release/*` ruleset አሁንም መሰረዝን እና force-pushን ይከለክላል፣ እንዲሁም
-`stable/v3` እና `develop` ገና የሉም)፣ ሁለቱን የbranch ደረጃዎች፣ የትኞቹ የቦዘኑ workflow
-triggerዎች እና `if:` ሁኔታዎች true እንደሚሆኑ (እና የትኞቹ በrepository variable
-እንደታገዱ ወይም ወደ canonical repository እንደተወሰኑ)፣ የሚጠበቁ dist-tagዎችን (`latest` → 3.9.0፣
-`next` እና `nightly` ባዶ) እና rollbackን ያትማል። መውጫ `0` = `RESULT: READY`፣ `1` = አጋጅ ቅድመ ሁኔታ
-አልተሳካም (`✗`)፣ `2` = የአጠቃቀም ስህተት። `--advisory <id,...>` ማረጋገጫን ሳይደብቀው
-ወደ ማስጠንቀቂያ (`!`) ዝቅ ያደርገዋል።
+`scripts/release/dry-run-lts-cut.mjs` ምንም ነገር አያስፈጽምም፦ git እና `gh` ያነባል እና
+ሙሉውን ተከታታይ ሂደት ያትማል — ቅድመ ሁኔታዎች (ምንጩ መፍታቱ፣ የምንጩ ማከማቻ ሙሉ ታሪክ መያዙ —
+shallow clone `stable/v3`ን መግፋት አይችልም፣ ተቀባዩ ወገን pack-ን በመጀመሪያው grafted parent ላይ ውድቅ ያደርገዋል፤ ስለዚህ ከሙሉ clone ይቁረጡ ወይም መጀመሪያ `git fetch --unshallow origin` ያሂዱ — የቀድሞ መለያው መኖሩ፣ `package.json` የታለመው ስሪት መሆኑ፣ `release-freeze` issue ክፍት መሆኑ፣ በነባር release branch ላይ ክፍት `Release branch not green` issue አለመኖሩ —
+ያልነበረ ቅርንጫፍ `?` unknown ብሎ ያሳያል፣ በፍጹም green እንደሆነ አይቆጥረውም — omni-queue የrelease PR-ዎችን ማስገባቱ (G11፦ `config/merge-queue/config.json` ትክክለኛ መሆኑ፣ `bases` የrelease branchን መቆጣጠራቸው፣ `mode` `live` መሆኑ፣ መለያው መኖሩ)፣ የ`release/*` ruleset አሁንም መሰረዝን እና force-pushን መከልከሉ፣ እና `stable/v3` እና `develop` እስካሁን አለመኖራቸው)፣ ሁለቱ የቅርንጫፍ ደረጃዎች፣ dormant-workflow triggers እና `if:` conditions የትኞቹ እውን እንደሚሆኑ (እና የትኞቹ በrepository variable እንደሚገደቡ ወይም በcanonical repository ላይ እንደሚቆለፉ)፣ የሚጠበቁት dist-tags (`latest` → 3.9.0፣ `next` እና `nightly` ባዶ) እና መመለሻው። Exit `0` = `RESULT: READY`፣ `1` = የሚያግድ ቅድመ ሁኔታ አልተሳካም (`✗`)፣ `2` = የአጠቃቀም ስህተት። `--advisory <id,...>` ማረጋገጫን ወደ ማስጠንቀቂያ (`!`) ዝቅ ያደርጋል፣ ነገር ግን አይደብቀውም።
 
-የ3.9.0 release freeze ክፍት እያለ የእውነተኛውን መቁረጥ dry-run ያሂዱ — ቅርንጫፎቹ
-ከtag በኋላ እና ደረጃ 12c freezeን ከማንሳቱ በፊት ይፈጠራሉ።
+የ3.9.0 release freeze ክፍት እያለ የእውነተኛውን መቁረጥ የሙከራ አሂድ ያስኪዱ — ቅርንጫፎቹ የሚፈጠሩት መለያው ከተፈጠረ በኋላ እና ደረጃ 12c እገዳውን ከማንሳቱ በፊት ነው።
 
-### የ3.8.58 ልምምድ (በfork ላይ ብቻ)
+### 3.8.58 ልምምድ (fork ላይ ብቻ)
 
 ```bash
-# 1. በአሁኑ tip ላይ በልምምድ መለኪያዎች dry-run ያሂዱ
+# 1. በአሁኑ ጫፍ ላይ በልምምድ መለኪያዎች የሙከራ አሂድ
 npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
   --advisory freeze,base-green
 
-# 2. በFORK remote ላይ ያስፈጽሙ (origin ወይም URLው canonical
-#    repository የሆነ ማንኛውም remote ውድቅ ይደረጋል፤ እያንዳንዱ ደረጃ በterminal ላይ ማረጋገጫ ይጠይቃል)
+# 2. ከ FORK remote ጋር አስፈጽም (origin ወይም URL-ው canonical
+#    repository የሆነ ማንኛውም remote ውድቅ ይደረጋል፤ እያንዳንዱ ደረጃ በ terminal ላይ ማረጋገጫ ይጠይቃል)
 git remote add rehearsal https://github.com/<you>/OmniRoute.git
 node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 
-# 3. በfork ውስጥ የቦዘኑ workflowዎችን ይሞክሩ (dry-run
-#    የcanonical-repository pin በሚዘግብበት ቦታ workflow_dispatch)፣ ከዚያ rollback ያድርጉ
+# 3. በfork ውስጥ dormant workflowsን ይሞክሩ (የሙከራ አሂዱ canonical-repository pin እንዳለ በሚያሳይበት
+#    workflow_dispatch)፣ ከዚያ ይመልሱ
 node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
   --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
 ```
 
-የdevelop bump commit በgit plumbing ይገነባል (ምንም working tree አይነካም) እና
-ከcycle-open commit ጋር ተመሳሳይ የሆኑትን አምስት ፋይሎች ይጨምራል፦ `package.json`፣ `open-sse/package.json`፣
-`electron/package.json`፣ `package-lock.json` እና `docs/openapi.yaml`። የ`[4.0.0]`
-CHANGELOG ክፍል እና የi18n አቻዎቹ በ`develop` ላይ ከመጀመሪያው PR በፊት ይከፈታሉ።
-scriptው የnpm dist-tagዎችን ፈጽሞ አይለውጥም — እነዚያን በscratch package ላይ ይለማመዱ።
+የdevelop bump commit የሚገነባው በgit plumbing ነው (working tree አይነካም)፣ እና የcycle-open commit እንደሚያደርገው አምስቱን ፋይሎች ያሻሽላል፦ `package.json`፣ `open-sse/package.json`፣ `electron/package.json`፣ `package-lock.json` እና `docs/openapi.yaml`። `[4.0.0]`
+CHANGELOG ክፍል እና የእሱ i18n አስመሳዮች ከዚያ በኋላ፣ ከመጀመሪያው PR በፊት፣ በ`develop` ላይ ይከፈታሉ። ስክሪፕቱ የnpm dist-tagsን በፍጹም አይቀይርም — እነዚህን በscratch package ላይ ይለማመዱ።
 
-### የPR ቅድመ-ዕይታ artifact (አንድ ጊዜ ይገንቡ፣ ተመሳሳዩን bytes ያስተዋውቁ)
+### PR ቅድመ-እይታ artifact (አንድ ጊዜ ይገንቡ፣ ተመሳሳይ bytes ያስተዋውቁ)
 
-`.github/workflows/preview-artifact.yml` ከPR head አንድ የproduction tarball ይገነባል እና
-ያንኑ ትክክለኛ build ያረጋግጣል (#8084 ክፍል (a))። በተመሳሳይ repository ውስጥ ያሉ PRዎች ብቻ፤ ምንም ነገር አይታተምም።
+`.github/workflows/preview-artifact.yml` ከPR head አንድ የምርት tarball ይገነባል እና ያንኑ ትክክለኛ build ያረጋግጣል (#8084 slice (a))። በተመሳሳይ ማከማቻ ውስጥ ላሉ PR-ዎች ብቻ፤ ምንም ነገር አይታተምም።
 
 ```bash
-gh workflow run preview-artifact.yml -f pr_number=<N>   # ወይም የ`preview-artifact` መለያን ያክሉ
+gh workflow run preview-artifact.yml -f pr_number=<N>   # ወይም `preview-artifact` labelን ይጨምሩ
 gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
 cd preview && sha256sum -c SHA256SUMS
-gh attestation verify omniroute-*.tgz --repo diegosouzapw/OmniRoute
-npm install -g ./omniroute-*.tgz                          # የቅድመ-ዕይታ ጭነት
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # የቅድመ-እይታ ጭነት
 ```
 
-አሂዱ `npm ci`፣ `npm run build:release`፣ `npm run check:pack-artifact`ን ያስፈጽማል፣
-tarballን ያሽጋል፣ `npm run check:pack-boot`ን (ሐሰተኛ secrets፣ ጊዜያዊ data dir) ያሂዳል፣ እንደገና ያሽጋል እና
-digestው ተመሳሳይ ካልሆነ ያልተሳካ ይሆናል፤ ከዚያ `artifact-identity.json`ን (head SHA፣ base
-SHA፣ lockfile hash፣ platform፣ arch፣ node ABI፣ bundler፣ build policy —
-`scripts/release/artifact-identity.mjs`) ይመዘግባል እና tarballን በተለየ job ያረጋግጣል።
-ቅድመ-ዕይታን ማስተዋወቅ ማለት ያንን tarball መጫን ነው፦ ከsource ፈጽሞ እንደገና አይገንቡ።
+አሂዱ `npm ci`፣ `npm run build:release`፣ `npm run check:pack-artifact` ያካሂዳል፣ tarballን ያሽጋል፣ `npm run check:pack-boot`ን ያስኬዳል (የሐሰት secrets፣ ephemeral data dir)፣ እንደገና ያሽጋል እና digest ተመሳሳይ ካልሆነ አይሳካም፤ ከዚያ `artifact-identity.json`ን ይመዘግባል (head SHA፣ base SHA፣ lockfile hash፣ platform፣ arch፣ node ABI፣ bundler፣ build policy — `scripts/release/artifact-identity.mjs`) እና tarballን በተለየ job ያረጋግጣል። ቅድመ-እይታን ማስተዋወቅ ማለት ያንን tarball መጫን ማለት ነው፦ ከምንጭ እንደገና በፍጹም አይገንቡ።
 
 ### መቁረጡ (3.9.0፣ ከGO በኋላ)
 
-1. GO በ[LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) ውስጥ ተመዝግቧል።
-2. `npm run release:dry-run-lts-cut -- --from v3.9.0` `RESULT: READY`ን ያትማል።
-3. dry-run በሚያትማቸው commands `origin` ላይ ቅርንጫፎቹን በእጅ ይፍጠሩ —
-   scriptው ወደ `origin` push ማድረግን ውድቅ ያደርጋል። የተገመገመ develop commitን እንደገና ለመጠቀም
-   መጀመሪያ በforkዎ ላይ የ`--execute` ልምምዱን ከ3.9.0 tip ጋር ያሂዱ፤ ሁለቱንም SHAዎች ያትማል፣ እና
-   ተመሳሳይ commits push ሊደረጉ ይችላሉ፦
+1. GO በ [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md) ተመዝግቧል።
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` `RESULT: READY` ያትማል።
+3. የሙከራ አሂዱ በሚያትመው ትዕዛዞች በመጠቀም ቅርንጫፎቹን በ`origin` ላይ በእጅ ይፍጠሩ — ስክሪፕቱ ወደ `origin` መግፋትን አይቀበልም። የተገመገመ develop commitን እንደገና ለመጠቀም፣ በ3.9.0 tip ላይ ያለውን `--execute` ልምምድ መጀመሪያ ከforkዎ ጋር ያስኪዱ፤ ሁለቱንም SHA-ዎች ያትማል፣ እና ተመሳሳይ commits ሊገፉ ይችላሉ፦
 
    ```bash
    git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
    ```
 
-4. የመጀመሪያው PR ከመዋሃዱ በፊት `stable/v3` እና `develop`ን ይጠብቁ (rulesets + merge queue)።
-5. የቦዘኑት workflows ቅርንጫፎቹ ሲኖሩ ይነቃሉ፦ `forward-port.yml` (ወደ
-   `stable/v3` push ሲደረግ)፣ `validate-stable-pr.yml` (ወደ `stable/v3` የሚቀርቡ PRs) እና `nightly-v4-build.yml`
-   (`develop`ን ይገነባል)። በቀጥታ ሥራ ከመጀመሩ በፊት የ`secrets.FORWARD_PORT_TOKEN` repository secretን ያዘጋጁ (በዚህም CI በ
-   forward-port PRs ላይ እንዲሠራ)፤ ባለቤቱ የrepository
-   variable `vars.NIGHTLY_PUBLISH`ን ወደ `true` እስኪያዘጋጅ እና npm Trusted Publishing
-   `nightly-v4-build.yml`ን እስኪቀበል ድረስ የሌሊት ህትመት እንደቦዘነ ይቆያል። የchannel መወሰኛው `scripts/release/dist-tag.mjs` ሲሆን፣ `npm-publish.yml` የሚጠቀምበትም ይኸው መወሰኛ ነው።
-6. Channelsን ያረጋግጡ፦ `npm view omniroute dist-tags --json` `latest` = 3.9.0 እንደሆነ እና v4 እስኪታተም ድረስ
-   `next` / `nightly` እንደሌሉ ያሳያል።
-7. ካስፈለገ rollback ለማድረግ፦ `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
-   እና `npm dist-tag add omniroute@3.8.59 latest`።
+4. የመጀመሪያው PR ከመግባቱ በፊት `stable/v3` እና `develop` ን ይጠብቁ (rulesets + merge queue)።
+5. የቦዘኑ workflows የሚነቁት በቅርንጫፍ መኖር ነው፦ `forward-port.yml` (`stable/v3` ላይ push)፣ `validate-stable-pr.yml` (ወደ `stable/v3` የሚደረጉ PRs) እና `nightly-v4-build.yml`
+   (`develop` የሚገነቡ)። ከቀጥታ ስራ መጀመር በፊት፣ የ`secrets.FORWARD_PORT_TOKEN` የማከማቻ secret ን ያዘጋጁ (ስለዚህ CI በ
+   forward-port PRs ላይ ይሰራል)፤ የሌሊት ህትመት የማከማቻ variable `vars.NIGHTLY_PUBLISH` ን ወደ `true` እስኪያዘጋጅ እና npm Trusted Publishing `nightly-v4-build.yml` ን እስኪቀበል ድረስ ተዘግቶ ይቆያል። የchannel መወሰኛው `scripts/release/dist-tag.mjs` ነው፤ `npm-publish.yml` የሚጠቀምበትም ይኸው መወሰኛ ነው።
+6. Channels ን ያረጋግጡ፦ `npm view omniroute dist-tags --json` `latest` = 3.9.0 እንደሚያሳይ እና v4 እስኪታተም ድረስ `next` / `nightly` እንደሌሉ ያረጋግጡ።
+7. ካስፈለገ ወደ ኋላ ለመመለስ፦ `git push origin --delete refs/heads/stable/v3 refs/heads/develop`
+   እና `npm dist-tag add omniroute@3.8.59 latest` ያስኪዱ።
 
 ---
 

@@ -59,11 +59,20 @@ test("shouldBuildStandalone disables standalone output for contributor and fast 
   assert.equal(shouldBuildStandalone({ OMNIROUTE_BUILD_PROFILE: "contributor" }), false);
   assert.equal(shouldBuildStandalone({ OMNIROUTE_SKIP_STANDALONE: "1" }), false);
   assert.match(packageJson.scripts["build:fast"], /OMNIROUTE_SKIP_STANDALONE=1/);
-  assert.match(packageJson.scripts["prebuild:fast"], /check:native-deps/);
+  assert.match(packageJson.scripts["build:fast"], /check:native-deps/);
   assert.match(packageJson.scripts["start:fast"], /OMNIROUTE_SKIP_STANDALONE=1/);
   assert.match(nextConfigSource, /shouldBuildStandalone/);
   assert.match(
     nextConfigSource,
     /\.\.\.\(shouldBuildStandalone\(process\.env\) \? \{ output: "standalone" \} : \{\}\)/
   );
+});
+
+test("build entrypoints do not depend on automatic pre or post scripts", () => {
+  assert.match(
+    packageJson.scripts.build,
+    /^npm run check:native-deps && node scripts\/build\/build-next-isolated\.mjs && node scripts\/build\/colocate-standalone\.mjs$/
+  );
+  assert.match(packageJson.scripts["build:docs"], /gen-openapi-module\.mjs/);
+  assert.match(packageJson.scripts["test:coverage"], /rmSync\('coverage'.* && .*c8/);
 });

@@ -265,7 +265,8 @@ export async function createEmbeddingResponse(
       provider,
       null,
       narrowConnectionScope(keyConnections, syncedEndpointRoute.connectionIds),
-      syncedEndpointRoute.model
+      syncedEndpointRoute.model,
+      { serviceKind: "embedding" }
     );
     if (!credentials) {
       return errorResponse(
@@ -390,7 +391,9 @@ export async function createEmbeddingResponse(
   }
 
   if (!credentials && providerConfig.authType !== "none") {
-    credentials = await getProviderCredentials(credentialsProviderId, null, keyConnections);
+    credentials = await getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+      serviceKind: "embedding",
+    });
     if (!credentials) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -442,7 +445,9 @@ export async function createEmbeddingResponse(
             await getProviderCredentials(
               credentialsProviderId,
               null,
-              narrowConnectionScope(keyConnections, servingIds)
+              narrowConnectionScope(keyConnections, servingIds),
+              null,
+              { serviceKind: "embedding" }
             )
           );
     if (
@@ -457,7 +462,9 @@ export async function createEmbeddingResponse(
     // LAN Ollama still works (#6925). A stored API key on that same
     // node must still ride outbound, matching dashboard Check.
     const keyedCredentials = withoutKeyScopeBlocked(
-      await getProviderCredentials(credentialsProviderId, null, keyConnections)
+      await getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+        serviceKind: "embedding",
+      })
     );
     if (
       keyedCredentials &&
@@ -487,7 +494,9 @@ export async function createEmbeddingResponse(
   // chat's #9057 rule. Unscoped callers are not affected.
   if (!credentials && providerConfig.authType === "none") {
     const keylessRejection = await keylessProviderRejection(provider, keyConnections, () =>
-      getProviderCredentials(credentialsProviderId, null, keyConnections)
+      getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+        serviceKind: "embedding",
+      })
     );
     if (keylessRejection) return keylessRejection;
   }

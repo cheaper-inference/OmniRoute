@@ -4,19 +4,13 @@
 
 ---
 
-> **Nguồn chính xác:** `src/lib/cloudAgent/` và `src/app/api/v1/agents/tasks/`
-> **Cập nhật lần cuối:** 2026-06-28 — v3.8.40 (làm mới frontmatter; 4 agent, bao gồm cursor-cloud)
+> **Nguồn của sự thật:** `src/lib/cloudAgent/` và `src/app/api/v1/agents/tasks/`
 
-OmniRoute điều phối các agent lập trình được lưu trữ trên đám mây của bên thứ ba (Codex Cloud, Cursor,
-Devin, Jules) dưới dạng các tác vụ chạy dài hạn. Mỗi agent được đóng gói phía sau một giao diện thống nhất để
-client có thể gửi prompt + URL kho mã nguồn và nhận kết quả mà không cần xử lý
-các API riêng của từng nhà cung cấp.
+OmniRoute phối hợp các tác nhân mã hóa được lưu trữ trên đám mây của bên thứ ba (Codex Cloud, Cursor, Devin, Jules) dưới dạng các tác vụ chạy trong thời gian dài. Mỗi tác nhân được bao bọc trong một giao diện thống nhất để khách hàng có thể gửi + repo URL nhanh chóng và nhận kết quả mà không cần xử lý APIs dành riêng cho nhà cung cấp.
 
-Tác vụ Cloud Agent **không phải** là một lượt hoàn thành trò chuyện thông thường. Đây là một
-đơn vị công việc bền vững, gồm nhiều bước, có thể mất từ vài phút đến vài giờ, có thể tạo ra Pull Request làm
-artifact và hỗ trợ các thông báo tiếp nối cũng như (ở một số nhà cung cấp) các bước phê duyệt kế hoạch.
+Nhiệm vụ của Cloud Agent là** không** hoàn thành trò chuyện thông thường. Đây là một đơn vị công việc lâu bền, gồm nhiều bước, có thể mất vài phút đến hàng giờ, có thể tạo ra Yêu cầu kéo dưới dạng tạo phẩm của nó và hỗ trợ các thông báo tiếp theo và cổng phê duyệt kế hoạch (ở một số nhà cung cấp).
 
-![Vòng đời tác vụ Cloud Agent](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > Nguồn: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 
@@ -329,19 +323,16 @@ trả về bản xem trước đã che (`maskedApiKey`: tối đa 4 ký tự ở
 không có đối với khóa từ 8 ký tự trở xuống) và `projectId` của kết nối. Cả hai trường đều bị lược bỏ
 khỏi phản hồi đối với mọi khóa khác.
 
-## Phân giải Thông tin xác thực
+## Giải pháp thông tin xác thực
 
 `getCloudAgentCredentials(providerId)` trong `src/lib/cloudAgent/api.ts`:
 
 1. Tải các kết nối nhà cung cấp đang hoạt động thông qua `getProviderConnections({ provider: providerId, isActive: true })`.
-2. Với mỗi kết nối, ưu tiên `apiKey` (đã loại bỏ khoảng trắng thừa). Nếu không có thì dùng `accessToken`.
-3. Trả về token không rỗng đầu tiên được bao bọc dưới dạng `{ apiKey: token }`.
-4. Trả về `null` nếu không tìm thấy token khả dụng — API phản hồi `400` với
-   `"Không có thông tin xác thực đang hoạt động nào được cấu hình cho nhà cung cấp tác tử đám mây: <id>"`.
+2. Đối với mỗi kết nối, ưu tiên `apiKey` (cắt bớt). Quay trở lại `accessToken`.
+3. Trả về mã thông báo không trống đầu tiên được gói dưới dạng `{ apiKey: token }`.
+4. Trả về `null` nếu không tìm thấy mã thông báo có thể sử dụng được — API phản hồi `400` bằng `"No active credentials configured for cloud agent provider: <id>"`.
 
-Điều này có nghĩa là Cloud Agents dùng lại cùng bảng Provider Connection như các nhà cung cấp LLM
-thông thường. Để bật Jules, hãy tạo một kết nối đang hoạt động với `provider: "jules"`
-và `apiKey` đã được điền.
+Điều này có nghĩa là Đại lý đám mây sử dụng lại bảng Kết nối nhà cung cấp giống như các nhà cung cấp LLM thông thường. Để bật Jules, hãy tạo kết nối hoạt động với `provider: "jules"` và `apiKey` được điền.
 
 ## Bảng điều khiển
 
