@@ -1,15 +1,15 @@
 // Static pre-flight of a merge candidate (ci.yml → candidate-preflight, C5 of the omni-queue
 // upgrade plan). Pinned here:
-//   1. the job runs on the full matrix only (the admission condition full-code, the same `if` as
-//      Package Artifact), from a depth-1 checkout, on a hosted runner, with a short limit;
+//   1. the job runs on full-code and pre-admission refs, from a depth-1 checkout, on a hosted
+//      runner, with a short limit;
 //   2. Gate / CI requires it and the queue classifies its failure at once (deterministicChecks);
 //   3. it never cancels and never runs a test, and every gate it runs also runs in Lint;
 //   4. the gates step, EXECUTED with a fake npm, runs every gate even after a failure, fails with
 //      exit 1 and writes an error annotation naming the gate and the file the output points at;
 //   5. the whole-tree gates (G1.5 of the pre-admission design, tier 2): the boundary ratchet is
 //      judged against the candidate base commit, which one step fetches alone. That step is a
-//      preparation step for the queue's classifier, so a failed fetch is infrastructure, and
-//      without the base in the checkout the gate is skipped with a warning (Lint judges it).
+//      preparation step for the queue's classifier. Exhausted fetch retries warn and succeed;
+//      the job skips the boundary verdict when its base is unavailable or cannot be measured.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -39,7 +39,7 @@ const gateList = () => {
   return match[1].trim().split(/\s+/);
 };
 
-test("the pre-flight job runs on the full matrix only, shallow and short", () => {
+test("the pre-flight job runs on full-code and pre-admission refs, shallow and short", () => {
   assert.ok(job, `ci.yml must define ${JOB_ID}`);
   assert.equal(job.name, "Candidate Pre-flight (static)");
   assert.deepEqual([job.needs].flat(), ["changes"]);
@@ -111,7 +111,7 @@ test("the base fetch step is a setup step for the classifier", () => {
   const [step, ...others] = fetchSteps();
   assert.ok(step, "one step of the job fetches the candidate base commit");
   assert.deepEqual(others, [], "and only one");
-  assert.equal(isSetupStep(step.name), true, `${step.name}: a failed fetch must be infrastructure`);
+  assert.equal(isSetupStep(step.name), true, `${step.name}: the classifier recognizes setup`);
   // Controls: the name the same step has in Quality Gates (Extended) would make a failed fetch a
   // red of the batch, and the gates step stays a step of the job's own (its red is the batch's).
   assert.equal(isSetupStep("Fetch the omni-queue candidate base commit"), false);
@@ -189,12 +189,12 @@ function runScript(dir, script, env) {
 }
 
 /**
- * The gates step in a checkout that holds the candidate base commit (`res.base`), with BASE_SHA
- * set to it as the job's env does on a candidate. A test overrides BASE_SHA through `env`.
+ * The gates step in a checkout that holds the candidate base commit (`res.base`) by default.
+ * A test can override BASE_SHA through `env` or provide its own checkout and base SHA.
  */
-function runGates(t, env) {
-  const dir = mkdtempSync(join(tmpdir(), "candidate-preflight-"));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+function runGates(t, env, checkout) {
+  const dir = checkout?.work ?? mkdtempSync(join(tmpdir(), "candidate-preflight-"));
+  if (!checkout) t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, "bin");
   mkdirSync(bin);
   writeFileSync(join(bin, "npm"), FAKE_NPM);
@@ -202,12 +202,13 @@ function runGates(t, env) {
   mkdirSync(join(dir, "src", "lib"), { recursive: true });
   writeFileSync(join(dir, "src", "lib", "broken.ts"), "export {};\n");
   writeFileSync(join(dir, "tsconfig.typecheck-core.json"), "{}\n");
-  const base = repoWithCommit(dir);
+  const base = checkout?.baseSha ?? repoWithCommit(dir);
   const files = { FAKE_NPM_LOG: join(dir, "npm-log"), GITHUB_STEP_SUMMARY: join(dir, "summary") };
   writeFileSync(files.FAKE_NPM_LOG, "");
   writeFileSync(files.GITHUB_STEP_SUMMARY, "");
   const res = runScript(dir, gatesStep().run, {
     PATH: `${bin}:${process.env.PATH}`,
+    TMPDIR: dir,
     ...GIT_ENV,
     ...files,
     BASE_SHA: base,
@@ -311,19 +312,48 @@ test("red on the boundary gate: annotated with its verdict, and the later gates 
   assert.equal(res.summary, `Pre-flight: 1 gate(s) failed: ${BOUNDARY}\n`);
 });
 
+const BASE_MEASUREMENT_FALLBACK = "falling back to the absolute ceiling";
+
+test("the boundary fallback marker used by the workflow matches measure-boundary.mjs", () => {
+  assert.ok(read("scripts/quality/measure-boundary.mjs").includes(BASE_MEASUREMENT_FALLBACK));
+  assert.ok(gatesStep().run.includes(BASE_MEASUREMENT_FALLBACK));
+});
+
+test("a boundary failure on the absolute ceiling is skipped when base measurement failed", (t) => {
+  // The warning emitted by measure-boundary.mjs when measuring --base-ref throws.
+  const fallback =
+    "[boundary] WARNING --base-ref 0123456789ab could not be measured (git archive failed); falling back to the absolute ceiling.";
+  const res = runGates(t, {
+    FAKE_FAIL: BOUNDARY,
+    FAKE_OUT: `${fallback}\n[boundary] RATCHET FAIL - open-sse → src edges exceed the quality-baseline.json ceiling (775 edges, ceiling 774).`,
+  });
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  assert.deepEqual(res.calls, expectedCalls(res.base), "every gate still runs");
+  assert.match(
+    res.stdout,
+    /^::warning title=Pre-flight: check:boundary:ratchet skipped::.*base.*could not be measured.*$/m
+  );
+  assert.doesNotMatch(res.stdout, /::error|Lint judges it/);
+  assert.equal(res.summary, `Pre-flight: 5 gate(s) green (skipped: ${BOUNDARY})\n`);
+});
+
 // Without its base the script falls back to the absolute ceiling of quality-baseline.json
-// (measure-boundary.mjs), which reds a clean batch on a base that drifted. So the step runs the
-// gate only with the base commit in the checkout, and leaves it to Lint otherwise.
+// (measure-boundary.mjs), which reds a clean batch on a base that drifted.
 const UNKNOWN_SHA = "0123456789abcdef0123456789abcdef01234567";
 const EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const NO_BASE = [
-  ["no candidate base (a ref that is not a queue candidate)", { BASE_SHA: "" }],
-  ["a base commit the checkout does not hold", { BASE_SHA: UNKNOWN_SHA }],
-  ["an object of the checkout that is not a commit", { BASE_SHA: EMPTY_TREE_SHA }],
-  ["a value that is not a commit id", { BASE_SHA: "--batch-all-objects" }],
+  ["no candidate base (a ref that is not a queue candidate)", "", "notice", /no candidate base/],
+  ["a base commit the checkout does not hold", UNKNOWN_SHA, "warning", /not in the checkout/],
+  [
+    "an object of the checkout that is not a commit",
+    EMPTY_TREE_SHA,
+    "warning",
+    /not in the checkout/,
+  ],
+  ["a value that is not a commit id", "--batch-all-objects", "warning", /invalid/],
 ];
 
-test("the boundary gate never runs without its base", (t) => {
+test("the boundary gate never runs without its base", async (t) => {
   // Read: the guard is in the script, before the one place that runs a gate.
   const script = gatesStep().run;
   const guard = script.indexOf('git cat-file -e "$BASE_SHA^{commit}"');
@@ -332,23 +362,28 @@ test("the boundary gate never runs without its base", (t) => {
   assert.equal(npmRuns.length, 1, "one place runs a gate");
   assert.ok(guard < npmRuns[0].index, "the guard precedes the gate");
   assert.match(script, /--base-ref "\$BASE_SHA"/);
-  // Executed: the gate is not asked for at all (never without --base-ref either), the skip is a
-  // warning and not an error, the other gates run and the step passes.
+  // Executed: the gate is not asked for at all, exactly one skip annotation is emitted,
+  // the other gates run and the step passes.
   const others = gateList().filter((gate) => gate !== BOUNDARY);
-  for (const [name, env] of NO_BASE) {
-    const res = runGates(t, env);
-    assert.equal(res.code, 0, `${name}: ${res.stderr}`);
-    assert.deepEqual(res.calls, others, name);
-    const warnings = res.stdout.split("\n").filter((l) => l.startsWith("::warning"));
-    assert.equal(warnings.length, 1, `${name}: ${res.stdout}`);
-    assert.match(warnings[0], new RegExp(`^::warning title=Pre-flight: ${BOUNDARY} skipped::`));
-    assert.match(warnings[0], /Lint judges it/);
-    assert.doesNotMatch(res.stdout, /::error/, name);
-    assert.equal(
-      res.summary,
-      `Pre-flight: ${others.length} gate(s) green (skipped: ${BOUNDARY})\n`,
-      name
-    );
+  for (const [name, baseSha, level, reason] of NO_BASE) {
+    await t.test(name, (scenario) => {
+      const res = runGates(scenario, { BASE_SHA: baseSha });
+      assert.equal(res.code, 0, res.stderr);
+      assert.deepEqual(res.calls, others);
+      const annotations = res.stdout.match(/^::(?:notice|warning) .+$/gm) ?? [];
+      assert.equal(annotations.length, 1, res.stdout);
+      assert.match(
+        annotations[0],
+        new RegExp(`^::${level} title=Pre-flight: ${BOUNDARY} skipped::`)
+      );
+      assert.match(annotations[0], /did not run in this job/);
+      assert.match(annotations[0], reason);
+      assert.doesNotMatch(res.stdout, /::error|Lint judges it/);
+      assert.equal(
+        res.summary,
+        `Pre-flight: ${others.length} gate(s) green (skipped: ${BOUNDARY})\n`
+      );
+    });
   }
   // Control: with the commit in the checkout the same harness runs it (the green test above).
   const withBase = runGates(t, {});
@@ -357,11 +392,23 @@ test("the boundary gate never runs without its base", (t) => {
 
 test("a skipped boundary gate hides no red: another gate still fails the step", (t) => {
   const gate = "check:cycles:ratchet";
-  const res = runGates(t, { BASE_SHA: "", FAKE_FAIL: gate, FAKE_OUT: "[cycles] RATCHET FAIL" });
-  assert.equal(res.code, 1, res.stderr);
-  assert.match(res.stdout, new RegExp(`^::error title=Pre-flight: ${gate}::${gate} failed`, "m"));
-  assert.match(res.stdout, new RegExp(`^::warning title=Pre-flight: ${BOUNDARY} skipped::`, "m"));
-  assert.equal(res.summary, `Pre-flight: 1 gate(s) failed: ${gate} (skipped: ${BOUNDARY})\n`);
+  for (const [baseSha, level] of [
+    ["", "notice"],
+    [UNKNOWN_SHA, "warning"],
+  ]) {
+    const res = runGates(t, {
+      BASE_SHA: baseSha,
+      FAKE_FAIL: gate,
+      FAKE_OUT: "[cycles] RATCHET FAIL",
+    });
+    assert.equal(res.code, 1, res.stderr);
+    assert.match(res.stdout, new RegExp(`^::error title=Pre-flight: ${gate}::${gate} failed`, "m"));
+    assert.match(
+      res.stdout,
+      new RegExp(`^::${level} title=Pre-flight: ${BOUNDARY} skipped::`, "m")
+    );
+    assert.equal(res.summary, `Pre-flight: 1 gate(s) failed: ${gate} (skipped: ${BOUNDARY})\n`);
+  }
 });
 
 /**
@@ -369,16 +416,19 @@ test("a skipped boundary gate hides no red: another gate still fails the step", 
  * that holds the base commit (or a path that does not exist). `sleep` is a fake that records
  * its argument, so the retries do not wait.
  */
-function runFetch(t, { originExists = true, baseSha } = {}) {
+function runFetch(t, { originExists = true, baseSha, sleepLogName = "sleeps" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "candidate-preflight-fetch-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, "bin");
   const origin = join(dir, "origin");
   const work = join(dir, "work");
   for (const d of [bin, origin, work]) mkdirSync(d);
-  const sleeps = join(dir, "sleeps");
+  const sleeps = join(dir, sleepLogName);
   writeFileSync(sleeps, "");
-  writeFileSync(join(bin, "sleep"), `#!/usr/bin/env bash\nprintf '%s\\n' "$1" >> "${sleeps}"\n`);
+  writeFileSync(
+    join(bin, "sleep"),
+    `#!/usr/bin/env bash\nprintf '%s\\n' "$1" >> "$FAKE_SLEEP_LOG"\n`
+  );
   chmodSync(join(bin, "sleep"), 0o755);
   const base = repoWithCommit(origin);
   // A commit no ref names, as a base that moved on: the server must accept a want by id.
@@ -386,13 +436,20 @@ function runFetch(t, { originExists = true, baseSha } = {}) {
   repoWithCommit(work, "the tested commit");
   git(work, ["remote", "add", "origin", `file://${originExists ? origin : join(dir, "gone")}`]);
   const [step] = fetchSteps();
-  const env = { PATH: `${bin}:${process.env.PATH}`, ...GIT_ENV, BASE_SHA: baseSha ?? base };
+  const env = {
+    PATH: `${bin}:${process.env.PATH}`,
+    ...GIT_ENV,
+    LC_ALL: "C",
+    BASE_SHA: baseSha ?? base,
+    FAKE_SLEEP_LOG: sleeps,
+  };
   const run = () => {
     const res = runScript(work, step.run, env);
     return { code: res.status, stdout: res.stdout, stderr: res.stderr };
   };
   return {
     base,
+    baseSha: env.BASE_SHA,
     work,
     run,
     sleeps: () => readFileSync(sleeps, "utf8").split("\n").filter(Boolean),
@@ -421,14 +478,38 @@ test("the base fetch step does nothing and succeeds on a ref with no candidate b
   }
 });
 
-test("a base commit that cannot be fetched fails the base fetch step after 3 attempts", (t) => {
+test("a base commit that cannot be fetched warns and succeeds after 3 attempts", (t) => {
   const repo = runFetch(t, { originExists: false, baseSha: UNKNOWN_SHA });
   const res = repo.run();
-  assert.equal(res.code, 1, "the step fails: infrastructure for the queue, by its name");
-  assert.match(
-    res.stdout,
-    new RegExp(`^::error::git fetch of base commit ${UNKNOWN_SHA} failed after 3 attempts$`, "m")
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  const warnings = res.stdout.match(/^::warning .+$/gm) ?? [];
+  assert.equal(warnings.length, 1, res.stdout);
+  assert.match(warnings[0], /^::warning title=Pre-flight: candidate base not fetched::/);
+  assert.match(warnings[0], /after 3 attempts.*boundary ratchet will be skipped in this job/);
+  assert.doesNotMatch(res.stdout, /::error/);
+  assert.equal(res.stderr.match(/^fatal: Could not read from remote repository\.$/gm)?.length, 3);
+  assert.deepEqual(repo.sleeps(), ["2", "5"]);
+});
+
+test("after an unsuccessful base fetch the gates step skips the boundary gate and passes", (t) => {
+  const repo = runFetch(t, { originExists: false, baseSha: UNKNOWN_SHA });
+  const fetch = repo.run();
+  assert.equal(fetch.code, 0, fetch.stdout + fetch.stderr);
+  assert.equal(hasCommit(repo.work, repo.baseSha), false);
+  const res = runGates(t, {}, repo);
+  assert.equal(res.code, 0, res.stderr);
+  assert.deepEqual(
+    res.calls,
+    gateList().filter((gate) => gate !== BOUNDARY)
   );
+  assert.match(res.stdout, /^::warning title=Pre-flight: check:boundary:ratchet skipped::/m);
+  assert.doesNotMatch(res.stdout, /::error/);
+  assert.equal(res.summary, `Pre-flight: 5 gate(s) green (skipped: ${BOUNDARY})\n`);
+});
+
+test("the fake sleep records retry delays with quotes in its log path", (t) => {
+  const repo = runFetch(t, { originExists: false, sleepLogName: 'sleeps "retry"' });
+  repo.run();
   assert.deepEqual(repo.sleeps(), ["2", "5"]);
 });
 

@@ -1166,10 +1166,9 @@ jobs:
       # The boundary ratchet compares with the candidate base (the commit the changes job
       # resolved), and the checkout holds only the tested commit: this fetches that one commit
       # (--depth=1), as Quality Gates (Extended) does, with up to 3 attempts (waits of 2 s, then
-      # 5 s). The name starts with "Prepare" on purpose: the queue reads a failed preparation step
-      # as infrastructure (isSetupStep in scripts/merge-queue/classify.mjs), so a fetch that fails
-      # gets the re-run and is never a red of the batch. A ref that is not a queue candidate has
-      # no candidate base: nothing is fetched, and the gates step skips the boundary ratchet.
+      # 5 s). The name keeps it a setup step for isSetupStep in scripts/merge-queue/classify.mjs.
+      # With all retries exhausted, the step warns and succeeds. Without a candidate base SHA,
+      # nothing is fetched. In both cases the gates step skips the boundary ratchet.
       - name: Prepare the candidate base commit
         env:
           BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
@@ -1182,10 +1181,10 @@ jobs:
             for attempt in 1 2 3; do
               if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
               if [ "$attempt" -eq 3 ]; then
-                echo "::error::git fetch of base commit $BASE_SHA failed after 3 attempts"
-                exit 1
+                echo "::warning title=Pre-flight: candidate base not fetched::Git fetch of base commit $BASE_SHA failed after 3 attempts. The boundary ratchet will be skipped in this job."
+                exit 0
               fi
-              sleep "$((attempt * 3 - 1))"
+              sleep "$((attempt * 3 - 1))" || true
             done
           fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
@@ -1210,13 +1209,15 @@ jobs:
           for g in "${gates[@]}"; do
             args=()
             if [ "$g" = "check:boundary:ratchet" ]; then
-              # Base-relative, as in Lint. Without its base the script falls back to the absolute
-              # ceiling, which reds a clean batch on a base that drifted: so no base commit in
-              # this checkout (a ref that is not a queue candidate), no verdict here. Lint has it.
+              # A base-relative verdict requires the candidate base commit in this checkout.
               if [[ "${BASE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
                 args=(-- --base-ref "$BASE_SHA")
               else
-                echo "::warning title=Pre-flight: $g skipped::$g did not run in this job: the candidate base commit is not in the checkout. Lint judges it."
+                if [ -z "${BASE_SHA:-}" ]; then
+                  echo "::notice title=Pre-flight: $g skipped::$g did not run in this job because no candidate base was supplied."
+                else
+                  echo "::warning title=Pre-flight: $g skipped::$g did not run in this job because the candidate base is invalid or its commit is not in the checkout."
+                fi
                 skipped+=("$g")
                 continue
               fi
@@ -1229,7 +1230,11 @@ jobs:
             npm run --silent "$g" ${args[@]+"${args[@]}"} > "$log" 2>&1 || rc=$?
             cat "$log"
             echo "::endgroup::"
-            if [ "$rc" -ne 0 ]; then
+            # An unreadable base can trigger the absolute ceiling on a clean batch.
+            if [ "$rc" -ne 0 ] && [ "$g" = "check:boundary:ratchet" ] && grep -Fq 'falling back to the absolute ceiling' "$log"; then
+              echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be measured."
+              skipped+=("$g")
+            elif [ "$rc" -ne 0 ]; then
               failed+=("$g")
               # The first path in the gate's output that is a file of this checkout.
               file=""
