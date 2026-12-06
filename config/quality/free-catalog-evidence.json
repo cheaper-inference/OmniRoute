@@ -4287,6 +4287,20 @@
       "verifiedBy": "OmniRoute maintainers",
       "summary": "The Free plan includes a daily allowance on DeepSeek V4.1 Flash. The API reference identifies its exact chat model ID.",
       "limitations": "Requires an account and API key. The provider does not publish a numeric daily allowance and may retain free requests and logs."
+    },
+    {
+      "provider": "inferbase",
+      "modelId": "auto",
+      "catalogHash": "8dd044748d4fb6e642a85104efb0e61ac0f653034988f1a4a64638bee946ecfd",
+      "sourceType": "public-page",
+      "sourceUrl": "https://inferbase.ai/pricing",
+      "checkedAt": "2026-12-06",
+      "claim": "recurring-quota",
+      "quotaUnit": "requests",
+      "excerpt": "50 managed requests and $0.50 of model usage a day, free",
+      "verifiedBy": "OmniRoute maintainers",
+      "summary": "The Free plan needs no payment method. The billing docs (https://inferbase.ai/docs/organization-and-account/billing#the-free-plan) confirm that Auto routes to models in the free price band when no credit is available.",
+      "limitations": "Requires registration and an API key. The daily model-usage cap is $0.50, eligible models cost up to $2 per million output tokens, and each organization can send 10 managed requests per minute. The 1.2M monthly token estimate uses 800 tokens per request over 30 days."
     }
   ]
 }

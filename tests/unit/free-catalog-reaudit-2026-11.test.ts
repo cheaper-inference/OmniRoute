@@ -311,10 +311,11 @@ test("public free-token figures after the re-audit", () => {
   // W04 adds 7.5M Plugsky, 1.2M Kiosapi and 1.2M Septor (2026-11-27).
   // W06 adds 3M from Meldport and an estimated 1.92M from Lucidity.
   // W09 adds 1.5M from Synap, 2M from Bee and an estimated 80K from MIAPI.
-  assert.equal(pub.steadyRecurringTokens, 114_836_000);
+  // W10 adds an estimated 1.2M from Inferbase's daily request quota.
+  assert.equal(pub.steadyRecurringTokens, 116_036_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
   // W08 adds 100M for Dahl and up to 30M for Regolo.
-  assert.equal(pub.firstMonthRealisticTokens, 244_836_000);
+  assert.equal(pub.firstMonthRealisticTokens, 246_036_000);
   assert.equal(pub.gatedRecurringTokens, 6_600_000);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
   assert.equal(pub.socialGatedRecurringTokens, 229_500_000);
@@ -334,10 +335,11 @@ test("row-sum reading and retired ledger after the re-audit", () => {
   // W04 adds two 7.5M token rows from Plugsky.
   // W06 adds six 3M token rows from Meldport. Lucidity's numeric pool is metered by requests.
   // W09 adds 3.5M in token rows. MIAPI meters queries, like the request-metered Lucidity pool.
+  // W10's Inferbase quota is also metered by requests, so it only raises the real figure.
   assert.equal(m.liveTokens, 653_600_000);
   assert.equal(m.retiredTokens, 11_099_000_000);
   assert.equal(m.totalTokens, 11_752_600_000);
-  assert.equal(m.realSteadyTokens, 114_836_000);
+  assert.equal(m.realSteadyTokens, 116_036_000);
   assert.equal(formatTokenHeadline(m.totalTokens), "~11.8B");
   assert.equal(m.retiredShare, 11_099_000_000 / 11_752_600_000);
   assert.equal(Math.round(m.retiredShare * 1000) / 10, 94.4);
@@ -359,7 +361,8 @@ test("catalog counts after the re-audit", () => {
   // W04 adds the Plugsky, Kiosapi and Septor ungated quota pools.
   // W06 adds the two numeric pools from Meldport and Lucidity.
   // W09 adds three numeric pools across Synap, Bee and MIAPI.
-  assert.equal(c.publishedQuotaPools, 29);
+  // W10 adds one numeric pool from Inferbase.
+  assert.equal(c.publishedQuotaPools, 30);
   // E2 removes eight API-key offers after rechecking their routes or eligibility.
   // E1c adds two API-key offers. W03c adds Navy and removes api-airforce.
   // W04 adds four API-key offers: Plugsky, Kiosapi, Septor and Gizmo.
@@ -371,9 +374,10 @@ test("catalog counts after the re-audit", () => {
   // W08 adds two uncapped and two signup-credit API-key offers.
   // W08z adds the uncapped Z.AI API-key offer.
   // W09 adds six catalog offers with API keys. SimpleLLM is registry-only.
-  assert.equal(c.providersWithFreeOffer.total, 65);
+  // W10 adds the Inferbase API-key offer.
+  assert.equal(c.providersWithFreeOffer.total, 66);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 62,
+    "api-key": 63,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -389,7 +393,8 @@ test("catalog counts after the re-audit", () => {
   // W08 adds nine access rows and eight unique model IDs.
   // W08z adds three access rows and one unique model ID.
   // W09 adds six access rows and six unique model IDs.
-  assert.equal(c.accessRows, 322);
+  // W10 adds one access row for the already-counted auto model ID.
+  assert.equal(c.accessRows, 323);
   assert.equal(c.freeModels, 284);
 });
 
@@ -564,7 +569,7 @@ test("every free row with a quota carries dated evidence that matches its econom
   // Require evidence for every live row covered by these wave expectations.
   const added = new Set(
     Object.entries(PROVIDER_EXPECTATIONS).flatMap(([provider, { live, lastWave }]) =>
-      ["E1c", "W03c", "N1", "W05b", "C1", "E4a", "E4b", "N2"].includes(lastWave)
+      ["E1c", "W03c", "N1", "W05b", "C1", "E4a", "E4b", "N2", "W10"].includes(lastWave)
         ? live.map(({ modelId }) => key({ provider, modelId }))
         : []
     )
@@ -589,7 +594,8 @@ test("every free row with a quota carries dated evidence that matches its econom
   // W04 adds 52 quota records: 47 Septor, three Kiosapi and two Plugsky.
   // W06 adds six Meldport and seven Lucidity quota records. Synth has no daily cap.
   // W09 adds three quota records for Synap, Bee and MIAPI.
-  assert.equal(quota.length, 225);
+  // W10 adds one quota record for Inferbase Auto.
+  assert.equal(quota.length, 226);
   assert.ok(!quota.some((e: { provider: string }) => e.provider === "api-airforce"));
   const dateByWave: Record<string, string> = {
     E1a: "2026-11-27",
@@ -599,6 +605,7 @@ test("every free row with a quota carries dated evidence that matches its econom
     N1: "2026-11-27",
     C1: "2026-12-04",
     N2: "2026-12-06",
+    W10: "2026-12-06",
   };
   for (const e of quota) {
     const sourceDate = dateByWave[PROVIDER_EXPECTATIONS[e.provider]?.lastWave] ?? "2026-11-23";

@@ -1046,4 +1046,8 @@ export const FREE_MODEL_BUDGETS: FreeModelBudget[] = [
   // evidence: public-page https://zro.moonmath.ai/pricing and https://zro.moonmath.ai/docs/api (2026-12-06)
   // Free daily usage is documented without a numeric allowance.
   { provider: "zro", modelId: "deepseek-v4.1-flash", displayName: "DeepSeek V4.1 Flash", monthlyTokens: 0, creditTokens: 0, freeType: "recurring-uncapped", poolKey: "zro-free", tos: "ok" },
+
+  // evidence: public-page https://inferbase.ai/pricing and https://inferbase.ai/docs/organization-and-account/billing#the-free-plan (2026-12-06)
+  // 50 managed requests/day × 800 tokens/request × 30 days = 1.2M estimated monthly tokens per organization.
+  { provider: "inferbase", modelId: "auto", displayName: "Inferbase Auto", monthlyTokens: 1_200_000, creditTokens: 0, freeType: "recurring-daily", poolKey: "inferbase", tos: "caution" },
 ];

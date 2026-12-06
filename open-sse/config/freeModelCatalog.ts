@@ -512,6 +512,7 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   synap: "tokens",
   "bee-heossi": "tokens",
   miapi: "requests",
+  inferbase: "requests",
   dahl: "tokens",
   regolo: "tokens",
 };
