@@ -272,7 +272,9 @@ export function applyExceptionsToOsv(osvJson, applicable) {
       };
     }),
   }));
-  return { report: { ...osvJson, results }, removed: [...removed].sort() };
+  // osv-scanner ids are strings. String() keeps the default sort order for any other value.
+  const byDefaultOrder = (a, b) => compareStringsByCodeUnit(String(a), String(b));
+  return { report: { ...osvJson, results }, removed: [...removed].sort(byDefaultOrder) };
 }
 
 /**
