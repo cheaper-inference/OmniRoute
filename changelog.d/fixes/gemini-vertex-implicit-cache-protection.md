@@ -1,0 +1,1 @@
+- **fix(cache):** Extend opt-in implicit prompt-cache protection to direct Gemini and Vertex Gemini requests. With LiveZone active, automatic-prefix routes keep earlier turns on a cache miss and through proactive compaction. Explicit compression targets and the input context limit take precedence. (#22251)

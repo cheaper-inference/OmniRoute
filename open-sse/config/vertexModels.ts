@@ -43,7 +43,10 @@ function normalizePublisherModel(publisher: string, model: string): string {
  * model id. OpenAI-compatible MaaS requests keep the publisher namespace in the request body.
  */
 export function normalizeVertexModelId(model: string): string {
-  const trimmed = model.trim().replace(/^(?:vertex|vp)\//i, "");
+  const trimmed = model
+    .trim()
+    .replace(/^(?:vertex|vp)\//i, "")
+    .replace(/^models\/(gemini-[^/]+)$/i, "$1");
   const resourceMatch = trimmed.match(VERTEX_PUBLISHER_RESOURCE_PATTERN);
   if (resourceMatch) {
     const publisher = resourceMatch[1] || resourceMatch[2];

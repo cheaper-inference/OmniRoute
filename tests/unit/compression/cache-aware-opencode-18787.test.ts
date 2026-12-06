@@ -202,6 +202,51 @@ test("#18787: a cold request sends the original history, then only new tool outp
   assert.deepEqual((third.body.messages as unknown[]).at(-1), thirdBody.messages.at(-1));
 });
 
+test("automatic prompt caches keep submitted history after a live-zone miss or a tool list change", async () => {
+  const markerlessConnection = {
+    supportsPromptCaching: true,
+    cacheControlPassthrough: "strip",
+  } as const;
+  const scenarios = [
+    ...["gemini", "vertex", "vertex-partner", "antigravity", "agy"].map((provider) => ({
+      provider,
+      model: "models/gemini-4-neon",
+      targetFormat: "gemini",
+      geminiPromptCacheMode: "implicit" as const,
+    })),
+    ...["openai", "codex", "azure", "mistral"].map((provider) => ({
+      provider,
+      model: "test-model",
+      targetFormat: "openai",
+    })),
+    { provider: "custom-node", model: "test-model", connectionCacheOverride: markerlessConnection },
+  ];
+  const messages = [...baseMessages, { role: "assistant", content: "Keep the previous answer." }];
+  for (const context of scenarios) {
+    for (const tools of [[], [{ type: "function", function: { name: "new_tool" } }]]) {
+      const body = { messages, tools };
+      const result = await runLiveZoneCompression({
+        compressionInputBody: body,
+        clientHeaders: new Headers({ "x-omniroute-session-id": "cold-then-tool-change" }),
+        provider: context.provider,
+        getCurrentConnectionId: () => null,
+        compressionPrincipalId: "synthetic-user",
+        mode: "stacked",
+        effectiveModel: context.model,
+        compressionConfig: { ...config, liveZone: { enabled: true } },
+        preserveRawPrefixOnMiss: mustKeepOpenCodeHistoryVerbatim(body, context),
+        runCompression: async () => ({
+          body: { ...body, messages: [] },
+          compressed: true,
+          stats: null,
+        }),
+      });
+      assert.strictEqual(result.body, body, `${context.provider}: ${tools.length} tools`);
+      assert.equal(result.compressed, false);
+    }
+  }
+});
+
 test("#18787: an over-2 MiB raw prefix remains cacheable without retaining its payload", async () => {
   const largeSystem = { role: "system", content: "stable ".repeat(320_000) };
   const history = [largeSystem, { role: "user", content: "Inspect this source" }];
