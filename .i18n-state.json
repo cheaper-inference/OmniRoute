@@ -121408,7 +121408,7 @@
       }
     },
     "docs/security/PUBLIC_CREDS.md": {
-      "source_hash": "3d0d4039ad665156ba9127ed93976b8544f9815f9739181bb4bab15a99fce6f7",
+      "source_hash": "4fb88a44c5909e1d8176d8426d3fca7a3e181fd52f0367ceca9e53d90b86bdf1",
       "locales": {
         "pl": {
           "source_hash": "3d0d4039ad665156ba9127ed93976b8544f9815f9739181bb4bab15a99fce6f7",
@@ -121531,9 +121531,17 @@
           "updated_at": "2026-10-17T14:56:46.694Z"
         },
         "it": {
-          "source_hash": "3d0d4039ad665156ba9127ed93976b8544f9815f9739181bb4bab15a99fce6f7",
-          "target_hash": "063d932e389892532b48a150e1e607e4aa6d3cf9836e863cf48a10c3988587d9",
-          "updated_at": "2026-10-17T14:56:46.694Z"
+          "source_hash": "4fb88a44c5909e1d8176d8426d3fca7a3e181fd52f0367ceca9e53d90b86bdf1",
+          "target_hash": "956c7f5e0fcdf256305580275715259da0f48f61dbe674b6b7caf8424ec8d288",
+          "section_hashes": [
+            "e5942fadbd82",
+            "a5c503463d88",
+            "281312c0f4f6",
+            "22924ca81d23",
+            "a7e3b91e64d4",
+            "f1c81129d235"
+          ],
+          "updated_at": "2026-12-06T00:59:49.507Z"
         },
         "ig": {
           "source_hash": "3d0d4039ad665156ba9127ed93976b8544f9815f9739181bb4bab15a99fce6f7",
@@ -121591,9 +121599,17 @@
           "updated_at": "2026-10-17T14:56:46.694Z"
         },
         "mt": {
-          "source_hash": "3d0d4039ad665156ba9127ed93976b8544f9815f9739181bb4bab15a99fce6f7",
-          "target_hash": "95e247cf093b7eea2dfc33a429db2776789420684b7e297c8afd1ab47c6b8635",
-          "updated_at": "2026-10-17T14:56:46.694Z"
+          "source_hash": "4fb88a44c5909e1d8176d8426d3fca7a3e181fd52f0367ceca9e53d90b86bdf1",
+          "target_hash": "e340b74dc5055baa61616d8add8ed7bec9f748a8cef6b8e00d8bd04dfe6f1ff0",
+          "section_hashes": [
+            "e5942fadbd82",
+            "a5c503463d88",
+            "281312c0f4f6",
+            "22924ca81d23",
+            "a7e3b91e64d4",
+            "f1c81129d235"
+          ],
+          "updated_at": "2026-12-06T00:59:52.546Z"
         },
         "ne": {
           "source_hash": "3d0d4039ad665156ba9127ed93976b8544f9815f9739181bb4bab15a99fce6f7",
