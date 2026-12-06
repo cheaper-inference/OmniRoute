@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b25",
+    "batchId": "b26",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b25-4b0c84f65ed5",
-    "candidateSha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
-    "baseSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
-    "treeSha": "231ba9035b397a9c6e9af354939a20e97a86a897",
+    "candidateRef": "omni-queue/release-v3.8.56/b26-20f77cbde6d2",
+    "candidateSha": "20f77cbde6d299541463ab3eda63acf51f9aa3b2",
+    "baseSha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
+    "treeSha": "45f6c6cbec00b6c98adac3df6de24b9b03390b9a",
     "prs": [
       {
-        "n": 22313,
-        "head": "701e073993857c2ac5b78dab54ced7892642debb",
-        "title": "fix(startup): log the model-catalog warmup as skipped when /v1/models requires auth",
+        "n": 22295,
+        "head": "d0349e371233c3052bd269270e9897e9c349a065",
+        "title": "fix(ci): give the sort of the landing rejection rules an explicit comparator",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T17:11:04Z"
+        "labeledAt": "2026-12-06T17:20:13Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T17:11:55.300Z",
+    "stage": "testing",
+    "startedAt": "2026-12-06T17:21:07.012Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
@@ -30,11 +30,24 @@
         "title": "chore(ci): run the whole-tree gates in the fast job of a queue candidate",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-06T16:48:00Z"
+      },
+      {
+        "n": 22313,
+        "head": "701e073993857c2ac5b78dab54ced7892642debb",
+        "title": "fix(startup): log the model-catalog warmup as skipped when /v1/models requires auth",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T17:11:04Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
+      "ref": "omni-queue/release-v3.8.56/b25-4b0c84f65ed5",
+      "status": "green",
+      "startedAt": "2026-12-06T17:11:55.300Z",
+      "signatures": []
+    },
     {
       "baseSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
       "ref": "omni-queue/release-v3.8.56/b24-2ba9e79fcb78",
@@ -97,13 +110,6 @@
       "status": "green",
       "startedAt": "2026-12-06T11:37:41.657Z",
       "signatures": []
-    },
-    {
-      "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
-      "ref": "omni-queue/release-v3.8.56/b12-3f3bb5cf68ea",
-      "status": "green",
-      "startedAt": "2026-12-06T06:54:36.525Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,8 +118,8 @@
   "counters": {
     "batchSeq": 26,
     "ciRuns": 26,
-    "landedPrs": 33,
-    "landedBatches": 21,
+    "landedPrs": 34,
+    "landedBatches": 22,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1452,50 +1458,30 @@
       ],
       "sha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47679715812"
-    }
-  ],
-  "updatedAt": "2026-12-06T17:32:56.954Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T17:20:44.078Z",
-  "stack": [
+    },
     {
-      "batchId": "b26",
-      "candidateRef": "omni-queue/release-v3.8.56/b26-20f77cbde6d2",
-      "candidateSha": "20f77cbde6d299541463ab3eda63acf51f9aa3b2",
-      "baseSha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
-      "compareSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
-      "treeSha": "45f6c6cbec00b6c98adac3df6de24b9b03390b9a",
+      "at": "2026-12-06T17:32:59.655Z",
+      "type": "land-blessed",
+      "batchId": "b25",
       "prs": [
-        {
-          "n": 22295,
-          "head": "d0349e371233c3052bd269270e9897e9c349a065",
-          "title": "fix(ci): give the sort of the landing rejection rules an explicit comparator",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T17:20:13Z"
-        }
+        22313
       ],
-      "chainPrs": [
-        {
-          "n": 22282,
-          "head": "da3355c41e1ad92cce9acb7ff0bb4e1db2e0d42e",
-          "title": "chore(ci): run the whole-tree gates in the fast job of a queue candidate",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T16:48:00Z"
-        },
-        {
-          "n": 22313,
-          "head": "701e073993857c2ac5b78dab54ced7892642debb",
-          "title": "fix(startup): log the model-catalog warmup as skipped when /v1/models requires auth",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T17:11:04Z"
-        }
+      "sha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47679715812"
+    },
+    {
+      "at": "2026-12-06T17:33:02.115Z",
+      "type": "landed",
+      "batchId": "b25",
+      "prs": [
+        22313
       ],
-      "startedAt": "2026-12-06T17:21:07.012Z",
-      "status": "testing"
+      "sha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47679715812"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T17:32:56.954Z"
-  }
+  "updatedAt": "2026-12-06T17:33:11.583Z",
+  "batchWindow": 6,
+  "lastFullReadAt": "2026-12-06T17:33:06.423Z"
 }
