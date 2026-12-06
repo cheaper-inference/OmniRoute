@@ -18,6 +18,9 @@ import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { hasSelfUsageScope } from "@/shared/constants/selfServiceScopes";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { createLogger } from "@/shared/utils/logger";
+
+const log = createLogger("self-service:auth");
 
 const SELF_SERVICE_FLAG = "QUOTA_SELF_PANEL";
 const INVALID_KEY_MESSAGE = "Valid API key required";
@@ -140,7 +143,17 @@ export async function authenticateSelfServiceRequest(
 ): Promise<SelfServiceAuth> {
   if (!isFeatureFlagEnabled(SELF_SERVICE_FLAG)) return refuse(404, "Not found");
 
-  const ssoSecret = await resolveSsoSelfServiceSecret(request);
+  let ssoSecret: string | null | undefined;
+  try {
+    ssoSecret = await resolveSsoSelfServiceSecret(request);
+  } catch (error) {
+    // The DB error text is logged, never returned.
+    log.error(
+      { err: error instanceof Error ? error.message : String(error) },
+      "Failed to resolve the SSO shadow key"
+    );
+    return refuse(500, "Failed to authenticate the request");
+  }
   if (ssoSecret === null) return refuse(401, INVALID_KEY_MESSAGE);
   const candidates = ssoSecret === undefined ? readCredentialCandidates(request) : [ssoSecret];
   if (candidates.length === 0) return refuse(401, INVALID_KEY_MESSAGE);
