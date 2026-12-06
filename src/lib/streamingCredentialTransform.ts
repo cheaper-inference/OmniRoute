@@ -17,7 +17,7 @@ import {
   type TextBuffers,
 } from "./sseTextBuffers";
 import { CredentialOverflow } from "./credentialOverflow";
-import { credentialSafeCut } from "./credentialStreamBoundary";
+import { credentialPatternSafeCut, credentialSafeCut } from "./credentialStreamBoundary";
 import { redactCredentials } from "./guardrails/credentialMasker";
 
 export interface CredentialTransformOptions {
@@ -764,7 +764,7 @@ export function createCredentialSseTransform(
         // same cut the windowed drain applies, without the window floor. A labelled value or
         // an Authorization header that is still arriving would otherwise leave in clear here
         // and the remainder would have lost its anchor.
-        let emitLength = credentialSafeCut(raw, raw.length);
+        let emitLength = credentialPatternSafeCut(raw, raw.length);
         const unclosedBegin = findUnclosedBeginIndex(raw);
         if (unclosedBegin !== undefined && unclosedBegin < emitLength) {
           emitLength = unclosedBegin;

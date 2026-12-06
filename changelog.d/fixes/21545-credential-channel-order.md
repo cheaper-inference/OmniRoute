@@ -1,1 +1,1 @@
-- **fix(sse):** Credential redaction drains a quiet channel's held tail before another channel starts, so a streamed answer no longer arrives interleaved with its own reasoning (#21545)
+- **fix(sse):** Credential redaction drains a quiet channel's held tail before another channel starts, so a streamed answer no longer arrives interleaved with its own reasoning (#21545); a drained lane now releases its last unfinished word at that transition instead of at flush, where it landed after the answer had already streamed

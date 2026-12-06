@@ -234,3 +234,43 @@ test("a credential still arriving at the reopen boundary is not released in clea
     );
   }
 });
+
+test("an unfinished last word of a drained lane is not deferred past the next lane (#21545)", async () => {
+  // `credentialSafeCut` backs off the last unfinished token, so draining with it left the tail
+  // word in the buffer until flush - i.e. after the answer had streamed ("tight." in the wild).
+  // The drain must release an ordinary word at the transition and still withhold a credential.
+  const joined = (
+    await runTransform(createCredentialSseTransform({ windowSize: 4 }), [
+      `data: {"choices":[{"index":0,"delta":{"reasoning_content":"kept tight."}}]}\n\n`,
+      `data: {"choices":[{"index":0,"delta":{"content":"answer begins"}}]}\n\n`,
+      "data: [DONE]\n\n",
+    ])
+  ).join("");
+
+  let seenContent = false;
+  let reasoning = "";
+  let content = "";
+  for (const line of joined.split("\n")) {
+    if (!line.startsWith("data:")) continue;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") continue;
+    let parsed: { choices?: Array<{ delta?: Record<string, unknown> }> };
+    try {
+      parsed = JSON.parse(payload);
+    } catch {
+      continue;
+    }
+    const delta = parsed.choices?.[0]?.delta ?? {};
+    if (typeof delta.reasoning_content === "string" && delta.reasoning_content) {
+      assert.equal(seenContent, false, "reasoning must not arrive after content started");
+      reasoning += delta.reasoning_content;
+    }
+    if (typeof delta.content === "string" && delta.content) {
+      seenContent = true;
+      content += delta.content;
+    }
+  }
+
+  assert.equal(reasoning, "kept tight.", "the drained lane keeps every character, in order");
+  assert.equal(content, "answer begins");
+});
