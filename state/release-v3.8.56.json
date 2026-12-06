@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b24",
+    "batchId": "b25",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b24-2ba9e79fcb78",
-    "candidateSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
-    "baseSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
-    "treeSha": "a0efddb89b74ed5e297e72366396b7c7b7c27cd7",
+    "candidateRef": "omni-queue/release-v3.8.56/b25-4b0c84f65ed5",
+    "candidateSha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
+    "baseSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
+    "treeSha": "231ba9035b397a9c6e9af354939a20e97a86a897",
     "prs": [
+      {
+        "n": 22313,
+        "head": "701e073993857c2ac5b78dab54ced7892642debb",
+        "title": "fix(startup): log the model-catalog warmup as skipped when /v1/models requires auth",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T17:11:04Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T17:11:55.300Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
+    "chainPrs": [
       {
         "n": 22282,
         "head": "da3355c41e1ad92cce9acb7ff0bb4e1db2e0d42e",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-06T16:48:00Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T16:51:48.891Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
+      "ref": "omni-queue/release-v3.8.56/b24-2ba9e79fcb78",
+      "status": "green",
+      "startedAt": "2026-12-06T16:51:48.891Z",
+      "signatures": []
+    },
     {
       "baseSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
       "ref": "omni-queue/release-v3.8.56/b23-e6bce671ba45",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-06T06:54:36.525Z",
       "signatures": []
-    },
-    {
-      "baseSha": "5f1a0d1a81a0a398b2f5dae311677fdfd6968827",
-      "ref": "omni-queue/release-v3.8.56/b11-5f1a0d1a81a0",
-      "status": "green",
-      "startedAt": "2026-12-06T05:44:22.930Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,8 +111,8 @@
   "counters": {
     "batchSeq": 25,
     "ciRuns": 25,
-    "landedPrs": 32,
-    "landedBatches": 20,
+    "landedPrs": 33,
+    "landedBatches": 21,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1395,43 +1404,30 @@
       ],
       "sha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47677821999"
-    }
-  ],
-  "updatedAt": "2026-12-06T17:14:13.623Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T17:11:32.489Z",
-  "stack": [
+    },
     {
-      "batchId": "b25",
-      "candidateRef": "omni-queue/release-v3.8.56/b25-4b0c84f65ed5",
-      "candidateSha": "4b0c84f65ed5794eb51291bdc3da86bc1f26ee07",
-      "baseSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
-      "compareSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
-      "treeSha": "231ba9035b397a9c6e9af354939a20e97a86a897",
+      "at": "2026-12-06T17:14:15.903Z",
+      "type": "land-blessed",
+      "batchId": "b24",
       "prs": [
-        {
-          "n": 22313,
-          "head": "701e073993857c2ac5b78dab54ced7892642debb",
-          "title": "fix(startup): log the model-catalog warmup as skipped when /v1/models requires auth",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T17:11:04Z"
-        }
+        22282
       ],
-      "chainPrs": [
-        {
-          "n": 22282,
-          "head": "da3355c41e1ad92cce9acb7ff0bb4e1db2e0d42e",
-          "title": "chore(ci): run the whole-tree gates in the fast job of a queue candidate",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T16:48:00Z"
-        }
+      "sha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47677821999"
+    },
+    {
+      "at": "2026-12-06T17:14:20.082Z",
+      "type": "landed",
+      "batchId": "b24",
+      "prs": [
+        22282
       ],
-      "startedAt": "2026-12-06T17:11:55.300Z",
-      "status": "testing"
+      "sha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47677821999"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T17:14:13.623Z"
-  }
+  "updatedAt": "2026-12-06T17:14:29.637Z",
+  "batchWindow": 6,
+  "lastFullReadAt": "2026-12-06T17:14:24.879Z"
 }
