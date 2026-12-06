@@ -5,14 +5,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  APPROVAL_CONTEXTS,
+  HISTORY_LIMIT,
   PREFLIGHT_LIMIT,
   candidateRef,
+  dashboardTitle,
   initialState,
+  stateFilePath,
   validateState,
 } from "../../../scripts/merge-queue/contracts.mjs";
 import { preflightReport } from "../../../scripts/merge-queue/cli.mjs";
+import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
+import { createGitHubClient } from "../../../scripts/merge-queue/github.mjs";
+import * as eligibility from "../../../scripts/merge-queue/eligibility.mjs";
 import { noVerdictCause, rotatedByClock } from "../../../scripts/merge-queue/preflight.mjs";
-import { withoutInvalidPreflight } from "../../../scripts/merge-queue/tick.mjs";
+import { discoverBases, withoutInvalidPreflight } from "../../../scripts/merge-queue/tick.mjs";
 import {
   BASE0,
   GREEN,
@@ -278,6 +285,49 @@ test("an unlabeled PR abandons its preflight", async () => {
   );
   assert.ok(!h.gh.branches.has(entry.candidateRef));
   assert.equal((await h.state()).abandoned, undefined);
+});
+
+test("discovery keeps visiting the last preflight after its only PR loses the queue label", async () => {
+  for (const enabled of ["shadow", true]) {
+    const h = harness(enabled);
+    h.addPr(1);
+    const entry = testing(h, 1);
+    await store(h, { 1: entry });
+    const { run } = report(h, entry, { Lint: null }, { concluded: false });
+    h.gh.issues.push({
+      number: 1,
+      title: dashboardTitle(BASE),
+      labels: ["omni-queue-dashboard"],
+      state: "open",
+    });
+    h.gh.pulls.get(1).labels = [];
+    const preflightOnly = new Set();
+    assert.deepEqual(await discoverBases(h.deps, { preflightOnly }), [BASE]);
+    h.gh.issues[0].state = "closed";
+    h.gh.listDirectory = async () => [
+      { type: "file", name: `${BASE}.json`, path: stateFilePath(BASE) },
+    ];
+    assert.deepEqual(
+      await discoverBases(h.deps, { preflightOnly }),
+      [BASE],
+      "also with a closed dashboard"
+    );
+    await h.tick({ preflightOnly: preflightOnly.has(BASE) });
+    if (enabled === true) {
+      assert.deepEqual(
+        await discoverBases(h.deps),
+        [BASE],
+        "the abandoned run still needs cleanup"
+      );
+      await h.tick();
+    } else {
+      assert.ok(preflightOnly.has(BASE), "shadow must visit without running an ordinary tick");
+      assert.deepEqual(h.world.upserts, []);
+    }
+    assert.equal(run.conclusion, "cancelled");
+    assert.ok(!h.gh.branches.has(entry.candidateRef));
+    assert.deepEqual(await discoverBases(h.deps), []);
+  }
 });
 
 test("a PR in flight is not judged by the preflight rule before landing", async () => {
@@ -816,6 +866,44 @@ test("at most concurrency preflights test at once, oldest first", async () => {
   assert.equal((await statsOf(h)).started, 3);
 });
 
+test("replacement preflights never exceed concurrency on the remote, even during a tick", async () => {
+  const h = harness(true, { concurrency: 4 });
+  for (let n = 1; n <= 8; n++) h.addPr(n);
+  await h.tick();
+  for (let n = 1; n <= 4; n++) report(h, await testingEntry(h, n), GREEN);
+  const simultaneous = [];
+  const push = h.modules.compose.pushCandidate;
+  h.modules.compose.pushCandidate = (input) => {
+    const result = push(input);
+    simultaneous.push(preflightRefs(h).length);
+    return result;
+  };
+  const remove = h.gh.deleteBranch;
+  h.gh.deleteBranch = async () => {}; // A deletion acknowledged by the transport left the ref.
+  await h.tick();
+  assert.equal(pfPushes(h).length, 4, "no replacement while the old ref still exists");
+  h.gh.deleteBranch = remove;
+  await h.tick();
+  assert.equal(pfPushes(h).length, 8);
+  assert.equal(Math.max(...simultaneous), 4);
+});
+
+test("a deterministic preflight verdict cancels a CI run whose other job is still running", async () => {
+  for (const enabled of [true, "shadow"]) {
+    const h = harness(enabled);
+    await greenBase(h);
+    h.addPr(1);
+    const entry = testing(h, 1);
+    await store(h, { 1: entry });
+    const { run } = report(h, entry, { Lint: null, [STATIC]: "failure" }, { concluded: false });
+    await h.tick();
+    assert.equal(await statusOf(h, 1), "red");
+    await h.tick();
+    assert.equal(run.conclusion, "cancelled", String(enabled));
+    assert.ok(!h.gh.branches.has(entry.candidateRef));
+  }
+});
+
 test("a lane PR takes the next free slot", async () => {
   // "full": every labeled PR is read on every tick. "batch" (shipped): with #9 in flight the
   // tick is lean and reads only as many more PRs as slots are free, so the lane PR must be the
@@ -1226,6 +1314,209 @@ test("a pause does not run queued entries out into preflight-infra events", asyn
 });
 
 // ───────────────────────────── shadow ─────────────────────────────
+
+for (const due of [false, true]) {
+  test(
+    due
+      ? "a shadow 429 cannot suppress a due stack read"
+      : "a shadow 429 cannot block the ordinary tick",
+    async () => {
+      const scenario = async (enabled) => {
+        const h = harness(false);
+        h.config.inFlightSnapshot = "batch";
+        h.config.parallel = { prefixes: 1, stacked: 2, ...(due ? { stackReadMinutes: 5 } : {}) };
+        h.addPr(1);
+        await h.tick();
+        h.addPr(2);
+        h.addPr(3);
+        const entry = testing(h, 3);
+        h.config.preflight.enabled = enabled;
+        if (enabled) await store(h, { 3: entry });
+        if (due) h.clock.advance(6);
+        const requests = [];
+        const client = createGitHubClient({
+          token: "test-token",
+          repository: REPOSITORY,
+          sharedRateLimitPause: true,
+          maxRetries: 0,
+          sleep: async () => {},
+          fetchImpl: async (url) => {
+            const path = new URL(url).pathname;
+            requests.push(path.split(`/repos/${REPOSITORY}`)[1]);
+            return path.endsWith(`/commits/${entry.candidateSha}/check-runs`)
+              ? new Response("{}", { status: 429, headers: { "Retry-After": due ? "1" : "180" } })
+              : Response.json([]);
+          },
+        });
+        const list = h.gh.listOpenPulls;
+        const checks = h.gh.listCheckRuns;
+        h.gh.listOpenPulls = async (options) => {
+          await client.listOpenPulls(options);
+          return list(options);
+        };
+        h.gh.listCheckRuns = (sha, ...args) =>
+          sha === entry.candidateSha ? client.listCheckRuns(sha, ...args) : checks(sha, ...args);
+        h.gh.rateLimitHits = client.rateLimitHits;
+        const result = await h.tick();
+        return { requests, stack: result.state.stack, fullReadAt: result.state.lastFullReadAt };
+      };
+      const off = await scenario(false);
+      const shadow = await scenario("shadow");
+      assert.deepEqual(shadow.stack, off.stack);
+      assert.equal(shadow.fullReadAt, off.fullReadAt);
+      if (due) assert.ok(off.stack?.length, "the due full read extends the stack");
+      assert.deepEqual(shadow.requests.slice(0, off.requests.length), off.requests);
+      assert.match(shadow.requests[off.requests.length], /\/commits\/.*\/check-runs$/);
+    }
+  );
+}
+
+test("shadow save failure preserves the ordinary save and tick result", async () => {
+  const h = harness("shadow");
+  h.addPr(1);
+  const before = h.clock.now();
+  const save = h.store.save;
+  const writes = [];
+  h.store.save = async (...args) => {
+    writes.push(args[3]);
+    if (args[3].startsWith("omni-queue: preflight")) return { ok: false, conflict: true };
+    return save(...args);
+  };
+  const tick = await h.tick();
+  assert.deepEqual(writes, [`omni-queue: tick ${BASE}`, `omni-queue: preflight ${BASE}`]);
+  assert.equal(tick.state.updatedAt, before);
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  assert.equal(tick.state.preflight, undefined);
+  assert.equal(await entryOf(h, 1), undefined);
+  assert.match(tick.decisions.join("\n"), /state .* changed during preflight/);
+});
+
+test("deferred shadow work sends no preflight requests before the ordinary ticks of both bases", async () => {
+  const h = harness("shadow");
+  const other = "release/v1.0.0";
+  h.gh.branches.set(other, BASE0);
+  h.addPr(1);
+  h.addPr(2, { base: other });
+  const phases = [];
+  const deferShadow = (observe) => phases.push(observe);
+  await h.tick({ deferShadow });
+  await h.tick({ base: other, deferShadow });
+  assert.equal(phases.length, 2);
+  assert.deepEqual(pfPushes(h), []);
+  assert.deepEqual(await inFlightPrs(h), [1]);
+  assert.deepEqual(
+    (await h.store.load(other)).state.inFlight.prs.map(({ n }) => n),
+    [2]
+  );
+  assert.ok(h.gh.reads.every(({ args }) => !JSON.stringify(args).includes("/pf")));
+  for (const observe of phases) await observe();
+  assert.equal(pfPushes(h).length, 2);
+});
+
+test("shadow events preserve ordinary history and the saved heartbeat", async () => {
+  const h = harness("shadow");
+  h.config.inFlightSnapshot = "batch";
+  await greenBase(h);
+  h.addPr(1);
+  await h.tick();
+  const entry = await testingEntry(h, 1);
+  const { state, version } = await h.store.load(BASE);
+  const history = Array.from({ length: HISTORY_LIMIT }, (_, i) => ({
+    at: h.clock.now(),
+    type: "error",
+    detail: `record ${i}`,
+  }));
+  await h.store.save(BASE, { ...state, history }, version, "seed: history");
+  h.clock.advance(1);
+  report(h, entry, LINT_RED);
+  const { state: after } = await h.tick();
+  assert.equal(after.updatedAt, state.updatedAt);
+  assert.deepEqual(
+    after.history.filter(({ type }) => type === "error"),
+    history
+  );
+  assert.equal(after.history.at(-1).type, "preflight-red");
+});
+
+test("lean preflight slot reads leave a PR conflicting with the old tip for the ordinary tick", async () => {
+  for (const enabled of [false, "shadow", true]) {
+    const h = harness(false);
+    h.config.inFlightSnapshot = "batch";
+    h.config.localConflictCheck = true;
+    h.addPr(1);
+    await h.tick();
+    const flight = (await h.state()).inFlight;
+    h.config.preflight.enabled = enabled;
+    h.addPr(2);
+    Object.assign(h.gh.pulls.get(2), { mergeable: false, mergeableState: "dirty" });
+    h.world.localMerges.set(2, "conflict");
+    if (enabled === true) await store(h, { 1: decided(h, 1, "green") });
+    const slotTick = await h.tick();
+    assert.equal(queueLabelRemovals(h, 2).length, 0, String(enabled));
+    assert.deepEqual(h.gh.comments.get(2) ?? [], [], String(enabled));
+    assert.equal(slotTick.state.conflictChecked, undefined, String(enabled));
+    assert.equal(await entryOf(h, 2), undefined, "the conflicting PR cannot start a preflight");
+    h.runCi(flight.candidateSha);
+    h.world.localMerges.set(2, "clean");
+    await h.tick();
+    // Active preflight can hold the PR once the ordinary tick reads it on the new tip.
+    if (enabled === true) {
+      report(h, await testingEntry(h, 2), GREEN);
+      await h.tick();
+    }
+    assert.deepEqual(await inFlightPrs(h), [2], String(enabled));
+  }
+});
+
+test("shipped config: shadow records a verdict on lean ticks with the same queue output as off", async () => {
+  const scenario = async (enabled) => {
+    const h = harness(enabled, { mode: "live" });
+    const shipped = loadConfig();
+    Object.assign(h.config, shipped, { preflight: { ...shipped.preflight, enabled } });
+    Object.assign(h.modules.eligibility, eligibility);
+    assert.equal(h.config.inFlightSnapshot, "batch");
+    const add = (n) => {
+      const head = h.addPr(n);
+      h.gh.compares.set(head, { files: ["src/example.ts"], mergeBase: BASE0 });
+      h.gh.statuses.set(head, [
+        {
+          context: APPROVAL_CONTEXTS.queue,
+          state: "success",
+          creator: `${shipped.appSlug}[bot]`,
+          description: `approved by @${shipped.approvers[0]}`,
+          createdAt: h.clock.now(),
+        },
+      ]);
+    };
+    add(1);
+    const first = await h.tick();
+    const flight = first.state.inFlight;
+    assert.ok(flight, first.decisions.join("\n"));
+    add(2);
+    h.world.renders.length = 0;
+    await h.tick();
+    assert.equal(h.world.renders[0].queueKept, true, "the ordinary snapshot is lean");
+    if (enabled) {
+      const entry = await testingEntry(h, 2);
+      assert.ok(pfPushes(h).some((push) => push.ref === entry.candidateRef));
+      report(h, entry, GREEN);
+    }
+    await h.tick();
+    if (enabled) assert.equal(await statusOf(h, 2), "green");
+    h.clock.advance(shipped.parallel.stackReadMinutes);
+    await h.tick();
+    const { inFlight, stack } = await h.state();
+    assert.equal(stack?.[0]?.prs[0]?.n, 2, "the ordinary full read extends the stack");
+    return {
+      batches: h.world.pushes.filter(({ ref }) => !/\/pf\d/.test(ref)),
+      inFlight,
+      stack,
+      labels: [...h.gh.pulls].map(([n, pr]) => [n, pr.labels]),
+      actions: h.gh.writes.filter(({ method }) => ["removeLabel", "commentOnce"].includes(method)),
+    };
+  };
+  assert.deepEqual(await scenario("shadow"), await scenario(false));
+});
 
 /** Six PRs: a batch is composed, tested and landed; in shadow the preflights report in between. */
 async function shadowScenario(enabled) {

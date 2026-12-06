@@ -609,7 +609,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       mode would have dequeued it (skip until the head changes)
  * @property {{batchSeq: number, ciRuns: number, landedPrs: number, landedBatches: number,
  *             redBatches: number, bisections: number, culprits: number}} counters
- * @property {HistoryEvent[]} history    oldest first, at most HISTORY_LIMIT
+ * @property {HistoryEvent[]} history    oldest first, at most HISTORY_LIMIT per event group
  * @property {LandWithdrawal[]} [landWithdrawals]  oldest first, at most LAND_WITHDRAWALS_LIMIT,
  *                                       one per SHA; absent when there is none (and in documents
  *                                       written before it existed)
@@ -786,14 +786,24 @@ export function initialState(base, now = new Date().toISOString()) {
 }
 
 /**
- * Append one event, keeping the newest `limit`. Returns a NEW state object (input untouched).
+ * Append one event, keeping the newest `limit` of its group. Preflight events have a separate
+ * budget so they cannot evict queue history used to make ordinary decisions.
  * @param {QueueState} state
  * @param {HistoryEvent} event
  */
 export function appendEvent(state, event, limit = HISTORY_LIMIT) {
   if (!EVENT_TYPES.includes(event?.type)) throw new Error(`unknown event type: ${event?.type}`);
-  const history = [...state.history, event];
-  return { ...state, history: history.slice(Math.max(0, history.length - limit)) };
+  let remaining = limit;
+  const preflight = isPreflightEvent(event);
+  const history = [...state.history, event].reverse().filter((entry) => {
+    if (isPreflightEvent(entry) !== preflight) return true;
+    return remaining-- > 0;
+  });
+  return { ...state, history: history.reverse() };
+}
+
+export function isPreflightEvent(event) {
+  return event.type === "preflight-red" || event.type === "preflight-infra";
 }
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

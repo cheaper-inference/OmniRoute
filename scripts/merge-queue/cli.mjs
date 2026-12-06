@@ -1124,7 +1124,8 @@ export function preflightReport({ base, state, config }) {
     "  what became of a red: the event of the stored history that names its PR after the red, or " +
       "before it in the same tick (landed, culprit-found); a landing at the head of the red is " +
       "what false red counts",
-    "the stored history holds the last 200 events; older ones: npm run queue -- history --archive " +
+    "the stored history keeps up to 200 queue events and 200 preflight events; archive: " +
+      "npm run queue -- history --archive " +
       `--since <YYYY-MM-DD> --base ${base}`
   );
   return lines;

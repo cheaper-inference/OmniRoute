@@ -184,6 +184,7 @@ import {
   LAND_WITHDRAWALS_LIMIT,
   PREFLIGHT_LIMIT,
   RESUME_EXPECT_PREFIX,
+  STATE_BRANCH,
   appendEvent,
   baseCheckRef,
   baseRedTitle,
@@ -192,12 +193,14 @@ import {
   candidateRef,
   hasQueueWork,
   isPreflightId,
+  isPreflightEvent,
   isRealWorkflowJob,
   isSha,
   preflightIdFor,
   resumeBlockers,
   resumeRefusal,
   sanitizeBase,
+  stateFilePath,
   storedWithdrawalCount,
   validEventFields,
   validateState,
@@ -279,6 +282,8 @@ export class UnmanagedBaseError extends Error {}
  * @property {QueueConfig} config
  * @property {object} gh                      github.mjs client
  * @property {import("./state.mjs").StateStore} store
+ * @property {{gh: object, store: import("./state.mjs").StateStore}} [preflightDeps]
+ *   independent backoff and state writes for the shadow phase
  * @property {(cwd: string) => import("./gitexec.mjs").Git} gitFor  git runner factory
  * @property {((cwd: string) => import("./gitexec.mjs").Git)|null} landGitFor  git runner factory
  *   of the landing push: gitFor itself when landing.actor is "app"; with "owner", one carrying
@@ -944,6 +949,8 @@ class Tick {
      */
     this.preflightSlotReads = null;
     this.preflightStarted = [];
+    this.shadowPreflightCounts = [];
+    this.shadowAbandoned = [];
     /**
      * What this tick itself decided about a PR head while the pre-admission was on: PR number →
      * head, for the PRs it landed (afterLanded) and for the ones it blamed (dequeueCulprit). A red
@@ -1261,8 +1268,9 @@ class Tick {
 
   // ─────────────────────────── main sequence ───────────────────────────
 
-  async run() {
+  async run({ deferShadow, preflightOnly = false } = {}) {
     if (this.action === "bless") return this.runBless();
+    if (preflightOnly && this.observesPreflights) return this.runShadowPreflights();
     const { store } = this.deps;
     const { state, version, dropped = [] } = await store.load(this.base);
     this.s = structuredClone(state);
@@ -1277,12 +1285,19 @@ class Tick {
     // Refs of the stored in-flight work stay on origin until the save that supersedes them
     // succeeds: if this save loses the CAS race, the redo still finds them.
     const loadedRefs = this.stateRefs(state);
+    let result;
     try {
-      return await this.runLoaded(loadedRefs);
+      result = await this.runLoaded(loadedRefs);
     } catch (error) {
       await this.settleFailure(error);
       throw error;
     }
+    if (this.observesPreflights && !this.dryRun) {
+      const observe = () => this.runShadowPreflights(this.shadowQueue);
+      if (deferShadow) deferShadow(observe);
+      else return observe();
+    }
+    return result;
   }
 
   /** run() once the state is loaded: everything a failing tick hands to settleFailure. */
@@ -1308,7 +1323,7 @@ class Tick {
     await this.composeDeferredSegments();
     // Candidates a saved state abandoned (decision 14): their runs are cancelled only now that
     // the save which took them out of the in-flight state went through.
-    await this.cancelAbandoned();
+    await this.cancelAbandoned(loadedRefs);
 
     // A paused base processes nothing, with one exception: under a base-red pause (config.lanes
     // set) the base-repair lane runs, a repair in flight and a new repair batch of one.
@@ -1339,7 +1354,7 @@ class Tick {
     if (this.s.stack?.length) await this.settleStack();
     // The pre-admission (config.preflight): the verdicts read here decide eligibility in this
     // same tick. Under a pause too: nothing new starts there, but what runs is still read.
-    await this.readPreflights();
+    if (!this.observesPreflights) await this.readPreflights();
     const queue = await this.snapshotQueue();
     await this.attachSuspects();
     const idle = !this.s.inFlight && !this.s.round;
@@ -1351,12 +1366,16 @@ class Tick {
     if (!this.s.paused) await this.extendStack(queue);
     // The pre-admission (config.preflight): a PR this tick put in a candidate no longer waits
     // for a slot, and a lane PR's candidate is its verdict.
-    this.dropIdlePreflights();
+    if (!this.observesPreflights) this.dropIdlePreflights();
     this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
-    await this.startPreflights(queue);
-    this.guardPreflightState();
+    if (this.observesPreflights) this.shadowQueue = queue;
+    else if (this.preflightMode() === true) {
+      await this.readPreflightSlots(queue);
+      await this.startPreflights(queue);
+    }
+    if (!this.observesPreflights) this.guardPreflightState();
     await this.cleanupRefs(loadedRefs);
     this.endFreezeHold();
     // A partial snapshot (leanSnapshot) lists only the batch: the dashboard keeps its queue table.
@@ -1391,6 +1410,56 @@ class Tick {
       throw new StateConflictError(`state of ${this.base} changed during the tick`);
     }
     if (result.state) this.s = result.state;
+    this.loaded = { state: this.s, version: result.version };
+  }
+
+  /** Observe after all ordinary work (including saves and cleanup) has finished. */
+  async runShadowPreflights(queue) {
+    const { store, gh } = this.deps.preflightDeps ?? this.deps;
+    const callsBefore = gh.apiCalls?.();
+    this.gh = gh;
+    const saved = await this.preflightStep("shadow phase", async () => {
+      this.loaded ??= await store.load(this.base);
+      const { state, version } = this.loaded;
+      // A shadow-only visit has no ordinary snapshot. Its job is to retire stored runs.
+      this.s = structuredClone(state);
+      const pulls = queue?.pulls ?? (await this.gh.listOpenPulls({ base: this.base }));
+      for (const key of this.shadowPreflightCounts) this.countPreflight(key);
+      await this.readPreflights();
+      this.prunePreflights(pulls);
+      const stored = (state.abandoned ?? []).filter((entry) => this.isPreflightRun(entry));
+      for (const gone of [...stored, ...this.shadowAbandoned]) await this.cancelAbandonedRun(gone);
+      // Include stray refs from interrupted saves. Delete before allocating replacements.
+      await this.cleanupPreflightRefs();
+      if (queue) {
+        await this.readPreflightSlots(queue);
+        await this.startPreflights(queue);
+      }
+      // Work already saved by the ordinary tick, including its heartbeat, is the CAS baseline.
+      // Only the preflight additions (and the retired legacy preflight cancellations) differ.
+      if (stored.length) {
+        const kept = state.abandoned.filter((entry) => !this.isPreflightRun(entry));
+        if (kept.length) this.s.abandoned = kept;
+        else delete this.s.abandoned;
+      }
+      if (withoutStamp(state) === withoutStamp(this.s)) return state;
+      const result = await store.save(
+        this.base,
+        this.s,
+        version,
+        `omni-queue: preflight ${this.base}`,
+        {
+          preserveUpdatedAt: true,
+        }
+      );
+      if (!result.ok)
+        throw new StateConflictError(`state of ${this.base} changed during preflight`);
+      return result.state ?? this.s;
+    });
+    this.s = saved ?? this.loaded?.state ?? this.s;
+    if (callsBefore)
+      this.note(`preflight: ${formatApiCalls(diffApiCalls(callsBefore, gh.apiCalls()))}`);
+    return { base: this.base, decisions: this.decisions, state: this.s };
   }
 
   /**
@@ -5217,44 +5286,60 @@ class Tick {
       at: this.now(),
       why,
     };
-    this.s.abandoned = [...(this.s.abandoned ?? []), entry].slice(-ABANDONED_LIMIT);
+    if (this.observesPreflights && this.isPreflightRun(c)) this.shadowAbandoned.push(entry);
+    else this.s.abandoned = [...(this.s.abandoned ?? []), entry].slice(-ABANDONED_LIMIT);
     this.note(`abandoned ${c.batchId} (${head12(c.candidateSha)}): ${why}`);
   }
 
   /**
    * Cancel the runs still in progress of every candidate the LOADED state abandoned: the save
    * that took it out of the in-flight state went through, so nothing waits for those runs any
-   * more. Then the entry goes (its ref is deleted after this tick's save, deleteSuperseded). A
-   * listing or a cancel GitHub refuses is a note: the run ends on its own, unread. Dry-run cancels
-   * nothing and keeps the entries.
+   * more. Then the entry goes (a batch ref is deleted after this tick's save, deleteSuperseded).
+   * Preflight cleanup keeps its entry until ref deletion is confirmed. Dry-run keeps the entries.
    */
-  async cancelAbandoned() {
-    const stored = this.loaded?.state?.abandoned ?? [];
+  async cancelAbandoned(loadedRefs) {
+    const stored = (this.loaded?.state?.abandoned ?? []).filter(
+      (entry) => !this.observesPreflights || !this.isPreflightRun(entry)
+    );
     if (!stored.length || this.dryRun) return;
     const settled = new Set();
     for (const gone of stored) {
-      settled.add(gone.candidateRef);
-      try {
-        const runs = await this.candidatePushRuns(gone);
-        const live = runs.filter((run) => run.status !== "completed");
-        let cancelled = 0;
-        for (const run of live) {
-          // One refusal (409: the run ended meanwhile) never stops the other cancels.
-          try {
-            await this.gh.cancelWorkflowRun(run.id);
-            cancelled += 1;
-          } catch (error) {
-            this.note(`abandoned ${gone.batchId}: run ${run.id} not cancelled (${error.message})`);
-          }
+      await this.cancelAbandonedRun(gone);
+      if (this.isPreflightRun(gone)) {
+        // A base with no other work must remain discoverable if GitHub refuses the deletion.
+        try {
+          await this.deletePreflightRef(gone.candidateRef);
+          loadedRefs.delete(gone.candidateRef);
+        } catch (error) {
+          this.note(`could not delete ${gone.candidateRef}: ${error.message}`);
+          continue;
         }
-        this.note(`abandoned ${gone.batchId}: ${cancelled} of ${live.length} run(s) cancelled`);
-      } catch (error) {
-        this.note(`abandoned ${gone.batchId}: runs not cancelled (${error.message})`);
       }
+      settled.add(gone.candidateRef);
     }
     const kept = (this.s.abandoned ?? []).filter((a) => !settled.has(a.candidateRef));
     if (kept.length) this.s.abandoned = kept;
     else delete this.s.abandoned;
+  }
+
+  async cancelAbandonedRun(gone) {
+    try {
+      const runs = await this.candidatePushRuns(gone);
+      const live = runs.filter((run) => run.status !== "completed");
+      let cancelled = 0;
+      for (const run of live) {
+        // One refusal (409: the run ended meanwhile) never stops the other cancels.
+        try {
+          await this.gh.cancelWorkflowRun(run.id);
+          cancelled += 1;
+        } catch (error) {
+          this.note(`abandoned ${gone.batchId}: run ${run.id} not cancelled (${error.message})`);
+        }
+      }
+      this.note(`abandoned ${gone.batchId}: ${cancelled} of ${live.length} run(s) cancelled`);
+    } catch (error) {
+      this.note(`abandoned ${gone.batchId}: runs not cancelled (${error.message})`);
+    }
   }
 
   // ─────────────────────────── stacked candidates ───────────────────────────
@@ -6308,8 +6393,8 @@ class Tick {
     this.pruneRepairInfraDrops(pulls);
     this.pruneConflictChecked(pulls);
     await this.pruneParked(pulls);
-    this.prunePreflights(pulls);
-    const lean = this.leanSnapshot(pulls);
+    if (!this.observesPreflights) this.prunePreflights(pulls);
+    const lean = this.leanSnapshot();
     this.trackFullRead(lean === null);
     const labeled = pulls.filter(
       (p) =>
@@ -6381,7 +6466,13 @@ class Tick {
     entries.sort(
       (a, b) => (a.labeledAt ?? "￿").localeCompare(b.labeledAt ?? "￿") || a.number - b.number
     );
-    return { entries, candidates, ctx, partial: lean !== null, ...(judged ? { judged } : {}) };
+    return {
+      entries,
+      candidates,
+      ctx,
+      partial: lean !== null,
+      ...(judged ? { judged, pulls } : {}),
+    };
   }
 
   /**
@@ -6489,12 +6580,10 @@ class Tick {
    * the batch is read as before: a removed label or a closed PR leaves it out of listOpenPulls'
    * labeled list either way, and a new head is seen by revalidate before landing. "full" (the
    * default) reads every labeled PR on every tick.
-   * With the pre-admission on (config.preflight), the PRs of preflightReads are read too: `pulls`
-   * is the list of open PRs they are chosen from.
-   * @param {{number: number, headSha: string, labels: string[], baseRef: string}[]} [pulls]
+   * In active pre-admission, PRs with a newly read red verdict are also judged here.
    * @returns {Set<number>|null}
    */
-  leanSnapshot(pulls = []) {
+  leanSnapshot() {
     const f = this.s.inFlight;
     if (this.config.inFlightSnapshot !== "batch" || !f) return null;
     // A chain of stacked candidates (config.parallel.stacked) composes its next link out of the
@@ -6514,7 +6603,7 @@ class Tick {
       ...prNumbers(f.prs ?? []),
       ...(this.s.stack ?? []).flatMap((link) => prNumbers(link.prs)),
       ...(this.suspectRequest?.prs ?? []).map((pr) => pr.n),
-      ...this.preflightReads(pulls),
+      ...(this.preflightMode() === true ? this.preflightReds : []),
     ]);
   }
 
@@ -6864,6 +6953,10 @@ class Tick {
 
   // ─────────────────────────── the pre-admission (config.preflight) ───────────────────────────
 
+  get observesPreflights() {
+    return this.config.preflight?.enabled === "shadow";
+  }
+
   /**
    * config.preflight.enabled while the pre-admission runs in this tick: `true` or "shadow". Null
    * when it is off (no block, or `enabled: false`), and for the rest of a tick in which one of its
@@ -6980,6 +7073,11 @@ class Tick {
   countPreflightOutcome(prs, key, failures = []) {
     try {
       if (this.preflightMode() === null || !this.s.preflight) return;
+      const count = (key) => {
+        if (this.observesPreflights) {
+          this.shadowPreflightCounts.push(key);
+        } else this.countPreflight(key);
+      };
       const normalize = classifyModule.normalizeCheckName;
       const checks = (this.config.preflight.checks ?? []).map(normalize);
       for (const pr of prs ?? []) {
@@ -6987,10 +7085,10 @@ class Tick {
         this.preflightOutcomes[key]?.set(Number(pr.n), pr.head);
         const entry = this.s.preflight[String(pr.n)];
         if (!entry || entry.head !== pr.head) continue;
-        if (entry.status === "red") this.countPreflight(key);
+        if (entry.status === "red") count(key);
         else if (key === "caught" && entry.status === "green") {
           if (failures.some((run) => checks.includes(normalize(run?.name)))) {
-            this.countPreflight("missed");
+            count("missed");
           }
         }
       }
@@ -7100,6 +7198,11 @@ class Tick {
     if (verdict.status === "pending") {
       if (verdict.why) this.note(`${entry.batchId}: no verdict yet (${verdict.why})`);
       return;
+    }
+    if (verdict.status === "green" || verdict.status === "red") {
+      if (!this.pushesCompleted.has(entry.candidateRef)) {
+        this.abandonPreflight(n, entry, "verdict reached while CI was still running");
+      }
     }
     if (verdict.status === "green") return this.preflightGreen(n, entry);
     if (verdict.status === "red") {
@@ -7296,10 +7399,8 @@ class Tick {
   }
 
   /**
-   * The PRs a lean snapshot (leanSnapshot) reads for the pre-admission besides the batch:
-   *  - with `enabled: true`, the PRs whose preflight this tick read as red: their label removal
-   *    and comment run through the eligibility actions of this tick;
-   *  - as many labeled PRs as slots are free (concurrency minus the `testing` entries), never
+   * The extra PRs a lean tick reads only to fill preflight slots: as many labeled PRs as slots
+   *    are free (concurrency minus the `testing` entries), never
    *    more. A run starts only for a PR this tick read (startPreflights), so these reads are
    *    what lets a preflight run while a batch is in flight. In this order:
    *    1. the PRs that carry a lane label, hotfix before base repair (the list of open PRs has
@@ -7309,22 +7410,18 @@ class Tick {
    *    3. the PRs without an entry for their head, in ascending order turned by the clock
    *       (preflight.rotatedByClock): a PR that can get no entry does not hold the reads of
    *       every lean tick while one that could start waits.
-   * None of the second kind on a paused base or in a dry run (nothing starts there), and none at
-   * all while the feature is off. Each one costs a snapshotPull.
+   * Each one costs a snapshotPull. The caller skips these reads on a paused base, in a dry run,
+   * and while the feature is off.
    * @returns {number[]}
    */
   preflightReads(pulls) {
-    const mode = this.preflightMode();
-    if (mode === null) return [];
     try {
-      const reads = mode === true ? [...this.preflightReds] : [];
-      if (this.s.paused || this.dryRun) return reads;
       const { label, lanes } = this.config;
       const entries = this.s.preflight ?? {};
       const testing = Object.values(entries).filter((e) => e?.status === "testing").length;
       const free = Math.max(0, this.preflightConcurrency() - testing);
       this.preflightSlotReads = [];
-      if (!free) return reads;
+      if (!free) return [];
       const carries = (pull, name) =>
         Boolean(name) &&
         (pull.labels ?? []).some((l) => String(l).toLowerCase() === String(name).toLowerCase());
@@ -7355,12 +7452,35 @@ class Tick {
         ...rotatedByClock(fresh, this.now()),
       ];
       this.preflightSlotReads = order.slice(0, free);
-      return [...reads, ...this.preflightSlotReads];
+      return this.preflightSlotReads;
     } catch (error) {
       this.preflightFailed = true;
       this.note(`preflight: choosing the PRs to read failed (${error?.message ?? error})`);
       return [];
     }
+  }
+
+  async readPreflightSlots(queue) {
+    if (!queue.partial || !queue.judged || this.s.paused || this.dryRun) return;
+    if (this.preflightMode() === null) return;
+    await this.preflightStep("reading the extra PRs", async () => {
+      const read = new Set(queue.judged.map(({ pr }) => pr.number));
+      const pulls = this.preflightReads(queue.pulls.filter((pull) => !read.has(pull.number)));
+      if (!pulls.length) return;
+      const ctx = { ...queue.ctx, state: this.s, freezeIssues: await this.freezeIssues() };
+      for (const n of pulls) {
+        try {
+          const pr = await this.snapshotPull(n);
+          if (pr.baseRef !== this.base) continue;
+          const lane = this.m.eligibility.laneOf(pr, ctx);
+          const verdict = this.m.eligibility.evaluateEligibility(pr, lane ? { ...ctx, lane } : ctx);
+          // These reads produce no queue entries, conflict confirmations or eligibility actions.
+          queue.judged.push({ pr, lane, verdict, eligible: Boolean(verdict.eligible) });
+        } catch (error) {
+          this.note(`preflight: #${n} snapshot failed (${error.message}); skipped this tick`);
+        }
+      }
+    });
   }
 
   /**
@@ -7491,7 +7611,10 @@ class Tick {
         lanes,
         concurrency: this.preflightConcurrency(),
       });
-      if (next.length) await this.composePreflights(next.map((n) => startable.get(n)));
+      if (next.length) {
+        if (!this.observesPreflights) await this.cleanupPreflightRefs();
+        await this.composePreflights(next.map((n) => startable.get(n)));
+      }
       // A PR of this tick's batch that got no slot (shadow) does not keep a wait.
       this.dropIdlePreflights();
       this.noteLeanPreflights();
@@ -7610,6 +7733,42 @@ class Tick {
 
   // ─────────────────────────── housekeeping ───────────────────────────
 
+  isPreflightRef(name) {
+    const prefix = `${CANDIDATE_PREFIX}${sanitizeBase(this.base)}/`;
+    const suffix = name.slice(prefix.length);
+    return (
+      name.startsWith(prefix) &&
+      /-[0-9a-f]{12}$/.test(suffix) &&
+      isPreflightId(suffix.slice(0, -13))
+    );
+  }
+
+  /** A slot can be reused only after its old ref is gone. A failed list or delete prevents starts. */
+  async cleanupPreflightRefs() {
+    const prefix = `${CANDIDATE_PREFIX}${sanitizeBase(this.base)}/pf`;
+    const testing = new Set(
+      Object.values(this.s.preflight ?? {})
+        .filter((entry) => entry?.status === "testing" && this.isPreflightRun(entry))
+        .map((entry) => entry.candidateRef)
+    );
+    const abandoned = new Map((this.s.abandoned ?? []).map((entry) => [entry.candidateRef, entry]));
+    for (const { ref } of await this.gh.listMatchingBranches(prefix)) {
+      const name = String(ref).replace(/^refs\/heads\//, "");
+      if (!this.isPreflightRef(name) || testing.has(name)) continue;
+      const gone = abandoned.get(name);
+      if (gone && !this.observesPreflights) await this.cancelAbandonedRun(gone);
+      await this.deletePreflightRef(name);
+    }
+  }
+
+  async deletePreflightRef(name) {
+    await this.deleteRef(name);
+    // deleteBranch also accepts 422 (already gone). Confirm the slot really is free.
+    if (!this.dryRun && (await this.gh.getBranchSha(name))) {
+      throw new Error(`preflight ref ${name} still exists after deletion`);
+    }
+  }
+
   /**
    * Candidate refs of the commits the stored withdrawals name (both lists): each entry's batch and
    * candidate give its ref. Kept while the entry is stored, so GitHub still knows the commit when
@@ -7651,6 +7810,7 @@ class Tick {
     for (const { ref } of refs) {
       const name = String(ref).replace(/^refs\/heads\//, "");
       if (!name.startsWith(prefix) || keep.has(name)) continue;
+      if (this.observesPreflights && this.isPreflightRef(name)) continue;
       try {
         await this.deleteRef(name);
       } catch (error) {
@@ -7670,7 +7830,7 @@ class Tick {
       ...reuseModule.validatedRefs(this.s),
     ]);
     for (const ref of loadedRefs) {
-      if (keep.has(ref)) continue;
+      if (keep.has(ref) || (this.observesPreflights && this.isPreflightRef(ref))) continue;
       try {
         await this.deleteRef(ref);
       } catch (error) {
@@ -7683,10 +7843,14 @@ class Tick {
   async updateDashboard(entries, { keepQueue = false } = {}) {
     const body = this.m.dashboard.renderDashboard({
       base: this.base,
-      state: this.s,
+      state: this.observesPreflights
+        ? { ...this.s, history: this.s.history.filter((event) => !isPreflightEvent(event)) }
+        : this.s,
       queue: entries,
       ...(keepQueue ? { queueKept: true } : {}),
-      config: this.config,
+      config: this.observesPreflights
+        ? { ...this.config, preflight: { ...this.config.preflight, enabled: false } }
+        : this.config,
       now: this.now(),
       runUrl: this.deps.runUrl ?? null,
       repository: this.deps.repository,
@@ -8455,7 +8619,8 @@ function retryBatchId(batchId, attempt) {
 /**
  * @param {TickDeps} deps
  * @param {{base: string, action: "tick"|"pause"|"resume"|"dry-run"|"bless", reason?: string,
- *          sha?: string, actor?: string, triggeringActor?: string}} options
+ *          sha?: string, actor?: string, triggeringActor?: string, preflightOnly?: boolean,
+ *          deferShadow?: (observe: () => Promise<object>) => void}} options
  *   dry-run = observe and decide, print the plan, perform NO write of any kind.
  *   bless = write landing.statusContext on `sha` for `reason` when `actor` (the dispatcher)
  *   and `triggeringActor` (who triggered this run) are both approvers.
@@ -8471,33 +8636,41 @@ export async function runTick(deps, options) {
     sha = null,
     actor = null,
     triggeringActor = null,
+    deferShadow,
+    preflightOnly = false,
   } = options ?? {};
   if (!TICK_ACTIONS.includes(action)) throw new Error(`unknown action: ${action}`);
   sanitizeBase(base);
   if (!isManagedBase(deps.config, base)) {
     throw new Error(`base ${base} does not match config.bases (${deps.config.bases})`);
   }
-  return new Tick(deps, base, action, reason, { sha, actor, triggeringActor }).run();
+  return new Tick(deps, base, action, reason, { sha, actor, triggeringActor }).run({
+    deferShadow,
+    preflightOnly,
+  });
 }
 
 /**
  * Bases to visit when --base is absent: managed bases (config.bases) that have open PRs with the
  * queue label, or an existing state file with something in flight, a pause to re-evaluate, a
  * stored land-status withdrawal to retry (contracts.hasQueueWork), an open stalled episode or a
- * counted run of failed ticks (one completed tick ends both).
- * Bases with state are found through their OPEN dashboard issues (every completed tick upserts
- * one, creating it when none is open; the failure path creates a missing one when it raises the
- * stalled alert or when the state stores withdrawals). A base whose dashboard issue a person
- * closed is found again only through a labelled PR, until a tick of it runs (`--base`).
+ * counted run of failed ticks (one completed tick ends both). A base with preflight cleanup alone
+ * is returned too. In shadow, `preflightOnly` records these bases for the deferred phase.
+ * Ordinary state discovery uses open dashboard issues. Preflight cleanup also checks state
+ * files for bases without an open dashboard, deferred in shadow so the ordinary requests go first.
  * @param {TickDeps} deps
  * @returns {Promise<string[]>}
  */
-export async function discoverBases(deps) {
+export async function discoverBases(
+  deps,
+  { preflightOnly = new Set(), knownBases = new Set(), deferPreflightDiscovery = false } = {}
+) {
   const { gh, config, store } = deps;
   const bases = new Set();
   for (const pull of await gh.listOpenPulls()) {
     if ((pull.labels ?? []).includes(config.label) && isManagedBase(config, pull.baseRef)) {
       bases.add(pull.baseRef);
+      knownBases.add(pull.baseRef);
     }
   }
   const dashboards = await gh.listIssues({ labels: [DASHBOARD_LABEL], state: "open" });
@@ -8505,6 +8678,7 @@ export async function discoverBases(deps) {
     if (!String(issue.title ?? "").startsWith(DASHBOARD_TITLE_PREFIX)) continue;
     const base = issue.title.slice(DASHBOARD_TITLE_PREFIX.length).trim();
     if (bases.has(base) || !isManagedBase(config, base)) continue;
+    knownBases.add(base);
     try {
       const { state } = await store.load(base);
       // Stored quarantine, an open episode and counted failures still need housekeeping after
@@ -8516,12 +8690,60 @@ export async function discoverBases(deps) {
         state.failedTicks !== undefined
       ) {
         bases.add(base);
+      } else if (hasPreflightCleanup(state)) {
+        bases.add(base);
+        if (config.preflight?.enabled === "shadow") preflightOnly.add(base);
       }
     } catch {
       bases.add(base); // unreadable state: visit it so the error surfaces in its own tick
     }
   }
+  if (!deferPreflightDiscovery) {
+    for (const base of await discoverPreflightCleanupBases(deps, knownBases)) {
+      bases.add(base);
+      if (config.preflight?.enabled === "shadow") preflightOnly.add(base);
+    }
+  }
   return [...bases].sort();
+}
+
+function hasPreflightCleanup(state) {
+  return (
+    Object.values(state.preflight ?? {}).some((entry) => entry?.status === "testing") ||
+    (state.abandoned ?? []).some((entry) => isPreflightId(entry?.batchId))
+  );
+}
+
+/** Cleanup can outlive both the queue label and the dashboard that advertised a base's state. */
+async function discoverPreflightCleanupBases(deps, knownBases) {
+  const { config, log } = deps;
+  const mode = config.preflight?.enabled;
+  if (mode !== true && mode !== "shadow") return [];
+  const gh = deps.preflightDeps?.gh ?? deps.gh;
+  if (!gh.listDirectory) return [];
+  const bases = [];
+  try {
+    const stateDir = stateFilePath("probe").split("/")[0];
+    const knownFiles = new Set([...knownBases].map(stateFilePath));
+    for (const entry of await gh.listDirectory(stateDir, STATE_BRANCH)) {
+      if (entry.type !== "file" || !entry.name.endsWith(".json") || knownFiles.has(entry.path))
+        continue;
+      const file = await gh.getFileContent(entry.path, STATE_BRANCH);
+      if (!file) continue;
+      let state;
+      try {
+        state = JSON.parse(file.content);
+      } catch {
+        continue;
+      }
+      const base = state?.base;
+      if (!isManagedBase(config, base) || stateFilePath(base) !== entry.path) continue;
+      if (validateState(state).length === 0 && hasPreflightCleanup(state)) bases.push(base);
+    }
+  } catch (error) {
+    log?.(`preflight: could not finish base discovery (${error.message})`);
+  }
+  return bases.sort();
 }
 
 /** @returns {{base: string|null, action: string, reason: string|null, sha?: string}} */
@@ -8574,14 +8796,20 @@ export function createTickDeps(env, overrides = {}) {
   const config = loadConfig(
     env.OMNI_QUEUE_CONFIG ? resolve(env.OMNI_QUEUE_CONFIG) : DEFAULT_CONFIG_PATH
   );
-  const gh = createGitHubClient({
+  const githubOptions = {
     token,
     repository,
     apiUrl: env.GITHUB_API_URL || undefined,
     botLogin: `${config.appSlug}[bot]`,
     log,
     sharedRateLimitPause: true,
-  });
+  };
+  const gh = createGitHubClient(githubOptions);
+  const stateStore = (client) =>
+    createStateStore({ gh: client, ...(overrides.now ? { now: overrides.now } : {}) });
+  // Shadow observes with a separate backoff budget after every base's ordinary work is done.
+  const preflightGh =
+    config.preflight?.enabled === "shadow" ? createGitHubClient(githubOptions) : null;
   const owner = config.landing.actor === "owner";
   // Explicit override (tests/sandbox) > the owner's landing identity > the bot user the workflow
   // resolved > the bot identity derived from config.appSlug.
@@ -8625,7 +8853,8 @@ export function createTickDeps(env, overrides = {}) {
   return {
     config,
     gh,
-    store: createStateStore({ gh, ...(overrides.now ? { now: overrides.now } : {}) }),
+    store: stateStore(gh),
+    ...(preflightGh ? { preflightDeps: { gh: preflightGh, store: stateStore(preflightGh) } } : {}),
     gitFor,
     landGitFor,
     landGh,
@@ -8717,20 +8946,31 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
 
   let bases;
+  const preflightOnly = new Set();
+  const knownBases = new Set();
+  const deferPreflightDiscovery = deps.config.preflight?.enabled === "shadow";
   try {
-    bases = args.base ? [args.base] : await discoverBases(deps);
+    bases = args.base
+      ? [args.base]
+      : await discoverBases(deps, { preflightOnly, knownBases, deferPreflightDiscovery });
   } catch (error) {
     return fail(`base discovery failed: ${error.message}`);
   }
   if (!bases.length) {
     log("omni-queue: no base to visit");
-    return 0;
   }
 
   let exitCode = 0;
+  const shadowPhases = [];
   // The tick's GitHub requests, counted by each client (github.apiCalls), one line per base.
   const apiCalls = () => sumApiCalls([deps.gh, deps.landGh, deps.voiceGh]);
   for (const base of bases) {
+    if (preflightOnly.has(base)) {
+      if (args.action !== "dry-run") {
+        shadowPhases.push(() => runTick(deps, { base, preflightOnly: true }));
+      }
+      continue;
+    }
     const callsBefore = apiCalls();
     try {
       let result = null;
@@ -8740,6 +8980,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
             base,
             action: args.action,
             reason: args.reason,
+            deferShadow: (observe) => shadowPhases.push(observe),
             ...(args.action === "bless"
               ? {
                   sha: args.sha,
@@ -8779,6 +9020,12 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       }
     } finally {
       log(`omni-queue ${base}: ${formatApiCalls(diffApiCalls(callsBefore, apiCalls()))}`);
+    }
+  }
+  for (const observe of shadowPhases) await observe();
+  if (deferPreflightDiscovery && !args.base && args.action !== "dry-run") {
+    for (const base of await discoverPreflightCleanupBases(deps, knownBases)) {
+      await runTick(deps, { base, preflightOnly: true });
     }
   }
   return exitCode;
