@@ -405,6 +405,57 @@ test("nested HTTP MCP header metadata is captured before initialization and cann
   );
 });
 
+test("equivalent MCP server metadata reuses the worker and changes require explicit reset", async () => {
+  const manager = setup();
+  const descriptor = {
+    name: "fixture",
+    url: "http://127.0.0.1:12345/mcp",
+    headers: [],
+    _meta: { fixture: { marker: "original", flags: [true, null] } },
+  };
+  const submitted = structuredClone(descriptor);
+  const firstTurn = manager.sendConversationPrompt(
+    request({ nativeOptions: { httpMcpServers: [submitted] } })
+  );
+  submitted._meta.fixture.marker = "changed";
+  const first = await firstTurn;
+  assert.deepEqual(JSON.parse(first.text).serverMetadata, {
+    fixture: { marker: "original", flags: [true, null] },
+  });
+  const equivalent = {
+    ...descriptor,
+    _meta: { fixture: { flags: [true, null], marker: "original" } },
+  };
+  const second = await manager.sendConversationPrompt(
+    request({
+      turnId: "turn-2",
+      previousTurnId: "turn-1",
+      nativeOptions: { httpMcpServers: [equivalent] },
+      prompt: "Second turn",
+    })
+  );
+  assert.equal(second.sessionId, first.sessionId);
+  assert.deepEqual(JSON.parse(second.text).history, ["First turn", "Second turn"]);
+  const changedOptions = { httpMcpServers: [submitted] };
+  await assert.rejects(
+    manager.sendConversationPrompt(
+      request({ turnId: "turn-3", previousTurnId: "turn-2", nativeOptions: changedOptions })
+    ),
+    errorCode("ACP_CONVERSATION_RESET_REQUIRED")
+  );
+
+  assert.equal(manager.resetConversation({ agentId: "conversation-probe", scope }), true);
+  assert.equal(manager.getSession(first.sessionId), undefined);
+  const replacement = await manager.sendConversationPrompt(
+    request({ nativeOptions: changedOptions })
+  );
+  assert.notEqual(replacement.sessionId, first.sessionId);
+  assert.equal(replacement.reused, false);
+  assert.deepEqual(JSON.parse(replacement.text).serverMetadata, {
+    fixture: { marker: "changed", flags: [true, null] },
+  });
+});
+
 test("unregistered and legacy agents are rejected without spawning", async () => {
   const manager = setup();
   for (const agentId of ["missing-agent", "legacy-probe"]) {
@@ -453,14 +504,21 @@ test("capacity evicts only the oldest idle worker and cannot cold-start its cont
 
 test("retiring workers bound real child processes and capacity recovers only after exit", async (t) => {
   const manager = setup({ maxSessions: 1 });
-  const workers: { worker: ChildProcess; release: () => void }[] = [];
+  const workers: {
+    worker: ChildProcess;
+    release: () => void;
+    signals: NodeJS.Signals[];
+  }[] = [];
   const holdWorker = (worker: ChildProcess) => {
     const sendSignal = worker.kill.bind(worker);
-    // The test controls release even if the manager's escalation fires first.
-    t.mock.method(worker, "kill", (signal?: NodeJS.Signals | number) =>
-      signal === "SIGKILL" ? true : sendSignal(signal)
-    );
-    workers.push({ worker, release: () => sendSignal("SIGKILL") });
+    const signals: NodeJS.Signals[] = [];
+    // Windows terminates on SIGTERM as well as SIGKILL. Only the test releases the child.
+    t.mock.method(worker, "kill", (signal?: NodeJS.Signals | number) => {
+      if (signal !== "SIGTERM" && signal !== "SIGKILL") return sendSignal(signal);
+      signals.push(signal);
+      return true;
+    });
+    workers.push({ worker, release: () => sendSignal("SIGKILL"), signals });
   };
   const releaseWorkers = () =>
     Promise.all(
@@ -504,6 +562,11 @@ test("retiring workers bound real child processes and capacity recovers only aft
     manager.sendConversationPrompt(thirdRequest),
     errorCode("ACP_CONVERSATION_CAPACITY")
   );
+  for (const { worker, signals } of workers) {
+    assert.ok(signals.includes("SIGTERM"));
+    assert.equal(worker.exitCode, null);
+    assert.equal(worker.signalCode, null);
+  }
   await releaseWorkers();
   assert.equal(firstSession.alive, false);
   assert.equal(secondSession.alive, false);
@@ -588,6 +651,39 @@ test("reused workers deliver tool and usage observations only to the current tur
   assert.deepEqual(secondTools, ["turn-2"]);
   assert.deepEqual(firstUsage, [10]);
   assert.deepEqual(secondUsage, [20]);
+});
+
+test("rejected tool and usage observers do not stop the next turn", async () => {
+  const manager = setup();
+  const observed: string[] = [];
+  const first = await manager.sendConversationPrompt(
+    request({
+      nativeOptions: {
+        onToolUpdate: async (value) => {
+          observed.push(value.toolCallId);
+          throw new Error("fixture tool observer rejection");
+        },
+        onUsageUpdate: async (value) => {
+          observed.push(String(value.used));
+          throw new Error("fixture usage observer rejection");
+        },
+      },
+    })
+  );
+  const second = await manager.sendConversationPrompt(
+    request({
+      turnId: "turn-2",
+      previousTurnId: "turn-1",
+      prompt: "Second turn",
+      nativeOptions: {
+        onToolUpdate: (value) => observed.push(value.toolCallId),
+        onUsageUpdate: (value) => observed.push(String(value.used)),
+      },
+    })
+  );
+  assert.equal(second.sessionId, first.sessionId);
+  assert.deepEqual(JSON.parse(second.text).history, ["First turn", "Second turn"]);
+  assert.deepEqual(observed, ["turn-1", "10", "turn-2", "20"]);
 });
 
 test("cancelled results retire the worker while max_tokens remains a completed transcript boundary", async () => {

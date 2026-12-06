@@ -4,6 +4,7 @@ import { createInterface } from "node:readline";
 const sessionId = `official-${randomUUID()}`;
 const history = [];
 let grantMarker = null;
+let serverMetadata = null;
 const levels = new Set(["INFO", "WARNING", "ERROR", "DEBUG"]);
 const log = (severity, message) => {
   const level = levels.has(severity) ? severity : "INFO";
@@ -30,7 +31,9 @@ createInterface({ input: process.stdin }).on("line", (line) => {
       authMethods: [],
     });
   } else if (request.method === "session/new") {
-    grantMarker = request.params.mcpServers[0]?.headers[0]?._meta?.fixture?.marker ?? null;
+    const descriptor = request.params.mcpServers[0];
+    grantMarker = descriptor?.headers[0]?._meta?.fixture?.marker ?? null;
+    serverMetadata = descriptor?._meta ?? null;
     reply(request.id, { sessionId });
   } else if (request.method === "session/prompt") {
     if (request.params.sessionId !== sessionId) {
@@ -60,7 +63,13 @@ createInterface({ input: process.stdin }).on("line", (line) => {
         sessionUpdate: "agent_message_chunk",
         content: {
           type: "text",
-          text: JSON.stringify({ sessionId, pid: process.pid, history: [...history], grantMarker }),
+          text: JSON.stringify({
+            sessionId,
+            pid: process.pid,
+            history: [...history],
+            grantMarker,
+            serverMetadata,
+          }),
         },
       });
       reply(request.id, {

@@ -28,7 +28,7 @@ type CacheHealthModel = {
   cacheReadUnreportedCalls?: number;
   cacheWriteUnreportedCalls?: number;
   unclassifiedCalls?: number;
-  writeReadRatio: number;
+  writeReadRatio: number | null;
   heavyWriteCalls: number;
 };
 
@@ -38,7 +38,7 @@ type CacheHealthResponse = {
   cacheWriteTotal: number;
   cacheReadUnreportedCalls?: number;
   unclassifiedCalls?: number;
-  writeReadRatio: number;
+  writeReadRatio: number | null;
   warmCalls: number;
   cacheWrite5mTotal?: number;
   cacheWrite1hTotal?: number;
@@ -77,6 +77,27 @@ const compact = (n: number) => n.toLocaleString(undefined, { maximumFractionDigi
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const cacheTotal = (total: number, calls: number, unreported = 0) =>
   calls > 0 && unreported >= calls ? "—" : compact(total);
+
+function reportedRatio(ratio: number | null, unclassifiedCalls = 0): number | null {
+  return unclassifiedCalls > 0 ? null : (ratio ?? null);
+}
+
+function ModelWriteReadRatio({ model }: { model: CacheHealthModel }) {
+  const ratio = reportedRatio(model.writeReadRatio, model.unclassifiedCalls);
+  const tone =
+    ratio === null
+      ? "text-text-muted"
+      : ratio > 1
+        ? "text-error"
+        : ratio > 0.2
+          ? "text-warning"
+          : "text-text-main";
+  return (
+    <TableCell numeric className={tone}>
+      {ratio?.toFixed(2) ?? "—"}
+    </TableCell>
+  );
+}
 
 function verdictVariant(v: CacheHealthVerdict) {
   if (v === "thrash") return "error" as const;
@@ -235,6 +256,7 @@ export default function CacheHealthTab() {
 
   const hasData = data.totalCalls > 0;
   const unclassified = data.unclassifiedCalls ?? 0;
+  const ratio = reportedRatio(data.writeReadRatio, unclassified);
 
   return (
     <div className="flex flex-col gap-4">
@@ -274,9 +296,9 @@ export default function CacheHealthTab() {
             <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
               <Metric
                 label={text(t, "cacheHealthRatio", "Write / read")}
-                value={unclassified > 0 ? "—" : data.writeReadRatio.toFixed(2)}
+                value={ratio?.toFixed(2) ?? "—"}
                 hint={
-                  unclassified > 0
+                  ratio === null
                     ? text(
                         t,
                         "cacheHealthRatioIncomplete",
@@ -361,20 +383,7 @@ export default function CacheHealthTab() {
                     <TableCell numeric className="text-text-muted">
                       {cacheTotal(m.cacheWriteTotal, m.calls, m.cacheWriteUnreportedCalls)}
                     </TableCell>
-                    <TableCell
-                      numeric
-                      className={
-                        (m.unclassifiedCalls ?? 0) > 0
-                          ? "text-text-muted"
-                          : m.writeReadRatio > 1
-                            ? "text-error"
-                            : m.writeReadRatio > 0.2
-                              ? "text-warning"
-                              : "text-text-main"
-                      }
-                    >
-                      {(m.unclassifiedCalls ?? 0) > 0 ? "—" : m.writeReadRatio.toFixed(2)}
-                    </TableCell>
+                    <ModelWriteReadRatio model={m} />
                     <TableCell numeric className="text-text-muted">
                       {cacheTotal(m.heavyWriteCalls, m.calls, m.cacheWriteUnreportedCalls)}
                     </TableCell>

@@ -8,6 +8,7 @@ import { appendCapped } from "./buffers";
 import { withDeadline } from "./deadline";
 import { buildAcpChildEnv, parseSpawnOptions, type AcpSpawnOptions } from "./launchConfig";
 import { NativeAcpClient, snapshotHttpMcpServers, type NativeAcpToolUpdate } from "./nativeClient";
+import { notifyAcpObserver } from "./observers";
 import type { NativeAcpUsageObservation, NativeAcpUsageUpdate } from "./usage";
 import {
   AcpConversationPool,
@@ -176,10 +177,10 @@ export class AcpManager extends EventEmitter {
       session.process,
       (text) => this.collectOutput(session, "stdout", text),
       (update) => {
-        if (session.activePrompt && !session.stopping) onToolUpdate?.(update);
+        if (session.activePrompt && !session.stopping) notifyAcpObserver(onToolUpdate, update);
       },
       (update) => {
-        if (session.activePrompt && !session.stopping) onUsageUpdate?.(update);
+        if (session.activePrompt && !session.stopping) notifyAcpObserver(onUsageUpdate, update);
       }
     );
     session.nativeRuntime = runtime;

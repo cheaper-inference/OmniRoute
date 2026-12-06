@@ -22,11 +22,12 @@ export interface NativeAcpPromptResult {
 export function snapshotHttpMcpServers(
   servers: readonly acp.McpServerHttp[] = []
 ): (acp.McpServerHttp & { type: "http" })[] {
-  return servers.map(({ name, url, headers }) => ({
+  return servers.map(({ name, url, headers, _meta }) => ({
     type: "http",
     name,
     url,
     headers: structuredClone(headers),
+    ...(_meta === undefined ? {} : { _meta: structuredClone(_meta) }),
   }));
 }
 

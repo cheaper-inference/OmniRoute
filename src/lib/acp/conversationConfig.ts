@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { canonicalJson } from "../skills/stableJson";
 import type { AcpPromptResult, NativeAcpSessionOptions } from "./manager";
 import { parseSpawnOptions, type AcpSpawnOptions } from "./launchConfig";
 import { snapshotHttpMcpServers } from "./nativeClient";
@@ -159,6 +160,10 @@ export function prepareConversationRequest(input: AcpConversationPromptRequest) 
       ...request.nativeOptions,
       httpMcpServers: snapshotHttpMcpServers(request.nativeOptions?.httpMcpServers),
     };
+    // Hash the JSON sent to the worker with stable key ordering inside metadata.
+    const canonicalMcpServers = canonicalJson(
+      JSON.parse(JSON.stringify(nativeOptions.httpMcpServers))
+    );
     const configuration = digest([
       "acp-conversation-configuration-v1",
       request.scope.configurationRevision,
@@ -169,7 +174,7 @@ export function prepareConversationRequest(input: AcpConversationPromptRequest) 
       definition.id,
       definition.binary,
       [...definition.spawnArgs],
-      nativeOptions.httpMcpServers,
+      canonicalMcpServers,
     ]);
     return {
       ...request,

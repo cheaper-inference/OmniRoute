@@ -55,7 +55,10 @@ test("thrash: repaga o prefixo a cada turno em vez de ler", () => {
   const s = summarizeCacheHealth(rows);
 
   assert.equal(s.verdict, "thrash");
-  assert.ok(s.writeReadRatio > 1, "razão write/read acima de 1 é a assinatura do thrash");
+  assert.ok(
+    s.writeReadRatio !== null && s.writeReadRatio > 1,
+    "razão write/read acima de 1 é a assinatura do thrash"
+  );
   assert.equal(s.warmCalls, 0);
 });
 
@@ -91,8 +94,10 @@ test("quebra por modelo — Opus e Sonnet na mesma janela têm saúde diferente"
   const byModel = Object.fromEntries(s.byModel.map((m) => [m.model, m]));
 
   assert.equal(s.byModel.length, 2);
+  const opusRatio = byModel["claude-opus-4-8"].writeReadRatio;
+  const sonnetRatio = byModel["claude-sonnet-5"].writeReadRatio;
   assert.ok(
-    byModel["claude-opus-4-8"].writeReadRatio > byModel["claude-sonnet-5"].writeReadRatio,
+    opusRatio !== null && sonnetRatio !== null && opusRatio > sonnetRatio,
     "o modelo problemático tem de se destacar no relatório"
   );
   // Ordenado pelo pior primeiro: é o que o operador precisa ver de cara.
@@ -181,6 +186,37 @@ test("mixed coverage preserves reported totals and per-model unknown counts", ()
   assert.equal(models.complete.unclassifiedCalls, 0);
   assert.equal(models.complete.cacheReadUnreportedCalls, 0);
   assert.equal(models.complete.cacheWriteUnreportedCalls, 0);
+});
+
+test("sorts measured ratios first and breaks ties without depending on input order", () => {
+  const rows = [
+    row("z-partial-read", null, 100),
+    row("a-partial-read", null, 100),
+    row("partial-write", 10, null),
+    row("z-measured", 10, 20),
+    row("b-measured", 10, 20),
+    row("a-measured", 20, 40),
+    row("zero", 0, 0),
+  ];
+  const s = summarizeCacheHealth(rows);
+
+  assert.equal(s.writeReadRatio, null);
+  assert.equal(s.cacheReadTotal, 50);
+  assert.equal(s.cacheWriteTotal, 280);
+  assert.equal(s.unclassifiedCalls, 3);
+  assert.deepEqual(
+    s.byModel.map(({ model, writeReadRatio }) => [model, writeReadRatio]),
+    [
+      ["a-measured", 2],
+      ["b-measured", 2],
+      ["z-measured", 2],
+      ["zero", 0],
+      ["a-partial-read", null],
+      ["z-partial-read", null],
+      ["partial-write", null],
+    ]
+  );
+  assert.deepEqual(summarizeCacheHealth([...rows].reverse()).byModel, s.byModel);
 });
 
 test("invalid counters cannot become reported zero or affect classifications", () => {

@@ -2,6 +2,7 @@ import type { ChildProcess } from "node:child_process";
 import { z } from "zod";
 import { logger } from "../../../open-sse/utils/logger";
 import type { AcpManager, AcpPromptResult, NativeAcpSessionOptions } from "./manager";
+import { notifyAcpObserver } from "./observers";
 import {
   AcpConversationError,
   conversationKey,
@@ -204,24 +205,18 @@ export class AcpConversationPool {
       busy: true,
       idleAt: Date.now(),
     };
-    const dispatch = <K extends keyof Observers>(
-      name: K,
-      update: Parameters<NonNullable<Observers[K]>>[0]
-    ) => {
-      if (!entry.busy || this.entries.get(entry.key) !== entry) return;
-      try {
-        const observer = entry.observers?.[name] as ((value: typeof update) => void) | undefined;
-        observer?.(update);
-      } catch {
-        log.warn("Conversation observation callback failed", logContext("WARNING"));
-      }
-    };
+    const activeObservers = () =>
+      entry.busy && this.entries.get(entry.key) === entry ? entry.observers : undefined;
+    const onObserverFailure = () =>
+      log.warn("Conversation observation callback failed", logContext("WARNING"));
     let session;
     try {
       session = this.manager.spawn(request.agentId, request.spawnOptions, {
         httpMcpServers: request.nativeOptions.httpMcpServers,
-        onToolUpdate: (update) => dispatch("onToolUpdate", update),
-        onUsageUpdate: (update) => dispatch("onUsageUpdate", update),
+        onToolUpdate: (update) =>
+          notifyAcpObserver(activeObservers()?.onToolUpdate, update, onObserverFailure),
+        onUsageUpdate: (update) =>
+          notifyAcpObserver(activeObservers()?.onUsageUpdate, update, onObserverFailure),
       });
     } catch {
       throw new AcpConversationError("ACP_CONVERSATION_FAILED");

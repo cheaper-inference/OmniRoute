@@ -42,7 +42,7 @@ export interface CacheHealthModelSummary {
   cacheReadUnreportedCalls: number;
   cacheWriteUnreportedCalls: number;
   unclassifiedCalls: number;
-  writeReadRatio: number;
+  writeReadRatio: number | null;
   heavyWriteCalls: number;
 }
 
@@ -55,8 +55,8 @@ export interface CacheHealthSummary extends CacheWriteSummary {
   cacheReadUnreportedCalls: number;
   /** Calls missing at least one valid counter; never treated as cache misses. */
   unclassifiedCalls: number;
-  /** `write / max(read, 1)`. Below ~0.2 is a warm loop; above 1 the prefix is being repaid. */
-  writeReadRatio: number;
+  /** `write / max(read, 1)` when both counters are fully reported. */
+  writeReadRatio: number | null;
   /** Read something and read at least as much as it wrote — the loop is working. */
   warmCalls: number;
   /** Wrote without reading: a genuinely new prefix (first turn, or the cache expired). */
@@ -110,6 +110,15 @@ function ratio(write: number, read: number): number {
   // max(read, 1) keeps this JSON-safe: a window that only ever wrote would divide
   // by zero, and Infinity does not survive JSON.stringify.
   return write / Math.max(read, 1);
+}
+
+function compareModelSummaries(a: CacheHealthModelSummary, b: CacheHealthModelSummary): number {
+  // Measured ratios are nonnegative, so unknown values sort behind even a measured zero.
+  return (
+    (b.writeReadRatio ?? -1) - (a.writeReadRatio ?? -1) ||
+    b.cacheWriteTotal - a.cacheWriteTotal ||
+    (a.model < b.model ? -1 : a.model > b.model ? 1 : 0)
+  );
 }
 
 export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary {
@@ -240,10 +249,10 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
       cacheReadUnreportedCalls: m.readUnreported,
       cacheWriteUnreportedCalls: m.writeUnreported,
       unclassifiedCalls: m.unclassified,
-      writeReadRatio: ratio(m.write, m.read),
+      writeReadRatio: m.unclassified === 0 ? ratio(m.write, m.read) : null,
       heavyWriteCalls: m.heavy,
     }))
-    .sort((a, b) => b.writeReadRatio - a.writeReadRatio || b.cacheWriteTotal - a.cacheWriteTotal);
+    .sort(compareModelSummaries);
 
   return {
     ...summarizeCacheWrites(rows),
@@ -252,7 +261,7 @@ export function summarizeCacheHealth(rows: CacheHealthRow[]): CacheHealthSummary
     cacheWriteTotal: writeTotal,
     cacheReadUnreportedCalls: readUnreported,
     unclassifiedCalls: unclassified,
-    writeReadRatio: ratio(writeTotal, readTotal),
+    writeReadRatio: unclassified === 0 ? ratio(writeTotal, readTotal) : null,
     warmCalls: warm,
     coldCalls: cold,
     rewriteCalls: rewrite,

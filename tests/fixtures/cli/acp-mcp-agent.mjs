@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 
 const sessionId = "project-session";
 const input = createInterface({ input: process.stdin });
-let servers = [];
+let sessionRequest = { mcpServers: [] };
 
 function send(message) {
   process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
@@ -71,10 +71,11 @@ for await (const line of input) {
       if (process.env.ACP_FIXTURE_NO_HTTP && params.mcpServers.length) {
         throw new Error("Client sent a grant without the required capability");
       }
-      servers = params.mcpServers;
+      sessionRequest = params;
       send({ id, result: { sessionId } });
     } else if (method === "session/prompt") {
       const prompt = params.prompt[0].text;
+      const { mcpServers: servers } = sessionRequest;
       update(
         {
           sessionUpdate: "tool_call_update",
@@ -84,7 +85,8 @@ for await (const line of input) {
         "wrong-session"
       );
       let text = "No project tools granted";
-      if (prompt === "inspect-grants") text = JSON.stringify(servers);
+      if (prompt === "inspect-session-new") text = JSON.stringify(sessionRequest);
+      else if (prompt === "inspect-grants") text = JSON.stringify(servers);
       else if (servers.length) text = await callProjectTool(servers[0]);
       update({ sessionUpdate: "agent_message_chunk", content: { type: "text", text } });
       send({ id, result: { stopReason: prompt === "limited" ? "max_turn_requests" : "end_turn" } });

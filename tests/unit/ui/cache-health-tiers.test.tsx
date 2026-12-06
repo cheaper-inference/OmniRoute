@@ -188,6 +188,53 @@ it("labels partial totals and withholds ratios that combine incomplete measureme
   expect(screen.getByText(/Totals include reported counters only/)).toBeTruthy();
 });
 
+it("shows measured ratios before null ratios and preserves the partial totals", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      Response.json({
+        ...summary,
+        totalCalls: 2,
+        cacheReadTotal: 10,
+        cacheWriteTotal: 120,
+        writeReadRatio: null,
+        byModel: [
+          {
+            model: "measured",
+            calls: 1,
+            cacheReadTotal: 10,
+            cacheWriteTotal: 20,
+            writeReadRatio: 2,
+            heavyWriteCalls: 0,
+          },
+          {
+            model: "partial-read",
+            calls: 1,
+            cacheReadTotal: 0,
+            cacheWriteTotal: 100,
+            cacheReadUnreportedCalls: 1,
+            writeReadRatio: null,
+            heavyWriteCalls: 0,
+          },
+        ],
+      })
+    )
+  );
+  render(<CacheHealthTab />);
+
+  const table = await screen.findByRole("table");
+  const [, measured, partial] = within(table).getAllByRole("row");
+  const measuredCells = within(measured).getAllByRole("cell");
+  const partialCells = within(partial).getAllByRole("cell");
+  expect(measuredCells[0].textContent).toBe("measured");
+  expect(measuredCells[4].textContent).toBe("2.00");
+  expect(partialCells[0].textContent).toBe("partial-read");
+  expect(partialCells[2].textContent).toBe("—");
+  expect(partialCells[3].textContent).toBe("100");
+  expect(partialCells[4].textContent).toBe("—");
+  expect(within(screen.getByText("Write / read").parentElement!).getByText("—")).toBeTruthy();
+});
+
 it("shows loading, empty and error states without invented tier values", async () => {
   vi.stubGlobal(
     "fetch",
