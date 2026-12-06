@@ -30,9 +30,9 @@ Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live d
 
 > **Bring your own provider accounts.** These are third-party free tiers, not a token grant from OmniRoute. Sign up, get credentials where a provider asks for them, and connect the ones you can use. Each provider sets its own limits, availability and terms.
 >
-> Stacking free tiers by hand means dozens of SDKs, dozens of rate limits and no clear idea of what you have left. OmniRoute keeps 296 catalog rows with free access and computes the real figure from 26 pools with a published quota, each shared pool counted once. Quotas that only open after a regional identity check (today, ModelScope) are shown apart, +~7M behind regional identity verification, and never added to the real figure. What is left shows up on the dashboard (`/dashboard/free-tiers`).
+> Stacking free tiers by hand means dozens of SDKs, dozens of rate limits and no clear idea of what you have left. OmniRoute keeps 316 catalog rows with free access and computes the real figure from 26 pools with a published quota, each shared pool counted once. Quotas that only open after a regional identity check (today, ModelScope) are shown apart, +~7M behind regional identity verification, and never added to the real figure. What is left shows up on the dashboard (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once. 26 pools with a published quota and 296 catalog rows with free access behind one endpoint, catalog audited 2026-12-04. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once. Up to ~241M in your first month with one-time signup credits. 26 pools with a published quota and 316 catalog rows with free access behind one endpoint, catalog audited 2026-12-04. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
 <sub>\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ~111M a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
@@ -226,7 +226,7 @@ curl http://localhost:20128/v1/chat/completions \
 
 # The Promise
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 412 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 412 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 40 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 412 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 412 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 47 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
@@ -689,11 +689,11 @@ deyin.ai and Zoo Code are not in the catalog or the CLI manifest. Configure them
 
 <a id="ai-providers"></a>
 
-## 412 AI Providers, 50 With Free Access
+## 412 AI Providers, 59 With Free Access
 
 Each number counts something different. None of them is added to another.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 412 registered providers. 140+ flagged with a free offer. 50 with free access: 47 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 296 catalog rows with free access, 262 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 412 registered providers. 140+ flagged with a free offer. 59 with free access: 56 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 316 catalog rows with free access, 278 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
 <sub>Chat catalog: static model lists from 250 of the providers, 3,186 provider/model pairs, 1,539 distinct raw model IDs.</sub>
 
@@ -813,13 +813,13 @@ Provider limits and eligibility change; check the provider before you rely on a 
 
 ### Distribution snapshot
 
-Collected on 2026-12-04.
+Collected on 2026-12-05.
 
 | Measure                            |      Count | Scope                                                                                                |
 | ---------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| npm downloads, last 30 days        |   312,000+ | `omniroute`, the 30 days before the collection date                                                  |
-| Docker pulls, both images          | 2,284,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
-| All GitHub release asset downloads |   668,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
+| npm downloads, last 30 days        |   306,000+ | `omniroute`, the 30 days before the collection date                                                  |
+| Docker pulls, both images          | 2,306,000+ | `diegosouzapw/omniroute` and `cheaperinference/omniroute`, since February 2026                       |
+| All GitHub release asset downloads |   674,000+ | Installers plus update manifests, source archives, SBOMs and optional packs                          |
 | npm downloads since first publish  | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
 | Docker pulls, historical image     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
 | Docker pulls, organization image   |      7,906 | `cheaperinference/omniroute`, the official image, 16 – 29 November 2026                              |
@@ -1351,12 +1351,12 @@ Creator titles and captions are their own. Some promise more than OmniRoute guar
 
 | <img width="2000" height="0" alt=""> Platform |    Videos |    Known views |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,221 |     15,629,909 |
-| Instagram                                     |       613 |     17,481,636 |
-| TikTok                                        |       687 |     11,554,438 |
-| **Total**                                     | **3,521** | **44,665,983** |
+| YouTube                                       |     2,226 |     15,700,167 |
+| Instagram                                     |       618 |     17,496,991 |
+| TikTok                                        |       691 |     11,704,677 |
+| **Total**                                     | **3,535** | **44,901,835** |
 
-Snapshot of 2026-12-04: **3,521 unique videos** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 known views**, **2,129 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
+Snapshot of 2026-12-05: **3,535 unique videos** (YouTube 2,226 · TikTok 691 · Instagram 618), **44,901,835 known views**, **2,139 channels and profiles**. Duplicates are merged by canonical URL, keeping the highest count; videos without a view count yet are not counted. Collection times vary by platform.
 
 ### If you made a video
 
@@ -1539,7 +1539,7 @@ Cost estimation, quota tracking, team budgets and free-tier data. Subject: **Usa
 | [Key Templates](docs/guides/KEY-TEMPLATES.md)                             | Reusable, secret-free snapshots of API key settings                   | `docs/guides/KEY-TEMPLATES.md`             |
 | [Cached input reporting](docs/ops/CACHED_INPUT_REPORTING.md)              | How cache-read tokens are shown in analytics                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
 | [Quota Telemetry](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                      | Provider quota telemetry versus accounting                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 26 pools with a published quota and 296 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
+| [Free Tiers & Free-Token Budget](docs/reference/FREE_TIERS.md)            | 26 pools with a published quota and 316 catalog rows with free access | `docs/reference/FREE_TIERS.md`             |
 | [Free Provider Rankings](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Arena ELO rankings and real-traffic reliability for free providers    | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
 | [Monitoring & Observability](docs/ops/MONITORING_GUIDE.md)                | Health endpoints, metrics and logs                                    | `docs/ops/MONITORING_GUIDE.md`             |
 | [Monitoring & Costs navigation](docs/architecture/MONITORING_SECTIONS.md) | Structure of the monitoring and cost pages                            | `docs/architecture/MONITORING_SECTIONS.md` |
