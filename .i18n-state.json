@@ -3733,7 +3733,7 @@
         },
         "ja": {
           "source_hash": "b1f30a66f5bc7dd087a969dbf1b95a6616a6dcdbcb95b47708134578d2be461c",
-          "target_hash": "95359e3effe7548f3faaa4c492a81f0d26acc3ee7f2d9b6868b61c128c4f76a7",
+          "target_hash": "ae4262263a037ac12567b07b0bbb301eed8518511b53400e9e02ba2c048eb28a",
           "section_hashes": [
             "78de9e425ba5",
             "956e09d8c28f",
@@ -3971,7 +3971,7 @@
         },
         "pl": {
           "source_hash": "b1f30a66f5bc7dd087a969dbf1b95a6616a6dcdbcb95b47708134578d2be461c",
-          "target_hash": "a1472a39b5b2a67439685f9519339526c8a653ea6b8895ffde84f6161dd5506c",
+          "target_hash": "ebfa615116ab4ca326226715101ff0e194e2891c15260c156a2eae41c686510d",
           "section_hashes": [
             "78de9e425ba5",
             "956e09d8c28f",
@@ -4481,7 +4481,7 @@
         },
         "zh-CN": {
           "source_hash": "b1f30a66f5bc7dd087a969dbf1b95a6616a6dcdbcb95b47708134578d2be461c",
-          "target_hash": "81bb911ccead18a2323ae0372ba560e41289246966c89c2053c5d7918df497bb",
+          "target_hash": "e4eb4cdf67f4e47bbeebfadda00efed789be578c81e583ca2562202ccf97f86d",
           "section_hashes": [
             "78de9e425ba5",
             "956e09d8c28f",
@@ -4515,7 +4515,7 @@
         },
         "zh-TW": {
           "source_hash": "b1f30a66f5bc7dd087a969dbf1b95a6616a6dcdbcb95b47708134578d2be461c",
-          "target_hash": "0ab77e9b5919bd8859f8adaa26a24693f00aac491adb5877d422ac9290429239",
+          "target_hash": "6860cd3fc1ee3d83205f9d72c8a8dbcee9ce0f8f81f7fe5ed514eec58381670e",
           "section_hashes": [
             "78de9e425ba5",
             "956e09d8c28f",
@@ -122370,7 +122370,7 @@
         },
         "zh-CN": {
           "source_hash": "46620ef069b2c5c41c4b917f768321cd8564bca39645b29e55f24c75761767fb",
-          "target_hash": "0830762aa061f820ea150ed396aba614fceebacd088830adb487051e5fce4022",
+          "target_hash": "4cd2a248a94c566a0eab301c1ab6d0bd82eacc691b5d99e954247e509fafd072",
           "section_hashes": [
             "c7914887e077",
             "93c63cd7c00b",
@@ -122420,7 +122420,7 @@
         },
         "zh-TW": {
           "source_hash": "46620ef069b2c5c41c4b917f768321cd8564bca39645b29e55f24c75761767fb",
-          "target_hash": "8453367d6572ead479961a4be2af7d5a942134988497abb6b8fbdc18673c6b11",
+          "target_hash": "51a0449f84b58e34b87ebacd710f9881721a6ebf8fea66dd0035e9acad504087",
           "section_hashes": [
             "c7914887e077",
             "93c63cd7c00b",
