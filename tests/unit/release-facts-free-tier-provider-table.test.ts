@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 67 provider rows, 23 public pools and matching signup credits", async () => {
+test("the live catalog publishes 73 provider rows, 26 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -255,9 +255,10 @@ test("the live catalog publishes 67 provider rows, 23 public pools and matching 
   // W07: 58 → 62 provider rows. Uncapped access adds no public pool.
   // W08: 62 → 66 provider rows. Signup credits add no recurring pool.
   // W08z: 66 → 67 provider rows. Z.AI adds no public pool.
-  assert.equal(rows.length, 67);
-  assert.equal(budget.pools.length, 23);
-  assert.equal(tildeRows.length, 23);
+  // W09 adds six rows, including three public pools.
+  assert.equal(rows.length, 73);
+  assert.equal(budget.pools.length, 26);
+  assert.equal(tildeRows.length, 26);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -314,6 +315,12 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
+    "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
+    synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
+    miapi: { before: undefined, after: ["recurring", "~80K", "—", "caution", "1"] },
+    aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
+    infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
+    zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
     anyapi: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
     empiriolabs: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
     "llm-kiwi": { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },

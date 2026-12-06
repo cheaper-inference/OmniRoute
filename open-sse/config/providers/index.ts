@@ -14,6 +14,13 @@ import { cherryinProvider } from "./registry/cherryin/index.ts";
 import { neosantaraProvider } from "./registry/neosantara/index.ts";
 import { amazonNovaProvider } from "./registry/amazon-nova/index.ts";
 import { shengsuanyunProvider } from "./registry/shengsuanyun/index.ts";
+import { synapProvider } from "./registry/synap/index.ts";
+import { beeHeossiProvider } from "./registry/bee-heossi/index.ts";
+import { miapiProvider } from "./registry/miapi/index.ts";
+import { simplellmProvider } from "./registry/simplellm/index.ts";
+import { aihubmixProvider } from "./registry/aihubmix/index.ts";
+import { infronProvider } from "./registry/infron/index.ts";
+import { zroProvider } from "./registry/zro/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -563,6 +570,13 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   neosantara: neosantaraProvider,
   "amazon-nova": amazonNovaProvider,
   shengsuanyun: shengsuanyunProvider,
+  synap: synapProvider,
+  "bee-heossi": beeHeossiProvider,
+  miapi: miapiProvider,
+  simplellm: simplellmProvider,
+  aihubmix: aihubmixProvider,
+  infron: infronProvider,
+  zro: zroProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,

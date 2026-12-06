@@ -146,6 +146,8 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "cherryin",
   "neosantara",
   "shengsuanyun",
+  "aihubmix",
+  "infron",
   "openrouter",
   "synthetic",
   "kilo-gateway",

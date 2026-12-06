@@ -17,7 +17,8 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // W06 adds Meldport and Lucidity: 22 → 24.
   // W07 adds free access without a published token budget.
   // W08 adds uncapped access and signup credits without adding a recurring budget.
-  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 24);
+  // W09 adds Synap, Bee and MIAPI: 24 → 27.
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 27);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
   }
@@ -60,17 +61,18 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // W03c removes api-airforce's 24M request-based estimate.
   // W04 adds 9.9M across three provider budgets.
   // W06 adds 4.92M across two provider budgets.
-  assert.equal(t.providerCount, 24);
-  assert.equal(t.documentedMonthlyTokens, 111_281_000);
+  // W09 adds 3.58M across three provider budgets.
+  assert.equal(t.providerCount, 27);
+  assert.equal(t.documentedMonthlyTokens, 114_861_000);
   assert.equal(typeof t.headline, "string");
-  assert.match(t.headline, /over 111M /);
+  assert.match(t.headline, /over 115M /);
 });
 
 test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const all = computeFreeTierTotals();
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
-  assert.equal(clean.documentedMonthlyTokens, 111_256_000);
-  // W06: 24 legacy provider budgets, minus one ToS-avoid provider.
-  assert.equal(clean.providerCount, 23);
+  assert.equal(clean.documentedMonthlyTokens, 114_836_000);
+  // W09: 27 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 26);
 });

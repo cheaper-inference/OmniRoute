@@ -509,6 +509,9 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   septor: "requests",
   meldport: "tokens",
   lucidity: "requests",
+  synap: "tokens",
+  "bee-heossi": "tokens",
+  miapi: "requests",
   dahl: "tokens",
   regolo: "tokens",
 };
