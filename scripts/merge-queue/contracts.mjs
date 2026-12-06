@@ -118,6 +118,15 @@ export const QUEUE_LANES = Object.freeze(["hotfix", "base-repair"]);
  */
 export const PREFLIGHT_STATUSES = Object.freeze(["queued", "testing", "green", "red", "infra"]);
 
+/** The counters of state.rootHintStats. */
+export const ROOT_HINT_STAT_KEYS = Object.freeze([
+  "reds",
+  "hinted",
+  "culpritNamed",
+  "culpritUnnamed",
+  "namedLanded",
+]);
+
 /** The counters of state.preflightStats, next to its `since` (preflight.countPreflight). */
 export const PREFLIGHT_STAT_KEYS = Object.freeze([
   "started", // runs pushed
@@ -174,6 +183,7 @@ export const EVENT_TYPES = Object.freeze([
   "composition-mismatch", // candidate discarded before blessing; a repeat pauses the queue
   "land-rejected", // base moved (fast-forward push refused) → recompose
   "bisect-split",
+  "root-hint", // deterministic annotations name one to three PRs of a red root batch
   "culprit-found",
   "base-check-started",
   "base-red-paused",
@@ -363,6 +373,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                  set since, each on the tip the one before left, `tip` = the tip
  *                                  the last one left. A PR of the set left alone on `tip` is a
  *                                  culprit without a run (bisect.eliminates); absent otherwise
+ * @property {{named: number[], checks: string[], applied: boolean}} [rootHint] root attribution
  * @property {string[]} [rootRedChecks] config.parallel and config.flakyReruns only: the jobs (full
  *                                  names, shard suffix kept) of config.confirmedRetryChecks the root
  *                                  batch failed after the re-run of its failed jobs, or with an M11
@@ -491,6 +502,9 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {string} [sha]
  * @property {string} [detail]
  * @property {string} [url]     run / issue / PR link
+ * @property {number[]} [named]  "root-hint": the PR numbers named by the annotations
+ * @property {string[]} [checks]  "root-hint": the deterministic checks that named them
+ * @property {string[]} [paths]  "root-hint": the annotated files that named them
  * @property {Object<string, string>} [labeledAt]  "batch-started" only: PR number → ISO time of
  *                              its approving label (label→merge metrics on the dashboard)
  *
@@ -565,6 +579,17 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {boolean} [afterRed]      queued and testing only: the head's last verdict was red and
  *                                     an approver labeled it again; a green of this run counts
  *                                     as a false red
+ */
+
+/**
+ * @typedef {object} RootHintStats
+ * @property {string} since
+ * @property {true|"shadow"} [mode] identifies the configuration value that opened this period
+ * @property {number} reds
+ * @property {number} hinted
+ * @property {number} culpritNamed
+ * @property {number} culpritUnnamed
+ * @property {number} namedLanded
  */
 
 /**
@@ -690,6 +715,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       PREFLIGHT_LIMIT entries. Absent without the option and in
  *                                       documents written before it existed (older code ignores it
  *                                       and carries it along, and its cleanup deletes the refs)
+ * @property {RootHintStats} [rootHintStats]  counters since the root-hint mode was enabled
  * @property {PreflightStats} [preflightStats]  config.preflight only: the counters of the
  *                                       pre-admission; absent until the first one (older code
  *                                       ignores it and carries it along)
@@ -867,6 +893,9 @@ const EVENT_FIELD_CHECKS = Object.freeze({
   suspects: (v) => Array.isArray(v) && v.every(isSuspect),
   head: (v) => typeof v === "string" && SHA_RE.test(v),
   outcome: isName,
+  named: isPrNumberList,
+  checks: isStringList,
+  paths: isStringList,
 });
 
 /**
@@ -983,6 +1012,15 @@ function isNameList(list) {
   return Array.isArray(list) && list.length > 0 && list.every(nonEmptyName);
 }
 
+function isRootHint(hint) {
+  return (
+    isRecord(hint) &&
+    isPrNumberList(hint.named) &&
+    isStringList(hint.checks) &&
+    isFlag(hint.applied)
+  );
+}
+
 function isCandidateRecord(c) {
   return (
     isRecord(c) &&
@@ -1015,6 +1053,9 @@ function roundErrors(state) {
     }
     if (r.bisect.redProof !== undefined && !isRedProof(r.bisect.redProof)) {
       errors.push("round.bisect.redProof");
+    }
+    if (r.bisect.rootHint !== undefined && !isRootHint(r.bisect.rootHint)) {
+      errors.push("round.bisect.rootHint");
     }
     if (r.bisect.rootRedChecks !== undefined && !isNameList(r.bisect.rootRedChecks)) {
       errors.push("round.bisect.rootRedChecks");
@@ -1295,6 +1336,12 @@ export function validateState(state) {
   if (state.inFlight?.bisect?.redProof !== undefined) {
     if (!isRedProof(state.inFlight.bisect.redProof)) errors.push("inFlight.bisect.redProof");
   }
+  if (
+    state.inFlight?.bisect?.rootHint !== undefined &&
+    !isRootHint(state.inFlight.bisect.rootHint)
+  ) {
+    errors.push("inFlight.bisect.rootHint");
+  }
   if (state.inFlight?.bisect?.rootRedChecks !== undefined) {
     if (!isNameList(state.inFlight.bisect.rootRedChecks)) {
       errors.push("inFlight.bisect.rootRedChecks");
@@ -1381,6 +1428,7 @@ export function validateState(state) {
   if (state.preflightStats !== undefined) {
     errors.push(...preflightStatsErrors(state.preflightStats));
   }
+  if (state.rootHintStats !== undefined) errors.push(...rootHintStatsErrors(state.rootHintStats));
   if (!isIso(state.updatedAt)) errors.push("updatedAt");
   return errors;
 }
@@ -1431,6 +1479,18 @@ function preflightErrors(map) {
     for (const [field, valid] of Object.entries(PREFLIGHT_OPTIONAL_FIELDS)) {
       if (entry[field] !== undefined && !valid(entry[field])) errors.push(`${at}.${field}`);
     }
+  }
+  return errors;
+}
+
+function rootHintStatsErrors(stats) {
+  if (!isRecord(stats)) return ["rootHintStats"];
+  const errors = isIso(stats.since) ? [] : ["rootHintStats.since"];
+  if (stats.mode !== undefined && !isFlag(stats.mode) && !isName(stats.mode)) {
+    errors.push("rootHintStats.mode");
+  }
+  for (const key of ROOT_HINT_STAT_KEYS) {
+    if (!isCount(stats[key])) errors.push(`rootHintStats.${key}`);
   }
   return errors;
 }

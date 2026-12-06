@@ -437,6 +437,41 @@ export function suspectLast(bisect, suspect) {
   return copy;
 }
 
+/**
+ * The PRs of a red root batch that the failed deterministic checks' annotations name.
+ * @param {{annotations: {check: string, path?: string}[], checks: string[],
+ *          prs: {n: number, files: string[]}[]}} input
+ * @returns {{named: number[], paths: string[]}}
+ */
+export function rootHint({ annotations, checks, prs }) {
+  const deterministic = new Set(checks);
+  const paths = new Set(
+    annotations
+      .filter(({ check, path }) => deterministic.has(check) && typeof path === "string" && path)
+      .map(({ path }) => path)
+  );
+  const owners = prs.filter(({ files }) => files.some((path) => paths.has(path)));
+  if (!owners.length || owners.length > 3) return { named: [], paths: [] };
+  const owned = new Set(owners.flatMap(({ files }) => files));
+  return { named: owners.map(({ n }) => n), paths: [...paths].filter((path) => owned.has(path)) };
+}
+
+/**
+ * Test the first segment's unnamed PRs together, then its named PRs alone in batch order.
+ * @param {BisectState} bisect
+ * @param {number[]} named
+ * @returns {BisectState}
+ */
+export function namedLast(bisect, named) {
+  const [range, ...waiting] = bisect.segments;
+  const namedSet = new Set(named);
+  const rest = range.filter((pr) => !namedSet.has(pr.n));
+  const singletons = range.filter((pr) => namedSet.has(pr.n)).map((pr) => [pr]);
+  const copy = { ...bisect, segments: [...(rest.length ? [rest] : []), ...singletons, ...waiting] };
+  delete copy.knownRed;
+  return copy;
+}
+
 /** True when `prs` is exactly the set `knownRed` names (same PRs, same order). */
 export function isKnownRed(knownRed, prs) {
   return (

@@ -139,6 +139,7 @@ const ConfigSchema = z
         secondSignal: z.boolean().optional(),
         elimination: z.boolean().optional(),
         suspectFirst: z.boolean().optional(),
+        rootHint: z.union([z.boolean(), z.literal("shadow")]).optional(),
         // optional: minutes between the full reads that let a stacked chain grow (none: no such read)
         stackReadMinutes: z.number().int().min(1).optional(),
       })
@@ -1008,4 +1009,25 @@ for (const [name, mutate] of Object.entries(MUTATIONS)) {
 
 test("non-object configs are rejected", () => {
   for (const value of [null, [], "x", 1]) assert.equal(validateConfig(value).ok, false);
+});
+
+test("parallel.rootHint accepts false, shadow or true and needs prefixes above one when enabled", () => {
+  for (const rootHint of [false, "shadow", true]) {
+    const result = validateConfig({ ...raw, parallel: { prefixes: 3, rootHint } });
+    assert.equal(result.ok, true);
+    assert.equal(result.config.parallel.rootHint, rootHint);
+  }
+  assert.equal(validateConfig({ ...raw, parallel: { prefixes: 1, rootHint: false } }).ok, true);
+  for (const rootHint of ["shadow", true]) {
+    assert.match(
+      validateConfig({ ...raw, parallel: { prefixes: 1, rootHint } }).errors.join(),
+      /parallel.rootHint.*prefixes/
+    );
+  }
+  for (const rootHint of ["true", 0, null]) {
+    assert.match(
+      validateConfig({ ...raw, parallel: { prefixes: 3, rootHint } }).errors.join(),
+      /parallel.rootHint.*expected/
+    );
+  }
 });

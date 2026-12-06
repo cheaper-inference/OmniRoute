@@ -733,3 +733,31 @@ test("workflowRunIdOfJobUrl reads the run id of a job's html_url, and nothing el
     assert.equal(workflowRunIdOfJobUrl(url), null, String(url));
   }
 });
+
+test("root-hint event and optional state fields validate by shape", () => {
+  const base = "release/v3.8.56";
+  const state = initialState(base, NOW);
+  state.rootHintStats = {
+    since: NOW,
+    reds: 0,
+    hinted: 2,
+    culpritNamed: 0,
+    culpritUnnamed: 0,
+    namedLanded: 0,
+  };
+  const fields = {
+    batchId: "b1",
+    prs: [1, 2],
+    named: [3],
+    checks: ["Static"],
+    paths: ["src/a.ts"],
+  };
+  state.history.push({ type: "root-hint", at: NOW, ...fields });
+  // Validation does not prove attribution, correlate counters, or require a new field on old states.
+  assert.deepEqual(validateState(initialState(base, NOW)), []);
+  assert.deepEqual(validateState(state), []);
+  const bad = structuredClone(state);
+  bad.history[0].paths = [42];
+  bad.rootHintStats.culpritNamed = -1;
+  assert.deepEqual(validateState(bad).sort(), ["history[]", "rootHintStats.culpritNamed"]);
+});
