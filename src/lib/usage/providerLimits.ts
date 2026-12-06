@@ -50,6 +50,7 @@ import { supportsProviderQuota } from "@/shared/utils/providerQuotaVisibility";
 import { mergeProviderLimitsCacheEntry, toProviderLimitsCacheEntry } from "./providerLimitsCache";
 import { getCredentialRefreshExecutor } from "@omniroute/open-sse/executors/credential.ts";
 import { getUsageForProvider } from "@omniroute/open-sse/services/usage.ts";
+import { getCodexAppServerUsageAccountKey } from "@omniroute/open-sse/services/usage/codexAppServer.ts";
 import {
   fetchAndSeedClaudeResetCreditUsage,
   withClaudeResetCreditCount,
@@ -1043,6 +1044,7 @@ async function fetchLiveProviderLimitsWithOptions(
   usage: JsonRecord;
   codexFence?: CodexConnectionFence | null;
   appServerBinding?: string;
+  appServerAccountKey?: string;
 }> {
   let connection = (await getProviderConnectionById(
     connectionId
@@ -1059,7 +1061,12 @@ async function fetchLiveProviderLimitsWithOptions(
     const appServerBinding = codexAppServerQuotaBinding(connection);
     const usage = await getUsageForProvider(connection as unknown as JsonRecord, options);
     assertAppServerQuotaBindingCurrent(connectionId, appServerBinding);
-    return { connection, usage: usage as JsonRecord, appServerBinding };
+    return {
+      connection,
+      usage: usage as JsonRecord,
+      appServerBinding,
+      appServerAccountKey: getCodexAppServerUsageAccountKey(usage),
+    };
   }
 
   if (connection.authType !== "oauth") {
@@ -1285,6 +1292,46 @@ function cacheReadObservedAt(
   return timedProvider && usage._stale !== true ? readStartedAt : undefined;
 }
 
+// An error-only read must not replace the last usable balance or publish a stale Claude count.
+function serveQuotaAfterReadFailure(
+  connection: ProviderConnectionLike,
+  usage: JsonRecord,
+  newCache: ProviderLimitsCacheEntry,
+  previous: ProviderLimitsCacheEntry
+) {
+  const connectionId = connection.id;
+  if (previous.resetCreditRedemptionPending)
+    return { connection, usage: { ...previous }, cache: previous };
+  // Claude's banked count lives in the list-seeded memo (already on `usage` when known),
+  // so a cached count — e.g. from before a redeem — must not come back through here.
+  const isClaude = connection.provider === "claude";
+  const bankedResetCredits = isClaude ? newCache.bankedResetCredits : previous.bankedResetCredits;
+  let served = previous;
+  if (isClaude && previous.bankedResetCredits !== bankedResetCredits) {
+    const { bankedResetCredits: _cached, ...rest } = previous;
+    served = setProviderLimitsCache(
+      connectionId,
+      bankedResetCredits === undefined ? rest : { ...rest, bankedResetCredits }
+    );
+  }
+  const staleUsage: JsonRecord = {
+    ...usage,
+    quotas: previous.quotas,
+    modelQuotas: previous.modelQuotas,
+    plan: previous.plan ?? usage.plan ?? null,
+    bankedResetCredits,
+    paidCredits: previous.paidCredits,
+    resetCreditRedemptionAvailable: previous.resetCreditRedemptionAvailable,
+    billing: previous.billing,
+    message: null,
+    _stale: true,
+    _staleSince: previous.fetchedAt,
+    _staleReason: newCache.message,
+  };
+  if (bankedResetCredits === undefined) delete staleUsage.bankedResetCredits;
+  return { connection, usage: staleUsage, cache: served };
+}
+
 export async function fetchAndPersistProviderLimits(
   connectionId: string,
   source: SyncSource = "manual",
@@ -1297,7 +1344,7 @@ export async function fetchAndPersistProviderLimits(
   // Conservative observation ordering: a slow usage poll must not outrank
   // inference evidence accepted while that poll was in flight.
   const readStartedAt = new Date().toISOString();
-  const { connection, usage, codexFence, appServerBinding } =
+  const { connection, usage, codexFence, appServerBinding, appServerAccountKey } =
     await fetchLiveProviderLimitsWithOptions(connectionId, {
       forceRefresh: source === "manual",
       allowRotatingRefresh: opts.allowRotatingRefresh,
@@ -1313,43 +1360,17 @@ export async function fetchAndPersistProviderLimits(
     const previous = getProviderLimitsCache(connectionId);
     const cache = mergeProviderLimitsCacheEntry(connection.provider, newCache, previous);
 
-    // Don't persist error-only entries (429 etc.) — would wipe prior good cache.
-    // Serve the prior entry instead; only successful fetches update the cache.
     if (cache === previous && newCache.message) {
-      // Claude's banked count lives in the list-seeded memo (already on `usage` when known),
-      // so a cached count — e.g. from before a redeem — must not come back through here.
-      const isClaude = connection.provider === "claude";
-      const bankedResetCredits = isClaude
-        ? newCache.bankedResetCredits
-        : previous.bankedResetCredits;
-      let served = previous;
-      if (isClaude && previous.bankedResetCredits !== bankedResetCredits) {
-        const { bankedResetCredits: _cached, ...rest } = previous;
-        served = setProviderLimitsCache(
-          connectionId,
-          bankedResetCredits === undefined ? rest : { ...rest, bankedResetCredits }
-        );
-      }
-      const staleUsage: JsonRecord = {
-        ...usage,
-        quotas: previous.quotas,
-        modelQuotas: previous.modelQuotas,
-        plan: previous.plan ?? usage.plan ?? null,
-        bankedResetCredits,
-        paidCredits: previous.paidCredits,
-        resetCreditRedemptionAvailable: previous.resetCreditRedemptionAvailable,
-        billing: previous.billing,
-        message: null,
-        _stale: true,
-        _staleSince: previous.fetchedAt,
-        _staleReason: newCache.message,
-      };
-      if (bankedResetCredits === undefined) delete staleUsage.bankedResetCredits;
-      return { connection, usage: staleUsage, cache: served };
+      return serveQuotaAfterReadFailure(connection, usage, newCache, previous);
     }
 
     const mergedUsage = cache.billing ? { ...usage, billing: cache.billing } : usage;
-    const stored = setProviderLimitsCache(connectionId, cache, appServerBinding);
+    const stored = setProviderLimitsCache(
+      connectionId,
+      cache,
+      appServerBinding,
+      appServerAccountKey
+    );
     if (
       typeof stored.resetCreditRedemptionAvailable === "boolean" ||
       typeof cache.resetCreditRedemptionAvailable === "boolean"
@@ -1378,19 +1399,17 @@ async function fetchUsageCacheForSync(connection: ProviderConnectionLike, source
   const forceRefresh =
     source === "manual" || shouldRefreshProviderLimitsCache(connection, existingCache || undefined);
   const readStartedAt = new Date().toISOString();
-  const { usage, codexFence, appServerBinding } = await fetchLiveProviderLimitsWithOptions(
-    connection.id,
-    {
+  const { usage, codexFence, appServerBinding, appServerAccountKey } =
+    await fetchLiveProviderLimitsWithOptions(connection.id, {
       forceRefresh,
-    }
-  );
+    });
   const nextCache = toProviderLimitsCacheEntry(
     usage,
     source,
     cacheReadObservedAt(connection, usage, readStartedAt)
   );
   const cache = mergeProviderLimitsCacheEntry(connection.provider, nextCache, existingCache);
-  return { connectionId: connection.id, cache, codexFence, appServerBinding };
+  return { connectionId: connection.id, cache, codexFence, appServerBinding, appServerAccountKey };
 }
 
 export async function syncAllProviderLimits(
@@ -1416,13 +1435,19 @@ export async function syncAllProviderLimits(
 
   const recordResult = (connectionId: string, result: PromiseSettledResult<FetchedLimitsCache>) => {
     if (result.status === "fulfilled") {
-      const { cache, codexFence, appServerBinding } = result.value;
+      const { cache, codexFence, appServerBinding, appServerAccountKey } = result.value;
       const previous = getProviderLimitsCache(connectionId);
       if (cache === previous) {
         caches[connectionId] = cache;
         return;
       }
-      cacheEntries.push({ connectionId, entry: cache, codexFence, appServerBinding });
+      cacheEntries.push({
+        connectionId,
+        entry: cache,
+        codexFence,
+        appServerBinding,
+        appServerAccountKey,
+      });
       caches[connectionId] = cache;
       return;
     }

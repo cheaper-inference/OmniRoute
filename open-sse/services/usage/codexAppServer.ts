@@ -13,6 +13,22 @@ const TIMEOUT_MS = 8_000;
 // The daemon's upstream redemption request can take up to 10 seconds.
 const CONSUME_TIMEOUT_MS = 12_000;
 type JsonRecord = Record<string, unknown>;
+const quotaAccountKeys = new WeakMap<object, string>();
+
+// Keep account evidence off objects serialized to the dashboard or public API.
+export function getCodexAppServerUsageAccountKey(usage: unknown): string | undefined {
+  return usage && typeof usage === "object" ? quotaAccountKeys.get(usage) : undefined;
+}
+
+function quotaAccountKey(config: CodexAppServerConfig, accountId: unknown): string | undefined {
+  if (typeof accountId !== "string" || !accountId) return undefined;
+  return opaqueTokenFingerprint(
+    JSON.stringify(["app-server-quota-account", config.url, accountId]),
+    {
+      key: config.token,
+    }
+  );
+}
 
 export class CodexAppServerQuotaError extends Error {
   constructor(
@@ -132,7 +148,10 @@ function resetCreditCount(summary: JsonRecord): number | undefined {
   return typeof count === "number" && Number.isSafeInteger(count) && count >= 0 ? count : undefined;
 }
 
-function normalizeUsage({ snapshot, fetchedAt }: Awaited<ReturnType<typeof readQuotaSnapshot>>) {
+function normalizeUsage(
+  { snapshot, fetchedAt }: Awaited<ReturnType<typeof readQuotaSnapshot>>,
+  config: CodexAppServerConfig
+) {
   const buckets = asRecord(snapshot.rateLimitsByLimitId);
   const mainLimit = asRecord(buckets.codex ?? snapshot.rateLimits);
   const additionalRateLimits = Object.entries(buckets)
@@ -141,7 +160,7 @@ function normalizeUsage({ snapshot, fetchedAt }: Awaited<ReturnType<typeof readQ
       const limit = asRecord(value);
       return { limitId: id, limitName: limit.limitName, rateLimit: normalizedLimit(limit) };
     });
-  return {
+  const usage = {
     plan: typeof mainLimit.planType === "string" ? mainLimit.planType : null,
     fetchedAt,
     ordinaryUsageAllowed:
@@ -157,6 +176,9 @@ function normalizeUsage({ snapshot, fetchedAt }: Awaited<ReturnType<typeof readQ
       rateLimitReachedType: mainLimit.rateLimitReachedType,
     }),
   };
+  const key = quotaAccountKey(config, snapshot.accountId);
+  if (key) quotaAccountKeys.set(usage, key);
+  return usage;
 }
 
 function timestamp(value: unknown): string | null {
@@ -205,8 +227,8 @@ function selectionToken(
 
 export async function getCodexAppServerUsage(providerSpecificData: unknown) {
   try {
-    return await withQuotaClient(providerSpecificData, async (client) =>
-      normalizeUsage(await readQuotaSnapshot(client))
+    return await withQuotaClient(providerSpecificData, async (client, config) =>
+      normalizeUsage(await readQuotaSnapshot(client), config)
     );
   } catch (error) {
     return {
@@ -255,10 +277,14 @@ function consumeOutcome(result: JsonRecord) {
   throw unavailable();
 }
 
-async function refreshMatchingUsage(client: CodexAppServerClient, accountId: unknown) {
+async function refreshMatchingUsage(
+  client: CodexAppServerClient,
+  config: CodexAppServerConfig,
+  accountId: unknown
+) {
   try {
     const refreshed = await readQuotaSnapshot(client);
-    if (refreshed.snapshot.accountId === accountId) return normalizeUsage(refreshed);
+    if (refreshed.snapshot.accountId === accountId) return normalizeUsage(refreshed, config);
   } catch (error) {
     if (!(error instanceof CodexAppServerQuotaError)) throw error;
   }
@@ -267,6 +293,7 @@ async function refreshMatchingUsage(client: CodexAppServerClient, accountId: unk
 
 async function redeemSelectedCredit(
   client: CodexAppServerClient,
+  config: CodexAppServerConfig,
   accountId: unknown,
   creditId: string,
   idempotencyKey: string
@@ -283,7 +310,7 @@ async function redeemSelectedCredit(
       throw error;
     }
     // The daemon may already have committed the reset. Refresh without sending another consume.
-    const usage = await refreshMatchingUsage(client, accountId);
+    const usage = await refreshMatchingUsage(client, config, accountId);
     throw new CodexAppServerQuotaError(
       502,
       "codex_app_server_reset_unconfirmed",
@@ -305,24 +332,24 @@ export async function consumeCodexAppServerResetCredit(
     const selected = eligibleCredits(snapshot).find(
       (credit) => selectionToken(config, connectionId, snapshot.accountId, credit.id) === creditId
     );
-    if (!selected) {
+    const accountKey = quotaAccountKey(config, snapshot.accountId);
+    if (!selected || !accountKey) {
       throw new CodexAppServerQuotaError(
         409,
         "selected_credit_unavailable",
         "The selected Codex reset credit is no longer available for this account.",
-        normalizeUsage(observation)
+        normalizeUsage(observation, config)
       );
     }
     const outcome = await redeemSelectedCredit(
       client,
+      config,
       snapshot.accountId,
       selected.id,
       idempotencyKey
     );
     const confirmedAt = new Date().toISOString();
-    const usage = await refreshMatchingUsage(client, snapshot.accountId);
-    return usage
-      ? { outcome, usage, appServerCacheFloorAt: usage.fetchedAt }
-      : { outcome, refreshPending: true, appServerCacheFloorAt: confirmedAt };
+    const usage = await refreshMatchingUsage(client, config, snapshot.accountId);
+    return { outcome, usage, confirmedAt, accountKey, selectionObservedAt: observation.fetchedAt };
   });
 }

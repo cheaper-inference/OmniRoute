@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -40,12 +40,25 @@ vi.mock("@/app/(dashboard)/dashboard/usage/components/ProviderLimits/QuotaCardGr
     onOpenResetCredits,
   }: {
     connections: Array<{ provider: string }>;
-    quotaData: Record<string, { raw: { bankedResetCredits: number; fetchedAt: string } }>;
+    quotaData: Record<
+      string,
+      {
+        raw: {
+          bankedResetCredits?: number;
+          fetchedAt: string;
+          resetCreditRedemptionPending?: true;
+        };
+      }
+    >;
     onRefresh: (connectionId: string, providerId: string) => void;
     onOpenResetCredits: (connectionId: string, providerId: string) => void;
   }) => (
     <>
-      <output aria-label="Credit count">{quotaData[id]?.raw.bankedResetCredits}</output>
+      <output aria-label="Credit count">
+        {quotaData[id]?.raw.resetCreditRedemptionPending === true
+          ? "Pending"
+          : quotaData[id]?.raw.bankedResetCredits}
+      </output>
       <output aria-label="Observed at">{quotaData[id]?.raw.fetchedAt}</output>
       <button onClick={() => onOpenResetCredits(id, connections[0].provider)}>
         Open reset credits
@@ -75,19 +88,26 @@ function snapshot(fetchedAt: string, bankedResetCredits: number, source = "manua
 }
 
 const initialUsage = snapshot(oldTime, 2);
+const pendingUsage = {
+  ...snapshot(resetTime, 2),
+  bankedResetCredits: undefined,
+  resetCreditRedemptionAvailable: false,
+  resetCreditRedemptionPending: true,
+};
 
 function mockUsageRequests(
   post: object | Promise<object>,
   status = 200,
   account = connection,
-  readUsage: () => object = () => initialUsage
+  readUsage: () => object = () => initialUsage,
+  readCache: () => object = () => initialUsage
 ) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string, options?: RequestInit) => {
       if (input === "/api/providers/client") return Response.json({ connections: [account] });
       if (input === "/api/usage/provider-limits")
-        return Response.json({ caches: { [id]: initialUsage } });
+        return Response.json({ caches: { [id]: readCache() } });
       if (input === `/api/usage/${id}`) return Response.json(readUsage());
       if (input === "/api/usage/codex-reset-credit" && options?.method === "POST") {
         return Response.json(await post, { status });
@@ -108,7 +128,7 @@ async function click(name: string) {
   await act(async () => fireEvent.click(button));
 }
 
-function expectSnapshot(count: number, fetchedAt: string) {
+function expectSnapshot(count: number | "Pending", fetchedAt: string) {
   expect(screen.getByLabelText("Credit count").textContent).toBe(String(count));
   expect(screen.getByLabelText("Observed at").textContent).toBe(fetchedAt);
 }
@@ -167,6 +187,51 @@ describe("App Server reset-credit quota refresh", () => {
     expectSnapshot(count, oldTime);
     act(() => polling.apply([connection], { [id]: snapshot(nextTime, 0) }));
     expectSnapshot(0, nextTime);
+  });
+
+  it("keeps a persisted pending balance on reload, in a second tab, and across delayed polls", async () => {
+    let cached: object = initialUsage;
+    mockUsageRequests(
+      { outcome: "reset", refreshPending: true, appServerCacheFloorAt: resetTime },
+      200,
+      connection,
+      () => cached,
+      () => cached
+    );
+    const firstTab = render(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        <ProviderLimits />
+      </NextIntlClientProvider>
+    );
+    await click("Open reset credits");
+    expectSnapshot(2, oldTime);
+    await click("Redeem credit");
+    cached = pendingUsage;
+    act(() => polling.apply([connection], { [id]: pendingUsage }));
+    expectSnapshot("Pending", resetTime);
+
+    const secondTab = render(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        <ProviderLimits />
+      </NextIntlClientProvider>
+    );
+    const secondTabCredit = await within(secondTab.container).findByLabelText("Credit count");
+    await waitFor(() => expect(secondTabCredit.textContent).toBe("Pending"));
+    act(() => polling.apply([connection], { [id]: snapshot(resetTime, 2) }));
+    expect(secondTabCredit.textContent).toBe("Pending");
+    firstTab.unmount();
+    act(() => polling.apply([connection], { [id]: snapshot(nextTime, 0) }));
+    expectSnapshot(0, nextTime);
+
+    secondTab.unmount();
+    const reloaded = render(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        <ProviderLimits />
+      </NextIntlClientProvider>
+    );
+    await waitFor(() =>
+      expect(reloaded.getByLabelText("Credit count").textContent).toBe("Pending")
+    );
   });
 
   it("resumes OAuth projection only after a newer direct legacy Codex observation", async () => {

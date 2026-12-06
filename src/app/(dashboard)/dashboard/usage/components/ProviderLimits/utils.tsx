@@ -417,6 +417,7 @@ interface QuotaObservation {
   fetchedAt?: string | null;
   source?: string | null;
   resetCreditRedemptionAvailable?: boolean;
+  resetCreditRedemptionPending?: true;
   oauthUsageFetchedAt?: string | null;
 }
 
@@ -487,7 +488,10 @@ function getFreshQuotaObservationTime(
       : fetchedAt;
   if (!Number.isFinite(fetchedAt) || observedAt > fetchedAt) return null;
   const mustBeNewer = floor.pending || changedTransport;
-  const fresh = mustBeNewer ? observedAt > floor.fetchedAt : fetchedAt >= floor.fetchedAt;
+  const stillPending =
+    floor.pending && usage.resetCreditRedemptionPending === true && !changedTransport;
+  const fresh =
+    mustBeNewer && !stillPending ? observedAt > floor.fetchedAt : fetchedAt >= floor.fetchedAt;
   return fresh ? fetchedAt : null;
 }
 
@@ -504,7 +508,12 @@ export function acceptQuotaObservation(
       typeof usage?.resetCreditRedemptionAvailable === "boolean" &&
       usage.source !== "upstream-response"
     ) {
-      recordAppServerCacheFloor(floors, connectionId, usage.fetchedAt ?? "", false);
+      recordAppServerCacheFloor(
+        floors,
+        connectionId,
+        usage.fetchedAt ?? "",
+        usage.resetCreditRedemptionPending === true
+      );
     }
     return true;
   }
@@ -513,7 +522,11 @@ export function acceptQuotaObservation(
   if (!transport) return false;
   const fetchedAt = getFreshQuotaObservationTime(usage, floor, transport);
   if (fetchedAt === null) return false;
-  floors.set(connectionId, { fetchedAt, pending: false, transport });
+  floors.set(connectionId, {
+    fetchedAt,
+    pending: usage.resetCreditRedemptionPending === true,
+    transport,
+  });
   return true;
 }
 

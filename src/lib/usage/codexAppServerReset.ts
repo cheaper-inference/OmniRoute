@@ -3,7 +3,12 @@ import {
   clearCodexAccountCooldown,
   releaseRecoveredAccountGate,
 } from "@/lib/db/providers/codexAccountRecovery";
-import { APP_SERVER_RESET_CACHE_SOURCE, setProviderLimitsCache } from "@/lib/db/providerLimits";
+import {
+  APP_SERVER_RESET_CACHE_SOURCE,
+  markAppServerResetCreditPending,
+  setProviderLimitsCache,
+  type ProviderLimitsCacheEntry,
+} from "@/lib/db/providerLimits";
 import {
   captureCodexConnectionFence,
   runWithCodexConnectionFence,
@@ -20,6 +25,7 @@ import { PROVIDER_ERROR_TYPES } from "@omniroute/open-sse/services/errorClassifi
 import {
   CodexAppServerQuotaError,
   consumeCodexAppServerResetCredit,
+  getCodexAppServerUsageAccountKey,
 } from "@omniroute/open-sse/services/usage/codexAppServer.ts";
 import { toProviderLimitsCacheEntry } from "./providerLimitsCache";
 
@@ -139,20 +145,52 @@ async function recoverObservedCooldown(current: Connection, evidence: ResetEvide
   await recoverParentCooldown(current, evidence);
 }
 
-async function applyMatchedUsage(evidence: ResetEvidence, usage: Usage, recover: boolean) {
-  let published = false;
+type ResetResult = Awaited<ReturnType<typeof consumeCodexAppServerResetCredit>>;
+
+function persistPendingReset(
+  evidence: ResetEvidence,
+  result: ResetResult,
+  partialReading?: ProviderLimitsCacheEntry
+) {
+  if (!evidence.binding) return null;
+  const identity = { daemonBinding: evidence.binding, accountKey: result.accountKey };
+  return runWithCodexConnectionFence(evidence.fence, () =>
+    markAppServerResetCreditPending(
+      evidence.connectionId,
+      identity,
+      result.selectionObservedAt,
+      result.confirmedAt,
+      partialReading
+    )
+  );
+}
+
+function storeMatchedUsage(evidence: ResetEvidence, usage: Usage, reset?: ResetResult) {
+  const entry = toProviderLimitsCacheEntry(usage, APP_SERVER_RESET_CACHE_SOURCE, usage.fetchedAt);
+  if (reset && entry.bankedResetCredits === undefined) {
+    return persistPendingReset(evidence, reset, entry);
+  }
+  return runWithCodexConnectionFence(evidence.fence, () =>
+    setProviderLimitsCache(
+      evidence.connectionId,
+      entry,
+      evidence.binding,
+      getCodexAppServerUsageAccountKey(usage)
+    )
+  );
+}
+
+async function applyMatchedUsage(evidence: ResetEvidence, usage: Usage, reset?: ResetResult) {
+  let published: ProviderLimitsCacheEntry | null = null;
   try {
     const current = await readMatchingConnection(evidence);
-    if (!current) return false;
-    const stored = runWithCodexConnectionFence(evidence.fence, () =>
-      setProviderLimitsCache(
-        evidence.connectionId,
-        toProviderLimitsCacheEntry(usage, APP_SERVER_RESET_CACHE_SOURCE, usage.fetchedAt),
-        evidence.binding
-      )
-    );
-    published = true;
-    if (recover && stored.fetchedAt === usage.fetchedAt) {
+    if (!current) return null;
+    published = storeMatchedUsage(evidence, usage, reset);
+    if (
+      reset?.outcome === "reset" &&
+      usage.ordinaryUsageAllowed === true &&
+      published?.fetchedAt === usage.fetchedAt
+    ) {
       await recoverObservedCooldown(current, evidence);
     }
   } catch {
@@ -166,11 +204,26 @@ async function handleAppServerResetError(evidence: ResetEvidence, error: unknown
   if (!(error instanceof CodexAppServerQuotaError) || !error.usage) throw error;
   const sameConnection =
     error.code === "codex_app_server_reset_unconfirmed"
-      ? await applyMatchedUsage(evidence, error.usage, false)
+      ? await applyMatchedUsage(evidence, error.usage)
       : await readMatchingConnection(evidence);
   throw sameConnection
     ? error
     : new CodexAppServerQuotaError(error.status, error.code, error.message);
+}
+
+function publishPendingReset(evidence: ResetEvidence, result: ResetResult) {
+  const fallback = {
+    outcome: result.outcome,
+    refreshPending: true,
+    appServerCacheFloorAt: result.confirmedAt,
+  };
+  try {
+    const usage = persistPendingReset(evidence, result);
+    return usage ? { ...fallback, usage, appServerCacheFloorAt: usage.fetchedAt } : fallback;
+  } catch {
+    console.warn("[Codex App Server] Could not update local state after checking the reset.");
+    return fallback;
+  }
 }
 
 export async function redeemCodexAppServerResetCredit(
@@ -187,19 +240,19 @@ export async function redeemCodexAppServerResetCredit(
       idempotencyKey,
       creditId
     );
-    if (!result.usage) return result;
-    const published = await applyMatchedUsage(
-      evidence,
-      result.usage,
-      result.outcome === "reset" && result.usage.ordinaryUsageAllowed === true
-    );
-    return published
-      ? result
-      : {
-          outcome: result.outcome,
-          refreshPending: true,
-          appServerCacheFloorAt: result.appServerCacheFloorAt,
-        };
+    const { outcome, usage } = result;
+    if (!usage) return publishPendingReset(evidence, result);
+    const stored = await applyMatchedUsage(evidence, usage, result);
+    if (!stored) return publishPendingReset(evidence, result);
+    return {
+      outcome,
+      usage:
+        stored.fetchedAt === usage.fetchedAt && !stored.resetCreditRedemptionPending
+          ? usage
+          : stored,
+      appServerCacheFloorAt: stored.fetchedAt,
+      ...(stored.resetCreditRedemptionPending ? { refreshPending: true } : {}),
+    };
   } catch (error) {
     return handleAppServerResetError(evidence, error);
   }

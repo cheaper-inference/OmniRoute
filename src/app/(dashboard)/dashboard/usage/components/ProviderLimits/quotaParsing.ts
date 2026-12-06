@@ -232,7 +232,7 @@ function parseAntigravity(data: any) {
     .filter(Boolean);
 }
 
-function buildBankedResetCreditsQuota(count: number) {
+function buildBankedResetCreditsQuota(count?: number) {
   return {
     name: "banked_reset_credits",
     used: 0,
@@ -243,6 +243,7 @@ function buildBankedResetCreditsQuota(count: number) {
     isResetCredits: true,
     remainingPercentage: 100,
     creditCount: count,
+    ...(count === undefined ? { resetCreditRedemptionPending: true } : {}),
   };
 }
 
@@ -254,9 +255,13 @@ function parseCodex(data: any) {
     })
   );
 
-  const bankedResetCredits = Number(data?.bankedResetCredits);
-  if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
-    quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+  if (data?.resetCreditRedemptionPending === true) {
+    quotas.push(buildBankedResetCreditsQuota());
+  } else {
+    const bankedResetCredits = Number(data?.bankedResetCredits);
+    if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
+      quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+    }
   }
 
   return quotas;

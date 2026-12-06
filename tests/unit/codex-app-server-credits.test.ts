@@ -28,6 +28,7 @@ const { codexAppServerQuotaBinding } =
 const { createApiKey } = await import("../../src/lib/db/apiKeys.ts");
 const { updateSettings } = await import("../../src/lib/db/settings.ts");
 const { GET: readUsage } = await import("../../src/app/api/usage/[connectionId]/route.ts");
+const { GET: readCachedQuota } = await import("../../src/app/api/usage/provider-limits/route.ts");
 const { __setCodexWebSocketTransportForTesting } =
   await import("../../open-sse/executors/codex.ts");
 const { supportsProviderQuota } = await import("../../src/shared/utils/providerQuotaVisibility.ts");
@@ -93,21 +94,24 @@ function mockDaemon(read: () => unknown, consume?: () => unknown) {
             socket.onmessage?.({ data: JSON.stringify({ ...response, result: {} }) })
           );
         } else if (request.method === "account/rateLimits/read") {
-          queueMicrotask(() =>
-            socket.onmessage?.({ data: JSON.stringify({ ...response, result: read() }) })
-          );
+          queueMicrotask(async () => {
+            const result = await read();
+            socket.onmessage?.({ data: JSON.stringify({ ...response, result }) });
+          });
         } else if (request.method === "account/rateLimitResetCredit/consume") {
           selections.push(request.params);
-          const result = consume?.();
-          if (result === lostReply) {
-            queueMicrotask(() => socket.onerror?.({ message: "fixture connection interrupted" }));
-            return;
-          }
-          const reply =
-            result === undefined
-              ? { ...response, error: { code: -32601, message: "Unknown method" } }
-              : { ...response, result };
-          queueMicrotask(() => socket.onmessage?.({ data: JSON.stringify(reply) }));
+          queueMicrotask(async () => {
+            const result = await consume?.();
+            if (result === lostReply) {
+              socket.onerror?.({ message: "fixture connection interrupted" });
+              return;
+            }
+            const reply =
+              result === undefined
+                ? { ...response, error: { code: -32601, message: "Unknown method" } }
+                : { ...response, result };
+            socket.onmessage?.({ data: JSON.stringify(reply) });
+          });
         } else {
           assert.fail(`Unexpected fixture RPC ${request.method}`);
         }
@@ -134,6 +138,20 @@ async function newConnection(legacy = false) {
   });
   assert.equal(typeof connection.id, "string");
   return { id: String(connection.id), provider };
+}
+
+async function fetchUsage(connectionId: string) {
+  const response = await readUsage(new Request(`http://localhost/api/usage/${connectionId}`), {
+    params: Promise.resolve({ connectionId }),
+  });
+  assert.equal(response.status, 200);
+  return response.json();
+}
+
+async function cachedQuota(connectionId: string) {
+  const response = await readCachedQuota();
+  assert.equal(response.status, 200);
+  return (await response.json()).caches[connectionId];
 }
 
 async function list(connectionId: string, authorization: string | null = managementKey) {
@@ -349,6 +367,218 @@ test("an ambiguous consume refreshes usage and refuses to spend a different cred
   ]);
 });
 
+test(
+  "a reset awaiting refresh hides the old count from persisted, delayed and fresh-tab reads",
+  { timeout: 15_000 },
+  async () => {
+    const connection = await newConnection();
+    let current = snapshot("fixture-account", 2);
+    let readFails = false;
+    let holdNextRead = false;
+    const lateRead = Promise.withResolvers<unknown>();
+    const lateReadStarted = Promise.withResolvers<void>();
+    mockDaemon(
+      () => {
+        if (holdNextRead) {
+          holdNextRead = false;
+          lateReadStarted.resolve();
+          return lateRead.promise;
+        }
+        return readFails ? undefined : current;
+      },
+      () => {
+        readFails = true;
+        return { outcome: "reset" };
+      }
+    );
+    const firstUsage = await fetchUsage(connection.id);
+    assert.equal(firstUsage.bankedResetCredits, 2);
+    const { credits } = await (await list(connection.id)).json();
+    holdNextRead = true;
+    const overlappingPoll = fetchUsage(connection.id);
+    await lateReadStarted.promise;
+
+    const receipt = await redeem(connection.id, credits[0].selectionToken);
+    assert.equal(receipt.status, 200);
+    const result = await receipt.json();
+    try {
+      assert.equal(result.outcome, "reset");
+      assert.equal(result.refreshPending, true);
+      assert.equal(result.usage?.bankedResetCredits, undefined);
+      assert.equal(result.usage?.resetCreditRedemptionPending, true);
+      assert.equal(JSON.stringify(result).includes("fixture-account"), false);
+      for (const usage of [
+        getProviderLimitsCache(connection.id),
+        await cachedQuota(connection.id),
+      ]) {
+        assert.equal(usage.bankedResetCredits, undefined);
+        assert.equal(usage.resetCreditRedemptionPending, true);
+        assert.equal(usage.resetCreditRedemptionAvailable, false);
+        assert.equal(usage.fetchedAt, result.appServerCacheFloorAt);
+      }
+    } finally {
+      lateRead.resolve(current);
+      await overlappingPoll;
+    }
+    assert.equal((await overlappingPoll).resetCreditRedemptionPending, true);
+    assert.equal((await fetchUsage(connection.id)).bankedResetCredits, undefined);
+    readFails = false;
+    current = snapshot(null, 2);
+    assert.equal((await fetchUsage(connection.id)).resetCreditRedemptionPending, true);
+    current = snapshot("fixture-account", 0);
+    assert.equal((await fetchUsage(connection.id)).bankedResetCredits, 0);
+    assert.equal((await cachedQuota(connection.id)).resetCreditRedemptionPending, undefined);
+  }
+);
+
+test("matching quota refreshes can update windows without confirming an omitted balance", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const connection = await newConnection();
+  await updateProviderConnection(connection.id, {
+    testStatus: "rate_limited",
+    lastErrorType: "quota_exhausted",
+    lastErrorAt: new Date().toISOString(),
+    rateLimitedUntil: new Date(Date.now() + 60_000).toISOString(),
+    errorCode: 429,
+  });
+  let current = snapshot("fixture-account", 2);
+  let includeBalance = true;
+  mockDaemon(
+    () => ({
+      ...current,
+      rateLimitResetCredits: includeBalance ? current.rateLimitResetCredits : undefined,
+    }),
+    () => {
+      includeBalance = false;
+      current.rateLimits.primary.usedPercent = 7;
+      t.mock.timers.tick(100);
+      return { outcome: "reset" };
+    }
+  );
+
+  assert.equal((await fetchUsage(connection.id)).bankedResetCredits, 2);
+  const { credits } = await (await list(connection.id)).json();
+  const response = await redeem(connection.id, credits[0].selectionToken);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.outcome, "reset");
+  assert.equal(result.refreshPending, true);
+  assert.equal(result.usage.bankedResetCredits, undefined);
+  assert.equal(result.usage.resetCreditRedemptionPending, true);
+  assert.equal((await getProviderConnectionById(connection.id))?.rateLimitedUntil ?? null, null);
+
+  const readWindow = (usage: unknown) =>
+    parseQuotaData(connection.provider, usage).find(
+      (row: { name: string }) => row.name === "session"
+    )?.used;
+  assert.equal(readWindow(await cachedQuota(connection.id)), 7);
+  t.mock.timers.tick(100);
+  current.rateLimits.primary.usedPercent = 9;
+  const partial = await fetchUsage(connection.id);
+  assert.equal(partial.resetCreditRedemptionPending, true);
+  assert.equal(partial.bankedResetCredits, undefined);
+  assert.equal(readWindow(partial), 9);
+  assert.equal(readWindow(await cachedQuota(connection.id)), 9);
+
+  t.mock.timers.tick(100);
+  includeBalance = true;
+  current = snapshot("fixture-account", 0);
+  assert.equal((await fetchUsage(connection.id)).bankedResetCredits, 0);
+  assert.equal((await cachedQuota(connection.id)).resetCreditRedemptionPending, undefined);
+});
+
+test("a fresh observation for a different account clears only its connection's pending balance", async () => {
+  const connection = await newConnection();
+  let current = snapshot("old-account", 2);
+  let readFails = false;
+  mockDaemon(
+    () => (readFails ? undefined : current),
+    () => {
+      readFails = true;
+      return { outcome: "reset" };
+    }
+  );
+  await fetchUsage(connection.id);
+  const { credits } = await (await list(connection.id)).json();
+  assert.equal((await redeem(connection.id, credits[0].selectionToken)).status, 200);
+  assert.equal((await cachedQuota(connection.id)).resetCreditRedemptionPending, true);
+
+  readFails = false;
+  current = snapshot("new-account", 3);
+  assert.equal((await fetchUsage(connection.id)).bankedResetCredits, 3);
+  const fresh = await cachedQuota(connection.id);
+  assert.equal(fresh.bankedResetCredits, 3);
+  assert.equal(fresh.resetCreditRedemptionPending, undefined);
+  assert.equal(JSON.stringify(fresh).includes("new-account"), false);
+});
+
+test("a pending reset does not inherit quota data from another account", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const connection = await newConnection();
+  let current = snapshot("previous-account", 2);
+  let interrupted = false;
+  mockDaemon(
+    () => (interrupted ? undefined : current),
+    () => {
+      interrupted = true;
+      return { outcome: "reset" };
+    }
+  );
+  assert.equal((await fetchUsage(connection.id)).paidCredits.balance, 4.5);
+  t.mock.timers.tick(100);
+  current = snapshot("current-account", 1);
+  const { credits } = await (await list(connection.id)).json();
+  assert.equal((await redeem(connection.id, credits[0].selectionToken)).status, 200);
+  const pending = await cachedQuota(connection.id);
+  assert.equal(pending.resetCreditRedemptionPending, true);
+  assert.equal(pending.bankedResetCredits, undefined);
+  assert.equal(pending.paidCredits, undefined);
+  assert.equal(pending.quotas, null);
+});
+
+test(
+  "a reset selected by a previous account cannot invalidate the newer account's balance",
+  { timeout: 15_000 },
+  async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    const connection = await newConnection();
+    let current = snapshot("previous-account", 2);
+    let failRead = false;
+    const confirm = Promise.withResolvers<unknown>();
+    const consumeStarted = Promise.withResolvers<void>();
+    mockDaemon(
+      () => (failRead ? undefined : current),
+      () => {
+        consumeStarted.resolve();
+        return confirm.promise;
+      }
+    );
+    await fetchUsage(connection.id);
+    const { credits } = await (await list(connection.id)).json();
+    const completion = redeem(connection.id, credits[0].selectionToken);
+    await consumeStarted.promise;
+    try {
+      current = snapshot("newer-account", 3);
+      t.mock.timers.tick(100);
+      assert.equal((await fetchUsage(connection.id)).bankedResetCredits, 3);
+      t.mock.timers.tick(100);
+      failRead = true;
+    } finally {
+      confirm.resolve({ outcome: "reset" });
+    }
+    const response = await completion;
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.equal(result.outcome, "reset");
+    assert.equal(result.refreshPending, true);
+    assert.equal(result.usage?.bankedResetCredits, 3);
+    const currentCache = await cachedQuota(connection.id);
+    assert.equal(currentCache.bankedResetCredits, 3);
+    assert.equal(currentCache.resetCreditRedemptionPending, undefined);
+    assert.equal(currentCache.fetchedAt, result.appServerCacheFloorAt);
+  }
+);
+
 test("a committed reset with a changed account during refresh reports pending usage", async () => {
   const connection = await newConnection();
   let accountId = "fixture-account";
@@ -365,9 +595,10 @@ test("a committed reset with a changed account during refresh reports pending us
   const result = await response.json();
   assert.equal(result.outcome, "reset");
   assert.equal(result.refreshPending, true);
-  assert.equal(result.usage, undefined);
+  assert.equal(result.usage?.bankedResetCredits, undefined);
+  assert.equal(result.usage?.resetCreditRedemptionPending, true);
   assert.ok(Number.isFinite(Date.parse(result.appServerCacheFloorAt)));
-  assert.equal(getProviderLimitsCache(connection.id), null);
+  assert.equal(getProviderLimitsCache(connection.id)?.resetCreditRedemptionPending, true);
   assert.equal(daemon.selections.length, 1);
 });
 
