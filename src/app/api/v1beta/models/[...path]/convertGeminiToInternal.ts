@@ -11,7 +11,12 @@
  *   - prior `functionCall` parts       → assistant `tool_calls`
  *   - `functionResponse` parts         → `tool`-role messages
  *
- * `inlineData` parts of non-model turns become `image_url` data URLs.
+ * `inlineData` parts of non-model turns become `image_url` data URLs. Gemini 3 nests a tool's
+ * image in `functionResponse.parts`; it follows the tool message like a sibling part would.
+ *
+ * `tools[].googleSearch` becomes the internal `web_search` tool, and `generationConfig`
+ * JSON mode (`responseMimeType: "application/json"` + `responseJsonSchema` or
+ * `responseSchema`) becomes `response_format`.
  *
  * Mirrors the shapes already used by the request translator
  * `open-sse/translator/request/gemini-to-openai.ts`.
@@ -21,7 +26,10 @@ import {
   createGeminiToolCallIdPairing,
   createStableGeminiCallIdFactory,
 } from "@omniroute/open-sse/translator/helpers/geminiToolCallIds.ts";
-import { geminiFunctionParameters } from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
+import {
+  geminiFunctionParameters,
+  geminiResponseSchema,
+} from "@omniroute/open-sse/translator/helpers/geminiFunctionParameters.ts";
 
 interface GeminiFunctionCall {
   name?: string;
@@ -33,6 +41,7 @@ interface GeminiFunctionResponse {
   name?: string;
   id?: string;
   response?: { result?: unknown } & Record<string, unknown>;
+  parts?: GeminiPart[];
 }
 
 interface GeminiPart {
@@ -48,6 +57,7 @@ interface GeminiContent {
 }
 
 interface GeminiTool {
+  googleSearch?: unknown;
   functionDeclarations?: Array<{
     name?: string;
     description?: string;
@@ -64,6 +74,7 @@ interface GeminiGenerateBody {
     maxOutputTokens?: number;
     temperature?: number;
     topP?: number;
+    responseMimeType?: string;
   };
 }
 
@@ -81,10 +92,9 @@ interface InternalMessage {
   tool_call_id?: string;
 }
 
-interface InternalTool {
-  type: "function";
-  function: { name: string; description: string; parameters: unknown };
-}
+type InternalTool =
+  | { type: "function"; function: { name: string; description: string; parameters: unknown } }
+  | { type: "web_search" };
 
 export interface InternalChatBody {
   model: string;
@@ -94,6 +104,7 @@ export interface InternalChatBody {
   temperature?: number;
   top_p?: number;
   tools?: InternalTool[];
+  response_format?: unknown;
 }
 
 /**
@@ -188,7 +199,11 @@ function splitFunctionResponses(
   if (!Array.isArray(parts) || !parts.some((part) => part?.functionResponse)) {
     return [{ content, coLocated: false }];
   }
-  const others = parts.filter((part) => !part?.functionResponse);
+  // Gemini 3 nests a tool's image in `functionResponse.parts`; treat it like a sibling part.
+  const nested = parts.flatMap((part) =>
+    Array.isArray(part?.functionResponse?.parts) ? part.functionResponse.parts : []
+  );
+  const others = [...parts.filter((part) => !part?.functionResponse), ...nested];
   const pieces = [
     {
       content: { ...content, parts: parts.filter((part) => part?.functionResponse) },
@@ -249,10 +264,22 @@ export function convertGeminiToInternal(
     top_p: geminiBody.generationConfig?.topP,
   };
 
+  // JSON mode: the schema is optional, `responseSchema` wins over `responseJsonSchema`.
+  if (geminiBody.generationConfig?.responseMimeType === "application/json") {
+    const schema = geminiResponseSchema(geminiBody.generationConfig);
+    result.response_format =
+      schema && typeof schema === "object"
+        ? { type: "json_schema", json_schema: { name: "response", schema } }
+        : { type: "json_object" };
+  }
+
   // Convert tool declarations → OpenAI tools.
   if (Array.isArray(geminiBody.tools)) {
     const tools: InternalTool[] = [];
     for (const tool of geminiBody.tools) {
+      if (tool.googleSearch !== undefined && !tools.some((t) => t.type === "web_search")) {
+        tools.push({ type: "web_search" });
+      }
       if (!tool.functionDeclarations) continue;
       for (const func of tool.functionDeclarations) {
         tools.push({
