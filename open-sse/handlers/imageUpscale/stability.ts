@@ -179,21 +179,27 @@ function jpegSofHasSize(buffer: Buffer, lengthOffset: number): boolean {
   return buffer.readUInt16BE(lengthOffset + 3) > 0 && buffer.readUInt16BE(lengthOffset + 5) > 0;
 }
 
-function jpegScanEndsClean(buffer: Buffer, offset: number): boolean {
+/**
+ * Skips the entropy-coded data after an SOS header and returns the offset of the next real
+ * marker (not a stuffed 0xFF00 or an RST). A progressive JPEG has more DHT/SOS segments
+ * after the first scan, so the walk continues from there until EOI.
+ */
+function jpegScanEnd(buffer: Buffer, offset: number): number | null {
   let cursor = offset;
   while (cursor + 1 < buffer.length) {
     if (buffer[cursor] !== 0xff) {
       cursor += 1;
       continue;
     }
+    const markerStart = cursor;
     while (cursor < buffer.length && buffer[cursor] === 0xff) cursor += 1;
-    if (cursor >= buffer.length) return false;
+    if (cursor >= buffer.length) return null;
     const code = buffer[cursor]!;
     cursor += 1;
     if (code === 0x00 || (code >= 0xd0 && code <= 0xd7)) continue;
-    return code === 0xd9 && cursor === buffer.length;
+    return markerStart;
   }
-  return false;
+  return null;
 }
 
 function acceptJpegMarker(
@@ -212,8 +218,10 @@ function acceptJpegMarker(
     frame = true;
   }
   if (marker.code === 0xda) {
-    if (!frame || !jpegScanEndsClean(buffer, segmentEnd)) return null;
-    return { offset: buffer.length, sawFrame: frame, done: true };
+    if (!frame) return null;
+    const scanEnd = jpegScanEnd(buffer, segmentEnd);
+    if (scanEnd === null) return null;
+    return { offset: scanEnd, sawFrame: frame, done: false };
   }
   return { offset: segmentEnd, sawFrame: frame, done: false };
 }

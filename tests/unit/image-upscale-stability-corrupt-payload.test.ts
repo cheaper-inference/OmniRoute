@@ -207,3 +207,28 @@ test("a complete WebP is a 502 when png was requested", async () => {
   );
   assertRejected(result);
 });
+
+/** Complete 2x2 progressive JPEG: several SOS scans with DHT segments between them. */
+const JPEG_PROGRESSIVE_2X2 = Buffer.from(
+  "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wgARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUAQEAAAAAAAAAAAAAAAAAAAAF/9oADAMBAAIQAxAAAAGOEzv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAEFAn//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/AX//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/AX//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAY/An//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/IX//2gAMAwEAAgADAAAAEPv/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/EH//xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAECAQE/EH//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/EH//2Q==",
+  "base64"
+);
+
+test("a complete progressive JPEG is a success when jpeg was requested", async () => {
+  const result = await upscale(
+    { finish_reason: "SUCCESS", image: JPEG_PROGRESSIVE_2X2.toString("base64") },
+    { outputFormat: "jpeg", responseFormat: "url" }
+  );
+  assert.equal(result.success, true, String(result.error));
+  assert.match(imageUrl(result), /^data:image\/jpeg;base64,/);
+});
+
+test("a progressive JPEG cut before its last scan ends is rejected", async () => {
+  const cut = JPEG_PROGRESSIVE_2X2.subarray(0, JPEG_PROGRESSIVE_2X2.length - 12);
+  assertRejected(
+    await upscale(
+      { finish_reason: "SUCCESS", image: cut.toString("base64") },
+      { outputFormat: "jpeg" }
+    )
+  );
+});
