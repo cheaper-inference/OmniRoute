@@ -1083,7 +1083,7 @@ function preflightRedLines(history, stored) {
 /**
  * `preflight --base <branch>`: the report of the pre-admission of one base, from its state
  * document alone (the counters of state.preflightStats, the entries of state.preflight, the
- * preflight-infra and preflight-red events of the stored history). It reads nothing else and
+ * preflight-infra and preflight-red events of state.preflightEvents). It reads nothing else and
  * writes nothing. The counters are printed whatever the mode: they outlive a turn-off.
  */
 async function cmdPreflight(ctx) {
@@ -1107,25 +1107,27 @@ export function preflightReport({ base, state, config }) {
   if (!state) return [...lines, "state: none yet (the queue has not run on this base)"];
   lines.push(...preflightCounterLines(state.preflightStats));
   lines.push(...preflightEntryLines(state.preflight));
-  const history = state.history ?? [];
-  const infra = history.filter((event) => event.type === "preflight-infra");
-  lines.push(`preflight-infra events in the stored history: ${infra.length}`);
+  const events = state.preflightEvents ?? [];
+  const infra = events.filter((event) => event.type === "preflight-infra");
+  lines.push(`preflight-infra events in preflightEvents: ${infra.length}`);
   if (infra.length) {
     const causes = [...noVerdictCauses(infra.map((event) => event.detail))]
       .filter(([cause]) => cause !== NOT_COMPOSABLE)
       .map(([cause, count]) => `${cause} ${count}`);
     lines.push(`  by cause: ${causes.join(" · ")}`);
   }
-  const reds = history.filter((event) => event.type === "preflight-red").length;
-  lines.push(`preflight-red events in the stored history: ${reds}`);
+  const reds = events.filter((event) => event.type === "preflight-red").length;
+  lines.push(`preflight-red events in preflightEvents: ${reds}`);
   if (!reds) return lines;
   lines.push(
-    ...preflightRedLines(history, state.preflight),
+    ...preflightRedLines(
+      [...(state.history ?? []), ...events].sort((a, b) => a.at.localeCompare(b.at)),
+      state.preflight
+    ),
     "  what became of a red: the event of the stored history that names its PR after the red, or " +
       "before it in the same tick (landed, culprit-found); a landing at the head of the red is " +
       "what false red counts",
-    "the stored history holds the last 200 events; older ones: npm run queue -- history --archive " +
-      `--since <YYYY-MM-DD> --base ${base}`
+    "preflightEvents keeps up to 200 preflight events; earlier observations are available through history --archive"
   );
   return lines;
 }

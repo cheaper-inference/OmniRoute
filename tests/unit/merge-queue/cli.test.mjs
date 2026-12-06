@@ -1359,6 +1359,8 @@ function preflightReportState() {
     infraEvent(10, "04", `base ${base12} has no green verdict`, "pf10"),
     infraEvent(11, "05", "Lint: cancelled", "pf11-r1"),
   ];
+  state.preflightEvents = state.history.filter((e) => e.type.startsWith("preflight-"));
+  state.history = state.history.filter((e) => !e.type.startsWith("preflight-"));
   return state;
 }
 
@@ -1381,10 +1383,10 @@ test("preflight --base prints the report: counters, entries, the causes of no ve
     "  without a verdict, by cause: could not start 1 · not composable on the tip 2 (no event, " +
       "not counted) · no verdict in time 1 · red on a base without a green verdict 1 · " +
       "run ended without a verdict 1",
-    "preflight-infra events in the stored history: 5",
+    "preflight-infra events in preflightEvents: 5",
     "  by cause: could not start 1 · no verdict in time 2 · red on a base without a green verdict 1 · " +
       "run ended without a verdict 1",
-    "preflight-red events in the stored history: 6",
+    "preflight-red events in preflightEvents: 6",
     `  2026-11-13 09:01Z  #20 pf20  head ${sha("h20").slice(0, 12)}  commit ${sha("pf20").slice(0, 12)}  base ${base12}  ` +
       "Lint, Candidate Pre-flight (static)  →  culprit in b3-r1",
     `  2026-11-13 09:02Z  #21 pf21  head ${sha("h21").slice(0, 12)}  commit ${sha("pf21").slice(0, 12)}  base ${base12}  Lint  →  landed in b4`,
@@ -1396,8 +1398,7 @@ test("preflight --base prints the report: counters, entries, the causes of no ve
     "  what became of a red: the event of the stored history that names its PR after the red, or " +
       "before it in the same tick (landed, culprit-found); a landing at the head of the red is " +
       "what false red counts",
-    "the stored history holds the last 200 events; older ones: npm run queue -- history --archive " +
-      `--since <YYYY-MM-DD> --base ${BASE}`,
+    "preflightEvents keeps up to 200 preflight events; earlier observations are available through history --archive",
   ]);
   assert.deepEqual(lines.err, []);
   // Nothing is written and nothing but the state is read.
@@ -1426,8 +1427,8 @@ test("preflight --base on a base where nothing ran, off, and its usage", async (
         : "preflight: off (no preflight block in the config)",
       "counters: none (no preflight was counted on this base)",
       "entries now: none",
-      "preflight-infra events in the stored history: 0",
-      "preflight-red events in the stored history: 0",
+      "preflight-infra events in preflightEvents: 0",
+      "preflight-red events in preflightEvents: 0",
     ]);
   }
   // Turned on: the word is "on". Turned off after a shadow period: the counters are still printed.

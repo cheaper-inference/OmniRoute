@@ -733,3 +733,22 @@ test("workflowRunIdOfJobUrl reads the run id of a job's html_url, and nothing el
     assert.equal(workflowRunIdOfJobUrl(url), null, String(url));
   }
 });
+
+test("preflightEvents is optional and validates only up to 200 preflight events", () => {
+  const state = initialState("release/v3.8.54", "2026-12-06T00:00:00.000Z");
+  const event = { at: state.updatedAt, type: "preflight-infra" };
+  assert.equal(state.preflightEvents, undefined);
+  assert.deepEqual(validateState({ ...state, preflightEvents: Array(200).fill(event) }), []);
+  for (const invalid of [
+    {},
+    Array(201).fill(event),
+    [{ ...event, type: "error" }],
+    [{ ...event, at: "bad" }],
+  ]) {
+    assert.ok(
+      validateState({ ...state, preflightEvents: invalid }).some((error) =>
+        error.startsWith("preflightEvents")
+      )
+    );
+  }
+});

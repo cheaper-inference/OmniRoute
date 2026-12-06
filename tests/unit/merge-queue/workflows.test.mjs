@@ -636,6 +636,7 @@ test("deploy-vps refuses an omni-queue head branch or ref even if its trigger ev
 const queue = loadWorkflow("omni-queue.yml");
 // Parsed content only (comments are allowed to name what the workflow must not use).
 const queueText = JSON.stringify(queue);
+const ordinaryQueue = { ...queue, jobs: { approval: queue.jobs.approval, tick: queue.jobs.tick } };
 
 const queueConfig = JSON.parse(readText("config/merge-queue/config.json"));
 
@@ -711,7 +712,7 @@ test("omni-queue.yml triggers: cron, dispatch, candidate CI completion, PR label
   assert.deepEqual(on.workflow_run, {
     workflows: ["CI", "Quality Gates"],
     types: ["completed"],
-    branches: ["omni-queue/**"],
+    branches: ["omni-queue/**", "!omni-queue/*/pf*"],
   });
   // The names it listens to are the real names of the candidate workflows.
   assert.equal(loadWorkflow("ci.yml").name, "CI");
@@ -722,7 +723,7 @@ test("omni-queue.yml triggers: cron, dispatch, candidate CI completion, PR label
 });
 
 test("omni-queue.yml is inert without the OMNI_QUEUE_ENABLED kill switch", () => {
-  assert.deepEqual(Object.keys(queue.jobs).sort(), ["approval", "tick"]);
+  assert.deepEqual(Object.keys(queue.jobs).sort(), ["approval", "preflight", "tick"]);
   const events = [
     ["schedule", ""],
     ["workflow_dispatch", ""],
@@ -820,7 +821,7 @@ test("only pull request events the queue cares about start the privileged jobs",
     assert.ok(![queueLabel, protectedApprovalLabel, ...blockLabels].includes(name), name);
   }
   const jobs = (action, opts = {}) =>
-    scheduledJobs(queue, queueContext("pull_request_target", { action, ...opts }));
+    scheduledJobs(ordinaryQueue, queueContext("pull_request_target", { action, ...opts }));
   const neither = { approval: false, tick: false };
   const tickOnly = { approval: false, tick: true };
   const both = { approval: true, tick: true };
@@ -878,7 +879,11 @@ test("only pull request events the queue cares about start the privileged jobs",
     ["workflow_run", "completed"],
     ["workflow_dispatch", ""],
   ]) {
-    assert.deepEqual(scheduledJobs(queue, queueContext(event, { action })), tickOnly, event);
+    assert.deepEqual(
+      scheduledJobs(ordinaryQueue, queueContext(event, { action })),
+      tickOnly,
+      event
+    );
   }
 
   // The kill switch still wins over every one of the events that start a job.
@@ -974,7 +979,7 @@ test("the lane labels in the tick filter are the ones in config.json", () => {
       for (const prLabels of [[], [queueLabel, name]]) {
         assert.deepEqual(
           scheduledJobs(
-            queue,
+            ordinaryQueue,
             queueContext("pull_request_target", { action, label: name, prLabels })
           ),
           { approval: false, tick: true },
@@ -1100,7 +1105,7 @@ test("omni-queue.yml: approval and tick skip pull requests whose base is not rel
   const { label: queueLabel, blockLabels } = queueConfig;
   const neither = { approval: false, tick: false };
   const pr = (action, opts) =>
-    scheduledJobs(queue, queueContext("pull_request_target", { action, ...opts }));
+    scheduledJobs(ordinaryQueue, queueContext("pull_request_target", { action, ...opts }));
   for (const baseRef of ["main", "feature/x", "release-v3.8.54", "omni-queue/release-v3.8.54"]) {
     for (const action of ["labeled", "unlabeled"]) {
       for (const label of [queueLabel, queueConfig.protectedApprovalLabel, blockLabels[0]]) {
@@ -1125,7 +1130,7 @@ test("omni-queue.yml: approval and tick skip pull requests whose base is not rel
     ["workflow_dispatch", ""],
   ]) {
     assert.deepEqual(
-      scheduledJobs(queue, queueContext(event, { action })),
+      scheduledJobs(ordinaryQueue, queueContext(event, { action })),
       { approval: false, tick: true },
       event
     );
@@ -3829,15 +3834,16 @@ test("every shipped preflight.checks name is a job that runs on a preflight ref"
   }
 });
 
-test("quality.yml never starts on a preflight ref; ci.yml and the queue's wake-up do", () => {
+test("preflight CI completions never wake the queue; batch and base-check completions still do", () => {
   const ci = loadWorkflow("ci.yml");
   const quality = loadWorkflow("quality.yml");
+  const wakeup = triggers(loadWorkflow("omni-queue.yml")).workflow_run;
   assert.deepEqual(triggers(ci).push.branches, ["main", "omni-queue/**"]);
   assert.deepEqual(triggers(quality).push.branches, ["main", "omni-queue/**", "!omni-queue/*/pf*"]);
   for (const branch of [PREFLIGHT_BRANCH, PREFLIGHT_REPEAT_BRANCH]) {
     assert.equal(pushFires(ci, branch), true, branch);
     assert.equal(pushFires(quality, branch), false, branch);
-    assert.deepEqual(workflowsFiredBy(branch), ["ci.yml", "omni-queue.yml"], branch);
+    assert.deepEqual(workflowsFiredBy(branch), ["ci.yml"], branch);
   }
   // Every ref the queue pushes for a batch or a base check still starts both, also on a base
   // whose sanitized name starts with "pf": the pattern reads the segment after the base.
@@ -3850,12 +3856,70 @@ test("quality.yml never starts on a preflight ref; ci.yml and the queue's wake-u
     ]) {
       assert.equal(pushFires(ci, branch), true, branch);
       assert.equal(pushFires(quality, branch), true, branch);
+      assert.equal(branchFilterMatches(wakeup, branch), true, branch);
     }
     const preflight = candidateRef(base, preflightIdFor(7), CANDIDATE_SHA);
     assert.equal(pushFires(ci, preflight), true, preflight);
     assert.equal(pushFires(quality, preflight), false, preflight);
+    assert.equal(branchFilterMatches(wakeup, preflight), false, preflight);
   }
   assert.equal(pushFires(quality, "main"), true);
   assert.equal(pushFires(quality, "release/v3.8.54"), false);
   assert.equal(pushFires(quality, "omni-queue-state"), false);
+});
+
+test("shadow preflight runs after tick in an independent, bounded concurrency group", () => {
+  const phase = queue.jobs.preflight;
+  assert.ok(phase, "shadow needs a separate job");
+  assert.equal(queue.concurrency, undefined);
+  assert.deepEqual([phase.needs].flat(), ["tick"]);
+  assert.deepEqual(phase.concurrency, {
+    group: "omni-queue-preflight",
+    "cancel-in-progress": false,
+  });
+  assert.notEqual(phase.concurrency.group, queue.jobs.tick.concurrency.group);
+  assert.ok(phase["timeout-minutes"] > 0 && phase["timeout-minutes"] <= 5);
+});
+
+test("the shipped off config skips the shadow phase and App token mint", (t) => {
+  const phase = queue.jobs.preflight;
+  assert.ok(phase, "shadow needs a separate job");
+  const gate = stepNamed("preflight", "Check whether shadow preflight is enabled");
+  const dir = mkdtempSync(join(tmpdir(), "omni-queue-preflight-gate-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const output = join(dir, "outputs");
+  const result = spawnSync("bash", ["-e", "-o", "pipefail", "-c", gate.run], {
+    cwd: ROOT,
+    encoding: "utf8",
+    env: { ...process.env, GITHUB_OUTPUT: output },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(output, "utf8").trim(), "enabled=false");
+  for (const step of [
+    phase.steps.find((s) => s.id === "app-token"),
+    stepNamed("preflight", "Run shadow preflight"),
+  ]) {
+    assert.ok(phase.steps.indexOf(step) > phase.steps.indexOf(gate));
+    assert.equal(
+      condition(step.if, { steps: { [gate.id]: { outputs: { enabled: "false" } } } }),
+      false
+    );
+    assert.equal(
+      condition(step.if, { steps: { [gate.id]: { outputs: { enabled: "true" } } } }),
+      true
+    );
+  }
+});
+
+test("the runbook describes the shadow phase, quota, event field and rollback", () => {
+  const doc = readText("docs/ops/OMNI_QUEUE.md");
+  const preflight = doc.slice(
+    doc.indexOf("## Preflight (\`preflight\`)"),
+    doc.indexOf("## Configuration keys")
+  );
+  assert.match(preflight, /omni-queue-preflight/);
+  assert.match(preflight, /30%/);
+  assert.match(preflight, /preflightEvents/);
+  assert.match(preflight, /Known limits/i);
+  assert.match(doc, /\| \`preflightEvents\`\s*\| carries them along unread/);
 });

@@ -7,6 +7,7 @@ import {
   commentMarker,
   preflightIdFor,
 } from "../../../../scripts/merge-queue/contracts.mjs";
+import { runShadowPreflights } from "../../../../scripts/merge-queue/tick.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./tick-fakes.mjs";
 
 export const STATIC = "Candidate Pre-flight (static)";
@@ -31,6 +32,16 @@ export function harness(enabled, { mode = "live", ...preflight } = {}) {
       ...preflight,
     };
   }
+  h.gh.coreRateLimit = async () => ({ remaining: 1000, limit: 1000 });
+  h.ordinaryTick = h.tick;
+  h.observe = async (options = { base: BASE }) => (await runShadowPreflights(h.deps, options))[0];
+  h.tick = async (options = {}) => {
+    const result = await h.ordinaryTick(options);
+    if (h.config.preflight?.enabled !== "shadow" || (options.action && options.action !== "tick"))
+      return result;
+    const phase = await h.observe({ base: options.base ?? BASE });
+    return phase ? { ...phase, decisions: [...result.decisions, ...phase.decisions] } : result;
+  };
   return h;
 }
 
@@ -133,7 +144,11 @@ export function report(h, entry, results = GREEN, { concluded = true } = {}) {
 }
 
 export const entryOf = async (h, n) => (await h.state()).preflight?.[String(n)];
-export const eventsOf = async (h, type) => (await h.state()).history.filter((e) => e.type === type);
+export const eventsOf = async (h, type) => {
+  const state = await h.state();
+  const events = type.startsWith("preflight-") ? (state.preflightEvents ?? []) : state.history;
+  return events.filter((e) => e.type === type);
+};
 export const statsOf = async (h) => (await h.state()).preflightStats ?? {};
 export const inFlightPrs = async (h) => ((await h.state()).inFlight?.prs ?? []).map((pr) => pr.n);
 export const queueLabelRemovals = (h, n) =>

@@ -28,9 +28,10 @@ import {
  *   initialState(base) with version null when the file/branch does not exist; throws when the
  *   stored document fails contracts.validateState (never silently resets). Stale round / chain
  *   fields are dropped first and named in `dropped` (contracts.dropStaleParallelFields).
- * @property {(base: string, state: QueueState, version: string|null, message: string)
+ * @property {(base: string, state: QueueState, version: string|null, message: string,
+ *   options?: {preserveUpdatedAt?: boolean})
  *   => Promise<{ok: true, version: string, state: QueueState} | {ok: false, conflict: true}>} save
- *   validates before writing; stamps updatedAt (the stamped document is returned as `state`).
+ *   validates before writing; stamps updatedAt unless preserving the ordinary tick's heartbeat.
  */
 
 /** The stored document is unreadable or invalid. Never "fixed" by resetting the state. */
@@ -101,9 +102,9 @@ export function createStateStore({
     return { state, version: file.sha ?? null, ...(dropped.length ? { dropped } : {}) };
   }
 
-  async function save(base, state, version, message) {
+  async function save(base, state, version, message, { preserveUpdatedAt = false } = {}) {
     const path = stateFilePath(base);
-    const stamped = { ...state, updatedAt: now() };
+    const stamped = preserveUpdatedAt ? state : { ...state, updatedAt: now() };
     const errors = validateState(stamped);
     if (errors.length) {
       throw new StateError(`refusing to save an invalid state for ${base}: ${errors.join(", ")}`);

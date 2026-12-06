@@ -1424,7 +1424,7 @@ test("Metrics: one Preflight line from preflightStats, marked (shadow) in shadow
 test("Recent events: preflight-red and preflight-infra rows carry pf<N> in the Batch column", () => {
   const commit = sha("pf21345");
   const st = state({
-    history: [
+    preflightEvents: [
       {
         at: "2026-12-08T08:52:00.000Z",
         type: "preflight-red",

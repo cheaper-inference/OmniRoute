@@ -95,10 +95,10 @@ export function withConfigEntries(env, entries) {
 
 /**
  * @param {{cwd: string, token?: string, env?: object, identity?: {name: string, email: string},
- *          log?: (msg: string) => void}} options
+ *          log?: (msg: string) => void, timeoutMs?: number}} options
  * @returns {Git}
  */
-export function createGit({ cwd, token, env = {}, identity, log = () => {} }) {
+export function createGit({ cwd, token, env = {}, identity, log = () => {}, timeoutMs: bound }) {
   const secrets = token
     ? [token, Buffer.from(`x-access-token:${token}`, "utf8").toString("base64")]
     : [];
@@ -120,7 +120,7 @@ export function createGit({ cwd, token, env = {}, identity, log = () => {} }) {
     ...env,
   });
 
-  function run(args, { allowFail = false, input, env: extra, config, timeoutMs } = {}) {
+  function run(args, { allowFail = false, input, env: extra, config, timeoutMs = bound } = {}) {
     const shown = args.map(redact);
     log(`git ${shown.join(" ")}`);
     const env = extra ? withoutQueueSecrets({ ...baseEnv, ...extra }) : baseEnv;
@@ -130,11 +130,25 @@ export function createGit({ cwd, token, env = {}, identity, log = () => {} }) {
       input,
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
-      ...(Number.isFinite(timeoutMs) && timeoutMs > 0 ? { timeout: timeoutMs } : {}),
+      ...(Number.isFinite(timeoutMs) && timeoutMs > 0
+        ? {
+            timeout: bound === undefined ? timeoutMs : Math.min(timeoutMs, bound),
+            ...(bound === undefined ? {} : { killSignal: "SIGKILL" }),
+          }
+        : {}),
     });
     if (res.error) throw new GitError(shown, null, redact(res.error.message));
     const result = { code: res.status, stdout: res.stdout ?? "", stderr: redact(res.stderr ?? "") };
-    if (!allowFail && result.code !== 0) throw new GitError(shown, result.code, result.stderr);
+    if (result.code !== 0) {
+      const rateLimited =
+        bound !== undefined &&
+        /returned error: 429\b|retry-after:|secondary rate limit/i.test(result.stderr);
+      if (rateLimited || !allowFail) {
+        const error = new GitError(shown, result.code, result.stderr);
+        if (rateLimited) error.rateLimited = true;
+        throw error;
+      }
+    }
     return result;
   }
 

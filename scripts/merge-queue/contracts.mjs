@@ -609,7 +609,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       mode would have dequeued it (skip until the head changes)
  * @property {{batchSeq: number, ciRuns: number, landedPrs: number, landedBatches: number,
  *             redBatches: number, bisections: number, culprits: number}} counters
- * @property {HistoryEvent[]} history    oldest first, at most HISTORY_LIMIT
+ * @property {HistoryEvent[]} history    oldest first, at most HISTORY_LIMIT per event group
  * @property {LandWithdrawal[]} [landWithdrawals]  oldest first, at most LAND_WITHDRAWALS_LIMIT,
  *                                       one per SHA; absent when there is none (and in documents
  *                                       written before it existed)
@@ -690,6 +690,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       PREFLIGHT_LIMIT entries. Absent without the option and in
  *                                       documents written before it existed (older code ignores it
  *                                       and carries it along, and its cleanup deletes the refs)
+ * @property {HistoryEvent[]} [preflightEvents]  newest 200 preflight verdict and infra events
  * @property {PreflightStats} [preflightStats]  config.preflight only: the counters of the
  *                                       pre-admission; absent until the first one (older code
  *                                       ignores it and carries it along)
@@ -794,6 +795,19 @@ export function appendEvent(state, event, limit = HISTORY_LIMIT) {
   if (!EVENT_TYPES.includes(event?.type)) throw new Error(`unknown event type: ${event?.type}`);
   const history = [...state.history, event];
   return { ...state, history: history.slice(Math.max(0, history.length - limit)) };
+}
+
+export const PREFLIGHT_EVENT_LIMIT = 200;
+
+export function isPreflightEvent(event) {
+  return event?.type === "preflight-red" || event?.type === "preflight-infra";
+}
+
+export function appendPreflightEvent(state, event) {
+  return {
+    ...state,
+    preflightEvents: [...(state.preflightEvents ?? []), event].slice(-PREFLIGHT_EVENT_LIMIT),
+  };
 }
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -1378,6 +1392,16 @@ export function validateState(state) {
     errors.push("landingsWithoutVerdict");
   }
   if (state.preflight !== undefined) errors.push(...preflightErrors(state.preflight));
+  if (state.preflightEvents !== undefined) {
+    if (
+      !Array.isArray(state.preflightEvents) ||
+      state.preflightEvents.length > PREFLIGHT_EVENT_LIMIT
+    ) {
+      errors.push("preflightEvents");
+    } else if (state.preflightEvents.some((e) => !isPreflightEvent(e) || !isValidEvent(e))) {
+      errors.push("preflightEvents[]");
+    }
+  }
   if (state.preflightStats !== undefined) {
     errors.push(...preflightStatsErrors(state.preflightStats));
   }
