@@ -201,6 +201,7 @@ type ChoiceAcc = {
   refusalParts: string[];
   reasoningParts: string[];
   toolCalls: Map<string, AccumulatedToolCall>;
+  toolCallKeyById: Map<string, string>;
   latestKeyByIndex: Map<number, string>;
   unknownToolCallSeq: number;
   finishReason: string;
@@ -213,6 +214,7 @@ function newChoiceAcc(): ChoiceAcc {
     refusalParts: [],
     reasoningParts: [],
     toolCalls: new Map(),
+    toolCallKeyById: new Map(),
     latestKeyByIndex: new Map(),
     unknownToolCallSeq: 0,
     finishReason: "stop",
@@ -253,25 +255,25 @@ function readOpenAIChunks(rawSSE) {
   return chunks;
 }
 
-/** The slot of a streamed tool call; one index reused for another call id opens a new slot. */
+/** Anonymous fragments follow the call currently at their index. */
 function getToolCallKey(acc: ChoiceAcc, toolCall: Record<string, unknown>) {
-  if (Number.isInteger(toolCall?.index)) {
-    const slot = toolCall.index as number;
-    const key = acc.latestKeyByIndex.get(slot) ?? `idx:${slot}`;
-    const current = acc.toolCalls.get(key);
-    if (current?.id == null || toolCall.id == null || String(toolCall.id) === current.id)
-      return key;
-    const nextKey = `idx:${slot}:${String(toolCall.id)}`;
-    acc.latestKeyByIndex.set(slot, nextKey);
-    return nextKey;
+  const index = Number.isInteger(toolCall?.index) ? (toolCall.index as number) : undefined;
+  const latestKey = index === undefined ? undefined : acc.latestKeyByIndex.get(index);
+  let key = latestKey;
+  if (toolCall?.id != null) {
+    const id = String(toolCall.id);
+    const pendingKey =
+      latestKey !== undefined && acc.toolCalls.get(latestKey)?.id === null ? latestKey : undefined;
+    key = acc.toolCallKeyById.get(id) ?? pendingKey ?? `id:${id}`;
+    acc.toolCallKeyById.set(id, key);
   }
-  if (toolCall?.id != null) return `id:${String(toolCall.id)}`;
-  acc.unknownToolCallSeq += 1;
-  return `seq:${acc.unknownToolCallSeq}`;
+  key ??= `seq:${++acc.unknownToolCallSeq}`;
+  if (index !== undefined) acc.latestKeyByIndex.set(index, key);
+  return key;
 }
 
 function mergeToolCallFragment(existing: AccumulatedToolCall, tc, deltaArgs: string) {
-  existing.id = existing.id || (tc?.id != null ? String(tc.id) : null);
+  existing.id ??= tc?.id != null ? String(tc.id) : null;
   if (!Number.isInteger(existing.index) && Number.isInteger(tc?.index)) {
     existing.index = tc.index;
   }
@@ -309,7 +311,9 @@ function accumulateChoice(acc: ChoiceAcc, choice) {
   pushText(acc.reasoningParts, delta.reasoning_content);
   // Normalize `reasoning` alias (NVIDIA kimi-k2.5 etc.)
   if (!delta.reasoning_content) pushText(acc.reasoningParts, delta.reasoning);
-  for (const tc of delta.tool_calls || []) accumulateToolCall(acc, tc);
+  for (const tc of Array.isArray(delta.tool_calls) ? delta.tool_calls : []) {
+    accumulateToolCall(acc, tc);
+  }
   if (choice?.finish_reason) {
     acc.finishReason = choice.finish_reason;
     acc.sawFinishReason = true;
@@ -376,7 +380,7 @@ export function parseSSEToOpenAIResponse(rawSSE, fallbackModel) {
   const hasDoneMarker = hasSseDoneMarker(rawSSE);
   const built = [...accs.entries()]
     .sort(([a], [b]) => a - b)
-    .map(([, acc], position) => buildChoice(acc, position, hasDoneMarker));
+    .map(([index, acc]) => buildChoice(acc, index, hasDoneMarker));
 
   const first = chunks[0];
   const result: Record<string, unknown> = {

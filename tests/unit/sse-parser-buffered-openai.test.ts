@@ -51,6 +51,42 @@ test("buffered single-choice stream still returns one choice at index 0", () => 
   assert.equal(result?.choices[0].message.content, "hello");
 });
 
+test("buffered choices retain their original nonconsecutive indexes", () => {
+  const raw =
+    chunk(7, { content: "second" }, "length") +
+    chunk(2, { content: "first" }, "stop") +
+    "data: [DONE]\n\n";
+  assert.deepEqual(
+    parse(raw)?.choices.map(({ index, message }) => [index, message.content]),
+    [
+      [2, "first"],
+      [7, "second"],
+    ]
+  );
+});
+
+test("invalid tool_calls in a later choice do not interrupt buffered parsing", () => {
+  const frame = {
+    choices: [
+      { index: 0, delta: { content: "first" }, finish_reason: "stop" },
+      { index: 1, delta: { content: "second", tool_calls: { index: 0 } } },
+    ],
+  };
+  const raw =
+    `data: ${JSON.stringify(frame)}\n\n` +
+    chunk(1, { content: " choice" }, "length") +
+    "data: [DONE]\n\n";
+  const choices = parse(raw)?.choices;
+  assert.deepEqual(
+    choices?.map(({ message, finish_reason }) => [message.content, finish_reason]),
+    [
+      ["first", "stop"],
+      ["second choice", "length"],
+    ]
+  );
+  assert.equal(choices?.[1].message.tool_calls, undefined);
+});
+
 test("a delta written as two data: fields of one event is joined before JSON.parse", () => {
   // JSON whitespace may include LF, so an event split over two data lines is valid JSON after the SSE join.
   const split =
@@ -81,6 +117,27 @@ test("two tool calls that reuse index 0 with distinct ids stay two calls", () =>
     { id: "a", name: "f" },
     { id: "b", name: "g" },
   ]);
+});
+
+test("returning to an earlier tool call id routes anonymous fragments to the current call", () => {
+  const raw =
+    toolFrame({ index: 0, id: "a", function: { name: "f", arguments: '{"a":' } }) +
+    toolFrame({ index: 0, id: "b", function: { name: "g", arguments: '{"b":' } }) +
+    toolFrame({ index: 0, function: { arguments: "2}" } }) +
+    toolFrame({ index: 0, id: "a", function: { arguments: "1" } }) +
+    toolFrame({ index: 0, function: { arguments: "}" } }, "tool_calls") +
+    "data: [DONE]\n\n";
+  assert.deepEqual(
+    parse(raw)?.choices[0].message.tool_calls?.map(({ id, function: fn }) => ({
+      id,
+      name: fn.name,
+      arguments: fn.arguments,
+    })),
+    [
+      { id: "a", name: "f", arguments: '{"a":1}' },
+      { id: "b", name: "g", arguments: '{"b":2}' },
+    ]
+  );
 });
 
 test("argument fragments of one call (id only on the first fragment) still merge", () => {
