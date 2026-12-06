@@ -2666,14 +2666,37 @@ function createCatalogEnrichmentSnapshot({
   };
 }
 
+/**
+ * A base built without the operator settings (the settings read failed) is used for this
+ * request only and never stored in the shared base cache, so the next caller builds one
+ * with the operator's visibility filters applied.
+ */
+function getCatalogBaseForRequest(
+  request: Request,
+  settings: Record<string, unknown>,
+  settingsLoaded: boolean,
+  flags: CatalogBuildFlags,
+  generation: string
+): Promise<CatalogBase> {
+  if (settingsLoaded) return getSharedCatalogBase(request, settings, flags, generation);
+  return buildUnifiedModelsCatalogBase(
+    getRequestedCatalogPrefix(request),
+    settings,
+    flags.revealHidden === true
+  );
+}
+
 async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBuildFlags) {
   const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
   try {
     const generation = getModelCatalogCacheVersion();
     let settings: Record<string, unknown> = {};
+    let settingsLoaded = true;
     try {
       settings = await getSettings();
-    } catch {}
+    } catch {
+      settingsLoaded = false;
+    }
     const authRejection = await getModelCatalogAuthRejection(request, settings, diagnosticHeaders);
     if (authRejection) return authRejection;
     const launchRejection = launchAnonymousRemoteRejection(request, diagnosticHeaders);
@@ -2695,7 +2718,13 @@ async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBu
       return finalizeCatalogResponse(request, quotaFinal, () => undefined, diagnosticHeaders);
     }
 
-    const base = await getSharedCatalogBase(request, settings, flags, generation);
+    const base = await getCatalogBaseForRequest(
+      request,
+      settings,
+      settingsLoaded,
+      flags,
+      generation
+    );
     let finalModels = selectCatalogModels(base, earlyKeyMeta, flags.combosOnly);
     if (apiKey && apiKeyPermissions) {
       finalModels = await applyCatalogKeyScope(apiKey, apiKeyPermissions, finalModels, base);
