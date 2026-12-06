@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawnSync as nodeSpawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { resolveLocalBinEntry } from "./buildToolRunner.mjs";
 
@@ -28,26 +28,31 @@ export function buildStoreArgs(env = process.env) {
   ];
 }
 
-function buildStorePackage() {
-  const args = buildStoreArgs();
-  if (process.platform !== "win32") {
+export function buildStorePackage(deps = {}) {
+  const env = deps.env ?? process.env;
+  const platform = deps.platform ?? process.platform;
+  const spawnSync = deps.spawnSync ?? nodeSpawnSync;
+  const execPath = deps.execPath ?? process.execPath;
+  const args = buildStoreArgs(env);
+  if (platform !== "win32") {
     throw new Error("Microsoft Store packages must be built on Windows.");
   }
-  const builder = resolveLocalBinEntry("electron-builder", "electron-builder", ELECTRON_DIR);
+  const resolveBuilder = deps.resolveBuilder ?? resolveLocalBinEntry;
+  const builder = resolveBuilder("electron-builder", "electron-builder", ELECTRON_DIR);
   if (!builder) throw new Error("Install the Electron workspace dependencies before packaging.");
 
   const prepareBundle = fileURLToPath(
     new URL("./prepare-electron-standalone.mjs", import.meta.url)
   );
   const options = { cwd: ELECTRON_DIR, stdio: "inherit" };
-  const prepared = spawnSync(process.execPath, [prepareBundle], {
+  const prepared = spawnSync(execPath, [prepareBundle], {
     ...options,
-    env: { ...process.env, ELECTRON_TARGET_PLATFORM: "win32", ELECTRON_TARGET_ARCHS: "x64" },
+    env: { ...env, ELECTRON_TARGET_PLATFORM: "win32", ELECTRON_TARGET_ARCHS: "x64" },
   });
   if (prepared.error) throw prepared.error;
   if (prepared.status !== 0) return prepared.status ?? 1;
 
-  const packaged = spawnSync(process.execPath, [builder, ...args], options);
+  const packaged = spawnSync(execPath, [builder, ...args], options);
   if (packaged.error) throw packaged.error;
   return packaged.status ?? 1;
 }
