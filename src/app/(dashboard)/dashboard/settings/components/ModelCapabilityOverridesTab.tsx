@@ -37,11 +37,7 @@ function statusVariant(tone: StatusTone) {
   return "info";
 }
 
-function useModelCapabilityOverridesData() {
-  const t = useTranslations("settings");
-  const [catalog, setCatalog] = useState<Record<string, PricingCatalogProvider>>({});
-  const [overrides, setOverrides] = useState<ModelCapabilityOverride[]>([]);
-  const [loading, setLoading] = useState(true);
+function useTimedStatusMessage() {
   const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
   const { schedule } = useResetTimeout();
 
@@ -52,6 +48,16 @@ function useModelCapabilityOverridesData() {
     },
     [schedule]
   );
+
+  return { statusMessage, showStatus };
+}
+
+function useModelCapabilityOverridesData() {
+  const t = useTranslations("settings");
+  const [catalog, setCatalog] = useState<Record<string, PricingCatalogProvider>>({});
+  const [overrides, setOverrides] = useState<ModelCapabilityOverride[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { statusMessage, showStatus } = useTimedStatusMessage();
 
   const saveOverride = useCallback(
     async (target: string, key: ModelOverrideKey, value: number | string) => {
