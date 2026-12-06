@@ -15,6 +15,8 @@ export interface PersonRow {
   upn: string | null;
   displayName: string | null;
   override: BudgetRule | null;
+  /** Ids of every live override rule of this key (what "remove personal budget" deletes). */
+  overrideIds: string[];
   allowance: {
     amountUsd: number | null;
     period: BudgetPeriod;
@@ -88,7 +90,10 @@ export function listPeople(
       if (worst >= 1 || poolBlocked) status = "blocked";
       else if (worst >= NEAR_RATIO) status = "near";
     }
-    return { row: { ...k, override, allowance, status }, expiring };
+    return {
+      row: { ...k, override, overrideIds: all.map((o) => o.id), allowance, status },
+      expiring,
+    };
   });
 
   const filtered = evaluated

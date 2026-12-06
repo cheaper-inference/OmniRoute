@@ -14,7 +14,6 @@ import {
 function useResource<T>(url: string | null) {
   const [data, setData] = useState<T | undefined>();
   const [error, setError] = useState("");
-  const [tick, setTick] = useState(0);
   useEffect(() => {
     if (!url) return;
     const controller = new AbortController();
@@ -28,8 +27,17 @@ function useResource<T>(url: string | null) {
         if (!controller.signal.aborted) setError(errorKey(e));
       });
     return () => controller.abort();
-  }, [url, tick]);
-  const reload = useCallback(async () => setTick((n) => n + 1), []);
+  }, [url]);
+  /** Re-reads now and resolves once the new data is in state. */
+  const reload = useCallback(async () => {
+    if (!url) return;
+    try {
+      setData(await readJson<T>(url));
+      setError("");
+    } catch (e) {
+      setError(errorKey(e));
+    }
+  }, [url]);
   // Keeps showing the previous page while a new one loads; `loading` is only the first load.
   return { data, loading: data === undefined && !error, error, reload };
 }

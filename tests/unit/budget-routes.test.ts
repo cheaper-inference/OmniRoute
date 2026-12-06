@@ -386,6 +386,41 @@ test("people: expiring and override filters consider every live override of a ke
   assert.equal(overridden.total, 2);
 });
 
+test("people: overrideIds lists every live override of a key, and DELETE removes them all", async () => {
+  addKey("m");
+  addKey("n");
+  const a = rules.upsertBudgetRule(
+    { scopeType: "key", scopeId: "m", kind: "per_member", period: "total", amountUsd: 50 },
+    null
+  );
+  const b = rules.upsertBudgetRule(
+    { scopeType: "key", scopeId: "m", kind: "per_member", period: "daily", amountUsd: 5 },
+    null
+  );
+  rules.upsertBudgetRule(
+    {
+      scopeType: "key",
+      scopeId: "m",
+      kind: "per_member",
+      period: "weekly",
+      amountUsd: 9,
+      endsAt: new Date(Date.now() - 1000).toISOString(),
+    },
+    null
+  );
+  const people = await json(await peopleRoute.GET(await req("/api/budget-rules/people")));
+  const rows = people.rows as Array<Json>;
+  const m = rows.find((r) => r.keyId === "m")!;
+  assert.deepEqual([...(m.overrideIds as string[])].sort(), [a.id, b.id].sort());
+  assert.deepEqual(rows.find((r) => r.keyId === "n")!.overrideIds, []);
+  const del = await overridesRoute.DELETE(
+    await req("/api/budget-rules/overrides", "DELETE", { ruleIds: m.overrideIds })
+  );
+  assert.equal(del.status, 200);
+  const after = await json(await peopleRoute.GET(await req("/api/budget-rules/people")));
+  assert.deepEqual((after.rows as Array<Json>).find((r) => r.keyId === "m")!.overrideIds, []);
+});
+
 test("overrides: exempt stores null/total and zero blocks", async () => {
   addKey("k1");
   addKey("k2");

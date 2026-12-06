@@ -84,19 +84,19 @@ export default function PeopleTab() {
     rs.length === 1 ? personName(rs[0]) : t("bulkSelected", { count: rs.length });
 
   async function remove(rs: PersonRow[]) {
-    const ruleIds = rs.flatMap((r) => (r.override ? [r.override.id] : []));
+    const ruleIds = rs.flatMap((r) => r.overrideIds);
     if (ruleIds.length === 0) return;
     const done = await write.run(() => budgetApi.removeOverrides(ruleIds));
     if (!done) return;
+    await reload();
     setSelected({});
     setNotice(t("removed"));
-    await reload();
   }
   async function applied(message: string) {
+    await reload();
     setEditing(null);
     setSelected({});
     setNotice(message);
-    await reload();
   }
 
   return (
@@ -152,7 +152,7 @@ export default function PeopleTab() {
           <Button
             size="sm"
             variant="outline"
-            disabled={write.pending || !chosen.some((r) => r.override)}
+            disabled={write.pending || !chosen.some((r) => r.overrideIds.length > 0)}
             onClick={() => void remove(chosen)}
           >
             {t("removeBudget")}
@@ -322,7 +322,7 @@ function PersonRowView({
         <Button size="2xs" variant="ghost" onClick={onEdit}>
           {t("setBudget")}
         </Button>
-        {row.override && (
+        {row.overrideIds.length > 0 && (
           <Button size="2xs" variant="destructive-ghost" onClick={onRemove}>
             {t("removeBudget")}
           </Button>

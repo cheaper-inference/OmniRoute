@@ -37,6 +37,8 @@ export interface PersonRow {
     period: BudgetPeriod;
     endsAt: string | null;
   } | null;
+  /** Every live override rule id of the key. */
+  overrideIds: string[];
   allowance: {
     amountUsd: number | null;
     period: BudgetPeriod;
