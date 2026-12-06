@@ -1398,11 +1398,18 @@ deterministic failure.
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
   `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
   (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
-  last one (`ci.yml` → `candidate-preflight`, full matrix only) runs three static gates of `Lint`
-  (`typecheck:core`, `check:migration-numbering`, `check:known-symbols`) in about a minute after
-  `npm ci`, so a batch that breaks one of them is classified minutes before `Lint` ends. It fails
-  with `failure` and an error annotation that names the gate and the file; it never cancels the
-  run. Only gates that read the working tree belong there: `check:agent-skills-sync` finds its diff
+  last one (`ci.yml` → `candidate-preflight`, full matrix only) runs six static gates of `Lint`
+  after `npm ci`, so a batch that breaks one of them is classified minutes before `Lint` ends:
+  three cross-file gates (`typecheck:core`, `check:migration-numbering`, `check:known-symbols`)
+  and three whole-tree gates, which a batch can break while each of its pull requests passes alone
+  (`check:boundary:ratchet`, `check:cycles:ratchet`, `check:feature-flags-index`). It fails
+  with `failure` and an error annotation that names the gate and, when the gate's output names
+  one, the file; it never cancels the run. The boundary gate runs with `--base-ref` on the
+  candidate base commit, which the step `Prepare the candidate base commit` fetches alone
+  (`--depth=1`); that step is a preparation step, so a fetch that fails keeps the re-run. When the
+  base commit is not in the checkout (a ref that is not a queue candidate has none), the job skips
+  the boundary gate with a warning annotation and `Lint` judges it. Only gates that read the
+  working tree and the pinned base commit belong there: `check:agent-skills-sync` finds its diff
   base by merge-base, which its depth-1 checkout cannot resolve (it would always skip), so it runs
   in `Lint` only.
   `i18n Validation (all languages)` is not in it: the gate ignores that job, so it is an advisory
