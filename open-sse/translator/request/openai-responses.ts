@@ -1067,9 +1067,13 @@ export function openaiResponsesToOpenAIRequest(
   // every destination, OpenAI or not — a strict non-OpenAI upstream (NVIDIA) 400s on the
   // unrecognized field (#7533). Strip it for any non-OpenAI destination.
   // `conversation_id` is the same kind of session field (Codex reads it), so it follows the same gate.
+  // `prompt_cache_options` and `safety_identifier` are OpenAI-only Chat Completions parameters
+  // too, so they follow the same gate.
   if (!isOpenAIDestination) {
     delete result.prompt_cache_key;
     delete result.conversation_id;
+    delete result.prompt_cache_options;
+    delete result.safety_identifier;
   }
   delete result.input;
   delete result.instructions;
@@ -1105,8 +1109,7 @@ export function openaiResponsesToOpenAIRequest(
   }
   delete result.reasoning;
   // Strip Responses-API-only fields that Chat Completions rejects with 400.
-  // safety_identifier is sent by LobeHub and has no Chat Completions equivalent (#2770).
-  delete result.safety_identifier;
+  // safety_identifier is sent by LobeHub (#2770); it is dropped above for non-OpenAI destinations.
   // client_metadata is sent by Codex CLI and has no Chat Completions equivalent.
   // Strict upstreams (e.g. Mistral) reject it with HTTP 422 extra_forbidden.
   delete result.client_metadata;
@@ -1118,7 +1121,6 @@ export function openaiResponsesToOpenAIRequest(
   // Chat Completions has no equivalent and strict compatible endpoints reject them.
   delete result.max_tool_calls;
   delete result.conversation;
-  delete result.prompt_cache_options;
   delete result.prompt_cache_retention;
 
   mergeHistoricalToolIdentities(namespaceToolIdentityMap, rawInputItems, tools);
