@@ -39,10 +39,33 @@ function hasText(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
 }
 
-/** Value to write into `api_keys.key` for a raw secret (envelope, or passthrough). */
-export function encryptApiKeySecret(rawKey: string): string {
+/**
+ * Value to write into `api_keys.key` for a raw secret.
+ *
+ * With encryption enabled this fails closed: `encrypt()` itself falls back to the plaintext
+ * input when the key is missing or the cipher throws, so `encrypt()` returning a value is not
+ * proof that it is encrypted. Writing the plaintext secret into `api_keys.key` would silently
+ * downgrade a deployment that configured `STORAGE_ENCRYPTION_KEY`; abort the write instead.
+ * With encryption disabled the documented plaintext passthrough is unchanged.
+ *
+ * `encryptValue` is injectable so the fail-closed branch can be tested without breaking the
+ * real cipher or the process-wide key cache.
+ */
+export function encryptApiKeySecret(
+  rawKey: string,
+  encryptValue: (value: string) => string | null | undefined = encrypt
+): string {
   if (!isEncryptionEnabled()) return rawKey;
-  return encrypt(rawKey) ?? rawKey;
+  if (!rawKey) return rawKey;
+
+  const stored = encryptValue(rawKey);
+  if (typeof stored !== "string" || !looksEncrypted(stored)) {
+    throw new Error(
+      "Refusing to store an API key in plaintext: encryption is enabled but the value was " +
+        "not encrypted. Check STORAGE_ENCRYPTION_KEY and retry."
+    );
+  }
+  return stored;
 }
 
 /**
@@ -85,12 +108,13 @@ export function backfillApiKeySecretsAtRest(db: SecretAtRestDb): number {
   const update = db.prepare(UPDATE_SECRET_SQL);
   let rewritten = 0;
   for (const row of rows) {
-    const next = legacyRowUpdate(row, encryptAtRest);
-    if (!next) continue;
     try {
+      const next = legacyRowUpdate(row, encryptAtRest);
+      if (!next) continue;
       update.run(next.key, next.keyHash, next.keyPrefix, row.id);
       rewritten++;
     } catch (error) {
+      // Fail closed: leave the row untouched instead of writing its secret in plaintext.
       const message = error instanceof Error ? error.message : String(error);
       console.warn(`[DB] Could not secure api_keys row ${String(row.id)}: ${message}`);
     }
