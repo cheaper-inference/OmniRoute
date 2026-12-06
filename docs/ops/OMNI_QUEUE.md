@@ -2761,7 +2761,7 @@ differ.
 | `preflight.maxAgeMinutes`     | integer 5 to 1440                                                     | `60`; shipped `60`                                                         | How long a green verdict still admits a PR once the base tip has moved, counted from when the base it ran on was read; after it the PR gets a new run. On the tip it ran on a green has no time limit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `preflight.maxPendingMinutes` | integer 10 to 240                                                     | `30`; shipped `30`                                                         | The longest a PR waits for a verdict, the wait for a free slot and the one repeat included. After it the PR is admitted without one (`preflight-infra`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `preflight.concurrency`       | integer 1 to 16                                                       | `4`; shipped `4`                                                           | Preflight runs at the same time. On a tick that reads only the batch in flight (`inFlightSnapshot` `batch`), also the most labeled PRs read for a free slot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `approvalClasses.enabled`     | boolean                                                               | required with `approvalClasses`; absent block = off; shipped `false`       | Allows the CLI to apply the queue label when invoked with `approve --class` and the PR passes [approval by class](#approval-by-class).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `approvalClasses.enabled`     | boolean                                                               | required with `approvalClasses`; absent block = off; shipped `false`       | Enables [approval by class](#approval-by-class) in the CLI and makes the approval job check the class comment before writing the commit status.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `approvalClasses.classes`     | non-empty list of `L0` or `L1`                                        | required with `approvalClasses`; shipped `["L0", "L1"]`                    | Which classes the CLI may approve when explicitly invoked with `--class`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `approvalClasses.maxPerRun`   | integer, 1 to 50                                                      | required with `approvalClasses`; shipped `10`                              | The most label attempts in one invocation of `approve --class`. A dry run uses the same cap for its preview.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
@@ -2995,7 +2995,9 @@ session`): a new alert lands as an open alert on the release and counts in the C
    after the last one: a head that moved gets the labels this run applied removed again (the
    `approval` job binds the approval to the head of the label event). It stops at the first
    problem and prints the PRs it labeled, the labels left on a PR when a label failed
-   (`left on #<N>: …`), and the ones it did not try. `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
+   (`left on #<N>: …`), and the ones it did not try. `--dry-run` previews the labels, writes
+   nothing to GitHub and appends no audit line. Like `ready`, it may fetch git objects locally.
+   It refuses an item whose CodeQL is red now (as above),
    unless `--allow-codeql-red` is given: that is the owner's decision, per run.
 7. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
    `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
@@ -3006,58 +3008,86 @@ then refuses that item, and a new `ready` lists the new head.
 
 ### Approval by class
 
-Approval by class ships off. A person or session invokes it with
-`npm run queue -- approve --list <file.json> --class` after generating a `ready` list. The
-CLI reads `approvalClasses` from its local `config/merge-queue/config.json` or the file selected
-by `OMNI_QUEUE_CONFIG`. In live mode, the `omni-queue` label admits a PR to the queue for
-landing. Queue startup validates the block. The CLI uses it to decide class approvals.
+Approval by class ships off. Run `npm run queue -- approve --list <file.json> --class` with a
+`ready` list to use it. The CLI reads `approvalClasses` from its local
+`config/merge-queue/config.json` or the file selected by `OMNI_QUEUE_CONFIG`. Applying the
+`omni-queue` label in live mode admits a PR to the queue for landing. Queue startup validates
+the block. The approval job is the only runtime consumer of the block outside the CLI.
 
 Both commands use `classifyPull`, defined in
 [`scripts/merge-queue/approval-shadow.mjs`](../../scripts/merge-queue/approval-shadow.mjs).
-The two classes available for this rule are:
+The classes available for automatic approval are:
 
 - **L0** covers changes confined to eligible documentation, changelog fragments or translated
-  mirrors, as defined by `L0_CLASSES`.
-- **L1** covers low-risk changes of at most 1,000 added and deleted lines combined. Changes
-  to existing tests or allowlists, medium-risk core paths and sensitive paths fall into higher
-  classes under the classifier. L2 and L3 stay with the owner.
+  mirrors, as defined by `L0_CLASSES`. The classifier considers mechanical L0 before the L2
+  reasons. A change confined to a translated mirror in `bin/cli/locales/**` remains L0 even
+  though `bin/**` is a medium-risk path.
+- **L1** covers low-risk changes of at most 1,000 added and deleted lines combined. For changes
+  that do not qualify for L0, edits to existing tests or allowlists and medium-risk core paths
+  are L2 reasons. Sensitive paths can place a PR in L3. L2 and L3 stay with the owner.
 
-`ready` shows the class in the Markdown and writes `class` and `classReasons` for each ready
-item in JSON. The command uses the file metadata in its existing reads. A legacy cache that
-stores only paths can use metadata from the already-read GraphQL page. If that metadata does
-not cover the file list, the item is classified L3 with `file-list-incomplete`. Its placement
-in the ready list follows the usual rules.
+`ready` shows the class in Markdown and writes `class` and `classReasons` for each ready item
+in JSON. It uses file metadata from its existing reads. A legacy cache that stores only paths
+can use metadata from the already-read GraphQL page. If that metadata fails to cover the file
+list, the item is classified L3 with `file-list-incomplete`. Its placement in the ready list
+follows the usual rules.
 
-`approve --class` considers the selected entries of that list in order. It reads each PR again,
-classifies its current files and requires the same head SHA and base as the list. The head
-branch must belong to this repository and the PR must pass the ownership rule from
-[`ready`](#block-approval-ready-and-approve). The current class must be in the configured set.
-If the list carries a class and the current class differs, the owner gets the item with
-the reason. Lists written before the class fields were added use the fresh classification.
-
-The CLI requires green PR gates, computed mergeability and a clean chain. It leaves drafts,
-held or blocked PRs, PRs with a CodeQL hold, and PRs with open SonarCloud issues or an unavailable
-SonarCloud result for the owner. A release freeze or an open `base-red` issue for the base
-blocks class approval. A protected path on the landing diff when that rule is enabled, an
-unreadable landing diff, or an agent surface also bars class approval. Both
+A write invocation requires live mode, an authenticated login in `approvers`, and both
+`protectedSurfaceFromBase: true` and `landingProtectedCheck: true`. An unmet prerequisite
+stops the run before the CLI writes any comments, labels or audit records.
 `--include-agent-surface` and `--allow-codeql-red` are usage errors with `--class`.
-Each skipped item is reported as `left for the owner` with its reason. With class approval
-off, a write invocation exits non-zero. Use `--dry-run` to preview with the configured classes
-and cap, or with L0, L1 and a cap of 10 when the block is absent.
 
-Before applying the label, the CLI posts a comment keyed by
-`<!-- omni-queue:class-approved:<head12> -->`. The authenticated GitHub login and configured
-approvers can supply the existing comment for that head. The CLI then checks the head again
-and appends one JSON line to `class-approvals.jsonl` in the default ready directory
-(`_artifacts/omni-queue/ready/` of the main checkout). The entry contains `time`, `pr`,
-`head` (full SHA), `class`, `reasons`, `listFile` (absolute path), and `actor` (the
-authenticated GitHub login). Only then does the CLI apply `omni-queue`. A comment or local
-record failure leaves the PR unlabeled. An attempted label that fails or is removed because
-the head moved can leave a comment and a local record. A dry run only prints the preview.
+For each selected list entry, in order, the CLI:
 
-To turn class approval off for subsequent runs, set `"enabled": false` in the
-`approvalClasses` block of the config the CLI reads. To take a queued PR out of the queue,
-remove its `omni-queue` label.
+1. Reads the PR and its file manifest. It requires the same head and base as the list, the same
+   repository for the head branch, the ownership rule from [`ready`](#block-approval-ready-and-approve),
+   and a fresh class in the configured set. A class in the list that differs from the fresh one
+   stops the item. The CLI checks the PR gates, CodeQL, SonarCloud, mergeability, draft status,
+   labels, holds, base blockers, chain, and the protected and agent surfaces. SonarCloud must
+   report zero open issues, and the landing diff must be readable.
+2. Posts the class approval comment. `commentOnce` appends the marker
+   `<!-- omni-queue:class-approved:<head12>:<UTC timestamp> -->` with the time in compact
+   `YYYYMMDDTHHMMSSZ` format. Each attempt requires a fresh comment. An existing marker for
+   the same head and second stops the attempt.
+3. Appends an `attempt` record to `class-approvals.jsonl` in the default ready directory
+   (`_artifacts/omni-queue/ready/` in the main checkout). The record includes the time, PR number,
+   full head SHA, class and reasons, absolute list path, authenticated login and comment key.
+   A failure to append stops the item.
+4. Repeats the full evaluation with fresh data, including the holds file on disk, freeze and
+   `base-red` issues, the base tip and the landing diff against that tip. A failed check or a
+   classification that differs from the comment stops the item. The CLI also stops if it
+   cannot verify the comment's creation time or if the comment is older than 60 seconds.
+5. Attempts to apply `omni-queue` once and verifies the head again with up to three reads.
+   A changed or unreadable head triggers removal of the label, and the CLI reports the result.
+   The cap `maxPerRun` counts items that reach the POST, including failed or rolled-back POSTs.
+6. Appends an `outcome` record with `labeled` or `not-labeled` and a reason on failure. After a
+   stop following a successful comment write, the CLI tries to delete that comment and reports
+   deletion failures. A failed outcome append after labeling triggers a label removal attempt.
+
+The CLI reports skipped items as `left for the owner` with the reason. A failure after posting a
+comment gives the invocation a nonzero exit code. With the policy off, a write invocation exits
+nonzero without applying labels. `--dry-run` previews with the configured classes and cap, or
+with L0, L1 and a cap of 10 when the block is absent. It writes nothing to GitHub and appends no
+audit line. Like `ready`, it may fetch git objects into the local repository. The chain checker
+may also create local objects or remove legacy `refs/omni-queue-ready/` refs.
+
+With `approvalClasses.enabled: true` in the default branch config, the approval job reads the
+PR comments before recording a queue-label approval by an approver. It considers the newest
+comment with a class marker written by the exact labeling login in the 120 seconds up to the
+event's `pull_request.updated_at`. The webhook supplies the PR update time in the event
+snapshot, so a delayed job does not shift the window. If the marker names a different head
+prefix from the event's head, the App warns once and writes no approval status. A matching
+prefix, or the absence of a qualifying comment, follows the normal status path. With the block
+absent or disabled, the job makes its usual requests. The tick uses the status on the current
+head under the existing approval rules.
+
+The label API accepts a PR number without a head condition. A push during the POST can
+temporarily leave the label on a different head. The CLI's removal and the job's comment check
+depend on the API seeing the label, comment and event in time. The job's protection also
+depends on the consumer having the policy enabled in the default branch config.
+
+To disable class approval, set `enabled: false` in the config used by the CLI and in the config
+used by the approval job. To take a queued PR out of the queue, remove its `omni-queue` label.
 
 ## Shadow mode and live mode
 
