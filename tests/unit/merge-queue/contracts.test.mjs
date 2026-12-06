@@ -9,7 +9,11 @@ import {
   CANDIDATE_PREFIX,
   EVENT_TYPES,
   HISTORY_LIMIT,
+  INELIGIBLE_REASONS,
   PREFLIGHT_ID_RE,
+  PREFLIGHT_LIMIT,
+  PREFLIGHT_STATUSES,
+  PREFLIGHT_STAT_KEYS,
   STATE_BRANCH,
   TRAILERS,
   appendEvent,
@@ -31,6 +35,7 @@ import {
   sanitizeBase,
   sanitizeTitle,
   stateFilePath,
+  validEventFields,
   validateState,
   workflowRunIdOfJobUrl,
 } from "../../../scripts/merge-queue/contracts.mjs";
@@ -325,6 +330,194 @@ test("history events must carry prs as an array of PR numbers when they carry it
   assert.deepEqual(validateState(withEvent({ prs: [123, 7] })), []);
   for (const prs of [{}, "123", null, [0], [-1], [1.5], ["12"], [12, null]]) {
     assert.deepEqual(validateState(withEvent({ prs })), ["history[]"], JSON.stringify(prs));
+  }
+});
+
+test("preflight-red and preflight-infra are history events; preflight-pending and preflight-red are ineligibility reasons", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  for (const type of ["preflight-red", "preflight-infra"]) {
+    assert.ok(EVENT_TYPES.includes(type), type);
+    const event = { at: NOW, type, batchId: "pf21345", prs: [21345], detail: "why" };
+    assert.deepEqual(validateState(appendEvent(state, event)), [], type);
+  }
+  // A preflight-red names its failed checks in the structured field a checks-red uses.
+  const red = {
+    at: NOW,
+    type: "preflight-red",
+    batchId: "pf21345",
+    prs: [21345],
+    sha: SHA_A,
+    failedChecks: [{ name: "Lint", conclusion: "failure" }],
+    detail: `Lint; base ${SHA_B.slice(0, 12)}`,
+  };
+  assert.deepEqual(validateState(appendEvent(state, red)), []);
+  // It also names the PR head the run tested and, when the same tick had already landed or blamed
+  // that head, which of the two: both optional, each of one shape on every event type.
+  for (const extra of [
+    { head: SHA_B },
+    { head: SHA_B, outcome: "landed" },
+    { outcome: "culprit-found" },
+  ]) {
+    const event = { ...red, ...extra };
+    assert.deepEqual(validateState(appendEvent(state, event)), [], JSON.stringify(extra));
+    assert.deepEqual(validEventFields(event), event);
+  }
+  // A value this version does not write still loads (a rollback reads what a newer one wrote).
+  assert.deepEqual(validateState(appendEvent(state, { ...red, outcome: "something-later" })), []);
+  for (const extra of [
+    { head: "0123456789ab" },
+    { head: 1 },
+    { head: null },
+    { outcome: "" },
+    { outcome: true },
+  ]) {
+    const [field] = Object.keys(extra);
+    assert.deepEqual(
+      validateState({ ...state, history: [{ ...red, ...extra }] }),
+      ["history[]"],
+      JSON.stringify(extra)
+    );
+    // The tick leaves such a field out rather than write an event that fails the save.
+    assert.equal(field in validEventFields({ ...red, ...extra }), false, JSON.stringify(extra));
+  }
+  for (const code of ["preflight-pending", "preflight-red"]) {
+    assert.ok(INELIGIBLE_REASONS.includes(code), code);
+  }
+  // The lifecycle and the counters, as this version writes them.
+  assert.deepEqual([...PREFLIGHT_STATUSES], ["queued", "testing", "green", "red", "infra"]);
+  assert.deepEqual(
+    [...PREFLIGHT_STAT_KEYS],
+    ["started", "green", "red", "infra", "expired", "abandoned", "falseRed", "caught", "missed"]
+  );
+});
+
+test("state.preflight: absent in older documents; when present, entries of the documented shape, at most 200", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  assert.equal(Object.hasOwn(state, "preflight"), false);
+  assert.deepEqual(validateState(state), [], "a state without it still loads");
+  const queued = { head: SHA_A, since: NOW, status: "queued", attempt: 1 };
+  const testing = {
+    ...queued,
+    status: "testing",
+    labeledAt: NOW,
+    batchId: preflightIdFor(21345),
+    candidateRef: candidateRef("release/v3.8.54", preflightIdFor(21345), SHA_B),
+    candidateSha: SHA_B,
+    baseSha: SHA_A,
+    startedAt: NOW,
+  };
+  const red = {
+    ...testing,
+    status: "red",
+    attempt: 2,
+    decidedAt: NOW,
+    failedChecks: [
+      {
+        name: "Lint",
+        conclusion: "failure",
+        htmlUrl: "https://github.com/acme/widgets/actions/runs/1/job/2",
+      },
+      { name: "Candidate Pre-flight (static)", conclusion: "failure" },
+    ],
+    error: "src/a.ts: 'x' is defined but never used",
+  };
+  const infra = { ...queued, status: "infra", decidedAt: NOW, why: "no verdict within 30 min" };
+  const preflight = {
+    21345: testing,
+    21346: queued,
+    21347: red,
+    21348: infra,
+    21349: { ...testing, status: "green", decidedAt: NOW },
+  };
+  assert.deepEqual(validateState({ ...state, preflight }), []);
+  assert.deepEqual(validateState({ ...state, preflight: {} }), []);
+  // Shape only, never a value: a status or an attempt this version does not write, and a field
+  // it does not know, still load (after a rollback it reads what a newer version wrote).
+  const later = { ...queued, status: "a-status-of-later-code", attempt: 3, laterField: [1] };
+  assert.deepEqual(validateState({ ...state, preflight: { 1: later } }), []);
+
+  const withEntry = (entry) => validateState({ ...state, preflight: { 21345: entry } });
+  for (const [field, value] of [
+    ["head", "short"],
+    ["head", undefined],
+    ["since", "yesterday"],
+    ["since", undefined],
+    ["status", ""],
+    ["status", 5],
+    ["status", undefined],
+    ["attempt", 0],
+    ["attempt", 1.5],
+    ["attempt", "1"],
+    ["attempt", undefined],
+    ["labeledAt", 5],
+    ["batchId", "../x"],
+    ["batchId", 21345],
+    ["candidateRef", "release/v3.8.54"],
+    ["candidateSha", "short"],
+    ["candidateSha", [SHA_B]],
+    ["baseSha", "short"],
+    ["startedAt", "soon"],
+    ["decidedAt", 1],
+    ["failedChecks", {}],
+    ["failedChecks", [{ name: "Lint" }]],
+    ["failedChecks", [{ name: "Lint", conclusion: "failure", htmlUrl: 5 }]],
+    ["error", 5],
+    ["why", []],
+  ]) {
+    assert.deepEqual(
+      withEntry({ ...red, why: "a reason", [field]: value }),
+      [`preflight[21345].${field}`],
+      `${field}: ${JSON.stringify(value)}`
+    );
+  }
+  for (const entry of [null, [], "testing", 1]) {
+    assert.deepEqual(withEntry(entry), ["preflight[21345]"], JSON.stringify(entry));
+  }
+  // The key is a PR number a preflight id can name; the map is a map.
+  for (const key of ["0", "01", "x", "-1", "1.5", "12345678"]) {
+    assert.deepEqual(validateState({ ...state, preflight: { [key]: queued } }), ["preflight"], key);
+  }
+  for (const notMap of [[], null, "x", 1]) {
+    assert.deepEqual(validateState({ ...state, preflight: notMap }), ["preflight"]);
+  }
+  const many = (count) =>
+    Object.fromEntries(Array.from({ length: count }, (_, i) => [String(i + 1), queued]));
+  assert.equal(PREFLIGHT_LIMIT, 200);
+  assert.deepEqual(validateState({ ...state, preflight: many(200) }), []);
+  assert.deepEqual(validateState({ ...state, preflight: many(201) }), ["preflight"]);
+});
+
+test("state.preflightStats: absent in older documents; when present, since and the nine counters", () => {
+  const state = initialState("release/v3.8.54", NOW);
+  assert.equal(Object.hasOwn(state, "preflightStats"), false);
+  const stats = {
+    since: NOW,
+    started: 3,
+    green: 1,
+    red: 1,
+    infra: 1,
+    expired: 0,
+    abandoned: 0,
+    falseRed: 0,
+    caught: 1,
+    missed: 0,
+  };
+  assert.deepEqual(validateState({ ...state, preflightStats: stats }), []);
+  assert.deepEqual(validateState({ ...state, preflightStats: { ...stats, later: "x" } }), []);
+  assert.deepEqual(validateState({ ...state, preflightStats: { ...stats, since: "soon" } }), [
+    "preflightStats.since",
+  ]);
+  for (const key of PREFLIGHT_STAT_KEYS) {
+    for (const bad of [-1, 1.5, "1", null, undefined]) {
+      assert.deepEqual(
+        validateState({ ...state, preflightStats: { ...stats, [key]: bad } }),
+        [`preflightStats.${key}`],
+        `${key}: ${bad}`
+      );
+    }
+  }
+  for (const notStats of [[], null, "x", 1]) {
+    assert.deepEqual(validateState({ ...state, preflightStats: notStats }), ["preflightStats"]);
   }
 });
 
