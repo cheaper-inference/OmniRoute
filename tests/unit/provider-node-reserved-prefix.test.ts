@@ -243,10 +243,13 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // LLMTR reserves its id and its short alias (+2: 471 -> 473).
   // QwenWork and QwenWork Enterprise add their IDs and aliases (+4: 473 -> 477),
   // and W09 reserves seven provider IDs (477 -> 484), measured by the prefix probe.
-  assert.equal(RESERVED_PREFIX_COUNT, 484);
+  // IteraCompute reserves its id "iteracompute" and alias "ic" (+2: 484 -> 486).
+  assert.equal(RESERVED_PREFIX_COUNT, 486);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("iteracompute"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("ic"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("atlascloud"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ac"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ttoken"), true);
