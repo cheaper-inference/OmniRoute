@@ -1412,13 +1412,24 @@ deterministic failure.
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
   `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
   (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
-  last one (`ci.yml` → `candidate-preflight`, full matrix only) runs three static gates of `Lint`
-  (`typecheck:core`, `check:migration-numbering`, `check:known-symbols`) in about a minute after
-  `npm ci`, so a batch that breaks one of them is classified minutes before `Lint` ends. It fails
-  with `failure` and an error annotation that names the gate and the file; it never cancels the
-  run. Only gates that read the working tree belong there: `check:agent-skills-sync` finds its diff
-  base by merge-base, which its depth-1 checkout cannot resolve (it would always skip), so it runs
-  in `Lint` only.
+  last one (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
+  (`omni-queue/<base>/pf<N>-<sha12>`). It runs six static gates of `Lint` after `npm ci`.
+  The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
+  `check:known-symbols`. The three whole-tree gates are `check:boundary:ratchet`,
+  `check:cycles:ratchet` and `check:feature-flags-index`. For each failed gate, the job emits
+  an error annotation that names the gate and the first file that exists in the checkout among
+  the first 50 path-like matches in the gate's output, if any. The job finishes the loop before
+  returning `failure`.
+  `Prepare the candidate base commit` fetches a valid base SHA missing from the checkout with
+  `--depth=1` and a 60 s limit per attempt. If all three attempts fail, the step emits a warning
+  and succeeds.
+  The boundary gate is skipped before invocation with a notice when the base SHA is empty, or
+  with a warning when the SHA is invalid or its commit is unavailable. With the commit present,
+  the gate runs with `--base-ref`. If it fails and reports that the base could not be measured
+  and it fell back to the absolute ceiling, the job warns and counts the gate as skipped.
+  Only gates that read the working tree and the pinned base commit belong there.
+  `check:agent-skills-sync` finds its diff base by merge-base, which its depth-1 checkout cannot
+  resolve (it would always skip), so it runs in `Lint` only.
   `i18n Validation (all languages)` is not in it: the gate ignores that job, so it is an advisory
   check and its failure is never classified. Two jobs are left out because one of their
   steps runs tests, and a flaky test there would dequeue the PR of a batch of one without a

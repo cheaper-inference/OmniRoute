@@ -779,6 +779,24 @@ export class DefaultExecutor extends BaseExecutor {
     return { ...record, text: { ...textRecord, format: { type: "text" } } } as T;
   }
 
+  /** Mistral Chat Completions accepts `random_seed` and rejects `seed` as extra. */
+  private renameMistralSeed<T>(
+    model: string,
+    body: T,
+    stream: boolean,
+    credentials: ProviderCredentials
+  ): T {
+    if (this.provider !== "mistral" || !body || typeof body !== "object" || Array.isArray(body)) {
+      return body;
+    }
+    const record = body as Record<string, unknown>;
+    if (!Object.prototype.hasOwnProperty.call(record, "seed")) return body;
+    const url = this.buildUrlForBody(model, body, stream, 0, credentials);
+    if (!/\/chat(?:\/completions)?\/?$/.test(url)) return body;
+    const { seed, ...rest } = record;
+    return { ...rest, random_seed: rest.random_seed === undefined ? seed : rest.random_seed } as T;
+  }
+
   /**
    * For compatible providers, the model name is already clean by the time
    * it reaches the executor (chatCore sets body.model = modelInfo.model,
@@ -832,6 +850,7 @@ export class DefaultExecutor extends BaseExecutor {
       delete withoutClientMetadata.client_metadata;
       withDefaults = withoutClientMetadata;
     }
+    withDefaults = this.renameMistralSeed(model, withDefaults, stream, credentials);
     // Nous Research inference gateway (portal.nousresearch.com) requires a top-level
     // `tags` array containing at least a `user=` item on raw API-key requests (#11861).
     // Without `tags`, upstream returns 400 "missing tags".

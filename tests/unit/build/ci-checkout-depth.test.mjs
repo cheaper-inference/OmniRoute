@@ -93,7 +93,10 @@ const TABLE = {
       },
     },
     build: { depth: DEFAULT, why: "builds the working tree" },
-    "candidate-preflight": { depth: 1, why: "static gates of the working tree" },
+    "candidate-preflight": {
+      depth: 1,
+      why: "static gates of the working tree; the boundary gate's base commit is fetched alone",
+    },
     "package-artifact": { depth: DEFAULT, why: "provenance ref = the stamped commit itself" },
     "electron-package-smoke": { depth: DEFAULT, why: "packages the build artifact" },
     "test-unit": { depth: DEFAULT, why: "test files of the working tree" },
