@@ -14,6 +14,7 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { getResolvedModelCapabilities } from "@/lib/modelCapabilities";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import { cliModelLabel } from "../_lib/modelLabel";
 import {
@@ -30,6 +31,15 @@ const getOpenClawDir = () => path.dirname(getOpenClawSettingsPath());
 // commas) and return null on any parse error so the dashboard renders
 // "installed but not configured" instead of a 500 misread as "not installed".
 const readSettings = async () => readJsoncConfig(getOpenClawSettingsPath());
+
+// Only a model that declares a capability gets its key; other entries stay { id, name }.
+const modelCapabilityFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  return {
+    ...(caps.supportsThinking === true && { reasoning: true }),
+    ...(caps.supportsVision === true && { input: ["text", "image"] }),
+  };
+};
 
 // Check if settings has OmniRoute config
 const hasOmniRouteConfig = (settings: any) => {
@@ -152,6 +162,7 @@ export async function POST(request: Request) {
         {
           id: model,
           name: cliModelLabel(model),
+          ...modelCapabilityFields(model),
         },
       ],
     };
