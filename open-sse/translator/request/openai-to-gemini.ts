@@ -34,7 +34,10 @@ import {
 } from "../helpers/geminiHelper.ts";
 import { buildGeminiTools, sanitizeGeminiToolName } from "../helpers/geminiToolsSanitizer.ts";
 import { createSchemaBudget } from "../helpers/schemaBudget.ts";
-import { isAntigravityEffortTierSelectionEnabled } from "../../config/antigravityModelAliases.ts";
+import {
+  isAntigravityEffortTierSelectionEnabled,
+  resolveAntigravityModelId,
+} from "../../config/antigravityModelAliases.ts";
 import {
   isGeminiTrailingModelTurnRejectingModel,
   stripTrailingGeminiModelTurns,
@@ -1100,12 +1103,18 @@ function wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials = null) {
   return envelope;
 }
 
-function getAntigravityClaudeOutputTokens(body: Record<string, unknown>): number {
+function getAntigravityClaudeOutputTokens(model: string, body: Record<string, unknown>): number {
+  const resolvedModel = resolveAntigravityModelId(model);
+  const catalogCap = capMaxOutputTokens({ provider: "antigravity", model: resolvedModel });
+  const ceiling =
+    typeof catalogCap === "number" && Number.isFinite(catalogCap) && catalogCap > 0
+      ? catalogCap
+      : ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS;
   const requested = body.max_tokens ?? body.max_completion_tokens;
   if (typeof requested === "number" && Number.isFinite(requested) && requested >= 1) {
-    return Math.min(Math.floor(requested), ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS);
+    return Math.min(Math.floor(requested), ceiling);
   }
-  return ANTIGRAVITY_CLAUDE_MAX_OUTPUT_TOKENS;
+  return ceiling;
 }
 
 // OpenAI -> Antigravity (Sandbox Cloud Code with wrapper)
@@ -1138,7 +1147,20 @@ export function openaiToAntigravityRequest(model, body, stream, credentials = nu
   });
 
   if (isClaude) {
-    cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(body);
+    cloudCodeRequest.generationConfig.maxOutputTokens = getAntigravityClaudeOutputTokens(
+      model,
+      body
+    );
+  } else {
+    // openaiToGeminiBase capped the budget with the provider-neutral spec. Antigravity serves
+    // some models with a higher limit (Gemini 4: 262144 vs 65536), so cap again from the
+    // caller's request using the resolved Antigravity catalog id (covers bare aliases too).
+    const resolvedModel = resolveAntigravityModelId(model);
+    const antigravityCap = capMaxOutputTokens(
+      { provider: "antigravity", model: resolvedModel },
+      (body.max_tokens ?? body.max_completion_tokens) as number | undefined
+    );
+    if (antigravityCap !== null) cloudCodeRequest.generationConfig.maxOutputTokens = antigravityCap;
   }
 
   const envelope = wrapInCloudCodeEnvelope(model, cloudCodeRequest, credentials);
