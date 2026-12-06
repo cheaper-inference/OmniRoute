@@ -324,11 +324,11 @@ describe("model discovery", () => {
     );
 
     assert.equal(headers.Authorization, "Bearer workbuddy-token");
-    assert.equal(headers["User-Agent"], "WorkBuddy/5.5.6");
+    assert.equal(headers["User-Agent"], "WorkBuddy/5.12.3");
     assert.equal(headers["X-Product"], "SaaS");
     assert.equal(headers["X-IDE-Type"], "WorkBuddy");
     assert.equal(headers["X-IDE-Name"], "WorkBuddy");
-    assert.equal(headers["X-IDE-Version"], "5.5.6");
+    assert.equal(headers["X-IDE-Version"], "5.12.3");
     assert.equal(headers["X-Requested-With"], "XMLHttpRequest");
     assert.equal(headers["X-Domain"], "www.workbuddy.ai");
     assert.equal(headers["X-Agent-Intent"], undefined);

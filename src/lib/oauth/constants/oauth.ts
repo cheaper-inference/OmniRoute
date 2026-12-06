@@ -549,7 +549,7 @@ export const DEVIN_DESKTOP_CONFIG = {
   apiServerUrl: "https://server.codeium.com",
   inferenceUrl: "https://inference.codeium.com",
   ideName: "windsurf",
-  defaultVersion: "3.6.27",
+  defaultVersion: "3.16.16",
   // Browser sign-in reuses the Devin CLI login: PKCE (S256) on app.devin.ai, then a JSON
   // {code, code_verifier} exchange on api.devin.ai that returns a session token. The CLI
   // registers this exact loopback redirect, so the port is fixed.

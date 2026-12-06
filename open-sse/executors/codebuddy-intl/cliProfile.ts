@@ -8,18 +8,20 @@ import {
 import { PURPOSE_POLICY, type AgentPurpose } from "./context.ts";
 
 /**
- * CodeBuddy International CLI client profile (CLI/2.175.0).
+ * CodeBuddy International CLI client profile.
  *
- * Every constant here is a captured value from the official CLI's wire traffic.
+ * The header shape was captured from the official CLI's wire traffic at CLI/2.175.0. The
+ * version and the Stainless package version are read from the published 2.189.0 package
+ * (`@tencent-ai/codebuddy-code`), which bundles the OpenAI SDK 7.39.0.
  * Keep the profile in ONE place: the executor, the report envelope and the OTLP
  * resource all derive their identity from this module, so a version bump cannot
  * leave half the surfaces advertising the old client.
  */
 
 export const CODEBUDDY_INTL_CLI = {
-  /** `CLI/2.175.0 CodeBuddy/2.175.0` */
-  userAgent: "CLI/2.175.0 CodeBuddy/2.175.0",
-  version: "2.175.0",
+  /** `CLI/2.189.0 CodeBuddy/2.189.0` */
+  userAgent: "CLI/2.189.0 CodeBuddy/2.189.0",
+  version: "2.189.0",
   product: "CodeBuddy",
   domain: "www.codebuddy.ai",
   ideName: "CLI",
@@ -55,7 +57,7 @@ export function buildCodeBuddySdkHeaders(
     "x-stainless-arch": normalizeStainlessArch(),
     "x-stainless-runtime": "node",
     "x-stainless-runtime-version": getRuntimeVersion(),
-    "x-stainless-package-version": "6.25.0",
+    "x-stainless-package-version": "7.39.0",
     "x-stainless-retry-count": String(attempt - 1),
   };
 }
