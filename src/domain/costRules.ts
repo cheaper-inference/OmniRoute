@@ -29,8 +29,10 @@ import {
   resetSpendBatchWriterForTests,
   spendBatchWriter,
 } from "@/lib/spend/batchWriter";
+import { registerDbStateResetter } from "@/lib/db/stateReset";
 import { recordLedgerFromCost } from "@/lib/usage/costLedgerRecorder";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { getProcessStore } from "@/shared/utils/processSingleton";
 import { recordUnpricedKeyQuotaUsage } from "@/domain/keyQuota";
 import { isFlatRateProvider } from "@/lib/usage/flatRateProviders";
 
@@ -143,8 +145,20 @@ interface BudgetSummary {
 const VALID_RESET_INTERVALS = new Set<BudgetResetInterval>(["daily", "weekly", "monthly"]);
 const RESET_TIME_REGEX = /^(\d{2}):(\d{2})$/;
 
-/** @type {Map<string, NormalizedBudgetConfig>} In-memory cache for budgets */
-const budgets = new Map<string, NormalizedBudgetConfig>();
+const budgets = getProcessStore("costRules.budgets", () => {
+  const cache = new Map<string, NormalizedBudgetConfig>();
+  registerDbStateResetter(() => cache.clear());
+  return cache;
+});
+
+/**
+ * Forget the cached budgets so the next read comes from the database. Called
+ * when the database is replaced or its budget rows are rewritten outside
+ * setBudget (restore, import).
+ */
+export function clearBudgetCache(): void {
+  budgets.clear();
+}
 
 function toNumber(value: unknown, fallback = 0): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
