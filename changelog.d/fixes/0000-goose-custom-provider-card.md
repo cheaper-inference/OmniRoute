@@ -1,0 +1,1 @@
+- **fix(cli-tools):** The Goose setup card now writes a `custom_providers/custom_omniroute.json` provider file (engine `openai`, the OmniRoute `/v1` base URL, the key read from `OMNIROUTE_API_KEY`, the `x-session-id` session header) with a `context_limit` per model. Before, Goose assumed a 128000-token window and compacted a 1M-window model at about 100k tokens.

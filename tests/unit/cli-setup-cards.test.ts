@@ -59,14 +59,17 @@ test("goose: the API key is not a config.yaml key", () => {
   const code = fill(CLI_TOOLS.goose.codeBlock?.code ?? "");
   assert.doesNotMatch(code, /^\s*OPENAI_API_KEY\s*:/m);
   assert.doesNotMatch(code, /config\.yaml/);
-  assert.match(code, /export OPENAI_API_KEY="fixture-api-key"/);
+  // The provider file names the variable; the key itself is exported, never written to the file.
+  assert.match(code, /export OMNIROUTE_API_KEY="fixture-api-key"/);
+  assert.match(code, /"api_key_env": "OMNIROUTE_API_KEY"/);
 });
 
-test("goose: the base URL variable keeps /v1 from being added twice", () => {
+test("goose: the base URL keeps /v1 from being added twice", () => {
   const code = fill(CLI_TOOLS.goose.codeBlock?.code ?? "");
-  // Goose appends v1/chat/completions to OPENAI_HOST, but reads a trailing /v1 off OPENAI_BASE_URL.
-  assert.doesNotMatch(code, /OPENAI_HOST\s*[=:]\s*"?[^\s"]*\/v1/);
-  assert.match(code, /export OPENAI_BASE_URL="http:\/\/localhost:20128\/v1"/);
+  // Goose appends chat/completions to a base_url that ends in a version segment, and v1/chat/completions
+  // to one that does not, so the /v1 URL in the provider file is requested once.
+  assert.doesNotMatch(code, /OPENAI_HOST\s*[=:]/);
+  assert.match(code, /"base_url": "http:\/\/localhost:20128\/v1"/);
 });
 
 test("goose: the install step names the Goose CLI, not the retired Python package", () => {

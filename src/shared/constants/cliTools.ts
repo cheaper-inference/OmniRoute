@@ -872,19 +872,35 @@ openclaude --provider openai
       { step: 2, title: "API Key", type: "apiKeySelector" },
       { step: 3, title: "Base URL", value: "{{baseUrl}}", copyable: true },
       { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 5,
+        title: "Create the provider file",
+        desc: "Save the JSON below as ~/.config/goose/custom_providers/custom_omniroute.json (Windows: %APPDATA%\\Block\\goose\\config\\custom_providers\\custom_omniroute.json). The shell lines export the key, pick the provider and start Goose.",
+      },
     ],
     codeBlock: {
       language: "bash",
-      code: `export GOOSE_PROVIDER="openai"
+      code: `mkdir -p ~/.config/goose/custom_providers
+cat > ~/.config/goose/custom_providers/custom_omniroute.json <<'EOF'
+{
+  "name": "custom_omniroute",
+  "engine": "openai",
+  "display_name": "OmniRoute",
+  "api_key_env": "OMNIROUTE_API_KEY",
+  "base_url": "{{baseUrl}}",
+  "session_id_header_override": "x-session-id",
+  "models": [{ "name": "{{model}}", "context_limit": 200000 }]
+}
+EOF
+export OMNIROUTE_API_KEY="{{apiKey}}"
+export GOOSE_PROVIDER="custom_omniroute"
 export GOOSE_MODEL="{{model}}"
-export OPENAI_BASE_URL="{{baseUrl}}"
-export OPENAI_API_KEY="{{apiKey}}"
 goose`,
     },
     notes: [
       {
         type: "warning",
-        text: "Goose never reads provider API keys from config.yaml: export OPENAI_API_KEY (as above) or run `goose configure` to store it in the system keyring. Use OPENAI_BASE_URL, not OPENAI_HOST: Goose appends /v1 to OPENAI_HOST, so a URL that already ends in /v1 would be requested as /v1/v1.",
+        text: "Goose assumes a 128000-token context window for a model it has no limit for, and compacts the session at 80% of it. Set context_limit for each model you use to its context_length from GET /v1/models (200000 above is an example). A model without an entry keeps the 128000 default. The key is read from OMNIROUTE_API_KEY (or the system keyring), never from the provider file.",
       },
     ],
   },
