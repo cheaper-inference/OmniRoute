@@ -989,7 +989,11 @@ export class BaseExecutor {
       // one): pre-clamp with zero extra round-trips. No-op when nothing was
       // learned for this provider/model.
       {
-        const learnedMaxTokensCap = getLearnedMaxTokensCap(this.provider, model);
+        const learnedMaxTokensCap = getLearnedMaxTokensCap(
+          this.provider,
+          model,
+          requestCredentials?.connectionId
+        );
         if (learnedMaxTokensCap !== null) {
           clampTopLevelMaxTokens(transformedBody, learnedMaxTokensCap);
         }
@@ -1802,6 +1806,7 @@ export class BaseExecutor {
             url,
             provider: this.provider,
             model,
+            connectionId: requestCredentials?.connectionId,
             body: transformedBody,
             fetchOptions,
             fetchFn: fetchWithStartTimeout,

@@ -8,6 +8,8 @@ import test from "node:test";
 import { parse } from "yaml";
 import * as smoke from "../../../scripts/check/check-pack-boot.mjs";
 
+const NOW = Date.parse("2026-12-05T18:30:00.000Z");
+
 function smokeWorkspace(t) {
   const dir = mkdtempSync(join(tmpdir(), "omni-pack-smoke-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -34,6 +36,7 @@ test("global install profiles isolate npm config and pin the keytar compatibilit
     spec,
     profile: "legacy-active",
     env,
+    now: NOW,
   });
   assert.deepEqual(active.args, [
     "install",
@@ -43,6 +46,7 @@ test("global install profiles isolate npm config and pin the keytar compatibilit
     "--include=optional",
     "--no-audit",
     "--no-fund",
+    "--before=2026-12-05T16:30:00.000Z",
     "--ignore-scripts=false",
     "--foreground-scripts",
     spec,
@@ -73,7 +77,9 @@ test("global install profiles isolate npm config and pin the keytar compatibilit
       spec,
       profile,
       env,
+      now: NOW,
     });
+    assert.ok(plan.args.includes("--before=2026-12-05T16:30:00.000Z"));
     assert.deepEqual(
       plan.args.filter((arg) => /scripts/.test(arg)),
       flag ? [flag] : []
@@ -83,6 +89,78 @@ test("global install profiles isolate npm config and pin the keytar compatibilit
     () => smoke.planGlobalInstall({ profile: "typo" }),
     /unknown global install profile: typo/
   );
+});
+
+test("the install plan uses the configured minimum publication age", (t) => {
+  const workDir = smokeWorkspace(t);
+  const plan = smoke.planGlobalInstall({
+    workDir,
+    prefix: join(workDir, "prefix"),
+    spec: "fixture.tgz",
+    profile: "default",
+    env: { OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS: "3" },
+    now: NOW,
+  });
+  assert.ok(plan.args.includes("--before=2026-12-05T15:30:00.000Z"));
+});
+
+test("zero hours disables the install plan's publication cutoff", (t) => {
+  const workDir = smokeWorkspace(t);
+  const plan = smoke.planGlobalInstall({
+    workDir,
+    prefix: join(workDir, "prefix"),
+    spec: "fixture.tgz",
+    profile: "default",
+    env: { OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS: "0" },
+    now: NOW,
+  });
+  assert.ok(!plan.args.some((arg) => arg.startsWith("--before")));
+});
+
+test("the install plan rejects invalid publication ages", (t) => {
+  const workDir = smokeWorkspace(t);
+  for (const value of ["abc", "-1", "1.5", "99999999999999"]) {
+    assert.throws(
+      () =>
+        smoke.planGlobalInstall({
+          workDir,
+          prefix: join(workDir, "prefix"),
+          spec: "fixture.tgz",
+          profile: "default",
+          env: { OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS: value },
+          now: NOW,
+        }),
+      /OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS must be a non-negative integer/,
+      `expected an error for ${JSON.stringify(value)}`
+    );
+  }
+});
+
+test("an empty publication age falls back to the default cutoff", (t) => {
+  const workDir = smokeWorkspace(t);
+  const plan = smoke.planGlobalInstall({
+    workDir,
+    prefix: join(workDir, "prefix"),
+    spec: "fixture.tgz",
+    profile: "default",
+    env: { OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS: "" },
+    now: NOW,
+  });
+  assert.ok(plan.args.includes("--before=2026-12-05T16:30:00.000Z"));
+});
+
+test("a registry spec is installed without the publication cutoff", (t) => {
+  const workDir = smokeWorkspace(t);
+  const plan = smoke.planGlobalInstall({
+    workDir,
+    prefix: join(workDir, "prefix"),
+    spec: "omniroute@3.8.55",
+    profile: "default",
+    env: { OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS: "abc" },
+    now: NOW,
+  });
+  assert.ok(!plan.args.some((arg) => arg.startsWith("--before")));
+  assert.equal(plan.args.at(-1), "omniroute@3.8.55");
 });
 
 test("smoke options preserve literal values and reject a flag in place of a value", () => {

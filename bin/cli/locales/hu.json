@@ -941,7 +941,31 @@
   "radar": {
     "description": "A helyi Radar-katalógusforrások vizsgálata és szinkronizálása",
     "status": "A helyi Radar-beállítások és a forrásgyorsítótár állapotának megjelenítése",
-    "sync": "A katalógus, az ajánlások, az ajánlatok és az Intel szinkronizálása a helyi szerveren keresztül"
+    "sync": "A katalógus, az ajánlások, az ajánlatok és az Intel szinkronizálása a helyi szerveren keresztül",
+    "star": {
+      "description": "Oldja fel a GitHub",
+      "statusOption": "Helyi Radar csillag állapotának megjelenítése",
+      "forgetOption": "Mentett radarcsillag-engedély törlése",
+      "recheckOption": "Keresse meg a csillagot a mentett GitHub bejelentkezéssel",
+      "jsonOption": "Nyomtassa ki az eredményt JSON ként",
+      "prompt": "Oldja fel a GitHub. Írja be {userCode} a {verificationUri}.",
+      "unlocked": "Feloldva @{login} néven. Köszönöm a csillagot.",
+      "unlockedStatus": "A radar feloldva.",
+      "locked": "A radar le van zárva. Futtassa az Omniroute radar csillagot a zár feloldásához.",
+      "announced": "A radarhoz egy GitHub csillagra lesz szükség {enforceAfter} ből.",
+      "notRequired": "A radarhoz jelenleg nincs szükség GitHub csillagra.",
+      "forgotten": "A radarcsillag engedélyezése törölve.",
+      "not_starred": "Még nem találtuk a csillagodat. Csillagozza meg a tárolót, majd ellenőrizze újra.",
+      "recheckHint": "Látogassa meg https://github.com/cheaper-inference/OmniRoute,, majd futtassa az omniroute radar star --recheck.",
+      "expired": "GitHub engedély lejárt. Futtassa újra a parancsot.",
+      "denied": "GitHub engedélyt megtagadták.",
+      "tryLater": "A radarcsillag-ellenőrzés átmenetileg nem érhető el. Próbálja újra később.",
+      "tokenInvalid": "Engedélyezze újra GitHub az omniroute radarcsillaggal.",
+      "notConfigured": "GitHub bejelentkezés nincs konfigurálva a helyi szerveren.",
+      "loginRequired": "Futtassa az Omniroute radar star alkalmazást GitHub engedélyezéséhez.",
+      "conflictingOptions": "Válasszon csak egyet --status, --forget vagy --recheck közül.",
+      "error": "Nem sikerült befejezni a Radar csillag feloldását."
+    }
   },
   "resilience": {
     "description": "Ellenálló képességi mechanizmusok vizsgálata és kezelése",
@@ -1283,7 +1307,7 @@
     "scaffold": "Új bővítmény sablonjának létrehozása"
   },
   "launch": {
-    "description": "A Claude Code indítása az OmniRoute használatával (helyileg vagy távolról, --profile kapcsolóval)",
+    "description": "Indítson el egy AI-kódolóeszközt az OmniRoute-tal: omniroute launch <tool> (ha nincs megadva eszköz, akkor Claude Code)",
     "token": "A Claude kliens által küldendő token (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "Az OmniRoute nem érhető el ezen a porton: {port}. Indítsa el az 'omniroute serve' paranccsal.",
     "notFound": "A 'claude' CLI nem található a PATH-ban.",

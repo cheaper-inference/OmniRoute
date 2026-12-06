@@ -122,21 +122,10 @@ Baitu līmeņa joslas ierobežo atmiņietilpīgo parsēšanas/saspiešanas ceļu
 ierobežo nosūtīšanas izmaksas katram nomniekam. #9654 1. kritēriju („vienas sesijas pieprasījumu vilnis
 neizraisa 503 citai sesijai”) bez nosacījumiem nodrošina 1. sistēma, bet 2. sistēma — pēc izvēles iespējošanas.
 
-## 4. Ilgstoši `/v1/responses` vienā procesā (veselīgas rezerves)
+## 4. Viena procesa ilgs `/v1/responses` (veselīgs augstums)
 
-[#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) pievienoja
-`tryAcquireHealthyHeadroom`, lai tiktu pieņemts otrs strukturāli apjomīgs pieprasījums,
-kad kaudzes izmantojums ir zemāks par `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE
-ceļš, ko izmanto `admitChatRequest` (ķermeņiem ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`,
-pēc noklusējuma 256 KiB, tostarp `POST /v1/responses`), izmanto **to pašu** izņēmumu.
+[#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) pievienoja `tryAcquireHealthyHeadroom`, tāpēc tiek pieņemts otrs strukturāli smags pieprasījums, ja kaudze ir zem `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`. BYTE ceļš, ko izmanto `admitChatRequest` (ķermeņi ≥ `OMNIROUTE_CHAT_LARGE_BODY_BYTES`, noklusējuma 256 KiB, ieskaitot `POST /v1/responses`), izmanto** tas pats** bēgt.
 
-Šis ir atbalstītais risinājums **vienam procesam**, lai vienlaikus apstrādātu vairāk nekā divus ilgstošus
-SSE `/v1/responses`: palieliniet primāro limitu un veselīgās rezerves tikai tik daudz, cik pieļauj kaudze
-un visa procesa izpildē esošo baitu budžets (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`
-/ #10110). Desmitiem ilgstošu SSE klientu (40–50) ir jautājums par šo atmiņas budžetu,
-nevis stingrs produkta ierobežojums „maks. 2”. Noslogota kaudze joprojām noraida pieprasījumus ar
-atkārtojamu `503`, lai #7849 neatkārtotos.
+Tas ir atbalstītais** viens process** recepte vairāk nekā diviem vienlaikus gariem SSE `/v1/responses`: paaugstiniet primāro + veselīgo augstumu tikai tik tālu, cik to atļauj kaudze un procesa mēroga lidojuma baitu budžets (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110). Desmitiem garo SSE klientu (40–50) ir atmiņas budžeta jautājums, nevis stingrs produkta ierobežojums “maksimums 2”. Spiediena kaudze joprojām izplūst ar atkārtoti izmēģināmu `503`, tāpēc #7849 neatgriežas.
 
-Lai **pavairotu kaudzes**, palaidiet N neatkarīgus `DATA_DIR` (#11024). Nekad neizmantojiet
-`replicas > 1` vienam SQLite failam (#10350). Šī sadaļa atkārtoti neapskata
-DATA_DIR horizontālās mērogošanas risinājumu.
+Uz** reizināt kaudzes** , palaist N neatkarīgu `DATA_DIR` s (#11024). Nekad `replicas > 1` vienā SQLite failā (#10350). Šī sadaļa nav DATA_DIR mērogošanas receptes atkārtota atvēršana.

@@ -82,6 +82,24 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your browser, or paste your ~/.grok/auth.json (or the JWT access token) from the Grok Build CLI; refresh_token is rotated automatically either way. Imagine image/video and TTS/STT reuse this login where your account is entitled.",
   },
+  qwenwork: {
+    id: "qwenwork",
+    alias: "qww",
+    name: "QwenWork",
+    serviceKinds: ["llm"],
+    icon: "grid_view",
+    color: "#8B5CF6",
+    website: "https://qwenwork.cn",
+  },
+  "qwenwork-enterprise": {
+    id: "qwenwork-enterprise",
+    alias: "qwwe",
+    name: "QwenWork Enterprise",
+    serviceKinds: ["llm"],
+    icon: "business",
+    color: "#6D28D9",
+    website: "https://qwenwork.cn",
+  },
   qoder: {
     id: "qoder",
     serviceKinds: ["llm", "image"],
@@ -112,7 +130,9 @@ export const OAUTH_PROVIDERS = {
     riskNoticeVariant: "oauth",
     hasFree: true,
     authHint:
-      "Import your Antigravity CLI (`agy`) login (paste/upload its token file), auto-detect a local CLI login, or sign in with Google. Shares the Antigravity backend (incl. Claude models).",
+      "Import your Antigravity CLI login, use a detected local login, or sign in with Google. Review the Antigravity terms before connecting.",
+    freeNote:
+      "The official Antigravity client includes a weekly baseline quota. Antigravity restricts where you can use its credentials.",
   },
   kiro: {
     id: "kiro",
@@ -161,6 +181,8 @@ export const OAUTH_PROVIDERS = {
     color: "#F59E0B",
     subscriptionRisk: true,
     riskNoticeVariant: "oauth",
+    hasFree: false,
+    freeNote: "Same Antigravity integration as agy",
   },
   codex: {
     id: "codex",

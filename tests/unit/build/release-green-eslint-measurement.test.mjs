@@ -122,7 +122,9 @@ test("the lint job produces the ESLint artifact even after an earlier lint step 
   // The one ESLint walk of a candidate (C7): the report quality-gate reads and the no-new-warnings
   // verdict of the former quality.yml lint-guard job, in one step.
   const report = steps.findIndex((step) => /^npm run lint:json(\s|$)/.test(String(step.run ?? "")));
-  assert.equal(steps[report]?.run, "npm run lint:json -- --max-warnings 0");
+  // --concurrency 4: one ESLint worker thread per vCPU of the hosted runner. A number is the
+  // thread count; "auto" would stop at half the cores, two threads there.
+  assert.equal(steps[report]?.run, "npm run lint:json -- --max-warnings 0 --concurrency 4");
   const upload = steps.findIndex((step) => step.name === "Upload ESLint results");
   assert.ok(report > 0 && upload > report);
   // C7: the Lint gates are non-fail-fast, so every gate step before the report also runs after a

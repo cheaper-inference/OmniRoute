@@ -4,54 +4,44 @@
 
 ---
 
-> **Tushen gaskiya:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **Sabuntawa ta ƙarshe:** 2026-06-28 — v3.8.40
+> **Tushen gaskiya:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, za, `src/app/api/webhooks/`
 
-OmniRoute na iya aika HTTP webhooks lokacin da abubuwan da suka faru a dandali suka auku. Yi amfani da su don haɗawa da
-Slack, PagerDuty, Datadog, sabis na faɗakarwa na cikin gida, ko duk wani mai karɓar HTTP.
+OmniRoute na iya kashe HTTP webhooks akan abubuwan dandali. Yi amfani da su don haɗawa tare da Slack, PagerDuty, Datadog, sabis na faɗakarwa na ciki, ko kowane mai karɓar HTTP.
 
-Mai rarrabawa yana sanya wa kowace isarwa sa hannun HMAC-SHA256, yana sake gwadawa idan an sami
-gazawa ta wucin gadi, yana bibiyar lafiyar isarwa ga kowane webhook, sannan yana kashe endpoints da
-suka ci gaba da gazawa ta atomatik.
+Mai aikawa yana sanya alamar kowane bayarwa tare da HMAC-SHA256, yana sake gwada gazawar wucin gadi, yana bin lafiyar isar da saƙon kowane gidan yanar gizo, kuma yana hana ƙarshen ƙarshen abubuwan da ke ci gaba da kasawa.
 
 ## Abubuwan Taimako
 
-Nau'in `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, wanda `src/lib/webhookDispatcher.ts` ke cinyewa) a halin yanzu yana ƙirƙira abubuwa takwas:
+Nau'in `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) yana bayyana abubuwan da aka goyan baya:
 
-| Lamarin                   | Wuta lokacin                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `request.completed`       | An kammala buƙatun wakili cikin nasara                                                                        |
-| `request.failed`          | Neman wakili ya gaza bayan duk retries/fallback                                                               |
-| `quota.exceeded`          | Maɓallin API ya ketare madaidaicin budget/quota                                                               |
-| `proxy.set_aside`         | An keɓe memba na tafkin wakili bayan an ƙi maimaitawa (canji kawai)                                           |
-| `proxy.pool.exhausted`    | An keɓe kowane memba na keɓan wurin wurin wakilta                                                             |
-| `provider.reset_redeemed` | Sake saitin banki da aka yi ta atomatik ya fanshi kiredit na sake saiti ko sake saitin zaman mako-mako Claude |
-| `provider.exhausted`      | Kowane asusu na mai badawa yana sanyaya (akalla sau ɗaya kowane mai bayarwa kowane minti 10)                  |
-| `test.ping`               | Lamarin da aka yi amfani da shi ta hanyar ƙarshen gwajin                                                      |
+| Lamarin                   | Wuta lokacin                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `request.completed`       | An kammala buƙatun wakili cikin nasara                                                                                 |
+| `request.failed`          | Neman wakili ya gaza bayan duk retries/fallback                                                                        |
+| `quota.exceeded`          | Maɓallin API ya ketare madaidaicin budget/quota                                                                        |
+| `proxy.set_aside`         | An keɓe memba na tafkin wakili bayan an ƙi maimaitawa (canji kawai)                                                    |
+| `proxy.pool.exhausted`    | An keɓe kowane memba na keɓan wurin wurin wakilta                                                                      |
+| `provider.reset_redeemed` | Sake saitin banki da aka yi amfani da shi ta atomatik ya fanshi ƙimar sake saiti ko sake saitin zaman mako-mako Claude |
+| `provider.exhausted`      | Kowane asusu na mai badawa yana sanyaya (akalla sau ɗaya kowane mai bayarwa kowane minti 10)                           |
+| `token.refresh_failed`    | Warkar da alamar OAuth ta kasa don haɗin mai bayarwa (ana buƙatar biyan kuɗi bayyane)                                  |
+| `test.ping`               | Lamarin da aka yi amfani da shi ta hanyar ƙarshen gwajin                                                               |
 
-Biyan kuɗi suna karɓar ainihin `"*"` don karɓar kowane taron. Sunayen taron da ba a san su ba a cikin `events` ana watsi da su a lokacin aikawa.
+Biyan kuɗi suna karɓar `"*"` don daidaitattun abubuwan da suka faru. Ƙara `"token.refresh_failed"` a sarari don karɓar faɗakarwar wartsakewa OAuth, gami da lokacin biyan kuɗi tare da `"*"`. Fadakarwa na wartsake suna ɗaukar mai bayarwa, haɗin ID da ƙayyadaddun ƙayyadaddun `refresh_failed`. An keɓe takaddun shaida da cikakkun bayanan kuskure.
 
 > Lura: mai aikawa API yana da waya, amma wuraren samarwa don wasu abubuwan da ba na `test.ping` ba har yanzu suna sauka. Bincika `grep dispatchEvent` don ganin waɗanne hanyoyi a halin yanzu ke kiran mai aikawa a cikin sakin ku.
 
-## Tsarin Gine-gine
+## Gine-gine
 
 ```
-Mai kira (handler, service, monitor)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> tace bisa webhook.events
-    -> ga kowane wanda ya dace (a layi ɗaya):
-       deliverWebhook(url, payload, secret)
-         gina payload { event, timestamp, data }
-         sanya wa body hannu da HMAC-SHA256 (idan secret yana nan)
-         POST tare da iyakar lokaci na 10s
-         sake gwadawa har sau 3 kan 5xx / kuskuren network
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-Rarrabawa na tafiya ne ba tare da mai kira ya jira ba: `Promise.allSettled` yana danne
-kurakuran kowane webhook domin kada mai karɓa mara kyau guda ɗaya ya toshe sauran.
+Ma'aikacin yana farawa da uwar garken Node.js kuma yana ci gaba da isar da saƙon bayan an sake farawa. Kowane isar da layi yana ɗaukar `X-Webhook-Id` iri ɗaya akan duk ƙoƙarin. Sake farawa bayan mai karɓa ya karɓi buƙatar kuma kafin SQLite ya rubuta sakamakon zai iya haifar da kwafi. Masu karɓa za su iya amfani da ID don cirewa.
 
 ## Sa Hannun HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 Koyaushe tabbatar ta amfani da **raw** request body, kafin duk wani JSON parsing.
 
-## Manufofin Sake Gwaji & Gazawa
+## Sake gwadawa & Manufar gazawa
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+Isar da sahu na amfani da manufofin mai zuwa:
 
-- Lokacin jira na daƙiƙa 10 ga kowane yunƙuri (`AbortController`).
-- HTTP 2xx ana ɗaukarsa a matsayin nasara.
-- HTTP 3xx/4xx ana ɗaukarsa a matsayin matsayi na ƙarshe wanda ba za a sake gwadawa ba — ana rubuta shi a matsayin an isar
-  tare da `success = res.ok`.
-- HTTP 5xx da kurakuran hanyar sadarwa ana sake gwada su tare da ƙarin jinkiri mai ninkuwa:
-  `2^attempt * 1000 ms` (1s, 2s, 4s).
-- Bayan `maxRetries`, ana rubuta isarwar a matsayin ta gaza.
-- Kowace isarwa tana sabunta `last_triggered_at`, `last_status`, sannan ko dai ta sake saita
-  ko ta ƙara `failure_count`.
-- Mai rarrabawa yana kiran `disableWebhooksWithHighFailures(10)` bayan kowace rarrabawa,
-  don haka duk wani webhook mai `failure_count >= 10` za a kashe shi ta atomatik.
+- 10 daƙiƙa ya ƙare a kowane ƙoƙari (`AbortController`).
+- HTTP 2xx kirga kamar nasara.
+- HTTP 4xx kuma wuraren da aka toshe sun kasa ba tare da sake gwadawa ba. Mai gadin URL mai fita yana duba turawa a kowane bulo.
+- HTTP 5xx da kurakurai na cibiyar sadarwa ana sake gwada su tare da bayanan baya: `2^attempt * 1000 ms` (1s, 2s, 4s).
+- Bayan ƙoƙari huɗu, ana yin rikodin isar da abin da ya kasa.
+- Kowane bayarwa yana ɗaukaka `last_triggered_at`, `last_status`, kuma ko dai ya sake saiti ko ƙara `failure_count`.
+- Ana kashe ƙugiyar gidan yanar gizo mai `failure_count >= 10` ta atomatik.
 
-## Ma'ajiyar Bayanai
+## Database
 
-Teburin `webhooks` (ƙaura `011_webhooks.sql`):
+Table `webhooks` (hijira `011_webhooks.sql`):
 
-| Ginshiƙi            | Nau'i   | Bayanan kula                                             |
-| ------------------- | ------- | -------------------------------------------------------- |
-| `id`                | TEXT PK | UUID                                                     |
-| `url`               | TEXT    | URL na inda za a aika                                    |
-| `events`            | TEXT    | Jerin JSON; tsoho `["*"]`                                |
-| `secret`            | TEXT    | Sirrin HMAC (ana ƙirƙira ta atomatik idan ba a bayar ba) |
-| `enabled`           | INT     | 0/1; tsohonsa 1                                          |
-| `description`       | TEXT    | Alamar bayanin ɗan adam ta zaɓi                          |
-| `created_at`        | TEXT    | `datetime('now')`                                        |
-| `last_triggered_at` | TEXT    | Ana sabunta shi a kowane yunƙurin isarwa                 |
-| `last_status`       | INT     | Matsayin HTTP na yunƙuri na ƙarshe (0 = hanyar sadarwa)  |
-| `failure_count`     | INT     | Yana komawa 0 idan an yi nasara, +1 idan an gaza         |
+| Rukunin             | Nau'in  | Bayanan kula                                               |
+| ------------------- | ------- | ---------------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                       |
+| `url`               | TEXT    | Makoma URL                                                 |
+| `events`            | TEXT    | JSON tsararru; tsoho `["*"]`                               |
+| `secret`            | TEXT    | sirrin HMAC (wanda aka yi ta atomatik idan ba a ba shi ba) |
+| `enabled`           | INT     | 0/1; gazawar zuwa 1                                        |
+| `description`       | TEXT    | Tambarin ɗan adam na zaɓi                                  |
+| `created_at`        | TEXT    | `datetime('now')`                                          |
+| `last_triggered_at` | TEXT    | An sabunta akan kowane ƙoƙarin bayarwa                     |
+| `last_status`       | INT     | Matsayin HTTP na ƙoƙari na ƙarshe (0 = cibiyar sadarwa)    |
+| `failure_count`     | INT     | Yana sake saitawa zuwa 0 akan nasara, + 1 akan gazawa      |
 
-Ana adana tarihin isarwa a cikin keɓantaccen teburin `webhook_deliveries`
-(ƙaura `069_webhook_deliveries.sql`, ana rubuta shi ta hanyar
-`src/lib/db/webhookDeliveries.ts::insertDelivery` a kowane yunƙuri), ban da
-jimillar ƙididdiga a layin `webhooks`. An ƙara metadata na nau'i (Slack / Discord /
-Telegram / masu sauya payload na musamman) ta hanyar `070_webhooks_kind_metadata.sql`.
+Tarihin isarwa yana dawwama a cikin keɓaɓɓen tebur `webhook_deliveries` ( ƙaura `069_webhook_deliveries.sql`) lokacin da isarwa ta kai ga sakamako na ƙarshe, ban da jimlar ƙididdiga akan jeri `webhooks`. Teburin `webhook_delivery_queue` yana adana kayan aiki masu jiran gado, ƙididdige ƙoƙari da sake gwada jadawalin har sai an gama. Nau'in metadata (Slack / Discord / Telegram / na'ura mai ɗaukar nauyi na al'ada) an ƙara ta `070_webhooks_kind_metadata.sql`.
 
 ## REST API
 

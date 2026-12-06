@@ -1,1 +1,0 @@
-- **feat(routing):** Plain `auto` from a Claude Code client now uses `auto/claude-sonnet` (Claude Code's default tier) and falls back to the whole pool when no Sonnet model is connected.

@@ -30,6 +30,10 @@ import { getAllModerationModels } from "@omniroute/open-sse/config/moderationReg
 import { getAllVideoModels } from "@omniroute/open-sse/config/videoRegistry";
 import { getAllMusicModels } from "@omniroute/open-sse/config/musicRegistry";
 import {
+  SUBQ_SYSTEMONE_MODEL,
+  SUBQ_SYSTEMONE_PROVIDER_ID,
+} from "@omniroute/open-sse/config/providers/registry/subq/index.ts";
+import {
   getRegistryModelThinkingEfforts,
   getRegistryThinkingEfforts,
   providerUsesAuthoritativeLiveCatalog,
@@ -1414,6 +1418,9 @@ async function buildUnifiedModelsResponseCore(
       // or via the `cx` alias — check all three so a hide from any of them
       // suppresses the bare model id here.
       if (isModelHiddenBulk("codex", modelId) || isModelHiddenBulk("openai", modelId)) continue;
+      // #20970: same (provider, model) pair the auto/* pool checks via
+      // modelExposureFilter.ts, so an exact allowlist restricts these rows too.
+      if (shouldHideByExposure("codex", modelId)) continue;
 
       const alias = providerIdToAlias.codex || "cx";
       const aliasId = `${alias}/${modelId}`;
@@ -1448,6 +1455,8 @@ async function buildUnifiedModelsResponseCore(
       }
     }
 
+    // Operator labels may decorate Gemini discovery rows, never create them.
+    const advertisedGeminiRows = new Map<string, { name?: string }>();
     try {
       for (const [providerId, syncedModels] of Object.entries(syncedModelsByProvider)) {
         await maybeYieldCatalogBuild();
@@ -1579,6 +1588,11 @@ async function buildUnifiedModelsResponseCore(
               : {}),
           };
 
+          const isGeminiDiscoveryRow =
+            providerId === "gemini" &&
+            syncedOwnedBy === "gemini" &&
+            sm.catalogOrigin !== "registry" &&
+            aliasId === `gemini/${sm.id}`;
           const existingAliasModel = models.find((model) => model.id === aliasId);
           if (existingAliasModel) {
             const mergedCapabilities = mergeSyncedCapabilities(
@@ -1604,17 +1618,19 @@ async function buildUnifiedModelsResponseCore(
             selfAliased ||
             noAuthAliasOnly(canonicalProviderId, alias, providerId)
           ) {
-            models.push({
+            const aliasRow = {
               id: aliasId,
               object: "model",
               created: timestamp,
-              owned_by: resolvePublicOwnerId(providerId, canonicalProviderId),
+              owned_by: syncedOwnedBy,
               permission: [],
               root: sm.id,
               parent: null,
               ...syncedFields,
               ...syncedNameField,
-            });
+            };
+            models.push(aliasRow);
+            if (isGeminiDiscoveryRow) advertisedGeminiRows.set(sm.id, aliasRow);
           }
           if ((includeAlias || Boolean(prefix)) && modelType === "audio") {
             models.push({
@@ -1686,6 +1702,9 @@ async function buildUnifiedModelsResponseCore(
           // #9293: respect per-model hidden flags (e.g. operator hid google/chirp-3
           // from the OpenRouter provider, so it should not appear in the live catalog).
           if (isModelHiddenBulk("openrouter", openRouterModel.id)) continue;
+          // #20970: the auto/* pool checks ("openrouter", <vendor/model>) — use the
+          // raw OpenRouter id, not the `openrouter/`-qualified listing id.
+          if (shouldHideByExposure("openrouter", openRouterModel.id)) continue;
           const supportedParameters = Array.isArray(openRouterModel.supported_parameters)
             ? openRouterModel.supported_parameters
             : [];
@@ -1977,6 +1996,28 @@ async function buildUnifiedModelsResponseCore(
       });
     }
 
+    const { id: subqModel, name: subqModelName } = SUBQ_SYSTEMONE_MODEL;
+    const subqProvider = SUBQ_SYSTEMONE_PROVIDER_ID;
+    if (
+      isProviderActive(subqProvider) &&
+      providerSupportsModel(subqProvider, subqModel) &&
+      !isModelHiddenBulk(subqProvider, subqModel, null, "decisions") &&
+      !shouldHidePaid(subqProvider, subqModel) &&
+      !shouldHideByExposure(subqProvider, subqModel)
+    ) {
+      models.push({
+        id: `${subqProvider}/${subqModel}`,
+        object: "model",
+        created: timestamp,
+        owned_by: subqProvider,
+        root: subqModel,
+        name: subqModelName,
+        type: "decisions",
+        api_format: "systemone",
+        supported_endpoints: ["decisions"],
+      });
+    }
+
     // Add custom models (user-defined)
     try {
       for (const [providerId, rawProviderCustomModels] of Object.entries(customModelsMap)) {
@@ -1986,8 +2027,6 @@ async function buildUnifiedModelsResponseCore(
         // Rows a discovery sync imported are stale on those providers and stay out (#8451).
         const curatedProvider = providerUsesCuratedModelsOnly(providerId);
         const speechProvider = getSpeechProviderForConnection(providerId);
-        // Skip Gemini — handled by syncedAvailableModels above
-        if (providerId === "gemini") continue;
         if (providerId === "reka") continue;
         const providerCustomModels: CustomModelEntry[] = Array.isArray(rawProviderCustomModels)
           ? rawProviderCustomModels.filter(
@@ -1995,6 +2034,24 @@ async function buildUnifiedModelsResponseCore(
                 !!model && typeof model === "object" && !Array.isArray(model)
             )
           : [];
+        if (providerId === "gemini") {
+          // A PUT that only edits another setting can seed name=id; keep discovery's
+          // display name in that case, and ignore labels copied in by importers.
+          for (const model of providerCustomModels) {
+            await maybeYieldCatalogBuild();
+            if (
+              model.source !== "manual" ||
+              model.isHidden === true ||
+              typeof model.id !== "string"
+            )
+              continue;
+            const name = typeof model.name === "string" ? model.name.trim() : "";
+            if (!name || name === model.id) continue;
+            const row = advertisedGeminiRows.get(model.id);
+            if (row) row.name = name;
+          }
+          continue;
+        }
         // For compatible providers, use the prefix from provider nodes
         const prefix = providerIdToPrefix[providerId];
         const alias = prefix || providerIdToAlias[providerId] || providerId;

@@ -6,6 +6,8 @@
  * directories out of the staged dist/ tree and out of the final tarball.
  */
 
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
+
 const STAGING_FORBIDDEN_DIRECTORIES = [
   "app.__qa_backup",
   "coverage",
@@ -297,6 +299,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "bin/cli/utils/formatCliError.mjs",
   "bin/cli/utils/parseEnvValue.mjs",
   "bin/cli/utils/storageKeyProvision.mjs",
+  // `isStdoutData` — decides the stderr console redirect on every CLI boot.
+  "bin/cli/utils/stdoutIsData.mjs",
   // The allowlist of keys a working-directory .env may set; read on every CLI boot.
   "bin/cli/utils/untrustedCwdEnv.mjs",
   "bin/cli/utils/versionFastPath.mjs",
@@ -495,5 +499,5 @@ export function findDuplicatedLocaleCatalogChunks(filePaths: string[]): string[]
   return [...byLocale.values()]
     .filter((paths) => paths.length > 1)
     .flat()
-    .sort();
+    .sort(compareStringsByCodeUnit);
 }
