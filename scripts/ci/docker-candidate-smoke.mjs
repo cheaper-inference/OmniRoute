@@ -218,13 +218,13 @@ export async function smoke(
     config = smokeConfig(env);
   } catch (error) {
     check(false, error.message);
-    return result;
   }
-
-  try {
-    await checkContainer(run, config, { fetch, sleep, now }, check);
-  } catch {
-    check(false, "Smoke checks ended unexpectedly.");
+  if (config) {
+    try {
+      await checkContainer(run, config, { fetch, sleep, now }, check);
+    } catch {
+      check(false, "Smoke checks ended unexpectedly.");
+    }
   }
   return result;
 }
