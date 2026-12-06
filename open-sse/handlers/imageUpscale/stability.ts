@@ -48,6 +48,18 @@ const ASYNC_MODELS = new Set(["creative"]);
 const RESULT_POLL_INTERVAL_MS = 3000;
 const DEFAULT_RESULT_TIMEOUT_MS = 300_000;
 const ALLOWED_OUTPUT_FORMATS = ["png", "jpeg", "webp"];
+const BASE64_PATTERN = /^[A-Za-z0-9+/\s]*={0,2}\s*$/;
+
+/** PNG, JPEG or WebP magic bytes: the three formats `output_format` can request. */
+function hasImageMagicBytes(buffer: Buffer): boolean {
+  const isPng = buffer.length >= 8 && buffer.toString("hex", 0, 4) === "89504e47";
+  const isJpeg = buffer.length >= 3 && buffer.toString("hex", 0, 3) === "ffd8ff";
+  const isWebp =
+    buffer.length >= 12 &&
+    buffer.toString("ascii", 0, 4) === "RIFF" &&
+    buffer.toString("ascii", 8, 12) === "WEBP";
+  return isPng || isJpeg || isWebp;
+}
 
 export async function handleStabilityImageUpscale({
   model,
@@ -212,7 +224,19 @@ export async function handleStabilityImageUpscale({
       });
     }
 
+    // Buffer.from is lenient: a string that is not base64 decodes to junk bytes. Check the shape
+    // and the image magic bytes first, so a broken 200 is not returned (and billed) as an image.
     const buffer = Buffer.from(base64, "base64");
+    if (!BASE64_PATTERN.test(base64) || !hasImageMagicBytes(buffer)) {
+      return saveUpscaleErrorResult({
+        provider,
+        model,
+        status: 502,
+        startTime,
+        error: "Stability AI upscale returned an image that is not valid",
+        requestBody: requestSummary,
+      });
+    }
     return saveUpscaleSuccessResult({
       provider,
       model,
@@ -293,7 +317,9 @@ async function pollStabilityResult(opts: {
 }
 
 function normalizeOutputFormat(value: unknown): string {
-  const raw = String(value ?? "").trim().toLowerCase();
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase();
   if (raw === "jpg") return "jpeg";
   return ALLOWED_OUTPUT_FORMATS.includes(raw) ? raw : "png";
 }
