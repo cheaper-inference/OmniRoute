@@ -316,6 +316,12 @@ export function aggregateLedgerThisMonth(apiKeyId: string, nowIso?: string): Led
   return aggregateLedger(apiKeyId, monthStart, { successOnly: true, includeEvidence: false });
 }
 
+/** Successful spend of one key since `sinceIso` (same filter as the monthly aggregate). */
+export function sumLedgerSince(apiKeyId: string, sinceIso: string): number {
+  return aggregateLedger(apiKeyId, sinceIso, { successOnly: true, includeEvidence: false })
+    .amountUsd;
+}
+
 /**
  * Cost rows for every call_logs row whose session_tag matches `sessionTag`
  * exactly, joined to request_cost_ledger on the existing correlation_id /
