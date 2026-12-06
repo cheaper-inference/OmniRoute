@@ -320,6 +320,77 @@ tool expects (verified in the command source):
 
 ---
 
+## Anthropic Messages format for custom providers
+
+Cline, jcode and OpenCode can also talk to OmniRoute in the Anthropic Messages format. No
+`setup-*` command writes this form, so you set it by hand. Two rules cover all of them:
+
+- **The base URL must end in `/v1`.** These clients append `/messages` to the base URL, and
+  OmniRoute serves `/v1/messages` only. It has no bare `/messages` route or rewrite, so
+  `http://localhost:20128` without `/v1` does not work.
+- **Send the OmniRoute key as `x-api-key`** together with the `anthropic-version` header. All
+  three clients send both. `Authorization: Bearer` is also accepted.
+
+| Client           | Where to set it                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| Cline CLI 3.0.76 | `settings/providers.json`: `baseUrl` of the `anthropic` provider (see below)             |
+| jcode            | `ANTHROPIC_BASE_URL=http://localhost:20128/v1`, API-key mode (an OAuth login ignores it) |
+| OpenCode 2.4.5   | `options.baseURL` of a provider that uses `@ai-sdk/anthropic` (see below)                |
+
+**Cline.** `cline auth` rejects `--baseurl` for the `anthropic` provider, so write the base
+URL into the `settings/providers.json` file in the Cline data directory. Keep any other
+providers already in the file:
+
+```json
+{
+  "version": 1,
+  "providers": {
+    "anthropic": {
+      "settings": {
+        "provider": "anthropic",
+        "apiKey": "<your OmniRoute key>",
+        "baseUrl": "http://localhost:20128/v1",
+        "model": "<OmniRoute model id or combo>"
+      },
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "tokenSource": "manual"
+    }
+  }
+}
+```
+
+For Cline the OpenAI-compatible path written by `setup-cline` stays the default. Use the form
+above only when you want the Messages format.
+
+**jcode.** In API-key mode jcode posts to `$ANTHROPIC_BASE_URL/messages` with `x-api-key` and
+`anthropic-version`. Set the key the way jcode expects for an Anthropic API key (the
+`ANTHROPIC_API_KEY` variable) and put the OmniRoute key there. If `ANTHROPIC_AUTH_TOKEN` is
+set, jcode uses that value instead and sends it as `Authorization: Bearer`.
+
+**OpenCode.** Add a second provider next to the one `setup-opencode` writes. Keep the
+`{env:OMNIROUTE_API_KEY}` reference so the key stays out of the file:
+
+```json
+{
+  "provider": {
+    "omniroute-anthropic": {
+      "npm": "@ai-sdk/anthropic",
+      "name": "OmniRoute (Anthropic format)",
+      "options": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": { "<OmniRoute model id or combo>": { "name": "<OmniRoute model id or combo>" } }
+    }
+  }
+}
+```
+
+OpenCode strips a trailing `/` from the base URL and appends `/messages`. It adds no `/v1`,
+so write it yourself. Select the model with `opencode -m omniroute-anthropic/<model>`.
+
+---
+
 ## Keeping native deps on update: `--include=optional`
 
 When you update with `omniroute update` (after confirming, or with `--apply`),
