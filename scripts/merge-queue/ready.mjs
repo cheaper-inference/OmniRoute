@@ -50,6 +50,7 @@
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { classifyPull } from "./approval-shadow.mjs";
 import { isManagedBase } from "./config.mjs";
 import { readLandingFiles } from "./github.mjs";
 import {
@@ -170,7 +171,7 @@ function apiLine(ctx) {
  * answers a heavy page with a 502 or 504: the head's statusCheckRollup only (name, status and
  * conclusion of its first 100 check runs), 20 labels, 100 file paths, no timeline.
  */
-export function buildReadyQuery() {
+export function buildReadyQuery(classDetails = false) {
   return [
     "query OmniQueueReady($owner: String!, $repo: String!, $base: String!, $baseRef: String!, $after: String, $first: Int!) {",
     "  rateLimit { cost remaining }",
@@ -181,7 +182,7 @@ export function buildReadyQuery() {
     "      nodes {",
     "        number title isDraft baseRefName headRefOid isCrossRepository mergeable mergeStateStatus",
     "        changedFiles author { __typename login } labels(first: 20) { nodes { name } }",
-    "        files(first: 100) { nodes { path } }",
+    `        files(first: 100) { nodes { path${classDetails ? " additions deletions changeType" : ""} } }`,
     "        commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) {",
     "          pageInfo { hasNextPage } nodes { __typename ... on CheckRun { name status conclusion } }",
     "        } } } } }",
@@ -200,7 +201,7 @@ const MERGEABLE = { MERGEABLE: true, CONFLICTING: false };
  * Actions run. That reading only decides which PRs go on to the REST pass, where the head's
  * check runs are read again in full (deepAssess); it never makes a PR ready by itself.
  */
-export function liteFromNode(node) {
+export function liteFromNode(node, classDetails = false) {
   const rollup = node.commits?.nodes?.[0]?.commit?.statusCheckRollup;
   const contexts = rollup?.contexts;
   const checkRuns = (contexts?.nodes ?? [])
@@ -230,6 +231,7 @@ export function liteFromNode(node) {
     changedFiles: Number.isSafeInteger(node.changedFiles) ? node.changedFiles : null,
     files,
     listed: files.length,
+    ...(classDetails ? { classFiles: node.files?.nodes ?? [] } : {}),
     checkRuns,
     checksComplete: contexts?.pageInfo?.hasNextPage !== true,
   };
@@ -288,8 +290,8 @@ function pageOf(data) {
  * are fewer than the connection's totalCount.
  * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null, total: number|null}>}
  */
-export async function fetchBasePulls(ctx, base) {
-  const query = buildReadyQuery();
+export async function fetchBasePulls(ctx, base, classDetails = false) {
+  const query = buildReadyQuery(classDetails);
   const variables = {
     owner: ctx.gh.owner,
     repo: ctx.gh.repo,
@@ -324,7 +326,7 @@ export async function fetchBasePulls(ctx, base) {
     if (ctx.counter) ctx.counter.counts.points += cost;
     tipSha = tipSha ?? data.repository.ref?.target?.oid ?? null;
     total = total ?? page.totalCount;
-    for (const node of page.nodes) pulls.push(liteFromNode(node));
+    for (const node of page.nodes) pulls.push(liteFromNode(node, classDetails));
     ctx.out(
       `GraphQL page ${number}: ${page.nodes.length} PRs (first ${PAGE_SIZES[size]}), ${cost} points, ${pulls.length} of ${total} read`
     );
@@ -384,14 +386,10 @@ function loadCache(path) {
 async function headFiles(ctx, cache, lite) {
   const hit = cache.files[String(lite.number)];
   if (hit?.head === lite.headSha && Array.isArray(hit.files)) {
-    return { files: hit.files, listed: hit.listed };
+    return { ...hit, classFiles: hit.classFiles ?? lite.classFiles };
   }
-  const manifest = await ctx.gh.listPullFileManifest(lite.number);
-  cache.files[String(lite.number)] = {
-    head: lite.headSha,
-    files: manifest.files,
-    listed: manifest.listed,
-  };
+  const manifest = await ctx.gh.listPullFileManifest(lite.number, { classDetails: true });
+  cache.files[String(lite.number)] = { ...manifest, head: lite.headSha };
   return manifest;
 }
 
@@ -733,6 +731,39 @@ function itemOf(ctx, pull, snapshot, judged, checkRuns, landing) {
   };
 }
 
+/** Classify the PR's own diff, also honoring any protected path on its landing diff. */
+function itemClass(config, pull, snapshot, manifest, landing) {
+  const details = manifest.classFiles ?? [];
+  const paths = new Set(details.map((file) => file.path));
+  const filesComplete =
+    snapshot.filesComplete &&
+    (!landing || Boolean(landing.files)) &&
+    paths.size === snapshot.files.length &&
+    snapshot.files.every((path) => paths.has(path)) &&
+    details.every(
+      (file) =>
+        typeof file.path === "string" &&
+        file.path.length > 0 &&
+        Number.isSafeInteger(file.additions) &&
+        file.additions >= 0 &&
+        Number.isSafeInteger(file.deletions) &&
+        file.deletions >= 0 &&
+        typeof file.changeType === "string" &&
+        file.changeType.length > 0
+    );
+  // Keep known paths even with a legacy cache that lacks metadata for some of them.
+  const files = filesComplete ? [...details] : snapshot.files.map((path) => ({ path }));
+  const ownPaths = new Set(snapshot.files);
+  for (const path of landing?.files ?? []) {
+    if (!ownPaths.has(path) && isProtectedPath(path, config.protectedPaths)) files.push({ path });
+  }
+  const { tier, reasons } = classifyPull(
+    { files, filesComplete, isCrossRepository: pull.crossRepo, author: pull.author },
+    config
+  );
+  return { class: tier, classReasons: reasons };
+}
+
 /**
  * Whether one open PR is ready for the queue label now, read fresh over REST (approve): the pull,
  * its file list, its check runs and its landing diff (landingOf). `ctx.chain` decides the chain
@@ -791,7 +822,10 @@ async function deepAssess(ctx, env, cache, lite) {
   const judged = judgeSnapshot(ctx, env, snapshot);
   return {
     reasons: judged.reasons,
-    item: itemOf(ctx, lite, snapshot, judged, checkRuns, landing),
+    item: {
+      ...itemOf(ctx, lite, snapshot, judged, checkRuns, landing),
+      ...itemClass(config, lite, snapshot, manifest, landing),
+    },
     files: manifest.files,
   };
 }
@@ -806,7 +840,7 @@ function reviewFlag(item) {
 }
 
 function itemFlags(item) {
-  const flags = [item.external ? "external" : "own"];
+  const flags = [item.class, item.external ? "external" : "own"].filter(Boolean);
   if (item.protected) {
     const unread = item.landingUnread ? ` (landing diff not read: ${item.landingUnread})` : "";
     flags.push(`needs protected-approved${unread}`);
@@ -911,10 +945,10 @@ const notReadyEntry = (pull, reasons) => ({
 });
 
 /** What the assessment of one base reads once: blockers, queue state and the GraphQL pages. */
-async function baseEnv(ctx, base) {
+async function baseEnv(ctx, base, classDetails = false) {
   const { blockers, freezeIssues } = await baseBlockers(ctx.gh, ctx.eligibility, base);
   const state = await ctx.loadState(base);
-  const batch = await fetchBasePulls(ctx, base);
+  const batch = await fetchBasePulls(ctx, base, classDetails);
   const labeled = batch.pulls
     .filter((p) => p.labels.includes(ctx.config.label))
     .map((p) => ({ number: p.number, files: p.files, head: p.headSha }));
@@ -1091,7 +1125,7 @@ export async function cmdReady(ctx) {
   const cachePath = join(dir, "cache.json");
   const cache = loadCache(cachePath);
   const readAt = now();
-  const env = await baseEnv(ctx, base);
+  const env = await baseEnv(ctx, base, true);
   if (env.batch.stopped && !env.batch.pulls.length) {
     err(`nothing read: ${env.batch.stopped}`);
     out(apiLine(ctx));

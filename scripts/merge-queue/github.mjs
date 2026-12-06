@@ -78,7 +78,9 @@ export class GitHubError extends Error {
  * @property {(opts?: {base?: string}) => Promise<PullSummary[]>} listOpenPulls
  * @property {(n: number) => Promise<Pull>} getPull
  * @property {(n: number) => Promise<string[]>} listPullFiles   incl. previous_filename of renames
- * @property {(n: number) => Promise<{files: string[], listed: number}>} listPullFileManifest
+ * @property {(n: number, opts?: {classDetails?: boolean}) => Promise<{files: string[],
+ *            listed: number, classFiles?: {path: string, additions: number, deletions: number,
+ *            changeType: string}[]}>} listPullFileManifest
  *            files as listPullFiles; listed = entries GitHub returned (it stops at 3,000), to
  *            compare with Pull.changedFiles
  * @property {(base: string, head: string) => Promise<CompareFiles>} compareFiles
@@ -1011,15 +1013,24 @@ export function createGitHubClient(options) {
     return (await paginate(r(`/issues/${n}/comments`))).map(normalizeComment);
   }
 
-  async function listPullFileManifest(n) {
+  async function listPullFileManifest(n, { classDetails = false } = {}) {
     assertNumber(n);
     const files = new Set();
+    const classFiles = [];
     const entries = await paginate(r(`/pulls/${n}/files`));
     for (const f of entries) {
       if (f.filename) files.add(f.filename);
       if (f.previous_filename) files.add(f.previous_filename);
+      if (classDetails) {
+        const { additions, deletions, status: changeType } = f;
+        classFiles.push({ path: f.filename, additions, deletions, changeType });
+        if (f.previous_filename) {
+          // Classify both names of a rename; count its lines once.
+          classFiles.push({ path: f.previous_filename, additions: 0, deletions: 0, changeType });
+        }
+      }
     }
-    return { files: [...files], listed: entries.length };
+    return { files: [...files], listed: entries.length, ...(classDetails ? { classFiles } : {}) };
   }
 
   async function createIssueComment(n, body) {

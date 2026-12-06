@@ -77,7 +77,14 @@ function graphqlFrom(fake, tipOf = () => TIP) {
           ? { __typename: "Bot", login: p.user.login.slice(0, -5) }
           : { __typename: "User", login: p.user.login },
         labels: { nodes: p.labels.map((l) => ({ name: l.name })) },
-        files: { nodes: files.slice(0, 100).map((f) => ({ path: f.filename })) },
+        files: {
+          nodes: files.slice(0, 100).map((f) => ({
+            path: f.filename,
+            additions: f.additions,
+            deletions: f.deletions,
+            changeType: f.status.toUpperCase(),
+          })),
+        },
         commits: {
           nodes: [
             {
@@ -250,7 +257,7 @@ function readyPull(
   });
   fake.files.set(
     number,
-    files.map((filename) => ({ filename, status: "modified" }))
+    files.map((filename) => ({ filename, status: "modified", additions: 1, deletions: 0 }))
   );
   for (const name of GATES) fake.addCheckRun(pull.head.sha, { name, conclusion: gates });
   return pull;
@@ -328,8 +335,12 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
     [10, 11, 12, 14].map((n, i) => [i + 1, n, sha(`head-${n}`)])
   );
   const by = Object.fromEntries(list.items.map((i) => [i.number, i]));
+  assert.equal(by[10].class, "L1");
+  assert.deepEqual(by[10].classReasons, ["low-risk"]);
   assert.equal(by[10].protected, false);
   assert.equal(by[11].protected, true);
+  assert.equal(by[11].class, "L3");
+  assert.deepEqual(by[11].classReasons, ["protected-path"]);
   assert.equal(by[12].agentSurface, true);
   assert.equal(by[15], undefined, "a bot is never ours, even on a branch of this repository");
   assert.deepEqual(by[14].sonar, { open: 3 });
@@ -369,7 +380,7 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
   const md = readMd(outDir);
   assert.match(
     md,
-    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own; crosses ready #14$/m
+    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): L1; own; crosses ready #14$/m
   );
   assert.match(md, /^2\. #11 .*needs protected-approved/m);
   assert.match(md, /^3\. #12 .*AGENT SURFACE/m);
@@ -388,6 +399,38 @@ test("ready lists our own unlabeled PRs that could take the label, pinned to the
     lines.out.some((l) => /^API spent: \d+ REST requests, 3 GraphQL requests \(5 points\)$/.test(l))
   );
   assert.equal(labelPosts(fake).length, 0, "ready writes nothing on GitHub");
+});
+
+test("ready classifies from REST file metadata without rereading the manifest from cache", async (t) => {
+  const { fake, run, outDir } = await setup(t);
+  readyPull(fake, 10, { files: ["README.md"] });
+  readyPull(fake, 11);
+  readyPull(fake, 12, { files: ["tests/unit/brand-new.test.ts"] });
+  readyPull(fake, 13, { files: ["docs/renamed.md"] });
+  Object.assign(fake.files.get(11)[0], { additions: 800, deletions: 201 });
+  fake.files.get(12)[0].status = "added";
+  Object.assign(fake.files.get(13)[0], {
+    status: "renamed",
+    previous_filename: "scripts/merge-queue/ready.mjs",
+  });
+  const classes = [
+    ["L0", ["mechanical:docs"]],
+    ["L2", ["over-1000-lines"]],
+    ["L1", ["low-risk"]],
+    ["L3", ["protected-path"]],
+  ];
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal(await run(["ready", "--base", BASE]), 0);
+    const list = readList(outDir);
+    assert.deepEqual(
+      list.items.map((item) => [item.class, item.classReasons]),
+      classes
+    );
+    assert.equal(fileReads(fake).length, 4, "one file read per head across both runs");
+    for (const [index, [tier]] of classes.entries()) {
+      assert.ok(readMd(outDir).includes(`(diegosouzapw): ${tier};`), `item ${index + 1}`);
+    }
+  }
 });
 
 test("ready stays under 300 requests for 193 open PRs, and a second run reuses the file lists", async (t) => {
@@ -1397,6 +1440,7 @@ test("ready: a cache.json written before the landing diff was read is reused and
     [[10, false]]
   );
   assert.equal(Object.hasOwn(list.items[0], "landingUnread"), false);
+  assert.equal(list.items[0].class, "L0");
   assert.deepEqual(fileReads(fake), [], "the file list of the old cache is still used");
   assert.deepEqual(landingReads(fake), [landingPath(10)], "the landing diff is read");
   assert.deepEqual(JSON.parse(readFileSync(cachePath, "utf8")), {
