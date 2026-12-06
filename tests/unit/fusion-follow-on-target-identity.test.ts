@@ -93,6 +93,34 @@ test("a lone survivor answers through its own target", async () => {
   assert.deepEqual(calls[calls.length - 1], { model: "vendor/model-b", providerId: "nvidia" });
 });
 
+test("a lone survivor keeps its provider and connection when both steps share a model", async () => {
+  const model = "vendor/shared-model";
+  const first = { model, providerId: "nvidia", connectionId: "conn-nvidia" };
+  const survivor = { model, providerId: "openrouter", connectionId: "conn-openrouter" };
+  const calls: Array<Call & { connectionId?: string | null }> = [];
+  const response = await handleComboChat({
+    body: question,
+    combo: { name: "duplicate-model-fusion", strategy: "fusion", models: [first, survivor] },
+    handleSingleModel: async (_body, model, target) => {
+      const resolved = target && "providerId" in target ? target : undefined;
+      calls.push({
+        model,
+        providerId: resolved?.providerId,
+        connectionId: resolved?.connectionId,
+      });
+      return resolved?.connectionId === first.connectionId
+        ? new Response("{}", { status: 500 })
+        : okResponse("survivor answer");
+    },
+    log,
+    settings: {},
+    allCombos: [],
+  });
+
+  assert.deepEqual(calls, [first, survivor, survivor]);
+  assert.equal(response.status, 200);
+});
+
 test("a tool-bearing request goes to the first member's target", async () => {
   const calls = await runFusion({
     ...question,
