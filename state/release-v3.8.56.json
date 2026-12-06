@@ -2,7 +2,41 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b13",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b13-6ceba31ecffd",
+    "candidateSha": "6ceba31ecffd0bfc08b53ca5aea49f41ce9cc710",
+    "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
+    "treeSha": "933156f5791cbe4becac5e209ca16bcb5394e6cd",
+    "prs": [
+      {
+        "n": 22299,
+        "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
+        "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T11:11:56Z"
+      },
+      {
+        "n": 22296,
+        "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
+        "title": "chore(ci): the boundary ratchet names the edges a change adds",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T11:12:02Z"
+      },
+      {
+        "n": 22297,
+        "head": "d79d53f5068bce843f2668d7b85b5ab3b5530b8f",
+        "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T11:12:07Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T11:20:17.755Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
@@ -79,8 +113,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 12,
-    "ciRuns": 12,
+    "batchSeq": 13,
+    "ciRuns": 13,
     "landedPrs": 23,
     "landedBatches": 12,
     "redBatches": 1,
@@ -747,8 +781,28 @@
       ],
       "sha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47621816104"
+    },
+    {
+      "at": "2026-12-06T11:20:21.104Z",
+      "type": "batch-started",
+      "batchId": "b13",
+      "prs": [
+        22299,
+        22296,
+        22297
+      ],
+      "sha": "6ceba31ecffd0bfc08b53ca5aea49f41ce9cc710",
+      "detail": "3 PR(s) on 3f3bb5cf68ea; window 7",
+      "labeledAt": {
+        "22296": "2026-12-06T11:12:02Z",
+        "22297": "2026-12-06T11:12:07Z",
+        "22299": "2026-12-06T11:11:56Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47643219122"
     }
   ],
-  "updatedAt": "2026-12-06T11:12:32.304Z",
+  "updatedAt": "2026-12-06T11:20:22.484Z",
   "batchWindow": 7
 }
