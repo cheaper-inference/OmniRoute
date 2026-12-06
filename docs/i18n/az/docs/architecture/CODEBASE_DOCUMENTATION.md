@@ -5,18 +5,13 @@
 ---
 
 > **Versiya:** v3.8.51
-> **Son yenilənmə:** 2026-06-28
 > **Auditoriya:** OmniRoute-a töhfə verən və ya onun üzərində inteqrasiyalar quran mühəndislər.
 >
-> Yüksək səviyyəli arxitektura diaqramları və hər bir alt sistemin arxasındakı əsaslandırma üçün
-> [ARCHITECTURE.md](./ARCHITECTURE.md) faylını oxuyun. Ayrı-ayrı alt sistemlər
-> (Auto Combo, MCP serveri, A2A serveri, Skills, Memory, Cloud Agents, Resilience,
-> Compression və s.) haqqında ətraflı məlumat üçün bu `docs/` qovluğundakı müvafiq fayllara baxın.
+> Yüksək səviyyəli arxitektura diaqramları və hər bir altsistemin arxasındakı əsaslandırma üçün
+> [ARCHITECTURE.md](./ARCHITECTURE.md) faylını oxuyun. Ayrı-ayrı altsistemlər (Auto Combo, MCP serveri, A2A serveri, Skills, Memory, Cloud Agents, Resilience,
+> Compression və s.) haqqında ətraflı məlumat üçün bu `docs/` qovluğundakı xüsusi fayllara baxın.
 
-Bu fayl yeni mühəndisin ağacda naviqasiya edə, icra vaxtı qatlarını anlaya və yeni modullar
-icad etmədən kodu hara əlavə etməli olduğunu bilə bilməsi üçün **hazırda repozitoriyada nələrin mövcud olduğunu** təsvir edir.
-
----
+Bu fayl yeni mühəndisin ağacda naviqasiya edə bilməsi, icra zamanı laylarını başa düşməsi və yeni modullar ixtira etmədən kodu hara əlavə etməli olduğunu bilməsi üçün **bu gün repozitoridə mövcud olanları** təsvir edir.
 
 ## 1. Texnologiya steki
 
@@ -445,67 +440,68 @@ Fokuslanmış alt kataloqlara ayırın:
 
 ---
 
-## 4. `open-sse/` — Axın emalı mühərriki iş sahəsi
+## 4. `open-sse/` — Axın mühərriki iş sahəsi
 
-`@omniroute/open-sse` kimi yayımlanan ayrıca npm iş sahəsi. Sorğuların
-emalına, icraedicilərə, tərcüməçilərə, xidmətlərə, transformatora və MCP serverinə cavabdehdir.
+`@omniroute/open-sse` kimi dərc olunan ayrıca npm iş sahəsi. Sorğuların
+emalına, icraçılara, tərcüməçilərə, xidmətlərə, transformatora və MCP serverinə sahibdir.
 
 ```
 open-sse/
 ├── index.ts                İctimai ixraclar
-├── package.json            İş sahəsinin manifesti
+├── package.json            İş sahəsi manifesti
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Təchizatçı reyestrləri, başlıq profilləri, identifikasiya, …
-├── handlers/               Sorğu işləyiciləri (chat, embeddings, audio, image, …)
-├── executors/              170 təchizatçı icraedici modulu (icraedici sinifləri + hər təchizatçı üçün köməkçilər)
+├── config/                 Provayder reyestrləri, başlıq profilləri, identiklik, …
+├── handlers/               Sorğu işləyiciləri (çat, embedding-lər, audio, şəkil, …)
+├── executors/              170 provayder icraçı modulu (icraçı sinifləri + hər provayder üçün köməkçilər)
 ├── translator/             Format çevirməsi (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
 ├── transformer/            Responses API ↔ Chat Completions axın transformatoru
-├── services/               80+ xidmət modulu (kombinasiyalar, ehtiyat variantı, kvotalar, identifikasiya, …)
-├── utils/                  Axın köməkçiləri, TLS müştərisi, AWS SigV4, proksi fetch, …
-└── mcp-server/             MCP serveri (3 nəqliyyat, 33 əhatə dairəsi, 110 alət)
+├── services/               80-dən çox xidmət modulu (kombinasiyalar, ehtiyat variantı, kvotalar, identiklik, …)
+├── utils/                  Axın köməkçiləri, TLS klienti, AWS SigV4, proksi fetch, …
+└── mcp-server/             MCP serveri (3 transport, 33 əhatə dairəsi, 110 alət)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| İşləyici                | Təyinat                                                                                         |
-| ----------------------- | ----------------------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Əsas çat konveyeri (keş, tezlik limiti, kombinasiya marşrutlaşdırması, icraedici dispetçerliyi) |
-| `responsesHandler.ts`   | OpenAI Responses API giriş nöqtəsi                                                              |
-| `embeddings.ts`         | Vektor təsvirləri                                                                               |
-| `imageGeneration.ts`    | Şəkil generasiyası                                                                              |
-| `audioSpeech.ts`        | Mətndən nitqə                                                                                   |
-| `audioTranscription.ts` | Nitqdən mətnə                                                                                   |
-| `videoGeneration.ts`    | Video generasiyası                                                                              |
-| `musicGeneration.ts`    | Musiqi generasiyası                                                                             |
-| `rerank.ts`             | Yenidən sıralama                                                                                |
-| `moderations.ts`        | Moderasiya                                                                                      |
-| `search.ts`             | Veb axtarışı                                                                                    |
-| `sseParser.ts`          | SSE hadisə analizatoru                                                                          |
-| `usageExtractor.ts`     | Yuxarı axınlardan token saylarını çıxarır                                                       |
-| `responseSanitizer.ts`  | Təchizatçıya xas artıq məlumatları silir                                                        |
-| `responseTranslator.ts` | Təchizatçı cavabı ilə tərcüməçi qatı arasındakı əlaqələndirici                                  |
+| Handler                 | Purpose                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Əsas çat konveyeri (keş, sürət limiti, kombinasiya marşrutlaşdırması, icraçıya yönləndirmə) |
+| `responsesHandler.ts`   | OpenAI Responses API giriş nöqtəsi                                                          |
+| `embeddings.ts`         | Embedding-lər                                                                               |
+| `imageGeneration.ts`    | Şəkil generasiyası                                                                          |
+| `audioSpeech.ts`        | Mətndən nitqə çevirmə                                                                       |
+| `audioTranscription.ts` | Nitqdən mətnə çevirmə                                                                       |
+| `videoGeneration.ts`    | Video generasiyası                                                                          |
+| `musicGeneration.ts`    | Musiqi generasiyası                                                                         |
+| `rerank.ts`             | Yenidən sıralama                                                                            |
+| `moderations.ts`        | Moderasiya                                                                                  |
+| `search.ts`             | Veb axtarışı                                                                                |
+| `sseParser.ts`          | SSE hadisə parseri                                                                          |
+| `usageExtractor.ts`     | Token saylarını yuxarı axınlardan çıxarır                                                   |
+| `responseSanitizer.ts`  | Provayterə xas artıq məlumatları silir                                                      |
+| `responseTranslator.ts` | Provayder cavabı ilə tərcüməçi qatı arasındakı əlaqə                                        |
 
 ### 4.2 `open-sse/executors/`
 
-170 üst səviyyəli icraedici modulu (`base.ts`, `index.ts` və testlər istisna olmaqla `*.ts` — sayı
-`npm run check:docs-counts` tərəfindən ölçülür). Hər icraedici sinif birbaşa və ya
-`DefaultExecutor` yaxud başqa bir icraedici vasitəsilə `BaseExecutor`-dən (`base.ts`)
-törəyir; qalan modullar isə təchizatçıya xas köməkçilərdir (alət sxemləri, fetch/TTS adapterləri, xüsusiyyət işləyiciləri). İcraedicilərə aşağıdakılar daxildir:
+170 üst səviyyəli icraçı modulu (`*.ts`, `base.ts`, `index.ts` və testlər çıxılmaqla — sayı
+`npm run check:docs-counts` tərəfindən ölçülür). Hər icraçı sinfi birbaşa və ya
+`DefaultExecutor`, yaxud başqa icraçı vasitəsilə `BaseExecutor` (`base.ts`) sinfindən törəyir;
+qalan modullar isə provayderə xas köməkçilərdir (alət sxemləri, fetch/TTS adapterləri, xüsusi
+davranış işləyiciləri). İcraçılara aşağıdakılar daxildir:
 
 `antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
 `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
 `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
 `pollinations`, `qoder`, `vertex`, `devin-desktop`, həmçinin
-`claudeIdentity.ts` (paylaşılan identifikasiya köməkçisi) və `index.ts` (reyestr).
+`claudeIdentity.ts` (paylaşılan identiklik köməkçisi) və `index.ts` (reyestr).
 
-> Qeyd: Burada sadalanmayan təchizatçılara ümumi
-> OpenAI-uyğun icraedicidən istifadə edən `default.ts` xidmət göstərir. Tam təchizatçı kataloqu (403 təchizatçı)
-> `src/shared/constants/providers.ts` daxilində yerləşir.
+> Qeyd: burada sadalanmayan provayderlər ümumi
+> OpenAI-uyğun icraçıdan istifadə edən `default.ts` tərəfindən təqdim olunur. Tam provayder kataloqu
+> (412 provayder) `src/shared/constants/providers.ts` faylında yerləşir.
 
 ### 4.3 `open-sse/translator/`
 
-Mərkəz və qollar prinsipinə əsaslanan tərcümə (`OpenAI` mərkəzdir).
+Mərkəz və şüalar modeli üzrə tərcümə (mərkəz OpenAI-dir).
 
 - **9 sorğu tərcüməçisi** (`translator/request/`):
   `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
@@ -524,42 +520,41 @@ Mərkəz və qollar prinsipinə əsaslanan tərcümə (`OpenAI` mərkəzdir).
 ### 4.4 `open-sse/transformer/`
 
 - `responsesTransformer.ts` — `TransformStream` əsaslı Responses API ↔ Chat
-  Completions çeviricisi (`responses/` marşrutunun bütün halları üçün istifadə olunur).
+  Completions çeviricisi (`responses/` marşrutunun ümumi tutucusu tərəfindən istifadə olunur).
 
 ### 4.5 `open-sse/services/`
 
-Əsas məqamlar (tam siyahı `open-sse/services/` daxilindədir):
+Əsas məqamlar (tam siyahı `open-sse/services/` altında):
 
-| Narahatlıq                 | Fayllar                                                                                                                                                                                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Combo marşrutlaşdırması    | `combo.ts` (22 strategiya), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                    |
-| Auto Combo mühərriki       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Dayanıqlılıq               | `accountFallback.ts` (soyutma müddəti + bloklama), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                 |
-| Kvotalar                   | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Keşləmə                    | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Marşrutlaşdırma intellekti | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Modellərin idarə edilməsi  | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Sıxışdırma                 | `compression/` — tam sıxışdırma mühərrikinin əlaqələndirilməsi                                                                                                                                                                                           |
-| Token + sessiya            | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Səviyyə / manifest         | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / şəbəkə                | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Paketlər                   | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| İstifadə                   | `usage.ts`                                                                                                                                                                                                                                               |
+| Narahatlıq                      | Fayllar                                                                                                                                                                                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kombinə edilmiş marşrutlaşdırma | `combo.ts` (22 strategiya), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                    |
+| Avtomatik Combo mühərriki       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Dayanıqlılıq                    | `accountFallback.ts` (soyutma + bloklama), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
+| Kvotalar                        | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Keşləmə                         | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Marşrutlaşdırma intellekti      | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Modellərin idarə edilməsi       | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Sıxışdırma                      | `compression/` — tam sıxışdırma mühərrikinin əlaqələndirilməsi                                                                                                                                                                                           |
+| Token + sessiya                 | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Səviyyə / manifest              | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / şəbəkə                     | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Paketlər                        | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| İstifadə                        | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- `server.ts` faylında əlaqələndirilmiş **110 unikal alət** (45 kanonik alət `schemas/tools.ts` faylında +
-  yaddaş, bacarıqlar, GitHub bacarıqları, hovuz, oyunlaşdırma, plagin, Notion, Obsidian,
-  yerli korpus və sıxışdırma modulları — `countUniqueMcpTools` tərəfindən birləşmə
-  üzrə hesablanır).
+- `server.ts` daxilində əlaqələndirilmiş **110 unikal alət** ( `schemas/tools.ts` daxilindəki 45 kanonik alət +
+  yaddaş, bacarıqlar, GitHub-bacarıqları, hovuz, oyunlaşdırma, plagin, Notion, Obsidian,
+  yerli korpus və sıxışdırma modulları — `countUniqueMcpTools` tərəfindən birləşmə üzrə hesablanır).
 - **3 nəqliyyat**: stdio, HTTP Streamable, SSE.
-- İcra zamanı tətbiq edilən **33 əhatə dairəsi** — əsas siyahı `src/shared/constants/mcpScopes.ts` faylında, tam dəst isə hər bir alət modulunda elan edilən əhatə dairələrinin birləşməsidir.
+- İşləmə zamanı tətbiq edilən **33 əhatə dairəsi** — əsas siyahı `src/shared/constants/mcpScopes.ts` daxilindədir, tam dəst hər bir alət modulunda elan edilmiş əhatə dairələrinin birliyidir.
 - Audit cədvəli: `mcp_tool_audit` (`audit.ts` tərəfindən doldurulur).
 - Fayllar: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
   `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
   həmçinin `__tests__/` altındakı testlər.
-- Tam alət kataloqu üçün [MCP-SERVER.md](../frameworks/MCP-SERVER.md) səhifəsinə baxın.
+- Tam alət kataloqu üçün [MCP-SERVER.md](../frameworks/MCP-SERVER.md) bölməsinə baxın.
 
 ### 4.7 `open-sse/config/`
 
@@ -577,7 +572,7 @@ adapterləri (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
 
 ### 4.8 `open-sse/utils/`
 
-Axın primitivləri və provayder köməkçi modulları: `stream.ts`, `streamHandler.ts`,
+Axın primitivləri və provayder köməkçiləri: `stream.ts`, `streamHandler.ts`,
 `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
 `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
 `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
@@ -682,17 +677,19 @@ Təyinatına görə 6 alt qovluqda təşkil olunub.
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`, həmçinin yalnız oxuma rejimində işləyən PR nəzarət köməkçiləri:
-  `ci-discriminate.sh` (PR-ın uğursuz yoxlama siqnaturalarını istinad PR-ı və ya baza
-  qolundakı xəta məsələsi ilə müqayisə edərək özünə aid / miras alınmış / naməlum
-  kateqoriyalarına ayırır) və `audit-worktree.sh` (işçinin PR-ı qəbul edilməzdən əvvəl
-  dəyişdirilmiş faylları, qorunan səthləri, silinmiş assert-ləri, susdurma saylarını,
-  qalıq müvəqqəti tsconfig-ləri, PR başlığı ilə yerli HEAD arasındakı fərqləri yoxlayır).
+  `system-info.mjs`, həmçinin yalnız oxuma üçün nəzərdə tutulmuş PR nəzarəti köməkçiləri
+  `ci-discriminate.sh` (PR-ın uğursuz yoxlama imzalarını istinad PR-ına və ya baza-qırmızı
+  problemə əsasən özünə aid / irsi / naməlum kateqoriyalarına ayırır) və
+  `audit-worktree.sh` (işçi üçün PR qəbul edilməzdən əvvəl dəyişdirilmiş faylları,
+  qorunan səthləri, silinmiş assert-ləri, suppression saylarını, qalmış
+  tmp tsconfig-ləri, PR head ilə yerli HEAD arasındakı fərqi yoxlayır).
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+  `check-deprecated-versions.mjs` açıq şəkildə OmniRoute-a aid edilən versiyaları (3.6.x və
+  daha əvvəlki versiyalar) işarələyir. Yoxlama tarixləri nəzərə almır.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
