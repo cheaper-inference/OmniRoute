@@ -13,11 +13,15 @@ function isRecord(value: unknown): value is JsonRecord {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
-function hasUsableCachedData(cache: ProviderLimitsCacheEntry | null | undefined): boolean {
+function hasUsableCachedData(
+  provider: string,
+  cache: ProviderLimitsCacheEntry | null | undefined
+): boolean {
   return Boolean(
     cache?.billing ||
     (cache?.quotas && Object.keys(cache.quotas).length > 0) ||
-    (cache?.modelQuotas && Object.keys(cache.modelQuotas).length > 0)
+    (cache?.modelQuotas && Object.keys(cache.modelQuotas).length > 0) ||
+    (provider === "claude" && cache?.extraUsage)
   );
 }
 
@@ -65,7 +69,7 @@ export function mergeProviderLimitsCacheEntry(
 ): ProviderLimitsCacheEntry {
   if (!previous) return next;
 
-  if (!next.quotas && next.message && hasUsableCachedData(previous)) {
+  if (!next.quotas && next.message && hasUsableCachedData(provider, previous)) {
     return previous;
   }
 
