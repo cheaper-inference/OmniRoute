@@ -31,7 +31,11 @@ test("the dashboard shows local adapter bounds apart from context tokens", () =>
           name: "ChatGPT example",
           context_length: 128_000,
           account_context_window: null,
-          adapter_limits: { max_prepared_prompt_characters: 24_000, max_attachments: 10 },
+          adapter_limits: {
+            max_prepared_prompt_characters: 24_000,
+            max_attachments: 10,
+            attachment_scope: "request_history",
+          },
         },
       ],
     },
@@ -75,11 +79,14 @@ test("the dashboard shows local adapter bounds apart from context tokens", () =>
   const gemini = within(screen.getByRole("row", { name: /Gemini example/ }));
   const unrelated = within(screen.getByRole("row", { name: /API example/ }));
   expect(chatgpt.getByText("128,000")).toBeTruthy();
-  expect(chatgpt.getByText("24,000 characters per prepared prompt")).toBeTruthy();
+  expect(chatgpt.getByText("24,000 UTF-16 code units per prepared prompt")).toBeTruthy();
+  expect(chatgpt.getByText("10 attachments across the submitted history")).toBeTruthy();
   expect(chatgpt.getByText("Account context unknown")).toBeTruthy();
   expect(gemini.getByText("1,048,576")).toBeTruthy();
   expect(gemini.getByText("10 attachments on the latest user turn")).toBeTruthy();
   expect(gemini.getByText("Account context unknown")).toBeTruthy();
   expect(unrelated.getByText("128,000")).toBeTruthy();
+  expect(unrelated.queryByText(/per prepared prompt|across the submitted history/)).toBeNull();
+  expect(gemini.queryByText(/per prepared prompt|across the submitted history/)).toBeNull();
   expect(unrelated.queryByText("Account context unknown")).toBeNull();
 });

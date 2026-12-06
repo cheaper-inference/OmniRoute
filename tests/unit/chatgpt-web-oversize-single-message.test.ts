@@ -35,6 +35,12 @@ test("one char over the budget is rejected", () => {
   assert.throws(() => prepare("x".repeat(LIMIT + 1)), /prompt is too large/);
 });
 
+test("an astral emoji uses two prepared prompt code units", () => {
+  const text = "🧪".repeat(LIMIT / 2);
+  assert.equal(prepare(text).prompt, text);
+  assert.throws(() => prepare(text + "🧪"), /prompt is too large.*24002 chars.*limit 24000/);
+});
+
 test("a long conversation is still compacted inside the budget", () => {
   const history = Array.from({ length: 40 }, (_, index) => ({
     role: index % 2 === 0 ? "user" : "assistant",

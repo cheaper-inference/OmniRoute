@@ -27,15 +27,17 @@ by OmniRoute. The token fields still describe model context and configured limit
 The separate `account_context_window` field is `null` because the catalog cannot confirm
 the signed-in account's context window.
 
-- ChatGPT Web prepares up to 24,000 characters, measured as UTF-16 code units. A lone
+- ChatGPT Web prepares up to 24,000 UTF-16 code units. A lone
   oversized user message is rejected and older turns in larger histories may be compacted.
   The adapter examines attachments across the submitted history. It accepts up to 10
   attachments, 20 MiB per image, 50 MiB per other file, and 50 MiB total.
 - Gemini Web (`gweb`) accepts attachments from the last user message. The adapter caps
   the message at 10 attachments, 100 MiB per non-video file and 2 GiB per video. The
   `max_total_video_seconds` field reports the local `GEMINI_WEB_MAX_VIDEO_SECONDS`
-  setting, which defaults to 300 seconds. Resend an earlier attachment if a follow-up
-  needs its contents.
+  setting, which defaults to 300 seconds. It applies to MP4, MOV (QuickTime) and
+  3GP (3GPP), the formats listed in `video_duration_limit_mime_types`. The adapter
+  rejects files in these formats if it cannot read their duration. Resend an earlier
+  attachment if a follow-up needs its contents.
 
 ### Common provider retirement
 

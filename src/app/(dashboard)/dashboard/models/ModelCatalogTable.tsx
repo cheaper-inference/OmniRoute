@@ -36,21 +36,28 @@ function formatOptionalCount(value: number | undefined): string {
 function ModelContextCell({ model }: { model: CatalogModelRow }) {
   const t = useTranslations("modelCatalog");
   const promptCharacters = model.adapter_limits?.max_prepared_prompt_characters;
-  const lastTurnAttachments =
-    model.adapter_limits?.attachment_scope === "last_user_message"
-      ? model.adapter_limits.max_attachments
-      : undefined;
-  const hint =
-    typeof promptCharacters === "number"
-      ? t("adapterPromptLimit", { count: promptCharacters })
-      : typeof lastTurnAttachments === "number"
-        ? t("adapterAttachmentLimit", { count: lastTurnAttachments })
+  const attachments = model.adapter_limits?.max_attachments;
+  const attachmentScope = model.adapter_limits?.attachment_scope;
+  const attachmentLabel =
+    attachmentScope === "last_user_message"
+      ? "adapterAttachmentLimit"
+      : attachmentScope === "request_history"
+        ? "adapterHistoryAttachmentLimit"
         : null;
 
   return (
     <TableCell className="align-top tabular-nums text-text-main">
       {formatOptionalCount(model.context_length)}
-      {hint && <span className="block whitespace-normal text-xs text-text-muted">{hint}</span>}
+      {typeof promptCharacters === "number" && (
+        <span className="block whitespace-normal text-xs text-text-muted">
+          {t("adapterPromptLimit", { count: promptCharacters })}
+        </span>
+      )}
+      {typeof attachments === "number" && attachmentLabel && (
+        <span className="block whitespace-normal text-xs text-text-muted">
+          {t(attachmentLabel, { count: attachments })}
+        </span>
+      )}
       {model.account_context_window === null && (
         <span className="block whitespace-normal text-xs text-text-muted">
           {t("accountContextUnknown")}

@@ -39,6 +39,7 @@ const GEMINI_LIMITS = {
   max_non_video_file_bytes: 100 * 1024 * 1024,
   max_video_bytes: 2 * 1024 * 1024 * 1024,
   max_total_video_seconds: 720,
+  video_duration_limit_mime_types: ["video/mp4", "video/quicktime", "video/3gpp"],
   attachment_scope: "last_user_message",
 };
 

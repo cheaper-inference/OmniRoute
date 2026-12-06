@@ -14,6 +14,7 @@ export const GEMINI_WEB_ATTACHMENT_LIMITS = {
   max_attachments: 10,
   max_non_video_file_bytes: 100 * MEBIBYTE,
   max_video_bytes: 2 * 1024 * MEBIBYTE,
+  video_duration_limit_mime_types: ["video/mp4", "video/quicktime", "video/3gpp"],
   attachment_scope: "last_user_message",
 } as const;
 

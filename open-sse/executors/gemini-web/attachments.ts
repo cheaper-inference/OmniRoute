@@ -344,7 +344,11 @@ function validateAttachmentVideoDuration(
 ): { durationSeconds?: number; totalVideoSeconds: number } {
   // ponytail: duration is only measured for ISO-BMFF (mp4/mov/3gp); WebM/AVI/FLV/MPEG/WMV
   // rely on Gemini's own limit. Add an EBML/RIFF duration reader if those become common.
-  if (!["video/mp4", "video/quicktime", "video/3gpp"].includes(mimeType)) {
+  if (
+    !GEMINI_WEB_ATTACHMENT_LIMITS.video_duration_limit_mime_types.some(
+      (supportedType) => supportedType === mimeType
+    )
+  ) {
     return { totalVideoSeconds };
   }
   const durationSeconds = readIsoBmffDurationSeconds(bytes);
