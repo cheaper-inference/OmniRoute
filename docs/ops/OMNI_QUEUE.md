@@ -1413,20 +1413,24 @@ deterministic failure.
   `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
   (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
   last one (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
-  (`omni-queue/<base>/pf<N>-<sha12>`). It runs six static gates of `Lint` after `npm ci`.
+  (`omni-queue/<base>/pf<N>-<sha12>`). It runs seven static gates of `Lint` after `npm ci`.
   The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
   `check:known-symbols`. The three whole-tree gates are `check:boundary:ratchet`,
-  `check:cycles:ratchet` and `check:feature-flags-index`. For each failed gate, the job emits
-  an error annotation that names the gate and the first file that exists in the checkout among
-  the first 50 path-like matches in the gate's output, if any. The job finishes the loop before
-  returning `failure`.
+  `check:cycles:ratchet` and `check:feature-flags-index`. The last gate,
+  `check:generated-artifacts`, checks only artifacts the candidate edits. For each failed gate,
+  the job emits an error annotation that names the gate and the first file that exists in the
+  checkout among the first 50 path-like matches in the gate's output, if any. The job finishes
+  the loop before returning `failure`.
   `Prepare the candidate base commit` fetches a valid base SHA missing from the checkout with
   `--depth=1` and a 60 s limit per attempt. If all three attempts fail, the step emits a warning
   and succeeds.
-  The boundary gate is skipped before invocation with a notice when the base SHA is empty, or
-  with a warning when the SHA is invalid or its commit is unavailable. With the commit present,
-  the gate runs with `--base-ref`. If it fails and reports that the base could not be measured
-  and it fell back to the absolute ceiling, the job warns and counts the gate as skipped.
+  The boundary and generated-artifact gates are skipped with a notice when the base SHA is
+  empty, or with a warning when the SHA is invalid or its commit is unavailable. With the commit
+  present, the boundary gate runs with `--base-ref`. If it fails and reports that it fell back to
+  the absolute ceiling because the base could not be measured, the job warns and skips its verdict.
+  The generated-artifact gate runs with `--mode=pr --pinned-base=<sha>`, which compares the two
+  trees directly. If it cannot read the base or exits with an error before printing a failure
+  verdict, the job warns and skips its verdict. In release mode, `Lint` checks every artifact.
   Only gates that read the working tree and the pinned base commit belong there.
   `check:agent-skills-sync` finds its diff base by merge-base, which its depth-1 checkout cannot
   resolve (it would always skip), so it runs in `Lint` only.

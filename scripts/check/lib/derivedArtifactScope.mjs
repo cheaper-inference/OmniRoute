@@ -53,6 +53,7 @@ export function prModeSkipLine(tag, reason, what) {
  * @param {string[]} [opts.argv]
  * @param {Record<string, string | undefined>} [opts.env]
  * @param {string} [opts.cwd]
+ * @param {string} [opts.pinnedBase] compare directly with this commit, without history
  * @param {string[]} [opts.changedFiles] explicit change list (tests); otherwise read from git
  * @param {"skip" | "strict"} [opts.onUnresolved] pr mode with no diff base: skip every artifact
  *   (default) or judge every artifact (fail-closed)
@@ -64,6 +65,7 @@ export function resolveDerivedScope({
   argv = process.argv,
   env = process.env,
   cwd = process.cwd(),
+  pinnedBase,
   changedFiles,
   onUnresolved = "skip",
 } = {}) {
@@ -73,7 +75,7 @@ export function resolveDerivedScope({
   }
   let changed = changedFiles;
   if (!changed) {
-    const base = resolvePrDiffBase({ env, cwd });
+    const base = resolvePrDiffBase({ env, cwd, pinnedBase });
     if (!base) {
       const closed = onUnresolved === "strict";
       return {

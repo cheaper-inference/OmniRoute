@@ -4,6 +4,7 @@
 //
 //   npm run check:generated-artifacts            (node --import tsx/esm …; one generator reads TS)
 //   npm run check:generated-artifacts -- --mode=pr
+//   npm run check:generated-artifacts -- --mode=pr --pinned-base=<sha>
 //
 // Artifacts: the 12 README diagrams (README_DIAGRAMS in scripts/docs/gen-readme-diagrams.mjs)
 // and the e2e shard timings seed (config/quality/e2e-timings.json must list every spec).
@@ -18,11 +19,12 @@
 //   pr      — only the artifacts the change itself edits are judged: an edited generated file
 //             must still be exactly the generator output, so a hand edit or a stale
 //             regeneration fails; drift the base accumulated since the last refresh is skipped.
-//             No resolvable diff base → every artifact is judged (fail-closed).
+//             No resolvable diff base → every artifact is judged (fail-closed). With
+//             --pinned-base, the gate compares trees directly and errors if the base is missing.
 //
 // Why a separate check: test-unit checks out a shallow merge ref with no base, so in a PR the
 // unit tests cannot tell whether the PR edited an artifact and skip the byte comparison. This
-// check runs where the full history is (a job with fetch-depth: 0) and owns that comparison.
+// check owns that comparison in Lint (full history) and in candidate pre-flight (pinned base).
 //
 // Exit codes: 0 = every judged artifact matches (or none judged), 1 = at least one differs.
 
@@ -86,6 +88,7 @@ export async function defaultGeneratedArtifactChecks(root = ROOT) {
  * @param {string[]} [opts.argv]
  * @param {Record<string, string | undefined>} [opts.env]
  * @param {string} [opts.cwd]
+ * @param {string} [opts.pinnedBase] defaults to the value of --pinned-base=<sha> in argv
  * @param {string[]} [opts.changedFiles] explicit change list (tests)
  * @param {(line: string) => void} [opts.log]
  * @returns {Promise<{ failed: string[], judged: string[], skipped: string[] }>}
@@ -95,6 +98,7 @@ export async function runGeneratedArtifactChecks({
   argv = process.argv,
   env = process.env,
   cwd = ROOT,
+  pinnedBase = argv.find((arg) => arg.startsWith("--pinned-base="))?.slice("--pinned-base=".length),
   changedFiles,
   log = (line) => console.log(line),
 }) {
@@ -103,12 +107,14 @@ export async function runGeneratedArtifactChecks({
     argv,
     env,
     cwd,
+    pinnedBase,
     changedFiles,
     onUnresolved: "strict",
   });
   const mode = describeGateMode(scope.info);
   const total = checks.length;
   if (scope.reason === "base-unresolved") {
+    if (pinnedBase) throw new Error(`could not resolve pinned base ${pinnedBase}`);
     log(
       `${GENERATED_ARTIFACT_TAG} ${mode}; no diff base to tell which generated artifacts this change edits — judging all ${total} strictly (fail-closed)`
     );
@@ -138,6 +144,13 @@ export async function runGeneratedArtifactChecks({
     if (problem) {
       failed.push(check.path);
       log(`${GENERATED_ARTIFACT_TAG} ✗ ${problem}`);
+      if (env.GITHUB_ACTIONS === "true" && failed.length <= 10) {
+        const message = problem
+          .replaceAll("%", "%25")
+          .replaceAll("\r", "%0D")
+          .replaceAll("\n", "%0A");
+        log(`::error file=${check.path},title=check:generated-artifacts: stale::${message}`);
+      }
     }
   }
   if (failed.length > 0) {

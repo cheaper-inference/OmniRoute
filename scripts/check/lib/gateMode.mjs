@@ -22,6 +22,7 @@
 //
 // A local run defaults to `release` on purpose: it is the behaviour every gate had before the
 // split, so nothing gets weaker by accident. Pass `--mode=pr` to preview what CI will judge.
+// A PR-mode caller can pin its diff base to a commit and compare trees without history.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -135,15 +136,24 @@ export function baseRefCandidates(env = process.env, cwd = process.cwd()) {
 }
 
 /**
- * Merge base between HEAD and the first resolvable candidate, or null (shallow clone, unknown
- * ref). Callers with the Actions PR test merge can opt into its first parent as the diff base.
+ * With a non-empty pinnedBase, resolve that commit directly or return null without fallback.
+ * Otherwise use the merge base between HEAD and the first resolvable candidate, or null.
+ * Callers with the Actions PR test merge can opt into its first parent as the diff base.
  * @returns {{ sha: string, ref: string } | null}
  */
 export function resolvePrDiffBase({
   env = process.env,
   cwd = process.cwd(),
   usePrMergeParent = false,
+  pinnedBase,
 } = {}) {
+  if (typeof pinnedBase === "string" && pinnedBase.length > 0) {
+    const sha = tryGit(
+      ["rev-parse", "--verify", "--quiet", "--end-of-options", `${pinnedBase}^{commit}`],
+      cwd
+    );
+    return sha ? { sha, ref: `pinned base ${pinnedBase}` } : null;
+  }
   // Actions checks out GitHub's test merge commit. Its first parent is the base actually used
   // for that merge, even if the event SHA is older or unreachable in a depth-2 checkout.
   if (

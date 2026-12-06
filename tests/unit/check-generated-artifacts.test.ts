@@ -89,6 +89,72 @@ test("pr mode judges an artifact the change edited (a hand edit or stale regener
   assert.deepEqual(res.failed, [BUDGET]);
 });
 
+test("a stale artifact is annotated with its path", async () => {
+  const { checks } = fakeChecks();
+  const { lines, log } = capture();
+  await runGeneratedArtifactChecks({
+    checks,
+    argv: [...noArgs, "--mode=pr"],
+    env: { GITHUB_ACTIONS: "true" },
+    changedFiles: [HERO, BUDGET],
+    log,
+  });
+  const problem = `${BUDGET} is stale — regenerate with \`npm run docs:readme-diagrams\``;
+  const annotation = `::error file=${BUDGET},title=check:generated-artifacts: stale::${problem}`;
+  const stale = lines.indexOf(`${GENERATED_ARTIFACT_TAG} ✗ ${problem}`);
+  assert.ok(stale >= 0);
+  assert.equal(lines[stale + 1], annotation);
+  assert.deepEqual(
+    lines.filter((line) => line.startsWith("::error")),
+    [annotation]
+  );
+});
+
+test("stale artifact annotations are capped at ten and only emitted in Actions", async () => {
+  const changedFiles = Array.from({ length: 11 }, (_, i) => `docs/diagrams/stale-${i}.svg`);
+  const checks = changedFiles.map((file) => ({
+    path: file,
+    verify: async () => `${file} is stale`,
+  }));
+  for (const [env, count] of [
+    [{ GITHUB_ACTIONS: "true" }, 10],
+    [{}, 0],
+  ] as const) {
+    const { lines, log } = capture();
+    await runGeneratedArtifactChecks({
+      checks,
+      argv: [...noArgs, "--mode=pr"],
+      env,
+      changedFiles,
+      log,
+    });
+    assert.equal(lines.filter((line) => line.startsWith(`${GENERATED_ARTIFACT_TAG} ✗`)).length, 11);
+    assert.equal(lines.filter((line) => line.startsWith("::error")).length, count);
+  }
+});
+
+test("an unresolved --pinned-base fails before judging any generated artifacts", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gen-artifacts-pinned-"));
+  try {
+    const { checks, calls } = fakeChecks();
+    const { lines, log } = capture();
+    await assert.rejects(
+      runGeneratedArtifactChecks({
+        checks,
+        argv: [...noArgs, "--mode=pr", "--pinned-base=deadbeef"],
+        env: { GITHUB_ACTIONS: "true" },
+        cwd: dir,
+        log,
+      }),
+      /could not resolve pinned base deadbeef/
+    );
+    assert.deepEqual(calls, []);
+    assert.deepEqual(lines, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("pr mode without a diff base fails closed: every artifact is judged", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gen-artifacts-nobase-"));
   try {

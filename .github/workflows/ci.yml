@@ -382,7 +382,8 @@ jobs:
       # Generated artifacts (plan 2026-11-13, owner decision 2026-11-14): release mode compares
       # every README SVG and e2e-timings.json with its generator; pr mode only the ones the PR
       # edited, and every one when the diff base does not resolve. Here because this job has
-      # the full history (fetch-depth: 0) the shallow test-unit checkout lacks. ~70 s.
+      # the full history (fetch-depth: 0) the shallow test-unit checkout lacks. About 2 s: judging
+      # all 17 artifacts took 1.4 s on main (2026-12-06).
       - run: npm run check:generated-artifacts
         if: ${{ !cancelled() }}
       # One file per feature flag (src/shared/constants/featureFlags/<KEY>.ts): the committed
@@ -1147,6 +1148,9 @@ jobs:
   # so a batch can break one while each of its pull requests passes alone. The boundary ratchet
   # is base-relative, as in Lint: it runs against the candidate base commit, and only when that
   # commit is in the checkout.
+  # check:generated-artifacts also uses that commit. In PR mode it compares the two trees to
+  # judge only the artifacts the candidate edits. If it cannot judge against the base, Lint
+  # handles the check.
   candidate-preflight:
     name: Candidate Pre-flight (static)
     runs-on: ubuntu-latest
@@ -1163,13 +1167,13 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
-      # The boundary ratchet compares with the candidate base (the commit the changes job
+      # The base-relative gates compare with the candidate base (the commit the changes job
       # resolved), and the checkout holds only the tested commit: this fetches that one commit
       # (--depth=1), as Quality Gates (Extended) does, with up to 3 attempts of 60 s each
       # (waits of 2 s, then 5 s). The name keeps it a setup step for isSetupStep in
       # scripts/merge-queue/classify.mjs. After 3 failed attempts, the step warns and succeeds.
-      # Without a valid candidate base SHA, nothing is fetched. The gates step skips the
-      # boundary ratchet unless the candidate base commit is in the checkout.
+      # Without a valid candidate base SHA, nothing is fetched. The gates step skips both
+      # base-relative gates unless the candidate base commit is in the checkout.
       - name: Prepare the candidate base commit
         env:
           BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
@@ -1182,7 +1186,7 @@ jobs:
             for attempt in 1 2 3; do
               if timeout 60 git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
               if [ "$attempt" -eq 3 ]; then
-                echo "::warning title=Pre-flight: candidate base not fetched::Git fetch of base commit $BASE_SHA failed after 3 attempts. The step succeeds. The gates step will skip the boundary ratchet unless the base commit is in the checkout."
+                echo "::warning title=Pre-flight: candidate base not fetched::Git fetch of base commit $BASE_SHA failed after 3 attempts. The step succeeds. The gates step will skip the base-relative gates unless the base commit is in the checkout."
                 exit 0
               fi
               sleep "$((attempt * 3 - 1))" || true
@@ -1204,15 +1208,19 @@ jobs:
           BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
         run: |
           set -uo pipefail
-          gates=(typecheck:core check:migration-numbering check:known-symbols check:boundary:ratchet check:cycles:ratchet check:feature-flags-index)
+          gates=(typecheck:core check:migration-numbering check:known-symbols check:boundary:ratchet check:cycles:ratchet check:feature-flags-index check:generated-artifacts)
           failed=()
           skipped=()
           for g in "${gates[@]}"; do
             args=()
-            if [ "$g" = "check:boundary:ratchet" ]; then
+            if [[ "$g" = "check:boundary:ratchet" || "$g" = "check:generated-artifacts" ]]; then
               # A base-relative verdict requires the candidate base commit in this checkout.
               if [[ "${BASE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-                args=(-- --base-ref "$BASE_SHA")
+                if [ "$g" = "check:boundary:ratchet" ]; then
+                  args=(-- --base-ref "$BASE_SHA")
+                else
+                  args=(-- --mode=pr "--pinned-base=$BASE_SHA")
+                fi
               else
                 if [ -z "${BASE_SHA:-}" ]; then
                   echo "::notice title=Pre-flight: $g skipped::$g did not run in this job because no candidate base was supplied."
@@ -1234,6 +1242,9 @@ jobs:
             # An unreadable base can trigger the absolute ceiling on a clean batch.
             if [ "$rc" -ne 0 ] && [ "$g" = "check:boundary:ratchet" ] && grep -Fq 'falling back to the absolute ceiling' "$log"; then
               echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be measured."
+              skipped+=("$g")
+            elif [ "$rc" -ne 0 ] && [ "$g" = "check:generated-artifacts" ] && ! grep -q '^\[generated-artifacts\] FAIL ' "$log"; then
+              echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be read."
               skipped+=("$g")
             elif [ "$rc" -ne 0 ]; then
               failed+=("$g")

@@ -10,6 +10,8 @@
 //      judged against the candidate base commit, which one step fetches alone. That step is a
 //      preparation step for the queue's classifier. Exhausted fetch retries warn and succeed;
 //      the job skips the boundary verdict when its base is unavailable or cannot be measured.
+//   6. the generated-artifact gate uses the same base in PR mode and only fails the step
+//      when it prints a failure verdict.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,6 +32,8 @@ const job = ci.jobs[JOB_ID];
 const GATES_STEP = "Pre-flight gates (static, non-fail-fast)";
 const gatesStep = () => job.steps.find((s) => s.name === GATES_STEP);
 const BOUNDARY = "check:boundary:ratchet";
+const GENERATED_ARTIFACTS = "check:generated-artifacts";
+const BASE_RELATIVE_GATES = [BOUNDARY, GENERATED_ARTIFACTS];
 const CANDIDATE_BASE = "${{ needs.changes.outputs.candidateBase }}";
 /** The one step of the job that fetches: the candidate base commit. */
 const fetchSteps = () => job.steps.filter((s) => /\bgit fetch\b/.test(String(s.run ?? "")));
@@ -82,7 +86,7 @@ test("it never cancels, never runs a test, and takes its shell values from env",
   assert.equal(job["continue-on-error"], undefined);
 });
 
-test("the gate list: the three cross-file gates, then the three whole-tree gates", () => {
+test("the gate list: three cross-file gates, three whole-tree gates and generated artifacts", () => {
   assert.deepEqual(gateList(), [
     "typecheck:core",
     "check:migration-numbering",
@@ -90,6 +94,7 @@ test("the gate list: the three cross-file gates, then the three whole-tree gates
     BOUNDARY,
     "check:cycles:ratchet",
     "check:feature-flags-index",
+    GENERATED_ARTIFACTS,
   ]);
 });
 
@@ -231,12 +236,16 @@ function runGates(t, env, checkout) {
 }
 /** What the step asks npm for, one line per gate, when the candidate base is `base`. */
 const expectedCalls = (base) =>
-  gateList().map((gate) => (gate === BOUNDARY ? `${gate} -- --base-ref ${base}` : gate));
+  gateList().map((gate) => {
+    if (gate === BOUNDARY) return `${gate} -- --base-ref ${base}`;
+    if (gate === GENERATED_ARTIFACTS) return `${gate} -- --mode=pr --pinned-base=${base}`;
+    return gate;
+  });
 
 test("green: every gate runs and the step passes", (t) => {
   const res = runGates(t, {});
   assert.equal(res.code, 0, res.stderr);
-  assert.deepEqual(res.calls, expectedCalls(res.base), "the boundary gate gets the base");
+  assert.deepEqual(res.calls, expectedCalls(res.base), "both base-relative gates get the base");
   assert.doesNotMatch(res.stdout, /::error|::warning/);
   assert.equal(res.summary, `Pre-flight: ${gateList().length} gate(s) green\n`);
 });
@@ -261,7 +270,7 @@ test("red: the failed gate is annotated with its file, and the later gates still
 });
 
 test("red without a file of the checkout: the annotation still names the gate", (t) => {
-  const gate = gateList().at(-1);
+  const gate = "check:feature-flags-index";
   const res = runGates(t, {
     FAKE_FAIL: gate,
     FAKE_OUT: "duplicate migration number in nowhere/x.sql",
@@ -343,7 +352,58 @@ test("a boundary failure on the absolute ceiling is skipped when base measuremen
     /^::warning title=Pre-flight: check:boundary:ratchet skipped::.*base.*could not be measured.*$/m
   );
   assert.doesNotMatch(res.stdout, /::error|Lint judges it/);
-  assert.equal(res.summary, `Pre-flight: 5 gate(s) green (skipped: ${BOUNDARY})\n`);
+  assert.equal(res.summary, `Pre-flight: 6 gate(s) green (skipped: ${BOUNDARY})\n`);
+});
+
+const GENERATED_ARTIFACTS_FAIL = "[generated-artifacts] FAIL";
+
+test("the generated-artifact failure marker used by the workflow matches the gate", () => {
+  const source = read("scripts/check/check-generated-artifacts.mjs");
+  const tag = source.match(/^export const GENERATED_ARTIFACT_TAG = "([^"]+)";/m)?.[1];
+  const verdict = source.match(/^\s*`\$\{GENERATED_ARTIFACT_TAG\}( FAIL) — /m)?.[1];
+  assert.equal(`${tag}${verdict}`, GENERATED_ARTIFACTS_FAIL);
+  assert.ok(gatesStep().run.includes(String.raw`^\[generated-artifacts\] FAIL `));
+});
+
+test("a generated-artifact failure verdict makes the step fail after running every gate", (t) => {
+  // The gate's real output in Actions for an artifact the batch edited: the stale line, its
+  // own file annotation (printed by check-generated-artifacts.mjs), then the verdict.
+  const fileAnnotation =
+    "::error file=docs/diagrams/x.svg,title=check:generated-artifacts: stale::docs/diagrams/x.svg is stale";
+  const res = runGates(t, {
+    FAKE_FAIL: GENERATED_ARTIFACTS,
+    FAKE_OUT:
+      "[generated-artifacts] ✗ docs/diagrams/x.svg is stale — regenerate with npm run docs:readme-diagrams\n" +
+      `${fileAnnotation}\n` +
+      `${GENERATED_ARTIFACTS_FAIL} — 1 of 1 judged generated artifact(s) differ from their generator`,
+  });
+  assert.equal(res.code, 1, res.stderr);
+  assert.deepEqual(res.calls, expectedCalls(res.base));
+  // The step replays the gate's log, so the annotation that names the artifact reaches GitHub.
+  assert.ok(res.stdout.split("\n").includes(fileAnnotation), res.stdout);
+  assert.match(
+    res.stdout,
+    /^::error title=Pre-flight: check:generated-artifacts::.*x\.svg is stale/m
+  );
+  assert.doesNotMatch(res.stdout, /::warning/);
+  assert.equal(res.summary, `Pre-flight: 1 gate(s) failed: ${GENERATED_ARTIFACTS}\n`);
+});
+
+test("the generated-artifact gate is skipped on a nonzero exit without a failure verdict", (t) => {
+  for (const output of [
+    "[generated-artifacts] error: could not resolve pinned base",
+    "[generated-artifacts] mode=pr (flag: --mode=pr); no diff base to tell which generated artifacts this change edits — judging all 17 strictly (fail-closed)",
+    "Error: the script could not run",
+  ]) {
+    const res = runGates(t, { FAKE_FAIL: GENERATED_ARTIFACTS, FAKE_OUT: output });
+    assert.equal(res.code, 0, res.stdout + res.stderr);
+    assert.deepEqual(res.calls, expectedCalls(res.base));
+    assert.deepEqual(res.stdout.match(/^::warning .+$/gm), [
+      `::warning title=Pre-flight: ${GENERATED_ARTIFACTS} skipped::${GENERATED_ARTIFACTS} did not run against the candidate base in this job because the base could not be read.`,
+    ]);
+    assert.doesNotMatch(res.stdout, /::error/);
+    assert.equal(res.summary, `Pre-flight: 6 gate(s) green (skipped: ${GENERATED_ARTIFACTS})\n`);
+  }
 });
 
 // Without its base the script falls back to the absolute ceiling of quality-baseline.json
@@ -362,7 +422,7 @@ const NO_BASE = [
   ["a value that is not a commit id", "--batch-all-objects", "warning", /invalid/],
 ];
 
-test("the boundary gate never runs without its base", async (t) => {
+test("the base-relative gates never run without their base", async (t) => {
   // Read: the guard is in the script, before the one place that runs a gate.
   const script = gatesStep().run;
   const guard = script.indexOf('git cat-file -e "$BASE_SHA^{commit}"');
@@ -371,35 +431,41 @@ test("the boundary gate never runs without its base", async (t) => {
   assert.equal(npmRuns.length, 1, "one place runs a gate");
   assert.ok(guard < npmRuns[0].index, "the guard precedes the gate");
   assert.match(script, /--base-ref "\$BASE_SHA"/);
-  // Executed: the gate is not asked for at all, exactly one skip annotation is emitted,
+  assert.match(script, /--mode=pr "--pinned-base=\$BASE_SHA"/);
+  // Executed: neither gate is asked for, exactly one skip annotation is emitted per gate,
   // the other gates run and the step passes.
-  const others = gateList().filter((gate) => gate !== BOUNDARY);
+  const others = gateList().filter((gate) => !BASE_RELATIVE_GATES.includes(gate));
   for (const [name, baseSha, level, reason] of NO_BASE) {
     await t.test(name, (scenario) => {
       const res = runGates(scenario, { BASE_SHA: baseSha });
       assert.equal(res.code, 0, res.stderr);
       assert.deepEqual(res.calls, others);
       const annotations = res.stdout.match(/^::(?:notice|warning) .+$/gm) ?? [];
-      assert.equal(annotations.length, 1, res.stdout);
-      assert.match(
-        annotations[0],
-        new RegExp(`^::${level} title=Pre-flight: ${BOUNDARY} skipped::`)
-      );
-      assert.match(annotations[0], /did not run in this job/);
-      assert.match(annotations[0], reason);
+      assert.equal(annotations.length, BASE_RELATIVE_GATES.length, res.stdout);
+      for (const [index, gate] of BASE_RELATIVE_GATES.entries()) {
+        assert.match(
+          annotations[index],
+          new RegExp(`^::${level} title=Pre-flight: ${gate} skipped::`)
+        );
+        assert.match(annotations[index], /did not run in this job/);
+        assert.match(annotations[index], reason);
+      }
       assert.doesNotMatch(res.stdout, /::error|Lint judges it/);
       assert.equal(
         res.summary,
-        `Pre-flight: ${others.length} gate(s) green (skipped: ${BOUNDARY})\n`
+        `Pre-flight: ${others.length} gate(s) green (skipped: ${BASE_RELATIVE_GATES.join(" ")})\n`
       );
     });
   }
-  // Control: with the commit in the checkout the same harness runs it (the green test above).
+  // Control: with the commit in the checkout the same harness runs both (the green test above).
   const withBase = runGates(t, {});
   assert.ok(withBase.calls.includes(`${BOUNDARY} -- --base-ref ${withBase.base}`));
+  assert.ok(
+    withBase.calls.includes(`${GENERATED_ARTIFACTS} -- --mode=pr --pinned-base=${withBase.base}`)
+  );
 });
 
-test("a skipped boundary gate hides no red: another gate still fails the step", (t) => {
+test("skipped base-relative gates hide no red: another gate still fails the step", (t) => {
   const gate = "check:cycles:ratchet";
   for (const [baseSha, level] of [
     ["", "notice"],
@@ -412,11 +478,16 @@ test("a skipped boundary gate hides no red: another gate still fails the step", 
     });
     assert.equal(res.code, 1, res.stderr);
     assert.match(res.stdout, new RegExp(`^::error title=Pre-flight: ${gate}::${gate} failed`, "m"));
-    assert.match(
-      res.stdout,
-      new RegExp(`^::${level} title=Pre-flight: ${BOUNDARY} skipped::`, "m")
+    for (const skipped of BASE_RELATIVE_GATES) {
+      assert.match(
+        res.stdout,
+        new RegExp(`^::${level} title=Pre-flight: ${skipped} skipped::`, "m")
+      );
+    }
+    assert.equal(
+      res.summary,
+      `Pre-flight: 1 gate(s) failed: ${gate} (skipped: ${BASE_RELATIVE_GATES.join(" ")})\n`
     );
-    assert.equal(res.summary, `Pre-flight: 1 gate(s) failed: ${gate} (skipped: ${BOUNDARY})\n`);
   }
 });
 
@@ -510,7 +581,7 @@ test("a base commit that cannot be fetched warns and succeeds after 3 attempts",
   );
   assert.match(
     warnings[0],
-    /after 3 attempts\. The step succeeds\. The gates step will skip the boundary ratchet unless the base commit is in the checkout\.$/
+    /after 3 attempts\. The step succeeds\. The gates step will skip the base-relative gates unless the base commit is in the checkout\.$/
   );
   assert.doesNotMatch(res.stdout, /::error/);
   assert.equal(res.stderr.match(/^fatal: Could not read from remote repository\.$/gm)?.length, 3);
@@ -529,7 +600,7 @@ test("three base fetch timeouts warn once and the step succeeds", (t) => {
   assert.deepEqual(repo.sleeps(), ["2", "5"]);
 });
 
-test("after an unsuccessful base fetch the gates step skips the boundary gate and passes", (t) => {
+test("after an unsuccessful base fetch the gates step skips the base-relative gates and passes", (t) => {
   const repo = runFetch(t, { originExists: false, baseSha: UNKNOWN_SHA });
   const fetch = repo.run();
   assert.equal(fetch.code, 0, fetch.stdout + fetch.stderr);
@@ -538,11 +609,15 @@ test("after an unsuccessful base fetch the gates step skips the boundary gate an
   assert.equal(res.code, 0, res.stderr);
   assert.deepEqual(
     res.calls,
-    gateList().filter((gate) => gate !== BOUNDARY)
+    gateList().filter((gate) => !BASE_RELATIVE_GATES.includes(gate))
   );
   assert.match(res.stdout, /^::warning title=Pre-flight: check:boundary:ratchet skipped::/m);
+  assert.match(res.stdout, /^::warning title=Pre-flight: check:generated-artifacts skipped::/m);
   assert.doesNotMatch(res.stdout, /::error/);
-  assert.equal(res.summary, `Pre-flight: 5 gate(s) green (skipped: ${BOUNDARY})\n`);
+  assert.equal(
+    res.summary,
+    `Pre-flight: 5 gate(s) green (skipped: ${BASE_RELATIVE_GATES.join(" ")})\n`
+  );
 });
 
 test("the fake sleep records retry delays with quotes in its log path", (t) => {

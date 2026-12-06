@@ -136,3 +136,48 @@ test("merge base and changed files come from git, renames count on both sides", 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a pinned base is used without history", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-mode-pinned-"));
+  try {
+    gitIn(dir, "init", "-q", "-b", "base");
+    gitIn(dir, "config", "user.email", "test@example.invalid");
+    gitIn(dir, "config", "user.name", "test");
+    gitIn(dir, "config", "commit.gpgsign", "false");
+    fs.writeFileSync(path.join(dir, "artifact.txt"), "base\n");
+    gitIn(dir, "add", "artifact.txt");
+    gitIn(dir, "commit", "-q", "-m", "base");
+    const pinnedBase = gitIn(dir, "rev-parse", "HEAD");
+    fs.writeFileSync(path.join(dir, "artifact.txt"), "candidate\n");
+    gitIn(dir, "add", "artifact.txt");
+    const candidate = gitIn(dir, "commit-tree", gitIn(dir, "write-tree"), "-m", "candidate");
+    gitIn(dir, "update-ref", "HEAD", candidate);
+    assert.throws(() => gitIn(dir, "merge-base", "HEAD", pinnedBase), { status: 1 });
+
+    const base = resolvePrDiffBase({ env: {}, cwd: dir, pinnedBase });
+    assert.deepEqual(base, { sha: pinnedBase, ref: `pinned base ${pinnedBase}` });
+    assert.ok(base);
+    assert.deepEqual(listChangedFiles(base.sha, { cwd: dir }), ["artifact.txt"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  }
+});
+
+test("an unresolved pinned base is not replaced by a branch name", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-mode-missing-pinned-"));
+  try {
+    gitIn(dir, "init", "-q", "-b", "base");
+    gitIn(dir, "config", "user.email", "test@example.invalid");
+    gitIn(dir, "config", "user.name", "test");
+    gitIn(dir, "config", "commit.gpgsign", "false");
+    gitIn(dir, "commit", "-q", "--allow-empty", "-m", "base");
+    const opts = { env: { BASE_REF: "base" }, cwd: dir };
+    assert.deepEqual(resolvePrDiffBase(opts), {
+      sha: gitIn(dir, "rev-parse", "HEAD"),
+      ref: "base",
+    });
+    assert.equal(resolvePrDiffBase({ ...opts, pinnedBase: "does-not-exist" }), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  }
+});
