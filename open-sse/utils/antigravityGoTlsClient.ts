@@ -44,6 +44,8 @@ export class AntigravityGoBridgeError extends Error {
 }
 
 const BRIDGE_ENDPOINT_KEY = Symbol.for("omniroute.antigravityGoTls.endpoint");
+// This private hop must never inherit the process-wide environment proxy.
+const LOOPBACK_AGENT = new http.Agent({ keepAlive: true });
 const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
 
 const PRE_SEND_BRIDGE_CODES = new Set([
@@ -149,6 +151,7 @@ function requestBridgeHandle(
     }
 
     const req = http.request({
+      agent: LOOPBACK_AGENT,
       hostname: "127.0.0.1",
       port: handle.port,
       path: "/fetch",
