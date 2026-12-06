@@ -106,6 +106,28 @@ export async function ensureDbReadyForBoot(
 
 export { isBackgroundServicesDisabled };
 
+/**
+ * The batch rate-limit E2E server needs the batch polling worker, but must not
+ * enable the broad collection of production background schedulers just to get
+ * it. This is deliberately narrower than the normal startup path: it is only
+ * available to the development custom server under the existing explicit E2E
+ * open-bootstrap mode, with a second test-harness-only opt-in.
+ */
+export function shouldStartE2EBatchProcessor(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (
+    isBackgroundServicesDisabled(env) &&
+    env.NODE_ENV === "development" &&
+    env.OMNIROUTE_E2E_BOOTSTRAP_MODE === "open" &&
+    env.OMNIROUTE_E2E_ENABLE_BATCH_PROCESSOR === "1"
+  );
+}
+
+async function startBatchProcessor(): Promise<void> {
+  const { initBatchProcessor } = await import("@omniroute/open-sse/services/batchProcessor");
+  initBatchProcessor();
+  console.log("[STARTUP] Batch processor started");
+}
+
 async function ensureSecrets(): Promise<void> {
   let getPersistedSecret = (_key: string): string | null => null;
   let persistSecret = (_key: string, _value: string): void => {};
@@ -154,13 +176,13 @@ async function ensureSecrets(): Promise<void> {
  * cold-build cost on first use. Fire-and-forget from the caller, non-fatal.
  *
  * getUnifiedModelsResponse()'s own top-level Response cache (`catalogCache`
- * in catalog.ts) is keyed by prefix/isCodex/apiKey AND has only a 1.5s TTL
- * (CATALOG_CACHE_TTL_MS — a burst-dedup window added for #6408 to coalesce
- * concurrent SDK/dashboard requests, not a startup-warm cache). Warming that
- * cache with an unauthenticated dummy request has essentially no lasting
- * effect: real traffic almost never arrives within 1.5s of this warmup
- * completing, regardless of whether its cache key happens to match a real
- * client's apiKey. The one genuinely durable, apiKey-independent cost in the
+ * in catalogCache.ts) is keyed by prefix/isCodex/apiKey fingerprint and kept
+ * for 60 s by default (CATALOG_CACHE_TTL_MS_DEFAULT, overridable up to 60 s by
+ * settings.cache.modelCatalogCacheTtlMs). The anonymous warmup request only
+ * fills the "" key, so a client that sends an API key still builds its own
+ * entry on first use. When a password is configured the warmup request is
+ * rejected with 401 before anything is built; that case is logged as skipped,
+ * never as warmed. The one genuinely durable, apiKey-independent cost in the
  * catalog build is getOpenRouterCatalog()'s 24h disk-cached network fetch
  * (src/lib/catalog/openrouterCatalog.ts) — buildUnifiedModelsResponseCore()
  * calls it unconditionally whenever an OpenRouter connection is configured,
@@ -176,8 +198,16 @@ async function ensureSecrets(): Promise<void> {
 export async function warmModelCatalogCache(): Promise<void> {
   try {
     const { getUnifiedModelsResponse } = await import("@/app/api/v1/models/catalog");
-    await getUnifiedModelsResponse(new Request("http://127.0.0.1/v1/models"));
-    console.log("[STARTUP] Model catalog cache warmed");
+    const response = await getUnifiedModelsResponse(new Request("http://127.0.0.1/v1/models"));
+    if (response.ok) {
+      console.log("[STARTUP] Model catalog cache warmed");
+    } else if (response.status === 401 || response.status === 403) {
+      console.log(
+        "[STARTUP] Model catalog warmup skipped: /v1/models requires authentication, so each API key builds its catalog on first use"
+      );
+    } else {
+      console.warn(`[STARTUP] Model catalog warmup returned HTTP ${response.status} (non-fatal)`);
+    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Model catalog warmup failed (non-fatal):", msg);
@@ -494,6 +524,20 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
           );
         }),
   },
+  // Host wake recovery: opt-in (OMNIROUTE_WAKE_RECOVERY=1). Flushes pooled upstream sockets once
+  // after the host resumes from sleep. Self-gated: the flag-off boot stays timer-free.
+  {
+    name: "wake-recovery",
+    start: () =>
+      import("@/lib/wakeRecovery")
+        .then((m) => {
+          if (m.startWakeRecovery()) console.log("[STARTUP] Wake recovery heartbeat started");
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn("[STARTUP] Wake recovery failed to start (non-fatal):", msg);
+        }),
+  },
 ];
 
 /**
@@ -559,6 +603,10 @@ export async function registerNodejs(): Promise<void> {
   await import("@omniroute/open-sse/utils/proxyFetch.ts");
   console.log("[STARTUP] Global fetch proxy patch initialized");
 
+  void import("@/lib/observability/usageMetrics")
+    .then(({ startUsageMetrics }) => startUsageMetrics())
+    .catch(() => console.warn("[STARTUP] Usage metrics failed to start"));
+
   // Subscribe the proxy set-aside webhook bridge (side-effect import only).
   await import("@/lib/proxyEvents/proxyTransitionBridge");
 
@@ -572,11 +620,10 @@ export async function registerNodejs(): Promise<void> {
   // scoring for generic providers in the App Router production runtime.
   await registerQuotaFetchers();
 
-  // Readiness probes that keep local-CLI no-auth providers (devin-cli-agentic) out of
-  // the auto/* pools until confirmed (#15446). Unregistered probes fail closed.
+  // Register local CLI and browser runtime readiness before serving auto/* requests.
   const { registerNoAuthAutoRoutingReadiness } =
     await import("@/lib/providers/noAuthAutoRoutingReadiness");
-  registerNoAuthAutoRoutingReadiness();
+  await registerNoAuthAutoRoutingReadiness();
 
   // Guarantee the SQLite singleton — including a sql.js WASM pre-init when
   // both synchronous drivers (better-sqlite3, node:sqlite) are unavailable —
@@ -704,6 +751,8 @@ export async function registerNodejs(): Promise<void> {
     const { startQuotaAutoPing } = await import("@/lib/services/quotaAutoPing");
     startQuotaAutoPing();
     console.log("[STARTUP] Quota auto-ping scheduler started (opt-in, no-op until enabled)");
+    const { startDailyCheckIn } = await import("@/lib/services/dailyCheckIn");
+    startDailyCheckIn();
     const { startBankedResetAutoApply } = await import("@/lib/services/bankedResetAutoApply");
     startBankedResetAutoApply();
     console.log(
@@ -725,9 +774,9 @@ export async function registerNodejs(): Promise<void> {
         `[STARTUP] Cloud/model sync background bootstrap ${cloudSyncInitialized ? "initialized" : "skipped"}`
       );
     }
-    const { initBatchProcessor } = await import("@omniroute/open-sse/services/batchProcessor");
-    initBatchProcessor();
-    console.log("[STARTUP] Batch processor started");
+    await startBatchProcessor();
+  } else if (shouldStartE2EBatchProcessor()) {
+    await startBatchProcessor();
   }
 
   try {
@@ -830,6 +879,10 @@ export async function registerNodejs(): Promise<void> {
   // open-sse handlers renew OAuth tokens through a registered refresher (the Grok media
   // routes load no other src/sse module), so it must be in place before the first request.
   await import("@/sse/services/tokenRefresh");
+  // open-sse makes SSRF-guarded calls (QwenWork) through the registered safe outbound fetch.
+  await import("@/shared/network/safeOutboundFetch");
+  // chatCore resolves DotHoosh model formats and limits through a registered lookup.
+  await import("@/lib/providerModels/dothoosh");
 
   // Proactively start the credential-health sweep at boot so stale web-session
   // connections (cookies that expired overnight) get re-probed and recovered on
@@ -970,6 +1023,14 @@ export async function registerNodejs(): Promise<void> {
       startOptionalBootSubsystems(),
     ]);
   }
+
+  // Loading the dispatcher registers the open-sse refresh-failure alert (no open-sse -> src import).
+  await import("@/lib/webhookDispatcher").catch(() =>
+    console.warn("[STARTUP] Webhook dispatcher failed to load")
+  );
+  await import("@/lib/webhooks/webhookQueue")
+    .then(({ startWebhookDeliveryWorker }) => startWebhookDeliveryWorker())
+    .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
 
   markServerReady();
 }

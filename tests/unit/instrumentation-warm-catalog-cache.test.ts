@@ -3,12 +3,9 @@
  *
  * The original PR warmed getUnifiedModelsResponse()'s top-level Response
  * cache with an unauthenticated dummy request. That cache (`catalogCache` in
- * catalog.ts) is keyed by prefix/isCodex/apiKey AND has only a 1.5s TTL
- * (CATALOG_CACHE_TTL_MS — a #6408 burst-dedup window for concurrent SDK/
- * dashboard requests, not a startup-warm cache), so warming it has no lasting
- * effect once real traffic (which almost never arrives within 1.5s of boot,
- * and which typically DOES send an Authorization header — a different cache
- * key) starts flowing.
+ * catalogCache.ts) is keyed by prefix/isCodex/apiKey fingerprint (60 s default
+ * TTL), so warming it does not help real traffic, which typically DOES send an
+ * Authorization header — a different cache key.
  *
  * The one genuinely durable, apiKey-independent cost in the catalog build is
  * getOpenRouterCatalog()'s 24h disk-cached network fetch — buildUnifiedModelsResponseCore()
@@ -39,7 +36,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
-const { warmModelCatalogCache, isBackgroundServicesDisabled } =
+const { warmModelCatalogCache, isBackgroundServicesDisabled, shouldStartE2EBatchProcessor } =
   await import("../../src/instrumentation-node.ts");
 const { getUnifiedModelsResponse } = await import("../../src/app/api/v1/models/catalog.ts");
 
@@ -117,7 +114,7 @@ test("warmModelCatalogCache warms the OpenRouter catalog once, and a real reques
     // A real client authenticating with a DIFFERENT apiKey than the warmup's
     // anonymous request must NOT re-trigger the network fetch — this is the
     // actual, durable, apiKey-independent benefit warmModelCatalogCache()
-    // delivers, unlike the top-level per-key Response cache (1.5s TTL).
+    // delivers, unlike the top-level per-key Response cache.
     const realReq = new Request("http://127.0.0.1/v1/models", {
       headers: { Authorization: "Bearer sk-a-totally-different-real-client-key" },
     });
@@ -167,6 +164,63 @@ test("warmModelCatalogCache never rejects, even when the OpenRouter fetch fails"
   }
 });
 
+// 136 b: with a password configured, /v1/models requires auth, so the anonymous warmup
+// request gets a 401 and builds nothing. The warmup must say so instead of claiming
+// the catalog was warmed.
+async function captureWarmupLogs(): Promise<string[]> {
+  const lines: string[] = [];
+  const originalLog = console.log;
+  const originalWarn = console.warn;
+  console.log = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  console.warn = (...args: unknown[]) => {
+    lines.push(args.map(String).join(" "));
+  };
+  try {
+    await warmModelCatalogCache();
+  } finally {
+    console.log = originalLog;
+    console.warn = originalWarn;
+  }
+  return lines;
+}
+
+test("warmModelCatalogCache does not claim a warm catalog when /v1/models requires auth", async () => {
+  await resetStorage();
+  const originalPassword = process.env.INITIAL_PASSWORD;
+  process.env.INITIAL_PASSWORD = "warmup-test-password";
+  try {
+    const lines = await captureWarmupLogs();
+    assert.ok(
+      !lines.some((line) => line.includes("[STARTUP] Model catalog cache warmed")),
+      `a 401 warmup must not log "warmed": ${JSON.stringify(lines)}`
+    );
+    assert.ok(
+      lines.some((line) => line.includes("[STARTUP] Model catalog warmup skipped")),
+      `a 401 warmup must log why it skipped: ${JSON.stringify(lines)}`
+    );
+  } finally {
+    if (originalPassword === undefined) delete process.env.INITIAL_PASSWORD;
+    else process.env.INITIAL_PASSWORD = originalPassword;
+  }
+});
+
+test("warmModelCatalogCache logs a warm catalog when the anonymous build succeeds", async () => {
+  await resetStorage();
+  const originalPassword = process.env.INITIAL_PASSWORD;
+  delete process.env.INITIAL_PASSWORD;
+  try {
+    const lines = await captureWarmupLogs();
+    assert.ok(
+      lines.some((line) => line.includes("[STARTUP] Model catalog cache warmed")),
+      `a 200 warmup must log "warmed": ${JSON.stringify(lines)}`
+    );
+  } finally {
+    if (originalPassword !== undefined) process.env.INITIAL_PASSWORD = originalPassword;
+  }
+});
+
 test("isBackgroundServicesDisabled correctly parses environment flag values", () => {
   const originalEnv = process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
   try {
@@ -198,6 +252,57 @@ test("isBackgroundServicesDisabled correctly parses environment flag values", ()
       delete process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
     }
   }
+});
+
+test("the isolated E2E batch processor requires both explicit test flags", () => {
+  const base = {
+    NODE_ENV: "development",
+    OMNIROUTE_DISABLE_BACKGROUND_SERVICES: "true",
+  } as NodeJS.ProcessEnv;
+
+  assert.equal(
+    isBackgroundServicesDisabled(base),
+    true,
+    "the normal background kill switch remains on"
+  );
+  assert.equal(
+    shouldStartE2EBatchProcessor({ ...base, OMNIROUTE_E2E_ENABLE_BATCH_PROCESSOR: "1" }),
+    false,
+    "the batch flag alone must not enable the E2E exception"
+  );
+  assert.equal(
+    shouldStartE2EBatchProcessor({ ...base, OMNIROUTE_E2E_BOOTSTRAP_MODE: "open" }),
+    false,
+    "open E2E bootstrap alone must not enable the batch worker"
+  );
+  assert.equal(
+    shouldStartE2EBatchProcessor({
+      ...base,
+      OMNIROUTE_E2E_BOOTSTRAP_MODE: "open",
+      OMNIROUTE_E2E_ENABLE_BATCH_PROCESSOR: "1",
+    }),
+    true,
+    "both explicit E2E flags enable only the isolated batch-worker exception"
+  );
+  assert.equal(
+    shouldStartE2EBatchProcessor({
+      ...base,
+      NODE_ENV: "production",
+      OMNIROUTE_E2E_BOOTSTRAP_MODE: "open",
+      OMNIROUTE_E2E_ENABLE_BATCH_PROCESSOR: "1",
+    }),
+    false,
+    "production startup must not enable the E2E exception"
+  );
+  assert.equal(
+    shouldStartE2EBatchProcessor({
+      NODE_ENV: "development",
+      OMNIROUTE_E2E_BOOTSTRAP_MODE: "open",
+      OMNIROUTE_E2E_ENABLE_BATCH_PROCESSOR: "1",
+    } as NodeJS.ProcessEnv),
+    false,
+    "the exception requires the background-services kill switch"
+  );
 });
 
 // #14076 — registerNodejs() is too heavy to boot in a unit test, so this pins

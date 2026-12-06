@@ -16,42 +16,42 @@ OmniRoute **ń ṣàkójọpọ̀** àwọn àsopọ̀ tí a ti ṣètò sínú 
 
 ---
 
-## Àwọn Olùpèsè Àṣojú Tí A Lè Lò Lọ́fẹ̀ẹ́
+## Awọn Olupese Wiwọle-Ọfẹ Aṣoju
 
-### Ìráyè-sí Tó Ń Tún Wá, Tí Kò Nílò Kọ́kọ́rọ́, Tàbí Tí Kò Ní Ààlà
+### Loorekoore, Kokoro, tabi Wiwọle Ti ko ni aami
 
-Àwọn olùpèsè wọ̀nyí ní ọ̀nà ìráyè-sí lọ́fẹ̀ẹ́ tó ń tún wá, tí kò nílò kọ́kọ́rọ́, tàbí tí kò ní ààlà nínú àkójọ tí a ti ṣàyẹ̀wò. “Tí kò ní ààlà” túmọ̀ sí pé kò sí òpin token tí a tẹ̀ jáde; ààlà ìwọ̀n ìbéèrè, ìṣiṣẹ́ lẹ́ẹ̀kan náà, àkọọ́lẹ̀, ẹkùn, àti ìlànà ṣì lè wúlò:
+Awọn olupese wọnyi ni loorekoore, aisi bọtini, tabi ọna iwọle ọfẹ ti ko ni ihapa ninu iwe akọọlẹ ti a ṣayẹwo. "Uncapped" tumo si ko si atejade àmi fila; oṣuwọn, concurrency, akọọlẹ, agbegbe, ati awọn opin eto imulo le tun lo:
 
-| Olùpèsè           | Àwọn Model                                                                                      | Ìpín                                                                                                                                                 | Bí A Ṣe Lè Sopọ̀                                                                                |
-| ----------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, àti àwọn mìíràn                                    | Àkójọ tí a ṣàyẹ̀wò fojú díwọ̀n àkójọpọ̀ oṣooṣù token 25K tí a ń pín                                                                                     | Ìlànà OAuth/àkọọ́lẹ̀; ToS ní àmì `avoid` nínú àkójọ náà                                          |
-| **Pollinations**  | Àkójọpọ̀ model tí kò nílò kọ́kọ́rọ́ lọ́wọ́lọ́wọ́; a ti dá àwọn model kan tẹ́lẹ̀ dúró tàbí wọ́n nílò kọ́kọ́rọ́ | Kò nílò kọ́kọ́rọ́; kò sí òpin token tí a tẹ̀ jáde                                                                                                        | Kò nílò ẹ̀rí ìdánimọ̀ olùpèsè fún àwọn model tí kò nílò kọ́kọ́rọ́                                   |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, àti púpọ̀ sí i                      | Kọ́kọ́rọ́ API lọ́fẹ̀ẹ́ (kò sí ààlà ìwọ̀n ìbéèrè, kò sì nílò káàdì); **gbogbo ìbéèrè ni a ń ṣàkọsílẹ̀** fún ìwádìí (jáde kúrò nínú ètò ní logfare.ai/consent) | Gba kọ́kọ́rọ́ lẹ́sẹ̀kẹsẹ̀ ní logfare.ai/register; ToS/ìpamọ́ ní logfare.ai/tos àti logfare.ai/privacy |
-| **Cloudflare AI** | Àkójọ Workers AI                                                                                | Àkójọpọ̀ tí a ṣàyẹ̀wò fojú díwọ̀n ~30M token/oṣù láti inú àwọn ẹ̀ka lílò tí a tẹ̀ jáde                                                                    | Àkọọ́lẹ̀ Cloudflare àti àwọn ẹ̀rí ìdánimọ̀ API                                                     |
-| **Gemini**        | Ìdílé Gemini Flash                                                                              | Àwọn ààlà ìwọ̀n ìbéèrè tó yàtọ̀ gẹ́gẹ́ bí project/model; kò sí ìpín token oṣooṣù tó dúró ṣinṣin nínú àkọlé                                               | Kọ́kọ́rọ́ API Google AI Studio; ṣàyẹ̀wò àwọn ààlà tó ń ṣiṣẹ́ fún project náà                        |
-| **Groq**          | Àwọn model Llama, GPT-OSS, àti Qwen                                                             | Àkójọpọ̀ tí a ṣàyẹ̀wò fojú díwọ̀n ~15M token/oṣù                                                                                                        | Kọ́kọ́rọ́ API Groq; àwọn ààlà ìwọ̀n ìbéèrè wúlò                                                    |
+| Olupese           | Awọn awoṣe                                                                              | Pipin                                                                                                                           | Bawo ni lati Sopọ                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, ati awọn miiran                            | Katalogi ti a ṣe ayẹwo ṣe iṣiro adagun omi-oṣooṣu ti o pin 25K                                                                  | sisan OAuth/account ; ToS ṣe asia `avoid` ninu katalogi                                       |
+| **Pollinations**  | Eto awoṣe keyless lọwọlọwọ; diẹ ninu awọn awoṣe iṣaaju ti dawọ tabi bọtini-ti beere fun | Kokoro; ko si atejade àmi fila                                                                                                  | Ko si ijẹrisi olupese fun awọn awoṣe ti ko ni bọtini                                          |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, ati siwaju sii             | Bọtini API ọfẹ (ko si awọn opin oṣuwọn, ko si kaadi);** gbogbo ìbéèrè ti wa ni ibuwolu** fun iwadi (jade ni logfare.ai/consent) | Bọtini lẹsẹkẹsẹ ni logfare.ai/register; ToS/privacy ati logfare.ai/tos ati logfare.ai/privacy |
+| **Cloudflare AI** | Osise AI katalogi                                                                       | Awọn iṣiro adagun omi ti a ṣe ayẹwo ~ 23M tokens/month lati awọn ẹya lilo ti a tẹjade (ti a ṣe ayẹwo iwe-akọọlẹ 2026-11-23)     | Cloudflare iroyin ati API ẹrí                                                                 |
+| **Gemini**        | Gemini Flash ebi                                                                        | Awọn ifilelẹ oṣuwọn project/model iyipada; ko si ti o wa titi oṣooṣu àmi eleyinju ti wa ni o wa ninu awọn akọle                 | Google AI Studio API bọtini; ṣayẹwo ise agbese ká lọwọ ifilelẹ                                |
+| **Groq**          | Llama, GPT-OSS, ati awọn awoṣe Qwen                                                     | Awọn iṣiro adagun-odo ti a ṣe ayẹwo ~ 24M tokens/month (awọn fila awoṣe 4, iwe kika ti a ṣe ayẹwo 2026-11-23)                   | Groq API bọtini; oṣuwọn ifilelẹ lọ waye                                                       |
 
-### Àwọn Ìpín Ìforúkọsílẹ̀ àti Kírẹ́díìtì Pàtó Fún Olùpèsè
+### Awọn ifunni Iforukọsilẹ ati Awọn Kirẹditi-Pato Olupese
 
-Àwọn olùpèsè wọ̀nyí ń fúnni ní ìpín ìforúkọsílẹ̀ tàbí kírẹ́díìtì ìpolówó, ní ìbámu pẹ̀lú àwọn òfin yíyẹ wọn. Gẹ́gẹ́ bí a ṣe fìdí rẹ̀ múlẹ̀ ní 2026-10-08, [ìdíyelé Cerebras](https://www.cerebras.ai/pricing) nílò ọ̀nà ìsanwó fún kírẹ́díìtì $5 lẹ́ẹ̀kan ṣoṣo tó máa parí lẹ́yìn ọjọ́ 30; kì í ṣe ìpín token tó ń tún wá. [Àwọn ààlà ìwọ̀n ìbéèrè Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) yàtọ̀ gẹ́gẹ́ bí project, model, àti ipele, nítorí náà a kò yí wọn padà sí ìpín token oṣooṣù tí a ṣe ìdánilójú rẹ̀.
+Awọn olupese wọnyi nfunni awọn ifunni iforukọsilẹ tabi awọn kirẹditi ipolowo, labẹ awọn ofin yiyan wọn. Gẹgẹbi a ti rii daju ni 2026-10-08, [idiyele Cerebras](https://www.cerebras.ai/pricing) nilo ọna isanwo fun kirẹditi $5 kan-akoko ti o pari lẹhin awọn ọjọ 30; kii ṣe iyasọtọ ami loorekoore. [Awọn opin oṣuwọn Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) yatọ nipasẹ iṣẹ akanṣe, awoṣe, ati ipele, nitorinaa wọn ko yipada si ẹbun ami-ami oṣooṣu ti o ni iṣeduro.
 
-| Olùpèsè       | Kírẹ́díìtì Ọ̀fẹ́                                                                | Àwọn Model                       | Bí A Ṣe Lè Gbà Á                                               |
-| ------------- | ---------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------- |
-| **Cerebras**  | Kírẹ́díìtì ìpolówó $5 lẹ́ẹ̀kan ṣoṣo; ó máa parí lẹ́yìn ọjọ́ 30                    | Àkójọ inference lọ́wọ́lọ́wọ́         | Àkọọ́lẹ̀ àti ọ̀nà ìsanwó tó fẹsẹ̀ múlẹ̀                             |
-| **DeepSeek**  | 5M token lọ́fẹ̀ẹ́                                                               | DeepSeek V4                      | Forúkọ sílẹ̀ ní platform.deepseek.com                           |
-| **LongCat**   | Ìpín token 10M lẹ́ẹ̀kan ṣoṣo                                                   | LongCat 2.0                      | Kọ́kọ́rọ́ API + KYC; sanwó bí o ṣe ń lò lẹ́yìn tí ìpín náà bá parí |
-| **Vertex AI** | Kírẹ́díìtì ìforúkọsílẹ̀ $300 tí a ṣàfihàn gẹ́gẹ́ bí ~300M token nínú àwòṣe ìnáwó | Gemini àti àwọn model alábàáṣiṣẹ́ | Àkọọ́lẹ̀ Google Cloud; àwọn òfin ìdíyelé àti yíyẹ wúlò           |
+| Olupese       | Awọn kirediti ọfẹ                                                      | Awọn awoṣe                      | Bawo ni lati Gba                                   |
+| ------------- | ---------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------- |
+| **Cerebras**  | Kirẹditi ipolowo igba kan $5; dopin lẹhin 30 ọjọ                       | Katalogi itọkasi lọwọlọwọ       | Account ati wulo owo ọna                           |
+| **DeepSeek**  | 5M free àmi                                                            | DeepSeek V4                     | Forukọsilẹ ni platform.deepseek.com                |
+| **LongCat**   | 10M-àmi ọkan-akoko eleyinju                                            | LongCat 2.0                     | bọtini API + KYC; sanwo-bi-o-lọ lẹhin ẹbun naa     |
+| **Vertex AI** | Kirẹditi iforukọsilẹ $300 jẹ aṣoju bi awọn ami ~ 300M ninu awoṣe isuna | Gemini ati awọn awoṣe alabaṣepọ | Google Cloud iroyin; ìdíyelé ati yiyẹ ni ofin waye |
 
-### Ìráyè-sí Mìíràn Tó Ní Ààlà
+### Miiran Limited Wiwọle
 
-Àwọn olùpèsè wọ̀nyí ní **àwọn ipele ọ̀fẹ́** pẹ̀lú àwọn ààlà pàtó:
+Awọn olupese wọnyi ni** free tiers** pẹlu awọn ifilelẹ kan pato:
 
-| Olùpèsè                    | Ààlà Ọ̀fẹ́                                                                                                   | Àwọn Model                          | Ó Dára Jù Fún |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------- |
-| **GitHub Models**          | Àkójọpọ̀ tí a ṣàyẹ̀wò fojú díwọ̀n ~18M token/oṣù                                                              | Ìṣírò oríṣiríṣi model               |
-| **Hugging Face**           | Àkójọpọ̀ oṣooṣù kékeré tó ń tún wá                                                                          | Àwọn àdánwò àti onírúurú model      |
-| **OpenRouter free models** | Àkójọpọ̀ tí a ń pín tó ní ààlà ìbéèrè; àfikún owó lẹ́ẹ̀kan ṣoṣo tó jẹ́ àṣàyàn ń mú kí ààyè tó ń tún wá pọ̀ sí i | Àkójọ ìpadà-sẹ́yìn tó gbòòrò         |
-| **AI Horde**               | Agbára àwùjọ tí kò nílò kọ́kọ́rọ́; wíwà rẹ̀ máa ń yàtọ̀                                                         | Inference alápín tó dá lórí àǹfààní |
+| Olupese                     | Ifilelẹ ọfẹ                                                               | Awọn awoṣe                 | Ti o dara ju Fun |
+| --------------------------- | ------------------------------------------------------------------------- | -------------------------- | ---------------- |
+| **GitHub Awọn awoṣe**       | Audited pín pool nkan ~ 18M tokens/month                                  | Gbooro awoṣe igbelewọn     |
+| **Oju famọra**              | Kekere loorekoore oṣooṣu pool                                             | Adanwo ati awoṣe orisirisi |
+| **OpenRouter free si dede** | Pínpín ìbéèrè-lopin pool; iyan ọkan-akoko oke-soke mu loorekoore alawansi | Broad fallback katalogi    |
+| **AI Horde**                | Keyless awujo agbara; wiwa yatọ                                           | Itọkasi pinpin aye         |
 
 ---
 
@@ -79,34 +79,53 @@ Lẹ́yìn náà, lo `model: "auto"`, OmniRoute yóò sì:
 
 ---
 
-## Bí O Ṣe Lè So Àwọn Olùpèsè Ọ̀fẹ́ Pọ̀
+## Bii o ṣe le Sopọ Awọn Olupese Ọfẹ
 
-### Ìgbésẹ̀ 1: Ṣí Dashboard
+### Igbesẹ 1: Ṣii Dasibodu naa
 
-Lọ sí `http://localhost:20128` nínú aṣàwákiri rẹ.
+Lọ si `http://localhost:20128` ninu ẹrọ aṣawakiri rẹ.
 
-### Ìgbésẹ̀ 2: Lọ sí Àwọn Olùpèsè
+### Igbesẹ 2: Lọ si Awọn olupese
 
-Tẹ **Àwọn Olùpèsè** nínú àpá-ẹgbẹ́.
+Tẹ** Awọn olupese** ninu awọn legbe.
 
-### Ìgbésẹ̀ 3: Tẹ Ṣàfikún Olùpèsè
+### Igbesẹ 3: Tẹ Fi Olupese kun
 
-Tẹ bọ́tìnì **+ Ṣàfikún Olùpèsè**.
+Tẹ awọn**+ Fi Olupese** bọtini.
 
-### Ìgbésẹ̀ 4: Yan Olùpèsè Ọ̀fẹ́ Kan
+### Igbesẹ 4: Yan Olupese Ọfẹ
 
-Ṣàwárí àkójọ náà, kí o sì ṣàyẹ̀wò `hasFree` lọ́wọ́lọ́wọ́, ìfàṣẹsí, iye lílò, àṣírí,
-àti metadata ToS ti olùpèsè kọ̀ọ̀kan. Káàdì olùpèsè àti
-[Ìtọ́kasí Àwọn Ìpele Ọ̀fẹ́](../reference/FREE_TIERS.md) ń ṣe ìyàtọ̀ láàárín àwọn ìpèsè tó ń tún ara wọn ṣe,
-ìráàyèsí tí kò ní òpin/tí kò nílò kọ́kọ́rọ́, àwọn kírẹ́díìtì ìforúkọsílẹ̀, àwọn àkọsílẹ̀ tí a ti fòpin sí, àti àwọn orísun tó ní ewu tó ga jù.
+Ṣawakiri katalogi naa ki o ṣayẹwo `hasFree` lọwọlọwọ ti olupese kọọkan, auth, ipin, aṣiri, ati metadata ToS. Kaadi olupese ati [Itọkasi Awọn Tiers Ọfẹ](../reference/FREE_TIERS.md) ṣe iyatọ awọn adagun-odo loorekoore, iraye si uncapped/keyless, awọn kirẹditi iforukọsilẹ, awọn titẹ sii ti o dawọ duro, ati awọn orisun eewu ti o ga julọ.
 
-### Ìgbésẹ̀ 5: Tẹ Sopọ̀
+### Igbesẹ 5: Tẹ Sopọ
 
-Fún olùpèsè `NOAUTH`, OmniRoute kì í béèrè ẹ̀rí ìdánimọ̀ upstream. Èyí kò ṣe ìdánilójú pé upstream náà gba àwọn client ẹni-kẹta tàbí pé ó ní agbára tó wà lárọwọ́tó. Àwọn olùpèsè OAuth àti API-key gbọ́dọ̀ jẹ́ sísopọ̀ nípasẹ̀ ìlànà account tí wọ́n ṣàkọsílẹ̀. Client rẹ ṣì máa ń lo kọ́kọ́rọ́ API OmniRoute tí a fi hàn ní **Dashboard → Endpoints** nígbà tí ìfàṣẹsí router bá ṣiṣẹ́.
+Fun olupese `NOAUTH` kan, OmniRoute ko beere iwe eri oke. Eyi ko ṣe iṣeduro wipe oke gba awọn onibara ẹni-kẹta tabi ni agbara to wa. OAuth ati awọn olupese API-bọtini gbọdọ wa ni asopọ nipasẹ ṣiṣan akọọlẹ wọn ti o ni akọsilẹ. Onibara rẹ tun nlo bọtini OmniRoute API ti a ṣẹda ninu** Dasibodu → API Awọn bọtini** (ti o han ni ẹẹkan, ni ẹda) nigbati ijẹrisi olulana ti ṣiṣẹ.
 
-### Ìgbésẹ̀ 6: Tún Un Ṣe
+### Igbesẹ 6: Tun
 
-So ọ̀pọ̀ olùpèsè tí àwọn òfin àti àwòṣe àṣírí wọn bá ìlò rẹ mu pọ̀.
+Sopọ awọn olupese pupọ ti awọn ofin ati awoṣe asiri ba ọran lilo rẹ mu.
+
+---
+
+## Nbo Lati dsh "Awoṣe Ọfẹ Wa"
+
+Ohun itanna [dsh-ọfẹ-awoṣe](https://github.com/Ebony-Vinyl/dsh-our-free-model) fun agbalejo aṣoju dsh de awọn ọna oke meji. OmniRoute ti ni olupese fun ọkọọkan, ṣugbọn ọkan ninu wọn jẹ ọna ọfẹ ni OmniRoute:
+
+| Ona itanna  | Oke oke                                     | OmniRoute                     | Ọfẹ ni OmniRoute? | Bawo ni lati sopọ                                                        |
+| ----------- | ------------------------------------------- | ----------------------------- | ----------------- | ------------------------------------------------------------------------ |
+| Kilo ikanni | Kilo AI ẹnu-ọna (`api.kilo.ai/api/gateway`) | `kilo-gateway` (inagijẹ `kg`) | Bẹẹni             | aṣayan bọtini API : fi silẹ ni ofo lati lo adagun-odo ọfẹ ti ẹnu-ọna     |
+| Ofe ona     | OpenCode Zen (`opencode.ai`)                | `opencode-zen`                | Rara              | Bọtini OpenCode API tirẹ lati [opencode.ai/zen](https://opencode.ai/zen) |
+
+**kilo.** Pe adagun omi ọfẹ bi `kilo-gateway/<model>` tabi `kg/<model>`, fun apẹẹrẹ `kg/kilo-auto/free` (olulana adaṣe ọfẹ ti Kilo) tabi ọkan ninu awọn awoṣe `:free` ẹnu-ọna. Eto ọfẹ n yi; `kilo-gateway` kọja nipasẹ awọn ids awoṣe ti ko si ni atokọ ti a ṣe sinu OmniRoute, nitorinaa awoṣe awọn atokọ ẹnu-ọna loni ni a le pe ṣaaju ki katalogi pẹlu rẹ. Awọn kaadi awoṣe ọfẹ ti Kilo sọ pe awọn itọka le jẹ ibuwolu wọle nipasẹ olupese ti oke ati lo lati mu ilọsiwaju awọn iṣẹ rẹ, nitorinaa ma ṣe firanṣẹ data ifura.
+
+**OpenCode.** Ọ̀nà ọ̀fẹ́ àfikún náà jẹ́ ìfilọ̀ ọ̀fẹ́ bọtini OpenCode. OmniRoute ko pese ipese yẹn bi iraye si ọfẹ:
+
+- olupese OpenCode ti ko ni bọtini OmniRoute ti yọkuro ni ibeere ti oniṣẹ OpenCode's (wo [Awọn Olupese Yọkuro](../reference/REMOVED_PROVIDERS.md) ).
+- OpenCode's [endpoint documents](https://opencode.ai/v2/docs/console/models/#endpoints) so awọn ipese iwiregbe ọfẹ rẹ pọ si alabara ti ara rẹ OpenCode, nitorinaa OmniRoute ko ka tabi baji wọn bi ọfẹ.
+
+Awọn awoṣe ids ohun itanna fihan, gẹgẹbi `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ati `nemotron-3.5-lightning-free`, wa ninu `opencode-zen` katalogi. So `opencode-zen` pọ pẹlu bọtini OpenCode tirẹ lati lo wọn labẹ awọn ofin akọọlẹ OpenCode rẹ.
+
+**Awọn ohun itanna ká agbegbe ibudo.** Ohun itanna naa le ṣafihan awọn awoṣe rẹ lori ibudo ibaramu OpenAI agbegbe kan ( `18899` aiyipada). Eyikeyi iru endpoint le fi kun bi [aṣa OpenAI-ibaramu olupese](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ṣugbọn OmniRoute ko fi sori ẹrọ, bẹrẹ tabi mu ohun itanna dojuiwọn, ati pe ohun itanna naa pinnu eyi ti oke n ṣe iranṣẹ ibeere kọọkan. Awọn ihamọ OpenCode ti o wa loke kan si ipese OpenCode eyikeyi alabara ti o firanṣẹ ibeere naa.
 
 ---
 
@@ -153,18 +172,16 @@ Bí àwọn òfin olùpèsè bá gba ọ̀pọ̀ àkọọ́lẹ̀ tàbí ẹ̀r
 
 ---
 
-## Ìṣírò Ìpele Ọ̀fẹ́
+## Iṣiro Ipele Ọfẹ
 
-Kátálọ́ọ̀gù aláàyè tí a ti yọ àwọn àdáwòkọ adágún kúrò nínú rẹ̀ ń ṣàfihàn lọ́wọ́lọ́wọ́ pé:
+Ifiweranṣẹ laaye, katalogi ti a ti yọkuro adagun-odo ni ijabọ lọwọlọwọ:
 
-| Ìwọ̀n                             |    Iye àyẹ̀wò lọ́wọ́lọ́wọ́ | Ìtumọ̀                                                                            |
-| -------------------------------- | --------------------: | -------------------------------------------------------------------------------- |
-| Ìpèsè oníwọ̀n tó ń tún wá         | **~1.62B tokens/osù** | A ka àwọn adágún pínpín lẹ́ẹ̀kan ṣoṣo; kò ka àwọn olupèsè tí kò ní ààlà sínú àpapọ̀ |
-| Oṣù àkọ́kọ́ pẹ̀lú ìpèsè ìforúkọsílẹ̀ |     **~2.22B tokens** | Àpapọ̀ tó ń tún wá pẹ̀lú àwọn kírẹ́díìtì ẹ̀ẹ̀kan ṣoṣo àti àwọn tó ń tún wá            |
+| Metiriki                               |        Iye iṣatunṣe lọwọlọwọ | Itumọ                                                             |
+| -------------------------------------- | ---------------------------: | ----------------------------------------------------------------- |
+| Ifunni titobi loorekoore               | **~ 111M free tokens/month** | Pipin adagun kà lẹẹkan; yọkuro awọn olupese ti a ko tii lati apao |
+| Oṣu akọkọ pẹlu awọn ifunni iforukọsilẹ | **~ 111M ninu osu akọkọ rẹ** | Loorekoore lapapọ pẹlu ọkan-akoko ati loorekoore kirediti         |
 
-Àwọn wọ̀nyí jẹ́ ìṣírò fún gbogbo kátálọ́ọ̀gù káàkiri àwọn àkọọ́lẹ̀ ọ̀tọ̀ọ̀tọ̀ tó yẹ, kì í ṣe ìpín tí OmniRoute pèsè tàbí àsọtẹ́lẹ̀ fún ìfisílẹ̀ tuntun. Agbára tí o lè lò sinmi lórí àwọn olupèsè tí o so pọ̀ àti àwọn ipò wọn lọ́wọ́lọ́wọ́. A ṣírò àwọn iye náà láti inú `open-sse/config/freeModelCatalog.ts`; wo
-[Ìtọ́kasí Àwọn Ìpele Ọ̀fẹ́](../reference/FREE_TIERS.md) fún yíyọ àdáwòkọ adágún, àwọn àmì ToS,
-àwọn àkọsílẹ̀ tí a ti dáwọ́ dúró, àti ọ̀nà ìṣírò kírẹ́díìtì ìforúkọsílẹ̀.
+Iwọnyi jẹ awọn iṣiro katalogi jakejado kọja awọn iwe ipamọ ti o yẹ lọtọ, kii ṣe ifunni ti a pese nipasẹ OmniRoute tabi asọtẹlẹ fun fifi sori tuntun. Agbara lilo rẹ da lori awọn olupese ti o sopọ ati awọn ipo lọwọlọwọ wọn. Awọn iye ti wa ni iṣiro lati `open-sse/config/freeModelCatalog.ts`; wo [Itọkasi Tiers Ọfẹ](../reference/FREE_TIERS.md) fun iyọkuro adagun-odo, awọn asia ToS, awọn titẹ sii ti o dawọ duro, ati ilana iforukọsilẹ-kirẹditi.
 
 ---
 
