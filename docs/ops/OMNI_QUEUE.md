@@ -3053,16 +3053,23 @@ For each selected list entry, in order, the CLI:
    (`_artifacts/omni-queue/ready/` in the main checkout). The record includes the time, PR number,
    full head SHA, class and reasons, absolute list path, authenticated login and comment key.
    A failure to append stops the item.
-4. Repeats the full evaluation with fresh data, including the holds file on disk, freeze and
-   `base-red` issues, the base tip and the landing diff against that tip. A failed check or a
-   classification that differs from the comment stops the item. The CLI also stops if it
-   cannot verify the comment's creation time or if the comment is older than 60 seconds.
-5. Attempts to apply `omni-queue` once and verifies the head again with up to three reads.
-   A changed or unreadable head triggers removal of the label, and the CLI reports the result.
-   The cap `maxPerRun` counts items that reach the POST, including failed or rolled-back POSTs.
-6. Appends an `outcome` record with `labeled` or `not-labeled` and a reason on failure. After a
-   stop following a successful comment write, the CLI tries to delete that comment and reports
-   deletion failures. A failed outcome append after labeling triggers a label removal attempt.
+4. Repeats the evaluation with fresh data. The last network reads are the base tip and the
+   landing diff pinned to it. The final check reloads the holds file from disk. A failed check,
+   a base tip that moved during chain preparation, or a classification that differs from the
+   comment stops the item.
+5. Creates the repository label `omni-queue-class-<head12>`, reusing it if GitHub reports that it
+   already exists. The CLI then attaches the queue label and the token to the PR in one request
+   and verifies the head with up to three reads. If the head changed, is unreadable, or the
+   attachment result is ambiguous, the CLI tries to remove the queue label first. After
+   confirmed removal it tries to remove the token from the PR. An unconfirmed removal leaves
+   the token available to the approval job. The cap `maxPerRun` counts attachment requests,
+   including failed or rolled-back requests.
+6. Appends an `outcome` record. The values are `labeled`, `not-labeled` for a stop before attaching
+   or a confirmed removal, and `label-state-unknown` for an unconfirmed removal. An unknown state
+   gives the invocation a nonzero exit code and the CLI reports that the approval job decides
+   by the token. The CLI keeps the comment as a record once it attempts attachment. If it stops
+   earlier, it tries to delete its comment and any token it prepared before attachment, and
+   reports cleanup failures. A failed outcome append after labeling triggers a removal attempt.
 
 The CLI reports skipped items as `left for the owner` with the reason. A failure after posting a
 comment gives the invocation a nonzero exit code. With the policy off, a write invocation exits
@@ -3071,20 +3078,38 @@ with L0, L1 and a cap of 10 when the block is absent. It writes nothing to GitHu
 audit line. Like `ready`, it may fetch git objects into the local repository. The chain checker
 may also create local objects or remove legacy `refs/omni-queue-ready/` refs.
 
-With `approvalClasses.enabled: true` in the default branch config, the approval job reads the
-PR comments before recording a queue-label approval by an approver. It considers the newest
-comment with a class marker written by the exact labeling login in the 120 seconds up to the
-event's `pull_request.updated_at`. The webhook supplies the PR update time in the event
-snapshot, so a delayed job does not shift the window. If the marker names a different head
-prefix from the event's head, the App warns once and writes no approval status. A matching
-prefix, or the absence of a qualifying comment, follows the normal status path. With the block
-absent or disabled, the job makes its usual requests. The tick uses the status on the current
-head under the existing approval rules.
+A PR with a token for a different head is left for the owner, who can remove that token before
+trying again. The comment records the evaluation. The attached token carries the head to the
+approval job.
 
-The label API accepts a PR number without a head condition. A push during the POST can
-temporarily leave the label on a different head. The CLI's removal and the job's comment check
-depend on the API seeing the label, comment and event in time. The job's protection also
-depends on the consumer having the policy enabled in the default branch config.
+With `approvalClasses.enabled: true` in the default branch config, the approval job uses the
+PR labels it already re-reads before recording a queue-label approval by an approver. A
+single token matching the event head prefix produces `success` with `(class)` in the
+description. A mismatched token or multiple tokens produce an App warning and no status.
+After either decision the App tries to delete each token label from the repository. An already
+absent token counts as deleted, and other deletion failures are logged. An event with no
+token follows the normal approval path. With the block absent or disabled, the job uses the
+normal path even when a token is attached.
+
+Limits of the class approval:
+
+- A condition may change after its own read during the second evaluation. At admission the
+  tick rechecks that the PR is open on the managed base, draft status, blocking labels,
+  release-freeze, approval of the current head by an approver, required PR gates (with the
+  base-repair exception), conflicts and protected paths. It checks protected paths again at
+  landing. The class CLI checks repository and author ownership, class and list membership,
+  computed mergeability, CodeQL holds, SonarCloud, the local holds file, the open `base-red`
+  issue and agent paths outside the configured protected surface. The tick uses its own
+  base-red pause and recomposes the candidate from current inputs. The list's chain and cap
+  apply to the CLI invocation.
+- Someone with write access can remove the token before the approval job reads the PR. The
+  job then treats the event as an ordinary approval of its head, with the same exposure as
+  a hand-applied queue label. A job run after the token has been consumed also follows that
+  path. The default branch must have the policy enabled for the job to check the token.
+- The token takes one repository label for the time it takes the job to consume it, typically
+  a few seconds when the job runs promptly. A rollback before the job reads the PR or a
+  deletion failure can leave the repository label behind. Repository deletion affects
+  every PR carrying the same token name.
 
 To disable class approval, set `enabled: false` in the config used by the CLI and in the config
 used by the approval job. To take a queued PR out of the queue, remove its `omni-queue` label.
