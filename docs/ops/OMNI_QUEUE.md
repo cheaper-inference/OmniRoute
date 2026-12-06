@@ -2910,9 +2910,9 @@ The owner approves many PRs with one OK on a list pinned to their head SHAs
    of `prChecksRequired` green on the head, `mergeable` true (a mergeability GitHub has not
    computed yet is `mergeable-unknown`), not held, not parked, no open release-freeze for the
    base and no open `base-red` issue titled for it. The chain must also be clean: the head merges
-   onto the base tip, then onto the tip plus each labeled PR whose files cross its own, in number
-   order (`git merge-tree --write-tree`, then `git commit-tree`, in the checkout the command runs
-   in). Only the missing objects are fetched (`git fetch origin refs/heads/<base>
+   onto the base tip, then onto the tip plus each labeled PR whose files cross its own, oldest
+   first by creation date (`git merge-tree --write-tree`, then `git commit-tree`, in the checkout
+   the command runs in). Only the missing objects are fetched (`git fetch origin refs/heads/<base>
 refs/pull/<N>/head`, no destination, `--no-write-fetch-head`), and a head counts only when the
    very SHA GitHub reported is then present: no ref is written, and the refs an earlier version
    left under `refs/omni-queue-ready/` are removed. An exit 1 with a tree written is a conflict
@@ -2975,11 +2975,24 @@ session`): a new alert lands as an open alert on the release and counts in the C
    not be read is not kept), and the workflow runs when a gate is ambiguous. It reads `/rate_limit` first and refuses to
    run with fewer than 2,000 requests left (core or GraphQL), checks again every 10 PRs it reads
    over REST, stops there when the quota fell (the list is marked `Incomplete`), and prints
-   `API spent: <n> REST requests, <n> GraphQL requests (<n> points)`. `approve` labels nothing
-   when it cannot read every page.
+   `API spent: <n> REST requests, <n> GraphQL requests (<n> points)`.
 6. After the owner's OK on the screen, the same session runs
-   `npm run queue -- approve --list <file.json>`, or `--only 1,3,5` for some items. For each
-   item, in order, it reads the PR again over REST and labels it only when the head is still the
+   `npm run queue -- approve --list <file.json>`, or `--only 1,3,5` for some items. Before the
+   per-item REST reads, GraphQL returns the base tip and the open PRs on that base that already
+   carry the queue label. Each PR contributes its number, head SHA and first 100 file paths to
+   the chain check, in creation order, oldest first. The command follows the cursor across pages
+   of up to 100 PRs. On a 502, a 504, a timeout or a response without a page, it retries from
+   the same cursor with 50, then 25 PRs, with at most two retries per page. The smaller size stays
+   in use for later pages. If the labeled read is incomplete, it exits with status 1 before applying
+   any labels.
+
+   The server-side label filter includes a PR even if its queue label is beyond the first 20
+   labels. A page containing only unlabeled PRs can no longer block approval because the command
+   skips that read. On 2026-12-06, the full scan took about 5 minutes across 30 serial requests for
+   731 open PRs. The filtered read returned the 5 labeled PRs in one request, taking 1.2 seconds
+   and 2 GraphQL points.
+
+   For each item, in order, it reads the PR again over REST and labels it only when the head is still the
    listed SHA and every rule of step 1 still holds, with the PRs labeled earlier in the same run
    counted in the chain. With `protectedSurfaceFromBase` it reads the landing diff again too (one
    request per item, never from `cache.json`); without the option it judges the PR's own file
@@ -2993,6 +3006,7 @@ session`): a new alert lands as an open alert on the release and counts in the C
    problem and prints the PRs it labeled, the labels left on a PR when a label failed
    (`left on #<N>: …`), and the ones it did not try. `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
    unless `--allow-codeql-red` is given: that is the owner's decision, per run.
+
 7. Agent surfaces stay out of the block: without `--only` they are skipped, and naming one with
    `--only` needs `--include-agent-surface`, after the owner's explicit OK for that PR.
 
