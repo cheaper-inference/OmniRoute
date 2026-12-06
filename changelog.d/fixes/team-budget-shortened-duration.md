@@ -1,1 +1,1 @@
-- **fix(db):** shortening a team budget duration (for example 30d to 1d) no longer leaves the budget window in the future, where it counted no spend and the team limit did not apply until the old reset date; a window that does not cover the present is restarted with the new length
+- **fix(db):** shortening a team budget duration aligns the current window to the existing reset cadence, keeping committed spend inside that window counted. The first team details response for a repaired budget returns matching reset timestamps.

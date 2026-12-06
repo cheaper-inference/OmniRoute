@@ -23,18 +23,16 @@ test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-test("shortening the duration keeps the window around the present", () => {
+test("shortening the duration keeps the current window aligned to the established cadence", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-01T00:00:00.000Z") });
   const team = teams.createTeam({ name: "Shortened", maxBudgetUsd: 5, budgetDuration: "30d" });
 
-  const before = Date.now();
+  t.mock.timers.setTime(Date.parse("2026-12-01T12:00:00.000Z"));
   const updated = teams.updateTeam(team.id, { budgetDuration: "1d" });
-  const after = Date.now();
 
   assert.equal(updated?.budgetDuration, "1d");
-  const resetAtMs = Date.parse(updated?.budgetResetAt ?? "");
-  assert.ok(resetAtMs >= before + DAY_MS && resetAtMs <= after + DAY_MS);
-  const windowStartMs = Date.parse(teams.getTeamBudgetWindowStart(updated!) ?? "");
-  assert.ok(windowStartMs <= after, "the window has already started");
+  assert.equal(updated.budgetResetAt, "2026-12-02T00:00:00.000Z");
+  assert.equal(teams.getTeamBudgetWindowStart(updated), "2026-12-01T00:00:00.000Z");
 });
 
 test("a shorter duration that still covers the present keeps the reset instant", () => {
@@ -50,10 +48,10 @@ test("a shorter duration that still covers the present keeps the reset instant",
   assert.equal(updated?.budgetResetAt, resetAt);
 });
 
-test("a stored window that lies in the future is restarted when the budget is read", () => {
+test("a stored future window is realigned to its cadence when the budget is read", () => {
   const team = teams.createTeam({ name: "Stored", maxBudgetUsd: 5, budgetDuration: "1d" });
   const nowMs = Date.now();
-  const futureResetAt = new Date(nowMs + 29 * DAY_MS).toISOString();
+  const futureResetAt = new Date(nowMs + 28.5 * DAY_MS).toISOString();
   core
     .getDbInstance()
     .prepare("UPDATE teams SET budget_reset_at = ? WHERE id = ?")
@@ -61,7 +59,10 @@ test("a stored window that lies in the future is restarted when the budget is re
 
   const advanced = teams.advanceTeamBudgetWindow(teams.getTeam(team.id)!, nowMs);
 
-  assert.equal(advanced.budgetResetAt, new Date(nowMs + DAY_MS).toISOString());
+  assert.equal(advanced.budgetResetAt, new Date(nowMs + DAY_MS / 2).toISOString());
   assert.equal(teams.getTeam(team.id)?.budgetResetAt, advanced.budgetResetAt);
-  assert.equal(teams.getTeamBudgetWindowStart(advanced), new Date(nowMs).toISOString());
+  assert.equal(
+    teams.getTeamBudgetWindowStart(advanced),
+    new Date(nowMs - DAY_MS / 2).toISOString()
+  );
 });
