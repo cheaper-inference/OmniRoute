@@ -148,8 +148,8 @@ const setups = new Map<string, Promise<Setup>>();
 function imageSetup(pat: string, stale?: Promise<Setup>): Promise<Setup> {
   const key = opaqueTokenFingerprint(pat);
   const cached = setups.get(key);
-  if (cached && cached !== stale) return cached;
-  if (setups.size >= SETUP_CACHE_LIMIT && !cached) {
+  if (cached !== undefined && cached !== stale) return cached;
+  if (setups.size >= SETUP_CACHE_LIMIT && cached === undefined) {
     const oldest = setups.keys().next().value;
     if (oldest !== undefined) setups.delete(oldest);
   }
