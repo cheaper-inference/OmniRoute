@@ -84,7 +84,7 @@ All routes require management authentication.
 
 ## Known limitations
 
-- The Codex Responses WebSocket transport (`src/app/api/internal/codex-responses-ws/route.ts`) does not enforce Budget Rules, and its spend is never recorded in any budget. This is an existing gap that also affects the dollar budget and token limits.
+- The Codex Responses WebSocket transport (`src/app/api/internal/codex-responses-ws/route.ts`) checks Budget Rules when a session is prepared (it runs the same API-key policy as HTTP), but spend made over that transport is never recorded in any budget. This is an existing gap that also affects the dollar budget and token limits, so a person can overshoot a cap while a WebSocket session is open.
 - There is no end-user web page yet; the self-service view is API only.
 - Per-provider caps and CSV import are not implemented.
 - A deactivated group's budget is switched off.
