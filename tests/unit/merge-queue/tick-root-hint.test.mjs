@@ -19,10 +19,10 @@ const BOUNDARY_PATHS = {
 };
 const fileOf = (n) =>
   n === 21610 ? "docs/diagrams/provider-numbers.svg" : (BOUNDARY_PATHS[n] ?? `src/lib/pr-${n}.ts`);
-const boundary = (path) => ({
+const boundary = (path, to = "src/shared/target.ts") => ({
   path,
   title: "Boundary ratchet: new edge",
-  message: `${path} → src/shared/target.ts`,
+  message: `${path} → ${to}`,
   level: "failure",
 });
 const nums = (prs) => prs.map((pr) => pr.n);
@@ -142,8 +142,8 @@ const B127 = {
       message: "stale",
       level: "failure",
     },
-    boundary(fileOf(21696)),
-    boundary(fileOf(21700)),
+    boundary(fileOf(21696), "src/lib/db/readCache.ts"),
+    boundary(fileOf(21700), "src/lib/webhookDispatcher.ts"),
   ],
 };
 
@@ -173,9 +173,12 @@ test("off and absent: the GitHub calls, candidates and saved state match the bas
 });
 
 const B198 = {
-  prs: [20731, 20732, 20733, 20734, 20735, 20736, 20737, 20738, 20740, 20739],
+  prs: [21767, 21754, 21684, 19877, 20342, 20739, 21271, 21321, 21737, 21711],
   culprits: [20739],
-  annotations: [boundary(fileOf(20739)), { ...boundary(fileOf(20739)), message: "a second edge" }],
+  annotations: [
+    boundary(fileOf(20739), "src/lib/db/proxies/guards.ts"),
+    boundary(fileOf(20739), "src/lib/db/settings.ts"),
+  ],
 };
 
 const culpritsOf = (state) => events(state, "culprit-found").flatMap((e) => e.prs);
@@ -242,7 +245,7 @@ test("a named PR is never dequeued without its own red or the elimination proof"
   assert.deepEqual(withoutProof.candidates, [[1, 2, 3, 4], [1, 3, 4], [2]]);
   assertProof(withoutProof);
   const withProof = await scenario(true, B198);
-  assert.deepEqual(withProof.candidates, [B198.prs, B198.prs.slice(0, -1)]);
+  assert.deepEqual(withProof.candidates, [B198.prs, B198.prs.filter((n) => n !== 20739)]);
   assert.deepEqual(culpritsOf(withProof.state), [20739]);
   assertProof(withProof);
 });
@@ -368,10 +371,22 @@ test("b127 replay: 17 candidates off and in shadow, 5 with the hint on", async (
 
 test("b198 replay: 5 candidates off and in shadow, 2 with the hint on", async () => {
   for (const mode of [false, "shadow", true]) {
-    const run = await scenario(mode, B198);
+    const run = await scenario(mode, B198, (h, state) => {
+      // The operator withdrew #20739 after the round narrowed the range.
+      if (state.round) h.gh.pulls.get(20739).labels = [];
+    });
     assert.equal(run.candidates.length, mode === true ? 2 : 5, String(mode));
-    assert.deepEqual(culpritsOf(run.state), [20739]);
-    assertProof(run);
+    if (mode === true) {
+      assert.deepEqual(culpritsOf(run.state), [20739]);
+      assert.deepEqual(
+        run.candidates[1],
+        B198.prs.filter((n) => n !== 20739)
+      );
+      assertProof(run);
+    } else {
+      assert.deepEqual(culpritsOf(run.state), []);
+      assert.ok(events(run.state, "pr-dequeued").some((e) => e.prs.includes(20739)));
+    }
   }
 });
 

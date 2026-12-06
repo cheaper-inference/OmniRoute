@@ -69,6 +69,7 @@
     "secondSignal": true,
     "elimination": true,
     "suspectFirst": true,
+    "rootHint": false,
     "stackReadMinutes": 5
   },
   "preflight": {
