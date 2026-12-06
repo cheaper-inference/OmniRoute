@@ -47,9 +47,12 @@ const KEEPALIVE_FRAME = ENCODER.encode(": keepalive\n\n");
 // Some OpenAI-compatible clients parse every non-empty SSE line as JSON and
 // reject legal SSE comments before their first provider chunk arrives.
 // An empty delta before the assistant role creates an untyped LangChain message
-// and drops later tool calls (#18410). No choices also avoids claiming its ID.
+// and drops later tool calls (#18410). No choices means no application message.
+// Clients that keep the first chunk's id and model (pi, omp, Hermes) read them before they
+// skip an empty-choices chunk, so id and model are empty strings: a falsy value is skipped
+// by those readers, and a typed parser (Grok Build) still finds both required strings.
 export const OPENAI_KEEPALIVE_FRAME = ENCODER.encode(
-  'data: {"id":"chatcmpl-keepalive","object":"chat.completion.chunk","created":0,"model":"keepalive","choices":[]}\n\n'
+  'data: {"id":"","object":"chat.completion.chunk","created":0,"model":"","choices":[]}\n\n'
 );
 // The first slow-path frame must be a valid OpenAI chunk without creating
 // visible reasoning that clients persist into the conversation.

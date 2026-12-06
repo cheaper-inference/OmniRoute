@@ -1,0 +1,1 @@
+- **fix(sse):** The startup keepalive chunk that `/v1/chat/completions` sends while a slow upstream is still pending no longer carries the id `chatcmpl-keepalive` and the model `keepalive`. Clients that keep the first chunk's id and model now end with the real stream's values. The chunk still has no choices, so the LangChain fix is unchanged.
