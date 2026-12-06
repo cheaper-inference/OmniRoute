@@ -96,7 +96,8 @@ export async function defaultGeneratedArtifactChecks(root = ROOT) {
   }));
   const timings = {
     path: E2E_TIMINGS,
-    verify: async ({ baseSha } = { baseSha: null }) => {
+    verify: async (context) => {
+      const baseSha = context?.baseSha ?? null;
       let missing = missingE2eTimings(root);
       if (baseSha && missing.length > 0) {
         const inherited = new Set(missingE2eTimingsAtBase(root, baseSha));
