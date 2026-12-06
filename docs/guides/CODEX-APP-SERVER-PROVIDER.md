@@ -69,6 +69,16 @@ The sidecar mints its WS capability token on first boot (into the shared
 The dashboard never clobbers a healthy existing `~/.codex/auth.json` — it writes
 only when the file is absent or its token is stale (a backup is always taken).
 
+### Account usage and credits
+
+Open **Usage → Provider Limits** to see the signed-in Codex App Server account's
+usage windows, paid credit balance, and banked reset credits when provided by
+Codex. This also works for Codex connections explicitly configured to use the
+App Server transport. Sign in to the dashboard, then select and confirm a banked
+credit in the credit picker to reset the App Server account's usage limits. API
+clients need a management credential to list or redeem banked credits. App Server versions or accounts that omit reset-credit details
+may show a count without offering a reset.
+
 ## 4. Deployment scenarios
 
 - **Operator with an already-authenticated Codex CLI** — mount your host

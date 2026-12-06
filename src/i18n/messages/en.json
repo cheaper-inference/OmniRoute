@@ -11394,6 +11394,7 @@
     "editCutoffs": "Edit cutoffs",
     "forceRefresh": "Refresh now",
     "resetCreditsLabel": "Reset credits",
+    "resetCreditsAwaitingRefresh": "Awaiting refresh",
     "redeemResetCredit": "Redeem reset",
     "manageResetCredits": "View credits",
     "viewResetCredits": "View reset credits",

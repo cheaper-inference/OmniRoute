@@ -261,8 +261,8 @@ export function clearStaleCrashCooldowns(): { cleared: number } {
  * window in the quota-recovery path.
  *
  * CAS token = (test_status, last_error_at, rate_limited_until).
- * Nested Codex child cooldown maps are stripped in the same UPDATE so a
- * concurrent writer cannot re-persist them between two statements.
+ * Nested Codex child cooldown maps are stripped in the same UPDATE unless
+ * the caller requested a parent-only recovery.
  */
 export async function clearConnectionErrorIfUnchanged(
   id: string,
@@ -270,7 +270,8 @@ export async function clearConnectionErrorIfUnchanged(
     testStatus: string | null | undefined;
     lastErrorAt: string | null | undefined;
     rateLimitedUntil: string | null | undefined;
-  }
+  },
+  options: { preserveCodexScopes?: boolean } = {}
 ): Promise<boolean> {
   const db = getDbInstance() as unknown as DbLike;
   backupDbFile("pre-write");
@@ -288,7 +289,7 @@ export async function clearConnectionErrorIfUnchanged(
       rate_limited_until = NULL,
       backoff_level = 0,
       provider_specific_data = CASE
-        WHEN provider = 'codex' AND json_valid(provider_specific_data)
+        WHEN ? = 0 AND provider = 'codex' AND json_valid(provider_specific_data)
           THEN json_remove(
             provider_specific_data,
             '$.codexScopeRateLimitedUntil',
@@ -304,6 +305,7 @@ export async function clearConnectionErrorIfUnchanged(
     `
       )
       .run(
+        Number(options.preserveCodexScopes === true),
         new Date().toISOString(),
         id,
         expected.testStatus ?? "",
