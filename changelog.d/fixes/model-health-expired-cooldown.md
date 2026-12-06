@@ -1,0 +1,1 @@
+- **fix(api):** Stop reporting models as blocked after a connection cooldown has elapsed, while preserving active cooldowns and blocks with no valid deadline.

@@ -191,3 +191,50 @@ test("summary counts every model state, including models on a failed connection"
     "malformed synced entries must not surface as models"
   );
 });
+
+test("reports elapsed connection cooldowns as healthy without clearing real blocks", async () => {
+  const provider = resolveProviderId("deepseek");
+  const fixtures = [
+    { name: "Elapsed cooldown", deadline: "2000-01-01T00:00:00.000Z", expected: "HEALTHY" },
+    { name: "Elapsed epoch cooldown", deadline: "946684800000", expected: "HEALTHY" },
+    {
+      name: "Live cooldown",
+      deadline: new Date(Date.now() + 10 * 60_000).toISOString(),
+      expected: "RATE_LIMITED",
+    },
+    { name: "Unavailable without deadline", deadline: null, expected: "CONNECTION_BLOCKED" },
+    { name: "Invalid deadline", deadline: "invalid-date", expected: "CONNECTION_BLOCKED" },
+  ];
+
+  for (const [index, fixture] of fixtures.entries()) {
+    const connection = await providersDb.createProviderConnection({
+      provider,
+      name: fixture.name,
+      authType: "apikey",
+      apiKey: "fixture-only-" + index,
+      testStatus: "unavailable",
+      rateLimitedUntil: fixture.deadline,
+    });
+    await modelsDb.replaceSyncedAvailableModelsForConnection(provider, String(connection.id), [
+      { id: "deepseek-chat", name: "DeepSeek Chat" },
+    ]);
+  }
+
+  const res = await route.GET(await makeManagementSessionRequest(URL + "?provider=" + provider));
+  assert.equal(res.status, 200);
+
+  const body = await res.json();
+  const health = body.providers.find((entry: { provider: string }) => entry.provider === provider);
+  assert.ok(health, "the seeded provider must appear");
+  for (const fixture of fixtures) {
+    const connection = health.connections.find(
+      (entry: { connectionName: string }) => entry.connectionName === fixture.name
+    );
+    assert.ok(connection, fixture.name);
+    assert.equal(connection.state, fixture.expected, fixture.name);
+    assert.deepEqual(connection.models, [{ model: "deepseek-chat", state: fixture.expected }]);
+  }
+  assert.equal(body.summary.healthy, 2);
+  assert.equal(body.summary.rateLimited, 1);
+  assert.equal(body.summary.connectionBlocked, 2);
+});
