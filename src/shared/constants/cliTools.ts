@@ -541,8 +541,30 @@ aider --openai-api-base "{{baseUrl}}" --model "{{model}}"`,
     guideSteps: [
       { step: 1, title: "Install Cursor CLI", desc: "Download cursor binary from cursor.com" },
       { step: 2, title: "API Key", type: "apiKeySelector" },
-      { step: 3, title: "Base URL", value: "{{baseUrl}}", copyable: true },
-      { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 3,
+        title: "Use HTTP/1.1 for the agent stream",
+        desc: 'In ~/.cursor/cli-config.json add "network": { "useHttp1ForAgent": true } and keep your other settings (merge, do not replace the file). Without it the CLI opens the agent turn over HTTP/2 to a separate agent host, and only the control-plane calls reach OmniRoute.',
+      },
+      {
+        step: 4,
+        title: "Endpoint",
+        value: "http://localhost:20128/api/cursor-cli",
+        copyable: true,
+      },
+      { step: 5, title: "Select Model", type: "modelSelector" },
+    ],
+    codeBlock: {
+      language: "bash",
+      code: `export CURSOR_API_ENDPOINT="http://localhost:20128/api/cursor-cli"
+export CURSOR_API_KEY="{{apiKey}}"
+agent -p --trust "Reply with exactly OK"`,
+    },
+    notes: [
+      {
+        type: "info",
+        text: "The CLI endpoint is the OmniRoute root plus /api/cursor-cli, without /v1. Replace localhost:20128 with the address of your OmniRoute server. OmniRoute forwards the requests through a cursor-api connection, so create an OmniRoute API key and a cursor-api connection first (see docs/providers/CURSOR-API-KEY-AND-CLI.md).",
+      },
     ],
   },
 
