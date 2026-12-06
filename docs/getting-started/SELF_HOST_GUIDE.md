@@ -303,9 +303,9 @@ Or, with the full compose, pick a profile:
 
 - Check Redis is up: `docker inspect --format '{{.State.Health.Status}}' omniroute-redis`
 - Check app logs: `docker logs omniroute`
-- The healthcheck probes `/healthz` and allows a 20 s start period. A slow
-  first boot (cold migrations) can take longer — bump `start_period` in the
-  compose file if your disk is slow.
+- The healthcheck probes `/healthz` and allows a 180 s start period by default.
+  Increase `start_period` in the Compose file if the app logs show that database
+  migrations on the first boot take longer than 180 s on your host.
 
 </details>
 
