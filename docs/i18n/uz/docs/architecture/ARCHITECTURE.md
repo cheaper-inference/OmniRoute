@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Tillar:** 🇺🇸 [Inglizcha](./ARCHITECTURE.md) | 🇪🇹 [Amxarcha](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Arabcha](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Ozarbayjoncha](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bolgarcha](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Bengalcha](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosniyacha](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Chexcha](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Daniyacha](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Nemischa](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Yunoncha](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Ispancha](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Estoncha](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Forscha](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Fincha](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Fransuzcha](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Irlandcha](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gujaratiycha](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausacha](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Ibroniycha](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hindcha](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Xorvatcha](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Vengrcha](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Armancha](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indonezcha](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbocha](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italyancha](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Yaponcha](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Gruzincha](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Kxmercha](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Kannadacha](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Koreyscha](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Litovcha](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latishcha](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Malayalamcha](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Marathicha](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malaycha](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Mal’tacha](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Birmacha](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Nepalcha](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Niderlandcha](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norvegcha](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Odiya](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Panjobcha](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipincha](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polyakcha](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portugalcha (Portugaliya)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portugalcha (Braziliya)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Rumincha](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Ruscha](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Sinhalcha](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovakcha](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovencha](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Serbcha](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Shvedcha](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Suahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamilcha](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Telugucha](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Taycha](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Turkcha](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ukraincha](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urd ucha](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vyetnamcha](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorubacha](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Xitoycha (soddalashtirilgan)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Xitoycha (an’anaviy)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Oxirgi yangilanish: 2026-06-28_
+## Ijrochi xulosa
 
-## Kirish; qisqa Umumiy ma'lumot
+OmniRoute Next.js asosida qurilgan mahalliy AI marshrutlash shlyuzi va boshqaruv panelidir.
+U yagona OpenAI bilan mos keluvchi (`/v1/*`) endpointni taqdim etadi hamda trafikni tarjima, zaxira yo‘naltirish, tokenni yangilash va foydalanishni kuzatish imkoniyatlari bilan bir nechta yuqori oqim provayderlari bo‘ylab yo‘naltiradi.
 
-OmniRoute - Next.js-da qurilgan mahalliy AI marshrutlash shlyuzi va asboblar paneli. U yagona OpenAI-ga mos keladigan so'nggi nuqtani (`/v1/*`) taqdim etadi va tarjima, qaytarish, tokenni yangilash va foydalanishni kuzatish bilan bir nechta yuqori oqim provayderlari bo'ylab trafikni yo'naltiradi.
+Asosiy imkoniyatlar:
 
-Asosiy qobiliyatlar:
-
-- CLI/tools uchun OpenAI-mos API yuzasi (403 ta provayder, 159 ta ijrochi modul)
-- provayder formatlari bo'ylab Request/response tarjimasi
-- Model kombinatsiyasi (ko'p modelli ketma-ketlik)
-- Strukturaviy kombinatsiyalangan qadamlar (`provider + model + connection`) `compositeTiers` tomonidan ish vaqti tartibi
-- Hisob darajasidagi zaxira (har bir provayder uchun bir nechta hisob)
-- Asosiy chat yoʻlida kvotadan oldingi parvoz va kvotadan xabardor P2C hisobini tanlash
-- OAuth + API-kalit provayderi ulanishini boshqarish (27 OAuth provayder moduli)
-- `/v1/embeddings` orqali oʻrnatish yaratish (18 ta provayder)
-- `/v1/images/generations` orqali tasvir yaratish (10 + provayder, 20 + model)
-- `/v1/audio/transcriptions` orqali audio transkripsiya (18 ta provayder)
-- `/v1/audio/speech` orqali matndan nutqqa (24 ta o'rnatilgan provayder)
-- `/v1/videos/generations` orqali video yaratish (ComfyUI + SD WebUI)
-- `/v1/music/generations` (ComfyUI) orqali musiqa yaratish
+- CLI vositalari uchun OpenAI bilan mos keluvchi API yuzasi (412 ta provayder, 159 ta executor moduli)
+- Provayder formatlari bo‘ylab so‘rov/javob tarjimasi
+- Modellar kombinatsiyasi bo‘yicha zaxira yo‘naltirish (ko‘p modelli ketma-ketlik)
+- Strukturaviy kombinatsiya bosqichlari (`provider + model + connection`), `compositeTiers` orqali bajarilish vaqtida tartiblash
+- Hisob darajasidagi zaxira yo‘naltirish (har bir provayder uchun bir nechta hisob)
+- Asosiy chat yo‘lida kvotani oldindan tekshirish va kvotani hisobga oluvchi P2C hisob tanlovi
+- OAuth va API kalitli provayder ulanishlarini boshqarish (27 ta OAuth provayder moduli)
+- `/v1/embeddings` orqali embedding generatsiyasi (18 ta provayder)
+- `/v1/images/generations` orqali tasvir generatsiyasi (10+ ta provayder, 20+ ta model)
+- `/v1/audio/transcriptions` orqali audio transkripsiyasi (18 ta provayder)
+- `/v1/audio/speech` orqali matnni nutqqa aylantirish (24 ta ichki provayder)
+- `/v1/videos/generations` orqali video generatsiyasi (ComfyUI + SD WebUI)
+- `/v1/music/generations` orqali musiqa generatsiyasi (ComfyUI)
 - `/v1/search` orqali veb-qidiruv (20 ta provayder)
-- `/v1/moderations` orqali moderatsiyalar
-- `/v1/rerank` orqali qayta tartiblash
-- Fikrlash modellari uchun tegni tahlil qilish (`<think>...</think>`) haqida o'ylang
-- Qattiq OpenAI SDK muvofiqligi uchun javob sanitarizatsiyasi
-- Provayderlararo muvofiqligi uchun rolni normallashtirish (ishlab chiquvchi → tizimi, tizim → foydalanuvchisi)
-- Strukturaviy chiqish konvertatsiyasi (json_schema → Gemini responseSchema)
-- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar, narxlar uchun mahalliy barqarorlik (122 DB moduli)
-- Usage/cost kuzatuvi va so'rovlar jurnali
-- multi-device/state sinxronlash uchun ixtiyoriy bulutli sinxronlash
-- API kirishni boshqarish uchun IP allowlist/blocklist
-- Fikrlash byudjetini boshqarish (passthrough/auto/custom/adaptive)
-- Global tizim tezkor in'ektsiya
-- Seansni kuzatish va barmoq izlari
-- Provayderga xos profillar bilan har bir hisob uchun kengaytirilgan tarif chegarasi
-- Provayderning chidamliligi uchun o'chirgich namunasi
-- Muteks qulflash bilan momaqaldiroqqa qarshi poda himoyasi
-- Imzoga asoslangan so'rovni deuplikatsiya keshi
-- Domen qatlami: xarajat qoidalari, zaxira siyosati, blokirovka siyosati
-- Kontekst relayi: hisob aylanishining uzluksizligi uchun sessiyani topshirish xulosalari
-- Domen holatining barqarorligi (qaytarilishlar, byudjetlar, blokirovkalar, o'chirgichlar uchun SQLite yozish keshi)
-- Markazlashtirilgan soʻrovni baholash uchun siyosat mexanizmi (lokaut → byudjeti → zaxirasi)
-- p50/p95/p99 kechikish yig‘indisi bilan telemetriyani so‘rang
-- `combo_execution_key` / `combo_step_id` orqali birlashtirilgan maqsadli telemetriya va tarixiy kombinatsiyalangan maqsadli sog'liq
-- Oxir-oqibat kuzatish uchun korrelyatsiya ID (X-Request-Id).
-- Har bir API kaliti uchun rad etish bilan muvofiqlik auditi jurnali
-- LLM sifatini ta'minlash uchun asosni baholash
-- Haqiqiy vaqtda provayderning elektron to'xtatuvchisi holatiga ega sog'liqni saqlash paneli
-- 3 ta transportga ega MCP Server (110 ta asbob) (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) ko'nikmalar va vazifalarning hayot aylanishiga ega
-- Xotira tizimi (ekstraktsiya, in'ektsiya, qidirish, umumlashtirish)
-- Ko'nikmalar tizimi (ro'yxatga olish kitobi, ijrochi, sandbox, o'rnatilgan ko'nikmalar)
-- sertifikat boshqaruvi va DNS bilan ishlash bilan MITM proksi
-- Tezkor in'ektsiya himoyasi o'rta dasturi
-- Caveman, RTK, stacked pipelines, siqish kombinatsiyalari, til paketlari va tahlillar bilan tezkor siqish quvur liniyasi
-- ACP (Agent Communication Protocol) registri
-- Modulli OAuth provayderlari ( `src/lib/oauth/providers/` ostida 22 ta individual modul)
-- Uninstall/full-uninstall skriptlari
-- OAuth muhitini ta'mirlash harakati
-- OpenAI-ga mos keladigan WS mijozlari uchun WebSocket ko'prigi (`/v1/ws`)
-- Sinxronlash tokenini boshqarish (issue/revoke, ETag versiyasidagi konfiguratsiya paketini yuklab olish)
-- GLM Thinking (`glmt`) birinchi darajali provayder oldindan o'rnatilgan
-- Gibrid tokenlarni hisoblash (provayder tomonidagi `/messages/count_tokens` hisob-kitoblarni qaytarish bilan)
-- Model taxallusni avtomatik ekish (boshlang‘ichda 30 + o‘zaro proksi dialektini normallashtirish)
-- SSRF himoyasi, shaxsiy URL blokirovkasi va sozlanishi mumkin bo'lgan qayta urinish bilan xavfsiz chiqish
-- Sozlanishi mumkin bo'lgan `requestRetry` va `maxRetryIntervalSec` bilan sovish vaqtini hisobga olgan holda chat qayta uriladi
-- Ishga tushganda Zod bilan ish vaqti muhitini tekshirish
-- Sahifalar, provayder CRUD hodisalari va SSRF tomonidan bloklangan tekshirish jurnali bilan muvofiqlik auditi v2.
+- `/v1/moderations` orqali moderatsiya
+- `/v1/rerank` orqali qayta reytinglash
+- Fikrlovchi modellar uchun think teglari (`<think>...</think>`)ni tahlil qilish
+- OpenAI SDK bilan qat’iy moslik uchun javoblarni sanitizatsiya qilish
+- Provayderlararo moslik uchun rollarni normallashtirish (developer→system, system→user)
+- Strukturaviy chiqishni o‘zgartirish (json_schema → Gemini responseSchema)
+- Provayderlar, kalitlar, taxalluslar, kombinatsiyalar, sozlamalar va narxlar uchun mahalliy saqlash (122 ta DB moduli)
+- Foydalanish/xarajatlarni kuzatish va so‘rovlarni qayd etish
+- Ko‘p qurilma/holat sinxronizatsiyasi uchun ixtiyoriy bulutli sinxronizatsiya
+- API kirishini boshqarish uchun IP ruxsat berilganlar/qora ro‘yxati
+- Fikrlash budjetini boshqarish (passthrough/auto/custom/adaptive)
+- Global tizim promptini kiritish
+- Seanslarni kuzatish va fingerprinting
+- Provayderga xos profillar bilan har bir hisob uchun kuchaytirilgan tezlikni cheklash
+- Provayder barqarorligi uchun circuit breaker andozasi
+- Mutex blokirovkalash orqali bir vaqtda haddan tashqari ko‘p so‘rov yuborilishidan himoyalanish
+- Imzoga asoslangan so‘rovlarni takroriy bajarishni oldini oluvchi kesh
+- Domen qatlami: xarajat qoidalari, zaxira yo‘naltirish siyosati, bloklash siyosati
+- Context Relay: hisoblarni aylantirish uzluksizligi uchun seans topshirish xulosalari
+- Domen holatini saqlash (zaxira yo‘naltirishlar, budjetlar, bloklashlar va circuit breakerlar uchun SQLite write-through keshi)
+- So‘rovlarni markazlashgan baholash uchun siyosat mexanizmi (bloklash → budjet → zaxira yo‘naltirish)
+- p50/p95/p99 kechikishlarini jamlovchi so‘rov telemetriyasi
+- `combo_execution_key` / `combo_step_id` orqali kombinatsiya maqsadi telemetriyasi va tarixiy kombinatsiya maqsadi holati
+- Yakuniydan-yakunigacha kuzatish uchun korrelyatsiya identifikatori (X-Request-Id)
+- Har bir API kaliti uchun o‘chirib qo‘yish imkoniyati mavjud muvofiqlik auditi jurnali
+- LLM sifatini ta’minlash uchun baholash freymvorki
+- Provayderlarning real vaqt rejimidagi circuit breaker holatiga ega sog‘liq paneli
+- MCP Server (110 ta vosita) va 3 ta transport (stdio/SSE/Streamable HTTP)
+- Ko‘nikmalar va topshiriq hayotiy sikliga ega A2A Server (JSON-RPC 2.0 + SSE)
+- Xotira tizimi (ajratib olish, kiritish, qidirib topish, xulosa qilish)
+- Ko‘nikmalar tizimi (reyestr, bajaruvchi, sandbox, ichki ko‘nikmalar)
+- Sertifikatlarni boshqarish va DNS bilan ishlashga ega MITM proksi
+- Prompt injectiondan himoyalovchi middleware
+- Caveman, RTK, stekli pipeline’lar, siqish kombinatsiyalari, til paketlari va analitikaga ega prompt siqish pipeline’i
+- ACP (Agent Communication Protocol) reyestri
+- Modulli OAuth provayderlari (`src/lib/oauth/providers/` ostidagi 22 ta alohida modul)
+- O‘chirish/to‘liq o‘chirish skriptlari
+- OAuth muhitini tiklash amali
+- OpenAI bilan mos WS mijozlari uchun WebSocket ko‘prigi (`/v1/ws`)
+- Sinxronizatsiya tokenlarini boshqarish (berish/bekor qilish, ETag-versiyalangan konfiguratsiya to‘plamini yuklab olish)
+- Birinchi darajali provayder preset’i sifatida GLM Thinking (`glmt`)
+- Gibrid token sanash (provayder tomonidagi `/messages/count_tokens`, baholashga asoslangan zaxira bilan)
+- Model taxalluslarini avtomatik boshlang‘ich to‘ldirish (ishga tushishda 30+ ta proksiaro dialekt normallashtirilishi)
+- SSRF himoyasi, shaxsiy URL’larni bloklash va sozlanadigan qayta urinishga ega xavfsiz tashqi fetch
+- Sozlanadigan `requestRetry` va `maxRetryIntervalSec` bilan cooldownni hisobga oluvchi chat qayta urinishlari
+- Ishga tushishda Zod bilan bajariladigan muhitni tekshirish
+- Sahifalash, provayder CRUD hodisalari va SSRF bloklanganini tekshirish qaydlariga ega muvofiqlik auditi v2
 
-Asosiy ish vaqti modeli:
+Asosiy ishga tushirish modeli:
 
-- `src/app/api/*` ostidagi Next.js ilova marshrutlari asboblar paneli APIs va APIs mosligini amalga oshiradi
-- `src/sse/*` + `open-sse/*` -dagi umumiy SSE/routing yadrosi provayderning bajarilishi, tarjimasi, strimingi, qaytarilishi va foydalanishini boshqaradi.
+- `src/app/api/*` ostidagi Next.js ilova route’lari boshqaruv paneli API’lari va moslik API’larini amalga oshiradi
+- `src/sse/*` + `open-sse/*` ichidagi umumiy SSE/marshrutlash yadrosi provayderlarni bajarish, tarjima, oqim uzatish, zaxira yo‘naltirish va foydalanishni boshqaradi
 
 ## Maʼlumotnoma diagrammalari
 
@@ -512,12 +511,13 @@ Domen holati maʼlumotlar bazasi (SQLite):
 - WebSocket ulanishni boshlash autentifikatsiyasi: `src/lib/ws/handshake.ts` — WS yangilash soʻrovlarini API kaliti yoki sessiya cookie fayli orqali tekshiradi
 - Jonli boshqaruv paneli WebSocket autentifikatsiyasi: `src/server/ws/liveServer.ts` — sidecar (`LIVE_WS_PORT` porti) boshqaruv paneli sessiya cookie faylini yoki boshqaruv qamroviga (`manage`/`admin`) ega Bearer API kalitini qabul qiladi; faqat inferensiya uchun moʻljallangan kalitlar rad etiladi. Uning ichki `POST /__omniroute_event` nashr etuvchi endpointi loopback tugunlarini faqat proksi-oʻtish sarlavhasi (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) mavjud boʻlmaganda qabul qiladi
 
-## 5) Bulut bilan sinxronlash
+## 5) Bulut sinxronizatsiyasi
 
-- Rejalashtiruvchini ishga tushirish: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Rejalashtirgichni ishga tushirish: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Davriy vazifa: `src/shared/services/cloudSyncScheduler.ts`
 - Davriy vazifa: `src/shared/services/modelSyncScheduler.ts`
-- Boshqaruv marshruti: `src/app/api/sync/cloud/route.ts`
+- Davriy vazifa (har bir ulanish uchun alohida yoqiladi): `src/shared/services/modelHealthCheckScheduler.ts` — ulanish modellarini sinaydi, ishlamaydiganlarini avtomatik yashiradi va faqat o‘zi yashirganlarini qayta tiklaydi (`src/lib/db/modelHealthAutoHidden.ts`)
+- Boshqaruv yo‘li: `src/app/api/sync/cloud/route.ts`
 
 ## Soʻrovning hayot sikli (`/v1/chat/completions`)
 

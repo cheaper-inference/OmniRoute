@@ -7295,7 +7295,7 @@
     "vertexCredentialLabel": "API Key o Service Account JSON",
     "vertexCredentialOptionalLabel": "kredensyal ng vertex (opsyonal)",
     "vertexAdcCredentialHint": "Iwanang blangko upang magamit ang Mga Default na Kredensyal ng Application sa OmniRoute server. Nangunguna ang isang ibinigay na kredensyal.",
-    "vertexProjectIdLabel": "Google Cloud project ID",
+    "vertexProjectIdLabel": "Project ID ng Google Cloud",
     "vertexProjectIdHint": "Para sa ADC, iwanang blangko upang magamit ang na-configure na proyekto ng server o ang proyektong ibinigay ng Google Cloud.",
     "vertexCredentialHint": "Ginagamit ng mga API key ang curated project catalog. Nagbibigay-daan ang Service Account JSON sa live na pagtuklas sa Model Garden.",
     "vertexServiceAccountPlaceholder": "I-paste ang isang API key, Service Account JSON ('{\"type\":\"service_account\",\"project_id\":\"…\",\"client_email\":\"…\",\"private_key\":\"…\"}'), o OAuth access token",

@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Lugha:** 🇺🇸 [Kiingereza](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-_Ilisasishwa mara ya mwisho: 2026-06-28_
+## Muhtasari wa Kiutendaji
 
-## Muhtasari wa Mtendaji
+OmniRoute ni lango la ndani la uelekezaji wa AI na dashibodi lililojengwa kwa Next.js.  
+Hutoa endpoint moja inayoendana na OpenAI (`/v1/*`) na huelekeza trafiki kwenye watoa huduma wengi wa juu kwa tafsiri, fallback, uonyeshaji upya wa tokeni, na ufuatiliaji wa matumizi.
 
-OmniRoute ni lango la ndani AI la uelekezaji na dashibodi iliyojengwa juu ya Next.js. Inatoa sehemu moja ya mwisho inayooana na OpenAI (`/v1/*`) na trafiki ya njia katika watoa huduma wengi wa juu kwa tafsiri, njia mbadala, kuonyesha upya ishara na ufuatiliaji wa matumizi.
+Uwezo mkuu:
 
-Uwezo wa msingi:
-
-- Uso wa API unaoendana na OpenAI kwa CLI/tools (watoa huduma 403, moduli 159 za watekelezaji)
-- Request/response tafsiri katika miundo ya mtoaji
-- Mfano mbadala wa mseto (mfuatano wa miundo mingi)
-- Hatua za mchanganyiko zilizoundwa (`provider + model + connection`) na kuagiza wakati wa kukimbia na `compositeTiers`
-- Urejeshaji wa kiwango cha akaunti (akaunti nyingi kwa kila mtoaji)
-- Kiasi cha malipo ya awali na uteuzi wa akaunti ya P2C inayofahamu kiasi katika njia kuu ya gumzo
-- OAuth + usimamizi wa muunganisho wa mtoa huduma muhimu wa API (moduli 27 za watoa huduma OAuth )
-- Uzalishaji wa kupachika kupitia `/v1/embeddings` (watoa huduma 18)
-- Uzalishaji wa picha kupitia `/v1/images/generations` (watoa huduma + 10, miundo 20 + )
+- Kiolesura cha API kinachoendana na OpenAI kwa CLI/zana (watoa huduma 412, moduli 159 za vitekelezaji)
+- Tafsiri ya maombi/majibu kati ya miundo ya watoa huduma
+- Fallback ya mchanganyiko wa modeli (mfuatano wa modeli nyingi)
+- Hatua za mchanganyiko zilizopangwa (`provider + model + connection`) zenye mpangilio wa wakati wa utekelezaji kupitia `compositeTiers`
+- Fallback ya kiwango cha akaunti (akaunti nyingi kwa kila mtoa huduma)
+- Ukaguzi wa quota kabla ya ombi na uteuzi wa akaunti wa P2C unaozingatia quota katika njia kuu ya mazungumzo
+- Usimamizi wa miunganisho ya watoa huduma ya OAuth + API key (moduli 27 za watoa huduma wa OAuth)
+- Uzalishaji wa embedding kupitia `/v1/embeddings` (watoa huduma 18)
+- Uzalishaji wa picha kupitia `/v1/images/generations` (watoa huduma 10+, modeli 20+)
 - Unukuzi wa sauti kupitia `/v1/audio/transcriptions` (watoa huduma 18)
-- Maandishi-kwa-hotuba kupitia `/v1/audio/speech` (watoa huduma 24 waliojengewa ndani)
+- Kubadilisha maandishi kuwa sauti kupitia `/v1/audio/speech` (watoa huduma 24 waliojengewa ndani)
 - Uzalishaji wa video kupitia `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Kizazi cha muziki kupitia `/v1/music/generations` (ComfyUI)
+- Uzalishaji wa muziki kupitia `/v1/music/generations` (ComfyUI)
 - Utafutaji wa wavuti kupitia `/v1/search` (watoa huduma 20)
-- Udhibiti kupitia `/v1/moderations`
-- Kuweka upya nafasi kupitia `/v1/rerank`
-- Fikiria uchanganuzi wa lebo (`<think>...</think>`) kwa mifano ya hoja
-- Usafishaji wa majibu kwa utangamano madhubuti wa OpenAI SDK
-- Urekebishaji wa jukumu (mfumo wa → wa msanidi, mtumiaji wa → wa mfumo) kwa utangamano wa mtoaji mtambuka
+- Udhibiti wa maudhui kupitia `/v1/moderations`
+- Upangaji upya kupitia `/v1/rerank`
+- Uchanganuzi wa tagi za fikra (`<think>...</think>`) kwa modeli za reasoning
+- Usafishaji wa majibu kwa uoanifu mkali na OpenAI SDK
+- Usawazishaji wa majukumu (developer→system, system→user) kwa uoanifu kati ya watoa huduma
 - Ubadilishaji wa matokeo yaliyopangwa (json_schema → Gemini responseSchema)
-- Uvumilivu wa ndani kwa watoa huduma, funguo, lakabu, mchanganyiko, mipangilio, bei (moduli 122 DB )
-- Usage/cost kufuatilia na kuomba ukataji miti
-- Usawazishaji wa hiari wa wingu kwa ulandanishi multi-device/state
-- IP allowlist/blocklist kwa udhibiti wa ufikiaji API
-- Kufikiria usimamizi wa bajeti (passthrough/auto/custom/adaptive)
-- Sindano ya haraka ya mfumo wa kimataifa
-- Ufuatiliaji wa kipindi na alama za vidole
-- Uzuiaji wa viwango ulioimarishwa kwa kila akaunti kwa kutumia wasifu mahususi wa mtoaji
-- Mchoro wa kivunja mzunguko wa ustahimilivu wa mtoa huduma
-- Ulinzi wa kundi dhidi ya ngurumo na kufuli bubu
-- Akiba ya upunguzaji wa ombi kulingana na saini
-- Safu ya kikoa: sheria za gharama, sera mbadala, sera ya kufunga nje
-- Upeanaji wa Muktadha: muhtasari wa kukabidhiwa kwa kipindi kwa mwendelezo wa mzunguko wa akaunti
-- Udumifu wa hali ya kikoa (SQLite kuandika kupitia akiba ya makosa, bajeti, kufunga nje, vivunja saketi)
-- Injini ya sera ya tathmini ya ombi la kati (kuzuia → bajeti → kurudi nyuma)
-- Omba telemetry kwa p50/p95/p99 latency aggregation
-- Telemetry lengwa la mchanganyiko na afya inayolengwa ya kihistoria kupitia `combo_execution_key` / `combo_step_id`
-- Uwiano ID (X-Ombi-Id) kwa ufuatiliaji wa mwisho hadi mwisho
-- Uwekaji kumbukumbu wa ukaguzi wa kufuata kwa kuchagua kutoka kwa kila kitufe cha API
-- Mfumo wa Eval wa uhakikisho wa ubora LLM
-- Dashibodi ya afya iliyo na hali ya kivunja saketi ya mtoa huduma wa wakati halisi
-- Seva MCP (zana 110) yenye usafiri 3 (stdio/SSE/Streamable HTTP)
-- Seva ya A2A (JSON-RPC 2.0 + SSE) yenye ujuzi na mzunguko wa maisha ya kazi
-- Mfumo wa kumbukumbu (uchimbaji, sindano, kurejesha, muhtasari)
-- Mfumo wa ujuzi (msajili, mtekelezaji, sanduku la mchanga, ujuzi uliojengwa ndani)
-- wakala wa MITM na usimamizi wa cheti na utunzaji DNS
-- Chombo cha kati cha kuzuia sindano
-- Bomba la ukandamizaji wa haraka na Caveman, RTK, mabomba yaliyopangwa, mchanganyiko wa mbano, pakiti za lugha na uchanganuzi
-- ACP (Itifaki ya Mawasiliano ya Wakala) sajili
-- Watoa huduma OAuth za msimu (moduli 22 za mtu binafsi chini ya `src/lib/oauth/providers/`)
-- hati Uninstall/full-uninstall
-- OAuth hatua ya ukarabati wa mazingira
-- daraja la WebSocket kwa wateja wa WS wanaolingana na OpenAI (`/v1/ws`)
-- Udhibiti wa tokeni wa kusawazisha (issue/revoke, upakuaji wa kifungu cha usanidi kilichotolewa na ETag)
-- GLM Kufikiri (`glmt`) mpangilio wa awali wa mtoaji wa daraja la kwanza
-- Kuhesabu tokeni mseto ( `/messages/count_tokens` ya upande wa mtoaji na ukadiriaji wa kurudi nyuma)
-- Kielelezo cha lakabu la upandaji mbegu kiotomatiki (urekebishaji wa lahaja ya wakala 30 + wakati wa kuanza)
-- Uletaji salama wa kwenda nje na walinzi SSRF, uzuiaji wa URL binafsi, na ujaribu tena unaoweza kusanidiwa.
-- Gumzo la kufahamu hali tulivu hujaribu tena kwa `requestRetry` na `maxRetryIntervalSec` zinazoweza kusanidiwa
-- Uthibitishaji wa mazingira wa wakati wa utekelezaji na Zod wakati wa kuanza
-- Ukaguzi wa utiifu v2 na utaftaji, matukio ya mtoaji CRUD, na ukataji wa uthibitishaji uliozuiwa na SSRF.
+- Uhifadhi wa ndani wa watoa huduma, funguo, lakabu, michanganyiko, mipangilio, bei (moduli 122 za DB)
+- Ufuatiliaji wa matumizi/gharama na uwekaji wa kumbukumbu za maombi
+- Usawazishaji wa hiari wa wingu kwa usawazishaji wa vifaa/ hali
+- Orodha ya kuruhusu/kuzuia IP kwa udhibiti wa ufikiaji wa API
+- Usimamizi wa bajeti ya kufikiri (passthrough/auto/custom/adaptive)
+- Uingizaji wa prompt ya mfumo ya kimataifa
+- Ufuatiliaji na utambuzi wa vidia
+- Uzuiaji wa kasi ulioimarishwa kwa kila akaunti wenye wasifu maalum wa mtoa huduma
+- Muundo wa circuit breaker kwa ustahimilivu wa mtoa huduma
+- Ulinzi dhidi ya msongamano wa maombi kwa kufuli ya mutex
+- Akiba ya kuondoa marudio ya maombi kwa msingi wa saini
+- Tabaka la kikoa: sheria za gharama, sera ya fallback, sera ya kufungia
+- Context Relay: muhtasari wa makabidhiano ya vipindi kwa mwendelezo wa mzunguko wa akaunti
+- Uhifadhi wa hali ya kikoa (akiba ya SQLite ya write-through kwa fallback, bajeti, hali za kufungia, na circuit breaker)
+- Injini ya sera kwa tathmini ya maombi iliyoratibiwa katikati (kufungia → bajeti → fallback)
+- Telemetria ya maombi yenye ujumlishaji wa muda wa kusubiri wa p50/p95/p99
+- Telemetria ya walengwa wa mchanganyiko na afya ya kihistoria ya walengwa wa mchanganyiko kupitia `combo_execution_key` / `combo_step_id`
+- Kitambulisho cha uwiano (X-Request-Id) kwa ufuatiliaji wa mwisho hadi mwisho
+- Uwekaji wa kumbukumbu za ukaguzi wa uzingatiaji wenye chaguo la kujiondoa kwa kila API key
+- Mfumo wa tathmini kwa uhakikisho wa ubora wa LLM
+- Dashibodi ya afya yenye hali ya wakati halisi ya circuit breaker ya watoa huduma
+- Seva ya MCP (zana 110) yenye usafirishaji 3 (stdio/SSE/Streamable HTTP)
+- Seva ya A2A (JSON-RPC 2.0 + SSE) yenye ujuzi na mzunguko wa maisha wa kazi
+- Mfumo wa kumbukumbu (uchimbaji, uingizaji, urejeshaji, ufupishaji)
+- Mfumo wa ujuzi (usajili, vitekelezaji, sandbox, ujuzi uliojengewa ndani)
+- Proksi ya MITM yenye usimamizi wa vyeti na ushughulikiaji wa DNS
+- Middleware ya kulinda dhidi ya sindano ya prompt
+- Bomba la kubana prompt lenye Caveman, RTK, mabomba yaliyopangwa kwa safu, michanganyiko ya kubana, vifurushi vya lugha, na uchanganuzi
+- Usajili wa ACP (Itifaki ya Mawasiliano ya Wakala)
+- Watoa huduma wa OAuth wa moduli (moduli 22 binafsi chini ya `src/lib/oauth/providers/`)
+- Script za kuondoa/usakinishaji kamili wa kuondoa
+- Kitendo cha kurekebisha mazingira ya OAuth
+- Daraja la WebSocket kwa wateja wa WS wanaoendana na OpenAI (`/v1/ws`)
+- Usimamizi wa tokeni za usawazishaji (kutoa/kubatilisha, upakuaji wa kifurushi cha usanidi chenye matoleo ya ETag)
+- Preseti ya mtoa huduma wa GLM Thinking (`glmt`) iliyopewa kipaumbele cha kwanza
+- Uhesabuji mseto wa tokeni (`/messages/count_tokens` wa upande wa mtoa huduma wenye fallback ya makadirio)
+- Ujazaji wa kiotomatiki wa lakabu za modeli (usanifishaji wa lahaja 30+ kati ya proksi wakati wa kuanzisha)
+- Fetch salama ya nje yenye ulinzi wa SSRF, uzuiaji wa URL za faragha, na retry inayoweza kusanidiwa
+- Majaribio ya mazungumzo yanayozingatia cooldown yenye `requestRetry` na `maxRetryIntervalSec` zinazoweza kusanidiwa
+- Uthibitishaji wa mazingira ya wakati wa utekelezaji kwa Zod wakati wa kuanzisha
+- Toleo la 2 la ukaguzi wa uzingatiaji lenye pagination, matukio ya CRUD ya mtoa huduma, na uwekaji wa kumbukumbu za uthibitishaji uliozuiwa na SSRF
 
-Muundo msingi wa wakati wa utekelezaji:
+Muundo mkuu wa wakati wa utekelezaji:
 
-- njia za programu Next.js chini ya `src/app/api/*` hutekeleza dashibodi APIs na utangamano APIs
-- Msingi wa SSE/routing ulioshirikiwa katika `src/sse/*` + `open-sse/*` hushughulikia utekelezaji wa mtoaji, tafsiri, utiririshaji, urejeshaji nyuma na matumizi.
+- Njia za programu za Next.js chini ya `src/app/api/*` hutekeleza API za dashibodi na API za uoanifu
+- Kiini cha pamoja cha SSE/uelekezaji katika `src/sse/*` + `open-sse/*` hushughulikia utekelezaji wa mtoa huduma, tafsiri, utiririshaji, fallback, na matumizi
 
 ## Michoro ya Marejeleo
 
@@ -511,11 +510,12 @@ DB ya Hali ya Kikoa (SQLite):
 - Uthibitishaji wa kuanzisha muunganisho wa WebSocket: `src/lib/ws/handshake.ts` — huthibitisha maombi ya uboreshaji wa WS kupitia ufunguo wa API au kidakuzi cha kipindi
 - Uthibitishaji wa WebSocket ya dashibodi ya moja kwa moja: `src/server/ws/liveServer.ts` — huduma saidizi (mlango `LIVE_WS_PORT`) hukubali kidakuzi cha kipindi cha dashibodi au ufunguo wa API wa Bearer wenye wigo wa usimamizi (`manage`/`admin`); funguo za uinferensi pekee hukataliwa. Ncha yake ya ndani ya uchapishaji ya `POST /__omniroute_event` hukubali wenza wa loopback pekee wakati hakuna kichwa cha mpito wa proksi (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Ulandanishi wa Wingu
+## 5) Usawazishaji wa Wingu
 
 - Uanzishaji wa kipanga ratiba: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Jukumu la mara kwa mara: `src/shared/services/cloudSyncScheduler.ts`
-- Jukumu la mara kwa mara: `src/shared/services/modelSyncScheduler.ts`
+- Kazi ya mara kwa mara: `src/shared/services/cloudSyncScheduler.ts`
+- Kazi ya mara kwa mara: `src/shared/services/modelSyncScheduler.ts`
+- Kazi ya mara kwa mara (huwezeshwa kwa hiari kwa kila muunganisho): `src/shared/services/modelHealthCheckScheduler.ts` — hujaribu miundo ya muunganisho, huficha kiotomatiki ile inayoshindwa na kurejesha tu ile iliyoficha yenyewe (`src/lib/db/modelHealthAutoHidden.ts`)
 - Njia ya udhibiti: `src/app/api/sync/cloud/route.ts`
 
 ## Mzunguko wa Maisha wa Ombi (`/v1/chat/completions`)

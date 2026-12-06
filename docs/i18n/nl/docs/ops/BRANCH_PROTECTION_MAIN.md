@@ -4,10 +4,10 @@
 
 ---
 
-Actie door eigenaar. Pas toe via Instellingen → Branches → Regel toevoegen, of:
+Eigenaar actie. Toepassen via Instellingen → Vestigingen → Regel toevoegen, of:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Verhoogt de Scorecard-score voor Branch-Protection vanaf 0. Met `enforce_admins:false` blijft de bestaande
-forward-merge-flow werkbaar; stel dit in op `true` zodra alles stabiel is.
+Verhoogt de Scorecard Branch-Protection van 0. `enforce_admins:false` houdt de bestaande voorwaartse samenvoegstroom werkbaar; vastdraaien tot `true` zodra het stabiel is.
