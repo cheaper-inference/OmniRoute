@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { deriveConfigFromRegistryModelsUrl } from "@/app/api/providers/[id]/models/discoveryConfig.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 
 import { getProviderModels } from "../../open-sse/config/providerModels.ts";
+import { REGISTRY } from "../../open-sse/config/providerRegistry.ts";
 import { getExecutor, hasSpecializedExecutor } from "../../open-sse/executors/index.ts";
 import { normalizeExecutorResult } from "../../open-sse/handlers/chatCore/upstreamTimeouts.ts";
 import {
@@ -72,6 +74,18 @@ test("W10 registers Inferbase's specialized executor and only the documented Aut
 test("W10 leaves Inferbase out of the free catalog after the documented allowance changed", () => {
   assertCatalogWave([PROVIDER], WAVE);
   assertContributionsMatch([PROVIDER], WAVE);
+});
+
+test("Inferbase lists Auto from the public model endpoint and validates keys using a protected endpoint", () => {
+  const discovery = deriveConfigFromRegistryModelsUrl(PROVIDER);
+  assert.ok(discovery);
+  assert.equal(discovery.url, `${API_ROOT}/models`);
+  const auto = { id: "auto", name: "Inferbase Auto" };
+  assert.deepEqual(discovery.parseResponse({ data: [auto, { id: "other-model" }, null] }), [auto]);
+  assert.equal(
+    REGISTRY[PROVIDER].testKeyModelsUrl,
+    "https://api.inferbase.ai/api/v1/inference/credits"
+  );
 });
 
 test("Inferbase sends Auto chat requests with Bearer authentication", async (t) => {

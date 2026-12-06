@@ -148,6 +148,7 @@ export const AGGREGATOR_PROVIDER_IDS = new Set([
   "shengsuanyun",
   "aihubmix",
   "infron",
+  "inferbase",
   "openrouter",
   "synthetic",
   "kilo-gateway",

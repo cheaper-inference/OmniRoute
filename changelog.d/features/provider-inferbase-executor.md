@@ -1,0 +1,1 @@
+Integrate Inferbase with API-key authentication, its `auto` routing model, and sanitized billing-limit errors. The documented allowance is 50 managed requests per day, so this integration adds no free-catalog quota under the current Radar plan.
