@@ -9,6 +9,8 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "stream-handler-tru
 const { createPassthroughStreamWithLogger } = await import("../../open-sse/utils/stream.ts");
 const { pipeWithDisconnect, createStreamController } =
   await import("../../open-sse/utils/streamHandler.ts");
+const { createClaudeOpenBlockTracker } =
+  await import("../../open-sse/utils/streamClaudeOpenBlocks.ts");
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 
 const frame = (type: string, payload: object) =>
@@ -105,4 +107,88 @@ test("a cut after the last block was closed adds no extra content_block_stop", a
     events.find((event) => event.type === "message_delta")?.data.delta?.stop_reason,
     "max_tokens"
   );
+});
+
+type StreamEvent = {
+  type: string;
+  data: { index?: number; delta?: { stop_reason?: string } };
+};
+
+/** Gateway stops appended in one run immediately before message_delta. */
+function synthesizedStops(events: StreamEvent[]): number[] {
+  const delta = events.findIndex((event) => event.type === "message_delta");
+  assert.ok(delta > 0, `no message_delta: ${events.map((event) => event.type).join(",")}`);
+  const stops: number[] = [];
+  for (let i = delta - 1; i >= 0; i--) {
+    if (events[i].type !== "content_block_stop") break;
+    const index = events[i].data.index;
+    assert.equal(typeof index, "number");
+    stops.push(index as number);
+  }
+  assert.ok(stops.length > 0, "no synthesized content_block_stop before message_delta");
+  return stops.reverse();
+}
+
+const infinityStart =
+  'event: content_block_start\ndata: {"type":"content_block_start","index":1e309,"content_block":{"type":"text","text":""}}\n\n';
+const stringIndexStart =
+  'event: content_block_start\ndata: {"type":"content_block_start","index":"9","content_block":{"type":"text","text":""}}\n\n';
+
+// Contract: concurrently open blocks remembered for one stream. Must match the tracker.
+const OPEN_BLOCK_CAP = 64;
+
+test("the tracker accepts only safe non-negative integer indexes", () => {
+  const tracker = createClaudeOpenBlockTracker();
+  tracker.note(infinityStart + blockStart(-1) + blockStart(1.5) + stringIndexStart + blockStart(0));
+  assert.deepEqual(tracker.openIndexes(), [0]);
+});
+
+test("invalid block indexes are ignored and the valid open blocks close in ascending order", async () => {
+  const events = await clientEvents(
+    messageStart +
+      blockStart(-1) +
+      infinityStart +
+      blockStart(1.5) +
+      stringIndexStart +
+      blockStart(2) +
+      blockStart(0) +
+      blockDelta(0, "x") +
+      blockStart(1)
+  );
+  assert.deepEqual(synthesizedStops(events), [0, 1, 2]);
+  assert.equal(events.at(-1)?.type, "message_stop");
+});
+
+test("several blocks left open are stopped in ascending index order", async () => {
+  const events = await clientEvents(
+    messageStart + blockStart(2) + blockStart(0) + blockDelta(0, "x") + blockStart(1)
+  );
+  assert.deepEqual(synthesizedStops(events), [0, 1, 2]);
+});
+
+test("a start past the open-block cap is dropped and the kept blocks close in ascending order", async () => {
+  const overflow = 6;
+  let upstream = messageStart;
+  for (let index = OPEN_BLOCK_CAP + overflow - 1; index >= 0; index--) {
+    upstream += blockStart(index);
+  }
+  upstream += blockDelta(OPEN_BLOCK_CAP + overflow - 1, "x");
+  const events = await clientEvents(upstream);
+  const expected = Array.from({ length: OPEN_BLOCK_CAP }, (_, offset) => offset + overflow);
+  assert.deepEqual(synthesizedStops(events), expected);
+});
+
+test("at the cap a refused index takes no slot, and a start after a tracked stop is closed in order", async () => {
+  let upstream = messageStart;
+  for (let index = 0; index < OPEN_BLOCK_CAP; index++) upstream += blockStart(index);
+  upstream += blockStart(100);
+  upstream += blockStop(100);
+  upstream += blockStart(201);
+  upstream += blockStop(0);
+  upstream += blockStart(200);
+  upstream += blockStart(202);
+  upstream += blockDelta(1, "x");
+  const events = await clientEvents(upstream);
+  const kept = Array.from({ length: OPEN_BLOCK_CAP - 1 }, (_, index) => index + 1);
+  assert.deepEqual(synthesizedStops(events), [...kept, 200]);
 });
