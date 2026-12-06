@@ -4,12 +4,18 @@
  * scope. Callers can replace only the key store the gate reads; the checks themselves are not
  * injectable.
  *
+ * An Entra SSO user presents a token, not a key. The authz pipeline verifies it and stamps the
+ * request as `sso_user` with the user's object id (src/server/authz/policies/clientApi.ts); the
+ * pipeline first deletes any client-supplied copy of those headers, so they can be trusted here.
+ * Such a request is mapped onto the user's shadow API key, which is then the only candidate.
+ *
  * There is no per-address attempt limit here: behind a reverse proxy callers can share one
  * address (it depends on whether forwarded client addresses are trusted), so a lockout could let
  * any client deny the API to every key holder.
  */
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
+import { AUTHZ_HEADER_AUTH_ID, AUTHZ_HEADER_AUTH_KIND } from "@/server/authz/headers";
 import { hasSelfUsageScope } from "@/shared/constants/selfServiceScopes";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
@@ -45,6 +51,22 @@ export type SelfServiceKeyStore = Pick<
   typeof import("@/lib/db/apiKeys"),
   "validateApiKey" | "getApiKeyMetadata"
 >;
+
+/**
+ * The credential of an `sso_user` request: the shadow key secret of the stamped object id, or
+ * null when that key is gone or deactivated (the caller then refuses; it never falls back to the
+ * bearer, which is the Entra token). `undefined` when the request is not an SSO request.
+ * The secret is internal: callers use it to look the key up and never return or log it.
+ */
+export async function resolveSsoSelfServiceSecret(
+  request: Request
+): Promise<string | null | undefined> {
+  if (request.headers.get(AUTHZ_HEADER_AUTH_KIND) !== "sso_user") return undefined;
+  const oid = request.headers.get(AUTHZ_HEADER_AUTH_ID)?.trim();
+  if (!oid) return null;
+  const { getSsoShadowSecret } = await import("@/lib/db/ssoIdentities");
+  return getSsoShadowSecret(oid);
+}
 
 export function selfServiceJson(
   body: unknown,
@@ -118,7 +140,9 @@ export async function authenticateSelfServiceRequest(
 ): Promise<SelfServiceAuth> {
   if (!isFeatureFlagEnabled(SELF_SERVICE_FLAG)) return refuse(404, "Not found");
 
-  const candidates = readCredentialCandidates(request);
+  const ssoSecret = await resolveSsoSelfServiceSecret(request);
+  if (ssoSecret === null) return refuse(401, INVALID_KEY_MESSAGE);
+  const candidates = ssoSecret === undefined ? readCredentialCandidates(request) : [ssoSecret];
   if (candidates.length === 0) return refuse(401, INVALID_KEY_MESSAGE);
 
   const store: SelfServiceKeyStore = keyStore ?? (await import("@/lib/db/apiKeys"));

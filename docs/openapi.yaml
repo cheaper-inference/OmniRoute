@@ -16666,8 +16666,11 @@ paths:
       summary: "GET me › status"
       description: >-
         Self-service usage status for the calling API key (also served at /v1/me/status).
-        Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`. Requires scope
-        `self:usage`. `accountQuotas` / `accountQuota` are included only with scope
+        Authenticate with `Authorization: Bearer <key>` or `x-api-key: <key>`, or, when Entra ID
+        SSO is configured, with the Entra access token as `Authorization: Bearer <token>`: the
+        status is then that user's own key. Requires scope `self:usage`. `limits` lists every
+        enabled limit of the key, including its budget rule allowances and group pools (source
+        `budget_rule`). `accountQuotas` / `accountQuota` are included only with scope
         `self:account-quota` and are filtered by the key's `sharedQuotaProviders` setting.
         `listPriceUsd` / `unpricedRequests` in `usage.cost`, `usage.daily` and `usage.weekly`
         are cached per key for 60 s, so they may lag by up to 60 s.
@@ -20787,13 +20790,27 @@ components:
           example: usage_limit:daily
         source:
           type: string
-          enum: [usage_limit, budget, token_limit, key_quota]
+          enum: [usage_limit, budget, token_limit, key_quota, budget_rule]
+          description: >-
+            `budget_rule` entries come from the operator's budget rules: one per personal
+            allowance (`budget_rule:allowance:<period>`) and one per shared group pool
+            (`budget_rule:pool:<groupId>:<period>`). A pool entry reports the group's total spend
+            and remaining headroom only, never what each member spent. Requests are refused once
+            `used` reaches `limit`. Not reported while budget rules are turned off.
         metric:
           type: string
           enum: [usd, tokens, requests]
         window:
           type: string
-          enum: [minute, daily, weekly, monthly]
+          enum: [minute, daily, weekly, monthly, total]
+          description: >-
+            `total` never resets: `periodStartAt` and `resetAt` are null and `used` counts every
+            request since the limit applied.
+        label:
+          type: string
+          description: >-
+            Name of the limit, sent on `budget_rule` entries: `personal allowance` for a personal
+            override, otherwise the key group's name.
         scope:
           type: object
           properties:
