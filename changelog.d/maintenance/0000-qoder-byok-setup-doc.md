@@ -1,0 +1,1 @@
+- **docs(cli):** CLI Integrations now explains how to point Qoder CLI at OmniRoute as a custom provider: the `providers.<id>` entry in `~/.qoder/settings.json` (OpenAI protocol, bearer key, base URL ending in `/v1`, per-model `contextWindow`), the `-m <provider>/<model>` form, and the account requirement for custom providers
