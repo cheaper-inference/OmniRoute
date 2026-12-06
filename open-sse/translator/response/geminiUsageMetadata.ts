@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * OpenAI usage → Gemini `usageMetadata` mapping, shared by the `/v1beta`
  * streaming converter (openai-to-gemini-sse.ts) and the non-streaming
@@ -62,15 +64,26 @@ export function geminiCandidatesTokenCount(completionTokens: number, thoughtsTok
   return Math.max(0, completionTokens - thoughtsTokenCount);
 }
 
+const tokenCountSchema = z.preprocess(
+  (value) => (typeof value === "string" ? Number(value) : value),
+  z.number().int().nonnegative()
+);
+
+function normalizeTokenCount(value: unknown): number | undefined {
+  return tokenCountSchema.safeParse(value).data;
+}
+
 export function buildGeminiUsageMetadata(usage: OpenAIUsage): GeminiUsageMetadata {
   const extra = geminiExtraUsageCounts(usage);
-  const promptTokenCount = usage.prompt_tokens || usage.input_tokens || 0;
-  const completionTokens = usage.completion_tokens || usage.output_tokens || 0;
+  const promptTokenCount =
+    normalizeTokenCount(usage.prompt_tokens) || normalizeTokenCount(usage.input_tokens) || 0;
+  const completionTokens =
+    normalizeTokenCount(usage.completion_tokens) || normalizeTokenCount(usage.output_tokens) || 0;
   return {
     promptTokenCount,
     candidatesTokenCount: geminiCandidatesTokenCount(completionTokens, extra.thoughtsTokenCount),
-    // Some upstreams omit total_tokens; completion_tokens already includes the thought tokens.
-    totalTokenCount: usage.total_tokens || promptTokenCount + completionTokens,
+    // completion_tokens already includes thought tokens.
+    totalTokenCount: normalizeTokenCount(usage.total_tokens) || promptTokenCount + completionTokens,
     ...extra,
   };
 }
