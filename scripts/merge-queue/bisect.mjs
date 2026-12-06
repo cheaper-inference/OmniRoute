@@ -344,28 +344,33 @@ function finish(bisect, next, { land, culprit, culprits, landed }) {
 // The proof is sound only where every check that can prove a red judges the candidate's tree
 // alone. In ci.yml, the shipped config.deterministicChecks include Lint and Candidate Pre-flight
 // (static), which run check:boundary:ratchet against the candidate base. Lint also uses that base
-// for check:ai-attribution (commit range) and check:test-masking. In PR mode, i18n UI Coverage
-// checks changed UI and CLI catalogs against the merge base when it resolves. With the shipped
-// checks, elimination can dequeue a PR whose own run would be green.
+// for check:ai-attribution (commit range) and check:test-masking. In PR mode, Lint's
+// check:agent-skills-sync and check:generated-artifacts use the diff against the resolved base
+// to choose what to check. i18n UI Coverage checks changed UI and CLI catalogs against the
+// merge base when it resolves. With the shipped checks, elimination can dequeue a PR whose
+// own run would be green.
 // On a base with 770 open-sse -> src edges and a ceiling of 774, A adds one edge and passes,
 // then B lowers the ceiling to 770 and [A, B] fails with 771 > max(770, 770). After A lands, B
 // alone has the same tree with 771 edges and passes against max(770, 771).
 //
 // The engine accepts a red and follows its landings under these conditions:
-//  - the red verdict is DETERMINISTIC: a check of config.deterministicChecks that failed in a step
-//    of its own (a lint, a ratchet: a re-run cannot change it). A test that failed twice in its
-//    job (M11) is NOT a proof: both runs shared one runner, and a fault of that runner fails them
-//    both; M11 is safe only because the bisection still runs each PR on a new runner. Only
-//    config.confirmedRetryProof (off by default) accepts it as a proof, and that risk with it
-//    (tick confirmedRetryProofOn). A flaky, timed-out or infrastructure red is never a proof;
+//  - A check of config.deterministicChecks failed in a step of its own. A rerun with the
+//    same inputs cannot change its verdict. Both runs of an M11 retry share a runner, so a
+//    fault on that runner can fail them both. The bisection normally runs each PR on a new
+//    runner. config.confirmedRetryProof (off by default) accepts the M11 verdict as proof
+//    along with that risk (tick confirmedRetryProofOn). A flaky, timed-out or infrastructure
+//    red is never a proof.
 //  - every other PR of that red set landed green afterwards, each landing composed on the tip
 //    the one before it left, starting from the tip the red set was composed on. The landed PRs
 //    in landing order, followed by the PR left alone, must match the original composition order.
 //    merge-ff keeps the landed heads in the ancestry. Elimination requires merge-ff.
-// The proof (`redProof`) is kept by the bisection while that chain holds and dropped as soon as
-// anything else happens (a landing outside the set, a tip that moved, another red, a culprit).
-// Before a live dequeue the tick reads the tip again. A PR left alone on the expected tip is
-// dequeued without a run, and its culprit-found event names the red candidate and green landings.
+// The bisection's proof (`redProof`) follows green landings on that chain. A landing outside
+// the set breaks the chain, and a later red or culprit replaces or clears the proof.
+// Before a live dequeue the tick reads the tip again, then rechecks the head. It drops the
+// proof as soon as that final read finds a changed or unreadable tip. If the tip and head
+// still match, the PR is dequeued without a run. Its culprit-found event names the red
+// candidate and green landings. Under voice: "owner", a label removal refused for the
+// owner is retried as the App without rereading the tip or the head.
 
 /**
  * The proof a deterministic red candidate gives (`checks`, the deterministic check names; none =

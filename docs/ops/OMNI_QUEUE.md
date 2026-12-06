@@ -2253,11 +2253,13 @@ With `parallel.elimination: true`, the queue can skip that run. **The proof is s
 every check that can prove a red judges the candidate's tree alone.** The shipped
 `deterministicChecks` include gates that use the candidate's base. In `ci.yml`, **Lint** runs
 `check:boundary:ratchet` with `--base-ref`, `check:ai-attribution` over the candidate's commit
-range, and `check:test-masking` against the candidate base. **Candidate Pre-flight (static)**
-runs `check:boundary:ratchet` with `--base-ref` when it has the candidate base commit. In PR
-mode, **i18n UI Coverage** also checks changed UI and CLI catalogs against the merge base
-when it resolves. With the shipped checks, elimination can dequeue a PR whose own run would
-be green.
+range, and `check:test-masking` against the candidate base. In PR mode, **Lint** also runs
+`check:agent-skills-sync` and `check:generated-artifacts`, which use the diff against the
+resolved base to choose which generated skill text and generated artifacts to check.
+**Candidate Pre-flight (static)** runs `check:boundary:ratchet` with `--base-ref` when it has
+the candidate base commit. In PR mode, **i18n UI Coverage** also checks changed UI and CLI
+catalogs against the merge base when it resolves. With the shipped checks, elimination can
+dequeue a PR whose own run would be green.
 
 On a base with 770 `open-sse → src` dependencies and a ceiling of 774, A adds one and passes,
 then B lowers the ceiling to 770 and `[A, B]` fails with 771 > `max(770, 770)`.
@@ -2266,7 +2268,8 @@ After A lands, B alone has the same tree with 771 dependencies and passes agains
 The engine checks the red verdict, landing mode, tip and landing order.
 
 - **The red is deterministic.** A check of `deterministicChecks` that failed in a step of its own
-  can prove a red on a batch candidate or on a round prefix. A test that failed twice in its job
+  can prove a red on a batch candidate or on a round prefix. A rerun with the same inputs
+  yields the same verdict. A test that failed twice in its job
   (`confirmedRetryChecks`, M11) can do so only with `"confirmedRetryProof": true` (off by default),
   because the two runs shared one runner and can fail due to the same runner fault.
   Timeouts, infrastructure failures and failures only on other checks leave the PR on the
@@ -2288,15 +2291,17 @@ The PR is then dequeued without a candidate: its `culprit-found` event and its c
 red candidate, its deterministic checks and the green landings ("by elimination: b7 (#20885,
 #21696) red on …, deterministic (Module Boundaries); every other PR landed green on that chain:
 b10 (#20885); #21696 on … rebuilds that set, no run of its own"). Before removing the label in
-live mode, the queue rechecks the PR head and reads the base tip once more. If this read differs
-from the proof's tip, the queue leaves the label in place and continues on the ordinary bisection
-path. A base advance after this final read can still race with the label write.
+live mode, the queue reads the base tip once more, then rechecks the PR head. If the tip moved
+or could not be read, the queue drops the proof, keeps the label and continues on the ordinary
+bisection path. If the head changed, the queue keeps the label for the new head. A base advance
+after the final tip read can still race with the label write. With `voice: "owner"`, if GitHub
+refuses the owner's label removal, the queue retries as the App without rereading the tip or head.
 
 The ordinary path also applies if the proof is absent, the tip chain broke, another PR is still
-unlanded, or the composition order differs. For an order mismatch or a base move seen on the
-final read, the log says why the queue skipped elimination and that it is continuing on the
-ordinary bisection path. That path attempts to compose the remaining PR under the usual checks.
-A head that moves before the fetch can leave the attempt without a candidate.
+unlanded, or the composition order differs. For an order mismatch, a changed tip or an unreadable
+tip on the final read, the log records why the queue skipped elimination and says it will continue
+on the ordinary bisection path. That path attempts to compose the remaining PR under the usual
+checks. A head that moves before the fetch can leave the attempt without a candidate.
 
 ## Suspect-first order (`parallel.suspectFirst`)
 
