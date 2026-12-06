@@ -1,1 +1,1 @@
-- **fix(audio):** `/v1/audio/speech` with a Fish Audio model now answers 502 when the upstream replies 200 with a JSON or text body, instead of relaying that body as a successful audio response. ([#22208](https://github.com/cheaper-inference/OmniRoute/pull/22208))
+- **fix(audio):** `/v1/audio/speech` with a Fish Audio model returns 502 with a fixed error message and CORS headers when a 2xx upstream response has a JSON (including `application/*+json`) or text content type. ([#22208](https://github.com/cheaper-inference/OmniRoute/pull/22208))

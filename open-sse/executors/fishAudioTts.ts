@@ -1,5 +1,9 @@
 import { errorResponse } from "../utils/error.ts";
-import { audioStreamResponse, upstreamErrorResponse } from "../utils/audioResponse.ts";
+import {
+  audioErrorResponse,
+  audioStreamResponse,
+  upstreamErrorResponse,
+} from "../utils/audioResponse.ts";
 
 const FISH_AUDIO_FORMATS = new Set(["wav", "pcm", "mp3", "opus"]);
 const FISH_AUDIO_LATENCY = new Set(["low", "normal", "balanced"]);
@@ -215,10 +219,14 @@ export async function handleFishAudioSpeech(
   if (!res.ok) return upstreamErrorResponse(res, await res.text());
   // A 2xx with a document body (JSON / text / HTML) is a failure, not audio. Fish errors normally
   // carry a 4xx status; a gateway or proxy can still answer 200 with a page or an error object.
-  const contentType = (res.headers.get("content-type") || "").toLowerCase();
-  if (/^(application\/json|text\/)/.test(contentType)) {
+  const contentType = (res.headers.get("content-type") || "").split(";", 1)[0].trim().toLowerCase();
+  if (
+    contentType.startsWith("application/json") ||
+    contentType.startsWith("text/") ||
+    (contentType.startsWith("application/") && contentType.endsWith("+json"))
+  ) {
     void res.body?.cancel().catch(() => undefined);
-    return errorResponse(502, "Fish Audio returned a non-audio response");
+    return audioErrorResponse(502, "Fish Audio returned a non-audio response");
   }
   return audioStreamResponse(res);
 }

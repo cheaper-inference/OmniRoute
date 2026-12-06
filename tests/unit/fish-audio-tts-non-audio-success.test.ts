@@ -7,10 +7,12 @@ import path from "node:path";
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "fish-audio-non-audio-"));
 
 const { handleAudioSpeech } = await import("../../open-sse/handlers/audioSpeech.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
 const originalFetch = globalThis.fetch;
 test.after(() => {
   globalThis.fetch = originalFetch;
+  resetDbInstance();
 });
 
 async function speak(upstream: Response) {
@@ -57,7 +59,17 @@ test("HTTP 200 with a JSON error body is not relayed as a successful audio respo
   );
   assert.equal(response.status, 502);
   assert.match(response.headers.get("content-type") ?? "", /json/);
-  assert.doesNotMatch(await response.text(), /quota exceeded/);
+  const body = await response.text();
+  assert.doesNotMatch(body, /quota exceeded/);
+  assert.equal(JSON.parse(body).error.message, "Fish Audio returned a non-audio response");
+  assert.equal(
+    response.headers.get("access-control-allow-methods"),
+    "GET, POST, PUT, DELETE, PATCH, OPTIONS"
+  );
+  assert.equal(
+    response.headers.get("access-control-allow-headers"),
+    "Content-Type, Authorization, x-api-key, anthropic-version, x-omniroute-connection, x-omniroute-allow-cross-version-fallback, x-internal-test, accept"
+  );
 });
 
 test("HTTP 200 with an HTML page is not relayed as a successful audio response", async () => {
@@ -68,4 +80,18 @@ test("HTTP 200 with an HTML page is not relayed as a successful audio response",
     })
   );
   assert.equal(response.status, 502);
+});
+
+test("HTTP 200 with a problem JSON document returns 502 without the upstream body", async () => {
+  const response = await speak(
+    new Response(JSON.stringify({ detail: "internal upstream details" }), {
+      status: 200,
+      headers: { "content-type": "application/problem+json; charset=utf-8" },
+    })
+  );
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get("content-type"), "application/json");
+  const body = await response.text();
+  assert.doesNotMatch(body, /internal upstream details/);
+  assert.equal(JSON.parse(body).error.message, "Fish Audio returned a non-audio response");
 });
