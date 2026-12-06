@@ -14,12 +14,17 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+  DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS,
+  GEMINI_WEB_ATTACHMENT_LIMITS,
+  resolveGeminiWebVideoSeconds as resolveMaxVideoSeconds,
+} from "../../config/webAdapterLimits.ts";
 import { fetchRemoteMedia } from "../../utils/remoteMediaFetch.ts";
 
-export const MAX_GEMINI_WEB_ATTACHMENTS = 10;
-export const MAX_GEMINI_WEB_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
-export const MAX_GEMINI_WEB_FILE_BYTES = 100 * 1024 * 1024;
-export const DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS = 300;
+export const MAX_GEMINI_WEB_ATTACHMENTS = GEMINI_WEB_ATTACHMENT_LIMITS.max_attachments;
+export const MAX_GEMINI_WEB_VIDEO_BYTES = GEMINI_WEB_ATTACHMENT_LIMITS.max_video_bytes;
+export const MAX_GEMINI_WEB_FILE_BYTES = GEMINI_WEB_ATTACHMENT_LIMITS.max_non_video_file_bytes;
+export { DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS, resolveMaxVideoSeconds };
 
 const ATTACHMENT_PART_TYPES = new Set([
   "image_url",
@@ -237,13 +242,6 @@ export function readIsoBmffDurationSeconds(buf: Buffer): number | null {
   const timescale = buf.readUInt32BE(start + (v1 ? 20 : 12));
   const duration = v1 ? Number(buf.readBigUInt64BE(start + 24)) : buf.readUInt32BE(start + 16);
   return timescale > 0 ? duration / timescale : null;
-}
-
-export function resolveMaxVideoSeconds(env: NodeJS.ProcessEnv = process.env): number {
-  const parsed = Number(env.GEMINI_WEB_MAX_VIDEO_SECONDS);
-  return Number.isFinite(parsed) && parsed > 0 && parsed <= 36_000
-    ? parsed
-    : DEFAULT_GEMINI_WEB_MAX_VIDEO_SECONDS;
 }
 
 function decodeDataUrl(ref: string): { bytes: Buffer; mimeType: string } {

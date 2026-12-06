@@ -33,6 +33,33 @@ function formatOptionalCount(value: number | undefined): string {
   return typeof value === "number" ? formatCount(value) : "—";
 }
 
+function ModelContextCell({ model }: { model: CatalogModelRow }) {
+  const t = useTranslations("modelCatalog");
+  const promptCharacters = model.adapter_limits?.max_prepared_prompt_characters;
+  const lastTurnAttachments =
+    model.adapter_limits?.attachment_scope === "last_user_message"
+      ? model.adapter_limits.max_attachments
+      : undefined;
+  const hint =
+    typeof promptCharacters === "number"
+      ? t("adapterPromptLimit", { count: promptCharacters })
+      : typeof lastTurnAttachments === "number"
+        ? t("adapterAttachmentLimit", { count: lastTurnAttachments })
+        : null;
+
+  return (
+    <TableCell className="align-top tabular-nums text-text-main">
+      {formatOptionalCount(model.context_length)}
+      {hint && <span className="block whitespace-normal text-xs text-text-muted">{hint}</span>}
+      {model.account_context_window === null && (
+        <span className="block whitespace-normal text-xs text-text-muted">
+          {t("accountContextUnknown")}
+        </span>
+      )}
+    </TableCell>
+  );
+}
+
 function humanize(value: string): string {
   return value
     .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -379,9 +406,7 @@ function ModelCatalogTableRow({
       </TableCell>
       <ModelTypeCell model={model} />
       <ModelCapabilitiesCell capabilities={capabilities} />
-      <TableCell className="align-top tabular-nums text-text-main">
-        {formatOptionalCount(model.context_length)}
-      </TableCell>
+      <ModelContextCell model={model} />
       <TableCell className="align-top tabular-nums text-text-main">
         {formatOptionalCount(model.max_output_tokens)}
       </TableCell>
