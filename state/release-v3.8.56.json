@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b27",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b27-3717ef929917",
+    "candidateSha": "3717ef92991787b799d4d82233e200666dc5c6d3",
+    "baseSha": "20f77cbde6d299541463ab3eda63acf51f9aa3b2",
+    "treeSha": "642912c2ca56687c79f675bf5b83f9a0c2fec653",
+    "prs": [
+      {
+        "n": 22170,
+        "head": "196179e0c16cd00a59f5a06d93bf5208565d797b",
+        "title": "fix(sse): keep the panel member's target on fusion follow-on calls",
+        "author": "backryun",
+        "labeledAt": "2026-12-06T17:46:41Z"
+      },
+      {
+        "n": 22197,
+        "head": "7d0de45cb9379510174f183edb9cd16ffb3d8c2b",
+        "title": "fix(usage): keep requests with no model or provider name in the usage rollup",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-06T17:46:48Z"
+      },
+      {
+        "n": 22206,
+        "head": "9f746421ca43a47828cef869a1d51bd9fc937b7b",
+        "title": "fix(executors): send the OpenAI seed to Mistral as random_seed",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-06T17:46:54Z"
+      },
+      {
+        "n": 22208,
+        "head": "9f694bf8fa11d7dd9d29295b407ce168fdcb313f",
+        "title": "fix(audio): reject a non-audio 2xx reply from Fish Audio speech",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-06T17:46:59Z"
+      },
+      {
+        "n": 22211,
+        "head": "243086f574c4e6a74f0caae52bb8b6913e3c1984",
+        "title": "fix(translator): derive the Gemini totalTokenCount when the upstream sends none",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-06T17:47:06Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T17:54:30.634Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "20f77cbde6d299541463ab3eda63acf51f9aa3b2",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 26,
-    "ciRuns": 26,
+    "batchSeq": 27,
+    "ciRuns": 27,
     "landedPrs": 35,
     "landedBatches": 23,
     "redBatches": 3,
@@ -1473,8 +1521,32 @@
       ],
       "sha": "20f77cbde6d299541463ab3eda63acf51f9aa3b2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47680680983"
+    },
+    {
+      "at": "2026-12-06T17:54:33.515Z",
+      "type": "batch-started",
+      "batchId": "b27",
+      "prs": [
+        22170,
+        22197,
+        22206,
+        22208,
+        22211
+      ],
+      "sha": "3717ef92991787b799d4d82233e200666dc5c6d3",
+      "detail": "5 PR(s) on 20f77cbde6d2; window 6",
+      "labeledAt": {
+        "22170": "2026-12-06T17:46:41Z",
+        "22197": "2026-12-06T17:46:48Z",
+        "22206": "2026-12-06T17:46:54Z",
+        "22208": "2026-12-06T17:46:59Z",
+        "22211": "2026-12-06T17:47:06Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47681892267"
     }
   ],
-  "updatedAt": "2026-12-06T17:42:37.439Z",
+  "updatedAt": "2026-12-06T17:54:34.830Z",
   "batchWindow": 6
 }
