@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { createChatPipelineHarness } from "../integration/_chatPipelineHarness.ts";
 
 const harness = await createChatPipelineHarness("gemini-web-effort-route");
@@ -7,6 +7,9 @@ const { GeminiWebExecutor } = await import("../../open-sse/executors/gemini-web.
 const { getThinkingBudgetConfig, setThinkingBudgetConfig, ThinkingMode } =
   await import("../../open-sse/services/thinkingBudget.ts");
 const { POST } = await import("../../src/app/api/v1/chat/completions/route.ts");
+const { POST: postMessages } = await import("../../src/app/api/v1/messages/route.ts");
+const { setModelCapabilityOverride, removeModelCapabilityOverride } =
+  await import("../../src/lib/db/modelCapabilityOverrides.ts");
 const originalExecute = GeminiWebExecutor.prototype.execute;
 const originalThinkingConfig = getThinkingBudgetConfig();
 const dispatched: Array<{ model: string; effort: unknown }> = [];
@@ -58,8 +61,7 @@ function sendChat(model: string, effort?: string, authKey?: string): Promise<Res
   );
 }
 
-async function assertEffortRejection(model: string, effort: string) {
-  const response = await sendChat(model, effort);
+async function assertEffortRejection(response: Response) {
   const payload = (await response.json()) as {
     error?: { code: string; type: string; message: string };
   };
@@ -73,7 +75,7 @@ async function assertEffortRejection(model: string, effort: string) {
 for (const model of [aliasModel, fullModel]) {
   for (const effort of ["xhigh", "max"]) {
     test(`rejects ${effort} before dispatch on ${model}`, async () => {
-      await assertEffortRejection(model, effort);
+      await assertEffortRejection(await sendChat(model, effort));
     });
   }
 }
@@ -85,7 +87,7 @@ test("rejects an unavailable effort on the selected Gemini Web combo target", as
     config: { maxRetries: 0, retryDelayMs: 0 },
     models: [aliasModel],
   });
-  await assertEffortRejection("gemini-web-effort-fixture", "xhigh");
+  await assertEffortRejection(await sendChat("gemini-web-effort-fixture", "xhigh"));
 });
 
 test("omitted effort and existing low/minimal requests still reach the selected model", async () => {
@@ -106,10 +108,10 @@ test("the operator's automatic strip mode still discards xhigh", async () => {
   assert.deepEqual(dispatched, [{ model: "gemini-4-hydrogen", effort: undefined }]);
 });
 
-test("an API key's explicit force-none rule still wins over xhigh", async () => {
+async function createForcedEffortKey(targetEffort: "none" | "xhigh") {
   const key = await harness.seedApiKey();
   await harness.reasoningRulesDb.createReasoningRoutingRule({
-    name: "Force none for Gemini Web",
+    name: `Force ${targetEffort} for Gemini Web`,
     description: "Fixture rule",
     scope: "apiKey",
     apiKeyId: key.id,
@@ -120,17 +122,92 @@ test("an API key's explicit force-none rule still wins over xhigh", async () => 
     requestTags: [],
     tagMatchMode: "any",
     effortMode: "force",
-    targetEffort: "none",
+    targetEffort,
     targetKind: "keep",
     targetModel: null,
     targetComboId: null,
-    budgetAction: "remove",
+    budgetAction: targetEffort === "none" ? "remove" : "preserve",
     budgetTokens: null,
     priority: 0,
     enabled: true,
   });
-  const response = await sendChat(fullModel, "xhigh", key.key);
+  return key.key;
+}
+
+test("an API key's explicit force-none rule still wins over xhigh", async () => {
+  const key = await createForcedEffortKey("none");
+  const response = await sendChat(fullModel, "xhigh", key);
   assert.equal(response.status, 200);
   await response.text();
   assert.deepEqual(dispatched, [{ model: "gemini-4-hydrogen", effort: "none" }]);
+});
+
+function sendMessages(effort: "max" | "low", directive?: "low" | "max"): Promise<Response> {
+  return postMessages(
+    harness.buildRequest({
+      url: "http://localhost/v1/messages",
+      body: {
+        model: fullModel,
+        stream: false,
+        max_tokens: 32,
+        messages: [
+          ...(directive
+            ? [{ role: "system", content: "", output_config: { effort: directive } }]
+            : []),
+          { role: "user", content: "Give a short answer to the fixture question." },
+        ],
+        output_config: { effort },
+      },
+    })
+  );
+}
+
+function declareThinkingEfforts(t: TestContext): void {
+  assert.equal(
+    setModelCapabilityOverride(fullModel, "reasoning_efforts", ["low", "high", "xhigh"]),
+    true
+  );
+  t.after(() => {
+    removeModelCapabilityOverride(fullModel, "reasoning_efforts");
+  });
+}
+
+test("rejects native Messages max effort before dispatch", async () => {
+  await assertEffortRejection(await sendMessages("max"));
+});
+
+test("native Messages requests with low effort still dispatch", async () => {
+  const response = await sendMessages("low");
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.equal(dispatched.length, 1);
+});
+
+test("a native Messages turn directive can replace top-level max with low", async () => {
+  const response = await sendMessages("max", "low");
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.equal(dispatched.length, 1);
+});
+
+test("rejects xhigh produced by a custom budget, even with a supported client effort", async (t) => {
+  declareThinkingEfforts(t);
+  setThinkingBudgetConfig({ mode: ThinkingMode.CUSTOM, customBudget: 131072 });
+  await assertEffortRejection(await sendChat(fullModel, "low"));
+});
+
+test("a custom budget that lowers max to low still dispatches", async (t) => {
+  declareThinkingEfforts(t);
+  setThinkingBudgetConfig({ mode: ThinkingMode.CUSTOM, customBudget: 1024 });
+  const response = await sendChat(fullModel, "max");
+  assert.equal(response.status, 200);
+  await response.text();
+  assert.deepEqual(dispatched, [{ model: "gemini-4-hydrogen", effort: "low" }]);
+});
+
+test("rejects xhigh restored by a routing rule after automatic strip mode", async (t) => {
+  declareThinkingEfforts(t);
+  setThinkingBudgetConfig({ mode: ThinkingMode.AUTO });
+  const key = await createForcedEffortKey("xhigh");
+  await assertEffortRejection(await sendChat(fullModel, "low", key));
 });

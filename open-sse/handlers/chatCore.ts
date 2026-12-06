@@ -41,7 +41,10 @@ import {
 } from "./chatCore/turnExecutionGuard.ts";
 import { checkSemanticCache, isSemanticCacheEnabled } from "./chatCore/semanticCache.ts";
 import { resolveLifecycle } from "./chatCore/modelLifecyclePolicy.ts";
-import { validateRequestedModel } from "./chatCore/requestedModelValidation.ts";
+import {
+  validateRequestedModel,
+  validateTranslatedModelControls,
+} from "./chatCore/requestedModelValidation.ts";
 import {
   shouldDefaultAllowClassifier,
   detectClassifierFormat,
@@ -787,7 +790,7 @@ async function handleChatCoreInner({
     responsesInputItems
   );
 
-  const requestedModelError = validateRequestedModel(provider, model, body, log);
+  const requestedModelError = validateRequestedModel(provider, model, body, sourceFormat, log);
   if (requestedModelError) return requestedModelError;
 
   // Check for bypass patterns (warmup, skip) - return fake response
@@ -2730,15 +2733,14 @@ async function handleChatCoreInner({
   // explicitly asking for this exact model. A clear error beats a 200 that
   // silently can't do what was asked (the model narrates a fake tool call
   // instead — live incident: AI Horde/Behemoth-X-123B).
-  const toolCallingCheck = checkToolCallingRequiredButUnsupported(
+  const translatedModelError = validateTranslatedModelControls(
+    provider,
     translatedBody,
-    unsupported,
-    isCombo,
-    model
+    checkToolCallingRequiredButUnsupported(translatedBody, unsupported, isCombo, model)
   );
-  if (toolCallingCheck.blocked) {
+  if (translatedModelError) {
     trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
-    return createErrorResult(400, toolCallingCheck.message!, null, "tool_calling_not_supported");
+    return translatedModelError;
   }
 
   // max_tokens / max_completion_tokens reconciliation, store + stream_options strip and the
