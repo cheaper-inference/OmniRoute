@@ -3613,21 +3613,21 @@
         "steps": {
           "1": {
             "title": "Install OpenCode",
-            "desc": "Install via npm: npm install -g opencode-ai"
+            "desc": "Install via npm: npm install -g @opencode/cli@latest"
           },
           "2": {
             "title": "API Key"
           },
           "3": {
             "title": "Set Base URL",
-            "desc": "opencode config set baseUrl {baseUrl}"
+            "desc": "Set provider.omniroute.options.baseURL to {baseUrl} in your OpenCode config file (the config below does this)"
           },
           "4": {
             "title": "Select Model"
           },
           "5": {
             "title": "Use Thinking Variant",
-            "desc": "For thinking models, run with --variant high/low/max (example command below)."
+            "desc": "For thinking models, add #high (or another variant) to the model name in OpenCode 2.x; OpenCode 1.x uses --variant high (example command below)."
           }
         },
         "notes": {

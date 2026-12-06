@@ -286,18 +286,26 @@ export const CLI_TOOLS: Record<string, CliCatalogEntry> = {
       },
       {
         type: "warning",
-        text: 'Thinking variant example: opencode run "implement this feature" --model omniroute/claude-sonnet-4-5-thinking --variant high',
+        text: 'Thinking variant example (OpenCode 2.x): opencode run "implement this feature" --model omniroute/claude-sonnet-4-5-thinking#high. OpenCode 1.x selects the variant with --variant high instead.',
       },
     ],
     guideSteps: [
-      { step: 1, title: "Install OpenCode", desc: "Install via npm: npm install -g opencode-ai" },
+      {
+        step: 1,
+        title: "Install OpenCode",
+        desc: "Install via npm: npm install -g @opencode/cli@latest",
+      },
       { step: 2, title: "API Key", type: "apiKeySelector" },
-      { step: 3, title: "Set Base URL", desc: "opencode config set baseUrl {{baseUrl}}" },
+      {
+        step: 3,
+        title: "Set Base URL",
+        desc: "Set provider.omniroute.options.baseURL to {{baseUrl}} in your OpenCode config file (the config below does this)",
+      },
       { step: 4, title: "Select Model", type: "modelSelector" },
       {
         step: 5,
         title: "Use Thinking Variant",
-        desc: "For thinking models, run with --variant high/low/max (example command below).",
+        desc: "For thinking models, add #high (or another variant) to the model name in OpenCode 2.x; OpenCode 1.x uses --variant high (example command below).",
       },
     ],
     codeBlock: {
@@ -856,19 +864,29 @@ openclaude --provider openai
     baseUrlSupport: "full",
     defaultCommand: "goose",
     guideSteps: [
-      { step: 1, title: "Install Goose", desc: "pip install goose-ai or brew install goose" },
+      {
+        step: 1,
+        title: "Install Goose",
+        desc: "brew install block-goose-cli, or curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | bash",
+      },
       { step: 2, title: "API Key", type: "apiKeySelector" },
       { step: 3, title: "Base URL", value: "{{baseUrl}}", copyable: true },
       { step: 4, title: "Select Model", type: "modelSelector" },
     ],
     codeBlock: {
-      language: "yaml",
-      code: `# ~/.config/goose/config.yaml
-GOOSE_PROVIDER: "openai"
-GOOSE_MODEL: "{{model}}"
-OPENAI_HOST: "{{baseUrl}}"
-OPENAI_API_KEY: "{{apiKey}}"`,
+      language: "bash",
+      code: `export GOOSE_PROVIDER="openai"
+export GOOSE_MODEL="{{model}}"
+export OPENAI_BASE_URL="{{baseUrl}}"
+export OPENAI_API_KEY="{{apiKey}}"
+goose`,
     },
+    notes: [
+      {
+        type: "warning",
+        text: "Goose never reads provider API keys from config.yaml: export OPENAI_API_KEY (as above) or run `goose configure` to store it in the system keyring. Use OPENAI_BASE_URL, not OPENAI_HOST: Goose appends /v1 to OPENAI_HOST, so a URL that already ends in /v1 would be requested as /v1/v1.",
+      },
+    ],
   },
 
   /** ★ Added by plan 14 (CLI Pages Redesign) — 2026-05-27 */
@@ -877,8 +895,9 @@ OPENAI_API_KEY: "{{apiKey}}"`,
     name: "Open Interpreter",
     icon: "smart_toy",
     color: "#8B5CF6",
-    description: "Open Interpreter — autonomous coding agent CLI with --api_base flag",
-    docsUrl: "https://docs.openinterpreter.com/",
+    description:
+      "Open Interpreter — terminal coding agent CLI, configured in ~/.openinterpreter/config.toml",
+    docsUrl: "https://www.openinterpreter.com/docs/terminal",
     configType: "guide",
     category: "agent",
     vendor: "OSS",
@@ -886,14 +905,31 @@ OPENAI_API_KEY: "{{apiKey}}"`,
     baseUrlSupport: "full",
     defaultCommand: "interpreter",
     guideSteps: [
-      { step: 1, title: "Install", desc: "pip install open-interpreter" },
+      {
+        step: 1,
+        title: "Install",
+        desc: "curl -fsSL https://www.openinterpreter.com/install | sh (Windows PowerShell: irm https://www.openinterpreter.com/install.ps1 | iex)",
+      },
       { step: 2, title: "API Key", type: "apiKeySelector" },
       { step: 3, title: "Base URL", value: "{{baseUrl}}", copyable: true },
       { step: 4, title: "Select Model", type: "modelSelector" },
+      {
+        step: 5,
+        title: "Export the key and start",
+        desc: 'Add the block below to ~/.openinterpreter/config.toml (create the file if it is missing), run export OMNIROUTE_API_KEY="<your key>", then run interpreter.',
+      },
     ],
     codeBlock: {
-      language: "bash",
-      code: `interpreter --api_base "{{baseUrl}}" --api_key "{{apiKey}}" --model "{{model}}"`,
+      language: "toml",
+      code: `# ~/.openinterpreter/config.toml
+model_provider = "omniroute"
+model = "{{model}}"
+
+[model_providers.omniroute]
+name = "OmniRoute"
+base_url = "{{baseUrl}}"
+env_key = "OMNIROUTE_API_KEY"
+wire_api = "chat"`,
     },
   },
 
