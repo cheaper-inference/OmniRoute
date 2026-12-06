@@ -1,0 +1,85 @@
+---
+title: "Budget Rules"
+---
+
+# Budget Rules
+
+Budget Rules cap how much each person can spend, in USD. A person is one API key, which for Entra ID SSO users is the key OmniRoute created for them. Limits come from three places:
+
+- **Group rules**: a rule attached to an API key group. It is either a per-member allowance (every member gets the amount) or a shared pool (the whole group shares the amount).
+- **Personal overrides**: a rule attached to one key, set from the People tab or the bulk overrides endpoint.
+- **Shared pools**: the pooled rules of every active group the key belongs to.
+
+Manage them on the dashboard page **Costs > Budget Rules** (`/dashboard/costs/budget-rules`). Each key's effective budget is also shown read-only at the top of the **Limits** tab of the key editor.
+
+## Concepts
+
+- **Per-member allowance vs shared pool.** A per-member rule gives each member their own counter. A pooled rule has one counter for the group, which every member's spend adds to. A person is blocked by their own allowance or by any pool they belong to.
+- **Highest rule per period.** When a person belongs to several groups, the highest per-member allowance for each period (daily, weekly, monthly, total) applies.
+- **A personal override replaces all group allowances.** Once a key has an override, its group per-member allowances are ignored. Pools still apply.
+- **No limit and Block.** An override with "No limit" makes the person exempt from allowances; pools still apply to them. An override of 0 ("Block") blocks the person.
+- **End date.** An override can have an end date. After it passes, the person quietly falls back to their group rule.
+- **Inactive groups.** Rules of an inactive group are ignored.
+
+## Evaluation order
+
+A request is checked against the person's allowances first, then against each pool the person belongs to. The first limit that is reached blocks the request.
+
+What a blocked request looks like:
+
+- On non-chat endpoints the response is HTTP 400 with one of the error codes `budget_allowance_exceeded`, `budget_pool_exceeded` or `budget_unpriced_usage`.
+- For chat requests the check runs once per provider candidate, and the response is HTTP 429 with the code `BUDGET_EXCEEDED`. Flat-rate subscription providers stay usable when the person is over budget, because they add no per-request cost.
+- `GET`, `HEAD` and `OPTIONS` requests are never blocked.
+
+## How spend is counted
+
+- Spend is the recorded cost of each request.
+- Counters are seeded from the cost ledger when a rule or override is saved, and when a key joins a group. A pool counts only spend made while the key was a member.
+- Counters follow UTC windows: daily resets at 00:00, weekly on Monday 00:00, monthly on the 1st, and total never resets.
+
+### Unpriced usage
+
+If a request used a model with no configured price, its cost is unknown. By default (`UNPRICED_USAGE_BUDGET_POLICY=fail_closed`) the person's allowance is then treated as unverifiable and further requests are blocked with `budget_unpriced_usage`. Saving the person's rule again reopens that block. One person's unpriced call never blocks a pool. With `count_as_zero` the usage counts as $0 and priced spend keeps being enforced. See [`UNPRICED_USAGE_BUDGET_POLICY`](../reference/ENVIRONMENT.md).
+
+## Modes
+
+`BUDGET_RULES_MODE` selects the behavior:
+
+| Value               | Behavior                                                      |
+| ------------------- | ------------------------------------------------------------- |
+| `enforce` (default) | Requests over a limit are blocked.                            |
+| `shadow`            | Would-be blocks are only logged and the request goes through. |
+| `off`               | The check is skipped.                                         |
+
+Spend is recorded in every mode, so switching from `shadow` to `enforce` starts from accurate counters. The check fails open: an internal error never blocks a request.
+
+## Scope and accuracy
+
+- **Per instance.** Budgets are counted per OmniRoute instance. Independent installations do not share caps.
+- **Overshoot.** Cost is known only after a request finishes, so in-flight requests can push a person past the cap by up to cost x concurrency. A pool can overshoot by the sum of that across its members.
+
+## Self-service visibility
+
+`GET /v1/me/status` lists every enabled limit of the calling key in `limits[]`. Budget rule allowances and pools appear there with `source: "budget_rule"`. Entra users call it with their Entra access token as the bearer token. Shadow keys created for SSO users get the `self:usage` scope, and a one-time migration adds that scope to existing SSO shadow keys.
+
+## Admin API
+
+All routes require management authentication.
+
+| Method and path                           | Purpose                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /api/budget-rules/rules`             | List group rules and groups with member counts.                                            |
+| `POST /api/budget-rules/rules`            | Create a group rule (`groupId`, `kind`, `period`, `amountUsd`).                            |
+| `PATCH /api/budget-rules/rules/{id}`      | Change a group rule's amount or period.                                                    |
+| `DELETE /api/budget-rules/rules/{id}`     | Delete a group rule.                                                                       |
+| `POST /api/budget-rules/overrides`        | Set, add to, or exempt many keys at once (`op`: `set`, `add`, `exempt`).                   |
+| `DELETE /api/budget-rules/overrides`      | Remove personal overrides by rule id.                                                      |
+| `GET /api/budget-rules/people`            | Paged list of people with their status (`all`, `override`, `expiring`, `near`, `blocked`). |
+| `GET /api/budget-rules/effective/{keyId}` | One key's allowances, pools, replaced group rules and other limits.                        |
+
+## Known limitations
+
+- The Codex Responses WebSocket transport (`src/app/api/internal/codex-responses-ws/route.ts`) does not enforce Budget Rules, and its spend is never recorded in any budget. This is an existing gap that also affects the dollar budget and token limits.
+- There is no end-user web page yet; the self-service view is API only.
+- Per-provider caps and CSV import are not implemented.
+- A deactivated group's budget is switched off.
