@@ -16,6 +16,9 @@
  *
  * `cachedContent` (an explicit Gemini cache handle) is carried over unchanged.
  *
+ * `generationConfig.thinkingConfig` becomes `reasoning_effort` and `toolConfig.functionCallingConfig`
+ * becomes `tool_choice`; the Gemini request translator rebuilds both from those fields.
+ *
  * `tools[].googleSearch` becomes the internal `web_search` tool, and `generationConfig`
  * JSON mode (`responseMimeType: "application/json"` + `responseJsonSchema` or
  * `responseSchema`) becomes `response_format`.
@@ -78,7 +81,9 @@ interface GeminiGenerateBody {
     temperature?: number;
     topP?: number;
     responseMimeType?: string;
+    thinkingConfig?: { thinkingLevel?: unknown; thinkingBudget?: unknown };
   };
+  toolConfig?: { functionCallingConfig?: { mode?: unknown; allowedFunctionNames?: unknown } };
 }
 
 type InternalContentPart =
@@ -109,6 +114,33 @@ export interface InternalChatBody {
   tools?: InternalTool[];
   response_format?: unknown;
   cachedContent?: string;
+  reasoning_effort?: string;
+  tool_choice?: "none" | "required" | { type: "function"; function: { name: string } };
+}
+
+const THINKING_LEVELS = new Set(["minimal", "low", "medium", "high"]);
+
+// An explicit level wins over the budget. Tiers match nativeGeminiBudget() in thinkingBudget.ts;
+// a negative budget is Gemini's dynamic thinking, which keeps the model default.
+function thinkingEffort(config: { thinkingLevel?: unknown; thinkingBudget?: unknown }) {
+  const level = typeof config.thinkingLevel === "string" ? config.thinkingLevel.toLowerCase() : "";
+  if (THINKING_LEVELS.has(level)) return level;
+  const budget = config.thinkingBudget;
+  if (typeof budget !== "number" || !(budget >= 0)) return undefined;
+  if (budget === 0) return "none";
+  return budget <= 1024 ? "low" : budget <= 8192 ? "medium" : "high";
+}
+
+// AUTO and VALIDATED are the translator default, so only NONE and ANY need a tool_choice.
+function toolChoice(config: { mode?: unknown; allowedFunctionNames?: unknown }) {
+  const mode = typeof config.mode === "string" ? config.mode.toUpperCase() : "";
+  if (mode === "NONE") return "none" as const;
+  if (mode !== "ANY") return undefined;
+  const names = config.allowedFunctionNames;
+  if (Array.isArray(names) && names.length === 1 && typeof names[0] === "string" && names[0]) {
+    return { type: "function" as const, function: { name: names[0] } };
+  }
+  return "required" as const;
 }
 
 /**
@@ -273,6 +305,9 @@ export function convertGeminiToInternal(
     result.cachedContent = geminiBody.cachedContent;
   }
 
+  const effort = thinkingEffort(geminiBody.generationConfig?.thinkingConfig ?? {});
+  if (effort) result.reasoning_effort = effort;
+
   // JSON mode: the schema is optional, `responseSchema` wins over `responseJsonSchema`.
   if (geminiBody.generationConfig?.responseMimeType === "application/json") {
     const schema = geminiResponseSchema(geminiBody.generationConfig);
@@ -302,6 +337,11 @@ export function convertGeminiToInternal(
       }
     }
     if (tools.length > 0) result.tools = tools;
+    // The translator only reads tool_choice next to function declarations.
+    const choice = tools.some((t) => t.type === "function")
+      ? toolChoice(geminiBody.toolConfig?.functionCallingConfig ?? {})
+      : undefined;
+    if (choice) result.tool_choice = choice;
   }
 
   return result;
