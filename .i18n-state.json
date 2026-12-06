@@ -127817,7 +127817,7 @@
       "locales": {}
     },
     "docs/guides/CLI-LAUNCH-CONTRACTS.md": {
-      "source_hash": "8bb0de62fddde2189a6f68d91a2fe07a30b9ed5a55714bdd4c61001ca9cd6123",
+      "source_hash": "3fad439e83053f0290db7e51cecfa27fbda2d7bffe0799af50a896f87ed77c2b",
       "locales": {
         "ar": {
           "source_hash": "8bb0de62fddde2189a6f68d91a2fe07a30b9ed5a55714bdd4c61001ca9cd6123",
@@ -128262,17 +128262,17 @@
           "updated_at": "2026-11-17T07:28:20.153Z"
         },
         "mr": {
-          "source_hash": "8bb0de62fddde2189a6f68d91a2fe07a30b9ed5a55714bdd4c61001ca9cd6123",
-          "target_hash": "f1692209ba128a8b52385bdfeff4c89b723c9186e87f6908a4e33f3eb41605d7",
+          "source_hash": "3fad439e83053f0290db7e51cecfa27fbda2d7bffe0799af50a896f87ed77c2b",
+          "target_hash": "6882664aae5880b8219c5e26f2e558b7fc06c1037e7398ebd02efee12f86e3ef",
           "section_hashes": [
             "1e666c90be1a",
-            "0153b6257b91",
+            "daf77b805f75",
             "47d09714220a",
             "18c1f3682168",
             "284a0114d7e0",
             "32005e82a059"
           ],
-          "updated_at": "2026-11-17T07:28:20.347Z"
+          "updated_at": "2026-12-06T01:02:47.365Z"
         },
         "ne": {
           "source_hash": "8bb0de62fddde2189a6f68d91a2fe07a30b9ed5a55714bdd4c61001ca9cd6123",
