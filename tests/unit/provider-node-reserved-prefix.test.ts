@@ -241,8 +241,9 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
   // The six W06 providers also use their IDs as aliases (+6: 465 -> 471).
   // LLMTR reserves its id and its short alias (+2: 471 -> 473).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 473.
-  assert.equal(RESERVED_PREFIX_COUNT, 473);
+  // Obscurify.ai (#18463) registers id "obscurify" with the same alias (+1: 473 -> 474).
+  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 474.
+  assert.equal(RESERVED_PREFIX_COUNT, 474);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -260,7 +261,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
-  for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
+  for (const id of ["replicate", "cerebrium", "hetzner", "grokified", "obscurify"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true);
   }
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ainetcafe"), true);
@@ -273,6 +274,7 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("megabrain"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("mb"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("chatgpt"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("obscurify"), true);
 });
 
 test("notrack-web registry id and alias stay reserved", () => {
