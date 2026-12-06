@@ -404,6 +404,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "minimax/minimax-m3.1-flash",
       name: "MiniMax M3.1 Flash (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
@@ -411,6 +412,7 @@ export const command_codeProvider: RegistryEntry = {
     {
       id: "MiniMaxAI/MiniMax-M3",
       name: "MiniMax M3 (CC)",
+      supportsVision: true,
       contextLength: 1000000,
     },
 
