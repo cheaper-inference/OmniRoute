@@ -11,7 +11,8 @@
  *   - prior `functionCall` parts       → assistant `tool_calls`
  *   - `functionResponse` parts         → `tool`-role messages
  *
- * `inlineData` parts of non-model turns become `image_url` data URLs. Gemini 3 nests a tool's
+ * `inlineData` parts of non-model turns become `image_url` data URLs; an http(s) `fileData.fileUri` becomes
+ * an `image_url` with that url (any other `fileUri`, such as `gs://`, is dropped). Gemini 3 nests a tool's
  * image in `functionResponse.parts`; it follows the tool message like a sibling part would.
  *
  * `cachedContent` (an explicit Gemini cache handle) is carried over unchanged.
@@ -194,6 +195,12 @@ function convertContent(
         type: "image_url",
         image_url: { url: `data:${mimeType};base64,${inlineData.data}` },
       });
+    }
+    const fileData = (acceptsInlineData ? (part.fileData ?? part.file_data) : undefined) as
+      { fileUri?: unknown; file_uri?: unknown } | null | undefined;
+    const fileUri = fileData?.fileUri ?? fileData?.file_uri;
+    if (typeof fileUri === "string" && /^https?:\/\//i.test(fileUri)) {
+      contentParts.push({ type: "image_url", image_url: { url: fileUri } });
     }
     if (part.functionCall) {
       toolCalls.push({
