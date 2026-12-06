@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b24",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b24-2ba9e79fcb78",
+    "candidateSha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
+    "baseSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
+    "treeSha": "a0efddb89b74ed5e297e72366396b7c7b7c27cd7",
+    "prs": [
+      {
+        "n": 22282,
+        "head": "da3355c41e1ad92cce9acb7ff0bb4e1db2e0d42e",
+        "title": "chore(ci): run the whole-tree gates in the fast job of a queue candidate",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T16:48:00Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T16:51:48.891Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 23,
-    "ciRuns": 23,
+    "batchSeq": 24,
+    "ciRuns": 24,
     "landedPrs": 32,
     "landedBatches": 20,
     "redBatches": 3,
@@ -1332,8 +1352,24 @@
       ],
       "sha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47674363829"
+    },
+    {
+      "at": "2026-12-06T16:51:52.564Z",
+      "type": "batch-started",
+      "batchId": "b24",
+      "prs": [
+        22282
+      ],
+      "sha": "2ba9e79fcb7810292de05572a01ecf41bbd82513",
+      "detail": "1 PR(s) on e6bce671ba45; window 6",
+      "labeledAt": {
+        "22282": "2026-12-06T16:48:00Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47675560721"
     }
   ],
-  "updatedAt": "2026-12-06T16:40:09.928Z",
+  "updatedAt": "2026-12-06T16:51:53.839Z",
   "batchWindow": 6
 }
