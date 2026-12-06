@@ -97,6 +97,16 @@ export const RERANK_PROVIDERS = {
     ],
   },
 
+  // AssetFeed rerank is Cohere-compatible ({model,query,documents,top_n} -> {results:[{index,
+  // relevance_score}]}, no `meta`). The upstream model id keeps its vendor prefix.
+  assetfeed: {
+    id: "assetfeed",
+    baseUrl: "https://api.assetfeed.com/api/v1/models/rerank",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [{ id: "assetfeed/assetfeed-rerank-v1", name: "AssetFeed Rerank v1" }],
+  },
+
   // OpenRouter exposes a separate, Cohere-compatible POST /api/v1/rerank endpoint
   // (not surfaced by its live /v1/models feed, which contains 0 rerank ids — confirmed
   // by direct curl). Model IDs keep their vendor slash (e.g. "cohere/rerank-4-pro");

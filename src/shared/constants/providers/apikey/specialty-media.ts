@@ -154,6 +154,21 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     hasFree: true,
     freeNote: "200M free tokens for embeddings and reranking",
   },
+  assetfeed: {
+    id: "assetfeed",
+    serviceKinds: [],
+    alias: "assetfeed",
+    name: "AssetFeed",
+    icon: "sort",
+    color: "#111827",
+    textIcon: "AF",
+    website: "https://assetfeed.com/models",
+    authHint:
+      "Bearer API key from assetfeed.com/api-keys for the AssetFeed embeddings and rerank APIs.",
+    notice: {
+      apiKeyUrl: "https://assetfeed.com/api-keys",
+    },
+  },
   "jina-ai": {
     id: "jina-ai",
     serviceKinds: [],
