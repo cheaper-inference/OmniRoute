@@ -108,6 +108,8 @@ test("Messages keeps two Gemini tool results paired with their own calls in JSON
       name: "lookup",
       description: "Retrieve a fixture path",
       input_schema: {
+        $schema: "http://json-schema.org/draft-07/schema#",
+        $id: "urn:omniroute:test:gemini-web-messages:lookup",
         type: "object",
         properties: { path: { type: "string" } },
         required: ["path"],
