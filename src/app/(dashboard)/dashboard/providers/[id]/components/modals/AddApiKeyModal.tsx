@@ -1,9 +1,10 @@
 "use client";
 
-import Card from "@/shared/components/Card";
-import Icon from "@/shared/components/Icon";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+
+import Card from "@/shared/components/Card";
+import Icon from "@/shared/components/Icon";
 import {
   Button,
   Badge,
@@ -19,6 +20,7 @@ import {
   Notice,
 } from "@/shared/components";
 import { CHATGPT_WEB_CODEX_CONNECTOR_NAME } from "@/shared/constants/chatgptWebCodex";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 import { useNotificationStore } from "@/store/notificationStore";
 import {
   providerAllowsOptionalApiKey,
@@ -161,7 +163,7 @@ export default function AddApiKeyModal({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [copiedCommandCodeField, setCopiedCommandCodeField] = useState<string | null>(null);
+  const { copied: copiedCommandCodeField, copy } = useCopyToClipboard(1500);
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [bulkText, setBulkText] = useState("");
   const [bulkValidateKeys, setBulkValidateKeys] = useState(false);
@@ -333,11 +335,7 @@ export default function AddApiKeyModal({
   };
   const copyCommandCodeValue = async (value: string | undefined, key: string) => {
     if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedCommandCodeField(key);
-      window.setTimeout(() => setCopiedCommandCodeField(null), 1500);
-    } catch {
+    if (!(await copy(value, key))) {
       setSaveError("Copy failed. Select the text and copy it manually.");
     }
   };
