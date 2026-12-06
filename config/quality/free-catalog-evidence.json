@@ -3772,7 +3772,7 @@
       "quotaUnit": "tokens",
       "verifiedBy": "Radar v2 plan 09 W01 public-source audit",
       "summary": "The account shares 500,000 combined input and output tokens and 5,000 requests in a rolling 24-hour window. The API docs show auto as a routable chat model.",
-      "limitations": "No card is required. The shared cap is subject to the request and burst limits. Authenticated inference was not tested.",
+      "limitations": "No card is required. The shared cap is subject to the request and burst limits. The source does not say which model auto routes to. Authenticated inference was not tested.",
       "excerpt": "500,000/day\n\nPer account, rolling. Prompt and completion together."
     },
     {
