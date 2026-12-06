@@ -1067,8 +1067,9 @@ jobs:
     # limit replaces unrelated waiting PRs even with cancel-in-progress: false.
     # Isolate candidate refs; the runner slot still serializes self-hosted builds.
     # Keep main's group unchanged because docker-publish shares heavy-build-main.
+    # Metadata revalidation gets a separate pending slot even when cancellation is disabled.
     concurrency:
-      group: heavy-build-${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+      group: heavy-build-${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && '-metadata-edit' || '' }}
       cancel-in-progress: false
     if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     steps:

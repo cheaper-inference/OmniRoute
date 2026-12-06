@@ -4826,9 +4826,12 @@ class Tick {
     }
     const tip = onto?.sha ?? (await this.gh.getBranchSha(this.base));
     if (!bisectModule.eliminates(proof, pr, tip)) {
+      const order = bisectModule.eliminationChainHolds(proof, pr, tip)
+        ? ", green landings followed by the remaining PR are in a different order than the red set"
+        : "";
       this.note(
         `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${head12(proof.baseSha)}, ` +
-          `tip now ${head12(tip)}): composed alone`
+          `tip now ${head12(tip)}${order}): composed alone`
       );
       return undefined;
     }

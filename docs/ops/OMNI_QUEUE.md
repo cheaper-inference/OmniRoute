@@ -1716,7 +1716,7 @@ it is needed:
 | `abandoned`                               | candidates taken out of the state whose runs the next tick cancels (`batchId`, `candidateRef`, `candidateSha`, `at`, `why`)                                                                                                   | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `inFlight.bisect.knownRed`                | the PR numbers of a set known red on the current tip (a round narrows it instead of composing it again)                                                                                                                       | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `inFlight.bisect.secondRed`               | the PR numbers of the range a round's second signal marked: known red once it comes up whole, spent by a culprit, a merge of the pending segments or a segment holding part of it                                             | [Second culprit signal](#second-culprit-signal-parallelsecondsignal)     |
-| `inFlight.bisect.redProof`                | the last red of the bisection when it was deterministic (its PRs, base, SHA and checks), the green landings of PRs of that set since and the tip they left: a PR of the set left alone on that tip is a culprit without a run | [Culprit by elimination](#culprit-by-elimination-parallelelimination)    |
+| `inFlight.bisect.redProof`                | the last deterministic red of the bisection (ordered PRs, base, SHA and checks), its green landings and the tip they leave. Elimination requires the landings followed by the remaining PR to match the red candidate's order | [Culprit by elimination](#culprit-by-elimination-parallelelimination)    |
 | `inFlight.bisect.rootHint`                | The applied root hint holds `named`, `checks` and `applied`. It follows the bisection into `round.bisect` when the unnamed segment needs prefix rounds.                                                                       |
 | `inFlight.bisect.rootRedChecks`           | the `confirmedRetryChecks` jobs (full names) the bisection's root batch failed after the re-run of its failed jobs, or with a `confirmed` retry: a round prefix red on one of them is not re-run                              | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `stack`                                   | the links of the chain above the candidate in flight, each composed on the one below (`baseSha`), with the tip their trailers name (`compareSha`), the PRs below them (`chainPrs`) and their verdict (`status`)               | [Stacked batches](#stacked-batches-parallelstacked)                      |
@@ -2269,43 +2269,41 @@ is waived only when the proof cannot be a flake and the tree is the one that was
   red set was composed on. Each green landing of PRs of that set, composed on the tip the proof
   expects, moves it on; any other landing, a tip that moved for another reason, a newer red or a
   culprit drops it.
-- **Every other PR of the set landed green on that chain.** The PR left alone on that tip then
-  rebuilds the red set exactly (or was the red set alone: a round prefix of one PR is its own run).
+- **Every other PR of the set landed green on that chain, in the original composition order.**
+  The landed PRs, in landing order, followed by the PR left alone must match the red candidate's
+  PR list exactly. A red round prefix of one PR has already run on its own.
 
 The PR is then dequeued without a candidate: its `culprit-found` event and its comment name the
 red candidate, its deterministic checks and the green landings ("by elimination: b7 (#20885,
 #21696) red on …, deterministic (Module Boundaries); every other PR landed green on that chain:
-b10 (#20885); #21696 on … rebuilds that set, no run of its own"). Anything else (no proof, a
-proof whose chain broke, a PR of the set not landed) composes the PR alone as before.
+b10 (#20885); #21696 on … rebuilds that set, no run of its own"). The queue composes the PR alone
+when the proof is absent, the tip chain broke, another PR is still unlanded, or the composition
+order differs.
 
-M6 left this run in on purpose: a prefix verdict was read as a hint. It is safe now because the
-two conditions remove both ways it could blame an innocent PR: a flaky red or a faulty runner (the
-red must come from `deterministicChecks`) and a different tree (the tip must hold exactly the
-rest of the red set). The queue never lands anything else while a bisection runs (a stacked link
-or a hotfix waits for it), so a landing from outside the set is a merge by another path: the tip
-no longer matches and the proof is dropped.
+The queue never lands anything else while a bisection runs (a stacked link or a hotfix waits for
+it), so a landing from outside the set is a merge by another path. The tip then differs from the
+proof's tip and the remaining PR gets its own run.
 
 ## Suspect-first order (`parallel.suspectFirst`)
 
 With `parallel.suspectFirst: true` (and `parallel.prefixes` above 1), a known-red range of 2 or 3
 PRs whose suspects (M14, the `suspects` of the newest `checks-red` event of the bisection that
 held the whole range) name exactly one PR of the range tests the other PRs first, as one
-candidate, and the suspect alone after them. When they are green they land, and with
-`parallel.elimination` the suspect falls out by elimination in the same tick. Two PRs with the
-suspect second is today's split already; no suspect, or two named, keeps the batch order, and
-so does `dependsOn` (a batch ordered by its dependencies is never reordered). A
-suspect is a hint: a wrong one costs the run the order saved, the rest red is bisected as any red
-segment, and nothing lands or is blamed differently.
-
-The reordered set composes the same PRs on the same tip in another order. When they merge cleanly
-in both orders (the composition excludes a PR that conflicts), the tree is the same one.
+candidate. If that candidate is green it lands. With `parallel.elimination`, the queue may skip
+the suspect's own run if the suspect was already last in the proof's order and the other
+conditions for elimination hold. Moving a suspect to the end can change the tree even when both
+orders merge cleanly. A suspect moved out of the proof's order runs alone on the new tip.
+With two PRs and the suspect second, the ordinary split already tests it last. With zero or more
+than one named suspect, or with `dependsOn` enabled, the queue keeps the batch order. A red
+candidate of the other PRs is bisected as any red segment.
 
 Measured on the fake GitHub (`tests/unit/merge-queue/tick-round-elimination.test.mjs`): the b127
 batch in its live order (#21610 on `Lint`, #21696 and #21700 on the boundary gate, #20885
-innocent before #21696) lands every innocent PR in 12 CI cycles and 17 runs today, 10 and 15
-with `elimination`, 9 and 14 with both options. An unstable red (the boundary gate left out of
-`deterministicChecks`) or a base that moved while #20885 was in flight runs #21696 alone, as
-today.
+innocent before #21696) lands every innocent PR in 12 CI cycles and 17 runs with both options
+off, and in 10 cycles and 15 runs with `elimination` alone or both options enabled. With
+`suspectFirst`, #20885 runs before #21610, which is then tested alone. The queue runs #21696
+alone if the boundary gate is left out of `deterministicChecks` or the base moved while #20885
+was in flight.
 
 Rollback: `"elimination": false` and `"suspectFirst": false` on the default branch (no code
 rollback; a stored `redProof` is then ignored: only the option reads it). An engine
@@ -2794,7 +2792,7 @@ differ.
 | `parallel.prefixes`           | integer, 1 to 4                                                       | `1` (serial halves); shipped `3`                                           | How many cumulative prefixes of a known-red set one bisection round tests at the same time (see [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes)). `1` is the serial bisection in halves.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `parallel.stacked`            | integer, 1 to 4                                                       | `1` (one candidate in flight); shipped `2`                                 | How many candidates may be in flight as one chain, each composed on the one below, in live merge-ff mode (see [Stacked batches](#stacked-batches-parallelstacked)). `1` is one candidate at a time.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `parallel.secondSignal`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a decided round also reads its larger red prefixes, and a check one of them failed that the first red prefix passed marks the range between them as a second culprit's (see [Second culprit signal](#second-culprit-signal-parallelsecondsignal)). `false` reads only the first red prefix.                                                                                                                                                                                                                                                                                                                                        |
-| `parallel.elimination`        | boolean                                                               | `false`; shipped `true`                                                    | A PR left alone in a red set whose red was deterministic (`deterministicChecks`, or M11) and whose other PRs all landed green since, each on the tip the one before left, is dequeued without a run of its own (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)). `false` runs it alone first.                                                                                                                                                                                                                                                                                                                                                      |
+| `parallel.elimination`        | boolean                                                               | `false`; shipped `true`                                                    | Skips the remaining PR's run when a deterministic red (or a red accepted by `confirmedRetryProof`) has green landings on its tip chain and those landings followed by the remaining PR match the red composition order (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)). `false` runs it alone first.                                                                                                                                                                                                                                                                                                                                              |
 | `parallel.suspectFirst`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a known-red range of 2 or 3 PRs with one PR named by the suspects tests the other PRs first, the suspect last (see [Suspect-first order](#suspect-first-order-parallelsuspectfirst)). `false` keeps the order of the batch.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `parallel.rootHint`           | `false`, `shadow` or `true`                                           | `false`, also when omitted. Shipped `false`.                               | With `parallel.prefixes` above 1, shadow records attribution and true tests named PRs last. See [Root hint](#root-hint-parallelroothint).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `parallel.stackReadMinutes`   | integer, at least 1                                                   | none (no periodic full read); shipped `5`                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |

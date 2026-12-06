@@ -4,15 +4,9 @@
 
 ---
 
-> **Статус:** Прието · **Контекст:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670),
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **Договор:** `domain/routing/routerBackends.ts`
-> (типизиран регистър — кодът се добавя с [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **Статус:** прието ·** Контекст:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670), [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** Договор:** `domain/routing/routerBackends.ts` (въведения — код на регистъра се приземява с [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-Този ADR уточнява как `ts` (вграден), `bifrost`, `cliproxy`, `9router` и
-съвместимите с VibeProxy машини са свързани помежду си, така че сътрудниците да спрат
-да смесват две архитектурно различни неща. Той документира типизирания
-регистър, въведен чрез работата по router-backend-registry, като единствен източник на
-истина за този модел.
+Тази ADR описва как `ts` (натив), `bifrost`, `cliproxy`, `9router` и VibeProxy-съвместими двигатели се свързват един с друг, така че участниците да спрат да смесват две неща, които са архитектурно различни. Той документира въведения регистър, въведен от работата на рутер-бекенд-регистър като единствен източник на истина за този модел.
 
 ## Основното разграничение — две ортогонални оси
 
@@ -38,94 +32,58 @@
 
 ## Регистърът — единствен източник на истина
 
-Договорът `domain/routing/routerBackends.ts` (кодът се добавя с
-[#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) декларира всяка машина еднократно, заедно с нейния
-жизнен цикъл, възможности, идентичност на услугата, порт по подразбиране, конфигурация за проверка на изправността и
-поддръжка на телеметрия. Потребителите намират машините чрез `getRouterBackend(id)`,
-`listRouterBackends()` и `listRouterBackendsByCapability(cap)`, вместо
-да добавят специална логика за всеки страничен процес.
+Договорът `domain/routing/routerBackends.ts` (кодът се приземява с [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) декларира всеки двигател веднъж, с неговия жизнен цикъл, възможности, идентичност на услугата, порт по подразбиране, конфигурация за изправност и поддръжка на телеметрия. Потребителите търсят двигатели чрез `getRouterBackend(id)`, `listRouterBackends()` и `listRouterBackendsByCapability(cap)` вместо да поставят в специален корпус всеки кош.
 
-| Система     | Жизнен цикъл | Услуга (ос A) | Система за препредаване (ос B) | Проверка за изправност | Порт по подразбиране |
-| ----------- | ------------ | ------------- | ------------------------------ | ---------------------- | -------------------- |
-| `ts`        | `in-process` | —             | `ts` (вградена)                | —                      | —                    |
-| `bifrost`   | `external`¹  | —¹            | `bifrost` / `auto`             | `/health`              | —                    |
-| `cliproxy`  | `supervised` | `cliproxy`    | — (доставчик)                  | `/v1/models`           | 8317                 |
-| `9router`   | `supervised` | `9router`     | — (доставчик)                  | `/api/health`          | 20130                |
-| `vibeproxy` | `external`   | —             | — (адаптер за доставчик)       | `/v1/models`           | —                    |
+| Бекенд      | Жизнен цикъл | Обслужване (ос A) | Задна част на реле (ос B) | здраве        | Порт по подразбиране |
+| ----------- | ------------ | ----------------- | ------------------------- | ------------- | -------------------- |
+| `ts`        | `in-process` | —                 | `ts` (роден)              | —             | —                    |
+| `bifrost`   | `external`¹  | —¹                | `bifrost` / `auto`        | `/health`     | —                    |
+| `cliproxy`  | `supervised` | `cliproxy`        | — (доставчик)             | `/v1/models`  | 8317                 |
+| `9router`   | `supervised` | `9router`         | — (доставчик)             | `/api/health` | 20130                |
+| `vibeproxy` | `external`   | —                 | — (адаптер на доставчик)  | `/v1/models`  | —                    |
 
-¹ Преобразуването на Bifrost във вградена услуга със статус `supervised` (която може да бъде инсталирана/стартирана
-чрез `/api/services/bifrost/`) се проследява в
-[#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817); докато тази промяна не бъде слята,
-Bifrost е само `external` (достъпен единствено чрез `BIFROST_BASE_URL`).
+¹ Повишаването на Bifrost до вградена услуга на `supervised` (installable/startable от `/api/services/bifrost/`) се проследява в [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ; докато не се слее, Bifrost е `external` -only (достъпен единствено чрез `BIFROST_BASE_URL`).
 
-`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`,
-`oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) позволява на извикващите
-да филтрират според това какво действително може да прави дадена машина, вместо да задават твърдо кодирани условни разклонения за всеки идентификатор.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) позволяват на повикващите да филтрират по това, което машината действително може да направи, вместо да кодира твърдо разклонения за id.
 
-## Ос A — вградени услуги (страна на наблюдавания процес)
+## Ос A — вградени услуги (контролирана страна на процеса)
 
-- **Регистър на наблюдаваните процеси:** `src/lib/services/bootstrap.ts` `SERVICES[]`
-  (към момента: `9router`, `cliproxy`).
-- **Собственик на жизнения цикъл:** `src/lib/services/ServiceSupervisor.ts` — `start()` стартира
-  дъщерния процес, изчаква `waitForHealthy()`, пренасочва stdout/stderr към пръстеновиден буфер;
-  `stop()` изпраща SIGTERM→SIGKILL; всичко се сериализира чрез заключване.
-- **Обединение от състояния** (`src/lib/services/types.ts`):
-  `not_installed | stopped | starting | running | stopping | error`, плюс ортогонално
-  `HealthState = healthy | unhealthy | unknown`.
-- **Защо отделен процес (а не SDK в рамките на процеса)?** Изолацията на процесите прави
-  инсталирането/стартирането/спирането/проверката на изправността/логовете независимо управляеми за всеки страничен процес и позволява
-  прилагането на защитата за стартиране само през loopback. Моделирането на адаптер в рамките на процеса е бъдеща задача —
-  флагът за възможност `native-hot-path` е мястото, където това би било изразено.
+- **Регистър на контролираните процеси:** `src/lib/services/bootstrap.ts` `SERVICES[]` (днес: `9router`, `cliproxy`).
+- **Собственик на жизнения цикъл:** `src/lib/services/ServiceSupervisor.ts` — `start()` ражда детето, отваря `waitForHealthy()`, докосва stdout/stderr в пръстен буфер; `stop()` SIGTERM→SIGKILL; всички сериализирани под ключалка.
+- **Държавен съюз** (`src/lib/services/types.ts`): `not_installed | stopped | starting | running | stopping | error`, плюс ортогонален `HealthState = healthy | unhealthy | unknown`.
+- **Защо отделен процес (а не in-proc SDK)?** Изолацията на процеса е това, което прави install/start/stop/health/logs независимо контролиран за кош и позволява да се приложи loopback spawn-guard. Моделирането на in-proc адаптер е бъдеща работа. — `native-hot-path` флагът за възможност е мястото, където това ще бъде изразено.
 
-### Договор на маршрутите за жизнения цикъл (`/api/services/<tool>/…`)
+### Договор за маршрут на жизнения цикъл (`/api/services/<tool>/…`)
 
-Кодовете за състояние са **специфични за състоянието/операцията/пътя по замисъл** — това е договорът, а не
-несъответствие:
+Кодовете за състояние са**state/verb/path-specific по дизайн** — това е договорът, а не несъответствие:
 
-| Извикване                    | Условие                                 | Състояние                              |
-| ---------------------------- | --------------------------------------- | -------------------------------------- |
-| `POST .../start`             | услугата е `not_installed`              | **409** (предварително условие)        |
-| `POST .../stop`              | вече е спряна                           | **200** (идемпотентна празна операция) |
-| `GET .../status`             | успешно                                 | **200** (`live ?? row ?? "unknown"`)   |
-| `POST .../start`             | неуспешно стартиране на процеса         | **503** (временна грешка)              |
-| `GET .../status`, `.../stop` | необработена грешка                     | **500**                                |
-| `GET /api/services/<x>/logs` | неизвестен инструмент `<x>`             | **404** `Service '<x>' not found`      |
-| `GET .../status?reveal=key`  | липсва `X-Reveal-Confirm: yes`          | **403** (само за 9router)              |
-| **всички** `/api/services/*` | извикващият не е от loopback/частна LAN | **403 LOCAL_ONLY**                     |
+| Обадете се                     | Състояние                             | Статус                               |
+| ------------------------------ | ------------------------------------- | ------------------------------------ |
+| `POST .../start`               | услуга `not_installed`                | **409** (предварително условие)      |
+| `POST .../stop`                | вече е спряно                         | **200** (идемпотент без операция)    |
+| `GET .../status`               | OK                                    | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`               | провал на хайвера                     | **503** (преходно)                   |
+| `GET .../status`, `.../stop`   | неуловена грешка                      | **500**                              |
+| `GET /api/services/<x>/logs`   | неизвестен инструмент `<x>`           | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`    | липсва `X-Reveal-Confirm: yes`        | **403** (само за 9 рутер)            |
+| **всякакви** `/api/services/*` | обаждащият се не loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-Всички тела на грешки се оформят от `createErrorResponse()` →
-`{ error: { message, type }, requestId }`, където `type` се извежда от състоянието
-(`500→server_error`, `404→not_found`, `409→conflict`, в останалите случаи `invalid_request`) и е
-машинно обработваемият разграничител. Съобщенията са предварително изчистени
-(`sanitizeErrorMessage()`, Строго правило №12).
+Всички тела на грешки са оформени от `createErrorResponse()` → `{ error: { message, type }, requestId }`, където `type` се извлича от състоянието (`500→server_error`, `404→not_found`, `409→conflict`, иначе `invalid_request`) и е машинно действащият дискриминатор. Съобщенията се дезинфекцират предварително (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**Защитата за loopback** е най-честият източник на `403`: `/api/services/` се намира в
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`), а
-`src/server/authz/policies/management.ts` отхвърля всеки извикващ, който не е от loopback/частна LAN,
-**преди удостоверяването**, тъй като тези маршрути стартират дъщерни процеси (Строги правила 15
-и 17). Достъпването им през публичен тунел връща `403` по замисъл.
+**Обратният предпазител** е най-често срещаният източник на `403`: `/api/services/` е в `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) и `src/server/authz/policies/management.ts` отхвърля всеки не-loopback/не-private-LAN caller** преди авт** , тъй като тези маршрути създават дъщерни процеси (твърди правила 15 и 17). Достигането до тях през обществен тунел е `403` по проект.
 
-## Ос B — бекенд за маршрутизиране на препредаването (страна на диспечирането)
+## Backend за маршрутизиране на реле за ос B — (страна на изпращане)
 
-Само пътят на проксито за препредаване `/api/v1/relay/chat/completions` избира бекенд
-за диспечиране; основният интерфейс `/api/v1/chat/completions` никога не използва
-`routingBackend.ts`.
+Само релейният прокси път `/api/v1/relay/chat/completions` избира бекенд за изпращане; основната повърхност `/api/v1/chat/completions` никога не се консултира `routingBackend.ts`.
 
-- **Избор** (`resolveRelayRoutingBackend`): един глобален превключвател чрез променлива на средата —
-  `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  Ако не е зададен, стойността е `auto`, когато Bifrost е конфигуриран и активиран; в противен случай е `ts`.
+- **Избор** (`resolveRelayRoutingBackend`): едно глобално превключване на env — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. Ако не е зададено, `auto` когато Bifrost е конфигуриран + активиран, в противен случай `ts`.
 - **Поведение:**
-  - `bifrost` (принудително): грешка в Bifrost → директен `502`, без резервен вариант.
-  - `auto`: прави опит с Bifrost, а при грешка/период на изчакване неусетно преминава към вградения вариант.
-  - `ts` / след преминаване към резервния вариант: вграденият конвейер за преобразуване/изпълнение `open-sse`.
-- **Период на изчакване:** период на изчакване след грешка за всеки `baseUrl` в `bifrostCooldown.ts`.
+  - `bifrost` (принудително): отказ на Bifrost → твърд `502`, без резервен вариант.
+  - `auto`: опитайте Bifrost, на failure/cooldown безшумно преминава към родния.
+  - `ts` / пост-резервно: естественият тръбопровод `open-sse` translator/executor.
+- **Време за изчакване:** per-`baseUrl` неизправност охлаждане в `bifrostCooldown.ts`.
 
-Към момента изборът е **изцяло или никак на ниво препредаване** — в `release/v3.8.43` няма
-смяна на изпълняващия механизъм за отделен доставчик или отделна заявка. Ограничението за отделни заявки се добавя
-чрез работата по манифеста на страничния процес
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) манифест +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) `shouldTryBifrostForRequest`),
-което позволява на `auto` да насочва през Bifrost само доставчици, допустими според манифеста.
+Изборът е** всичко или нищо на ниво щафета днес** — няма размяна на двигател на доставчик или на заявка на `release/v3.8.43`. Входът за заявка се добавя от работата на sidecar-manifest ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`), което позволява `auto` да маршрутизира само доставчици, които отговарят на условията за манифест, през Bifrost.
 
 ## Интеграция с таблото
 

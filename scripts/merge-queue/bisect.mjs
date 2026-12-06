@@ -357,8 +357,9 @@ function finish(bisect, next, { land, culprit, culprits, landed }) {
 //    config.confirmedRetryProof (off by default) accepts it as a proof, and that risk with it
 //    (tick confirmedRetryProofOn). A flaky, timed-out or infrastructure red is never a proof;
 //  - every other PR of that red set landed green afterwards, each landing composed on the tip
-//    the one before it left, starting from the tip the red set was composed on. The tip then holds
-//    the red set minus the PR, and nothing else new: composing the PR on it rebuilds the red set.
+//    the one before it left, starting from the tip the red set was composed on. The landed PRs
+//    in landing order, followed by the PR left alone, must match the original composition order.
+//    Composing the PR on that tip then rebuilds the red set.
 // The proof (`redProof`) is kept by the bisection while that chain holds and dropped as soon as
 // anything else happens (a landing outside the set, a tip that moved, another red, a culprit).
 // A PR left alone in that state is dequeued without a run, and its culprit-found event names the
@@ -403,17 +404,24 @@ export function proofAfterGreen(proof, green, tipAfter) {
   };
 }
 
-/**
- * True when `proof` blames `pr` without a run: the PR is in the red set, every other PR of the
- * set landed green through the proof's chain, and `tip` (what the PR would be composed on) is
- * the tip that chain left.
- */
-export function eliminates(proof, pr, tip) {
+/** True when all other PRs of the red set landed green on the chain that left `tip`. */
+export function eliminationChainHolds(proof, pr, tip) {
   if (!proof || !Array.isArray(proof.checks) || !proof.checks.length || !tip) return false;
   if (tip !== proof.tip || !proof.prs.includes(pr.n)) return false;
   const landed = new Set(proof.greens.flatMap((g) => g.prs));
   if (landed.has(pr.n)) return false;
   return proof.prs.every((n) => n === pr.n || landed.has(n));
+}
+
+/**
+ * True when `proof` blames `pr` without a run. Every other PR landed green through the proof's
+ * chain up to `tip`. Those PRs in landing order, followed by `pr`, match the red set's composition
+ * order element by element.
+ */
+export function eliminates(proof, pr, tip) {
+  if (!eliminationChainHolds(proof, pr, tip)) return false;
+  const rebuilt = [...proof.greens.flatMap((g) => g.prs), pr.n];
+  return rebuilt.length === proof.prs.length && rebuilt.every((n, i) => n === proof.prs[i]);
 }
 
 /** `bisect` without its redProof (unchanged when it has none). */
