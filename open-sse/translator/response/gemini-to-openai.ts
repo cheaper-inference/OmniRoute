@@ -17,6 +17,7 @@ import {
 import { stripAnsiCodes } from "../../utils/streamHelpers.ts";
 import { stripObfuscationZeroWidth } from "../../utils/zeroWidth.ts";
 import { GeminiPlanningLeakFilter } from "../../utils/geminiPlanningLeak.ts";
+import { buildUsageOnlyChunk } from "../../utils/usageOnlyChunk.ts";
 
 type GeminiToOpenAIState = {
   functionIndex: number;
@@ -806,20 +807,13 @@ export function geminiToOpenAIResponse(chunk, state) {
 
   // Usage metadata - extract before finish reason so we can include it
   const usageMeta = response.usageMetadata || chunk.usageMetadata;
-  if (usageMeta && typeof usageMeta === "object") recordGeminiUsage(usageMeta, state);
+  const hasUsageMeta = usageMeta && typeof usageMeta === "object";
+  if (hasUsageMeta) recordGeminiUsage(usageMeta, state);
 
-  // A repeated finishReason chunk (a replayed final frame) must not end the choice twice. Its
-  // usage was stored above, so forward it on a chunk that carries no finish_reason.
+  // A replayed final frame can report usage after the choice has already finished.
   const finishAlreadySent = Boolean(candidate.finishReason && state.finishReason);
-  if (finishAlreadySent && state.usage) {
-    results.push({
-      id: `chatcmpl-${state.messageId}`,
-      object: "chat.completion.chunk",
-      created: Math.floor(Date.now() / 1000),
-      model: state.model,
-      choices: [{ index: 0, delta: {}, finish_reason: null }],
-      usage: state.usage,
-    });
+  if (finishAlreadySent && hasUsageMeta) {
+    results.push(buildUsageOnlyChunk(`chatcmpl-${state.messageId}`, state.model, state.usage));
   }
 
   // Finish reason - include usage in final chunk
