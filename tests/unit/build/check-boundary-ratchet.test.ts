@@ -347,7 +347,8 @@ test("evaluateBoundaryRatchetRelative: ceiling is max(baseline, base); inherited
 });
 
 const GIT_ENV = {
-  ...process.env,
+  // Git also accepts repository, template and config overrides from the environment.
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key))),
   GIT_CONFIG_NOSYSTEM: "1",
   GIT_CONFIG_GLOBAL: os.devNull,
   GIT_AUTHOR_NAME: "fixture",
@@ -364,7 +365,7 @@ function git(cwd: string, args: string[]) {
 
 const EXTRA_EDGE_FILE = "open-sse/services/extra.ts";
 const EXTRA_EDGE = 'import { db } from "@/lib/db/core";\nexport const z = db;\n';
-const LOCAL_ENV = { ...process.env };
+const LOCAL_ENV: NodeJS.ProcessEnv = { ...GIT_ENV };
 delete LOCAL_ENV.GITHUB_ACTIONS;
 const ACTIONS_ENV = { ...LOCAL_ENV, GITHUB_ACTIONS: "true" };
 
@@ -383,7 +384,7 @@ function withGitWorkspace(
 ) {
   withWorkspace(baselineWith(ceiling), ({ root, baselinePath }) => {
     const extra = path.join(root, EXTRA_EDGE_FILE);
-    git(root, ["init", "-q"]);
+    git(root, ["init", "-q", "--template="]);
     if (baseEdges === 3) fs.writeFileSync(extra, EXTRA_EDGE);
     git(root, ["add", "-A"]);
     git(root, ["commit", "-q", "-m", "base"]);
@@ -514,7 +515,15 @@ test("--base-ref: lists and annotates only the first ten new edges and reports t
       },
     },
     ({ root, baselinePath, baseSha }) => {
-      const res = runRelative(root, baselinePath, baseSha, ACTIONS_ENV);
+      // A natural exit would run beforeExit and replace the ratchet's exit status.
+      const beforeExit = encodeURIComponent(
+        'process.on("beforeExit", () => { process.exitCode = 7; });'
+      );
+      const res = runRelative(root, baselinePath, baseSha, {
+        ...ACTIONS_ENV,
+        NODE_OPTIONS:
+          `${process.env.NODE_OPTIONS ?? ""} --import=data:text/javascript,${beforeExit}`.trim(),
+      });
       assert.equal(res.status, 1, res.stdout + res.stderr);
       assert.match(res.stderr, /head 14, base 2, baseline ceiling 2/);
       const out = res.stdout + res.stderr;
@@ -534,6 +543,18 @@ test("--base-ref: lists and annotates only the first ten new edges and reports t
       const omitted = "[boundary] 2 additional new edges omitted.";
       assert.equal(out.split("\n").filter((line) => line === omitted).length, 1);
       assert.ok(res.stderr.includes(`${omitted}\n[boundary] RATCHET FAIL`));
+      // spawnSync captures stderr through a pipe. Check every line in its original order.
+      assert.deepEqual(res.stderr.split("\n"), [
+        ...files
+          .slice(0, 10)
+          .flatMap((file) => [
+            `[boundary] new edge: ${file} → src/lib/db/core.ts`,
+            `::error file=${file},title=Boundary ratchet%3A new edge::${file} → src/lib/db/core.ts`,
+          ]),
+        omitted,
+        evaluateBoundaryRatchetRelative(14, 2, 2).message,
+        "",
+      ]);
     }
   );
 });
@@ -563,6 +584,32 @@ test(
     );
   }
 );
+
+test("--base-ref: prints legacy workflow markers in paths as text locally and in Actions", () => {
+  const specialPath = "open-sse/plain##[warning]sample.ts";
+  const message = "open-sse/plain# #[warning]sample.ts → src/lib/db/core.ts";
+  withGitWorkspace(
+    {
+      baseEdges: 2,
+      headEdges: 2,
+      ceiling: 2,
+      updateHead: (root) => fs.writeFileSync(path.join(root, specialPath), EXTRA_EDGE),
+    },
+    ({ root, baselinePath, baseSha }) => {
+      for (const env of [LOCAL_ENV, ACTIONS_ENV]) {
+        const res = runRelative(root, baselinePath, baseSha, env);
+        const out = res.stdout + res.stderr;
+        assert.equal(res.status, 1, out);
+        assert.doesNotMatch(out, /##\[/);
+        assert.deepEqual(newEdgeLines(out), [`[boundary] new edge: ${message}`]);
+        assert.deepEqual(
+          annotations(out),
+          env === ACTIONS_ENV ? [`::error title=Boundary ratchet%3A new edge::${message}`] : []
+        );
+      }
+    }
+  );
+});
 
 test("--base-ref: an added edge within the baseline ceiling produces no diagnostics", () => {
   withGitWorkspace(

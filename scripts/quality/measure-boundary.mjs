@@ -745,15 +745,18 @@ function printNewBoundaryEdges(edges) {
   const limit = 10;
   const inActions = process.env.GITHUB_ACTIONS === "true";
   const title = escapeWorkflowProperty("Boundary ratchet: new edge");
+  const legacyCommandPrefix = "##[";
   for (const { from, to } of edges.slice(0, limit)) {
-    const message = `${from} → ${to}`;
+    const message = `${from} → ${to}`.replaceAll(legacyCommandPrefix, "# #[");
     console.error(
       `[boundary] new edge: ${message.replaceAll("\r", "\\r").replaceAll("\n", "\\n")}`
     );
     if (inActions) {
-      console.error(
-        `::error file=${escapeWorkflowProperty(from)},title=${title}::${escapeWorkflowMessage(message)}`
-      );
+      // Preserve the actual source path or omit the file link if it would contain a command marker.
+      const file = from.includes(legacyCommandPrefix)
+        ? ""
+        : `file=${escapeWorkflowProperty(from)},`;
+      console.error(`::error ${file}title=${title}::${escapeWorkflowMessage(message)}`);
     }
   }
   if (edges.length > limit) {
@@ -805,10 +808,6 @@ function main() {
     if (verdict.warning) console.error(verdict.warning);
     if (baseEdges && verdict.status === "fail") {
       printNewBoundaryEdges(newBoundaryEdges(result.openSseToSrcEdges, baseEdges));
-      console.error(verdict.message);
-      // Let the diagnostic output drain when stderr is a pipe.
-      process.exitCode = verdict.exitCode;
-      return;
     }
     (verdict.status === "ok" ? console.log : console.error)(verdict.message);
     process.exit(verdict.exitCode);
