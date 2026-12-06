@@ -1204,6 +1204,9 @@ export function createSSEStream(options: StreamOptions = {}) {
           if (collectedToolCall) {
             parsed = toChatCompletionChunkWithToolCall(parsed, collectedToolCall);
             passthroughHasToolCalls = true;
+            // T18 rewrites a finish only for a choice that produced tool calls; a textual call
+            // converted here belongs to this frame's choice like a native one.
+            passthroughToolChoiceIndexes.add(Number(parsed.choices?.[0]?.index) || 0);
           } else {
             delete delta.content;
             delete delta.reasoning_content;

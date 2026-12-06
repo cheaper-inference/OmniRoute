@@ -139,13 +139,6 @@ export function applyPerChoiceToolFinish(
   return changed;
 }
 
-function frameCarriesUsage(frame: { usage?: unknown } | null | undefined): boolean {
-  const usage = frame?.usage;
-  return (
-    !!usage && typeof usage === "object" && !Array.isArray(usage) && Object.keys(usage).length > 0
-  );
-}
-
 export function adoptFinishChoices(
   frame: { choices?: unknown; usage?: unknown },
   seen: Set<number>,
@@ -168,11 +161,9 @@ export function adoptFinishChoices(
     reason,
     sawNewFinish: settled.accepted.length > 0,
     changed,
-    dropFrame:
-      settled.accepted.length === 0 &&
-      changed &&
-      settled.choices.length === 0 &&
-      !frameCarriesUsage(frame),
+    // A frame left with no choices is dropped even when it carries usage: the stream already
+    // records that usage before this point and reports it once (stream-passthrough-dup-finish).
+    dropFrame: settled.accepted.length === 0 && changed && settled.choices.length === 0,
   };
 }
 
