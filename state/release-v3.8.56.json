@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b23",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b23-e6bce671ba45",
-    "candidateSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
-    "baseSha": "abc08985cbac5186579a7edff4f3c33596c55cdb",
-    "treeSha": "1cfe2f82a39849d985ba6970404e1296ac9915ef",
-    "prs": [
-      {
-        "n": 22277,
-        "head": "a6a3b92f4d7d1c78a3138c60ecad289e21536070",
-        "title": "feat(ci): omni-queue pre-admission engine, shipped off",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T16:11:43Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T16:16:44.693Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "8e26bd202cd865ce0f9cd6de547f0c97f6215056",
-    "chainPrs": [
-      {
-        "n": 22309,
-        "head": "f980dc9a0f3f36cfb5cfa20c2ce0a13e0ed7882e",
-        "title": "feat(providers): add Inferbase with its own executor (plan 05 W10)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T15:54:06Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
+      "ref": "omni-queue/release-v3.8.56/b23-e6bce671ba45",
+      "status": "green",
+      "startedAt": "2026-12-06T16:16:44.693Z",
+      "signatures": []
+    },
     {
       "baseSha": "abc08985cbac5186579a7edff4f3c33596c55cdb",
       "ref": "omni-queue/release-v3.8.56/b22-abc08985cbac",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-06T05:44:22.930Z",
       "signatures": []
-    },
-    {
-      "baseSha": "ff49742d42bc16dc7893bfcbe18991310e338db2",
-      "ref": "omni-queue/release-v3.8.56/b10-ff49742d42bc",
-      "status": "green",
-      "startedAt": "2026-12-06T04:18:44.816Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,8 +81,8 @@
   "counters": {
     "batchSeq": 23,
     "ciRuns": 23,
-    "landedPrs": 31,
-    "landedBatches": 19,
+    "landedPrs": 32,
+    "landedBatches": 20,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1342,13 +1311,29 @@
       ],
       "sha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47674363829"
+    },
+    {
+      "at": "2026-12-06T16:40:00.845Z",
+      "type": "land-blessed",
+      "batchId": "b23",
+      "prs": [
+        22277
+      ],
+      "sha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47674363829"
+    },
+    {
+      "at": "2026-12-06T16:40:04.572Z",
+      "type": "landed",
+      "batchId": "b23",
+      "prs": [
+        22277
+      ],
+      "sha": "e6bce671ba458013c933cf8e430c754c0fa4cc24",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47674363829"
     }
   ],
-  "updatedAt": "2026-12-06T16:39:58.599Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T16:30:30.667Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T16:39:58.599Z"
-  }
+  "updatedAt": "2026-12-06T16:40:09.928Z",
+  "batchWindow": 6
 }
