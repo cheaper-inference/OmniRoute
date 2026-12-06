@@ -65,7 +65,29 @@ export const METADATA_KEYS = new Set([
   // attached to every streamed chunk since 2025-08-27 (Mistral changelog). Not answer
   // text; routing it to content spliced padding into the next real text delta.
   "p",
+  // Metering provenance label attached alongside usage records (#22303).
+  "usage_provenance",
 ]);
+
+// Envelope keys that legitimately own a metering/telemetry object (`usage`, `usageMetadata`,
+// `timings`). Scoping subtree exclusion to these parents keeps nested tool-call arguments
+// (e.g. `tool_use.input.usage` or `functionCall.args.usage`) traversed for redaction.
+const ENVELOPE_USAGE_PARENTS = new Set(["", "message", "response", "x_groq"]);
+
+/**
+ * True when an object/array property is a metering or telemetry subtree rather than
+ * model-generated text (#22303). Recursing into `usage` / `usage_evidence` / `usageMetadata`
+ * / `timings` treats nested string leaves (`usage_evidence.*.source`, `*.method`,
+ * `promptTokensDetails[].modality`, etc.) as streamed answer content, clearing them to `""`
+ * and flushing them into a trailing `delta.content` chunk.
+ */
+export function isMetadataSubtree(key: string, parentKey = ""): boolean {
+  if (key === "usage_evidence" || key === "usageEvidence") return true;
+  if (key === "usage" || key === "usageMetadata" || key === "timings") {
+    return ENVELOPE_USAGE_PARENTS.has(parentKey);
+  }
+  return false;
+}
 
 // Anthropic Messages SSE frames. Their streamed text lives at fixed paths (block text,
 // thinking summary, tool-input JSON) and only those paths enter the rolling buffers. The
@@ -120,14 +142,20 @@ const CLAUDE_OPAQUE_KEYS = new Set(["tool_use_id", "encrypted_index"]);
 function redactClaudeFrameStrings(
   obj: any,
   streamed: ClaudeStreamedPath[],
-  redact: (text: string) => string
+  redact: (text: string) => string,
+  parentKey = ""
 ): void {
   if (!obj || typeof obj !== "object" || obj.type === "redacted_thinking") return;
+  const isArray = Array.isArray(obj);
   for (const key of Object.keys(obj)) {
     if (CLAUDE_OPAQUE_KEYS.has(key)) continue;
     if (streamed.some((path) => path.holder === obj && path.field === key)) continue;
-    if (typeof obj[key] !== "string") redactClaudeFrameStrings(obj[key], streamed, redact);
-    else if (classifyField(key) !== null) obj[key] = redact(obj[key]);
+    if (typeof obj[key] !== "string") {
+      if (isMetadataSubtree(key, parentKey)) continue;
+      redactClaudeFrameStrings(obj[key], streamed, redact, isArray ? parentKey : key);
+    } else if (classifyField(key, parentKey) !== null) {
+      obj[key] = redact(obj[key]);
+    }
   }
 }
 
@@ -270,6 +298,7 @@ export function createSseTextTransform(
     processToolArgs: opts?.processToolArgs,
     release: opts?.releaseResponsesLane,
     classify: classifyField,
+    isMetadataSubtree,
   });
   let responsesStream = false;
   const emitResponses = (
@@ -420,6 +449,7 @@ export function createSseTextTransform(
                 obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
                 matched = true;
               } else if (typeof obj[key] === "object") {
+                if (isMetadataSubtree(key, parentKey)) continue;
                 sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
               }
             }

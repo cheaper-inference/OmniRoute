@@ -1,6 +1,7 @@
 import {
   createSseTextTransform,
   classifyField,
+  isMetadataSubtree,
   omitEmittedOpaqueReasoningFromFlush,
   type FieldCategory,
 } from "./sseTextTransform";
@@ -450,6 +451,7 @@ function clearStringFields(obj: unknown, parentKey = ""): void {
     if (typeof record[key] === "string") {
       if (classifyField(key, parentKey) !== null) record[key] = "";
     } else if (record[key] && typeof record[key] === "object") {
+      if (isMetadataSubtree(key, parentKey)) continue;
       clearStringFields(record[key], isArray ? parentKey : key);
     }
   }
@@ -483,6 +485,7 @@ function populateRemainingBuffers(
         choiceBuf[bucket] = "";
       }
     } else if (record[key] && typeof record[key] === "object") {
+      if (isMetadataSubtree(key, parentKey)) continue;
       populateRemainingBuffers(store, record[key], choiceIdx, toolIdx, isArray ? parentKey : key);
     }
   }

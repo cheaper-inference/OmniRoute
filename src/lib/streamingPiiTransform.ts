@@ -3,6 +3,7 @@ import {
   createSseTextTransform,
   FieldCategory,
   classifyField,
+  isMetadataSubtree,
   omitEmittedOpaqueReasoningFromFlush,
 } from "./sseTextTransform";
 import { sanitizePII, getPiiResponseMode } from "./piiSanitizer";
@@ -265,6 +266,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
           }
           obj[key] = "";
         } else if (typeof obj[key] === "object") {
+          if (isMetadataSubtree(key, parentKey)) continue;
           clearDeltas(obj[key], isArray ? parentKey : key);
         }
       }
@@ -302,6 +304,7 @@ export function createPiiSseTransform(options?: PiiTransformOptions): TransformS
             choiceBuf[bucket] = "";
           }
         } else if (typeof obj[key] === "object") {
+          if (isMetadataSubtree(key, parentKey)) continue;
           populateRemaining(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
         }
       }
