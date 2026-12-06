@@ -21061,8 +21061,9 @@ components:
           type: string
           enum: [minute, daily, weekly, monthly, total]
           description: >-
-            `total` never resets: `periodStartAt` and `resetAt` are null and `used` counts every
-            request since the limit applied.
+            `total` never resets: `periodStartAt` and `resetAt` are null. For a `budget_rule`
+            entry `used` is the key's whole recorded spend, including spend from before the
+            limit was set.
         label:
           type: string
           description: >-

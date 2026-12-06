@@ -17,7 +17,7 @@ Manage them on the dashboard page **Costs > Budget Rules** (`/dashboard/costs/bu
 - **Per-member allowance vs shared pool.** A per-member rule gives each member their own counter. A pooled rule has one counter for the group, which every member's spend adds to. A person is blocked by their own allowance or by any pool they belong to.
 - **Highest rule per period.** When a person belongs to several groups, the highest per-member allowance for each period (daily, weekly, monthly, total) applies.
 - **A personal override replaces all group allowances.** Once a key has an override, its group per-member allowances are ignored. Pools still apply.
-- **No limit and Block.** An override with "No limit" makes the person exempt from allowances; pools still apply to them. An override of 0 ("Block") blocks the person.
+- **No limit and Block.** An override with "No limit" makes the person exempt from allowances; pools still apply to them, and a person whose pool is used up is shown as blocked. Setting "No limit" removes the person's other personal budgets, and setting or adding an amount removes "No limit" (adding then starts from $0). An override of 0 ("Block") blocks the person.
 - **End date.** An override can have an end date. After it passes, the person quietly falls back to their group rule.
 - **Inactive groups.** Rules of an inactive group are ignored.
 
@@ -34,7 +34,12 @@ What a blocked request looks like:
 ## How spend is counted
 
 - Spend is the recorded cost of each request.
-- Counters are seeded from the cost ledger when a rule or override is saved, and when a key joins a group. A pool counts only spend made while the key was a member.
+- Counters are seeded from the cost ledger, synchronously, when a counter is first needed:
+  - Creating a rule or a personal budget seeds that rule's period only, and only counters that do not exist yet. An existing counter keeps its value, because it already holds live spend. Changing only a rule's amount, or deleting a rule, seeds nothing. Changing a rule's period seeds the new period.
+  - A per-member rule seeds each member's own counter from their ledger spend in the current window. A pooled rule seeds the pool from the sum of the current members' ledger spend in the window.
+  - When a key joins a group, its own counters are restarted from its ledger spend. Pool counters are not changed: a pool counts only spend made while the key was a member, and leaving a group does not remove past spend from the pool.
+  - When a group is switched back on, its members' counters for its per-member periods and its pool counters are restarted from the ledger, because nothing was counted while it was off.
+- Seeding costs one ledger query per member and period. For a `total` period it sums the key's whole ledger history, so a `total` budget includes spend from before the rule was created.
 - Counters follow UTC windows: daily resets at 00:00, weekly on Monday 00:00, monthly on the 1st, and total never resets.
 
 ### Unpriced usage

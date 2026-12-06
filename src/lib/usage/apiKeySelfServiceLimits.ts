@@ -34,7 +34,10 @@ const WEEK_MS = 7 * DAY_MS;
 export type SelfServiceLimitSource =
   "usage_limit" | "budget" | "token_limit" | "key_quota" | "budget_rule";
 export type SelfServiceLimitMetric = "usd" | "tokens" | "requests";
-/** `total` never resets: it counts every request since the limit was set. */
+/**
+ * `total` never resets. For a budget rule it counts the key's whole recorded spend: the counter
+ * starts from the key's entire cost ledger history, not from when the limit was set.
+ */
 export type SelfServiceLimitWindow = "minute" | "daily" | "weekly" | "monthly" | "total";
 export type SelfServiceLimitScopeType = "global" | "provider" | "model";
 
