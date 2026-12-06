@@ -1,0 +1,1 @@
+- **fix(cli):** Preserve equals signs inside `omniroute openapi try` query and header values, including padded cursors.
