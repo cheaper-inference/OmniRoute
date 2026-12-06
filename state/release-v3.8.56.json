@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b9",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b9-6c22a65c87b1",
+    "candidateSha": "6c22a65c87b1189d55ce7e08c7bd310b0515066a",
+    "baseSha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
+    "treeSha": "d95d5d323fd18fc6d53fd74aaddbaaaaef6237de",
+    "prs": [
+      {
+        "n": 22258,
+        "head": "e2f242a5b20f216042e325fbd65d98d6bb6b6258",
+        "title": "fix(sse): route free Z.AI Flash models through the standard API (plan 05 W08z)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T01:55:13Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T01:58:50.342Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
@@ -65,8 +85,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 8,
-    "ciRuns": 8,
+    "batchSeq": 9,
+    "ciRuns": 9,
     "landedPrs": 18,
     "landedBatches": 8,
     "redBatches": 1,
@@ -540,8 +560,24 @@
       ],
       "sha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47595687111"
+    },
+    {
+      "at": "2026-12-06T01:58:53.133Z",
+      "type": "batch-started",
+      "batchId": "b9",
+      "prs": [
+        22258
+      ],
+      "sha": "6c22a65c87b1189d55ce7e08c7bd310b0515066a",
+      "detail": "1 PR(s) on 7c695bab2bb6; window 7",
+      "labeledAt": {
+        "22258": "2026-12-06T01:55:13Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47595743958"
     }
   ],
-  "updatedAt": "2026-12-06T01:58:08.629Z",
+  "updatedAt": "2026-12-06T01:58:54.468Z",
   "batchWindow": 7
 }
