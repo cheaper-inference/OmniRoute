@@ -4492,12 +4492,14 @@ class Tick {
     failures,
     candidateSha,
     batchId,
-    { hang = [], timedOutRuns, baseSha, elimination = null } = {}
+    { hang = [], timedOutRuns, baseSha, elimination = null, pull = null } = {}
   ) {
     const names = failures.map((run) => run.name).join(", ") || "red candidate";
     // config.parallel.elimination: the proof that blames the PR without a run of its own.
     const failed = elimination ? `${names}; ${elimination.evidence}` : names;
-    const current = await this.gh.getPull(pr.n);
+    // `pull` is the live elimination read (tip and pull request in one answer). Every other
+    // caller leaves it out and reads the pull request here, as before.
+    const current = pull ?? (await this.gh.getPull(pr.n));
     const headMoved = current.state === "open" && current.headSha !== pr.head;
     this.countPreflightOutcome([pr], "caught", failures);
     if (headMoved) {
@@ -4695,9 +4697,10 @@ class Tick {
   /**
    * config.parallel.elimination: dequeue `pr` (segments[0] of `bisect`, alone) without a run when
    * the bisection's redProof blames it on the tip it would be composed on (`onto`, else the base
-   * tip). Returns the bisection after the culprit (null when it is over), false when the final
-   * tip read invalidates the proof, or undefined when elimination does not apply. Both false
-   * and undefined leave the PR to the ordinary bisection path.
+   * tip). Returns the bisection after the culprit (null when it is over), false when a tip
+   * read finds another base or the one live read before removal cannot confirm the proof, or
+   * undefined when elimination does not apply. Both false and undefined leave the PR to the
+   * ordinary bisection path.
    */
   async eliminate(bisect, pr, onto) {
     const proof = bisect.redProof;
@@ -4723,6 +4726,8 @@ class Tick {
         `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${head12(proof.baseSha)}, ` +
           `tip now ${head12(tip)}${reason}`
       );
+      // Another base is already visible here: the candidate composed next must not carry the proof.
+      if (tip && tip !== proof.tip) return false;
       return undefined;
     }
     const failures = proof.checks.map((name) => ({ name, conclusion: "failure" }));
@@ -4736,22 +4741,34 @@ class Tick {
     const evidence =
       `by elimination: ${red}, deterministic (${checkNames(proof.checks)}); ${rest}; ` +
       `#${pr.n} on ${head12(tip)} rebuilds that set, no run of its own`;
-    // Reread the live tip before dequeueCulprit rechecks the head, so a push during this
-    // read is visible to the existing head-moved check.
+    // Live only: one read of the tip and the pull request, then the removal. Shadow and a
+    // dry-run do not make it. Nothing else is read between this answer and the removal.
+    let pull = null;
     if (!this.shadow && !this.dryRun) {
-      const liveTip = await this.gh.getBranchSha(this.base).catch(() => null);
-      if (liveTip !== proof.tip) {
-        const reason = liveTip
-          ? `base tip moved from ${head12(proof.tip)} to ${head12(liveTip)}`
-          : "base tip could not be read";
+      let snapshot = null;
+      try {
+        snapshot = await this.gh.getEliminationSnapshot(this.base, pr.n);
+      } catch {
+        snapshot = null;
+      }
+      const skip = (reason) => {
         this.note(
           `#${pr.n}: no culprit by elimination (${reason} before label removal): continuing on the ordinary bisection path`
         );
         return false;
+      };
+      if (!snapshot?.tip) return skip("base tip could not be read");
+      if (snapshot.tip !== proof.tip) {
+        return skip(`base tip moved from ${head12(proof.tip)} to ${head12(snapshot.tip)}`);
       }
+      if (snapshot.baseRef !== this.base) {
+        return skip(`PR base changed from ${this.base} to ${snapshot.baseRef}`);
+      }
+      pull = { state: snapshot.state, headSha: snapshot.headSha };
     }
     await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, {
       elimination: { evidence },
+      ...(pull ? { pull } : {}),
     });
     const advanced = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
     return advanced.bisect

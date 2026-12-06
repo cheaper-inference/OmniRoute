@@ -366,11 +366,16 @@ function finish(bisect, next, { land, culprit, culprits, landed }) {
 //    merge-ff keeps the landed heads in the ancestry. Elimination requires merge-ff.
 // The bisection's proof (`redProof`) follows green landings on that chain. A landing outside
 // the set breaks the chain, and a later red or culprit replaces or clears the proof.
-// Before a live dequeue the tick reads the tip again, then rechecks the head. It drops the
-// proof as soon as that final read finds a changed or unreadable tip. If the tip and head
-// still match, the PR is dequeued without a run. Its culprit-found event names the red
-// candidate and green landings. Under voice: "owner", a label removal refused for the
-// owner is retried as the App without rereading the tip or the head.
+// On the live path, immediately before the label removal, the tick makes one GraphQL read of
+// the base tip and the pull request's head, state and base ref. It drops the proof when that
+// read fails, the tip is missing or moved, or the pull request's base is no longer this queue's.
+// The same drop happens when the earlier tip read already sees another base, so the candidate
+// composed next does not carry the proof. A head that moved keeps the label; a pull request that
+// is not open is dequeued as any other culprit. Its culprit-found event names the red candidate
+// and the green landings. What the one read leaves uncovered is the instant between the answer
+// and the label removal: GitHub does not document the query as a transaction over the ref and
+// the pull request. Under voice "owner", a label removal refused for the owner is retried as
+// the App without another read.
 
 /**
  * The proof a deterministic red candidate gives (`checks`, the deterministic check names; none =

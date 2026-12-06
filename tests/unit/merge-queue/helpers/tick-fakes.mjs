@@ -306,6 +306,18 @@ export function createFakeGitHub({ readOnly = false, calls = null, client = "app
       read("getBranchSha", [branch]);
       return gh.branches.get(branch) ?? null;
     },
+    /** The one live elimination read: base tip and pull request, from the same in-memory state. */
+    async getEliminationSnapshot(branch, n) {
+      read("getEliminationSnapshot", [branch, n]);
+      const pull = gh.pulls.get(n);
+      if (!pull) throw new Error(`elimination snapshot: pull #${n} is absent`);
+      return {
+        tip: gh.branches.get(branch) ?? null,
+        headSha: pull.headSha,
+        state: pull.state === "open" ? "open" : "closed",
+        baseRef: pull.baseRef,
+      };
+    },
     async getBranchRules(branch) {
       read("getBranchRules", [branch]);
       return copy(gh.branchRules.get(branch) ?? defaultBranchRules(branch));
