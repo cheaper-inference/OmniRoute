@@ -2,36 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b10",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b10-ff49742d42bc",
-    "candidateSha": "ff49742d42bc16dc7893bfcbe18991310e338db2",
-    "baseSha": "6c22a65c87b1189d55ce7e08c7bd310b0515066a",
-    "treeSha": "552a54477d3b5e9d22af76bc7e40e6a6c6833e24",
-    "prs": [
-      {
-        "n": 22286,
-        "head": "88012825b95830d8dc7904a34fef6853a81b1c1e",
-        "title": "fix(dashboard): clear the copy-to-clipboard reset timer on unmount",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T04:13:09Z"
-      },
-      {
-        "n": 22284,
-        "head": "972fcd1f5e577ec01029dfe05534b5829345d265",
-        "title": "fix(deps): drop the direct simple-git dependency and age-gate the lockless smoke install",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T04:13:14Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T04:18:44.816Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "ff49742d42bc16dc7893bfcbe18991310e338db2",
+      "ref": "omni-queue/release-v3.8.56/b10-ff49742d42bc",
+      "status": "green",
+      "startedAt": "2026-12-06T04:18:44.816Z",
+      "signatures": []
+    },
     {
       "baseSha": "6c22a65c87b1189d55ce7e08c7bd310b0515066a",
       "ref": "omni-queue/release-v3.8.56/b9-6c22a65c87b1",
@@ -102,8 +81,8 @@
   "counters": {
     "batchSeq": 10,
     "ciRuns": 10,
-    "landedPrs": 19,
-    "landedBatches": 9,
+    "landedPrs": 21,
+    "landedBatches": 10,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -651,13 +630,31 @@
       ],
       "sha": "ff49742d42bc16dc7893bfcbe18991310e338db2",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47609256776"
+    },
+    {
+      "at": "2026-12-06T04:39:48.856Z",
+      "type": "land-blessed",
+      "batchId": "b10",
+      "prs": [
+        22286,
+        22284
+      ],
+      "sha": "ff49742d42bc16dc7893bfcbe18991310e338db2",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47609256776"
+    },
+    {
+      "at": "2026-12-06T04:39:51.008Z",
+      "type": "landed",
+      "batchId": "b10",
+      "prs": [
+        22286,
+        22284
+      ],
+      "sha": "ff49742d42bc16dc7893bfcbe18991310e338db2",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47609256776"
     }
   ],
-  "updatedAt": "2026-12-06T04:39:46.842Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-06T04:37:54.585Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T04:39:46.842Z"
-  }
+  "updatedAt": "2026-12-06T04:39:57.730Z",
+  "batchWindow": 7
 }
