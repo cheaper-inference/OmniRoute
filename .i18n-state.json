@@ -109649,7 +109649,7 @@
       }
     },
     "docs/routing/MODEL_EXPOSURE_LIST.md": {
-      "source_hash": "ecf708b9cb1e2b75c3a4cc9031d09a8c681ca27dfe4b643c626bf099352e8b9c",
+      "source_hash": "2a1de2377eb6493634bd2b9c4b7b8bc75c793b70d4c66aa22e0feb59faa72a1c",
       "locales": {
         "ar": {
           "source_hash": "ecf708b9cb1e2b75c3a4cc9031d09a8c681ca27dfe4b643c626bf099352e8b9c",
@@ -110172,17 +110172,18 @@
           "updated_at": "2026-11-02T19:15:42.036Z"
         },
         "pl": {
-          "source_hash": "ecf708b9cb1e2b75c3a4cc9031d09a8c681ca27dfe4b643c626bf099352e8b9c",
-          "target_hash": "7599acd68fff78eebe9f50ae92ad94221d1faf029fccb761176078ff14e8a509",
+          "source_hash": "2a1de2377eb6493634bd2b9c4b7b8bc75c793b70d4c66aa22e0feb59faa72a1c",
+          "target_hash": "db8e732166b2edf235a1119fe971b5afc0e18502e8a3746cd716b0501a1f796c",
           "section_hashes": [
             "9fed48e35e32",
             "6b1a0664f0bc",
             "47e65adf1ac1",
-            "e5bb27e3a220",
+            "7711ab9f05af",
             "47577ebe8144",
-            "ac95fc82a427"
+            "ac95fc82a427",
+            "05b9c5c7f80f"
           ],
-          "updated_at": "2026-11-02T19:15:47.904Z"
+          "updated_at": "2026-12-06T00:54:49.163Z"
         },
         "phi": {
           "source_hash": "ecf708b9cb1e2b75c3a4cc9031d09a8c681ca27dfe4b643c626bf099352e8b9c",
@@ -110341,17 +110342,18 @@
           "updated_at": "2026-11-02T19:15:50.964Z"
         },
         "sw": {
-          "source_hash": "ecf708b9cb1e2b75c3a4cc9031d09a8c681ca27dfe4b643c626bf099352e8b9c",
-          "target_hash": "b73a16ca0843a2886e6c3c4746f2283a7e86167806d4eb223703c01d08664769",
+          "source_hash": "2a1de2377eb6493634bd2b9c4b7b8bc75c793b70d4c66aa22e0feb59faa72a1c",
+          "target_hash": "706d052a8c14b00c27381a79cbd30216c8b355e2f340a65da3cc05a05651adb8",
           "section_hashes": [
             "9fed48e35e32",
             "6b1a0664f0bc",
             "47e65adf1ac1",
-            "e5bb27e3a220",
+            "7711ab9f05af",
             "47577ebe8144",
-            "ac95fc82a427"
+            "ac95fc82a427",
+            "05b9c5c7f80f"
           ],
-          "updated_at": "2026-11-02T19:15:51.276Z"
+          "updated_at": "2026-12-06T00:54:46.423Z"
         },
         "ta": {
           "source_hash": "ecf708b9cb1e2b75c3a4cc9031d09a8c681ca27dfe4b643c626bf099352e8b9c",
