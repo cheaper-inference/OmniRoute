@@ -32,6 +32,7 @@ import {
 } from "./gemini-web/domReply.ts";
 import { normalizeGeminiCookieInput } from "../utils/geminiCookies.ts";
 import { prepareToolMessages } from "../translator/webTools.ts";
+import { buildBoundWebToolResult } from "../translator/boundWebToolCalls.ts";
 import { buildToolModeResponse } from "./chatgptWebTools.ts";
 import {
   checkGeminiWebUnsupportedControls,
@@ -259,6 +260,13 @@ export function buildGeminiToolPrompt(
         const id = typeof m.tool_call_id === "string" ? m.tool_call_id : "";
         prior.push(id ? `Tool result [${id}]: ${content}` : `Tool result: ${content}`);
       }
+    } else if (
+      m.role === "tool" &&
+      typeof m.content === "string" &&
+      typeof m.tool_call_id === "string" &&
+      m.tool_call_id.trim()
+    ) {
+      prior.push(`Tool result [${m.tool_call_id}]: [empty result]`);
     }
     const calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
     for (const entry of calls) {
@@ -297,15 +305,18 @@ export async function buildGeminiToolResponse(
   cid: string,
   created: number
 ): Promise<Response> {
-  const bufferedJson = new Response(JSON.stringify(formatChatCompletion(responseText, model)), {
-    status: 200,
-    headers: { "Content-Type": "application/json" },
+  const bufferedJson = Response.json({
+    ...formatChatCompletion(responseText, model),
+    id: cid,
+    created,
   });
   return buildToolModeResponse(bufferedJson, requestedTools, stream, {
     cid,
     created,
     model,
-    idSeed: "gwe",
+    idSeed: cid,
+    readCalls: buildBoundWebToolResult,
+    preserveText: true,
   });
 }
 

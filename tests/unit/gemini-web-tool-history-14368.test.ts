@@ -12,6 +12,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 const { buildGeminiToolPrompt } = await import("../../open-sse/executors/gemini-web.ts");
+const { claudeToOpenAIRequest } =
+  await import("../../open-sse/translator/request/claude-to-openai.ts");
 
 test("#14368: a post-tool turn carries the assistant tool call and the tool result, in order", () => {
   const prompt = buildGeminiToolPrompt([
@@ -89,4 +91,42 @@ test("#14368: single-turn tool prompts keep their exact previous shape", () => {
     ["TOOL CONTRACT HERE", "", "what's the weather in Paris?"].join(String.fromCharCode(10))
   );
   assert.equal(buildGeminiToolPrompt([{ role: "user", content: "hello" }]), "hello");
+});
+
+test("reversed Claude tool results retain error and empty acknowledgments by original ID", () => {
+  const { messages } = claudeToOpenAIRequest(
+    "gemini-3.1-pro",
+    {
+      max_tokens: 100,
+      messages: [
+        { role: "user", content: "Check the two fixture labels." },
+        {
+          role: "assistant",
+          content: [
+            { type: "tool_use", id: "toolu_alpha", name: "read_fixture", input: { label: "a" } },
+            { type: "tool_use", id: "toolu_beta", name: "read_fixture", input: { label: "b" } },
+          ],
+        },
+        {
+          role: "user",
+          content: [
+            { type: "tool_result", tool_use_id: "toolu_beta", is_error: true, content: "Denied." },
+            { type: "tool_result", tool_use_id: "toolu_alpha", content: "" },
+          ],
+        },
+      ],
+    },
+    false
+  );
+  const prompt = buildGeminiToolPrompt(messages);
+  assert.deepEqual(
+    prompt.split("\n").filter((line) => /^(?:Assistant requested tool|Tool result)/.test(line)),
+    [
+      'Assistant requested tool [toolu_alpha]: read_fixture({"label":"a"})',
+      'Assistant requested tool [toolu_beta]: read_fixture({"label":"b"})',
+      "Tool result [toolu_alpha]: [empty result]",
+      "Tool result [toolu_beta]: [tool_error: true]",
+    ]
+  );
+  assert.match(prompt, /\[tool_error: true\]\nDenied\./);
 });

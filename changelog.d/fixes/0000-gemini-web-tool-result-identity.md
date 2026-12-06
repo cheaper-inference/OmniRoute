@@ -1,0 +1,1 @@
+- Gemini Web keeps assistant text and call IDs intact in buffered tool replies, validates calls against the active tool contract, and retains empty tool results in conversation history.
