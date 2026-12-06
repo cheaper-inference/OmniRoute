@@ -9,6 +9,7 @@ process.env.DATA_DIR = dataDir;
 
 const core = await import("../../src/lib/db/core.ts");
 const rules = await import("../../src/lib/db/budgetRules.ts");
+const counters = await import("../../src/lib/db/budgetCounters.ts");
 const enforce = await import("../../src/lib/budget/enforce.ts");
 
 const db = () => core.getDbInstance();
@@ -38,7 +39,7 @@ test("rule-less key: second check issues zero prepared statements", () => {
   assert.deepEqual(sql, []);
 });
 
-test("one allowance and one pool: at most two statements once warm", () => {
+test("one allowance and one pool: zero prepared statements once warm, two counter reads", () => {
   db()
     .prepare("INSERT INTO api_keys (id, name, key, created_at) VALUES (?, ?, ?, datetime('now'))")
     .run("hk-rules", "hk-rules", "sk-hk-rules");
@@ -55,6 +56,39 @@ test("one allowance and one pool: at most two statements once warm", () => {
   enforce.checkBudgetRules("hk-rules");
   const { result, sql } = traceReads(() => enforce.checkBudgetRules("hk-rules"));
   assert.equal(result.allowed, true);
-  assert.ok(sql.length <= 2, `expected <= 2 statements, got ${sql.length}`);
-  assert.ok(sql.every((q) => q.includes("budget_spend_counters")));
+  assert.deepEqual(sql, []);
+  let reads = 0;
+  const counted = {
+    ...counters.sqliteBudgetCounterStore,
+    read: (k: Parameters<typeof counters.sqliteBudgetCounterStore.read>[0]) => (
+      reads++,
+      counters.sqliteBudgetCounterStore.read(k)
+    ),
+  };
+  enforce.checkBudgetRules("hk-rules", { store: counted });
+  assert.equal(reads, 2);
+});
+
+test("cached statements survive resetDbInstance (fresh DB handle)", () => {
+  const key = {
+    subjectType: "key" as const,
+    subjectId: "x",
+    period: "total" as const,
+    windowStart: 0,
+  };
+  const s = counters.sqliteBudgetCounterStore;
+  s.add([key], 1);
+  core.resetDbInstance();
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-budget-hotpath2-"));
+  process.env.DATA_DIR = dir2;
+  try {
+    assert.doesNotThrow(() => s.read(key));
+    s.add([key], 2);
+    s.set(key, 5);
+    s.markUnpriced([key], 9);
+    assert.deepEqual(s.read(key), { spentUsd: 5, unpricedAt: 9 });
+  } finally {
+    core.resetDbInstance();
+    fs.rmSync(dir2, { recursive: true, force: true });
+  }
 });
