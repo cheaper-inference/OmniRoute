@@ -15,3 +15,10 @@ export function isOfficialAnthropicBaseUrl(baseUrl: string): boolean {
   if (!baseUrl) return true;
   return isUrlHost(baseUrl, "api.anthropic.com");
 }
+
+export function anthropicApiKeyHeaders(apiKey: string, baseUrl: string): Record<string, string> {
+  const headers: Record<string, string> = { "x-api-key": apiKey };
+  // Third-party gateways may require Bearer auth; the official endpoint uses x-api-key only.
+  if (!isOfficialAnthropicBaseUrl(baseUrl)) headers.Authorization = `Bearer ${apiKey}`;
+  return headers;
+}

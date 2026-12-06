@@ -10,6 +10,7 @@ import {
   joinBaseUrlAndPath,
 } from "@omniroute/open-sse/services/claudeCodeCompatible.ts";
 import { getDefaultExecutor } from "@omniroute/open-sse/executors/defaultResolver.ts";
+import { anthropicApiKeyHeaders } from "@omniroute/open-sse/utils/anthropicHost.ts";
 import {
   addModelsSuffix,
   normalizeAnthropicBaseUrl,
@@ -25,13 +26,18 @@ export async function validateAnthropicLikeProvider({
   headers = {},
   providerSpecificData = {},
   isLocal = false,
+  configuredAnthropicEndpoint = false,
 }: any) {
   try {
     if (!baseUrl) {
       return { valid: false, error: "Missing base URL" };
     }
 
-    if (typeof apiKey === "string" && apiKey.startsWith("sk-ant-oat")) {
+    if (
+      !configuredAnthropicEndpoint &&
+      typeof apiKey === "string" &&
+      apiKey.startsWith("sk-ant-oat")
+    ) {
       return validateClaudeOAuthInline({ apiKey, modelId, providerSpecificData });
     }
 
@@ -89,7 +95,9 @@ export async function validateAnthropicLikeProvider({
       providerSpecificData
     );
 
-    if (!requestHeaders["x-api-key"] && !requestHeaders["X-API-Key"]) {
+    if (configuredAnthropicEndpoint) {
+      Object.assign(requestHeaders, anthropicApiKeyHeaders(apiKey, baseUrl));
+    } else if (!requestHeaders["x-api-key"] && !requestHeaders["X-API-Key"]) {
       requestHeaders["x-api-key"] = apiKey;
     }
 
@@ -130,7 +138,7 @@ export async function validateAnthropicLikeProvider({
 
     return { valid: true, error: null };
   } catch (error: any) {
-    return toValidationErrorResult(error);
+    return toValidationErrorResult(error, configuredAnthropicEndpoint ? baseUrl : undefined);
   }
 }
 

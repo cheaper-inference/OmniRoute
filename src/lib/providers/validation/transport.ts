@@ -204,9 +204,14 @@ function extractProxyFetchDetail(error: unknown): string | undefined {
   return typeof detail === "string" && detail.length > 0 ? detail : undefined;
 }
 
+function stripValidationUrlQuery(message: unknown, url?: string): unknown {
+  if (!url || typeof message !== "string") return message;
+  return message.replaceAll(url, () => url.split("?", 1)[0]);
+}
+
 const GENERIC_TRANSPORT_FAILURE_PATTERN = /^fetch failed$/i;
 
-export function toValidationErrorResult(error: unknown) {
+export function toValidationErrorResult(error: unknown, stripQueryFromUrl?: string) {
   let rawMessage: unknown = error || "Validation failed";
   try {
     if (error instanceof Error) rawMessage = error.message;
@@ -224,7 +229,7 @@ export function toValidationErrorResult(error: unknown) {
   } catch {
     // Diagnostic enrichment is advisory; never let it break error reporting.
   }
-  const message = sanitizeErrorMessage(rawMessage);
+  const message = sanitizeErrorMessage(stripValidationUrlQuery(rawMessage, stripQueryFromUrl));
   let statusCode: number | null = null;
   let timeout = false;
   let securityBlocked = false;

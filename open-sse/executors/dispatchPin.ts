@@ -5,6 +5,7 @@ import {
 } from "@/shared/network/outboundUrlGuard";
 import { getProviderValidationGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import { getGuardedDispatcher } from "../utils/connectGuardDispatcher.ts";
+import { hasConfiguredAnthropicMessagesEndpoint } from "../utils/anthropicMessagesEndpoint.ts";
 import {
   hasAmbientProxyContext,
   isDirectFetchContext,
@@ -83,9 +84,15 @@ export function dispatchGuarded(
   init: RequestInit,
   credentials?: DispatchCredentials
 ): Promise<Response> {
-  // A caller that pinned a redirect mode (strict validation: "error") keeps it.
-  if (init.redirect) return dispatchOnce(provider, url, init, credentials, false);
-  return dispatchFollowingRedirects(provider, url, init, credentials);
+  const sameOriginOnly = hasConfiguredAnthropicMessagesEndpoint(
+    provider,
+    credentials?.providerSpecificData?.baseUrl
+  );
+  // Keep strict validation's "error" mode; a configured endpoint never auto-follows.
+  if (init.redirect && !(sameOriginOnly && init.redirect === "follow")) {
+    return dispatchOnce(provider, url, init, credentials, false, sameOriginOnly);
+  }
+  return dispatchFollowingRedirects(provider, url, init, credentials, sameOriginOnly);
 }
 
 function dispatchOnce(
@@ -93,22 +100,29 @@ function dispatchOnce(
   url: string,
   init: RequestInit,
   credentials: DispatchCredentials | undefined,
-  isRedirectHop: boolean
+  isRedirectHop: boolean,
+  omitQuery: boolean
 ): Promise<Response> {
   const override = credentials?.providerSpecificData?.baseUrl;
   const guard = getProviderValidationGuard();
-  if (
-    guard === "none" ||
+  const guarded =
+    guard !== "none" &&
     // A redirect target is never a fixed registry host, so it is guarded like an override.
-    (!isRedirectHop && (typeof override !== "string" || override.trim() === "")) ||
-    isLocalProvider(provider) ||
-    isSelfHostedChatProvider(provider) ||
-    !canGuardDirectConnection(provider, url)
-  ) {
-    return fetch(url, init);
-  }
-  const dispatcher = getGuardedDispatcher(guard, new URL(url).hostname);
-  return fetch(url, { ...init, dispatcher } as RequestInit);
+    (isRedirectHop || (typeof override === "string" && override.trim() !== "")) &&
+    !isLocalProvider(provider) &&
+    !isSelfHostedChatProvider(provider) &&
+    canGuardDirectConnection(provider, url);
+  const options = guarded
+    ? ({ ...init, dispatcher: getGuardedDispatcher(guard, new URL(url).hostname) } as RequestInit)
+    : init;
+  if (!omitQuery || !url.includes("?")) return fetch(url, options);
+  return fetch(url, options).catch((error: unknown) => {
+    if (!(error instanceof Error) || !error.message.includes(url)) throw error;
+    // Transport errors can echo the wire URL, including a redirect hop's query.
+    const safeError = new Error(error.message.replaceAll(url, () => url.split("?", 1)[0]));
+    safeError.name = error.name;
+    throw safeError;
+  });
 }
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -147,6 +161,22 @@ function redirectHopOptions(
   };
 }
 
+function resolveDispatchRedirect(
+  provider: string,
+  location: string,
+  currentUrl: string,
+  sameOriginOnly: boolean
+) {
+  const target = sameOriginOnly ? URL.parse(location, currentUrl) : new URL(location, currentUrl);
+  if (!target) throw new Error("Invalid redirect for configured Anthropic Messages endpoint");
+  // Stripping auth headers alone does not stop a 307/308 from replaying conversation data.
+  if (sameOriginOnly && target.origin !== new URL(currentUrl).origin) {
+    throw new Error("Cross-origin redirect blocked for configured Anthropic Messages endpoint");
+  }
+  assertDispatchUrlAllowed(provider, sameOriginOnly ? target.href.split("?", 1)[0] : target.href);
+  return target.href;
+}
+
 /**
  * Follows redirects by hand: an auto-followed redirect would reach a Location target
  * that neither guard above ever saw, and on 307/308 forward the POST body and the key to it.
@@ -157,12 +187,20 @@ async function dispatchFollowingRedirects(
   provider: string,
   url: string,
   init: RequestInit,
-  credentials: DispatchCredentials | undefined
+  credentials: DispatchCredentials | undefined,
+  sameOriginOnly: boolean
 ): Promise<Response> {
   let currentUrl = url;
   let options: RequestInit = { ...init, redirect: "manual" };
   for (let hop = 0; ; hop++) {
-    const response = await dispatchOnce(provider, currentUrl, options, credentials, hop > 0);
+    const response = await dispatchOnce(
+      provider,
+      currentUrl,
+      options,
+      credentials,
+      hop > 0,
+      sameOriginOnly
+    );
     // Status first: a non-redirect answer is returned as is, whatever its headers.
     if (!REDIRECT_STATUSES.has(response.status)) {
       if (hop > 0) redirectedResponses.add(response);
@@ -174,8 +212,7 @@ async function dispatchFollowingRedirects(
     if (hop >= MAX_REDIRECTS) {
       throw new Error(`Provider dispatch stopped after ${MAX_REDIRECTS} redirects`);
     }
-    const nextUrl = new URL(location, currentUrl).toString();
-    assertDispatchUrlAllowed(provider, nextUrl);
+    const nextUrl = resolveDispatchRedirect(provider, location, currentUrl, sameOriginOnly);
     options = redirectHopOptions(options, response.status, currentUrl, nextUrl);
     currentUrl = nextUrl;
   }
