@@ -127,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 27,
-    "ciRuns": 27,
+    "batchSeq": 28,
+    "ciRuns": 28,
     "landedPrs": 35,
     "landedBatches": 23,
     "redBatches": 3,
@@ -1545,8 +1545,83 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47681892267"
+    },
+    {
+      "at": "2026-12-06T18:01:33.190Z",
+      "type": "batch-started",
+      "batchId": "b28",
+      "prs": [
+        22311
+      ],
+      "sha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
+      "detail": "1 PR(s) on 3717ef929917; window 6; stacked on b27, compared with 20f77cbde6d2",
+      "labeledAt": {
+        "22311": "2026-12-06T17:58:33Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47682544287"
     }
   ],
-  "updatedAt": "2026-12-06T17:54:34.830Z",
-  "batchWindow": 6
+  "updatedAt": "2026-12-06T18:01:34.822Z",
+  "batchWindow": 6,
+  "lastFullReadAt": "2026-12-06T18:00:55.823Z",
+  "stack": [
+    {
+      "batchId": "b28",
+      "candidateRef": "omni-queue/release-v3.8.56/b28-cf1b11b2783d",
+      "candidateSha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
+      "baseSha": "3717ef92991787b799d4d82233e200666dc5c6d3",
+      "compareSha": "20f77cbde6d299541463ab3eda63acf51f9aa3b2",
+      "treeSha": "4e883bf1e09694080c2eacb0500e30f1ccb05416",
+      "prs": [
+        {
+          "n": 22311,
+          "head": "fc0ebefaae1445f43e6b877a4dd1d5dc3f7d05c8",
+          "title": "fix: handle two floating promises and make three Sonar-flagged expressions explicit",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T17:58:33Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22170,
+          "head": "196179e0c16cd00a59f5a06d93bf5208565d797b",
+          "title": "fix(sse): keep the panel member's target on fusion follow-on calls",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T17:46:41Z"
+        },
+        {
+          "n": 22197,
+          "head": "7d0de45cb9379510174f183edb9cd16ffb3d8c2b",
+          "title": "fix(usage): keep requests with no model or provider name in the usage rollup",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T17:46:48Z"
+        },
+        {
+          "n": 22206,
+          "head": "9f746421ca43a47828cef869a1d51bd9fc937b7b",
+          "title": "fix(executors): send the OpenAI seed to Mistral as random_seed",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T17:46:54Z"
+        },
+        {
+          "n": 22208,
+          "head": "9f694bf8fa11d7dd9d29295b407ce168fdcb313f",
+          "title": "fix(audio): reject a non-audio 2xx reply from Fish Audio speech",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T17:46:59Z"
+        },
+        {
+          "n": 22211,
+          "head": "243086f574c4e6a74f0caae52bb8b6913e3c1984",
+          "title": "fix(translator): derive the Gemini totalTokenCount when the upstream sends none",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T17:47:06Z"
+        }
+      ],
+      "startedAt": "2026-12-06T18:01:28.437Z",
+      "status": "testing"
+    }
+  ]
 }
