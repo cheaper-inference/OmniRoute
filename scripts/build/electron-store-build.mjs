@@ -1,0 +1,62 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { resolveLocalBinEntry } from "./buildToolRunner.mjs";
+
+const ELECTRON_DIR = fileURLToPath(new URL("../../electron/", import.meta.url));
+const STORE_IDENTITY_OPTIONS = [
+  ["MSSTORE_IDENTITY_NAME", "identityName"],
+  ["MSSTORE_PUBLISHER", "publisher"],
+  ["MSSTORE_PUBLISHER_DISPLAY_NAME", "publisherDisplayName"],
+];
+
+export function buildStoreArgs(env = process.env) {
+  const missing = STORE_IDENTITY_OPTIONS.filter(([name]) => !env[name]?.trim());
+  if (missing.length) {
+    throw new Error(
+      `Set the Microsoft Store identity environment variables: ${missing.map(([name]) => name).join(", ")}`
+    );
+  }
+
+  return [
+    "--win",
+    "appx",
+    "--x64",
+    "--publish",
+    "never",
+    "-c.directories.output=../.build/electron-store",
+    ...STORE_IDENTITY_OPTIONS.map(([name, option]) => `-c.appx.${option}=${env[name].trim()}`),
+  ];
+}
+
+function buildStorePackage() {
+  const args = buildStoreArgs();
+  if (process.platform !== "win32") {
+    throw new Error("Microsoft Store packages must be built on Windows.");
+  }
+  const builder = resolveLocalBinEntry("electron-builder", "electron-builder", ELECTRON_DIR);
+  if (!builder) throw new Error("Install the Electron workspace dependencies before packaging.");
+
+  const prepareBundle = fileURLToPath(
+    new URL("./prepare-electron-standalone.mjs", import.meta.url)
+  );
+  const options = { cwd: ELECTRON_DIR, stdio: "inherit" };
+  const prepared = spawnSync(process.execPath, [prepareBundle], {
+    ...options,
+    env: { ...process.env, ELECTRON_TARGET_PLATFORM: "win32", ELECTRON_TARGET_ARCHS: "x64" },
+  });
+  if (prepared.error) throw prepared.error;
+  if (prepared.status !== 0) return prepared.status ?? 1;
+
+  const packaged = spawnSync(process.execPath, [builder, ...args], options);
+  if (packaged.error) throw packaged.error;
+  return packaged.status ?? 1;
+}
+
+if (import.meta.main) {
+  try {
+    process.exitCode = buildStorePackage();
+  } catch (error) {
+    console.error(`[electron-store-build] ${error.message}`);
+    process.exitCode = 1;
+  }
+}
