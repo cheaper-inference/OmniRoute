@@ -153,11 +153,12 @@ function advisoryContract({ policy, workflows, advisoryChecks, keptDeciding = KE
 
 const policy = readJson("config/quality/admission-policy.json");
 const config = readJson("config/merge-queue/config.json");
+const independentPushChecks = new Set(["gitleaks.yml"]);
 const workflows = Object.fromEntries(
   readdirSync(WORKFLOW_DIR)
     .filter((file) => file.endsWith(".yml") || file.endsWith(".yaml"))
     .map((file) => [file, load(readFileSync(new URL(file, WORKFLOW_DIR), "utf8"))])
-    .filter(([, workflow]) => runsOnCandidate(workflow))
+    .filter(([file, workflow]) => runsOnCandidate(workflow) && !independentPushChecks.has(file))
 );
 const shipped = () =>
   advisoryContract({ policy, workflows, advisoryChecks: config.advisoryChecks });

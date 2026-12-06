@@ -14,6 +14,7 @@ permissions:
 jobs:
   gitleaks:
     name: Gitleaks secret scan
+    if: ${{ github.event_name != 'schedule' || github.repository == 'cheaper-inference/OmniRoute' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -171,6 +172,30 @@ jobs:
                           require(revision_check.returncode == 0, "A pull request revision is missing from the full checkout.")
                       log_options += f" {base}..{head}"
                       scope = "Commits introduced by this pull request, including merge diffs"
+                  elif event_name == "push":
+                      with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
+                          push = json.load(event_file)
+                      head = os.environ["GITHUB_SHA"]
+                      before = push["before"]
+                      require(all(re.fullmatch(r"[0-9a-f]{40}", sha) for sha in (head, before)), "A pushed revision is invalid.")
+                      default_branch = push["repository"]["default_branch"]
+                      if push["ref"] == f"refs/heads/{default_branch}" and before != "0" * 40:
+                          base = before
+                      else:
+                          # Include the branch's complete delta even if an earlier push did not finish scanning.
+                          result = subprocess.run(
+                              ["git", "-C", str(workspace), "merge-base", head, "refs/remotes/origin/" + default_branch],
+                              capture_output=True, text=True, timeout=60,
+                          )
+                          require(result.returncode == 0, "The pushed revision's base could not be resolved.")
+                          base = result.stdout.strip()
+                      require(re.fullmatch(r"[0-9a-f]{40}", base), "The resolved push base is invalid.")
+                      if base == head:
+                          # A tag or a new ref can point to the default branch's current commit.
+                          log_options += f" -1 {head}"
+                      else:
+                          log_options += f" {base}..{head}"
+                      scope = "The pushed commit range, including merge diffs"
                   else:
                       log_options += " --all"
                   log("DEBUG", f"Scan scope: {scope}.")
@@ -241,6 +266,9 @@ jobs:
                   sys.exit(main())
               except ScanFailure as error:
                   log("ERROR", str(error))
+                  sys.exit(1)
+              except subprocess.TimeoutExpired:
+                  log("ERROR", "The scan reached its time limit; no clean result was recorded.")
                   sys.exit(1)
               except Exception as error:
                   log("ERROR", f"The scan could not complete ({type(error).__name__}); no clean result was recorded.")
