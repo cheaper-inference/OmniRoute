@@ -16,9 +16,16 @@
 //   labeled config.label / config.protectedApprovalLabel by an approver → commit status
 //     `success` on pull_request.head.sha, context APPROVAL_CONTEXTS[kind],
 //     description "approved by <login>" (App token, so the creator is `<appSlug>[bot]`);
-//   with approvalClasses enabled, the current PR labels can carry a class token. One token
-//     naming the event head adds "(class)" to the description. A different token or multiple
-//     tokens get an App warning and no status. Both decisions consume the repository labels;
+//   with approvalClasses enabled, the current PR labels can carry a class token
+//     `omni-queue-class-<number>-<head12>`. One token naming this pull request and the event
+//     head adds "(class)" to the description. Any other token, or more than one, gets an App
+//     warning and no status. The job then removes config.label. Only after that removal
+//     succeeds, or GitHub reports the label already absent (404), does it delete the token
+//     labels. A failed removal keeps the tokens and still returns rejected-class-head, so the
+//     next delivery of the same event rejects again. Removing the label starts an `unlabeled`
+//     run of this same job: in live mode that writes `failure` "approval withdrawn by <login>"
+//     on the event head and never a `success` (see the unlabeled branch below). A recorded
+//     approval also consumes the token labels;
 //   labeled by a non-approver → comment once (key "not-approver"), no status
 //     (in shadow mode no comment either: shadow writes nothing on a pull request). Always the
 //     App's, whatever config.voice says: this job never receives the owner's token (the tick's
@@ -144,7 +151,8 @@ export async function handleLabelEvent(input) {
     kind === "queue" && config.approvalClasses?.enabled === true
       ? labels.filter((label) => CLASS_TOKEN_LABEL.test(label))
       : [];
-  const rejected = tokens.length > 0 && (tokens.length !== 1 || tokens[0] !== classTokenLabel(sha));
+  const rejected =
+    tokens.length > 0 && (tokens.length !== 1 || tokens[0] !== classTokenLabel(pr.number, sha));
   if (rejected) {
     const eventHead = sha.slice(0, 12);
     const names = tokens.join(", ");
@@ -153,30 +161,43 @@ export async function handleLabelEvent(input) {
       `class-head-moved:${eventHead}`,
       `The \`${labelName}\` label came with a class approval computed for ${names}, ` +
         `and the head of this pull request is ${eventHead}. No approval was recorded for this head. ` +
-        `Remove the \`${labelName}\` label and approve it again.`
+        `The \`${labelName}\` label was removed. Approve the pull request again.`
     );
     log(
       `#${pr.number} ${labelName} class approval by ${actor} carried ${names}: no status written for ${sha}`
     );
-  } else {
-    const suffix = tokens.length ? " (class)" : "";
-    await gh.createCommitStatus(sha, {
-      state: "success",
-      context,
-      description: truncateDescription(`approved by ${actor}${suffix}`),
-      ...(targetUrl ? { targetUrl } : {}),
-    });
-    log(`#${pr.number} ${context} approved by ${actor} on ${sha}`);
+    let labelGone = false;
+    try {
+      await gh.removeLabel(pr.number, labelName);
+      labelGone = true;
+    } catch (error) {
+      log(`#${pr.number} could not remove ${labelName}: ${error.message}`);
+    }
+    if (labelGone) await consumeClassTokens(gh, pr.number, tokens, log);
+    return { action: "rejected-class-head", kind, sha, actor };
   }
 
+  const suffix = tokens.length ? " (class)" : "";
+  await gh.createCommitStatus(sha, {
+    state: "success",
+    context,
+    description: truncateDescription(`approved by ${actor}${suffix}`),
+    ...(targetUrl ? { targetUrl } : {}),
+  });
+  log(`#${pr.number} ${context} approved by ${actor} on ${sha}`);
+  await consumeClassTokens(gh, pr.number, tokens, log);
+  return { action: "approved", kind, sha, actor };
+}
+
+/** Delete each class token from the repository. A failure is logged and does not change the result. */
+async function consumeClassTokens(gh, number, tokens, log) {
   for (const token of tokens) {
     try {
       await gh.deleteRepositoryLabel(token);
     } catch (error) {
-      log(`#${pr.number} could not delete class token ${token}: ${error.message}`);
+      log(`#${number} could not delete class token ${token}: ${error.message}`);
     }
   }
-  return { action: rejected ? "rejected-class-head" : "approved", kind, sha, actor };
 }
 
 /**

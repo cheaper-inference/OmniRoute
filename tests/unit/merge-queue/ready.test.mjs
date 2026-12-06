@@ -1005,8 +1005,9 @@ const classConfig = (maxPerRun = 10, classes = ["L0", "L1"]) => ({
   approvalClasses: { enabled: true, classes, maxPerRun },
 });
 const auditPath = (ctx) => join(ctx.outDir, "class-approvals.jsonl");
-const tokenFor = (head) => `omni-queue-class-${head.slice(0, 12)}`;
-const classPost = (n) => `${n}:omni-queue,${tokenFor(sha(`head-${n}`))}`;
+const tokenFor = (number, head) => `omni-queue-class-${number}-${String(head).slice(0, 12)}`;
+const legacyToken = (head) => `omni-queue-class-${String(head).slice(0, 12)}`;
+const classPost = (n) => `${n}:omni-queue,${tokenFor(n, sha(`head-${n}`))}`;
 const classWrites = (fake) =>
   fake.requests.filter(
     (r) =>
@@ -1153,12 +1154,12 @@ test("approve --class writes the exact fresh comment before each label and audit
   const createToken = [
     "/labels",
     {
-      name: tokenFor(head),
+      name: tokenFor(10, head),
       color: "ededed",
       description: "omni-queue class approval token",
     },
   ];
-  const attach = ["/issues/10/labels", { labels: ["omni-queue", tokenFor(head)] }];
+  const attach = ["/issues/10/labels", { labels: ["omni-queue", tokenFor(10, head)] }];
   ctx.fake.comments.set(10, [
     { id: 1, user: { login: "contributor" }, body: comment("20261129T175959Z") },
   ]);
@@ -1198,7 +1199,7 @@ test("approve --class writes the exact fresh comment before each label and audit
   assert.equal(classWrites(ctx.fake).length, 3, "an already labeled PR is left alone");
   pull.labels.length = 0;
   assert.ok(
-    ctx.fake.repoLabels.has(tokenFor(head)),
+    ctx.fake.repoLabels.has(tokenFor(10, head)),
     "the second creation receives 422 already_exists"
   );
   const later = "2026-11-29T18:00:01.000Z";
@@ -1435,12 +1436,38 @@ test("approve --class leaves a stale token for the owner before writing a commen
   const ctx = await setup(t, { config: classConfig() });
   const pull = readyPull(ctx.fake, 10);
   const list = await readyList(ctx);
-  const stale = tokenFor(sha("old-head"));
+  const stale = tokenFor(10, sha("old-head"));
   pull.labels.push({ name: stale });
   assert.equal(await ctx.run(approveClass(list)), 0);
   assert.ok(ctx.lines.out.some((line) => line.includes(`stale class token ${stale}: remove it`)));
   assert.deepEqual(classWrites(ctx.fake), []);
   assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class leaves an old-shape class token for the owner", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const stale = legacyToken(pull.head.sha);
+  pull.labels.push({ name: stale });
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.ok(ctx.lines.out.some((line) => line.includes(`stale class token ${stale}: remove it`)));
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class gives two pull requests with the same head different tokens", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const head = sha("shared-class-head");
+  readyPull(ctx.fake, 10, { head: { sha: head } });
+  readyPull(ctx.fake, 11, { head: { sha: head } });
+  const list = await readyList(ctx);
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  const first = tokenFor(10, head);
+  const second = tokenFor(11, head);
+  assert.notEqual(first, second);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:omni-queue,${first}`, `11:omni-queue,${second}`]);
 });
 
 test("approve --class leaves the item for the owner when repository label creation fails", async (t) => {
@@ -1513,7 +1540,7 @@ for (const timeout of [false, true]) {
     }
     assert.deepEqual(
       pull.labels.map(({ name }) => name),
-      ["omni-queue", tokenFor(evaluated)]
+      ["omni-queue", tokenFor(10, evaluated)]
     );
   });
 }
@@ -1560,7 +1587,8 @@ for (const failReads of [false, true]) {
       requests
         .slice(post + 1)
         .some(
-          (r) => r.method === "DELETE" && r.path === `/issues/10/labels/${tokenFor(sha("head-10"))}`
+          (r) =>
+            r.method === "DELETE" && r.path === `/issues/10/labels/${tokenFor(10, sha("head-10"))}`
         )
     );
     assert.deepEqual(pull.labels, []);

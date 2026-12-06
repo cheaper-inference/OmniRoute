@@ -89,7 +89,13 @@ const enabledConfig = {
   approvalClasses: { enabled: true, classes: ["L0", "L1"], maxPerRun: 10 },
 };
 const OTHER_HEAD = sha("class-evaluation-head");
-const tokenFor = (head) => `omni-queue-class-${head.slice(0, 12)}`;
+const PR = 5;
+const tokenFor = (head, number = PR) => `omni-queue-class-${number}-${head.slice(0, 12)}`;
+const classMismatchComment = (names, eventHead) =>
+  `The \`omni-queue\` label came with a class approval computed for ${names}, ` +
+  `and the head of this pull request is ${eventHead}. No approval was recorded for this head. ` +
+  "The `omni-queue` label was removed. Approve the pull request again.\n\n" +
+  commentMarker(`class-head-moved:${eventHead}`);
 
 function attachTokens(fake, tokens) {
   for (const name of tokens) {
@@ -144,19 +150,158 @@ for (const tokens of [[tokenFor(OTHER_HEAD)], [tokenFor(HEAD), tokenFor(OTHER_HE
     assert.equal(fake.comments.get(5).length, 1, "the App warns once");
     const [warning] = fake.comments.get(5);
     assert.equal(warning.user.login, "omni-queue[bot]");
-    assert.equal(
-      warning.body,
-      `The \`omni-queue\` label came with a class approval computed for ${tokens.join(", ")}, ` +
-        `and the head of this pull request is ${eventHead}. No approval was recorded for this head. ` +
-        "Remove the \`omni-queue\` label and approve it again.\n\n" +
-        commentMarker(`class-head-moved:${eventHead}`)
-    );
+    assert.equal(warning.body, classMismatchComment(tokens.join(", "), eventHead));
     assert.deepEqual(
       fake.pulls.get(5).labels.map(({ name }) => name),
-      ["omni-queue"]
+      [],
+      "a rejection takes the queue label off"
     );
   });
 }
+
+test("a class rejection comments, removes the queue label, then consumes the token", async (t) => {
+  const { fake, handle } = await setup(t);
+  const token = tokenFor(OTHER_HEAD);
+  attachTokens(fake, [token]);
+  const result = await handle(labelEvent(), undefined, { config: enabledConfig });
+  assert.equal(result.action, "rejected-class-head");
+  assert.equal(fake.statuses.size, 0);
+  const calls = fake.requests.map(({ method, path }) => [method, path]);
+  const comment = calls.findIndex(
+    ([method, path]) => method === "POST" && path === "/issues/5/comments"
+  );
+  const removal = calls.findIndex(
+    ([method, path]) => method === "DELETE" && path === "/issues/5/labels/omni-queue"
+  );
+  const consumed = calls.findIndex(
+    ([method, path]) => method === "DELETE" && path === `/labels/${token}`
+  );
+  assert.ok(comment >= 0 && comment < removal && removal < consumed, calls.join(" | "));
+  assert.equal(
+    calls.some(([method, path]) => method === "POST" && path.startsWith("/statuses/")),
+    false
+  );
+  assert.equal(fake.repoLabels.has(token), false);
+  assert.deepEqual(
+    fake.pulls.get(5).labels.map(({ name }) => name),
+    []
+  );
+});
+
+test("a second delivery of a rejected class label finds it gone and writes no status", async (t) => {
+  const { fake, handle } = await setup(t);
+  const token = tokenFor(OTHER_HEAD);
+  attachTokens(fake, [token]);
+  const first = await handle(labelEvent(), undefined, { config: enabledConfig });
+  assert.equal(first.action, "rejected-class-head");
+  assert.equal(
+    fake.pulls.get(5).labels.some((label) => label.name === "omni-queue"),
+    false
+  );
+  const messages = [];
+  const second = await handle(labelEvent(), undefined, {
+    config: enabledConfig,
+    reflect: false,
+    log: (message) => messages.push(message),
+  });
+  assert.deepEqual(second, { action: "ignored" });
+  assert.ok(messages.some((message) => message.includes("removed again after this label")));
+  assert.equal(fake.statuses.size, 0);
+});
+
+test("a failed queue-label removal keeps the class tokens and the next delivery rejects again", async (t) => {
+  const { fake, handle } = await setup(t);
+  const token = tokenFor(OTHER_HEAD);
+  attachTokens(fake, [token]);
+  fake.inject({
+    method: "DELETE",
+    path: "/issues/5/labels/omni-queue",
+    status: 403,
+    times: 2,
+  });
+  const messages = [];
+  const run = () =>
+    handle(labelEvent(), undefined, {
+      config: enabledConfig,
+      log: (message) => messages.push(message),
+    });
+  const first = await run();
+  assert.equal(first.action, "rejected-class-head");
+  assert.equal(fake.statuses.size, 0);
+  assert.equal(fake.repoLabels.has(token), true);
+  assert.ok(fake.pulls.get(5).labels.some((label) => label.name === token));
+  assert.ok(messages.some((message) => message.includes(`could not remove omni-queue`)));
+  assert.equal(
+    fake.requests.some(
+      (request) => request.method === "DELETE" && request.path.startsWith("/labels/")
+    ),
+    false
+  );
+  const second = await run();
+  assert.equal(second.action, "rejected-class-head");
+  assert.equal(fake.statuses.size, 0);
+  assert.equal(fake.repoLabels.has(token), true);
+});
+
+test("a class rejection consumes tokens when removing the queue label answers 404", async (t) => {
+  const { fake, handle } = await setup(t);
+  const token = tokenFor(OTHER_HEAD);
+  attachTokens(fake, [token]);
+  fake.inject({
+    method: "DELETE",
+    path: "/issues/5/labels/omni-queue",
+    status: 404,
+    apply: true,
+  });
+  const result = await handle(labelEvent(), undefined, { config: enabledConfig });
+  assert.equal(result.action, "rejected-class-head");
+  assert.equal(fake.statuses.size, 0);
+  assert.equal(fake.repoLabels.has(token), false);
+});
+
+test("a class token for another pull request is rejected on this one", async (t) => {
+  const { fake, handle } = await setup(t);
+  const foreign = tokenFor(HEAD, 99);
+  attachTokens(fake, [foreign]);
+  const result = await handle(labelEvent(), undefined, { config: enabledConfig });
+  assert.equal(result.action, "rejected-class-head");
+  assert.equal(fake.statuses.size, 0);
+  assert.equal(fake.repoLabels.has(foreign), false);
+  assert.equal(
+    fake.pulls.get(5).labels.some((label) => label.name === "omni-queue"),
+    false
+  );
+  assert.match(
+    fake.comments.get(5)[0].body,
+    new RegExp(foreign.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  );
+});
+
+test("the unlabeled event from a class rejection does not approve the head", async (t) => {
+  const { fake, handle } = await setup(t);
+  attachTokens(fake, [tokenFor(OTHER_HEAD)]);
+  const rejected = await handle(labelEvent(), undefined, { config: enabledConfig });
+  assert.equal(rejected.action, "rejected-class-head");
+  const follow = await handle(
+    labelEvent({ action: "unlabeled", sender: "omni-queue[bot]" }),
+    undefined,
+    { reflect: false, config: enabledConfig }
+  );
+  assert.deepEqual(follow, {
+    action: "withdrawn",
+    kind: "queue",
+    sha: HEAD,
+    actor: "omni-queue[bot]",
+  });
+  const statuses = fake.statuses.get(HEAD);
+  assert.equal(statuses.length, 1);
+  assert.equal(statuses[0].state, "failure");
+  assert.equal(statuses[0].description, "approval withdrawn by omni-queue[bot]");
+  assert.equal(
+    fake.pulls.get(5).labels.some((label) => label.name === "omni-queue"),
+    false
+  );
+});
 
 test("class approval keeps its result if token deletion fails or the token is already gone", async (t) => {
   const { fake, handle } = await setup(t);

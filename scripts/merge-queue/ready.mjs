@@ -63,6 +63,7 @@ import { readLandingFiles } from "./github.mjs";
 import {
   BASE_RED_LABEL,
   CLASS_TOKEN_LABEL,
+  LEGACY_CLASS_TOKEN_LABEL,
   FREEZE_LABEL,
   baseRedTitle,
   classTokenLabel,
@@ -1353,11 +1354,16 @@ async function labelPinned(ctx, item, labels) {
   return { ok: false, why: `${moved(after)}; the labels were removed again`, left };
 }
 
-function classRefusal(ctx, list, item, res, policy) {
-  const expectedToken = classTokenLabel(item.headSha);
-  const stale = res.pull.labels.find(
-    (label) => CLASS_TOKEN_LABEL.test(label) && label !== expectedToken
+function staleClassToken(labels, number, headSha) {
+  const expected = classTokenLabel(number, headSha);
+  return (labels ?? []).find(
+    (label) =>
+      label !== expected && (CLASS_TOKEN_LABEL.test(label) || LEGACY_CLASS_TOKEN_LABEL.test(label))
   );
+}
+
+function classRefusal(ctx, list, item, res, policy) {
+  const stale = staleClassToken(res.pull.labels, item.number, item.headSha);
   if (stale) return `stale class token ${stale}: remove it`;
   const why = refusal(ctx, list, item, res);
   if (why) return why;
@@ -1532,7 +1538,7 @@ async function attemptClassLabel(ctx, list, item, policy, actor, first, onLabelP
   const commentKey = `class-approved:${short(item.headSha)}:${stamp}`;
   const { class: tier, classReasons: reasons } = first;
   const comment = classApprovalComment(ctx, item, commentKey, actor, tier, reasons);
-  const token = classTokenLabel(item.headSha);
+  const token = classTokenLabel(item.number, item.headSha);
   const repoPath = `/repos/${gh.owner}/${gh.repo}`;
   let commentPosted = false;
   let tokenPrepared = false;
