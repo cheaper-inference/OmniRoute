@@ -58,7 +58,14 @@ type CrushProvider = {
   type: "openai-compat";
   base_url: string;
   api_key: string;
-  models: Array<{ id: string; name: string; context_window: number }>;
+  models: Array<{
+    id: string;
+    name: string;
+    context_window: number;
+    can_reason?: boolean;
+    reasoning_levels?: string[];
+    default_reasoning_effort?: string;
+  }>;
 };
 
 const DEFAULT_CONTEXT_WINDOW = 128000;
@@ -66,6 +73,20 @@ const DEFAULT_CONTEXT_WINDOW = 128000;
 // The catalog window lets Crush compact at the right size; an unknown model keeps the default.
 const resolveContextWindow = (model: string): number =>
   getResolvedModelCapabilities(model).contextWindow ?? DEFAULT_CONTEXT_WINDOW;
+
+// Only a model the catalog says can reason gets the keys. Crush sends reasoning_effort only when
+// it has levels, and picks the first level (the lowest) without a default, so name one.
+const reasoningFields = (model: string) => {
+  const caps = getResolvedModelCapabilities(model);
+  if (caps.supportsThinking !== true) return {};
+  const levels = caps.supportedThinkingEfforts ? [...caps.supportedThinkingEfforts] : [];
+  const fallback = ["medium", "high"].find((level) => levels.includes(level));
+  return {
+    can_reason: true,
+    ...(levels.length > 0 && { reasoning_levels: levels }),
+    ...(fallback && { default_reasoning_effort: fallback }),
+  };
+};
 
 const ensureV1 = (url: string): string => {
   const s = url.replace(/\/+$/, "");
@@ -189,6 +210,7 @@ export async function POST(request: Request) {
           id: model,
           name: `OmniRoute: ${cliModelLabel(model)}`,
           context_window: resolveContextWindow(model),
+          ...reasoningFields(model),
         },
       ],
     };
