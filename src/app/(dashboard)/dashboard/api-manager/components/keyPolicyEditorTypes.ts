@@ -16,4 +16,6 @@ export interface KeyPolicySixTabEditorProps {
     activeIssues: TemplateReferenceIssue[];
   }) => void;
   disabled?: boolean;
+  /** Id of an existing key; shows its read-only effective budget. Omitted for new keys and templates. */
+  keyId?: string;
 }

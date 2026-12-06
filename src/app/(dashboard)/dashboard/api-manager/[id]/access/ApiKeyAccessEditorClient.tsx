@@ -390,9 +390,10 @@ function AccessConnectionsPanelPanelContent({ context }: { context: AccessFormCo
 }
 
 function AccessLimitsPanelPanelContent({ context }: { context: AccessFormContext }) {
-  const { form } = context;
+  const { apiKey, form } = context;
   return (
     <LimitsTab
+      keyId={apiKey.id}
       formState={form.formState}
       setMaxSessions={form.setMaxSessions}
       setThrottleDelayMs={form.setThrottleDelayMs}
