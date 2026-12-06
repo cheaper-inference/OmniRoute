@@ -37,7 +37,10 @@ import { isAssistantPrefillUnsupported400 } from "../assistantPrefillError.ts";
 import { isResourceNotFoundResponse } from "../errorClassifier.ts";
 import { isOpencodeFreeTierRefusal } from "../../executors/opencodeGeoBlock.ts";
 import { isChatGptWebBridgeFailure } from "../../utils/chatgptWebBridgeFailure.ts";
-import { getTrustedLocalRateLimitResponse } from "../rateLimitManager/errors.ts";
+import {
+  getTrustedLocalRateLimitResponse,
+  RATE_LIMIT_RPD_EXCEEDED_CODE,
+} from "../rateLimitManager/errors.ts";
 import { TRANSLATION_FAILURE_CODE } from "../../handlers/chatCore/translationFailure.ts";
 import { isLocalModelPolicyResponse } from "../resolvedModelAccess.ts";
 import { isInstanceDraining as isDraining } from "../../utils/drainStatus.ts";
@@ -551,9 +554,12 @@ export function isComboRequestScopedFailure(
   errorText: string,
   error?: { code?: string | null; type?: string | null }
 ): boolean {
+  const localRateLimit = getTrustedLocalRateLimitResponse(response);
   return (
     isLocalModelPolicyResponse(response) ||
-    getTrustedLocalRateLimitResponse(response) !== null ||
+    // Per-connection RPD exhaustion is connection-scoped (not model/request-scoped),
+    // so other connections for the same model remain eligible for failover.
+    (localRateLimit !== null && localRateLimit.code !== RATE_LIMIT_RPD_EXCEEDED_CODE) ||
     isRequestScopedUpstreamFailure(error) ||
     (response.status === 404 && isResourceNotFoundResponse(errorText)) ||
     // #14313: body-only free-tier refusals (relayed sentence, no error.type kept).
