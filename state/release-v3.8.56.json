@@ -2,39 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b20",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b20-2181861776f6",
-    "candidateSha": "2181861776f65bacea1890045fb0872d1afa7969",
-    "baseSha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
-    "treeSha": "1c7d061ef18c32f53ded5869d620ec20f68e86f5",
-    "prs": [
-      {
-        "n": 22308,
-        "head": "21a4ccc38dcf8f86b9cb38c034af849cd3cde86d",
-        "title": "test(oauth): drop the stray QwenWork configs from the Qoder buildAuthUrl call",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T14:20:49Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T14:21:48.554Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
-    "chainPrs": [
-      {
-        "n": 22297,
-        "head": "26d275254c3b135e96711203a7e275422ad23f7b",
-        "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T14:06:14Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "2181861776f65bacea1890045fb0872d1afa7969",
+      "ref": "omni-queue/release-v3.8.56/b20-2181861776f6",
+      "status": "green",
+      "startedAt": "2026-12-06T14:21:48.554Z",
+      "signatures": []
+    },
     {
       "baseSha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
       "ref": "omni-queue/release-v3.8.56/b19-fe155d0b6dfd",
@@ -97,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-06T01:35:54.205Z",
       "signatures": []
-    },
-    {
-      "baseSha": "47fab007274ac7e946e7b0a45e8ba442f54b4d47",
-      "ref": "omni-queue/release-v3.8.56/b7-47fab007274a",
-      "status": "green",
-      "startedAt": "2026-12-06T01:31:29.112Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -112,8 +81,8 @@
   "counters": {
     "batchSeq": 20,
     "ciRuns": 20,
-    "landedPrs": 28,
-    "landedBatches": 16,
+    "landedPrs": 29,
+    "landedBatches": 17,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1201,13 +1170,29 @@
       ],
       "sha": "2181861776f65bacea1890045fb0872d1afa7969",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47662395341"
+    },
+    {
+      "at": "2026-12-06T14:42:37.334Z",
+      "type": "land-blessed",
+      "batchId": "b20",
+      "prs": [
+        22308
+      ],
+      "sha": "2181861776f65bacea1890045fb0872d1afa7969",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47662395341"
+    },
+    {
+      "at": "2026-12-06T14:42:41.547Z",
+      "type": "landed",
+      "batchId": "b20",
+      "prs": [
+        22308
+      ],
+      "sha": "2181861776f65bacea1890045fb0872d1afa7969",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47662395341"
     }
   ],
-  "updatedAt": "2026-12-06T14:42:35.077Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T14:35:54.954Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T14:42:35.077Z"
-  }
+  "updatedAt": "2026-12-06T14:42:47.576Z",
+  "batchWindow": 6
 }
