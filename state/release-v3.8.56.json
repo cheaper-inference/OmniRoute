@@ -2,67 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b28",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b28-cf1b11b2783d",
-    "candidateSha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
-    "baseSha": "3717ef92991787b799d4d82233e200666dc5c6d3",
-    "treeSha": "4e883bf1e09694080c2eacb0500e30f1ccb05416",
-    "prs": [
-      {
-        "n": 22311,
-        "head": "fc0ebefaae1445f43e6b877a4dd1d5dc3f7d05c8",
-        "title": "fix: handle two floating promises and make three Sonar-flagged expressions explicit",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T17:58:33Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T18:01:28.437Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "20f77cbde6d299541463ab3eda63acf51f9aa3b2",
-    "chainPrs": [
-      {
-        "n": 22170,
-        "head": "196179e0c16cd00a59f5a06d93bf5208565d797b",
-        "title": "fix(sse): keep the panel member's target on fusion follow-on calls",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T17:46:41Z"
-      },
-      {
-        "n": 22197,
-        "head": "7d0de45cb9379510174f183edb9cd16ffb3d8c2b",
-        "title": "fix(usage): keep requests with no model or provider name in the usage rollup",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T17:46:48Z"
-      },
-      {
-        "n": 22206,
-        "head": "9f746421ca43a47828cef869a1d51bd9fc937b7b",
-        "title": "fix(executors): send the OpenAI seed to Mistral as random_seed",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T17:46:54Z"
-      },
-      {
-        "n": 22208,
-        "head": "9f694bf8fa11d7dd9d29295b407ce168fdcb313f",
-        "title": "fix(audio): reject a non-audio 2xx reply from Fish Audio speech",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T17:46:59Z"
-      },
-      {
-        "n": 22211,
-        "head": "243086f574c4e6a74f0caae52bb8b6913e3c1984",
-        "title": "fix(translator): derive the Gemini totalTokenCount when the upstream sends none",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T17:47:06Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
+      "ref": "omni-queue/release-v3.8.56/b28-cf1b11b2783d",
+      "status": "green",
+      "startedAt": "2026-12-06T18:01:28.437Z",
+      "signatures": []
+    },
     {
       "baseSha": "3717ef92991787b799d4d82233e200666dc5c6d3",
       "ref": "omni-queue/release-v3.8.56/b27-3717ef929917",
@@ -125,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-06T14:15:13.377Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
-      "ref": "omni-queue/release-v3.8.56/b18-6d5d7a7bcf43",
-      "status": "green",
-      "startedAt": "2026-12-06T12:50:15.797Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -140,8 +81,8 @@
   "counters": {
     "batchSeq": 28,
     "ciRuns": 28,
-    "landedPrs": 40,
-    "landedBatches": 24,
+    "landedPrs": 41,
+    "landedBatches": 25,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1625,13 +1566,29 @@
       ],
       "sha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47684776056"
+    },
+    {
+      "at": "2026-12-06T18:22:18.844Z",
+      "type": "land-blessed",
+      "batchId": "b28",
+      "prs": [
+        22311
+      ],
+      "sha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47684776056"
+    },
+    {
+      "at": "2026-12-06T18:22:22.100Z",
+      "type": "landed",
+      "batchId": "b28",
+      "prs": [
+        22311
+      ],
+      "sha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47684776056"
     }
   ],
-  "updatedAt": "2026-12-06T18:22:16.828Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T18:15:54.247Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T18:22:16.828Z"
-  }
+  "updatedAt": "2026-12-06T18:22:26.723Z",
+  "batchWindow": 6
 }
