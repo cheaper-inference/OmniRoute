@@ -1041,16 +1041,17 @@ test("provider models route retries Antigravity discovery endpoints before retur
   // Antigravity Gemini ids declare inline media input (Cloud Code generateContent).
   const media = ["text", "image", "audio", "video", "pdf"];
   assert.deepEqual(body.models, [
-    // Callable aliases and repeated upstream IDs keep their shared catalog display names.
+    // Enterprise/non-static discoverable models preserve their upstream display names while
+    // confirmed retired Flash IDs are stripped.
     { id: "gemini-3.1-pro-high", name: "Gemini 3.1 Pro (High)", supportedInputTypes: media },
     { id: "gemini-pro-agent", name: "Gemini 3.1 Pro (High)", supportedInputTypes: media },
-    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)", supportedInputTypes: media },
+    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash High", supportedInputTypes: media },
     {
       id: "gemini-3.8-flash-medium",
-      name: "Gemini 3.8 Flash (Medium)",
+      name: "Gemini 3.8 Flash Medium",
       supportedInputTypes: media,
     },
-    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)", supportedInputTypes: media },
+    { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash High", supportedInputTypes: media },
   ]);
 });
 
@@ -1121,7 +1122,7 @@ test("provider models route falls back through all Antigravity discovery endpoin
     body.models.some((model) => model.id === "gemini-3.1-pro-high"),
     false
   );
-  assert.ok(body.models.some((model) => model.id === "gemini-pro-agent"));
+  assert.ok(body.models.some((model) => model.id === "gemini-4-carbon-high"));
   assert.equal(
     body.models.some((model) => model.id === "gemini-3-pro-preview"),
     false
