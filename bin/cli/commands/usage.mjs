@@ -3,7 +3,6 @@ import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch } from "../api.mjs";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
-import { findOnPath } from "../launch/core/resolve-bin.mjs";
 import { emit, maskSecret } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
@@ -55,7 +54,7 @@ const logsSchema = [
   { key: "status", header: "Status" },
 ];
 
-function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
+async function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
   const { output, timeout } = cmd.optsWithGlobals();
   if (!["table", "json"].includes(output)) {
     process.stderr.write(`${t("usage.agy.error.output")}\n`);
@@ -70,6 +69,7 @@ function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
     return;
   }
 
+  const { findOnPath } = await import("../launch/core/resolve-bin.mjs");
   const env = { ...buildSafeCliLaunchEnv(), ...operatorProxyEnv };
   const executableName = process.platform === "win32" ? "agy.exe" : "agy";
   const binary = findOnPath(executableName, env.PATH ?? env.Path);
