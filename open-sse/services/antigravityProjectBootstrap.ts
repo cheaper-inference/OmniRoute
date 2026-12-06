@@ -338,6 +338,15 @@ function isOnboardOnBackoff(key: string): boolean {
   return true;
 }
 
+function createProjectBootstrapFetch(
+  fetchImpl: FetchLike,
+  clientProfile: AntigravityClientProfile
+) {
+  return clientProfile === "cli" && fetchImpl === fetch
+    ? createAntigravityCliFetch("cli", { provider: "antigravity", fallbackFetch: fetchImpl })
+    : fetchImpl;
+}
+
 /**
  * Ensure a project is assigned to the given access token by calling
  * loadCodeAssist if not already cached. Idempotent — repeated calls
@@ -356,10 +365,7 @@ export async function ensureAntigravityProjectAssigned(
   signal?: AbortSignal,
   onAgeRestriction?: OnAgeRestriction
 ): Promise<string | undefined> {
-  const effectiveFetch =
-    clientProfile === "cli" && fetchImpl === fetch
-      ? createAntigravityCliFetch("cli", { provider: "antigravity", fallbackFetch: fetchImpl })
-      : fetchImpl;
+  const effectiveFetch = createProjectBootstrapFetch(fetchImpl, clientProfile);
   const cacheKey = getProjectCacheKey(accessToken, clientProfile);
   if (projectCache.has(cacheKey)) {
     const cached = projectCache.get(cacheKey)!;

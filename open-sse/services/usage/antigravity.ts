@@ -469,6 +469,29 @@ async function probeAntigravityCreditBalance(
   return promise;
 }
 
+function readAntigravityProbeBalance(sse: string): number | null {
+  for (const line of sse.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) continue;
+    const payload = trimmed.slice(5).trim();
+    if (payload === "[DONE]") break;
+
+    try {
+      const parsed = JSON.parse(payload);
+      if (!Array.isArray(parsed?.remainingCredits)) continue;
+      const credit = parsed.remainingCredits.find(
+        (entry: { creditType?: string }) => entry?.creditType === "GOOGLE_ONE_AI"
+      );
+      if (!credit) continue;
+      const balance = parseInt(credit.creditAmount, 10);
+      if (!isNaN(balance)) return balance;
+    } catch {
+      // Skip malformed SSE lines.
+    }
+  }
+  return null;
+}
+
 async function probeAntigravityCreditBalanceUncached(
   accessToken: string,
   accountId: string,
@@ -523,32 +546,10 @@ async function probeAntigravityCreditBalanceUncached(
 
         if (!res.ok) continue;
 
-        // Read the full SSE response and scan for remainingCredits
-        const rawSSE = await res.text();
-        const lines = rawSSE.split("\n");
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith("data:")) continue;
-          const payload = trimmed.slice(5).trim();
-          if (payload === "[DONE]") break;
-          try {
-            const parsed = JSON.parse(payload);
-            if (Array.isArray(parsed?.remainingCredits)) {
-              const googleCredit = parsed.remainingCredits.find(
-                (c: { creditType?: string }) => c?.creditType === "GOOGLE_ONE_AI"
-              );
-              if (googleCredit) {
-                const balance = parseInt(googleCredit.creditAmount, 10);
-                if (!isNaN(balance)) {
-                  updateAntigravityRemainingCredits(accountId, balance);
-                  return balance;
-                }
-              }
-            }
-          } catch {
-            // Skip malformed SSE lines
-          }
+        const balance = readAntigravityProbeBalance(await res.text());
+        if (balance !== null) {
+          updateAntigravityRemainingCredits(accountId, balance);
+          return balance;
         }
       } catch {
         // Individual endpoint failure; try next

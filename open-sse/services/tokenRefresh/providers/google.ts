@@ -6,6 +6,15 @@ import { createAntigravityCliFetch } from "../../../utils/antigravityGoFetch.ts"
 import { runCommittedWithProxyContext } from "../../../utils/proxyFetch.ts";
 import { buildFormParams } from "../shared.ts";
 
+type GoogleRefreshOptions = { provider?: string; clientProfile?: string | null };
+
+function selectGoogleRefreshFetch(options?: GoogleRefreshOptions) {
+  const provider = typeof options?.provider === "string" ? options.provider.toLowerCase() : "";
+  return (provider === "antigravity" || provider === "agy") && options?.clientProfile === "cli"
+    ? createAntigravityCliFetch("cli", { provider })
+    : fetch;
+}
+
 /**
  * Specialized refresh for Google providers (Gemini, Antigravity)
  */
@@ -15,13 +24,9 @@ export async function refreshGoogleToken(
   clientSecret,
   log,
   proxyConfig: unknown = null,
-  options?: { provider?: string; clientProfile?: string | null }
+  options?: GoogleRefreshOptions
 ) {
-  const provider = typeof options?.provider === "string" ? options.provider.toLowerCase() : "";
-  const googleFetch =
-    (provider === "antigravity" || provider === "agy") && options?.clientProfile === "cli"
-      ? createAntigravityCliFetch("cli", { provider })
-      : fetch;
+  const googleFetch = selectGoogleRefreshFetch(options);
   const response = await runCommittedWithProxyContext(proxyConfig, () =>
     googleFetch(OAUTH_ENDPOINTS.google.token, {
       method: "POST",
