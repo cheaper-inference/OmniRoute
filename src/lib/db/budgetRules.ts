@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getDbInstance } from "./core";
 import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import type { BudgetPeriod, BudgetRule, BudgetRuleKind } from "@/lib/budget/types";
+import { invalidateBudgetPlans } from "@/lib/budget/planCache";
 
 export class BudgetRuleError extends Error {
   code: "duplicate" | "invalid_ends_at" | "invalid_amount" | "not_found";
@@ -95,6 +96,7 @@ export function upsertBudgetRule(
     db.prepare(
       "UPDATE budget_rules SET amount_usd = ?, ends_at = ?, updated_at = ? WHERE id = ?"
     ).run(input.amountUsd, endsAt, now, existing.id);
+    invalidateBudgetPlans();
     return getBudgetRule(existing.id)!;
   }
   const id = randomUUID();
@@ -114,6 +116,7 @@ export function upsertBudgetRule(
     now,
     createdBy
   );
+  invalidateBudgetPlans();
   return getBudgetRule(id)!;
 }
 
@@ -135,6 +138,7 @@ export function updateBudgetRule(
     if (isUniqueViolation(err)) throw new BudgetRuleError("duplicate");
     throw err;
   }
+  invalidateBudgetPlans();
   return getBudgetRule(id)!;
 }
 
@@ -144,8 +148,11 @@ export function deleteBudgetRules(ids: string[], scope?: "key" | "group"): numbe
   const marks = ids.map(() => "?").join(",");
   const scopeClause = scope ? " AND scope_type = ?" : "";
   const params: unknown[] = scope ? [...ids, scope] : ids;
-  return db.prepare(`DELETE FROM budget_rules WHERE id IN (${marks})${scopeClause}`).run(...params)
-    .changes;
+  const changes = db
+    .prepare(`DELETE FROM budget_rules WHERE id IN (${marks})${scopeClause}`)
+    .run(...params).changes;
+  invalidateBudgetPlans();
+  return changes;
 }
 
 export function listGroupRules(): Array<BudgetRule & { groupName: string; memberCount: number }> {
@@ -263,13 +270,17 @@ export function getMemberKeyIds(groupId: string): string[] {
 }
 
 export function deleteRulesForGroup(groupId: string): number {
-  return getDbInstance()
+  const changes = getDbInstance()
     .prepare("DELETE FROM budget_rules WHERE scope_type = 'group' AND scope_id = ?")
     .run(groupId).changes;
+  invalidateBudgetPlans();
+  return changes;
 }
 
 export function deleteOverridesForKey(apiKeyId: string): number {
-  return getDbInstance()
+  const changes = getDbInstance()
     .prepare("DELETE FROM budget_rules WHERE scope_type = 'key' AND scope_id = ?")
     .run(apiKeyId).changes;
+  invalidateBudgetPlans();
+  return changes;
 }
