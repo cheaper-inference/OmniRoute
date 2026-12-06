@@ -1,1 +1,0 @@
-- **fix:** Preserve UTF-16 sort order with explicit string comparators and terminate live dashboard WebSocket connections when credential revalidation handling fails.
