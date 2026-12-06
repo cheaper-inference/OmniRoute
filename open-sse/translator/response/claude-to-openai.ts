@@ -72,7 +72,17 @@ function flushThinkingContinuity(state) {
 
 // Convert Claude stream chunk to OpenAI format
 export function claudeToOpenAIResponse(chunk, state) {
-  if (!chunk) return null;
+  if (!chunk) {
+    if (state.messageId && !state.claudeSourceStopped && !state.upstreamError) {
+      state.upstreamError = {
+        status: 502,
+        type: "server_error",
+        code: "stream_early_eof",
+        message: "Upstream stream ended without a terminal marker",
+      };
+    }
+    return null;
+  }
 
   const results = [];
   const event = chunk.type;
@@ -428,14 +438,19 @@ export function claudeToOpenAIResponse(chunk, state) {
           }
         }
 
-        results.push(finalChunk);
-        state.finishReasonSent = true;
+        state.claudePendingFinalChunk = finalChunk;
       }
       break;
     }
 
     case "message_stop": {
+      state.claudeSourceStopped = true;
       flushThinkingContinuity(state);
+      if (state.claudePendingFinalChunk && !state.finishReasonSent) {
+        results.push(state.claudePendingFinalChunk);
+        state.claudePendingFinalChunk = null;
+        state.finishReasonSent = true;
+      }
       if (!state.finishReasonSent) {
         const finishReason =
           state.finishReason || (state.toolCalls?.size > 0 ? "tool_calls" : "stop");
