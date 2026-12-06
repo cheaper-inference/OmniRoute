@@ -1,0 +1,5 @@
+- **fix(stream):** a Claude stream that ends on a last frame without a trailing newline now keeps that frame's text in the call-log response body (passthrough and translated)
+- **fix(stream):** a Responses upstream whose last frame has no trailing newline now gets the same usage sanitizing as the other frames, so a client no longer sees an implausible `prompt_tokens`
+- **fix(stream):** a passthrough `n>1` chat stream now forwards the finish frame of every choice, not only the first
+- **fix(stream):** SSE frames that end with a bare CR (or CRLF split between chunks) now reach the client as they arrive instead of at the end of the stream
+- **fix(stream):** an OpenAI-format upstream that sends `[DONE]` after a finish chunk without usage, and keeps the connection open, now ends the Claude message at `[DONE]` ([#22223](https://github.com/cheaper-inference/OmniRoute/pull/22223))

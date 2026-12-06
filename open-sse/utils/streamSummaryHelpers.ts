@@ -30,15 +30,18 @@ function asRecord(value: unknown): JsonRecord {
 }
 
 /**
- * UTF-8 bytes of the unfinished line after `chunk`, counted through its first newline BEFORE it
+ * UTF-8 bytes of the unfinished line after `chunk`, counted through its first line end BEFORE it
  * is buffered or parsed. `null` when the pending line would pass `MAX_PENDING_SSE_LINE_BYTES`.
  */
 export function advancePendingLineBytes(pendingLineBytes: number, chunk: Uint8Array) {
-  const firstNl = chunk.indexOf(10);
+  // A line ends at LF or at a bare CR (WHATWG SSE), so count to the nearest of the two.
+  const lf = chunk.indexOf(10);
+  const cr = chunk.indexOf(13);
+  const firstNl = lf < 0 || (cr >= 0 && cr < lf) ? cr : lf;
   if (pendingLineBytes + (firstNl >= 0 ? firstNl : chunk.byteLength) > MAX_PENDING_SSE_LINE_BYTES) {
     return null;
   }
-  const lastNl = chunk.lastIndexOf(10);
+  const lastNl = Math.max(chunk.lastIndexOf(10), chunk.lastIndexOf(13));
   return lastNl >= 0 ? chunk.byteLength - lastNl - 1 : pendingLineBytes + chunk.byteLength;
 }
 
