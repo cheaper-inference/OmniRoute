@@ -130,6 +130,7 @@ import { translateRequest } from "../translator/index.ts";
 import { applyReasoningRuleDirective } from "@/lib/reasoningRouting/policy";
 import { withReasoningRuleContext } from "../utils/reasoningRuleContext.ts";
 import { FORMATS } from "../translator/formats.ts";
+import { claudeEffortRemap } from "../translator/request/openai-to-claude/thinkingConfig.ts";
 import { collectCustomToolNamesForSourceFormat } from "../translator/request/openai-responses/additionalTools.ts";
 import { THINKING_MARKER_HEADER } from "../utils/thinkCloseMarker.ts";
 import { resolveAgentGoalPolicy } from "../utils/agentGoalPolicy.ts";
@@ -2477,6 +2478,14 @@ async function handleChatCoreInner({
   }
 
   const isClaudePassthrough = sourceFormat === FORMATS.CLAUDE && targetFormat === FORMATS.CLAUDE;
+  // The client chose reasoning_effort, the Claude translator may lower it: say so in a response header.
+  const effortRemap =
+    sourceFormat === FORMATS.OPENAI && targetFormat === FORMATS.CLAUDE
+      ? claudeEffortRemap(body, model)
+      : null;
+  const effectiveEffortMeta = effortRemap
+    ? `requested=${effortRemap.requested}; effective=${effortRemap.effective}`
+    : null;
   const isClaudeCodeCompatible = usesClaudeBridge(provider, targetFormat, credentials);
   const isClaudeCodeSemanticPassthrough = isClaudeCodeSemanticPassthroughRequest({
     provider,
@@ -3800,6 +3809,7 @@ async function handleChatCoreInner({
       clientResponseFormat,
       comboStrategy,
       compressionResponseMeta,
+      effectiveEffortMeta,
       connectionId,
       contextEditingEnabled,
       copilotCompatibleReasoning,
@@ -3947,6 +3957,7 @@ async function handleChatCoreInner({
     clientResponseFormat,
     comboStrategy,
     compressionResponseMeta,
+    effectiveEffortMeta,
     connectionId,
     contextEditingEnabled,
     copilotCompatibleReasoning,

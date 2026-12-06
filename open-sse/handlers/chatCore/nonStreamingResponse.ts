@@ -218,6 +218,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
     clientRequestedResponsesStream,
     clientResponseFormat,
     compressionResponseMeta,
+    effectiveEffortMeta,
     contextEditingEnabled,
     customToolNames,
     fallbackAttempts,
@@ -1292,6 +1293,7 @@ export async function runNonStreamingResponse(deps: NonStreamingDeps) {
       estimatedCost,
       requestId: skillRequestId,
       compressionResponseMeta,
+      effectiveEffortMeta,
       comboStrategy,
       fallbackAttempts,
     });

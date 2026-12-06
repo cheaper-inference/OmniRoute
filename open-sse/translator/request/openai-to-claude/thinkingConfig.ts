@@ -77,6 +77,26 @@ function supportedEffort(requestedEffort: string, model: string): string {
   return requestedEffort;
 }
 
+/**
+ * The effort OmniRoute really sends when it differs from the one the client asked for
+ * (max/xhigh lowered to high on a model without them, minimal sent as no thinking), or null
+ * when the request keeps its effort. An explicit `thinking` object wins over `reasoning_effort`,
+ * so it reports nothing. Lets the response header show the client what was applied.
+ */
+export function claudeEffortRemap(
+  body: Record<string, unknown> | null | undefined,
+  model: string
+): { requested: string; effective: string } | null {
+  if (!body?.reasoning_effort || (body.thinking && typeof body.thinking === "object")) return null;
+  const requested = String(body.reasoning_effort).toLowerCase();
+  const effective = supportedEffort(requested, model);
+  if (effective !== requested) return { requested, effective };
+  if (requested === "minimal" && !isAdaptiveThinkingOnly(model)) {
+    return { requested, effective: "none" };
+  }
+  return null;
+}
+
 function effortThinkingConfig(requestedEffort: string, model: string): ClaudeThinkingConfig {
   const effort = supportedEffort(requestedEffort, model);
   if (isAdaptiveThinkingOnly(model)) {

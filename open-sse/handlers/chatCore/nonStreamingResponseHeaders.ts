@@ -21,6 +21,7 @@ export function buildNonStreamingResponseHeaders(
     estimatedCost: number;
     requestId: string | null | undefined;
     compressionResponseMeta?: string | null | undefined;
+    effectiveEffortMeta?: string | null | undefined;
     comboStrategy?: string | null | undefined;
     fallbackAttempts?: number;
   },
@@ -47,6 +48,9 @@ export function buildNonStreamingResponseHeaders(
   });
   if (args.compressionResponseMeta) {
     responseHeaders[OMNIROUTE_RESPONSE_HEADERS.compression] = args.compressionResponseMeta;
+  }
+  if (args.effectiveEffortMeta) {
+    responseHeaders[OMNIROUTE_RESPONSE_HEADERS.effectiveEffort] = args.effectiveEffortMeta;
   }
   return responseHeaders;
 }
