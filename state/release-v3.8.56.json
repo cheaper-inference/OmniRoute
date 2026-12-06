@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 17,
-    "ciRuns": 17,
+    "batchSeq": 18,
+    "ciRuns": 18,
     "landedPrs": 25,
     "landedBatches": 13,
     "redBatches": 3,
@@ -1039,9 +1039,55 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47650028052"
+    },
+    {
+      "at": "2026-12-06T12:50:19.738Z",
+      "type": "batch-started",
+      "batchId": "b18",
+      "prs": [
+        21715
+      ],
+      "sha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
+      "detail": "1 PR(s) on 1fc64e58ea55; window 6; stacked on b17, compared with ee200dd1e2a3",
+      "labeledAt": {
+        "21715": "2026-12-06T12:42:44Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47651428647"
     }
   ],
-  "updatedAt": "2026-12-06T12:40:57.700Z",
+  "updatedAt": "2026-12-06T12:50:21.125Z",
   "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T12:40:52.721Z"
+  "lastFullReadAt": "2026-12-06T12:49:49.419Z",
+  "stack": [
+    {
+      "batchId": "b18",
+      "candidateRef": "omni-queue/release-v3.8.56/b18-6d5d7a7bcf43",
+      "candidateSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
+      "baseSha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
+      "compareSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+      "treeSha": "9dbabc00cde76872342d4d64c569629e4e1c7c5a",
+      "prs": [
+        {
+          "n": 21715,
+          "head": "a3d6a58a7fde006bae8975a714e7cdbbfe5c5dbf",
+          "title": "feat(providers): add QwenWork and QwenWork Enterprise",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T12:42:44Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 20459,
+          "head": "585ad040d8069a60c0a48379fd3263da7442446a",
+          "title": "refactor(sse): unify Antigravity project persistence into one module",
+          "author": "maxmad64bis",
+          "labeledAt": "2026-12-06T11:31:15Z"
+        }
+      ],
+      "startedAt": "2026-12-06T12:50:15.797Z",
+      "status": "testing"
+    }
+  ]
 }
