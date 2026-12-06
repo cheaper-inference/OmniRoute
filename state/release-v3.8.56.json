@@ -127,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 30,
-    "ciRuns": 30,
+    "batchSeq": 31,
+    "ciRuns": 31,
     "landedPrs": 42,
     "landedBatches": 26,
     "redBatches": 3,
@@ -1706,9 +1706,101 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47700295159"
+    },
+    {
+      "at": "2026-12-06T22:01:45.517Z",
+      "type": "batch-started",
+      "batchId": "b31",
+      "prs": [
+        22227,
+        22301,
+        22302
+      ],
+      "sha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
+      "detail": "3 PR(s) on f83b000a73ca; window 6; stacked on b30, compared with c99dcd69fab7",
+      "labeledAt": {
+        "22227": "2026-12-06T21:14:56Z",
+        "22301": "2026-12-06T21:15:02Z",
+        "22302": "2026-12-06T21:15:09Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47704203294"
     }
   ],
-  "updatedAt": "2026-12-06T21:29:27.940Z",
+  "updatedAt": "2026-12-06T22:01:47.107Z",
   "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T21:29:19.622Z"
+  "lastFullReadAt": "2026-12-06T22:01:09.120Z",
+  "stack": [
+    {
+      "batchId": "b31",
+      "candidateRef": "omni-queue/release-v3.8.56/b31-af1603e07f0f",
+      "candidateSha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
+      "baseSha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+      "compareSha": "c99dcd69fab729a441607061fdefffa1efc057ef",
+      "treeSha": "cf87eb1b500174af1cdd03ebca824d2f8f5c3d4e",
+      "prs": [
+        {
+          "n": 22227,
+          "head": "ded90034db6c3f91569bbc96b98813235f57eb37",
+          "title": "fix(sse): list the Antigravity models each account is offered",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T21:14:56Z"
+        },
+        {
+          "n": 22301,
+          "head": "7f6a9d75613c9ac2737689a68623a7c5409e1bb4",
+          "title": "fix(sse): fall back between the effort tiers of Antigravity models",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T21:15:02Z"
+        },
+        {
+          "n": 22302,
+          "head": "2fdf55e4ebc3ad4b1c0db1543631f72ff995f499",
+          "title": "fix(sse): send the Antigravity hub identity the live clients send",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T21:15:09Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22306,
+          "head": "e98f7c303f41d0a492da37a352d4a813decb5de5",
+          "title": "fix(dashboard): use the shared clipboard hook in 12 copy buttons",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T20:50:15Z"
+        },
+        {
+          "n": 22316,
+          "head": "3622975e3aac411ab9bf14394161fbf6052ce4cb",
+          "title": "fix(dashboard): embedded service logs show the local-only notice on a remote session (KEA-9385)",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T20:50:25Z"
+        },
+        {
+          "n": 22318,
+          "head": "1c01ff3c831af61a4aded0a4372517bf915ca437",
+          "title": "fix(docker): give the container health check a 180 s start period",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T20:50:34Z"
+        },
+        {
+          "n": 22325,
+          "head": "a16ab946f624ace09e3d464ee83e8c6d394c65fb",
+          "title": "test(e2e): cover the Radar star unlock card",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T20:50:41Z"
+        },
+        {
+          "n": 22328,
+          "head": "6dc4e773930025c029acaaec21b11ef60d4009cb",
+          "title": "test: retry the temp-dir cleanup in the empty-content-code test",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T20:50:49Z"
+        }
+      ],
+      "startedAt": "2026-12-06T22:01:40.880Z",
+      "status": "testing"
+    }
+  ]
 }
