@@ -16,42 +16,42 @@ OmniRoute **objedinjuje** konfigurirane veze u jednu krajnju točku. I dalje se 
 
 ---
 
-## Reprezentativni pružatelji besplatnog pristupa
+## Reprezentativni davatelji besplatnog pristupa
 
 ### Ponavljajući pristup, pristup bez ključa ili pristup bez ograničenja
 
-Ovi pružatelji u provjerenom katalogu nude ponavljajući, besključni ili neograničeni način besplatnog pristupa. „Neograničeno” znači da nije objavljeno ograničenje broja tokena; i dalje se mogu primjenjivati ograničenja brzine, istodobnosti, računa, regije i pravila:
+Ovi pružatelji usluga imaju ponavljajući put bez ključa ili neograničen pristup u revidiranom katalogu. "Neograničeno" znači da nema objavljenog ograničenja tokena; stopa, konkurentnost, račun, regionalna ograničenja i ograničenja pravila i dalje se mogu primjenjivati:
 
-| Pružatelj         | Modeli                                                                                    | Kvota                                                                                                                                               | Kako se povezati                                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                                       | Prema procjeni provjerenog kataloga, zajednički mjesečni fond iznosi 25K tokena                                                                     | OAuth/tijek putem računa; Uvjeti korištenja u katalogu su označeni kao `avoid`                                            |
-| **Pollinations**  | Trenutačni skup modela bez ključa; neki prijašnji modeli ukinuti su ili zahtijevaju ključ | Bez ključa; nema objavljenog ograničenja broja tokena                                                                                               | Za modele bez ključa nisu potrebne vjerodajnice pružatelja                                                                |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 i drugi                       | Besplatan API ključ (bez ograničenja brzine i bez kartice); **svaki se zahtjev bilježi** u istraživačke svrhe (isključivanje na logfare.ai/consent) | Trenutačno dobivanje ključa na logfare.ai/register; Uvjeti korištenja i privatnost na logfare.ai/tos i logfare.ai/privacy |
-| **Cloudflare AI** | Katalog Workers AI                                                                        | Prema procjeni provjerenog fonda, ~30M tokena mjesečno na temelju objavljenih jedinica korištenja                                                   | Cloudflare račun i API vjerodajnice                                                                                       |
-| **Gemini**        | Obitelj Gemini Flash                                                                      | Promjenjiva ograničenja brzine prema projektu/modelu; u istaknutu ponudu nije uključena fiksna mjesečna dodjela tokena                              | API ključ usluge Google AI Studio; provjerite aktivna ograničenja projekta                                                |
-| **Groq**          | Modeli Llama, GPT-OSS i Qwen                                                              | Prema procjeni provjerenog fonda, ~15M tokena mjesečno                                                                                              | Groq API ključ; primjenjuju se ograničenja brzine                                                                         |
+| Davatelj          | Modeli                                                                                             | Kvota                                                                                                                                       | Kako se povezati                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 i drugi                                                | Revidirani katalog procjenjuje zajednički mjesečni skup od 25K tokena                                                                       | OAuth/account protok; ToS označen `avoid` u katalogu                                    |
+| **Oprašivanja**   | Trenutačni set modela bez ključa; neki bivši modeli više nisu proizvedeni ili im je potreban ključ | Bez ključa; nema objavljenog ograničenja tokena                                                                                             | Nema vjerodajnica davatelja za modele bez ključa                                        |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 i više                                 | Besplatni API ključ (bez ograničenja cijene, bez kartice);** svaki zahtjev se bilježi** za istraživanje (odjavite se na logfare.ai/consent) | Instant ključ na logfare.ai/register; ToS/privacy u logfare.ai/tos i logfare.ai/privacy |
+| **Cloudflare AI** | Radnički AI katalog                                                                                | Revidirani skup procjenjuje ~ 23M tokens/month iz objavljenih jedinica upotrebe (katalog revidiran 2026-11-23)                              | Cloudflare račun i API vjerodajnice                                                     |
+| **Gemini**        | Gemini Flash obitelj                                                                               | Promjenjiva ograničenja brzine project/model ; u naslovu nije uključen fiksni mjesečni token                                                | Google AI Studio API ključ; provjerite aktivna ograničenja projekta                     |
+| **Groq**          | Llama, GPT-OSS i Qwen modeli                                                                       | Revidirane skupne procjene ~ 24M tokens/month (4 ograničenja po modelu, katalog revidiran 2026-11-23)                                       | Groq API ključ; primjenjuju se ograničenja stope                                        |
 
-### Početne dodjele i krediti specifični za pružatelja
+### Potpore za registraciju i krediti specifični za pružatelja usluga
 
-Ovi pružatelji nude početne dodjele ili promotivne kredite, ovisno o svojim pravilima prihvatljivosti. Prema provjeri od 2026-10-08, [Cerebrasove cijene](https://www.cerebras.ai/pricing) zahtijevaju način plaćanja za jednokratni kredit od $5 koji istječe nakon 30 dana; to nije ponavljajuća kvota tokena. [Ograničenja brzine za Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) razlikuju se prema projektu, modelu i razini, pa se ne pretvaraju u zajamčenu mjesečnu dodjelu tokena.
+Ovi pružatelji usluga nude potpore za registraciju ili promotivne kredite, u skladu sa svojim pravilima prihvatljivosti. Kao što je potvrđeno 2026-10-08, [Cerebras cijene](https://www.cerebras.ai/pricing) zahtijevaju način plaćanja za jednokratni kredit od 5 USD koji istječe nakon 30 dana; to nije ponavljajuća kvota tokena. [ograničenja stope Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) razlikuju se ovisno o projektu, modelu i razini, tako da se ne pretvaraju u zajamčenu mjesečnu potporu tokena.
 
-| Pružatelj     | Besplatni krediti                                                      | Modeli                            | Kako ih dobiti                                                       |
-| ------------- | ---------------------------------------------------------------------- | --------------------------------- | -------------------------------------------------------------------- |
-| **Cerebras**  | Jednokratni promotivni kredit od $5; istječe nakon 30 dana             | Trenutačni katalog za inferenciju | Račun i valjan način plaćanja                                        |
-| **DeepSeek**  | 5M besplatnih tokena                                                   | DeepSeek V4                       | Registrirajte se na platform.deepseek.com                            |
-| **LongCat**   | Jednokratna dodjela od 10M tokena                                      | LongCat 2.0                       | API ključ + KYC; plaćanje prema potrošnji nakon iskorištenja dodjele |
-| **Vertex AI** | Početni kredit od $300 prikazan kao ~300M tokena u proračunskom modelu | Gemini i partnerski modeli        | Google Cloud račun; primjenjuju se pravila naplate i prihvatljivosti |
+| Davatelj     | Besplatni krediti                                                                              | Modeli                      | Kako dobiti                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------- |
+| **Cerebras** | Jednokratni promotivni kredit od 5 USD; istječe nakon 30 dana                                  | Trenutni katalog zaključaka | Račun i važeći način plaćanja                                 |
+| **DeepSeek** | 5 milijuna besplatnih tokena                                                                   | DeepSeek V4                 | Prijavite se na platform.deepseek.com                         |
+| **LongCat**  | Jednokratna potpora od 10 milijuna tokena                                                      | LongCat 2.0                 | API ključ + KYC; pay-as-you-go nakon potpore                  |
+| **Vrh AI**   | Kredit za registraciju od 300 USD predstavljen kao ~ 300 milijuna tokena u proračunskom modelu | Gemini i partnerski modeli  | Google račun u oblaku; vrijede pravila o naplati i podobnosti |
 
-### Ostali oblici ograničenog pristupa
+### Drugi ograničeni pristup
 
-Ovi pružatelji imaju **besplatne razine** s određenim ograničenjima:
+Ovi pružatelji usluga imaju** besplatne razine** s određenim ograničenjima:
 
-| Pružatelj                  | Besplatno ograničenje                                                                                          | Modeli                                   | Najprikladnije za |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------- |
-| **GitHub Models**          | Prema procjeni provjerenog zajedničkog fonda, ~18M tokena mjesečno                                             | Evaluacija širokog raspona modela        |
-| **Hugging Face**           | Mali ponavljajući mjesečni fond                                                                                | Eksperimente i raznolikost modela        |
-| **OpenRouter free models** | Zajednički fond s ograničenim brojem zahtjeva; opcionalna jednokratna nadoplata povećava ponavljajuću količinu | Širok katalog pričuvnih modela           |
-| **AI Horde**               | Kapacitet zajednice bez ključa; dostupnost se razlikuje                                                        | Oportunističku distribuiranu inferenciju |
+| Davatelj                        | Besplatno ograničenje                                                                                 | Modeli                                     | Najbolje za |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------- |
+| **GitHub modeli**               | Revidirani zajednički skup procjenjuje ~ 18M tokens/month                                             | Široka evaluacija modela                   |
+| **Lice koje grli**              | Mali ponavljajući mjesečni skup                                                                       | Eksperimenti i raznolikost modela          |
+| **OpenRouter besplatni modeli** | Zajednički skup s ograničenim zahtjevima; izborna jednokratna nadoplata povećava ponavljajući dodatak | Širok rezervni katalog                     |
+| **AI Horde**                    | Kapacitet zajednice bez ključa; dostupnost varira                                                     | Oportunističko distribuirano zaključivanje |
 
 ---
 
@@ -79,34 +79,53 @@ Zatim upotrijebite `model: "auto"` i OmniRoute će:
 
 ---
 
-## Kako povezati besplatne pružatelje usluga
+## Kako spojiti besplatne pružatelje usluga
 
-### 1. korak: Otvorite nadzornu ploču
+### Korak 1: Otvorite nadzornu ploču
 
-U pregledniku otvorite `http://localhost:20128`.
+Idite na `http://localhost:20128` u svom pregledniku.
 
-### 2. korak: Otvorite pružatelje usluga
+### Korak 2: Idite na Providers
 
-Kliknite **Pružatelji usluga** na bočnoj traci.
+Klik** Pružatelji usluga** u bočnoj traci.
 
-### 3. korak: Kliknite Dodaj pružatelja usluga
+### Korak 3: Kliknite Dodaj davatelja usluga
 
-Kliknite gumb **+ Dodaj pružatelja usluga**.
+Kliknite na**+ Dodaj pružatelja usluga** dugme.
 
-### 4. korak: Odaberite besplatnog pružatelja usluga
+### Korak 4: Odaberite besplatnog pružatelja usluga
 
-Pregledajte katalog i provjerite trenutačne metapodatke svakog pružatelja usluga za `hasFree`, autentifikaciju, kvotu, privatnost
-i uvjete pružanja usluge. Kartica pružatelja usluga i
-[Referenca za besplatne razine](../reference/FREE_TIERS.md) razlikuju periodično obnovljive kvote,
-neograničen pristup/pristup bez ključa, kredite za registraciju, ukinute opcije i izvore većeg rizika.
+Pregledajte katalog i pregledajte trenutne `hasFree`, auth, quota, privacy i ToS metapodatke svakog pružatelja. Kartica pružatelja usluga i [Referenca besplatnih razina](../reference/FREE_TIERS.md) razlikuju ponavljajuće skupove, uncapped/keyless pristup, kredite za registraciju, prekinute unose i izvore višeg rizika.
 
-### 5. korak: Kliknite Poveži
+### Korak 5: Kliknite Poveži se
 
-Za pružatelja usluga vrste `NOAUTH` OmniRoute ne traži vjerodajnicu za vanjsku uslugu. To ne jamči da vanjska usluga prihvaća klijente trećih strana ili da ima raspoloživ kapacitet. Pružatelji usluga koji upotrebljavaju OAuth i API ključeve moraju se povezati putem dokumentiranog postupka za njihov račun. Vaš klijent i dalje upotrebljava OmniRoute API ključ prikazan u odjeljku **Nadzorna ploča → Krajnje točke** kada je omogućena autentifikacija usmjerivača.
+Za `NOAUTH` pružatelja, OmniRoute ne zahtijeva uzvodnu vjerodajnicu. To ne jamči da uzvodno prihvaća klijente treće strane ili da ima raspoloživ kapacitet. pružatelji OAuth i API ključeva moraju biti povezani putem svog dokumentiranog toka računa. Vaš klijent i dalje koristi OmniRoute API ključ kreiran u** Kontrolna ploča → API Tipke** (prikazano samo jednom, pri stvaranju) kada je provjera autentičnosti usmjerivača omogućena.
 
-### 6. korak: Ponovite postupak
+### Korak 6: Ponovite
 
-Povežite nekoliko pružatelja usluga čiji uvjeti i model privatnosti odgovaraju vašem slučaju upotrebe.
+Povežite nekoliko pružatelja usluga čiji uvjeti i model privatnosti odgovaraju vašem slučaju korištenja.
+
+---
+
+## Dolazi iz dsh "Naš besplatni model"
+
+Dodatak [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) za host agenta dsh-a doseže dva uzvodna toka. OmniRoute već ima pružatelja usluga za svakog, ali samo je jedan od njih slobodan put u OmniRoute:
+
+| Plugin traka   | Uzvodno                                        | OmniRoute pružatelj usluga  | Besplatno u OmniRoute? | Kako se povezati                                                                     |
+| -------------- | ---------------------------------------------- | --------------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
+| Kilo kanal     | Kilo AI pristupnik (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Da                     | API ključ izborno: ostavite ga praznim da biste koristili besplatni skup pristupnika |
+| Slobodna traka | OpenCode zen (`opencode.ai`)                   | `opencode-zen`              | Ne                     | Vaš vlastiti OpenCode API ključ od [opencode.ai/zen](https://opencode.ai/zen)        |
+
+**Kilo.** Nazovite besplatni skup kao `kilo-gateway/<model>` ili `kg/<model>`, na primjer `kg/kilo-auto/free` (Kiloov besplatni automatski usmjerivač) ili jedan od modela `:free` pristupnika. Slobodni set se okreće; `kilo-gateway` prolazi kroz ID-ove modela koji nisu na OmniRoute-ovom ugrađenom popisu, tako da se model koji gateway danas navodi može pozvati prije nego što ga katalog uključi. Kilo-ovi besplatni modeli kartica kažu da upite može zabilježiti uzvodni pružatelj i koristiti za poboljšanje svojih usluga, stoga nemojte slati osjetljive podatke.
+
+**OpenCode.** Besplatna staza dodatka je OpenCode-ova ponuda bez ključa. OmniRoute ne daje tu ponudu kao besplatan pristup:
+
+- OmniRouteOpenCode pružatelj usluga bez ključa uklonjen je na zahtjev OpenCode operatera (pogledajte [Uklonjeni pružatelji](../reference/REMOVED_PROVIDERS.md) ).
+- OpenCode-ina [dokumentacija o krajnjoj točki](https://opencode.ai/v2/docs/console/models/#endpoints) povezuje svoje besplatne ponude za chat sa OpenCode-ovim vlastitim klijentom, tako da ih OmniRoute ne računa niti označava kao besplatne.
+
+ID-ovi modela koje prikazuje dodatak, kao što su `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` i `nemotron-3.5-lightning-free`, nalaze se u `opencode-zen` katalogu. Povežite `opencode-zen` sa svojim vlastitim OpenCode ključem da biste ih koristili pod uvjetima vašeg OpenCode računa.
+
+**Lokalni priključak dodatka.** Dodatak može izložiti svoje modele na lokalnom OpenAI-kompatibilnom priključku (zadano `18899`). Bilo koja takva krajnja točka može se dodati kao [prilagođeni pružatelj kompatibilan s OpenAI-jem](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ali OmniRoute ne instalira, ne pokreće niti ažurira dodatak, a dodatak odlučuje koji uzvodni poslužitelj služi svakom zahtjevu. Gornja OpenCode ograničenja primjenjuju se na ponudu OpenCode-a bez obzira na to koji klijent pošalje zahtjev.
 
 ---
 
@@ -153,18 +172,16 @@ kvotu ili pravila pristupa pružatelja.
 
 ---
 
-## Izračun besplatne razine
+## Besplatna matematika razine
 
-Aktualni katalog s uklonjenim duplikatima zajedničkih kvota trenutačno navodi:
+Živi katalog bez duplikata trenutno izvještava:
 
-| Mjerilo                                  | Trenutačna provjerena vrijednost | Tumačenje                                                                            |
-| ---------------------------------------- | -------------------------------: | ------------------------------------------------------------------------------------ |
-| Ponavljajuća kvantificirana dodjela      |       **~1.62B tokena/mjesečno** | Zajedničke kvote broje se jednom; pružatelji bez ograničenja isključeni su iz zbroja |
-| Prvi mjesec s dodjelama pri registraciji |                **~2.22B tokena** | Ponavljajući ukupni iznos uvećan za jednokratne i ponavljajuće kredite               |
+| Metrički                                |    Trenutna revidirana vrijednost | Tumačenje                                                                       |
+| --------------------------------------- | --------------------------------: | ------------------------------------------------------------------------------- |
+| Ponavljajuća kvantificirana potpora     | **~ 111M besplatno tokens/month** | Zajednički bazeni se broje jednom; isključuje neograničene pružatelje iz zbroja |
+| Prvi mjesec s potporama za registraciju |  **~ 111M u vašem prvom mjesecu** | Ponavljajući ukupni iznos plus jednokratni i ponavljajući krediti               |
 
-To su procjene za cijeli katalog na temelju zasebnih računa koji ispunjavaju uvjete, a ne kvota koju osigurava OmniRoute niti predviđanje za novu instalaciju. Vaš iskoristivi kapacitet ovisi o pružateljima koje povežete i njihovim trenutačnim uvjetima. Vrijednosti se izračunavaju iz `open-sse/config/freeModelCatalog.ts`; informacije o uklanjanju duplikata zajedničkih kvota, oznakama Uvjeta korištenja,
-ukinutoj ponudi i metodologiji kredita pri registraciji potražite u
-[Referentnim informacijama o besplatnim razinama](../reference/FREE_TIERS.md).
+Ovo su procjene za cijeli katalog preko zasebnih prihvatljivih računa, a ne dopuštenje koje daje OmniRoute ili predviđanje za novu instalaciju. Vaš iskoristivi kapacitet ovisi o pružateljima koje povezujete i njihovim trenutnim uvjetima. Vrijednosti su izračunate iz `open-sse/config/freeModelCatalog.ts`; pogledajte [Referencu besplatnih razina](../reference/FREE_TIERS.md) za deduplikaciju skupa, ToS oznake, ukinute unose i metodologiju kredita za prijavu.
 
 ---
 

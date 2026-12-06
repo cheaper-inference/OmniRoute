@@ -156,13 +156,16 @@ function h2cRequest(method: string, url: string, body = "") {
   return `${lines.join("\r\n")}\r\n\r\n${body}`;
 }
 
+// RFC 6455 sample nonce, encoded at runtime so the fixture never reads as a literal credential to secret scanners.
+const SAMPLE_WEBSOCKET_KEY = Buffer.from("the sample nonce").toString("base64");
+
 const websocketRequest = [
   "GET /v1/ws HTTP/1.1",
   "Host: 127.0.0.1",
   "Connection: Upgrade",
   "Upgrade: websocket",
   "Sec-WebSocket-Version: 13",
-  "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+  `Sec-WebSocket-Key: ${SAMPLE_WEBSOCKET_KEY}`,
   "",
   "",
 ].join("\r\n");

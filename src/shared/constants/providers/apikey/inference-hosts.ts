@@ -74,6 +74,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#7B2EF2",
     textIcon: "FW",
     website: "https://fireworks.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: false,
     freeNote:
       "Serverless inference draws from prepaid credits. No signup credit is published in the current billing guide (checked 2026-11-27).",
@@ -89,12 +91,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "CB",
     website: "https://inference.cerebras.ai",
     hasFree: true,
-    // #11773: Cerebras retired the no-card 1M tokens/day trial. Live
-    // cerebras.ai/pricing (2026-09-03) is a one-time $5 signup credit that
-    // requires a payment method and expires after 30 days — LongCat-shaped
-    // (hasFree stays true; not a recurring grant).
+    // https://www.cerebras.ai/pricing (2026-12-04).
     freeNote:
-      "One-time $5 signup credit (30-day validity); a payment method is required. Not a recurring free tier.",
+      "A payment method unlocks a one-time $5 trial credit. Access pauses after 30 days or when the credit runs out.",
   },
   nvidia: {
     id: "nvidia",
@@ -106,7 +105,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "NV",
     website: "https://build.nvidia.com",
     hasFree: true,
-    freeNote: "Free dev access: ~40 RPM, 70+ models (Kimi K2.5, GLM 4.7, DeepSeek V3.2...)",
+    freeNote:
+      "The NVIDIA Developer Program provides access to hosted NIM endpoints for prototyping. Trial terms apply.",
   },
   nebius: {
     id: "nebius",
@@ -293,7 +293,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     // #3558: PublicAI requires an API key (registry authType:"apikey"); signup grants a
     // one-time credit, then it bills per-model. It is NOT a keyless/free tier.
     hasFree: false,
-    freeNote: "Requires an API key — one-time signup credit, then paid",
+    freeNote:
+      "New accounts receive $2 in starter credit. The Free API-key tier allows 100 requests per minute. Usage is billed against wallet credits.",
   },
   "featherless-ai": {
     id: "featherless-ai",
@@ -304,6 +305,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EA580C",
     textIcon: "FL",
     website: "https://featherless.ai",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
     hasFree: false,
     freeNote: "Free tier available — no credit card required",
   },
@@ -316,8 +319,11 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EC4899",
     textIcon: "FR",
     website: "https://friendli.ai",
-    hasFree: true,
-    freeNote: "Free tier for serverless inference — no credit card required",
+    subscriptionRisk: true,
+    riskNoticeVariant: "unofficial-service",
+    hasFree: false,
+    freeNote: "Friendli stops API requests when team credits run out. The minimum top-up is $10.",
+    apiHint: "Use a Friendli API key and fund your team balance before sending requests.",
   },
   wandb: {
     id: "wandb",
@@ -338,8 +344,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#2563EB",
     textIcon: "IN",
     website: "https://inference.net",
-    hasFree: true,
-    freeNote: "$25 free credits on signup plus research grants available",
+    hasFree: false,
+    freeNote: "The public gateway catalog lists paid models.",
+    apiHint: "Use an Inference.net API key with a funded gateway balance.",
   },
   replicate: {
     id: "replicate",

@@ -7,7 +7,7 @@
 // read from the facts snapshot here, never typed: the release refresh moves them.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { HERO_COPY } from "../../../scripts/docs/gen-readme-hero.mjs";
 import { buildFreeTierBudgetCopy } from "../../../scripts/docs/gen-readme-free-tier-budget.mjs";
 import { RF } from "../../../scripts/docs/readmeFacts.mjs";
@@ -15,8 +15,12 @@ import {
   locateFreeTokenClaims,
   locateGatedClaims,
 } from "../../../scripts/check/lib/derivedClaims.mjs";
-import { checkRowSumPlacement } from "../../../scripts/check/check-docs-counts-sync.mjs";
-import { loadFactsSnapshot } from "../../../scripts/release/facts.mjs";
+import {
+  checkRowSumPlacement,
+  formatTokenHeadline,
+  planDerivedRewrites,
+} from "../../../scripts/check/check-docs-counts-sync.mjs";
+import { loadFactsSnapshot, readPackageVersion } from "../../../scripts/release/facts.mjs";
 import { PROMISE_PILLARS_COPY } from "../../../scripts/docs/gen-readme-promise-pillars.mjs";
 import { TIER_CASCADE_TIERS } from "../../../scripts/docs/gen-readme-tier-cascade.mjs";
 import { getProviderById } from "../../../src/shared/constants/providers.ts";
@@ -34,7 +38,8 @@ const FREE_EXAMPLE_IDS: Record<string, string> = {
   Cloudflare: "cloudflare-ai",
   Kiro: "kiro",
   Qoder: "qoder",
-  Pollinations: "pollinations",
+  // https://oai.aihorde.net/openapi.json (2026-12-02): anonymous access uses the default key.
+  "AI Horde": "aihorde",
 };
 
 function pillarFreeExamples(): string[] {
@@ -81,7 +86,12 @@ const snapshot = loadFactsSnapshot() as { code: Record<string, unknown> };
 const code = snapshot.code;
 const BIG = String(code.rowSumTotalLabel);
 const REAL = String(code.headlineSteadyLabel);
+const FIRST = String(code.headlineFirstLabel);
 const LIVE = String(code.rowSumLiveLabel);
+// The figure behind a regional identity check, as the refresh prints it today.
+const GATED = Number.isFinite(code.freeGated)
+  ? `+${formatTokenHeadline(Number(code.freeGated))}`
+  : "+~6M";
 
 const STAR_INVITE =
   "★ [Like it? Star us on GitHub](https://github.com/cheaper-inference/OmniRoute)";
@@ -142,7 +152,7 @@ const section = (name: string) => {
 // Figures that are legitimately not claims, with the reason. A new one needs an entry here.
 const NOT_A_CLAIM: Record<string, string> = {
   "+~24M": "the one-time deposit boost (OpenRouter $10), reported apart from every headline",
-  "+~6M":
+  [GATED]:
     "the TL;DR cell of the regional-identity row; the gate reads the same figure in that row's sentence",
 };
 
@@ -170,7 +180,10 @@ test("every ~N token figure in the free-tier sections is classified", () => {
     assertEveryFigureClassified(text, `README ${name}`);
     for (const c of locateFreeTokenClaims(text) as Claim[]) {
       if (c.text === BIG) assert.equal(c.key, "rowSum:total", `${name}: ${c.text}`);
-      if (c.text === REAL) assert.equal(c.key, "headline:steady", `${name}: ${c.text}`);
+      // The first-month figure prints the same label when no signup credit adds to the real one.
+      const realKinds =
+        FIRST === REAL ? ["headline:steady", "headline:first"] : ["headline:steady"];
+      if (c.text === REAL) assert.ok(realKinds.includes(c.key), `${name}: ${c.text} is ${c.key}`);
     }
   }
   assert.ok(!README.includes(LIVE), "the live row sum stays on the method page");
@@ -310,15 +323,53 @@ function slug(heading: string): string {
 // "#-omniroute" (Back to top) predates this change and does not resolve; it is not touched here.
 const KNOWN_BROKEN_LINKS = new Set(["-omniroute"]);
 
+/** Same-document link targets of `readme` that neither an `<a id>` nor a heading slug answers. */
+function unresolvedLinks(readme: string): string[] {
+  const ids = new Set([...readme.matchAll(/<a id="([^"]+)"><\/a>/g)].map((m) => m[1]));
+  for (const m of readme.matchAll(/^#{1,4} (.+)$/gm)) ids.add(slug(m[1]));
+  return [...readme.matchAll(/\]\(#([^)]+)\)/g)]
+    .map((m) => m[1])
+    .filter((id) => !KNOWN_BROKEN_LINKS.has(id) && !ids.has(id));
+}
+
 test("stable anchors exist and every table-of-contents link resolves", () => {
   assert.ok(README.includes('<a id="free-tokens"></a>'));
   assert.ok(README.includes('<a id="ai-providers"></a>'));
-  const ids = new Set([...README.matchAll(/<a id="([^"]+)"><\/a>/g)].map((m) => m[1]));
-  for (const m of README.matchAll(/^#{1,4} (.+)$/gm)) ids.add(slug(m[1]));
-  for (const m of README.matchAll(/\]\(#([^)]+)\)/g)) {
-    if (KNOWN_BROKEN_LINKS.has(m[1])) continue;
-    assert.ok(ids.has(m[1]), `#${m[1]} does not resolve`);
-  }
+  assert.deepEqual(
+    unresolvedLinks(README).map((id) => `#${id} does not resolve`),
+    []
+  );
+});
+
+test("every table-of-contents link still resolves after the derived refresh moves every count", () => {
+  // The refresh rewrites a count inside a heading but not the slug inside a link target, so a
+  // heading that carries a managed count is linked through its `<a id>`, never through its slug.
+  const snapshot = loadFactsSnapshot() as Record<string, unknown> | null;
+  assert.ok(snapshot, "docs/reference/derived-facts.json is missing");
+  const moveCounts = (facts: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(facts).map(([key, value]) => [
+        key,
+        Number.isInteger(value) && key !== "schemaVersion" ? (value as number) + 1 : value,
+      ])
+    );
+  const moved = {
+    ...moveCounts(snapshot),
+    version: readPackageVersion(),
+    code: moveCounts((snapshot.code ?? {}) as Record<string, unknown>),
+  };
+  const plan = planDerivedRewrites({
+    facts: moved,
+    readFile: (file: string) => (existsSync(file) ? readFileSync(file, "utf8") : null),
+  }) as { files: { path: string; after: string }[] };
+  const refreshed = plan.files.find((f) => f.path === "README.md")?.after;
+  assert.ok(refreshed, "moving every count must rewrite README.md");
+  const headings = (readme: string) => readme.match(/^#{1,4} .+$/gm) ?? [];
+  assert.notDeepEqual(headings(refreshed), headings(README), "no heading carries a count anymore");
+  assert.deepEqual(
+    unresolvedLinks(refreshed).map((id) => `#${id} does not resolve`),
+    []
+  );
 });
 
 test("the AgentRouter referral link stays (D53)", () => {

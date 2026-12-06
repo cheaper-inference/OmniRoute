@@ -53,14 +53,19 @@ export function filterVisiblePromotions(
   );
 }
 
-export function resolveReferralPresentation({ official, referral }: RadarPromotion["links"]): {
+export function resolveReferralPresentation(
+  { official, referral }: RadarPromotion["links"],
+  now = new Date()
+): {
   primary: "official" | "referral";
   officialUrl: string;
   referral: NonNullable<RadarPromotion["links"]["referral"]> | null;
 } {
+  const activeReferral =
+    referral?.until && Date.parse(referral.until) <= now.getTime() ? null : (referral ?? null);
   return {
-    primary: referral?.userBenefit ? "referral" : "official",
+    primary: activeReferral?.userBenefit ? "referral" : "official",
     officialUrl: official,
-    referral: referral ?? null,
+    referral: activeReferral,
   };
 }

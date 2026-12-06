@@ -7,6 +7,10 @@ import {
   isClaudeServerWebSearchTool,
   isSoleClaudeServerWebSearchTool,
 } from "../helpers/claudeServerWebSearch.ts";
+import {
+  isOpenAIStrictCompatibleSchema,
+  readClaudeOutputSchema,
+} from "../helpers/claudeOutputFormat.ts";
 import { chatStrictFrom } from "../helpers/toolStrict.ts";
 
 type JsonRecord = Record<string, unknown>;
@@ -203,6 +207,18 @@ export function claudeToOpenAIRequest(model, body, stream, credentials: unknown 
   }
   if (body.stop_sequences !== undefined) {
     result.stop = body.stop_sequences;
+  }
+
+  const outputSchema = readClaudeOutputSchema(body);
+  if (outputSchema) {
+    result.response_format = {
+      type: "json_schema",
+      json_schema: {
+        name: "structured_output",
+        schema: outputSchema,
+        strict: isOpenAIStrictCompatibleSchema(outputSchema),
+      },
+    };
   }
 
   // System message

@@ -138,6 +138,9 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   const pools = code.publicFreeTierBudget.pools.map(
     ({ provider }: { provider: string }) => provider
   );
+  // W05b: 57 → 56 rendered provider rows after removing Liquid.
+  // W06: 56 → 58 after adding the Meldport and Lucidity pools.
+  assert.equal(providerLines.length, 58);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

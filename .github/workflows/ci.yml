@@ -83,6 +83,19 @@ jobs:
       # omni-queue candidate base (the merge_group.base_sha of a push to omni-queue/**);
       # empty on every other event.
       candidateBase: ${{ steps.candidate.outputs.BASE_SHA }}
+      # 'true' on an omni-queue pre-admission ref (omni-queue/<base>/pf<PR>-<sha12>, as
+      # scripts/merge-queue/candidate-base.mjs reads it), 'false' on every other omni-queue ref,
+      # empty on every other event. On a pre-admission ref where this job succeeds, only this job,
+      # `lint` and `candidate-preflight` run: every other job puts
+      # `needs.changes.outputs.preflight != 'true'` in front of its condition, or never runs there
+      # anyway (the pull-request-only jobs, and Coverage and SonarQube behind the skipped Unit
+      # Tests). If this job fails at or before the step that gives the output, the term is true:
+      # `lint` and `candidate-preflight` are skipped and the three jobs whose condition starts
+      # with a status function (`quality-gate`, `admission-verdict`, `ci-summary`) still run, as
+      # on any other ref. Nothing reads their result on a pre-admission ref. A job added to this
+      # file takes the term too, unless it belongs on that ref
+      # (tests/unit/merge-queue/workflows.test.mjs).
+      preflight: ${{ steps.candidate.outputs.PREFLIGHT }}
     steps:
       # Shallow on purpose. Every other job waits for this one (`needs: changes`), and the
       # full clone (fetch-depth: 0: every branch and tag) took ~150 s for ~1 s of work. The
@@ -261,7 +274,7 @@ jobs:
       # job used for a cold full lint (2026-08-30: killed without output on a 7 GB runner).
       - name: ESLint (JSON report)
         if: ${{ !cancelled() }}
-        run: npm run lint:json -- --max-warnings 0
+        run: npm run lint:json -- --max-warnings 0 --concurrency 4
         env:
           NODE_OPTIONS: --max-old-space-size=8192
       - name: Upload ESLint results
@@ -429,7 +442,7 @@ jobs:
     # jobs partition config/quality/quality-baseline.json.
     needs: [changes, lint]
     # Path filter: code-only — pure docs/i18n PRs have nothing for these ratchets to guard.
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true' && (needs.lint.result == 'success' || needs.lint.result == 'failure'))) }}
+    if: ${{ !cancelled() && needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true' && (needs.lint.result == 'success' || needs.lint.result == 'failure'))) }}
     # security-events: read lets the CodeQL ratchet read open code-scanning alerts
     # via `gh api .../code-scanning/alerts`. contents: read keeps checkout working.
     permissions:
@@ -552,7 +565,7 @@ jobs:
     # P3 (plano mestre): a release-PR viva fica DRAFT o ciclo inteiro — jobs pesados pulam
     # drafts (ciclo v3.8.44: 123 runs pesados re-disparados por merges na release, 88 cancelados).
     # Path filter: code-only (scanners/ratchets target production surface).
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true') }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.code == 'true')) }}
     steps:
       # The OpenAPI breaking-change gate (oasdiff) reads the base spec with
       # `git show <base>:docs/openapi.yaml`; no other gate here reads git. On a pull request
@@ -697,7 +710,7 @@ jobs:
     # P3 (plano mestre): a release-PR viva fica DRAFT o ciclo inteiro — jobs pesados pulam
     # drafts (ciclo v3.8.44: 123 runs pesados re-disparados por merges na release, 88 cancelados).
     # Run when docs OR code change: API/route code can break doc/OpenAPI contract gates.
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && (needs.changes.outputs.docs == 'true' || needs.changes.outputs.code == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && (needs.changes.outputs.docs == 'true' || needs.changes.outputs.code == 'true'))) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -784,7 +797,7 @@ jobs:
     # P3 (plano mestre): a release-PR viva fica DRAFT o ciclo inteiro — jobs pesados pulam
     # drafts (ciclo v3.8.44: 123 runs pesados re-disparados por merges na release, 88 cancelados).
     # Prose/markdown only — skip when the PR has no doc surface.
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.docs == 'true') }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.docs == 'true')) }}
     # Advisory (warning-first): prose/markdown style must not block merges while the
     # existing doc corpus is brought up to style. Promote to blocking once it converges.
     continue-on-error: true
@@ -830,7 +843,7 @@ jobs:
     # P3 (plano mestre): a release-PR viva fica DRAFT o ciclo inteiro — jobs pesados pulam
     # drafts (ciclo v3.8.44: 123 runs pesados re-disparados por merges na release, 88 cancelados).
     # UI keys move with dashboard code OR message catalogs.
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && (needs.changes.outputs.i18n == 'true' || needs.changes.outputs.code == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && (needs.changes.outputs.i18n == 'true' || needs.changes.outputs.code == 'true'))) }}
     # Two modes (plan "derived numbers and texts resolved only at release", 2026-11-13; the
     # scripts resolve it themselves through scripts/check/lib/gateMode.mjs, nothing to set here):
     #   pr      — a feature PR (and a merge_group / omni-queue batch). The PR adds keys to en.json
@@ -920,7 +933,7 @@ jobs:
     name: i18n Glossary (zh-CN, ko)
     runs-on: ubuntu-latest
     needs: changes
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && (needs.changes.outputs.i18n == 'true' || needs.changes.outputs.code == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && (needs.changes.outputs.i18n == 'true' || needs.changes.outputs.code == 'true'))) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -948,7 +961,7 @@ jobs:
     # P3 (plano mestre): a release-PR viva fica DRAFT o ciclo inteiro — jobs pesados pulam
     # drafts (ciclo v3.8.44: 123 runs pesados re-disparados por merges na release, 88 cancelados).
     # Message-catalog / i18n-tooling only — pure code without i18n surface skips this lane.
-    if: ${{ github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.i18n == 'true') }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || ((github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true') && needs.changes.outputs.i18n == 'true')) }}
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1054,10 +1067,11 @@ jobs:
     # limit replaces unrelated waiting PRs even with cancel-in-progress: false.
     # Isolate candidate refs; the runner slot still serializes self-hosted builds.
     # Keep main's group unchanged because docker-publish shares heavy-build-main.
+    # Metadata revalidation gets a separate pending slot even when cancellation is disabled.
     concurrency:
-      group: heavy-build-${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
+      group: heavy-build-${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && '-metadata-edit' || '' }}
       cancel-in-progress: false
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1203,7 +1217,7 @@ jobs:
     # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
     # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
     # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true') }}
     env:
       JWT_SECRET: ci-build-secret-with-sufficient-length-for-validation
     steps:
@@ -1308,7 +1322,7 @@ jobs:
     # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
     # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
     # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true') }}
     # WS1.5 (v3.8.49 plan): the Electron native-module path previously executed for
     # the FIRST time on the release tag — the v3.8.48 Windows bug (npx.cmd spawned
     # without shell, CVE-2024-27980 behavior change) could only surface at release.
@@ -1402,7 +1416,7 @@ jobs:
     # needs: build. The `if` mirrors Build's own skip condition so docs-only PRs
     # still skip the suite.
     needs: changes
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -1548,7 +1562,7 @@ jobs:
     # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
     # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
     # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true') }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -1586,7 +1600,7 @@ jobs:
     timeout-minutes: 15
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     env:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
@@ -1985,7 +1999,7 @@ jobs:
     # (#21442 turned b89 red). Other PRs skip it; before a manual merge:
     # gh workflow run ci.yml --ref <branch>.
     # Must stay identical to the admission condition e2e-surface.
-    if: ${{ needs.changes.outputs.testsOnly != 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' || (github.event.pull_request.draft == false && needs.changes.outputs.e2eSurface == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (needs.changes.outputs.testsOnly != 'true' && (github.event_name != 'pull_request' || needs.changes.outputs.queueCandidate == 'true' || (github.event.pull_request.draft == false && needs.changes.outputs.e2eSurface == 'true'))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -2068,7 +2082,7 @@ jobs:
     # Every ready code PR since 2026-11-28 (admission condition code, the unit suite's guard).
     # From 2026-10-27 it was a full-matrix lane that ordinary PRs skipped, so a PR that broke
     # an integration test was green on its own and red in the omni-queue batch (#21405, #21356).
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -2188,7 +2202,7 @@ jobs:
     runs-on: ubuntu-latest
     # needs: changes (not build) — no artifact consumed; see test-unit note.
     needs: changes
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true')) }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     env:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
@@ -2222,7 +2236,7 @@ jobs:
     # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
     # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
     # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true') }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true')) }}
     env:
       JWT_SECRET: ci-test-secret-with-sufficient-length-for-validation
       API_KEY_SECRET: ci-test-api-key-secret-long
@@ -2250,7 +2264,7 @@ jobs:
     # Full-matrix lane (2026-10-27): ordinary PRs skip it; push, dispatch, merge_group and the
     # Mergify queue candidate run it (admission condition full-code). Before a manual merge:
     # gh workflow run ci.yml --ref <branch>.
-    if: ${{ github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true') }}
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.queueCandidate == 'true')) }}
     # ADVISORY until #10049 is resolved. Restoring this suite immediately surfaced a
     # real discrepancy that had been invisible while it could not run: GET
     # /api/mcp/audit answers 403 over loopback where the suite expects 200|401. That
@@ -2283,7 +2297,7 @@ jobs:
     # Classifier failures still reach the gate. A PR title/body edit run skips it under a
     # name that is never the required one (see the comment above `concurrency`).
     name: ${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && 'Gate / CI (PR metadata edit)' || (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') && 'Gate / CI' || 'Admission not requested / CI' }}
-    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') }}
+    if: ${{ always() && needs.changes.outputs.preflight != 'true' && !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) && (github.event_name != 'pull_request' || github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true' || needs.changes.result != 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs:
@@ -2339,7 +2353,7 @@ jobs:
   ci-summary:
     name: CI Dashboard
     runs-on: ubuntu-latest
-    if: ${{ !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) }}
+    if: ${{ !cancelled() && needs.changes.outputs.preflight != 'true' && !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.body || github.event.changes.title)) }}
     needs:
       - changes
       - lint

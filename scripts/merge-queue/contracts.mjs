@@ -589,6 +589,14 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       dashboard.assessHealth rule 6. Absent otherwise (and in
  *                                       documents written before it existed; older code ignores
  *                                       it and carries it along)
+ * @property {string} [lastFullReadAt]  config.parallel.stackReadMinutes only (with
+ *                                       config.inFlightSnapshot "batch"): ISO time of the last
+ *                                       tick that read every labeled PR with a candidate in
+ *                                       flight (tick trackFullRead); the next periodic full read
+ *                                       counts from it (tick stackReadDue). Absent until such a
+ *                                       tick, when nothing is in flight, and in documents written
+ *                                       before it existed (older code ignores it and carries it
+ *                                       along)
  * @property {StalledEpisode} [stalled]  the queue has stalled (dashboard.assessHealth): the
  *                                       episode the queue-stalled event and the dashboard comment
  *                                       were raised for. Present while it lasts, removed when the
@@ -1269,6 +1277,9 @@ export function validateState(state) {
     errors.push("failedTicks");
   }
   if (state.failedSince !== undefined && !isIso(state.failedSince)) errors.push("failedSince");
+  if (state.lastFullReadAt !== undefined && !isIso(state.lastFullReadAt)) {
+    errors.push("lastFullReadAt");
+  }
   if (state.stalled !== undefined && !isStalledEpisode(state.stalled)) errors.push("stalled");
   if (state.landingsWithoutVerdict !== undefined && !isLandingRun(state.landingsWithoutVerdict)) {
     errors.push("landingsWithoutVerdict");
@@ -1440,6 +1451,27 @@ export const RESUME_EXPECT_PREFIX = "expect-pause:";
 export function batchIdFor(seq, retry = 0) {
   if (!isCount(seq)) throw new Error(`invalid batch sequence: ${seq}`);
   return retry > 0 ? `b${seq}-r${retry}` : `b${seq}`;
+}
+
+/**
+ * Batch id of a pre-admission run: one PR composed on the base tip, tested before it may enter a
+ * batch. "pf<PR number>", or "pf<PR number>-r<n>" for a repeat. It can never be a batch id
+ * (batchIdFor: "b…") nor a base-check id ("basecheck-…").
+ */
+export const PREFLIGHT_ID_RE = /^pf[1-9]\d{0,6}(?:-r[1-9])?$/;
+
+/** Preflight id of a PR: (21345) → "pf21345"; attempt 2, the repeat: (21345, 2) → "pf21345-r1". */
+export function preflightIdFor(prNumber, attempt = 1) {
+  const id = attempt === 1 ? `pf${prNumber}` : `pf${prNumber}-r${attempt - 1}`;
+  if (!isPrNumber(prNumber) || !Number.isSafeInteger(attempt) || !PREFLIGHT_ID_RE.test(id)) {
+    throw new Error(`invalid preflight id: PR ${prNumber}, attempt ${attempt}`);
+  }
+  return id;
+}
+
+/** Whether `batchId` is a preflight id (the id alone, without the SHA suffix of a ref). */
+export function isPreflightId(batchId) {
+  return typeof batchId === "string" && PREFLIGHT_ID_RE.test(batchId);
 }
 
 /**

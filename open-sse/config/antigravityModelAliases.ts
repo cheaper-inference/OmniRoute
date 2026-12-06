@@ -12,10 +12,9 @@ export const ANTIGRAVITY_MODEL_ALIASES = Object.freeze({
   "gemini-3.7-flash-high": "gemini-3.7-flash-tiered",
   "gemini-3.7-flash-medium": "gemini-3.7-flash-tiered",
   "gemini-3.7-flash-low": "gemini-3.7-flash-tiered",
-  // Gemini 3.8 Flash tiers are served DIRECTLY by the live Cloud Code upstream
-  // (v1internal:streamGenerateContent) at their own tier ids — unlike 3.7, there is no
-  // shared "-tiered" endpoint for 3.8. -high/-medium/-low are accepted verbatim; only
-  // the bare display id needs a default-tier alias.
+  // Gemini 3.8 Flash is served at the tier ids on some accounts and only at the shared
+  // "gemini-3.8-flash-tiered" id on others (#21958). These are defaults: when the selected
+  // account's fresh live catalog lists another 3.8 Flash id, the executor sends that one.
   "gemini-3.8-flash": "gemini-3.8-flash-high",
   "gemini-3.8-flash-tiered": "gemini-3.8-flash-high",
   // Gemini 4 Argon is served only at its tier ids; the bare id defaults to medium.
@@ -24,6 +23,9 @@ export const ANTIGRAVITY_MODEL_ALIASES = Object.freeze({
   "gemini-4-carbon": "gemini-4-carbon-medium",
   // Gemini 4 Hydrogen is served only at its tier ids; the bare id defaults to high.
   "gemini-4-hydrogen": "gemini-4-hydrogen-high",
+  // Gemini 4 Neon follows the same tier-only serving; the bare id resolves to
+  // Google's documented default thinking level, high.
+  "gemini-4-neon": "gemini-4-neon-high",
   "gpt-oss-120b": "gpt-oss-120b-medium",
   // gemini-3.1-pro-low is not aliased: the upstream accepts it verbatim.
   // gemini-3.1-pro-high: the discovery slot returns HTTP 400 on v1internal;
@@ -58,7 +60,9 @@ export const ANTIGRAVITY_PRO_FALLBACK_CHAINS: Readonly<Record<string, readonly s
  */
 export function getAntigravityModelFallbacks(modelId: string): readonly string[] {
   if (!modelId) return [];
-  return ANTIGRAVITY_PRO_FALLBACK_CHAINS[modelId] ?? [];
+  return (
+    ownAlias(ANTIGRAVITY_PRO_FALLBACK_CHAINS as Record<string, readonly string[]>, modelId) ?? []
+  );
 }
 
 export const ANTIGRAVITY_REVERSE_MODEL_ALIASES: AntigravityModelAliasMap = Object.freeze({
@@ -129,9 +133,18 @@ const ANTIGRAVITY_RETIRED_MODEL_IDS = new Set([
 const ANTIGRAVITY_NON_CHAT_MODEL_PATTERN =
   /(?:^|[-_])(image|imagen|audio|tts|embedding|embed|video|veo)(?:[-_]|$)/i;
 
+/**
+ * Read an alias-table entry without walking the prototype chain (#21855). The tables are plain
+ * frozen objects, so `table["constructor"]` would answer with `Object` and every caller that
+ * treats the id as a string would crash on the next string operation.
+ */
+function ownAlias<T>(table: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(table, key) ? table[key] : undefined;
+}
+
 export function resolveAntigravityModelId(modelId: string): string {
   if (!modelId) return modelId;
-  return (ANTIGRAVITY_MODEL_ALIASES as AntigravityModelAliasMap)[modelId] || modelId;
+  return ownAlias(ANTIGRAVITY_MODEL_ALIASES as AntigravityModelAliasMap, modelId) || modelId;
 }
 
 // Opt-in (ANTIGRAVITY_EFFORT_TIER_SELECTION): let the client's reasoning_effort
@@ -173,7 +186,7 @@ export function selectAntigravityEffortTier(upstreamId: string, reasoningEffort:
 
 export function toClientAntigravityModelId(modelId: string): string {
   if (!modelId) return modelId;
-  return ANTIGRAVITY_REVERSE_MODEL_ALIASES[modelId] || modelId;
+  return ownAlias(ANTIGRAVITY_REVERSE_MODEL_ALIASES, modelId) || modelId;
 }
 
 // Retired/hidden upstream preview buckets that must be dropped from client-facing usage.
@@ -201,7 +214,7 @@ export function getClientVisibleAntigravityModelName(
   modelId: string,
   fallbackName?: string
 ): string {
-  return CLIENT_VISIBLE_MODEL_NAMES[modelId] || fallbackName || modelId;
+  return ownAlias(CLIENT_VISIBLE_MODEL_NAMES, modelId) || fallbackName || modelId;
 }
 
 export function isUserCallableAntigravityModelId(modelId: string): boolean {
