@@ -60,7 +60,7 @@ export function listPeople(
     const expiring = all.some(
       (o) => o.endsAt !== null && new Date(o.endsAt).getTime() - nowMs <= EXPIRING_MS
     );
-    let status: PersonStatus = plan.exempt ? "exempt" : "ok";
+    let status: PersonStatus = "ok";
     let allowance: PersonRow["allowance"] = null;
     let worst = -1;
     for (const a of plan.allowances) {
@@ -86,10 +86,10 @@ export function listPeople(
       }).spentUsd;
       if (spent >= p.amountUsd) poolBlocked = true;
     }
-    if (!plan.exempt) {
-      if (worst >= 1 || poolBlocked) status = "blocked";
-      else if (worst >= NEAR_RATIO) status = "near";
-    }
+    // A used-up shared pool blocks a person with no personal limit too.
+    if (worst >= 1 || poolBlocked) status = "blocked";
+    else if (plan.exempt) status = "exempt";
+    else if (worst >= NEAR_RATIO) status = "near";
     return {
       row: { ...k, override, overrideIds: all.map((o) => o.id), allowance, status },
       expiring,

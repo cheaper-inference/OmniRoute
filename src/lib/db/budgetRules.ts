@@ -311,6 +311,21 @@ export function deleteOverridesForKey(apiKeyId: string): number {
   return changes;
 }
 
+/**
+ * Removes a key's "no limit" (NULL amount) override rows, or all its numeric ones. "No limit"
+ * and a numeric personal budget contradict each other, so writing one removes the other.
+ */
+export function deleteKeyOverridesOfType(apiKeyId: string, type: "exempt" | "numeric"): number {
+  const amountClause = type === "exempt" ? "amount_usd IS NULL" : "amount_usd IS NOT NULL";
+  const changes = getDbInstance()
+    .prepare(
+      `DELETE FROM budget_rules WHERE scope_type = 'key' AND scope_id = ? AND ${amountClause}`
+    )
+    .run(apiKeyId).changes;
+  if (changes > 0) invalidateBudgetPlans();
+  return changes;
+}
+
 export function getExistingKeyIds(ids: string[]): Set<string> {
   const out = new Set<string>();
   const db = getDbInstance();

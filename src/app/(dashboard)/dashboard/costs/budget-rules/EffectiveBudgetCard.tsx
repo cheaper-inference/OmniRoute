@@ -36,40 +36,41 @@ export default function EffectiveBudgetCard({ keyId, name }: { keyId: string; na
       </p>
     ) : null;
   }
-  const empty = !data.exempt && data.allowances.length === 0 && data.pools.length === 0;
+  // Live allowances are always shown: they are enforced whatever the exempt flag says.
+  const exempt = data.exempt && data.allowances.length === 0;
+  const empty = !exempt && data.allowances.length === 0 && data.pools.length === 0;
   return (
     <div className="flex flex-col gap-3" aria-label={t("cardTitle")}>
-      {data.exempt && <p className="font-medium">{t("cardExempt", { name: who })}</p>}
+      {exempt && <p className="font-medium">{t("cardExempt", { name: who })}</p>}
       {empty && <p className="text-sm text-text-muted">{t("cardEmpty")}</p>}
-      {!data.exempt &&
-        data.allowances.map((a) => {
-          const replaced = data.replaced.filter((r) => r.period === a.period);
-          return (
-            <div key={`${a.period}-${a.label}`} className="flex flex-col gap-1">
-              <p className="font-medium">
-                {t("cardCanSpend", { name: who, amount: per(a.amountUsd, a.period) })}
-                {" — "}
-                {replaced.length > 0
-                  ? replaced
-                      .map((r) =>
-                        t("cardReplaces", { label: r.label, amount: per(r.amountUsd, r.period) })
-                      )
-                      .join(", ")
-                  : t("cardFrom", {
-                      label: a.source === "override" ? t("personalLabel") : a.label,
-                    })}
-              </p>
-              <UsageBar percent={usagePercent(a.spentUsd, a.amountUsd)} label={a.label} />
-              <p className="text-sm text-text-muted">
-                {t("cardSpent", { amount: money(a.spentUsd, locale) })} ·{" "}
-                {t("cardRemaining", { amount: money(a.remainingUsd, locale) })} ·{" "}
-                {a.period === "total"
-                  ? t("cardNeverResets")
-                  : t("cardResets", { date: date(a.resetAtMs) })}
-              </p>
-            </div>
-          );
-        })}
+      {data.allowances.map((a) => {
+        const replaced = data.replaced.filter((r) => r.period === a.period);
+        return (
+          <div key={`${a.period}-${a.label}`} className="flex flex-col gap-1">
+            <p className="font-medium">
+              {t("cardCanSpend", { name: who, amount: per(a.amountUsd, a.period) })}
+              {" — "}
+              {replaced.length > 0
+                ? replaced
+                    .map((r) =>
+                      t("cardReplaces", { label: r.label, amount: per(r.amountUsd, r.period) })
+                    )
+                    .join(", ")
+                : t("cardFrom", {
+                    label: a.source === "override" ? t("personalLabel") : a.label,
+                  })}
+            </p>
+            <UsageBar percent={usagePercent(a.spentUsd, a.amountUsd)} label={a.label} />
+            <p className="text-sm text-text-muted">
+              {t("cardSpent", { amount: money(a.spentUsd, locale) })} ·{" "}
+              {t("cardRemaining", { amount: money(a.remainingUsd, locale) })} ·{" "}
+              {a.period === "total"
+                ? t("cardNeverResets")
+                : t("cardResets", { date: date(a.resetAtMs) })}
+            </p>
+          </div>
+        );
+      })}
       {data.pools.map((p) => {
         const left = Math.max(0, p.amountUsd - p.spentUsd);
         return (

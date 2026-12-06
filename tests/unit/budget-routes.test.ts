@@ -17,6 +17,7 @@ const rules = await import("../../src/lib/db/budgetRules.ts");
 const counters = await import("../../src/lib/db/budgetCounters.ts");
 const cache = await import("../../src/lib/budget/planCache.ts");
 const windows = await import("../../src/lib/budget/windows.ts");
+const enforce = await import("../../src/lib/budget/enforce.ts");
 const { inferRequiredScope } = await import("../../src/server/authz/accessScopes.ts");
 const { makeManagementSessionRequest } = await import("../helpers/managementSession.ts");
 const rulesRoute = await import("../../src/app/api/budget-rules/rules/route.ts");
@@ -70,6 +71,24 @@ function setSpent(keyId: string, period: "daily" | "monthly" | "total", usd: num
   );
 }
 const future = () => new Date(Date.now() + 86_400_000 * 30).toISOString();
+function keyRules(keyId: string) {
+  return db()
+    .prepare(
+      "SELECT period, amount_usd FROM budget_rules WHERE scope_type = 'key' AND scope_id = ? ORDER BY period"
+    )
+    .all(keyId) as Array<{ period: string; amount_usd: number | null }>;
+}
+async function personRow(keyId: string): Promise<Json> {
+  const res = await json(await peopleRoute.GET(await req("/api/budget-rules/people")));
+  return (res.rows as Array<Json>).find((r) => r.keyId === keyId)!;
+}
+async function effective(keyId: string): Promise<Json> {
+  return json(
+    await effectiveRoute.GET(await req(`/api/budget-rules/effective/${keyId}`), {
+      params: Promise.resolve({ keyId }),
+    })
+  );
+}
 
 test("write-scope token cannot reach mutations; unauthenticated is refused even without login", async () => {
   assert.equal(inferRequiredScope("POST", "/api/budget-rules/overrides"), "admin");
@@ -489,4 +508,105 @@ test("overrides: exempt stores null/total and zero blocks", async () => {
   const people = await json(await peopleRoute.GET(await req("/api/budget-rules/people")));
   const k1 = (people.rows as Array<Json>).find((r) => r.keyId === "k1");
   assert.equal(k1?.status, "exempt");
+});
+
+test("overrides: exempt replaces every numeric override, so the person really has no limit", async () => {
+  addKey("ex1");
+  rules.upsertBudgetRule(
+    { scopeType: "key", scopeId: "ex1", kind: "per_member", period: "monthly", amountUsd: 5 },
+    null
+  );
+  setSpent("ex1", "monthly", 6);
+  assert.equal(enforce.checkBudgetRules("ex1").allowed, false);
+
+  const res = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["ex1"],
+      op: "exempt",
+      period: "total",
+    })
+  );
+  assert.equal(res.status, 200);
+  assert.deepEqual(keyRules("ex1"), [{ period: "total", amount_usd: null }]);
+  assert.equal(enforce.checkBudgetRules("ex1").allowed, true);
+  assert.equal((await personRow("ex1")).status, "exempt");
+  const eff = await effective("ex1");
+  assert.equal(eff.exempt, true);
+  assert.deepEqual(eff.allowances, []);
+});
+
+test("overrides: set and add on an exempt person remove the exempt row; add starts from 0", async () => {
+  addKey("ex2");
+  addKey("ex3");
+  addGroup("gx", ["ex3"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "gx", kind: "per_member", period: "daily", amountUsd: 10 },
+    null
+  );
+  for (const keyId of ["ex2", "ex3"]) {
+    rules.upsertBudgetRule(
+      { scopeType: "key", scopeId: keyId, kind: "per_member", period: "total", amountUsd: null },
+      null
+    );
+  }
+
+  const set = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["ex2"],
+      op: "set",
+      amountUsd: 3,
+      period: "daily",
+    })
+  );
+  assert.equal(set.status, 200);
+  assert.deepEqual(keyRules("ex2"), [{ period: "daily", amount_usd: 3 }]);
+  setSpent("ex2", "daily", 3);
+  assert.equal(enforce.checkBudgetRules("ex2").allowed, false);
+  assert.equal((await personRow("ex2")).status, "blocked");
+  const eff = await effective("ex2");
+  assert.equal(eff.exempt, false);
+  assert.equal((eff.allowances as Array<Json>)[0].amountUsd, 3);
+
+  const add = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["ex3"],
+      op: "add",
+      amountUsd: 4,
+      period: "daily",
+    })
+  );
+  assert.equal(add.status, 200);
+  assert.deepEqual(keyRules("ex3"), [{ period: "daily", amount_usd: 4 }]);
+  assert.notEqual((await personRow("ex3")).status, "exempt");
+});
+
+test("people: an exempt person whose shared pool is used up is blocked", async () => {
+  addKey("ex4");
+  addGroup("gp", ["ex4"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "gp", kind: "pooled", period: "monthly", amountUsd: 20 },
+    null
+  );
+  rules.upsertBudgetRule(
+    { scopeType: "key", scopeId: "ex4", kind: "per_member", period: "total", amountUsd: null },
+    null
+  );
+  assert.equal((await personRow("ex4")).status, "exempt");
+  counters.sqliteBudgetCounterStore.set(
+    {
+      subjectType: "group",
+      subjectId: "gp",
+      period: "monthly",
+      windowStart: windows.windowStartMs("monthly", Date.now()),
+    },
+    20
+  );
+  assert.equal((await personRow("ex4")).status, "blocked");
+  const blocked = await json(
+    await peopleRoute.GET(await req("/api/budget-rules/people?status=blocked"))
+  );
+  assert.deepEqual(
+    (blocked.rows as Array<Json>).map((r) => r.keyId),
+    ["ex4"]
+  );
 });

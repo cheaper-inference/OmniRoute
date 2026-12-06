@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   deleteBudgetRules,
+  deleteKeyOverridesOfType,
   getExistingKeyIds,
   runInBudgetTransaction,
   upsertBudgetRule,
@@ -38,11 +39,17 @@ export async function POST(request: Request): Promise<Response> {
           amount = null;
           rulePeriod = "total";
         } else if (op === "add") {
-          const current = resolveBudgetPlan(keyId).allowances.find((a) => a.period === period);
+          // "Add" on a person with no limit starts from 0: there is no amount to add to.
+          const plan = resolveBudgetPlan(keyId);
+          const current = plan.exempt
+            ? undefined
+            : plan.allowances.find((a) => a.period === period);
           amount = (current?.amountUsd ?? 0) + (amountUsd as number);
         } else {
           amount = amountUsd as number;
         }
+        // "No limit" and a numeric personal budget contradict each other: keep only the new one.
+        deleteKeyOverridesOfType(keyId, op === "exempt" ? "numeric" : "exempt");
         upsertBudgetRule(
           {
             scopeType: "key",

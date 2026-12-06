@@ -149,6 +149,15 @@ test("NULL-amount override -> exempt, no allowances, pools kept", () => {
   assert.equal(plan.pools.length, 1);
 });
 
+test("an exempt row next to a numeric override is not reported as exempt", () => {
+  addKey("k-mixed");
+  rules.upsertBudgetRule(ovr("k-mixed", "monthly", 5), null);
+  rules.upsertBudgetRule(ovr("k-mixed", "total", null), null);
+  const plan = resolveBudgetPlan("k-mixed", NOW);
+  assert.equal(plan.allowances.length, 1);
+  assert.equal(plan.exempt, false);
+});
+
 test("override of 0 is a normal blocking allowance", () => {
   addKey("k-zero");
   rules.upsertBudgetRule(ovr("k-zero", "total", 0), null);

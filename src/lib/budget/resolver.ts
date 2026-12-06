@@ -90,7 +90,8 @@ function buildPlan(apiKeyId: string, nowMs: number): BudgetPlan {
     allowances,
     pools,
     trackedPeriods: [...tracked],
-    exempt,
+    // "No limit" only while no numeric personal allowance is live: those are still enforced.
+    exempt: exempt && allowances.length === 0,
     hasRules: overrides.length > 0 || groupRules.length > 0,
     expiresAtMs,
   };
