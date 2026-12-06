@@ -111,20 +111,22 @@ export default function PeopleTab() {
             onChange={(e) => setSearchText(e.target.value)}
           />
         </div>
-        <Select
-          label={t("filterLabel")}
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as PeopleFilter);
-            setPage(1);
-          }}
-        >
-          {FILTERS.map((f) => (
-            <option key={f} value={f}>
-              {t(FILTER_KEY[f])}
-            </option>
-          ))}
-        </Select>
+        <div className="w-56">
+          <Select
+            label={t("filterLabel")}
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value as PeopleFilter);
+              setPage(1);
+            }}
+          >
+            {FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {t(FILTER_KEY[f])}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
       {notice && (
         <Notice variant="success" icon="check_circle">
