@@ -1,0 +1,1 @@
+- **fix(glm):** opt-in `ZCODE_PROMPT_CACHE_MARKERS` feature flag adds prompt-cache markers (5m, as ZCode sends) to requests for the `glm` provider's Z.ai Anthropic endpoint, which had every marker removed. Off by default: those requests are unchanged.

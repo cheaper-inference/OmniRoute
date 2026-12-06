@@ -15978,6 +15978,10 @@
         "label": "CodeBuddy CN: Inline Reasoning Replay",
         "description": "For codebuddy-cn thinking models (the DeepSeek-V4 / Kimi-K2 families that need reasoning replay), inline each replayed assistant reasoning_content as a visible '<thought>' block at the front of the message content, so it survives a gateway that drops the reasoning_content field (#13632). Off by default: codebuddy-cn requests are sent unchanged; the reasoning_content field itself is always kept."
       },
+      "ZCODE_PROMPT_CACHE_MARKERS": {
+        "label": "GLM Anthropic Transport: Prompt-Cache Markers",
+        "description": "Add prompt-cache markers (cache_control ephemeral, 5m, no ttl field) to requests sent to the glm provider's Z.ai Anthropic endpoint: the last system block, the last tool, the second-to-last user turn and the last assistant turn, at most four. ZCode sends the same kind of markers to that endpoint. Off by default: every marker is removed from glm Anthropic requests, as before. The cache hit rate at Z.ai is not confirmed yet."
+      },
       "PROVIDER_SAFETY_STOPS_TERMINAL": {
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
