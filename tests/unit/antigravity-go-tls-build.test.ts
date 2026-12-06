@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -19,6 +27,7 @@ const { nativeDir, outputPath: linuxOut } = resolveAntigravityGoTlsPaths(ROOT, "
 const { outputPath: winOut } = resolveAntigravityGoTlsPaths(ROOT, "win32");
 const GO_MOD = path.join(nativeDir, "go.mod");
 const MAIN_GO = path.join(nativeDir, "main.go");
+const fakeBuildFs = { mkdir: () => {}, remove: () => {} };
 
 test("resolveAntigravityGoTlsPaths uses .exe only on win32", () => {
   assert.ok(winOut.endsWith(`${path.sep}build${path.sep}antigravity-go-tls.exe`));
@@ -28,6 +37,7 @@ test("resolveAntigravityGoTlsPaths uses .exe only on win32", () => {
 test("skips gracefully when Go sources are absent", () => {
   let ran = false;
   const res = buildAntigravityGoTlsNative(ROOT, {
+    ...fakeBuildFs,
     platform: "linux",
     goBinary: "/usr/bin/go",
     run: () => {
@@ -43,6 +53,7 @@ test("skips gracefully when Go sources are absent", () => {
 test("skips gracefully when Go toolchain is unavailable", () => {
   let ran = false;
   const res = buildAntigravityGoTlsNative(ROOT, {
+    ...fakeBuildFs,
     platform: "linux",
     goBinary: null,
     run: () => {
@@ -55,6 +66,29 @@ test("skips gracefully when Go toolchain is unavailable", () => {
   assert.equal(ran, false);
 });
 
+test("empties the entire previous build directory when Go is unavailable", (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), "antigravity-go-stale-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const { nativeDir, outputPath } = resolveAntigravityGoTlsPaths(dir, "linux");
+  const buildDir = path.dirname(outputPath);
+  mkdirSync(buildDir, { recursive: true });
+  writeFileSync(path.join(nativeDir, "go.mod"), "");
+  writeFileSync(path.join(nativeDir, "main.go"), "");
+  writeFileSync(outputPath, "old Unix binary");
+  writeFileSync(`${outputPath}.exe`, "old Windows binary");
+  mkdirSync(path.join(buildDir, "old-bundle"));
+
+  const result = buildAntigravityGoTlsNative(dir, {
+    arch: "x64",
+    goBinary: null,
+    platform: "linux",
+  });
+
+  assert.equal(result.built, false);
+  assert.match(result.reason ?? "", /go toolchain/i);
+  assert.deepEqual(readdirSync(buildDir), []);
+});
+
 test("builds Go sidecar with fixed argv array and no shell interpolation", () => {
   const calls: Array<{ cmd: string; args: string[]; cwd: string }> = [];
   const mkdirCalls: string[] = [];
@@ -64,8 +98,8 @@ test("builds Go sidecar with fixed argv array and no shell interpolation", () =>
     arch: "x64",
     goBinary: "/usr/local/go/bin/go",
     mkdir: (dir) => mkdirCalls.push(dir),
-    remove: (file) => {
-      assert.equal(file, linuxOut);
+    remove: (dir) => {
+      assert.equal(dir, path.dirname(linuxOut));
       outputExists = false;
     },
     run: (cmd, args, cwd, env) => {
@@ -92,9 +126,9 @@ test("builds Go sidecar with fixed argv array and no shell interpolation", () =>
 
 test("go build failure is non-fatal (built: false with reason)", () => {
   const res = buildAntigravityGoTlsNative(ROOT, {
+    ...fakeBuildFs,
     platform: "win32",
     goBinary: "go",
-    mkdir: () => {},
     run: () => {
       throw new Error("exit status 2");
     },
@@ -106,9 +140,9 @@ test("go build failure is non-fatal (built: false with reason)", () => {
 
 test("reports built: false when go build finishes without output binary", () => {
   const res = buildAntigravityGoTlsNative(ROOT, {
+    ...fakeBuildFs,
     platform: "linux",
     goBinary: "go",
-    mkdir: () => {},
     run: () => {},
     exists: (p) => p === GO_MOD || p === MAIN_GO,
   });
@@ -163,6 +197,7 @@ test("standalone staging removes stale outputs for both platforms and ignores in
 
   assert.equal(existsSync(unixOutput), false);
   assert.equal(existsSync(windowsOutput), false);
+  assert.equal(existsSync(path.dirname(unixOutput)), false);
 });
 
 test("stages only the explicit build output for the host platform", (t) => {

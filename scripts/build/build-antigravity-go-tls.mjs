@@ -70,12 +70,13 @@ export function buildAntigravityGoTlsNative(projectRoot, opts = {}) {
   const exists = opts.exists ?? existsSync;
   const mkdir = opts.mkdir ?? ((dir) => mkdirSync(dir, { recursive: true }));
 
-  const remove = opts.remove ?? ((file) => rmSync(file, { force: true }));
+  const remove = opts.remove ?? removeBuildDirectory;
   const paths = resolveAntigravityGoTlsPaths(projectRoot, platform);
   const { nativeDir, binaryName } = paths;
   const outputPath = opts.outputDir ? path.join(opts.outputDir, binaryName) : paths.outputPath;
+  const buildDir = path.dirname(outputPath);
   try {
-    remove(outputPath);
+    remove(buildDir);
   } catch (error) {
     return { built: false, reason: "could not remove previous sidecar: " + error.message };
   }
@@ -88,12 +89,11 @@ export function buildAntigravityGoTlsNative(projectRoot, opts = {}) {
   }
 
   const goBin = "goBinary" in opts ? opts.goBinary : resolveGoBinary({ platform });
-  if (!goBin) {
-    return { built: false, reason: "go toolchain not found on PATH" };
-  }
-
   try {
-    mkdir(path.dirname(outputPath));
+    mkdir(buildDir);
+    if (!goBin) {
+      return { built: false, reason: "go toolchain not found on PATH" };
+    }
     run(goBin, ["build", "-trimpath", "-ldflags=-s -w", "-o", outputPath, "."], nativeDir, {
       ...process.env,
       GOTOOLCHAIN: "local",
@@ -125,14 +125,17 @@ export function isAntigravityGoTlsBinaryForHost(binaryPath) {
   return target?.platform === process.platform && target.architectures.includes(process.arch);
 }
 
+function removeBuildDirectory(dir) {
+  rmSync(dir, { recursive: true, force: true });
+}
+
 /** Replace any binary carried by the Next trace with this build's output. */
 export function stageAntigravityGoTlsBinary(bundleDir, builtPath) {
   const { outputPath } = resolveAntigravityGoTlsPaths(bundleDir);
-  for (const platform of ["linux", "win32"]) {
-    rmSync(resolveAntigravityGoTlsPaths(bundleDir, platform).outputPath, { force: true });
-  }
+  const buildDir = path.dirname(outputPath);
+  removeBuildDirectory(buildDir);
   if (!builtPath || !isAntigravityGoTlsBinaryForHost(builtPath)) return;
-  mkdirSync(path.dirname(outputPath), { recursive: true });
+  mkdirSync(buildDir, { recursive: true });
   copyFileSync(builtPath, outputPath);
 }
 
