@@ -72,6 +72,23 @@ test("a release is idempotent", () => {
   assert.equal(getInflight("conn", NOW), 1);
 });
 
+test("a release after eviction leaves leases with the same expiry counted", () => {
+  const leaseLimit = 4096;
+  const releaseEvicted = reserveInflight("conn", DEFAULT_LEASE_MS, NOW);
+  const releaseRetained = reserveInflight("conn", DEFAULT_LEASE_MS, NOW);
+  for (let i = 1; i < leaseLimit; i++) {
+    reserveInflight("conn", DEFAULT_LEASE_MS, NOW);
+  }
+  assert.equal(getInflight("conn", NOW), leaseLimit);
+
+  releaseEvicted();
+  assert.equal(getInflight("conn", NOW), leaseLimit);
+
+  releaseRetained();
+  assert.equal(getInflight("conn", NOW), leaseLimit - 1);
+  assert.equal(getInflight("conn", NOW + DEFAULT_LEASE_MS), 0);
+});
+
 test("quota-share: a request that outlived its lease does not free a neighbour's slot", () => {
   const target = makeTarget("conn-qs");
   const first = selectQuotaShareTarget([target], "combo", NOW);
