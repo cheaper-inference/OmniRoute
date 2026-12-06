@@ -108,7 +108,19 @@
         "author": "backryun",
         "labeledAt": "2026-12-06T21:15:09Z"
       }
-    ]
+    ],
+    "rerun": {
+      "ref": "omni-queue/release-v3.8.56/b32-4235194775b8",
+      "requestedAt": "2026-12-06T22:44:21.821Z",
+      "afterMs": 1796597038000,
+      "runIds": [
+        47709875412
+      ],
+      "jobs": [
+        "Gate / CI",
+        "Unit Tests (10/16)"
+      ]
+    }
   },
   "baseChecks": [
     {
@@ -190,7 +202,7 @@
     "ciRuns": 32,
     "landedPrs": 50,
     "landedBatches": 28,
-    "redBatches": 3,
+    "redBatches": 4,
     "bisections": 1,
     "culprits": 1
   },
@@ -1889,9 +1901,50 @@
       ],
       "sha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47710006988"
+    },
+    {
+      "at": "2026-12-06T22:44:21.822Z",
+      "type": "checks-red",
+      "batchId": "b32",
+      "prs": [
+        22168,
+        22169,
+        22171,
+        22172,
+        22173
+      ],
+      "sha": "4235194775b86932000226a002fdea216eea72c8",
+      "detail": "Gate / CI, Unit Tests (10/16)",
+      "failedChecks": [
+        {
+          "name": "Gate / CI",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Unit Tests",
+          "conclusion": "failure"
+        }
+      ],
+      "rerun": "requested",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47711877285"
+    },
+    {
+      "at": "2026-12-06T22:44:21.823Z",
+      "type": "flaky-rerun",
+      "batchId": "b32",
+      "prs": [
+        22168,
+        22169,
+        22171,
+        22172,
+        22173
+      ],
+      "sha": "4235194775b86932000226a002fdea216eea72c8",
+      "detail": "re-running the failed jobs of b32 once (Gate / CI, Unit Tests (10/16)) before bisecting",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47711877285"
     }
   ],
-  "updatedAt": "2026-12-06T22:41:30.788Z",
+  "updatedAt": "2026-12-06T22:44:33.538Z",
   "batchWindow": 6,
   "lastFullReadAt": "2026-12-06T22:41:23.860Z"
 }
