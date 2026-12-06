@@ -1229,7 +1229,13 @@ export function renderDashboard(input) {
   const entries = queue ?? [];
   const eligible = entries.filter((e) => e.eligible).length;
   const queueRows = renderQueueRows(entries, link);
-  const eventRows = renderEventRows(state?.history, link);
+  const history = state?.history ?? [];
+  const eventRows = renderEventRows(
+    preflightMode(config) && state?.preflightEvents?.length
+      ? [...history, ...state.preflightEvents].sort((a, b) => a.at.localeCompare(b.at))
+      : history,
+    link
+  );
   const metrics = renderMetrics(computeMetrics(state, now, { queue: entries }), shadow);
   // The pre-admission (config.preflight): both lines are absent while it is off.
   const preflight = preflightLine(state, config);

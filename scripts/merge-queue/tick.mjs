@@ -186,17 +186,20 @@ import {
   RESUME_EXPECT_PREFIX,
   STATE_BRANCH,
   appendEvent,
+  appendPreflightEvent,
   baseCheckRef,
   baseRedTitle,
   batchIdFor,
   botIdentity,
   candidateRef,
+  dropStaleParallelFields,
   hasQueueWork,
   isPreflightId,
   isPreflightEvent,
   isRealWorkflowJob,
   isSha,
   preflightIdFor,
+  parseCandidateRef,
   resumeBlockers,
   resumeRefusal,
   sanitizeBase,
@@ -282,8 +285,7 @@ export class UnmanagedBaseError extends Error {}
  * @property {QueueConfig} config
  * @property {object} gh                      github.mjs client
  * @property {import("./state.mjs").StateStore} store
- * @property {{gh: object, store: import("./state.mjs").StateStore}} [preflightDeps]
- *   independent backoff and state writes for the shadow phase
+ * @property {import("./state.mjs").StateStore} [shadowSaveStore]  bounded CAS after a rate limit
  * @property {(cwd: string) => import("./gitexec.mjs").Git} gitFor  git runner factory
  * @property {((cwd: string) => import("./gitexec.mjs").Git)|null} landGitFor  git runner factory
  *   of the landing push: gitFor itself when landing.actor is "app"; with "owner", one carrying
@@ -949,8 +951,6 @@ class Tick {
      */
     this.preflightSlotReads = null;
     this.preflightStarted = [];
-    this.shadowPreflightCounts = [];
-    this.shadowAbandoned = [];
     /**
      * What this tick itself decided about a PR head while the pre-admission was on: PR number →
      * head, for the PRs it landed (afterLanded) and for the ones it blamed (dequeueCulprit). A red
@@ -1038,7 +1038,9 @@ class Tick {
     const kept = validEventFields(asked);
     const dropped = Object.keys(asked).filter((key) => !Object.hasOwn(kept, key));
     if (dropped.length) this.note(`${type}: ${dropped.join(", ")} left out (invalid value)`);
-    this.s = appendEvent(this.s, kept);
+    this.s = isPreflightEvent(kept)
+      ? appendPreflightEvent(this.s, kept)
+      : appendEvent(this.s, kept);
     return kept;
   }
 
@@ -1268,9 +1270,8 @@ class Tick {
 
   // ─────────────────────────── main sequence ───────────────────────────
 
-  async run({ deferShadow, preflightOnly = false } = {}) {
+  async run() {
     if (this.action === "bless") return this.runBless();
-    if (preflightOnly && this.observesPreflights) return this.runShadowPreflights();
     const { store } = this.deps;
     const { state, version, dropped = [] } = await store.load(this.base);
     this.s = structuredClone(state);
@@ -1291,11 +1292,6 @@ class Tick {
     } catch (error) {
       await this.settleFailure(error);
       throw error;
-    }
-    if (this.observesPreflights && !this.dryRun) {
-      const observe = () => this.runShadowPreflights(this.shadowQueue);
-      if (deferShadow) deferShadow(observe);
-      else return observe();
     }
     return result;
   }
@@ -1370,8 +1366,7 @@ class Tick {
     this.keepChainsConsistent();
     await this.withdrawAbandoned();
     await this.recordIfFull();
-    if (this.observesPreflights) this.shadowQueue = queue;
-    else if (this.preflightMode() === true) {
+    if (this.preflightMode() === true) {
       await this.readPreflightSlots(queue);
       await this.startPreflights(queue);
     }
@@ -1405,7 +1400,7 @@ class Tick {
       return;
     }
     const message = `omni-queue: tick ${this.base}`;
-    const result = await this.deps.store.save(this.base, this.s, version, message);
+    const result = await this.saveOrdinaryState(loaded, version, message);
     if (!result.ok) {
       throw new StateConflictError(`state of ${this.base} changed during the tick`);
     }
@@ -1413,53 +1408,109 @@ class Tick {
     this.loaded = { state: this.s, version: result.version };
   }
 
-  /** Observe after all ordinary work (including saves and cleanup) has finished. */
-  async runShadowPreflights(queue) {
-    const { store, gh } = this.deps.preflightDeps ?? this.deps;
-    const callsBefore = gh.apiCalls?.();
-    this.gh = gh;
-    const saved = await this.preflightStep("shadow phase", async () => {
-      this.loaded ??= await store.load(this.base);
-      const { state, version } = this.loaded;
-      // A shadow-only visit has no ordinary snapshot. Its job is to retire stored runs.
-      this.s = structuredClone(state);
-      const pulls = queue?.pulls ?? (await this.gh.listOpenPulls({ base: this.base }));
-      for (const key of this.shadowPreflightCounts) this.countPreflight(key);
+  /** Keep a concurrent shadow observation without replaying any ordinary queue decisions. */
+  async saveOrdinaryState(loaded, version, message) {
+    const { store } = this.deps;
+    const result = await store.save(this.base, this.s, version, message);
+    if (result.ok || !this.observesPreflights) return result;
+    const latest = await store.load(this.base);
+    if (latest.version === version) return result;
+    const split = ({ preflight, preflightStats, preflightEvents, ...ordinary }) => {
+      const refs = ordinary.abandoned?.filter((entry) => this.isPreflightRun(entry)) ?? [];
+      if (refs.length) {
+        ordinary.abandoned = ordinary.abandoned.filter((entry) => !this.isPreflightRun(entry));
+        if (!ordinary.abandoned.length) delete ordinary.abandoned;
+      }
+      return { ordinary, observations: { preflight, preflightStats, preflightEvents }, refs };
+    };
+    const { ordinary, observations, refs } = split(latest.state);
+    if (JSON.stringify(ordinary) !== JSON.stringify(split(loaded).ordinary)) return result;
+    const pending = split(this.s).ordinary;
+    const abandoned = [...(pending.abandoned ?? []), ...refs].slice(-ABANDONED_LIMIT);
+    const merged = {
+      ...pending,
+      ...stripUndefined(observations),
+      ...(abandoned.length ? { abandoned } : {}),
+    };
+    return store.save(this.base, merged, latest.version, message);
+  }
+
+  async runOffPreflightCleanup() {
+    const { state, version } = await this.deps.store.load(this.base);
+    this.s = structuredClone(state);
+    this.loaded = { state, version };
+    const refs = this.stateRefs(state);
+    this.turnPreflightsOff();
+    // Save the retirements first, so a failed cancel or delete is retried by the next tick.
+    await this.saveState(state, version);
+    this.s = structuredClone(this.loaded.state);
+    await this.cancelAbandoned(refs);
+    if (withoutStamp(this.loaded.state) !== withoutStamp(this.s)) {
+      await this.saveState(this.loaded.state, this.loaded.version);
+    }
+    return { base: this.base, decisions: this.decisions, state: this.s };
+  }
+
+  /** Observe a fresh snapshot in the separate job; this never runs queue decisions. */
+  async runShadowPreflights(pulls, refs) {
+    const { store, shadowSaveStore = store } = this.deps;
+    const { state, version, dropped } = await store.load(this.base);
+    this.shadowPhase = true;
+    this.s = structuredClone(state);
+    let limited = false;
+    try {
+      await this.observeQueueOutcomes();
       await this.readPreflights();
       this.prunePreflights(pulls);
-      const stored = (state.abandoned ?? []).filter((entry) => this.isPreflightRun(entry));
-      for (const gone of [...stored, ...this.shadowAbandoned]) await this.cancelAbandonedRun(gone);
-      // Include stray refs from interrupted saves. Delete before allocating replacements.
-      await this.cleanupPreflightRefs();
-      if (queue) {
-        await this.readPreflightSlots(queue);
+      await this.cleanupPreflightRefs(refs);
+      if (!this.preflightFailed) {
+        const queue = {
+          pulls,
+          partial: true,
+          judged: [],
+          ctx: { config: this.config, now: this.now() },
+        };
+        const batchId = this.s.inFlight?.batchId;
+        const newBatch = Boolean(batchId && batchId !== this.s.preflightStats?.shadowBatchId);
+        await this.readPreflightSlots(queue, { newBatch });
         await this.startPreflights(queue);
+        if (newBatch && this.s.preflightStats) this.s.preflightStats.shadowBatchId = batchId;
       }
-      // Work already saved by the ordinary tick, including its heartbeat, is the CAS baseline.
-      // Only the preflight additions (and the retired legacy preflight cancellations) differ.
-      if (stored.length) {
-        const kept = state.abandoned.filter((entry) => !this.isPreflightRun(entry));
-        if (kept.length) this.s.abandoned = kept;
-        else delete this.s.abandoned;
+    } catch (error) {
+      limited = error?.rateLimited === true;
+      this.note(`preflight: shadow phase stopped (${error.message})`);
+    }
+    this.guardPreflightState();
+    // A stopped client sends no more work. Use one bounded attempt to save completed observations.
+    // A normalized legacy stack must only be rewritten by the ordinary engine.
+    if (
+      !dropped?.length &&
+      (!limited || version !== null) &&
+      withoutStamp(state) !== withoutStamp(this.s)
+    ) {
+      try {
+        const writer = limited ? shadowSaveStore : store;
+        const result = await writer.save(
+          this.base,
+          this.s,
+          version,
+          `omni-queue: preflight ${this.base}`,
+          {
+            preserveUpdatedAt: true,
+          }
+        );
+        if (!result.ok)
+          throw new StateConflictError(`state of ${this.base} changed during preflight`);
+        this.s = result.state ?? this.s;
+      } catch (error) {
+        limited ||= error?.rateLimited === true;
+        this.s = state;
+        this.note(`preflight: shadow save dropped (${error.message})`);
       }
-      if (withoutStamp(state) === withoutStamp(this.s)) return state;
-      const result = await store.save(
-        this.base,
-        this.s,
-        version,
-        `omni-queue: preflight ${this.base}`,
-        {
-          preserveUpdatedAt: true,
-        }
-      );
-      if (!result.ok)
-        throw new StateConflictError(`state of ${this.base} changed during preflight`);
-      return result.state ?? this.s;
-    });
-    this.s = saved ?? this.loaded?.state ?? this.s;
-    if (callsBefore)
-      this.note(`preflight: ${formatApiCalls(diffApiCalls(callsBefore, gh.apiCalls()))}`);
-    return { base: this.base, decisions: this.decisions, state: this.s };
+    } else {
+      this.s = state;
+    }
+    return { base: this.base, decisions: this.decisions, state: this.s, limited };
   }
 
   /**
@@ -2874,7 +2925,7 @@ class Tick {
     const message =
       `omni-queue: landing ${f.batchId} on ${this.base}` +
       (landAttempts > 1 ? ` (attempt ${landAttempts})` : "");
-    const result = await this.deps.store.save(this.base, this.s, this.loaded.version, message);
+    const result = await this.saveOrdinaryState(this.loaded.state, this.loaded.version, message);
     if (!result.ok) {
       throw new StateConflictError(`state of ${this.base} changed during the tick`);
     }
@@ -5286,8 +5337,7 @@ class Tick {
       at: this.now(),
       why,
     };
-    if (this.observesPreflights && this.isPreflightRun(c)) this.shadowAbandoned.push(entry);
-    else this.s.abandoned = [...(this.s.abandoned ?? []), entry].slice(-ABANDONED_LIMIT);
+    this.s.abandoned = [...(this.s.abandoned ?? []), entry].slice(-ABANDONED_LIMIT);
     this.note(`abandoned ${c.batchId} (${head12(c.candidateSha)}): ${why}`);
   }
 
@@ -5304,8 +5354,9 @@ class Tick {
     if (!stored.length || this.dryRun) return;
     const settled = new Set();
     for (const gone of stored) {
-      await this.cancelAbandonedRun(gone);
+      const cancelled = await this.cancelAbandonedRun(gone);
       if (this.isPreflightRun(gone)) {
+        if (!cancelled) continue;
         // A base with no other work must remain discoverable if GitHub refuses the deletion.
         try {
           await this.deletePreflightRef(gone.candidateRef);
@@ -5333,12 +5384,16 @@ class Tick {
           await this.gh.cancelWorkflowRun(run.id);
           cancelled += 1;
         } catch (error) {
+          this.stopShadowOnLimit(error);
           this.note(`abandoned ${gone.batchId}: run ${run.id} not cancelled (${error.message})`);
         }
       }
       this.note(`abandoned ${gone.batchId}: ${cancelled} of ${live.length} run(s) cancelled`);
+      return cancelled === live.length;
     } catch (error) {
+      this.stopShadowOnLimit(error);
       this.note(`abandoned ${gone.batchId}: runs not cancelled (${error.message})`);
+      return false;
     }
   }
 
@@ -6300,6 +6355,7 @@ class Tick {
           manifest,
           // revalidate: a git read error fails the tick (retried next tick), never the batch
           gitErrorsThrow: readErrorsThrow,
+          stopOnRateLimit: this.shadowPhase,
         })
       : null;
     if (landing?.via) {
@@ -6371,6 +6427,7 @@ class Tick {
     try {
       workflowRuns = await this.gh.listWorkflowRuns({ headSha: pull.headSha });
     } catch (error) {
+      this.stopShadowOnLimit(error);
       note(
         `#${pull.number}: workflow runs of head ${head12(pull.headSha)} not listed ` +
           `(${error.message}); every check suite of its gates counts`
@@ -6966,7 +7023,7 @@ class Tick {
   preflightMode() {
     if (this.preflightFailed) return null;
     const enabled = this.config.preflight?.enabled;
-    return enabled === true || enabled === "shadow" ? enabled : null;
+    return enabled === true || this.shadowPhase ? enabled : null;
   }
 
   /**
@@ -6994,10 +7051,15 @@ class Tick {
    * GitHub error, a stored entry it cannot use, a composition) is logged here and never reaches
    * the tick, which goes on as if the feature were off for the rest of this tick.
    */
+  stopShadowOnLimit(error) {
+    if (this.shadowPhase && error?.rateLimited === true) throw error;
+  }
+
   async preflightStep(what, step) {
     try {
       return await step();
     } catch (error) {
+      this.stopShadowOnLimit(error);
       this.preflightFailed = true;
       const why = String(error?.message ?? error).slice(0, 300);
       this.note(`preflight: ${what} failed (${why}); the pre-admission is off for this tick`);
@@ -7073,11 +7135,6 @@ class Tick {
   countPreflightOutcome(prs, key, failures = []) {
     try {
       if (this.preflightMode() === null || !this.s.preflight) return;
-      const count = (key) => {
-        if (this.observesPreflights) {
-          this.shadowPreflightCounts.push(key);
-        } else this.countPreflight(key);
-      };
       const normalize = classifyModule.normalizeCheckName;
       const checks = (this.config.preflight.checks ?? []).map(normalize);
       for (const pr of prs ?? []) {
@@ -7085,15 +7142,48 @@ class Tick {
         this.preflightOutcomes[key]?.set(Number(pr.n), pr.head);
         const entry = this.s.preflight[String(pr.n)];
         if (!entry || entry.head !== pr.head) continue;
-        if (entry.status === "red") count(key);
+        if (entry.status === "red") this.countPreflight(key);
         else if (key === "caught" && entry.status === "green") {
           if (failures.some((run) => checks.includes(normalize(run?.name)))) {
-            count("missed");
+            this.countPreflight("missed");
           }
         }
       }
     } catch (error) {
       this.note(`preflight: counters not updated (${error?.message ?? error})`);
+    }
+  }
+
+  /** Relate saved queue outcomes to the same head, once per observed entry. */
+  async observeQueueOutcomes() {
+    for (const [n, entry] of Object.entries(this.s.preflight ?? {})) {
+      if (entry.queueOutcome || !["testing", "red", "green"].includes(entry.status)) continue;
+      const number = Number(n);
+      const event = this.s.history.findLast(
+        (e) =>
+          e.at >= entry.since &&
+          e.prs?.includes(number) &&
+          (e.type === "landed" || (e.type === "culprit-found" && !e.detail?.includes("head moved")))
+      );
+      if (!event) continue;
+      const pull = await this.gh.getPull(number);
+      if (
+        pull.headSha !== entry.head ||
+        pull.baseRef !== this.base ||
+        (event.type === "landed" && !pull.merged)
+      )
+        continue;
+      const key = event.type === "landed" ? "falseRed" : "caught";
+      this.preflightOutcomes[key].set(number, entry.head);
+      if (entry.status === "red") this.countPreflight(key);
+      if (entry.status === "green" && key === "caught") {
+        const names = (event.detail ?? "").split(";")[0].split(", ");
+        if (names.some((name) => this.config.preflight.checks.includes(name))) {
+          this.countPreflight("missed");
+        }
+      }
+      if (entry.status !== "testing")
+        this.storePreflight(n, { ...entry, queueOutcome: event.type });
     }
   }
 
@@ -7150,6 +7240,7 @@ class Tick {
         const list = await this.gh.listCheckRunAnnotations(run.id);
         if (Array.isArray(list)) byRun[run.id] = list;
       } catch (error) {
+        this.stopShadowOnLimit(error);
         this.note(`annotations of check run ${run.id} not read (${error.message})`);
       }
     }
@@ -7181,6 +7272,7 @@ class Tick {
     try {
       checkRuns = await this.pushCheckRuns(entry.candidateSha, entry.candidateRef, entry.batchId);
     } catch (error) {
+      this.stopShadowOnLimit(error);
       return this.note(`${entry.batchId}: check runs not read (${error.message}); read next tick`);
     }
     // Only a `failure` can be a red: the annotations of a cancelled or timed-out job decide nothing.
@@ -7247,7 +7339,14 @@ class Tick {
   }
 
   preflightGreen(n, entry) {
-    this.storePreflight(n, this.decidedPreflight(entry, { status: "green" }));
+    const outcome = this.shadowPhase ? this.sameTickOutcome(n, entry.head) : null;
+    this.storePreflight(
+      n,
+      this.decidedPreflight(entry, {
+        status: "green",
+        ...(outcome ? { queueOutcome: outcome } : {}),
+      })
+    );
     this.countPreflight("green");
     // An approver labeled a red head again and its new run passed: the red was wrong.
     if (entry.afterRed === true) this.countPreflight("falseRed");
@@ -7259,14 +7358,18 @@ class Tick {
       const why = noVerdictReason.baseNotGreen(head12(entry.baseSha));
       return this.admitWithoutVerdict(n, entry, why);
     }
+    const outcome = this.sameTickOutcome(n, entry.head);
     this.storePreflight(
       n,
-      this.decidedPreflight(entry, { status: "red", failedChecks, ...(error ? { error } : {}) })
+      this.decidedPreflight(entry, {
+        status: "red",
+        failedChecks,
+        ...(error ? { error } : {}),
+        ...(this.shadowPhase && outcome ? { queueOutcome: outcome } : {}),
+      })
     );
     this.countPreflight("red");
     this.preflightReds.add(Number(n));
-    // The queue's own outcome for this head, when this tick reached it before the red was read.
-    const outcome = this.sameTickOutcome(n, entry.head);
     if (outcome === "landed") this.countPreflight("falseRed");
     else if (outcome === "culprit-found") this.countPreflight("caught");
     const names = failedChecks.map((check) => check.name).join(", ");
@@ -7414,14 +7517,14 @@ class Tick {
    * and while the feature is off.
    * @returns {number[]}
    */
-  preflightReads(pulls) {
+  preflightReads(pulls, { newBatch = false } = {}) {
     try {
       const { label, lanes } = this.config;
       const entries = this.s.preflight ?? {};
       const testing = Object.values(entries).filter((e) => e?.status === "testing").length;
       const free = Math.max(0, this.preflightConcurrency() - testing);
       this.preflightSlotReads = [];
-      if (!free) return [];
+      if (!free && !newBatch) return [];
       const carries = (pull, name) =>
         Boolean(name) &&
         (pull.labels ?? []).some((l) => String(l).toLowerCase() === String(name).toLowerCase());
@@ -7434,7 +7537,7 @@ class Tick {
       for (const pull of pulls) {
         const n = pull.number;
         if (pull.baseRef !== this.base || !(pull.labels ?? []).includes(label)) continue;
-        if (this.touched.has(n) || eligibilityModule.prInFlight(this.s, n)) continue;
+        if (this.touched.has(n) || (!newBatch && eligibilityModule.prInFlight(this.s, n))) continue;
         const entry = entries[String(n)];
         const hasEntry = Boolean(entry) && entry.head === pull.headSha;
         if (hasEntry && entry.status !== "queued") continue;
@@ -7449,9 +7552,9 @@ class Tick {
       const order = [
         ...inLane.map((pr) => pr.n),
         ...waiting.map((pr) => pr.n),
-        ...rotatedByClock(fresh, this.now()),
+        ...(newBatch ? fresh.sort((a, b) => a - b) : rotatedByClock(fresh, this.now())),
       ];
-      this.preflightSlotReads = order.slice(0, free);
+      this.preflightSlotReads = newBatch ? order : order.slice(0, free);
       return this.preflightSlotReads;
     } catch (error) {
       this.preflightFailed = true;
@@ -7460,14 +7563,21 @@ class Tick {
     }
   }
 
-  async readPreflightSlots(queue) {
+  async readPreflightSlots(queue, { newBatch = false } = {}) {
     if (!queue.partial || !queue.judged || this.s.paused || this.dryRun) return;
     if (this.preflightMode() === null) return;
     await this.preflightStep("reading the extra PRs", async () => {
       const read = new Set(queue.judged.map(({ pr }) => pr.number));
-      const pulls = this.preflightReads(queue.pulls.filter((pull) => !read.has(pull.number)));
+      const pulls = this.preflightReads(
+        queue.pulls.filter((pull) => !read.has(pull.number)),
+        { newBatch }
+      );
       if (!pulls.length) return;
-      const ctx = { ...queue.ctx, state: this.s, freezeIssues: await this.freezeIssues() };
+      const ctx = {
+        ...queue.ctx,
+        state: newBatch ? { ...this.s, inFlight: null, stack: [], round: null } : this.s,
+        freezeIssues: await this.freezeIssues(),
+      };
       for (const n of pulls) {
         try {
           const pr = await this.snapshotPull(n);
@@ -7477,6 +7587,7 @@ class Tick {
           // These reads produce no queue entries, conflict confirmations or eligibility actions.
           queue.judged.push({ pr, lane, verdict, eligible: Boolean(verdict.eligible) });
         } catch (error) {
+          this.stopShadowOnLimit(error);
           this.note(`preflight: #${n} snapshot failed (${error.message}); skipped this tick`);
         }
       }
@@ -7667,6 +7778,7 @@ class Tick {
       try {
         await this.composePreflight(pr, entry, { git, tip, heads, startedAt });
       } catch (error) {
+        this.stopShadowOnLimit(error);
         // One PR whose run cannot start must not hold the others, nor itself: it is admitted.
         const cause = String(error?.message ?? error)
           .replace(/\s+/g, " ")
@@ -7727,7 +7839,7 @@ class Tick {
     if (!refused.length) return;
     this.s = state;
     const detail = `preflight state dropped: the validator refuses it (${refused.join(", ")})`;
-    this.event("error", { detail });
+    if (!this.shadowPhase) this.event("error", { detail });
     this.note(detail);
   }
 
@@ -7744,7 +7856,7 @@ class Tick {
   }
 
   /** A slot can be reused only after its old ref is gone. A failed list or delete prevents starts. */
-  async cleanupPreflightRefs() {
+  async cleanupPreflightRefs(listed) {
     const prefix = `${CANDIDATE_PREFIX}${sanitizeBase(this.base)}/pf`;
     const testing = new Set(
       Object.values(this.s.preflight ?? {})
@@ -7752,13 +7864,37 @@ class Tick {
         .map((entry) => entry.candidateRef)
     );
     const abandoned = new Map((this.s.abandoned ?? []).map((entry) => [entry.candidateRef, entry]));
-    for (const { ref } of await this.gh.listMatchingBranches(prefix)) {
+    const settled = new Set();
+    let blocked = false;
+    for (const { ref, sha } of listed ?? (await this.gh.listMatchingBranches(prefix))) {
       const name = String(ref).replace(/^refs\/heads\//, "");
       if (!this.isPreflightRef(name) || testing.has(name)) continue;
-      const gone = abandoned.get(name);
-      if (gone && !this.observesPreflights) await this.cancelAbandonedRun(gone);
+      const gone = abandoned.get(name) ?? (this.shadowPhase ? preflightRun(ref, sha) : null);
+      if (gone && !(await this.cancelAbandonedRun(gone))) {
+        blocked = true;
+        continue;
+      }
       await this.deletePreflightRef(name);
+      settled.add(name);
     }
+    if (this.shadowPhase) {
+      // A stored cancellation can outlive its ref (e.g. an earlier tick already deleted it).
+      const remote = new Set((listed ?? []).map(({ ref }) => ref));
+      for (const gone of abandoned.values()) {
+        if (
+          !this.isPreflightRun(gone) ||
+          remote.has(gone.candidateRef) ||
+          testing.has(gone.candidateRef)
+        )
+          continue;
+        if (await this.cancelAbandonedRun(gone)) settled.add(gone.candidateRef);
+        else blocked = true;
+      }
+      const kept = this.s.abandoned?.filter((entry) => !settled.has(entry.candidateRef));
+      if (kept?.length) this.s.abandoned = kept;
+      else delete this.s.abandoned;
+    }
+    if (blocked) throw new Error("preflight cancellation could not be confirmed");
   }
 
   async deletePreflightRef(name) {
@@ -7807,11 +7943,16 @@ class Tick {
     } catch (error) {
       return this.note(`cleanup skipped: ${error.message}`);
     }
-    for (const { ref } of refs) {
+    for (const { ref, sha } of refs) {
       const name = String(ref).replace(/^refs\/heads\//, "");
       if (!name.startsWith(prefix) || keep.has(name)) continue;
-      if (this.observesPreflights && this.isPreflightRef(name)) continue;
+      const preflight = this.isPreflightRef(name);
+      if (this.observesPreflights && preflight) continue;
       try {
+        if (preflight) {
+          const gone = preflightRun(ref, sha);
+          if (gone && !(await this.cancelAbandonedRun(gone))) continue;
+        }
         await this.deleteRef(name);
       } catch (error) {
         this.note(`could not delete ${name}: ${error.message}`);
@@ -7843,14 +7984,10 @@ class Tick {
   async updateDashboard(entries, { keepQueue = false } = {}) {
     const body = this.m.dashboard.renderDashboard({
       base: this.base,
-      state: this.observesPreflights
-        ? { ...this.s, history: this.s.history.filter((event) => !isPreflightEvent(event)) }
-        : this.s,
+      state: this.s,
       queue: entries,
       ...(keepQueue ? { queueKept: true } : {}),
-      config: this.observesPreflights
-        ? { ...this.config, preflight: { ...this.config.preflight, enabled: false } }
-        : this.config,
+      config: dashboardConfig(this.config),
       now: this.now(),
       runUrl: this.deps.runUrl ?? null,
       repository: this.deps.repository,
@@ -7951,7 +8088,11 @@ export const STALL_CLEAR_COMPLETED_TICKS = 2;
  * @returns {{state: QueueState, refused: string[]}}
  */
 export function withoutInvalidPreflight(state) {
-  if (state?.preflight === undefined && state?.preflightStats === undefined) {
+  if (
+    state?.preflight === undefined &&
+    state?.preflightStats === undefined &&
+    state?.preflightEvents === undefined
+  ) {
     return { state, refused: [] };
   }
   const refused = validateState(state).filter((error) => error.startsWith("preflight"));
@@ -7959,6 +8100,7 @@ export function withoutInvalidPreflight(state) {
   const kept = { ...state };
   delete kept.preflight;
   delete kept.preflightStats;
+  delete kept.preflightEvents;
   return { state: kept, refused: refused.slice(0, 3) };
 }
 
@@ -8500,6 +8642,12 @@ export function amendFailedTick(state, record, options) {
  * @param {QueueState} state
  * @returns {Promise<number>}
  */
+function dashboardConfig(config) {
+  return config.preflight?.enabled === "shadow"
+    ? { ...config, preflight: { ...config.preflight, enabled: false } }
+    : config;
+}
+
 async function dashboardIssueOf(deps, base, state, voice = deps.gh) {
   const issue = await findDashboard({ gh: deps.gh, base });
   if (issue !== null) return issue;
@@ -8507,7 +8655,7 @@ async function dashboardIssueOf(deps, base, state, voice = deps.gh) {
     base,
     state,
     queue: null,
-    config: deps.config,
+    config: dashboardConfig(deps.config),
     now: deps.now(),
     runUrl: deps.runUrl ?? null,
     repository: deps.repository,
@@ -8619,8 +8767,7 @@ function retryBatchId(batchId, attempt) {
 /**
  * @param {TickDeps} deps
  * @param {{base: string, action: "tick"|"pause"|"resume"|"dry-run"|"bless", reason?: string,
- *          sha?: string, actor?: string, triggeringActor?: string, preflightOnly?: boolean,
- *          deferShadow?: (observe: () => Promise<object>) => void}} options
+ *          sha?: string, actor?: string, triggeringActor?: string, cleanupOffPreflights?: boolean}} options
  *   dry-run = observe and decide, print the plan, perform NO write of any kind.
  *   bless = write landing.statusContext on `sha` for `reason` when `actor` (the dispatcher)
  *   and `triggeringActor` (who triggered this run) are both approvers.
@@ -8636,18 +8783,15 @@ export async function runTick(deps, options) {
     sha = null,
     actor = null,
     triggeringActor = null,
-    deferShadow,
-    preflightOnly = false,
+    cleanupOffPreflights = false,
   } = options ?? {};
   if (!TICK_ACTIONS.includes(action)) throw new Error(`unknown action: ${action}`);
   sanitizeBase(base);
   if (!isManagedBase(deps.config, base)) {
     throw new Error(`base ${base} does not match config.bases (${deps.config.bases})`);
   }
-  return new Tick(deps, base, action, reason, { sha, actor, triggeringActor }).run({
-    deferShadow,
-    preflightOnly,
-  });
+  const tick = new Tick(deps, base, action, reason, { sha, actor, triggeringActor });
+  return cleanupOffPreflights && action === "tick" ? tick.runOffPreflightCleanup() : tick.run();
 }
 
 /**
@@ -8655,16 +8799,13 @@ export async function runTick(deps, options) {
  * queue label, or an existing state file with something in flight, a pause to re-evaluate, a
  * stored land-status withdrawal to retry (contracts.hasQueueWork), an open stalled episode or a
  * counted run of failed ticks (one completed tick ends both). A base with preflight cleanup alone
- * is returned too. In shadow, `preflightOnly` records these bases for the deferred phase.
- * Ordinary state discovery uses open dashboard issues. Preflight cleanup also checks state
- * files for bases without an open dashboard, deferred in shadow so the ordinary requests go first.
+ * is returned too when preflight is active or off. Shadow cleanup belongs to its own job.
  * @param {TickDeps} deps
  * @returns {Promise<string[]>}
  */
-export async function discoverBases(
-  deps,
-  { preflightOnly = new Set(), knownBases = new Set(), deferPreflightDiscovery = false } = {}
-) {
+export async function discoverBases(deps, { cleanup = new Set() } = {}) {
+  const knownBases = new Set();
+  const observe = deps.config.preflight?.enabled === "shadow";
   const { gh, config, store } = deps;
   const bases = new Set();
   for (const pull of await gh.listOpenPulls()) {
@@ -8690,38 +8831,36 @@ export async function discoverBases(
         state.failedTicks !== undefined
       ) {
         bases.add(base);
-      } else if (hasPreflightCleanup(state)) {
+      } else if (!observe && hasPreflightCleanup(state, config.preflight?.enabled)) {
         bases.add(base);
-        if (config.preflight?.enabled === "shadow") preflightOnly.add(base);
+        if (config.preflight?.enabled !== true) cleanup.add(base);
       }
     } catch {
       bases.add(base); // unreadable state: visit it so the error surfaces in its own tick
     }
   }
-  if (!deferPreflightDiscovery) {
-    for (const base of await discoverPreflightCleanupBases(deps, knownBases)) {
+  if (!observe && config.preflight) {
+    for (const [base, state] of await discoverPreflightStates(deps, knownBases)) {
+      if (!hasPreflightCleanup(state, config.preflight?.enabled)) continue;
       bases.add(base);
-      if (config.preflight?.enabled === "shadow") preflightOnly.add(base);
+      if (config.preflight?.enabled !== true) cleanup.add(base);
     }
   }
   return [...bases].sort();
 }
 
-function hasPreflightCleanup(state) {
-  return (
-    Object.values(state.preflight ?? {}).some((entry) => entry?.status === "testing") ||
-    (state.abandoned ?? []).some((entry) => isPreflightId(entry?.batchId))
-  );
+function hasPreflightCleanup(state, mode) {
+  const entries =
+    mode === true
+      ? Object.values(state.preflight ?? {}).some(({ status }) => status === "testing")
+      : state.preflight !== undefined;
+  return entries || (state.abandoned ?? []).some((entry) => isPreflightId(entry?.batchId));
 }
 
-/** Cleanup can outlive both the queue label and the dashboard that advertised a base's state. */
-async function discoverPreflightCleanupBases(deps, knownBases) {
-  const { config, log } = deps;
-  const mode = config.preflight?.enabled;
-  if (mode !== true && mode !== "shadow") return [];
-  const gh = deps.preflightDeps?.gh ?? deps.gh;
-  if (!gh.listDirectory) return [];
-  const bases = [];
+/** An existing state file can outlive both its queue label and its dashboard. */
+async function discoverPreflightStates({ config, gh, log }, knownBases = new Set()) {
+  const states = new Map();
+  if (!gh.listDirectory) return states;
   try {
     const stateDir = stateFilePath("probe").split("/")[0];
     const knownFiles = new Set([...knownBases].map(stateFilePath));
@@ -8732,18 +8871,109 @@ async function discoverPreflightCleanupBases(deps, knownBases) {
       if (!file) continue;
       let state;
       try {
-        state = JSON.parse(file.content);
+        state = dropStaleParallelFields(JSON.parse(file.content)).state;
       } catch {
         continue;
       }
       const base = state?.base;
-      if (!isManagedBase(config, base) || stateFilePath(base) !== entry.path) continue;
-      if (validateState(state).length === 0 && hasPreflightCleanup(state)) bases.push(base);
+      if (
+        isManagedBase(config, base) &&
+        stateFilePath(base) === entry.path &&
+        validateState(state).length === 0
+      )
+        states.set(base, state);
     }
   } catch (error) {
+    if (config.preflight?.enabled === "shadow" && error?.rateLimited) throw error;
     log?.(`preflight: could not finish base discovery (${error.message})`);
   }
-  return bases.sort();
+  return states;
+}
+
+function preflightRun(ref, sha) {
+  const candidate = parseCandidateRef(ref);
+  const batchId = candidate?.id.slice(0, -13);
+  if (!isPreflightId(batchId) || !isSha(sha) || !candidate.id.endsWith(`-${head12(sha)}`))
+    return null;
+  return { batchId, candidateRef: ref.replace(/^refs\/heads\//, ""), candidateSha: sha };
+}
+
+export const SHADOW_PREFLIGHT_MIN_CORE_SHARE = 0.3;
+
+/** The post-tick Actions job is the only workflow caller. Its failure never fails the ordinary tick. */
+export async function runShadowPreflights(deps, { base } = {}) {
+  if (deps.config.preflight?.enabled !== "shadow") return [];
+  const { gh, config, log } = deps;
+  const results = [];
+  try {
+    const quota = await gh.coreRateLimit();
+    if (
+      !Number.isFinite(quota?.remaining) ||
+      !(quota?.limit > 0) ||
+      quota.remaining / quota.limit < SHADOW_PREFLIGHT_MIN_CORE_SHARE
+    ) {
+      log?.("preflight: skipped (core quota unavailable or below 30%)");
+      return results;
+    }
+    if (base) assertManagedBase(config, base);
+    const refsBySegment = new Map();
+    for (const { ref, sha } of await gh.listMatchingBranches(CANDIDATE_PREFIX)) {
+      const run = preflightRun(ref, sha);
+      if (!run) continue;
+      const { sanitizedBase } = parseCandidateRef(run.candidateRef);
+      if (!refsBySegment.has(sanitizedBase)) refsBySegment.set(sanitizedBase, []);
+      refsBySegment.get(sanitizedBase).push({ ref: run.candidateRef, sha });
+    }
+    const allPulls = await gh.listOpenPulls(base ? { base } : undefined);
+    const bases = new Map();
+    for (const pull of allPulls) {
+      if (!isManagedBase(config, pull.baseRef)) continue;
+      const segment = sanitizeBase(pull.baseRef);
+      if (!(pull.labels ?? []).includes(config.label) && !refsBySegment.has(segment)) continue;
+      if (!bases.has(pull.baseRef)) bases.set(pull.baseRef, []);
+      bases.get(pull.baseRef).push(pull);
+    }
+    if (base) bases.set(base, allPulls);
+    else {
+      for (const [name, state] of await discoverPreflightStates(deps, new Set(bases.keys()))) {
+        if (hasPreflightCleanup(state) || refsBySegment.has(sanitizeBase(name))) {
+          bases.set(
+            name,
+            allPulls.filter((pull) => pull.baseRef === name)
+          );
+        }
+      }
+    }
+    for (const [name, pulls] of bases) {
+      const segment = sanitizeBase(name);
+      const refs = refsBySegment.get(segment) ?? [];
+      refsBySegment.delete(segment);
+      try {
+        const result = await new Tick(deps, name, "tick").runShadowPreflights(pulls, refs);
+        results.push(result);
+        if (result.limited) return results;
+      } catch (error) {
+        if (error?.rateLimited) throw error;
+        log?.(`preflight: skipped ${name} (${error.message})`);
+      }
+    }
+    // The push can have preceded the first state save. Without a state file there is no
+    // testing entry to protect, even if the base ref itself has already been deleted.
+    if (!base) {
+      for (const [segment, refs] of refsBySegment) {
+        if (await gh.getFileContent(`state/${segment}.json`, STATE_BRANCH)) continue;
+        const tick = new Tick(deps, segment, "tick");
+        tick.shadowPhase = true;
+        for (const { ref, sha } of refs) {
+          if (await tick.cancelAbandonedRun(preflightRun(ref, sha)))
+            await tick.deletePreflightRef(ref);
+        }
+      }
+    }
+  } catch (error) {
+    log?.(`preflight: shadow phase stopped (${error.message})`);
+  }
+  return results;
 }
 
 /** @returns {{base: string|null, action: string, reason: string|null, sha?: string}} */
@@ -8804,12 +9034,19 @@ export function createTickDeps(env, overrides = {}) {
     log,
     sharedRateLimitPause: true,
   };
-  const gh = createGitHubClient(githubOptions);
+  const shadowPhase = overrides.shadowPhase === true;
+  const clientOptions = shadowPhase
+    ? {
+        ...githubOptions,
+        sharedRateLimitPause: false,
+        stopOnRateLimit: true,
+        maxRetries: 0,
+        requestTimeoutMs: 10_000,
+      }
+    : githubOptions;
+  const gh = createGitHubClient(clientOptions);
   const stateStore = (client) =>
     createStateStore({ gh: client, ...(overrides.now ? { now: overrides.now } : {}) });
-  // Shadow observes with a separate backoff budget after every base's ordinary work is done.
-  const preflightGh =
-    config.preflight?.enabled === "shadow" ? createGitHubClient(githubOptions) : null;
   const owner = config.landing.actor === "owner";
   // Explicit override (tests/sandbox) > the owner's landing identity > the bot user the workflow
   // resolved > the bot identity derived from config.appSlug.
@@ -8826,7 +9063,15 @@ export function createTickDeps(env, overrides = {}) {
   mkdirSync(repoDir, { recursive: true });
   const remoteUrl = env.OMNI_QUEUE_REMOTE_URL || `${serverUrl}/${repository}.git`;
   const gitEnv = overrides.gitEnv ?? {};
-  const gitFor = (cwd) => createGit({ cwd, token, identity, log, env: gitEnv });
+  const gitFor = (cwd) =>
+    createGit({
+      cwd,
+      token,
+      identity,
+      log,
+      env: gitEnv,
+      ...(shadowPhase ? { timeoutMs: 20_000 } : {}),
+    });
   // The owner's token, when landing as the owner or speaking as the owner: never an error here
   // (shadow runs without it, the voice falls back to the App); a live landing without it pauses
   // (Tick.landOrWouldLand).
@@ -8854,7 +9099,7 @@ export function createTickDeps(env, overrides = {}) {
     config,
     gh,
     store: stateStore(gh),
-    ...(preflightGh ? { preflightDeps: { gh: preflightGh, store: stateStore(preflightGh) } } : {}),
+    ...(shadowPhase ? { shadowSaveStore: stateStore(createGitHubClient(clientOptions)) } : {}),
     gitFor,
     landGitFor,
     landGh,
@@ -8946,13 +9191,9 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
 
   let bases;
-  const preflightOnly = new Set();
-  const knownBases = new Set();
-  const deferPreflightDiscovery = deps.config.preflight?.enabled === "shadow";
+  const cleanup = new Set();
   try {
-    bases = args.base
-      ? [args.base]
-      : await discoverBases(deps, { preflightOnly, knownBases, deferPreflightDiscovery });
+    bases = args.base ? [args.base] : await discoverBases(deps, { cleanup });
   } catch (error) {
     return fail(`base discovery failed: ${error.message}`);
   }
@@ -8961,16 +9202,9 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
   }
 
   let exitCode = 0;
-  const shadowPhases = [];
   // The tick's GitHub requests, counted by each client (github.apiCalls), one line per base.
   const apiCalls = () => sumApiCalls([deps.gh, deps.landGh, deps.voiceGh]);
   for (const base of bases) {
-    if (preflightOnly.has(base)) {
-      if (args.action !== "dry-run") {
-        shadowPhases.push(() => runTick(deps, { base, preflightOnly: true }));
-      }
-      continue;
-    }
     const callsBefore = apiCalls();
     try {
       let result = null;
@@ -8980,7 +9214,6 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
             base,
             action: args.action,
             reason: args.reason,
-            deferShadow: (observe) => shadowPhases.push(observe),
             ...(args.action === "bless"
               ? {
                   sha: args.sha,
@@ -9020,12 +9253,6 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       }
     } finally {
       log(`omni-queue ${base}: ${formatApiCalls(diffApiCalls(callsBefore, apiCalls()))}`);
-    }
-  }
-  for (const observe of shadowPhases) await observe();
-  if (deferPreflightDiscovery && !args.base && args.action !== "dry-run") {
-    for (const base of await discoverPreflightCleanupBases(deps, knownBases)) {
-      await runTick(deps, { base, preflightOnly: true });
     }
   }
   return exitCode;

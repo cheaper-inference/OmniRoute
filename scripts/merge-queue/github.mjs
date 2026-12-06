@@ -300,6 +300,7 @@ export const COMPARE_FILES_CAP = 300;
  * @property {Pull} [pull]   the PR (gh.getPull): its pinned base (baseSha), head and file count
  * @property {{files: string[], listed: number}} [manifest]  its file list
  *   (gh.listPullFileManifest), when the caller already read it; listed again otherwise
+ * @property {boolean} [stopOnRateLimit]  propagate a rate-limit refusal to a bounded caller
  * @property {boolean} [gitErrorsThrow]  a read error of gitFiles (a fetch that failed or timed
  *   out) that the PR's list cannot stand in for is thrown instead of counting as an incomplete
  *   list: the re-read before landing (Tick.revalidate), where read errors fail the tick and the
@@ -350,6 +351,7 @@ export async function readLandingFiles(gh, baseTip, headSha, fallback = null) {
     failed
   );
   if (viaGit) return { files: viaGit, why: null, via: "git diff" };
+  if (fallback.stopOnRateLimit && failed.error?.rateLimited) throw failed.error;
   const viaPull = await landingFilesFromPull(gh, fallback, headSha, compared, refused);
   if (viaPull) return { files: viaPull, why: null, via: "PR file list" };
   if (fallback.gitErrorsThrow === true && failed.error) {
@@ -399,7 +401,7 @@ async function landingFilesFromGit(gitFiles, baseTip, headSha, compared, refused
 /** Step 2 of readLandingFiles: the PR's own file list, or null (reason in refused). */
 async function landingFilesFromPull(
   gh,
-  { pull = null, manifest = null },
+  { pull = null, manifest = null, stopOnRateLimit = false },
   headSha,
   compared,
   refused
@@ -431,6 +433,7 @@ async function landingFilesFromPull(
     if (!covered) refused.push("PR file list misses a file GitHub's comparison listed");
     return covered;
   } catch (err) {
+    if (stopOnRateLimit && err?.rateLimited) throw err;
     refused.push(`PR file list failed: ${oneLine(err?.message)}`);
     return null;
   }
@@ -807,6 +810,7 @@ export function createGitHubClient(options) {
     botLogin,
     requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
     sharedRateLimitPause = false,
+    stopOnRateLimit = false,
   } = options ?? {};
   if (!token || typeof token !== "string") throw new Error("createGitHubClient: token required");
   const m = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(String(repository ?? ""));
@@ -829,6 +833,7 @@ export function createGitHubClient(options) {
    */
   let pausedUntilMs = 0;
   let rateLimitHits = 0;
+  let stopped = null;
   /** @param {number} after the pause the caller already waited out itself (its own retry) */
   async function awaitSharedPause(method, shown, retry, after) {
     if (!sharedRateLimitPause || pausedUntilMs <= after) return;
@@ -879,6 +884,7 @@ export function createGitHubClient(options) {
   }
 
   async function request(method, path, opts = {}) {
+    if (stopped) throw stopped;
     const { query, body, accept, allowStatuses = [], retryServerErrors = true } = opts;
     // retry false: one attempt, nothing retried (a network error, a 5xx, a rate limit all
     // throw); timeoutMs / signal: this request's own bound, and an abort from the caller.
@@ -930,6 +936,14 @@ export function createGitHubClient(options) {
         }
       }
       const status = res.status;
+      if (
+        stopOnRateLimit &&
+        (isRateLimited(status, res.headers, data) || res.headers.has("retry-after"))
+      ) {
+        rateLimitHits += 1;
+        stopped = markRateLimited(new GitHubError(status, method, shown, "rate limited"), true);
+        throw stopped;
+      }
       if (status < 400 || allowStatuses.includes(status)) {
         return { status, data, headers: res.headers };
       }
@@ -1055,6 +1069,12 @@ export function createGitHubClient(options) {
     /** Requests sent so far by this client, per "METHOD route" (a copy). */
     apiCalls() {
       return Object.fromEntries(calls);
+    },
+
+    /** GET /rate_limit is exempt from the core request budget. */
+    async coreRateLimit() {
+      const { data } = await request("GET", "/rate_limit", { retry: false });
+      return data?.resources?.core;
     },
 
     /** Rate-limited responses this client received so far (see awaitSharedPause). */

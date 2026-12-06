@@ -302,3 +302,60 @@ jobs:
       - name: Remove the merge-commit signing key
         if: always()
         run: rm -rf "$RUNNER_TEMP/omni-queue-signing"
+
+  preflight:
+    needs: tick
+    if: >-
+      vars.OMNI_QUEUE_ENABLED == 'true'
+      && (github.event_name != 'workflow_dispatch' || inputs.action == 'tick' || inputs.action == '')
+    runs-on: ubuntu-latest
+    environment:
+      name: omni-queue
+      deployment: false
+    timeout-minutes: 5
+    concurrency:
+      group: omni-queue-preflight
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/merge-queue
+            config/merge-queue
+      - name: Check whether shadow preflight is enabled
+        id: mode
+        run: |
+          enabled="$(jq -r '.preflight.enabled == "shadow"' config/merge-queue/config.json)"
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+      - name: Mint the omni-queue App token
+        if: steps.mode.outputs.enabled == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ secrets.OMNI_QUEUE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.OMNI_QUEUE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+          permission-checks: read
+          permission-actions: write
+          permission-pull-requests: read
+          permission-issues: read
+          permission-statuses: read
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: steps.mode.outputs.enabled == 'true'
+        with:
+          package-manager-cache: false
+          node-version: "24"
+      - name: Run shadow preflight
+        if: steps.mode.outputs.enabled == 'true'
+        env:
+          OMNI_QUEUE_TOKEN: ${{ steps.app-token.outputs.token }}
+          INPUT_BASE: ${{ inputs.base }}
+        run: |
+          args=()
+          if [ -n "${INPUT_BASE:-}" ]; then args+=(--base "$INPUT_BASE"); fi
+          node scripts/merge-queue/preflight-shadow.mjs "${args[@]}"
