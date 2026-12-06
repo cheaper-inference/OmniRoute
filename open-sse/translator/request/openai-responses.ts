@@ -1078,6 +1078,9 @@ export function openaiResponsesToOpenAIRequest(
   delete result.input;
   delete result.instructions;
   delete result.include;
+  // Codex-only Responses fields (access programs, request country) have no Chat equivalent.
+  delete result.access_programs;
+  delete result.request_country;
   if (storeEnabled && root.store !== undefined) {
     result[RESPONSES_STORE_MARKER] = root.store;
   }
