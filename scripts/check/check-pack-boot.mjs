@@ -58,9 +58,36 @@ const INSTALL_PROFILES = new Map([
   ["keytar-compatibility", ["--allow-scripts=keytar@7.9.0"]],
 ]);
 
-export function planGlobalInstall({ workDir, prefix, spec, profile, env = process.env }) {
+// On 2026-12-05, simple-git 4.2.0 arrived 2.5 minutes before its exact argv-parser 3.1.0
+// dependency, causing E404. A registry package pinned newer than the cutoff fails with ETARGET by design.
+// An unset or empty variable (what an undefined CI expression expands to) means the default.
+export function resolveMinReleaseAgeBefore({ env, now }) {
+  const key = "OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS";
+  const value = env[key] === undefined || env[key] === "" ? "2" : env[key];
+  const hours = Number(value);
+  const before = new Date(now - hours * 3_600_000);
+  if (!/^\d+$/.test(value) || Number.isNaN(before.getTime())) {
+    throw new Error(
+      `${key} must be a non-negative integer in hours within the supported date range`
+    );
+  }
+  return hours === 0 ? null : before.toISOString();
+}
+
+export function planGlobalInstall({
+  workDir,
+  prefix,
+  spec,
+  profile,
+  env = process.env,
+  now = Date.now(),
+}) {
   const flags = INSTALL_PROFILES.get(profile);
   if (!flags) throw new Error(`unknown global install profile: ${profile}`);
+  // The cutoff covers the dependencies of a local tarball only. A registry spec is the release
+  // under comparison itself (check:install-upgrade installs omniroute@<previous>), and one
+  // published inside the window, a hotfix on top of a fresh release, would be refused.
+  const before = /\.tgz$/i.test(String(spec)) ? resolveMinReleaseAgeBefore({ env, now }) : null;
   // Use an empty cwd and explicit config paths, since npm run exports config
   // inherited from the caller's checkout, user and global .npmrc files.
   const isolated = Object.fromEntries(
@@ -75,6 +102,7 @@ export function planGlobalInstall({ workDir, prefix, spec, profile, env = proces
       "--include=optional",
       "--no-audit",
       "--no-fund",
+      ...(before === null ? [] : [`--before=${before}`]),
       ...flags,
       spec,
     ],

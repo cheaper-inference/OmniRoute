@@ -44,6 +44,9 @@ export const FREE_TIER_BUDGETS: Record<string, number> = {
   septor: 1_200_000,
   meldport: 3_000_000,
   lucidity: 1_920_000,
+  synap: 1_500_000,
+  "bee-heossi": 2_000_000,
+  miapi: 80_000,
 };
 
 /**
@@ -55,6 +58,8 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   "cheapllm-shop": "avoid",
   // https://www.neosantara.xyz/en/terms (2026-12-04): the service includes the API and bars automated access.
   neosantara: "avoid",
+  // https://literouter.com/terms (2026-12-04): free and credit-based models prohibit scripted pipelines and sharing access.
+  literouter: "avoid",
   "duckduckgo-web": "avoid",
   // Section 8.2 authorizes training with client data unless the user opts out (2026-12-02).
   // https://wiki.agnes-ai.com/en/docs/terms-of-service.md

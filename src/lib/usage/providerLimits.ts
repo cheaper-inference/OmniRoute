@@ -59,7 +59,7 @@ import {
 import {
   extractAntigravityProjectIdFromPayload,
   getStoredAntigravityProjectId,
-} from "@omniroute/open-sse/services/antigravityProjectPersistence.ts";
+} from "@omniroute/open-sse/services/antigravityProjectPersist.ts";
 import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch.ts";
 import { onUsageRecorded } from "./usageEvents";
 import { getProviderLimitsDisplayMap } from "./quotaDisplay";
@@ -70,6 +70,8 @@ import {
   sanitizeUsageQuotasForProvider,
 } from "./providerLimits/quotaNormalize";
 import { getCachedLiveModelIds, refreshLiveModelIds } from "./providerLimits/liveModelIds";
+import { normalizeExcludedModelPatterns } from "@/domain/connectionModelRules";
+import { hasArgonDecision, resolveArgonEligibility } from "./providerLimits/argonOverride";
 import { syncInChunksWithSpacing } from "./providerLimits/chunkedSpacingSync";
 import { ARGON_EXCLUSION, dropLegacyGemini4Exclusion } from "./providerLimits/argonExclusions";
 import {
@@ -112,6 +114,8 @@ const PROVIDER_LIMITS_APIKEY_PROVIDERS = new Set([
   // Qoder connections are PAT-based (authType "apikey"); the usage fetcher
   // exchanges the PAT for a job token and reads openapi.qoder.sh/user/status.
   "qoder",
+  "qwenwork",
+  "qwenwork-enterprise",
   "promptql", // PromptQL playground JWT → getCreditSummary USD credits
   "pql",
   // Adobe Firefly: web-cookie / JWT stored as apikey → credits/balance
@@ -759,7 +763,7 @@ function markArgonIneligible(
 
   const stored = Array.isArray(psd.excludedModels)
     ? psd.excludedModels.filter((m): m is string => typeof m === "string")
-    : [];
+    : normalizeExcludedModelPatterns(psd.excludedModels);
   const kept = dropLegacyGemini4Exclusion(stored);
   const missing = !kept.includes(ARGON_EXCLUSION);
   if (missing || kept.length !== stored.length) {
@@ -792,11 +796,13 @@ function markArgonEligible(
   return changed;
 }
 
+/** psd.hasArgonOverride (see providerLimits/argonOverride.ts) replaces the detected value. */
 export function applyAntigravityArgonEligibilityToPsd(
   psd: Record<string, unknown>,
-  hasArgon: unknown
+  detectedHasArgon: unknown
 ): { nextPsd: Record<string, unknown>; changed: boolean } {
   const nextPsd: Record<string, unknown> = { ...psd };
+  const hasArgon = resolveArgonEligibility(psd, detectedHasArgon);
   if (typeof hasArgon !== "boolean") return { nextPsd, changed: false };
   const changed = hasArgon ? markArgonEligible(psd, nextPsd) : markArgonIneligible(psd, nextPsd);
   return { nextPsd, changed };
@@ -847,9 +853,8 @@ async function syncAntigravitySubscriptionIfNeeded(
   usage: JsonRecord
 ): Promise<ProviderConnectionLike> {
   if (connection.provider !== "antigravity" && connection.provider !== "agy") return connection;
-  if (!usage.subscriptionInfo && typeof usage.hasArgon !== "boolean") return connection;
-
   const psd = (connection.providerSpecificData || {}) as JsonRecord;
+  if (!usage.subscriptionInfo && !hasArgonDecision(psd, usage.hasArgon)) return connection;
   let nextPsd: JsonRecord = { ...psd };
   const subscriptionResult = usage.subscriptionInfo
     ? applyAntigravitySubscriptionInfoToPsd(connection, usage, psd, nextPsd)
@@ -857,12 +862,10 @@ async function syncAntigravitySubscriptionIfNeeded(
   let changed = subscriptionResult.changed;
   const nextProjectId = subscriptionResult.nextProjectId;
 
-  if (typeof usage.hasArgon === "boolean") {
-    const argonResult = applyAntigravityArgonEligibilityToPsd(nextPsd, usage.hasArgon);
-    if (argonResult.changed) {
-      nextPsd = argonResult.nextPsd;
-      changed = true;
-    }
+  const argonResult = applyAntigravityArgonEligibilityToPsd(nextPsd, usage.hasArgon);
+  if (argonResult.changed) {
+    nextPsd = argonResult.nextPsd;
+    changed = true;
   }
 
   if (!changed) return connection;

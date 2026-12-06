@@ -1307,7 +1307,7 @@
     "scaffold": "Unda kiolezo cha msingi cha programu-jalizi mpya"
   },
   "launch": {
-    "description": "Zindua Claude Code ikielekezwa kwenye OmniRoute (ya ndani au ya mbali, kwa kutumia --profile)",
+    "description": "Zindua zana ya uandishi wa msimbo kwa AI iliyoelekezwa kwenye OmniRoute: omniroute launch <tool> (Claude Code ikiwa hakuna zana iliyotajwa)",
     "token": "Tokeni ambayo kiteja cha Claude kinapaswa kutuma (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute haipatikani kwenye {port}. Iwashe kwa kutumia 'omniroute serve'.",
     "notFound": "CLI ya 'claude' haikupatikana katika PATH.",

@@ -1,0 +1,1 @@
+- **fix(oauth):** Detect Google Antigravity age restrictions and open the verification page for the affected account directly from its connection row (#19621 — thanks @bufftop25).

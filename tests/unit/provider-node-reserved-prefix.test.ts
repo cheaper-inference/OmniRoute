@@ -240,8 +240,10 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // SubQ Decisions adds one shared provider id and alias (462 -> 463).
   // DotHoosh reserves its id and the distinct alias "dh" (+2: 463 -> 465).
   // The six W06 providers also use their IDs as aliases (+6: 465 -> 471).
-  // Measured on the merged tree: RESERVED_PROVIDER_PREFIXES.size = 471.
-  assert.equal(RESERVED_PREFIX_COUNT, 471);
+  // LLMTR reserves its id and its short alias (+2: 471 -> 473).
+  // QwenWork and QwenWork Enterprise add their IDs and aliases (+4: 473 -> 477),
+  // and W09 reserves seven provider IDs (477 -> 484), measured by the prefix probe.
+  assert.equal(RESERVED_PREFIX_COUNT, 484);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }
@@ -255,6 +257,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cloudgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("cgpu"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("subq"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("llmtr"), true);
+  assert.equal(RESERVED_PROVIDER_PREFIXES.has("lt"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("opencode-server"), true);
   assert.equal(RESERVED_PROVIDER_PREFIXES.has("ocs"), true);
   for (const id of ["replicate", "cerebrium", "hetzner", "grokified"]) {
