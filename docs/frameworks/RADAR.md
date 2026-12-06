@@ -223,10 +223,19 @@ the default OmniRoute service — see
 
 ### Version floor
 
-`syncRadar()` rejects a downloaded feed whose `version` is not strictly newer than the
-currently cached version (`compareVersions()`, dotted `YYYY.MM.DD.n` comparison) —
-`{ status: "stale" }`. This prevents a compromised or misconfigured feed endpoint from
-rolling a client back to an older, differently-signed payload.
+`syncRadar()` compares the signed `version` of a downloaded catalog with the cached
+version. `compareVersions()` reads `YYYY.MM.DD.n` one numeric component at a time. A
+higher version replaces the cache. An older or equal version returns
+`{ status: "stale" }` and the cached payload stays. That keeps a compromised or
+misconfigured feed endpoint from rolling a client back to an older payload. An equal
+version served with the same tier still renews `fetchedAt`.
+
+Two compatibility cases replace the cache at or below the floor:
+
+- A catalog served as `community` replaces a cached `live` catalog, even when its
+  version is older.
+- A schema v2 catalog replaces a cached schema v1 catalog with the same version and
+  served tier.
 
 ### Two dates, and why both are kept
 
@@ -280,18 +289,86 @@ following the same non-destructive pattern as every other sync failure
 
 ---
 
+## Hosting and feed contract
+
+The official Radar host is a static site. It publishes signed JSON files and takes no
+per-request decision about their content. OmniRoute verifies the Ed25519 signature
+over the exact response bytes before it parses or caches a feed. See
+[Security model](#security-model).
+
+A feed host answers these requests. Only the catalog is required.
+
+| Request                     | What OmniRoute reads                                             |
+| --------------------------- | ---------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | The signed free-model catalog.                                   |
+| `GET /v1/referrals/latest`  | The signed referral links feed.                                  |
+| `GET /v1/promotions/latest` | The signed promotions feed.                                      |
+| `GET /v1/offers/latest`     | The signed legacy offers feed.                                   |
+| `GET /v1/intel/latest`      | The signed Intel feed.                                           |
+| `GET /health`               | The star gate status in `starGate`. This response is not signed. |
+
+The contract uses three headers.
+
+| Header                       | Direction       | Contract                                                                                  |
+| ---------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Response        | Base64 Ed25519 signature of the exact body bytes, on every signed feed.                   |
+| `x-omniroute-feed-tier`      | Response        | Compatibility label. See [Tiers](#tiers-community-and-live).                              |
+| `x-omniroute-radar-schema`   | Catalog request | OmniRoute sends `2`. The official host serves the same schema v2 file with or without it. |
+
+### Versions and publication cadence
+
+The official publisher derives the catalog `version` from the UTC minute of
+publication. The format is `YYYY.MM.DD.n`, where `n` is 100 plus the minutes elapsed
+since midnight UTC. A later minute gives a higher version, so each publication passes
+the [version floor](#version-floor) even when the catalog data did not change. The
+official host publishes at least once a day.
+
+After opt-in, OmniRoute checks the age of its caches every hour. It downloads the
+catalog, legacy offers and Intel again after 24 hours. Referrals and promotions have a
+six-hour window.
+
+### Additive catalog fields
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` and `priceReference` are optional
+additions to the catalog. If one of them fails validation, the client treats it as
+absent and still accepts the feed. `priceReference` is an object with two positive
+numbers, `yearlyUsd` and `lifetimeUsd`, and a `checkedAt` date in `YYYY-MM-DD` format.
+
+### Rows with gates
+
+The official publisher gives a catalog row that lists `gates` a `budget.kind` of
+`rate_only`, which carries no monthly allocation. When the gated quota is known, the
+row carries it separately in `gatedTokensPerMonth`, with an optional `gatedPoolId`.
+OmniRoute uses that amount only when the row has a gate other than
+`new-accounts-only`.
+
+---
+
 ## Tiers: `community` and `live`
 
-The catalog schema accepts `community` and `live`. Older feeds can still serve a
-`community` snapshot. With star enforcement active, a request to the live feed
-needs a valid pass. If the service rejects the request for lack of a valid pass,
-sync can return `star_required` and keep the existing cache.
+The static host publishes one signed file per feed. Every client that can fetch a feed
+receives the same content. The tier is a compatibility label. The host sends
+`community` with the catalog and referrals, and `live` with promotions, legacy offers
+and Intel. The catalog schema still accepts both values.
+
+With star enforcement active, a request to a star-gated feed needs a valid pass. If
+the service rejects the request for lack of a valid pass, sync can return
+`star_required` and keep the existing cache.
 
 ### How OmniRoute reads the served tier
 
-`syncRadar()` accepts `community` or `live` from the `x-omniroute-feed-tier`
-response header. If the header is missing or invalid, it uses the signed body's
-`tier` field. OmniRoute caches the resolved value and shows it in the dashboard.
+The served tier comes from the `x-omniroute-feed-tier` response header. On the
+official host, the signed catalog body says `live` and the header says `community`.
+OmniRoute trusts the header.
+
+For the catalog and referrals, `parseServedTierHeader()` accepts `community` or
+`live`. If the header is missing or invalid, the catalog reader uses the signed body's
+`tier` field and the referrals reader uses `community`. OmniRoute caches the resolved
+value and shows it in the dashboard.
+
+Promotions require `live` in the header and return `wrong_tier` for any other value.
+Legacy offers and Intel do not read the header. They store `live` once they accept
+the signed feed.
 
 ---
 
@@ -733,16 +810,20 @@ Legacy sponsor links use the catalog URL.
 
 ## How to self-host a feed
 
-A fork or self-hoster that wants full control over the catalog can run their own feed
-service without touching client code:
+A fork or self-hoster that wants full control over the catalog can publish their own
+feed without touching client code. Any static host that sets response headers per path
+can serve it.
 
-1. Serve a `GET /v1/catalog/latest` endpoint returning a JSON body that satisfies
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — top-level `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, and `totals`. Honor `x-omniroute-radar-schema: 2`; a transition-compatible server
-   should default requests without it to a separately signed v1 artifact.
-2. Sign the exact response bytes with an Ed25519 key pair and return the base64
-   signature in the `x-omniroute-feed-signature` response header.
+1. Build a JSON catalog that satisfies `RadarFeedSchema`
+   (`src/lib/radar/feedSchema.ts`) with `schemaVersion: 2`. Give each new snapshot a
+   higher `version` than the one before. See [Version floor](#version-floor).
+2. Sign the exact file bytes with an Ed25519 key pair. Serve the file at
+   `GET /v1/catalog/latest` with the base64 signature in the
+   `x-omniroute-feed-signature` response header. Publish the file and its signature
+   together, because OmniRoute rejects a body that does not match its signature. Set
+   `x-omniroute-feed-tier` to `community` as well. Without that header, OmniRoute uses
+   the `tier` field of the signed body. OmniRoute sends `x-omniroute-radar-schema: 2`
+   with the catalog request, and a static host can ignore it.
 3. Set `RADAR_FEED_URL` to the new base URL and `RADAR_FEED_PUBKEY` to the matching
    public key (base64-DER SPKI or PEM) — see the
    [env var reference](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
