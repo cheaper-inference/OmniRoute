@@ -1,0 +1,1 @@
+- **fix(codebuddy):** CodeBuddy CN requests from `stream: false` callers now ask the forced upstream stream for usage (`stream_options.include_usage`), so token and cached-token counts are no longer missing from the reply
