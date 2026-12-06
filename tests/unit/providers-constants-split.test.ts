@@ -78,7 +78,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // W06 adds six API-key providers in apikey/coverage-c1.ts (+6: 274 -> 280).
 // LLMTR adds one API-key provider in the gateways family (+1: 280 -> 281).
 // W09 adds seven API-key providers in apikey/coverage-n2.ts (281 → 288).
-const APIKEY_PROVIDER_COUNT = 288;
+// IteraCompute adds one apikey/gateways entry (+1: 288 -> 289).
+const APIKEY_PROVIDER_COUNT = 289;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
