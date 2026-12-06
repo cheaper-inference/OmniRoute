@@ -94,11 +94,13 @@ export function buildAntigravityGoTlsNative(projectRoot, opts = {}) {
     if (!goBin) {
       return { built: false, reason: "go toolchain not found on PATH" };
     }
-    run(goBin, ["build", "-trimpath", "-ldflags=-s -w", "-o", outputPath, "."], nativeDir, {
+    const args = ["build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", outputPath, "."];
+    run(goBin, args, nativeDir, {
       ...process.env,
       GOTOOLCHAIN: "local",
       GOENV: "off",
-      GOFLAGS: "",
+      GOFLAGS: "-mod=readonly",
+      GOPROXY: "off",
       GOWORK: "off",
       GOOS: goOS,
       GOARCH: goArch,

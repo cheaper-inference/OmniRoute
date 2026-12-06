@@ -105,6 +105,10 @@ test("builds Go sidecar with fixed argv array and no shell interpolation", () =>
     run: (cmd, args, cwd, env) => {
       assert.equal(outputExists, false, "old sidecar must be gone before Go starts");
       assert.equal(env.GOTOOLCHAIN, "local");
+      assert.equal(env.GOFLAGS, "-mod=readonly");
+      assert.equal(env.GOPROXY, "off");
+      assert.equal(env.GOWORK, "off");
+      assert.equal(env.CGO_ENABLED, "0");
       assert.equal(env.GOOS, "linux");
       assert.equal(env.GOARCH, "amd64");
       calls.push({ cmd, args, cwd });
@@ -118,7 +122,7 @@ test("builds Go sidecar with fixed argv array and no shell interpolation", () =>
   assert.deepEqual(calls, [
     {
       cmd: "/usr/local/go/bin/go",
-      args: ["build", "-trimpath", "-ldflags=-s -w", "-o", linuxOut, "."],
+      args: ["build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", linuxOut, "."],
       cwd: nativeDir,
     },
   ]);
