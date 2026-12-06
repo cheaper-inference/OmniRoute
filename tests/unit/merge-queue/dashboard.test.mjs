@@ -1530,3 +1530,23 @@ test("a queue whose labeled PRs all wait on a preflight is not stalled", () => {
     body
   );
 });
+
+test("Metrics: root hint counts are shown only with rootHint enabled", () => {
+  const st = state({
+    rootHintStats: {
+      since: "2026-12-10T00:00:00.000Z",
+      reds: 4,
+      hinted: 3,
+      culpritNamed: 4,
+      culpritUnnamed: 0,
+      namedLanded: 1,
+    },
+  });
+  const metrics = (rootHint) =>
+    sectionOf(render(st, { ...live, parallel: { prefixes: 3, rootHint } }), "Metrics");
+  const counts = "4 red · 3 hinted · 4 culprits named · 0 not named · 1 named landed";
+  assert.ok(metrics("shadow").includes(`Root hint (shadow) since 2026-12-10: ${counts}`));
+  assert.ok(metrics(true).includes(`Root hint since 2026-12-10: ${counts}`));
+  for (const mode of [false, undefined])
+    assert.ok(!metrics(mode).some((line) => line.startsWith("Root hint")));
+});
