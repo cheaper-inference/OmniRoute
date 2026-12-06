@@ -42,6 +42,8 @@ export const ADMIN_MUTATION_PREFIXES: readonly string[] = [
   "/api/keys",
   // Reusable policies can grant the same authority as direct key administration.
   "/api/key-templates",
+  // Per-person spend budgets and overrides: write tokens must not rewrite them.
+  "/api/budget-rules",
 ];
 
 /**

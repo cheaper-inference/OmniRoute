@@ -288,3 +288,36 @@ export function deleteOverridesForKey(apiKeyId: string): number {
   invalidateBudgetPlans();
   return changes;
 }
+
+export function getExistingKeyIds(ids: string[]): Set<string> {
+  const out = new Set<string>();
+  const db = getDbInstance();
+  for (let i = 0; i < ids.length; i += 500) {
+    const chunk = ids.slice(i, i + 500);
+    const marks = chunk.map(() => "?").join(",");
+    const rows = db
+      .prepare(`SELECT id FROM api_keys WHERE id IN (${marks})`)
+      .all(...chunk) as Array<{ id: string }>;
+    for (const r of rows) out.add(r.id);
+  }
+  return out;
+}
+
+export function groupExists(groupId: string): boolean {
+  return (
+    getDbInstance().prepare("SELECT 1 FROM key_groups WHERE id = ?").get(groupId) !== undefined
+  );
+}
+
+export function keyUsageLimitEnabled(apiKeyId: string): boolean {
+  const db = getDbInstance();
+  ensureApiKeyFallbackColumns(db as Parameters<typeof ensureApiKeyFallbackColumns>[0]);
+  const row = db
+    .prepare("SELECT usage_limit_enabled AS v FROM api_keys WHERE id = ?")
+    .get(apiKeyId) as { v: number | null } | undefined;
+  return Number(row?.v ?? 0) === 1;
+}
+
+export function runInBudgetTransaction<T>(fn: () => T): T {
+  return getDbInstance().transaction(fn)();
+}

@@ -1,0 +1,340 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-budget-routes-"));
+process.env.DATA_DIR = dataDir;
+process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
+process.env.OMNIROUTE_DISABLE_REDIS_AUTH_CACHE = "1";
+process.env.JWT_SECRET = "budget-routes-jwt-secret";
+process.env.API_KEY_SECRET = "budget-routes-api-key-secret";
+
+const core = await import("../../src/lib/db/core.ts");
+const settings = await import("../../src/lib/db/settings.ts");
+const rules = await import("../../src/lib/db/budgetRules.ts");
+const counters = await import("../../src/lib/db/budgetCounters.ts");
+const cache = await import("../../src/lib/budget/planCache.ts");
+const windows = await import("../../src/lib/budget/windows.ts");
+const { inferRequiredScope } = await import("../../src/server/authz/accessScopes.ts");
+const { makeManagementSessionRequest } = await import("../helpers/managementSession.ts");
+const rulesRoute = await import("../../src/app/api/budget-rules/rules/route.ts");
+const ruleIdRoute = await import("../../src/app/api/budget-rules/rules/[id]/route.ts");
+const peopleRoute = await import("../../src/app/api/budget-rules/people/route.ts");
+const overridesRoute = await import("../../src/app/api/budget-rules/overrides/route.ts");
+const effectiveRoute = await import("../../src/app/api/budget-rules/effective/[keyId]/route.ts");
+
+const db = () => core.getDbInstance();
+type Json = Record<string, unknown>;
+
+test.beforeEach(async () => {
+  core.resetDbInstance();
+  fs.rmSync(dataDir, { recursive: true, force: true });
+  fs.mkdirSync(dataDir, { recursive: true });
+  cache.invalidateBudgetPlans();
+  await settings.updateSettings({ requireLogin: true });
+});
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
+function addKey(id: string) {
+  db()
+    .prepare("INSERT INTO api_keys (id, name, key, created_at) VALUES (?, ?, ?, datetime('now'))")
+    .run(id, id, `sk-${id}`);
+}
+function addGroup(id: string, members: string[]) {
+  db().prepare("INSERT INTO key_groups (id, name, is_active) VALUES (?, ?, 1)").run(id, id);
+  for (const k of members) {
+    db().prepare("INSERT INTO key_group_members (key_id, group_id) VALUES (?, ?)").run(k, id);
+  }
+}
+const url = (p: string) => `http://localhost${p}`;
+const req = (p: string, method = "GET", body?: unknown) =>
+  makeManagementSessionRequest(url(p), { method, body: body as Record<string, unknown> });
+const idParams = (id: string) => ({ params: Promise.resolve({ id }) });
+async function json(res: Response): Promise<Json> {
+  return (await res.json()) as Json;
+}
+function setSpent(keyId: string, period: "daily" | "monthly" | "total", usd: number) {
+  counters.sqliteBudgetCounterStore.set(
+    {
+      subjectType: "key",
+      subjectId: keyId,
+      period,
+      windowStart: windows.windowStartMs(period, Date.now()),
+    },
+    usd
+  );
+}
+const future = () => new Date(Date.now() + 86_400_000 * 30).toISOString();
+
+test("write-scope token cannot reach mutations; unauthenticated is refused even without login", async () => {
+  assert.equal(inferRequiredScope("POST", "/api/budget-rules/overrides"), "admin");
+  assert.equal(inferRequiredScope("GET", "/api/budget-rules/people"), "read");
+  await settings.updateSettings({ requireLogin: false });
+  const anon = new Request(url("/api/budget-rules/rules"));
+  assert.ok([401, 403].includes((await rulesRoute.GET(anon)).status));
+  const anonPost = new Request(url("/api/budget-rules/overrides"), {
+    method: "POST",
+    body: "{}",
+  });
+  assert.ok([401, 403].includes((await overridesRoute.POST(anonPost)).status));
+});
+
+test("group rules: validation, create, list, patch, duplicate, delete, audit", async () => {
+  addKey("k1");
+  addGroup("g1", ["k1"]);
+  assert.equal(
+    (await rulesRoute.POST(await req("/api/budget-rules/rules", "POST", { nope: 1 }))).status,
+    400
+  );
+  assert.equal(
+    (
+      await rulesRoute.POST(
+        await req("/api/budget-rules/rules", "POST", {
+          groupId: "g1",
+          kind: "per_member",
+          period: "daily",
+          amountUsd: 0,
+        })
+      )
+    ).status,
+    400
+  );
+  assert.equal(
+    (
+      await rulesRoute.POST(
+        await req("/api/budget-rules/rules", "POST", {
+          groupId: "nope",
+          kind: "per_member",
+          period: "daily",
+          amountUsd: 5,
+        })
+      )
+    ).status,
+    404
+  );
+  const body = { groupId: "g1", kind: "per_member", period: "daily", amountUsd: 5 };
+  const created = await rulesRoute.POST(await req("/api/budget-rules/rules", "POST", body));
+  assert.equal(created.status, 201);
+  const rule = (await json(created)).rule as { id: string };
+  const dup = await rulesRoute.POST(await req("/api/budget-rules/rules", "POST", body));
+  assert.equal(dup.status, 409);
+
+  const listed = await json(await rulesRoute.GET(await req("/api/budget-rules/rules")));
+  const arr = listed.rules as Array<Json>;
+  assert.equal(arr.length, 1);
+  assert.equal(arr[0].groupName, "g1");
+  assert.equal(arr[0].memberCount, 1);
+
+  const patched = await ruleIdRoute.PATCH(
+    await req(`/api/budget-rules/rules/${rule.id}`, "PATCH", { amountUsd: 9 }),
+    idParams(rule.id)
+  );
+  assert.equal(patched.status, 200);
+  assert.equal(((await json(patched)).rule as Json).amountUsd, 9);
+  assert.equal(
+    (
+      await ruleIdRoute.PATCH(
+        await req(`/api/budget-rules/rules/${rule.id}`, "PATCH", { amountUsd: -1 }),
+        idParams(rule.id)
+      )
+    ).status,
+    400
+  );
+  assert.equal(
+    (
+      await ruleIdRoute.PATCH(
+        await req("/api/budget-rules/rules/missing", "PATCH", { amountUsd: 1 }),
+        idParams("missing")
+      )
+    ).status,
+    404
+  );
+  const audit = db()
+    .prepare("SELECT COUNT(*) AS c FROM audit_log WHERE action LIKE 'budget_rule.%'")
+    .get() as { c: number };
+  assert.ok(audit.c >= 2);
+
+  const del = await ruleIdRoute.DELETE(
+    await req(`/api/budget-rules/rules/${rule.id}`, "DELETE"),
+    idParams(rule.id)
+  );
+  assert.equal(del.status, 200);
+  assert.equal(
+    (
+      await ruleIdRoute.DELETE(
+        await req(`/api/budget-rules/rules/${rule.id}`, "DELETE"),
+        idParams(rule.id)
+      )
+    ).status,
+    404
+  );
+});
+
+test("overrides: skipped unknown keys, add stacks on group allowance, exempt, zero, past endsAt", async () => {
+  addKey("k1");
+  addKey("k2");
+  addGroup("g1", ["k1", "k2"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "g1", kind: "per_member", period: "daily", amountUsd: 10 },
+    null
+  );
+  const res = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["k1", "k2", "ghost"],
+      op: "add",
+      amountUsd: 5,
+      period: "daily",
+    })
+  );
+  assert.equal(res.status, 200);
+  const out = await json(res);
+  assert.equal(out.updated, 2);
+  assert.deepEqual(out.skipped, [{ keyId: "ghost", reason: "unknown_key" }]);
+  const eff = await json(
+    await effectiveRoute.GET(await req("/api/budget-rules/effective/k1"), {
+      params: Promise.resolve({ keyId: "k1" }),
+    })
+  );
+  const allowances = eff.allowances as Array<Json>;
+  assert.equal(allowances[0].amountUsd, 15);
+  assert.equal(allowances[0].source, "override");
+  assert.equal((eff.replaced as Array<Json>)[0].amountUsd, 10);
+
+  const exempt = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["k2"],
+      op: "exempt",
+      period: "total",
+    })
+  );
+  assert.equal(exempt.status, 200);
+  const zero = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["k1"],
+      op: "set",
+      amountUsd: 0,
+      period: "daily",
+    })
+  );
+  assert.equal(zero.status, 200);
+
+  for (const bad of [
+    { keyIds: ["k1"], op: "set", amountUsd: 1, period: "daily", endsAt: "2000-01-01T00:00:00Z" },
+    { keyIds: ["k1"], op: "set", amountUsd: 1, period: "daily", endsAt: "not-a-date" },
+    { keyIds: ["k1"], op: "set", amountUsd: -1, period: "daily" },
+    { keyIds: ["k1"], op: "set", period: "daily" },
+    { keyIds: [], op: "exempt", period: "total" },
+  ]) {
+    const r = await overridesRoute.POST(await req("/api/budget-rules/overrides", "POST", bad));
+    assert.equal(r.status, 400, JSON.stringify(bad));
+  }
+  const ok = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["k1"],
+      op: "set",
+      amountUsd: 2,
+      period: "weekly",
+      endsAt: future(),
+    })
+  );
+  assert.equal(ok.status, 200);
+  const audit = db()
+    .prepare("SELECT COUNT(*) AS c FROM audit_log WHERE action = 'budget_override.bulk'")
+    .get() as { c: number };
+  assert.ok(audit.c >= 1);
+});
+
+test("DELETE overrides removes key-scope rows only", async () => {
+  addKey("k1");
+  addGroup("g1", ["k1"]);
+  const groupRule = rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "g1", kind: "per_member", period: "daily", amountUsd: 10 },
+    null
+  );
+  const keyRule = rules.upsertBudgetRule(
+    { scopeType: "key", scopeId: "k1", kind: "per_member", period: "weekly", amountUsd: 3 },
+    null
+  );
+  assert.equal(
+    (await overridesRoute.DELETE(await req("/api/budget-rules/overrides", "DELETE", {}))).status,
+    400
+  );
+  const res = await overridesRoute.DELETE(
+    await req("/api/budget-rules/overrides", "DELETE", { ruleIds: [groupRule.id, keyRule.id] })
+  );
+  assert.equal(res.status, 200);
+  assert.equal((await json(res)).deleted, 1);
+  assert.ok(rules.getBudgetRule(groupRule.id));
+  assert.equal(rules.getBudgetRule(keyRule.id), undefined);
+});
+
+test("people: status filter, query validation, pageSize cap", async () => {
+  for (const id of ["a", "b", "c"]) addKey(id);
+  addGroup("g1", ["a", "b", "c"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "g1", kind: "per_member", period: "daily", amountUsd: 10 },
+    null
+  );
+  setSpent("a", "daily", 10);
+  setSpent("b", "daily", 8.5);
+  setSpent("c", "daily", 1);
+
+  const blocked = await json(
+    await peopleRoute.GET(await req("/api/budget-rules/people?status=blocked"))
+  );
+  assert.deepEqual(
+    (blocked.rows as Array<Json>).map((r) => r.keyId),
+    ["a"]
+  );
+  assert.equal(blocked.total, 1);
+  const near = await json(await peopleRoute.GET(await req("/api/budget-rules/people?status=near")));
+  assert.deepEqual(
+    (near.rows as Array<Json>).map((r) => r.keyId),
+    ["b"]
+  );
+  const all = await json(await peopleRoute.GET(await req("/api/budget-rules/people")));
+  assert.equal(all.total, 3);
+  assert.equal(((all.rows as Array<Json>)[0].allowance as Json).amountUsd, 10);
+
+  assert.equal(
+    (await peopleRoute.GET(await req("/api/budget-rules/people?status=bogus"))).status,
+    400
+  );
+  assert.equal(
+    (await peopleRoute.GET(await req("/api/budget-rules/people?pageSize=1000"))).status,
+    400
+  );
+  assert.equal((await peopleRoute.GET(await req("/api/budget-rules/people?page=0"))).status, 400);
+  const paged = await json(
+    await peopleRoute.GET(await req("/api/budget-rules/people?pageSize=2&page=2"))
+  );
+  assert.equal((paged.rows as Array<Json>).length, 1);
+  assert.equal(paged.total, 3);
+  const found = await json(await peopleRoute.GET(await req("/api/budget-rules/people?search=%25")));
+  assert.equal(found.total, 0);
+});
+
+test("effective: unknown key 404 and otherLimits reported", async () => {
+  addKey("k1");
+  assert.equal(
+    (
+      await effectiveRoute.GET(await req("/api/budget-rules/effective/nope"), {
+        params: Promise.resolve({ keyId: "nope" }),
+      })
+    ).status,
+    404
+  );
+  db().prepare("UPDATE api_keys SET usage_limit_enabled = 1 WHERE id = 'k1'").run();
+  const eff = await json(
+    await effectiveRoute.GET(await req("/api/budget-rules/effective/k1"), {
+      params: Promise.resolve({ keyId: "k1" }),
+    })
+  );
+  assert.deepEqual(eff.otherLimits, ["key_usage_limit"]);
+  assert.equal(eff.exempt, false);
+});
