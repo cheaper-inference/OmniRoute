@@ -58,6 +58,7 @@ import { applyModelRequestDefaults } from "../../services/modelRequestDefaults.t
 import type { ModelRequestDefaults } from "../../config/modelRequestDefaults.ts";
 import { applyModelReasoningEffort, applyModelServiceTier } from "./serviceTier.ts";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
+import { applySessionPromptCacheKey } from "./sessionPromptCacheKey.ts";
 
 type LoggerLike =
   | { debug?: (...args: unknown[]) => void; warn?: (tag: string, message: string) => void }
@@ -68,6 +69,7 @@ type CredentialsLike =
   | {
       apiKey?: unknown;
       accessToken?: unknown;
+      connectionId?: unknown;
       providerSpecificData?: Record<string, unknown> | null;
     }
   | null
@@ -404,6 +406,8 @@ type PrepareUpstreamBodyOptions = {
   rawBody?: Body;
   modelRequestDefaultsOutputLimit?: number;
   modelRequestDefaultsById?: ReadonlyMap<string, ModelRequestDefaults>;
+  /** Authenticated OmniRoute key ID, never an inbound identity hint. */
+  cachePrincipalId?: string | null;
   /** Incoming client request — read for the x-omniroute-effort header (#13448). */
   clientRawRequest?: { headers?: unknown; body?: unknown } | undefined;
   /** Opt-in relevance-based tool selection (settings.toolDisclosure); null/absent = off. */
@@ -602,6 +606,31 @@ function applyAttemptModelModifiers(opts: PrepareUpstreamBodyOptions): Body {
   return applyModelReasoningEffort(withTier, modelServiceTier.effort, targetFormat);
 }
 
+function applyPreparedSessionCacheKey(
+  bodyToSend: Body,
+  opts: PrepareUpstreamBodyOptions,
+  finalWireModel: string,
+  connectionCacheOverride: ConnectionCacheOverride | null
+): Body {
+  const { provider, targetFormat, credentials } = opts;
+  if (
+    [FORMATS.OPENAI, FORMATS.CODEX, FORMATS.OPENAI_RESPONSES].includes(targetFormat) &&
+    (provider === "codex" || provider === "openai" || provider?.startsWith("openai-compatible-")) &&
+    providerSupportsCaching(provider, undefined, connectionCacheOverride, finalWireModel) &&
+    !providerRejectsPromptCacheKey(provider, connectionCacheOverride)
+  ) {
+    return applySessionPromptCacheKey(bodyToSend, {
+      rawBody: opts.rawBody,
+      headers: opts.clientRawRequest?.headers,
+      principalId: opts.cachePrincipalId,
+      provider,
+      connectionId: credentials?.connectionId,
+      model: finalWireModel,
+    });
+  }
+  return bodyToSend;
+}
+
 export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Promise<Body> {
   const {
     modelToCall,
@@ -699,6 +728,12 @@ export async function prepareUpstreamBody(opts: PrepareUpstreamBodyOptions): Pro
     log
   );
   const connectionCacheOverride = resolveConnectionCacheOverride(credentials?.providerSpecificData);
+  bodyToSend = applyPreparedSessionCacheKey(
+    bodyToSend,
+    opts,
+    finalWireModel,
+    connectionCacheOverride
+  );
   bodyToSend = await injectPromptCacheKey(
     bodyToSend,
     provider,

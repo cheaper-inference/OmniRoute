@@ -19,6 +19,7 @@ import {
 } from "../../open-sse/executors/codex/promptCacheKey.ts";
 import { withCodexFingerprintCredentials } from "../../open-sse/config/codexIdentity.ts";
 import { buildExecutorClientHeaders } from "../../open-sse/handlers/chatCore/executorClientHeaders.ts";
+import { prepareUpstreamBody } from "../../open-sse/handlers/chatCore/upstreamBody.ts";
 
 const UUID_V4_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const WORKSPACE_ID = "f8bcab59-0000-4000-8000-000000000001";
@@ -257,6 +258,45 @@ test("buildExecutorClientHeaders preserves Anthropic metadata.user_id.session_id
   assert.equal(headers.get(CODEX_METADATA_CACHE_SESSION_HEADER), null);
   assert.equal(headers.get("thread-id"), null);
   assert.equal(headers.get("x-codex-turn-metadata"), null);
+});
+
+test("Codex keeps the authenticated key prepared from Claude's metadata-only session", async () => {
+  const sessionId = "019a0000-1111-4222-8333-123456789abc";
+  const model = "gpt-5.6-terra";
+  const rawBody = {
+    model: "claude-opus-4-6",
+    metadata: { user_id: JSON.stringify({ sessionId }) },
+    messages: [{ role: "user", content: "hello" }],
+  };
+  const clientHeaders = buildExecutorClientHeaders({}, undefined, {
+    provider: "codex",
+    body: rawBody,
+  });
+  const credentials = {
+    connectionId: "conn-21077-a",
+    providerSpecificData: { workspaceId: WORKSPACE_ID },
+  };
+  const prepared = await prepareUpstreamBody({
+    translatedBody: { input: rawBody.messages },
+    modelToCall: model,
+    provider: "codex",
+    targetFormat: "openai-responses",
+    credentials,
+    rawBody,
+    clientRawRequest: { headers: {} },
+    cachePrincipalId: "synthetic-tenant",
+  });
+
+  assert.equal(clientHeaders?.[CODEX_METADATA_CACHE_SESSION_HEADER], sessionId);
+  const { headers, body } = await captureCodexHttp({
+    model,
+    body: prepared,
+    clientHeaders: clientHeaders || undefined,
+    credentials,
+  });
+  assert.match(String(body.prompt_cache_key ?? ""), /^omni-session-[A-Za-z0-9_-]{43}$/);
+  assert.equal(body.prompt_cache_key, prepared.prompt_cache_key);
+  assert.equal(headers.get(CODEX_METADATA_CACHE_SESSION_HEADER), null);
 });
 
 test("extractClaudeMetadataSessionId rejects malformed, oversized, or account-only values", () => {
