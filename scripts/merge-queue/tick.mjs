@@ -4487,6 +4487,7 @@ class Tick {
     });
   }
 
+  /** Returns false if an elimination was canceled because the base tip changed. */
   async dequeueCulprit(
     pr,
     failures,
@@ -4496,10 +4497,22 @@ class Tick {
   ) {
     const names = failures.map((run) => run.name).join(", ") || "red candidate";
     // config.parallel.elimination: the proof that blames the PR without a run of its own.
-    const failed = elimination ? `${names}; ${elimination}` : names;
-    this.countPreflightOutcome([pr], "caught", failures);
+    const failed = elimination ? `${names}; ${elimination.evidence}` : names;
     const current = await this.gh.getPull(pr.n);
-    if (current.state === "open" && current.headSha !== pr.head) {
+    const headMoved = current.state === "open" && current.headSha !== pr.head;
+    // The head read can outlive the proof's tip. Recheck it before the live label write.
+    if (elimination && !headMoved && !this.shadow && !this.dryRun) {
+      const tip = await this.gh.getBranchSha(this.base);
+      if (tip !== elimination.tip) {
+        this.note(
+          `#${pr.n}: no culprit by elimination (base tip moved from ${head12(elimination.tip)} ` +
+            `to ${tip ? head12(tip) : "(missing)"} before label removal): continuing on the ordinary bisection path`
+        );
+        return false;
+      }
+    }
+    this.countPreflightOutcome([pr], "caught", failures);
+    if (headMoved) {
       // A newer head was pushed (and maybe re-approved) after this candidate: the label now
       // belongs to that head, so it stays and the normal eligibility rules decide about it.
       this.s.counters.culprits += 1;
@@ -4551,7 +4564,7 @@ class Tick {
         `- Head: \`${pr.head}\``,
         `- Candidate: \`${candidateSha}\` (batch \`${batchId}\`) — ${this.checksUrl(candidateSha)}`,
         hangLine,
-        elimination ? `- Found ${elimination}.` : null,
+        elimination ? `- Found ${elimination.evidence}.` : null,
         "- Failed checks:",
         ...lines,
         "",
@@ -4714,12 +4727,12 @@ class Tick {
     }
     const tip = onto?.sha ?? (await this.gh.getBranchSha(this.base));
     if (!bisectModule.eliminates(proof, pr, tip)) {
-      const order = bisectModule.eliminationChainHolds(proof, pr, tip)
-        ? ", green landings followed by the remaining PR are in a different order than the red set"
-        : "";
+      const reason = bisectModule.eliminationChainHolds(proof, pr, tip)
+        ? ", green landings followed by the remaining PR are in a different order than the red set): continuing on the ordinary bisection path"
+        : "): composed alone";
       this.note(
         `#${pr.n}: no culprit by elimination (${proof.batchId} red on ${head12(proof.baseSha)}, ` +
-          `tip now ${head12(tip)}${order}): composed alone`
+          `tip now ${head12(tip)}${reason}`
       );
       return undefined;
     }
@@ -4734,7 +4747,10 @@ class Tick {
     const evidence =
       `by elimination: ${red}, deterministic (${checkNames(proof.checks)}); ${rest}; ` +
       `#${pr.n} on ${head12(tip)} rebuilds that set, no run of its own`;
-    await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, { elimination: evidence });
+    const outcome = await this.dequeueCulprit(pr, failures, proof.sha, proof.batchId, {
+      elimination: { tip: proof.tip, evidence },
+    });
+    if (outcome === false) return undefined;
     const advanced = this.m.bisect.advanceBisection(withoutKnownRed(bisect), "red");
     return advanced.bisect
       ? { ...bisectModule.withoutRedProof(advanced.bisect), steps: bisect.steps }
