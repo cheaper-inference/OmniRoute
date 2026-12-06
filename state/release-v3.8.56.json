@@ -2,109 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b8",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b8-7c695bab2bb6",
-    "candidateSha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
-    "baseSha": "47fab007274ac7e946e7b0a45e8ba442f54b4d47",
-    "treeSha": "79b219906700384e3208b220253a4ae32a390b71",
-    "prs": [
-      {
-        "n": 22217,
-        "head": "5aefb799044d718309431943e9827fafabc93169",
-        "title": "fix(translator): reject a file_id-only input_image on the Chat downgrade",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:24:05Z"
-      },
-      {
-        "n": 22220,
-        "head": "cabb6ac493b918738936c48b30e6ff912a5ebe7e",
-        "title": "fix(dashboard): ignore stale conversation transcript requests",
-        "author": "fabioKoruja00",
-        "labeledAt": "2026-12-06T01:24:09Z"
-      },
-      {
-        "n": 22225,
-        "head": "ac000ac95bbe81c9685cba285408b43a09a6531e",
-        "title": "fix(translator): label Responses-to-chat chunks with the request model when the upstream names none",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:24:13Z"
-      },
-      {
-        "n": 22232,
-        "head": "9bc0c58c9bb2a0c7d310e6b52614c38d76dd3ea5",
-        "title": "fix(routing): do not retry a local resource-pressure 503 in the transient backend retry",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:24:17Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T01:35:54.205Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "4d428dbfd74872e3d76f6dfeaf2716666641a9b1",
-    "chainPrs": [
-      {
-        "n": 22235,
-        "head": "93b83ab83c2fcaa5a9078c6d233ed6d78dd503df",
-        "title": "docs(radar): document the static signed host and the feed contract",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T00:57:39Z"
-      },
-      {
-        "n": 22255,
-        "head": "e7e0ff8357db999b5e20791871a6aacdc4bf80db",
-        "title": "fix(usage): price the claude-*-5.5 models on Cheaper Inference (KEA-9953)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T00:57:43Z"
-      },
-      {
-        "n": 22209,
-        "head": "b0b35d14fa753af906eef4f4012e7d19cdcd8dcd",
-        "title": "fix(dashboard): refresh API keys after saves",
-        "author": "KiaroSama",
-        "labeledAt": "2026-12-06T01:23:40Z"
-      },
-      {
-        "n": 22213,
-        "head": "a735e194b03b3e6b632f6e63a03a04b8671925e2",
-        "title": "fix(executors): scope a learned max_tokens ceiling to its connection",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:23:44Z"
-      },
-      {
-        "n": 22229,
-        "head": "379aedc6188b109dc065a7207b4c1576b2e902b6",
-        "title": "fix(providers): pass the TinyCMS wasm module to the init function as an object",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:23:49Z"
-      },
-      {
-        "n": 22202,
-        "head": "aaedbc773e44ed419e1b9775023b30b25ba5e1b2",
-        "title": "fix(providers): refuse non-storage-state chatgpt-web credentials in bulk web-session import",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:23:53Z"
-      },
-      {
-        "n": 22204,
-        "head": "fe1efa1b783258406c20343c1e2be57ce802b356",
-        "title": "fix(chatgpt-web): reject a single user message over the prompt budget",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:23:58Z"
-      },
-      {
-        "n": 22216,
-        "head": "926f937fb07a87c924b5e5d35d1666e1352f8654",
-        "title": "fix(chat): tag the non-streaming empty-content 502 with code empty_content",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-06T01:24:01Z"
-      }
-    ],
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
+      "ref": "omni-queue/release-v3.8.56/b8-7c695bab2bb6",
+      "status": "green",
+      "startedAt": "2026-12-06T01:35:54.205Z",
+      "signatures": []
+    },
     {
       "baseSha": "47fab007274ac7e946e7b0a45e8ba442f54b4d47",
       "ref": "omni-queue/release-v3.8.56/b7-47fab007274a",
@@ -161,8 +67,8 @@
   "counters": {
     "batchSeq": 8,
     "ciRuns": 8,
-    "landedPrs": 14,
-    "landedBatches": 7,
+    "landedPrs": 18,
+    "landedBatches": 8,
     "redBatches": 1,
     "bisections": 0,
     "culprits": 0
@@ -607,13 +513,35 @@
       ],
       "sha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47595687111"
+    },
+    {
+      "at": "2026-12-06T01:57:49.322Z",
+      "type": "land-blessed",
+      "batchId": "b8",
+      "prs": [
+        22217,
+        22220,
+        22225,
+        22232
+      ],
+      "sha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47595687111"
+    },
+    {
+      "at": "2026-12-06T01:57:53.242Z",
+      "type": "landed",
+      "batchId": "b8",
+      "prs": [
+        22217,
+        22220,
+        22225,
+        22232
+      ],
+      "sha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47595687111"
     }
   ],
-  "updatedAt": "2026-12-06T01:57:47.356Z",
-  "lastFullReadAt": "2026-12-06T01:53:04.090Z",
-  "batchWindow": 7,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T01:57:47.355Z"
-  }
+  "updatedAt": "2026-12-06T01:58:08.629Z",
+  "batchWindow": 7
 }
