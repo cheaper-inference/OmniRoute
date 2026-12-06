@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -278,5 +279,16 @@ func TestProxyConfigurationErrorDoesNotEchoCredentials(t *testing.T) {
 	}
 	if payload.Code != "ERR_PROXY_CONFIG" || payload.Message != "Invalid proxy configuration" {
 		t.Fatalf("unexpected proxy error code or message")
+	}
+}
+
+func TestClassifyBridgeErrorDistinguishesTLSCertificateVerification(t *testing.T) {
+	certErr := &tls.CertificateVerificationError{Err: errors.New("untrusted fixture certificate")}
+	wrapped := &url.Error{Op: "Post", URL: "https://example.test", Err: certErr}
+	if got := classifyBridgeError(wrapped).Code; got != "ERR_TLS_CERT" {
+		t.Errorf("certificate verification error = %q, want ERR_TLS_CERT", got)
+	}
+	if got := classifyBridgeError(errors.New("remote error: tls: internal error")).Code; got != "ERR_NETWORK" {
+		t.Errorf("TLS alert = %q, want ERR_NETWORK", got)
 	}
 }

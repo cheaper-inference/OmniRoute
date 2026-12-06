@@ -14,6 +14,7 @@ import {
 } from "../../open-sse/utils/antigravityGoFetch.ts";
 import {
   AntigravityGoBridgeError,
+  publishAntigravityGoBridgeEndpoint,
   setAntigravityGoBridgeForTest,
   type AntigravityGoBridgeLike,
   type AntigravityGoTargetMeta,
@@ -376,6 +377,47 @@ test("preserves connectGuard errors, redirect errors, pre-send fallback, and non
     );
     assert.equal(fallbackCalled, false);
   });
+});
+
+test("does not replay a POST after the loopback bridge reads its body and resets", async (t) => {
+  let receivedBody = "";
+  const server = http.createServer((req) => {
+    req.setEncoding("utf8");
+    req.on("data", (chunk) => {
+      receivedBody += chunk;
+    });
+    req.on("end", () => req.socket.destroy());
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  t.after(publishAntigravityGoBridgeEndpoint({ port: address.port, token: "fixture-token" }));
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  let fallbackCalls = 0;
+  const cliFetch = createAntigravityCliFetch("cli", {
+    provider: "antigravity",
+    fallbackFetch: async () => {
+      fallbackCalls++;
+      return new Response("fallback");
+    },
+  });
+  await withGoTlsFlag(true, async () => {
+    await assert.rejects(
+      () =>
+        cliFetch("https://example.test/attempt", {
+          method: "POST",
+          body: '{"fixture":true}',
+          signal: AbortSignal.timeout(5000),
+        }),
+      { code: "ECONNRESET", message: /not safe to replay/ }
+    );
+  });
+  assert.equal(receivedBody, '{"fixture":true}');
+  assert.equal(fallbackCalls, 0);
 });
 
 test("real Go sidecar binary end-to-end: gzip auto-decode, headers, SSE streaming, and AbortSignal", async (t) => {

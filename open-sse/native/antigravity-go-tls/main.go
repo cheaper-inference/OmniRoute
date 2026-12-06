@@ -178,6 +178,10 @@ func classifyBridgeError(err error) bridgeErrorPayload {
 	if errors.As(err, &netErr) && netErr.Timeout() {
 		return bridgeErrorPayload{Code: "ETIMEDOUT", Message: "Request timed out"}
 	}
+	var certErr *tls.CertificateVerificationError
+	if errors.As(err, &certErr) {
+		return bridgeErrorPayload{Code: "ERR_TLS_CERT", Message: "TLS certificate verification failed"}
+	}
 	msg := err.Error()
 	lower := strings.ToLower(msg)
 	switch {
@@ -187,8 +191,6 @@ func classifyBridgeError(err error) bridgeErrorPayload {
 		return bridgeErrorPayload{Code: "ENOTFOUND", Message: "Host could not be resolved"}
 	case strings.Contains(lower, "connection reset"):
 		return bridgeErrorPayload{Code: "ECONNRESET", Message: "Connection reset"}
-	case strings.Contains(lower, "x509:") || strings.Contains(lower, "tls:"):
-		return bridgeErrorPayload{Code: "ERR_TLS_CERT", Message: "TLS connection failed"}
 	case strings.Contains(lower, "redirect_disallowed"):
 		return bridgeErrorPayload{Code: "ERR_REDIRECT_DISALLOWED", Message: "Redirect disallowed"}
 	default:

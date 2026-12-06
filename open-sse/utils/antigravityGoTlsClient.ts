@@ -95,6 +95,15 @@ function createAbortError(signal?: AbortSignal | null): unknown {
   return new DOMException("The operation was aborted.", "AbortError");
 }
 
+function bridgeIoError(err: Error, isPreSend = false): AntigravityGoBridgeError {
+  const code = (err as NodeJS.ErrnoException).code || "ERR_BRIDGE_IO";
+  return new AntigravityGoBridgeError("Antigravity Go TLS bridge connection failed", {
+    code,
+    isPreSend,
+    isBridgeUnavailable: isPreSend && (code === "ECONNREFUSED" || code === "ECONNRESET"),
+  });
+}
+
 function parseErrorPayload(raw: string): { code: string; message: string } {
   try {
     const parsed = JSON.parse(raw) as { code?: unknown; message?: unknown };
@@ -140,6 +149,8 @@ function requestBridgeHandle(
 
   return new Promise<Response>((resolveResponse, rejectResponse) => {
     let headSettled = false;
+    let requestFinished = false;
+    let responseReceived = false;
     const reqHeaders: Record<string, string> = {
       "X-Bridge-Token": handle.token,
       "X-Target-Meta": toAsciiJson(meta),
@@ -176,22 +187,19 @@ function requestBridgeHandle(
       rejectResponse(err);
     };
 
+    req.once("finish", () => {
+      requestFinished = true;
+    });
     req.on("error", (err) => {
       if (signal?.aborted) {
         failBeforeHeaders(createAbortError(signal));
         return;
       }
-      const code = (err as NodeJS.ErrnoException).code || "ERR_BRIDGE_IO";
-      failBeforeHeaders(
-        new AntigravityGoBridgeError(err.message, {
-          code,
-          isPreSend: true,
-          isBridgeUnavailable: code === "ECONNREFUSED" || code === "ECONNRESET",
-        })
-      );
+      failBeforeHeaders(bridgeIoError(err, !requestFinished && !responseReceived));
     });
 
     req.on("response", (res) => {
+      responseReceived = true;
       if (res.statusCode !== 200) {
         const chunks: Buffer[] = [];
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -204,14 +212,7 @@ function requestBridgeHandle(
             })
           );
         });
-        res.on("error", (err) => {
-          failBeforeHeaders(
-            new AntigravityGoBridgeError(err.message, {
-              code: (err as NodeJS.ErrnoException).code || "ERR_BRIDGE_IO",
-              isPreSend: true,
-            })
-          );
-        });
+        res.on("error", (err) => failBeforeHeaders(bridgeIoError(err)));
         return;
       }
 
@@ -229,7 +230,6 @@ function requestBridgeHandle(
         failBeforeHeaders(
           new AntigravityGoBridgeError("Go TLS bridge ended before response metadata", {
             code: "ECONNRESET",
-            isPreSend: true,
           })
         );
       };
@@ -238,18 +238,12 @@ function requestBridgeHandle(
         failBeforeHeaders(
           new AntigravityGoBridgeError("Go TLS bridge closed before response metadata", {
             code: "ECONNRESET",
-            isPreSend: true,
           })
         );
       };
       const onEarlyError = (err: Error) => {
         detachHeadListeners();
-        failBeforeHeaders(
-          new AntigravityGoBridgeError(err.message, {
-            code: (err as NodeJS.ErrnoException).code || "ERR_BRIDGE_IO",
-            isPreSend: true,
-          })
-        );
+        failBeforeHeaders(bridgeIoError(err));
       };
 
       const onMetaChunk = (chunk: Buffer) => {
