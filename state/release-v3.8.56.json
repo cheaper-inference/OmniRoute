@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b12",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b12-3f3bb5cf68ea",
+    "candidateSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
+    "baseSha": "5f1a0d1a81a0a398b2f5dae311677fdfd6968827",
+    "treeSha": "67c1c5fb2d0439fed4a1a77462b53cfbc50fdac6",
+    "prs": [
+      {
+        "n": 22186,
+        "head": "ef3de76204877c571710774e6923d7be8094ff98",
+        "title": "refactor(radar): share the feed base URL helper and trim slashes without a regex",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T06:47:20Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T06:54:36.525Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "5f1a0d1a81a0a398b2f5dae311677fdfd6968827",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 11,
-    "ciRuns": 11,
+    "batchSeq": 12,
+    "ciRuns": 12,
     "landedPrs": 22,
     "landedBatches": 11,
     "redBatches": 1,
@@ -700,8 +720,24 @@
       ],
       "sha": "5f1a0d1a81a0a398b2f5dae311677fdfd6968827",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47616153296"
+    },
+    {
+      "at": "2026-12-06T06:54:40.607Z",
+      "type": "batch-started",
+      "batchId": "b12",
+      "prs": [
+        22186
+      ],
+      "sha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
+      "detail": "1 PR(s) on 5f1a0d1a81a0; window 7",
+      "labeledAt": {
+        "22186": "2026-12-06T06:47:20Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47620194766"
     }
   ],
-  "updatedAt": "2026-12-06T06:05:56.016Z",
+  "updatedAt": "2026-12-06T06:54:42.272Z",
   "batchWindow": 7
 }
