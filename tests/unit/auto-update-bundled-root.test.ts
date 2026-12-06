@@ -9,6 +9,11 @@ import { buildSync } from "esbuild";
 
 const updater = fileURLToPath(new URL("../../src/lib/system/autoUpdate.ts", import.meta.url));
 
+function virtualCompiledDir(root: string): string {
+  // Model a bundler path unrelated to the fixture's real filesystem ancestry.
+  return path.join(path.parse(root).root, path.basename(root) + "-virtual", "src", "lib");
+}
+
 function updateFixture(entryDir: string, compiledDir: string, entryName = "server-ws.cjs"): string {
   mkdirSync(entryDir, { recursive: true });
   buildSync({
@@ -66,7 +71,7 @@ test("bundled updater ignores unrelated Git metadata in its fallback home", asyn
   mkdirSync(dotfilesHome);
   execFileSync("git", ["init", "--quiet", "--template=", dotfilesHome]);
 
-  const compiledDir = path.join(root, "virtual", "src", "lib");
+  const compiledDir = virtualCompiledDir(root);
   const packageDir = path.join(dotfilesHome, "node_modules", "omniroute");
   const entry = updateFixture(path.join(packageDir, "dist"), compiledDir);
   writeFileSync(path.join(packageDir, "package.json"), JSON.stringify({ name: "omniroute" }));
@@ -101,6 +106,21 @@ test("bundled updater ignores unrelated Git metadata in its fallback home", asyn
       "docker-trigger"
     );
   });
+});
+
+test("bundled npm packages with empty Git metadata still use npm", (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "auto-update-empty-git-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const packageDir = path.join(root, "node_modules", "omniroute");
+  const entry = updateFixture(path.join(packageDir, "dist"), virtualCompiledDir(root));
+  writeFileSync(path.join(packageDir, "package.json"), JSON.stringify({ name: "omniroute" }));
+  mkdirSync(path.join(packageDir, ".git"));
+
+  const result = runFixture(entry, root, ["host", "launch"]);
+  assert.equal(result.channel, "npm");
+  assert.equal(result.supported, true);
+  assert.ok(result.script);
+  assert.match(result.script, /npm install -g omniroute@3\.8\.56/);
 });
 
 test("the updater still recognizes a source checkout and a linked Git worktree", (t) => {
@@ -138,6 +158,17 @@ test("the updater still recognizes a source checkout and a linked Git worktree",
     assert.equal(result.channel, "source", source);
     assert.equal(result.supported, true, source);
     assert.equal(result.root, source);
+
+    writeFileSync(path.join(source, "package.json"), JSON.stringify({ name: "omniroute" }));
+    const bundledEntry = updateFixture(
+      path.join(source, "scripts", "dev"),
+      virtualCompiledDir(root),
+      "run-next.mjs"
+    );
+    const bundled = runFixture(bundledEntry, root, ["host"]);
+    assert.equal(bundled.channel, "source", source);
+    assert.equal(bundled.supported, true, source);
+    assert.equal(bundled.root, source);
   }
 });
 
@@ -151,7 +182,7 @@ test("a bundled npm start from a real source checkout uses that checkout, not HO
   // npm start executes scripts/dev/run-next.mjs from the source checkout.
   const entry = updateFixture(
     path.join(checkout, "scripts", "dev"),
-    path.join(root, "virtual", "src", "lib"),
+    virtualCompiledDir(root),
     "run-next.mjs"
   );
   for (const home of [checkout, root]) {

@@ -1,4 +1,4 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, existsSync, readFileSync } from "node:fs";
 import { access } from "node:fs/promises";
 import path from "node:path";
@@ -56,15 +56,29 @@ export function resolveProjectRoot(
   return fallback;
 }
 
+function hasUsableGitMetadata(root: string): boolean {
+  const marker = path.join(root, ".git");
+  if (!existsSync(marker)) return false;
+  try {
+    // Git validates both its metadata directory and a linked-worktree gitfile.
+    execFileSync("git", ["rev-parse", "--resolve-git-dir", marker], {
+      cwd: root,
+      stdio: "ignore",
+      timeout: 2_000,
+      windowsHide: true,
+    });
+    return true;
+  } catch {
+    // Invalid Git metadata or unavailable Git cannot provide a usable source checkout.
+    return false;
+  }
+}
+
 function resolveEntryCheckoutRoot(): string {
   for (const entry of [process.argv[1], process.env.pm_exec_path]) {
     if (!entry || !path.isAbsolute(entry) || !existsSync(entry)) continue;
     const root = resolveProjectRoot("", path.dirname(entry));
-    if (
-      root &&
-      readProjectPackageName(root) === "omniroute" &&
-      existsSync(path.join(root, ".git"))
-    ) {
+    if (root && readProjectPackageName(root) === "omniroute" && hasUsableGitMetadata(root)) {
       return root;
     }
   }
