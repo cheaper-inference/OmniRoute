@@ -312,7 +312,8 @@ test("public free-token figures after the re-audit", () => {
   // W06 adds 3M from Meldport and an estimated 1.92M from Lucidity.
   assert.equal(pub.steadyRecurringTokens, 111_256_000);
   // E2 removes 63.5M from first-month signup pools; Scaleway moves behind a payment method.
-  assert.equal(pub.firstMonthRealisticTokens, 111_256_000);
+  // W08 adds 100M for Dahl and up to 30M for Regolo.
+  assert.equal(pub.firstMonthRealisticTokens, 241_256_000);
   assert.equal(pub.gatedRecurringTokens, 6_600_000);
   // Nara and the Telegram boost total 225M. Navy adds a Discord-gated 4.5M.
   assert.equal(pub.socialGatedRecurringTokens, 229_500_000);
@@ -363,9 +364,12 @@ test("catalog counts after the re-audit", () => {
   // W05b: 49 → 48 offers. Liquid leaves and SparkDesk becomes an API-key offer
   // (API-key 44 → 45, keyless 4 → 2).
   // W06 adds two API-key offers with catalog rows.
-  assert.equal(c.providersWithFreeOffer.total, 50);
+  // W07 adds four uncapped API-key offers.
+  // W08 adds two uncapped and two signup-credit API-key offers.
+  // W08z adds the uncapped Z.AI API-key offer.
+  assert.equal(c.providersWithFreeOffer.total, 59);
   assert.deepEqual(c.providersWithFreeOffer.byAccess, {
-    "api-key": 47,
+    "api-key": 56,
     keyless: 2,
     "tool-account": 1,
     "web-chat": 0,
@@ -377,8 +381,28 @@ test("catalog counts after the re-audit", () => {
   // W05 removes a net 44 counted rows representing 38 unique model IDs.
   // W05b: 287 → 282 counted access rows and 259 → 256 unique model IDs.
   // W06 adds 14 counted access rows, including six previously uncounted model IDs.
-  assert.equal(c.accessRows, 296);
-  assert.equal(c.freeModels, 262);
+  // W07 adds eight access rows and seven unique model IDs.
+  // W08 adds nine access rows and eight unique model IDs.
+  // W08z adds three access rows and one unique model ID.
+  assert.equal(c.accessRows, 316);
+  assert.equal(c.freeModels, 278);
+});
+
+test("Z.AI lists three uncapped Flash models in one pool without a token allowance", () => {
+  const flash = rows("zai");
+  assert.deepEqual(flash.map((row) => row.modelId).sort(), [
+    "glm-4.5-flash",
+    "glm-4.6v-flash",
+    "glm-4.7-flash",
+  ]);
+  for (const row of flash) {
+    assert.equal(row.freeType, "recurring-uncapped");
+    assert.equal(row.poolKey, "zai-flash-free");
+    assert.equal(row.tos, "caution");
+    assert.equal(row.trainsOnPrompts, true);
+    assert.equal(row.monthlyTokens, 0);
+    assert.equal(row.creditTokens, 0);
+  }
 });
 
 // --- Retired pools and their ledger --------------------------------------------------------
@@ -535,7 +559,7 @@ test("every free row with a quota carries dated evidence that matches its econom
   // Require evidence for every live row covered by these wave expectations.
   const added = new Set(
     Object.entries(PROVIDER_EXPECTATIONS).flatMap(([provider, { live, lastWave }]) =>
-      ["E1c", "W03c", "N1", "W05b", "C1"].includes(lastWave)
+      ["E1c", "W03c", "N1", "W05b", "C1", "E4a", "E4b"].includes(lastWave)
         ? live.map(({ modelId }) => key({ provider, modelId }))
         : []
     )
@@ -619,6 +643,7 @@ test("the xKiro Telegram bonus is a social boost, never a deposit boost", () => 
 
 test("the catalog is curated as of the re-audit day and states where retired quotas go", () => {
   // 2026-12-03 → 2026-12-04: W05b reopens the sources for the stale rows.
+  // W07 and W08 verify their offers on the same day.
   assert.equal(FREE_CATALOG_CURATED_AT, "2026-12-04");
   const src = readFileSync(
     new URL("../../open-sse/config/freeModelCatalog.data.ts", import.meta.url),

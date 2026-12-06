@@ -1307,7 +1307,7 @@
     "scaffold": "יצירת שלד בסיסי לתוסף חדש"
   },
   "launch": {
-    "description": "הפעלת Claude Code כשהוא מופנה אל OmniRoute (מקומי או מרוחק, עם --profile)",
+    "description": "הפעילו כלי תכנות מבוסס AI שמופנה אל OmniRoute: omniroute launch <tool> (Claude Code כאשר לא מצוין כלי)",
     "token": "האסימון שעל לקוח Claude לשלוח (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute אינו נגיש ביציאה {port}. הפעילו אותו באמצעות 'omniroute serve'.",
     "notFound": "כלי שורת הפקודה 'claude' לא נמצא ב-PATH.",

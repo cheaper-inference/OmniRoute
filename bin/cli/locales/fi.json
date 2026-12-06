@@ -1307,7 +1307,7 @@
     "scaffold": "Luo uuden liitännäisen perusrakenne"
   },
   "launch": {
-    "description": "Käynnistä Claude Code OmniRouteen yhdistettynä (paikallinen tai etäyhteys, --profile-valinnalla)",
+    "description": "Käynnistä OmniRouteen kohdistettu tekoälykoodaustyökalu: omniroute launch <tool> (Claude Code, kun työkalua ei ole määritetty)",
     "token": "Tunnus, joka Claude-asiakasohjelman tulee lähettää (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute ei ole tavoitettavissa portissa {port}. Käynnistä se komennolla 'omniroute serve'.",
     "notFound": "'claude'-CLI:tä ei löytynyt PATH-ympäristömuuttujasta.",

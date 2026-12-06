@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 58 provider rows, 23 public pools and matching signup credits", async () => {
+test("the live catalog publishes 67 provider rows, 23 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -252,7 +252,10 @@ test("the live catalog publishes 58 provider rows, 23 public pools and matching 
   const tildeRows = rows.filter(({ realTokensPerMonth }) => realTokensPerMonth.startsWith("~"));
   // W05b: 57 → 56 provider rows after Liquid leaves the free-model table.
   // W06: 56 → 58 provider rows and 21 → 23 public pools.
-  assert.equal(rows.length, 58);
+  // W07: 58 → 62 provider rows. Uncapped access adds no public pool.
+  // W08: 62 → 66 provider rows. Signup credits add no recurring pool.
+  // W08z: 66 → 67 provider rows. Z.AI adds no public pool.
+  assert.equal(rows.length, 67);
   assert.equal(budget.pools.length, 23);
   assert.equal(tildeRows.length, 23);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
@@ -261,6 +264,8 @@ test("the live catalog publishes 58 provider rows, 23 public pools and matching 
   assert.equal(byId.has("uncloseai"), false);
   assert.equal(byId.has("api-airforce"), false);
   assert.equal(byId.get("aion")?.realTokensPerMonth, "behind a card check");
+  assert.equal(byId.get("dahl")?.firstMonthCredit, "100M");
+  assert.equal(byId.get("regolo")?.firstMonthCredit, "30M");
   assert.ok(rows.length > budget.pools.length);
   assert.deepEqual(new Set(tildeRows.map(({ provider }) => provider)), poolIds);
   for (const row of rows) {
@@ -297,9 +302,9 @@ test("the live table differs from the hand-maintained table only in the recorded
     );
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
-  // #21989 replaced the hand-maintained table with the generated one (56 rows).
-  // W06 adds two rows on top of it.
-  assert.equal(oldRows.size, 56);
+  // The derived refresh wrote the generated table with the W06 rows (58 rows).
+  // W07 adds four rows, W08 adds four more and W08z adds Z.AI.
+  assert.equal(oldRows.size, 58);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
@@ -309,8 +314,15 @@ test("the live table differs from the hand-maintained table only in the recorded
     })
   );
   assert.deepEqual(differences, {
-    meldport: { before: undefined, after: ["recurring", "~3M", "—", "caution", "6"] },
-    lucidity: { before: undefined, after: ["recurring", "~1.9M", "—", "caution", "8"] },
+    anyapi: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
+    empiriolabs: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
+    "llm-kiwi": { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
+    mixlayer: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
+    opper: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "4"] },
+    typhoon: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
+    zai: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "3"] },
+    dahl: { before: undefined, after: ["signup credit", "—", "100M", "caution", "3"] },
+    regolo: { before: undefined, after: ["signup credit", "—", "30M", "ok", "1"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(

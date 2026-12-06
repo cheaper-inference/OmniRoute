@@ -146,7 +146,122 @@ const lucidity = daily(
   { trainsOnPrompts: true, lastWave: "C1" }
 );
 
+function e4a(
+  models: string[],
+  poolKey: string,
+  tos: WaveRowExpectation["tos"],
+  freeNote: RegExp
+): ProviderExpectation {
+  return {
+    ...e2({
+      live: models.map((modelId) => ({
+        modelId,
+        monthlyTokens: 0,
+        freeType: "recurring-uncapped",
+        poolKey,
+        tos,
+      })),
+      hasFree: models.length > 0,
+      freeNote,
+    }),
+    lastWave: "E4a",
+  };
+}
+
+function e4b(live: WaveRowExpectation[], freeNote: RegExp, signupTokens = 0): ProviderExpectation {
+  const expectation = e2({
+    live,
+    hasFree: live.length > 0,
+    freeNote,
+    ...(signupTokens > 0 ? { unit: "tokens" } : {}),
+  });
+  return {
+    ...expectation,
+    contribution: { ...expectation.contribution, firstMonth: signupTokens },
+    lastWave: "E4b",
+  };
+}
+
+function uncapped(
+  modelIds: string[],
+  poolKey: string,
+  tos: WaveRowExpectation["tos"],
+  trainsOnPrompts?: true
+): WaveRowExpectation[] {
+  return modelIds.map((modelId) => ({
+    modelId,
+    monthlyTokens: 0,
+    freeType: "recurring-uncapped",
+    poolKey,
+    tos,
+    trainsOnPrompts,
+  }));
+}
+
 export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
+  "nous-research": e4b([], /zero-priced models.*without a payment method/i),
+  opper: e4b(
+    uncapped(
+      [
+        "gemini/gemma-4-26b-moe",
+        "gemini/gemma-4-31b",
+        "poolside/laguna-s-2.1",
+        "poolside/laguna-xs-2.1",
+      ],
+      "opper-free",
+      "ok"
+    ),
+    /free API models.*without a card/i
+  ),
+  tokenrouter: e4b([], /zero-priced models.*without a top-up/i),
+  typhoon: e4b(
+    uncapped(["typhoon-v2.5-30b-a3b-instruct"], "typhoon", "caution", true),
+    /5 requests per second and 200 per minute.*improve the model/i
+  ),
+  dahl: e4b(
+    signup(
+      "dahl",
+      ["MiniMaxAI/MiniMax-M2.7", "deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash"],
+      "caution",
+      100_000_000,
+      ["new-accounts-only"]
+    ),
+    /100 million signup tokens.*7 days/i,
+    100_000_000
+  ),
+  regolo: e4b(
+    signup("regolo-trial", ["gpt-oss-120b"], "ok", 30_000_000, ["new-accounts-only"]),
+    /1 million weighted tokens per day for 30 days.*no card/i,
+    30_000_000
+  ),
+  maritalk: e4b([], /S5-free.*no longer listed/i),
+  beatapi: e4b([], /limited-time promotion/i),
+  anyapi: e4a(
+    [
+      "qwen/qwen3.8-27b:free",
+      "inclusionai/ling-3.0-flash-fin:free",
+      "inclusionai/ling-3.0-flash-sante:free",
+    ],
+    "anyapi-free",
+    "caution",
+    /no card required.*undisclosed inference providers/i
+  ),
+  auriko: { ...e2({ live: [], hasFree: false, freeNote: /prepaid credits/i }), lastWave: "E4a" },
+  empiriolabs: e4a(
+    ["glm-4-7-flash", "glm-4-5-flash", "glm-4-6v-flash"],
+    "empiriolabs-free",
+    "caution",
+    /free base tokens.*web search costs/i
+  ),
+  hetzner: { ...e2({ live: [], hasFree: false, freeNote: /bills by token/i }), lastWave: "E4a" },
+  internlm: { ...e2({ live: [], hasFree: false, freeNote: /2027-01-26/i }), lastWave: "E4a" },
+  literouter: {
+    ...e2({ live: [], hasFree: false, freeNote: /interactive personal use.*scripted pipelines/i }),
+    lastWave: "E4a",
+  },
+  "llm-kiwi": e4a(["auto"], "llmkiwi-free", "caution", /free without a card.*legal operator/i),
+  mixlayer: e4a(["qwen/qwen3.5-4b-free"], "mixlayer-free", "ok", /no prepaid credit/i),
+
   // https://meldport.com/free-models (2026-12-04)
   meldport: {
     live: [

@@ -162,7 +162,7 @@ export function detectAntigravityArgonEligibility(
   summaryData: unknown,
   plan?: string | null
 ): boolean | undefined {
-  if (plan === "Ultra") return true;
+  if (plan === "Ultra" || plan === "GoogleAIPro") return true;
   if (!summaryData || typeof summaryData !== "object") return undefined;
   const groups = extractSummaryGroups(summaryData);
   if (groups.length === 0) return undefined;

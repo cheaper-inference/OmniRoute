@@ -1307,7 +1307,7 @@
     "scaffold": "නව ප්ලගිනයක් සඳහා මූලික සැකිල්ලක් සාදන්න"
   },
   "launch": {
-    "description": "OmniRoute වෙත යොමු කළ Claude Code දියත් කරන්න (දේශීය හෝ දුරස්ථ, --profile සමඟ)",
+    "description": "OmniRoute වෙත යොමු කළ AI කේතකරණ මෙවලමක් දියත් කරන්න: omniroute launch <tool> (මෙවලමක් නම් කර නොමැති විට Claude Code)",
     "token": "Claude සේවාලාභියා යැවිය යුතු ටෝකනය (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} හි OmniRoute වෙත ළඟා විය නොහැක. එය 'omniroute serve' සමඟ ආරම්භ කරන්න.",
     "notFound": "PATH තුළ 'claude' CLI හමු නොවීය.",
