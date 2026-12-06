@@ -382,7 +382,6 @@
     "ajv-formats": "^3.0.1",
     "axios": "^1.20.0",
     "katex": "^0.18.2",
-    "simple-git": "^4.0.1",
     "shell-quote": "^1.11.0",
     "proxy-addr": "^2.0.8",
     "compression": "^1.8.2",
@@ -605,9 +604,7 @@
     "adm-zip": "^0.6.1",
     "promptfoo": {
       "js-yaml": "^5.2.2",
-      "undici@7": "^7.30.2",
-      "simple-git": "^4.0.1",
-      "@simple-git/argv-parser": "^2.0.1"
+      "undici@7": "^7.30.2"
     },
     "mermaid": {
       "katex": "^0.18.2"
