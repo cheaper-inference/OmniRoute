@@ -118885,7 +118885,7 @@
       }
     },
     "docs/security/ERROR_SANITIZATION.md": {
-      "source_hash": "5c8600a8861c745b6dcc421663218d00f00c40f11d78e4ab21f22743e434c713",
+      "source_hash": "3c5e2604fc9eed0ec530cdaf0a8e2e7db73d52fa757afe0b4380baedfef320cb",
       "locales": {
         "pl": {
           "source_hash": "5c8600a8861c745b6dcc421663218d00f00c40f11d78e4ab21f22743e434c713",
@@ -119833,10 +119833,10 @@
           "updated_at": "2026-10-17T14:56:46.694Z"
         },
         "zh-TW": {
-          "source_hash": "5c8600a8861c745b6dcc421663218d00f00c40f11d78e4ab21f22743e434c713",
-          "target_hash": "cfdd340f4249a359c4a6eca82b516839f3977bf9d4b6fa842df2bc02ebb7c323",
+          "source_hash": "3c5e2604fc9eed0ec530cdaf0a8e2e7db73d52fa757afe0b4380baedfef320cb",
+          "target_hash": "2d5c4dc974509db6fcc480187ec04893b84360645a29d718fc4fdb5c6561090c",
           "section_hashes": [
-            "1013e15d9d52",
+            "b3c729e74db8",
             "ee993d86e938",
             "0790ae0e801f",
             "168b245208bc",
@@ -119845,7 +119845,7 @@
             "c0a1129fd179",
             "c5645e4bf6b8"
           ],
-          "updated_at": "2026-10-17T14:56:46.694Z"
+          "updated_at": "2026-12-06T00:57:05.055Z"
         },
         "yo": {
           "source_hash": "5c8600a8861c745b6dcc421663218d00f00c40f11d78e4ab21f22743e434c713",
