@@ -738,6 +738,12 @@ export function operatorReason(reason) {
     .slice(0, OPERATOR_REASON_CHARS);
 }
 
+/** Code-unit order, the same under every locale: the order a bare `sort()` gives strings. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 /** Normalize a GitHub rejection without the candidate-specific push output. */
 function landingRejectionReason(detail) {
   const text = String(detail ?? "")
@@ -747,7 +753,7 @@ function landingRejectionReason(detail) {
   const rules = text
     .split(/\n| \| /)
     .flatMap((line) => line.match(/^(?:remote:\s*)?\s*-\s+(.+)$/)?.[1]?.trim() ?? []);
-  return operatorReason([...new Set(rules)].sort().join(" / ")) || "GH013";
+  return operatorReason([...new Set(rules)].sort(byCodeUnit).join(" / ")) || "GH013";
 }
 
 function stripUndefined(object) {
