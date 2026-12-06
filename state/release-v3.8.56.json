@@ -2,7 +2,48 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b35",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b35-847b2fbbf12b",
+    "candidateSha": "847b2fbbf12be6a381a179878f24755578e9df6b",
+    "baseSha": "15bc8f17006bdba78f82314b1c13658a36579dc5",
+    "treeSha": "021e745648e816896883a6022dac79f7ade3b70f",
+    "prs": [
+      {
+        "n": 21646,
+        "head": "52c82391472a704976e60d4e1c3c775351e85b26",
+        "title": "feat(providers): add MartLLM for chat and image generation on one key",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T23:46:13Z"
+      },
+      {
+        "n": 22300,
+        "head": "5f4a08ddc639f0eb5bca8601df24f90b1e0bcc82",
+        "title": "fix(ci): give the orphan-cleanup file sort an explicit comparator",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T23:46:19Z"
+      },
+      {
+        "n": 22315,
+        "head": "324b4e863fc2dcc15e5d15ffaa948784914e2233",
+        "title": "ci: run go vet and go test for the native Antigravity sidecar",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T23:46:25Z"
+      },
+      {
+        "n": 22317,
+        "head": "cdbbf026e80cbf8180f5d8674631ccd440f27d2f",
+        "title": "ci(docker): keep the image SBOM off the release upload and send a short overview to Docker Hub",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T23:46:32Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T23:55:09.405Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "15bc8f17006bdba78f82314b1c13658a36579dc5",
@@ -79,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 34,
-    "ciRuns": 34,
+    "batchSeq": 35,
+    "ciRuns": 35,
     "landedPrs": 60,
     "landedBatches": 31,
     "redBatches": 4,
@@ -1981,8 +2022,30 @@
       ],
       "sha": "15bc8f17006bdba78f82314b1c13658a36579dc5",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47718185480"
+    },
+    {
+      "at": "2026-12-06T23:55:12.571Z",
+      "type": "batch-started",
+      "batchId": "b35",
+      "prs": [
+        21646,
+        22300,
+        22315,
+        22317
+      ],
+      "sha": "847b2fbbf12be6a381a179878f24755578e9df6b",
+      "detail": "4 PR(s) on 15bc8f17006b; window 6",
+      "labeledAt": {
+        "21646": "2026-12-06T23:46:13Z",
+        "22300": "2026-12-06T23:46:19Z",
+        "22315": "2026-12-06T23:46:25Z",
+        "22317": "2026-12-06T23:46:32Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47718986841"
     }
   ],
-  "updatedAt": "2026-12-06T23:47:13.022Z",
+  "updatedAt": "2026-12-06T23:55:14.183Z",
   "batchWindow": 6
 }
