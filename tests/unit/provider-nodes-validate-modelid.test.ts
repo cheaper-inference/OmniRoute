@@ -2,6 +2,7 @@
 // Ports decolua/9router#315 (Doan Minh Tu).
 import test from "node:test";
 import assert from "node:assert/strict";
+import dns from "node:dns";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,10 +11,13 @@ const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-validate-
 process.env.DATA_DIR = TEST_DATA_DIR;
 
 const core = await import("../../src/lib/db/core.ts");
+const { setSafeOutboundPinnedFetchTestOverride } =
+  await import("../../src/shared/network/safeOutboundFetch.ts");
 const providerNodesValidateRoute =
   await import("../../src/app/api/provider-nodes/validate/route.ts");
 
 const originalFetch = globalThis.fetch;
+const originalDnsLookup = dns.promises.lookup;
 
 async function resetStorage() {
   core.resetDbInstance();
@@ -23,11 +27,15 @@ async function resetStorage() {
 
 test.afterEach(async () => {
   globalThis.fetch = originalFetch;
+  (dns.promises as { lookup: unknown }).lookup = originalDnsLookup;
+  setSafeOutboundPinnedFetchTestOverride(undefined);
   await resetStorage();
 });
 
 test.after(() => {
   globalThis.fetch = originalFetch;
+  (dns.promises as { lookup: unknown }).lookup = originalDnsLookup;
+  setSafeOutboundPinnedFetchTestOverride(undefined);
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
@@ -37,6 +45,11 @@ type FetchCall = { url: string; init: any };
 function installFetchSequence(responses: Array<() => Response>) {
   const calls: FetchCall[] = [];
   let i = 0;
+  (dns.promises as { lookup: unknown }).lookup = (async (host: string, options?: unknown) =>
+    host === "proxy.example.com"
+      ? [{ address: "203.0.113.10", family: 4 }]
+      : originalDnsLookup(host, options as never)) as typeof dns.promises.lookup;
+  setSafeOutboundPinnedFetchTestOverride(() => (input, init) => globalThis.fetch(input, init));
   globalThis.fetch = async (url: any, init: any = {}) => {
     calls.push({ url: String(url), init });
     const factory = responses[i++] ?? responses[responses.length - 1];

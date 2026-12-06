@@ -157,6 +157,7 @@ async function probeChatFallback({
   return safeOutboundFetch(chatUrl, {
     ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
     guard: getProviderValidationGuard(),
+    pinDns: true,
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -186,6 +187,7 @@ async function probeAudioTranscriptionFallback({
   return safeOutboundFetch(transcriptionUrl, {
     ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
     guard: getProviderValidationGuard(),
+    pinDns: true,
     method: "POST",
     headers,
     body: formData,
@@ -284,6 +286,7 @@ export async function POST(request) {
       const res = await safeOutboundFetch(modelsUrl, {
         ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
         guard: getProviderValidationGuard(),
+        pinDns: true,
         method: "GET",
         headers: probeHeaders,
       });
@@ -341,6 +344,7 @@ export async function POST(request) {
     const res = await safeOutboundFetch(modelsUrl, {
       ...SAFE_OUTBOUND_FETCH_PRESETS.validationRead,
       guard: getProviderValidationGuard(),
+      pinDns: true,
       headers: probeHeaders,
     });
 
