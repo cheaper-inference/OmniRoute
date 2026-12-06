@@ -2,7 +2,55 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b30",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b30-f83b000a73ca",
+    "candidateSha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+    "baseSha": "c99dcd69fab729a441607061fdefffa1efc057ef",
+    "treeSha": "599d2ea4eebc0181ca0efadc467ce662b4a75e64",
+    "prs": [
+      {
+        "n": 22306,
+        "head": "e98f7c303f41d0a492da37a352d4a813decb5de5",
+        "title": "fix(dashboard): use the shared clipboard hook in 12 copy buttons",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T20:50:15Z"
+      },
+      {
+        "n": 22316,
+        "head": "3622975e3aac411ab9bf14394161fbf6052ce4cb",
+        "title": "fix(dashboard): embedded service logs show the local-only notice on a remote session (KEA-9385)",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T20:50:25Z"
+      },
+      {
+        "n": 22318,
+        "head": "1c01ff3c831af61a4aded0a4372517bf915ca437",
+        "title": "fix(docker): give the container health check a 180 s start period",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T20:50:34Z"
+      },
+      {
+        "n": 22325,
+        "head": "a16ab946f624ace09e3d464ee83e8c6d394c65fb",
+        "title": "test(e2e): cover the Radar star unlock card",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T20:50:41Z"
+      },
+      {
+        "n": 22328,
+        "head": "6dc4e773930025c029acaaec21b11ef60d4009cb",
+        "title": "test: retry the temp-dir cleanup in the empty-content-code test",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T20:50:49Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T21:04:37.851Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "c99dcd69fab729a441607061fdefffa1efc057ef",
@@ -79,8 +127,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 29,
-    "ciRuns": 29,
+    "batchSeq": 30,
+    "ciRuns": 30,
     "landedPrs": 42,
     "landedBatches": 26,
     "redBatches": 3,
@@ -1634,8 +1682,32 @@
       ],
       "sha": "c99dcd69fab729a441607061fdefffa1efc057ef",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47698806862"
+    },
+    {
+      "at": "2026-12-06T21:04:42.005Z",
+      "type": "batch-started",
+      "batchId": "b30",
+      "prs": [
+        22306,
+        22316,
+        22318,
+        22325,
+        22328
+      ],
+      "sha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+      "detail": "5 PR(s) on c99dcd69fab7; window 6",
+      "labeledAt": {
+        "22306": "2026-12-06T20:50:15Z",
+        "22316": "2026-12-06T20:50:25Z",
+        "22318": "2026-12-06T20:50:34Z",
+        "22325": "2026-12-06T20:50:41Z",
+        "22328": "2026-12-06T20:50:49Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47700295159"
     }
   ],
-  "updatedAt": "2026-12-06T20:38:43.766Z",
+  "updatedAt": "2026-12-06T21:04:43.602Z",
   "batchWindow": 6
 }
