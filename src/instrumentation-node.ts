@@ -176,13 +176,13 @@ async function ensureSecrets(): Promise<void> {
  * cold-build cost on first use. Fire-and-forget from the caller, non-fatal.
  *
  * getUnifiedModelsResponse()'s own top-level Response cache (`catalogCache`
- * in catalog.ts) is keyed by prefix/isCodex/apiKey AND has only a 1.5s TTL
- * (CATALOG_CACHE_TTL_MS — a burst-dedup window added for #6408 to coalesce
- * concurrent SDK/dashboard requests, not a startup-warm cache). Warming that
- * cache with an unauthenticated dummy request has essentially no lasting
- * effect: real traffic almost never arrives within 1.5s of this warmup
- * completing, regardless of whether its cache key happens to match a real
- * client's apiKey. The one genuinely durable, apiKey-independent cost in the
+ * in catalogCache.ts) is keyed by prefix/isCodex/apiKey fingerprint and kept
+ * for 60 s by default (CATALOG_CACHE_TTL_MS_DEFAULT, overridable up to 60 s by
+ * settings.cache.modelCatalogCacheTtlMs). The anonymous warmup request only
+ * fills the "" key, so a client that sends an API key still builds its own
+ * entry on first use. When a password is configured the warmup request is
+ * rejected with 401 before anything is built; that case is logged as skipped,
+ * never as warmed. The one genuinely durable, apiKey-independent cost in the
  * catalog build is getOpenRouterCatalog()'s 24h disk-cached network fetch
  * (src/lib/catalog/openrouterCatalog.ts) — buildUnifiedModelsResponseCore()
  * calls it unconditionally whenever an OpenRouter connection is configured,
@@ -198,8 +198,16 @@ async function ensureSecrets(): Promise<void> {
 export async function warmModelCatalogCache(): Promise<void> {
   try {
     const { getUnifiedModelsResponse } = await import("@/app/api/v1/models/catalog");
-    await getUnifiedModelsResponse(new Request("http://127.0.0.1/v1/models"));
-    console.log("[STARTUP] Model catalog cache warmed");
+    const response = await getUnifiedModelsResponse(new Request("http://127.0.0.1/v1/models"));
+    if (response.ok) {
+      console.log("[STARTUP] Model catalog cache warmed");
+    } else if (response.status === 401 || response.status === 403) {
+      console.log(
+        "[STARTUP] Model catalog warmup skipped: /v1/models requires authentication, so each API key builds its catalog on first use"
+      );
+    } else {
+      console.warn(`[STARTUP] Model catalog warmup returned HTTP ${response.status} (non-fatal)`);
+    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[STARTUP] Model catalog warmup failed (non-fatal):", msg);
