@@ -1441,6 +1441,36 @@ jobs:
           ELECTRON_SMOKE_TIMEOUT_MS: 60000
         run: xvfb-run -a npm run electron:smoke:packaged
 
+  # The install-scripts policy, once, before the 16 unit shards (2026-12-06). Every shard runs
+  # prepare-unit-storage, whose npm-ci-retry ends in scripts/ci/prepare-install-scripts.mjs, and that
+  # script first checks package-lock.json against config/quality/npm-install-scripts.json
+  # (checkLockfile). A lockfile whose install-script packages differ from the reviewed list (a
+  # dependabot bump of better-sqlite3, @parcel/watcher or opencode-ai, or the project version
+  # bump) failed all 16 shards the same way after their npm ci: 192 shard jobs in 12 PR runs from
+  # 2026-11-29 to 2026-12-06, about 493 runner minutes. The same checkLockfile runs here from
+  # scripts/check/check-install-scripts.mjs, which reads only the tracked lockfiles and the policy:
+  # no npm ci, so a rejection costs one short job that names the cause, and the shards never start.
+  # It checks every tracked lockfile, not only the root one, as check:install-scripts does.
+  # Same `if` as test-unit: on a pull request without code it is skipped, and so is test-unit;
+  # Gate / CI accepts the skip (config/quality/admission-policy.json, when: code).
+  install-scripts-policy:
+    name: Install-scripts policy
+    needs: changes
+    if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          package-manager-cache: false
+          node-version: ${{ env.CI_NODE_VERSION }}
+      - name: Check the lockfiles against the reviewed install-scripts list
+        run: node scripts/check/check-install-scripts.mjs
+
   test-unit:
     name: Unit Tests (${{ matrix.shard }}/16)
     # Same dynamic-runner rule as Build (own-origin only; fallback ubuntu-latest).
@@ -1469,8 +1499,9 @@ jobs:
     # gating it on Build only serialized ~20min of wall-clock for nothing. Jobs that
     # DO consume the artifact (e2e, package-artifact, electron-package-smoke) keep
     # needs: build. The `if` mirrors Build's own skip condition so docs-only PRs
-    # still skip the suite.
-    needs: changes
+    # still skip the suite. install-scripts-policy: a lockfile the reviewed install-scripts list
+    # rejects would fail every shard in prepare-unit-storage, so the shards wait for that one check.
+    needs: [changes, install-scripts-policy]
     if: ${{ needs.changes.outputs.preflight != 'true' && (github.event_name != 'pull_request' || (needs.changes.outputs.code == 'true' && (github.event.pull_request.draft == false || needs.changes.outputs.queueCandidate == 'true'))) }}
     strategy:
       fail-fast: false
@@ -2370,6 +2401,7 @@ jobs:
       - build
       - package-artifact
       - electron-package-smoke
+      - install-scripts-policy
       - test-unit
       - test-bun-sqlite
       - test-vitest
