@@ -1127,7 +1127,7 @@ export function preflightReport({ base, state, config }) {
     "  what became of a red: the event of the stored history that names its PR after the red, or " +
       "before it in the same tick (landed, culprit-found); a landing at the head of the red is " +
       "what false red counts",
-    "preflightEvents keeps up to 200 preflight events; the history archive tracks queue events"
+    "preflightEvents keeps up to 200 preflight events; earlier observations are available through history --archive"
   );
   return lines;
 }

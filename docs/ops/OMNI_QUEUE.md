@@ -1780,8 +1780,8 @@ The state file keeps the last 200 queue events in `history`. Every save of
 `state/<sanitized-base>.json` is a commit of the whole document on `omni-queue-state`. A queue
 event leaves `history` after 200 newer queue events. Each stored event is in at least one commit
 of that file. The archive derives queue history from those commits
-(`scripts/merge-queue/history-archive.mjs`). Preflight observations use `preflightEvents` and
-are outside the archive's continuity check.
+(`scripts/merge-queue/history-archive.mjs`). The archive also reads observations from
+`preflightEvents`. Its continuity check uses queue events as anchors.
 
 ```bash
 # every stored event of those UTC days, one JSON object per line, oldest first
@@ -2616,7 +2616,7 @@ preflight-red events in preflightEvents: 3
   2026-12-08 09:03Z  #21345 pf21345  head 1a2b3c4d5e6f  commit 6b5a4c3d2e1f  base 91822567e3d4  Lint  →  open
       first error: [boundary] RATCHET FAIL: 775 > 774
   what became of a red: the event of the stored history that names its PR after the red, or before it in the same tick (landed, culprit-found); a landing at the head of the red is what false red counts
-preflightEvents keeps up to 200 preflight events; the history archive tracks queue events
+preflightEvents keeps up to 200 preflight events; earlier observations are available through history --archive
 ```
 
 - `started` counts every pushed run, the repeat too. `abandoned` counts a run dropped before its
@@ -2688,9 +2688,9 @@ approves) is where it is first seen. What it has to show before `true`:
   ticks that read a PR without starting it;
 - the API requests per tick and the queue wait of the candidates' jobs, before and after.
 
-The report reads up to 200 saved preflight observations from `preflightEvents`. The ordinary
-`history --archive` covers queue events. Use the preflight workflows for the individual job
-timings. The engine shipped in #22277 and earlier engines carry `preflightEvents` along
+The report reads up to 200 saved preflight observations from `preflightEvents`. The
+`history --archive` command can recover observations from older snapshots. The continuity
+check covers queue events. Use the preflight workflows for individual job timings. The engine shipped in #22277 and earlier engines carry `preflightEvents` along
 unread, so new observations leave their state validation and queue history intact.
 No migration is needed for preflight events previously written in `history` because the
 feature has never been enabled in production.

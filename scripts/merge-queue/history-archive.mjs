@@ -18,7 +18,7 @@
 // raises the budget. The client retries a rate-limited request only when the wait GitHub asks
 // for is at most 120 s; a longer one throws and the command fails.
 
-import { HISTORY_LIMIT, STATE_BRANCH, stateFilePath } from "./contracts.mjs";
+import { HISTORY_LIMIT, STATE_BRANCH, isPreflightEvent, stateFilePath } from "./contracts.mjs";
 
 /**
  * Snapshots listed BEFORE the first instant of --since. An event's "at" is the runner's clock when
@@ -139,9 +139,9 @@ export function archiveRange({ since, until } = {}) {
  * single snapshot that shows them most, so two of them stored side by side stay two, and one
  * seen in two hundred snapshots stays one.
  *
- * A gap is reported when a snapshot whose window is full (limit events) does not hold the last
- * event of the snapshot before it: more than limit events were stored between the two, so some
- * may be in no snapshot. A tick never does that; a document edited by hand can.
+ * A gap is reported when a snapshot whose queue window is full (limit events) does not hold the
+ * last queue event of the snapshot before it. Separate preflight observations can be returned,
+ * while the overlap anchor and the window size come from queue history alone.
  *
  * A snapshot that cannot be read is handed to skip() with its error. It is passed over only when
  * the readable snapshots around it overlap, the same proof: the next one holds the last event of
@@ -162,9 +162,9 @@ export function createArchiveMerger({ keep = () => true, limit = HISTORY_LIMIT }
     skip(id, error) {
       pending.push({ id, error });
     },
-    add(id, history) {
+    add(id, history, preflightEvents = []) {
       const seen = new Map();
-      for (const event of history) {
+      for (const event of [...history, ...preflightEvents]) {
         const key = canonicalJson(event);
         const times = (seen.get(key) ?? 0) + 1;
         seen.set(key, times);
@@ -223,7 +223,17 @@ async function readSnapshot(gh, { path, sha, base, branch }) {
     (e) => !isRecord(e) || typeof e.type !== "string" || Number.isNaN(Date.parse(e.at))
   );
   if (bad >= 0) refuse("has a history entry without a type and a time (history[" + bad + "])");
-  return doc.history;
+  return {
+    history: doc.history.filter((event) => !isPreflightEvent(event)),
+    preflightEvents: [
+      ...doc.history.filter(isPreflightEvent),
+      ...(Array.isArray(doc.preflightEvents)
+        ? doc.preflightEvents.filter(
+            (event) => isPreflightEvent(event) && Number.isFinite(Date.parse(event.at))
+          )
+        : []),
+    ],
+  };
 }
 
 /**
@@ -276,17 +286,18 @@ export async function readArchive({
   });
   // Oldest first, one at a time: each snapshot is merged and dropped before the next is read.
   for (const { sha } of [...commits].reverse()) {
-    let history;
+    let snapshot;
     try {
-      history = await readSnapshot(gh, { path, sha, base, branch });
+      snapshot = await readSnapshot(gh, { path, sha, base, branch });
     } catch (error) {
       if (!(error instanceof ArchiveError)) throw error;
       merger.skip(sha, error);
       continue;
     }
-    merger.add(sha, history);
+    merger.add(sha, snapshot.history, snapshot.preflightEvents);
   }
   const { events, gaps, skipped } = merger.result();
+  const continuityKind = events.some(isPreflightEvent) ? "queue event" : "event";
   const warnings = [
     ...skipped.map(
       ({ id, error }) =>
@@ -296,7 +307,7 @@ export async function readArchive({
         path +
         ": it " +
         error.why +
-        "; the snapshots before and after it overlap, so no event is missing"
+        `; the snapshots before and after it overlap, so no ${continuityKind} is missing`
     ),
     ...gaps.map(
       ({ after, before }) =>
