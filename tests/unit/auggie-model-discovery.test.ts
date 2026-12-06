@@ -1,15 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import childProcess from "node:child_process";
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { writeNodeCliFixture } from "../helpers/nodeCliFixture.ts";
 
-const { AuggieExecutor, __resetAuggieModels } = await import("../../open-sse/executors/auggie.ts");
+const { AuggieExecutor, __resetAuggieModels, initAuggieModels, resolveAuggieModel } =
+  await import("../../open-sse/executors/auggie.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "auggie-model-discovery-"));
 const prevBin = process.env.AUGGIE_BIN;
 test.after(() => {
+  resetDbInstance();
   if (prevBin === undefined) delete process.env.AUGGIE_BIN;
   else process.env.AUGGIE_BIN = prevBin;
   fs.rmSync(TMP, { recursive: true, force: true });
@@ -54,20 +60,58 @@ test("concurrent first requests spawn `auggie model list` once", async () => {
   assert.equal(n, 1, `spawned ${n} discovery processes for 5 concurrent first requests`);
 });
 
-test("a client that aborts during first-use discovery does not start the chat CLI", async () => {
+test("a discovery that finishes after reset cannot populate the model cache", async () => {
   __resetAuggieModels();
-  const spawned = path.join(TMP, "chat-spawned");
+  process.env.AUGGIE_BIN = writeNodeCliFixture(
+    TMP,
+    "fake-auggie-before-reset",
+    `process.stdout.write("[before-reset]\\n");`
+  );
+  const beforeReset = initAuggieModels();
+  __resetAuggieModels();
+  await beforeReset;
+  assert.equal(resolveAuggieModel("before-reset").ok, false, "published a model after reset");
+
+  process.env.AUGGIE_BIN = writeNodeCliFixture(
+    TMP,
+    "fake-auggie-after-reset",
+    `process.stdout.write("[after-reset]\\n");`
+  );
+  await initAuggieModels();
+  assert.deepEqual(resolveAuggieModel("after-reset"), { ok: true, model: "after-reset" });
+});
+
+test("a client that aborts during first-use discovery does not start the chat CLI", async (t) => {
+  __resetAuggieModels();
   process.env.AUGGIE_BIN = writeNodeCliFixture(
     TMP,
     "fake-auggie-late",
-    `if (process.argv[2]==="model") { setTimeout(()=>process.stdout.write("[x]\\n"), 1500); } else { require("fs").writeFileSync(${JSON.stringify(spawned)}, "1"); setTimeout(()=>process.stdout.write("late"), 3000); }`
+    `if (process.argv[2]==="model") { setTimeout(()=>process.stdout.write("[x]\\n"), 1500); } else { process.stdout.write("unexpected chat"); }`
   );
+  const spawn = t.mock.method(childProcess, "spawn");
+  syncBuiltinESMExports();
+  t.after(() => {
+    spawn.mock.restore();
+    syncBuiltinESMExports();
+  });
   const ac = new AbortController();
   const p = run("sonnet4.6", ac.signal);
-  setTimeout(() => ac.abort(), 300);
+  const discovery = initAuggieModels();
+  ac.abort();
   const pending = Symbol("pending");
-  const got = await Promise.race([p, new Promise((r) => setTimeout(() => r(pending), 1000))]);
-  assert.notEqual(got, pending, "execute() is still pending 700 ms after the client left");
-  assert.equal(fs.existsSync(spawned), false, "the chat CLI was spawned after the abort");
-  await p.catch(() => {});
+  try {
+    const got = await Promise.race([p, delay<typeof pending>(700, pending, { ref: false })]);
+    if (got === pending) assert.fail("execute() is still pending 700 ms after the client left");
+    assert.equal(got.response.status, 502);
+    const body = await got.response.json();
+    assert.equal(body.error.message, "Auggie CLI request aborted");
+  } finally {
+    await discovery;
+  }
+  assert.deepEqual(resolveAuggieModel("x"), { ok: true, model: "x" }, "discovery did not finish");
+  assert.deepEqual(
+    spawn.mock.calls.map((call) => call.arguments[1]),
+    [["model", "list"]],
+    "expected one discovery spawn and no chat spawn"
+  );
 });

@@ -72,6 +72,7 @@ const AUGGIE_MODEL_ALIASES: ReadonlyMap<string, string> = new Map([
 let liveModelSet: Set<string> | null = null;
 
 let discovery: Promise<void> | null = null;
+let discoveryGeneration = 0;
 
 /**
  * Spawn `auggie model list`, parse `[model-id]` entries, and merge them into
@@ -90,7 +91,7 @@ export async function initAuggieModels(
 ): Promise<void> {
   if (liveModelSet !== null) return;
   if (!discovery) {
-    const run: Promise<void> = discoverAuggieModels(timeoutMs).finally(() => {
+    const run: Promise<void> = discoverAuggieModels(timeoutMs, discoveryGeneration).finally(() => {
       if (discovery === run) discovery = null;
     });
     discovery = run;
@@ -109,23 +110,23 @@ export async function initAuggieModels(
   }
 }
 
-async function discoverAuggieModels(timeoutMs: number): Promise<void> {
+async function discoverAuggieModels(timeoutMs: number, generation: number): Promise<void> {
+  let settled = false;
+  const settle = (result: Set<string>) => {
+    if (settled || generation !== discoveryGeneration) return;
+    settled = true;
+    liveModelSet = result;
+  };
   let bin: string;
   try {
     bin = resolveAuggieBin();
   } catch {
-    liveModelSet = new Set();
+    settle(new Set());
     return;
   }
   const child = spawn(bin, ["model", "list"], buildAuggieSpawnOptions(["ignore", "pipe", "pipe"]));
   const fragments: string[] = [];
   child.stdout.on("data", (d: Buffer) => fragments.push(d.toString("utf8")));
-  let settled = false;
-  const settle = (result: Set<string>) => {
-    if (settled) return;
-    settled = true;
-    liveModelSet = result;
-  };
   const timer = setTimeout(() => {
     if (!child.killed) child.kill("SIGKILL");
     settle(new Set());
@@ -867,6 +868,7 @@ function buildAuggieSseError(message: string): Response {
  * Not exported from the package index.
  */
 export function __resetAuggieModels(): void {
+  discoveryGeneration++;
   liveModelSet = null;
   discovery = null;
 }
