@@ -3,13 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b19",
+    "batchId": "b20",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b19-fe155d0b6dfd",
-    "candidateSha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
-    "baseSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
-    "treeSha": "dbecd673d79368777d1d25a6d3bb82df4568f69b",
+    "candidateRef": "omni-queue/release-v3.8.56/b20-2181861776f6",
+    "candidateSha": "2181861776f65bacea1890045fb0872d1afa7969",
+    "baseSha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
+    "treeSha": "1c7d061ef18c32f53ded5869d620ec20f68e86f5",
     "prs": [
+      {
+        "n": 22308,
+        "head": "21a4ccc38dcf8f86b9cb38c034af849cd3cde86d",
+        "title": "test(oauth): drop the stray QwenWork configs from the Qoder buildAuthUrl call",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T14:20:49Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T14:21:48.554Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
+    "chainPrs": [
       {
         "n": 22297,
         "head": "26d275254c3b135e96711203a7e275422ad23f7b",
@@ -17,14 +31,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-06T14:06:14Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T14:15:13.377Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
+      "ref": "omni-queue/release-v3.8.56/b19-fe155d0b6dfd",
+      "status": "green",
+      "startedAt": "2026-12-06T14:15:13.377Z",
+      "signatures": []
+    },
     {
       "baseSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
       "ref": "omni-queue/release-v3.8.56/b18-6d5d7a7bcf43",
@@ -87,13 +103,6 @@
       "status": "green",
       "startedAt": "2026-12-06T01:31:29.112Z",
       "signatures": []
-    },
-    {
-      "baseSha": "795ea66522ad82a475e5b3707b5e829269941ec0",
-      "ref": "omni-queue/release-v3.8.56/b6-795ea66522ad",
-      "status": "green",
-      "startedAt": "2026-12-06T01:13:42.703Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -102,8 +111,8 @@
   "counters": {
     "batchSeq": 20,
     "ciRuns": 20,
-    "landedPrs": 27,
-    "landedBatches": 15,
+    "landedPrs": 28,
+    "landedBatches": 16,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1160,43 +1169,30 @@
       ],
       "sha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47661730453"
-    }
-  ],
-  "updatedAt": "2026-12-06T14:35:45.892Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T14:21:30.187Z",
-  "stack": [
+    },
     {
-      "batchId": "b20",
-      "candidateRef": "omni-queue/release-v3.8.56/b20-2181861776f6",
-      "candidateSha": "2181861776f65bacea1890045fb0872d1afa7969",
-      "baseSha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
-      "compareSha": "6d5d7a7bcf43549c579b8273649d44bec0f5d45c",
-      "treeSha": "1c7d061ef18c32f53ded5869d620ec20f68e86f5",
+      "at": "2026-12-06T14:35:48.343Z",
+      "type": "land-blessed",
+      "batchId": "b19",
       "prs": [
-        {
-          "n": 22308,
-          "head": "21a4ccc38dcf8f86b9cb38c034af849cd3cde86d",
-          "title": "test(oauth): drop the stray QwenWork configs from the Qoder buildAuthUrl call",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T14:20:49Z"
-        }
+        22297
       ],
-      "chainPrs": [
-        {
-          "n": 22297,
-          "head": "26d275254c3b135e96711203a7e275422ad23f7b",
-          "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T14:06:14Z"
-        }
+      "sha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47661730453"
+    },
+    {
+      "at": "2026-12-06T14:35:51.462Z",
+      "type": "landed",
+      "batchId": "b19",
+      "prs": [
+        22297
       ],
-      "startedAt": "2026-12-06T14:21:48.554Z",
-      "status": "testing"
+      "sha": "fe155d0b6dfd4be3822dad3c6d7b865b56efa44a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47661730453"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T14:35:45.892Z"
-  }
+  "updatedAt": "2026-12-06T14:35:59.231Z",
+  "batchWindow": 6,
+  "lastFullReadAt": "2026-12-06T14:35:54.954Z"
 }
