@@ -72,6 +72,42 @@ interface BudgetWindow {
   nextResetAt: number;
 }
 
+/** One enforced limit of a budget, counted over its own period. */
+export interface BudgetPeriodLimit {
+  period: BudgetResetInterval;
+  limitUsd: number;
+  /** Recorded spend in the period, without the projected cost of the check. */
+  usedUsd: number;
+  /** True when this limit is the reason, or one of the reasons, a request is refused. */
+  exceeded: boolean;
+  periodStartAt: number;
+  resetAt: number;
+}
+
+export interface BudgetVerdict {
+  allowed: boolean;
+  reason?: string;
+  dailyUsed: number;
+  dailyLimit: number;
+  warningReached: boolean;
+  remaining: number;
+  periodUsed: number;
+  activeLimitUsd: number;
+  resetInterval: BudgetResetInterval | null;
+  resetTime: string | null;
+  budgetResetAt: number | null;
+  lastBudgetResetAt: number | null;
+  periodStartAt: number | null;
+  /** Every enforced limit: the `resetInterval` one first. Absent without a budget. */
+  limits?: BudgetPeriodLimit[];
+  /**
+   * When a refused key can be used again: the latest reset among the limits
+   * that refuse it. `budgetResetAt` is the `resetInterval` reset, which can be
+   * later (or earlier) than that. Set only when `allowed` is false.
+   */
+  blockedUntil?: number;
+}
+
 interface SyncBudgetScheduleOptions {
   logReset?: boolean;
   persist?: boolean;
@@ -243,6 +279,38 @@ function getActiveBudgetLimit(budget: NormalizedBudgetConfig): number {
   return budget.dailyLimitUsd;
 }
 
+const BUDGET_PERIODS: BudgetResetInterval[] = ["daily", "weekly", "monthly"];
+
+function getPeriodLimit(budget: NormalizedBudgetConfig, period: BudgetResetInterval): number {
+  if (period === "monthly") return budget.monthlyLimitUsd;
+  if (period === "weekly") return budget.weeklyLimitUsd;
+  return budget.dailyLimitUsd;
+}
+
+/**
+ * The limits of the periods other than `resetInterval`, each with the window it
+ * is counted over. `resetInterval` only picks the period the summary and the
+ * warning report on; a limit above 0 applies in its own period either way.
+ */
+export function getOtherPeriodBudgetLimits(
+  config: BudgetConfig,
+  now = Date.now()
+): Array<{ period: BudgetResetInterval; limitUsd: number; window: BudgetWindow }> {
+  const budget = normalizeBudgetConfig(config);
+  return BUDGET_PERIODS.filter(
+    (period) => period !== budget.resetInterval && getPeriodLimit(budget, period) > 0
+  ).map((period) => ({
+    period,
+    limitUsd: getPeriodLimit(budget, period),
+    window: getBudgetWindow(period, budget.resetTime, now),
+  }));
+}
+
+function formatBudgetExceeded(period: BudgetResetInterval, total: number, limitUsd: number) {
+  const label = `${period[0].toUpperCase()}${period.slice(1)}`;
+  return `${label} budget exceeded: $${total.toFixed(4)} / $${limitUsd.toFixed(2)}`;
+}
+
 /** Start of the period in which this key's budget recorded unpriced usage, or null. */
 function getUnpricedPeriodStart(apiKeyId: string): number | null {
   try {
@@ -278,7 +346,7 @@ function getBudgetRefusalReason(
   if (activeLimitUsd <= 0) return null;
   const interval = `${budget.resetInterval[0].toUpperCase()}${budget.resetInterval.slice(1)}`;
   if (projectedTotal > activeLimitUsd) {
-    return `${interval} budget exceeded: $${projectedTotal.toFixed(4)} / $${activeLimitUsd.toFixed(2)}`;
+    return formatBudgetExceeded(budget.resetInterval, projectedTotal, activeLimitUsd);
   }
   if (
     getUnpricedPeriodStart(apiKeyId) === window.periodStartAt &&
@@ -618,7 +686,7 @@ export function syncAllBudgetSchedules(now = Date.now()) {
  * @param {number} [additionalCost=0] - Projected cost to check
  * @returns {{ allowed: boolean, reason?: string, dailyUsed: number, dailyLimit: number, warningReached: boolean, remaining: number, periodUsed: number, activeLimitUsd: number, resetInterval: BudgetResetInterval | null, resetTime: string | null, budgetResetAt: number | null, lastBudgetResetAt: number | null, periodStartAt: number | null }}
  */
-export function checkBudget(apiKeyId: string, additionalCost = 0) {
+export function checkBudget(apiKeyId: string, additionalCost = 0): BudgetVerdict {
   const budget = getBudget(apiKeyId);
   if (!budget) {
     return {
@@ -666,26 +734,46 @@ export function checkBudget(apiKeyId: string, additionalCost = 0) {
     }
   }
 
-  const refusalReason = getBudgetRefusalReason(apiKeyId, budget, window, projectedTotal);
-  if (refusalReason) {
-    return {
-      allowed: false,
-      reason: refusalReason,
-      dailyUsed: periodUsed,
-      dailyLimit: activeLimitUsd,
-      warningReached: true,
-      remaining,
-      periodUsed,
-      activeLimitUsd,
-      resetInterval: budget.resetInterval,
-      resetTime: budget.resetTime,
-      budgetResetAt: window.nextResetAt,
-      lastBudgetResetAt: window.periodStartAt,
+  // Every limit that refuses this request, with the reset that lifts it.
+  const refusals: Array<{ reason: string; resetAt: number }> = [];
+  const limits: BudgetPeriodLimit[] = [];
+
+  const activeRefusalReason = getBudgetRefusalReason(apiKeyId, budget, window, projectedTotal);
+  if (activeRefusalReason) {
+    refusals.push({ reason: activeRefusalReason, resetAt: window.nextResetAt });
+  }
+  if (activeLimitUsd > 0) {
+    limits.push({
+      period: budget.resetInterval,
+      limitUsd: activeLimitUsd,
+      usedUsd: periodUsed,
+      exceeded: activeRefusalReason !== null,
       periodStartAt: window.periodStartAt,
-    };
+      resetAt: window.nextResetAt,
+    });
   }
 
-  return {
+  for (const other of getOtherPeriodBudgetLimits(budget)) {
+    const usedUsd = getBudgetWindowTotal(apiKeyId, other.window.periodStartAt);
+    const total = usedUsd + additionalCost;
+    const exceeded = total > other.limitUsd;
+    if (exceeded) {
+      refusals.push({
+        reason: formatBudgetExceeded(other.period, total, other.limitUsd),
+        resetAt: other.window.nextResetAt,
+      });
+    }
+    limits.push({
+      period: other.period,
+      limitUsd: other.limitUsd,
+      usedUsd,
+      exceeded,
+      periodStartAt: other.window.periodStartAt,
+      resetAt: other.window.nextResetAt,
+    });
+  }
+
+  const verdict: BudgetVerdict = {
     allowed: true,
     dailyUsed: periodUsed,
     dailyLimit: activeLimitUsd,
@@ -698,6 +786,24 @@ export function checkBudget(apiKeyId: string, additionalCost = 0) {
     budgetResetAt: window.nextResetAt,
     lastBudgetResetAt: window.periodStartAt,
     periodStartAt: window.periodStartAt,
+    limits,
+  };
+  if (refusals.length === 0) return verdict;
+
+  // The key stays refused until the last of these resets, so that limit is the
+  // one to report. On a tie the `resetInterval` limit, pushed first, is kept.
+  const binding = refusals.reduce((latest, refusal) =>
+    refusal.resetAt > latest.resetAt ? refusal : latest
+  );
+  return {
+    ...verdict,
+    allowed: false,
+    reason: binding.reason,
+    // A refusal by the `resetInterval` limit has always reported the warning.
+    // A refusal by another period does not change it: the warning stays the
+    // one computed for the `resetInterval` period.
+    warningReached: activeRefusalReason !== null ? true : warningReached,
+    blockedUntil: binding.resetAt,
   };
 }
 
