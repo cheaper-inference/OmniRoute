@@ -175,14 +175,36 @@ export function resolvePrDiffBase({
 }
 
 /**
+ * Paths of `git diff --raw -z` output whose blob changed. Each entry is
+ * ":<mode> <mode> <blob> <blob> <status>" NUL "<path>" NUL; equal blobs mean a mode-only change.
+ */
+function contentChangedFiles(raw) {
+  const fields = raw.split("\0");
+  const out = [];
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const [, , before, after] = fields[i].replace(/^:/, "").split(" ");
+    if (before !== after) out.push(fields[i + 1]);
+  }
+  return out;
+}
+
+/**
  * Paths the change touches relative to `base` (a commit). Renames count on both sides, so
  * moving a file into or out of a guarded tree is visible. With `includeWorktree` the staged,
  * unstaged and untracked files of a local checkout are added — what a developer is about to
- * commit is judged the same way CI will judge it.
+ * commit is judged the same way CI will judge it. With `contentOnly` a path whose content is the
+ * same on both sides (a mode-only change) is left out.
  * @returns {string[]} sorted, unique, repo-relative POSIX paths
  */
-export function listChangedFiles(base, { cwd = process.cwd(), includeWorktree = false } = {}) {
-  const lines = git(["diff", "--name-only", "--no-renames", base, "HEAD"], cwd).split("\n");
+export function listChangedFiles(
+  base,
+  { cwd = process.cwd(), includeWorktree = false, contentOnly = false } = {}
+) {
+  const lines = contentOnly
+    ? contentChangedFiles(
+        git(["diff", "--raw", "--no-renames", "--no-abbrev", "-z", base, "HEAD"], cwd)
+      )
+    : git(["diff", "--name-only", "--no-renames", base, "HEAD"], cwd).split("\n");
   if (includeWorktree) {
     lines.push(...git(["diff", "--name-only", "--no-renames", "HEAD"], cwd).split("\n"));
     lines.push(...git(["ls-files", "--others", "--exclude-standard"], cwd).split("\n"));

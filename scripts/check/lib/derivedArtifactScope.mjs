@@ -97,7 +97,12 @@ export function resolveDerivedScope({
       };
     }
     baseSha = base.sha;
-    changed = listChangedFiles(baseSha, { cwd, includeWorktree: !env.CI });
+    // A pinned base judges content only: a mode-only change does not make an artifact the change's.
+    changed = listChangedFiles(baseSha, {
+      cwd,
+      includeWorktree: !env.CI,
+      contentOnly: Boolean(pinnedBase),
+    });
   }
   const strict = artifacts.filter((artifact) => pathTouches(changed, artifact));
   const skipped = artifacts.filter((artifact) => !strict.includes(artifact));

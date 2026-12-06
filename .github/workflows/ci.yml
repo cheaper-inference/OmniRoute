@@ -1239,11 +1239,12 @@ jobs:
             npm run --silent "$g" ${args[@]+"${args[@]}"} > "$log" 2>&1 || rc=$?
             cat "$log"
             echo "::endgroup::"
-            # An unreadable base can trigger the absolute ceiling on a clean batch.
+            # An unreadable base can trigger the absolute ceiling on a clean batch. The generated-artifact
+            # gate fails a batch only with its verdict: exit 1 and the FAIL line (exit 2 is an error).
             if [ "$rc" -ne 0 ] && [ "$g" = "check:boundary:ratchet" ] && grep -Fq 'falling back to the absolute ceiling' "$log"; then
               echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be measured."
               skipped+=("$g")
-            elif [ "$rc" -ne 0 ] && [ "$g" = "check:generated-artifacts" ] && ! grep -q '^\[generated-artifacts\] FAIL ' "$log"; then
+            elif [ "$rc" -ne 0 ] && [ "$g" = "check:generated-artifacts" ] && { [ "$rc" -ne 1 ] || ! grep -q '^\[generated-artifacts\] FAIL ' "$log"; }; then
               echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because it exited without a verdict (see the step log)."
               skipped+=("$g")
             elif [ "$rc" -ne 0 ]; then

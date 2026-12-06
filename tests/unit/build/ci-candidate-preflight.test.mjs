@@ -154,7 +154,7 @@ printf '%s\\n' "\${words[*]:1}" >> "$FAKE_NPM_LOG"
 if [ "$silent" -eq 0 ]; then
   printf '\\n> omniroute@3.8.55 %s\\n> tsc --pretty false -p tsconfig.typecheck-core.json\\n\\n' "$gate"
 fi
-if [ "$gate" = "\${FAKE_FAIL:-}" ]; then printf '%s\\n' "$FAKE_OUT"; exit 2; fi
+if [ "$gate" = "\${FAKE_FAIL:-}" ]; then printf '%s\\n' "$FAKE_OUT"; exit "\${FAKE_RC:-2}"; fi
 echo ok
 `;
 
@@ -375,6 +375,8 @@ test("a generated-artifact failure verdict makes the step fail after running eve
   const fileAnnotation = `::error file=${artifact},title=check:generated-artifacts: stale::${problem}`;
   const res = runGates(t, {
     FAKE_FAIL: GENERATED_ARTIFACTS,
+    // The gate's verdict exit code (1); an error exits 2.
+    FAKE_RC: "1",
     FAKE_OUT:
       `[generated-artifacts] ✗ ${problem}\n` +
       `${fileAnnotation}\n` +
@@ -384,7 +386,7 @@ test("a generated-artifact failure verdict makes the step fail after running eve
   assert.deepEqual(res.calls, expectedCalls(res.base));
   assert.deepEqual(res.stdout.match(/^::error .+$/gm), [
     fileAnnotation,
-    `::error title=Pre-flight: ${GENERATED_ARTIFACTS}::${GENERATED_ARTIFACTS} failed (exit 2): [generated-artifacts] ✗ ${problem}`,
+    `::error title=Pre-flight: ${GENERATED_ARTIFACTS}::${GENERATED_ARTIFACTS} failed (exit 1): [generated-artifacts] ✗ ${problem}`,
   ]);
   assert.doesNotMatch(res.stdout, /::warning/);
   assert.equal(res.summary, `Pre-flight: 1 gate(s) failed: ${GENERATED_ARTIFACTS}\n`);
@@ -405,6 +407,27 @@ test("the generated-artifact gate is skipped on a nonzero exit without a failure
     assert.doesNotMatch(res.stdout, /::error/);
     assert.equal(res.summary, `Pre-flight: 6 gate(s) green (skipped: ${GENERATED_ARTIFACTS})\n`);
   }
+});
+
+test("an error exit is never a verdict, even when its text carries the FAIL line", (t) => {
+  // An exception message can hold any text (a provider id in a renderer error, say). Exit 2 is the
+  // gate's error code, so the step skips the gate whatever the output says.
+  const res = runGates(t, {
+    FAKE_FAIL: GENERATED_ARTIFACTS,
+    FAKE_RC: "2",
+    FAKE_OUT: `[generated-artifacts] error: bad row\n${GENERATED_ARTIFACTS_FAIL} — injected by the message`,
+  });
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /^::warning title=Pre-flight: check:generated-artifacts skipped::/m);
+  assert.doesNotMatch(res.stdout, /::error/);
+});
+
+test("the gate exits 1 only with its verdict and 2 on an error", () => {
+  const source = read("scripts/check/check-generated-artifacts.mjs");
+  assert.match(source, /process\.exit\(failed\.length > 0 \? 1 : 0\)/);
+  const handler = source.slice(source.indexOf("main().catch("));
+  assert.match(handler, /process\.exit\(2\)/);
+  assert.doesNotMatch(handler, /process\.exit\(1\)/);
 });
 
 // Without its base the script falls back to the absolute ceiling of quality-baseline.json

@@ -288,7 +288,7 @@ test("without a pinned base (Lint) a spec the base already missed still fails, a
 
 test("a pinned base whose timings cannot be read ends the gate with an error, never a FAIL", async (t) => {
   const { run, lines } = await runWithE2eTimingChange(t, { baseHasTimings: false });
-  await assert.rejects(run);
+  await assert.rejects(run, /e2e-timings\.json/);
   assert.equal(
     lines.some((line) => line.includes("FAIL")),
     false,

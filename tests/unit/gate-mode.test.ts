@@ -163,6 +163,30 @@ test("a pinned base is used without history", () => {
   }
 });
 
+test("a mode-only change is not a content change for a pinned base", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-mode-mode-only-"));
+  try {
+    gitIn(dir, "init", "-q", "-b", "base");
+    gitIn(dir, "config", "user.email", "test@example.invalid");
+    gitIn(dir, "config", "user.name", "test");
+    gitIn(dir, "config", "commit.gpgsign", "false");
+    gitIn(dir, "config", "core.fileMode", "true");
+    fs.writeFileSync(path.join(dir, "art.svg"), "same\n");
+    fs.writeFileSync(path.join(dir, "edited.svg"), "before\n");
+    gitIn(dir, "add", ".");
+    gitIn(dir, "commit", "-q", "-m", "base");
+    const base = gitIn(dir, "rev-parse", "HEAD");
+    gitIn(dir, "update-index", "--chmod=+x", "art.svg");
+    fs.writeFileSync(path.join(dir, "edited.svg"), "after\n");
+    gitIn(dir, "add", "edited.svg");
+    gitIn(dir, "commit", "-q", "-m", "mode and content");
+    assert.deepEqual(listChangedFiles(base, { cwd: dir }), ["art.svg", "edited.svg"]);
+    assert.deepEqual(listChangedFiles(base, { cwd: dir, contentOnly: true }), ["edited.svg"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  }
+});
+
 test("an unresolved pinned base is not replaced by a branch name", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-mode-missing-pinned-"));
   try {

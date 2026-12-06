@@ -27,7 +27,9 @@
 // unit tests cannot tell whether the PR edited an artifact and skip the byte comparison. This
 // check owns that comparison in Lint (full history) and in candidate pre-flight (pinned base).
 //
-// Exit codes: 0 = every judged artifact matches (or none judged), 1 = at least one differs.
+// Exit codes: 0 = every judged artifact matches (or none judged), 1 = at least one differs
+// (the FAIL verdict), 2 = the gate could not judge (an error; no verdict). The fast pre-flight job
+// fails a candidate only on 1 with the verdict line; 2 there counts as skipped.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -202,6 +204,7 @@ async function main() {
 if (isMainModule(import.meta.url)) {
   main().catch((err) => {
     console.error(`${GENERATED_ARTIFACT_TAG} error: ${err instanceof Error ? err.message : err}`);
-    process.exit(1);
+    // 2, never 1: an error is not a verdict, whatever text the error carries.
+    process.exit(2);
   });
 }
