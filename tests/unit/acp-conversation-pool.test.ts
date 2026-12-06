@@ -2,7 +2,8 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
-import { getEventListeners } from "node:events";
+import type { ChildProcess } from "node:child_process";
+import { getEventListeners, once } from "node:events";
 import { AcpManager } from "../../src/lib/acp/manager.ts";
 import {
   AcpConversationError,
@@ -450,12 +451,33 @@ test("capacity evicts only the oldest idle worker and cannot cold-start its cont
   assert.equal(manager.getActiveSessions().length, 2);
 });
 
-test("retiring workers bound real child processes and capacity recovers only after exit", async () => {
+test("retiring workers bound real child processes and capacity recovers only after exit", async (t) => {
   const manager = setup({ maxSessions: 1 });
-  const spawnOptions = { env: { ACP_FIXTURE_DELAY_SHUTDOWN: "true" } };
+  const workers: { worker: ChildProcess; release: () => void }[] = [];
+  const holdWorker = (worker: ChildProcess) => {
+    const sendSignal = worker.kill.bind(worker);
+    // The test controls release even if the manager's escalation fires first.
+    t.mock.method(worker, "kill", (signal?: NodeJS.Signals | number) =>
+      signal === "SIGKILL" ? true : sendSignal(signal)
+    );
+    workers.push({ worker, release: () => sendSignal("SIGKILL") });
+  };
+  const releaseWorkers = () =>
+    Promise.all(
+      workers.map(async ({ worker, release }) => {
+        if (worker.exitCode !== null || worker.signalCode !== null) return;
+        const exited = once(worker, "exit", { signal: AbortSignal.timeout(5000) });
+        release();
+        await exited;
+      })
+    );
+  t.after(releaseWorkers);
+
+  const spawnOptions = { env: { ACP_FIXTURE_HOLD_SHUTDOWN: "true" } };
   const first = await manager.sendConversationPrompt(request({ spawnOptions }));
   const firstSession = manager.getSession(first.sessionId);
   assert.ok(firstSession);
+  holdWorker(firstSession.process);
   const second = await manager.sendConversationPrompt(
     request({
       scope: { ...scope, conversationId: "conversation-b" },
@@ -464,8 +486,9 @@ test("retiring workers bound real child processes and capacity recovers only aft
   );
   const secondSession = manager.getSession(second.sessionId);
   assert.ok(secondSession);
-  assert.equal(firstSession.process.exitCode, null, "the retired first worker still exists");
-  assert.equal(secondSession.process.exitCode, null);
+  holdWorker(secondSession.process);
+  assert.ok(firstSession.alive, "the retired first worker still exists");
+  assert.ok(secondSession.alive);
   const thirdRequest = request({ scope: { ...scope, conversationId: "conversation-c" } });
   await assert.rejects(
     manager.sendConversationPrompt(thirdRequest),
@@ -481,7 +504,9 @@ test("retiring workers bound real child processes and capacity recovers only aft
     manager.sendConversationPrompt(thirdRequest),
     errorCode("ACP_CONVERSATION_CAPACITY")
   );
-  await waitUntil(() => !firstSession.alive && !secondSession.alive);
+  await releaseWorkers();
+  assert.equal(firstSession.alive, false);
+  assert.equal(secondSession.alive, false);
   const third = await manager.sendConversationPrompt(thirdRequest);
   assert.deepEqual(JSON.parse(third.text).history, ["First turn"]);
   assert.equal(manager.getActiveSessions().length, 1);

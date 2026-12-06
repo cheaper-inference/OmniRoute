@@ -144,6 +144,55 @@ function CacheWriteTiers({ data, t }: { data: CacheHealthResponse; t: Translator
   );
 }
 
+function CacheWriteConcentration({ data, t }: { data: CacheHealthResponse; t: Translator }) {
+  const hasWriteData = (data.cacheWriteUnreportedCalls ?? 0) < data.totalCalls;
+  return (
+    <Card>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="ci-heading" data-size="sm">
+            {text(t, "cacheHealthConcentration", "Where the writes are concentrated")}
+          </h3>
+          {hasWriteData && (
+            <span className="text-xs text-text-muted">
+              {text(t, "cacheHealthThreshold", "outlier above")} {compact(data.heavyWriteThreshold)}{" "}
+              {text(t, "cacheHealthTokens", "tokens")}
+            </span>
+          )}
+        </div>
+        {hasWriteData ? (
+          <>
+            <p className="text-sm text-text-main">
+              <strong>{pct(data.heavyWriteCallShare)}</strong>{" "}
+              {text(t, "cacheHealthOfCalls", "of the calls carry")}{" "}
+              <strong>{pct(data.heavyWriteTokenShare)}</strong>{" "}
+              {text(t, "cacheHealthOfWrites", "of all written tokens")} (
+              {compact(data.heavyWriteCalls)} {text(t, "cacheHealthCallsLower", "calls")}).
+            </p>
+            <Progress
+              aria-label={text(t, "cacheHealthConcentration", "Where the writes are concentrated")}
+              aria-valuetext={pct(data.heavyWriteTokenShare)}
+              value={data.heavyWriteTokenShare * 100}
+              tone={data.heavyWriteTokenShare > 0.75 ? "danger" : "warning"}
+              animate={false}
+            />
+            <div className="grid grid-cols-2 gap-4 pt-1 md:grid-cols-4">
+              <Metric label="p50" value={compact(data.writeP50)} />
+              <Metric label="p90" value={compact(data.writeP90)} />
+              <Metric label="p99" value={compact(data.writeP99)} />
+              <Metric label="max" value={compact(data.writeMax)} />
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-text-muted">
+            {text(t, "cacheHealthNoWriteMeasurements", "No reported write measurements.")}
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 export default function CacheHealthTab() {
   const t = useTranslations("analytics") as Translator;
   const [range, setRange] = useState<UtilizationTimeRange>("24h");
@@ -186,7 +235,6 @@ export default function CacheHealthTab() {
 
   const hasData = data.totalCalls > 0;
   const unclassified = data.unclassifiedCalls ?? 0;
-  const hasWriteData = (data.cacheWriteUnreportedCalls ?? 0) < data.totalCalls;
 
   return (
     <div className="flex flex-col gap-4">
@@ -278,54 +326,7 @@ export default function CacheHealthTab() {
 
           <CacheWriteTiers data={data} t={t} />
 
-          {/* Concentration highlights the tail hidden by the average. */}
-          <Card>
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="ci-heading" data-size="sm">
-                  {text(t, "cacheHealthConcentration", "Where the writes are concentrated")}
-                </h3>
-                {hasWriteData && (
-                  <span className="text-xs text-text-muted">
-                    {text(t, "cacheHealthThreshold", "outlier above")}{" "}
-                    {compact(data.heavyWriteThreshold)} {text(t, "cacheHealthTokens", "tokens")}
-                  </span>
-                )}
-              </div>
-              {hasWriteData ? (
-                <>
-                  <p className="text-sm text-text-main">
-                    <strong>{pct(data.heavyWriteCallShare)}</strong>{" "}
-                    {text(t, "cacheHealthOfCalls", "of the calls carry")}{" "}
-                    <strong>{pct(data.heavyWriteTokenShare)}</strong>{" "}
-                    {text(t, "cacheHealthOfWrites", "of all written tokens")} (
-                    {compact(data.heavyWriteCalls)} {text(t, "cacheHealthCallsLower", "calls")}).
-                  </p>
-                  <Progress
-                    aria-label={text(
-                      t,
-                      "cacheHealthConcentration",
-                      "Where the writes are concentrated"
-                    )}
-                    aria-valuetext={pct(data.heavyWriteTokenShare)}
-                    value={data.heavyWriteTokenShare * 100}
-                    tone={data.heavyWriteTokenShare > 0.75 ? "danger" : "warning"}
-                    animate={false}
-                  />
-                  <div className="grid grid-cols-2 gap-4 pt-1 md:grid-cols-4">
-                    <Metric label="p50" value={compact(data.writeP50)} />
-                    <Metric label="p90" value={compact(data.writeP90)} />
-                    <Metric label="p99" value={compact(data.writeP99)} />
-                    <Metric label="max" value={compact(data.writeMax)} />
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-text-muted">
-                  {text(t, "cacheHealthNoWriteMeasurements", "No reported write measurements.")}
-                </p>
-              )}
-            </div>
-          </Card>
+          <CacheWriteConcentration data={data} t={t} />
 
           <Card>
             <h3 className="ci-heading mb-3" data-size="sm">

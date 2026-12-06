@@ -13,7 +13,6 @@ import {
 
 export {
   AcpConversationError,
-  type AcpConversationErrorCode,
   type AcpConversationIdentity,
   type AcpConversationPromptRequest,
   type AcpConversationPromptResult,

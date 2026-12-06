@@ -38,7 +38,7 @@ export type AcpConversationPromptResult = Extract<AcpPromptResult, { backendMode
   replayed: boolean;
 };
 
-export type AcpConversationErrorCode =
+type AcpConversationErrorCode =
   | "ACP_CONVERSATION_INVALID_REQUEST"
   | "ACP_CONVERSATION_UNSUPPORTED_AGENT"
   | "ACP_CONVERSATION_MANAGED_SESSION"

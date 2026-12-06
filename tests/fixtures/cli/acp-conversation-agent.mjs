@@ -14,13 +14,10 @@ const send = (payload) =>
 const reply = (id, result) => send({ id, result });
 const update = (value) => send({ method: "session/update", params: { sessionId, update: value } });
 
-if (process.env.ACP_FIXTURE_DELAY_SHUTDOWN === "true") {
-  // Keep the worker alive after stdin closes so retirement accounting observes real exit.
+if (process.env.ACP_FIXTURE_HOLD_SHUTDOWN === "true") {
+  // Let the test release this worker after checking retirement capacity.
   setInterval(() => {}, 1000);
-  process.on("SIGTERM", () => {
-    log("WARNING", "Delaying fixture shutdown");
-    setTimeout(() => process.exit(0), 300);
-  });
+  process.on("SIGTERM", () => log("WARNING", "Holding fixture shutdown until test release"));
 }
 
 log("INFO", "Conversation fixture started");
