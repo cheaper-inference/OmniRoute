@@ -198,9 +198,35 @@ test("reports elapsed connection cooldowns as healthy without clearing real bloc
     { name: "Elapsed cooldown", deadline: "2000-01-01T00:00:00.000Z", expected: "HEALTHY" },
     { name: "Elapsed epoch cooldown", deadline: "946684800000", expected: "HEALTHY" },
     {
+      name: "Disabled during elapsed cooldown",
+      deadline: "2000-01-01T00:00:00.000Z",
+      isActive: false,
+      expected: "CONNECTION_BLOCKED",
+    },
+    {
+      name: "Disabled after a successful test",
+      deadline: null,
+      testStatus: "success",
+      isActive: false,
+      expected: "CONNECTION_BLOCKED",
+    },
+    {
       name: "Live cooldown",
       deadline: new Date(Date.now() + 10 * 60_000).toISOString(),
       expected: "RATE_LIMITED",
+    },
+    {
+      name: "Disabled with a live cooldown",
+      deadline: new Date(Date.now() + 10 * 60_000).toISOString(),
+      isActive: false,
+      expected: "RATE_LIMITED",
+    },
+    {
+      name: "Disabled after an authentication failure",
+      deadline: "2000-01-01T00:00:00.000Z",
+      testStatus: "banned",
+      isActive: false,
+      expected: "AUTH_FAILED",
     },
     { name: "Unavailable without deadline", deadline: null, expected: "CONNECTION_BLOCKED" },
     { name: "Invalid deadline", deadline: "invalid-date", expected: "CONNECTION_BLOCKED" },
@@ -212,7 +238,8 @@ test("reports elapsed connection cooldowns as healthy without clearing real bloc
       name: fixture.name,
       authType: "apikey",
       apiKey: "fixture-only-" + index,
-      testStatus: "unavailable",
+      testStatus: fixture.testStatus ?? "unavailable",
+      isActive: fixture.isActive ?? true,
       rateLimitedUntil: fixture.deadline,
     });
     await modelsDb.replaceSyncedAvailableModelsForConnection(provider, String(connection.id), [
@@ -235,6 +262,7 @@ test("reports elapsed connection cooldowns as healthy without clearing real bloc
     assert.deepEqual(connection.models, [{ model: "deepseek-chat", state: fixture.expected }]);
   }
   assert.equal(body.summary.healthy, 2);
-  assert.equal(body.summary.rateLimited, 1);
-  assert.equal(body.summary.connectionBlocked, 2);
+  assert.equal(body.summary.rateLimited, 2);
+  assert.equal(body.summary.authFailed, 1);
+  assert.equal(body.summary.connectionBlocked, 4);
 });
