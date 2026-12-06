@@ -15,6 +15,9 @@ const { pipeWithDisconnect, createStreamController } =
 const { FORMATS } = await import("../../open-sse/translator/formats.ts");
 const { advancePendingLineBytes, MAX_PENDING_SSE_LINE_BYTES } =
   await import("../../open-sse/utils/streamSummaryHelpers.ts");
+const { isTruncatedStreamBody } = await import("../../src/lib/semanticCache.ts");
+const { storeStreamingSemanticCacheResponse } =
+  await import("../../open-sse/handlers/chatCore/streamingSemanticCacheStore.ts");
 const { initTranslators } = await import("../../open-sse/translator/index.ts");
 initTranslators();
 
@@ -407,6 +410,196 @@ test("a CR at a chunk end and a multi-byte character split across chunks do not 
     )
   ).text();
   assert.equal([...out.matchAll(/"content":"A"/g)].length, 1, out.slice(0, 300));
+});
+
+type ChatEvent = {
+  choices?: Array<{
+    index?: number;
+    finish_reason?: string | null;
+    delta?: { content?: string; tool_calls?: Array<{ function?: { name?: string } }> };
+  }>;
+  usage?: { prompt_tokens?: number };
+};
+
+function dataEvents(text: string): ChatEvent[] {
+  const events: ChatEvent[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.startsWith("data: ") || line.includes("[DONE]")) continue;
+    try {
+      events.push(JSON.parse(line.slice(6)) as ChatEvent);
+    } catch {
+      // Non-JSON data lines are not chat chunks.
+    }
+  }
+  return events;
+}
+
+const multiChunk = (choices: unknown[], extra: Record<string, unknown> = {}) =>
+  `data: ${JSON.stringify({
+    id: "x",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "m",
+    choices,
+    ...extra,
+  })}\n\n`;
+
+async function passthroughText(
+  raw: string,
+  onComplete?: (payload: { responseBody?: { choices?: Array<{ finish_reason?: string }> } }) => void
+) {
+  const stream = createPassthroughStreamWithLogger(
+    "openai",
+    null,
+    null,
+    "m",
+    "c-tail-choices",
+    { model: "m", n: 2 },
+    onComplete ?? null,
+    null,
+    null,
+    FORMATS.OPENAI
+  );
+  return new Response(
+    pipeWithDisconnect(
+      upstreamOf([raw]),
+      stream,
+      createStreamController({
+        provider: "openai",
+        model: "m",
+        clientResponseFormat: FORMATS.OPENAI,
+      })
+    )
+  ).text();
+}
+
+test("a mixed frame drops only the repeated finish and still forwards tools, usage, and other deltas", async () => {
+  const raw =
+    chunk(0, { content: "A" }) +
+    chunk(0, {}, "stop") +
+    multiChunk(
+      [
+        { index: 0, delta: { content: "MORE" }, finish_reason: "stop" },
+        {
+          index: 1,
+          delta: {
+            tool_calls: [
+              {
+                index: 0,
+                id: "call_b",
+                type: "function",
+                function: { name: "lookup", arguments: "{}" },
+              },
+            ],
+          },
+          finish_reason: "stop",
+        },
+      ],
+      { usage: { prompt_tokens: 2, completion_tokens: 3, total_tokens: 5 } }
+    ) +
+    "data: [DONE]\n\n";
+  const events = dataEvents(await passthroughText(raw));
+  const mixed = events.find((event) =>
+    event.choices?.some((choice) =>
+      choice.delta?.tool_calls?.some((call) => call.function?.name === "lookup")
+    )
+  );
+  assert.ok(mixed, "the sibling tool delta was dropped with the repeated finish");
+  assert.equal(mixed.usage?.prompt_tokens, 2);
+  assert.equal(
+    mixed.choices?.find((choice) => choice.index === 1)?.finish_reason,
+    "tool_calls",
+    "the new choice streamed its own tool call, so only that finish is normalized"
+  );
+  assert.equal(mixed.choices?.find((choice) => choice.index === 0)?.delta?.content, "MORE");
+  assert.equal(mixed.choices?.find((choice) => choice.index === 0)?.finish_reason ?? null, null);
+  const indexZeroFinishes = events.flatMap((event) =>
+    (event.choices ?? []).filter((choice) => choice.index === 0 && choice.finish_reason === "stop")
+  );
+  assert.equal(indexZeroFinishes.length, 1);
+});
+
+test("T18 rewrites only the choice that streamed tool calls", async () => {
+  const raw =
+    chunk(0, {
+      tool_calls: [
+        {
+          index: 0,
+          id: "call_a",
+          type: "function",
+          function: { name: "read", arguments: "{}" },
+        },
+      ],
+    }) +
+    chunk(0, {}, "stop") +
+    chunk(1, { content: "plain" }) +
+    chunk(1, {}, "stop") +
+    "data: [DONE]\n\n";
+  const events = dataEvents(await passthroughText(raw));
+  const finishOf = (index: number) =>
+    events.flatMap((event) =>
+      (event.choices ?? []).filter((choice) => choice.index === index && choice.finish_reason)
+    );
+  assert.equal(finishOf(0)[0]?.finish_reason, "tool_calls");
+  assert.deepEqual(
+    finishOf(1).map((choice) => choice.finish_reason),
+    ["stop"],
+    "choice 1 did not stream tool calls"
+  );
+});
+
+function cacheStores(body: { choices?: Array<{ finish_reason?: string }> } | undefined) {
+  const stored: unknown[] = [];
+  storeStreamingSemanticCacheResponse(
+    {
+      enabled: true,
+      streamStatus: 200,
+      streamResponseBody: body as Record<string, unknown>,
+      body: { messages: [{ role: "user", content: "hi" }], temperature: 0 },
+      headers: {},
+      model: "m",
+    },
+    {
+      isCacheableForWrite: () => true,
+      isTruncatedStreamBody,
+      isRefusalOrUnavailableCompletion: () => false,
+      isSmallEnoughForSemanticCache: () => true,
+      generateSignature: () => "sig",
+      setCachedResponse: (...args: unknown[]) => {
+        stored.push(args);
+      },
+    }
+  );
+  return stored.length;
+}
+
+test("length on one choice then stop on another stays incomplete and is not cached", async () => {
+  let done: { responseBody?: { choices?: Array<{ finish_reason?: string }> } } | null = null;
+  const raw =
+    chunk(0, { content: "partial" }) +
+    chunk(0, {}, "length") +
+    chunk(1, { content: "full" }, "stop").replace(/\n+$/, "");
+  await passthroughText(raw, (payload) => {
+    done = payload;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(done?.responseBody?.choices?.[0]?.finish_reason, "length");
+  assert.equal(cacheStores(done?.responseBody), 0);
+});
+
+test("a stop beside a length in the same frame keeps the incomplete reason out of the cache", async () => {
+  let done: { responseBody?: { choices?: Array<{ finish_reason?: string }> } } | null = null;
+  const raw =
+    multiChunk([
+      { index: 0, delta: { content: "full" }, finish_reason: "stop" },
+      { index: 1, delta: { content: "cut" }, finish_reason: "length" },
+    ]) + "data: [DONE]\n\n";
+  await passthroughText(raw, (payload) => {
+    done = payload;
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(done?.responseBody?.choices?.[0]?.finish_reason, "length");
+  assert.equal(cacheStores(done?.responseBody), 0);
 });
 
 test("openai -> claude: a finish chunk without usage then [DONE] ends the message while the upstream stays open", async () => {

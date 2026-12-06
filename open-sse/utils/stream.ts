@@ -66,7 +66,7 @@ import {
   createTranslateCommentaryFilter,
 } from "./responsesCommentaryDrop.ts";
 import { buildErrorBody } from "./error.ts";
-import { isIncompleteFinishReason } from "./finishReason.ts";
+
 import { parseTextualToolCallCandidate, isValidToolCallHeaderPrefix } from "./textualToolCall.ts";
 import { pickResponsesTextPart, type ResponsesTextPart } from "./responsesTextPart.ts";
 import { stripObfuscationZeroWidth } from "./zeroWidth.ts";
@@ -86,8 +86,10 @@ import { collectDeclaredToolNames } from "../translator/response/openai-response
 import { findDeclaredToolName } from "../services/declaredToolCasing.ts";
 import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
+  adoptFinishChoices,
   advancePendingLineBytes,
   mergeNativeToolCalls,
+  noteChoiceFinishes,
   summaryTextTailMarker,
   trackClaudeNativeToolCall,
   type StreamToolCall as ToolCall,
@@ -917,6 +919,8 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughSawFinishReason = false;
   /** Passthrough: choice indexes whose finish chunk was seen; a repeat of the SAME index is dropped (n>1 streams finish each choice) */
   const passthroughFinishedChoices = new Set<number>();
+  /** Passthrough: choice indexes that streamed tool_calls. T18 rewrites only those choices. */
+  const passthroughToolChoiceIndexes = new Set<number>();
   /** Passthrough: the upstream's own terminal finish_reason ("length", …). Kept for
    * the assembled body so the cache-store truncation guard can see a cut turn. */
   let passthroughFinishReason: string | null = null;
@@ -2446,6 +2450,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // T18: Track if we saw tool calls & accumulate for call log
                   if (delta?.tool_calls && delta.tool_calls.length > 0) {
                     passthroughHasToolCalls = true;
+                    passthroughToolChoiceIndexes.add(Number(parsed.choices?.[0]?.index) || 0);
                     lastToolCallChunkTime = now;
                     for (const tc of delta.tool_calls) {
                       // Note: sanitizeStreamingChunk above already coerces non-string
@@ -2550,52 +2555,38 @@ export function createSSEStream(options: StreamOptions = {}) {
                     };
                   }
 
-                  const isFinishChunk = parsed.choices?.[0]?.finish_reason;
-                  const finishChoiceIndex = Number(parsed.choices?.[0]?.index) || 0;
-
                   passthroughLastChatId = readPassthroughChatId(parsed) ?? passthroughLastChatId;
 
-                  // Empty native-error finish → 502; repeated finish chunk → dropped.
-                  if (isFinishChunk) {
-                    if (passthroughFinishedChoices.has(finishChoiceIndex)) continue;
+                  // One choice's repeated finish is dropped. Siblings, their deltas, and usage stay.
+                  // The raw reason is recorded before T18, and an incomplete reason is not replaced.
+                  const adoptedFinishes = adoptFinishChoices(
+                    parsed,
+                    passthroughFinishedChoices,
+                    passthroughFinishReason,
+                    passthroughToolChoiceIndexes
+                  );
+                  passthroughFinishReason = adoptedFinishes.reason;
+                  if (adoptedFinishes.sawNewFinish) {
                     if (nativeFailure && !totalContentLength && !passthroughHasToolCalls)
                       return abortStreamFailure(controller, nativeFailure, nativeFailure.message, {
                         ...failureBoundaryOptions(),
                       });
                     passthroughSawFinishReason = true;
-                    passthroughFinishedChoices.add(finishChoiceIndex);
-                    // Record the raw upstream reason BEFORE the T18 tool_calls rewrite
-                    // below: a `length` cut must stay visible to the truncation guard
-                    // even when tool calls were streamed.
-                    const upstreamFinish = parsed.choices[0]?.finish_reason;
-                    if (typeof upstreamFinish === "string" && upstreamFinish) {
-                      passthroughFinishReason = upstreamFinish;
+                    if (passthroughHasToolCalls) {
+                      toolFinishTime = now;
+                      try {
+                        markToolFinish(sessionId);
+                      } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
                     }
                   }
-
-                  if (isFinishChunk && passthroughHasToolCalls) {
-                    toolFinishTime = now;
-                    try {
-                      markToolFinish(sessionId);
-                    } catch {} // best-effort bookkeeping write — a miss just skips latency correlation
-                  }
-
-                  // T18: Normalize the finish for streamed tool calls unless the turn is incomplete.
-                  if (
-                    isFinishChunk &&
-                    passthroughHasToolCalls &&
-                    isFinishChunk !== "tool_calls" &&
-                    !isIncompleteFinishReason(isFinishChunk)
-                  ) {
-                    parsed.choices[0].finish_reason = "tool_calls";
-                    // If we modify it, we must output the modified object. This used to
-                    // piggyback on the estimated-usage rewrite below; with the estimate
-                    // moved to flush() (#12151 follow-up) the rewrite must happen here.
-                    // injectedUsage doubles as the "output already rewritten" latch —
-                    // without it the raw line overwrites this rewrite further down.
+                  if (adoptedFinishes.dropFrame) continue;
+                  if (adoptedFinishes.changed) {
+                    // injectedUsage is the "output already rewritten" latch — without it the
+                    // raw line overwrites this rewrite further down.
                     output = `data: ${JSON.stringify(parsed)}\n\n`;
                     injectedUsage = true;
                   }
+                  const isFinishChunk = adoptedFinishes.sawNewFinish;
                   // #12151 follow-up: do NOT inject estimated usage into the finish chunk.
                   // A genuine OpenAI upstream sends its usage in a trailing empty-choices
                   // chunk AFTER the finish; estimating here marked passthroughForwardedUsage
@@ -3175,18 +3166,21 @@ export function createSSEStream(options: StreamOptions = {}) {
                     passthroughAccumulatedContent = claudeTail.accumulatedContent;
                     passthroughAccumulatedReasoning = claudeTail.accumulatedReasoning;
                   } else {
-                    const { changed: flushChanged, hasFinishReason } =
-                      normalizeFinalOpenAIStreamChunk(flushedParsed, toolNameMap);
+                    const { changed: flushChanged } = normalizeFinalOpenAIStreamChunk(
+                      flushedParsed,
+                      toolNameMap
+                    );
                     // #7800: track finish_reason in the flush path too, so a
                     // final chunk without trailing newline still suppresses the
-                    // synthetic finish_reason synthesis.
-                    if (hasFinishReason) {
-                      passthroughSawFinishReason = true;
-                      const flushedFinish = flushedParsed.choices?.[0]?.finish_reason;
-                      if (typeof flushedFinish === "string" && flushedFinish) {
-                        passthroughFinishReason = flushedFinish;
-                      }
-                    }
+                    // synthetic finish_reason synthesis. Any choice counts, and a
+                    // later stop must not erase an incomplete reason already stored.
+                    const notedFinishes = noteChoiceFinishes(
+                      flushedParsed.choices,
+                      passthroughFinishedChoices,
+                      passthroughFinishReason
+                    );
+                    if (notedFinishes.sawFinish) passthroughSawFinishReason = true;
+                    passthroughFinishReason = notedFinishes.reason;
                     if (flushChanged) {
                       output = `data: ${JSON.stringify(flushedParsed)}\n\n`;
                     }
