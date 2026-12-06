@@ -1717,13 +1717,14 @@ it is needed:
 | `inFlight.bisect.knownRed`                | the PR numbers of a set known red on the current tip (a round narrows it instead of composing it again)                                                                                                                       | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `inFlight.bisect.secondRed`               | the PR numbers of the range a round's second signal marked: known red once it comes up whole, spent by a culprit, a merge of the pending segments or a segment holding part of it                                             | [Second culprit signal](#second-culprit-signal-parallelsecondsignal)     |
 | `inFlight.bisect.redProof`                | the last deterministic red of the bisection (ordered PRs, base, SHA and checks), its green landings and the tip they leave. Elimination requires the landings followed by the remaining PR to match the red candidate's order | [Culprit by elimination](#culprit-by-elimination-parallelelimination)    |
-| `inFlight.bisect.rootHint`                | The applied root hint holds `named`, `checks` and `applied`. It follows the bisection into `round.bisect` when the unnamed segment needs prefix rounds.                                                                       |
+| `inFlight.pendingRed.rootHintEvidence`    | Deterministic check names and their annotation paths, saved in an enabled mode so a green base check can resume attribution.                                                                                                  | [Root hint](#root-hint-parallelroothint)                                 |
+| `inFlight.bisect.rootHint`                | The root attribution holds `named`, `checks` and `applied` in both enabled modes. It follows the bisection into `round.bisect`.                                                                                               | [Root hint](#root-hint-parallelroothint)                                 |
 | `inFlight.bisect.rootRedChecks`           | the `confirmedRetryChecks` jobs (full names) the bisection's root batch failed after the re-run of its failed jobs, or with a `confirmed` retry: a round prefix red on one of them is not re-run                              | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `stack`                                   | the links of the chain above the candidate in flight, each composed on the one below (`baseSha`), with the tip their trailers name (`compareSha`), the PRs below them (`chainPrs`) and their verdict (`status`)               | [Stacked batches](#stacked-batches-parallelstacked)                      |
 | `inFlight.stackBase`, `inFlight.chainPrs` | a link that became the candidate in flight: the tip its trailers name and the PRs of the links below it, checked again at its landing                                                                                         | [Stacked batches](#stacked-batches-parallelstacked)                      |
 | `preflight`                               | the pre-admission of each labeled PR head: PR number → `head`, `since`, `status`, `attempt` and, once a run exists, its id, ref, commit, base tip and times (at most 200; only while `preflight` is on or in shadow)          | [Preflight](#preflight-preflight)                                        |
 | `preflightStats`                          | the counters of the pre-admission since `since`: `started`, `green`, `red`, `infra`, `expired`, `abandoned`, `falseRed`, `caught`, `missed`; they stay when it is turned off                                                  | [Preflight](#preflight-preflight)                                        |
-| `rootHintStats`                           | Root hint counters since `since` for the stored `mode`. They count `reds`, `hinted`, `culpritNamed`, `culpritUnnamed` and `namedLanded`.                                                                                      |
+| `rootHintStats`                           | Counters from the first deterministic root red in the current mode. They count `reds`, `hinted`, `culpritNamed`, `culpritUnnamed` and `namedLanded`.                                                                          | [Root hint](#root-hint-parallelroothint)                                 |
 
 Three fields belong to the land status (see [Who lands](#who-lands-landingactor)):
 
@@ -2321,31 +2322,42 @@ PRs together first, then the named PRs individually in batch order.
 At the first split of a red batch of two or more PRs, the queue matches the paths from already
 read annotations to the PR file lists from the batch re-read. Only annotations of check runs
 classified as deterministic failures can name a PR. The hint needs one to three named PRs.
-A withdrawal at the re-read, a hang, or `dependsOn` keeps the ordinary order. A batch whose
-red had to wait for a base check also uses the ordinary order when the annotations from that
-tick are unavailable. Preflight refs use their own verdict path.
+A withdrawal at the re-read, a hang, or `dependsOn` keeps the ordinary order. If the root red
+waits for a base check, either enabled mode saves the deterministic check names and up to 50
+check/path pairs, with each path cut to 200 characters. A green base check resumes attribution
+from that evidence. Preflight refs use their own verdict path.
 
 If the unnamed segment is red, the queue bisects it with the existing prefix rounds or halves.
-The named PRs wait for their own runs. A named PR that passes its run can land. A culprit
-still needs its own red run or the existing [elimination proof](#culprit-by-elimination-parallelelimination).
-The annotation can affect the order in which the queue tests the PRs. The ordinary checks
-and verdicts control landing, label removal and comments.
+After a withdrawal, any unnamed PRs left to test are grouped. The remaining named PRs still
+follow in their own segments, in batch order. A named PR that passes its run can land. A
+culprit needs its own red run or the [elimination proof](#culprit-by-elimination-parallelelimination).
+That proof requires the green landings followed by the remaining PR to match the order of the red set.
+
+The b127 replay uses 17 candidates with the hint off or in shadow and 5 with it on. The b198
+replay uses 5 off or in shadow and 3 with it on. In b198, the root goes red, the other nine
+PRs run together, and #20739 runs alone because it was sixth in the root batch.
 
 The `root-hint` event records the root batch, the named PRs, the checks and up to ten matched
 paths. For example, shadow writes `shadow, order unchanged: #21696, #21700 named by Candidate Pre-flight (static)`.
-With the hint on, the root's `bisect-split` detail can read
+In flight shows the PRs named by the applied hint in the active bisection. The root's
+`bisect-split` detail can read
 `batch of 10 red: #21610, #21696, #21700 named; testing the other 7 first`.
 
 Metrics reports the deterministic root reds and how many had a hint. A culprit counts when
 its failing checks include a check that supplied the hint. A named PR landing in the bisection
-counts separately. The counters restart when the setting changes. For example:
+counts separately. Both counts come from the hint stored with the bisection. Changing the setting
+clears the counters. The next deterministic root red starts the new period, and outcomes from
+bisections started in earlier periods are excluded. Shadow uses the same GitHub reads and queue
+actions as off. The dashboard updates its body to show or remove the Metrics line when the
+setting changes and to reflect changed counters. For example:
 
 ```text
 Root hint (shadow) since 2026-12-10: 4 red · 3 hinted · 4 culprits named · 0 not named · 1 named landed
 ```
 
 Set `"rootHint": false` in the `parallel` block on the default branch to turn it off. An
-in-flight candidate can finish, and further splits ignore the stored hint. For a code rollback,
+in-flight candidate can finish in the order already built. Further splits ignore the stored hint
+while it is off, and the counters are removed. For a code rollback,
 follow [Cut-over and rollback](#cut-over-and-rollback) for the key and the event history.
 
 ## Stacked batches (`parallel.stacked`)
@@ -4737,6 +4749,7 @@ the state, and what the code before them does with each:
 | `preflight`, `preflightStats`                                          | carries them along unread; its ref cleanup deletes the preflight refs                             | nothing                                                                                                                                                                                                                                                | nothing: the first tick prunes or deletes the entries; remove `preflightStats` to count from zero                                                                             |
 | `root-hint` events                                                     | refuses the document                                                                              | wait until they leave the history window or remove them                                                                                                                                                                                                | nothing                                                                                                                                                                       |
 | `inFlight.bisect.rootHint`, `rootHintStats`                            | carries them along unread                                                                         | nothing                                                                                                                                                                                                                                                | nothing                                                                                                                                                                       |
+| `inFlight.pendingRed.rootHintEvidence`                                 | carries it along unread                                                                           | nothing                                                                                                                                                                                                                                                | nothing                                                                                                                                                                       |
 
 `pr-checks-not-green` is never stored, so it needs nothing; nor are `preflight-pending` and
 `preflight-red` (the reasons: the `preflight-red` event is the row above).

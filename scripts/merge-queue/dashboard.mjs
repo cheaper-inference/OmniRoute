@@ -883,6 +883,14 @@ function suspectsLine(b, history, link) {
   return `- Suspects: ${parts.join("; ")}`;
 }
 
+/** The PRs named by the applied hint for the bisection currently running. */
+function rootHintLine(bisect, link) {
+  const hint = bisect?.rootHint;
+  return hint?.applied
+    ? `- Root hint: ${hint.named.map((n) => link.pr(n)).join(", ")} named`
+    : null;
+}
+
 function renderInFlight(f, link, history) {
   if (!f) return ["_Nothing in flight._"];
   // Absolute start time only: a relative age would change the body on every tick.
@@ -921,6 +929,8 @@ function renderInFlight(f, link, history) {
     }
     if (b.landed?.length)
       lines.push(`- Landed so far: ${b.landed.map((n) => link.pr(n)).join(", ")}`);
+    const hint = rootHintLine(b, link);
+    if (hint) lines.push(hint);
     const suspects = suspectsLine(b, history, link);
     if (suspects) lines.push(suspects);
   }
@@ -969,6 +979,8 @@ function renderRound(r, link, history) {
   }
   if (b?.landed?.length)
     lines.push(`- Landed so far: ${b.landed.map((n) => link.pr(n)).join(", ")}`);
+  const hint = rootHintLine(b, link);
+  if (hint) lines.push(hint);
   const suspects = suspectsLine(b, history, link);
   if (suspects) lines.push(suspects);
   return lines;
@@ -1074,14 +1086,13 @@ function preflightMetricsLine(state, config) {
 }
 
 /** Root attribution counters for the configured mode. */
-function rootHintMetricsLine(state, config, now) {
+function rootHintMetricsLine(state, config) {
   const mode = config?.parallel?.rootHint;
   if (!mode) return null;
   const stats = state?.rootHintStats;
-  const since = Date.parse(stats?.since ?? now);
-  const day = Number.isNaN(since) ? "?" : new Date(since).toISOString().slice(0, 10);
+  const since = stats ? ` since ${formatTime(stats.since).slice(0, 10)}` : "";
   return (
-    `Root hint${mode === "shadow" ? " (shadow)" : ""} since ${day}: ${stats?.reds ?? 0} red · ` +
+    `Root hint${mode === "shadow" ? " (shadow)" : ""}${since}: ${stats?.reds ?? 0} red · ` +
     `${stats?.hinted ?? 0} hinted · ${stats?.culpritNamed ?? 0} culprits named · ` +
     `${stats?.culpritUnnamed ?? 0} not named · ${stats?.namedLanded ?? 0} named landed`
   );
@@ -1248,7 +1259,7 @@ export function renderDashboard(input) {
   // The pre-admission (config.preflight): both lines are absent while it is off.
   const preflight = preflightLine(state, config);
   const preflightMetrics = preflightMetricsLine(state, config);
-  const rootHintMetrics = rootHintMetricsLine(state, config, now);
+  const rootHintMetrics = rootHintMetricsLine(state, config);
   // Rendered with the queue = by a tick that reached its end (the heartbeat line); without it,
   // by main()'s failure path.
   const health = renderHealth(

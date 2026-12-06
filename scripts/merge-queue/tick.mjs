@@ -184,6 +184,8 @@ import {
   LAND_WITHDRAWALS_LIMIT,
   PREFLIGHT_LIMIT,
   RESUME_EXPECT_PREFIX,
+  ROOT_HINT_ANNOTATION_LIMIT,
+  ROOT_HINT_PATH_LIMIT,
   ROOT_HINT_STAT_KEYS,
   appendEvent,
   baseCheckRef,
@@ -1958,7 +1960,10 @@ class Tick {
       if (!parked) return;
       const ref = this.parkedRef(parked);
       const failures = await this.failuresOf(parked.candidateSha, f.startedAt, ref, parked.batchId);
-      return this.onPrRed({ ...parked, failures, baseSha: f.baseSha, candidateRef: ref });
+      return this.onPrRed(
+        { ...parked, failures, baseSha: f.baseSha, candidateRef: ref },
+        { rootEvidence: parked.rootHintEvidence }
+      );
     }
     return this.landOrWouldLand(f);
   }
@@ -3545,8 +3550,8 @@ class Tick {
       return;
     }
     const rootEvidence =
-      this.config.parallel?.rootHint && !f.bisect && listedDeterministic.length
-        ? { annotations, checks: listedDeterministic }
+      this.config.parallel?.rootHint && !f.bisect && f.prs.length > 1 && listedDeterministic.length
+        ? this.rootHintEvidence(failures, signatures, annotations, listedDeterministic)
         : null;
     return this.followRedVerdict(f, failures, signatures, verdict, names, rootEvidence);
   }
@@ -4000,7 +4005,7 @@ class Tick {
       case "infra":
         return this.infraPath(f, verdict.detail || names, failures);
       case "needs-base-check":
-        return this.startBaseCheck(f, signatures);
+        return this.startBaseCheck(f, signatures, rootEvidence);
       case "base-red":
         return this.onBaseRed(f, redDetail(verdict));
       case "pr-red":
@@ -4227,7 +4232,7 @@ class Tick {
     this.note(`paused (infra): ${f.batchId} failed again after ${f.attempts} retry(ies)`);
   }
 
-  async startBaseCheck(f, signatures) {
+  async startBaseCheck(f, signatures, rootHintEvidence) {
     const ref = baseCheckRef(this.base, f.baseSha);
     const batchId = `basecheck-${head12(f.baseSha)}`;
     const pushedAt = this.now();
@@ -4253,6 +4258,7 @@ class Tick {
         prs: f.prs,
         signatures,
         bisect: f.bisect ?? null,
+        ...(rootHintEvidence ? { rootHintEvidence } : {}),
         ...(signatures.some((s) => s.hang) && f.timedOutRuns
           ? { timedOutRuns: f.timedOutRuns }
           : {}),
@@ -4375,49 +4381,51 @@ class Tick {
     this.note(`paused (base-red) at ${head12(batch.baseSha)}; batch returned to the queue`);
   }
 
-  /**
-   * PR-red verdict for `red` (a batch, a bisection segment or a parked batch). `red.signatures`
-   * with `hang` entries (a suspected hanging test) start a hang bisection and word the culprit
-   * comment around the job that timed out. `confirmed: false` (a parked batch settled by a base
-   * check that timed out, or a later batch classified pr-red on that base: no base verdict) keeps
-   * the adaptive window as it is.
-   */
+  /** Discard the old counters when the mode changes. The next root red opens the new period. */
   syncRootHintStats() {
+    const stats = this.s.rootHintStats;
     const mode = this.config.parallel?.rootHint;
-    if (!mode) {
-      if (this.s.rootHintStats !== undefined) delete this.s.rootHintStats;
-      return;
-    }
-    if (this.s.rootHintStats?.mode === mode) return;
-    this.s.rootHintStats = {
-      since: this.now(),
-      mode,
-      ...Object.fromEntries(ROOT_HINT_STAT_KEYS.map((key) => [key, 0])),
-    };
+    if (stats && (!mode || stats.mode !== mode)) delete this.s.rootHintStats;
   }
 
-  /** Use only annotations read in onRed and the file manifests from the root re-read. */
-  recordRootHint(red, valid, evidence, eligible) {
-    if (!evidence) return null;
-    this.s.rootHintStats.reds += 1;
-    if (!eligible || this.config.dependsOn) return null;
-
-    // Two runs with the same normalized name can differ in conclusion or failed steps.
-    // Reuse the classifier per run so an infra/setup shard cannot supply a path for another.
-    const { annotations, checks } = evidence;
-    if (red.failures.some((run) => classifyModule.isHangShaped(run, annotations[run.id]))) {
-      return null;
+  /** Keep only deterministic annotation paths, using the same evidence before or after parking. */
+  rootHintEvidence(failures, signatures, annotations, checks) {
+    if (failures.some((run) => classifyModule.isHangShaped(run, annotations[run.id]))) {
+      return { checks, annotations: [] };
     }
-    const pathsByCheck = red.failures.flatMap((run, i) => {
+    // Classify each run separately: a setup failure can share a normalized name with a real red.
+    const pathsByCheck = failures.flatMap((run, i) => {
       const [check] = classifyModule.deterministicFailures({
         failures: [run],
-        signatures: [red.signatures[i]],
+        signatures: [signatures[i]],
         checks,
         failedSteps: this.failedSteps,
         annotations,
       });
       return check ? (annotations[run.id] ?? []).map(({ path }) => ({ check, path })) : [];
     });
+    return {
+      checks,
+      annotations: pathsByCheck
+        .filter(({ path }) => typeof path === "string" && path.length > 0)
+        .slice(0, ROOT_HINT_ANNOTATION_LIMIT)
+        .map(({ check, path }) => ({ check, path: path.slice(0, ROOT_HINT_PATH_LIMIT) })),
+    };
+  }
+
+  /** Match already-read annotation paths to the file manifests from the root re-read. */
+  recordRootHint(red, valid, evidence, eligible) {
+    const mode = this.config.parallel?.rootHint;
+    if (!mode || !evidence) return null;
+    this.s.rootHintStats ??= {
+      since: this.now(),
+      mode,
+      ...Object.fromEntries(ROOT_HINT_STAT_KEYS.map((key) => [key, 0])),
+    };
+    this.s.rootHintStats.reds += 1;
+    if (!eligible || this.config.dependsOn) return null;
+
+    const { annotations: pathsByCheck, checks } = evidence;
     const prs = valid.map(({ n, head }) => {
       const manifest = this.pullFiles.get(n);
       return { n, files: manifest?.head === head ? manifest.files : [] };
@@ -4428,7 +4436,7 @@ class Tick {
     const matchedChecks = [
       ...new Set(pathsByCheck.filter(({ path }) => matched.has(path)).map(({ check }) => check)),
     ];
-    const applied = this.config.parallel.rootHint === true;
+    const applied = mode === true;
     this.s.rootHintStats.hinted += 1;
     this.event("root-hint", {
       batchId: red.batchId,
@@ -4443,20 +4451,15 @@ class Tick {
     return { named, checks: matchedChecks, applied };
   }
 
-  /** Shadow records its attribution in history, leaving the bisection document untouched. */
+  /** Count only a bisection attributed in the current statistics period. */
   rootHintForOutcome(bisect) {
-    const stats = this.s.rootHintStats;
-    if (!stats || !bisect) return null;
-    return this.s.history.findLast(
-      (event) =>
-        event.type === "root-hint" &&
-        event.batchId === bisect.rootBatchId &&
-        Date.parse(event.at) >= Date.parse(stats.since) &&
-        Array.isArray(event.named) &&
-        Array.isArray(event.checks) &&
-        typeof event.detail === "string" &&
-        event.detail.startsWith("shadow, order unchanged: ") === (stats.mode === "shadow")
-    );
+    const hint = bisect?.rootHint;
+    const mode = this.config.parallel?.rootHint;
+    // Only one bisection runs at a time. If this period has no hint yet, the active bisection
+    // was already underway when the mode changed, even if it began with the same mode.
+    return mode && hint && this.s.rootHintStats?.hinted > 0 && hint.applied === (mode === true)
+      ? hint
+      : null;
   }
 
   /** Preserve the named singletons after either kind of culprit while the order is enabled. */
@@ -4465,6 +4468,13 @@ class Tick {
     return this.config.parallel?.rootHint === true && hint?.applied ? hint.named : undefined;
   }
 
+  /**
+   * PR-red verdict for `red` (a batch, a bisection segment or a parked batch). `red.signatures`
+   * with `hang` entries (a suspected hanging test) start a hang bisection and word the culprit
+   * comment around the job that timed out. `confirmed: false` (a parked batch settled by a base
+   * check that timed out, or a later batch classified pr-red on that base: no base verdict) keeps
+   * the adaptive window as it is.
+   */
   async onPrRed(red, { confirmed = true, rootEvidence = null } = {}) {
     const { prs, bisect, batchId, candidateSha, failures } = red;
     const hang = (red.signatures ?? []).filter((s) => s.hang);
@@ -4561,7 +4571,8 @@ class Tick {
           split: !hint?.applied && !round && merging.length === 0 && valid.length > 1,
         })
       : null;
-    if (hint?.applied) started = bisectModule.namedLast({ ...started, rootHint: hint }, hint.named);
+    if (hint) started.rootHint = hint;
+    if (hint?.applied) started = bisectModule.namedLast(started, hint.named);
     if (round) started.knownRed = prNumbers(valid);
     // config.parallel: the confirmedRetryChecks jobs this root batch failed after the re-run of its
     // failed jobs (probeRerunRefused: a round prefix red on one of them is not re-run).
@@ -6267,7 +6278,8 @@ class Tick {
    * segments, re-read too, in the order of the root batch) becomes ONE segment and gets one
    * candidate run instead of one per leftover half. Green: it all lands and the
    * bisection ends with no culprit. Red: advanceBisection splits it in halves, as after any red
-   * segment. Nothing is stored about the merge: the state is an ordinary one-segment bisection.
+   * segment. With an applied root hint, the named PRs still waiting follow the merged unnamed
+   * segment in individual segments.
    * A read that fails is no withdrawal: revalidate throws, the tick fails and the next one reads
    * again.
    * @returns {Promise<{current: BisectState, segment: PrRef[], merged: PrRef[]}>}  merged =
@@ -6277,12 +6289,16 @@ class Tick {
     const waiting = bisect.segments.slice(1);
     const rest = await this.withdrawStale(waiting.flat(), bisect.rootBatchId);
     const segment = [...kept, ...rest];
+    const merged = { ...bisectModule.withoutSecondRed(bisect), segments: [segment] };
+    const named = this.rootHintOrder(bisect);
+    const current = named ? bisectModule.namedLast(merged, named) : merged;
     this.note(
       `bisection of ${bisect.rootBatchId}: ${formatPrs(withdrawn)} withdrawn from the red set; ` +
-        `the ${waiting.length + 1} pending segments are composed as one`
+        (named
+          ? "the unnamed PRs are grouped and the named PRs stay separate"
+          : `the ${waiting.length + 1} pending segments are composed as one`)
     );
-    const current = { ...bisectModule.withoutSecondRed(bisect), segments: [segment] };
-    return { current, segment, merged: withdrawn };
+    return { current, segment: current.segments[0] ?? [], merged: withdrawn };
   }
 
   /**

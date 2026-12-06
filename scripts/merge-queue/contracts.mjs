@@ -118,6 +118,10 @@ export const QUEUE_LANES = Object.freeze(["hotfix", "base-repair"]);
  */
 export const PREFLIGHT_STATUSES = Object.freeze(["queued", "testing", "green", "red", "infra"]);
 
+/** Bounds on the attribution evidence a red batch can carry through a base check. */
+export const ROOT_HINT_ANNOTATION_LIMIT = 50;
+export const ROOT_HINT_PATH_LIMIT = 200;
+
 /** The counters of state.rootHintStats. */
 export const ROOT_HINT_STAT_KEYS = Object.freeze([
   "reds",
@@ -450,6 +454,12 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  */
 
 /**
+ * @typedef {object} RootHintEvidence
+ * @property {string[]} checks   deterministic check names from the red candidate
+ * @property {{check: string, path: string}[]} annotations   compact paths by check name
+ */
+
+/**
  * @typedef {object} PendingRed  A red batch parked while its base is checked (classify →
  *   "needs-base-check"). After the base-check: green → the batch is PR-red (bisect / culprit);
  *   red with matching signatures → base-red pause; red otherwise → PR-red.
@@ -458,6 +468,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  * @property {PrRef[]} prs
  * @property {FailureSignature[]} signatures
  * @property {BisectState|null} bisect   bisection the red candidate belonged to, if any
+ * @property {RootHintEvidence} [rootHintEvidence]   attribution saved while the base is tested
  * @property {number} [timedOutRuns]     a parked hang only: how many runs of it timed out (the
  *                                       culprit comment states that number)
  * @property {"hotfix"|"base-repair"} [lane]  the lane of the parked batch, if it is a lane batch
@@ -715,7 +726,7 @@ const SAFE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
  *                                       PREFLIGHT_LIMIT entries. Absent without the option and in
  *                                       documents written before it existed (older code ignores it
  *                                       and carries it along, and its cleanup deletes the refs)
- * @property {RootHintStats} [rootHintStats]  counters since the root-hint mode was enabled
+ * @property {RootHintStats} [rootHintStats]  counters from the first root red in this mode
  * @property {PreflightStats} [preflightStats]  config.preflight only: the counters of the
  *                                       pre-admission; absent until the first one (older code
  *                                       ignores it and carries it along)
@@ -1018,6 +1029,22 @@ function isRootHint(hint) {
     isPrNumberList(hint.named) &&
     isStringList(hint.checks) &&
     isFlag(hint.applied)
+  );
+}
+
+function isRootHintEvidence(evidence) {
+  return (
+    isRecord(evidence) &&
+    isNameList(evidence.checks) &&
+    Array.isArray(evidence.annotations) &&
+    evidence.annotations.length <= ROOT_HINT_ANNOTATION_LIMIT &&
+    evidence.annotations.every(
+      (annotation) =>
+        isRecord(annotation) &&
+        evidence.checks.includes(annotation.check) &&
+        nonEmptyName(annotation.path) &&
+        annotation.path.length <= ROOT_HINT_PATH_LIMIT
+    )
   );
 }
 
@@ -1327,6 +1354,10 @@ export function validateState(state) {
       }
     }
   }
+  const rootHintEvidence = state.inFlight?.pendingRed?.rootHintEvidence;
+  if (rootHintEvidence !== undefined && !isRootHintEvidence(rootHintEvidence)) {
+    errors.push("inFlight.pendingRed.rootHintEvidence");
+  }
   if (state.inFlight?.bisect?.knownRed !== undefined) {
     if (!isPrNumberList(state.inFlight.bisect.knownRed)) errors.push("inFlight.bisect.knownRed");
   }
@@ -1486,7 +1517,7 @@ function preflightErrors(map) {
 function rootHintStatsErrors(stats) {
   if (!isRecord(stats)) return ["rootHintStats"];
   const errors = isIso(stats.since) ? [] : ["rootHintStats.since"];
-  if (stats.mode !== undefined && !isFlag(stats.mode) && !isName(stats.mode)) {
+  if (stats.mode !== undefined && stats.mode !== true && stats.mode !== "shadow") {
     errors.push("rootHintStats.mode");
   }
   for (const key of ROOT_HINT_STAT_KEYS) {

@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { candidateRef, validateState } from "../../../scripts/merge-queue/contracts.mjs";
+import {
+  appendEvent,
+  candidateRef,
+  dashboardTitle,
+  HISTORY_LIMIT,
+  validateState,
+} from "../../../scripts/merge-queue/contracts.mjs";
+import { renderDashboard, upsertDashboard } from "../../../scripts/merge-queue/dashboard.mjs";
 import {
   greenBase,
   harness as preflightHarness,
@@ -100,6 +107,7 @@ function report(h, candidate, annotations) {
 
 async function scenario(mode, options, beforeTick = () => {}) {
   const h = await queued(mode, options);
+  options.configure?.(h);
   const trace = record(h);
   await h.tick();
   let state = await h.state();
@@ -111,7 +119,7 @@ async function scenario(mode, options, beforeTick = () => {}) {
       ran.add(c.candidateRef);
       report(h, c, options.annotations);
     }
-    beforeTick(h, state, i);
+    await beforeTick(h, state, i);
     await h.tick();
     state = await h.state();
     assert.deepEqual(validateState(state), []);
@@ -207,11 +215,26 @@ test("shadow: the candidates composed are the same as with off", async () => {
     );
   assert.deepEqual(shadow.candidates, off.candidates);
   assert.deepEqual(withoutStateContent(shadow.calls), withoutStateContent(off.calls));
+  const shadowBisections = shadow.states
+    .map((state) => state.round?.bisect ?? state.inFlight?.bisect)
+    .filter(Boolean);
+  assert.ok(shadow.states.some((state) => state.round?.bisect));
+  for (const bisect of shadowBisections) {
+    assert.deepEqual(bisect.rootHint, { named: [2], checks: [STATIC], applied: false });
+  }
+  assert.deepEqual(shadow.h.world.lands, off.h.world.lands);
+  assert.deepEqual(shadow.h.gh.comments, off.h.gh.comments);
+  assert.deepEqual(shadow.h.gh.pulls, off.h.gh.pulls);
   assert.deepEqual(
-    shadow.states.map(({ rootHintStats, ...state }) => ({
-      ...state,
-      history: state.history.filter((e) => e.type !== "root-hint"),
-    })),
+    shadow.states.map(({ rootHintStats, ...state }) => {
+      const bisect = state.round?.bisect ?? state.inFlight?.bisect;
+      const copy = structuredClone(state);
+      if (bisect) delete (copy.round?.bisect ?? copy.inFlight.bisect).rootHint;
+      return {
+        ...copy,
+        history: state.history.filter((e) => e.type !== "root-hint"),
+      };
+    }),
     off.states
   );
   const [{ batchId, prs, named, checks, paths, detail }] = events(shadow.state, "root-hint");
@@ -244,9 +267,16 @@ test("a named PR is never dequeued without its own red or the elimination proof"
   const withoutProof = await scenario(true, { ...BASELINE, elimination: false });
   assert.deepEqual(withoutProof.candidates, [[1, 2, 3, 4], [1, 3, 4], [2]]);
   assertProof(withoutProof);
-  const withProof = await scenario(true, B198);
-  assert.deepEqual(withProof.candidates, [B198.prs, B198.prs.filter((n) => n !== 20739)]);
-  assert.deepEqual(culpritsOf(withProof.state), [20739]);
+  const withProof = await scenario(true, {
+    ...BASELINE,
+    prs: [1, 3, 4, 2],
+  });
+  assert.deepEqual(withProof.candidates, [
+    [1, 3, 4, 2],
+    [1, 3, 4],
+  ]);
+  assert.deepEqual(culpritsOf(withProof.state), [2]);
+  assert.match(events(withProof.state, "culprit-found")[0].detail, /by elimination:/);
   assertProof(withProof);
 });
 
@@ -369,19 +399,20 @@ test("b127 replay: 17 candidates off and in shadow, 5 with the hint on", async (
   }
 });
 
-test("b198 replay: 5 candidates off and in shadow, 2 with the hint on", async () => {
+test("b198 replay: 5 candidates off and in shadow, 3 with the hint on", async () => {
   for (const mode of [false, "shadow", true]) {
     const run = await scenario(mode, B198, (h, state) => {
       // The operator withdrew #20739 after the round narrowed the range.
       if (state.round) h.gh.pulls.get(20739).labels = [];
     });
-    assert.equal(run.candidates.length, mode === true ? 2 : 5, String(mode));
+    assert.equal(run.candidates.length, mode === true ? 3 : 5, String(mode));
     if (mode === true) {
       assert.deepEqual(culpritsOf(run.state), [20739]);
       assert.deepEqual(
         run.candidates[1],
         B198.prs.filter((n) => n !== 20739)
       );
+      assert.deepEqual(run.candidates[2], [20739]);
       assertProof(run);
     } else {
       assert.deepEqual(culpritsOf(run.state), []);
@@ -421,8 +452,212 @@ test("a setup failure cannot supply paths for another run of the same check", as
   const [hint] = events(run.state, "root-hint");
   assert.deepEqual(hint.named, [2]);
   assert.deepEqual(hint.paths, [fileOf(2)]);
+  assert.deepEqual(run.candidates, [[1, 2, 3, 4], [1, 3, 4], [2]]);
+});
+
+test("a single named PR before the end gets its own run when CI depends on composition order", async () => {
+  const run = await scenario(true, {
+    prs: [1, 2, 3],
+    culprits: [],
+    annotations: [boundary(fileOf(2))],
+    configure(h) {
+      h.world.culpritChecks.set(2, STATIC);
+      const runCi = h.runCi;
+      h.runCi = (sha, options) => {
+        const order = [];
+        for (let link = h.world.compositions.get(sha); link;) {
+          order.unshift(...link.prs);
+          link = h.world.compositions.get(link.baseSha);
+        }
+        // #2 passed if it was applied after #3, even when the same PRs are all present.
+        if (order.indexOf(2) !== -1 && order.indexOf(2) < order.indexOf(3)) {
+          h.world.culprits.add(2);
+        }
+        runCi(sha, options);
+        h.world.culprits.delete(2);
+      };
+    },
+  });
+  assert.deepEqual(run.candidates, [[1, 2, 3], [1, 3], [2]]);
+  assert.ok(landed(run.h, 2));
+  assert.deepEqual(culpritsOf(run.state), []);
+});
+
+test("a green base check resumes the same root attribution and order", async () => {
+  const annotations = [
+    ...BASELINE.annotations,
+    boundary("a".repeat(201)),
+    ...Array.from({ length: 50 }, (_, i) => boundary(`src/unmatched-${i}.ts`)),
+  ];
+  const fixture = { ...BASELINE, annotations };
+  for (const mode of [true, "shadow", false]) {
+    const h = await queued(mode, fixture);
+    const { state, version } = await h.store.load(BASE);
+    state.baseChecks = [];
+    assert.ok((await h.store.save(BASE, state, version, "seed: no base verdict")).ok);
+    await h.tick();
+    report(h, (await h.state()).inFlight, annotations);
+    await h.tick();
+
+    const parked = await h.state();
+    assert.equal(parked.inFlight.kind, "base-check");
+    assert.deepEqual(
+      parked.inFlight.pendingRed.rootHintEvidence,
+      mode === false
+        ? undefined
+        : {
+            checks: [STATIC],
+            annotations: [
+              { check: STATIC, path: fileOf(2) },
+              { check: STATIC, path: "a".repeat(200) },
+              ...Array.from({ length: 48 }, (_, i) => ({
+                check: STATIC,
+                path: `src/unmatched-${i}.ts`,
+              })),
+            ],
+          }
+    );
+    assert.equal(parked.rootHintStats?.reds ?? 0, 0);
+    report(h, parked.inFlight);
+    await h.tick();
+
+    const resumed = await h.state();
+    const immediate = (await scenario(mode, fixture)).states.find(
+      (state) => events(state, "bisect-split").length
+    );
+    const withoutSince = ({ since, ...stats } = {}) => stats;
+    assert.deepEqual(withoutSince(resumed.rootHintStats), withoutSince(immediate.rootHintStats));
+    for (const type of ["root-hint", "bisect-split"]) {
+      assert.deepEqual(
+        events(resumed, type).map(({ at, ...event }) => event),
+        events(immediate, type).map(({ at, ...event }) => event)
+      );
+    }
+    assert.deepEqual(
+      resumed.inFlight?.bisect.segments ?? resumed.round.bisect.segments,
+      immediate.inFlight?.bisect.segments ?? immediate.round.bisect.segments
+    );
+  }
+});
+
+const THREE_NAMED = {
+  prs: [1, 2, 3, 4, 5],
+  culprits: [2],
+  annotations: [2, 3, 4].map((n) => boundary(fileOf(n))),
+};
+
+test("withdrawing the first named PR after the split keeps both other named runs separate", async () => {
+  const run = await scenario(true, THREE_NAMED, (h, _state, i) => {
+    if (i === 1) h.gh.pulls.get(2).labels = [];
+  });
+  assert.deepEqual(run.candidates, [[1, 2, 3, 4, 5], [1, 5], [3], [4]]);
+  assert.deepEqual(culpritsOf(run.state), []);
+});
+
+test("off ignores a stored hint when merging what is left after a withdrawal", async () => {
+  const run = await scenario(true, THREE_NAMED, (h, state, i) => {
+    if (i !== 1) return;
+    assert.deepEqual(state.inFlight.bisect.rootHint.named, [2, 3, 4]);
+    h.config.parallel.rootHint = false;
+    h.gh.pulls.get(2).labels = [];
+  });
   assert.deepEqual(run.candidates, [
-    [1, 2, 3, 4],
-    [1, 3, 4],
+    [1, 2, 3, 4, 5],
+    [1, 5],
+    [3, 4],
   ]);
+  assert.equal(run.state.rootHintStats, undefined);
+});
+
+test("stored hint counts culprits and landings after the event has aged out", async () => {
+  const run = await scenario(true, WRONG_HINT, async (h, _state, i) => {
+    if (i !== 2) return;
+    const { state, version } = await h.store.load(BASE);
+    assert.ok(state.round?.bisect.rootHint?.applied);
+    assert.equal(events(state, "root-hint").length, 1);
+    for (let j = 0; j < HISTORY_LIMIT; j++) {
+      state.history = appendEvent(state, {
+        type: "pr-dequeued",
+        prs: [999],
+        at: h.clock.now(),
+      }).history;
+    }
+    assert.equal(events(state, "root-hint").length, 0);
+    assert.ok((await h.store.save(BASE, state, version, "seed: event aged out")).ok);
+  });
+  assert.equal(run.state.rootHintStats.culpritUnnamed, 1);
+  assert.equal(run.state.rootHintStats.namedLanded, 2);
+});
+
+test("a resumed mode keeps existing segments and excludes the earlier bisection from its counters", async () => {
+  const h = await queued(true, WRONG_HINT);
+  await h.tick();
+  report(h, (await h.state()).inFlight, WRONG_HINT.annotations);
+  await h.tick();
+  const started = await h.state();
+  const segments = started.inFlight.bisect.segments.map(nums);
+  assert.deepEqual(segments, [[1, 2, 3, 4], [5], [6]]);
+  h.config.parallel.rootHint = false;
+  await h.tick();
+  const off = await h.state();
+  assert.equal(off.rootHintStats, undefined);
+  assert.deepEqual(off.inFlight.bisect.segments.map(nums), segments);
+  h.config.parallel.rootHint = true;
+  await h.tick();
+  const resumed = await h.state();
+  assert.deepEqual(resumed.inFlight.bisect.segments.map(nums), segments);
+  for (let i = 0; i < 20; i++) {
+    const state = await h.state();
+    if (!state.inFlight && !state.round) break;
+    for (const c of state.inFlight ? [state.inFlight] : state.round.probes) report(h, c);
+    await h.tick();
+  }
+  const final = await h.state();
+  assert.equal(final.inFlight, null);
+  assert.ok(!final.round);
+  assert.deepEqual(culpritsOf(final), [2]);
+  assert.ok(landed(h, 5) && landed(h, 6));
+  for (const key of ["reds", "hinted", "culpritNamed", "culpritUnnamed", "namedLanded"]) {
+    assert.equal(final.rootHintStats?.[key] ?? 0, 0, key);
+  }
+});
+
+test("the real dashboard adds only its changed body write on shadow transitions", async () => {
+  const h = createHarness({ mode: "live", infraRetries: 0 });
+  Object.assign(h.modules.dashboard, { renderDashboard, upsertDashboard });
+  h.config.parallel = { prefixes: 3, rootHint: false };
+  await h.tick(); // Creates the dashboard issue.
+  const dashboard = h.gh.issues.find(({ title }) => title === dashboardTitle(BASE));
+  assert.ok(dashboard);
+  const trace = record(h);
+  const callsFor = async (rootHint) => {
+    trace.calls.length = 0;
+    h.config.parallel.rootHint = rootHint;
+    await h.tick();
+    return [...trace.calls];
+  };
+  const steadyOff = await callsFor(false);
+  const bodyOff = dashboard.body;
+  const entering = await callsFor("shadow");
+  const bodyShadow = dashboard.body;
+  const metrics =
+    /^Root hint \(shadow\): 0 red · 0 hinted · 0 culprits named · 0 not named · 0 named landed\n\n/m;
+  assert.match(bodyShadow, metrics);
+  const dashboardWrites = (calls) => calls.filter(([name]) => name === "updateIssue");
+  const withoutMetrics = (body) => body.replace(metrics, "");
+  assert.equal(withoutMetrics(bodyShadow), bodyOff);
+  assert.deepEqual(dashboardWrites(entering), [
+    ["updateIssue", [dashboard.number, { body: bodyShadow }]],
+  ]);
+  const otherCalls = (calls) => calls.filter(([name]) => name !== "updateIssue");
+  assert.deepEqual(dashboardWrites(steadyOff), []);
+  assert.deepEqual(otherCalls(entering), otherCalls(steadyOff));
+  const steadyShadow = await callsFor("shadow");
+  assert.deepEqual(dashboardWrites(steadyShadow), []);
+  assert.deepEqual(otherCalls(steadyShadow), otherCalls(steadyOff));
+  const leaving = await callsFor(false);
+  assert.deepEqual(dashboardWrites(leaving), [
+    ["updateIssue", [dashboard.number, { body: bodyOff }]],
+  ]);
+  assert.deepEqual(otherCalls(leaving), otherCalls(steadyOff));
 });

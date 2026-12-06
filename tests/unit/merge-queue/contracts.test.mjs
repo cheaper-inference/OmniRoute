@@ -761,3 +761,70 @@ test("root-hint event and optional state fields validate by shape", () => {
   bad.rootHintStats.culpritNamed = -1;
   assert.deepEqual(validateState(bad).sort(), ["history[]", "rootHintStats.culpritNamed"]);
 });
+
+test("root hint statistics accept only true and shadow as explicit modes", () => {
+  const state = initialState("release/v3.8.56", NOW);
+  const stats = {
+    since: NOW,
+    reds: 0,
+    hinted: 0,
+    culpritNamed: 0,
+    culpritUnnamed: 0,
+    namedLanded: 0,
+  };
+  for (const mode of [true, "shadow"]) {
+    state.rootHintStats = { ...stats, mode };
+    assert.deepEqual(validateState(state), []);
+  }
+  for (const mode of [false, "typo", null, 1]) {
+    state.rootHintStats = { ...stats, mode };
+    assert.deepEqual(validateState(state), ["rootHintStats.mode"]);
+  }
+});
+
+test("parked root hint evidence must have check names and at most 50 paths of 200 characters", () => {
+  const base = "release/v3.8.56";
+  const state = initialState(base, NOW);
+  const baseSha = "a".repeat(40);
+  const evidence = {
+    checks: ["Static"],
+    annotations: Array.from({ length: 50 }, (_, i) => ({
+      check: "Static",
+      path: String(i).padStart(200, "a"),
+    })),
+  };
+  const parked = {
+    batchId: "b1",
+    candidateSha: "b".repeat(40),
+    prs: [],
+    signatures: [],
+    bisect: null,
+    rootHintEvidence: evidence,
+  };
+  state.inFlight = {
+    batchId: "basecheck-aaaaaaaaaaaa",
+    kind: "base-check",
+    candidateRef: baseCheckRef(base, baseSha),
+    candidateSha: baseSha,
+    baseSha,
+    treeSha: null,
+    prs: [],
+    stage: "testing",
+    startedAt: NOW,
+    attempts: 0,
+    bisect: null,
+    pendingRed: parked,
+  };
+  assert.deepEqual(validateState(state), []);
+  for (const invalid of [
+    null,
+    { ...evidence, checks: [] },
+    { ...evidence, annotations: [...evidence.annotations, evidence.annotations[0]] },
+    { ...evidence, annotations: [{ check: "Static", path: "x".repeat(201) }] },
+    { ...evidence, annotations: [{ check: "Other", path: "src/a.ts" }] },
+    { ...evidence, annotations: [{ check: "Static", path: "" }] },
+  ]) {
+    parked.rootHintEvidence = invalid;
+    assert.deepEqual(validateState(state), ["inFlight.pendingRed.rootHintEvidence"]);
+  }
+});

@@ -1550,3 +1550,23 @@ test("Metrics: root hint counts are shown only with rootHint enabled", () => {
   for (const mode of [false, undefined])
     assert.ok(!metrics(mode).some((line) => line.startsWith("Root hint")));
 });
+
+test("In flight shows which PRs the applied root hint named", () => {
+  const input = inFlightInput();
+  const { inFlight: flight } = input.state;
+  const bisect = {
+    rootBatchId: "b6",
+    segments: [flight.prs],
+    rootHint: { named: [13, 14], checks: ["Static"], applied: true },
+  };
+  input.config = { ...live, parallel: { prefixes: 3, rootHint: true } };
+  flight.bisect = bisect;
+  const hintLine = "- Root hint: #13, #14 named";
+  const inFlightSection = () => sectionOf(renderDashboard(input), "In flight");
+  assert.ok(inFlightSection().includes(hintLine));
+  input.state.inFlight = null;
+  input.state.round = { startedAt: NOW, segment: flight.prs, probes: [], bisect };
+  assert.ok(inFlightSection().includes(hintLine));
+  bisect.rootHint.applied = false;
+  assert.ok(!inFlightSection().includes(hintLine));
+});
