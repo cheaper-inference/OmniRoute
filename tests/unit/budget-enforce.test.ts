@@ -89,10 +89,15 @@ test("amount 0 blocks immediately", () => {
 test("both periods are checked", () => {
   const k = newKey();
   const g = newGroup([k]);
-  groupRule(g, "daily", 5);
-  groupRule(g, "monthly", 100);
-  store.set(ck("key", k, "daily", Date.now()), 5);
-  assert.equal(enforce.checkBudgetRules(k).allowed, false);
+  // Daily is evaluated first and still has room: only the monthly allowance can block.
+  groupRule(g, "daily", 100);
+  groupRule(g, "monthly", 5);
+  store.set(ck("key", k, "daily", Date.now()), 1);
+  store.set(ck("key", k, "monthly", Date.now()), 5);
+  const v = enforce.checkBudgetRules(k);
+  assert.equal(v.allowed, false);
+  assert.equal(v.reason, "allowance_exceeded");
+  assert.equal(v.limit?.period, "monthly");
 });
 
 test("pool full while allowance has room reports pool_exceeded", () => {
