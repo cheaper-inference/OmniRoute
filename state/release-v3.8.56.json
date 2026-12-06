@@ -2,7 +2,48 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b33",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b33-4301284260e5",
+    "candidateSha": "4301284260e525bbfc02e41749ba695d4a887612",
+    "baseSha": "4235194775b86932000226a002fdea216eea72c8",
+    "treeSha": "f50cd5d43cc386c7144f799aea8df82e1fcea69c",
+    "prs": [
+      {
+        "n": 22312,
+        "head": "f698b711635d6d2943623675e00163ab1a55d90a",
+        "title": "docs(readme): lead with the free-token headline and install buttons",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-06T23:14:33Z"
+      },
+      {
+        "n": 22200,
+        "head": "daeba012d5f1471ab4e908c6f54737bd0cb3bba0",
+        "title": "fix(executors): cancel the body of a 429 that the same-URL retry discards",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-06T23:18:46Z"
+      },
+      {
+        "n": 22203,
+        "head": "3c53994e189f2dd9c1a30ba069f3ed4347656508",
+        "title": "fix(chatcore): answer 400 for a non-string tool_call name and read Kimi usage for API-key connections",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-06T23:18:52Z"
+      },
+      {
+        "n": 22226,
+        "head": "10467d43d98c0960cbe80186bc523b5244208207",
+        "title": "fix(syntx): treat a non-string message role as no role",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-06T23:18:57Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T23:19:33.542Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "4235194775b86932000226a002fdea216eea72c8",
@@ -79,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 32,
-    "ciRuns": 32,
+    "batchSeq": 33,
+    "ciRuns": 33,
     "landedPrs": 55,
     "landedBatches": 29,
     "redBatches": 4,
@@ -1872,8 +1913,30 @@
       ],
       "sha": "4235194775b86932000226a002fdea216eea72c8",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47713493013"
+    },
+    {
+      "at": "2026-12-06T23:19:37.902Z",
+      "type": "batch-started",
+      "batchId": "b33",
+      "prs": [
+        22312,
+        22200,
+        22203,
+        22226
+      ],
+      "sha": "4301284260e525bbfc02e41749ba695d4a887612",
+      "detail": "4 PR(s) on 4235194775b8; window 6",
+      "labeledAt": {
+        "22200": "2026-12-06T23:18:46Z",
+        "22203": "2026-12-06T23:18:52Z",
+        "22226": "2026-12-06T23:18:57Z",
+        "22312": "2026-12-06T23:14:33Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47715442756"
     }
   ],
-  "updatedAt": "2026-12-06T23:01:38.550Z",
+  "updatedAt": "2026-12-06T23:19:39.887Z",
   "batchWindow": 6
 }
