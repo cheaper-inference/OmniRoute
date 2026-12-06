@@ -101,6 +101,8 @@ version there later, run **Actions → Mirror Docker image to the Docker Hub org
 workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it
 copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand:
 the API that edits it rejects Organization Access Tokens.
+Paste the contents of `deploy/dockerhub/README.md`, the same file the publish workflow sends to
+`diegosouzapw/omniroute`.
 
 The same workflow also copies every release to the legacy GHCR package
 `ghcr.io/diegosouzapw/omniroute` until 2027-06-30, so installs still pinned to it keep updating;
