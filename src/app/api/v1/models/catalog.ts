@@ -57,11 +57,7 @@ import {
   getHiddenModelsByProvider,
 } from "@/lib/db/models";
 import { getAllActiveSyncedModels } from "@/lib/db/models/activeSyncedCatalog";
-import {
-  getModelCatalogCacheVersion,
-  getCachedRawProviderConnections,
-  getCachedProviderNodes,
-} from "@/lib/db/readCache";
+import { getCachedRawProviderConnections, getCachedProviderNodes } from "@/lib/db/readCache";
 import { withEnvApiKeyCatalogConnections } from "@/lib/providers/envApiKey";
 import { getCompatibleFallbackModels } from "@/lib/providers/managedAvailableModels";
 import {
@@ -194,13 +190,14 @@ export { getCustomVisionCapabilityFields };
 // documented behavior of this endpoint.
 import {
   CATALOG_CACHE_TTL_MS_DEFAULT,
+  getModelCatalogCacheVersion,
   resolveCachedCatalogResponse,
   type BackgroundRefreshScheduler,
+  __resetCatalogBuilderRunsForTest as resetCatalogResponseCacheForTest,
 } from "./catalogCache";
 
 export {
   CATALOG_STALE_WHILE_REVALIDATE_MS,
-  __resetCatalogBuilderRunsForTest,
   __getCatalogBuilderRunsForTest,
   __expireCatalogCacheForTest,
   __setCatalogCacheEntryForTest,
@@ -374,38 +371,25 @@ async function buildCatalogPayload(
   request: Request,
   flags: CatalogBuildFlags = {}
 ): Promise<{ body: string; headers: Record<string, string>; status: number; cacheTTL: number }> {
-  const built = await buildUnifiedModelsResponseCore(request, {}, flags);
+  const built = await buildUnifiedModelsResponseCore(request, flags);
   const body = await built.text();
   const headers: Record<string, string> = {};
   built.headers.forEach((value, key) => {
     headers[key] = value;
   });
-  // Read the configurable cache TTL from database settings.
-  // Falls back to the hardcoded default if not set or on error.
-  let cacheTTL = CATALOG_CACHE_TTL_MS_DEFAULT;
-  try {
-    // Only the persisted cache section is needed here. The full database-settings
-    // view also calculates dbstat, WAL and schema, which are synchronous and can
-    // pin the event loop after an otherwise cooperative build.
-    const dbSettings = getUserDatabaseSettings();
-    cacheTTL = dbSettings.cache?.modelCatalogCacheTtlMs ?? CATALOG_CACHE_TTL_MS_DEFAULT;
-  } catch {
-    // Swallow — use default TTL on DB error
-  }
-  return { body, headers, status: built.status, cacheTTL };
+  return { body, headers, status: built.status, cacheTTL: getCatalogCacheTtlMs() };
 }
 
-/**
- * Original catalog builder. Runs once per unique cache key per TTL window.
- */
-async function buildUnifiedModelsResponseCore(
-  request: Request,
-  corsHeaders: Record<string, string> = {},
-  flags: CatalogBuildFlags = {}
-) {
-  const combosOnly = flags.combosOnly === true;
-  const revealHidden = flags.revealHidden === true;
-  const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
+function getCatalogCacheTtlMs(): number {
+  try {
+    // The full database-settings view also calculates dbstat, WAL and schema.
+    return getUserDatabaseSettings().cache?.modelCatalogCacheTtlMs ?? CATALOG_CACHE_TTL_MS_DEFAULT;
+  } catch {
+    return CATALOG_CACHE_TTL_MS_DEFAULT;
+  }
+}
+
+function createCatalogBuildYielder(): () => Promise<void> {
   // #9147: this builder walks connections + model registries at catalog scale with no
   // event-loop yield, so a large deployment pins the single Node.js thread for the
   // whole build (reporter: 183 connections / 2000+ models → 10.1s stall that blocks the
@@ -413,689 +397,624 @@ async function buildUnifiedModelsResponseCore(
   const catYIELD_EVERY = 5;
   let catYieldCount = 0;
   // Call it at the TOP of each loop body so `continue`-skipped entries count too.
-  const maybeYieldCatalogBuild = async (): Promise<void> => {
+  return async () => {
     if (++catYieldCount % catYIELD_EVERY === 0) await yieldCatalogBuildTurn();
   };
+}
+
+function getRequestedCatalogPrefix(request: Request) {
+  const prefix = new URL(request.url).searchParams.get("prefix");
+  return prefix === "alias" || prefix === "canonical" || prefix === "dual" ? prefix : null;
+}
+
+async function prepareCatalogBuild(
+  requestedPrefix: ReturnType<typeof getRequestedCatalogPrefix>,
+  settings: Record<string, unknown>,
+  revealHidden: boolean
+) {
+  const maybeYieldCatalogBuild = createCatalogBuildYielder();
+  // #9147/#12172: bulk-load the hidden-model map once per modality.
+  const hiddenModelsByModality = new Map<string, ReturnType<typeof createHiddenModelLookup>>();
+  const getHiddenModelsForModality = (modality: string) => {
+    let m = hiddenModelsByModality.get(modality);
+    if (!m) {
+      m = createHiddenModelLookup(getHiddenModelsByProvider(modality), providerNodes, modality);
+      hiddenModelsByModality.set(modality, m);
+    }
+    return m;
+  };
+  await yieldCatalogBuildTurn();
+
+  const capabilityResolutionSnapshot = createModelCapabilityResolutionSnapshot();
+  const { aliasToProviderId, providerIdToAlias } = buildAliasMaps();
+  // Lean catalog defaults to canonical ids; an explicit ?prefix= still wins.
+  const leanCatalog = settings.leanCatalog === true;
+  const prefixMode = requestedPrefix ?? (leanCatalog ? "canonical" : getModelsCatalogPrefixMode());
+  const includeAlias = prefixMode !== "canonical";
+  const includeCanonical = prefixMode !== "alias";
+  // No-auth providers never get a canonical row (see the canonical branches below), so in
+  // lean mode their alias row is the only routable listing and must stay. Scoped to
+  // leanCatalog: an explicit ?prefix=canonical / MODELS_CATALOG_PREFIX_MODE=canonical keeps its
+  // pre-lean behavior (#11632) and must not gain extra alias rows.
+  const noAuthAliasOnly = (
+    canonicalProviderId: string,
+    alias: string,
+    providerId?: string
+  ): boolean =>
+    leanCatalog && !includeAlias && isNoAuthProviderKey(canonicalProviderId, providerId, alias);
+  const modelsDevEffortTiers = isModelsDevEffortTiersEnabled(); // #15944, default off
+  const resolveCanonicalProviderId = (aliasOrProviderId: string, fallbackProviderId?: string) =>
+    resolveCanonicalProviderIdFromMaps(aliasToProviderId, aliasOrProviderId, fallbackProviderId);
+  const aliasMaps = { aliasToProviderId, providerIdToAlias };
+  // Issue #96: Allow blocking specific providers from the models list
+  const blockedProviders = normalizeBlockedProviderSet(settings.blockedProviders);
+  // #6316: Opt-in filter — hide paid-only models via `isFreeModel()`. Only applied to
+  // PROVIDER_MODELS + OpenRouter loops (where pricing metadata / :free suffix / catalog
+  // membership is available). Modality registries (embedding/image/rerank/audio/
+  // moderation/video/music) represent local capabilities without pricing, so they are
+  // exempt. Combos + auto/* + synced/custom/alias-backed rows also stay unfiltered —
+  // extending v1 scope to those requires per-entry pricing lookup not available today.
+  const hidePaid = settings.hidePaidModels === true;
+  // #9418: Opt-in filter — skip the entire auto/* synthesis loop when the operator
+  // does not want built-in virtual combos advertised in the catalog. User-defined
+  // combos are unaffected; routing still works for ids sent explicitly.
+  // #10831: also drop them when auto routing is switched off. Unlike
+  // hideAutoCombos — which only unadvertises ids that still route when sent
+  // explicitly — a disabled router rejects every auto/* id with a 400, so
+  // listing them offers the client a choice that cannot succeed.
+  const hideAuto =
+    settings.hideAutoCombos === true || settings.autoRoutingEnabled === false || leanCatalog;
+  const shouldHidePaid = (
+    providerKey: string,
+    modelId: string,
+    pricing?: unknown,
+    isFree?: boolean
+  ): boolean => decideHidePaid(hidePaid, providerKey, modelId, pricing, isFree, aliasToProviderId);
+  // #11481: opt-in explicit model exposure allow/deny list — same call sites
+  // as shouldHidePaid above (mirrored into the auto/* combo candidate pool
+  // via open-sse/services/autoCombo/modelExposureFilter.ts, per #6512's
+  // catalog-only-filter-leaks-into-combo-routing lesson). Independent of
+  // hidePaidModels — operator curation, not a cost signal.
+  const shouldHideByExposure = (providerKey: string, modelId: string): boolean =>
+    !isModelExposureAllowed(aliasToProviderId[providerKey] || providerKey, modelId, settings);
+
+  // Get active provider connections
+  let connections = [];
+  let dashboardConnections: ReturnType<typeof createLazyConnectionView>[] = [];
+  let totalConnectionCount = 0; // Track if DB has ANY connections (even disabled)
   try {
-    // #9147/#12172: bulk-load the hidden-model map once PER MODALITY (memoized below,
-    // one SQLite query per modality actually used) instead of `getModelIsHidden()`'s
-    // per-call read — per-modality because chat/images/etc. registries can share a
-    // literal model id and must be hideable independently (#12172). Deliberately kept
-    // INSIDE this try block: the builder's catch below sanitizes a build-time failure
-    // into a 500 instead of a rejected promise.
-    const hiddenModelsByModality = new Map<string, ReturnType<typeof createHiddenModelLookup>>();
-    const getHiddenModelsForModality = (modality: string) => {
-      let m = hiddenModelsByModality.get(modality);
-      if (!m) {
-        m = createHiddenModelLookup(getHiddenModelsByProvider(modality), providerNodes, modality);
-        hiddenModelsByModality.set(modality, m);
-      }
-      return m;
-    };
-    let settings: Record<string, any> = {};
-    try {
-      settings = await getSettings();
-    } catch {}
+    dashboardConnections = (await getCachedRawProviderConnections()).map(createLazyConnectionView);
+    totalConnectionCount = dashboardConnections.length;
+    // Filter to only active connections
+    connections = dashboardConnections.filter((c) => c.isActive !== false);
+  } catch (e) {
+    // If database not available, show no provider models (safe default)
+    console.log("[catalog] Could not fetch providers:", e);
+  }
+  connections = withEnvApiKeyCatalogConnections(connections, dashboardConnections);
 
-    const authRejection = await getModelCatalogAuthRejection(request, settings, {
-      ...corsHeaders,
-      ...diagnosticHeaders,
+  // Get provider nodes (for compatible providers with custom prefixes)
+  let providerNodes = [];
+  try {
+    providerNodes = await getCachedProviderNodes();
+  } catch (e) {
+    console.log("Could not fetch provider nodes");
+  }
+
+  // Build map of provider node ID to prefix and type for compatible providers
+  const providerIdToPrefix: Record<string, string> = {};
+  const providerNodeIdByPrefix: Record<string, string> = {};
+  const nodeIdToProviderType: Record<string, string> = {};
+  const nodeApiTypes = indexNodeApiTypes(providerNodes);
+  for (const node of providerNodes) {
+    const resolvedPrefix = resolveProviderNodePrefix(
+      node as { prefix?: unknown; name?: unknown } | null
+    );
+    if (resolvedPrefix) {
+      providerIdToPrefix[node.id] = resolvedPrefix;
+    }
+    if (node.type) {
+      nodeIdToProviderType[node.id] = node.type;
+    }
+  }
+  for (const prefix of new Set(Object.values(providerIdToPrefix))) {
+    if (isProviderNodePrefixReserved(prefix)) continue;
+    const winner = selectCompatibleNodeForPrefix(providerNodes, prefix);
+    if (winner?.id) providerNodeIdByPrefix[prefix] = winner.id;
+  }
+
+  // #8327: `resolveCanonicalProviderId`/`canonicalProviderId` only know the static
+  // AI_PROVIDERS/PROVIDER_MODELS alias maps, so a compatible-provider node (whose raw
+  // `id` is an internal UUID, never present in those static maps) falls through every
+  // lookup and returns the raw UUID verbatim. That UUID is still required for the
+  // internal registry/connection/hidden-model lookups that key off `canonicalProviderId`
+  // (getConnectionsForProvider, getModelIsHidden, etc. are keyed by the raw node id, not
+  // the prefix) — so `canonicalProviderId` itself must stay untouched. What must NOT leak
+  // is the raw UUID in the *public* `owned_by` field: resolve it to the operator's
+  // configured prefix there, and only there.
+  const resolvePublicOwnerId = (providerId: string, canonicalProviderId: string): string =>
+    providerIdToPrefix[providerId] || canonicalProviderId;
+
+  // #11300: the visibility toggle on a provider's dashboard page persists the
+  // hidden-model row under whatever key the route's `[id]` param happened to be
+  // (a node UUID, an alias like `cc`/`gh`/`cx`, or a canonical provider id) —
+  // see `PATCH /api/provider-models`. The catalog loops below each key their own
+  // lookup differently (raw connection provider, canonical id, or alias), so a
+  // single-key lookup missed the override whenever the write key and the read key
+  // diverged. Check every key a model could plausibly have been hidden under:
+  // the raw key passed in, its resolved canonical provider id, that canonical id's
+  // alias, and the compatible-provider-node prefix for either.
+  const isModelHiddenStrict = (
+    providerKey: string | null | undefined,
+    modelId: string,
+    canonicalProviderId?: string | null,
+    modality: string = "chat"
+  ): boolean => {
+    if (!providerKey || !modelId) return false;
+    const canonical = canonicalProviderId || resolveCanonicalProviderId(providerKey);
+    const alias = providerIdToAlias[canonical] || providerIdToAlias[providerKey] || undefined;
+    const prefix = providerIdToPrefix[providerKey] || providerIdToPrefix[canonical];
+    const nodePrefix = [providerKey, canonical].includes(providerNodeIdByPrefix[prefix])
+      ? prefix
+      : undefined;
+    const keysToCheck = [providerKey, canonical, alias, nodePrefix].filter((k): k is string =>
+      Boolean(k)
+    );
+    const isHidden = getHiddenModelsForModality(modality);
+    return keysToCheck.some((key) => isHidden(key, modelId));
+  };
+  // `revealHidden` (management catalog only) keeps hidden model rows; combos still drop hidden targets.
+  const isModelHiddenBulk: typeof isModelHiddenStrict = (...args) =>
+    !revealHidden && isModelHiddenStrict(...args);
+
+  // Get combos
+  let combos = [];
+  await yieldCatalogBuildTurn();
+  try {
+    combos = await getCombos();
+    // Match inference before nested resolution and metadata lookup; keep saved wildcards intact.
+    combos = await expandProviderWildcardsInCollection(combos);
+  } catch (e) {
+    console.log("Could not fetch combos");
+  }
+
+  // Build set of active provider aliases
+  const activeAliases = new Set();
+  const connectionsByProvider = new Map<string, typeof connections>();
+  const registerConnectionKey = (
+    key: string | null | undefined,
+    connection: (typeof connections)[number]
+  ) => {
+    if (!key) return;
+    const existing = connectionsByProvider.get(key) || [];
+    existing.push(connection);
+    connectionsByProvider.set(key, existing);
+  };
+  for (const conn of connections) {
+    const alias = providerIdToAlias[conn.provider] || conn.provider;
+    activeAliases.add(alias);
+    activeAliases.add(conn.provider);
+    registerConnectionKey(alias, conn);
+    registerConnectionKey(conn.provider, conn);
+  }
+
+  // noAuth providers have no DB rows; settings.blockedProviders disables them.
+  // #18753: local-CLI providers (auggie, zcode) whose binary is absent on this host are not
+  // advertised; resolved once per build. An explicit connection row (added above) keeps them.
+  const unavailableLocalCli = getUnavailableLocalCliProviderKeys();
+  const isLocalCliUnavailable = (...keys: Array<string | null | undefined>) =>
+    keys.some((key) => key != null && unavailableLocalCli.has(key));
+  for (const p of Object.values(NOAUTH_PROVIDERS)) {
+    if (isNoAuthProviderBlocked(blockedProviders, p.id, "alias" in p ? p.alias : null)) continue;
+    if (isLocalCliUnavailable(p.id, "alias" in p ? p.alias : null)) continue;
+    activeAliases.add(p.id);
+    if ("alias" in p && typeof p.alias === "string") activeAliases.add(p.alias);
+  }
+
+  // #9147 follow-up: this is called ~1-3x per model at catalog scale (providerSupportsModel,
+  // isExcludedByProviderConnections). Connections do not change mid-build, so memoize per
+  // unique (unordered) key-set instead of rescanning connectionsByProvider on every call —
+  // otherwise the O(models) hot loop regains an O(connections) cost per model and blows the
+  // single-stretch event-loop budget this file's own yield mechanism is meant to protect.
+  const connectionsForProviderCache = new Map<string, typeof connections>();
+  const getConnectionsForProvider = (...keys: Array<string | null | undefined>) => {
+    const cacheKey = keys
+      .filter((k): k is string => Boolean(k))
+      .sort()
+      .join("\u0000");
+    const cached = connectionsForProviderCache.get(cacheKey);
+    if (cached) return cached;
+    const seen = new Set<string>();
+    const collected: typeof connections = [];
+    for (const key of keys) {
+      if (!key) continue;
+      for (const connection of connectionsByProvider.get(key) || []) {
+        if (!connection?.id || seen.has(connection.id)) continue;
+        seen.add(connection.id);
+        collected.push(connection);
+      }
+    }
+    connectionsForProviderCache.set(cacheKey, collected);
+    return collected;
+  };
+
+  // Health-check exclusions (provider_specific_data.excludedModels) are enforced
+  // at request time in getProviderCredentials(); mirror the same rule in the
+  // catalog so ghost models do not appear as available. A model is hidden when
+  // the provider HAS connections but NONE of them is eligible for it.
+  const isExcludedByProviderConnections = await createCatalogConnectionExclusionFilter(
+    aliasToProviderId,
+    providerIdToAlias,
+    getConnectionsForProvider
+  );
+
+  const providerSupportsModel = (providerKey: string, modelId: string) => {
+    const providerId = aliasToProviderId[providerKey] || providerKey;
+    const alias = providerIdToAlias[providerId] || providerKey;
+    // noAuth providers have no connection rows — treat every model as eligible. (#2798)
+    const isNoAuth = isNoAuthProviderKey(providerId, providerKey, alias);
+    if (
+      isNoAuth &&
+      !isNoAuthProviderBlocked(blockedProviders, providerId, providerKey, alias) &&
+      !isLocalCliUnavailable(providerId, providerKey, alias)
+    )
+      return true;
+    return hasEligibleConnectionForModel(
+      getConnectionsForProvider(providerKey, providerId, alias),
+      modelId
+    );
+  };
+
+  const getRegistryModel = (providerId: string, modelId: string) => {
+    const alias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId] || providerId;
+    const providerModels = PROVIDER_MODELS[alias] || PROVIDER_MODELS[providerId] || [];
+    return providerModels.find((model) => model?.id === modelId) || null;
+  };
+
+  // prefixRoutesToProvider is imported directly from catalogProviderMaps.ts (no
+  // map dependency — pure parseModel() probe), used both here and at the two
+  // includeCanonical prefix-collision checks below.
+  const getProviderPrefixes = (providerId: string, rawProvider: string) =>
+    getProviderPrefixesFromMaps(aliasMaps, providerId, rawProvider);
+
+  const getComboTargetModelId = (target: ComboCatalogTarget) => {
+    const resolved = getComboTargetModelIdFromMaps(aliasMaps, target, providerNodeIdByPrefix);
+    if (!resolved) return null;
+    const nodeId = providerNodeIdByPrefix[resolved.providerId];
+    return nodeId ? { ...resolved, providerId: nodeId } : resolved;
+  };
+
+  const resolvedComboTargets = combos.flatMap(
+    (combo) =>
+      resolveNestedComboTargets(
+        combo as Parameters<typeof resolveNestedComboTargets>[0],
+        combos as Parameters<typeof resolveNestedComboTargets>[1]
+      ) as ComboCatalogTarget[]
+  );
+  const comboProviderIds = new Set(
+    resolvedComboTargets.flatMap((target) => {
+      const resolved = getComboTargetModelId(target);
+      return resolved ? [resolved.providerId] : [];
+    })
+  );
+  const comboSyncedModelsByProvider = new Map<string, ConnectionScopedReasoningCatalog | null>();
+  await Promise.all(
+    [...comboProviderIds].map(async (providerId) => {
+      try {
+        const byConnection = await getSyncedAvailableModelsByConnection(providerId);
+        comboSyncedModelsByProvider.set(
+          providerId,
+          byConnection[SYNCED_AVAILABLE_MODELS_MALFORMED] ? null : byConnection
+        );
+      } catch {
+        // Unknown connection-scoped capability evidence must never broaden a combo.
+        comboSyncedModelsByProvider.set(providerId, null);
+      }
+    })
+  );
+
+  const getComboTargetCatalogMetadata = (
+    target: ComboCatalogTarget
+  ): ComboTargetCatalogMetadata | null => {
+    const targetModel = getComboTargetModelId(target);
+    if (!targetModel) return null;
+
+    const canonical = getCanonicalModelMetadata({
+      provider: targetModel.providerId,
+      model: targetModel.modelId,
+      snapshot: capabilityResolutionSnapshot,
     });
-    if (authRejection) return authRejection;
-    const launchRejection = launchAnonymousRemoteRejection(request, {
-      ...corsHeaders,
-      ...diagnosticHeaders,
-    });
-    if (launchRejection) return launchRejection;
+    if (!canonical) return null;
 
-    // #9147: yield after auth check before DB initialization prologue
-    await yieldCatalogBuildTurn();
-
-    const capabilityResolutionSnapshot = createModelCapabilityResolutionSnapshot();
-    const { aliasToProviderId, providerIdToAlias } = buildAliasMaps();
-    const _qp = new URL(request.url).searchParams.get("prefix");
-    // Lean catalog: real provider ids only, so the dual alias+canonical rows collapse
-    // to canonical. An explicit ?prefix= still wins.
-    const leanCatalog = settings.leanCatalog === true;
-    const prefixMode =
-      _qp === "alias" || _qp === "canonical" || _qp === "dual"
-        ? _qp
-        : leanCatalog
-          ? "canonical"
-          : getModelsCatalogPrefixMode();
-    const includeAlias = prefixMode !== "canonical";
-    const includeCanonical = prefixMode !== "alias";
-    // No-auth providers never get a canonical row (see the canonical branches below), so in
-    // lean mode their alias row is the only routable listing and must stay. Scoped to
-    // leanCatalog: an explicit ?prefix=canonical / MODELS_CATALOG_PREFIX_MODE=canonical keeps its
-    // pre-lean behavior (#11632) and must not gain extra alias rows.
-    const noAuthAliasOnly = (
-      canonicalProviderId: string,
-      alias: string,
-      providerId?: string
-    ): boolean =>
-      leanCatalog && !includeAlias && isNoAuthProviderKey(canonicalProviderId, providerId, alias);
-    const modelsDevEffortTiers = isModelsDevEffortTiersEnabled(); // #15944, default off
-    const resolveCanonicalProviderId = (aliasOrProviderId: string, fallbackProviderId?: string) =>
-      resolveCanonicalProviderIdFromMaps(aliasToProviderId, aliasOrProviderId, fallbackProviderId);
-    const aliasMaps = { aliasToProviderId, providerIdToAlias };
-    // Issue #96: Allow blocking specific providers from the models list
-    const blockedProviders = normalizeBlockedProviderSet(settings.blockedProviders);
-    // #6316: Opt-in filter — hide paid-only models via `isFreeModel()`. Only applied to
-    // PROVIDER_MODELS + OpenRouter loops (where pricing metadata / :free suffix / catalog
-    // membership is available). Modality registries (embedding/image/rerank/audio/
-    // moderation/video/music) represent local capabilities without pricing, so they are
-    // exempt. Combos + auto/* + synced/custom/alias-backed rows also stay unfiltered —
-    // extending v1 scope to those requires per-entry pricing lookup not available today.
-    const hidePaid = settings.hidePaidModels === true;
-    // #9418: Opt-in filter — skip the entire auto/* synthesis loop when the operator
-    // does not want built-in virtual combos advertised in the catalog. User-defined
-    // combos are unaffected; routing still works for ids sent explicitly.
-    // #10831: also drop them when auto routing is switched off. Unlike
-    // hideAutoCombos — which only unadvertises ids that still route when sent
-    // explicitly — a disabled router rejects every auto/* id with a 400, so
-    // listing them offers the client a choice that cannot succeed.
-    const hideAuto =
-      settings.hideAutoCombos === true || settings.autoRoutingEnabled === false || leanCatalog;
-    const shouldHidePaid = (
-      providerKey: string,
-      modelId: string,
-      pricing?: unknown,
-      isFree?: boolean
-    ): boolean =>
-      decideHidePaid(hidePaid, providerKey, modelId, pricing, isFree, aliasToProviderId);
-    // #11481: opt-in explicit model exposure allow/deny list — same call sites
-    // as shouldHidePaid above (mirrored into the auto/* combo candidate pool
-    // via open-sse/services/autoCombo/modelExposureFilter.ts, per #6512's
-    // catalog-only-filter-leaks-into-combo-routing lesson). Independent of
-    // hidePaidModels — operator curation, not a cost signal.
-    const shouldHideByExposure = (providerKey: string, modelId: string): boolean =>
-      !isModelExposureAllowed(aliasToProviderId[providerKey] || providerKey, modelId, settings);
-
-    // Get active provider connections
-    let connections = [];
-    let dashboardConnections: ReturnType<typeof createLazyConnectionView>[] = [];
-    let totalConnectionCount = 0; // Track if DB has ANY connections (even disabled)
-    try {
-      dashboardConnections = (await getCachedRawProviderConnections()).map(
-        createLazyConnectionView
-      );
-      totalConnectionCount = dashboardConnections.length;
-      // Filter to only active connections
-      connections = dashboardConnections.filter((c) => c.isActive !== false);
-    } catch (e) {
-      // If database not available, show no provider models (safe default)
-      console.log("[catalog] Could not fetch providers:", e);
-    }
-    connections = withEnvApiKeyCatalogConnections(connections, dashboardConnections);
-
-    // Get provider nodes (for compatible providers with custom prefixes)
-    let providerNodes = [];
-    try {
-      providerNodes = await getCachedProviderNodes();
-    } catch (e) {
-      console.log("Could not fetch provider nodes");
-    }
-
-    // Build map of provider node ID to prefix and type for compatible providers
-    const providerIdToPrefix: Record<string, string> = {};
-    const providerNodeIdByPrefix: Record<string, string> = {};
-    const nodeIdToProviderType: Record<string, string> = {};
-    const nodeApiTypes = indexNodeApiTypes(providerNodes);
-    for (const node of providerNodes) {
-      const resolvedPrefix = resolveProviderNodePrefix(
-        node as { prefix?: unknown; name?: unknown } | null
-      );
-      if (resolvedPrefix) {
-        providerIdToPrefix[node.id] = resolvedPrefix;
-      }
-      if (node.type) {
-        nodeIdToProviderType[node.id] = node.type;
-      }
-    }
-    for (const prefix of new Set(Object.values(providerIdToPrefix))) {
-      if (isProviderNodePrefixReserved(prefix)) continue;
-      const winner = selectCompatibleNodeForPrefix(providerNodes, prefix);
-      if (winner?.id) providerNodeIdByPrefix[prefix] = winner.id;
-    }
-
-    // #8327: `resolveCanonicalProviderId`/`canonicalProviderId` only know the static
-    // AI_PROVIDERS/PROVIDER_MODELS alias maps, so a compatible-provider node (whose raw
-    // `id` is an internal UUID, never present in those static maps) falls through every
-    // lookup and returns the raw UUID verbatim. That UUID is still required for the
-    // internal registry/connection/hidden-model lookups that key off `canonicalProviderId`
-    // (getConnectionsForProvider, getModelIsHidden, etc. are keyed by the raw node id, not
-    // the prefix) — so `canonicalProviderId` itself must stay untouched. What must NOT leak
-    // is the raw UUID in the *public* `owned_by` field: resolve it to the operator's
-    // configured prefix there, and only there.
-    const resolvePublicOwnerId = (providerId: string, canonicalProviderId: string): string =>
-      providerIdToPrefix[providerId] || canonicalProviderId;
-
-    // #11300: the visibility toggle on a provider's dashboard page persists the
-    // hidden-model row under whatever key the route's `[id]` param happened to be
-    // (a node UUID, an alias like `cc`/`gh`/`cx`, or a canonical provider id) —
-    // see `PATCH /api/provider-models`. The catalog loops below each key their own
-    // lookup differently (raw connection provider, canonical id, or alias), so a
-    // single-key lookup missed the override whenever the write key and the read key
-    // diverged. Check every key a model could plausibly have been hidden under:
-    // the raw key passed in, its resolved canonical provider id, that canonical id's
-    // alias, and the compatible-provider-node prefix for either.
-    const isModelHiddenStrict = (
-      providerKey: string | null | undefined,
-      modelId: string,
-      canonicalProviderId?: string | null,
-      modality: string = "chat"
-    ): boolean => {
-      if (!providerKey || !modelId) return false;
-      const canonical = canonicalProviderId || resolveCanonicalProviderId(providerKey);
-      const alias = providerIdToAlias[canonical] || providerIdToAlias[providerKey] || undefined;
-      const prefix = providerIdToPrefix[providerKey] || providerIdToPrefix[canonical];
-      const nodePrefix = [providerKey, canonical].includes(providerNodeIdByPrefix[prefix])
-        ? prefix
+    const providerId = canonical.provider || targetModel.providerId;
+    const modelId = canonical.model || targetModel.modelId;
+    const providerAlias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId];
+    const allProviderConnections = getConnectionsForProvider(
+      providerId,
+      providerAlias,
+      targetModel.providerId
+    );
+    const providerConnections = allProviderConnections.filter((connection) =>
+      hasEligibleConnectionForModel([connection], modelId)
+    );
+    const hasExplicitConnectionScope =
+      Boolean(target.connectionId) || Boolean(target.allowedConnectionIds?.length);
+    const eligibleConnectionIds =
+      allProviderConnections.length > 0 || hasExplicitConnectionScope
+        ? providerConnections.map((connection) => connection.id)
         : undefined;
-      const keysToCheck = [providerKey, canonical, alias, nodePrefix].filter((k): k is string =>
-        Boolean(k)
-      );
-      const isHidden = getHiddenModelsForModality(modality);
-      return keysToCheck.some((key) => isHidden(key, modelId));
-    };
-    // `revealHidden` (management catalog only) keeps hidden model rows; combos still drop hidden targets.
-    const isModelHiddenBulk: typeof isModelHiddenStrict = (...args) =>
-      !revealHidden && isModelHiddenStrict(...args);
-
-    // Get combos
-    let combos = [];
-    await yieldCatalogBuildTurn();
-    try {
-      combos = await getCombos();
-      // Match inference before nested resolution and metadata lookup; keep saved wildcards intact.
-      combos = await expandProviderWildcardsInCollection(combos);
-    } catch (e) {
-      console.log("Could not fetch combos");
-    }
-
-    // Build set of active provider aliases
-    const activeAliases = new Set();
-    const connectionsByProvider = new Map<string, typeof connections>();
-    const registerConnectionKey = (
-      key: string | null | undefined,
-      connection: (typeof connections)[number]
-    ) => {
-      if (!key) return;
-      const existing = connectionsByProvider.get(key) || [];
-      existing.push(connection);
-      connectionsByProvider.set(key, existing);
-    };
-    for (const conn of connections) {
-      const alias = providerIdToAlias[conn.provider] || conn.provider;
-      activeAliases.add(alias);
-      activeAliases.add(conn.provider);
-      registerConnectionKey(alias, conn);
-      registerConnectionKey(conn.provider, conn);
-    }
-
-    // noAuth providers have no DB rows; settings.blockedProviders disables them.
-    // #18753: local-CLI providers (auggie, zcode) whose binary is absent on this host are not
-    // advertised; resolved once per build. An explicit connection row (added above) keeps them.
-    const unavailableLocalCli = getUnavailableLocalCliProviderKeys();
-    const isLocalCliUnavailable = (...keys: Array<string | null | undefined>) =>
-      keys.some((key) => key != null && unavailableLocalCli.has(key));
-    for (const p of Object.values(NOAUTH_PROVIDERS)) {
-      if (isNoAuthProviderBlocked(blockedProviders, p.id, "alias" in p ? p.alias : null)) continue;
-      if (isLocalCliUnavailable(p.id, "alias" in p ? p.alias : null)) continue;
-      activeAliases.add(p.id);
-      if ("alias" in p && typeof p.alias === "string") activeAliases.add(p.alias);
-    }
-
-    // #9147 follow-up: this is called ~1-3x per model at catalog scale (providerSupportsModel,
-    // isExcludedByProviderConnections). Connections do not change mid-build, so memoize per
-    // unique (unordered) key-set instead of rescanning connectionsByProvider on every call —
-    // otherwise the O(models) hot loop regains an O(connections) cost per model and blows the
-    // single-stretch event-loop budget this file's own yield mechanism is meant to protect.
-    const connectionsForProviderCache = new Map<string, typeof connections>();
-    const getConnectionsForProvider = (...keys: Array<string | null | undefined>) => {
-      const cacheKey = keys
-        .filter((k): k is string => Boolean(k))
-        .sort()
-        .join("\u0000");
-      const cached = connectionsForProviderCache.get(cacheKey);
-      if (cached) return cached;
-      const seen = new Set<string>();
-      const collected: typeof connections = [];
-      for (const key of keys) {
-        if (!key) continue;
-        for (const connection of connectionsByProvider.get(key) || []) {
-          if (!connection?.id || seen.has(connection.id)) continue;
-          seen.add(connection.id);
-          collected.push(connection);
-        }
-      }
-      connectionsForProviderCache.set(cacheKey, collected);
-      return collected;
-    };
-
-    // Health-check exclusions (provider_specific_data.excludedModels) are enforced
-    // at request time in getProviderCredentials(); mirror the same rule in the
-    // catalog so ghost models do not appear as available. A model is hidden when
-    // the provider HAS connections but NONE of them is eligible for it.
-    const isExcludedByProviderConnections = await createCatalogConnectionExclusionFilter(
-      aliasToProviderId,
-      providerIdToAlias,
-      getConnectionsForProvider
-    );
-
-    const providerSupportsModel = (providerKey: string, modelId: string) => {
-      const providerId = aliasToProviderId[providerKey] || providerKey;
-      const alias = providerIdToAlias[providerId] || providerKey;
-      // noAuth providers have no connection rows — treat every model as eligible. (#2798)
-      const isNoAuth = isNoAuthProviderKey(providerId, providerKey, alias);
-      if (
-        isNoAuth &&
-        !isNoAuthProviderBlocked(blockedProviders, providerId, providerKey, alias) &&
-        !isLocalCliUnavailable(providerId, providerKey, alias)
-      )
-        return true;
-      return hasEligibleConnectionForModel(
-        getConnectionsForProvider(providerKey, providerId, alias),
-        modelId
-      );
-    };
-
-    const getRegistryModel = (providerId: string, modelId: string) => {
-      const alias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId] || providerId;
-      const providerModels = PROVIDER_MODELS[alias] || PROVIDER_MODELS[providerId] || [];
-      return providerModels.find((model) => model?.id === modelId) || null;
-    };
-
-    // prefixRoutesToProvider is imported directly from catalogProviderMaps.ts (no
-    // map dependency — pure parseModel() probe), used both here and at the two
-    // includeCanonical prefix-collision checks below.
-    const getProviderPrefixes = (providerId: string, rawProvider: string) =>
-      getProviderPrefixesFromMaps(aliasMaps, providerId, rawProvider);
-
-    const getComboTargetModelId = (target: ComboCatalogTarget) => {
-      const resolved = getComboTargetModelIdFromMaps(aliasMaps, target, providerNodeIdByPrefix);
-      if (!resolved) return null;
-      const nodeId = providerNodeIdByPrefix[resolved.providerId];
-      return nodeId ? { ...resolved, providerId: nodeId } : resolved;
-    };
-
-    const resolvedComboTargets = combos.flatMap(
-      (combo) =>
-        resolveNestedComboTargets(
-          combo as Parameters<typeof resolveNestedComboTargets>[0],
-          combos as Parameters<typeof resolveNestedComboTargets>[1]
-        ) as ComboCatalogTarget[]
-    );
-    const comboProviderIds = new Set(
-      resolvedComboTargets.flatMap((target) => {
-        const resolved = getComboTargetModelId(target);
-        return resolved ? [resolved.providerId] : [];
-      })
-    );
-    const comboSyncedModelsByProvider = new Map<string, ConnectionScopedReasoningCatalog | null>();
-    await Promise.all(
-      [...comboProviderIds].map(async (providerId) => {
-        try {
-          const byConnection = await getSyncedAvailableModelsByConnection(providerId);
-          comboSyncedModelsByProvider.set(
-            providerId,
-            byConnection[SYNCED_AVAILABLE_MODELS_MALFORMED] ? null : byConnection
+    const source = canonical.metadata.source;
+    const connectionCatalog = comboSyncedModelsByProvider.get(providerId);
+    // A `reasoning_efforts` model-capability override is operator-declared,
+    // provider-scoped authoritative evidence — it must win over (and never be
+    // silently dropped by) the per-connection synced-catalog fail-closed scan
+    // below, or the override would apply in the direct catalog but vanish from
+    // combo `effort_tiers`.
+    const connectionEfforts = source.reasoningEffortsOverride
+      ? canonical.capabilities.supportedThinkingEfforts
+        ? [...canonical.capabilities.supportedThinkingEfforts]
+        : []
+      : connectionCatalog === null
+        ? []
+        : getConnectionScopedEffortTiers(
+            modelId,
+            target,
+            eligibleConnectionIds,
+            connectionCatalog || {},
+            getRegistryModelThinkingEfforts(providerId, modelId),
+            getRegistryThinkingEfforts(providerId, modelId),
+            modelsDevEffortTiers
           );
-        } catch {
-          // Unknown connection-scoped capability evidence must never broaden a combo.
-          comboSyncedModelsByProvider.set(providerId, null);
-        }
-      })
+    if (
+      connectionEfforts === undefined &&
+      !source.providerRegistry &&
+      !source.staticSpec &&
+      !source.syncedCapability &&
+      !source.reasoningEffortsOverride
+    ) {
+      // Explicit vision evidence remains valid without registry/synced metadata.
+      return typeof canonical.capabilities.vision === "boolean"
+        ? { capabilities: { vision: canonical.capabilities.vision } }
+        : null;
+    }
+
+    const synced = getSyncedCapability(providerId, modelId);
+    const spec = getModelSpec(modelId);
+    const registryModel = getRegistryModel(providerId, modelId);
+    const syncedInputModalities = parseJsonStringArray(synced?.modalities_input);
+    const syncedOutputModalities = parseJsonStringArray(synced?.modalities_output);
+
+    // #18609: a connection's synced listing proves the member exists, not its window. With
+    // no registry/spec/synced-capability row and no persisted override, the provider
+    // `defaultContextLength` is a guess, so leave the limits unknown — the same outcome
+    // this member gets when no connection lists it (the gate above). An unknown member
+    // then drops out of the combo `min()` instead of clamping confirmed siblings to it.
+    const hasLimitEvidence =
+      source.providerRegistry ||
+      source.staticSpec ||
+      source.syncedCapability ||
+      isPositiveFiniteNumber(canonical.limits.contextWindow) ||
+      // The operator's CONTEXT_LENGTH_<PROVIDER> / _DEFAULT cap is a declared limit.
+      hasContextLengthEnvOverride(providerId);
+    const contextLength = hasLimitEvidence
+      ? getSourcedTokenLimit(providerId, modelId, canonical.limits.contextWindow)
+      : undefined;
+    const maxInputTokens = isPositiveFiniteNumber(canonical.limits.maxInputTokens)
+      ? canonical.limits.maxInputTokens
+      : contextLength;
+    // #16515: canonical.limits.maxOutputTokens already applies an operator's
+    // max_output_tokens override, as the per-model catalog entry does.
+    const maxOutputTokens = isPositiveFiniteNumber(canonical.limits.maxOutputTokens)
+      ? canonical.limits.maxOutputTokens
+      : isPositiveFiniteNumber(synced?.limit_output)
+        ? synced.limit_output
+        : isPositiveFiniteNumber(spec?.maxOutputTokens)
+          ? spec.maxOutputTokens
+          : undefined;
+
+    const syncedVision =
+      typeof synced?.attachment === "boolean"
+        ? synced.attachment
+        : syncedInputModalities.length > 0 || syncedOutputModalities.length > 0
+          ? [...syncedInputModalities, ...syncedOutputModalities].some((entry) =>
+              // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
+              entry.toLowerCase().includes("image")
+            )
+          : undefined;
+    const registryVision =
+      typeof registryModel?.supportsVision === "boolean" ? registryModel.supportsVision : undefined;
+    const specVision = typeof spec?.supportsVision === "boolean" ? spec.supportsVision : undefined;
+    const knownVision = syncedVision ?? registryVision ?? specVision;
+
+    const inputModalities = fallbackCatalogInputModalities(
+      syncedInputModalities,
+      canonical.modalities.input,
+      knownVision
+    );
+    const outputModalities =
+      syncedOutputModalities.length > 0
+        ? syncedOutputModalities
+        : knownVision === true
+          ? ["text"]
+          : undefined;
+
+    const capabilities: Record<string, boolean | string[]> = {};
+    capabilities.tool_calling = canonical.capabilities.toolCalling;
+    capabilities.reasoning = canonical.capabilities.reasoning;
+    if (typeof canonical.capabilities.vision === "boolean") {
+      capabilities.vision = canonical.capabilities.vision;
+    }
+    if (typeof canonical.capabilities.attachment === "boolean") {
+      capabilities.attachment = canonical.capabilities.attachment;
+    }
+    if (typeof canonical.capabilities.structuredOutput === "boolean") {
+      capabilities.structured_output = canonical.capabilities.structuredOutput;
+    }
+    if (typeof canonical.capabilities.temperature === "boolean") {
+      capabilities.temperature = canonical.capabilities.temperature;
+    }
+    const syncedReasoningEfforts =
+      synced?.reasoning_efforts ?? peekCachedReasoningEfforts(providerId, modelId);
+    Object.assign(
+      capabilities,
+      connectionEfforts === undefined
+        ? getThinkingCapabilityFields(
+            providerId,
+            modelId,
+            canonical.capabilities.supportsThinking,
+            getRegistryThinkingEfforts(providerId, modelId),
+            true,
+            syncedReasoningEfforts,
+            modelsDevEffortTiers
+          )
+        : getThinkingCapabilityFields(
+            providerId,
+            modelId,
+            connectionEfforts.length > 0 ? true : canonical.capabilities.supportsThinking,
+            connectionEfforts,
+            true,
+            syncedReasoningEfforts,
+            modelsDevEffortTiers
+          )
     );
 
-    const getComboTargetCatalogMetadata = (
-      target: ComboCatalogTarget
-    ): ComboTargetCatalogMetadata | null => {
-      const targetModel = getComboTargetModelId(target);
-      if (!targetModel) return null;
-
-      const canonical = getCanonicalModelMetadata({
-        provider: targetModel.providerId,
-        model: targetModel.modelId,
-        snapshot: capabilityResolutionSnapshot,
-      });
-      if (!canonical) return null;
-
-      const providerId = canonical.provider || targetModel.providerId;
-      const modelId = canonical.model || targetModel.modelId;
-      const providerAlias = providerIdToAlias[providerId] || PROVIDER_ID_TO_ALIAS[providerId];
-      const allProviderConnections = getConnectionsForProvider(
-        providerId,
-        providerAlias,
-        targetModel.providerId
-      );
-      const providerConnections = allProviderConnections.filter((connection) =>
-        hasEligibleConnectionForModel([connection], modelId)
-      );
-      const hasExplicitConnectionScope =
-        Boolean(target.connectionId) || Boolean(target.allowedConnectionIds?.length);
-      const eligibleConnectionIds =
-        allProviderConnections.length > 0 || hasExplicitConnectionScope
-          ? providerConnections.map((connection) => connection.id)
-          : undefined;
-      const source = canonical.metadata.source;
-      const connectionCatalog = comboSyncedModelsByProvider.get(providerId);
-      // A `reasoning_efforts` model-capability override is operator-declared,
-      // provider-scoped authoritative evidence — it must win over (and never be
-      // silently dropped by) the per-connection synced-catalog fail-closed scan
-      // below, or the override would apply in the direct catalog but vanish from
-      // combo `effort_tiers`.
-      const connectionEfforts = source.reasoningEffortsOverride
-        ? canonical.capabilities.supportedThinkingEfforts
-          ? [...canonical.capabilities.supportedThinkingEfforts]
-          : []
-        : connectionCatalog === null
-          ? []
-          : getConnectionScopedEffortTiers(
-              modelId,
-              target,
-              eligibleConnectionIds,
-              connectionCatalog || {},
-              getRegistryModelThinkingEfforts(providerId, modelId),
-              getRegistryThinkingEfforts(providerId, modelId),
-              modelsDevEffortTiers
-            );
-      if (
-        connectionEfforts === undefined &&
-        !source.providerRegistry &&
-        !source.staticSpec &&
-        !source.syncedCapability &&
-        !source.reasoningEffortsOverride
-      ) {
-        // Explicit vision evidence remains valid without registry/synced metadata.
-        return typeof canonical.capabilities.vision === "boolean"
-          ? { capabilities: { vision: canonical.capabilities.vision } }
-          : null;
-      }
-
-      const synced = getSyncedCapability(providerId, modelId);
-      const spec = getModelSpec(modelId);
-      const registryModel = getRegistryModel(providerId, modelId);
-      const syncedInputModalities = parseJsonStringArray(synced?.modalities_input);
-      const syncedOutputModalities = parseJsonStringArray(synced?.modalities_output);
-
-      // #18609: a connection's synced listing proves the member exists, not its window. With
-      // no registry/spec/synced-capability row and no persisted override, the provider
-      // `defaultContextLength` is a guess, so leave the limits unknown — the same outcome
-      // this member gets when no connection lists it (the gate above). An unknown member
-      // then drops out of the combo `min()` instead of clamping confirmed siblings to it.
-      const hasLimitEvidence =
-        source.providerRegistry ||
-        source.staticSpec ||
-        source.syncedCapability ||
-        isPositiveFiniteNumber(canonical.limits.contextWindow) ||
-        // The operator's CONTEXT_LENGTH_<PROVIDER> / _DEFAULT cap is a declared limit.
-        hasContextLengthEnvOverride(providerId);
-      const contextLength = hasLimitEvidence
-        ? getSourcedTokenLimit(providerId, modelId, canonical.limits.contextWindow)
-        : undefined;
-      const maxInputTokens = isPositiveFiniteNumber(canonical.limits.maxInputTokens)
-        ? canonical.limits.maxInputTokens
-        : contextLength;
-      // #16515: canonical.limits.maxOutputTokens already applies an operator's
-      // max_output_tokens override, as the per-model catalog entry does.
-      const maxOutputTokens = isPositiveFiniteNumber(canonical.limits.maxOutputTokens)
-        ? canonical.limits.maxOutputTokens
-        : isPositiveFiniteNumber(synced?.limit_output)
-          ? synced.limit_output
-          : isPositiveFiniteNumber(spec?.maxOutputTokens)
-            ? spec.maxOutputTokens
-            : undefined;
-
-      const syncedVision =
-        typeof synced?.attachment === "boolean"
-          ? synced.attachment
-          : syncedInputModalities.length > 0 || syncedOutputModalities.length > 0
-            ? [...syncedInputModalities, ...syncedOutputModalities].some((entry) =>
-                // eslint-disable-next-line no-restricted-syntax -- teknik string kontrolü, kullanıcı metni araması değil
-                entry.toLowerCase().includes("image")
-              )
-            : undefined;
-      const registryVision =
-        typeof registryModel?.supportsVision === "boolean"
-          ? registryModel.supportsVision
-          : undefined;
-      const specVision =
-        typeof spec?.supportsVision === "boolean" ? spec.supportsVision : undefined;
-      const knownVision = syncedVision ?? registryVision ?? specVision;
-
-      const inputModalities = fallbackCatalogInputModalities(
-        syncedInputModalities,
-        canonical.modalities.input,
-        knownVision
-      );
-      const outputModalities =
-        syncedOutputModalities.length > 0
-          ? syncedOutputModalities
-          : knownVision === true
-            ? ["text"]
-            : undefined;
-
-      const capabilities: Record<string, boolean | string[]> = {};
-      capabilities.tool_calling = canonical.capabilities.toolCalling;
-      capabilities.reasoning = canonical.capabilities.reasoning;
-      if (typeof canonical.capabilities.vision === "boolean") {
-        capabilities.vision = canonical.capabilities.vision;
-      }
-      if (typeof canonical.capabilities.attachment === "boolean") {
-        capabilities.attachment = canonical.capabilities.attachment;
-      }
-      if (typeof canonical.capabilities.structuredOutput === "boolean") {
-        capabilities.structured_output = canonical.capabilities.structuredOutput;
-      }
-      if (typeof canonical.capabilities.temperature === "boolean") {
-        capabilities.temperature = canonical.capabilities.temperature;
-      }
-      const syncedReasoningEfforts =
-        synced?.reasoning_efforts ?? peekCachedReasoningEfforts(providerId, modelId);
-      Object.assign(
-        capabilities,
-        connectionEfforts === undefined
-          ? getThinkingCapabilityFields(
-              providerId,
-              modelId,
-              canonical.capabilities.supportsThinking,
-              getRegistryThinkingEfforts(providerId, modelId),
-              true,
-              syncedReasoningEfforts,
-              modelsDevEffortTiers
-            )
-          : getThinkingCapabilityFields(
-              providerId,
-              modelId,
-              connectionEfforts.length > 0 ? true : canonical.capabilities.supportsThinking,
-              connectionEfforts,
-              true,
-              syncedReasoningEfforts,
-              modelsDevEffortTiers
-            )
-      );
-
-      return {
-        ...(contextLength ? { contextLength } : {}),
-        ...(maxInputTokens ? { maxInputTokens } : {}),
-        ...(maxOutputTokens ? { maxOutputTokens } : {}),
-        ...(inputModalities && inputModalities.length > 0 ? { inputModalities } : {}),
-        ...(outputModalities && outputModalities.length > 0 ? { outputModalities } : {}),
-        capabilities,
-        routable: isNoAuthProviderKey(providerId, providerAlias, targetModel.providerId)
-          ? !isNoAuthProviderBlocked(
-              blockedProviders,
-              providerId,
-              providerAlias,
-              targetModel.providerId
-            )
-          : hasRoutableComboConnection(target, allProviderConnections),
-      };
+    return {
+      ...(contextLength ? { contextLength } : {}),
+      ...(maxInputTokens ? { maxInputTokens } : {}),
+      ...(maxOutputTokens ? { maxOutputTokens } : {}),
+      ...(inputModalities && inputModalities.length > 0 ? { inputModalities } : {}),
+      ...(outputModalities && outputModalities.length > 0 ? { outputModalities } : {}),
+      capabilities,
+      routable: isNoAuthProviderKey(providerId, providerAlias, targetModel.providerId)
+        ? !isNoAuthProviderBlocked(
+            blockedProviders,
+            providerId,
+            providerAlias,
+            targetModel.providerId
+          )
+        : hasRoutableComboConnection(target, allProviderConnections),
     };
+  };
 
-    const buildComboCatalogMetadata = (
-      combo: Parameters<typeof resolveNestedComboTargets>[0],
-      targets: ComboCatalogTarget[]
-    ) => {
-      const explicitContextLength = isPositiveFiniteNumber(combo.context_length)
-        ? combo.context_length
-        : undefined;
+  const buildComboCatalogMetadata = (
+    combo: Parameters<typeof resolveNestedComboTargets>[0],
+    targets: ComboCatalogTarget[]
+  ) => {
+    const explicitContextLength = isPositiveFiniteNumber(combo.context_length)
+      ? combo.context_length
+      : undefined;
 
-      const baseMetadata = explicitContextLength
-        ? { context_length: explicitContextLength, max_input_tokens: explicitContextLength }
-        : {};
-      if (targets.length === 0) return baseMetadata;
+    const baseMetadata = explicitContextLength
+      ? { context_length: explicitContextLength, max_input_tokens: explicitContextLength }
+      : {};
+    if (targets.length === 0) return baseMetadata;
 
-      const targetMetadata = targets.map((target) => getComboTargetCatalogMetadata(target));
+    const targetMetadata = targets.map((target) => getComboTargetCatalogMetadata(target));
 
-      const knownMetadata = targetMetadata.filter(
-        (metadata): metadata is ComboTargetCatalogMetadata => metadata !== null
-      );
-      if (knownMetadata.length === 0) return baseMetadata;
-      const limitPool = selectComboLimitPool(knownMetadata); // #4627: skip inactive seats
-      const contextLength =
-        explicitContextLength ??
-        minKnownNumber(limitPool.map((metadata) => metadata.contextLength));
-      const targetMinMaxInput = minKnownNumber(
-        limitPool.map((metadata) => metadata.maxInputTokens)
-      );
-      const maxInputTokens =
-        explicitContextLength === undefined
-          ? targetMinMaxInput
-          : Math.min(explicitContextLength, targetMinMaxInput ?? explicitContextLength);
-      const maxOutputTokens = minKnownNumber(limitPool.map((metadata) => metadata.maxOutputTokens));
+    const knownMetadata = targetMetadata.filter(
+      (metadata): metadata is ComboTargetCatalogMetadata => metadata !== null
+    );
+    if (knownMetadata.length === 0) return baseMetadata;
+    const limitPool = selectComboLimitPool(knownMetadata); // #4627: skip inactive seats
+    const contextLength =
+      explicitContextLength ?? minKnownNumber(limitPool.map((metadata) => metadata.contextLength));
+    const targetMinMaxInput = minKnownNumber(limitPool.map((metadata) => metadata.maxInputTokens));
+    const maxInputTokens =
+      explicitContextLength === undefined
+        ? targetMinMaxInput
+        : Math.min(explicitContextLength, targetMinMaxInput ?? explicitContextLength);
+    const maxOutputTokens = minKnownNumber(limitPool.map((metadata) => metadata.maxOutputTokens));
 
-      const inputModalities = intersectKnownStringArrays(
-        knownMetadata.map((m) => (Array.isArray(m.inputModalities) ? m.inputModalities : []))
-      );
-      const outputModalities = intersectKnownStringArrays(
-        knownMetadata.map((m) => (Array.isArray(m.outputModalities) ? m.outputModalities : []))
-      );
+    const inputModalities = intersectKnownStringArrays(
+      knownMetadata.map((m) => (Array.isArray(m.inputModalities) ? m.inputModalities : []))
+    );
+    const outputModalities = intersectKnownStringArrays(
+      knownMetadata.map((m) => (Array.isArray(m.outputModalities) ? m.outputModalities : []))
+    );
 
-      const capabilities = mergeComboCapabilities(knownMetadata);
-      if (targetMetadata.some((metadata) => metadata === null)) {
-        delete capabilities.effort_tiers;
-        delete capabilities.vision;
-      }
-
-      return {
-        ...baseMetadata,
-        ...(contextLength ? { context_length: contextLength } : {}),
-        ...(maxInputTokens ? { max_input_tokens: maxInputTokens } : {}),
-        ...(maxOutputTokens ? { max_output_tokens: maxOutputTokens } : {}),
-        ...visionDerivedModalities(capabilities, inputModalities, outputModalities), // #12798
-        ...(Object.keys(capabilities).length > 0 ? { capabilities } : {}),
-      };
-    };
-
-    // A combo's metadata describes its own resolved targets, minus hidden models.
-    const getVisibleComboTargets = (combo: Parameters<typeof resolveNestedComboTargets>[0]) =>
-      (
-        resolveNestedComboTargets(
-          combo,
-          combos as Parameters<typeof resolveNestedComboTargets>[1]
-        ) as ComboCatalogTarget[]
-      ).filter((target) => {
-        const resolved = getComboTargetModelId(target);
-        return resolved ? !isModelHiddenStrict(resolved.providerId, resolved.modelId) : true;
-      });
-
-    // Collect models from active providers (or all if none active)
-    const models = [];
-    const timestamp = Math.floor(Date.now() / 1000);
-    const listedIds = new Set<string>();
-    // The per-key metadata (quota pools, allowAutoCombos, allowCcDiscoveryAliases) must be
-    // resolved before the post-filter context below reads it.
-    const earlyApiKey = extractCatalogApiKey(request);
-    let earlyKeyMeta: Awaited<
-      ReturnType<typeof import("@/lib/db/apiKeys").getApiKeyMetadata>
-    > | null = null;
-    if (earlyApiKey) {
-      const { getApiKeyMetadata } = await import("@/lib/db/apiKeys");
-      earlyKeyMeta = await getApiKeyMetadata(earlyApiKey);
+    const capabilities = mergeComboCapabilities(knownMetadata);
+    if (targetMetadata.some((metadata) => metadata === null)) {
+      delete capabilities.effort_tiers;
+      delete capabilities.vision;
     }
-    // #18726: synthesized effort variants (`<provider>/<base>-<tier>`) are appended
-    // after the base-row loops ran these checks, so a variant hidden on its own
-    // (or matched by the exposure denylist) is re-checked by its own id. A
-    // compatible-node prefix maps back to the node id the hidden row is keyed by.
-    // A `no-think/` alias or a mirror of a hidden variant is checked by the real model id.
-    // Only the denylist applies here: a variant inherits its base's allowlist
-    // match, so allowlisting a base keeps advertising its variants. A deny entry
-    // under the public prefix, the canonical id or the node id hides the variant.
-    const variantDenylistOnly = { modelVisibilityDenylist: settings.modelVisibilityDenylist };
-    const isSyntheticVariantDenied = (providerKeys: string[], modelId: string): boolean =>
-      providerKeys.some((key) => !isModelExposureAllowed(key, modelId, variantDenylistOnly));
-    const isListingIdHidden = (id: string): boolean => {
-      const slash = id.indexOf("/");
-      if (slash <= 0 || slash === id.length - 1) return false;
-      const providerKey = id.slice(0, slash);
-      const modelId = id.slice(slash + 1);
-      const nodeId = providerNodeIdByPrefix[providerKey];
-      const providerKeys = [providerKey, aliasToProviderId[providerKey], nodeId].filter(
-        (key): key is string => Boolean(key)
-      );
-      return (
-        isModelHiddenBulk(nodeId || providerKey, modelId) ||
-        isSyntheticVariantDenied(providerKeys, modelId)
-      );
-    };
-    const isSyntheticVariantHidden = (model: Record<string, any>): boolean =>
-      syntheticVariantListingIds(model).some(isListingIdHidden);
-    const postFilterContext = {
-      connections,
-      prefixMode,
-      aliasToProviderId,
-      isSyntheticVariantHidden,
-      hideNoThinkVariants: settings.hideNoThinkVariants === true || leanCatalog,
-      disableEffortVariants: leanCatalog,
-      allowCcDiscoveryAliases: earlyKeyMeta?.allowCcDiscoveryAliases !== false,
-      // Launch-session server view (`olx_` bearer); null for every other caller.
-      launchView: launchViewFromKeyMetadata(earlyKeyMeta),
-      blockedProviders: settings.blockedProviders,
-      // Per-entry `pricing`: a combo is priced as its first visible target.
-      pricing: {
-        providerNodeIdsByPrefix: providerNodeIdByPrefix,
-        resolveComboTarget: createComboPricingTargetResolver(
-          combos,
-          (combo) =>
-            resolveNestedComboTargets(
-              combo as Parameters<typeof resolveNestedComboTargets>[0],
-              combos as Parameters<typeof resolveNestedComboTargets>[1]
-            ) as ComboCatalogTarget[],
-          getComboTargetModelId,
-          (providerId, modelId) => isModelHiddenBulk(providerId, modelId)
-        ),
-      },
-    };
 
-    // #8770 follow-up: a quota-exclusive key (allowedQuotas non-empty) only ever
-    // receives the pool's `qtSd/*` combos — the key-permission step further down
-    // discards the entire catalog for it. Building that catalog first costs ~1.2s
-    // of CPU on a 1 vCPU host (measured), enough for Claude Code's 3s gateway model
-    // discovery to time out under contention, and every byte of it is thrown away.
-    // Everything the quota path needs (`combos`, `timestamp`,
-    // `buildComboCatalogMetadata`) already exists here, so return before the
-    // provider/auto-combo/registry loops start.
-    if (earlyKeyMeta?.allowedQuotas && earlyKeyMeta.allowedQuotas.length > 0) {
-      const { buildQuotaExclusiveModels } = await import("@/lib/quota/quotaCombos");
-      const quotaModels = await buildQuotaExclusiveModels(
-        earlyKeyMeta.allowedQuotas,
+    return {
+      ...baseMetadata,
+      ...(contextLength ? { context_length: contextLength } : {}),
+      ...(maxInputTokens ? { max_input_tokens: maxInputTokens } : {}),
+      ...(maxOutputTokens ? { max_output_tokens: maxOutputTokens } : {}),
+      ...visionDerivedModalities(capabilities, inputModalities, outputModalities), // #12798
+      ...(Object.keys(capabilities).length > 0 ? { capabilities } : {}),
+    };
+  };
+
+  // A combo's metadata describes its own resolved targets, minus hidden models.
+  const getVisibleComboTargets = (combo: Parameters<typeof resolveNestedComboTargets>[0]) =>
+    (
+      resolveNestedComboTargets(
+        combo,
+        combos as Parameters<typeof resolveNestedComboTargets>[1]
+      ) as ComboCatalogTarget[]
+    ).filter((target) => {
+      const resolved = getComboTargetModelId(target);
+      return resolved ? !isModelHiddenStrict(resolved.providerId, resolved.modelId) : true;
+    });
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  // #18726: synthesized effort variants (`<provider>/<base>-<tier>`) are appended
+  // after the base-row loops ran these checks, so a variant hidden on its own
+  // (or matched by the exposure denylist) is re-checked by its own id. A
+  // compatible-node prefix maps back to the node id the hidden row is keyed by.
+  // A `no-think/` alias or a mirror of a hidden variant is checked by the real model id.
+  // Only the denylist applies here: a variant inherits its base's allowlist
+  // match, so allowlisting a base keeps advertising its variants. A deny entry
+  // under the public prefix, the canonical id or the node id hides the variant.
+  const variantDenylistOnly = { modelVisibilityDenylist: settings.modelVisibilityDenylist };
+  const isSyntheticVariantDenied = (providerKeys: string[], modelId: string): boolean =>
+    providerKeys.some((key) => !isModelExposureAllowed(key, modelId, variantDenylistOnly));
+  const isListingIdHidden = (id: string): boolean => {
+    const slash = id.indexOf("/");
+    if (slash <= 0 || slash === id.length - 1) return false;
+    const providerKey = id.slice(0, slash);
+    const modelId = id.slice(slash + 1);
+    const nodeId = providerNodeIdByPrefix[providerKey];
+    const providerKeys = [providerKey, aliasToProviderId[providerKey], nodeId].filter(
+      (key): key is string => Boolean(key)
+    );
+    return (
+      isModelHiddenBulk(nodeId || providerKey, modelId) ||
+      isSyntheticVariantDenied(providerKeys, modelId)
+    );
+  };
+  const isSyntheticVariantHidden = (model: Record<string, any>): boolean =>
+    syntheticVariantListingIds(model).some(isListingIdHidden);
+  const postFilterContext = {
+    connections,
+    prefixMode,
+    aliasToProviderId,
+    isSyntheticVariantHidden,
+    hideNoThinkVariants: settings.hideNoThinkVariants === true || leanCatalog,
+    disableEffortVariants: leanCatalog,
+    blockedProviders: settings.blockedProviders,
+    // Per-entry `pricing`: a combo is priced as its first visible target.
+    pricing: {
+      providerNodeIdsByPrefix: providerNodeIdByPrefix,
+      resolveComboTarget: createComboPricingTargetResolver(
         combos,
-        timestamp,
-        (c) => buildComboCatalogMetadata(c, getVisibleComboTargets(c))
-      );
-      const quotaFinal = await applyCatalogPostFilters(
-        request,
-        dropEffortTierRows(quotaModels, leanCatalog),
-        postFilterContext
-      );
-      return finalizeCatalogResponse(request, quotaFinal, () => undefined, {
-        ...corsHeaders,
-        ...diagnosticHeaders,
-      });
-    }
+        (combo) =>
+          resolveNestedComboTargets(
+            combo as Parameters<typeof resolveNestedComboTargets>[0],
+            combos as Parameters<typeof resolveNestedComboTargets>[1]
+          ) as ComboCatalogTarget[],
+        getComboTargetModelId,
+        (providerId, modelId) => isModelHiddenBulk(providerId, modelId)
+      ),
+    },
+  };
+
+  async function buildModels() {
+    const models = [];
+    const advertisedAutoIds = new Set<string>();
 
     // #4164: advertise the built-in zero-setup `auto/*` combos at the very top.
     // #4189: enrich each with the combo's advertised context/output limits (computed
@@ -1109,22 +1028,19 @@ async function buildUnifiedModelsResponseCore(
     // #9199: prepare the shared connection/settings/registry candidate snapshot once for this
     // catalog build. Runtime auto routing still prepares fresh request-scoped inputs.
     let preparedAutoInputs: Awaited<ReturnType<typeof prepareBuiltinAutoComboInputs>> | undefined;
-    // A key with allowAutoCombos=false must not be offered ids it cannot use:
-    // the policy gate rejects auto/* for it at dispatch.
-    const autoCombosDisallowedForKey = earlyKeyMeta?.allowAutoCombos === false;
     let materializedAutoCount = 0;
     const autoMeta = memoizeTargetMetadata(getComboTargetCatalogMetadata, maybeYieldCatalogBuild);
     for (const autoId of getAdvertisedAutoIds()) {
       // #9418: skip the entire loop when hideAutoCombos is on — the ids are still
       // routable when sent explicitly, just not advertised in the catalog.
-      if (hideAuto || autoCombosDisallowedForKey) break;
-      if (blockedProviders.has("auto") || listedIds.has(autoId)) continue; // #5192
+      if (hideAuto) break;
+      if (blockedProviders.has("auto") || advertisedAutoIds.has(autoId)) continue; // #5192
       // #6328 (follow-up to #6495 / #6512): REMOVE — not just hide — paid-tier
       // auto/* ids (auto/pro-* + auto/*:pro) from the advertised catalog when the
       // operator opts into hidePaidModels. The candidate-pool filter in
       // virtualFactory (#6512) still gates request-time routing for the rest.
       if (hidePaid && isPaidTierAutoId(autoId)) continue;
-      listedIds.add(autoId);
+      advertisedAutoIds.add(autoId);
       const baseAutoEntry = {
         id: autoId,
         object: "model",
@@ -1198,11 +1114,14 @@ async function buildUnifiedModelsResponseCore(
     }
 
     // Add combos first (they appear at the top) — only active ones
+    const autoRowCount = models.length;
+    const savedComboNames = new Set<string>();
+    const savedComboRows = [];
     for (const combo of combos) {
       await maybeYieldCatalogBuild();
       if (combo.isActive === false || combo.isHidden === true) continue;
       if (typeof combo.name !== "string" || combo.name.length === 0) continue;
-      if (listedIds.has(combo.name)) continue; // #4164: don't shadow a built-in auto/* id
+      if (savedComboNames.has(combo.name)) continue;
 
       // Skip combos whose any underlying target model is hidden
       const visibleTargets = getVisibleComboTargets(
@@ -1212,7 +1131,7 @@ async function buildUnifiedModelsResponseCore(
 
       const comboMetadata = buildComboCatalogMetadata(combo, visibleTargets);
 
-      listedIds.add(combo.name);
+      savedComboNames.add(combo.name);
       // #13670 follow-up: advertise the combo's own description. Claude Code's
       // gateway model discovery reads `description` off each /v1/models entry and
       // renders it in the picker (an entry without one reads "From gateway"), and
@@ -1226,7 +1145,7 @@ async function buildUnifiedModelsResponseCore(
       // not set one, none is advertised.
       const comboDisplayName =
         typeof combo.displayName === "string" ? combo.displayName.trim() : "";
-      models.push({
+      savedComboRows.push({
         id: combo.name,
         object: "model",
         created: timestamp,
@@ -1239,6 +1158,11 @@ async function buildUnifiedModelsResponseCore(
         ...comboMetadata,
       });
     }
+
+    for (const row of savedComboRows) {
+      if (!advertisedAutoIds.has(row.id)) models.push(row);
+    }
+    const providerRowStart = models.length;
 
     let syncedModelsByProvider: Record<string, SyncedAvailableModel[]> = {};
     try {
@@ -2465,42 +2389,232 @@ async function buildUnifiedModelsResponseCore(
       }
     }
 
-    // Filter by API key permissions if requested
-    const apiKey = extractCatalogApiKey(request);
-    // exposeCombosOnly: same row test as the per-key `catalogScope: "combos"`; the
-    // per-key filter below then intersects with it.
-    let finalModels = combosOnly ? models.filter((m) => m.owned_by === "combo") : models;
-    if (apiKey) {
-      const apiKeyPermissions = await import("@/lib/db/apiKeys");
-      const { filterCatalogModelsForKey } = await import("./catalogKeyFilter");
+    // Legacy saved combos may use an auto/* id. Preserve them for listings
+    // that suppress built-in auto rows, in their original saved order.
+    const modelsWithoutShadowing =
+      savedComboRows.length !== providerRowStart - autoRowCount
+        ? [...savedComboRows, ...models.slice(providerRowStart)]
+        : undefined;
+    return { models, autoRowCount, modelsWithoutShadowing, qoderImageConnections };
+  }
 
-      // Quota-exclusive keys (allowedQuotas non-empty): list ONLY the pool's qtSd/*
-      // virtual models. #4806: build from the hidden qtSd/* combos directly — the base
-      // `models` list drops hidden combos, so filtering it returned nothing (0 models).
+  return {
+    combos,
+    timestamp,
+    buildQuotaComboMetadata: (combo: Parameters<typeof buildComboCatalogMetadata>[0]) =>
+      buildComboCatalogMetadata(combo, getVisibleComboTargets(combo)),
+    buildModels,
+    leanCatalog,
+    postFilterContext,
+    capabilityResolutionSnapshot,
+    providerNodeIdByPrefix,
+    aliasToProviderId,
+  };
+}
+
+async function buildUnifiedModelsCatalogBase(
+  prefix: ReturnType<typeof getRequestedCatalogPrefix>,
+  settings: Record<string, unknown>,
+  revealHidden: boolean
+) {
+  catalogBaseBuildCount++;
+  const { buildModels, ...context } = await prepareCatalogBuild(prefix, settings, revealHidden);
+  return { ...context, ...(await buildModels()) };
+}
+
+type CatalogBase = Awaited<ReturnType<typeof buildUnifiedModelsCatalogBase>>;
+
+const CATALOG_BASE_CACHE_MAX_ENTRIES = 8;
+const catalogBaseCache = new Map<string, { base: CatalogBase; expiresAt: number }>();
+const catalogBaseInFlight = new Map<string, Promise<CatalogBase>>();
+let catalogBaseGeneration = getModelCatalogCacheVersion();
+let catalogBaseBuildCount = 0;
+
+/**
+ * Test reset: drops the response cache (catalogCache.ts) and the shared base, so a
+ * test that changes state the catalog version does not track (an env-var key) gets
+ * a fresh build.
+ */
+export function __resetCatalogBuilderRunsForTest(): void {
+  resetCatalogResponseCacheForTest();
+  catalogBaseCache.clear();
+  catalogBaseInFlight.clear();
+  catalogBaseGeneration = getModelCatalogCacheVersion();
+}
+
+export function getCatalogBaseBuildCountForTests(): number {
+  return catalogBaseBuildCount;
+}
+
+function getSharedCatalogBase(
+  request: Request,
+  settings: Record<string, unknown>,
+  flags: CatalogBuildFlags,
+  generation: string
+): Promise<CatalogBase> {
+  const prefix = getRequestedCatalogPrefix(request);
+  const revealHidden = flags.revealHidden === true;
+  const currentGeneration = getModelCatalogCacheVersion();
+  if (catalogBaseGeneration !== currentGeneration) {
+    catalogBaseCache.clear();
+    catalogBaseInFlight.clear();
+    catalogBaseGeneration = currentGeneration;
+  }
+  // The settings read started before an invalidation. Only its original caller
+  // may use the result, and it must not join or overwrite the new generation.
+  if (generation !== currentGeneration) {
+    return buildUnifiedModelsCatalogBase(prefix, settings, revealHidden);
+  }
+
+  const visibility = resolveCatalogCacheVisibility(settings);
+  // Pagination is applied to the authorized, ordered response; all pages use this base.
+  const cacheKey = JSON.stringify([
+    prefix,
+    isCodexModelCatalogClient(request),
+    new URL(request.url).searchParams.get("configuredOnly") === "true",
+    visibility.hideAutoCombos,
+    visibility.hideNoThinkVariants,
+    revealHidden,
+    flags.combosOnly === true,
+    visibility.leanCatalog,
+  ]);
+  const cached = catalogBaseCache.get(cacheKey);
+  if (cached) {
+    catalogBaseCache.delete(cacheKey);
+    if (cached.expiresAt > Date.now()) {
+      catalogBaseCache.set(cacheKey, cached);
+      return Promise.resolve(cached.base);
+    }
+  }
+
+  const inFlight = catalogBaseInFlight.get(cacheKey);
+  if (inFlight) return inFlight;
+
+  const promise = buildUnifiedModelsCatalogBase(prefix, settings, revealHidden)
+    .then((base) => {
+      if (generation === getModelCatalogCacheVersion()) {
+        if (catalogBaseCache.size >= CATALOG_BASE_CACHE_MAX_ENTRIES) {
+          const oldest = catalogBaseCache.keys().next().value;
+          if (oldest !== undefined) catalogBaseCache.delete(oldest);
+        }
+        catalogBaseCache.set(cacheKey, { base, expiresAt: Date.now() + getCatalogCacheTtlMs() });
+      }
+      return base;
+    })
+    .finally(() => {
+      if (catalogBaseInFlight.get(cacheKey) === promise) catalogBaseInFlight.delete(cacheKey);
+    });
+  catalogBaseInFlight.set(cacheKey, promise);
+  return promise;
+}
+
+/** Warm the default public catalog base without authenticating or serving a response. */
+export async function warmUnifiedModelsCatalogBase(): Promise<void> {
+  const request = new Request("http://127.0.0.1/v1/models");
+  // The first OpenRouter catalog read may write new capability rows and invalidate
+  // the base it was part of. Rebuild once from the new snapshot in that case.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const generation = getModelCatalogCacheVersion();
+    const settings = await getSettings();
+    await getSharedCatalogBase(
+      request,
+      settings,
+      { combosOnly: resolveCombosOnly(settings, {}) },
+      generation
+    );
+    if (generation === getModelCatalogCacheVersion()) return;
+  }
+  throw new Error("Catalog state changed while warming");
+}
+
+async function buildUnifiedModelsResponseCore(request: Request, flags: CatalogBuildFlags) {
+  const diagnosticHeaders = getCatalogDiagnosticsHeaders({ request });
+  try {
+    const generation = getModelCatalogCacheVersion();
+    let settings: Record<string, unknown> = {};
+    try {
+      settings = await getSettings();
+    } catch {}
+    const authRejection = await getModelCatalogAuthRejection(request, settings, diagnosticHeaders);
+    if (authRejection) return authRejection;
+    const launchRejection = launchAnonymousRemoteRejection(request, diagnosticHeaders);
+    if (launchRejection) return launchRejection;
+
+    const apiKey = extractCatalogApiKey(request);
+    const apiKeyPermissions = apiKey ? await import("@/lib/db/apiKeys") : null;
+    const earlyKeyMeta =
+      apiKey && apiKeyPermissions ? await apiKeyPermissions.getApiKeyMetadata(apiKey) : null;
+    const keyPostFilters = {
+      allowCcDiscoveryAliases: earlyKeyMeta?.allowCcDiscoveryAliases !== false,
+      launchView: launchViewFromKeyMetadata(earlyKeyMeta),
+    };
+
+    // #8770: quota keys only list their pool's hidden qtSd/* combos. Resolve
+    // their combo metadata without starting or waiting on the full catalog.
+    if (earlyKeyMeta?.allowedQuotas?.length) {
+      const { combos, timestamp, buildQuotaComboMetadata, leanCatalog, postFilterContext } =
+        await prepareCatalogBuild(
+          getRequestedCatalogPrefix(request),
+          settings,
+          flags.revealHidden === true
+        );
+      const { buildQuotaExclusiveModels } = await import("@/lib/quota/quotaCombos");
+      const quotaModels = await buildQuotaExclusiveModels(
+        earlyKeyMeta.allowedQuotas,
+        combos,
+        timestamp,
+        buildQuotaComboMetadata
+      );
+      const quotaFinal = await applyCatalogPostFilters(
+        request,
+        dropEffortTierRows(quotaModels, leanCatalog),
+        { ...postFilterContext, ...keyPostFilters }
+      );
+      return finalizeCatalogResponse(request, quotaFinal, () => undefined, diagnosticHeaders);
+    }
+
+    const {
+      models,
+      autoRowCount,
+      modelsWithoutShadowing,
+      qoderImageConnections,
+      combos,
+      timestamp,
+      buildQuotaComboMetadata,
+      leanCatalog,
+      postFilterContext,
+      capabilityResolutionSnapshot,
+      providerNodeIdByPrefix,
+      aliasToProviderId,
+    } = await getSharedCatalogBase(request, settings, flags, generation);
+
+    // Request-local array; the post-filters and enrichment derive new rows
+    // rather than editing the shared rows or their nested metadata.
+    let finalModels =
+      earlyKeyMeta?.allowAutoCombos === false
+        ? (modelsWithoutShadowing?.slice() ?? models.slice(autoRowCount))
+        : models.slice();
+    // The operator setting intersects with the key's own catalog scope.
+    if (flags.combosOnly) finalModels = finalModels.filter((m) => m.owned_by === "combo");
+    if (apiKey && apiKeyPermissions) {
+      // Re-read scope after waiting for the base, as it may have changed during the build.
       const keyMeta = await apiKeyPermissions.getApiKeyMetadata(apiKey);
-      if (keyMeta && keyMeta.allowedQuotas && keyMeta.allowedQuotas.length > 0) {
+      if (keyMeta?.allowedQuotas?.length) {
         const { buildQuotaExclusiveModels } = await import("@/lib/quota/quotaCombos");
         finalModels = await buildQuotaExclusiveModels(
           keyMeta.allowedQuotas,
           combos,
           timestamp,
-          (c) => buildComboCatalogMetadata(c, getVisibleComboTargets(c))
+          buildQuotaComboMetadata
         );
-      } else if (!keyMeta) {
-        // #6406: A valid apiKey without a DB metadata row is an env-var master key
-        // (OMNIROUTE_API_KEY / ROUTER_API_KEY per isValidApiKey). Those keys have no
-        // per-key allow/deny/quota restrictions — they authenticate the request but
-        // do NOT scope the catalog. Skipping the per-model filter matches the intent:
-        // auth GATES access; env-var master keys see everything the unauth path sees.
-        // Without this branch, isModelAllowedForKey returns false for every model
-        // (metadata missing → deny), collapsing /v1/models to 0 entries.
-      } else {
+      } else if (keyMeta) {
+        const { filterCatalogModelsForKey } = await import("./catalogKeyFilter");
         finalModels = await filterCatalogModelsForKey(
           apiKey,
           finalModels,
           keyMeta,
           apiKeyPermissions,
-          maybeYieldCatalogBuild
+          createCatalogBuildYielder()
         );
         const allowedIds = keyMeta.allowedConnections;
         if (allowedIds?.length) {
@@ -2515,12 +2629,14 @@ async function buildUnifiedModelsResponseCore(
           );
         }
       }
+      // #6406: an authenticated env-var master key without metadata sees the
+      // unscoped catalog, like the anonymous path when auth is disabled.
     }
-    // ?configuredOnly — hide models that have no eligible DB connection.
+
     finalModels = await applyCatalogPostFilters(
       request,
       dropEffortTierRows(finalModels, leanCatalog),
-      postFilterContext
+      { ...postFilterContext, ...keyPostFilters }
     );
 
     const getDefaultContextFallback = (model: any): number | undefined => {
@@ -2566,10 +2682,7 @@ async function buildUnifiedModelsResponseCore(
       request,
       finalModels,
       getDefaultContextFallback,
-      {
-        ...corsHeaders,
-        ...diagnosticHeaders,
-      },
+      diagnosticHeaders,
       enrichmentSnapshot
     );
   } catch (error) {
@@ -2584,10 +2697,7 @@ async function buildUnifiedModelsResponseCore(
       }),
       {
         status: 500,
-        headers: {
-          ...corsHeaders,
-          ...diagnosticHeaders,
-        },
+        headers: diagnosticHeaders,
       }
     );
   }
