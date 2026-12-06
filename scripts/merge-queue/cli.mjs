@@ -26,6 +26,7 @@
 //                                       the open PRs ready for the label, pinned to their head
 //                                       SHAs (JSON + numbered markdown); changes nothing
 //   npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run]
+//                            [--class]
 //                            [--include-agent-surface]
 //                                       label the items of a ready list whose head is still the
 //                                       listed SHA and that are still ready (ready.mjs)
@@ -149,6 +150,7 @@ export const USAGE = [
   "                                           first when needed; stops at the first problem",
   "        [--only 1,3,5]                     only those items of the list",
   "        [--dry-run]                        say what would be labeled, label nothing",
+  "        [--class]                          approve eligible L0/L1 PRs by class (off by default)",
   "        [--include-agent-surface]          allow items that touch an agent surface (owner OK",
   "                                           by name, with --only)",
   "        [--allow-codeql-red]               allow items whose CodeQL failed or reports a new",
@@ -197,6 +199,7 @@ const BOOLEAN_FLAGS = [
   "--archive",
   "--bisections",
   "--allow-codeql-red",
+  "--class",
   "--dry-run",
   "--external",
   "--include-agent-surface",
@@ -224,6 +227,7 @@ const ALLOWED_FLAGS = {
   approve: [
     "--list",
     "--only",
+    "--class",
     "--dry-run",
     "--include-agent-surface",
     "--allow-codeql-red",
@@ -1166,6 +1170,7 @@ async function runReadyCommand(command, ctx, deps) {
     fetchFn: deps.fetch ?? globalThis.fetch,
     plansDir: ctx.flags.plans ? resolve(ctx.flags.plans) : defaultPlansDir(common),
     holds: loadHolds(holdsPath, { required: Boolean(ctx.flags.holds) }),
+    readyDir,
     defaultOutDir: outDir,
     loadState: (base) => loadState(ctx.gh, base),
     usage: (message) => new UsageError(message),

@@ -3,7 +3,7 @@
 //   npm run queue -- ready [--base <branch>] [--out <dir>] [--external] [--plans <dir>]
 //                          [--holds <file>]
 //   npm run queue -- approve --list <file.json> [--only 1,3,5] [--dry-run]
-//                            [--include-agent-surface] [--holds <file>]
+//                            [--class | --include-agent-surface] [--holds <file>]
 //
 // "ready" lists the open PRs of one managed base that could take the queue label now and do not
 // carry it yet: every gate of config.prChecksRequired green on the head, mergeable, no blocking
@@ -48,9 +48,16 @@
 // applied with the caller's own token (gh), so the approval job of omni-queue.yml records the
 // approval for the labeler, as for a label put by hand.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { classifyPull } from "./approval-shadow.mjs";
+import { classifyPull, TIERS } from "./approval-shadow.mjs";
 import { isManagedBase } from "./config.mjs";
 import { readLandingFiles } from "./github.mjs";
 import {
@@ -92,6 +99,7 @@ const IGNORED_REASONS = new Set(["no-label", "shadow-processed", "blocked-label"
 const CODEQL_CHECK = "CodeQL";
 const SONAR_API = "https://sonarcloud.io/api/issues/search";
 const SONAR_TIMEOUT_MS = 10_000;
+const CLASS_PREVIEW_DEFAULTS = { classes: ["L0", "L1"], maxPerRun: 10 };
 const PROBE_IDENTITY = { name: "omni-queue ready", email: "ready@omni-queue.invalid" };
 
 const lower = (s) => String(s ?? "").toLowerCase();
@@ -475,7 +483,7 @@ export function codeqlHold(codeql) {
 
 /**
  * Open SonarCloud issues of PR `n` (public API, no token): {open: number}, or {open: null, error}
- * when the API does not answer. Never throws: Sonar is a mark, not a gate.
+ * when the API does not answer. Never throws. Used as a mark in ready and a gate in --class.
  */
 export async function sonarOf(fetchFn, { owner, repo, n }) {
   const url = new URL(SONAR_API);
@@ -769,29 +777,46 @@ function itemClass(config, pull, snapshot, manifest, landing) {
  * its file list, its check runs and its landing diff (landingOf). `ctx.chain` decides the chain
  * (null skips it).
  * @returns {Promise<{ready: boolean, reasons: {code: string, detail: string}[], item: object,
- *   files: string[], pull: object}>}
+ *   files: string[], pull: object, recheckPull?: Function}>}
  */
 export async function assessPull(ctx, n, env) {
   const { gh, config, eligibility } = ctx;
+  const classDetails = ctx.flags?.class === true;
+  const withHeadRepository = (raw) => ({
+    ...raw,
+    crossRepo: raw.headRepoFullName !== `${gh.owner}/${gh.repo}`,
+  });
   const raw = await gh.getPull(n);
-  const pull = { ...raw, crossRepo: raw.headRepoFullName !== `${gh.owner}/${gh.repo}` };
+  const pull = withHeadRepository(raw);
   const [manifest, checkRuns, landing] = await Promise.all([
-    gh.listPullFileManifest(n),
+    classDetails ? gh.listPullFileManifest(n, { classDetails }) : gh.listPullFileManifest(n),
     gh.listCheckRuns(pull.headSha),
     landingOf(ctx, env, pull),
   ]);
   const prChecks = await readPrGates(gh, eligibility, config, pull, checkRuns);
-  const snapshot = snapshotOf(pull, manifest.files, manifest.listed, prChecks, landing);
-  const judged = judgeSnapshot(ctx, env, snapshot);
-  const reasons = [...judged.reasons];
-  const held = holdReason(config, ctx.holds, pull);
-  if (held) reasons.push({ code: "held", detail: held });
-  const item = itemOf(ctx, pull, snapshot, judged, checkRuns, landing);
-  if (!reasons.length && ctx.chain) {
+  const review = (current) => {
+    const snapshot = snapshotOf(current, manifest.files, manifest.listed, prChecks, landing);
+    const judged = judgeSnapshot(ctx, env, snapshot);
+    const reasons = [...judged.reasons];
+    const held = holdReason(config, ctx.holds, current);
+    if (held) reasons.push({ code: "held", detail: held });
+    const item = itemOf(ctx, current, snapshot, judged, checkRuns, landing);
+    if (classDetails) Object.assign(item, itemClass(config, current, snapshot, manifest, landing));
+    return { ready: reasons.length === 0, reasons, item, files: manifest.files, pull: current };
+  };
+  const res = review(pull);
+  if (res.ready && ctx.chain) {
     const chain = chainReason(ctx, env, pull, manifest.files);
-    if (chain) reasons.push(chain);
+    if (chain) {
+      res.reasons.push(chain);
+      res.ready = false;
+    }
   }
-  return { ready: reasons.length === 0, reasons, item, files: manifest.files, pull };
+  if (classDetails) {
+    // Reuse the same judgment on the PR metadata read just before the label is written.
+    res.recheckPull = (current) => review(withHeadRepository(current));
+  }
+  return res;
 }
 
 /** The cheap rules over a GraphQL lite pull (no REST): its reasons, [] when it may be ready. */
@@ -1230,6 +1255,7 @@ function readList(ctx, path) {
 function selectItems(ctx, list) {
   const { flags, out } = ctx;
   if (flags.only === undefined) {
+    if (flags.class) return list.items;
     for (const i of list.items.filter((item) => item.agentSurface)) {
       out(
         `#${i.number}: agent surface, left out of the block (use --only with --include-agent-surface)`
@@ -1244,7 +1270,7 @@ function selectItems(ctx, list) {
   for (const index of new Set(flags.only.split(",").map(Number))) {
     const item = list.items.find((i) => i.index === index);
     if (!item) throw ctx.usage(`the list has no item ${index}`);
-    if (item.agentSurface && !flags["include-agent-surface"]) {
+    if (!flags.class && item.agentSurface && !flags["include-agent-surface"]) {
       throw ctx.usage(
         `item ${index} (#${item.number}) touches an agent surface: add --include-agent-surface once the owner approved it by name`
       );
@@ -1264,7 +1290,14 @@ function refusal(ctx, list, item, res) {
   }
   if (!res.ready) return res.reasons.map((r) => `${r.code}: ${r.detail}`).join("; ");
   if (res.item.agentSurface && !ctx.flags["include-agent-surface"]) {
+    if (ctx.flags.class) return "touches an agent surface or the file list is incomplete";
     return "touches an agent surface now: needs --include-agent-surface";
+  }
+  if (ctx.flags.class && res.item.protected) {
+    const detail = res.item.landingUnread;
+    return detail
+      ? `protected landing surface could not be verified: ${detail}`
+      : "touches the protected landing surface";
   }
   if (res.item.protected && !item.protected) {
     const unread = res.item.landingUnread;
@@ -1274,6 +1307,7 @@ function refusal(ctx, list, item, res) {
   }
   const codeql = codeqlHold(res.item.codeql);
   if (codeql && !ctx.flags["allow-codeql-red"]) {
+    if (ctx.flags.class) return codeql;
     return `${codeql} (the owner's decision: --allow-codeql-red)`;
   }
   return null;
@@ -1287,13 +1321,15 @@ function refusal(ctx, list, item, res) {
  * never named. Returns {ok: true} or {ok: false, why, left}: `left` = the labels this call applied
  * that are still on the PR (a failed label or a failed removal).
  */
-async function labelPinned(ctx, item, labels) {
+async function labelPinned(ctx, item, labels, beforeWrite = null) {
   const { gh } = ctx;
   const headNow = async () => (await gh.getPull(item.number)).headSha;
   const moved = (sha) =>
     `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
-  const before = await headNow();
-  if (before !== item.headSha) return { ok: false, why: moved(before), left: [] };
+  const before = await gh.getPull(item.number);
+  if (before.headSha !== item.headSha) return { ok: false, why: moved(before.headSha), left: [] };
+  const why = beforeWrite?.(before);
+  if (why) return { ok: false, why, left: [] };
   const applied = [];
   try {
     for (const label of labels) {
@@ -1316,10 +1352,157 @@ async function labelPinned(ctx, item, labels) {
   return { ok: false, why: `${moved(after)}; the labels were removed again`, left };
 }
 
-/** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
+function classRefusal(ctx, list, item, res, policy) {
+  const why = refusal(ctx, list, item, res);
+  if (why) return why;
+  if (res.pull.crossRepo) return "the head branch is from a fork or its repository is unknown";
+  if (!isOwnPull(ctx.config, res.pull)) return "the pull request is not ours";
+  const { class: tier, classReasons } = res.item;
+  const classification = `${tier} (${classReasons.join(", ")})`;
+  // Class metadata can only veto a write. The current manifest alone can qualify a PR.
+  if (TIERS.includes(item.class) && item.class !== tier) {
+    return `class changed from ${item.class} to ${classification}`;
+  }
+  if (!policy.classes.includes(tier))
+    return `class ${classification} is outside the configured classes`;
+  return null;
+}
+
+function rememberLabel(env, item, res) {
+  env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
+  env.heads[item.number] = item.headSha;
+}
+
+async function commentClassApproval(ctx, item, actor, tier, reasons) {
+  const head = short(item.headSha);
+  const body =
+    `Queued under approval class ${tier} (${reasons.join(", ")}): a pull request of this repository with green gates, ` +
+    "no CodeQL hold, no open Sonar issue, no protected path and no agent surface, " +
+    `at head ${head}. Rule: docs/ops/OMNI_QUEUE.md, "Approval by class". ` +
+    "To take it out of the queue, remove the `omni-queue` label.";
+  try {
+    await ctx.gh.commentOnce(item.number, `class-approved:${head}`, body, {
+      actorLogin: actor,
+      alsoLogins: ctx.config.approvers,
+      markerFirst: true,
+    });
+  } catch (error) {
+    throw new Error(`class approval comment failed: ${error.message}`);
+  }
+}
+
+function appendClassApproval(ctx, item, actor, tier, reasons) {
+  const record = {
+    time: ctx.now(),
+    pr: item.number,
+    head: item.headSha,
+    class: tier,
+    reasons,
+    listFile: resolve(ctx.flags.list),
+    actor,
+  };
+  try {
+    mkdirSync(ctx.readyDir, { recursive: true });
+    appendFileSync(join(ctx.readyDir, "class-approvals.jsonl"), `${JSON.stringify(record)}\n`, {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+  } catch (error) {
+    throw new Error(`class approval audit failed: ${error.message}`);
+  }
+}
+
+/** Same assessment as block approval, with class-only vetoes and a per-run write limit. */
+async function approveByClass(ctx, list, chosen, env, policy) {
+  const { gh, config, flags, out } = ctx;
+  const dry = Boolean(flags["dry-run"]);
+  const left = (item, why) => out(`#${item.number}: left for the owner — ${why}`);
+  let used = 0;
+  let failed = false;
+  let actor;
+  for (const item of chosen) {
+    try {
+      const res = await assessPull(ctx, item.number, env);
+      const why = classRefusal(ctx, list, item, res, policy);
+      if (why) {
+        left(item, why);
+        continue;
+      }
+      const sonar = await sonarOf(ctx.fetchFn, { owner: gh.owner, repo: gh.repo, n: item.number });
+      if (sonar.open !== 0) {
+        left(
+          item,
+          sonar.open > 0 ? `Sonar has ${sonar.open} open issue(s)` : "Sonar could not be verified"
+        );
+        continue;
+      }
+      if (used >= policy.maxPerRun) {
+        left(item, `reached approvalClasses.maxPerRun (${policy.maxPerRun})`);
+        continue;
+      }
+      const { class: tier, classReasons } = res.item;
+      const line = `#${item.number} @ ${short(item.headSha)}`;
+      if (dry) {
+        used += 1;
+        out(`${line}: would apply ${config.label} (class ${tier})`);
+      } else {
+        const { blockers } = await baseBlockers(gh, ctx.eligibility, list.base);
+        if (blockers.length) {
+          const named = blockers.map((b) => `${b.code} #${b.issue}`).join(", ");
+          left(item, `${list.base} is blocked (${named})`);
+          failed = true;
+          continue;
+        }
+        actor ??= await gh.getAuthenticatedLogin();
+        if (!actor) throw new Error("could not identify the GitHub token's login");
+        await commentClassApproval(ctx, item, actor, tier, classReasons);
+        const labeled = await labelPinned(ctx, item, [config.label], (current) => {
+          const changed = classRefusal(ctx, list, item, res.recheckPull(current), policy);
+          if (changed) return changed;
+          // Record the attempt before the network write so a local failure cannot leave an
+          // unrecorded label. A failed or rolled-back label can leave an audit entry.
+          appendClassApproval(ctx, item, actor, tier, classReasons);
+          used += 1;
+          return null;
+        });
+        if (!labeled.ok) {
+          if (labeled.left.length) out(`left on #${item.number}: ${labeled.left.join(", ")}`);
+          left(item, labeled.why);
+          failed = true;
+          continue;
+        }
+        out(`${line}: applied ${config.label} (class ${tier})`);
+      }
+      rememberLabel(env, item, res);
+    } catch (error) {
+      left(item, sanitizeTitle(String(error?.message ?? error)));
+      failed = true;
+    }
+  }
+  out(apiLine(ctx));
+  return failed ? 1 : 0;
+}
+
+/** Apply the owner's block or check each selected PR against the opt-in class policy. */
 export async function cmdApproveList(ctx) {
   const { config, flags, out, err } = ctx;
   if (!flags.list) throw ctx.usage("approve needs --list <ready list .json>");
+  const dry = Boolean(flags["dry-run"]);
+  const policy = config.approvalClasses ?? CLASS_PREVIEW_DEFAULTS;
+  if (flags.class) {
+    for (const flag of ["include-agent-surface", "allow-codeql-red"]) {
+      if (flags[flag]) throw ctx.usage(`--class cannot be combined with --${flag}`);
+    }
+    if (!dry && policy.enabled !== true) {
+      err("approval by class is off: nothing labeled (use --dry-run to preview)");
+      return 1;
+    }
+    if (config.mode !== "live") {
+      err("approval by class requires queue mode live: nothing labeled");
+      return 1;
+    }
+    if (dry && policy.enabled !== true) out("Preview if class approval were on (no writes).");
+  }
   const list = readList(ctx, flags.list);
   const chosen = selectItems(ctx, list);
   if (!chosen.length) {
@@ -1331,7 +1514,6 @@ export async function cmdApproveList(ctx) {
     err(`refusing to run: ${refused}`);
     return 1;
   }
-  const dry = Boolean(flags["dry-run"]);
   const done = [];
   const stop = (item, why) => {
     err(`stopped at #${item.number}: ${why}`);
@@ -1359,6 +1541,7 @@ export async function cmdApproveList(ctx) {
     list.base,
     chosen.map((i) => ({ n: i.number, head: i.headSha }))
   );
+  if (flags.class) return approveByClass(ctx, list, chosen, env, policy);
   for (const item of chosen) {
     const res = await assessPull(ctx, item.number, env);
     const why = refusal(ctx, list, item, res);
@@ -1379,8 +1562,7 @@ export async function cmdApproveList(ctx) {
     out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
     done.push(item.number);
     // A PR labeled now counts in the chains of the next items, as it will in the queue.
-    env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
-    env.heads[item.number] = item.headSha;
+    rememberLabel(env, item, res);
   }
   if (!dry) out("approval is recorded by the omni-queue workflow when the labeler is an approver");
   out(apiLine(ctx));

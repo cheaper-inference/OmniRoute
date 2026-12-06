@@ -5,7 +5,7 @@
 // check itself against real throwaway repositories.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -920,7 +920,10 @@ test("ready without --external does not read the review plans of our own PRs", a
   );
   assert.equal(list.withoutReview, 0);
   assert.deepEqual(list.notReady, []);
-  assert.match(readMd(outDir), /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): own$/m);
+  assert.match(
+    readMd(outDir),
+    /^1\. #10 @ [0-9a-f]{12} feat: change 10 \(diegosouzapw\): L1; own$/m
+  );
 });
 
 test("ready holds the PRs of the holds file, with the reason, out of the block", async (t) => {
@@ -992,6 +995,228 @@ test("approve labels each listed head, protected-approved first, and skips agent
   ]);
   assert.ok(ctx.lines.out.some((l) => l.startsWith("#12: agent surface, left out")));
   assert.ok(ctx.lines.out.some((l) => l.startsWith("API spent: ")));
+});
+
+const classConfig = (maxPerRun = 10, classes = ["L0", "L1"]) => ({
+  ...landingConfig,
+  approvalClasses: { enabled: true, classes, maxPerRun },
+});
+const auditPath = (ctx) => join(ctx.outDir, "class-approvals.jsonl");
+const classWrites = (fake) =>
+  fake.requests.filter(
+    (r) => r.method === "POST" && /^\/issues\/\d+\/(comments|labels)$/.test(r.path)
+  );
+const approveClass = (list, ...args) => ["approve", "--list", list, "--class", ...args];
+
+test("approve --class: shipped and absent policy are off, and dry-run previews without writes", async (t) => {
+  const { approvalClasses: _, ...oldConfig } = config;
+  for (const cfg of [config, oldConfig]) {
+    const ctx = await setup(t, { config: cfg });
+    readyPull(ctx.fake, 10, { files: ["README.md"] });
+    readyPull(ctx.fake, 11);
+    const list = await readyList(ctx);
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    assert.match(ctx.lines.err.join("\n"), /approval by class is off.*nothing labeled/);
+    assert.equal(await ctx.run(approveClass(list, "--dry-run")), 0);
+    const out = ctx.lines.out.join("\n");
+    assert.match(out, /if class approval were on/);
+    assert.match(out, /#10 .*would apply omni-queue.*L0/);
+    assert.match(out, /#11 .*would apply omni-queue.*L1/);
+    assert.deepEqual(classWrites(ctx.fake), []);
+    assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+  }
+});
+
+test("approve --class rejects the agent-surface and CodeQL overrides", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  for (const flag of ["--include-agent-surface", "--allow-codeql-red"]) {
+    assert.equal(await ctx.run(approveClass(list, "--only", "1", flag)), 2);
+    assert.ok(ctx.lines.err[0].includes(`--class cannot be combined with ${flag}`));
+  }
+  assert.deepEqual(classWrites(ctx.fake), []);
+});
+
+test("approve --class: fresh readiness, class and ownership decide, with a per-run cap", async (t) => {
+  const ctx = await setup(t, {
+    config: classConfig(2),
+    sonar: { 21: 2, 27: "down" },
+  });
+  const { fake } = ctx;
+  const paths = {
+    10: "README.md",
+    12: "tests/unit/existing.test.ts",
+    13: "src/lib/auth/login.ts",
+    16: "README.md",
+    17: "src/llm.txt",
+  };
+  for (let n = 10; n <= 28; n += 1) {
+    readyPull(fake, n, paths[n] ? { files: [paths[n]] } : {});
+  }
+  const list = await readyList(ctx);
+  // Exercise current reads: a listed head moved, the base-side diff and files changed, and
+  // current GitHub/Sonar state can disagree with the ready snapshot.
+  fake.pulls.get(14).head.repo.full_name = "fork/widget";
+  fake.pulls.get(14).user.login = "contributor";
+  fake.pulls.get(15).head.repo.full_name = "owner/widget";
+  landingDiff(fake, 16, ["README.md", "scripts/merge-queue/tick.mjs"]);
+  fake.pulls.get(18).head.sha = sha("new-head");
+  fake.files.get(19)[0].filename = "docs/changed.md";
+  fake.files.get(20)[0].additions = 1001;
+  fake.pulls.get(22).labels.push({ name: "hold" });
+  fake.pulls.get(23).draft = true;
+  fake.addCheckRun(sha("head-24"), { name: "CodeQL", conclusion: "failure" });
+  fake.checkRuns.get(sha("head-25"))[0].conclusion = "failure";
+  readyPull(fake, 99);
+  const holds = join(ctx.outDir, "holds.txt");
+  writeFileSync(holds, "#26 final review pending\n");
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(labelPosts(fake), ["10:omni-queue", "11:omni-queue"]);
+  assert.deepEqual(
+    classWrites(fake).map((r) => r.path),
+    ["/issues/10/comments", "/issues/10/labels", "/issues/11/comments", "/issues/11/labels"]
+  );
+  for (const [n, reason] of [
+    [12, "L2 (existing-test-changed)"],
+    [13, "L3 (auth)"],
+    [14, "fork"],
+    [15, "fork"],
+    [16, "protected landing surface"],
+    [17, "agent surface"],
+    [18, "the list approved"],
+    [19, "class changed from L1 to L0 (mechanical:docs)"],
+    [20, "class changed from L1 to L2 (over-1000-lines)"],
+    [21, "Sonar has 2 open"],
+    [22, "label hold"],
+    [23, "draft"],
+    [24, "CodeQL"],
+    [25, "pr-checks-not-green"],
+    [26, "final review pending"],
+    [27, "Sonar could not be verified"],
+    [28, "maxPerRun (2)"],
+  ]) {
+    assert.ok(
+      ctx.lines.out.some(
+        (line) => line.startsWith(`#${n}: left for the owner`) && line.includes(reason)
+      ),
+      `#${n}: ${reason}\n${ctx.lines.out.join("\n")}`
+    );
+  }
+});
+
+test("approve --class honors configured classes and --only on a list without class metadata", async (t) => {
+  const ctx = await setup(t, { config: classConfig(10, ["L0"]) });
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11, { files: ["README.md"] });
+  readyPull(ctx.fake, 12, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  const saved = readList(ctx.outDir);
+  for (const item of saved.items) {
+    delete item.class;
+    delete item.classReasons;
+  }
+  writeFileSync(list, JSON.stringify(saved));
+  assert.equal(await ctx.run(approveClass(list, "--only", "1,2")), 0);
+  assert.deepEqual(labelPosts(ctx.fake), ["11:omni-queue"]);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*L1 \(low-risk\)/);
+});
+
+test("approve --class writes the exact comment before labeling, once per head, and appends each audit record", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10, { files: ["README.md"] });
+  const list = await readyList(ctx);
+  const head = pull.head.sha;
+  const short = head.slice(0, 12);
+  const body =
+    `<!-- omni-queue:class-approved:${short} -->\n` +
+    "Queued under approval class L0 (mechanical:docs): a pull request of this repository with green gates, " +
+    "no CodeQL hold, no open Sonar issue, no protected path and no agent surface, " +
+    `at head ${short}. Rule: docs/ops/OMNI_QUEUE.md, "Approval by class". ` +
+    "To take it out of the queue, remove the `omni-queue` label.";
+  // An untrusted author cannot supply the comment that is required before labeling.
+  ctx.fake.comments.set(10, [{ id: 1, user: { login: "contributor" }, body }]);
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(
+    classWrites(ctx.fake).map((r) => [r.path, r.body]),
+    [
+      ["/issues/10/comments", { body }],
+      ["/issues/10/labels", { labels: ["omni-queue"] }],
+    ]
+  );
+  const record = {
+    time: NOW,
+    pr: 10,
+    head,
+    class: "L0",
+    reasons: ["mechanical:docs"],
+    listFile: list,
+    actor: "diegosouzapw",
+  };
+  assert.equal(readFileSync(auditPath(ctx), "utf8"), `${JSON.stringify(record)}\n`);
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.equal(classWrites(ctx.fake).length, 2, "an already labeled PR is left alone");
+  pull.labels.length = 0;
+  assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(
+    classWrites(ctx.fake).map((r) => r.path),
+    ["/issues/10/comments", "/issues/10/labels", "/issues/10/labels"]
+  );
+  assert.equal(readFileSync(auditPath(ctx), "utf8"), `${JSON.stringify(record)}\n`.repeat(2));
+});
+
+test("approve --class refuses a PR when its comment or local audit cannot be written", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.inject({ method: "POST", path: "/issues/10/comments", status: 403 });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*comment failed/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+
+  mkdirSync(auditPath(ctx));
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*audit failed/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
+test("approve --class pins the head again after recording the comment", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const comment = ctx.gh.commentOnce;
+  ctx.gh.commentOnce = async (...args) => {
+    const posted = await comment(...args);
+    pull.head.sha = sha("pushed-during-comment");
+    return posted;
+  };
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*head moved/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class writes nothing during freeze, base-red or shadow mode", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  for (const [label, title, reason] of [
+    ["release-freeze", "🔒 release-freeze: v3.8.55 in progress", /base-frozen/],
+    ["base-red", `🔴 Release branch not green: ${BASE}`, /base-red/],
+  ]) {
+    const issue = ctx.fake.addIssue({ title, labels: [label] });
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    assert.match(ctx.lines.err.join("\n"), reason);
+    issue.state = "closed";
+  }
+  assert.equal(
+    await ctx.run(approveClass(list), { config: { ...classConfig(), mode: "shadow" } }),
+    1
+  );
+  assert.match(ctx.lines.err.join("\n"), /mode.*live.*nothing labeled/);
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
 });
 
 test("approve refuses an agent-surface item named without --include-agent-surface", async (t) => {
@@ -1273,8 +1498,8 @@ test("ready: a PR whose landing diff touches scripts/merge-queue is protected", 
   );
   assert.deepEqual(landingReads(fake), [landingPath(10), landingPath(11)]);
   const md = readMd(outDir);
-  assert.match(md, /^1\. #10 .*: own; needs protected-approved$/m);
-  assert.match(md, /^2\. #11 .*: own; needs protected-approved$/m);
+  assert.match(md, /^1\. #10 .*: L3; own; needs protected-approved$/m);
+  assert.match(md, /^2\. #11 .*: L3; own; needs protected-approved$/m);
 });
 
 test("ready: a stacked PR is judged on what landing changes, not on its own file list", async (t) => {
@@ -1326,7 +1551,7 @@ test("ready: an unreadable landing diff keeps the PR protected (fail closed)", a
     /^2\. #32 .*needs protected-approved \(landing diff not read: GitHub listed 300 files, its cap\)/m
   );
   assert.match(md, /^3\. #33 .*needs protected-approved \(landing diff not read: /m);
-  assert.match(md, /^4\. #34 @ [0-9a-f]{12} feat: change 34 \(diegosouzapw\): own$/m);
+  assert.match(md, /^4\. #34 @ [0-9a-f]{12} feat: change 34 \(diegosouzapw\): L0; own$/m);
   // A diff that was not read is not kept: the next run asks again.
   const cache = JSON.parse(readFileSync(join(outDir, "cache.json"), "utf8"));
   assert.deepEqual(Object.keys(cache.landing), ["34"]);
