@@ -119,7 +119,7 @@ test("zero hours disables the install plan's publication cutoff", (t) => {
 
 test("the install plan rejects invalid publication ages", (t) => {
   const workDir = smokeWorkspace(t);
-  for (const value of ["", "abc", "-1", "1.5", "99999999999999"]) {
+  for (const value of ["abc", "-1", "1.5", "99999999999999"]) {
     assert.throws(
       () =>
         smoke.planGlobalInstall({
@@ -134,6 +134,33 @@ test("the install plan rejects invalid publication ages", (t) => {
       `expected an error for ${JSON.stringify(value)}`
     );
   }
+});
+
+test("an empty publication age falls back to the default cutoff", (t) => {
+  const workDir = smokeWorkspace(t);
+  const plan = smoke.planGlobalInstall({
+    workDir,
+    prefix: join(workDir, "prefix"),
+    spec: "fixture.tgz",
+    profile: "default",
+    env: { OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS: "" },
+    now: NOW,
+  });
+  assert.ok(plan.args.includes("--before=2026-12-05T16:30:00.000Z"));
+});
+
+test("a registry spec is installed without the publication cutoff", (t) => {
+  const workDir = smokeWorkspace(t);
+  const plan = smoke.planGlobalInstall({
+    workDir,
+    prefix: join(workDir, "prefix"),
+    spec: "omniroute@3.8.55",
+    profile: "default",
+    env: { OMNIROUTE_PACK_BOOT_MIN_RELEASE_AGE_HOURS: "abc" },
+    now: NOW,
+  });
+  assert.ok(!plan.args.some((arg) => arg.startsWith("--before")));
+  assert.equal(plan.args.at(-1), "omniroute@3.8.55");
 });
 
 test("smoke options preserve literal values and reject a flag in place of a value", () => {
