@@ -1,1 +1,0 @@
-- Remove the unused `simple-git` dependency from runtime installs of OmniRoute.
