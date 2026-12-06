@@ -79,7 +79,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // LLMTR adds one API-key provider in the gateways family (+1: 280 -> 281).
 // W09 adds seven API-key providers in apikey/coverage-n2.ts (281 → 288).
 // W10 adds Inferbase in apikey/coverage-inferbase.ts (288 → 289).
-const APIKEY_PROVIDER_COUNT = 289;
+// MartLLM adds one apikey/gateways entry (289 → 290).
+const APIKEY_PROVIDER_COUNT = 290;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [
