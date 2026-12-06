@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "3.8.56",
-  "providers": 421,
+  "providers": 412,
   "providerReferenceTotal": 412,
   "migrations": 269,
   "locales": 67,
@@ -13,24 +13,24 @@
     "functions": 72.02,
     "branches": 65.08
   },
-  "executors": 186,
-  "oauthProviders": 33,
+  "executors": 185,
+  "oauthProviders": 32,
   "a2aSkills": 6,
   "cloudAgents": 4,
   "code": {
-    "freeSteady": 114861000,
-    "entries": 678,
-    "freeFirst": 244861000,
+    "freeSteady": 111281000,
+    "entries": 672,
+    "freeFirst": 241281000,
     "freeGated": 6600000,
-    "freePools": 32,
+    "freePools": 29,
     "engines": 13,
     "cliTotal": 39,
     "cliCode": 28,
     "cliAgent": 11,
     "mcpTools": 110,
     "mcpScopes": 33,
-    "providers": 421,
-    "freeForever": 53,
+    "providers": 412,
+    "freeForever": 47,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -39,21 +39,21 @@
       "reliability-first",
       "chaos-mode"
     ],
-    "catalogDate": "2026-12-06",
+    "catalogDate": "2026-12-04",
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
-    "trainsOnPrompts": 46,
-    "freeTierCount": 73,
-    "freeTierReg": 73,
-    "manifestFreeTier": 73,
+    "trainsOnPrompts": 45,
+    "freeTierCount": 67,
+    "freeTierReg": 67,
+    "manifestFreeTier": 67,
     "freeTierBudget": {
-      "steady": 114861000,
-      "first": 244861000,
+      "steady": 111281000,
+      "first": 241281000,
       "boost": 52800000,
       "gated": 6600000,
-      "poolCount": 32,
-      "modelCount": 678,
+      "poolCount": 29,
+      "modelCount": 672,
       "discontinued": 310,
       "avoidProviders": 11,
       "pools": [
@@ -130,21 +130,9 @@
           "caps": 0
         },
         {
-          "provider": "bee-heossi",
-          "name": "Bee by HEOSSI",
-          "tokens": 2000000,
-          "caps": 0
-        },
-        {
           "provider": "lucidity",
           "name": "Lucidity Composite",
           "tokens": 1920000,
-          "caps": 0
-        },
-        {
-          "provider": "synap",
-          "name": "Synap402",
-          "tokens": 1500000,
           "caps": 0
         },
         {
@@ -208,12 +196,6 @@
           "caps": 0
         },
         {
-          "provider": "miapi",
-          "name": "MIAPI",
-          "tokens": 80000,
-          "caps": 0
-        },
-        {
           "provider": "kiro",
           "name": "Kiro AI",
           "tokens": 25000,
@@ -231,13 +213,11 @@
         }
       ],
       "uncappedNames": [
-        "AIHubMix",
         "AnyAPI AI",
         "EmpirioLabs AI",
         "Gemini",
         "GLM Coding",
         "iFlytek Spark",
-        "Infron",
         "Kilo Gateway",
         "LLM.Kiwi",
         "Lucidity Composite",
@@ -249,43 +229,42 @@
         "SparkDesk",
         "Token Harbor",
         "Typhoon",
-        "Z.AI",
-        "Zro by MoonMath"
+        "Z.AI"
       ],
       "gatedProviderNames": ["Aion Labs", "ModelScope"]
     },
-    "headlineSteady": 114836000,
-    "headlineFirst": 244836000,
+    "headlineSteady": 111256000,
+    "headlineFirst": 241256000,
     "headlineGated": 6600000,
     "headlineSocialGated": 229500000,
-    "rowSumLive": 653600000,
+    "rowSumLive": 650100000,
     "rowSumRetired": 11099000000,
-    "rowSumTotal": 11752600000,
-    "rowSumRetiredShare": 0.9444,
+    "rowSumTotal": 11749100000,
+    "rowSumRetiredShare": 0.9447,
     "freeProviders": {
-      "total": 65,
-      "apiKey": 62,
+      "total": 59,
+      "apiKey": 56,
       "keyless": 2,
       "toolAccount": 1,
       "webChat": 0
     },
-    "freeModels": 284,
-    "freeAccessRows": 322,
-    "freePublishedPools": 29,
-    "hasFreeProviders": 142,
+    "freeModels": 278,
+    "freeAccessRows": 316,
+    "freePublishedPools": 26,
+    "hasFreeProviders": 136,
     "freeSearchProviders": 8,
     "freeAudioProviders": 1,
-    "headlineSteadyLabel": "~115M",
-    "headlineFirstLabel": "~245M",
-    "rowSumLiveLabel": "~654M",
-    "rowSumTotalLabel": "~11.8B",
+    "headlineSteadyLabel": "~111M",
+    "headlineFirstLabel": "~241M",
+    "rowSumLiveLabel": "~650M",
+    "rowSumTotalLabel": "~11.7B",
     "publicFreeTierBudget": {
-      "steady": 114836000,
-      "first": 244836000,
+      "steady": 111256000,
+      "first": 241256000,
       "boost": 52800000,
       "gated": 6600000,
-      "poolCount": 27,
-      "modelCount": 607,
+      "poolCount": 24,
+      "modelCount": 601,
       "discontinued": 285,
       "avoidProviders": 0,
       "pools": [
@@ -362,21 +341,9 @@
           "caps": 0
         },
         {
-          "provider": "bee-heossi",
-          "name": "Bee by HEOSSI",
-          "tokens": 2000000,
-          "caps": 0
-        },
-        {
           "provider": "lucidity",
           "name": "Lucidity Composite",
           "tokens": 1920000,
-          "caps": 0
-        },
-        {
-          "provider": "synap",
-          "name": "Synap402",
-          "tokens": 1500000,
           "caps": 0
         },
         {
@@ -438,12 +405,6 @@
           "name": "Morph",
           "tokens": 160000,
           "caps": 0
-        },
-        {
-          "provider": "miapi",
-          "name": "MIAPI",
-          "tokens": 80000,
-          "caps": 0
         }
       ],
       "oneTime": [
@@ -457,12 +418,10 @@
         }
       ],
       "uncappedNames": [
-        "AIHubMix",
         "AnyAPI AI",
         "EmpirioLabs AI",
         "Gemini",
         "GLM Coding",
-        "Infron",
         "Kilo Gateway",
         "LLM.Kiwi",
         "Lucidity Composite",
@@ -473,8 +432,7 @@
         "SparkDesk",
         "Token Harbor",
         "Typhoon",
-        "Z.AI",
-        "Zro by MoonMath"
+        "Z.AI"
       ],
       "gatedProviderNames": ["Aion Labs", "ModelScope"]
     },
@@ -576,28 +534,12 @@
         "models": "13"
       },
       {
-        "provider": "bee-heossi",
-        "freeType": "recurring",
-        "realTokensPerMonth": "~2M",
-        "firstMonthCredit": "—",
-        "tos": "caution",
-        "models": "1"
-      },
-      {
         "provider": "lucidity",
         "freeType": "recurring",
         "realTokensPerMonth": "~1.9M",
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "8"
-      },
-      {
-        "provider": "synap",
-        "freeType": "recurring",
-        "realTokensPerMonth": "~1.5M",
-        "firstMonthCredit": "—",
-        "tos": "caution",
-        "models": "1"
       },
       {
         "provider": "bazaarlink",
@@ -680,22 +622,6 @@
         "models": "2"
       },
       {
-        "provider": "miapi",
-        "freeType": "recurring",
-        "realTokensPerMonth": "~80K",
-        "firstMonthCredit": "—",
-        "tos": "caution",
-        "models": "1"
-      },
-      {
-        "provider": "aihubmix",
-        "freeType": "uncapped",
-        "realTokensPerMonth": "uncapped\\*",
-        "firstMonthCredit": "—",
-        "tos": "caution",
-        "models": "1"
-      },
-      {
         "provider": "anyapi",
         "freeType": "uncapped",
         "realTokensPerMonth": "uncapped\\*",
@@ -741,14 +667,6 @@
         "realTokensPerMonth": "uncapped\\*",
         "firstMonthCredit": "—",
         "tos": "avoid",
-        "models": "1"
-      },
-      {
-        "provider": "infron",
-        "freeType": "uncapped",
-        "realTokensPerMonth": "uncapped\\*",
-        "firstMonthCredit": "—",
-        "tos": "caution",
         "models": "1"
       },
       {
@@ -838,14 +756,6 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "3"
-      },
-      {
-        "provider": "zro",
-        "freeType": "uncapped",
-        "realTokensPerMonth": "uncapped\\*",
-        "firstMonthCredit": "—",
-        "tos": "ok",
-        "models": "1"
       },
       {
         "provider": "aion",
