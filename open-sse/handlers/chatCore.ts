@@ -2741,6 +2741,7 @@ async function handleChatCoreInner({
     effectiveModel,
     sourceFormat,
     targetFormat,
+    stream,
     log,
   });
   if (outputBudget.ok === false) {
