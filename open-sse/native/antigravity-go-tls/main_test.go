@@ -111,7 +111,7 @@ func TestBridgeHTTP11ALPNAndHeaderFidelity(t *testing.T) {
 		Method: http.MethodPost,
 		Headers: [][]string{
 			{"Content-Type", "application/json"},
-			{"User-Agent", "antigravity/cli/1.5.18 (aidev_client; os_type=windows; arch=amd64; auth_method=consumer)"},
+			{"user-agent", "antigravity/cli/1.5.18 (aidev_client; os_type=windows; arch=amd64; auth_method=consumer)"},
 		},
 	}, `{"hello":"world"}`)
 

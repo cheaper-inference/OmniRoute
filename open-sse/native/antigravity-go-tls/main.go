@@ -294,7 +294,7 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 			case "content-length", "transfer-encoding", "connection":
 				// Let net/http manage framing/hop-by-hop headers.
 			default:
-				upReq.Header[k] = append(upReq.Header[k], v)
+				upReq.Header.Add(k, v)
 			}
 		}
 
