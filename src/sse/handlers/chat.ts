@@ -882,6 +882,21 @@ async function handleAdmittedChat(
   telemetry.startPhase("validate");
   const preCallGuardrails = await guardrailRegistry.runPreCallHooks(body, {
     apiKeyInfo: apiKeyInfo as any,
+    hasNativeVideoRoute: async () => {
+      const { getComboForModel } = await import("@/sse/services/model");
+      const combo = await getComboForModel(modelStr);
+      if (!combo) return false;
+      const { resolveComboTargets } = await import("@omniroute/open-sse/services/combo");
+      const { hasNativeVideoComboTarget } = await import("@/lib/guardrails/nativeVideoComboTarget");
+      return hasNativeVideoComboTarget(
+        modelStr,
+        resolveComboTargets(combo, await getCombosCachedForChat()),
+        {
+          apiKey,
+          apiKeyInfo,
+        }
+      );
+    },
     disabledGuardrails: resolveDisabledGuardrails({
       apiKeyInfo: (apiKeyInfo ?? null) as any,
       body,

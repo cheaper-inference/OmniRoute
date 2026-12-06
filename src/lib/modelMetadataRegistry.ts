@@ -4,6 +4,7 @@ import { COMMAND_CODE_MAX_OUTPUT_TOKENS } from "@omniroute/open-sse/config/provi
 import { parseModel } from "@omniroute/open-sse/services/model.ts";
 import { getModelInfo } from "@/sse/services/model";
 import { getModelAliases } from "@/lib/db/models";
+import { getOperatorInputModalities } from "@/lib/db/models/operatorInputModalities";
 import {
   getResolvedModelCapabilities,
   getResolvedModelContextOverride,
@@ -626,7 +627,8 @@ export function enrichCatalogModelEntry<T extends JsonRecord>(
   } else if (
     (!Array.isArray(entry.input_modalities) ||
       metadata.provider === "cheaperinference" ||
-      metadata.provider === "cinf") &&
+      metadata.provider === "cinf" ||
+      (metadata.provider && getOperatorInputModalities(metadata.provider, metadata.model))) &&
     metadata.modalities.input.length > 0
   ) {
     nextEntry.input_modalities = metadata.modalities.input;

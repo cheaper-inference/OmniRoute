@@ -202,7 +202,9 @@ export class VideoBridgeGuardrail extends BaseGuardrail {
     if (parts.length === 0) return { block: false };
 
     const capabilities = (this.deps.getCapabilities ?? getResolvedModelCapabilities)(model);
-    if (capabilities.supportsVideo === true) return { block: false };
+    if (capabilities.supportsVideo === true || (await context.hasNativeVideoRoute?.())) {
+      return { block: false };
+    }
 
     // Raw cue fields stay sensitive even when describing the video fails or
     // maxVideos leaves it untouched. Retention must not depend on replacement.

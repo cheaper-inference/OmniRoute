@@ -7,6 +7,7 @@ export interface GuardrailLog {
 
 export interface GuardrailContext {
   apiKeyInfo?: Record<string, unknown> | null;
+  hasNativeVideoRoute?: () => Promise<boolean>;
   disabledGuardrails?: string[] | null;
   endpoint?: string | null;
   headers?: Headers | Record<string, unknown> | null;

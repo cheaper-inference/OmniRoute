@@ -65,6 +65,25 @@ const log = {
   debug() {},
 };
 
+test("a video-only mismatch reports video input instead of structured output", () => {
+  const mismatch = describeCapabilityFilterExhaustion(
+    [target("openai", "openai/text-only-for-video-test")],
+    {
+      messages: [
+        {
+          role: "user",
+          content: [{ type: "video_url", video_url: { url: "data:video/mp4;base64,AA==" } }],
+        },
+      ],
+    },
+    "media-test"
+  );
+  assert.equal(mismatch?.terminalReason, "capability_mismatch");
+  assert.equal(mismatch?.excluded[0]?.reason, "video");
+  assert.match(mismatch?.message ?? "", /accepts video input/);
+  assert.doesNotMatch(mismatch?.message ?? "", /structured output/);
+});
+
 test.beforeEach(() => {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

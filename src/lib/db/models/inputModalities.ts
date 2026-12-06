@@ -3,6 +3,7 @@ import { getModelCatalogCacheVersion } from "../readCache";
 import { normalizeSyncedAvailableModels } from "./synced";
 import { getKeyValue } from "./shared";
 import { CI_INPUT_MODALITIES } from "@/shared/constants/cheaperInferenceInputModalities";
+import { getOperatorInputModalities } from "./operatorInputModalities";
 
 export type InputModalityMap = ReadonlyMap<string, ReadonlyMap<string, readonly string[]>>;
 let cache: { version: number; values: InputModalityMap } | undefined;
@@ -51,6 +52,10 @@ export function getInputModalities(
   connectionId?: string | null
 ): readonly string[] | undefined {
   if (!provider || !model) return undefined;
+  const explicit =
+    getOperatorInputModalities(provider, model, connectionId) ??
+    getOperatorInputModalities(provider, model);
+  if (explicit) return explicit;
   const values = bulk ?? cachedInputModalities();
   const found = connectionId
     ? values.get(`${provider}:${connectionId}`)?.get(model)
