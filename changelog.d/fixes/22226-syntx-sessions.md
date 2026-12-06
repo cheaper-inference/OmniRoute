@@ -1,1 +1,1 @@
-- **fix(syntx):** a chat message whose `role` is not a string (for example a number) no longer ends a SYNTX request in a 502 that shows an internal `toLowerCase` error; the message is treated as having no role ([#22226](https://github.com/cheaper-inference/OmniRoute/pull/22226))
+- **fix(syntx):** SYNTX treats non-string message roles as absent when building prompts and continuing conversations, and returns a controlled 400 for an empty prompt ([#22226](https://github.com/cheaper-inference/OmniRoute/pull/22226))

@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { describe, it, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 
 const mod = await import("../../open-sse/executors/syntx.ts");
@@ -60,20 +60,24 @@ describe("normalizeSyntxRequestMessages with a non-string message role", () => {
 });
 
 describe("SyntxExecutor with a non-string message role", () => {
-  async function run(messages: unknown[]) {
+  function mockUpstream(t: TestContext) {
     sessions.__resetSyntxSessionsForTests();
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const generateBodies: Array<{ chat_uuid: string; text: string }> = [];
+    let chats = 0;
+    t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/api/v1/chats")) {
-        return new Response(JSON.stringify({ uuid: "chat-uuid-1" }), { status: 200 });
+        chats += 1;
+        return new Response(JSON.stringify({ uuid: `chat-uuid-${chats}` }), { status: 200 });
       }
       if (url.includes("/api/v1/llm/generate")) {
+        const { chat_uuid, text } = JSON.parse(String(init?.body));
+        generateBodies.push({ chat_uuid, text });
         return new Response(
           JSON.stringify({
             job_id: "job-1",
             stream_url: "https://sse.syntx.ai/stream/job-1?token=abc",
-            chat_uuid: "chat-uuid-1",
+            chat_uuid,
           }),
           { status: 200 }
         );
@@ -86,32 +90,68 @@ describe("SyntxExecutor with a non-string message role", () => {
         );
       }
       return new Response("unexpected", { status: 500 });
-    }) as typeof fetch;
-    try {
-      const result = await new mod.SyntxExecutor().execute({
-        model: "syntx/gpt-5-nano-2025-08-07",
-        body: { messages },
-        stream: false,
-        credentials: { apiKey: fakeJwt(), connectionId: "conn-role" },
-        signal: null,
-      } as never);
-      return { status: result.response.status, text: await result.response.text() };
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
+    });
+    return generateBodies;
   }
 
-  it("answers a request that has a bad-role message before a valid user turn", async () => {
+  async function run(messages: unknown[]) {
+    const result = await new mod.SyntxExecutor().execute({
+      model: "syntx/gpt-5-nano-2025-08-07",
+      body: { messages },
+      stream: false,
+      credentials: { apiKey: fakeJwt(), connectionId: "conn-role" },
+      signal: null,
+    });
+    return { status: result.response.status, text: await result.response.text() };
+  }
+
+  it("answers a request that has a bad-role message before a valid user turn", async (t) => {
+    const generateBodies = mockUpstream(t);
     const { status, text } = await run([
       { role: 5, content: "ignored" },
       { role: "user", content: "Reply with PONG only." },
     ]);
     assert.equal(status, 200, text.slice(0, 200));
     assert.match(text, /PONG/);
+    assert.deepEqual(generateBodies, [
+      { chat_uuid: "chat-uuid-1", text: "<user>\nReply with PONG only.\n</user>" },
+    ]);
   });
 
-  it("does not leak a TypeError text when no message has a valid role", async () => {
-    const { text } = await run([{ role: 5, content: "hi" }]);
-    assert.doesNotMatch(text, /toLowerCase|is not a function/);
-  });
+  for (const role of [["user"], ["tool"], { toString: null }]) {
+    it(`sends the valid user turn when a follow-up ends with role ${JSON.stringify(role)}`, async (t) => {
+      const generateBodies = mockUpstream(t);
+      const first = { role: "user", content: "Reply with PONG only." };
+      assert.equal((await run([first])).status, 200);
+
+      const { status, text } = await run([
+        first,
+        { role: "assistant", content: "PONG" },
+        { role: "user", content: "Reply again." },
+        { role, content: "ignored" },
+      ]);
+
+      assert.equal(status, 200, text);
+      assert.equal(generateBodies.length, 2);
+      assert.deepEqual(generateBodies[1], { chat_uuid: "chat-uuid-1", text: "Reply again." });
+    });
+  }
+
+  for (const role of [5, ["user"], { toString: null }]) {
+    it(`returns a controlled error with no valid turn and role ${JSON.stringify(role)}`, async (t) => {
+      const generateBodies = mockUpstream(t);
+      const { status, text } = await run([{ role, content: "hi" }]);
+
+      assert.doesNotMatch(text, /toLowerCase|is not a function/);
+      assert.equal(status, 400, text);
+      assert.deepEqual(JSON.parse(text), {
+        error: {
+          message: "SYNTX requires a non-empty user message",
+          type: "upstream_error",
+          code: "HTTP_400",
+        },
+      });
+      assert.deepEqual(generateBodies, []);
+    });
+  }
 });

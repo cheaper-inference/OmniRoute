@@ -198,7 +198,7 @@ function appendAssistantToolCalls(text: string, toolCalls: unknown): string {
 }
 
 function flattenOneSyntxMessage(rec: JsonRecord, dropClientSystem: boolean): string | null {
-  const role = typeof rec.role === "string" ? rec.role.toLowerCase() : "";
+  const role = syntxMessageRole(rec);
   if (role === "system" || role === "developer") {
     if (dropClientSystem) return null;
     return `<system>\n${extractSyntxMessageText(rec.content)}\n</system>`;
@@ -232,7 +232,7 @@ export function lastUserText(messages: unknown): string {
     const message = messages[i];
     if (!message || typeof message !== "object" || Array.isArray(message)) continue;
     const rec = message as JsonRecord;
-    if ((rec.role || "").toString().toLowerCase() === "user") {
+    if (syntxMessageRole(rec) === "user") {
       return extractSyntxMessageText(rec.content);
     }
   }
@@ -265,7 +265,7 @@ export function trailingSyntxToolResults(messages: unknown): string {
     const message = messages[i];
     if (!message || typeof message !== "object" || Array.isArray(message)) break;
     const rec = message as JsonRecord;
-    const role = (rec.role || "").toString().toLowerCase();
+    const role = syntxMessageRole(rec);
     if (role === "tool" || role === "function") {
       const name = toStringOrEmpty(rec.name) || toStringOrEmpty(rec.tool_call_id) || "tool";
       parts.unshift(
@@ -393,7 +393,7 @@ function capSyntxHandoffPart(text: string, max = SYNTX_ROLLOVER_TOOL_CHARS): str
 
 /** Conversation flatten for a new-thread handoff: drop catalogs, strip long tool dumps. */
 function flattenOneRolloverMessage(rec: JsonRecord): string | null {
-  const role = typeof rec.role === "string" ? rec.role.toLowerCase() : "";
+  const role = syntxMessageRole(rec);
   if (role === "system" || role === "developer") return null;
   if (role === "user") {
     const body = capSyntxHandoffPart(extractSyntxMessageText(rec.content));
