@@ -35,8 +35,8 @@ type bridgeResponseMeta struct {
 }
 
 type bridgeErrorPayload struct {
-	Code          string `json:"code"`
-	Message       string `json:"message"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
 	// AfterResponse marks a failure after an upstream response (a followed redirect), so the
 	// Node wrapper never replays the request through its default fetch.
 	AfterResponse bool `json:"afterResponse,omitempty"`
