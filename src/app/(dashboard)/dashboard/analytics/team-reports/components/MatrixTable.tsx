@@ -144,6 +144,7 @@ function MatrixCell({ view, i, j }: { view: MatrixParts; i: number; j: number })
   return (
     <TableCell title={title} numeric>
       {isClickable(matrix, i, j) ? (
+        // kit-exception: the whole heatmap cell is the hit target and carries its own heat shade; the kit Button would add its own padding and surface.
         <button
           type="button"
           aria-label={`${title}. ${t("matrixApply")}`}
