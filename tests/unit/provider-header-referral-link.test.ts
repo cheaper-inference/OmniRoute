@@ -7,6 +7,8 @@ import {
   resolveDashboardProviderInfo,
   resolveProviderHeaderLinks,
 } from "@/app/(dashboard)/dashboard/providers/providerPageUtils";
+import { withRadarOfficialUrl } from "@/lib/radar/referrals";
+import { referralDisclosureOf } from "@/lib/radar/referralsFeedSchema";
 import { STATIC_PROVIDER_CATALOG_GROUPS } from "@/lib/providers/catalog";
 import {
   APIKEY_PROVIDERS,
@@ -64,6 +66,57 @@ test("a disclosed Radar referral can supply the official page without program te
       officialUrl: radarOfficialUrl,
       referral: { url: radarReferral.url, userBenefitKey: null, termsUrl: null },
     }
+  );
+});
+
+test("a Radar referral that omits officialUrl derives it from requiredAction (#21954)", () => {
+  const requiredAction = "Referral link · Prefer no referral? https://provider.example/";
+  const referral = withRadarOfficialUrl({
+    kind: "fixo",
+    isDefault: true,
+    requiredAction,
+    url: "https://provider.example/?ref=radar",
+  });
+  assert.equal(referral.officialUrl, "https://provider.example/");
+
+  // Exactly what useProviderRadarReferral now returns for the header.
+  const headerReferral = {
+    ...referral,
+    disclosure: referralDisclosureOf(requiredAction),
+  };
+  assert.deepEqual(resolveProviderHeaderLinks(catalogWebsite, null, headerReferral), {
+    officialUrl: "https://provider.example/",
+    referral: {
+      url: "https://provider.example/?ref=radar",
+      userBenefitKey: null,
+      termsUrl: null,
+    },
+  });
+});
+
+test("an explicit officialUrl wins over the requiredAction copy", () => {
+  const referral = withRadarOfficialUrl({
+    requiredAction: "Referral link · Prefer no referral? https://provider.example/",
+    officialUrl: radarOfficialUrl,
+  });
+  assert.equal(referral.officialUrl, radarOfficialUrl);
+});
+
+test("a no-referral requiredAction never invents an officialUrl", () => {
+  const referral = withRadarOfficialUrl({
+    requiredAction: "No referral · https://provider.example/",
+    url: "https://provider.example/",
+  });
+  assert.equal(referral.officialUrl, undefined);
+  assert.deepEqual(
+    resolveProviderHeaderLinks(catalogWebsite, staticReferral, {
+      ...referral,
+      kind: "fixo",
+      isDefault: true,
+      disclosure: referralDisclosureOf(referral.requiredAction),
+    }),
+    { officialUrl: catalogWebsite, referral: staticReferral },
+    "the static catalog referral is kept"
   );
 });
 
