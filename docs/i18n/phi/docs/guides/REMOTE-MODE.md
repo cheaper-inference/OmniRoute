@@ -44,40 +44,37 @@ iyong laptop                             remote OmniRoute (VPS)
 
 ---
 
-## Pagkonekta
+## Kumokonekta
 
-### Gamit ang password sa pamamahala (bootstrap)
+### Gamit ang password ng pamamahala (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Password sa pamamahala para sa http://192.168.0.15:20128: ********
-# ✔ Nakakonekta sa http://192.168.0.15:20128 — konteksto '192.168.0.15' (saklaw: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Ang daloy ng password ay lumilikha ng **admin** token bilang default (hawak mo ang password, kaya mayroon ka nang ganap na kontrol). Bawasan ang saklaw gamit ang `--scope`:
+Ang daloy ng password ay mints an** admin** token bilang default (hahawakan mo ang password, kaya mayroon ka nang ganap na kontrol). Downscope na may `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Mga opsyon: `--port <p>` (kapag walang port ang host), `--name <ctx>` (pangalan ng konteksto),
-`--scope read|write|admin`. Tinatanggap ang buong URL nang hindi binabago:
-`omniroute connect https://omni.example.com`.
+Mga Pagpipilian: `--port <p>` (kapag wala ang host), `--name <ctx>` (pangalan ng konteksto), `--scope read|write|admin`. Ang isang buong URL ay pinarangalan bilang-ay: `omniroute connect https://omni.example.com`.
 
-Kapag naka-enable ang two-factor authentication ng dashboard sa server (Settings →
-Security), hindi tatanggapin ang password lamang: hihingin ng CLI ang code mula sa
-authenticator app (o isang recovery code). Ibigay ito nang maaga gamit ang `--totp <code>` para sa paggamit na hindi interactive.
+Kapag pinagana ng server ang dashboard na two-factor authentication (Mga Setting → Security), ang password lang ay tatanggihan: ang CLI ay humihingi ng code mula sa authenticator app (o isang recovery code). Ipasa ito sa harap gamit `--totp <code>` para sa hindi interactive na paggamit.
 
-### Gamit ang paunang nalikhang token
+Ang daloy ng password ay sumusunod sa patakaran sa pag-sign in ng dashboard. Kapag OIDC ay ang tanging path sa pag-sign-in, o ang passkey-only na pag-login ay naka-on, `omniroute connect` ay tinatanggihan ng `403` sa parehong paraan ng pag-login ng password sa dashboard; sa passkey-only mode ay gumagana pa rin ito mula sa mismong host. Gumamit na lang ng paunang nabuong token (susunod na seksyon).
 
-Bumuo ng token na may tinukoy na saklaw sa dashboard (o gamit ang `omniroute tokens create`) at
-i-paste ito — hindi kailangan ng password:
+### Gamit ang isang paunang nabuong token
+
+Bumuo ng scoped token sa dashboard (o may `omniroute tokens create`) at i-paste ito — walang password na kailangan:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-Vine-validate ito ng CLI sa pamamagitan ng `GET /api/cli/whoami` at sine-save bilang aktibong konteksto.
+Pinapatunayan ito ng CLI sa pamamagitan ng `GET /api/cli/whoami` at sine-save ito bilang aktibong konteksto.
 
 ---
 

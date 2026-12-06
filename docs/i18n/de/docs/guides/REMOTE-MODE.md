@@ -50,35 +50,31 @@ dein Laptop                               entfernter OmniRoute-Server (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Management-Passwort für http://192.168.0.15:20128: ********
-# ✔ Verbunden mit http://192.168.0.15:20128 — Kontext „192.168.0.15“ (Bereich: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Der Passwortablauf stellt standardmäßig ein **Admin-Token** aus (da Sie das Passwort besitzen, haben Sie bereits die vollständige Kontrolle). Mit `--scope` können Sie den Berechtigungsbereich einschränken:
+Der Passwortfluss prägt ein** Administrator** Token standardmäßig (Sie besitzen das Passwort, sodass Sie bereits die volle Kontrolle haben). Downscope mit `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Optionen: `--port <p>` (wenn für den Host kein Port angegeben ist), `--name <ctx>` (Kontextname),
-`--scope read|write|admin`. Eine vollständige URL wird unverändert übernommen:
-`omniroute connect https://omni.example.com`.
+Optionen: `--port <p>` (wenn der Host keinen hat), `--name <ctx>` (Kontextname), `--scope read|write|admin`. Ein vollständiger URL wird unverändert berücksichtigt: `omniroute connect https://omni.example.com`.
 
-Wenn für das Dashboard eine Zwei-Faktor-Authentifizierung aktiviert ist (Einstellungen →
-Sicherheit), wird das Passwort allein abgelehnt: Die CLI fordert dann den Code aus der
-Authenticator-App (oder einen Wiederherstellungscode) an. Für die nicht interaktive Verwendung
-können Sie ihn mit `--totp <code>` vorab übergeben.
+Wenn auf dem Server die Zwei-Faktor-Authentifizierung im Dashboard aktiviert ist (Einstellungen → Sicherheit), wird nur das Passwort abgelehnt: Der CLI fragt dann nach dem Code von der Authentifizierungs-App (oder einem Wiederherstellungscode). Geben Sie es im Voraus mit `--totp <code>` weiter, damit es nicht interaktiv genutzt werden kann.
 
-### Mit einem vorab generierten Token
+Der Passwortfluss folgt der Anmelderichtlinie des Dashboards. Wenn OIDC der einzige Anmeldepfad ist oder die Nur-Passwort-Anmeldung aktiviert ist, wird `omniroute connect` mit `403` auf die gleiche Weise abgelehnt wie eine Dashboard-Passwort-Anmeldung; Im Nur-Passkey-Modus funktioniert es immer noch vom Host selbst aus. Verwenden Sie stattdessen ein vorgeneriertes Token (nächster Abschnitt).
 
-Generieren Sie im Dashboard (oder mit `omniroute tokens create`) ein Token mit eingeschränktem
-Berechtigungsbereich und fügen Sie es ein — kein Passwort erforderlich:
+### Mit einem vorgenerierten Token
+
+Generieren Sie im Dashboard (oder mit `omniroute tokens create`) ein bereichsbezogenes Token und fügen Sie es — ein, kein Passwort erforderlich:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-Die CLI validiert es über `GET /api/cli/whoami` und speichert es als aktiven Kontext.
+Der CLI validiert es über `GET /api/cli/whoami` und speichert es als aktiven Kontext.
 
 ---
 

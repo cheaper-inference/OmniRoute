@@ -50,30 +50,25 @@ komputer riba anda                       OmniRoute jauh (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kata laluan pengurusan untuk http://192.168.0.15:20128: ********
-# ✔ Disambungkan ke http://192.168.0.15:20128 — konteks '192.168.0.15' (skop: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Aliran kata laluan mengeluarkan token **admin** secara lalai (anda memegang kata
-laluan, jadi anda sudah mempunyai kawalan penuh). Hadkan skop dengan `--scope`:
+Aliran kata laluan memerlukan satu** admin** token secara lalai (anda memegang kata laluan, jadi anda sudah mempunyai kawalan penuh). Downskop dengan `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Pilihan: `--port <p>` (apabila hos tidak mempunyai port), `--name <ctx>` (nama konteks),
-`--scope read|write|admin`. URL penuh digunakan tanpa perubahan:
-`omniroute connect https://omni.example.com`.
+Pilihan: `--port <p>` (apabila hos tiada), `--name <ctx>` (nama konteks), `--scope read|write|admin`. URL penuh dihormati apa adanya: `omniroute connect https://omni.example.com`.
 
-Apabila pelayan mendayakan pengesahan dua faktor papan pemuka (Tetapan →
-Keselamatan), kata laluan sahaja akan ditolak: CLI kemudiannya meminta kod daripada
-aplikasi pengesah (atau kod pemulihan). Berikan kod tersebut terlebih dahulu dengan
-`--totp <code>` untuk penggunaan tanpa interaksi.
+Apabila pelayan telah mendayakan pengesahan dua faktor papan pemuka (Tetapan → Security), kata laluan sahaja ditolak: CLI kemudian meminta kod daripada apl pengesah (atau kod pemulihan). Hantarkannya ke hadapan dengan `--totp <code>` untuk kegunaan bukan interaktif.
 
-### Dengan token yang dijana terlebih dahulu
+Aliran kata laluan mengikut dasar log masuk papan pemuka. Apabila OIDC ialah satu-satunya laluan log masuk, atau log masuk kunci laluan sahaja dihidupkan, `omniroute connect` ditolak dengan `403` dengan cara yang sama log masuk kata laluan papan pemuka; dalam mod kunci laluan sahaja ia masih berfungsi daripada hos itu sendiri. Sebaliknya, gunakan token pra-jana (bahagian seterusnya).
 
-Jana token berskop dalam papan pemuka (atau dengan `omniroute tokens create`) dan
-tampalkannya — kata laluan tidak diperlukan:
+### Dengan token yang telah dijana sebelumnya
+
+Hasilkan token berskop dalam papan pemuka (atau dengan `omniroute tokens create`) dan tampalkannya — tanpa kata laluan diperlukan:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx

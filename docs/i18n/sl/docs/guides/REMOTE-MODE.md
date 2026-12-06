@@ -46,40 +46,35 @@ vaš prenosnik                            oddaljeni OmniRoute (VPS)
 
 ## Povezovanje
 
-### Z geslom za upravljanje (zagon)
+### Z geslom za upravljanje (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Geslo za upravljanje za http://192.168.0.15:20128: ********
-# ✔ Povezava z http://192.168.0.15:20128 — kontekst '192.168.0.15' (obseg: skrbnik)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tok z geslom privzeto ustvari žeton **admin** (geslo imate, zato že imate
-popoln nadzor). Obseg omejite z `--scope`:
+Pretok gesel kuje an** admin** privzeto žeton (geslo imate, tako da že imate popoln nadzor). Downscope z `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Možnosti: `--port <p>` (kadar gostitelj nima vrat), `--name <ctx>` (ime
-konteksta), `--scope read|write|admin`. Polni URL se upošteva nespremenjen:
-`omniroute connect https://omni.example.com`.
+Možnosti: `--port <p>` (če jih gostitelj nima), `--name <ctx>` (ime konteksta), `--scope read|write|admin`. Celoten URL je spoštovan tak, kot je: `omniroute connect https://omni.example.com`.
 
-Ko je v nadzorni plošči omogočeno dvostopenjsko preverjanje pristnosti (Nastavitve →
-Varnost), samo geslo ni sprejeto: CLI nato zahteva kodo iz aplikacije za
-preverjanje pristnosti (ali obnovitveno kodo). Za neinteraktivno uporabo jo
-podajte vnaprej z `--totp <code>`.
+Ko ima strežnik omogočeno dvostopenjsko preverjanje pristnosti na nadzorni plošči (Nastavitve → Varnost), je samo geslo zavrnjeno: CLI nato zahteva kodo iz aplikacije za preverjanje pristnosti (ali obnovitveno kodo). Predajte ga z `--totp <code>` za neinteraktivno uporabo.
+
+Tok gesla sledi politiki prijave na nadzorni plošči. Ko je OIDC edina prijavna pot ali je vklopljena prijava samo z geslom, je `omniroute connect` zavrnjen z `403` na enak način kot prijava z geslom na nadzorni plošči; v načinu samo z geslom še vedno deluje iz samega gostitelja. Namesto tega uporabite vnaprej ustvarjen žeton (naslednji razdelek).
 
 ### Z vnaprej ustvarjenim žetonom
 
-Ustvarite žeton z določenim obsegom v nadzorni plošči (ali z
-`omniroute tokens create`) in ga prilepite — geslo ni potrebno:
+Ustvarite žeton z obsegom na nadzorni plošči (ali z `omniroute tokens create`) in ga prilepite — ni potrebno geslo:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI ga preveri prek `GET /api/cli/whoami` in shrani kot aktivni kontekst.
+CLI ga potrdi prek `GET /api/cli/whoami` in shrani kot aktivni kontekst.
 
 ---
 

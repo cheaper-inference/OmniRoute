@@ -44,41 +44,37 @@ kompyuta yako                            OmniRoute ya mbali (VPS)
 
 ---
 
-## Kuunganisha
+## Inaunganisha
 
-### Kwa kutumia nenosiri la usimamizi (bootstrap)
+### Na nenosiri la usimamizi (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Nenosiri la usimamizi la http://192.168.0.15:20128: ********
-# ✔ Imeunganishwa kwenye http://192.168.0.15:20128 — muktadha '192.168.0.15' (scope: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Mtiririko wa nenosiri hutengeneza tokeni ya **admin** kwa chaguo-msingi (una nenosiri, kwa hivyo tayari una udhibiti kamili). Punguza scope kwa `--scope`:
+Mtiririko wa nenosiri huweka sawa** admin** ishara kwa chaguo-msingi (unashikilia nenosiri, kwa hivyo tayari una udhibiti kamili). Upeo wa chini na `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Chaguo: `--port <p>` (wakati mwenyeji hana port), `--name <ctx>` (jina la muktadha),
-`--scope read|write|admin`. URL kamili hutumika kama ilivyo:
-`omniroute connect https://omni.example.com`.
+Chaguzi: `--port <p>` (wakati mwenyeji hana), `--name <ctx>` (jina la muktadha), `--scope read|write|admin`. URL kamili inaheshimiwa kama-ilivyo: `omniroute connect https://omni.example.com`.
 
-Wakati seva imewezeshwa uthibitishaji wa vipengele viwili kwenye dashibodi (Mipangilio →
-Usalama), nenosiri pekee hukataliwa: CLI kisha huomba msimbo kutoka kwenye programu ya
-kithibitishaji (au msimbo wa kurejesha). Weka msimbo huo mapema kwa `--totp <code>` kwa
-matumizi yasiyoingiliana.
+Seva inapowasha uthibitishaji wa dashibodi wa vipengele viwili (Mipangilio → Usalama), nenosiri pekee limekataliwa: CLI kisha huuliza msimbo kutoka kwa programu ya uthibitishaji (au msimbo wa kurejesha). Ipitishe mbele na `--totp <code>` kwa matumizi yasiyo ya mwingiliano.
 
-### Kwa kutumia tokeni iliyotengenezwa awali
+Mtiririko wa nenosiri hufuata sera ya kuingia katika dashibodi. Wakati OIDC ndiyo njia pekee ya kuingia, au kuingia kwa ufunguo pekee kumewashwa, `omniroute connect` inakataliwa na `403` kwa njia sawa na kuingia kwa nenosiri la dashibodi; katika hali ya nenosiri pekee bado inafanya kazi kutoka kwa seva pangishi yenyewe. Tumia tokeni iliyotayarishwa awali badala yake (sehemu inayofuata).
 
-Tengeneza tokeni yenye scope kwenye dashibodi (au kwa `omniroute tokens create`) na
-uibandike — hakuna nenosiri linalohitajika:
+### Na ishara iliyotengenezwa hapo awali
+
+Tengeneza tokeni iliyopangwa kwenye dashibodi (au na `omniroute tokens create`) na ubandike — hakuna nenosiri linalohitajika:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI huihalalisha kupitia `GET /api/cli/whoami` na kuihifadhi kama muktadha unaotumika.
+CLI huithibitisha kupitia `GET /api/cli/whoami` na kuihifadhi kama muktadha amilifu.
 
 ---
 

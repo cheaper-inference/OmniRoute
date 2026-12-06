@@ -44,42 +44,37 @@ kannettavasi                             OmniRoute-etäpalvelin (VPS)
 
 ---
 
-## Yhdistäminen
+## Yhdistetään
 
-### Hallintasalasanalla (käynnistys)
+### Hallintosalasanalla (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Hallintasalasana osoitteelle http://192.168.0.15:20128: ********
-# ✔ Yhdistetty osoitteeseen http://192.168.0.15:20128 — konteksti '192.168.0.15' (käyttöalue: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Salasanatoiminto luo oletusarvoisesti **admin**-tunnuksen (sinulla on salasana, joten
-sinulla on jo täydet hallintaoikeudet). Rajoita käyttöaluetta valitsimella `--scope`:
+Salasanavirta lähtee an** järjestelmänvalvoja** token oletuksena (sinä pidät salasanaa, joten sinulla on jo täysi hallinta). Alaviiva `--scope` kanssa:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Valitsimet: `--port <p>` (kun isännällä ei ole porttia), `--name <ctx>` (kontekstin nimi),
-`--scope read|write|admin`. Täysi URL-osoite säilytetään sellaisenaan:
-`omniroute connect https://omni.example.com`.
+Vaihtoehdot: `--port <p>` (kun isännällä ei ole mitään), `--name <ctx>` (kontekstin nimi), `--scope read|write|admin`. Täysi URL arvostetaan sellaisenaan: `omniroute connect https://omni.example.com`.
 
-Kun palvelimessa on hallintapaneelin kaksivaiheinen todennus käytössä (Asetukset →
-Suojaus), pelkkä salasana hylätään: CLI pyytää tällöin todennussovelluksesta saatavaa
-koodia (tai palautuskoodia). Välitä koodi etukäteen valitsimella `--totp <code>`
-vuorovaikutuksetonta käyttöä varten.
+Kun palvelimella on käytössä kojelaudan kaksivaiheinen todennus (Settings → Security), pelkkä salasana hylätään: CLI pyytää sitten koodia todennussovelluksesta (tai palautuskoodia). Ohita se eteenpäin `--totp <code>` :llä ei-interaktiiviseen käyttöön.
 
-### Valmiiksi luodulla tunnuksella
+Salasanan kulku noudattaa kojelaudan kirjautumiskäytäntöä. Kun OIDC on ainoa kirjautumispolku tai vain salasanalla kirjautuminen on päällä, `omniroute connect` evätään `403` llä samalla tavalla kuin kojelaudan salasanan sisäänkirjautuminen. vain salasana -tilassa se toimii edelleen isännästä itsestään. Käytä sen sijaan valmiiksi luotua merkkiä (seuraava osio).
 
-Luo rajatun käyttöalueen tunnus hallintapaneelissa (tai komennolla `omniroute tokens create`) ja
-liitä se — salasanaa ei tarvita:
+### Ennalta luodulla tunnuksella
+
+Luo mittaustunnus kojelautaan (tai `omniroute tokens create`) ja liitä se — salasanaa ei tarvita:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI vahvistaa tunnuksen kutsulla `GET /api/cli/whoami` ja tallentaa sen aktiiviseksi kontekstiksi.
+CLI vahvistaa sen `GET /api/cli/whoami` kautta ja tallentaa sen aktiivisena kontekstina.
 
 ---
 

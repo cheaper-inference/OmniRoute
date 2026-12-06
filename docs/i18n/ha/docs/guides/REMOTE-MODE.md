@@ -46,39 +46,35 @@ kwamfutar tafi-da-gidanka                 OmniRoute na nesa (VPS)
 
 ## Haɗawa
 
-### Da kalmar sirrin gudanarwa (bootstrap)
+### Tare da kalmar sirrin gudanarwa (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kalmar sirrin gudanarwa ta http://192.168.0.15:20128: ********
-# ✔ An haɗa zuwa http://192.168.0.15:20128 — mahallin '192.168.0.15' (iyaka: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Tsarin kalmar sirri yana ƙirƙirar alamar **admin** ta tsohuwa (tunda kana riƙe da kalmar sirrin, kana da cikakken iko tun farko). Rage ikon ta hanyar `--scope`:
+Da kalmar wucewa ta mints an** admin** alama ta tsohuwa (kuna riƙe kalmar sirri, don haka kuna da cikakken iko). Downscope tare da `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Zaɓuɓɓuka: `--port <p>` (idan mai masaukin ba shi da port), `--name <ctx>` (sunan mahallin),
-`--scope read|write|admin`. Ana amfani da cikakkiyar URL yadda take:
-`omniroute connect https://omni.example.com`.
+Zaɓuɓɓuka: `--port <p>` (lokacin da mai watsa shiri ba shi da kowa), `--name <ctx>` (sunan yanayi), `--scope read|write|admin`. Ana girmama cikakken URL kamar yadda: `omniroute connect https://omni.example.com`.
 
-Lokacin da aka kunna tantancewa mai matakai biyu ta dashboard na uwar garke (Settings →
-Security), ba a karɓar kalmar sirri ita kaɗai: CLI zai tambaye ka lambar daga
-manhajar tantancewa (ko lambar dawowa). Aika ta tun farko da `--totp <code>` don
-amfani ba tare da hulɗa ba.
+Lokacin da uwar garken ke da dashboard tantance abubuwa biyu (Settings → Security), kalmar sirri kadai ba a ƙi: CLI ɗin sai ya nemi lambar daga app ɗin mai tabbatarwa (ko lambar dawowa). Sanya shi gaba tare da `--totp <code>` don amfani mara amfani.
 
-### Da token da aka riga aka ƙirƙira
+Gudun kalmar sirri ta bi tsarin shiga dashboard. Lokacin da OIDC ita ce hanya ɗaya tilo ta shiga, ko shigar da maɓalli-kawai ke kunne, ana ƙi `omniroute connect` tare da `403` kamar yadda kalmar shiga ta dashboard ta kasance; a yanayin maɓalli-kawai har yanzu yana aiki daga mai masaukin kansa. Yi amfani da alamar da aka riga aka ƙirƙira maimakon (sashe na gaba).
 
-Ƙirƙiri token mai takamaiman iyaka a dashboard (ko da `omniroute tokens create`) sannan
-ka manna shi — ba a buƙatar kalmar sirri:
+### Tare da alamar da aka riga aka ƙirƙira
+
+Ƙirƙirar alama mai iyaka a cikin dashboard (ko tare da `omniroute tokens create`) kuma liƙa shi — babu kalmar sirri da ake buƙata:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI yana tantance shi ta hanyar `GET /api/cli/whoami` sannan ya adana shi a matsayin mahallin mai aiki.
+CLI yana inganta shi ta hanyar `GET /api/cli/whoami` kuma yana adana shi azaman mahallin aiki.
 
 ---
 

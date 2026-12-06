@@ -40,43 +40,37 @@ noutbukingiz                            masofaviy OmniRoute (VPS)
 
 ---
 
-## Ulanish
+## Ulanmoqda
 
 ### Boshqaruv paroli bilan (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128 uchun boshqaruv paroli: ********
-# ✔ http://192.168.0.15:20128 ga ulandi — kontekst '192.168.0.15' (qamrov: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Parol oqimi sukut bo‘yicha **admin** tokenini yaratadi (parol sizda bo‘lgani
-uchun sizda allaqachon to‘liq boshqaruv mavjud). `--scope` bilan qamrovni
-toraytiring:
+Parol oqimi mints an** admin** sukut bo'yicha token (siz parolni ushlab turasiz, shuning uchun siz allaqachon to'liq nazoratga egasiz). `--scope` bilan pastga qarash:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Parametrlar: `--port <p>` (hostda port ko‘rsatilmagan bo‘lsa), `--name <ctx>`
-(kontekst nomi), `--scope read|write|admin`. To‘liq URL o‘z holicha qabul qilinadi:
-`omniroute connect https://omni.example.com`.
+Variantlar: `--port <p>` (xostda hech kim bo'lmasa), `--name <ctx>` (kontekst nomi), `--scope read|write|admin`. To'liq URL avvalgidek hurmat qilinadi: `omniroute connect https://omni.example.com`.
 
-Serverda boshqaruv panelining ikki bosqichli autentifikatsiyasi yoqilganida
-(Settings → Security), faqat parol rad etiladi: shunda CLI autentifikator
-ilovasidagi kodni (yoki tiklash kodini) so‘raydi. Interaktiv bo‘lmagan
-foydalanish uchun uni `--totp <code>` bilan oldindan uzating.
+Agar serverda asboblar panelida ikki faktorli autentifikatsiya yoqilgan bo'lsa (Settings → Security), parolning o'zi rad etiladi: keyin CLI autentifikatsiya dasturidan kodni (yoki tiklash kodini) so'raydi. Interaktiv bo'lmagan foydalanish uchun uni `--totp <code>` bilan oldinga o'tkazing.
+
+Parol oqimi boshqaruv panelidagi kirish siyosatiga amal qiladi. Agar OIDC yagona tizimga kirish yoʻli boʻlsa yoki faqat kalit yordamida login yoqilgan boʻlsa, `omniroute connect` `403` bilan xuddi asboblar panelidagi parolga kirish kabi rad etiladi; faqat kalit rejimida u hali ham xostning o'zidan ishlaydi. Buning o'rniga oldindan yaratilgan tokendan foydalaning (keyingi bo'lim).
 
 ### Oldindan yaratilgan token bilan
 
-Boshqaruv panelida (yoki `omniroute tokens create` yordamida) qamrovli token
-yarating va uni kiriting — parol kerak emas:
+Boshqaruv panelida (yoki `omniroute tokens create` bilan) miqyosli token yarating va uni — parol talab qilmasdan joylashtiring:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI uni `GET /api/cli/whoami` orqali tekshiradi va faol kontekst sifatida saqlaydi.
+CLI uni `GET /api/cli/whoami` orqali tasdiqlaydi va uni faol kontekst sifatida saqlaydi.
 
 ---
 

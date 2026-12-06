@@ -44,41 +44,37 @@ laptọọpụ gị                              OmniRoute dịpụrụ adịp�
 
 ---
 
-## Ịjikọta
+## Na-ejikọta
 
-### Site na paswọọdụ njikwa (bootstrap)
+### Na paswọọdụ njikwa (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Paswọọdụ njikwa maka http://192.168.0.15:20128: ********
-# ✔ Ejikọtala na http://192.168.0.15:20128 — ọnọdụ '192.168.0.15' (oke: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Usoro paswọọdụ na-emepụta token **admin** na ndabara (ị nwere paswọọdụ ahụ, yabụ
-ị nweelarị njikwa zuru ezu). Jiri `--scope` belata oke ikike:
+Okwuntughe na-erugharị mits an** admin** token site na ndabara (ị na-ejide paswọọdụ, yabụ ị nweburu njikwa zuru oke). Downscope na `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Nhọrọ: `--port <p>` (mgbe host enweghị ya), `--name <ctx>` (aha ọnọdụ),
-`--scope read|write|admin`. A ga-asọpụrụ URL zuru ezu dịka ọ dị:
-`omniroute connect https://omni.example.com`.
+Nhọrọ: `--port <p>` (mgbe onye ọbịa enweghị nke ọ bụla), `--name <ctx>` (aha ọnọdụ), `--scope read|write|admin`. A na-asọpụrụ URL zuru oke dịka-bụ: `omniroute connect https://omni.example.com`.
 
-Mgbe agbanyere nkwenye ihe abụọ maka dashboard (Settings →
-Security), paswọọdụ naanị agaghị anabata: CLI ga-ajụzi koodu sitere na ngwa
-onye na-akwado nkwenye (ma ọ bụ koodu mgbake). Nye ya tupu oge eruo site na `--totp <code>` maka ojiji na-enweghị mmekọrịta onye ọrụ.
+Mgbe ihe nkesa nwere dashboard nwere njirimara ihe abụọ (Ntọala → ), a na-ajụ naanị paswọọdụ: CLI wee jụọ maka koodu site na ngwa nyocha (ma ọ bụ koodu mgbake). Nyefee ya n'ihu na `--totp <code>` maka ojiji anaghị emekọrịta ihe.
 
-### Site na token emepụtara tupu oge eruo
+Usoro okwuntughe na-esote amụma nbanye dashboard. Mgbe OIDC bụ naanị ụzọ nbanye, ma ọ bụ nbanye naanị passkey, a na-ajụ `omniroute connect` na `403` otu ụzọ nbanye dashboard bụ; n'ụdị naanị passkey ọ ka na-arụ ọrụ site na onye ọbịa n'onwe ya. Jiri akara emepụtara mbụ kama (ngalaba na-esote).
 
-Mepụta token nwere oke ikike na dashboard (ma ọ bụ jiri `omniroute tokens create`) ma
-tinye ya — ọ dịghị paswọọdụ achọrọ:
+### Site na akara emepụtara mbụ
+
+Mepụta akara ngosi scoped na dashboard (ma ọ bụ jiri `omniroute tokens create`) wee mado ya — enweghị paswọọdụ achọrọ:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI na-enyocha ya site na `GET /api/cli/whoami` ma chekwaa ya dịka ọnọdụ na-arụ ọrụ.
+CLI na-akwado ya site na `GET /api/cli/whoami` wee chekwaa ya dị ka ihe na-arụ ọrụ.
 
 ---
 
