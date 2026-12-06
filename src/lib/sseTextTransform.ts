@@ -113,6 +113,34 @@ function claudeStreamedPaths(json: any): ClaudeStreamedPath[] {
 // `redacted_thinking` block are opaque blobs the client sends back verbatim).
 const CLAUDE_OPAQUE_KEYS = new Set(["tool_use_id", "encrypted_index"]);
 
+/**
+ * Metering subtrees the redaction walker never descends into. Their strings are enum labels
+ * (`"reported"`, `"estimated"`, `"legacy_estimate"`), not user text, and `usage` may arrive in
+ * the same frame as the stop signal — exactly when a buffered answer tail is flushed.
+ *
+ * The names only mean metering at the frame root, or beside the provider payload under
+ * `response`. The same names inside structured data (tool arguments, `functionCall.args`) are
+ * user data and still get redacted, and `Object.hasOwn` keeps inherited names such as
+ * `constructor` or `toString` from matching at all.
+ */
+const METERING_KEYS: Record<string, true> = {
+  usage: true,
+  usage_evidence: true,
+  usageEvidence: true,
+  usageMetadata: true,
+  usage_metadata: true,
+};
+
+/**
+ * Metering sits on the frame itself (`usage` at the root) or one level in, under the
+ * provider payload (`response.usageMetadata`). A `response` key deeper than that is data:
+ * a Gemini tool argument at `functionCall.args.response.usage` is not the frame's metering.
+ */
+export function isMeteringKeyAtPosition(key: string, parentKey: string, depth: number): boolean {
+  if (!Object.hasOwn(METERING_KEYS, key)) return false;
+  return depth === 0 || (depth === 1 && parentKey === "response");
+}
+
 // Redact every other string of a Claude frame in place (search results, citations, tool
 // input), without touching the buffers. The coverage matches the generic walker: a metadata
 // key skips a string value only, and any object or array under it is still walked, because
@@ -367,7 +395,8 @@ export function createSseTextTransform(
             obj: any,
             currentChoiceIdx = 0,
             currentToolIdx = 0,
-            parentKey = ""
+            parentKey = "",
+            depth = 0
           ) => {
             if (!obj || typeof obj !== "object") return;
             if (isOpaqueReasoningDetail(obj, parentKey)) return;
@@ -420,7 +449,12 @@ export function createSseTextTransform(
                 obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
                 matched = true;
               } else if (typeof obj[key] === "object") {
-                sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
+                // Metering is protocol bookkeeping, never answer text. Walking into it let
+                // `usage.usage_evidence.input.source` ("reported") be classified as content
+                // and share the sliding-window buffer, so the buffered answer tail was
+                // appended to that label and the visible delta came out empty.
+                if (isMeteringKeyAtPosition(key, parentKey, depth)) continue;
+                sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key, depth + 1);
               }
             }
           };
