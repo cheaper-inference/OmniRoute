@@ -556,13 +556,15 @@ test("Qoder remains a safe special case when browser OAuth is disabled", () => {
 
   const authUrl = PROVIDERS.qoder.buildAuthUrl(
     QODER_CONFIG,
-    QWENWORK_CONFIG,
-    QWENWORK_ENTERPRISE_CONFIG,
     "http://localhost/callback",
     "state-123"
   );
   assert.equal(typeof authUrl, "string");
   assert.ok(authUrl.startsWith("https://"));
+  // The call must reach Qoder's (config, redirectUri, state) in that order.
+  const params = new URL(authUrl).searchParams;
+  assert.equal(params.get("redirect"), "http://localhost/callback");
+  assert.equal(params.get("state"), "state-123");
 });
 
 test("Codex parses id_token metadata and prefers a team workspace when the JWT only marks the personal plan", async () => {
