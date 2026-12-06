@@ -226,3 +226,65 @@ test("a failed seed never breaks switching a group back on", () => {
     db().exec("ALTER TABLE request_cost_ledger_hidden RENAME TO request_cost_ledger");
   }
 });
+
+function bigGroup(id: string, size: number) {
+  const members = Array.from({ length: size }, (_, i) => `${id}-m${i}`);
+  for (const m of members) addKey(m);
+  addGroup(id, members);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: id, kind: "per_member", period: "monthly", amountUsd: 50 },
+    null
+  );
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: id, kind: "pooled", period: "monthly", amountUsd: 5000 },
+    null
+  );
+  members.forEach((m, i) => spend(m, i + 1, "2030-01-10T00:00:00Z"));
+  return members;
+}
+
+test("chunked seeding gives the same counters as the synchronous seed", async () => {
+  const members = bigGroup("bf-chunk", 35);
+  await backfill.seedBudgetCountersChunked({ groupId: "bf-chunk" }, clock, { force: true });
+  const chunked = members.map((m) => store.read(ck("key", m, "monthly")).spentUsd);
+  const pool = store.read(ck("group", "bf-chunk", "monthly")).spentUsd;
+  assert.deepEqual(
+    chunked,
+    members.map((_, i) => i + 1)
+  );
+  assert.equal(
+    pool,
+    members.reduce((t, _, i) => t + i + 1, 0)
+  );
+  backfill.seedBudgetCounters({ groupId: "bf-chunk" }, clock, { force: true });
+  assert.deepEqual(
+    members.map((m) => store.read(ck("key", m, "monthly")).spentUsd),
+    chunked
+  );
+  assert.equal(store.read(ck("group", "bf-chunk", "monthly")).spentUsd, pool);
+});
+
+test("chunked seeding gives the event loop turns while it reads a large group", async () => {
+  bigGroup("bf-yield", 40);
+  let turns = 0;
+  let running = true;
+  const tick = () => {
+    turns++;
+    if (running) setImmediate(tick);
+  };
+  setImmediate(tick);
+  try {
+    await backfill.seedBudgetCountersChunked({ groupId: "bf-yield" }, clock, { force: true });
+  } finally {
+    running = false;
+  }
+  assert.ok(turns >= 6, `expected the event loop to run during seeding, got ${turns} turns`);
+});
+
+test("chunked seeding without force keeps counters that already have a row", async () => {
+  const members = bigGroup("bf-keep", 12);
+  store.set(ck("key", members[0], "monthly"), 7.5);
+  await backfill.seedBudgetCountersChunked({ groupId: "bf-keep" }, clock, {});
+  assert.equal(store.read(ck("key", members[0], "monthly")).spentUsd, 7.5);
+  assert.equal(store.read(ck("key", members[1], "monthly")).spentUsd, 2);
+});

@@ -11,7 +11,7 @@ import { getDbInstance } from "@/lib/db/core";
 import { randomUUID } from "crypto";
 import { invalidateModelCatalogCache } from "./readCache";
 import { invalidateBudgetPlans } from "@/lib/budget/planCache";
-import { seedBudgetCounters } from "@/lib/budget/backfill";
+import { seedBudgetCounters, seedBudgetCountersChunked } from "@/lib/budget/backfill";
 import { deleteRulesForGroup } from "./budgetRules";
 import { sqliteBudgetCounterStore } from "./budgetCounters";
 
@@ -266,11 +266,11 @@ function seedNewMemberBudget(keyId: string): void {
  * or missing: restart them from the ledger. Never breaks the group update.
  */
 function seedReactivatedGroupBudget(groupId: string): void {
-  try {
-    seedBudgetCounters({ groupId }, {}, { force: true });
-  } catch (error) {
+  // A large group is read in chunks in the background, so the switch-on does not stall the
+  // server. Until it finishes the group's counters are stale, as they were before the switch.
+  seedBudgetCountersChunked({ groupId }, {}, { force: true }).catch((error) => {
     console.error("[DB] Budget counter seeding failed after a group was switched on:", error);
-  }
+  });
 }
 
 export function removeKeyFromGroup(keyId: string, groupId: string): boolean {

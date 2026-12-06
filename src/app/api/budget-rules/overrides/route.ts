@@ -64,7 +64,8 @@ export async function POST(request: Request): Promise<Response> {
       }
     });
     // "No limit" has no amount to count against, so only a numeric budget is seeded.
-    if (op !== "exempt") for (const keyId of targets) trySeed({ keyId }, { periods: [period] });
+    if (op !== "exempt")
+      for (const keyId of targets) await trySeed({ keyId }, { periods: [period] });
     audit(request, "budget_override.bulk", `${targets.length} keys`, {
       op,
       period,

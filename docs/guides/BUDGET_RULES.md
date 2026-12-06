@@ -34,12 +34,12 @@ What a blocked request looks like:
 ## How spend is counted
 
 - Spend is the recorded cost of each request.
-- Counters are seeded from the cost ledger, synchronously, when a counter is first needed:
+- Counters are seeded from the cost ledger when a counter is first needed:
   - Creating a rule or a personal budget seeds that rule's period only, and only counters that do not exist yet. An existing counter keeps its value, because it already holds live spend. Changing only a rule's amount, or deleting a rule, seeds nothing. Changing a rule's period seeds the new period.
   - A per-member rule seeds each member's own counter from their ledger spend in the current window. A pooled rule seeds the pool from the sum of the current members' ledger spend in the window.
   - When a key joins a group, its own counters are restarted from its ledger spend. Pool counters are not changed: a pool counts only spend made while the key was a member, and leaving a group does not remove past spend from the pool.
   - When a group is switched back on, its members' counters for its per-member periods and its pool counters are restarted from the ledger, because nothing was counted while it was off.
-- Seeding costs one ledger query per member and period. For a `total` period it sums the key's whole ledger history, so a `total` budget includes spend from before the rule was created.
+- Seeding costs one ledger query per member and period. For a `total` period it sums the key's whole ledger history, so a `total` budget includes spend from before the rule was created. A group is read in chunks of 10 members, with a turn of the event loop between chunks, so saving a rule for a large group does not stall requests (in a benchmark, 501 members and 1,000,000 ledger rows took about 140 ms of reading). The counters are written together at the end, so spend recorded while a group is being read can be missed by a seed that restarts counters (a group switched back on).
 - Counters follow UTC windows: daily resets at 00:00, weekly on Monday 00:00, monthly on the 1st, and total never resets.
 
 ### Unpriced usage

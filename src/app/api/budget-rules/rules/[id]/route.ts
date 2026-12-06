@@ -26,7 +26,7 @@ export async function PATCH(request: Request, { params }: Ctx): Promise<Response
     const rule = updateBudgetRule(id, validation.data);
     // Only a new period needs seeding: an amount change keeps the counters as they are.
     if (rule.period !== current.period) {
-      trySeed({ groupId: rule.scopeId }, { periods: [rule.period] });
+      await trySeed({ groupId: rule.scopeId }, { periods: [rule.period] });
     }
     audit(request, "budget_rule.update", id, validation.data);
     return NextResponse.json({ rule });

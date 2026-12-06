@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 import { BudgetRuleError } from "@/lib/db/budgetRules";
 import { getAuditRequestContext, logAuditEvent } from "@/lib/compliance";
-import { seedBudgetCounters, type SeedOptions } from "./backfill";
+import { seedBudgetCountersChunked, type SeedOptions } from "./backfill";
 import { createLogger } from "@/shared/utils/logger";
 
 const log = createLogger("budget/routes");
@@ -45,15 +45,15 @@ export function audit(
 }
 
 /**
- * Best-effort seed after an admin write, for the written rule's period only; counters that
+ * Best-effort seed after an admin write, for the written rule's period only (a large group is read in chunks so the server keeps serving requests); counters that
  * already have a row are kept. A failure must not fail the write.
  */
-export function trySeed(
+export async function trySeed(
   scope: { keyId: string } | { groupId: string },
   opts: Pick<SeedOptions, "periods"> = {}
-): void {
+): Promise<void> {
   try {
-    seedBudgetCounters(scope, {}, opts);
+    await seedBudgetCountersChunked(scope, {}, opts);
   } catch (error) {
     log.warn({ err: error instanceof Error ? error.message : String(error) }, "seed failed");
   }
