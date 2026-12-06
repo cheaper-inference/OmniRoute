@@ -305,8 +305,9 @@ The Store signs the submitted package when no signing certificate was supplied. 
 tile images after changing the app icon with `node scripts/build/generate-appx-tiles.mjs`.
 
 The Store edition disables MITM and interception controls that change certificate trust, DNS,
-or system proxy settings. It also disables managed tunnel binary installation and launch,
-embedded service installers and startup, and desktop autostart. These restrictions address the
+or system proxy settings. It also disables the managed cloudflared tunnel (binary download and
+launch), the Tailscale installer, embedded service installers and startup, and desktop autostart.
+ngrok and a Tailscale client that is already installed stay available. These restrictions address the
 Store's policies on secondary software, downloaded code, and changes to Windows settings.
 The Microsoft Store delivers app updates. [Microsoft Store policies](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
