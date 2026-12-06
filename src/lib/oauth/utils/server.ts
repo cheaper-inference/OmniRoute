@@ -1,5 +1,18 @@
 import http from "http";
+import net from "net";
 import { URL } from "url";
+
+const LOOPBACK_HOST = "127.0.0.1";
+
+/**
+ * Interface the OAuth callback server binds to: loopback, unless the operator names another
+ * address in OAUTH_CALLBACK_BIND_HOST (a container that publishes the callback port needs
+ * 0.0.0.0). A value that is not an IP address is ignored.
+ */
+export function resolveCallbackBindHost(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.OAUTH_CALLBACK_BIND_HOST?.trim();
+  return configured && net.isIP(configured) ? configured : LOOPBACK_HOST;
+}
 
 /**
  * Start a local HTTP server to receive OAuth callback
@@ -13,7 +26,15 @@ export function startLocalServer(
 ): Promise<{ server: any; port: number; close: () => void }> {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
-      const url = new URL(req.url || "/", `http://localhost`);
+      let url: URL;
+      try {
+        url = new URL(req.url || "/", `http://localhost`);
+      } catch {
+        // A request target the URL parser rejects is not a callback.
+        res.writeHead(400);
+        res.end("Bad request");
+        return;
+      }
 
       if (url.pathname === "/callback" || url.pathname === "/auth/callback") {
         const params = Object.fromEntries(url.searchParams);
@@ -69,7 +90,7 @@ export function startLocalServer(
 
     // Listen on fixed port or find available port
     const portToUse = fixedPort || 0;
-    server.listen(portToUse, "0.0.0.0", () => {
+    server.listen(portToUse, resolveCallbackBindHost(), () => {
       const addr = server.address() as { port: number };
       resolve({
         server,
