@@ -1,6 +1,7 @@
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import { isIncompleteFinishReason } from "../utils/finishReason.ts";
+import { claudeServerToolUseSchema } from "../utils/claudeServerToolUse.ts";
 import { pickResponsesSnapshot } from "./sseParser/responsesSnapshot.ts";
 import {
   TRUNCATED_STREAM_CLAUDE_STOP_REASON,
@@ -461,9 +462,7 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
           text: toString(contentBlock.text),
         });
       } else {
-        // redacted_thinking, server_tool_use, web_search_tool_result and any
-        // other block type: keep it as received. `block` is the Claude block,
-        // `type` only marks how this parser stores it.
+        // Preserve native Claude blocks and assemble any streamed tool input below.
         blocks.set(index, { type: "passthrough", index, block: contentBlock, inputJson: "" });
       }
       continue;
@@ -572,7 +571,9 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
     }
 
     if (block.type === "passthrough") {
-      const hasInputJson = block.inputJson.trim().length > 0;
+      const inputJson =
+        block.block.type === "server_tool_use" ? block.inputJson : block.inputJson.trim();
+      const hasInputJson = inputJson.length > 0;
       const entry = hasInputJson
         ? { ...block.block, input: tryParseJson(block.inputJson) }
         : block.block;
@@ -606,11 +607,13 @@ export function parseSSEToClaudeResponse(rawSSE, fallbackModel) {
     keptToolUses.length === toolUseCompleteness.length
       ? content
       : content.filter((block) => block.type !== "tool_use");
-  // The same holds for a passthrough tool call. Only the cut block is withheld:
-  // an earlier, complete server tool call stays with the result that follows it.
-  const finalContent = streamCut
-    ? withoutCutToolUses.filter((block) => !incompletePassthroughToolCalls.has(block))
-    : withoutCutToolUses;
+  // Validate native server tools even when the message reached a terminal event.
+  // A cut stream also withholds incomplete passthrough calls individually.
+  const finalContent = withoutCutToolUses.filter(
+    (block) =>
+      (block.type !== "server_tool_use" || claudeServerToolUseSchema.safeParse(block).success) &&
+      !(streamCut && incompletePassthroughToolCalls.has(block))
+  );
 
   return markTruncatedStreamBody(
     {
