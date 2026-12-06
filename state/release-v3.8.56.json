@@ -2,128 +2,15 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": {
-    "batchId": "b32",
-    "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b32-4235194775b8",
-    "candidateSha": "4235194775b86932000226a002fdea216eea72c8",
-    "baseSha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
-    "treeSha": "864a928f9cf533d11adc63b0966b0eba12690a5b",
-    "prs": [
-      {
-        "n": 22168,
-        "head": "96758fd8e2cbd1031a63881d64fff692e6bf93c7",
-        "title": "fix(api): enforce every budget limit over its own period",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T22:17:06Z"
-      },
-      {
-        "n": 22169,
-        "head": "26a55df42c572051d7ea5974dfab444182433b31",
-        "title": "fix(db): restart a team budget window that a shorter duration left in the future",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T22:17:12Z"
-      },
-      {
-        "n": 22171,
-        "head": "0a98a4aa76d5ca13ebed7df62b21c835af0607e9",
-        "title": "fix(sse): release the in-flight lease of the request that settled",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T22:17:17Z"
-      },
-      {
-        "n": 22172,
-        "head": "ee307078517078264e417803b7578e10886c4b12",
-        "title": "fix(sse): keep unknown content block types when rebuilding a Claude message",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T22:17:22Z"
-      },
-      {
-        "n": 22173,
-        "head": "74679d14120550935861db67642f8771fbd03f75",
-        "title": "fix(db): drop cached budgets when the database is replaced or imported",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T22:17:28Z"
-      }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T22:24:06.583Z",
-    "attempts": 0,
-    "bisect": null,
-    "stackBase": "c99dcd69fab729a441607061fdefffa1efc057ef",
-    "chainPrs": [
-      {
-        "n": 22306,
-        "head": "e98f7c303f41d0a492da37a352d4a813decb5de5",
-        "title": "fix(dashboard): use the shared clipboard hook in 12 copy buttons",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T20:50:15Z"
-      },
-      {
-        "n": 22316,
-        "head": "3622975e3aac411ab9bf14394161fbf6052ce4cb",
-        "title": "fix(dashboard): embedded service logs show the local-only notice on a remote session (KEA-9385)",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T20:50:25Z"
-      },
-      {
-        "n": 22318,
-        "head": "1c01ff3c831af61a4aded0a4372517bf915ca437",
-        "title": "fix(docker): give the container health check a 180 s start period",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T20:50:34Z"
-      },
-      {
-        "n": 22325,
-        "head": "a16ab946f624ace09e3d464ee83e8c6d394c65fb",
-        "title": "test(e2e): cover the Radar star unlock card",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T20:50:41Z"
-      },
-      {
-        "n": 22328,
-        "head": "6dc4e773930025c029acaaec21b11ef60d4009cb",
-        "title": "test: retry the temp-dir cleanup in the empty-content-code test",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T20:50:49Z"
-      },
-      {
-        "n": 22227,
-        "head": "ded90034db6c3f91569bbc96b98813235f57eb37",
-        "title": "fix(sse): list the Antigravity models each account is offered",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T21:14:56Z"
-      },
-      {
-        "n": 22301,
-        "head": "7f6a9d75613c9ac2737689a68623a7c5409e1bb4",
-        "title": "fix(sse): fall back between the effort tiers of Antigravity models",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T21:15:02Z"
-      },
-      {
-        "n": 22302,
-        "head": "2fdf55e4ebc3ad4b1c0db1543631f72ff995f499",
-        "title": "fix(sse): send the Antigravity hub identity the live clients send",
-        "author": "backryun",
-        "labeledAt": "2026-12-06T21:15:09Z"
-      }
-    ],
-    "rerun": {
-      "ref": "omni-queue/release-v3.8.56/b32-4235194775b8",
-      "requestedAt": "2026-12-06T22:44:21.821Z",
-      "afterMs": 1796597038000,
-      "runIds": [
-        47709875412
-      ],
-      "jobs": [
-        "Gate / CI",
-        "Unit Tests (10/16)"
-      ]
-    },
-    "landAttempts": 1
-  },
+  "inFlight": null,
   "baseChecks": [
+    {
+      "baseSha": "4235194775b86932000226a002fdea216eea72c8",
+      "ref": "omni-queue/release-v3.8.56/b32-4235194775b8",
+      "status": "green",
+      "startedAt": "2026-12-06T22:24:06.583Z",
+      "signatures": []
+    },
     {
       "baseSha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
       "ref": "omni-queue/release-v3.8.56/b31-af1603e07f0f",
@@ -186,13 +73,6 @@
       "status": "green",
       "startedAt": "2026-12-06T16:16:44.693Z",
       "signatures": []
-    },
-    {
-      "baseSha": "abc08985cbac5186579a7edff4f3c33596c55cdb",
-      "ref": "omni-queue/release-v3.8.56/b22-abc08985cbac",
-      "status": "green",
-      "startedAt": "2026-12-06T16:08:30.351Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -201,8 +81,8 @@
   "counters": {
     "batchSeq": 32,
     "ciRuns": 32,
-    "landedPrs": 50,
-    "landedBatches": 28,
+    "landedPrs": 55,
+    "landedBatches": 29,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -1963,13 +1843,37 @@
         "Unit Tests"
       ],
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47713493013"
+    },
+    {
+      "at": "2026-12-06T23:01:16.265Z",
+      "type": "land-blessed",
+      "batchId": "b32",
+      "prs": [
+        22168,
+        22169,
+        22171,
+        22172,
+        22173
+      ],
+      "sha": "4235194775b86932000226a002fdea216eea72c8",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47713493013"
+    },
+    {
+      "at": "2026-12-06T23:01:18.789Z",
+      "type": "landed",
+      "batchId": "b32",
+      "prs": [
+        22168,
+        22169,
+        22171,
+        22172,
+        22173
+      ],
+      "sha": "4235194775b86932000226a002fdea216eea72c8",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47713493013"
     }
   ],
-  "updatedAt": "2026-12-06T23:01:14.094Z",
-  "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T22:57:57.827Z",
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T23:01:14.094Z"
-  }
+  "updatedAt": "2026-12-06T23:01:38.550Z",
+  "batchWindow": 6
 }
