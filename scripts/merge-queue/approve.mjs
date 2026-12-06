@@ -8,14 +8,17 @@
 // label (whose run re-reads the labels), never by an unrelated label or the other approval
 // label. Reads only the event payload (GITHUB_EVENT_PATH) and the API — never PR code.
 //
-// SECURITY: only `pull_request_target` is accepted. That event runs this script from the BASE
-// branch; a `pull_request` event runs the PR's own copy, so a PR could rewrite this file and
+// SECURITY: only `pull_request_target` is accepted. The workflow checks out the repository's
+// default branch for this job. A `pull_request` workflow can be changed by the PR and could
 // forge an approval status with the App token. Never wire the approval job to `pull_request`
 // (the sandbox repository uses pull_request_target too). Any other event name is ignored.
 //
 //   labeled config.label / config.protectedApprovalLabel by an approver → commit status
 //     `success` on pull_request.head.sha, context APPROVAL_CONTEXTS[kind],
 //     description "approved by <login>" (App token, so the creator is `<appSlug>[bot]`);
+//   with approvalClasses enabled, a queue label first checks the newest class approval comment
+//     by the exact labeling actor within 120 seconds before pull_request.updated_at in the
+//     event. A comment for another head gets an App warning and no status;
 //   labeled by a non-approver → comment once (key "not-approver"), no status
 //     (in shadow mode no comment either: shadow writes nothing on a pull request). Always the
 //     App's, whatever config.voice says: this job never receives the owner's token (the tick's
@@ -49,6 +52,8 @@ import { createGitHubClient } from "./github.mjs";
 const EVENT_NAMES = ["pull_request_target"];
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$/;
 const MAX_DESCRIPTION = 140;
+const CLASS_COMMENT_WINDOW_MS = 120_000;
+const CLASS_COMMENT = /<!-- omni-queue:class-approved:([0-9a-f]{12}):\d{8}T\d{6}Z -->/;
 
 /** Commit-status descriptions are capped at 140 characters by GitHub. */
 export const truncateDescription = (text) =>
@@ -65,11 +70,36 @@ export function notApproverComment(config, label, actor) {
   ].join("\n");
 }
 
+/** The last class approval the labeling actor left in the event's time window, if any. */
+async function classCommentHead(gh, pr, actor) {
+  // The labeled payload has no timestamp of its own. Use the PR update time captured in
+  // the payload, so a delayed job or subsequent PR update cannot move the window.
+  const labeledAt = Date.parse(pr.updated_at);
+  if (!Number.isFinite(labeledAt)) throw new Error(`missing label event time for #${pr.number}`);
+  let newest;
+  for (const comment of await gh.listIssueComments(pr.number)) {
+    if (comment.author !== actor) continue;
+    const head = comment.body.match(CLASS_COMMENT)?.[1];
+    if (!head) continue;
+    const created = Date.parse(comment.createdAt);
+    const age = labeledAt - created;
+    if (!(age >= 0 && age <= CLASS_COMMENT_WINDOW_MS)) continue;
+    if (
+      !newest ||
+      created > newest.created ||
+      (created === newest.created && comment.id > newest.id)
+    ) {
+      newest = { head, created, id: comment.id };
+    }
+  }
+  return newest?.head;
+}
+
 /**
  * @param {{gh: object, config: object, event: object, eventName: string,
  *          log?: (msg: string) => void, runUrl?: string|null}} input   event = parsed
  *   GITHUB_EVENT_PATH; runUrl (optional) becomes the status target_url
- * @returns {Promise<{action: "approved"|"withdrawn"|"rejected-actor"|"ignored",
+ * @returns {Promise<{action: "approved"|"withdrawn"|"rejected-actor"|"rejected-class-head"|"ignored",
  *                    kind?: "queue"|"protected", sha?: string, actor?: string}>}
  */
 export async function handleLabelEvent(input) {
@@ -136,8 +166,27 @@ export async function handleLabelEvent(input) {
     return { action: "rejected-actor", kind, sha, actor };
   }
 
+  const classHead =
+    kind === "queue" && config.approvalClasses?.enabled === true
+      ? await classCommentHead(gh, pr, actor)
+      : undefined;
+  // Read the current labels after the comments. The CLI removes the label before it deletes
+  // the comment on a rollback, so a job that missed the deleted comment can see the removal.
   if (!(await labelPresent())) {
     return ignored(`#${pr.number} ${labelName} was removed again after this label`);
+  }
+  const eventHead = sha.slice(0, 12);
+  if (classHead && classHead !== eventHead) {
+    await gh.commentOnce(
+      pr.number,
+      `class-head-moved:${eventHead}`,
+      `The \`${labelName}\` label was applied by a class approval computed for head ${classHead}, ` +
+        `and the head is now ${eventHead}. No approval was recorded for this head. Remove the label and approve it again.`
+    );
+    log(
+      `#${pr.number} ${labelName} class approval by ${actor} was for ${classHead}: no status written for ${sha}`
+    );
+    return { action: "rejected-class-head", kind, sha, actor };
   }
   await gh.createCommitStatus(sha, {
     state: "success",
