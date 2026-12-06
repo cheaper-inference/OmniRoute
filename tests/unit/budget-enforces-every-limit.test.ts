@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import "../_setup/isolateDataDir.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-budget-every-limit-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -258,4 +259,52 @@ test("a budget whose only limit is outside resetInterval still lists it", () => 
       resetAt: NEXT_DAY,
     },
   ]);
+});
+
+test("unpriced usage blocks every enforced window until its own reset", () => {
+  const key = "key-unpriced-all-periods";
+  mock.timers.setTime(Date.UTC(2026, 2, 11, 12));
+  costRules.setBudget(key, { dailyLimitUsd: 5, weeklyLimitUsd: 30, monthlyLimitUsd: 100 });
+  costRules.recordUnpricedBudgetUsage(key);
+
+  const initial = costRules.checkBudget(key);
+  assert.deepEqual(
+    initial.limits?.map(({ period, exceeded }) => [period, exceeded]),
+    [
+      ["daily", true],
+      ["weekly", true],
+      ["monthly", true],
+    ]
+  );
+  assert.equal(initial.blockedUntil, NEXT_DAY);
+
+  mock.timers.setTime(Date.UTC(2026, 2, 12));
+  const afterDaily = costRules.checkBudget(key);
+  assert.equal(afterDaily.allowed, false);
+  assert.match(afterDaily.reason ?? "", /^Monthly budget .*without a price/);
+  assert.deepEqual(
+    afterDaily.limits?.map(({ exceeded }) => exceeded),
+    [false, true, true]
+  );
+  assert.equal(afterDaily.blockedUntil, NEXT_DAY);
+
+  mock.timers.setTime(Date.UTC(2026, 2, 16));
+  assert.deepEqual(
+    costRules.checkBudget(key).limits?.map(({ exceeded }) => exceeded),
+    [false, false, true]
+  );
+
+  mock.timers.setTime(NEXT_DAY);
+  assert.equal(costRules.checkBudget(key).allowed, true);
+});
+
+test("unpriced usage is recorded when only a secondary window has a limit", () => {
+  const key = "key-unpriced-monthly-only";
+  costRules.setBudget(key, { monthlyLimitUsd: 5 });
+  costRules.recordUnpricedBudgetUsage(key);
+
+  const verdict = costRules.checkBudget(key);
+  assert.equal(verdict.allowed, false);
+  assert.match(verdict.reason ?? "", /^Monthly budget .*without a price/);
+  assert.equal(verdict.blockedUntil, NEXT_DAY);
 });
