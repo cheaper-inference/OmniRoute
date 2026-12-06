@@ -16,9 +16,9 @@
 //   labeled config.label / config.protectedApprovalLabel by an approver → commit status
 //     `success` on pull_request.head.sha, context APPROVAL_CONTEXTS[kind],
 //     description "approved by <login>" (App token, so the creator is `<appSlug>[bot]`);
-//   with approvalClasses enabled, a queue label first checks the newest class approval comment
-//     by the exact labeling actor within 120 seconds before pull_request.updated_at in the
-//     event. A comment for another head gets an App warning and no status;
+//   with approvalClasses enabled, the current PR labels can carry a class token. One token
+//     naming the event head adds "(class)" to the description. A different token or multiple
+//     tokens get an App warning and no status. Both decisions consume the repository labels;
 //   labeled by a non-approver → comment once (key "not-approver"), no status
 //     (in shadow mode no comment either: shadow writes nothing on a pull request). Always the
 //     App's, whatever config.voice says: this job never receives the owner's token (the tick's
@@ -46,14 +46,12 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { DEFAULT_CONFIG_PATH, isManagedBase, loadConfig } from "./config.mjs";
-import { APPROVAL_CONTEXTS, isSha } from "./contracts.mjs";
+import { APPROVAL_CONTEXTS, CLASS_TOKEN_LABEL, classTokenLabel, isSha } from "./contracts.mjs";
 import { createGitHubClient } from "./github.mjs";
 
 const EVENT_NAMES = ["pull_request_target"];
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$/;
 const MAX_DESCRIPTION = 140;
-const CLASS_COMMENT_WINDOW_MS = 120_000;
-const CLASS_COMMENT = /<!-- omni-queue:class-approved:([0-9a-f]{12}):\d{8}T\d{6}Z -->/;
 
 /** Commit-status descriptions are capped at 140 characters by GitHub. */
 export const truncateDescription = (text) =>
@@ -68,31 +66,6 @@ export function notApproverComment(config, label, actor) {
       `(${config.approvers.map((a) => `\`${a}\``).join(", ")}) applies it. ` +
       "No approval was recorded for this head.",
   ].join("\n");
-}
-
-/** The last class approval the labeling actor left in the event's time window, if any. */
-async function classCommentHead(gh, pr, actor) {
-  // The labeled payload has no timestamp of its own. Use the PR update time captured in
-  // the payload, so a delayed job or subsequent PR update cannot move the window.
-  const labeledAt = Date.parse(pr.updated_at);
-  if (!Number.isFinite(labeledAt)) throw new Error(`missing label event time for #${pr.number}`);
-  let newest;
-  for (const comment of await gh.listIssueComments(pr.number)) {
-    if (comment.author !== actor) continue;
-    const head = comment.body.match(CLASS_COMMENT)?.[1];
-    if (!head) continue;
-    const created = Date.parse(comment.createdAt);
-    const age = labeledAt - created;
-    if (!(age >= 0 && age <= CLASS_COMMENT_WINDOW_MS)) continue;
-    if (
-      !newest ||
-      created > newest.created ||
-      (created === newest.created && comment.id > newest.id)
-    ) {
-      newest = { head, created, id: comment.id };
-    }
-  }
-  return newest?.head;
 }
 
 /**
@@ -133,10 +106,7 @@ export async function handleLabelEvent(input) {
   if (!LOGIN_RE.test(actor)) return ignored("missing sender");
   const context = APPROVAL_CONTEXTS[kind];
   /** Current label set of the PR: the event may already be stale when this job runs. */
-  const labelPresent = async () => {
-    const current = await gh.getPull(pr.number);
-    return (current.labels ?? []).includes(labelName);
-  };
+  const currentLabels = async () => (await gh.getPull(pr.number)).labels ?? [];
   const targetUrl =
     typeof runUrl === "string" && runUrl.startsWith("https://") ? runUrl : undefined;
 
@@ -144,7 +114,7 @@ export async function handleLabelEvent(input) {
     if (config.mode !== "live") {
       return ignored(`shadow mode: no status written for ${labelName} removed from #${pr.number}`);
     }
-    if (await labelPresent()) {
+    if ((await currentLabels()).includes(labelName)) {
       return ignored(`#${pr.number} ${labelName} was applied again after this removal`);
     }
     await gh.createCommitStatus(sha, {
@@ -166,36 +136,47 @@ export async function handleLabelEvent(input) {
     return { action: "rejected-actor", kind, sha, actor };
   }
 
-  const classHead =
-    kind === "queue" && config.approvalClasses?.enabled === true
-      ? await classCommentHead(gh, pr, actor)
-      : undefined;
-  // Read the current labels after the comments. The CLI removes the label before it deletes
-  // the comment on a rollback, so a job that missed the deleted comment can see the removal.
-  if (!(await labelPresent())) {
+  const labels = await currentLabels();
+  if (!labels.includes(labelName)) {
     return ignored(`#${pr.number} ${labelName} was removed again after this label`);
   }
-  const eventHead = sha.slice(0, 12);
-  if (classHead && classHead !== eventHead) {
+  const tokens =
+    kind === "queue" && config.approvalClasses?.enabled === true
+      ? labels.filter((label) => CLASS_TOKEN_LABEL.test(label))
+      : [];
+  const rejected = tokens.length > 0 && (tokens.length !== 1 || tokens[0] !== classTokenLabel(sha));
+  if (rejected) {
+    const eventHead = sha.slice(0, 12);
+    const names = tokens.join(", ");
     await gh.commentOnce(
       pr.number,
       `class-head-moved:${eventHead}`,
-      `The \`${labelName}\` label was applied by a class approval computed for head ${classHead}, ` +
-        `and the head is now ${eventHead}. No approval was recorded for this head. Remove the label and approve it again.`
+      `The \`${labelName}\` label came with a class approval computed for ${names}, ` +
+        `and the head of this pull request is ${eventHead}. No approval was recorded for this head. ` +
+        `Remove the \`${labelName}\` label and approve it again.`
     );
     log(
-      `#${pr.number} ${labelName} class approval by ${actor} was for ${classHead}: no status written for ${sha}`
+      `#${pr.number} ${labelName} class approval by ${actor} carried ${names}: no status written for ${sha}`
     );
-    return { action: "rejected-class-head", kind, sha, actor };
+  } else {
+    const suffix = tokens.length ? " (class)" : "";
+    await gh.createCommitStatus(sha, {
+      state: "success",
+      context,
+      description: truncateDescription(`approved by ${actor}${suffix}`),
+      ...(targetUrl ? { targetUrl } : {}),
+    });
+    log(`#${pr.number} ${context} approved by ${actor} on ${sha}`);
   }
-  await gh.createCommitStatus(sha, {
-    state: "success",
-    context,
-    description: truncateDescription(`approved by ${actor}`),
-    ...(targetUrl ? { targetUrl } : {}),
-  });
-  log(`#${pr.number} ${context} approved by ${actor} on ${sha}`);
-  return { action: "approved", kind, sha, actor };
+
+  for (const token of tokens) {
+    try {
+      await gh.deleteRepositoryLabel(token);
+    } catch (error) {
+      log(`#${pr.number} could not delete class token ${token}: ${error.message}`);
+    }
+  }
+  return { action: rejected ? "rejected-class-head" : "approved", kind, sha, actor };
 }
 
 /**

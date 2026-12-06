@@ -88,100 +88,119 @@ const enabledConfig = {
   ...config,
   approvalClasses: { enabled: true, classes: ["L0", "L1"], maxPerRun: 10 },
 };
-const LABEL_TIME = "2026-11-29T18:00:00Z";
 const OTHER_HEAD = sha("class-evaluation-head");
+const tokenFor = (head) => `omni-queue-class-${head.slice(0, 12)}`;
 
-function classComment({
-  id = 1,
-  head = OTHER_HEAD,
-  author = "diegosouzapw",
-  time = "2026-11-29T17:58:00Z",
-} = {}) {
-  const stamp = time.replaceAll(/[-:]/g, "");
-  return {
-    id,
-    body: `class approval\n\n${commentMarker(`class-approved:${head.slice(0, 12)}:${stamp}`)}`,
-    user: { login: author },
-    created_at: time,
-  };
+function attachTokens(fake, tokens) {
+  for (const name of tokens) {
+    fake.repoLabels.set(name, { name });
+    fake.pulls.get(5).labels.push({ name });
+  }
 }
 
-function classLabelEvent(overrides) {
-  const event = labelEvent(overrides);
-  event.pull_request.updated_at = LABEL_TIME;
-  return event;
-}
-
-test("enabled class approval rejects a different event head at the 120-second boundary", async (t) => {
+test("enabled class approval writes success on the event head when its token matches", async (t) => {
   const { fake, handle } = await setup(t);
-  fake.comments.set(5, [
-    classComment({ id: 2, head: HEAD, time: "2026-11-29T17:57:59Z" }),
-    classComment(),
-    classComment({ id: 3, head: HEAD, author: "mallory", time: "2026-11-29T17:59:59Z" }),
-  ]);
-  const result = await handle(classLabelEvent(), undefined, { config: enabledConfig });
-  assert.deepEqual(result, {
-    action: "rejected-class-head",
-    kind: "queue",
-    sha: HEAD,
-    actor: "diegosouzapw",
-  });
-  assert.equal(fake.statuses.size, 0);
-  const warning = fake.comments.get(5).at(-1);
-  assert.equal(warning.user.login, "omni-queue[bot]");
-  assert.equal(
-    warning.body,
-    "The \`omni-queue\` label was applied by a class approval computed for head " +
-      `${OTHER_HEAD.slice(0, 12)}, and the head is now ${HEAD.slice(0, 12)}. No approval was recorded for this head. Remove the label and approve it again.\n\n` +
-      commentMarker(`class-head-moved:${HEAD.slice(0, 12)}`)
+  const token = tokenFor(HEAD);
+  attachTokens(fake, [token]);
+  fake.pulls.get(5).head.sha = OTHER_HEAD;
+  const result = await handle(labelEvent(), undefined, { config: enabledConfig });
+  assert.deepEqual(result, { action: "approved", kind: "queue", sha: HEAD, actor: "diegosouzapw" });
+  const status = fake.statuses.get(HEAD)[0];
+  assert.equal(status.state, "success");
+  assert.equal(status.description, "approved by diegosouzapw (class)");
+  assert.equal(fake.statuses.has(OTHER_HEAD), false);
+  assert.equal(fake.repoLabels.has(token), false);
+  assert.deepEqual(
+    fake.pulls.get(5).labels.map(({ name }) => name),
+    ["omni-queue"]
   );
-  await handle(classLabelEvent(), undefined, { config: enabledConfig });
-  assert.equal(fake.comments.get(5).length, 4, "the App warns once");
-  assert.equal(fake.statuses.size, 0);
+  assert.deepEqual(
+    fake.requests.map(({ method, path }) => [method, path]),
+    [
+      ["GET", "/pulls/5"],
+      ["POST", `/statuses/${HEAD}`],
+      ["DELETE", `/labels/${token}`],
+    ]
+  );
 });
 
-for (const [name, comments] of [
-  [
-    "the newest comment matches the event head",
-    [classComment(), classComment({ id: 2, head: HEAD, time: "2026-11-29T17:59:59Z" })],
-  ],
-  ["a comment older than 120 seconds is ignored", [classComment({ time: "2026-11-29T17:57:59Z" })]],
-  ["a comment by another login is ignored", [classComment({ author: "DiegoSouzaPW" })]],
-  ["a comment made after the event is ignored", [classComment({ time: "2026-11-29T18:00:01Z" })]],
-]) {
-  test(`enabled class approval approves as usual when ${name}`, async (t) => {
+for (const tokens of [[tokenFor(OTHER_HEAD)], [tokenFor(HEAD), tokenFor(OTHER_HEAD)]]) {
+  test(`enabled class approval rejects ${tokens.length === 1 ? "a token for another head" : "two tokens"}`, async (t) => {
     const { fake, handle } = await setup(t);
-    fake.comments.set(5, comments);
-    const result = await handle(classLabelEvent(), undefined, { config: enabledConfig });
-    assert.deepEqual(result, {
-      action: "approved",
-      kind: "queue",
-      sha: HEAD,
-      actor: "diegosouzapw",
-    });
-    assert.equal(fake.statuses.get(HEAD)[0].state, "success");
-    assert.equal(fake.comments.get(5).length, comments.length);
+    const eventHead = HEAD.slice(0, 12);
+    // No approval record or PR timestamp is required to identify this as a class attempt.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      attachTokens(fake, tokens);
+      const result = await handle(labelEvent(), undefined, { config: enabledConfig });
+      assert.deepEqual(result, {
+        action: "rejected-class-head",
+        kind: "queue",
+        sha: HEAD,
+        actor: "diegosouzapw",
+      });
+      assert.equal(fake.statuses.size, 0);
+      for (const token of tokens) assert.equal(fake.repoLabels.has(token), false);
+    }
+    assert.equal(fake.comments.get(5).length, 1, "the App warns once");
+    const [warning] = fake.comments.get(5);
+    assert.equal(warning.user.login, "omni-queue[bot]");
+    assert.equal(
+      warning.body,
+      `The \`omni-queue\` label came with a class approval computed for ${tokens.join(", ")}, ` +
+        `and the head of this pull request is ${eventHead}. No approval was recorded for this head. ` +
+        "Remove the \`omni-queue\` label and approve it again.\n\n" +
+        commentMarker(`class-head-moved:${eventHead}`)
+    );
     assert.deepEqual(
-      fake.requests.map(({ method, path }) => [method, path]),
-      [
-        ["GET", "/issues/5/comments"],
-        ["GET", "/pulls/5"],
-        ["POST", `/statuses/${HEAD}`],
-      ]
+      fake.pulls.get(5).labels.map(({ name }) => name),
+      ["omni-queue"]
     );
   });
 }
 
-test("with class approval off or absent, the approval job makes the same requests as the base", async (t) => {
+test("class approval keeps its result if token deletion fails or the token is already gone", async (t) => {
   const { fake, handle } = await setup(t);
-  fake.comments.set(5, [classComment()]);
+  const tokens = [tokenFor(HEAD), tokenFor(OTHER_HEAD)];
+  attachTokens(fake, tokens);
+  fake.inject({ method: "DELETE", path: `/labels/${tokens[0]}`, status: 403 });
+  fake.inject({ method: "DELETE", path: `/labels/${tokens[1]}`, status: 404, apply: true });
+  const messages = [];
+  const result = await handle(labelEvent(), undefined, {
+    config: enabledConfig,
+    log: (message) => messages.push(message),
+  });
+  assert.equal(result.action, "rejected-class-head");
+  assert.equal(fake.statuses.size, 0);
+  assert.ok(
+    messages.some((message) => message.includes(`could not delete class token ${tokens[0]}`))
+  );
+  assert.ok(
+    !messages.some((message) => message.includes(`could not delete class token ${tokens[1]}`))
+  );
+  assert.equal(fake.repoLabels.has(tokens[1]), false, "the second token was also consumed");
+});
+
+test("off, absent and on without tokens all take the base approval path", async (t) => {
+  const { fake, handle } = await setup(t);
   const { approvalClasses: _, ...withoutPolicy } = config;
-  for (const cfg of [
-    withoutPolicy,
-    { ...withoutPolicy, approvalClasses: { ...enabledConfig.approvalClasses, enabled: false } },
+  const token = tokenFor(OTHER_HEAD);
+  const ordinaryLabel = "omni-queue-class-not-a-token";
+  fake.pulls.get(5).labels.push({ name: ordinaryLabel });
+  fake.comments.set(5, [{ id: 1, body: "Unrelated record" }]);
+  // A manual label must not depend on the comments API.
+  fake.inject({ method: "GET", path: "/issues/5/comments", status: 403, times: 3 });
+  for (const [cfg, tokens] of [
+    [withoutPolicy, [token]],
+    [
+      { ...withoutPolicy, approvalClasses: { ...enabledConfig.approvalClasses, enabled: false } },
+      [token],
+    ],
+    [enabledConfig, []],
   ]) {
+    fake.pulls.get(5).labels = [{ name: ordinaryLabel }];
+    attachTokens(fake, tokens);
     const offset = fake.requests.length;
-    const result = await handle(classLabelEvent(), undefined, { config: cfg });
+    const result = await handle(labelEvent(), undefined, { config: cfg });
     assert.deepEqual(result, {
       action: "approved",
       kind: "queue",
@@ -203,21 +222,26 @@ test("with class approval off or absent, the approval job makes the same request
         ],
       ]
     );
+    assert.deepEqual(
+      fake.pulls.get(5).labels.map(({ name }) => name),
+      [ordinaryLabel, ...tokens, "omni-queue"]
+    );
   }
   assert.equal(fake.comments.get(5).length, 1);
 });
 
-test("enabled class approval checks the current label after reading comments", async (t) => {
-  const { fake, gh, handle } = await setup(t);
-  // The CLI can remove the label and then delete the comment while the job is starting.
-  const comments = gh.listIssueComments;
-  gh.listIssueComments = async (n) => {
-    fake.pulls.get(n).labels = [];
-    return comments(n);
-  };
-  const result = await handle(classLabelEvent(), undefined, { config: enabledConfig });
+test("enabled class approval ignores a queue label already removed from a PR with a token", async (t) => {
+  const { fake, handle } = await setup(t);
+  const token = tokenFor(OTHER_HEAD);
+  attachTokens(fake, [token]);
+  const result = await handle(labelEvent(), undefined, { reflect: false, config: enabledConfig });
   assert.deepEqual(result, { action: "ignored" });
   assert.equal(fake.statuses.size, 0);
+  assert.equal(fake.repoLabels.has(token), true);
+  assert.deepEqual(
+    fake.requests.map(({ method, path }) => [method, path]),
+    [["GET", "/pulls/5"]]
+  );
 });
 
 test("approver logins match case-insensitively (GitHub logins are)", async (t) => {
