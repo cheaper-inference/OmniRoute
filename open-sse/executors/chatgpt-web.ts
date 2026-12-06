@@ -20,7 +20,13 @@ function statusForAdapterError(message: string): number {
   ) {
     return 429;
   }
-  if (/request|messages|prompt|model|tools|text content|reasoning effort/i.test(message))
+  // Only the adapter's own request validation (the clean-room adapter and the attachment limit)
+  // is a client error. A browser or bridge failure can contain the same words ("prompt",
+  // "request"), but it is local and not the caller's fault.
+  if (
+    /clean-room adapter|accepts at most/i.test(message) &&
+    /request|messages|prompt|model|tools|text content|reasoning effort/i.test(message)
+  )
     return 400;
   return 502;
 }

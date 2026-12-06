@@ -1,0 +1,1 @@
+- **fix(chatgpt-web):** a local browser or bridge failure (for example a composer that did not accept the prompt) now returns 502 instead of a non-retryable 400, so combo and client fail-over can retry; only the adapter's own request validation returns 400 ([#22238](https://github.com/cheaper-inference/OmniRoute/pull/22238))
