@@ -1307,7 +1307,7 @@
     "scaffold": "Jana rangka asas pemalam baharu"
   },
   "launch": {
-    "description": "Lancarkan Claude Code yang diarahkan ke OmniRoute (setempat atau jauh, dengan --profile)",
+    "description": "Lancarkan alat pengekodan AI yang diarahkan kepada OmniRoute: omniroute launch <tool> (Claude Code apabila tiada alat dinyatakan)",
     "token": "Token yang perlu dihantar oleh klien Claude (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute tidak dapat dicapai pada {port}. Mulakannya dengan 'omniroute serve'.",
     "notFound": "CLI 'claude' tidak ditemukan dalam PATH.",

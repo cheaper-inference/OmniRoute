@@ -1307,7 +1307,7 @@
     "scaffold": "إنشاء هيكل أولي لإضافة جديدة"
   },
   "launch": {
-    "description": "تشغيل Claude Code موجّهًا إلى OmniRoute (محليًا أو عن بُعد، باستخدام --profile)",
+    "description": "شغّل أداة برمجة بالذكاء الاصطناعي موجّهة إلى OmniRoute: omniroute launch <tool> (Claude Code عند عدم تحديد أداة)",
     "token": "الرمز المميز الذي يجب أن يرسله عميل Claude ‏(ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "يتعذر الوصول إلى OmniRoute على {port}. شغّله باستخدام 'omniroute serve'.",
     "notFound": "لم يتم العثور على واجهة CLI المسماة 'claude' في PATH.",

@@ -1307,7 +1307,7 @@
     "scaffold": "Oħloq boilerplate ta' plugin ġdid"
   },
   "launch": {
-    "description": "Ibbda Claude Code indirizzat lejn OmniRoute (lokali jew remot, b'--profile)",
+    "description": "Niedi għodda tal-kodifikazzjoni bl-IA mmirata lejn OmniRoute: omniroute launch <tool> (Claude Code meta ma tissemma l-ebda għodda)",
     "token": "Token li l-klijent Claude għandu jibgħat (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute mhux aċċessibbli fuq {port}. Ibda b''omniroute serve'.",
     "notFound": "Il-CLI 'claude' ma nstabx fil-PATH.",

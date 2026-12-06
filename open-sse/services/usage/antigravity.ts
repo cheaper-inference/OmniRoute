@@ -562,12 +562,12 @@ async function probeAntigravityCreditBalanceUncached(
  * buckets, so prefer it when present and fall back to fetchAvailableModels only for
  * models that have no retrieveUserQuota entry (for example Claude/GPT OSS buckets).
  */
-/** Ultra always includes the Argon pool; otherwise trust the quota summary when it says. */
+/** Ultra and GoogleAIPro always include the Argon pool; otherwise trust the quota summary when it says. */
 function antigravityHasArgonField(
   plan: string,
   quotaSummary: { hasArgon?: boolean }
 ): { hasArgon?: boolean } {
-  if (plan === "Ultra") return { hasArgon: true };
+  if (plan === "Ultra" || plan === "GoogleAIPro") return { hasArgon: true };
   return typeof quotaSummary.hasArgon === "boolean" ? { hasArgon: quotaSummary.hasArgon } : {};
 }
 
