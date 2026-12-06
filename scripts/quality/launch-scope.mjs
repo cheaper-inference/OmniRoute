@@ -11,7 +11,7 @@ import path from "node:path";
 import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
 
 /** Test files never belong to the scope, whatever the include globs say. */
-const TEST_FILE = /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.[^/]+$/;
+const TEST_FILE = /(?:(?:^|\/)(?:tests?|__tests__)\/)|(?:\.(?:test|spec)\.[^/]+$)/;
 
 function expandBraces(glob) {
   const m = /\{([^{}]*)\}/.exec(glob);
