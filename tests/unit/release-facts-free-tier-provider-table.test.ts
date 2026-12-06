@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 73 provider rows, 26 public pools and matching signup credits", async () => {
+test("the live catalog publishes 74 provider rows, 27 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -256,9 +256,10 @@ test("the live catalog publishes 73 provider rows, 26 public pools and matching 
   // W08: 62 → 66 provider rows. Signup credits add no recurring pool.
   // W08z: 66 → 67 provider rows. Z.AI adds no public pool.
   // W09 adds six rows, including three public pools.
-  assert.equal(rows.length, 73);
-  assert.equal(budget.pools.length, 26);
-  assert.equal(tildeRows.length, 26);
+  // W10 adds one row with the Inferbase public pool.
+  assert.equal(rows.length, 74);
+  assert.equal(budget.pools.length, 27);
+  assert.equal(tildeRows.length, 27);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -304,7 +305,7 @@ test("the live table differs from the hand-maintained table only in the recorded
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
   // The derived refresh (#22285) wrote the generated table with the W07, W08 and W08z rows (67 rows).
-  // W09 adds six more.
+  // W09 adds six more and W10 adds Inferbase.
   assert.equal(oldRows.size, 67);
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
@@ -317,6 +318,7 @@ test("the live table differs from the hand-maintained table only in the recorded
   assert.deepEqual(differences, {
     "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
     synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
+    inferbase: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
     miapi: { before: undefined, after: ["recurring", "~80K", "—", "caution", "1"] },
     aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
     infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },

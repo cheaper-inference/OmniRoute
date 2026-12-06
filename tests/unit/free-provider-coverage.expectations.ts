@@ -311,6 +311,16 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     ],
     absent: ["z-ai/glm-5.3-flash:free", "lucidityai/synth-2.5-pro:free"],
   },
+  // https://inferbase.ai/pricing and billing docs (2026-12-06)
+  inferbase: daily(
+    1_200_000,
+    "requests",
+    "inferbase",
+    ["auto"],
+    "caution",
+    /50 managed requests.*\$0\.50.*per day.*\$2.*million output tokens.*10.*requests per minute.*402.*free_plan_limit.*email or Google.*no card/i,
+    { lastWave: "W10" }
+  ),
   cherryin: {
     ...e2({ live: [], hasFree: false, freeNote: /paying users after their first payment/i }),
     lastWave: "C1",
