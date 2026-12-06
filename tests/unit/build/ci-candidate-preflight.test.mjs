@@ -213,6 +213,8 @@ function runGates(t, env, checkout) {
   mkdirSync(join(dir, "src", "lib"), { recursive: true });
   writeFileSync(join(dir, "src", "lib", "broken.ts"), "export {};\n");
   writeFileSync(join(dir, "tsconfig.typecheck-core.json"), "{}\n");
+  mkdirSync(join(dir, "config", "quality"), { recursive: true });
+  writeFileSync(join(dir, "config", "quality", "e2e-timings.json"), "{}\n");
   const base = checkout?.baseSha ?? repoWithCommit(dir);
   const files = { FAKE_NPM_LOG: join(dir, "npm-log"), GITHUB_STEP_SUMMARY: join(dir, "summary") };
   writeFileSync(files.FAKE_NPM_LOG, "");
@@ -366,25 +368,24 @@ test("the generated-artifact failure marker used by the workflow matches the gat
 });
 
 test("a generated-artifact failure verdict makes the step fail after running every gate", (t) => {
-  // The gate's real output in Actions for an artifact the batch edited: the stale line, its
+  // The gate's real output in Actions for an artifact the batch edited: the failure line, its
   // own file annotation (printed by check-generated-artifacts.mjs), then the verdict.
-  const fileAnnotation =
-    "::error file=docs/diagrams/x.svg,title=check:generated-artifacts: stale::docs/diagrams/x.svg is stale";
+  const artifact = "config/quality/e2e-timings.json";
+  const problem = `${artifact} misses 1 spec(s): b.spec.ts — run \`node scripts/quality/balance-e2e-shards.mjs --sync\``;
+  const fileAnnotation = `::error file=${artifact},title=check:generated-artifacts: stale::${problem}`;
   const res = runGates(t, {
     FAKE_FAIL: GENERATED_ARTIFACTS,
     FAKE_OUT:
-      "[generated-artifacts] ✗ docs/diagrams/x.svg is stale — regenerate with npm run docs:readme-diagrams\n" +
+      `[generated-artifacts] ✗ ${problem}\n` +
       `${fileAnnotation}\n` +
       `${GENERATED_ARTIFACTS_FAIL} — 1 of 1 judged generated artifact(s) differ from their generator`,
   });
   assert.equal(res.code, 1, res.stderr);
   assert.deepEqual(res.calls, expectedCalls(res.base));
-  // The step replays the gate's log, so the annotation that names the artifact reaches GitHub.
-  assert.ok(res.stdout.split("\n").includes(fileAnnotation), res.stdout);
-  assert.match(
-    res.stdout,
-    /^::error title=Pre-flight: check:generated-artifacts::.*x\.svg is stale/m
-  );
+  assert.deepEqual(res.stdout.match(/^::error .+$/gm), [
+    fileAnnotation,
+    `::error title=Pre-flight: ${GENERATED_ARTIFACTS}::${GENERATED_ARTIFACTS} failed (exit 2): [generated-artifacts] ✗ ${problem}`,
+  ]);
   assert.doesNotMatch(res.stdout, /::warning/);
   assert.equal(res.summary, `Pre-flight: 1 gate(s) failed: ${GENERATED_ARTIFACTS}\n`);
 });
@@ -399,7 +400,7 @@ test("the generated-artifact gate is skipped on a nonzero exit without a failure
     assert.equal(res.code, 0, res.stdout + res.stderr);
     assert.deepEqual(res.calls, expectedCalls(res.base));
     assert.deepEqual(res.stdout.match(/^::warning .+$/gm), [
-      `::warning title=Pre-flight: ${GENERATED_ARTIFACTS} skipped::${GENERATED_ARTIFACTS} did not run against the candidate base in this job because the base could not be read.`,
+      `::warning title=Pre-flight: ${GENERATED_ARTIFACTS} skipped::${GENERATED_ARTIFACTS} did not run against the candidate base in this job because it exited without a verdict (see the step log).`,
     ]);
     assert.doesNotMatch(res.stdout, /::error/);
     assert.equal(res.summary, `Pre-flight: 6 gate(s) green (skipped: ${GENERATED_ARTIFACTS})\n`);

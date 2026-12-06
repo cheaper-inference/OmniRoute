@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -18,6 +19,7 @@ const noArgs = ["node", "script"];
 const PR_ENV = { GITHUB_EVENT_NAME: "pull_request", GITHUB_HEAD_REF: "feat/x" };
 const HERO = "docs/diagrams/readme-hero.svg";
 const BUDGET = "docs/diagrams/free-tier-budget.svg";
+const E2E_TIMINGS = "config/quality/e2e-timings.json";
 
 // Two fake artifacts: the hero matches its generator, the budget card is stale.
 const fakeChecks = () => {
@@ -191,6 +193,72 @@ test("missingE2eTimings lists the specs without an entry", () => {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+async function runWithE2eTimingChange(t: TestContext, addedSpec?: string) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gen-artifacts-timing-change-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, {
+      cwd: dir,
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_AUTHOR_NAME: "test",
+        GIT_AUTHOR_EMAIL: "test@example.invalid",
+        GIT_COMMITTER_NAME: "test",
+        GIT_COMMITTER_EMAIL: "test@example.invalid",
+      },
+    }).trim();
+  function commit(message: string, parent?: string) {
+    git("add", "--", ".");
+    const parents = parent ? ["-p", parent] : [];
+    const sha = git("commit-tree", git("write-tree"), "-m", message, ...parents);
+    git("update-ref", "HEAD", sha);
+    return sha;
+  }
+
+  git("init", "-q");
+  fs.mkdirSync(path.join(dir, "config", "quality"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "tests", "e2e"), { recursive: true });
+  for (const spec of ["a.spec.ts", "timed.spec.ts"]) {
+    fs.writeFileSync(path.join(dir, "tests", "e2e", spec), "");
+  }
+  fs.writeFileSync(path.join(dir, E2E_TIMINGS), JSON.stringify({ "timed.spec.ts": 1 }));
+  const base = commit("base");
+
+  if (addedSpec) {
+    fs.writeFileSync(path.join(dir, "tests", "e2e", addedSpec), "");
+  }
+  fs.writeFileSync(path.join(dir, E2E_TIMINGS), JSON.stringify({ "timed.spec.ts": 2 }));
+  commit("head", base);
+
+  const { lines, log } = capture();
+  const result = await runGeneratedArtifactChecks({
+    checks: await defaultGeneratedArtifactChecks(dir),
+    argv: [...noArgs, "--mode=pr", `--pinned-base=${base}`],
+    env: { CI: "true" },
+    cwd: dir,
+    log,
+  });
+  return { result, output: lines.join("\n") };
+}
+
+test("an e2e spec already missing on the base is not this change's failure", async (t) => {
+  const { result, output } = await runWithE2eTimingChange(t);
+  assert.deepEqual(result.judged, [E2E_TIMINGS]);
+  assert.deepEqual(result.failed, []);
+  assert.match(output, /^\[generated-artifacts\] OK /m);
+});
+
+test("an e2e spec the change adds without timings still fails", async (t) => {
+  const { result, output } = await runWithE2eTimingChange(t, "b.spec.ts");
+  assert.deepEqual(result.failed, [E2E_TIMINGS]);
+  assert.match(output, /misses 1 spec\(s\): b\.spec\.ts — run/);
+  assert.doesNotMatch(output, /a\.spec\.ts/);
+  assert.match(output, /^\[generated-artifacts\] FAIL /m);
 });
 
 test("the default checks cover every README diagram plus the e2e timings seed", async () => {

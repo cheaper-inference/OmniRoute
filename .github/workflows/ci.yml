@@ -1244,15 +1244,17 @@ jobs:
               echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be measured."
               skipped+=("$g")
             elif [ "$rc" -ne 0 ] && [ "$g" = "check:generated-artifacts" ] && ! grep -q '^\[generated-artifacts\] FAIL ' "$log"; then
-              echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be read."
+              echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because it exited without a verdict (see the step log)."
               skipped+=("$g")
             elif [ "$rc" -ne 0 ]; then
               failed+=("$g")
-              # The first path in the gate's output that is a file of this checkout.
               file=""
-              while IFS= read -r candidate; do
-                if [ -f "$candidate" ]; then file="$candidate"; break; fi
-              done < <(grep -oE '[A-Za-z0-9_./@-]+[.](ts|tsx|mts|mjs|cjs|js|json|md|sql|yml|yaml)' "$log" | head -n 50)
+              # Generated artifacts already get per-file annotations from their gate.
+              if [ "$g" != "check:generated-artifacts" ]; then
+                while IFS= read -r candidate; do
+                  if [ -f "$candidate" ]; then file="$candidate"; break; fi
+                done < <(grep -oE '[A-Za-z0-9_./@-]+[.](ts|tsx|mts|mjs|cjs|js|json|md|sql|yml|yaml)' "$log" | head -n 50)
+              fi
               # A gate's output need not carry any of these words (check:migration-numbering prints
               # "✗ prefixo de versão duplicado 241"): the assignments must not end the step under
               # GitHub's `bash -e -o pipefail`, hence `|| true`, and the last line stands in.

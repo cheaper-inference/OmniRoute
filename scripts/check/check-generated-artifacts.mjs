@@ -19,6 +19,7 @@
 //   pr      — only the artifacts the change itself edits are judged: an edited generated file
 //             must still be exactly the generator output, so a hand edit or a stale
 //             regeneration fails; drift the base accumulated since the last refresh is skipped.
+//             For timings, only specs newly missing an entry since the base fail.
 //             No resolvable diff base → every artifact is judged (fail-closed). With
 //             --pinned-base, the gate compares trees directly and errors if the base is missing.
 //
@@ -28,6 +29,7 @@
 //
 // Exit codes: 0 = every judged artifact matches (or none judged), 1 = at least one differs.
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,21 +44,43 @@ const E2E_DIR = "tests/e2e";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
+function specsWithoutTimings(files, timings) {
+  return files.filter((file) => file.endsWith(".spec.ts") && !(file in timings)).sort();
+}
+
 /** Specs under tests/e2e/ without an entry in config/quality/e2e-timings.json, sorted. */
 export function missingE2eTimings(root = ROOT) {
   const timings = JSON.parse(fs.readFileSync(path.join(root, E2E_TIMINGS), "utf8"));
-  return fs
-    .readdirSync(path.join(root, E2E_DIR))
-    .filter((f) => f.endsWith(".spec.ts"))
-    .filter((f) => !(f in timings))
-    .sort();
+  return specsWithoutTimings(fs.readdirSync(path.join(root, E2E_DIR)), timings);
 }
+
+function missingE2eTimingsAtBase(root, baseSha) {
+  /** @type {import("node:child_process").ExecFileSyncOptionsWithStringEncoding} */
+  const options = { cwd: root, encoding: "utf8", stdio: "pipe" };
+  try {
+    const timings = JSON.parse(execFileSync("git", ["show", `${baseSha}:${E2E_TIMINGS}`], options));
+    const files = execFileSync(
+      "git",
+      ["ls-tree", "--name-only", "-z", baseSha, "--", `${E2E_DIR}/`],
+      options
+    );
+    return specsWithoutTimings(
+      files.split("\0").map((file) => path.posix.basename(file)),
+      timings
+    );
+  } catch {
+    // An unreadable baseline leaves the strict check in effect.
+    return null;
+  }
+}
+
+/** @typedef {{ path: string, verify: (context?: { baseSha: string | null }) => Promise<string | null> }} GeneratedArtifactCheck */
 
 /**
  * The checks this gate runs, in README order then the timings seed. Each `verify` resolves to
  * null when the committed file is current, or to a one-line reason when it is not.
  * @param {string} [root]
- * @returns {Promise<Array<{ path: string, verify: () => Promise<string | null> }>>}
+ * @returns {Promise<GeneratedArtifactCheck[]>}
  */
 export async function defaultGeneratedArtifactChecks(root = ROOT) {
   const { README_DIAGRAMS } = await import("../docs/gen-readme-diagrams.mjs");
@@ -72,8 +96,12 @@ export async function defaultGeneratedArtifactChecks(root = ROOT) {
   }));
   const timings = {
     path: E2E_TIMINGS,
-    verify: async () => {
-      const missing = missingE2eTimings(root);
+    verify: async ({ baseSha } = { baseSha: null }) => {
+      let missing = missingE2eTimings(root);
+      if (baseSha && missing.length > 0) {
+        const inherited = new Set(missingE2eTimingsAtBase(root, baseSha) ?? []);
+        missing = missing.filter((spec) => !inherited.has(spec));
+      }
       return missing.length === 0
         ? null
         : `${E2E_TIMINGS} misses ${missing.length} spec(s): ${missing.join(", ")} — run \`node scripts/quality/balance-e2e-shards.mjs --sync\``;
@@ -84,7 +112,7 @@ export async function defaultGeneratedArtifactChecks(root = ROOT) {
 
 /**
  * @param {object} opts
- * @param {Array<{ path: string, verify: () => Promise<string | null> }>} opts.checks
+ * @param {GeneratedArtifactCheck[]} opts.checks
  * @param {string[]} [opts.argv]
  * @param {Record<string, string | undefined>} [opts.env]
  * @param {string} [opts.cwd]
@@ -140,7 +168,7 @@ export async function runGeneratedArtifactChecks({
   const failed = [];
   for (const check of checks) {
     if (!scope.strict.includes(check.path)) continue;
-    const problem = await check.verify();
+    const problem = await check.verify({ baseSha: scope.baseSha });
     if (problem) {
       failed.push(check.path);
       log(`${GENERATED_ARTIFACT_TAG} ✗ ${problem}`);

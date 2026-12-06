@@ -58,7 +58,8 @@ export function prModeSkipLine(tag, reason, what) {
  * @param {"skip" | "strict"} [opts.onUnresolved] pr mode with no diff base: skip every artifact
  *   (default) or judge every artifact (fail-closed)
  * @returns {{ info: ReturnType<typeof resolveGateModeInfo>, strict: string[], skipped: string[],
- *             reason: null | "pr-mode" | "base-unresolved", changed: string[] | null }}
+ *             reason: null | "pr-mode" | "base-unresolved", changed: string[] | null,
+ *             baseSha: string | null }}
  */
 export function resolveDerivedScope({
   artifacts,
@@ -71,9 +72,17 @@ export function resolveDerivedScope({
 } = {}) {
   const info = resolveGateModeInfo({ argv, env });
   if (info.mode === "release") {
-    return { info, strict: [...artifacts], skipped: [], reason: null, changed: null };
+    return {
+      info,
+      strict: [...artifacts],
+      skipped: [],
+      reason: null,
+      changed: null,
+      baseSha: null,
+    };
   }
   let changed = changedFiles;
+  let baseSha = null;
   if (!changed) {
     const base = resolvePrDiffBase({ env, cwd, pinnedBase });
     if (!base) {
@@ -84,13 +93,15 @@ export function resolveDerivedScope({
         skipped: closed ? [] : [...artifacts],
         reason: "base-unresolved",
         changed: null,
+        baseSha: null,
       };
     }
-    changed = listChangedFiles(base.sha, { cwd, includeWorktree: !env.CI });
+    baseSha = base.sha;
+    changed = listChangedFiles(baseSha, { cwd, includeWorktree: !env.CI });
   }
   const strict = artifacts.filter((artifact) => pathTouches(changed, artifact));
   const skipped = artifacts.filter((artifact) => !strict.includes(artifact));
-  return { info, strict, skipped, reason: "pr-mode", changed };
+  return { info, strict, skipped, reason: "pr-mode", changed, baseSha };
 }
 
 /**
