@@ -338,3 +338,93 @@ test("effective: unknown key 404 and otherLimits reported", async () => {
   assert.deepEqual(eff.otherLimits, ["key_usage_limit"]);
   assert.equal(eff.exempt, false);
 });
+
+test("people: expiring and override filters consider every live override of a key", async () => {
+  addKey("x");
+  addKey("y");
+  const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+  const later = new Date(Date.now() + 30 * 86_400_000).toISOString();
+  // Insert the non-expiring row first so it is the first scan result.
+  rules.upsertBudgetRule(
+    { scopeType: "key", scopeId: "x", kind: "per_member", period: "total", amountUsd: 50 },
+    null
+  );
+  rules.upsertBudgetRule(
+    {
+      scopeType: "key",
+      scopeId: "x",
+      kind: "per_member",
+      period: "daily",
+      amountUsd: 5,
+      endsAt: soon,
+    },
+    null
+  );
+  rules.upsertBudgetRule(
+    {
+      scopeType: "key",
+      scopeId: "y",
+      kind: "per_member",
+      period: "daily",
+      amountUsd: 5,
+      endsAt: later,
+    },
+    null
+  );
+  const expiring = await json(
+    await peopleRoute.GET(await req("/api/budget-rules/people?status=expiring"))
+  );
+  const rows = expiring.rows as Array<Json>;
+  assert.deepEqual(
+    rows.map((r) => r.keyId),
+    ["x"]
+  );
+  assert.equal((rows[0].override as Json).period, "daily");
+  const overridden = await json(
+    await peopleRoute.GET(await req("/api/budget-rules/people?status=override"))
+  );
+  assert.equal(overridden.total, 2);
+});
+
+test("overrides: exempt stores null/total and zero blocks", async () => {
+  addKey("k1");
+  addKey("k2");
+  const ex = await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["k1"],
+      op: "exempt",
+      period: "daily",
+    })
+  );
+  assert.equal(ex.status, 200);
+  const stored = db()
+    .prepare("SELECT period, amount_usd FROM budget_rules WHERE scope_id = 'k1'")
+    .all() as Array<{ period: string; amount_usd: number | null }>;
+  assert.deepEqual(stored, [{ period: "total", amount_usd: null }]);
+  const eff = await json(
+    await effectiveRoute.GET(await req("/api/budget-rules/effective/k1"), {
+      params: Promise.resolve({ keyId: "k1" }),
+    })
+  );
+  assert.equal(eff.exempt, true);
+  assert.deepEqual(eff.allowances, []);
+
+  await overridesRoute.POST(
+    await req("/api/budget-rules/overrides", "POST", {
+      keyIds: ["k2"],
+      op: "set",
+      amountUsd: 0,
+      period: "daily",
+    })
+  );
+  const blocked = await json(
+    await peopleRoute.GET(await req("/api/budget-rules/people?status=blocked"))
+  );
+  assert.deepEqual(
+    (blocked.rows as Array<Json>).map((r) => r.keyId),
+    ["k2"]
+  );
+  const people = await json(await peopleRoute.GET(await req("/api/budget-rules/people")));
+  const k1 = (people.rows as Array<Json>).find((r) => r.keyId === "k1");
+  assert.equal(k1?.status, "exempt");
+});

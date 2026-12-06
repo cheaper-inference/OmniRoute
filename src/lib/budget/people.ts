@@ -32,6 +32,13 @@ function ratio(spent: number, amount: number): number {
   return spent / amount;
 }
 
+/** Deterministic display row: earliest endsAt first, rows without endsAt last, then by id. */
+function pickDisplayOverride(list: BudgetRule[]): BudgetRule | null {
+  if (list.length === 0) return null;
+  const end = (r: BudgetRule) => (r.endsAt === null ? Infinity : new Date(r.endsAt).getTime());
+  return [...list].sort((a, b) => end(a) - end(b) || a.id.localeCompare(b.id))[0];
+}
+
 export function listPeople(
   q: { search?: string; status: PeopleFilter; page: number; pageSize: number },
   deps: { now?: () => number; store?: BudgetCounterStore } = {}
@@ -44,9 +51,13 @@ export function listPeople(
     nowMs
   );
 
-  const evaluated: PersonRow[] = keys.map((k) => {
+  const evaluated: Array<{ row: PersonRow; expiring: boolean }> = keys.map((k) => {
     const plan = resolveBudgetPlan(k.keyId, nowMs);
-    const override = overrides.get(k.keyId)?.[0] ?? null;
+    const all = overrides.get(k.keyId) ?? [];
+    const override = pickDisplayOverride(all);
+    const expiring = all.some(
+      (o) => o.endsAt !== null && new Date(o.endsAt).getTime() - nowMs <= EXPIRING_MS
+    );
     let status: PersonStatus = plan.exempt ? "exempt" : "ok";
     let allowance: PersonRow["allowance"] = null;
     let worst = -1;
@@ -77,26 +88,25 @@ export function listPeople(
       if (worst >= 1 || poolBlocked) status = "blocked";
       else if (worst >= NEAR_RATIO) status = "near";
     }
-    return { ...k, override, allowance, status };
+    return { row: { ...k, override, allowance, status }, expiring };
   });
 
-  const filtered = evaluated.filter((row) => {
-    switch (q.status) {
-      case "override":
-        return row.override !== null;
-      case "expiring":
-        return (
-          row.override?.endsAt != null &&
-          new Date(row.override.endsAt).getTime() - nowMs <= EXPIRING_MS
-        );
-      case "near":
-        return row.status === "near";
-      case "blocked":
-        return row.status === "blocked";
-      default:
-        return true;
-    }
-  });
+  const filtered = evaluated
+    .filter(({ row, expiring }) => {
+      switch (q.status) {
+        case "override":
+          return row.override !== null;
+        case "expiring":
+          return expiring;
+        case "near":
+          return row.status === "near";
+        case "blocked":
+          return row.status === "blocked";
+        default:
+          return true;
+      }
+    })
+    .map(({ row }) => row);
 
   const start = (q.page - 1) * q.pageSize;
   return { rows: filtered.slice(start, start + q.pageSize), total: filtered.length };
