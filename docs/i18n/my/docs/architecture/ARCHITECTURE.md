@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **ဘာသာစကားများ:** 🇺🇸 [အင်္ဂလိပ်](./ARCHITECTURE.md) | 🇪🇹 [အမ်ဟာရစ်](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [အာရဗီ](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [အဇာဘိုင်ဂျန်](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [ဘူဂေးရီးယား](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [ဘင်္ဂါလီ](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [ဘော့စနီးယား](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [ချက်](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [ဒိန်းမတ်](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [ဂျာမန်](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ဂရိ](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [စပိန်](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [အက်စ်တိုးနီးယား](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [ပါရှန်](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ဖင်လန်](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [ပြင်သစ်](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [အိုင်ယာလန်](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ဂူဂျာရတ်](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ဟာဦစာ](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [ဟီဘရူး](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ဟင်ဒီ](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ခရိုအေးရှား](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [ဟန်ဂေရီ](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [အာမေးနီးယား](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [အင်ဒိုနီးရှား](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [အစ်ဂဘို](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [အီတလီ](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ဂျပန်](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ဂျော်ဂျီယာ](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ခမာ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ကန်နာဒါ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [ကိုရီးယား](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [လစ်သူဝေးနီးယား](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [လတ်ဗီးယား](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [မလေယာလမ်](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [မာရသီ](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [မလေး](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [မော်လ်တီ](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [နီပေါ](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ဒတ်ခ်ျ](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [နော်ဝေ](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [အိုဒီယာ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ပန်ဂျာဘီ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ဖိလစ်ပိုင်](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [ပိုလန်](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [ပေါ်တူဂီ (ပေါ်တူဂီ)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [ပေါ်တူဂီ (ဘရာဇီး)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [ရိုမေးနီးယား](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [ရုရှား](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [ဆင်ဟာလ](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [စလိုဗက်](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [စလိုဗေးနီးယား](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [ဆားဗီးယား](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [ဆွီဒင်](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [ဆွာဟီလီ](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [တမီးလ်](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [တီလူဂူ](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ထိုင်း](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [တူရကီ](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [ယူကရိန်း](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [အူရဒူ](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [ဥဇဘက်](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [ဗီယက်နမ်](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ယိုရူဘာ](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [တရုတ် (ရိုးရှင်း)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [တရုတ် (ရိုးရာ)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_နောက်ဆုံးအပ်ဒိတ်လုပ်ထားသည့်ရက်: 2026-06-28_
+## အနှစ်ချုပ်
 
-## စီမံကိန်း၏အဓိကအချက်အလက်များ
+OmniRoute သည် Next.js ပေါ်တွင် တည်ဆောက်ထားသော local AI routing gateway နှင့် dashboard ဖြစ်သည်။  
+၎င်းသည် OpenAI-compatible endpoint တစ်ခု (`/v1/*`) ကို ပံ့ပိုးပေးပြီး ဘာသာပြန်ခြင်း၊ fallback၊ token refresh နှင့် အသုံးပြုမှုခြေရာခံခြင်းတို့ဖြင့် upstream provider အများအပြားအကြား traffic ကို လမ်းကြောင်းချမှတ်ပေးသည်။
 
-OmniRoute သည် Next.js ပေါ်တွင် တည်ဆောက်ထားသော ဒေသဆိုင်ရာ AI လမ်းကြောင်းနှင့် ဒက်ရှ်ဘုတ်တစ်ခုဖြစ်သည်။ ၎င်းသည် OpenAI-သဟဇာတရှိသော အဆုံးမှတ် (`/v1/*`) တစ်ခုတည်းကို ပံ့ပိုးပေးပြီး ဘာသာပြန်ခြင်း၊ တုံ့ပြန်ခြင်း၊ တိုကင်အသစ်ပြန်လည်ဆန်းသစ်ခြင်းနှင့် အသုံးပြုမှုခြေရာခံခြင်းတို့ဖြင့် ရေစီးကြောင်းဝန်ဆောင်မှုပေးသူအများအပြားကို လမ်းကြောင်းပေးသည်။
+အဓိကလုပ်ဆောင်ချက်များ-
 
-ပင်မစွမ်းရည်များ-
+- CLI/tools များအတွက် OpenAI-compatible API surface (412 providers, 159 executor modules)
+- Provider format များအကြား request/response ဘာသာပြန်ခြင်း
+- Model combo fallback (model အစဉ်လိုက် အများအပြား)
+- ဖွဲ့စည်းတည်ဆောက်ထားသော combo အဆင့်များ (`provider + model + connection`) နှင့် `compositeTiers` အပေါ် မူတည်သည့် runtime အစီအစဉ်ချခြင်း
+- Account အဆင့် fallback (provider တစ်ခုလျှင် account အများအပြား)
+- Main chat လမ်းကြောင်းတွင် quota preflight နှင့် quota-aware P2C account ရွေးချယ်ခြင်း
+- OAuth + API-key provider connection စီမံခန့်ခွဲမှု (27 OAuth provider modules)
+- `/v1/embeddings` မှတစ်ဆင့် embedding ထုတ်လုပ်ခြင်း (18 providers)
+- `/v1/images/generations` မှတစ်ဆင့် image ထုတ်လုပ်ခြင်း (10+ providers, 20+ models)
+- `/v1/audio/transcriptions` မှတစ်ဆင့် audio transcription ပြုလုပ်ခြင်း (18 providers)
+- `/v1/audio/speech` မှတစ်ဆင့် text-to-speech ပြုလုပ်ခြင်း (24 built-in providers)
+- `/v1/videos/generations` မှတစ်ဆင့် video ထုတ်လုပ်ခြင်း (ComfyUI + SD WebUI)
+- `/v1/music/generations` မှတစ်ဆင့် music ထုတ်လုပ်ခြင်း (ComfyUI)
+- `/v1/search` မှတစ်ဆင့် web search ပြုလုပ်ခြင်း (20 providers)
+- `/v1/moderations` မှတစ်ဆင့် moderation ပြုလုပ်ခြင်း
+- `/v1/rerank` မှတစ်ဆင့် reranking ပြုလုပ်ခြင်း
+- Reasoning model များအတွက် Think tag parsing (`<think>...</think>`)
+- တင်းကျပ်သော OpenAI SDK compatibility အတွက် response sanitization
+- Provider အမျိုးမျိုးနှင့် compatibility ရရှိစေရန် role normalization (developer→system, system→user)
+- Structured output conversion (json_schema → Gemini responseSchema)
+- Provider များ၊ keys များ၊ aliases များ၊ combos များ၊ settings များနှင့် pricing များအတွက် local persistence (122 DB modules)
+- အသုံးပြုမှု/ကုန်ကျစရိတ် ခြေရာခံခြင်းနှင့် request logging
+- Device/state အများအပြားအကြား sync ပြုလုပ်ရန် optional cloud sync
+- API access control အတွက် IP allowlist/blocklist
+- Thinking budget စီမံခန့်ခွဲမှု (passthrough/auto/custom/adaptive)
+- Global system prompt ထည့်သွင်းခြင်း
+- Session ခြေရာခံခြင်းနှင့် fingerprinting
+- Provider-specific profile များဖြင့် account တစ်ခုချင်းစီအတွက် အဆင့်မြှင့်ထားသော rate limiting
+- Provider resilience အတွက် circuit breaker pattern
+- Mutex locking ဖြင့် anti-thundering herd ကာကွယ်မှု
+- Signature အပေါ်အခြေခံသော request deduplication cache
+- Domain layer: cost rules၊ fallback policy၊ lockout policy
+- Context Relay: account rotation ဆက်လက်တည်ငြိမ်စေရန် session handoff အနှစ်ချုပ်များ
+- Domain state persistence (fallbacks၊ budgets၊ lockouts၊ circuit breakers များအတွက် SQLite write-through cache)
+- ဗဟိုပြု request evaluation အတွက် policy engine (lockout → budget → fallback)
+- p50/p95/p99 latency aggregation ပါဝင်သော request telemetry
+- `combo_execution_key` / `combo_step_id` မှတစ်ဆင့် combo target telemetry နှင့် ယခင် combo target health
+- End-to-end tracing အတွက် Correlation ID (X-Request-Id)
+- API key တစ်ခုချင်းစီအလိုက် opt-out ပြုလုပ်နိုင်သော compliance audit logging
+- LLM quality assurance အတွက် eval framework
+- Provider circuit breaker status ကို real-time ပြသသော health dashboard
+- Transport 3 မျိုး (stdio/SSE/Streamable HTTP) ပါဝင်သော MCP Server (110 tools)
+- Skills နှင့် task lifecycle ပါဝင်သော A2A Server (JSON-RPC 2.0 + SSE)
+- Memory system (extraction, injection, retrieval, summarization)
+- Skills system (registry, executor, sandbox, built-in skills)
+- Certificate management နှင့် DNS handling ပါဝင်သော MITM proxy
+- Prompt injection guard middleware
+- Caveman၊ RTK၊ stacked pipelines၊ compression combos၊ language packs နှင့် analytics ပါဝင်သော prompt compression pipeline
+- ACP (Agent Communication Protocol) registry
+- Modular OAuth providers (`src/lib/oauth/providers/` အောက်ရှိ individual modules 22 ခု)
+- Uninstall/full-uninstall scripts
+- OAuth environment ပြုပြင်ခြင်း action
+- OpenAI-compatible WS clients များအတွက် WebSocket bridge (`/v1/ws`)
+- Sync token စီမံခန့်ခွဲမှု (issue/revoke၊ ETag-versioned config bundle download)
+- GLM Thinking (`glmt`) first-class provider preset
+- Hybrid token counting (provider-side `/messages/count_tokens` နှင့် estimation fallback)
+- Model alias auto-seeding (စတင်ချိန်တွင် cross-proxy dialect normalization 30+ ခု)
+- SSRF guard၊ private URL blocking နှင့် configure ပြုလုပ်နိုင်သော retry ပါဝင်သည့် safe outbound fetch
+- Configure ပြုလုပ်နိုင်သော `requestRetry` နှင့် `maxRetryIntervalSec` ပါဝင်သည့် cooldown-aware chat retries
+- Startup တွင် Zod ဖြင့် runtime environment validation
+- Pagination၊ provider CRUD events နှင့် SSRF-blocked validation logging ပါဝင်သော compliance audit v2
 
-- CLI/tools အတွက် OpenAI-သဟဇာတဖြစ်သော API မျက်နှာပြင် (403 ဝန်ဆောင်မှုပေးသူ၊ 159 executor modules)
-- ပံ့ပိုးသူဖော်မတ်များမှတဆင့်Request/response ဘာသာပြန်ဆိုချက်
-- မော်ဒယ်ပေါင်းစည်းမှု နောက်ပြန်ဆုတ်ခြင်း (မော်ဒယ်လ်အစုံ)
-- `compositeTiers` ဖြင့် runtime အစီအစဉ်ဖြင့် ဖွဲ့စည်းထားသော ပေါင်းစပ်အဆင့်များ (`provider + model + connection`)
-- အကောင့်အဆင့် လှည့်ပြန်ခြင်း (ပံ့ပိုးသူ တစ်ဦးလျှင် အကောင့်များစွာ)
-- ပင်မချတ်လမ်းကြောင်းရှိ Quota preflight နှင့် quota-aware P2C အကောင့်ရွေးချယ်ခြင်း။
-- OAuth + API-သော့ပံ့ပိုးပေးသူချိတ်ဆက်မှုစီမံခန့်ခွဲမှု (27 OAuth ပံ့ပိုးပေးသူ modules)
-- `/v1/embeddings` (ဝန်ဆောင်မှုပေးသူ 18 ခု) မှတစ်ဆင့် မျိုးဆက်ကို မြှုပ်နှံထားသည်
-- `/v1/images/generations` မှတစ်ဆင့် ပုံထုတ်လုပ်ခြင်း (10 + ပံ့ပိုးပေးသူများ၊ 20 + မော်ဒယ်များ)
-- `/v1/audio/transcriptions` (ဝန်ဆောင်မှုပေးသူ 18 ဦး) မှတစ်ဆင့် အသံမှတ်တမ်းယူခြင်း
-- `/v1/audio/speech` (24 built-in ပံ့ပိုးပေးသူများ) မှတဆင့် စာသားမှစကားပြောခြင်း
-- `/v1/videos/generations` မှတဆင့်ဗီဒီယိုမျိုးဆက် (ComfyUI + SD WebUI)
-- `/v1/music/generations` (ComfyUI) မှတဆင့်ဂီတမျိုးဆက်
-- `/v1/search` (ပံ့ပိုးပေးသူ 20) မှတစ်ဆင့် ဝဘ်ရှာဖွေမှု
-- `/v1/moderations` မှတစ်ဆင့် ထိန်းညှိမှုများ
-- `/v1/rerank` မှတစ်ဆင့် အဆင့်သတ်မှတ်ခြင်း
-- ကျိုးကြောင်းဆင်ခြင်ခြင်းပုံစံများအတွက် tag parsing (`<think>...</think>`) ကိုစဉ်းစားပါ။
-- တင်းကျပ်သော OpenAI SDK လိုက်ဖက်ညီမှုအတွက် တုံ့ပြန်မှုသန့်ရှင်းရေး
-- ဝန်ဆောင်မှုပေးသူအချင်းချင်း လိုက်ဖက်ညီမှုအတွက် အခန်းကဏ္ဍပုံမှန်ဖြစ်စေခြင်း (ဆော့ဖ်ဝဲအင်ဂျင်နီယာ→ စနစ်၊ စနစ်→ အသုံးပြုသူ)
-- ဖွဲ့စည်းတည်ဆောက်ထားသော အထွက်နှုန်းပြောင်းလဲခြင်း (json_schema → Gemini responseSchema)
-- ဝန်ဆောင်မှုပေးသူများ၊ သော့များ၊ နာမည်တူများ၊ ပေါင်းစပ်မှုများ၊ ဆက်တင်များ၊ ဈေးနှုန်းများ (122 DB modules)
-- Usage/cost ခြေရာခံခြင်းနှင့် သစ်ခုတ်ခြင်းတောင်းဆိုခြင်း။
-- multi-device/state ထပ်တူပြုခြင်းအတွက် ရွေးချယ်နိုင်သော cloud ထပ်တူပြုခြင်း။
-- API ဝင်ရောက်ထိန်းချုပ်မှုအတွက်IP allowlist/blocklist
-- တွေးခေါ်ဘတ်ဂျက်စီမံခန့်ခွဲမှု (passthrough/auto/custom/adaptive)
-- ကမ္ဘာလုံးဆိုင်ရာစနစ်မျာ ထိုးဆေး
-- ဆက်ရှင်ခြေရာခံခြင်းနှင့် လက်ဗွေနှိပ်ခြင်း။
-- ဝန်ဆောင်မှုပေးသူ သီးသန့်ပရိုဖိုင်များဖြင့် အကောင့်တစ်ခုချင်းတိုးနှုန်း ကန့်သတ်ချက်
-- ပံ့ပိုးပေးသူ ခံနိုင်ရည်ရှိမှုအတွက် circuit breaker ပုံစံ
-- mutex လော့ခ်ချခြင်းဖြင့် မိုးခြိမ်းသံဆန့်ကျင်သော နွားများကို အကာအကွယ်ပေးသည်။
-- လက်မှတ်အခြေခံ တောင်းဆိုချက် ထုတ်ယူမှု ကက်ရှ်
-- ဒိုမိန်းအလွှာ- ကုန်ကျစရိတ်စည်းမျဉ်းများ၊ နောက်ပြန်ဆွဲမူဝါဒ၊ လော့ခ်ချမှုမူဝါဒ
-- Context Relay- အကောင့်လည်ပတ်မှုအဆက်မပြတ်အတွက် ဆက်ရှင်လက်လွှဲမှု အနှစ်ချုပ်
-- Domain state မြဲမြံမှု (နောက်ပြန်ဆုတ်မှုများအတွက်SQLite ကက်ရှ်မှတဆင့် စာရေးခြင်း၊ ဘတ်ဂျက်များ၊ လော့ခ်ချမှုများ၊ circuit breakers)
-- ဗဟိုမှတောင်းဆိုမှုအကဲဖြတ်ခြင်းအတွက် မူဝါဒအင်ဂျင် ( → ဘတ်ဂျက် → ဆုတ်ယုတ်မှု)
-- p50/p95/p99 latency စုစည်းမှုဖြင့် telemetry ကို တောင်းဆိုပါ။
-- ပေါင်းစပ်ပစ်မှတ် telemetry နှင့် `combo_execution_key` / `combo_step_id` မှတဆင့် သမိုင်းဝင် ပေါင်းစပ်ပစ်မှတ် ကျန်းမာရေး
-- အဆုံးမှအဆုံး ခြေရာခံခြင်းအတွက် ဆက်စပ် ID (X-Request-Id)
-- API သော့တစ်ခုလျှင် ဖယ်ထုတ်ခြင်းဖြင့် လိုက်နာမှု စာရင်းစစ်မှတ်တမ်း
-- LLM အရည်အသွေးအာမခံမှုအတွက် Eval မူဘောင်
-- အချိန်နှင့်တစ်ပြေးညီ ပံ့ပိုးပေးသူ circuit breaker အနေအထားပါရှိသော ကျန်းမာရေး ဒက်ရှ်ဘုတ်
-- ပို့ဆောင်မှု 3 ခု (stdio/SSE/Streamable HTTP) ပါသောMCP ဆာဗာ (ကိရိယာ 110)
-- ကျွမ်းကျင်မှုနှင့် အလုပ်သက်တမ်းစက်ဝန်းပါရှိသောA2A ဆာဗာ (JSON-RPC 2.0 + SSE)
-- မှတ်ဉာဏ်စနစ် (ထုတ်ယူခြင်း၊ ဆေးထိုးခြင်း၊ ပြန်လည်ထုတ်ယူခြင်း၊ အကျဉ်းချုပ်)
-- ကျွမ်းကျင်မှုစနစ် (registry၊ executor၊ sandbox၊ built-in ကျွမ်းကျင်မှုများ)
-- လက်မှတ်စီမံခန့်ခွဲမှုနှင့် DNS ကိုင်တွယ်မှုနှင့်အတူMITM proxy
-- Injection guard Middleware ကို အချက်ပြပါ။
-- Caveman၊ RTK၊ စုထားသောပိုက်လိုင်းများ၊ compression combos၊ language packs နှင့် ခွဲခြမ်းစိတ်ဖြာချက်များဖြင့် အချက်ပြခြင်း
-- ACP (Agent Communication Protocol) မှတ်ပုံတင်ခြင်း
-- Modular OAuth ပံ့ပိုးပေးသူများ ( `src/lib/oauth/providers/` အောက်တွင် တစ်ဦးချင်းစီ module 22 ခု)
-- Uninstall/full-uninstall ဇာတ်ညွှန်းများ
-- OAuth ပတ်ဝန်းကျင် ပြုပြင်ခြင်း လုပ်ဆောင်ချက်
-- OpenAI-သဟဇာတ WS clients (`/v1/ws`) အတွက်WebSocket တံတား
-- စင့်ခ်လုပ်ရန် တိုကင်စီမံခန့်ခွဲမှု (issue/revoke၊ ETag-ဗားရှင်းဖြင့် ပြုပြင်ထားသော အစုအဝေးကို ဒေါင်းလုဒ်လုပ်ခြင်း)
-- GLM Thinking (`glmt`) ပထမတန်းစားပံ့ပိုးပေးသူ ကြိုတင်သတ်မှတ်မှု
-- စပ်ဟပ်တိုကင်ရေတွက်ခြင်း (ခန့်မှန်းခြေပြန်ပြောင်းနှင့်အတူ ပံ့ပိုးသူဘက်မှ `/messages/count_tokens` )
-- မော်ဒယ်အမည်များ အလိုအလျောက်မျိုးစေ့ချခြင်း (စတင်ချိန်တွင် 30 + အပြန်အလှန် ပရောက်စီ ဒေသိယစကား ပုံမှန်ပြုလုပ်ခြင်း)
-- SSRF အစောင့်၊ သီးသန့် URL ပိတ်ဆို့ခြင်း၊ နှင့် ပြင်ဆင်သတ်မှတ်နိုင်သော ထပ်စမ်းခြင်းတို့ဖြင့် ဘေးကင်းသော အပြင်သို့ ထုတ်ယူပါ။
-- Cooldown-aware chat သည် configureable `requestRetry` နှင့် `maxRetryIntervalSec` ဖြင့် ပြန်ကြိုးစားသည်။
-- စတင်ချိန်တွင် Zod ဖြင့် runtime ပတ်ဝန်းကျင် validation
-- pagination၊ ပံ့ပိုးပေးသူ CRUD ဖြစ်ရပ်များနှင့် SSRF-ပိတ်ဆို့ထားသော တရားဝင်အထောက်အထားမှတ်တမ်းနှင့်အတူ လိုက်နာမှုစာရင်းစစ် v2
+အဓိက runtime model-
 
-အဓိက runtime မော်ဒယ်-
-
-- `src/app/api/*` အောက်တွင်Next.js အက်ပ်လမ်းကြောင်းများကို ဒက်ရှ်ဘုတ် APIs နှင့် လိုက်ဖက်ညီသော APIs နှစ်ခုလုံးကို အကောင်အထည်ဖော်ပါ။
-- `src/sse/*` + `open-sse/*` ရှိ မျှဝေထားသော SSE/routing core သည် ဝန်ဆောင်မှုပေးသူကို စီမံဆောင်ရွက်ခြင်း၊ ဘာသာပြန်ဆိုခြင်း၊ တိုက်ရိုက်လွှင့်ခြင်း၊ လှည့်စားခြင်းနှင့် အသုံးပြုခြင်းကို ဆောင်ရွက်ပေးသည်
+- `src/app/api/*` အောက်ရှိ Next.js app routes များသည် dashboard APIs နှင့် compatibility APIs နှစ်မျိုးလုံးကို အကောင်အထည်ဖော်သည်
+- `src/sse/*` + `open-sse/*` ရှိ shared SSE/routing core သည် provider execution၊ translation၊ streaming၊ fallback နှင့် usage တို့ကို ကိုင်တွယ်သည်
 
 ## ကိုးကားပုံကြမ်းများ
 
@@ -502,12 +501,13 @@ Domain အခြေအနေ DB (SQLite):
 - WebSocket handshake auth: `src/lib/ws/handshake.ts` — API key သို့မဟုတ် session cookie မှတစ်ဆင့် WS upgrade requests များကို အတည်ပြုစစ်ဆေးသည်
 - Live dashboard WebSocket auth: `src/server/ws/liveServer.ts` — sidecar (port `LIVE_WS_PORT`) သည် dashboard session cookie သို့မဟုတ် management scope (`manage`/`admin`) ပါရှိသော Bearer API key ကို လက်ခံသည်။ inference-only keys များကို ငြင်းပယ်သည်။ ၎င်း၏ အတွင်းပိုင်း `POST /__omniroute_event` publisher endpoint သည် proxy-hop header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) မရှိသည့်အခါတွင်သာ loopback peers များကို လက်ခံသည်
 
-## 5) Cloud Sync
+## 5) Cloud စင့်ခ်လုပ်ခြင်း
 
-- Scheduler စတင်ပြင်ဆင်ခြင်း: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- အချိန်မှန် လုပ်ဆောင်သည့် task: `src/shared/services/cloudSyncScheduler.ts`
-- အချိန်မှန် လုပ်ဆောင်သည့် task: `src/shared/services/modelSyncScheduler.ts`
-- ထိန်းချုပ်ရေး route: `src/app/api/sync/cloud/route.ts`
+- Scheduler စတင်ခြင်း: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- အချိန်ကာလအလိုက် လုပ်ဆောင်ချက်: `src/shared/services/cloudSyncScheduler.ts`
+- အချိန်ကာလအလိုက် လုပ်ဆောင်ချက်: `src/shared/services/modelSyncScheduler.ts`
+- အချိန်ကာလအလိုက် လုပ်ဆောင်ချက် (ချိတ်ဆက်မှုတစ်ခုစီအတွက် ရွေးချယ်ဖွင့်နိုင်သည်): `src/shared/services/modelHealthCheckScheduler.ts` — ချိတ်ဆက်မှုတစ်ခု၏ မော်ဒယ်များကို စမ်းသပ်ပြီး အလုပ်မလုပ်သော မော်ဒယ်များကို အလိုအလျောက် ဖျောက်ထားကာ ၎င်းကိုယ်တိုင် ဖျောက်ထားသော မော်ဒယ်များကိုသာ ပြန်လည်ဖော်ပြသည် (`src/lib/db/modelHealthAutoHidden.ts`)
+- ထိန်းချုပ်မှု route: `src/app/api/sync/cloud/route.ts`
 
 ## တောင်းဆိုမှု အသက်တာစက်ဝန်း (`/v1/chat/completions`)
 

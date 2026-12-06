@@ -7295,7 +7295,7 @@
     "vertexCredentialLabel": "API Key או Service Account JSON",
     "vertexCredentialOptionalLabel": "אישור קודקוד (אופציונלי)",
     "vertexAdcCredentialHint": "השאר ריק כדי להשתמש באישורי ברירת המחדל של יישומים בשרת OmniRoute. אישור שסופק מקבל עדיפות.",
-    "vertexProjectIdLabel": "Google Cloud project ID",
+    "vertexProjectIdLabel": "מזהה פרויקט Google Cloud",
     "vertexProjectIdHint": "עבור ADC, השאר ריק כדי להשתמש בפרויקט המוגדר של השרת או בפרויקט שסופק על ידי Google Cloud.",
     "vertexCredentialHint": "מפתחות API משתמשים בקטלוג הפרויקטים האצור. Service Account JSON מאפשר גילוי בזמן אמת ב-Model Garden.",
     "vertexServiceAccountPlaceholder": "יש להדביק API key, ‏Service Account JSON ('{\"type\":\"service_account\",\"project_id\":\"…\",\"client_email\":\"…\",\"private_key\":\"…\"}') או OAuth access token",

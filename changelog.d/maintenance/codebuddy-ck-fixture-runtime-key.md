@@ -1,1 +1,0 @@
-- **test:** Build the fake `ck_` key in the CodeBuddy API-key test and the RFC 6455 sample `Sec-WebSocket-Key` nonce in the h2c upgrade-guard test at runtime, so the staged secret scan no longer blocks commits that merge the release tip.

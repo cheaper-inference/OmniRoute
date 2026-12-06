@@ -4,10 +4,10 @@
 
 ---
 
-Ενέργεια κατόχου. Εφαρμόστε μέσω Ρυθμίσεις → Κλάδοι → Προσθήκη κανόνα ή:
+Ενέργεια ιδιοκτήτη. Εφαρμογή μέσω Ρυθμίσεων → Branches → Προσθήκη κανόνα ή:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-Αυξάνει τη βαθμολογία Scorecard Branch-Protection από 0. Το `enforce_admins:false` διατηρεί λειτουργική την υπάρχουσα
-ροή προωθητικής συγχώνευσης· αλλάξτε το σε `true` μόλις σταθεροποιηθεί.
+Ανυψώνει το Scorecard Branch-Protection από 0. `enforce_admins:false` διατηρεί λειτουργική την υπάρχουσα ροή προς τα εμπρός συγχώνευσης. σφίξτε σε `true` μόλις σταθεροποιηθεί.
