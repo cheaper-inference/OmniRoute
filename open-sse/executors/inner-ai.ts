@@ -88,6 +88,11 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
+/** A pasted cookie line ("token=<jwt>; _ga=1; ...") carries more cookies after the token: keep the first value. */
+function cutAtCookieSeparator(value: string): string {
+  return value.split(";")[0].trim();
+}
+
 /** Parse the credential string.
  *
  * Accepted formats:
@@ -107,10 +112,13 @@ function parseCredential(rawApiKey: string): { token: string; credEmail: string 
   if (lastSpace > 0) {
     const possibleEmail = stripped.slice(lastSpace + 1).trim();
     if (possibleEmail.includes("@")) {
-      return { token: stripped.slice(0, lastSpace).trim(), credEmail: possibleEmail };
+      return {
+        token: cutAtCookieSeparator(stripped.slice(0, lastSpace)),
+        credEmail: possibleEmail,
+      };
     }
   }
-  return { token: stripped, credEmail: "" };
+  return { token: cutAtCookieSeparator(stripped), credEmail: "" };
 }
 
 function makeErrorResult(status: number, message: string, body: unknown) {
@@ -288,7 +296,7 @@ async function resolveModels(
     if (cats && cats.length > 0) {
       return cats.some((c) => String(c.unique_identifier ?? c.name ?? "").toLowerCase() === "text");
     }
-    return !nonTextPattern.test(m.llm_model);
+    return !nonTextPattern.test(m.llm_model ?? "");
   });
 
   lruSet(modelsCache, key, { models, expiresAt: Date.now() + MODELS_CACHE_TTL_MS });
@@ -313,10 +321,11 @@ async function resolveModels(
 export function findModel(models: InnerAiModel[], requestedId: string): InnerAiModel | null {
   if (models.length === 0) return null;
   const lower = requestedId.toLowerCase();
+  const named = models.filter((m) => typeof m.llm_model === "string");
   return (
-    models.find((m) => m.llm_model === requestedId) ??
-    models.find((m) => m.llm_model.toLowerCase() === lower) ??
-    models.find((m) => m.llm_model.toLowerCase().includes(lower)) ??
+    named.find((m) => m.llm_model === requestedId) ??
+    named.find((m) => m.llm_model.toLowerCase() === lower) ??
+    named.find((m) => m.llm_model.toLowerCase().includes(lower)) ??
     null
   );
 }

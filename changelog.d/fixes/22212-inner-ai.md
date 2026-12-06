@@ -1,0 +1,2 @@
+- **fix(inner-ai):** a pasted cookie line (`token=<jwt>; _ga=1; ...`) now sends only the token value as `USER-TOKEN`, and the same cut applies in the provider validation
+- **fix(inner-ai):** a model list entry without `llm_model` no longer throws "Cannot read properties of undefined (reading 'toLowerCase')" in model filtering and lookup ([#22212](https://github.com/cheaper-inference/OmniRoute/pull/22212))
