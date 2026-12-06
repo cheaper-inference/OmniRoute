@@ -711,7 +711,7 @@ test("omni-queue.yml triggers: cron, dispatch, candidate CI completion, PR label
   assert.deepEqual(on.workflow_run, {
     workflows: ["CI", "Quality Gates"],
     types: ["completed"],
-    branches: ["omni-queue/**"],
+    branches: ["omni-queue/**", "!omni-queue/*/pf*"],
   });
   // The names it listens to are the real names of the candidate workflows.
   assert.equal(loadWorkflow("ci.yml").name, "CI");
@@ -3829,15 +3829,16 @@ test("every shipped preflight.checks name is a job that runs on a preflight ref"
   }
 });
 
-test("quality.yml never starts on a preflight ref; ci.yml and the queue's wake-up do", () => {
+test("preflight CI completions never wake the queue; batch and base-check completions still do", () => {
   const ci = loadWorkflow("ci.yml");
   const quality = loadWorkflow("quality.yml");
+  const wakeup = triggers(loadWorkflow("omni-queue.yml")).workflow_run;
   assert.deepEqual(triggers(ci).push.branches, ["main", "omni-queue/**"]);
   assert.deepEqual(triggers(quality).push.branches, ["main", "omni-queue/**", "!omni-queue/*/pf*"]);
   for (const branch of [PREFLIGHT_BRANCH, PREFLIGHT_REPEAT_BRANCH]) {
     assert.equal(pushFires(ci, branch), true, branch);
     assert.equal(pushFires(quality, branch), false, branch);
-    assert.deepEqual(workflowsFiredBy(branch), ["ci.yml", "omni-queue.yml"], branch);
+    assert.deepEqual(workflowsFiredBy(branch), ["ci.yml"], branch);
   }
   // Every ref the queue pushes for a batch or a base check still starts both, also on a base
   // whose sanitized name starts with "pf": the pattern reads the segment after the base.
@@ -3850,10 +3851,12 @@ test("quality.yml never starts on a preflight ref; ci.yml and the queue's wake-u
     ]) {
       assert.equal(pushFires(ci, branch), true, branch);
       assert.equal(pushFires(quality, branch), true, branch);
+      assert.equal(branchFilterMatches(wakeup, branch), true, branch);
     }
     const preflight = candidateRef(base, preflightIdFor(7), CANDIDATE_SHA);
     assert.equal(pushFires(ci, preflight), true, preflight);
     assert.equal(pushFires(quality, preflight), false, preflight);
+    assert.equal(branchFilterMatches(wakeup, preflight), false, preflight);
   }
   assert.equal(pushFires(quality, "main"), true);
   assert.equal(pushFires(quality, "release/v3.8.54"), false);

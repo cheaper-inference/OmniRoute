@@ -62,11 +62,11 @@ on:
         description: "bless only: full 40-hex SHA of the commit that receives omni-queue/land"
         required: false
         type: string
-  # A candidate's CI finished: tick right away instead of waiting for the next cron slot.
+  # Real candidates and base checks wake the queue. Preflight verdicts wait for an ordinary tick.
   workflow_run:
     workflows: ["CI", "Quality Gates"]
     types: [completed]
-    branches: ["omni-queue/**"]
+    branches: ["omni-queue/**", "!omni-queue/*/pf*"]
   # Label changes bind/withdraw approvals (job `approval`); the listed actions wake the tick.
   # This trigger fires for EVERY pull request, and each job mints an App token: the jobs' `if:`
   # keep only the events the queue cares about (see both jobs).
