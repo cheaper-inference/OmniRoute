@@ -1,1 +1,0 @@
-- **fix(auth):** `POST /api/cli/connect` follows the dashboard sign-in policy: the management password no longer mints an access token while OIDC is the only sign-in path, or from a remote peer in passkey-only mode

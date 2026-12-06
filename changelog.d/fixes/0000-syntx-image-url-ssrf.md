@@ -1,1 +1,0 @@
-- **fix(security):** SYNTX chat `image_url` attachments are now downloaded through the shared remote-media guard (public hosts only, HTTPS on every hop, redirects re-checked, 20 MB cap) — thanks @abhisheksharma2411
