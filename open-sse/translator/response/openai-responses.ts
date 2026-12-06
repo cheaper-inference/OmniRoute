@@ -1017,6 +1017,10 @@ function sendCompleted(state, emit) {
     }
 
     const eventType = finalizeResponsesTerminalStatus(response, state.finishReason, !!upstreamErr);
+    // Carry the synthesized terminal error into stream completion accounting.
+    if (eventType === "response.failed" && !upstreamErr) {
+      state.upstreamError = normalizeUpstreamFailure({ response });
+    }
     emit(eventType, { type: eventType, response });
   }
 }

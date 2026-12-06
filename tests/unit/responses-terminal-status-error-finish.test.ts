@@ -1,9 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import type { StreamCompletePayload } from "../../open-sse/utils/streamCompletePayload.ts";
 
 const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
 const { finalizeResponsesTerminalStatus } =
   await import("../../open-sse/translator/helpers/responsesTerminalStatus.ts");
+const { resetDbInstance } = await import("../../src/lib/db/core.ts");
+
+test.after(() => resetDbInstance());
 
 const enc = new TextEncoder();
 
@@ -17,7 +21,10 @@ const chunk = (delta: Chunk, finish: string | null = null): Chunk => ({
 });
 
 // Chat Completions upstream -> Responses client, through the real stream transform.
-async function chatToResponses(frames: Array<Chunk | string>): Promise<Chunk[]> {
+async function chatToResponses(
+  frames: Array<Chunk | string>,
+  onComplete?: (payload: StreamCompletePayload) => void
+): Promise<Chunk[]> {
   const source = new ReadableStream({
     start(controller) {
       for (const frame of frames) {
@@ -35,6 +42,7 @@ async function chatToResponses(frames: Array<Chunk | string>): Promise<Chunk[]> 
         sourceFormat: "openai-responses",
         provider: "openai",
         model: "gpt-4.1",
+        onComplete,
       })
     )
   ).text();
@@ -47,12 +55,17 @@ async function chatToResponses(frames: Array<Chunk | string>): Promise<Chunk[]> 
 const TERMINALS = ["response.completed", "response.incomplete", "response.failed"];
 const terminals = (events: Chunk[]) => events.filter((e) => TERMINALS.includes(String(e.type)));
 
-test("chat finish_reason error with no error object ends in one response.failed", async () => {
-  const events = await chatToResponses([
-    chunk({ role: "assistant", content: "x" }),
-    chunk({}, "error"),
-    "[DONE]",
-  ]);
+test("chat finish_reason error emits one response.failed and records a failed call", async () => {
+  const completions: StreamCompletePayload[] = [];
+  const events = await chatToResponses(
+    [chunk({ role: "assistant", content: "Partial answer" }), chunk({}, "error"), "[DONE]"],
+    (completion) => completions.push(completion)
+  );
+  assert.ok(
+    events.some(
+      (event) => event.type === "response.output_text.delta" && event.delta === "Partial answer"
+    )
+  );
   const ends = terminals(events);
   assert.deepEqual(
     ends.map((e) => e.type),
@@ -63,6 +76,13 @@ test("chat finish_reason error with no error object ends in one response.failed"
   const error = response.error as Record<string, unknown>;
   assert.equal(typeof error.message, "string");
   assert.equal(typeof error.code, "string");
+  assert.equal(error.message, "Upstream finished with an error");
+  assert.ok(!events.some((event) => event.type === "error"));
+  assert.equal(completions.length, 1);
+  assert.equal(completions[0].status, 502);
+  assert.equal(completions[0].errorCode, "upstream_error");
+  assert.equal(completions[0].error, error.message);
+  assert.equal(completions[0].interrupted, true);
 });
 
 test("chat finish_reason stop still ends in response.completed", async () => {
