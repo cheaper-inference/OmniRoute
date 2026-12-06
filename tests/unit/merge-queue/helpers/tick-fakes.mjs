@@ -1131,7 +1131,8 @@ export function createHarness({
   const world = createWorld(gh, clock);
   world.calls = calls;
   const modules = createFakeModules(world);
-  const base = loadConfig();
+  // Scenarios that exercise preflight set their own block with matching deterministic checks.
+  const { preflight: _preflight, ...base } = loadConfig();
   // This fixture defaults to the App's voice and unsigned merge commits.
   // config.test.mjs and tick-voice.test.mjs cover the shipped settings.
   const config = {

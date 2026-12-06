@@ -288,6 +288,7 @@ test("status without a round, a chain or an abandoned candidate prints the same 
     },
   };
   const tail = [
+    "Preflight: 0 testing · 0 queued",
     "counters: landed 0 PRs / 0 batches · CI runs 0 · red batches 0 · bisections 0 · culprits 0",
   ];
   const head = [
@@ -297,9 +298,9 @@ test("status without a round, a chain or an abandoned candidate prints the same 
     "paused: no",
   ];
   const idleOut = await statusOf(t, idle);
-  assert.deepEqual(idleOut.slice(0, 6), [...head, "in flight: nothing", ...tail]);
+  assert.deepEqual(idleOut.slice(0, 7), [...head, "in flight: nothing", ...tail]);
   const busyOut = await statusOf(t, busy);
-  assert.deepEqual(busyOut.slice(0, 8), [
+  assert.deepEqual(busyOut.slice(0, 9), [
     ...head,
     `in flight: batch b3 · stage testing · candidate ${short(cand)} · base ${short(sha("base"))} ` +
       "· started 2026-11-13 11:00Z · retries 0",
@@ -363,16 +364,21 @@ test("dashboard lists the chain above the candidate in flight and the abandoned 
     ],
   };
   const withGone = inFlightSection(dashboardOf(gone));
-  assert.equal(withGone.at(-2), "**Abandoned**, runs cancelled by a later tick (1):");
+  assert.equal(withGone.at(-4), "**Abandoned**, runs cancelled by a later tick (1):");
   assert.match(
-    withGone.at(-1),
+    withGone.at(-3),
     /^- `b9` \[`[0-9a-f]{12}`\]\(.+\): round decided at prefix 2 &lt;b&gt;$/
   );
+  assert.deepEqual(withGone.slice(-2), ["", "Preflight: 0 testing · 0 queued"]);
 });
 
 test("dashboard without a round, a chain or an abandoned candidate keeps the In flight section as is", async () => {
   const idle = { ...initialState(BASE, "2026-11-13T10:00:00Z") };
-  assert.deepEqual(inFlightSection(dashboardOf(idle)), ["_Nothing in flight._"]);
+  assert.deepEqual(inFlightSection(dashboardOf(idle)), [
+    "_Nothing in flight._",
+    "",
+    "Preflight: 0 testing · 0 queued",
+  ]);
   const h = await queued(range(1, 4), [], { prefixes: 3 });
   const state = await step(h, []);
   assert.equal(state.round, undefined);

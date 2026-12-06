@@ -208,6 +208,7 @@ test("status shows in-flight state and labeled PRs per discovered base", async (
     text,
     new RegExp(`in flight: batch b3 · stage testing · candidate ${sha("cand").slice(0, 12)}`)
   );
+  assert.ok(lines.out.includes("Preflight: 0 testing · 0 queued"), text);
   assert.match(text, /#7 feat: seven \(alice\)/);
   assert.match(text, /counters: landed 2 PRs \/ 0 batches · CI runs 4/);
   assert.match(text, /labeled PRs \(2\):/);

@@ -25,9 +25,9 @@ const validate = (preflight, extra = {}) => validateConfig({ ...shipped, ...extr
 const errorsOf = (preflight, extra) => validate(preflight, extra).errors;
 const range = (key, min, max) => [`preflight.${key}: expected integer in [${min}, ${max}]`];
 
-test("the shipped config has preflight off", () => {
+test("the shipped config has preflight in shadow", () => {
   const { preflight } = loadConfig();
-  assert.ok(preflight === undefined || preflight.enabled === false, JSON.stringify(preflight));
+  assert.equal(preflight?.enabled, "shadow");
 });
 
 test("a config without the block is valid, and its key stays absent", () => {

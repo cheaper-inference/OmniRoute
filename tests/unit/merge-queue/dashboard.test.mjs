@@ -263,6 +263,8 @@ test("renderDashboard snapshot: idle queue (shadow mode)", () => {
       "",
       "_Nothing in flight._",
       "",
+      "Preflight: 0 testing · 0 queued",
+      "",
       "### Queue (0 labeled, 0 eligible)",
       "",
       "_No PR carries the queue label._",
@@ -356,6 +358,8 @@ test("renderDashboard snapshot: candidate in flight (live mode, with links)", ()
         `[checks](${root}/commit/${cand}/checks) on ref \`omni-queue/release-v3.8.54/b7-${cand.slice(0, 12)}\``,
       `- Base [\`${base.slice(0, 12)}\`](${root}/commit/${base})`,
       "- PRs in merge order (2): #11 feat: one (alice); #12 fix: two (bob)",
+      "",
+      "Preflight: 0 testing · 0 queued",
       "",
       "### Queue (2 labeled, 1 eligible)",
       "",
@@ -696,7 +700,7 @@ test("renderDashboard snapshot: bisection segments and base-check parking", () =
     "- Culprits: #26",
     "- Landed so far: #20",
   ].join("\n");
-  assert.ok(body.includes(`\n\n${section}\n\n### Queue`), body);
+  assert.ok(body.includes(`\n\n${section}\n\nPreflight: 0 testing · 0 queued\n\n### Queue`), body);
   assert.ok(body.includes("started 2026-11-13 10:40Z, infra retries 1"));
 
   const parked = renderDashboard({
@@ -1400,14 +1404,12 @@ test("off: the dashboard prints no preflight line, whatever the state still hold
     // Byte for byte the dashboard of a state without the two fields.
     assert.equal(body, render(state(), cfg), String(enabled));
   }
-  // The shipped config is off: the fixtures above render as they did before the pre-admission.
-  assert.ok(config.preflight === undefined || config.preflight.enabled === false);
 });
 
 test("Metrics: one Preflight line from preflightStats, marked (shadow) in shadow", () => {
   const counts = "37 run · 35 green · 1 red · 1 infra · 0 false red · 1 caught · 0 missed";
   assert.equal(
-    sectionOf(render(pfState(), withPreflight("shadow")), "Metrics").at(-3),
+    sectionOf(render(pfState(), config), "Metrics").at(-3),
     `Preflight (shadow) since 2026-12-08: ${counts}`
   );
   assert.equal(

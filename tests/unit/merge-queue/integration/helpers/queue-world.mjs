@@ -161,6 +161,8 @@ export async function createQueueWorld(t, options = {}) {
     mode,
     voice: "app",
     landing: { ...shipped.landing, signing: "none" },
+    // These scenarios count and report CI for batch and base-check refs.
+    preflight: { ...shipped.preflight, enabled: false },
     flakyReruns: 0,
     parallel: { prefixes: 1, stacked: 1 },
     localConflictCheck: false,

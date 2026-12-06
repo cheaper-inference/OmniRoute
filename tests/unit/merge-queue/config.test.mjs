@@ -992,7 +992,10 @@ const MUTATIONS = {
     c.preflight.enabled = "shadow";
     c.dependsOn = true;
   },
-  "valid: preflight off with dependsOn": (c) => (c.dependsOn = true),
+  "valid: preflight off with dependsOn": (c) => {
+    c.preflight.enabled = false;
+    c.dependsOn = true;
+  },
 };
 
 for (const [name, mutate] of Object.entries(MUTATIONS)) {

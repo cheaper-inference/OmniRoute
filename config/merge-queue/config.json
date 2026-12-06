@@ -72,7 +72,7 @@
     "stackReadMinutes": 5
   },
   "preflight": {
-    "enabled": false,
+    "enabled": "shadow",
     "checks": ["Lint", "Candidate Pre-flight (static)"],
     "maxAgeMinutes": 60,
     "maxPendingMinutes": 30,

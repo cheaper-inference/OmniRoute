@@ -159,7 +159,12 @@ test("M9/X.1 config: reuse and dependsOn are optional, validated, and shipped of
   delete raw.reuse;
   delete raw.dependsOn;
   assert.equal(validateConfig(raw).ok, true, "both may be left out");
-  const on = { ...raw, reuse: { enabled: true, maxAgeMinutes: 90 }, dependsOn: true };
+  const on = {
+    ...raw,
+    preflight: { ...raw.preflight, enabled: false },
+    reuse: { enabled: true, maxAgeMinutes: 90 },
+    dependsOn: true,
+  };
   assert.equal(validateConfig(on).ok, true);
   const errors = (patch) => validateConfig({ ...raw, ...patch }).errors;
   assert.deepEqual(errors({ reuse: true }), ["reuse: expected object"]);
