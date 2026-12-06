@@ -997,7 +997,10 @@ test("provider models route retries Antigravity discovery endpoints before retur
 
     assert.equal(init.method, "POST");
     assert.equal(init.headers.Authorization, "Bearer ag-access");
-    assert.match(init.headers["User-Agent"], /^antigravity\/ide\/1\.22\.2 /);
+    assert.match(
+      init.headers["User-Agent"],
+      /^antigravity\/hub\/1\.22\.2 \(aidev_client; os_type=/
+    );
     assert.equal(init.headers["x-goog-api-client"], undefined);
     // Use a model id that is in the current user-callable Antigravity allowlist, otherwise
     // filterUserCallableAntigravityModels() drops it and discovery silently yields 0 models
