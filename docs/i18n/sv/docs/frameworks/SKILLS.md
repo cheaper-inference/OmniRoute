@@ -4,34 +4,33 @@
 
 ---
 
-> **Sanningskälla:** `src/lib/skills/` och `src/app/api/skills/`
-> **Senast uppdaterad:** 2026-06-28 — v3.8.40
+> **Sanningens källa:** `src/lib/skills/` och `src/app/api/skills/`
 
-OmniRoute tillhandahåller ett utbyggbart ramverk för färdigheter som låter språkmodeller (och operatörer) kombinera återanvändbara funktioner — från filsystemsläsning och HTTP-förfrågningar till sandlådeskyddad kodkörning och kurerade färdigheter från marknadsplatsen.
+OmniRoute exponerar ett utbyggbart Skills-ramverk som låter språkmodeller (och operatörer) komponera återanvändbara funktioner — från filsystemläsningar och HTTP förfrågningar till körning av sandlådekod och kurerade marknadsplatsfärdigheter.
 
-En färdighet är en versionshanterad, schemadefinierad arbetsenhet. OmniRoute kan injicera färdigheter som verktygsdefinitioner i utgående förfrågningar, fånga upp verktygsanrop som kommer tillbaka från modellen, köra den matchande hanteraren och skicka resultatet tillbaka till modellen så att konversationen kan fortsätta. Modellen ser aldrig implementationen — endast verktygsgränssnittet.
+En färdighet är en versionerad, schemadefinierad arbetsenhet. OmniRoute kan injicera färdigheter som verktygsdefinitioner i utgående förfrågningar, fånga upp verktygsanrop som kommer tillbaka från modellen, köra matchningshanteraren och mata tillbaka resultatet till modellen så att konversationen kan fortsätta. Modellen ser aldrig implementeringen — bara verktygsgränssnittet.
 
 ---
 
-## Agentfärdigheter kontra Omni-färdigheter
+## Agent Skills vs Omni Skills
 
-OmniRoute har två separata men kompletterande färdighetssystem:
+OmniRoute har två distinkta men kompletterande färdighetssystem:
 
-| Dimension        | **Omni-färdigheter** (detta dokument)                         | **Agentfärdigheter**                                                                          |
-| :--------------- | :------------------------------------------------------------ | :-------------------------------------------------------------------------------------------- |
-| Syfte            | Injektion av LLM-verktyg + sandlådeskyddad körning            | SKILL.md-katalog som externa agenter kan upptäcka och använda                                 |
-| Sanningskälla    | `src/lib/skills/` + marknadsplats                             | `src/lib/agentSkills/` + katalogen `skills/`                                                  |
-| Körningsläge     | Injiceras i utgående förfrågningar och körs vid verktygsanrop | Statisk markdown-katalog + REST/MCP/A2A-slutpunkter för identifiering                         |
-| Vem använder det | OmniRoute självt (kombinationsroutning, inkommande LLM-anrop) | Externa agenter, MCP-klienter, A2A-orkestrerare                                               |
-| Antal            | Variabelt (marknadsplatsstyrt)                                | 45 katalogposter (23 API + 21 CLI + 1 konfiguration)                                          |
-| Format           | `SkillDefinition` med verktygsschema + hanterare              | `SKILL.md`-frontmatter + markdown-brödtext                                                    |
-| Identifiering    | `/api/skills/*` REST + `omniroute_skills_*` MCP-verktyg       | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP-verktyg + A2A `list-capabilities` |
+| Dimensionera     | **Omni Skills** (denna doc)                                              | **Agentfärdigheter**                                                                  |
+| :--------------- | :----------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Ändamål          | LLM verktygsinjektion + sandlådeutförande                                | SKILL.md katalog för externa agenter att upptäcka och konsumera                       |
+| Sanningens källa | `src/lib/skills/` + marknadsplats                                        | `src/lib/agentSkills/` + `skills/` katalogen                                          |
+| Körtidsläge      | Injiceras i utgående förfrågningar, exekveras på verktygsanropshändelser | Statisk markdown-katalog + REST/MCP/A2A -upptäcktsändpunkter                          |
+| Vem använder det | OmniRoute själv (combo routing, inkommande LLM samtal)                   | Externa agenter, MCP klienter, A2A -arrangörer                                        |
+| Räkna            | Variabel (marknadsdriven)                                                | 45 katalogposter (23 API + 21 CLI + 1 config)                                         |
+| Formatera        | `SkillDefinition` med verktygsschema + hanterare                         | `SKILL.md` frontmatter + markdown-kropp                                               |
+| Upptäckt         | `/api/skills/*` REST + `omniroute_skills_*` MCP                          | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni-färdigheter** är körningsmotorn — de definierar vad OmniRoute _kan göra_ när en LLM anropar ett verktyg.
+**Omni Skills** är exekveringsmotorn — definierar de vad OmniRoute _kan göra_ när en LLM anropar ett verktyg.
 
-**Agentfärdigheter** är dokumentationskatalogen — de förklarar för externa agenter _hur de använder_ OmniRoutes REST-API och CLI, med strukturerade SKILL.md-filer som kan matas direkt in i agentprompter.
+**Agentfärdigheter** är dokumentationskatalogen — förklarar de för externa agenter _hur man använder_ OmniRouteREST API och CLI, med strukturerade SKILL.md filer som kan matas direkt in i agentprompter.
 
-För katalogen över agentfärdigheter, generatorn, MCP-verktygen och A2A-färdigheten, se [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
+För Agent Skills-katalogen, generator, MCP verktyg och A2A färdigheter, se [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -201,24 +200,24 @@ Schemat finns i två migreringar:
 
 ---
 
-## REST-API
+## REST API
 
-Alla slutpunkter finns under `src/app/api/skills/`. Hanteringsslutpunkterna (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) kräver **hanteringsautentisering** via `requireManagementAuth()`. Flödena för marknadsplats/installation använder den enklare `isAuthenticated()` (session eller API-nyckel).
+Alla slutpunkter lever under `src/app/api/skills/`. Management endpoints (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) kräver** förvaltningsbehörighet** via `requireManagementAuth()`. marketplace/install -flödena använder den lättare `isAuthenticated()` (session eller API tangenten).
 
-| Slutpunkt | Metod | Syfte |
+| Slutpunkt | Metod | Ändamål |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Lista registrerade färdigheter. Stöder `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, sidnumrering |
+| `/api/skills` | GET | Lista registrerade färdigheter. Stöder `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, paginering |
 | `/api/skills/[id]` | PUT | Uppdatera `enabled` eller `mode` |
-| `/api/skills/[id]` | DELETE | Avregistrera efter id |
+| `/api/skills/[id]` | DELETE | Avregistrera med id |
 | `/api/skills/install` | POST | Installera en anpassad färdighet (hanterarkod + schema) |
-| `/api/skills/marketplace` | GET | Sök i SkillsMP-katalogen (returnerar populära standardval när `q` är tom) |
-| `/api/skills/marketplace/install` | POST | Installera en SkillsMP-färdighet (kräver aktiv leverantör = `skillsmp`) |
-| `/api/skills/skillssh` | GET | Sök i skills.sh-katalogen (`?q=&limit=`, begränsat till 100) |
-| `/api/skills/skillssh/install` | POST | Installera en skills.sh-färdighet (kräver aktiv leverantör = `skillssh`) |
-| `/api/skills/executions` | GET | Sidnumrerad exekveringshistorik (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Kör en registrerad färdighet ad hoc |
+| `/api/skills/marketplace` | GET | Sök i SkillsMP -katalogen (återställer populära standardinställningar när `q` är tom) |
+| `/api/skills/marketplace/install` | POST | Installera en SkillsMP -färdighet (kräver aktiv leverantör = `skillsmp`) |
+| `/api/skills/skillssh` | GET | Sök i skills.sh -katalogen (`?q=&limit=`, högst 100) |
+| `/api/skills/skillssh/install` | POST | Installera en skills.sh -färdighet (kräver aktiv leverantör = `skillssh`) |
+| `/api/skills/executions` | GET | Paginerad exekveringshistorik (`?apiKeyId=`) |
+| `/api/skills/executions` | POST | Utför en registrerad färdighet ad-hoc |
 
-Slutpunkten `POST /api/skills/executions` returnerar HTTP `503` med `{ error: "Skills execution is disabled..." }` när `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatörer kan slå på eller av huvudreglaget via **Inställningar → AI**.
+`POST /api/skills/executions` -slutpunkten returnerar HTTP `503` med `{ error: "Skills execution is disabled..." }` när `settings.skillsEnabled === false` (`executor.ts:42-45`). Operatörer kan vända huvudströmbrytaren från** Inställningar → AI** .
 
 ### Exempel: installera en anpassad färdighet
 
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Strängen `handlerCode` är en **uppslagning av hanterarnamn** — inte körbar kod. Exekveraren mappar den via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Installationer från marknadsplatsen lagrar SKILL.md-texten i det här fältet som dokumentation och dirigerar exekveringen genom modellgenererade verktygsanrop. Godtycklig källkod som tillhandahålls av användaren utvärderas inte med eval.
+`handlerCode` strängen är en** Sökning av hanterarens namn** — inte körbar kod. Exekutorn mappar det via `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`). Marketplace-installationer lagrar SKILL.md texten i det här fältet som dokumentation och ruttkörning genom modellgenererade verktygsanrop. Godtycklig källa som tillhandahålls av användaren evalueras inte.
 
 ---
 

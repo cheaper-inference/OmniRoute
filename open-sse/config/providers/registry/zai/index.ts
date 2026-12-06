@@ -1,6 +1,12 @@
 import type { RegistryEntry } from "../../shared.ts";
 import { getAnthropicCompatHeaders } from "../../shared.ts";
 
+export const ZAI_STANDARD_API_FLASH_MODELS = [
+  { id: "glm-4.7-flash", name: "GLM 4.7 Flash", targetFormat: "openai" },
+  { id: "glm-4.5-flash", name: "GLM 4.5 Flash", targetFormat: "openai" },
+  { id: "glm-4.6v-flash", name: "GLM 4.6V Flash", targetFormat: "openai", supportsVision: true },
+];
+
 export const zaiProvider: RegistryEntry = {
   id: "zai",
   alias: "zai",
@@ -19,8 +25,8 @@ export const zaiProvider: RegistryEntry = {
   // Real upstream model IDs only. GLM-5.3-family models are tagged for z.ai's
   // OpenAI-compatible Coding Plan endpoint because their documented reasoning
   // selector is `reasoning_effort` (low|high|max) and GLM-5.3-Flash supports
-  // native vision there. Older entries stay on the provider's default Anthropic
-  // compatibility path to preserve existing behavior.
+  // native vision there. Free Flash models use the standard Chat Completions
+  // API. The remaining entries use the default Anthropic compatibility path.
   models: [
     {
       id: "glm-5.3",
@@ -47,7 +53,7 @@ export const zaiProvider: RegistryEntry = {
     { id: "glm-5.1", name: "GLM 5.1" },
     { id: "glm-5", name: "GLM 5" },
     { id: "glm-5-turbo", name: "GLM 5 Turbo" },
-    { id: "glm-4.7-flash", name: "GLM 4.7 Flash" },
+    ...ZAI_STANDARD_API_FLASH_MODELS,
     { id: "glm-4.7", name: "GLM 4.7" },
   ],
 };

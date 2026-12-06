@@ -113,58 +113,50 @@ Custom filters, trust, verify ಮತ್ತು raw-output recovery ಕುರಿ�
 
 RTK upstream ವರದಿಗಳ ಪ್ರಕಾರ command-output compression ಮೂಲಕ `60-90%` ಉಳಿತಾಯವಾಗುತ್ತದೆ. ಅದರ README ಉದಾಹರಣೆಯಲ್ಲಿ 30 ನಿಮಿಷಗಳ Claude Code session, `~118,000` tokens ನಿಂದ `~23,900` tokens ಗೆ ಇಳಿದು, `79.7%` ಉಳಿತಾಯವಾಗಿರುವುದನ್ನು ತೋರಿಸಲಾಗಿದೆ.
 
-## LLMLingua-2 (ಅರ್ಥಾಧಾರಿತ ಕಡಿತ)
+## LLMLingua-2 (ಶಬ್ದಾರ್ಥದ ಸಮರುವಿಕೆ)
 
-LLMLingua-2 ಮೋಡ್ ಸಣ್ಣ ONNX token classifier ಬಳಸಿ ಗದ್ಯದ ಮೇಲೆ **semantic token pruning** ನಿರ್ವಹಿಸುತ್ತದೆ ಹಾಗೂ rule-based Caveman ಮತ್ತು RTK engines ಗೆ ಪೂರಕವಾಗಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ:
+LLMLingua-2 ಮೋಡ್ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ** ಲಾಕ್ಷಣಿಕ ಟೋಕನ್ ಸಮರುವಿಕೆ** ಸಣ್ಣ ONNX ಟೋಕನ್ ವರ್ಗೀಕರಣವನ್ನು ಬಳಸಿಕೊಂಡು ಗದ್ಯದಲ್ಲಿ, ನಿಯಮ-ಆಧಾರಿತ ಕೇವ್ಮ್ಯಾನ್ ಮತ್ತು RTK ಎಂಜಿನ್ಗಳಿಗೆ ಪೂರಕವಾಗಿದೆ:
 
-- non-system messagesನಲ್ಲಿರುವ ಗದ್ಯವನ್ನು ಮಾತ್ರ ಸಂಕುಚಿತಗೊಳಿಸುತ್ತದೆ; fenced code blocks ಮತ್ತು ಇತರ ಸಂರಕ್ಷಿತ ರಚನೆಗಳನ್ನು ಎಂದಿಗೂ ಬದಲಾಯಿಸುವುದಿಲ್ಲ
-- `@atjsh/llmlingua-2` backend ಅನ್ನು (ONNX ಅನ್ನು `@huggingface/transformers` ಮೂಲಕ) worker threadನಲ್ಲಿ ಚಲಾಯಿಸುತ್ತದೆ; ಆದ್ದರಿಂದ model inference ಎಂದಿಗೂ request event loop ಅನ್ನು ನಿರ್ಬಂಧಿಸುವುದಿಲ್ಲ
-- ಇದು **stackable** (`stackPriority` 35): stacked pipelineನಲ್ಲಿ ಇದು structural enginesಗಳ (CCR, session-dedup, headroom, Caveman) ನಂತರ, ಆದರೆ `ultra` ಗಿಂತ ಮೊದಲು ಚಲಿಸುತ್ತದೆ; ಏಕೆಂದರೆ ಈಗಾಗಲೇ ರಚನಾತ್ಮಕವಾಗಿ ಸಂಕುಚಿತಗೊಂಡಿರುವ ಪಠ್ಯದ ಮೇಲೆ semantic pruning ಅತ್ಯಂತ ಪರಿಣಾಮಕಾರಿಯಾಗಿರುತ್ತದೆ — ಉದಾ.
-  `rtk -> caveman -> llmlingua`
-- **ಯಾವುದೇ ದೋಷ ಸಂಭವಿಸಿದಾಗ fail-open ಆಗುತ್ತದೆ** (ಕಾಣೆಯಾಗಿರುವ optional deps, worker spawn, model load, inference ಅಥವಾ timeout) → ಮೂಲ ಪಠ್ಯವನ್ನು ಬದಲಾವಣೆಯಿಲ್ಲದೆ ಹಿಂದಿರುಗಿಸಲಾಗುತ್ತದೆ, ದೋಷವನ್ನಲ್ಲ
+- ಸಿಸ್ಟಮ್ ಅಲ್ಲದ ಸಂದೇಶಗಳಲ್ಲಿ ಮಾತ್ರ ಗದ್ಯವನ್ನು ಸಂಕುಚಿತಗೊಳಿಸುತ್ತದೆ; ಬೇಲಿಯಿಂದ ಸುತ್ತುವರಿದ ಕೋಡ್ ಬ್ಲಾಕ್ಗಳು ಮತ್ತು ಇತರ ಸಂರಕ್ಷಿತ ರಚನೆಗಳನ್ನು ಎಂದಿಗೂ ಬದಲಾಯಿಸಲಾಗುವುದಿಲ್ಲ
+- ವರ್ಕರ್ ಥ್ರೆಡ್ನಲ್ಲಿ `@atjsh/llmlingua-2` ಬ್ಯಾಕೆಂಡ್ (ONNX ಮೂಲಕ `@huggingface/transformers`) ಅನ್ನು ರನ್ ಮಾಡುತ್ತದೆ, ಆದ್ದರಿಂದ ಮಾದರಿ ನಿರ್ಣಯವು ವಿನಂತಿಯ ಈವೆಂಟ್ ಲೂಪ್ ಅನ್ನು ಎಂದಿಗೂ ನಿರ್ಬಂಧಿಸುವುದಿಲ್ಲ
+- ಆಗಿದೆ** ಪೇರಿಸಬಹುದಾದ** (`stackPriority` 35): ಜೋಡಿಸಲಾದ ಪೈಪ್ಲೈನ್ನಲ್ಲಿ ಇದು ರಚನಾತ್ಮಕ ಎಂಜಿನ್ಗಳ ನಂತರ ಚಲಿಸುತ್ತದೆ (CCR, ಸೆಷನ್-ಡೆಡಪ್, ಹೆಡ್ರೂಮ್, ಕೇವ್ಮ್ಯಾನ್) ಆದರೆ `ultra` ಗಿಂತ ಮೊದಲು, ಏಕೆಂದರೆ ಈಗಾಗಲೇ ರಚನಾತ್ಮಕವಾಗಿ ಸಂಕುಚಿತ ಪಠ್ಯ — ಉದಾ `rtk -> caveman -> llmlingua` ನಲ್ಲಿ ಶಬ್ದಾರ್ಥದ ಸಮರುವಿಕೆಯನ್ನು ಹೆಚ್ಚು ಪರಿಣಾಮಕಾರಿಯಾಗಿರುತ್ತದೆ
+- **ಯಾವುದೇ ದೋಷದಲ್ಲಿ ವಿಫಲಗೊಳ್ಳುತ್ತದೆ-ತೆರೆಯುತ್ತದೆ** (ಐಚ್ಛಿಕ ಡೆಪ್ಸ್, ವರ್ಕರ್ ಸ್ಪಾನ್, ಮಾಡೆಲ್ ಲೋಡ್, ಇನ್ಫರೆನ್ಸ್, ಅಥವಾ ಟೈಮ್ಔಟ್ ಕಾಣೆಯಾಗಿದೆ) → ಮೂಲ ಪಠ್ಯವನ್ನು ಬದಲಾಗದೆ ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ, ಎಂದಿಗೂ ದೋಷವಿಲ್ಲ
 
-Engine ಸ್ಥಳ: `open-sse/services/compression/engines/llmlingua/`. ಡ್ಯಾಶ್ಬೋರ್ಡ್ನಲ್ಲಿನ ಸ್ಥಳವು
-`Dashboard -> Context & Cache -> LLMLingua` ಆಗಿದೆ.
+ಎಂಜಿನ್ ಸ್ಥಳ: `open-sse/services/compression/engines/llmlingua/`. ಡ್ಯಾಶ್ಬೋರ್ಡ್ ಮೇಲ್ಮೈ `Dashboard -> Context & Cache -> LLMLingua` ಆಗಿದೆ.
 
-### Models
+### ಮಾದರಿಗಳು
 
-Default model **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB,
-ವೇಗವಾದದ್ದು) ಆಗಿದೆ. ಹೆಚ್ಚಿನ ನಿಖರತೆಯ **BERT-base** model (`Arcoldd/llmlingua4j-bert-base-onnx`,
-~710 MB) engine configನ `model` field ಮೂಲಕ ಲಭ್ಯವಿದೆ. ಮೊದಲ call ವೇಳೆ (`modelStore.ts`) ಆಯ್ಕೆಮಾಡಿದ model ಅನ್ನು `@huggingface/transformers`, HuggingFace Hubನಿಂದ
-`${DATA_DIR}/models/llmlingua` ಗೆ lazy ಆಗಿ download ಮಾಡುತ್ತದೆ; ಬದಲಾಗಿ `modelPath` config
-override ಅದನ್ನು ಸ್ಥಳೀಯ ಪ್ರತಿಯತ್ತ ಸೂಚಿಸುತ್ತದೆ (offline / air-gapped installs).
+ಡೀಫಾಲ್ಟ್ ಮಾದರಿಯಾಗಿದೆ**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, ವೇಗದ). ಹೆಚ್ಚಿನ ನಿಖರತೆ** BERT-ಬೇಸ್** ಮಾಡೆಲ್ (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) ಎಂಜಿನ್ ಕಾನ್ಫಿಗರೇಶನ್ `model` ಕ್ಷೇತ್ರದ ಮೂಲಕ ಲಭ್ಯವಿದೆ. `@huggingface/transformers` ಆಯ್ಕೆ ಮಾಡೆಲ್ ಅನ್ನು HuggingFace ಹಬ್ನಿಂದ `${DATA_DIR}/models/llmlingua` ಗೆ ಮೊದಲ ಕರೆಯಲ್ಲಿ ಸೋಮಾರಿಯಾಗಿ ಡೌನ್ಲೋಡ್ ಮಾಡುತ್ತದೆ (`modelStore.ts`); ಒಂದು `modelPath` ಸಂರಚನಾ ಅತಿಕ್ರಮಣವು ಅದನ್ನು ಸ್ಥಳೀಯ ಪ್ರತಿಯಲ್ಲಿ ಸೂಚಿಸುತ್ತದೆ (ಆಫ್ಲೈನ್ / ಏರ್-ಗ್ಯಾಪ್ಡ್ ಇನ್ಸ್ಟಾಲ್ಗಳು).
 
-### ಐಚ್ಛಿಕ dependencies ಮತ್ತು ಅಗತ್ಯವಿದ್ದಾಗ install ಮಾಡುವುದು
+### ಐಚ್ಛಿಕ ಅವಲಂಬನೆಗಳು ಮತ್ತು ಬೇಡಿಕೆಯ ಸ್ಥಾಪನೆ
 
-ಕಡಿತಗೊಳಿಸಬಹುದಾದ LLMLingua runtime peer stack **ಐಚ್ಛಿಕ**ವಾಗಿದೆ. ಎರಡು packages ಅನ್ನು
-`package.json` ನಲ್ಲಿ `optionalDependencies` ಆಗಿ ಘೋಷಿಸಲಾಗಿದೆ ಮತ್ತು production buildನಲ್ಲಿ
-**external** ಆಗಿ ಇರಿಸಲಾಗಿದೆ (`scripts/build/prepublish.ts` ಅವುಗಳನ್ನು bundle ಮಾಡುವುದಿಲ್ಲ):
+ಕತ್ತರಿಸಬಹುದಾದ LLMLingua ರನ್ಟೈಮ್ ಪೀರ್ ಸ್ಟಾಕ್ ಆಗಿದೆ** ಐಚ್ಛಿಕ** . ಎರಡು ಪ್ಯಾಕೇಜ್ಗಳನ್ನು `package.json` ನಲ್ಲಿ `optionalDependencies` ಎಂದು ಘೋಷಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಇರಿಸಲಾಗುತ್ತದೆ** ಬಾಹ್ಯ** ಉತ್ಪಾದನಾ ನಿರ್ಮಾಣದ ಮೂಲಕ (`scripts/build/prepublish.ts` ಅವುಗಳನ್ನು ಬಂಡಲ್ ಮಾಡುವುದಿಲ್ಲ):
 
-| Package              | Version (pin) | Notes                                              |
-| -------------------- | ------------- | -------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | ಪ್ರವೇಶ package; ಇತರವುಗಳನ್ನು peers ಎಂದು ಘೋಷಿಸುತ್ತದೆ |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                          |
+| ಪ್ಯಾಕೇಜ್             | ಆವೃತ್ತಿ (ಪಿನ್) | ಟಿಪ್ಪಣಿಗಳು                                       |
+| -------------------- | -------------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`        | ಪ್ರವೇಶ ಪ್ಯಾಕೇಜ್; ಇತರರನ್ನು ಗೆಳೆಯರೆಂದು ಘೋಷಿಸುತ್ತದೆ |
+| `js-tiktoken`        | `^1.0.20`      | ಟೋಕನೈಸರ್                                         |
 
-`@huggingface/transformers` ಅನ್ನು `^4.2.0` ಗೆ pin ಮಾಡಲಾಗಿದೆ (ಸ್ಥಳೀಯ embeddings pathನೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಲಾಗಿದೆ ಮತ್ತು standalone bundleನಲ್ಲಿಯೂ trace ಮಾಡಲಾಗಿದೆ); `@atjsh/llmlingua-2@2.0.5` ಇದರೊಂದಿಗೆ `"^3.5.2 || ^4.0.0"` ಮೂಲಕ peer ಆಗಿರುವುದರಿಂದ Transformers.js v3 ಮತ್ತು v4 ಎರಡನ್ನೂ ಬೆಂಬಲಿಸಲಾಗುತ್ತದೆ. 2.0.4 ರಿಂದ, `@atjsh/llmlingua-2` ಗೆ ಇನ್ನು ಮುಂದೆ `@tensorflow/tfjs` ಅಗತ್ಯವಿಲ್ಲ; ಇದರಿಂದ SLM stackಗೆ ಅತಿ ಹೆಚ್ಚು ಗಾತ್ರ ಸೇರಿಸುತ್ತಿದ್ದ ಏಕೈಕ ಅಂಶವಾದ TensorFlow.js ತೆಗೆದುಹಾಕಲಾಗಿದೆ. ಮೇಲಿನ ಎರಡು packages ಮಾತ್ರ ಕಡಿತಗೊಳಿಸಬಹುದಾದ SLM peers ಆಗಿವೆ. Optional dependencies ಅನ್ನು ಬಿಟ್ಟುಬಿಡದಿದ್ದರೆ, ಸಾಮಾನ್ಯ `npm install` (dev) optional stack ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ install ಮಾಡುತ್ತದೆ.
+`@huggingface/transformers` ಅನ್ನು `^4.2.0` ನಲ್ಲಿ ಪಿನ್ ಮಾಡಲಾಗಿದೆ (ಸ್ಥಳೀಯ ಎಂಬೆಡಿಂಗ್ಗಳ ಮಾರ್ಗದೊಂದಿಗೆ ಹಂಚಿಕೊಳ್ಳಲಾಗಿದೆ ಮತ್ತು ಸ್ವತಂತ್ರ ಬಂಡಲ್ನಲ್ಲಿಯೂ ಸಹ ಗುರುತಿಸಲಾಗಿದೆ); `"^3.5.2 || ^4.0.0"` ನೊಂದಿಗೆ ಅದರ ಮೇಲೆ `@atjsh/llmlingua-2@2.0.5` ಪೀರ್ಗಳು, ಆದ್ದರಿಂದ Transformers.js v3 ಮತ್ತು v4 ಎರಡೂ ಬೆಂಬಲಿತವಾಗಿದೆ. 2.0.4 ರಿಂದ, `@atjsh/llmlingua-2` ಇನ್ನು ಮುಂದೆ `@tensorflow/tfjs` ಅಗತ್ಯವಿರುವುದಿಲ್ಲ, ಇದು SLM ಸ್ಟಾಕ್ನಿಂದ ದೊಡ್ಡ ಸಿಂಗಲ್ ಕಂಟ್ರಿಬ್ಯೂಟರ್ (TensorFlow.js) ಅನ್ನು ತೆಗೆದುಹಾಕಿದೆ. ಮೇಲಿನ ಎರಡು ಪ್ಯಾಕೇಜುಗಳು ಮಾತ್ರ prunable SLM ಪೀರ್ಗಳಾಗಿವೆ. ಐಚ್ಛಿಕ ಅವಲಂಬನೆಗಳನ್ನು ಬಿಟ್ಟುಬಿಡದ ಹೊರತು ಪ್ರಮಾಣಿತ `npm install` (dev) ಐಚ್ಛಿಕ ಸ್ಟಾಕ್ ಅನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸ್ಥಾಪಿಸುತ್ತದೆ.
 
-**ಅಗತ್ಯವಿದ್ದಾಗ ಮಾತ್ರ ಏಕೆ:** ಗಾತ್ರವನ್ನು ಕಡಿಮೆಯಾಗಿಡಲು npmನಲ್ಲಿ ಪ್ರಕಟಿಸಲಾದ package, standalone bundle ಮತ್ತು Docker image ಅನ್ನು ಈ depsಗಳ **ಹೊರತಾಗಿ** ರವಾನಿಸಲಾಗುತ್ತದೆ. ಅವು ಇಲ್ಲದಿದ್ದಾಗ workerನ dependency gate (`worker.ts` ನಲ್ಲಿರುವ `@atjsh/llmlingua-2` resolve probe) ವಿಫಲವಾಗುತ್ತದೆ ಮತ್ತು engine **ಮೌನವಾಗಿ fail-open ಆಗುತ್ತದೆ** — LLMLingua ಆಯ್ಕೆಮಾಡುವುದು no-op ಆಗುತ್ತದೆ (ಪಠ್ಯವನ್ನು ಬದಲಾವಣೆಯಿಲ್ಲದೆ ಹಿಂದಿರುಗಿಸಲಾಗುತ್ತದೆ, ಯಾವುದೇ ದೋಷವನ್ನು log ಮಾಡುವುದಿಲ್ಲ). ಕಡಿತಗೊಳಿಸಲಾದ environmentನಲ್ಲಿ ಅದನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲು optional stack ಅನ್ನು install ಮಾಡಿ:
+**ಏಕೆ ಬೇಡಿಕೆ:** npm-ಪ್ರಕಟಿಸಿದ ಪ್ಯಾಕೇಜ್, ಸ್ವತಂತ್ರ ಬಂಡಲ್ ಮತ್ತು Docker ಇಮೇಜ್ ಹಡಗು** ಇಲ್ಲದೆ** ಈ ಡೆಪ್ಸ್ ಸ್ಲಿಮ್ ಆಗಿರಲು. ಅವರು ಗೈರುಹಾಜರಾದಾಗ, ಕೆಲಸಗಾರನ ಅವಲಂಬನೆ ಗೇಟ್ ( `worker.ts` ನಲ್ಲಿ `@atjsh/llmlingua-2` ಪರಿಹಾರ ತನಿಖೆ) ವಿಫಲಗೊಳ್ಳುತ್ತದೆ ಮತ್ತು ಎಂಜಿನ್** ವಿಫಲಗೊಳ್ಳುತ್ತದೆ - ಮೌನವಾಗಿ ತೆರೆಯುತ್ತದೆ** — ಆಯ್ಕೆ LLMLingua ನೋ-ಆಪ್ ಆಗುತ್ತದೆ (ಪಠ್ಯವು ಬದಲಾಗದೆ ಹಿಂತಿರುಗಿದೆ, ಯಾವುದೇ ದೋಷ ಲಾಗ್ ಆಗಿಲ್ಲ). ಕತ್ತರಿಸಿದ ಪರಿಸರದಲ್ಲಿ ಅದನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲು, ಐಚ್ಛಿಕ ಸ್ಟಾಕ್ ಅನ್ನು ಸ್ಥಾಪಿಸಿ:
 
 ```bash
-# package.json optionalDependencies ನಲ್ಲಿ ಘೋಷಿಸಲಾದ versionsಗೆ pin ಮಾಡಿ
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` ತೆಗೆದುಹಾಕಿರುವುದು (2.0.4+) ಹಿಂದೆ ಪ್ರಾಬಲ್ಯ ಹೊಂದಿದ್ದ ~800 MB ಅಂಶವನ್ನು ನಿವಾರಿಸುತ್ತದೆ — ಉಳಿದ footprint ಎಂದರೆ transformers.js + onnxruntime-node runtimes ಹಾಗೂ ಮೊದಲ ಬಳಕೆಯ ವೇಳೆ download ಆಗುವ TinyBERT model (~57 MB) (npm ಮೂಲಕ ಅಲ್ಲ).
+`@tensorflow/tfjs` ತೆಗೆಯುವಿಕೆ (2.0.4 +) ಹಿಂದೆ ಪ್ರಬಲವಾದ ~ 800 MB ಕೊಡುಗೆದಾರ — ತೆಗೆದುಹಾಕುತ್ತದೆ ಉಳಿದ ಹೆಜ್ಜೆಗುರುತು transformers.js + onnxruntime-node ರನ್ಟೈಮ್ಗಳು, ಜೊತೆಗೆ TinyBERT ಮಾದರಿ (~ 57 MB ಮೂಲಕ ಡೌನ್ಲೋಡ್ ಮಾಡಲಾಗಿಲ್ಲ).
 
-ಪ್ರತಿ environmentಗೆ:
+ಪ್ರತಿ ಪರಿಸರಕ್ಕೆ:
 
-- **Dev / `npm install`** — ನೀವು `--omit=optional` (ಅಥವಾ `--no-optional`) ಅನ್ನು ಪಾಸ್ ಮಾಡದಿದ್ದರೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಇನ್ಸ್ಟಾಲ್ ಆಗುತ್ತದೆ. ಯಾವುದೇ ಕ್ರಮದ ಅಗತ್ಯವಿಲ್ಲ.
-- **Global npm (`npm i -g omniroute`) / standalone** — ಇನ್ಸ್ಟಾಲ್ ಮಾಡಿದ ಪ್ಯಾಕೇಜ್ ಡೈರೆಕ್ಟರಿಯೊಳಗೆ ಮೇಲಿನ ಇನ್ಸ್ಟಾಲ್ ಕಮಾಂಡ್ ಅನ್ನು ರನ್ ಮಾಡಿ, ಅಥವಾ ಐಚ್ಛಿಕ ಅವಲಂಬನೆಗಳನ್ನು ಬಿಟ್ಟುಬಿಡದೆ ಮರು-ಇನ್ಸ್ಟಾಲ್ ಮಾಡಿ.
-- **Docker** — ವ್ಯುತ್ಪನ್ನ ಇಮೇಜ್ ಲೇಯರ್ನಲ್ಲಿ ಇನ್ಸ್ಟಾಲ್ ಕಮಾಂಡ್ ಅನ್ನು ಸೇರಿಸಿ; ಪ್ರಕಟಿತ ಇಮೇಜ್ ಅನ್ನು ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ ಸಣ್ಣದಾಗಿ ಒದಗಿಸಲಾಗಿದೆ.
-- **VPS (PM2)** — ಆ್ಯಪ್ನ `node_modules` ಒಳಗೆ ಇನ್ಸ್ಟಾಲ್ ಮಾಡಿ, ನಂತರ ವರ್ಕರ್ ಗೇಟ್ ಅನ್ನು ಮರು-ಪರಿಶೀಲಿಸುವಂತೆ ಪ್ರಕ್ರಿಯೆಯನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — standalone ಟ್ರೇಸ್ನಲ್ಲಿ ವರ್ಕರ್ ಅಥವಾ ಐಚ್ಛಿಕ ಅವಲಂಬನೆಗಳು ಯಾವುದೂ ಇರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಎಂಜಿನ್ ಯಾವುದೇ ಸೂಚನೆ ನೀಡದೆ fail-open ಆಗುತ್ತದೆ. `scripts/build/colocate-standalone.mjs` ಎರಡನ್ನೂ ಮರು-ಅನ್ವಯಿಸುತ್ತದೆ (ವರ್ಕರ್ esbuild + standalone ಟ್ರೀಯೊಳಗಿನ ಐಚ್ಛಿಕ-ಅವಲಂಬನೆ ಕ್ಲೋಶರ್); ಪ್ರತಿ ಬಿಲ್ಡ್ನ ನಂತರ `postbuild` npm ಹುಕ್ ಮೂಲಕ ಇದು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ರನ್ ಆಗುತ್ತದೆ. ಇದು idempotent ಆಗಿದ್ದು, ಅವಲಂಬನೆಗಳು ಇಲ್ಲದಿದ್ದಾಗ fail-soft ಆಗುತ್ತದೆ.
+- **ದೇವ್ / `npm install`** ನೀವು `--omit=optional` (ಅಥವಾ `--no-optional`) ಅನ್ನು ಪಾಸ್ ಮಾಡದ ಹೊರತು — ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸ್ಥಾಪಿಸಲಾಗಿದೆ. ಯಾವುದೇ ಕ್ರಮ ಅಗತ್ಯವಿಲ್ಲ.
+- **ಜಾಗತಿಕ npm (`npm i -g omniroute`) / ಸ್ವತಂತ್ರ** — ಅನುಸ್ಥಾಪಿಸಲಾದ ಪ್ಯಾಕೇಜ್ ಡೈರೆಕ್ಟರಿಯಲ್ಲಿ ಮೇಲಿನ ಅನುಸ್ಥಾಪನಾ ಆಜ್ಞೆಯನ್ನು ಚಲಾಯಿಸಿ, ಅಥವಾ ಐಚ್ಛಿಕ ಡೆಪ್ಸ್ ಅನ್ನು ಬಿಟ್ಟುಬಿಡದೆ ಮರುಸ್ಥಾಪಿಸಿ.
+- **Docker** — ಪಡೆದ ಚಿತ್ರ ಪದರದಲ್ಲಿ ಅನುಸ್ಥಾಪನಾ ಆಜ್ಞೆಯನ್ನು ಸೇರಿಸಿ; ಪ್ರಕಟಿತ ಚಿತ್ರವು ವಿನ್ಯಾಸದಿಂದ ತೆಳ್ಳಗೆ ಸಾಗುತ್ತದೆ.
+- **VPS (PM2)** — ಅಪ್ಲಿಕೇಶನ್ನ `node_modules` ಗೆ ಸ್ಥಾಪಿಸಿ, ನಂತರ ಪ್ರಕ್ರಿಯೆಯನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ ಇದರಿಂದ ಕೆಲಸಗಾರನು ಗೇಟ್ ಅನ್ನು ಮರು ತನಿಖೆ ಮಾಡುತ್ತಾನೆ.
+- **Next.js ಸ್ವತಂತ್ರ (`npm run build` → `.build/next/standalone/server.js`)** . ಆಜ್ಞೆಯು ಸ್ಥಳೀಯ ಅವಲಂಬನೆಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತದೆ, Next.js ನಿರ್ಮಿಸುತ್ತದೆ, ನಂತರ ಬಿಲ್ಡ್ ಯಶಸ್ವಿಯಾದ ನಂತರ `scripts/build/colocate-standalone.mjs` ರನ್ ಮಾಡುತ್ತದೆ. Colocation ಸ್ಕ್ರಿಪ್ಟ್ ಕೆಲಸಗಾರನನ್ನು esbuild ನೊಂದಿಗೆ ಬಂಡಲ್ ಮಾಡುತ್ತದೆ ಮತ್ತು ಅದರ ಐಚ್ಛಿಕ ಅವಲಂಬನೆಗಳನ್ನು ಸ್ವತಂತ್ರ ಮರಕ್ಕೆ ನಕಲಿಸುತ್ತದೆ ಏಕೆಂದರೆ Next.js ಟ್ರೇಸ್ ಅವುಗಳನ್ನು ಬಿಟ್ಟುಬಿಡುತ್ತದೆ. ಕೊಲೊಕೇಶನ್ ಅಸಮರ್ಥವಾಗಿದೆ ಮತ್ತು ಅದರ ಅವಲಂಬನೆಗಳು ಇಲ್ಲದಿದ್ದಾಗ ಎಂಜಿನ್ ತೆರೆಯಲು ವಿಫಲಗೊಳ್ಳುತ್ತದೆ.
 
-**ಇದು ಸಕ್ರಿಯವಾಗಿದೆ ಎಂಬುದನ್ನು ಪರಿಶೀಲಿಸಿ:** LLMLingua ಆಯ್ಕೆಮಾಡಿದಾಗ, ನೈಜ ಗದ್ಯವು ವಾಸ್ತವವಾಗಿಯೂ ಚಿಕ್ಕದಾಗುತ್ತದೆ (ಎಂಜಿನ್ fail-open ಆಗುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತದೆ), ಮತ್ತು ಮೊದಲ ವಿನಂತಿಯು `${DATA_DIR}/models/llmlingua` ಒಳಗೆ ಮಾಡೆಲ್ ಡೌನ್ಲೋಡ್ ಅನ್ನು ಪ್ರಚೋದಿಸುತ್ತದೆ. ಗೇಟ್ ಉದ್ದೇಶಪೂರ್ವಕವಾಗಿ `@atjsh/llmlingua-2` ಅನ್ನು ಮಾತ್ರ ಪರಿಶೀಲಿಸುತ್ತದೆ — ಇತರ peers ಗಳು ESM-only ಆಗಿದ್ದು, ಅವು ಇದ್ದರೂ ಸಹ `require.resolve` ಅವುಗಳ ಮೇಲೆ ದೋಷವನ್ನು ಎಸೆಯುತ್ತದೆ — ಆದ್ದರಿಂದ `import()` ಸಮಯದಲ್ಲಿ ಯಾವುದಾದರೂ peer ನಿಜವಾಗಿಯೂ ಇಲ್ಲದಿದ್ದರೆ ವರ್ಕರ್ ಇನ್ನೂ fail-open ಆಗುತ್ತದೆ.
+**Verify it is active:** with LLMLingua selected, real prose actually shrinks (the engine stops fail-opening), and the first request triggers the model download into `${DATA_DIR}/models/llmlingua`. The gate intentionally probes only `@atjsh/llmlingua-2` — the other peers are ESM-only and `require.resolve` throws on them even when present — so the worker still fail-opens if any peer is genuinely missing at `import()` time.
 
 ## ಸ್ಟ್ಯಾಕ್ ಮಾಡಿದ ಪೈಪ್ಲೈನ್ಗಳು
 

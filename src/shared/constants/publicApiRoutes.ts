@@ -33,6 +33,12 @@ const PUBLIC_API_ROUTE_PREFIXES = [
   // OmniRoute-minted session JWT that exchange returns. See
   // open-sse/handlers/cursorCliProxy.ts. Do not widen.
   "/api/cursor-cli/",
+  // `omniroute launch` sessions (mint/heartbeat/view/revoke/usage) and capabilities. Spawns
+  // nothing, so not LOCAL_ONLY. Every handler enforces its own auth
+  // (src/app/api/launch/launchRouteHelpers.ts resolveLaunchCaller): a valid API key or the
+  // session's own olx_ token; no credential only from a trusted loopback peer with
+  // REQUIRE_API_KEY off. A launch token is never a management credential. Do not widen.
+  "/api/launch/",
 ];
 
 // Single routes, public by EXACT path (both spellings) — never by prefix.
@@ -45,6 +51,12 @@ const PUBLIC_API_ROUTES_EXACT = new Set([
   // EXACT: the sibling enrollment routes (/api/auth/mfa/setup|enable|disable|status) are
   // management routes.
   "/api/auth/mfa/verify",
+  // Passkey (WebAuthn) sign-in, before a session exists. The handlers enforce a
+  // single-use challenge and the login brute-force guard. EXACT on purpose:
+  // /api/auth/passkey/register/* and /api/auth/passkey/credentials/* stay management
+  // routes and require a dashboard session. Do not widen this to a prefix.
+  "/api/auth/passkey/login/options",
+  "/api/auth/passkey/login/verify",
   // Entra SSO discovery for CLI sign-in helpers: tenant id, public client id
   // and API audience. All three are already public (they appear in the
   // authorization URL the user's browser visits); the Graph client secret is

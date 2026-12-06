@@ -19,42 +19,42 @@ OmniRoute yana **tattara** haɗin da aka saita zuwa endpoint guda ɗaya. Har yan
 
 ---
 
-## Wakilan Masu Bayar da Samun Dama Kyauta
+## Wakilin Masu Ba da Samun Dama- Kyauta
 
-### Samun Dama Mai Maimaituwa, Mara Buƙatar Maɓalli, ko Mara Iyaka
+### Mai-mai-maituwa, Mara Maɓalli, ko Samun Maɗaukaki
 
-Waɗannan masu bayarwa suna da hanyar samun dama kyauta mai maimaituwa, mara buƙatar maɓalli, ko mara iyaka a cikin kundin da aka tantance. “Mara iyaka” na nufin babu iyakar token da aka wallafa; har yanzu ana iya sanya iyakokin saurin buƙata, yawan ayyukan lokaci guda, asusu, yanki, da manufofi:
+Waɗannan masu samarwa suna da mai maimaitawa, mara maɓalli, ko hanyar isa ga kyauta a cikin kasidar da aka tantance. "Ba a rufe" yana nufin ba a buga hular alama; ƙididdige ƙima, daidaituwa, asusu, yanki, da iyakokin manufofin har yanzu ana iya amfani da su:
 
-| Mai Bayarwa       | Samfura                                                                                      | Ƙayyadadden Adadi                                                                                                                                    | Yadda Ake Haɗawa                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, da sauransu                                     | Kundin da aka tantance ya kiyasta tarin token 25K na bai ɗaya a kowane wata                                                                          | Tsarin OAuth/asusu; an yi wa ToS alamar `avoid` a cikin kundin                           |
-| **Pollinations**  | Jerin samfura marasa maɓalli na yanzu; an daina wasu tsoffin samfura ko suna buƙatar maɓalli | Mara buƙatar maɓalli; babu iyakar token da aka wallafa                                                                                               | Ba a buƙatar bayanan shaidar mai bayarwa don samfuran marasa maɓalli                     |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, da ƙari                         | Maɓallin API kyauta (babu iyakar saurin buƙata, babu kati); **ana yin rajistar kowace buƙata** don bincike (a fice daga wannan a logfare.ai/consent) | Maɓalli nan take a logfare.ai/register; ToS/sirri a logfare.ai/tos da logfare.ai/privacy |
-| **Cloudflare AI** | Kundin Workers AI                                                                            | Tarin da aka tantance ya kiyasta token ~30M/wata daga raka'o'in amfani da aka wallafa                                                                | Asusun Cloudflare da bayanan shaidar API                                                 |
-| **Gemini**        | Iyalan Gemini Flash                                                                          | Iyakokin saurin buƙata masu canzawa bisa aikin/samfuri; ba a haɗa wani tsayayyen tallafin token na wata-wata a cikin babban bayanin ba               | Maɓallin API na Google AI Studio; duba iyakokin aikin da ke aiki                         |
-| **Groq**          | Samfuran Llama, GPT-OSS, da Qwen                                                             | Tarin da aka tantance ya kiyasta token ~15M/wata                                                                                                     | Maɓallin API na Groq; ana amfani da iyakokin saurin buƙata                               |
+| Mai bayarwa       | Samfura                                                                                          | Ƙidaya                                                                                                               | Yadda ake Haɗawa                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2, da sauransu                                         | Katalogin da aka tantance yana ƙididdige wuraren shakatawa na 25K-alama da aka raba kowane wata                      | kwararar OAuth/account ; ToS mai alamar `avoid` a cikin kasida                              |
+| **Pollinations**  | Saitin ƙirar maɓalli na yanzu; wasu tsoffin samfura an dakatar da su ko kuma ana buƙatar maɓalli | Maɓalli; babu bugun alamar da aka buga                                                                               | Babu takaddun shaida na mai ba da sabis don ƙirar marasa maɓalli                            |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3, da sauransu.                        | Maɓallin API kyauta (babu iyaka, babu kati);** kowace bukata tana shiga** don bincike (fita a logfare.ai/consent)    | Maɓalli nan take a logfare.ai/register; ToS/privacy da logfare.ai/tos da logfare.ai/privacy |
+| **Cloudflare AI** | Ma'aikata AI catalog                                                                             | Ƙimar tafkin da aka tantance ~ 23M tokens/month daga rukunin amfani da aka buga (an duba kundin adireshi 2026-11-23) | Cloudflare asusu da takardun shaidar API                                                    |
+| **Gemini**        | Gemini Flash family                                                                              | Iyakar adadin project/model masu canzawa; babu ƙayyadadden tallafin alamar wata-wata da aka haɗa cikin kanun labarai | Google AI Studio API key; duba iyakar aiki na aikin                                         |
+| **Groq**          | Llama, GPT-OSS, da Qwen model                                                                    | Ƙimar tafkin da aka tantance ~ 24M tokens/month (4 kowane nau'i na ƙima, kasida da aka duba 2026-11-23)              | API Groq Ana amfani da iyakokin ƙimar                                                       |
 
-### Tallafin Rajista da Kuɗaɗen Amfani na Musamman ga Mai Bayarwa
+### Tallafin Rajista da Ƙididdigar Ƙirar Mai Ba da Takamaiman
 
-Waɗannan masu bayarwa suna bayar da tallafin rajista ko kuɗaɗen amfani na talla, bisa ƙa'idodin cancantarsu. Kamar yadda aka tabbatar a 2026-10-08, [farashin Cerebras](https://www.cerebras.ai/pricing) yana buƙatar hanyar biyan kuɗi domin samun kuɗin amfani na $5 sau ɗaya wanda zai ƙare bayan kwanaki 30; ba ƙayyadadden adadin token mai maimaituwa ba ne. [Iyakokin saurin buƙata na Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) suna bambanta bisa aiki, samfuri, da mataki, don haka ba a mayar da su zuwa tabbataccen tallafin token na wata-wata ba.
+Waɗannan masu samarwa suna ba da tallafin rajista ko ƙimar talla, dangane da ƙa'idodin cancantarsu. Kamar yadda aka tabbatar akan 2026-10-08, [farashin Cerebras](https://www.cerebras.ai/pricing) yana buƙatar hanyar biyan kuɗi don kiredit $5 na lokaci ɗaya wanda zai ƙare bayan kwanaki 30; ba ƙididdiga ba ce maimaituwa. [Iyakokin Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) sun bambanta ta hanyar aiki, samfuri, da bene, don haka ba a juyar da su zuwa garantin tallafin alamar wata-wata ba.
 
-| Mai Bayarwa   | Kuɗaɗen Amfani Kyauta                                                             | Samfura                         | Yadda Ake Samu                                                         |
-| ------------- | --------------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------- |
-| **Cerebras**  | Kuɗin amfani na talla na $5 sau ɗaya; zai ƙare bayan kwanaki 30                   | Kundin inference na yanzu       | Asusu da ingantacciyar hanyar biyan kuɗi                               |
-| **DeepSeek**  | Token 5M kyauta                                                                   | DeepSeek V4                     | Yi rajista a platform.deepseek.com                                     |
-| **LongCat**   | Tallafin token 10M sau ɗaya                                                       | LongCat 2.0                     | Maɓallin API + KYC; biyan gwargwadon amfani bayan tallafin             |
-| **Vertex AI** | Kuɗin rajista na $300 da aka wakilta a matsayin token ~300M a tsarin kasafin kuɗi | Gemini da samfuran abokan hulɗa | Asusun Google Cloud; ana amfani da ƙa'idodin lissafin kuɗi da cancanta |
+| Mai bayarwa   | Kiredit kyauta                                                              | Samfura                           | Yadda ake Samu                                                              |
+| ------------- | --------------------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------- |
+| **Cerebras**  | Kitin talla na lokaci ɗaya $5; ya ƙare bayan kwanaki 30                     | Katalojin ƙwanƙwasa na yanzu      | Asusu da ingantaccen hanyar biyan kuɗi                                      |
+| **DeepSeek**  | 5M alamun kyauta                                                            | DeepSeek V4                       | Yi rajista a dandamali.deepseek.com                                         |
+| **LongCat**   | 10M-alama kyauta na lokaci ɗaya                                             | LongCat 2.0                       | API key + KYC; biya-kamar yadda kuke tafiya bayan tallafin                  |
+| **Vertex AI** | Kitin rajista $300 wakilta azaman alamun ~ 300M a cikin tsarin kasafin kuɗi | Gemini da samfuran abokin tarayya | Google Cloud account; ana amfani da tsarin biyan kuɗi da ƙa'idodin cancanta |
 
-### Sauran Iyakantattun Hanyoyin Samun Dama
+### Sauran Ƙimar Samun Iyaka
 
-Waɗannan masu bayarwa suna da **matakan kyauta** masu takamaiman iyakoki:
+Waɗannan masu samarwa suna da** matakan kyauta** tare da takamaiman iyaka:
 
-| Mai Bayarwa                | Iyakar Kyauta                                                                                        | Samfura                                    | Mafi Dacewa Don |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ | --------------- |
-| **GitHub Models**          | Tarin bai ɗaya da aka tantance ya kiyasta token ~18M/wata                                            | Tantance samfura iri-iri                   |
-| **Hugging Face**           | Ƙaramin tari mai maimaituwa a kowane wata                                                            | Gwaje-gwaje da bambancin samfura           |
-| **OpenRouter free models** | Tarin bai ɗaya mai iyakar buƙatu; ƙarin kuɗi na zaɓi sau ɗaya yana ƙara adadin da ake samu akai-akai | Faɗaɗɗen kundin madadin                    |
-| **AI Horde**               | Ƙarfin al'umma mara buƙatar maɓalli; samuwa tana bambanta                                            | Inference da aka rarraba idan dama ta samu |
+| Mai bayarwa               | Iyaka Kyauta                                                                                     | Samfura                         | Mafi kyawun Ga |
+| ------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------- | -------------- |
+| **GitHub Model**          | Ƙimar tafkin da aka yi nazari a kai ~ 18M tokens/month                                           | Faɗin ƙima                      |
+| **Fuskar Runguma**        | Ƙananan tafkin ruwa mai maimaitawa kowane wata                                                   | Gwaje-gwaje da samfurin iri-iri |
+| **OpenRouter free model** | Tafki mai iyakataccen buƙatu; na zaɓi na zaɓi na lokaci ɗaya yana ƙara yawan izni mai maimaitawa | Kataloji mai faɗi               |
+| **AI Horde**              | Ƙarfin al'umma marar maɓalli; samuwa ya bambanta                                                 | Ƙididdigar rarraba dama         |
 
 ---
 
@@ -82,34 +82,53 @@ Sannan yi amfani da `model: "auto"` kuma OmniRoute zai:
 
 ---
 
-## Yadda Ake Haɗa Masu Bayar da Sabis na Kyauta
+## Yadda ake Haɗa Masu Ba da Kyauta
 
-### Mataki na 1: Buɗe Dashboard
+### Mataki 1: Buɗe Dashboard
 
-Je zuwa `http://localhost:20128` a cikin burauzarka.
+Je zuwa `http://localhost:20128` a cikin burauzar ku.
 
-### Mataki na 2: Je zuwa Masu Bayar da Sabis
+### Mataki 2: Jeka zuwa Masu bayarwa
 
-Danna **Providers** a cikin maɓallin gefe.
+Danna** Masu bayarwa** a cikin labarun gefe.
 
-### Mataki na 3: Danna Ƙara Mai Bayar da Sabis
+### Mataki 3: Danna Add Provider
 
-Danna maɓallin **+ Add Provider**.
+Danna**+ Add Provider** maballin.
 
-### Mataki na 4: Zaɓi Mai Bayar da Sabis na Kyauta
+### Mataki 4: Zaɓi Mai Bayar da Kyauta
 
-Bincika kundin kuma duba `hasFree`, hanyar tantancewa, ƙayyadadden amfani, sirri,
-da metadata na ToS na yanzu na kowane mai bayar da sabis. Katin mai bayar da sabis da
-[Madogarar Matakan Kyauta](../reference/FREE_TIERS.md) suna bambance albarkatun da ake sabuntawa,
-damar amfani marar iyaka/marar maɓalli, kuɗaɗen rajista, bayanan da aka daina amfani da su, da hanyoyin da ke da haɗari mafi girma.
+Bincika kundin kasidar kuma duba `hasFree`, auth, keɓaɓɓu, keɓantawa, da ToS metadata na kowane mai bayarwa na yanzu. Katin mai bayarwa da [Tunanin Tiers na Kyauta](../reference/FREE_TIERS.md) suna bambanta wuraren tafkuna masu maimaitawa, samun damar uncapped/keyless, ƙididdige ƙididdigewa, shigarwar da aka dakatar, da hanyoyin haɗari mafi girma.
 
-### Mataki na 5: Danna Haɗa
+### Mataki 5: Danna Connect
 
-Ga mai bayar da sabis na `NOAUTH`, OmniRoute ba ya neman bayanan shaidar shiga na sabis na sama. Wannan ba ya tabbatar da cewa sabis na saman zai karɓi manhajojin wasu ɓangarori ko kuma yana da wadataccen ƙarfin aiki. Dole ne a haɗa masu bayar da sabis na OAuth da API-key ta hanyar tsarin asusun da aka bayyana a takardunsu. Har yanzu manhajarka za ta yi amfani da maɓallin API na OmniRoute da aka nuna a **Dashboard → Endpoints** idan an kunna tantancewar na'ura mai ba da hanya.
+Ga mai bada `NOAUTH`, OmniRoute baya buƙatar takaddun shaida na sama. Wannan baya bada garantin cewa babban rafi yana karɓar abokan ciniki na ɓangare na uku ko yana da iya aiki. Dole ne a haɗa masu samar da maɓalli OAuth da API ta hanyar kwararar asusun su da aka rubuta. Har yanzu abokin cinikin ku yana amfani da maɓallin OmniRoute API da aka ƙirƙira a ciki** Dashboard → API Maɓallai** (wanda aka nuna sau ɗaya kawai, yayin ƙirƙirar) lokacin da aka kunna amincin na'ura mai ba da hanya tsakanin hanyoyin sadarwa.
 
 ### Mataki na 6: Maimaita
 
-Haɗa masu bayar da sabis da dama waɗanda sharuɗɗansu da tsarin sirrinsu suka dace da yanayin amfaninka.
+Haɗa azurtawa da yawa waɗanda sharuɗɗan da ƙirar keɓaɓɓen su suka dace da yanayin amfanin ku.
+
+---
+
+## Yana zuwa Daga dsh "Model Kyautarmu"
+
+[Dsh-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) plugin don mai masaukin wakilin dsh ya kai sama biyu. OmniRoute ta riga tana da mai bayarwa ga kowannensu, amma ɗaya daga cikinsu ita ce hanya ta kyauta a cikin OmniRoute:
+
+| Layin plugin | Upstream                                    | OmniRoute bayarwa           | Free in OmniRoute? | Yadda ake haɗawa                                                           |
+| ------------ | ------------------------------------------- | --------------------------- | ------------------ | -------------------------------------------------------------------------- |
+| Kilo channel | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ee                 | maɓallin API na zaɓi: bar shi fanko don amfani da tafkin kyauta na ƙofar   |
+| Hanya kyauta | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | A'a                | Maɓallin OpenCode API naku daga [opencode.ai/zen](https://opencode.ai/zen) |
+
+**Kilo.** Kira tafkin kyauta a matsayin `kilo-gateway/<model>` ko `kg/<model>`, misali `kg/kilo-auto/free` (Mai sarrafa kansa na Kilo kyauta) ko ɗaya daga cikin ƙirar `:free` na ƙofar. Saitin kyauta yana juyawa; `kilo-gateway` yana wucewa ta hanyar ƙirar ƙira waɗanda ba a cikin jerin ginanniyar OmniRoute ba, don haka ana iya kiran samfurin da aka jera ƙofa a yau kafin kasida ya haɗa da shi. Katunan ƙirar Kilo na kyauta sun ce ƙila za a iya shigar da faɗakarwa ta hanyar mai ba da hanya ta sama kuma a yi amfani da ita don inganta ayyukanta, don haka kar a aika bayanai masu mahimmanci.
+
+**OpenCode.** Layin kyauta na plugin ɗin kyauta ce marar maɓalli na OpenCode. OmniRoute baya bayar da wannan tayin azaman damar shiga kyauta:
+
+- An cire mai bada maɓalli marar maɓalli OpenCode OmniRoute bisa buƙatar ma'aikacin OpenCode(duba [Cire Masu Ba da Sabis](../reference/REMOVED_PROVIDERS.md) ).
+- [Takaddun bayanan ƙarshen](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode sun danganta tayin taɗi na kyauta ga abokin cinikin OpenCode, don haka OmniRoute baya ƙirga su ko alama a matsayin kyauta.
+
+Samfurin ids da plugin ɗin ya nuna, kamar `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` da `nemotron-3.5-lightning-free`, suna cikin kundin `opencode-zen`. Haɗa `opencode-zen` tare da maɓallin OpenCode ɗin ku don amfani da su ƙarƙashin sharuddan asusun OpenCode ku.
+
+**Tashar ta gida ta plugin ɗin.** Filogin na iya fallasa samfuran sa akan tashar OpenAI mai jituwa ta gida ( `18899` tsoho). Ana iya ƙara kowane irin ƙarshen ƙarshen a matsayin [al'ada mai dacewa na OpenAI mai dacewa](../guides/USER_GUIDE.md#custom-openai-compatible-providers), amma OmniRoute baya shigar, farawa ko sabunta plugin ɗin, kuma plugin ɗin yana yanke hukunci wanda ke sama yana hidima ga kowane buƙatu. Ƙuntataccen OpenCode da ke sama ya shafi tayin OpenCode duk abokin ciniki ya aika buƙatar.
 
 ---
 
@@ -156,18 +175,16 @@ haɗi a matsayin ɗan takarar zaɓen hanya na daban. Kada ka ƙirƙiri ƙarin as
 
 ---
 
-## Lissafin Matakin Kyauta
+## Math Tier Kyauta
 
-Kundin bayanan kai-tsaye da aka cire maimaituwar rukuni a cikinsa a halin yanzu yana bayar da rahoton:
+A halin yanzu, kasidar da aka keɓe ta wurin ruwa, ta yi rahoton:
 
-| Ma'auni                              | Ƙimar da aka tantance a yanzu | Bayani                                                                                   |
-| ------------------------------------ | ----------------------------: | ---------------------------------------------------------------------------------------- |
-| Tallafin adadi mai maimaituwa        |        **~1.62B tokens/wata** | An ƙirga rukunin da aka raba sau ɗaya; ba a haɗa masu bayarwa marasa iyaka a jimillar ba |
-| Watan farko tare da tallafin rajista |             **~2.22B tokens** | Jimillar da ke maimaituwa tare da kiredit na lokaci ɗaya da masu maimaituwa              |
+| Ma'auni                              |       Ƙimar da aka tantance na yanzu | Tafsiri                                                                      |
+| ------------------------------------ | -----------------------------------: | ---------------------------------------------------------------------------- |
+| Tallafin ƙididdiga mai maimaitawa    |         **~ 111M free tokens/month** | Raba wuraren tafki an ƙidaya sau ɗaya; ya keɓe masu ba da kyauta daga jimlar |
+| Watan farko tare da tallafin rajista | **~ 111M a cikin watan ku na farko** | Maimaituwa jimlar da kari na lokaci ɗaya da maimaita ƙima                    |
 
-Waɗannan ƙiyasin kundin bayanai ne gaba ɗaya daga asusu daban-daban da suka cancanta, ba wani kaso da OmniRoute ke bayarwa ba ko hasashe ga sabon girkawa. Ƙarfin da za ka iya amfani da shi ya dogara da masu bayarwar da ka haɗa da kuma sharuɗɗansu na yanzu. Ana lissafa ƙimomin daga `open-sse/config/freeModelCatalog.ts`; duba
-[Manazartar Matakan Kyauta](../reference/FREE_TIERS.md) don cire maimaituwar rukuni, alamomin ToS,
-shigarwar da aka dakatar, da tsarin ƙididdigar kiredit ɗin rajista.
+Waɗannan ƙididdiga ne masu faɗin katalogi a cikin keɓantattun asusu masu cancanta, ba alawus ɗin da OmniRoute ke bayarwa ko hasashen sabon shigarwa ba. Ƙarfin ku mai amfani ya dogara da masu samar da ku haɗa da yanayin su na yanzu. Ana ƙididdige ƙimar daga `open-sse/config/freeModelCatalog.ts`; duba [Rubutun Tiers na Kyauta](../reference/FREE_TIERS.md) don cirewa tafki, tutocin ToS, shigarwar da aka dakatar, da tsarin sa hannu-kiredit.
 
 ---
 

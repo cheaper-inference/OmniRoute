@@ -18,40 +18,40 @@ OmniRoute **združuje** nakonfigurované pripojenia do jedného koncového bodu.
 
 ## Reprezentatívni poskytovatelia bezplatného prístupu
 
-### Opakovaný prístup, prístup bez kľúča alebo bez stanoveného limitu
+### Opakovaný, bezkľúčový alebo neobmedzený prístup
 
-Títo poskytovatelia ponúkajú v auditovanom katalógu opakovaný prístup, prístup bez kľúča alebo bez stanoveného limitu. „Bez stanoveného limitu“ znamená, že nie je zverejnený žiadny limit tokenov; naďalej sa však môžu uplatňovať obmedzenia frekvencie požiadaviek, súbežnosti, účtu, regiónu a zásad:
+Títo poskytovatelia majú v auditovanom katalógu opakujúcu sa, bezkľúčovú alebo neobmedzenú cestu voľného prístupu. „Uncapped“ znamená, že nie je zverejnený token cap; Stále môžu platiť limity sadzby, súbežnosti, účtu, regiónu a pravidiel:
 
-| Poskytovateľ      | Modely                                                                                        | Kvóta                                                                                                                                                          | Ako sa pripojiť                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 a ďalšie                                          | Auditovaný katalóg odhaduje zdieľaný mesačný fond na 25K tokenov                                                                                               | Postup cez OAuth/účet; ToS sú v katalógu označené ako `avoid`                                     |
-| **Pollinations**  | Aktuálna množina modelov bez kľúča; niektoré pôvodné modely boli ukončené alebo vyžadujú kľúč | Bez kľúča; bez zverejneného limitu tokenov                                                                                                                     | Pre modely bez kľúča sa nevyžadujú prihlasovacie údaje poskytovateľa                              |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 a ďalšie                          | Bezplatný API kľúč (bez obmedzenia frekvencie a bez platobnej karty); **každá požiadavka sa zaznamenáva** na výskumné účely (odhlásenie na logfare.ai/consent) | Okamžitý kľúč na logfare.ai/register; ToS/ochrana súkromia na logfare.ai/tos a logfare.ai/privacy |
-| **Cloudflare AI** | Katalóg Workers AI                                                                            | Auditovaný fond sa na základe zverejnených jednotiek používania odhaduje na ~30M tokenov/mesiac                                                                | Účet Cloudflare a prihlasovacie údaje API                                                         |
-| **Gemini**        | Rodina Gemini Flash                                                                           | Premenlivé limity frekvencie podľa projektu/modelu; uvádzaný údaj nezahŕňa pevnú mesačnú dotáciu tokenov                                                       | API kľúč Google AI Studio; skontrolujte aktívne limity projektu                                   |
-| **Groq**          | Modely Llama, GPT-OSS a Qwen                                                                  | Auditovaný fond sa odhaduje na ~15M tokenov/mesiac                                                                                                             | API kľúč Groq; uplatňujú sa limity frekvencie                                                     |
+| Poskytovateľ      | Modelky                                                                                             | Kvóta                                                                                                                                        | Ako sa pripojiť                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 a ďalšie                                                | Auditovaný katalóg odhaduje zdieľaný mesačný fond 25 000 tokenov                                                                             | OAuth/account ; ToS označené `avoid` v katalógu                                          |
+| **Opeľovanie**    | Súčasná bezkľúčová modelová sada; niektoré predchádzajúce modely sú ukončené alebo sa vyžadujú kľúč | Bezkľúčový; žiadny zverejnený token cap                                                                                                      | Žiadne poverenia poskytovateľa pre bezkľúčové modely                                     |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 a ďalšie                                | Bezplatný kľúč API (bez obmedzenia sadzby, bez karty);** každá požiadavka je zaprotokolovaná** na výskum (odhlásiť sa na logfare.ai/consent) | Okamžitý kľúč na logfare.ai/register; ToS/privacy na logfare.ai/tos a logfare.ai/privacy |
+| **Cloudflare AI** | Katalóg pracovníkov AI                                                                              | Auditovaný fond odhaduje ~ 23 miliónov tokens/month zo zverejnených jednotiek využitia (katalóg auditovaný 23. 11. 2026)                     | Cloudflare účet a poverenia API                                                          |
+| **Gemini**        | Gemini Flash rodina                                                                                 | Variabilné limity sadzieb project/model ; v nadpise nie je zahrnutý žiadny pevný mesačný tokenový grant                                      | kláves Google AI Studio API ; skontrolujte aktívne limity projektu                       |
+| **Groq**          | modely Llama, GPT-OSS a Qwen                                                                        | Auditované odhady fondu ~ 24 miliónov tokens/month (4 kryty na model, auditovaný katalóg 23.11.2026)                                         | kľúč Groq API ; platia limity sadzieb                                                    |
 
-### Registračné dotácie a kredity špecifické pre poskytovateľov
+### Registračné granty a kredity špecifické pre poskytovateľa
 
-Títo poskytovatelia ponúkajú registračné dotácie alebo propagačné kredity, ktoré podliehajú ich pravidlám oprávnenosti. Podľa overenia k 2026-10-08 vyžaduje [cenník Cerebras](https://www.cerebras.ai/pricing) platobnú metódu na získanie jednorazového kreditu $5, ktorého platnosť vyprší po 30 dňoch; nejde o opakovanú kvótu tokenov. [Limity frekvencie Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) sa líšia podľa projektu, modelu a úrovne, preto nie sú prepočítané na garantovanú mesačnú dotáciu tokenov.
+Títo poskytovatelia ponúkajú prihlasovacie granty alebo propagačné kredity v súlade s ich pravidlami oprávnenosti. Ako bolo overené dňa 2026-10-08, [ceny Cerebras](https://www.cerebras.ai/pricing) vyžadujú spôsob platby pre jednorazový kredit 5 USD, ktorý vyprší po 30 dňoch; nie je to opakujúca sa kvóta tokenov. [Limity sadzieb Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) sa líšia podľa projektu, modelu a úrovne, takže nie sú prevedené na garantovaný mesačný tokenový grant.
 
-| Poskytovateľ  | Bezplatné kredity                                                                  | Modely                      | Ako ich získať                                                     |
-| ------------- | ---------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------ |
-| **Cerebras**  | Jednorazový propagačný kredit $5; platnosť vyprší po 30 dňoch                      | Aktuálny katalóg inferencie | Účet a platná platobná metóda                                      |
-| **DeepSeek**  | 5M bezplatných tokenov                                                             | DeepSeek V4                 | Zaregistrujte sa na platform.deepseek.com                          |
-| **LongCat**   | Jednorazová dotácia 10M tokenov                                                    | LongCat 2.0                 | API kľúč + KYC; po vyčerpaní dotácie platba podľa spotreby         |
-| **Vertex AI** | Registračný kredit $300, ktorý je v rozpočtovom modeli vyjadrený ako ~300M tokenov | Gemini a partnerské modely  | Účet Google Cloud; uplatňujú sa pravidlá fakturácie a oprávnenosti |
+| Poskytovateľ  | Bezplatné kredity                                                                     | Modelky                     | Ako získať                                                   |
+| ------------- | ------------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------ |
+| **Cerebras**  | Jednorazový propagačný kredit 5 USD; vyprší po 30 dňoch                               | Aktuálny inferenčný katalóg | Účet a platný spôsob platby                                  |
+| **DeepSeek**  | 5 miliónov žetónov zadarmo                                                            | DeepSeek V4                 | Zaregistrujte sa na platform.deepseek.com                    |
+| **LongCat**   | Jednorazový grant vo výške 10 miliónov tokenov                                        | LongCat 2.0                 | kľúč API + KYC; priebežné platby po poskytnutí grantu        |
+| **Vertex AI** | Kredit na registráciu 300 USD v rozpočtovom modeli predstavuje 300 miliónov tokenov ~ | Gemini a partnerské modely  | Google Cloud účet; platia pravidlá fakturácie a oprávnenosti |
 
-### Ďalší obmedzený prístup
+### Iný obmedzený prístup
 
-Títo poskytovatelia majú **bezplatné úrovne** so špecifickými limitmi:
+Títo poskytovatelia majú** voľné úrovne** so špecifickými limitmi:
 
-| Poskytovateľ               | Bezplatný limit                                                                                       | Modely                                 | Najvhodnejšie na |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------- |
-| **GitHub Models**          | Auditovaný zdieľaný fond sa odhaduje na ~18M tokenov/mesiac                                           | Vyhodnocovanie širokej škály modelov   |                  |
-| **Hugging Face**           | Malý opakovaný mesačný fond                                                                           | Experimenty a rozmanitosť modelov      |                  |
-| **OpenRouter free models** | Zdieľaný fond s obmedzeným počtom požiadaviek; voliteľné jednorazové dobitie zvyšuje opakovaný prídel | Široký katalóg záložných modelov       |                  |
-| **AI Horde**               | Komunitná kapacita bez kľúča; dostupnosť sa líši                                                      | Príležitostná distribuovaná inferencia |                  |
+| Poskytovateľ                    | Voľný limit                                                                                              | Modelky                                 | Najlepšie pre |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------- |
+| **GitHub modely**               | Auditovaný zdieľaný fond odhaduje ~ 18 miliónov tokens/month                                             | Široké hodnotenie modelu                |
+| **Objímajúca tvár**             | Malý opakujúci sa mesačný bazén                                                                          | Experimenty a modelová rozmanitosť      |
+| **bezplatné modely OpenRouter** | Zdieľaný fond s obmedzenými požiadavkami; voliteľné jednorazové doplnenie zvyšuje opakujúci sa príspevok | Široký záložný katalóg                  |
+| **AI Horda**                    | Bezkľúčová komunitná kapacita; dostupnosť sa líši                                                        | Oportunistická distribuovaná inferencia |
 
 ---
 
@@ -81,32 +81,51 @@ Potom použite `model: "auto"` a OmniRoute:
 
 ## Ako pripojiť bezplatných poskytovateľov
 
-### Krok 1: Otvorte ovládací panel
+### Krok 1: Otvorte Dashboard
 
-V prehliadači prejdite na adresu `http://localhost:20128`.
+Prejdite na `http://localhost:20128` vo svojom prehliadači.
 
-### Krok 2: Prejdite na Poskytovateľov
+### Krok 2: Prejdite na položku Poskytovatelia
 
-Na bočnom paneli kliknite na položku **Poskytovatelia**.
+Kliknite** Poskytovatelia** v bočnom paneli.
 
 ### Krok 3: Kliknite na Pridať poskytovateľa
 
-Kliknite na tlačidlo **+ Pridať poskytovateľa**.
+Kliknite na**+ Pridať poskytovateľa** tlačidlo.
 
 ### Krok 4: Vyberte bezplatného poskytovateľa
 
-Prezrite si katalóg a pri každom poskytovateľovi skontrolujte aktuálne metadáta `hasFree`, overovanie, kvóty, ochranu súkromia
-a podmienky používania. Karta poskytovateľa a dokument
-[Prehľad bezplatných úrovní](../reference/FREE_TIERS.md) rozlišujú pravidelne obnovované limity,
-neobmedzený prístup alebo prístup bez kľúča, kredity za registráciu, ukončené ponuky a rizikovejšie zdroje.
+Prezrite si katalóg a skontrolujte aktuálne metadáta `hasFree`, auth, kvóty, súkromia a ToS každého poskytovateľa. Karta poskytovateľa a [Free Tiers Reference](../reference/FREE_TIERS.md) rozlišujú opakujúce sa fondy, uncapped/keyless prístup, registračné kredity, ukončené záznamy a zdroje s vyšším rizikom.
 
 ### Krok 5: Kliknite na Pripojiť
 
-V prípade poskytovateľa typu `NOAUTH` OmniRoute nevyžaduje prihlasovacie údaje pre nadradenú službu. Nezaručuje to, že nadradená služba akceptuje klientov tretích strán alebo má dostupnú kapacitu. Poskytovatelia využívajúci OAuth a API kľúč musia byť pripojení prostredníctvom zdokumentovaného postupu pre ich účet. Ak je povolené overovanie smerovača, váš klient naďalej používa API kľúč OmniRoute zobrazený v časti **Ovládací panel → Koncové body**.
+Pre poskytovateľa `NOAUTH` OmniRoute nepožaduje upstream poverenie. To nezaručuje, že upstream akceptuje klientov tretích strán alebo má dostupnú kapacitu. Poskytovatelia kľúčov OAuth a API musia byť prepojení prostredníctvom ich zdokumentovaného toku účtov. Váš klient stále používa kľúč OmniRoute API vytvorený v** Klávesy prístrojovej dosky → API** (zobrazené iba raz pri vytváraní), keď je povolená autentifikácia smerovača.
 
-### Krok 6: Zopakujte postup
+### Krok 6: Opakujte
 
-Pripojte niekoľkých poskytovateľov, ktorých podmienky a model ochrany súkromia vyhovujú vášmu prípadu použitia.
+Pripojte niekoľko poskytovateľov, ktorých podmienky a model ochrany osobných údajov zodpovedajú vášmu prípadu použitia.
+
+---
+
+## Pochádza z dsh „Náš bezplatný model“
+
+Doplnok [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) pre hostiteľa agenta dsh dosahuje dva upstreamy. OmniRoute už má poskytovateľa pre každého, ale iba jeden z nich je voľná cesta v OmniRoute:
+
+| Zásuvný pruh | Proti prúdu                               | poskytovateľ OmniRoute      | Zadarmo v OmniRoute? | Ako sa pripojiť                                                               |
+| ------------ | ----------------------------------------- | --------------------------- | -------------------- | ----------------------------------------------------------------------------- |
+| Kilový kanál | Kilo AI brána (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | áno                  | Kľúč API je voliteľný: ak chcete použiť voľný fond brány, nechajte ho prázdny |
+| Voľný pruh   | OpenCode Zen (`opencode.ai`)              | `opencode-zen`              | Nie                  | Váš vlastný kľúč OpenCode API od [opencode.ai/zen](https://opencode.ai/zen)   |
+
+**Kilo.** Volajte bezplatný fond ako `kilo-gateway/<model>` alebo `kg/<model>`, napríklad `kg/kilo-auto/free` (bezplatný automatický smerovač Kilo) alebo jeden z modelov `:free` brány. Voľná sada sa otáča; `kilo-gateway` prechádza cez identifikátory modelov, ktoré nie sú vo vstavanom zozname OmniRoute, takže model, ktorý brána dnes uvádza, možno zavolať skôr, ako ho zahrnie katalóg. Na bezplatných modelových kartách spoločnosti Kilo sa uvádza, že výzvy môže poskytovateľ upstream zaznamenať a použiť na zlepšenie svojich služieb, takže neposielajte citlivé údaje.
+
+**OpenCode.** Voľný pruh pluginu je bezkľúčová ponuka OpenCode. OmniRoute neposkytuje túto ponuku ako bezplatný prístup:
+
+- Bezkľúčový poskytovateľ OpenCode od OmniRoute bol odstránený na žiadosť operátora OpenCode(pozri [Odstránení poskytovatelia](../reference/REMOVED_PROVIDERS.md) ).
+- [Dokumentácia koncového bodu](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode spája svoje bezplatné chatové ponuky s vlastným klientom OpenCode, takže OmniRoute ich nepočíta ani neoznačuje ako bezplatné.
+
+ID modelu, ktorý doplnok zobrazuje, ako napríklad `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` a `nemotron-3.5-lightning-free`, sú v katalógu `opencode-zen`. Prepojte `opencode-zen` s vlastným kľúčom OpenCode, aby ste ich mohli používať v súlade s podmienkami účtu OpenCode.
+
+**Lokálny port doplnku.** Doplnok môže vystaviť svoje modely na lokálnom porte kompatibilnom s OpenAI (predvolené `18899`). Akýkoľvek takýto koncový bod možno pridať ako [vlastného poskytovateľa kompatibilného s OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ale OmniRoute nenainštaluje, nespustí ani neaktualizuje doplnok a doplnok rozhodne, ktorý upstream splní každú požiadavku. Vyššie uvedené obmedzenia OpenCode sa vzťahujú na ponuku OpenCode bez ohľadu na to, ktorý klient odošle požiadavku.
 
 ---
 
@@ -149,18 +168,16 @@ kvótu alebo zásady prístupu poskytovateľa.
 
 ---
 
-## Výpočet bezplatnej úrovne
+## Bezplatná matematika úrovní
 
-Aktuálny katalóg s deduplikáciou spoločných fondov momentálne uvádza:
+Živý katalóg s deduplikáciou fondu momentálne uvádza:
 
-| Metrika                               | Aktuálna auditovaná hodnota | Interpretácia                                                                                |
-| ------------------------------------- | --------------------------: | -------------------------------------------------------------------------------------------- |
-| Opakujúci sa kvantifikovaný prídel    |   **~1.62B tokenov/mesiac** | Zdieľané fondy sa započítavajú iba raz; súčet nezahŕňa poskytovateľov bez stanoveného limitu |
-| Prvý mesiac s kreditmi za registráciu |          **~2.22B tokenov** | Opakujúci sa celkový objem plus jednorazové a opakujúce sa kredity                           |
+| Metrické                             |                 Aktuálna auditovaná hodnota | Výklad                                                                         |
+| ------------------------------------ | ------------------------------------------: | ------------------------------------------------------------------------------ |
+| Opakovaný vyčíslený grant            | **~ 111 miliónov bezplatných tokens/month** | Zdieľané fondy sa počítajú raz; nezahŕňa nelimitovaných poskytovateľov zo sumy |
+| Prvý mesiac s grantmi na registráciu |           **~ 111 miliónov za prvý mesiac** | Opakujúci sa súčet plus jednorazové a opakujúce sa kredity                     |
 
-Ide o odhady pre celý katalóg naprieč samostatnými oprávnenými účtami, nie o prídel poskytovaný službou OmniRoute ani o predpoveď pre novú inštaláciu. Využiteľná kapacita závisí od poskytovateľov, ktorých pripojíte, a od ich aktuálnych podmienok. Hodnoty sa vypočítavajú zo súboru `open-sse/config/freeModelCatalog.ts`; informácie o deduplikácii fondov, príznakoch ToS,
-ukončených položkách a metodike kreditov za registráciu nájdete v dokumente
-[Referenčné informácie o bezplatných úrovniach](../reference/FREE_TIERS.md).
+Ide o odhady z celého katalógu naprieč samostatnými oprávnenými účtami, nie o kvótu poskytnutú OmniRoute alebo predpoveď pre novú inštaláciu. Vaša využiteľná kapacita závisí od poskytovateľov, ku ktorým sa pripájate, a ich aktuálnych podmienok. Hodnoty sú vypočítané z `open-sse/config/freeModelCatalog.ts`; deduplikáciu fondu, príznaky ToS, ukončené položky a metodiku prihlásenia a kreditu nájdete v [príručke Free Tiers Reference](../reference/FREE_TIERS.md).
 
 ---
 

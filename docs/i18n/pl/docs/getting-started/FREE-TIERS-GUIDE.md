@@ -18,40 +18,40 @@ OmniRoute **agreguje** skonfigurowane połączenia w jednym punkcie końcowym. N
 
 ## Reprezentatywni dostawcy bezpłatnego dostępu
 
-### Dostęp odnawialny, bez klucza lub bez limitu
+### Dostęp cykliczny, bezkluczykowy lub nieograniczony
 
-Ci dostawcy oferują w audytowanym katalogu odnawialną, niewymagającą klucza lub nielimitowaną ścieżkę bezpłatnego dostępu. „Bez limitu” oznacza brak opublikowanego limitu tokenów; nadal mogą obowiązywać ograniczenia szybkości, współbieżności, konta, regionu i zasad:
+Dostawcy ci mają cykliczną, pozbawioną klucza lub nieograniczoną ścieżkę bezpłatnego dostępu w kontrolowanym katalogu. „Bez limitu” oznacza brak opublikowanego limitu tokenów; nadal mogą obowiązywać limity stawek, współbieżności, konta, regionalne i polityczne:
 
-| Dostawca          | Modele                                                                                               | Limit                                                                                                                                            | Jak się połączyć                                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 i inne                                                   | Audytowany katalog szacuje współdzieloną miesięczną pulę na 25K tokenów                                                                          | Przepływ OAuth/konta; regulamin oznaczony w katalogu jako `avoid`                                                  |
-| **Pollinations**  | Aktualny zestaw modeli bez klucza; niektóre wcześniejsze modele zostały wycofane lub wymagają klucza | Bez klucza; brak opublikowanego limitu tokenów                                                                                                   | Brak danych uwierzytelniających dostawcy dla modeli bez klucza                                                     |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 i inne                                   | Bezpłatny klucz API (bez limitów szybkości, bez karty); **każde żądanie jest rejestrowane** na potrzeby badań (rezygnacja na logfare.ai/consent) | Natychmiastowy klucz na logfare.ai/register; regulamin/polityka prywatności na logfare.ai/tos i logfare.ai/privacy |
-| **Cloudflare AI** | Katalog Workers AI                                                                                   | Audytowana pula szacowana na ~30M tokenów/miesiąc na podstawie opublikowanych jednostek użycia                                                   | Konto Cloudflare i dane uwierzytelniające API                                                                      |
-| **Gemini**        | Rodzina Gemini Flash                                                                                 | Zmienne limity szybkości zależne od projektu/modelu; w głównej ofercie nie uwzględniono stałego miesięcznego przydziału tokenów                  | Klucz API Google AI Studio; sprawdź aktywne limity projektu                                                        |
-| **Groq**          | Modele Llama, GPT-OSS i Qwen                                                                         | Audytowana pula szacowana na ~15M tokenów/miesiąc                                                                                                | Klucz API Groq; obowiązują limity szybkości                                                                        |
+| Dostawca          | Modele                                                                                                      | Kontyngent                                                                                                                       | Jak się połączyć                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 i inne                                                          | Audytowany katalog szacuje, że współdzielona miesięczna pula tokenów wynosi 25 000 tokenów                                       | przepływ OAuth/account ; ToS oznaczył `avoid` w katalogu                                      |
+| **Zapylenia**     | Aktualny zestaw modeli bezkluczykowych; niektóre poprzednie modele zostały wycofane lub wymagany jest klucz | Bezkluczykowy; brak opublikowanego limitu tokenów                                                                                | Brak danych uwierzytelniających dostawcy w przypadku modeli bezkluczykowych                   |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5, gpt-5-luna, minimax-m3 i więcej                                            | Darmowy klucz API (bez limitów stawek, bez karty);** każde żądanie jest rejestrowane** do badań (zrezygnuj w logfare.ai/consent) | Natychmiastowy klucz w logfare.ai/register; ToS/privacy i logfare.ai/tos i logfare.ai/privacy |
+| **Cloudflare AI** | Katalog pracowników AI                                                                                      | Zbadane szacunki puli ~ 23M tokens/month na podstawie opublikowanych jednostek użytkowania (katalog zbadany 23.11.2026 r.)       | konto Cloudflare i dane uwierzytelniające API                                                 |
+| **Gemini**        | Gemini Rodzina Flash                                                                                        | Zmienne limity stawek project/model ; w nagłówku nie jest zawarta żadna stała miesięczna dotacja na tokeny                       | Google AI Studio klucz API ; sprawdź aktywne limity projektu                                  |
+| **Groq**          | modele Llama, GPT-OSS i Qwen                                                                                | Skontrolowane szacunki puli ~ 24M tokens/month (4 limity na model, katalog skontrolowany 23.11.2026 r.)                          | Groq API klucz; obowiązują limity stawek                                                      |
 
-### Granty rejestracyjne i kredyty właściwe dla dostawców
+### Dotacje rejestracyjne i kredyty specyficzne dla dostawcy
 
-Ci dostawcy oferują granty rejestracyjne lub kredyty promocyjne, zgodnie z ich zasadami kwalifikacji. Jak zweryfikowano 2026-10-08, [cennik Cerebras](https://www.cerebras.ai/pricing) wymaga metody płatności w celu otrzymania jednorazowego kredytu w wysokości $5, który wygasa po 30 dniach; nie jest to odnawialny limit tokenów. [Limity szybkości Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) różnią się w zależności od projektu, modelu i poziomu, dlatego nie są przeliczane na gwarantowany miesięczny przydział tokenów.
+Dostawcy ci oferują dotacje rejestracyjne lub kredyty promocyjne, z zastrzeżeniem swoich zasad kwalifikowalności. Jak zweryfikowano 8.10.2026 r., [ceny Cerebras](https://www.cerebras.ai/pricing) wymagają metody płatności w postaci jednorazowego kredytu w wysokości 5 USD, który wygasa po 30 dniach; nie jest to limit tokenów powtarzalnych. [Limity stawek Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) różnią się w zależności od projektu, modelu i poziomu, więc nie są konwertowane na gwarantowaną miesięczną dotację tokenów.
 
-| Dostawca      | Bezpłatne kredyty                                                              | Modele                      | Jak uzyskać                                                     |
-| ------------- | ------------------------------------------------------------------------------ | --------------------------- | --------------------------------------------------------------- |
-| **Cerebras**  | Jednorazowy kredyt promocyjny $5; wygasa po 30 dniach                          | Aktualny katalog inferencji | Konto i ważna metoda płatności                                  |
-| **DeepSeek**  | 5M bezpłatnych tokenów                                                         | DeepSeek V4                 | Zarejestruj się na platform.deepseek.com                        |
-| **LongCat**   | Jednorazowy grant 10M tokenów                                                  | LongCat 2.0                 | Klucz API + KYC; po wykorzystaniu grantu płatność według użycia |
-| **Vertex AI** | Kredyt rejestracyjny $300 przedstawiony jako ~300M tokenów w modelu budżetowym | Gemini i modele partnerskie | Konto Google Cloud; obowiązują zasady rozliczeń i kwalifikacji  |
+| Dostawca           | Darmowe kredyty                                                                               | Modele                        | Jak zdobyć                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------ |
+| **Cerebras**       | Jednorazowy kredyt promocyjny o wartości 5 USD; wygasa po 30 dniach                           | Aktualny katalog wnioskowania | Konto i ważna metoda płatności                                                 |
+| **DeepSeek**       | 5M darmowych tokenów                                                                          | DeepSeek V4                   | Zarejestruj się na platformie.deepseek.com                                     |
+| **LongCat**        | Jednorazowa dotacja w wysokości 10M tokenów                                                   | LongCat 2.0                   | API klucz + KYC; płatność zgodnie z rzeczywistym użyciem po przyznaniu dotacji |
+| **Wierzchołek AI** | Kredyt rejestracyjny o wartości 300 USD reprezentowany jako tokeny ~ 300M w modelu budżetowym | Gemini i modele partnerskie   | Google konto w chmurze; obowiązują zasady dotyczące rozliczeń i uprawnień      |
 
-### Inne formy ograniczonego dostępu
+### Inny ograniczony dostęp
 
-Ci dostawcy mają **bezpłatne poziomy** z określonymi limitami:
+Ci dostawcy mają** darmowe poziomy** z określonymi limitami:
 
-| Dostawca                   | Bezpłatny limit                                                                                      | Modele                             | Najlepsze zastosowanie |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------- |
-| **GitHub Models**          | Audytowana współdzielona pula szacowana na ~18M tokenów/miesiąc                                      | Szeroka ocena modeli               |
-| **Hugging Face**           | Mała, odnawialna pula miesięczna                                                                     | Eksperymenty i różnorodność modeli |
-| **OpenRouter free models** | Współdzielona pula z limitem żądań; opcjonalne jednorazowe doładowanie zwiększa odnawialny przydział | Szeroki katalog modeli zapasowych  |
-| **AI Horde**               | Społecznościowa moc obliczeniowa bez klucza; dostępność jest zmienna                                 | Okazjonalna inferencja rozproszona |
+| Dostawca                      | Bezpłatny limit                                                                                       | Modele                                   | Najlepsze dla |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------- |
+| **modele GitHub**             | Zbadane szacunki wspólnej puli ~ 18M tokens/month                                                     | Szeroka ocena modelu                     |
+| **Przytulanie Twarzy**        | Mała, cykliczna miesięczna pula                                                                       | Eksperymenty i różnorodność modeli       |
+| **darmowe modele OpenRouter** | Wspólna pula ograniczona żądaniami; opcjonalne jednorazowe doładowanie zwiększa świadczenie cykliczne | Szeroki katalog zastępczy                |
+| **AI Horda**                  | Możliwość korzystania ze społeczności bezkluczykowej; dostępność jest różna                           | Oportunistyczne wnioskowanie rozproszone |
 
 ---
 
@@ -81,32 +81,51 @@ Następnie użyj `model: "auto"`, a OmniRoute:
 
 ## Jak połączyć bezpłatnych dostawców
 
-### Krok 1: Otwórz panel
+### Krok 1: Otwórz pulpit nawigacyjny
 
-Przejdź w przeglądarce do `http://localhost:20128`.
+Przejdź do `http://localhost:20128` w swojej przeglądarce.
 
 ### Krok 2: Przejdź do dostawców
 
-Kliknij **Dostawcy** na pasku bocznym.
+Trzask** Dostawcy** na pasku bocznym.
 
 ### Krok 3: Kliknij Dodaj dostawcę
 
-Kliknij przycisk **+ Dodaj dostawcę**.
+Kliknij**+ Dodaj dostawcę** przycisk.
 
 ### Krok 4: Wybierz bezpłatnego dostawcę
 
-Przejrzyj katalog i sprawdź aktualne metadane każdego dostawcy dotyczące `hasFree`, uwierzytelniania, limitów, prywatności
-oraz warunków korzystania z usługi. Karta dostawcy i dokument
-[Informacje o bezpłatnych planach](../reference/FREE_TIERS.md) rozróżniają pule odnawialne,
-dostęp bez limitów lub klucza, środki przyznawane po rejestracji, wycofane pozycje oraz źródła o podwyższonym ryzyku.
+Przeglądaj katalog i sprawdzaj aktualne dane `hasFree`, autoryzacji, limitów, prywatności i ToS każdego dostawcy. Karta dostawcy i [numer referencyjny bezpłatnych poziomów](../reference/FREE_TIERS.md) rozróżniają pule powtarzające się, dostęp uncapped/keyless, kredyty rejestracyjne, wpisy wycofane i źródła wyższego ryzyka.
 
 ### Krok 5: Kliknij Połącz
 
-W przypadku dostawcy `NOAUTH` OmniRoute nie wymaga danych uwierzytelniających do usługi nadrzędnej. Nie gwarantuje to, że usługa nadrzędna akceptuje klientów zewnętrznych ani że dysponuje dostępnymi zasobami. Dostawców korzystających z OAuth i klucza API należy połączyć zgodnie z udokumentowaną procedurą konta. Gdy uwierzytelnianie routera jest włączone, klient nadal korzysta z klucza API OmniRoute widocznego w sekcji **Panel → Punkty końcowe**.
+W przypadku dostawcy `NOAUTH` OmniRoute nie żąda poświadczeń nadrzędnych. Nie gwarantuje to, że podmiot wyższego szczebla przyjmie klientów będących stronami trzecimi lub będzie miał dostępną przepustowość. Dostawcy OAuth i kluczy API muszą być połączeni poprzez udokumentowany przepływ kont. Twój klient nadal używa klucza OmniRoute API utworzonego w** Deska rozdzielcza → API Klawisze** (pokazany tylko raz podczas tworzenia), gdy włączone jest uwierzytelnianie routera.
 
 ### Krok 6: Powtórz
 
-Połącz kilku dostawców, których warunki i model prywatności odpowiadają Twojemu przypadkowi użycia.
+Połącz kilku dostawców, których warunki i model prywatności pasują do Twojego przypadku użycia.
+
+---
+
+## Pochodzi z dsh „Nasz darmowy model”
+
+Wtyczka [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) dla hosta agenta dsh dociera do dwóch źródeł. OmniRoute ma już dostawcę dla każdego z nich, ale tylko jeden z nich jest wolną ścieżką w OmniRoute:
+
+| Pas wtyczek | Pod prąd                                  | dostawca OmniRoute          | Za darmo w OmniRoute? | Jak się połączyć                                                                    |
+| ----------- | ----------------------------------------- | --------------------------- | --------------------- | ----------------------------------------------------------------------------------- |
+| Kilo kanał  | Brama Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Tak                   | klucz API opcjonalny: pozostaw go pustym, aby móc korzystać z bezpłatnej puli bramy |
+| Wolny pas   | OpenCode Zen (`opencode.ai`)              | `opencode-zen`              | NIE                   | Twój własny klucz OpenCode API od [opencode.ai/zen](https://opencode.ai/zen)        |
+
+**Kilogram.** Wywołaj wolną pulę jako `kilo-gateway/<model>` lub `kg/<model>`, na przykład `kg/kilo-auto/free` (darmowy auto-router Kilo) lub jeden z modeli `:free` bramy. Bezpłatny zestaw obraca się; `kilo-gateway` przechodzi przez identyfikatory modeli, których nie ma na wbudowanej liście OmniRoute, więc model znajdujący się na dzisiejszej liście bramy może zostać wywołany, zanim zostanie uwzględniony w katalogu. Na bezpłatnych kartach modelowych Kilo widnieje informacja, że dostawca usług wyższego szczebla może rejestrować monity i wykorzystywać je do ulepszania swoich usług, dlatego nie należy wysyłać wrażliwych danych.
+
+**OpenCode.** Bezpłatny pas wtyczki to oferta OpenCode bez klucza. OmniRoute nie zapewnia tej oferty jako bezpłatnego dostępu:
+
+- Dostawca bezkluczykowego OpenCode OmniRoute został usunięty na prośbę operatora OpenCode(patrz [Usunięci dostawcy](../reference/REMOVED_PROVIDERS.md) ).
+- [Dokumentacja punktu końcowego](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode wiąże oferty darmowych czatów z klientem OpenCode, więc OmniRoute nie liczy ich ani nie oznacza jako bezpłatne.
+
+Identyfikatory modeli wyświetlane przez wtyczkę, takie jak `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` i `nemotron-3.5-lightning-free`, znajdują się w katalogu `opencode-zen`. Połącz `opencode-zen` z własnym kluczem OpenCode, aby móc z nich korzystać zgodnie z warunkami konta OpenCode.
+
+**Port lokalny wtyczki.** Wtyczka może eksponować swoje modele na lokalnym porcie kompatybilnym z OpenAI (domyślnie `18899`). Każdy taki punkt końcowy można dodać jako [niestandardowego dostawcę kompatybilnego z OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ale OmniRoute nie instaluje, nie uruchamia ani nie aktualizuje wtyczki, a wtyczka decyduje, który element nadrzędny obsługuje każde żądanie. Powyższe ograniczenia OpenCode mają zastosowanie do oferty OpenCode, niezależnie od tego, który klient wyśle żądanie.
 
 ---
 
@@ -153,18 +172,16 @@ lub zasad dostępu dostawcy.
 
 ---
 
-## Wyliczenia bezpłatnego poziomu
+## Bezpłatna matematyka poziomu
 
-Aktualny katalog działający na żywo, z deduplikacją pul, obecnie wskazuje:
+Aktywny katalog z deduplikacją puli obecnie raportuje:
 
-| Metryka                                     | Aktualna zweryfikowana wartość | Interpretacja                                                                     |
-| ------------------------------------------- | -----------------------------: | --------------------------------------------------------------------------------- |
-| Cykliczny, określony ilościowo przydział    |     **~1.62B tokenów/miesiąc** | Współdzielone pule policzono jednokrotnie; suma nie obejmuje dostawców bez limitu |
-| Pierwszy miesiąc z grantami rejestracyjnymi |             **~2.22B tokenów** | Cykliczna suma wraz z jednorazowymi i cyklicznymi środkami                        |
+| Metryczny                                   |    Aktualna kontrolowana wartość | Interpretacja                                                        |
+| ------------------------------------------- | -------------------------------: | -------------------------------------------------------------------- |
+| Dotacja cykliczna określona ilościowo       | **~ 111M za darmo tokens/month** | Pule wspólne liczone raz; wyklucza z sumy dostawców nieograniczonych |
+| Pierwszy miesiąc z dotacjami na rejestrację |  **~ 111M w pierwszym miesiącu** | Suma cykliczna plus kredyty jednorazowe i cykliczne                  |
 
-Są to szacunki obejmujące cały katalog i odrębne kwalifikujące się konta, a nie limit zapewniany przez OmniRoute ani prognoza dla nowej instalacji. Dostępna pojemność zależy od podłączonych dostawców i ich aktualnych warunków. Wartości są obliczane na podstawie `open-sse/config/freeModelCatalog.ts`; informacje o deduplikacji pul, oznaczeniach regulaminu,
-wycofanych wpisach i metodologii naliczania środków za rejestrację zawiera
-[Dokumentacja bezpłatnych poziomów](../reference/FREE_TIERS.md).
+Są to szacunki obejmujące cały katalog i oddzielne kwalifikujące się konta, a nie dodatek dostarczony przez OmniRoute lub prognoza dotycząca nowej instalacji. Twoja użyteczna pojemność zależy od dostawców, z którymi się łączysz i ich aktualnych warunków. Wartości są obliczane z `open-sse/config/freeModelCatalog.ts`; zobacz [Podręcznik bezpłatnych poziomów](../reference/FREE_TIERS.md) dotyczący deduplikacji puli, flag ToS, wycofanych wpisów i metodologii kredytów rejestracyjnych.
 
 ---
 
