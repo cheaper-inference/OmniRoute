@@ -1137,9 +1137,16 @@ jobs:
   # annotation as infrastructure. Each failed gate writes an error annotation that names the gate
   # and, when its output names one, the first file of this checkout it points at.
   # Every gate here also runs in Lint, so a pull request gains nothing from it: full matrix only,
-  # like Package Artifact (admission condition full-code). Only gates that read the working tree
-  # belong here: check:agent-skills-sync finds its diff base by merge-base, which a depth-1
-  # checkout cannot resolve, so here it would always SKIP (base-unresolved); it stays in Lint.
+  # like Package Artifact (admission condition full-code). A gate here may read the working tree
+  # and the pinned candidate base commit, nothing else: check:agent-skills-sync finds its diff
+  # base by merge-base, which a depth-1 checkout cannot resolve, so here it would always SKIP
+  # (base-unresolved); it stays in Lint.
+  #
+  # The whole-tree gates (G1.5 of the pre-admission design, 2026-12-05): check:boundary:ratchet,
+  # check:cycles:ratchet and check:feature-flags-index judge files a pull request did not touch,
+  # so a batch can break one while each of its pull requests passes alone. The boundary ratchet
+  # is base-relative, as in Lint: it runs against the candidate base commit, and only when that
+  # commit is in the checkout.
   candidate-preflight:
     name: Candidate Pre-flight (static)
     runs-on: ubuntu-latest
@@ -1156,6 +1163,31 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
+      # The boundary ratchet compares with the candidate base (the commit the changes job
+      # resolved), and the checkout holds only the tested commit: this fetches that one commit
+      # (--depth=1), as Quality Gates (Extended) does, with up to 3 attempts of 60 s each
+      # (waits of 2 s, then 5 s). The name keeps it a setup step for isSetupStep in
+      # scripts/merge-queue/classify.mjs. After 3 failed attempts, the step warns and succeeds.
+      # Without a valid candidate base SHA, nothing is fetched. The gates step skips the
+      # boundary ratchet unless the candidate base commit is in the checkout.
+      - name: Prepare the candidate base commit
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "No candidate base commit on this ref: nothing to fetch."
+          elif git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA is already in the checkout."
+          else
+            for attempt in 1 2 3; do
+              if timeout 60 git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if [ "$attempt" -eq 3 ]; then
+                echo "::warning title=Pre-flight: candidate base not fetched::Git fetch of base commit $BASE_SHA failed after 3 attempts. The step succeeds. The gates step will skip the boundary ratchet unless the base commit is in the checkout."
+                exit 0
+              fi
+              sleep "$((attempt * 3 - 1))" || true
+            done
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           package-manager-cache: false
@@ -1168,20 +1200,42 @@ jobs:
           # PR acceleration is not release-candidate provenance.
           cache: ${{ github.event_name == 'pull_request' }}
       - name: Pre-flight gates (static, non-fail-fast)
+        env:
+          BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
         run: |
           set -uo pipefail
-          gates=(typecheck:core check:migration-numbering check:known-symbols)
+          gates=(typecheck:core check:migration-numbering check:known-symbols check:boundary:ratchet check:cycles:ratchet check:feature-flags-index)
           failed=()
+          skipped=()
           for g in "${gates[@]}"; do
+            args=()
+            if [ "$g" = "check:boundary:ratchet" ]; then
+              # A base-relative verdict requires the candidate base commit in this checkout.
+              if [[ "${BASE_SHA:-}" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+                args=(-- --base-ref "$BASE_SHA")
+              else
+                if [ -z "${BASE_SHA:-}" ]; then
+                  echo "::notice title=Pre-flight: $g skipped::$g did not run in this job because no candidate base was supplied."
+                else
+                  echo "::warning title=Pre-flight: $g skipped::$g did not run in this job because the candidate base is invalid or its commit is not in the checkout."
+                fi
+                skipped+=("$g")
+                continue
+              fi
+            fi
             echo "::group::$g"
             log="$(mktemp)"
             rc=0
             # --silent: no "> pkg@x script" banner, whose config path would otherwise be the
             # first file the annotation finds (tsconfig.typecheck-core.json for typecheck:core).
-            npm run --silent "$g" > "$log" 2>&1 || rc=$?
+            npm run --silent "$g" ${args[@]+"${args[@]}"} > "$log" 2>&1 || rc=$?
             cat "$log"
             echo "::endgroup::"
-            if [ "$rc" -ne 0 ]; then
+            # An unreadable base can trigger the absolute ceiling on a clean batch.
+            if [ "$rc" -ne 0 ] && [ "$g" = "check:boundary:ratchet" ] && grep -Fq 'falling back to the absolute ceiling' "$log"; then
+              echo "::warning title=Pre-flight: $g skipped::$g did not run against the candidate base in this job because the base could not be measured."
+              skipped+=("$g")
+            elif [ "$rc" -ne 0 ]; then
               failed+=("$g")
               # The first path in the gate's output that is a file of this checkout.
               file=""
@@ -1203,11 +1257,13 @@ jobs:
             fi
             rm -f "$log"
           done
+          note=""
+          if (( ${#skipped[@]} )); then note=" (skipped: ${skipped[*]})"; fi
           if (( ${#failed[@]} )); then
-            printf 'Pre-flight: %d gate(s) failed: %s\n' "${#failed[@]}" "${failed[*]}" >> "$GITHUB_STEP_SUMMARY"
+            printf 'Pre-flight: %d gate(s) failed: %s%s\n' "${#failed[@]}" "${failed[*]}" "$note" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo "Pre-flight: ${#gates[@]} gate(s) green" >> "$GITHUB_STEP_SUMMARY"
+          echo "Pre-flight: $(( ${#gates[@]} - ${#skipped[@]} )) gate(s) green$note" >> "$GITHUB_STEP_SUMMARY"
 
   package-artifact:
     name: Package Artifact
