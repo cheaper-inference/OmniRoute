@@ -744,3 +744,32 @@ test("history --archive goes on past an unreadable commit its neighbours cover, 
   assert.equal(lines.err.length, 1);
   assert.match(lines.err[0], /^warning: skipped commit [0-9a-f]{12} /);
 });
+
+test("archive includes preflightEvents without adding them to the queue window", async (t) => {
+  const ctx = await setup(t);
+  const queue = event("2026-11-20T10:00:00.000Z", "batch-started");
+  const observation = event("2026-11-20T10:01:00.000Z", "preflight-infra");
+  const state = await ctx.save([queue], "2026-11-20T10:00:05.000Z");
+  const content = serializeState({ ...state, preflightEvents: [observation] });
+  handCommit(ctx, content, "2026-11-20T10:02:00.000Z");
+  handCommit(ctx, content, "2026-11-20T10:03:00.000Z");
+  const archive = await readArchive({ gh: ctx.gh, base: BASE, since: "2026-11-20" });
+  assert.deepEqual(archive.events, [queue, observation]);
+  assert.deepEqual(archive.warnings, []);
+});
+
+test("a legacy preflight event cannot prove continuity across unreadable queue history", async (t) => {
+  const ctx = await setup(t);
+  const ordinary = event("2026-11-20T10:00:00.000Z");
+  const observation = event("2026-11-20T10:01:00.000Z", "preflight-infra");
+  const state = await ctx.save([ordinary, observation], "2026-11-20T10:02:00.000Z");
+  handCommit(ctx, "{ not json", "2026-11-20T10:03:00.000Z");
+  const latest = Array.from({ length: HISTORY_LIMIT }, (_, i) =>
+    event(minutes("2026-11-20T10:04:00.000Z", i))
+  );
+  handCommit(ctx, serializeState({ ...state, history: [observation, ...latest] }), "2026-11-20T15:00:00.000Z");
+  await assert.rejects(
+    readArchive({ gh: ctx.gh, base: BASE, since: "2026-11-20" }),
+    /is not valid JSON/
+  );
+});

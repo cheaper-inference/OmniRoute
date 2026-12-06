@@ -171,13 +171,23 @@ test("the pre-admission is in the runbook's tables: both reasons, who waits, and
     "preflight-pending waits on nobody"
   );
   assert.ok(rowsWith("| the author ")[0].includes("`preflight-red`"), "preflight-red: the author");
-  // Rollback: the two event types the older code refuses, and the two state fields it carries.
+  // Rollback treats legacy history entries and the optional event field differently.
   const added = (text) => rowsWith(text).filter((line) => line.split("|").length === 6);
-  const events = added("`preflight-red` and `preflight-infra` events");
-  assert.equal(events.length, 1, "the rollback row of the two event types");
-  assert.ok(events[0].includes("refuses the document"), events[0]);
+  const legacy = added("Legacy `preflight-red` and `preflight-infra` in `history`");
+  assert.equal(legacy.length, 1, "the rollback row for legacy history");
+  assert.match(legacy[0], /#22277 accepts them; older engines refuse the document/);
+  assert.match(legacy[0], /remove only when rolling experimental state back before #22277/);
   const fields = added("`preflight`, `preflightStats`");
-  assert.equal(fields.length, 1, "the rollback row of the two state fields");
+  assert.equal(fields.length, 1, "the rollback row of the entries and counters");
+  const events = added("`preflightEvents`");
+  assert.equal(events.length, 1, "the rollback row for the optional event field");
+  assert.deepEqual(
+    events[0]
+      .split("|")
+      .slice(2, 5)
+      .map((cell) => cell.trim()),
+    ["carries them along unread", "nothing", "nothing"]
+  );
   // The section the others point to.
   assert.ok(lines.includes("## Preflight (`preflight`)"), "the runbook has a Preflight section");
 });
@@ -207,8 +217,11 @@ test("the Preflight section quotes the reasons and the why values as the code wr
   ]) {
     assert.ok(section.includes(value), value);
   }
-  // The older CLI and the events: said for the day the shadow period starts.
-  assert.ok(section.includes("`state of <base> is invalid`"), "what an older checkout prints");
+  assert.match(section, /#22277 and earlier engines carry `preflightEvents` along unread/);
+  assert.match(
+    section,
+    /No migration is needed for preflight events previously written in `history` because the feature has never been enabled in production/
+  );
   // Health: the wait counts only when no eligible PR waits next to it.
   const health = RUNBOOK.slice(RUNBOOK.indexOf("**Waiting on a preflight.**")).replace(/\s+/g, " ");
   assert.ok(health.startsWith("**Waiting on a preflight.**"));

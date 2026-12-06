@@ -3910,3 +3910,16 @@ test("the shipped off config skips the shadow phase and App token mint", (t) => 
     );
   }
 });
+
+test("the runbook describes the shadow phase, quota, event field and rollback", () => {
+  const doc = readText("docs/ops/OMNI_QUEUE.md");
+  const preflight = doc.slice(
+    doc.indexOf("## Preflight (\`preflight\`)"),
+    doc.indexOf("## Configuration keys")
+  );
+  assert.match(preflight, /omni-queue-preflight/);
+  assert.match(preflight, /30%/);
+  assert.match(preflight, /preflightEvents/);
+  assert.match(preflight, /Known limits/i);
+  assert.match(doc, /\| \`preflightEvents\`\s*\| carries them along unread/);
+});

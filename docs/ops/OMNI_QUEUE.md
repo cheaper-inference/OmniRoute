@@ -1711,6 +1711,7 @@ it is needed:
 | `inFlight.stackBase`, `inFlight.chainPrs` | a link that became the candidate in flight: the tip its trailers name and the PRs of the links below it, checked again at its landing                                                                                         | [Stacked batches](#stacked-batches-parallelstacked)                      |
 | `preflight`                               | the pre-admission of each labeled PR head: PR number → `head`, `since`, `status`, `attempt` and, once a run exists, its id, ref, commit, base tip and times (at most 200; only while `preflight` is on or in shadow)          | [Preflight](#preflight-preflight)                                        |
 | `preflightStats`                          | the counters of the pre-admission since `since`: `started`, `green`, `red`, `infra`, `expired`, `abandoned`, `falseRed`, `caught`, `missed`; they stay when it is turned off                                                  | [Preflight](#preflight-preflight)                                        |
+| `preflightEvents`                         | up to 200 `preflight-red` and `preflight-infra` events, oldest dropped first                                                                                                                                                  | [Preflight](#preflight-preflight)                                        |
 
 Three fields belong to the land status (see [Who lands](#who-lands-landingactor)):
 
@@ -1775,12 +1776,12 @@ text (a pause detail that names commits, an error that names several PRs).
 
 ### History beyond the last 200 events
 
-The state file keeps the last 200 queue events and the last 200 preflight events. Every save of
-`state/<sanitized-base>.json` is a commit of the whole document on `omni-queue-state`. An event
-leaves the document after 200 newer events of its group. Every stored event is in at least one
-commit of that file.
-The full history is derived from those commits (`scripts/merge-queue/history-archive.mjs`); the
-queue writes nothing extra for it.
+The state file keeps the last 200 queue events in `history`. Every save of
+`state/<sanitized-base>.json` is a commit of the whole document on `omni-queue-state`. A queue
+event leaves `history` after 200 newer queue events. Each stored event is in at least one commit
+of that file. The archive derives queue history from those commits
+(`scripts/merge-queue/history-archive.mjs`). Preflight observations use `preflightEvents` and
+are outside the archive's continuity check.
 
 ```bash
 # every stored event of those UTC days, one JSON object per line, oldest first
@@ -1875,19 +1876,21 @@ the body changed (the `Last change` footer line aside). From top to bottom:
   it names someone: `Suspects: #N (rule R2: changes the test: …) in Unit Tests (3/8)`, without the
   PRs that already landed in that bisection (see
   [Suspects of a red candidate](#suspects-of-a-red-candidate-a-hint)). A hint, printed without any
-  mention. With the pre-admission on or in shadow, one more line:
+  mention. With the pre-admission on, one more line:
   `Preflight: <n> testing (#<pr> <id>, …) · <m> queued` (see [Preflight](#preflight-preflight));
 - **Queue**: every labeled PR, eligible first. The status of a PR that is not eligible says who
   must act and since when, then its reasons: `needs an approver, since <time>: …`,
   `needs the author, since <time>: …`, `needs an approver and the author, since <time>: …` or
   `waits, nobody needs to act, since <time>: …` (see [Eligibility](#eligibility)). Fixed words,
   never a login: the dashboard notifies nobody;
-- **Recent events**: the last 20, newest first;
+- **Recent events** show up to 20 rows, newest first. With the pre-admission on, the dashboard
+  includes rows from `preflightEvents`;
 - **Metrics**: PRs landed, CI runs per merged PR, red batches, bisections, and the median and p90
-  time from approval to landing (to `would-land` in shadow mode). With the pre-admission on or in
-  shadow, and once it counted something, one line from `preflightStats`:
-  `Preflight (shadow) since <date>: <n> run · <n> green · <n> red · <n> infra · <n> false red · <n> caught · <n> missed`
-  (without `(shadow)` when it is on; "run" is the counter `started`).
+  time from approval to landing (to `would-land` in the queue's shadow mode). When the
+  pre-admission is on and has counted something, the dashboard shows a line from `preflightStats`.
+  The number of runs comes from `started`.
+  With `preflight.enabled: "shadow"`, both the ordinary tick and its failure path publish the
+  dashboard with pre-admission display disabled.
 
 A tick that fails creates the dashboard issue only when none is open and it has a stalled alert to
 post or its state stores land-status withdrawals (so the next scheduled tick finds the base); that
@@ -2432,11 +2435,23 @@ counter of the batches and no batch window, sets nothing in flight, its commit i
 and never gets the land status. A green preflight grants nothing: the candidate's CI, the
 composition check, the re-read before landing and the land status all still stand between the PR
 and the base. It takes a PR out only in active mode and only on a failure the queue already
-accepts as proof. Shadow runs after the ordinary queue has finished every base, including its
-state saves and ref cleanup. It uses a separate GitHub client and saves its observations without
-advancing the ordinary tick's heartbeat. A shadow failure leaves the ordinary tick's result in
-place. With `true`, early verdict reads share the ordinary client's rate-limit state. A limit
-hit can keep a due full snapshot lean or delay or refuse a later ordinary request.
+accepts as proof.
+
+The `tick` job releases `omni-queue-tick` after ordinary work, including its saves and ref
+cleanup. Its dependent `preflight` job handles shadow on ordinary tick triggers in a separate
+`omni-queue-preflight` concurrency group, without cancelling a running phase. The job checks
+the default-branch configuration before minting the same App installation's token. It skips
+minting and execution when pre-admission is off or active. The job has a five-minute timeout.
+Each shadow Git command has a 20-second bound and each API request a 10-second timeout.
+
+Before discovery, the phase reads core quota via `GET /rate_limit` and skips all work below
+30% remaining. At a rate limit or a `Retry-After` response it stops work immediately and makes
+at most one bounded compare-and-swap attempt to save completed observations for the current
+base. A conflict drops the phase's changes. The save keeps the ordinary heartbeat. If the
+ordinary writer encounters a conflict involving only shadow observations, it retries the
+save once against the new version without replaying the queue decisions. With `true`,
+early verdict reads still share the ordinary client's rate-limit state. A limit hit
+can keep a due full snapshot lean or delay or refuse a later ordinary request.
 
 The decisions are in `scripts/merge-queue/preflight.mjs`. The tick's steps are `readPreflights`
 (before the queue snapshot with `true`, so a verdict decides eligibility in the same tick) and
@@ -2448,11 +2463,11 @@ The decisions are in `scripts/merge-queue/preflight.mjs`. The tick's steps are `
 
 ### The three values of `preflight.enabled`
 
-| Value             | What a tick does                                                                                                                                                                                                                                        | Eligibility                                                                                                                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `false` (shipped) | With no stored preflight work, the feature is idle. Entries left by an earlier configuration go at the next tick (`preflight off: stored entries dropped`). The following tick cancels their unfinished runs and deletes their refs. The counters stay. | Unchanged.                                                                                                                                                                             |
-| `"shadow"`        | After the ordinary tick, reads verdicts, cleans up preflight runs and refs, and starts eligible preflights up to the slot limit. Saves `preflight`, `preflightStats` and the `preflight-red` and `preflight-infra` events.                              | Preflight verdicts never hold PRs, remove labels or post comments. Ordinary eligibility actions still run. The detail of a `preflight-red` ends with `shadow: label kept, no comment`. |
-| `true`            | Reads verdicts before the snapshot. Starts preflights for eligible PRs and PRs whose only reason is `preflight-pending`, up to the slot limit.                                                                                                          | A PR in no lane is held (`preflight-pending`) until its verdict. A red PR loses its queue label (`preflight-red`) in live mode.                                                        |
+| Value             | What a tick does                                                                                                                                                 | Eligibility                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `false` (shipped) | Ordinary ticks retire stored entries, then cancel unfinished runs and delete their refs. The counters and observations stay.                                     | Unchanged.                                                                                                                      |
+| `"shadow"`        | A separate job reads verdicts, cleans up preflight refs and starts eligible runs. It stores observations in `preflight`, `preflightStats` and `preflightEvents`. | Ordinary eligibility applies. Preflight verdicts leave labels and comments alone.                                               |
+| `true`            | Reads verdicts before the snapshot. Starts preflights for eligible PRs and PRs whose only reason is `preflight-pending`, up to the slot limit.                   | A PR in no lane is held (`preflight-pending`) until its verdict. A red PR loses its queue label (`preflight-red`) in live mode. |
 
 CI completion on a preflight ref never wakes the merge queue. Ordinary triggers, including
 completion on batch and base-check refs, still drive ticks in every mode.
@@ -2471,18 +2486,22 @@ with it, or the config is refused
 
 ### Which PRs get a run, and in what order
 
-A run starts only for a PR that this tick read and that could be put in a candidate by this same
-tick if the rule did not exist: the queue label by an approver, the approval status on the
+A run starts only for a PR whose snapshot passes the ordinary eligibility requirements: the queue label by an approver, the approval status on the
 current head, `protected-approved` when it needs it, green PR gates, no freeze, no blocking label
 (see [Eligibility](#eligibility)). A PR with any other reason gets none. Nothing starts on a
 paused base or in a dry run, nor for a lane PR that is already in flight.
 
-`preflight.concurrency` caps the remote preflight refs for each base (shipped: 4). A tick checks
-that the old refs are gone before pushing replacements. If the list or a deletion fails, it skips
-those starts. A free slot goes to a lane PR first (a hotfix, then a base repair), then to the
+`preflight.concurrency` sets the number of slots per base (shipped value 4). Cleanup confirms
+cancellation of unfinished runs and deletion of their refs before reusing a slot. If a cancel
+fails, the ref stays available for retry. Shadow lists the remote preflight refs once and visits
+bases with orphan refs even if they have no labeled PR or open dashboard. A free slot goes to a lane PR first (a hotfix, then a base repair), then to the
 oldest wait, then to the lowest PR number.
 
-On a tick that reads only the batch in flight (`inFlightSnapshot` `batch`, see
+In shadow, the phase takes its own snapshot from the saved state and fresh GitHub reads. When
+it first observes a new batch, its ordinary PRs can compete for slots. Otherwise it reads at
+most as many additional PR snapshots as slots are free. It takes no ordinary eligibility action.
+
+In active mode, on a tick that reads only the batch in flight (`inFlightSnapshot` `batch`, see
 [Configuration keys](#configuration-keys)) the tick also reads, for the pre-admission:
 
 - with `preflight.enabled` `true`, the PRs whose preflight it read as red in this tick, so that
@@ -2589,15 +2608,15 @@ counters since 2026-12-08 08:00Z:
   against the queue: false red 1 · caught 1 · missed 0
 entries now: 1 testing · 2 queued · 1 green · 1 red · 6 without a verdict
   without a verdict, by cause: could not start 1 · not composable on the tip 2 (no event, not counted) · no verdict in time 1 · red on a base without a green verdict 1 · run ended without a verdict 1
-preflight-infra events in the stored history: 5
+preflight-infra events in preflightEvents: 5
   by cause: could not start 1 · no verdict in time 2 · red on a base without a green verdict 1 · run ended without a verdict 1
-preflight-red events in the stored history: 3
+preflight-red events in preflightEvents: 3
   2026-12-08 09:01Z  #21340 pf21340  head 7c1d0e9f8a7b  commit 3e4f5a6b7c8d  base 91822567e3d4  Lint, Candidate Pre-flight (static)  →  culprit in b230-r1
   2026-12-08 09:02Z  #21342 pf21342  head 9a8b7c6d5e4f  commit 0f1e2d3c4b5a  base 91822567e3d4  Lint  →  landed in b231
   2026-12-08 09:03Z  #21345 pf21345  head 1a2b3c4d5e6f  commit 6b5a4c3d2e1f  base 91822567e3d4  Lint  →  open
       first error: [boundary] RATCHET FAIL: 775 > 774
   what became of a red: the event of the stored history that names its PR after the red, or before it in the same tick (landed, culprit-found); a landing at the head of the red is what false red counts
-the stored history keeps up to 200 queue events and 200 preflight events; archive: npm run queue -- history --archive --since <YYYY-MM-DD> --base release/v3.8.56
+preflightEvents keeps up to 200 preflight events; the history archive tracks queue events
 ```
 
 - `started` counts every pushed run, the repeat too. `abandoned` counts a run dropped before its
@@ -2639,15 +2658,17 @@ while GitHub's filtered listing of runs does not show it yet; one read of the ba
 while a green older than `preflight.maxAgeMinutes` waits out of flight; and, for each abandoned
 run, the run lookup and one cancel per run still going. Cleanup lists the preflight refs and
 checks each deletion before the slot can be reused. Discovery also lists state files and reads
-ones for bases missed by the ordinary lookup. With `"enabled": false` and no stored
-preflight work, the tick makes no requests for the feature.
+ones for bases missed by the ordinary lookup. After pre-admission is turned off, automatic
+base discovery also checks for stored entries left by earlier runs. An ordinary tick on a
+selected base without stored entries or leftover refs makes no preflight requests.
 
 ### Turning it off
 
 One line, `"enabled": false` in the `preflight` block of `config/merge-queue/config.json` on the
 default branch, with no code rollback. The next tick deletes the entries from the state, and the
-PRs that were held are eligible in that same tick. The runs still testing are abandoned by it:
-the tick after it cancels what still runs of them and deletes their refs. The counters stay. A code rollback is in
+PRs that were held are eligible in that same tick. The ordinary job cancels testing runs and
+deletes refs after the retirement is saved, retrying failed cancellations on later ticks.
+The counters and observations stay. A code rollback is in
 [Rolling the code back](#rolling-the-code-back).
 
 ### Before it is turned on
@@ -2667,15 +2688,12 @@ approves) is where it is first seen. What it has to show before `true`:
   ticks that read a PR without starting it;
 - the API requests per tick and the queue wait of the candidates' jobs, before and after.
 
-The report covers the stored history only, up to 200 queue and 200 preflight events. For the
-shadow period the whole history comes from
-`npm run queue -- history --archive --since <YYYY-MM-DD> --base <base>`, and the minutes from the
-preflight runs themselves.
-
-From the first `preflight-red` or `preflight-infra` event in the state, the queue CLI of a
-checkout older than this change refuses the state (`state of <base> is invalid`, for `status`,
-`why` and `history` alike): operators update every checkout they run `npm run queue` from before
-the shadow period starts.
+The report reads up to 200 saved preflight observations from `preflightEvents`. The ordinary
+`history --archive` covers queue events. Use the preflight workflows for the individual job
+timings. The engine shipped in #22277 and earlier engines carry `preflightEvents` along
+unread, so new observations leave their state validation and queue history intact.
+No migration is needed for preflight events previously written in `history` because the
+feature has never been enabled in production.
 
 The criterion to turn it on (design of 2026-12-04): at least 50 preflights with a verdict, no
 false red, at least one caught. Turning it on is the owner's decision.
@@ -2688,8 +2706,10 @@ false red, at least one caught. Turning it on is the owner's decision.
   the resume the head gets a new run, and a green there is not counted as a false red.
 - A shadow step that throws logs the error. Shadow observations are available in the state and
   CLI. The dashboard published by the ordinary tick uses the same view as when preflight is off.
-- `missed` is compared only at the blame: a green read later in the tick of the blame is not
-  counted (a red in that order is: `false red` and `caught` count in either order).
+- `missed` requires a green observation when the phase finds the blame. Shadow correlates
+  recent queue outcomes with the PR's current head when it reads the saved history.
+- Lowering `concurrency` below the number currently testing leaves those refs until their runs finish.
+- Two phases started outside the workflow's serialization can both push before one loses the save.
 
 ## Configuration keys
 
@@ -2758,7 +2778,7 @@ differ.
 | `parallel.elimination`        | boolean                                                               | `false`; shipped `true`                                                    | A PR left alone in a red set whose red was deterministic (`deterministicChecks`, or M11) and whose other PRs all landed green since, each on the tip the one before left, is dequeued without a run of its own (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)). `false` runs it alone first.                                                                                                                                                                                                                                                                                                                                                      |
 | `parallel.suspectFirst`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a known-red range of 2 or 3 PRs with one PR named by the suspects tests the other PRs first, the suspect last (see [Suspect-first order](#suspect-first-order-parallelsuspectfirst)). `false` keeps the order of the batch.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `parallel.stackReadMinutes`   | integer, at least 1                                                   | none (no periodic full read); shipped `5`                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
-| `preflight.enabled`           | `false`, `shadow` or `true`                                           | none (required with `preflight`); no `preflight` = off; shipped `false`    | The pre-admission (see [Preflight](#preflight-preflight)): one PR composed alone on the base tip and tested by the jobs of `preflight.checks` before it may enter a batch. `false` is off: no run, no request, no state field. `shadow` runs and records, and changes no eligibility. `true` holds a PR in no lane until its verdict and removes the queue label of a red one. `shadow` and `true` are refused while `dependsOn` is `true`: a preflight tests a PR alone, without the PRs it depends on.                                                                                                                                                                      |
+| `preflight.enabled`           | `false`, `shadow` or `true`                                           | none (required with `preflight`); no `preflight` = off; shipped `false`    | The pre-admission (see [Preflight](#preflight-preflight)): one PR composed alone on the base tip and tested by the jobs of `preflight.checks` before it may enter a batch. `false` starts no runs and writes no pre-admission fields. Ordinary discovery can still find leftovers to retire. `shadow` runs and records, and changes no eligibility. `true` holds a PR in no lane until its verdict and removes the queue label of a red one. `shadow` and `true` are refused while `dependsOn` is `true`: a preflight tests a PR alone, without the PRs it depends on.                                                                                                        |
 | `preflight.checks`            | distinct check names, at least one, each one of `deterministicChecks` | `Lint`, `Candidate Pre-flight (static)`; shipped the same                  | The jobs whose verdict a preflight reads. Only a deterministic failure of one of them is a red. The rule holds with `enabled: false` too: a config whose `deterministicChecks` loses one of these names is refused.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `preflight.maxAgeMinutes`     | integer 5 to 1440                                                     | `60`; shipped `60`                                                         | How long a green verdict still admits a PR once the base tip has moved, counted from when the base it ran on was read; after it the PR gets a new run. On the tip it ran on a green has no time limit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `preflight.maxPendingMinutes` | integer 10 to 240                                                     | `30`; shipped `30`                                                         | The longest a PR waits for a verdict, the wait for a free slot and the one repeat included. After it the PR is admitted without one (`preflight-infra`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -4526,19 +4546,12 @@ configuration always go back together. The keys the latest series of pull reques
 `false`: to go back to the code before them, delete the five from the config with the rollback
 (for `confirmedRetryProof`, only after the wait described below).
 
-The pre-admission (`preflight`, see [Preflight](#preflight-preflight)) ships off, and is turned
-off again with one line, `"enabled": false` in the `preflight` block of
-`config/merge-queue/config.json` on the default branch, with no code rollback: the next tick
-drops the runs still testing (the tick after it cancels what still runs of them), deletes
-`preflight` from the state (the counters of `preflightStats` stay) and holds no PR. A code
-rollback to a version without it deletes the block from the config in the same pull request, and
-needs the two event types gone from the history first: from the first `preflight-red` or
-`preflight-infra` event written, in shadow too, the older `validateState` refuses the document
-until that event leaves the 200-event window. The older code carries the two state fields along
-unread, and its ref cleanup deletes the preflight refs. Rolling forward again needs nothing: with
-the pre-admission off the first tick deletes `preflight`; with it on, it drops the entries of
-closed PRs and changed heads and reads the others like any stored entry (the wait of a `testing`
-one is bounded by `preflight.maxPendingMinutes`).
+Set `"enabled": false` in `config/merge-queue/config.json` to turn off pre-admission. The
+ordinary tick retires stored runs and clears `preflight` while keeping `preflightStats` and
+`preflightEvents`. A rollback before #22277 also removes the `preflight` configuration block.
+These engines carry `preflightEvents` along unread. Only experimental state that wrote
+`preflight-red` or `preflight-infra` into `history` needs those legacy entries removed before a
+rollback to a version prior to #22277. The #22277 engine recognizes the legacy event types.
 
 The state needs work only where the older code refuses it or would lose a blessing. Its
 `validateState` refuses a state document whose history holds an event type it does not know
@@ -4690,11 +4703,12 @@ the state, and what the code before them does with each:
 | `repairInfraDrops`                                                     | ignores it: a repair dropped for infrastructure pauses the base (`infra`) as any batch            | nothing                                                                                                                                                                                                                                                | nothing: the first tick prunes the entries of closed PRs and changed heads                                                                                                    |
 | `laneStreak`                                                           | ignores it and carries it along: it has no hotfix cap, so no hotfix is held                       | nothing                                                                                                                                                                                                                                                | nothing: the stored count is counted on, so one hotfix can be held early, behind one FIFO batch; a FIFO batch or an idle queue clears it                                      |
 | stored withdrawals as work                                             | does not visit a base whose only work is a stored withdrawal, nor does its watchdog judge it      | nothing more than step 1, which empties both lists                                                                                                                                                                                                     | nothing                                                                                                                                                                       |
-| `preflight-red` and `preflight-infra` events                           | refuses the document                                                                              | remove them                                                                                                                                                                                                                                            | nothing                                                                                                                                                                       |
-| `preflight`, `preflightStats`                                          | carries them along unread; its ref cleanup deletes the preflight refs                             | nothing                                                                                                                                                                                                                                                | nothing: the first tick prunes or deletes the entries; remove `preflightStats` to count from zero                                                                             |
+| Legacy `preflight-red` and `preflight-infra` in `history`              | #22277 accepts them; older engines refuse the document                                            | remove only when rolling experimental state back before #22277                                                                                                                                                                                         | nothing                                                                                                                                                                       |
+| `preflight`, `preflightStats`                                          | engines before #22277 carry them along unread                                                     | nothing                                                                                                                                                                                                                                                | the first tick prunes or deletes the entries; remove `preflightStats` to count from zero                                                                                      |
+| `preflightEvents`                                                      | carries them along unread                                                                         | nothing                                                                                                                                                                                                                                                | nothing                                                                                                                                                                       |
 
-`pr-checks-not-green` is never stored, so it needs nothing; nor are `preflight-pending` and
-`preflight-red` (the reasons: the `preflight-red` event is the row above).
+`pr-checks-not-green`, `preflight-pending` and `preflight-red` eligibility reasons are transient and
+require no rollback step.
 
 Older versions, for a rollback further back:
 
