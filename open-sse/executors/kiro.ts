@@ -21,7 +21,7 @@ import {
   flushPendingThinking,
   type KiroThinkingState,
 } from "./kiroThinking.ts";
-import { ByteQueue, TEXT_ENCODER, parseEventFrame } from "./kiro/eventstream.ts";
+import { ByteQueue, TEXT_ENCODER, parseEventFrame, readFrameFailure } from "./kiro/eventstream.ts";
 import { readKiroReasoningText } from "./kiro/reasoning.ts";
 import {
   kiroApiKeyRuntimeHost,
@@ -687,6 +687,25 @@ export class KiroExecutor extends BaseExecutor {
       controller.terminate();
     };
 
+    // An AWS exception/error frame (e.g. ThrottlingException) ends the turn as an error,
+    // not as a normal stop with whatever text arrived before it.
+    const failStream = (
+      controller: TransformStreamDefaultController,
+      failure: { code: string; message: string; status: number }
+    ) => {
+      const error = {
+        error: {
+          message: sanitizeErrorMessage(failure.message),
+          type: failure.status === 429 ? "rate_limit_error" : "upstream_error",
+          code: failure.code,
+          status: failure.status,
+        },
+      };
+      controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
+      controller.enqueue(encodeSse("data: [DONE]\n\n"));
+      controller.terminate();
+    };
+
     const flushPendingWrapperToolCalls = (
       controller: TransformStreamDefaultController
     ): boolean => {
@@ -729,6 +748,11 @@ export class KiroExecutor extends BaseExecutor {
 
             const event = parseEventFrame(eventData);
             if (!event) continue;
+
+            // Before the start chunk: a stream whose first frame is an exception stays
+            // un-started, so the readiness gate can still fail over to another account.
+            const failure = readFrameFailure(event);
+            if (failure) return failStream(controller, failure);
 
             // Emit a role-only start chunk on the FIRST successfully-parsed AWS
             // EventStream frame. CodeWhisperer sends framing/metadata events before
