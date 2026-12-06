@@ -742,20 +742,28 @@ function escapeWorkflowProperty(value) {
 }
 
 function printNewBoundaryEdges(edges) {
+  // Keep 10 plain lines, 10 annotations, and one omission line well below a 64 KiB
+  // Linux pipe, even when escaping or UTF-8 expands the capped paths.
   const limit = 10;
+  const pathLimit = 200;
   const inActions = process.env.GITHUB_ACTIONS === "true";
   const title = escapeWorkflowProperty("Boundary ratchet: new edge");
   const legacyCommandPrefix = "##[";
   for (const { from, to } of edges.slice(0, limit)) {
-    const message = `${from} → ${to}`.replaceAll(legacyCommandPrefix, "# #[");
+    // Keep the start of each path and mark a truncated end with an ellipsis.
+    const [displayFrom, displayTo] = [from, to].map((value) =>
+      value.length > pathLimit ? `${value.slice(0, pathLimit - 1)}…` : value
+    );
+    const message = `${displayFrom} → ${displayTo}`.replaceAll(legacyCommandPrefix, "# #[");
     console.error(
       `[boundary] new edge: ${message.replaceAll("\r", "\\r").replaceAll("\n", "\\n")}`
     );
     if (inActions) {
-      // Preserve the actual source path or omit the file link if it would contain a command marker.
-      const file = from.includes(legacyCommandPrefix)
-        ? ""
-        : `file=${escapeWorkflowProperty(from)},`;
+      // Preserve the actual source path. Omit the link for truncated paths or command markers.
+      const file =
+        from.length > pathLimit || from.includes(legacyCommandPrefix)
+          ? ""
+          : `file=${escapeWorkflowProperty(from)},`;
       console.error(`::error ${file}title=${title}::${escapeWorkflowMessage(message)}`);
     }
   }

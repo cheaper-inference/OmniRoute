@@ -474,6 +474,36 @@ test("--base-ref: Actions annotates each new edge even when the imports are in t
   );
 });
 
+test("--base-ref: long edge diagnostics are truncated before the final verdict", () => {
+  const from = `open-sse/services/${"a".repeat(200)}.ts`;
+  const specifier = `@/lib/db/${"x".repeat(5_000)}`;
+  withGitWorkspace(
+    {
+      baseEdges: 2,
+      headEdges: 2,
+      ceiling: 2,
+      updateHead: (root) => fs.writeFileSync(path.join(root, from), `import "${specifier}";\n`),
+    },
+    ({ root, baselinePath, baseSha }) => {
+      const res = runRelative(root, baselinePath, baseSha, ACTIONS_ENV);
+      assert.equal(res.status, 1, res.stdout);
+      const lines = res.stderr.trimEnd().split("\n");
+      assert.equal(lines.pop(), evaluateBoundaryRatchetRelative(3, 2, 2).message);
+      for (const line of lines) {
+        assert.ok(line.length < 1_000, `diagnostic line has ${line.length} characters`);
+      }
+      assert.ok(Buffer.byteLength(res.stderr) < 16 * 1024);
+
+      const to = `src/${specifier.slice(2)}`;
+      const message = `${from.slice(0, 199)}… → ${to.slice(0, 199)}…`;
+      assert.deepEqual(lines, [
+        `[boundary] new edge: ${message}`,
+        `::error title=Boundary ratchet%3A new edge::${message}`,
+      ]);
+    }
+  );
+});
+
 test("--base-ref: a moved edge is new under its head path", () => {
   withGitWorkspace(
     {
