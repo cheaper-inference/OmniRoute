@@ -447,6 +447,55 @@ Set `HTTPS_PROXY` in your terminal before running the command if your network
 requires a proxy.
 Restart any running Antigravity sessions after an update has completed.
 
+---
+
+## DeepSeek Harness (`dsh`) by hand
+
+`omniroute launch deepseek` configures DeepSeek Harness for one session without touching your
+files (see [LAUNCH.md](./LAUNCH.md)). To use a persistent setup instead, point the harness at
+OmniRoute yourself. There is no `setup-*` command and no dashboard card for it.
+
+DeepSeek Harness talks to the DeepSeek Messages API (the Anthropic Messages format) and posts
+to `<base>/v1/messages`. OmniRoute serves that route.
+
+```bash
+export DEEPSEEK_BASE_URL=http://127.0.0.1:20128   # the OmniRoute root
+export DEEPSEEK_API_KEY=<your OmniRoute key>
+dsh web
+```
+
+- **Base URL.** Use the OmniRoute root without `/v1`, as above. The harness adds `/v1/messages`.
+  It reuses an exact final `/v1` segment, so `http://127.0.0.1:20128/v1` gives the same URL. Any
+  other path prefix stays in front of `/v1/messages`: `http://host/api` posts to
+  `/api/v1/messages`. The value must be an HTTP(S) URL without credentials, query or fragment.
+- **Where it is read.** The harness reads that variable from the environment that starts `dsh` or
+  from `$DSH_HOME/.env`. A `.env` in a project directory is ignored on purpose.
+- **Key.** `DEEPSEEK_API_KEY` is sent as `x-api-key` together with `anthropic-version`. OmniRoute
+  accepts that pair as the API key, so put an OmniRoute key there.
+- **Model list.** The harness asks for `/models` only on the official DeepSeek origin. Through
+  OmniRoute it does not list models, so declare the ones you want in the `llm-deepseek` entry of
+  `$DSH_HOME/profiles/<profile>/cordis.patch.yml` and restate the fields you keep:
+
+  ```yaml
+  - id: llm-deepseek
+    name: "@deepseek-ai/dsh-llm-deepseek-api-key"
+    config:
+      baseURL: http://127.0.0.1:20128
+      apiKeyEnv: DEEPSEEK_API_KEY
+      models:
+        - id: <OmniRoute model id>
+          name: <label>
+          contextWindow: <tokens>
+  ```
+
+  Replacing `models` replaces the whole list. The model id goes to OmniRoute unchanged.
+
+- **Session id.** The harness sends its session id in `x-deepseek-harness-session-id`. OmniRoute
+  does not read that header, so account pinning by session falls back to the first message of the
+  conversation.
+
+---
+
 ## Real smoke sweep (opt-in)
 
 Deterministic launch-plan regression runs in CI (`tests/unit/cli/run-command.test.ts`,
