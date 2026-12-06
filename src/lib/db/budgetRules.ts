@@ -4,8 +4,8 @@ import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import type { BudgetPeriod, BudgetRule, BudgetRuleKind } from "@/lib/budget/types";
 
 export class BudgetRuleError extends Error {
-  code: "duplicate" | "invalid_ends_at" | "not_found";
-  constructor(code: "duplicate" | "invalid_ends_at" | "not_found") {
+  code: "duplicate" | "invalid_ends_at" | "invalid_amount" | "not_found";
+  constructor(code: "duplicate" | "invalid_ends_at" | "invalid_amount" | "not_found") {
     super(code);
     this.name = "BudgetRuleError";
     this.code = code;
@@ -74,6 +74,16 @@ export function upsertBudgetRule(
   createdBy: string | null
 ): BudgetRule {
   const endsAt = normaliseEndsAt(input.endsAt);
+  if (
+    input.scopeType === "group" &&
+    !(
+      typeof input.amountUsd === "number" &&
+      Number.isFinite(input.amountUsd) &&
+      input.amountUsd > 0
+    )
+  ) {
+    throw new BudgetRuleError("invalid_amount");
+  }
   const db = getDbInstance();
   const now = new Date().toISOString();
   const existing = db

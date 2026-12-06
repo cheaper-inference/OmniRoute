@@ -170,3 +170,33 @@ test("sumLedgerSince ignores failed requests", () => {
   ins.run(9, 1, "2026-05-01T00:00:00.000Z");
   assert.equal(ledger.sumLedgerSince("k-led", "2026-06-01T00:00:00.000Z"), 1.5);
 });
+
+test("schema rejects a group rule with a NULL amount", () => {
+  addGroup("g-null");
+  assert.throws(() =>
+    db()
+      .prepare(
+        `INSERT INTO budget_rules (id, scope_type, scope_id, kind, period, amount_usd, created_at, updated_at)
+         VALUES ('r-null','group','g-null','per_member','daily',NULL,'x','x')`
+      )
+      .run()
+  );
+  assert.throws(
+    () =>
+      rules.upsertBudgetRule(
+        {
+          scopeType: "group",
+          scopeId: "g-null",
+          kind: "per_member",
+          period: "daily",
+          amountUsd: null,
+        },
+        null
+      ),
+    codeIs("invalid_amount")
+  );
+  assert.throws(
+    () => rules.upsertBudgetRule(grp("g-null", "daily", 0), null),
+    codeIs("invalid_amount")
+  );
+});

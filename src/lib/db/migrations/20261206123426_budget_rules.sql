@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS budget_rules (
   UNIQUE (scope_type, scope_id, kind, period),
   CHECK (kind = 'per_member' OR scope_type = 'group'),
   CHECK (
-    (scope_type = 'group' AND amount_usd > 0 AND ends_at IS NULL)
+    (scope_type = 'group' AND amount_usd IS NOT NULL AND amount_usd > 0 AND ends_at IS NULL)
     OR (scope_type = 'key' AND (amount_usd IS NULL OR amount_usd >= 0))
   )
 );
