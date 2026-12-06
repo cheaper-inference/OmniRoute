@@ -180,6 +180,54 @@ are not presented as launchable targets.
 
 ---
 
+## OpenCode 2.x: model compatibility settings
+
+OpenCode 2.x (checked on 2.4.5) reads an optional `compatibility` block on each model. It tells
+OpenCode about quirks of the API behind that model. `setup-opencode` writes none. The block
+exists only in the 2.x `providers` map. The `provider` entry that `setup-opencode` writes has no
+`compatibility` field on its models, so add a second provider under a new id, such as
+`omniroute-compat`.
+
+| Setting                               | Set it for                                                                  | What OmniRoute does with it                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reasoningField: "reasoning_content"` | Thinking models that need their reasoning sent back, such as DeepSeek, Kimi | OpenCode sends the reasoning field on every earlier assistant message. This also turns on `requireReasoning`, which OpenCode already turns on for DeepSeek model ids. OmniRoute keeps `reasoning_content` on earlier tool-call turns for providers that need it.                                                                 |
+| `supportsPromptCacheKey: true`        | Models whose upstream accepts `prompt_cache_key`                            | OpenCode then sends a stable `prompt_cache_key`. OmniRoute keeps a key the client sent instead of making its own, uses it as the affinity key when a combo orders targets for cache hits, and keeps it in the OpenAI-format body. It drops the key for NVIDIA NIM. Leave it unset when the upstream rejects unknown body fields. |
+
+`cacheFormat` has no effect for Claude models served by OmniRoute in the default mode. OmniRoute
+places its own cache breakpoints on Claude requests and drops the `cache_control` markers that
+OpenCode adds, because it keeps client markers only for Claude Code (and for explicit markers on
+DigitalOcean targets). The `Always Preserve Client Cache` setting changes that for providers that
+accept OpenAI-format markers.
+
+```json
+{
+  "providers": {
+    "omniroute-compat": {
+      "name": "OmniRoute",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:20128/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": {
+        "<deepseek or kimi model id>": {
+          "compatibility": { "reasoningField": "reasoning_content" }
+        },
+        "<model id whose upstream accepts prompt_cache_key>": {
+          "compatibility": { "supportsPromptCacheKey": true }
+        }
+      }
+    }
+  }
+}
+```
+
+Use the model ids from `/v1/models`. Select one with `opencode -m omniroute-compat/<model id>`.
+See [Reasoning Replay Cache](../routing/REASONING_REPLAY.md) for how OmniRoute restores reasoning
+that a client drops.
+
+---
+
 ## Local usage
 
 With OmniRoute running on `localhost:20128`, just run the setup command for your
