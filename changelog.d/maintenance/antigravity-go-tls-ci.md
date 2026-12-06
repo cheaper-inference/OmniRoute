@@ -1,1 +1,0 @@
-- **ci:** run `go vet` and `go test` for the native Antigravity sidecar when it changes
