@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-budget-backfill-"));
+process.env.DATA_DIR = dataDir;
+
+const core = await import("../../src/lib/db/core.ts");
+const rules = await import("../../src/lib/db/budgetRules.ts");
+const counters = await import("../../src/lib/db/budgetCounters.ts");
+const ledger = await import("../../src/lib/db/costLedger.ts");
+const enforce = await import("../../src/lib/budget/enforce.ts");
+const backfill = await import("../../src/lib/budget/backfill.ts");
+const windows = await import("../../src/lib/budget/windows.ts");
+const cache = await import("../../src/lib/budget/planCache.ts");
+
+const NOW = Date.parse("2030-01-15T12:00:00Z");
+const clock = { now: () => NOW };
+const db = () => core.getDbInstance();
+const store = counters.sqliteBudgetCounterStore;
+
+test.beforeEach(() => {
+  process.env.UNPRICED_USAGE_BUDGET_POLICY = "count_as_zero";
+  cache.invalidateBudgetPlans();
+});
+test.after(() => {
+  core.resetDbInstance();
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
+function addKey(id: string) {
+  db()
+    .prepare("INSERT INTO api_keys (id, name, key, created_at) VALUES (?, ?, ?, datetime('now'))")
+    .run(id, id, `sk-${id}`);
+}
+function addGroup(id: string, members: string[]) {
+  db().prepare("INSERT INTO key_groups (id, name, is_active) VALUES (?, ?, 1)").run(id, id);
+  for (const k of members) {
+    db().prepare("INSERT INTO key_group_members (key_id, group_id) VALUES (?, ?)").run(k, id);
+  }
+}
+function spend(keyId: string, amountUsd: number, timestamp: string) {
+  ledger.recordLedgerEntry({
+    apiKeyId: keyId,
+    provider: "openai",
+    model: "gpt-4o",
+    amountUsd,
+    success: true,
+    timestamp,
+  });
+}
+const ck = (type: "key" | "group", id: string, period: "daily" | "monthly" | "total") => ({
+  subjectType: type,
+  subjectId: id,
+  period,
+  windowStart: windows.windowStartMs(period, NOW),
+});
+
+test("seeding reflects ledger spend in the current window", () => {
+  addKey("bf-k1");
+  addGroup("bf-g1", ["bf-k1"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g1", kind: "per_member", period: "monthly", amountUsd: 10 },
+    null
+  );
+  spend("bf-k1", 4, "2030-01-10T00:00:00Z");
+  spend("bf-k1", 3, "2030-01-14T00:00:00Z");
+  spend("bf-k1", 50, "2029-12-31T00:00:00Z");
+  backfill.seedBudgetCounters({ keyId: "bf-k1" }, clock);
+  assert.equal(store.read(ck("key", "bf-k1", "monthly")).spentUsd, 7);
+});
+
+test("group seeding sets member counters and the pooled counter to the member sum", () => {
+  addKey("bf-a");
+  addKey("bf-b");
+  addGroup("bf-g2", ["bf-a", "bf-b"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g2", kind: "per_member", period: "monthly", amountUsd: 10 },
+    null
+  );
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g2", kind: "pooled", period: "monthly", amountUsd: 100 },
+    null
+  );
+  spend("bf-a", 2, "2030-01-05T00:00:00Z");
+  spend("bf-b", 3, "2030-01-06T00:00:00Z");
+  backfill.seedBudgetCounters({ groupId: "bf-g2" }, clock);
+  assert.equal(store.read(ck("key", "bf-a", "monthly")).spentUsd, 2);
+  assert.equal(store.read(ck("key", "bf-b", "monthly")).spentUsd, 3);
+  assert.equal(store.read(ck("group", "bf-g2", "monthly")).spentUsd, 5);
+});
+
+test("override expiry falls back to a group allowance whose counter already holds earlier spend", () => {
+  addKey("bf-ov");
+  addGroup("bf-g3", ["bf-ov"]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g3", kind: "per_member", period: "total", amountUsd: 10 },
+    null
+  );
+  const o = rules.upsertBudgetRule(
+    {
+      scopeType: "key",
+      scopeId: "bf-ov",
+      kind: "per_member",
+      period: "total",
+      amountUsd: 100,
+      endsAt: "2030-01-15T13:00:00Z",
+    },
+    null
+  );
+  assert.ok(o.id);
+  enforce.recordBudgetRuleSpend("bf-ov", 12, clock);
+  assert.equal(enforce.checkBudgetRules("bf-ov", clock).allowed, true);
+  const later = { now: () => NOW + 2 * 3600_000 };
+  const v = enforce.checkBudgetRules("bf-ov", later);
+  assert.equal(v.allowed, false);
+  assert.equal(v.reason, "allowance_exceeded");
+});
+
+test("deleting and recreating a rule keeps a person's spend", () => {
+  addKey("bf-del");
+  addGroup("bf-g4", ["bf-del"]);
+  const r = rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g4", kind: "per_member", period: "monthly", amountUsd: 10 },
+    null
+  );
+  enforce.recordBudgetRuleSpend("bf-del", 6, clock);
+  rules.deleteBudgetRules([r.id]);
+  rules.upsertBudgetRule(
+    { scopeType: "group", scopeId: "bf-g4", kind: "per_member", period: "monthly", amountUsd: 5 },
+    null
+  );
+  const v = enforce.checkBudgetRules("bf-del", clock);
+  assert.equal(v.allowed, false);
+  assert.equal(v.spentUsd, 6);
+});
