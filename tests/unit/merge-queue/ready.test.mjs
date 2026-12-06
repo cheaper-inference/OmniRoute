@@ -45,18 +45,26 @@ function tempDir(t, prefix) {
 }
 
 /**
- * GraphQL answers for the ready query, read from the fake's raw pulls, files and check runs;
+ * GraphQL answers for the ready and approve queries, read from the fake's raw pulls, files and check runs;
  * `tipOf()` is the base tip the pages report.
  */
 function graphqlFrom(fake, tipOf = () => TIP) {
   return ({ query, variables: v }) => {
     if (query.includes("OmniQueueMergeable")) return mergeableFrom(fake, query);
+    const labeledOnly = query.includes("OmniQueueApproveLabeled");
+    const labels = labeledOnly && query.includes("labels: $labels") ? v.labels : [];
+    const oldestFirst = query.includes("orderBy: {field: CREATED_AT, direction: ASC}");
     const open = [...fake.pulls.values()]
       .filter((p) => p.state === "open" && p.base.ref === v.base)
-      .sort((a, b) => a.number - b.number);
+      .filter((p) => labels.every((label) => p.labels.some((l) => l.name === label)))
+      .sort(
+        (a, b) => (oldestFirst && a.created_at.localeCompare(b.created_at)) || a.number - b.number
+      );
     const start = v.after ? Number(v.after) : 0;
     const nodes = open.slice(start, start + v.first).map((p) => {
       const files = fake.files.get(p.number) ?? [];
+      const paths = { nodes: files.slice(0, 100).map((f) => ({ path: f.filename })) };
+      if (labeledOnly) return { number: p.number, headRefOid: p.head.sha, files: paths };
       const contexts = (fake.checkRuns.get(p.head.sha) ?? []).map((r) => ({
         __typename: "CheckRun",
         name: r.name,
@@ -76,8 +84,8 @@ function graphqlFrom(fake, tipOf = () => TIP) {
         author: p.user.login.endsWith("[bot]")
           ? { __typename: "Bot", login: p.user.login.slice(0, -5) }
           : { __typename: "User", login: p.user.login },
-        labels: { nodes: p.labels.map((l) => ({ name: l.name })) },
-        files: { nodes: files.slice(0, 100).map((f) => ({ path: f.filename })) },
+        labels: { nodes: p.labels.slice(0, 20).map((l) => ({ name: l.name })) },
+        files: paths,
         commits: {
           nodes: [
             {
@@ -94,7 +102,7 @@ function graphqlFrom(fake, tipOf = () => TIP) {
     const end = start + v.first;
     return {
       data: {
-        rateLimit: { cost: 3, remaining: 4900 },
+        rateLimit: { cost: labeledOnly ? 2 : 3, remaining: 4900 },
         repository: {
           ref: { target: { oid: tipOf() } },
           pullRequests: {
@@ -156,12 +164,14 @@ async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
   const rates = [{ core: 5000, graphql: 5000 }];
   // Statuses of the next GraphQL answers (null or nothing = answered normally), and the page sizes.
   const graphqlFailures = [];
+  const graphqlRequests = [];
   const pageSizes = [];
   let rateCalls = 0;
   const transport = async (url, init) => {
     const path = new URL(url).pathname;
     if (path === "/graphql") {
       const body = JSON.parse(init.body);
+      graphqlRequests.push(body);
       pageSizes.push(body.variables.first);
       const failure = graphqlFailures.shift();
       if (failure === "malformed") return jsonResponse({ data: { rateLimit: { cost: 0 } } });
@@ -230,6 +240,7 @@ async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
     },
     rateCalls: () => rateCalls,
     graphqlFailures,
+    graphqlRequests,
     pageSizes,
   };
 }
@@ -487,10 +498,24 @@ test("ready keeps what it read when a page still times out, and fails only with 
   assert.equal(listFile(ctx.outDir), null, "no list without a single page");
   // approve labels nothing without every page (the chains need every labeled PR).
   assert.equal(await ctx.run(["ready", "--base", BASE]), 0);
+  for (let i = 0; i < 101; i++) readyPull(ctx.fake, 2000 + i, { labels: [config.label] });
+  const before = ctx.graphqlRequests.length;
   ctx.graphqlFailures.push(null, 502, 502, 502);
   assert.equal(await ctx.run(["approve", "--list", listFile(ctx.outDir)]), 1);
-  assert.match(ctx.lines.err[0], /could not read every open PR .*nothing labeled/);
+  assert.match(
+    ctx.lines.err[0],
+    /could not read every labeled open PR .*GraphQL page 2 failed: .*502.*nothing labeled/
+  );
   assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(
+    ctx.graphqlRequests.slice(before).map(({ variables: { first, after } }) => [first, after]),
+    [
+      [100, null],
+      [100, "100"],
+      [50, "100"],
+      [25, "100"],
+    ]
+  );
 });
 
 test("ready reads all 766 open PRs of a base like the real one, and only ours count", async (t) => {
@@ -1107,6 +1132,103 @@ test("approve refuses a foreign list, an unknown item, a blocked base and a low 
   assert.deepEqual(labelPosts(ctx.fake), []);
 });
 
+test("approve --only reads one labeled page for 766 open PRs and keeps the full scan's chain", async (t) => {
+  const label = "custom-queue";
+  const ctx = await setup(t, { config: { ...config, label } });
+  const shared = "src/shared.ts";
+  readyPull(ctx.fake, 10, { files: [shared] });
+  readyPull(ctx.fake, 11, { files: [shared] }); // unlabeled, crosses #10
+  readyPull(ctx.fake, 50, { labels: [label], files: [shared] });
+  readyPull(ctx.fake, 51, { labels: [label] }); // labeled, no crossing
+  readyPull(ctx.fake, 52, {
+    labels: [label],
+    files: [...Array.from({ length: 100 }, (_, i) => `src/extra${i}.ts`), shared],
+  }); // labeled, crossing is beyond the first 100 files
+  readyPull(ctx.fake, 53, { labels: [label] });
+  for (let i = 0; i < 760; i++) readyPull(ctx.fake, 1000 + i, { draft: true });
+  assert.equal(ctx.fake.pulls.size, 766);
+  const list = await readyList(ctx);
+  const fullScan = ctx.chain.calls.check.find((c) => c.candidate === sha("head-10"));
+  assert.deepEqual(fullScan.steps, [{ n: 50, head: sha("head-50") }]);
+  const before = ctx.graphqlRequests.length;
+  ctx.chain.calls.check.length = 0;
+
+  assert.equal(
+    await ctx.run(["approve", "--list", list, "--only", "1"]),
+    0,
+    ctx.lines.err.join("\n")
+  );
+  assert.deepEqual(ctx.chain.calls.check, [fullScan]);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${label}`]);
+  const requests = ctx.graphqlRequests.slice(before);
+  assert.equal(requests.filter(({ query }) => query.includes("OmniQueueReady")).length, 0);
+  assert.equal(requests.length, Math.ceil(4 / 100));
+  const [{ query, variables }] = requests;
+  assert.match(query, /query OmniQueueApproveLabeled\b/);
+  assert.match(query, /ref\(qualifiedName: \$baseRef\) \{ target \{ oid \} \}/);
+  assert.match(query, /pullRequests\(states: OPEN, baseRefName: \$base, labels: \$labels,/);
+  assert.match(query, /files\(first: 100\) \{ nodes \{ path \} \}/);
+  assert.doesNotMatch(query, /statusCheckRollup|labels\(first:/);
+  assert.deepEqual(variables, {
+    owner: ctx.gh.owner,
+    repo: ctx.gh.repo,
+    base: BASE,
+    baseRef: `refs/heads/${BASE}`,
+    labels: [label],
+    after: null,
+    first: 100,
+  });
+});
+
+test("approve retries a 502 and a missing page at smaller sizes, keeping the cursor and size", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10, { files: ["src/shared.ts"] });
+  const list = await readyList(ctx);
+  for (let i = 0; i < 100; i++) readyPull(ctx.fake, 1000 + i, { labels: [config.label] });
+  readyPull(ctx.fake, 1100, { labels: [config.label], files: ["src/shared.ts"] });
+  const before = ctx.graphqlRequests.length;
+  ctx.chain.calls.check.length = 0;
+  ctx.graphqlFailures.push(502, null, "malformed");
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(ctx.chain.calls.check[0].steps, [{ n: 1100, head: sha("head-1100") }]);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+  assert.deepEqual(
+    ctx.graphqlRequests.slice(before).map(({ variables: { first, after } }) => [first, after]),
+    [
+      [100, null],
+      [50, null],
+      [50, "50"],
+      [25, "50"],
+      [25, "75"],
+      [25, "100"],
+    ]
+  );
+});
+
+test("approve includes a PR whose queue label is past the first 20 labels", async (t) => {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  readyPull(ctx.fake, 20, {
+    draft: true,
+    files,
+    labels: [...Array.from({ length: 20 }, (_, i) => `label-${i}`), config.label],
+  });
+  const list = await readyList(ctx);
+  assert.deepEqual(ctx.chain.calls.check[0].steps, []);
+  ctx.chain.calls.check.length = 0;
+  ctx.chain.check = (input) => {
+    ctx.chain.calls.check.push(input);
+    return input.steps.length ? { clean: false, conflictWith: input.steps[0].n } : { clean: true };
+  };
+
+  assert.equal(await ctx.run(["approve", "--list", list, "--dry-run"]), 1);
+  assert.match(ctx.lines.err[0], /chain-conflict: conflicts with the tip \+ labeled #20/);
+  assert.deepEqual(ctx.chain.calls.check[0].steps, [{ n: 20, head: sha("head-20") }]);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
+
 test("approve counts the PRs it just labeled in the chain of the next items", async (t) => {
   const ctx = await setup(t);
   readyPull(ctx.fake, 10, { files: ["src/shared.ts"] });
@@ -1461,8 +1583,39 @@ function chainRepo(t) {
   const a = branch("a", "f.txt", "one\nTWO-A\nthree\n");
   const b = branch("b", "f.txt", "one\nTWO-B\nthree\n");
   const c = branch("c", "g.txt", "g-c\n");
-  return { dir, base, a, b, c };
+  return { dir, base, a, b, c, branch };
 }
+
+test("approve reports the first conflict by creation date after skipping an unmergeable step", async (t) => {
+  const ctx = await setup(t);
+  const repo = chainRepo(t);
+  const mine = repo.branch("mine", "g.txt", "g-mine\n");
+  const later = repo.branch("later", "g.txt", "g-later\n");
+  const files = ["f.txt", "g.txt"];
+  readyPull(ctx.fake, 10, { files, head: { sha: mine } });
+  ctx.setTip(repo.a);
+  const list = await readyList(ctx);
+  for (const [n, head, date] of [
+    [20, later, "03"],
+    [60, repo.c, "02"],
+    [80, repo.b, "01"],
+  ]) {
+    readyPull(ctx.fake, n, {
+      files,
+      head: { sha: head },
+      labels: [config.label],
+      created_at: `2026-11-${date}T00:00:00Z`,
+    });
+  }
+  const g = createGit({ cwd: repo.dir, identity: { name: "p", email: "p@example.invalid" } });
+  let verdict;
+  ctx.chain.check = (input) => (verdict = checkChain(g, input));
+
+  assert.equal(await ctx.run(["approve", "--list", list, "--dry-run"]), 1);
+  assert.deepEqual(verdict, { clean: false, conflictWith: 60, skipped: [80] });
+  assert.match(ctx.lines.err[0], /chain-conflict: conflicts with the tip \+ labeled #60/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+});
 
 test("checkChain: clean, conflict with a labeled step, conflict with the tip, and errors", (t) => {
   const repo = chainRepo(t);

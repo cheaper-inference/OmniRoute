@@ -192,6 +192,18 @@ export function buildReadyQuery() {
   ].join("\n");
 }
 
+const APPROVE_LABELED_QUERY = `
+query OmniQueueApproveLabeled($owner: String!, $repo: String!, $base: String!, $baseRef: String!, $labels: [String!]!, $after: String, $first: Int!) {
+  rateLimit { cost remaining }
+  repository(owner: $owner, name: $repo) {
+    ref(qualifiedName: $baseRef) { target { oid } }
+    pullRequests(states: OPEN, baseRefName: $base, labels: $labels, first: $first, after: $after, orderBy: {field: CREATED_AT, direction: ASC}) {
+      totalCount pageInfo { hasNextPage endCursor }
+      nodes { number headRefOid files(first: 100) { nodes { path } } }
+    }
+  }
+}`;
+
 const MERGEABLE = { MERGEABLE: true, CONFLICTING: false };
 
 /**
@@ -253,6 +265,7 @@ export function graphqlVia(gh) {
 
 /** Page sizes, largest first: a page GitHub times out on is asked again at the next one. */
 export const PAGE_SIZES = Object.freeze([25, 15, 10]);
+const APPROVE_PAGE_SIZES = Object.freeze([100, 50, 25]);
 /** Repeats of one page after a timeout, each at the next smaller size. */
 const PAGE_RETRIES = 2;
 
@@ -279,7 +292,7 @@ function pageOf(data) {
 }
 
 /**
- * Every open PR on `base`, plus the base tip, through ctx.graphql, in pages of PAGE_SIZES[0],
+ * The PRs matching `query` on `base`, plus the base tip, through ctx.graphql, in pages of pageSizes[0],
  * following pageInfo.endCursor. A page that fails as a timeout (isPageTimeout) is asked again,
  * from the same cursor (the last page read), at the next smaller size, at most PAGE_RETRIES times;
  * the smaller size stays for the pages after it. Prints the PRs and points of each page and adds
@@ -288,14 +301,14 @@ function pageOf(data) {
  * are fewer than the connection's totalCount.
  * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null, total: number|null}>}
  */
-export async function fetchBasePulls(ctx, base) {
-  const query = buildReadyQuery();
+async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {} }) {
   const variables = {
     owner: ctx.gh.owner,
     repo: ctx.gh.repo,
     base,
     baseRef: `refs/heads/${base}`,
     after: null,
+    ...filter,
   };
   const pulls = [];
   let tipSha = null;
@@ -307,7 +320,7 @@ export async function fetchBasePulls(ctx, base) {
     let data;
     let page;
     try {
-      data = await ctx.graphql(query, { ...variables, first: PAGE_SIZES[size] });
+      data = await ctx.graphql(query, { ...variables, first: pageSizes[size] });
       page = pageOf(data);
     } catch (error) {
       const message = sanitizeTitle(String(error?.message ?? error)).slice(0, 200);
@@ -315,8 +328,8 @@ export async function fetchBasePulls(ctx, base) {
         return done(`GraphQL page ${number} failed: ${message}`);
       }
       retries += 1;
-      size = Math.min(size + 1, PAGE_SIZES.length - 1);
-      ctx.out(`GraphQL page ${number}: ${message}; asking again with ${PAGE_SIZES[size]} PRs`);
+      size = Math.min(size + 1, pageSizes.length - 1);
+      ctx.out(`GraphQL page ${number}: ${message}; asking again with ${pageSizes[size]} PRs`);
       continue;
     }
     retries = 0;
@@ -324,9 +337,9 @@ export async function fetchBasePulls(ctx, base) {
     if (ctx.counter) ctx.counter.counts.points += cost;
     tipSha = tipSha ?? data.repository.ref?.target?.oid ?? null;
     total = total ?? page.totalCount;
-    for (const node of page.nodes) pulls.push(liteFromNode(node));
+    for (const node of page.nodes) pulls.push(mapPull(node));
     ctx.out(
-      `GraphQL page ${number}: ${page.nodes.length} PRs (first ${PAGE_SIZES[size]}), ${cost} points, ${pulls.length} of ${total} read`
+      `GraphQL page ${number}: ${page.nodes.length} PRs (first ${pageSizes[size]}), ${cost} points, ${pulls.length} of ${total} read`
     );
     if (!page.pageInfo.hasNextPage) {
       return done(pulls.length < total ? `read ${pulls.length} of ${total} open PRs` : null);
@@ -338,6 +351,29 @@ export async function fetchBasePulls(ctx, base) {
     variables.after = page.pageInfo.endCursor;
     number += 1;
   }
+}
+
+/** Every open PR on `base`, for ready's classification. */
+export async function fetchBasePulls(ctx, base) {
+  return fetchPullPages(ctx, base, {
+    query: buildReadyQuery(),
+    pageSizes: PAGE_SIZES,
+    mapPull: liteFromNode,
+  });
+}
+
+/** Only open PRs already carrying the queue label, for approve's chain. */
+function fetchLabeledPulls(ctx, base) {
+  return fetchPullPages(ctx, base, {
+    query: APPROVE_LABELED_QUERY,
+    pageSizes: APPROVE_PAGE_SIZES,
+    filter: { labels: [ctx.config.label] },
+    mapPull: (node) => ({
+      number: node.number,
+      head: node.headRefOid,
+      files: (node.files?.nodes ?? []).map((f) => f.path),
+    }),
+  });
 }
 
 // ───────────────────────────── holds, cache, reviews ─────────────────────────────
@@ -911,13 +947,15 @@ const notReadyEntry = (pull, reasons) => ({
 });
 
 /** What the assessment of one base reads once: blockers, queue state and the GraphQL pages. */
-async function baseEnv(ctx, base) {
+async function baseEnv(ctx, base, { labeledOnly = false } = {}) {
   const { blockers, freezeIssues } = await baseBlockers(ctx.gh, ctx.eligibility, base);
   const state = await ctx.loadState(base);
-  const batch = await fetchBasePulls(ctx, base);
-  const labeled = batch.pulls
-    .filter((p) => p.labels.includes(ctx.config.label))
-    .map((p) => ({ number: p.number, files: p.files, head: p.headSha }));
+  const batch = labeledOnly ? await fetchLabeledPulls(ctx, base) : await fetchBasePulls(ctx, base);
+  const labeled = labeledOnly
+    ? [...batch.pulls]
+    : batch.pulls
+        .filter((p) => p.labels.includes(ctx.config.label))
+        .map((p) => ({ number: p.number, files: p.files, head: p.headSha }));
   return { blockers, freezeIssues, state, labeled, tipSha: batch.tipSha, heads: {}, batch };
 }
 
@@ -1307,10 +1345,12 @@ export async function cmdApproveList(ctx) {
     out(apiLine(ctx));
     return 1;
   };
-  const env = await baseEnv(ctx, list.base);
+  const env = await baseEnv(ctx, list.base, { labeledOnly: true });
   if (env.batch.stopped) {
     // The labeled PRs of the chains come from these pages: without all of them, label nothing.
-    err(`could not read every open PR of ${list.base} (${env.batch.stopped}): nothing labeled`);
+    err(
+      `could not read every labeled open PR of ${list.base} (${env.batch.stopped}): nothing labeled`
+    );
     out(apiLine(ctx));
     return 1;
   }
