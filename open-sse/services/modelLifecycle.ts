@@ -130,6 +130,8 @@ export const MODEL_LIFECYCLE_RECORDS: readonly ModelLifecycleRecord[] = Object.f
   mistralRecord("mistral", "codestral-2508", "2026-12-31", null, "text"),
   mistralRecord("codestral", "codestral-2508", "2026-12-31", null, "text"),
   mistralRecord("codestral", "codestral-latest", "2026-12-31", null, "text"),
+  // Mistral Medium 3.5 retires 2027-04-30; Mistral names Large 4 as the replacement.
+  mistralRecord("mistral", "mistral-medium-3-5", "2027-04-30", "mistral-large-4", "text"),
 ]);
 
 const RECORDS_BY_KEY = new Map<string, ModelLifecycleRecord>();

@@ -94,8 +94,11 @@ export const AUDIO_TRANSCRIPTION_PROVIDERS: Record<string, AudioProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     models: [
-      { id: "voxtral-mini-latest", name: "Voxtral Mini Transcribe 2" },
-      { id: "voxtral-mini-2602", name: "Voxtral Mini Transcribe 2" },
+      // #21894: Mistral retires Voxtral Mini Transcribe 2 (voxtral-mini-2602, alias
+      // voxtral-mini-latest) on 2027-04-30; its replacement is voxtral-mini-transcribe-3-0.
+      { id: "voxtral-mini-latest", name: "Voxtral Mini Transcribe 2 (retires 2027-04-30)" },
+      { id: "voxtral-mini-2602", name: "Voxtral Mini Transcribe 2 (retires 2027-04-30)" },
+      { id: "voxtral-mini-transcribe-3-0", name: "Voxtral Mini Transcribe 3" },
       { id: "voxtral-mini-transcribe-3", name: "Voxtral Mini Transcribe 3" },
     ],
   },
