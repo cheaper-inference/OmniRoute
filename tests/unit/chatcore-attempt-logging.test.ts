@@ -216,6 +216,115 @@ test("records provider-reported implicit cache evidence on direct Gemini and Ver
   assert.equal(vertex.mock.callCount(), 2);
 });
 
+test("compression cache receipts ignore markers stripped on the way to Gemini", async (t) => {
+  const { COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE_FLAG, recordCompressionCacheStats } =
+    await import("../../open-sse/handlers/chatCore/compressionCacheStats.ts");
+  const { resolveChatCoreTargetFormat } =
+    await import("../../open-sse/handlers/chatCore/targetFormat.ts");
+  const { FORMATS } = await import("../../open-sse/translator/formats.ts");
+  const { translateRequest } = await import("../../open-sse/translator/index.ts");
+  const rows = coreDb
+    .getDbInstance()
+    .prepare(
+      "SELECT model, cache_control_present, estimated_cache_hit, tokens_saved_compression, tokens_saved_caching FROM compression_cache_stats WHERE provider = ? ORDER BY rowid"
+    );
+  const cases = [
+    ["gemini", "gemini-4-neon", FORMATS.GEMINI, "automatic"],
+    ["vertex", "models/gemini-4-neon", FORMATS.GEMINI, "automatic"],
+    ["vertex", "publishers/anthropic/models/claude-sonnet-4-6", FORMATS.CLAUDE, "explicit"],
+    ["openai", "gpt-4o", FORMATS.OPENAI, "automatic"],
+    ["bedrock", "anthropic.claude-fable-5-2", FORMATS.OPENAI, "explicit"],
+    ["bedrock", "anthropic.claude-fable-5-2", FORMATS.OPENAI, "strip"],
+  ] as const;
+  for (const [provider, model, target, policy] of cases) {
+    const connectionCacheOverride =
+      policy === "strip" ? { cacheControlPassthrough: "strip" as const } : null;
+    const { targetFormat } = resolveChatCoreTargetFormat({
+      provider,
+      resolvedModel: model,
+      apiFormat: undefined,
+      sourceFormat: FORMATS.CLAUDE,
+      customModelTargetFormat: undefined,
+      providerSpecificData: undefined,
+    });
+    assert.equal(targetFormat, target);
+    for (const automaticEstimate of [false, true]) {
+      for (const marker of [false, true]) {
+        await t.test(
+          `${provider}/${model} (${policy}), estimate ${automaticEstimate}, marker ${marker}`,
+          async () => {
+            const before = rows.all(provider).length;
+            const compressionInputBody = {
+              system: [
+                {
+                  type: "text",
+                  text: "Summarize the file.",
+                  ...(marker ? { cache_control: { type: "ephemeral" } } : {}),
+                },
+              ],
+              messages: [{ role: "user", content: [{ type: "text", text: "Read the file." }] }],
+              max_tokens: 128,
+            };
+            const translated = translateRequest(
+              FORMATS.CLAUDE,
+              targetFormat,
+              model,
+              structuredClone(compressionInputBody),
+              false,
+              connectionCacheOverride
+                ? { providerSpecificData: { cache: connectionCacheOverride } }
+                : null,
+              provider,
+              null,
+              { preserveCacheControl: true }
+            );
+            // Anthropic translation may add its own breakpoints to marker-free requests.
+            if (marker || targetFormat !== FORMATS.CLAUDE) {
+              assert.equal(
+                JSON.stringify(translated).includes('"cache_control"'),
+                marker && policy === "explicit"
+              );
+            }
+            recordCompressionCacheStats({
+              compressionInputBody,
+              provider,
+              targetFormat,
+              effectiveModel: model,
+              mode: "lite",
+              stats: { originalTokens: 200, compressedTokens: 100 },
+              geminiPromptCacheMode: "implicit",
+              connectionCacheOverride,
+              isFeatureFlagEnabled: (key) =>
+                key === COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE_FLAG && automaticEstimate,
+            });
+            const deadline = Date.now() + CALL_LOG_SETTLE_TIMEOUT_MS;
+            let receipts = rows.all(provider).slice(before);
+            while (!receipts.length && Date.now() < deadline) {
+              await new Promise((resolve) => setTimeout(resolve, 20));
+              receipts = rows.all(provider).slice(before);
+            }
+            assert.deepEqual(
+              receipts.map((receipt) => ({ ...receipt })),
+              [
+                {
+                  model,
+                  cache_control_present: Number(marker),
+                  estimated_cache_hit: Number(
+                    (policy === "explicit" && marker) ||
+                      (policy === "automatic" && automaticEstimate)
+                  ),
+                  tokens_saved_compression: 100,
+                  tokens_saved_caching: 0,
+                },
+              ]
+            );
+          }
+        );
+      }
+    }
+  }
+});
+
 test("persists a call log row with the mapped fields (default cacheSource=upstream)", async () => {
   const id = "attempt-basic-1";
   persistAttemptLogs(

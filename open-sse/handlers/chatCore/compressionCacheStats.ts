@@ -5,12 +5,14 @@
  * Extracted from handleChatCore's request-setup compression path: when a prompt was compressed,
  * record the caching-context cache-stats receipt (estimated cache hit + tokens saved). Best-effort,
  * fire-and-forget — the inner work is an un-awaited IIFE that swallows its own errors and never
- * affects the request. Behaviour is byte-identical to the previous inline block.
+ * affects the request.
  */
 
-import type {
-  ConnectionCacheOverride,
-  GeminiPromptCacheMode,
+import { FORMATS } from "../../translator/formats.ts";
+import {
+  providerHonorsOpenAIFormatCacheControl,
+  type ConnectionCacheOverride,
+  type GeminiPromptCacheMode,
 } from "../../utils/cacheControlPolicy.ts";
 
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
@@ -54,16 +56,26 @@ export function recordCompressionCacheStats(args: {
         0,
         args.stats.originalTokens - args.stats.compressedTokens
       );
+      // The input is pre-translation. Automatic-prefix routes can strip explicit markers.
+      const hasSupportedExplicitMarker =
+        cacheContext.hasCacheControl &&
+        cacheContext.isCachingProvider &&
+        args.connectionCacheOverride?.cacheControlPassthrough !== "strip" &&
+        (cacheContext.targetFormat === FORMATS.CLAUDE ||
+          (cacheContext.targetFormat === FORMATS.OPENAI &&
+            providerHonorsOpenAIFormatCacheControl(
+              cacheContext.provider,
+              args.connectionCacheOverride,
+              args.effectiveModel
+            )));
       recordCacheStats({
         provider: cacheContext.provider ?? args.provider ?? "unknown",
         model: args.effectiveModel ?? "",
         compressionMode: args.mode,
         cacheControlPresent: cacheContext.hasCacheControl,
-        // Default: a hit is estimated only for an explicit cache_control marker sent to a
-        // caching provider. With COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE on, automatic-prefix
-        // providers and opted-in Gemini routes also count. This estimates cache eligibility.
+        // The flag adds automatic-prefix eligibility independently of client markers.
         estimatedCacheHit:
-          (cacheContext.hasCacheControl && cacheContext.isCachingProvider) ||
+          hasSupportedExplicitMarker ||
           (cacheContext.usesAutomaticPrefixCaching &&
             automaticPrefixEstimateEnabled(args.isFeatureFlagEnabled)),
         tokensSavedCompression,
