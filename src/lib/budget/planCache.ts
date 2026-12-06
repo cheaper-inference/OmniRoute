@@ -33,6 +33,30 @@ export function setCachedPlan(apiKeyId: string, plan: BudgetPlan, nowMs: number)
   plans.set(apiKeyId, { plan, cachedAtMs: nowMs });
 }
 
+interface HasRulesEntry {
+  value: boolean;
+  cachedAtMs: number;
+}
+
+const hasRulesState = getProcessStore("budgetHasRulesCache", () => ({
+  entry: null as HasRulesEntry | null,
+}));
+
+export function getCachedHasRules(nowMs: number): boolean | undefined {
+  const entry = hasRulesState.entry;
+  if (!entry) return undefined;
+  if (nowMs - entry.cachedAtMs >= TTL_MS) {
+    hasRulesState.entry = null;
+    return undefined;
+  }
+  return entry.value;
+}
+
+export function setCachedHasRules(value: boolean, nowMs: number): void {
+  hasRulesState.entry = { value, cachedAtMs: nowMs };
+}
+
 export function invalidateBudgetPlans(): void {
   plans.clear();
+  hasRulesState.entry = null;
 }

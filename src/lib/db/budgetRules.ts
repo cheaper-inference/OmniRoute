@@ -173,6 +173,10 @@ function liveOverride(rule: BudgetRule, nowMs: number): boolean {
   return rule.endsAt === null || new Date(rule.endsAt).getTime() > nowMs;
 }
 
+export function hasAnyBudgetRule(): boolean {
+  return getDbInstance().prepare("SELECT 1 FROM budget_rules LIMIT 1").get() !== undefined;
+}
+
 export function getRuleRowsForKey(
   apiKeyId: string,
   nowMs: number
