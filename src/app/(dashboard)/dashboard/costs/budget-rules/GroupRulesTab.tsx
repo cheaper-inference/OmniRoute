@@ -18,9 +18,111 @@ import RuleForm, { type RulePayload } from "./RuleForm";
 import { budgetApi, useGroupRules, useWrite } from "./useBudgetRules";
 import { money, type GroupRule } from "./helpers";
 
-export default function GroupRulesTab() {
+function RulesTable({
+  rules,
+  inactive,
+  onEdit,
+  onRemove,
+}: {
+  rules: GroupRule[];
+  inactive: Set<string>;
+  onEdit: (rule: GroupRule) => void;
+  onRemove: (rule: GroupRule) => void;
+}) {
   const t = useTranslations("budgetRules");
   const locale = useLocale();
+  return (
+    <Table scrollLabel={t("tabGroups")} scrollbarLabel={t("tabGroups")}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t("colGroup")}</TableHead>
+          <TableHead>{t("colType")}</TableHead>
+          <TableHead numeric>{t("colAmount")}</TableHead>
+          <TableHead>{t("colResets")}</TableHead>
+          <TableHead numeric>{t("colMembers")}</TableHead>
+          <TableHead align="end">
+            <span className="sr-only">{t("colActions")}</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rules.map((rule) => (
+          <TableRow key={rule.id}>
+            <TableCell>
+              {rule.groupName}{" "}
+              {inactive.has(rule.scopeId) && (
+                <Badge variant="warning" size="sm">
+                  {t("inactiveGroup")}
+                </Badge>
+              )}
+            </TableCell>
+            <TableCell>{t(rule.kind === "pooled" ? "kindPooled" : "kindPerMember")}</TableCell>
+            <TableCell numeric>{money(rule.amountUsd ?? 0, locale)}</TableCell>
+            <TableCell>{t(`resets_${rule.period}`)}</TableCell>
+            <TableCell numeric>{rule.memberCount}</TableCell>
+            <TableCell align="end" className="whitespace-nowrap">
+              <Button size="2xs" variant="ghost" onClick={() => onEdit(rule)}>
+                {t("edit")}
+              </Button>
+              <Button size="2xs" variant="destructive-ghost" onClick={() => onRemove(rule)}>
+                {t("deleteRule")}
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function DeleteRuleModal({
+  rule,
+  pending,
+  error,
+  onClose,
+  onConfirm,
+}: {
+  rule: GroupRule;
+  pending: boolean;
+  error: string;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  const t = useTranslations("budgetRules");
+  return (
+    <Modal isOpen title={t("deleteTitle")} onClose={() => !pending && onClose()}>
+      <p className="mb-4 text-sm">{t("deleteBody", { group: rule.groupName })}</p>
+      {error && (
+        <p role="alert" className="mb-2 text-sm text-error">
+          {t(`error${error}`)}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" disabled={pending} onClick={() => onClose()}>
+          {t("cancel")}
+        </Button>
+        <Button variant="danger" loading={pending} onClick={() => onConfirm()}>
+          {t("deleteConfirm")}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+function LoadErrorNotice({ error, onRetry }: { error: string; onRetry: () => void }) {
+  const t = useTranslations("budgetRules");
+  return (
+    <Notice variant="critical" icon="error">
+      {t(`error${error}`)}{" "}
+      <Button size="2xs" variant="outline" onClick={onRetry}>
+        {t("retry")}
+      </Button>
+    </Notice>
+  );
+}
+
+export default function GroupRulesTab() {
+  const t = useTranslations("budgetRules");
   const { rules, groups, loading, error, reload } = useGroupRules();
   const write = useWrite();
   const [form, setForm] = useState<{ rule: GroupRule | null } | null>(null);
@@ -60,14 +162,7 @@ export default function GroupRulesTab() {
           {t("addRule")}
         </Button>
       </div>
-      {error && (
-        <Notice variant="critical" icon="error">
-          {t(`error${error}`)}{" "}
-          <Button size="2xs" variant="outline" onClick={() => void reload()}>
-            {t("retry")}
-          </Button>
-        </Notice>
-      )}
+      {error && <LoadErrorNotice error={error} onRetry={() => void reload()} />}
       {loading && rules.length === 0 && !error ? (
         <p role="status" className="text-sm text-text-muted">
           {t("loading")}
@@ -80,52 +175,7 @@ export default function GroupRulesTab() {
         />
       ) : (
         rules.length > 0 && (
-          <Table scrollLabel={t("tabGroups")} scrollbarLabel={t("tabGroups")}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("colGroup")}</TableHead>
-                <TableHead>{t("colType")}</TableHead>
-                <TableHead numeric>{t("colAmount")}</TableHead>
-                <TableHead>{t("colResets")}</TableHead>
-                <TableHead numeric>{t("colMembers")}</TableHead>
-                <TableHead align="end">
-                  <span className="sr-only">{t("colActions")}</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rules.map((rule) => (
-                <TableRow key={rule.id}>
-                  <TableCell>
-                    {rule.groupName}{" "}
-                    {inactive.has(rule.scopeId) && (
-                      <Badge variant="warning" size="sm">
-                        {t("inactiveGroup")}
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {t(rule.kind === "pooled" ? "kindPooled" : "kindPerMember")}
-                  </TableCell>
-                  <TableCell numeric>{money(rule.amountUsd ?? 0, locale)}</TableCell>
-                  <TableCell>{t(`resets_${rule.period}`)}</TableCell>
-                  <TableCell numeric>{rule.memberCount}</TableCell>
-                  <TableCell align="end" className="whitespace-nowrap">
-                    <Button size="2xs" variant="ghost" onClick={() => open(rule)}>
-                      {t("edit")}
-                    </Button>
-                    <Button
-                      size="2xs"
-                      variant="destructive-ghost"
-                      onClick={() => setRemoving(rule)}
-                    >
-                      {t("deleteRule")}
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <RulesTable rules={rules} inactive={inactive} onEdit={open} onRemove={setRemoving} />
         )
       )}
       {form && (
@@ -139,22 +189,13 @@ export default function GroupRulesTab() {
         />
       )}
       {removing && (
-        <Modal isOpen title={t("deleteTitle")} onClose={() => !write.pending && setRemoving(null)}>
-          <p className="mb-4 text-sm">{t("deleteBody", { group: removing.groupName })}</p>
-          {write.error && (
-            <p role="alert" className="mb-2 text-sm text-error">
-              {t(`error${write.error}`)}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" disabled={write.pending} onClick={() => setRemoving(null)}>
-              {t("cancel")}
-            </Button>
-            <Button variant="danger" loading={write.pending} onClick={() => void confirmDelete()}>
-              {t("deleteConfirm")}
-            </Button>
-          </div>
-        </Modal>
+        <DeleteRuleModal
+          rule={removing}
+          pending={write.pending}
+          error={write.error}
+          onClose={() => setRemoving(null)}
+          onConfirm={() => void confirmDelete()}
+        />
       )}
     </section>
   );

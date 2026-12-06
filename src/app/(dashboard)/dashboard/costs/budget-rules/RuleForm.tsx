@@ -22,6 +22,74 @@ export function validateRule(groupId: string, amount: number | null): string {
   return "";
 }
 
+interface RuleFieldsProps {
+  t: ReturnType<typeof useTranslations>;
+  rule: GroupRule | null;
+  groups: Group[];
+  pending: boolean;
+  groupId: string;
+  kind: RuleKind;
+  period: BudgetPeriod;
+  amount: number | null;
+  picked: Group | undefined;
+  setGroupId: (v: string) => void;
+  setKind: (v: RuleKind) => void;
+  setPeriod: (v: BudgetPeriod) => void;
+  setAmount: (v: number | null) => void;
+}
+
+function RuleFields(p: RuleFieldsProps) {
+  const { t, rule, groups, pending, picked } = p;
+  const members = picked?.memberCount;
+  return (
+    <fieldset disabled={pending} className="space-y-4">
+      <Select
+        label={t("formGroup")}
+        value={p.groupId}
+        disabled={Boolean(rule)}
+        onChange={(e) => p.setGroupId(e.target.value)}
+      >
+        <option value="">{t("formGroupPlaceholder")}</option>
+        {groups.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.isActive ? g.name : t("inactiveOption", { name: g.name })}
+          </option>
+        ))}
+      </Select>
+      {picked && !picked.isActive && <p className="text-sm text-warning">{t("inactiveGroup")}</p>}
+      {members !== undefined && (
+        <p className="text-sm text-text-muted">{t("formMembers", { count: members })}</p>
+      )}
+      <Select
+        label={t("formKind")}
+        value={p.kind}
+        disabled={Boolean(rule)}
+        onChange={(e) => p.setKind(e.target.value as RuleKind)}
+      >
+        <option value="per_member">{t("formKindPerMember")}</option>
+        <option value="pooled">{t("formKindPooled")}</option>
+      </Select>
+      <NumberInput
+        label={t("formAmount")}
+        precision={6}
+        value={p.amount}
+        onValueChange={p.setAmount}
+      />
+      <Select
+        label={t("formPeriod")}
+        value={p.period}
+        onChange={(e) => p.setPeriod(e.target.value as BudgetPeriod)}
+      >
+        {PERIODS.map((opt) => (
+          <option key={opt} value={opt}>
+            {t(`periodOption_${opt}`)}
+          </option>
+        ))}
+      </Select>
+    </fieldset>
+  );
+}
+
 export default function RuleForm({
   rule,
   groups,
@@ -44,7 +112,6 @@ export default function RuleForm({
   const [amount, setAmount] = useState<number | null>(rule?.amountUsd ?? null);
   const [problem, setProblem] = useState("");
   const picked = groups.find((g) => g.id === groupId);
-  const members = picked?.memberCount;
   const shown = problem || (error ? `error${error}` : "");
 
   async function submit(event: React.FormEvent) {
@@ -58,53 +125,21 @@ export default function RuleForm({
   return (
     <Modal isOpen title={t(rule ? "editRule" : "addRule")} onClose={() => !pending && onClose()}>
       <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-        <fieldset disabled={pending} className="space-y-4">
-          <Select
-            label={t("formGroup")}
-            value={groupId}
-            disabled={Boolean(rule)}
-            onChange={(e) => setGroupId(e.target.value)}
-          >
-            <option value="">{t("formGroupPlaceholder")}</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.isActive ? g.name : t("inactiveOption", { name: g.name })}
-              </option>
-            ))}
-          </Select>
-          {picked && !picked.isActive && (
-            <p className="text-sm text-warning">{t("inactiveGroup")}</p>
-          )}
-          {members !== undefined && (
-            <p className="text-sm text-text-muted">{t("formMembers", { count: members })}</p>
-          )}
-          <Select
-            label={t("formKind")}
-            value={kind}
-            disabled={Boolean(rule)}
-            onChange={(e) => setKind(e.target.value as RuleKind)}
-          >
-            <option value="per_member">{t("formKindPerMember")}</option>
-            <option value="pooled">{t("formKindPooled")}</option>
-          </Select>
-          <NumberInput
-            label={t("formAmount")}
-            precision={6}
-            value={amount}
-            onValueChange={setAmount}
-          />
-          <Select
-            label={t("formPeriod")}
-            value={period}
-            onChange={(e) => setPeriod(e.target.value as BudgetPeriod)}
-          >
-            {PERIODS.map((p) => (
-              <option key={p} value={p}>
-                {t(`periodOption_${p}`)}
-              </option>
-            ))}
-          </Select>
-        </fieldset>
+        <RuleFields
+          t={t}
+          rule={rule}
+          groups={groups}
+          pending={pending}
+          groupId={groupId}
+          kind={kind}
+          period={period}
+          amount={amount}
+          picked={picked}
+          setGroupId={setGroupId}
+          setKind={setKind}
+          setPeriod={setPeriod}
+          setAmount={setAmount}
+        />
         <Notice variant="info" icon="info">
           {t("formGroupNote")}
         </Notice>

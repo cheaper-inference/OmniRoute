@@ -28,6 +28,71 @@ const HINT_KEY: Partial<Record<BudgetMode, string>> = {
   block: "modeBlockHint",
 };
 
+interface PersonFieldsProps {
+  t: ReturnType<typeof useTranslations>;
+  pending: boolean;
+  mode: BudgetMode;
+  amount: number | null;
+  period: BudgetPeriod;
+  endsAt: string;
+  setMode: (v: BudgetMode) => void;
+  setAmount: (v: number | null) => void;
+  setPeriod: (v: BudgetPeriod) => void;
+  setEndsAt: (v: string) => void;
+}
+
+function PersonFields(p: PersonFieldsProps) {
+  const { t } = p;
+  const needsAmount = p.mode === "set" || p.mode === "add";
+  const hint = HINT_KEY[p.mode];
+  return (
+    <fieldset disabled={p.pending} className="space-y-4">
+      <Select
+        label={t("personMode")}
+        value={p.mode}
+        onChange={(e) => p.setMode(e.target.value as BudgetMode)}
+      >
+        {MODES.map((m) => (
+          <option key={m} value={m}>
+            {t(MODE_KEY[m])}
+          </option>
+        ))}
+      </Select>
+      {hint && <p className="text-sm text-text-muted">{t(hint)}</p>}
+      {needsAmount && (
+        <NumberInput
+          label={t(p.mode === "add" ? "personAmountAdd" : "personAmount")}
+          precision={6}
+          value={p.amount}
+          onValueChange={p.setAmount}
+        />
+      )}
+      {p.mode !== "none" && (
+        <>
+          <Select
+            label={t("personPeriod")}
+            value={p.period}
+            onChange={(e) => p.setPeriod(e.target.value as BudgetPeriod)}
+          >
+            {PERIODS.map((p) => (
+              <option key={p} value={p}>
+                {t(`periodOption_${p}`)}
+              </option>
+            ))}
+          </Select>
+          <Input
+            type="date"
+            label={t("personEndsAt")}
+            hint={t("personEndsAtHint")}
+            value={p.endsAt}
+            onChange={(e) => p.setEndsAt(e.target.value)}
+          />
+        </>
+      )}
+    </fieldset>
+  );
+}
+
 export default function PersonBudgetForm({
   keyIds,
   name,
@@ -46,8 +111,6 @@ export default function PersonBudgetForm({
   const [period, setPeriod] = useState<BudgetPeriod>("monthly");
   const [endsAt, setEndsAt] = useState("");
   const [problem, setProblem] = useState("");
-  const needsAmount = mode === "set" || mode === "add";
-  const hint = HINT_KEY[mode];
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -72,50 +135,18 @@ export default function PersonBudgetForm({
     >
       <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
         <p className="text-sm text-text-muted">{t("personFor", { name })}</p>
-        <fieldset disabled={write.pending} className="space-y-4">
-          <Select
-            label={t("personMode")}
-            value={mode}
-            onChange={(e) => setMode(e.target.value as BudgetMode)}
-          >
-            {MODES.map((m) => (
-              <option key={m} value={m}>
-                {t(MODE_KEY[m])}
-              </option>
-            ))}
-          </Select>
-          {hint && <p className="text-sm text-text-muted">{t(hint)}</p>}
-          {needsAmount && (
-            <NumberInput
-              label={t(mode === "add" ? "personAmountAdd" : "personAmount")}
-              precision={6}
-              value={amount}
-              onValueChange={setAmount}
-            />
-          )}
-          {mode !== "none" && (
-            <>
-              <Select
-                label={t("personPeriod")}
-                value={period}
-                onChange={(e) => setPeriod(e.target.value as BudgetPeriod)}
-              >
-                {PERIODS.map((p) => (
-                  <option key={p} value={p}>
-                    {t(`periodOption_${p}`)}
-                  </option>
-                ))}
-              </Select>
-              <Input
-                type="date"
-                label={t("personEndsAt")}
-                hint={t("personEndsAtHint")}
-                value={endsAt}
-                onChange={(e) => setEndsAt(e.target.value)}
-              />
-            </>
-          )}
-        </fieldset>
+        <PersonFields
+          t={t}
+          pending={write.pending}
+          mode={mode}
+          amount={amount}
+          period={period}
+          endsAt={endsAt}
+          setMode={setMode}
+          setAmount={setAmount}
+          setPeriod={setPeriod}
+          setEndsAt={setEndsAt}
+        />
         {shown && (
           <p role="alert" className="text-sm text-error">
             {t(shown)}

@@ -122,10 +122,12 @@ export const budgetApi = {
     }
     return merged;
   },
+  /** Resolves to a truthy result, because `useWrite().run` reads an empty result as a failure. */
   removeOverrides: async (ruleIds: string[]) => {
     for (const part of chunkIds(ruleIds)) {
       await send("/api/budget-rules/overrides", "DELETE", { ruleIds: part });
     }
+    return { removed: ruleIds.length };
   },
 };
 
