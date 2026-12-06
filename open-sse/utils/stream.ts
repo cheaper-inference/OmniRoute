@@ -1534,7 +1534,7 @@ export function createSSEStream(options: StreamOptions = {}) {
     let itemSanitized: Record<string, unknown> = item;
     const isResponsesEvent = typeof item?.event === "string" && item.event.startsWith("response.");
     if (sourceFormat === FORMATS.OPENAI && !isResponsesEvent) {
-      itemSanitized = sanitizeStreamingChunk(itemSanitized) as Record<string, unknown>;
+      itemSanitized = sanitizeStreamingChunk(itemSanitized, model) as Record<string, unknown>;
     }
 
     const isUsageOnlyChunk =
@@ -2531,8 +2531,10 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // Client sanitization may remove diagnostic status fields.
                   // Capture provider evidence first without changing token totals.
                   mergePassthroughCacheCreationUsage(extractUsage(parsed));
+                  const hadCreated = parsed?.created != null;
+                  const hadModel = parsed?.model != null;
                   if (!projectedFailure) {
-                    parsed = sanitizeStreamingChunk(parsed);
+                    parsed = sanitizeStreamingChunk(parsed, model);
                     if (
                       parsed &&
                       typeof parsed === "object" &&
@@ -2601,6 +2603,9 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // upstream delta did not already carry.
                   const needsReserialization =
                     hadArrayContent ||
+                    // sanitize filled a `created` / `model` the upstream chunk lacked
+                    (!hadCreated && parsed.created != null) ||
+                    (!hadModel && parsed.model != null) ||
                     // sanitize dropped empty tool_call placeholders from this chunk
                     rawToolCallCount > (delta?.tool_calls?.length ?? 0) ||
                     splitMixedReasoningContent ||

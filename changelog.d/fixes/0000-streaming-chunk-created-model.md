@@ -1,0 +1,1 @@
+- **fix(sse):** A streamed chat-completion chunk now always leaves with `created` (the current time in seconds when the upstream sent none) and with `model` (the request model when the upstream sent none), like the non-streaming reply. Strict clients that parse each chunk into a typed struct no longer abort the stream on a chunk from a compatible upstream that omits these keys.
