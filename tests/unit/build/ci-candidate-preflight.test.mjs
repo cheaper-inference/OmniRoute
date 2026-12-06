@@ -409,6 +409,17 @@ test("the generated-artifact gate is skipped on a nonzero exit without a failure
   }
 });
 
+test("exit 1 without the FAIL line is not a verdict either", (t) => {
+  const res = runGates(t, {
+    FAKE_FAIL: GENERATED_ARTIFACTS,
+    FAKE_RC: "1",
+    FAKE_OUT: "[generated-artifacts] ✗ something, but no verdict line",
+  });
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /^::warning title=Pre-flight: check:generated-artifacts skipped::/m);
+  assert.doesNotMatch(res.stdout, /::error/);
+});
+
 test("an error exit is never a verdict, even when its text carries the FAIL line", (t) => {
   // An exception message can hold any text (a provider id in a renderer error, say). Exit 2 is the
   // gate's error code, so the step skips the gate whatever the output says.
