@@ -1,0 +1,121 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import {
+  errorKey,
+  readJson,
+  type Effective,
+  type Group,
+  type GroupRule,
+  type PeopleFilter,
+  type PersonRow,
+} from "./helpers";
+
+/** GET a JSON resource; `reload` re-reads it and `error` is an i18n error key ("" when fine). */
+function useResource<T>(url: string | null) {
+  const [data, setData] = useState<T | undefined>();
+  const [error, setError] = useState("");
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!url) return;
+    const controller = new AbortController();
+    readJson<T>(url, { signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setData(result);
+        setError("");
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(errorKey(e));
+      });
+    return () => controller.abort();
+  }, [url, tick]);
+  const reload = useCallback(async () => setTick((n) => n + 1), []);
+  // Keeps showing the previous page while a new one loads; `loading` is only the first load.
+  return { data, loading: data === undefined && !error, error, reload };
+}
+
+export function useGroupRules() {
+  const rules = useResource<{ rules: GroupRule[] }>("/api/budget-rules/rules");
+  const groups = useResource<{ groups: Group[] }>("/api/keys/groups");
+  return {
+    rules: rules.data?.rules ?? [],
+    groups: groups.data?.groups ?? [],
+    loading: rules.loading || groups.loading,
+    error: rules.error || groups.error,
+    reload: async () => {
+      await Promise.all([rules.reload(), groups.reload()]);
+    },
+  };
+}
+
+export function usePeople(params: {
+  search: string;
+  status: PeopleFilter;
+  page: number;
+  pageSize: number;
+}) {
+  const query = new URLSearchParams({
+    status: params.status,
+    page: String(params.page),
+    pageSize: String(params.pageSize),
+  });
+  if (params.search) query.set("search", params.search);
+  const res = useResource<{ rows: PersonRow[]; total: number }>(
+    `/api/budget-rules/people?${query.toString()}`
+  );
+  return {
+    rows: res.data?.rows ?? [],
+    total: res.data?.total ?? 0,
+    loading: res.loading,
+    error: res.error,
+    reload: res.reload,
+  };
+}
+
+export function useEffectiveBudget(keyId: string) {
+  return useResource<Effective>(`/api/budget-rules/effective/${encodeURIComponent(keyId)}`);
+}
+
+function send(url: string, method: string, body: unknown) {
+  return readJson<Record<string, unknown>>(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export const budgetApi = {
+  createRule: (body: { groupId: string; kind: string; period: string; amountUsd: number }) =>
+    send("/api/budget-rules/rules", "POST", body),
+  updateRule: (id: string, body: { amountUsd: number; period: string }) =>
+    send(`/api/budget-rules/rules/${encodeURIComponent(id)}`, "PATCH", body),
+  deleteRule: (id: string) =>
+    readJson(`/api/budget-rules/rules/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  setOverrides: (body: unknown) =>
+    send("/api/budget-rules/overrides", "POST", body) as Promise<{
+      updated: number;
+      skipped: Array<{ keyId: string; reason: string }>;
+    }>,
+  removeOverrides: (ruleIds: string[]) =>
+    send("/api/budget-rules/overrides", "DELETE", { ruleIds }),
+};
+
+/** Runs one write with a pending flag and an i18n error key; resolves to the result or null. */
+export function useWrite() {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  async function run<T>(work: () => Promise<T>): Promise<T | null> {
+    if (pending) return null;
+    setPending(true);
+    setError("");
+    try {
+      return await work();
+    } catch (e) {
+      setError(errorKey(e));
+      return null;
+    } finally {
+      setPending(false);
+    }
+  }
+  return { pending, error, setError, run };
+}

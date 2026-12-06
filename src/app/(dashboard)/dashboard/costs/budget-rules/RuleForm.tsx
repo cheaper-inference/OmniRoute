@@ -1,0 +1,125 @@
+"use client";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import Button from "@/shared/components/Button";
+import Modal from "@/shared/components/Modal";
+import NumberInput from "@/shared/components/NumberInput";
+import Notice from "@/shared/components/Notice";
+import Select from "@/shared/components/Select";
+import { PERIODS, type BudgetPeriod, type Group, type GroupRule, type RuleKind } from "./helpers";
+
+export interface RulePayload {
+  groupId: string;
+  kind: RuleKind;
+  period: BudgetPeriod;
+  amountUsd: number;
+}
+
+/** i18n key of the first problem, or "". */
+export function validateRule(groupId: string, amount: number | null): string {
+  if (!groupId) return "invalidGroup";
+  if (amount === null || !Number.isFinite(amount) || amount <= 0) return "invalidAmount";
+  return "";
+}
+
+export default function RuleForm({
+  rule,
+  groups,
+  memberCounts,
+  pending,
+  error,
+  onClose,
+  onSave,
+}: {
+  rule: GroupRule | null;
+  groups: Group[];
+  memberCounts: Record<string, number>;
+  pending: boolean;
+  error: string;
+  onClose: () => void;
+  onSave: (payload: RulePayload) => Promise<void>;
+}) {
+  const t = useTranslations("budgetRules");
+  const [groupId, setGroupId] = useState(rule?.scopeId ?? "");
+  const [kind, setKind] = useState<RuleKind>(rule?.kind ?? "per_member");
+  const [period, setPeriod] = useState<BudgetPeriod>(rule?.period ?? "monthly");
+  const [amount, setAmount] = useState<number | null>(rule?.amountUsd ?? null);
+  const [problem, setProblem] = useState("");
+  const members = memberCounts[groupId];
+  const shown = problem || (error ? `error${error}` : "");
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    const found = validateRule(groupId, amount);
+    setProblem(found);
+    if (!found) await onSave({ groupId, kind, period, amountUsd: amount as number });
+  }
+
+  return (
+    <Modal isOpen title={t(rule ? "editRule" : "addRule")} onClose={() => !pending && onClose()}>
+      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+        <fieldset disabled={pending} className="space-y-4">
+          <Select
+            label={t("formGroup")}
+            value={groupId}
+            disabled={Boolean(rule)}
+            onChange={(e) => setGroupId(e.target.value)}
+          >
+            <option value="">{t("formGroupPlaceholder")}</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </Select>
+          {members !== undefined && (
+            <p className="text-sm text-text-muted">{t("formMembers", { count: members })}</p>
+          )}
+          <Select
+            label={t("formKind")}
+            value={kind}
+            disabled={Boolean(rule)}
+            onChange={(e) => setKind(e.target.value as RuleKind)}
+          >
+            <option value="per_member">{t("formKindPerMember")}</option>
+            <option value="pooled">{t("formKindPooled")}</option>
+          </Select>
+          <NumberInput
+            label={t("formAmount")}
+            precision={6}
+            value={amount}
+            onValueChange={setAmount}
+          />
+          <Select
+            label={t("formPeriod")}
+            value={period}
+            onChange={(e) => setPeriod(e.target.value as BudgetPeriod)}
+          >
+            {PERIODS.map((p) => (
+              <option key={p} value={p}>
+                {t(`periodOption_${p}`)}
+              </option>
+            ))}
+          </Select>
+        </fieldset>
+        <Notice variant="info" icon="info">
+          {t("formGroupNote")}
+        </Notice>
+        {shown && (
+          <p role="alert" className="text-sm text-error">
+            {t(shown)}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" disabled={pending} onClick={onClose}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" loading={pending}>
+            {t("save")}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

@@ -729,6 +729,7 @@
       "agentSkills",
       "analytics",
       "breadcrumbs",
+      "budgetRules",
       "cache",
       "cloudSyncStatus",
       "codexKeyServiceMode",

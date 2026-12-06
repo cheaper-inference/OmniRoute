@@ -512,6 +512,13 @@ const COSTS_ITEMS: readonly SidebarItemDefinition[] = [
     icon: "savings",
   },
   {
+    id: "costs-budget-rules",
+    href: "/dashboard/costs/budget-rules",
+    i18nKey: "costsBudgetRules",
+    subtitleKey: "costsBudgetRulesSubtitle",
+    icon: "tune",
+  },
+  {
     id: "costs-free-tiers",
     href: "/dashboard/free-tiers",
     i18nKey: "costsFreeTiers",
