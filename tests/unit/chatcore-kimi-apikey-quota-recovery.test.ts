@@ -33,22 +33,40 @@ const QUOTA_403 = {
   },
 };
 
-async function quotaErrorOn(provider: "kimi-coding" | "kimi-coding-apikey") {
+function kimiUsage(weeklyRemaining: string, resetAt: string) {
+  return {
+    usage: { limit: "100", remaining: weeklyRemaining },
+    limits: [
+      {
+        window: { duration: 300, timeUnit: "TIME_UNIT_MINUTE" },
+        detail: { limit: "20", remaining: "0", resetTime: resetAt },
+      },
+    ],
+  };
+}
+
+async function quotaErrorOn(
+  provider: "kimi-coding" | "kimi-coding-apikey",
+  weeklyRemaining: string,
+  resetAt: string
+) {
+  const isOAuth = provider === "kimi-coding";
+  const auth = isOAuth ? { accessToken: "test-token" } : { apiKey: `test-key-${weeklyRemaining}` };
   const connection = (await providersDb.createProviderConnection({
     provider,
-    authType: "apikey",
-    apiKey: "test-key",
-    name: `${provider}-quota`,
+    authType: isOAuth ? "oauth" : "apikey",
+    ...auth,
+    name: `${provider}-quota-${weeklyRemaining}`,
     isActive: true,
     testStatus: "active",
   })) as { id: string };
 
-  const usageRequests: string[] = [];
-  globalThis.fetch = (async (url: unknown) => {
+  const usageRequests: Headers[] = [];
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
     const href = String(url);
     if (href.includes("/usages")) {
-      usageRequests.push(href);
-      return Response.json({ usage: { limit: "100", remaining: "14" } });
+      usageRequests.push(new Headers(init?.headers));
+      return Response.json(kimiUsage(weeklyRemaining, resetAt));
     }
     return Response.json(QUOTA_403, { status: 403 });
   }) as typeof fetch;
@@ -61,7 +79,7 @@ async function quotaErrorOn(provider: "kimi-coding" | "kimi-coding-apikey") {
   const result = (await handleChatCore({
     body: structuredClone(body),
     modelInfo: { provider, model: "kimi-for-coding", extendedContext: false },
-    credentials: { apiKey: "test-key", connectionId: connection.id, providerSpecificData: {} },
+    credentials: { ...auth, connectionId: connection.id, providerSpecificData: {} },
     connectionId: connection.id,
     log: noopLog,
     clientRawRequest: {
@@ -71,17 +89,51 @@ async function quotaErrorOn(provider: "kimi-coding" | "kimi-coding-apikey") {
     },
     userAgent: "test-client/1.0",
   } as never)) as { success?: boolean; status?: number };
-  return { result, usageRequests };
+  const savedConnection = await providersDb.getProviderConnectionById(connection.id);
+  assert.ok(savedConnection);
+  return { result, usageRequests, savedConnection };
 }
 
-test("kimi-coding: a billing-cycle 403 consults the Kimi usage endpoint before the connection is parked", async () => {
-  const { result, usageRequests } = await quotaErrorOn("kimi-coding");
+test("kimi-coding: a short-window 403 checks usage with OAuth and keeps the connection active", async () => {
+  const resetAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const { result, usageRequests, savedConnection } = await quotaErrorOn(
+    "kimi-coding",
+    "14",
+    resetAt
+  );
   assert.equal(result.status, 403);
   assert.equal(usageRequests.length, 1);
+  assert.equal(usageRequests[0].get("authorization"), "Bearer test-token");
+  assert.equal(savedConnection.isActive, true);
+  assert.equal(savedConnection.testStatus, "unavailable");
+  assert.equal(savedConnection.rateLimitedUntil, resetAt);
 });
 
-test("kimi-coding-apikey: a billing-cycle 403 consults the Kimi usage endpoint too", async () => {
-  const { result, usageRequests } = await quotaErrorOn("kimi-coding-apikey");
+test("kimi-coding-apikey: a short-window 403 checks usage and sets the cooldown to its reset", async () => {
+  const resetAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const { result, usageRequests, savedConnection } = await quotaErrorOn(
+    "kimi-coding-apikey",
+    "14",
+    resetAt
+  );
   assert.equal(result.status, 403);
   assert.equal(usageRequests.length, 1);
+  assert.equal(usageRequests[0].get("x-api-key"), "test-key-14");
+  assert.equal(savedConnection.isActive, true);
+  assert.equal(savedConnection.testStatus, "unavailable");
+  assert.equal(savedConnection.rateLimitedUntil, resetAt);
+});
+
+test("kimi-coding-apikey: a depleted weekly quota remains credits exhausted despite a short-window reset", async () => {
+  const resetAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+  const { result, usageRequests, savedConnection } = await quotaErrorOn(
+    "kimi-coding-apikey",
+    "0",
+    resetAt
+  );
+  assert.equal(result.status, 403);
+  assert.equal(usageRequests.length, 1);
+  assert.equal(savedConnection.isActive, true);
+  assert.equal(savedConnection.testStatus, "credits_exhausted");
+  assert.equal(savedConnection.rateLimitedUntil ?? null, null);
 });
