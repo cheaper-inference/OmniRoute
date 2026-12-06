@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import test, { afterEach, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import type { SessionUpdate } from "@agentclientprotocol/sdk";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
@@ -15,6 +16,10 @@ import { setCustomAgents } from "../../src/lib/acp/registry.ts";
 
 type ToolUpdate = Extract<SessionUpdate, { sessionUpdate: "tool_call" | "tool_call_update" }>;
 const worker = fileURLToPath(new URL("../fixtures/cli/acp-mcp-agent.mjs", import.meta.url));
+const strictObserverProbe = fileURLToPath(
+  new URL("../fixtures/cli/acp-mcp-observer-client.ts", import.meta.url)
+);
+const execFileAsync = promisify(execFile);
 
 function managerFor(context: TestContext) {
   const manager = new AcpManager();
@@ -129,6 +134,26 @@ test("ACP worker receives real HTTP MCP success and error and reports their tool
   });
 });
 
+test("ACP observer failures do not interrupt prompts in strict rejection mode", async (context) => {
+  const { caption, calls, grant } = await serveFixtureTool(context);
+
+  const { stderr } = await execFileAsync(
+    process.execPath,
+    [
+      "--unhandled-rejections=strict",
+      "--import",
+      "tsx/esm",
+      strictObserverProbe,
+      grant.url,
+      caption,
+    ],
+    { timeout: 15_000, killSignal: "SIGKILL" }
+  );
+
+  assert.doesNotMatch(stderr, /Fixture observer threw|Fixture observer rejected/);
+  assert.deepEqual(calls, ["caption", "missing", "caption", "missing"]);
+});
+
 test("ACP client declines HTTP grants before session/new when the worker omits support", async (context) => {
   const manager = managerFor(context);
   const { requests, grant } = await serveFixtureTool(context);
@@ -159,6 +184,7 @@ function fixtureGrant(name: string) {
     name,
     url: `http://127.0.0.1:1/${name}`,
     headers: [{ name: "X-Fixture", value: name, _meta: { label: { name } } }],
+    _meta: { fixture: { labels: [name] } },
   };
 }
 
@@ -194,8 +220,10 @@ test("parallel ACP launches keep distinct snapshots of reused descriptor and hea
   descriptor.url = "http://127.0.0.1:1/second";
   descriptor.headers[0].value = "second";
   descriptor.headers[0]._meta.label.name = "second";
+  descriptor._meta.fixture.labels[0] = "second";
   const second = manager.spawn("native-mcp-fixture", {}, { httpMcpServers });
   descriptor.headers[0].value = "late";
+  descriptor._meta.fixture.labels.push("late");
 
   const [firstResult, secondResult] = await Promise.all([
     manager.sendPrompt(first.id, "inspect-grants", 5000),
@@ -217,12 +245,28 @@ test("direct ACP initialization retains descriptor and header values before the 
   });
 
   const descriptor = fixtureGrant("approved");
-  const initializing = client.initialize(process.cwd(), [descriptor]);
+  const omitted = { name: "omitted", url: "http://127.0.0.1:1/omitted", headers: [] };
+  const explicitNull = {
+    name: "nullable",
+    url: "http://127.0.0.1:1/nullable",
+    headers: [],
+    _meta: null,
+  };
+  const cwd = process.cwd();
+  const initializing = client.initialize(cwd, [descriptor, omitted, explicitNull]);
   descriptor.url = "http://127.0.0.1:1/late";
   descriptor.headers[0].value = "late";
   descriptor.headers[0]._meta.label.name = "late";
+  descriptor._meta.fixture.labels[0] = "late";
   await initializing;
-  await client.prompt("inspect-grants");
+  await client.prompt("inspect-session-new");
 
-  assert.deepEqual(JSON.parse(chunks.join("")), [{ type: "http", ...fixtureGrant("approved") }]);
+  assert.deepEqual(JSON.parse(chunks.join("")), {
+    cwd,
+    mcpServers: [
+      { type: "http", ...fixtureGrant("approved") },
+      { type: "http", ...omitted },
+      { type: "http", ...explicitNull },
+    ],
+  });
 });
