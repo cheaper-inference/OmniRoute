@@ -67,6 +67,10 @@ Content-Type: application/json
 }
 ```
 
+When model resolution reports an unknown model, OmniRoute returns HTTP `404` with
+`error.code` set to `model_not_found` before contacting an upstream provider.
+This also applies to `/v1/messages` and `/v1/responses`.
+
 ### Custom Headers
 
 | Header                   | Direction | Description                                                                                                                                                                                                                                                                                                                                        |
@@ -414,6 +418,13 @@ A Microsoft 365 Copilot sign-in connection serves `copilot-m365-web/m365-copilot
 through Copilot's built-in image tool: one Copilot turn per image (`n` 1–4), `size` steering
 only the orientation, and images returned inline (`b64_json`, or a data URL for
 `response_format: "url"`). See [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation).
+
+A Qoder PAT connection serves `qoder/imagegen` (`if/imagegen`) through a Qoder cloud agent, with
+up to 3 reference images of 5 MiB each. The caller's prompt is passed to that agent as its
+instruction, and the agent runs with the operator's Qoder PAT. Anyone whose API key can reach this
+model can therefore steer an agent on the operator's Qoder account (prompt injection). Expose it only
+to trusted keys: restrict the other keys with `allowedConnections` so they cannot reach the Qoder
+connection.
 
 ```bash
 # List all image models
@@ -1430,6 +1441,10 @@ ordinary inference API keys. Credential families, scopes, and curl examples:
 | `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | Custom models and per-model overrides (add, update, hide/show, delete)                                                                                    |
 | `/api/provider-models/validate-and-add` | POST                      | Management-authenticated, opt-in strict-connection validation and atomic custom-model registration; see [Model validation](../guides/MODEL-VALIDATION.md) |
 
+For Google AI Studio (`gemini`), a manual custom model name changes the display label on the
+matching model in `GET /v1/models` only when the active discovery catalog already advertises it.
+Adding a label does not publish a missing model or change its available endpoints or token limits.
+
 For synced/imported models, `PUT /api/provider-models` accepts `provider`, `modelId`, and
 `maxOutputTokenOverride`: a positive integer sets the manual output-token cap, and `null`
 clears it to restore the default. `GET /api/provider-models?provider=<provider>` returns these
@@ -1665,6 +1680,11 @@ credential gets `403` there too; `omniroute sync import` sends the local CLI cre
 the persisted values drive the automatic pruning after every backup). Listing (`GET`) and creating
 a manual backup (`PUT`) keep ordinary management auth.
 
+The one exception to "every stored credential" is the secret of a system-owned API key
+(`source = "system"`): the two database downloads replace it with a non-secret marker, and the
+settings JSON export leaves the key out. Restoring a downloaded file therefore leaves system keys
+unusable; restoring a server backup by id (`POST /api/db-backups`) keeps them.
+
 ### Cloud Sync
 
 | Endpoint               | Method  | Description           |
@@ -1813,6 +1833,14 @@ uses (`npm`, `source` or `docker-compose`).
   (falls back to the `latest` field, then `"unavailable"`); `next`, `nightly` and `lts` appear
   only when that dist-tag exists. A `Cache-Control: no-cache` request refreshes both lookups.
 
+With `MANAGED_UPDATE_ROLLBACK_ENABLED` on, `GET /api/system/version?operationId=<uuid>` returns the
+durable verdict of a managed update instead (management auth, `Cache-Control: no-store`; 400 for a
+malformed id, 404 for an unknown one). `status` is `running`, `updated`, `rolled-back`,
+`manual-recovery` or `unsupported`, with `phase`, the two versions, `runningVersion`, and, for
+`manual-recovery`, `snapshotPath` and `recovery.steps`. The matching `POST` answers `202` with that
+`operationId` when the host is in scope (global npm install on Linux under the CLI-managed service);
+otherwise it behaves as before. See `docs/guides/CLI-INTEGRATIONS.md` for the flow and its limits.
+
 The channel model (`latest` = v3 until the 4.0 GA, `next` = rc, `nightly` = `develop` builds,
 `lts` = v3 patches after the 4.0 GA) is described in `docs/ops/RELEASE_STRATEGY.md`.
 
@@ -1830,6 +1858,24 @@ Transcribe audio files using any configured STT provider. The first path
 segment selects the native provider (`openai/…`, `deepgram/…`). Gateways that
 re-export another vendor's model use a qualified id
 (`openrouter/deepgram/nova-3`).
+
+Select **Codex Transcribe (OAuth)** in the **Speech to Text** tab, or send
+`model=cx/transcribe` (`codex/transcribe` also works). OmniRoute reuses an
+existing Codex OAuth connection and sends the recording to ChatGPT's internal
+transcription endpoint.
+
+> **Unofficial endpoint.** This is not a documented OpenAI API. The audio is sent to
+> OpenAI under the Codex OAuth account (through the connection's configured proxy), and
+> the endpoint can change or stop working without notice. It is opt-in by model only:
+> `cx/transcribe` is never auto-selected. Use it only for audio you are authorized to
+> send to OpenAI.
+
+This model accepts a multipart `file` up to 25 MiB and 120 seconds. The optional
+`response_format` is `json` (default, with a `text` field) or `text`. Language,
+prompts, timestamps, and subtitle formats are unsupported. FFmpeg converts the
+audio locally to mono 16 kHz PCM16 WAV. FFmpeg must be on `PATH`: the default Docker
+image does not include it, so build with `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`.
+Without FFmpeg the request fails with 503.
 
 **Request:**
 

@@ -214,6 +214,10 @@ html:root[data-ci-appearance="editions"] {
   /* Primary */
   --color-primary: var(--color-primary);
   --color-primary-hover: var(--color-primary-hover);
+  /* Focus (KEA-10111): ring-focus / outline-focus paint the kit focus colour at full opacity,
+     #99562f in light and #e5ac82 in dark. The accent (ring-/outline-primary) is #e5ac82 in BOTH
+     themes (1.76:1 on the light canvas), so it is never a focus ring. */
+  --color-focus: var(--ci-color-focus);
   /* `text-*` reads --text-color-* before --color-*: text-primary → readable ink, while
      bg-/border-/ring-primary keep the accent above. */
   --text-color-primary: var(--color-primary-ink);

@@ -192,7 +192,8 @@ export async function handleRoundRobinCombo({
   relayOptions,
   perTargetAdmission = null,
   heldAttempt = {},
-}: HandleRoundRobinOptions): Promise<Response> {
+  scheduleTime = Date.now(),
+}: HandleRoundRobinOptions & { scheduleTime?: number }): Promise<Response> {
   const config = settings
     ? resolveComboConfig(combo, settings)
     : {
@@ -320,7 +321,7 @@ export async function handleRoundRobinCombo({
     combo,
     config,
     body,
-    resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider),
+    resolveShadowTargets(combo, config, allCombos, hiddenModelsByProvider, scheduleTime),
     handleSingleModel,
     isModelAvailable,
     "round-robin",
