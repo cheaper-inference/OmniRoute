@@ -6,10 +6,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-process.env.STORAGE_ENCRYPTION_KEY =
-  process.env.STORAGE_ENCRYPTION_KEY ?? "test-secret-with-enough-entropy-for-scrypt";
+const previousEncryptionKey = process.env.STORAGE_ENCRYPTION_KEY;
+// Always a nonempty key: an exported empty STORAGE_ENCRYPTION_KEY would leave encryption
+// disabled and make every assertion below test the wrong branch.
+process.env.STORAGE_ENCRYPTION_KEY = "test-secret-with-enough-entropy-for-scrypt";
 
-const { encryptApiKeySecret } = await import("../../src/lib/db/apiKeys/secretAtRest.ts");
+const { buildLegacyApiKeyUpdate, encryptApiKeySecret } =
+  await import("../../src/lib/db/apiKeys/secretAtRest.ts");
+
+test.after(() => {
+  if (previousEncryptionKey === undefined) delete process.env.STORAGE_ENCRYPTION_KEY;
+  else process.env.STORAGE_ENCRYPTION_KEY = previousEncryptionKey;
+});
 
 test("an enabled deployment stores the API key inside an enc:v1 envelope", () => {
   const stored = encryptApiKeySecret("sk-live-test-key");
@@ -47,4 +55,45 @@ test("an empty secret keeps the passthrough (nothing to encrypt)", () => {
     encryptApiKeySecret("", () => "would-not-be-used"),
     ""
   );
+});
+
+test("a legacy row keeps its plaintext value but gains a hash when encryption is unavailable", () => {
+  const next = buildLegacyApiKeyUpdate(
+    { id: 7, key: "sk-legacy-plaintext", key_hash: null, key_prefix: null },
+    true,
+    () => {
+      throw new Error("encryption unavailable");
+    }
+  );
+
+  assert.ok(next);
+  assert.equal(next.key, "sk-legacy-plaintext", "no new plaintext value is written");
+  assert.equal(next.encrypted, false);
+  assert.match(next.keyHash, /^[0-9a-f]{64}$/, "the hash still makes the legacy key usable");
+  assert.equal(next.keyPrefix, "sk-legacy-pl");
+});
+
+test("a legacy row is encrypted when the cipher works", () => {
+  const next = buildLegacyApiKeyUpdate(
+    { id: 8, key: "sk-legacy-plaintext", key_hash: null, key_prefix: null },
+    true,
+    encryptApiKeySecret
+  );
+
+  assert.ok(next);
+  assert.equal(next.encrypted, true);
+  assert.match(next.key, /^enc:v1:/);
+});
+
+test("a legacy row keeps a pre-existing hash and prefix", () => {
+  const next = buildLegacyApiKeyUpdate(
+    { id: 9, key: "sk-legacy-plaintext", key_hash: "stored-hash", key_prefix: "stored-pref" },
+    true,
+    () => {
+      throw new Error("encryption unavailable");
+    }
+  );
+
+  assert.equal(next?.keyHash, "stored-hash");
+  assert.equal(next?.keyPrefix, "stored-pref");
 });
