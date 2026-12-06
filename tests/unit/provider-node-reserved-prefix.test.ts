@@ -244,7 +244,8 @@ test("shared set size includes live REGISTRY and retired Designer + Felo + Qwen 
   // QwenWork and QwenWork Enterprise add their IDs and aliases (+4: 473 -> 477),
   // W09 reserves seven provider IDs (477 -> 484) and W10 adds Inferbase (484 -> 485),
   // measured by the prefix probe.
-  assert.equal(RESERVED_PREFIX_COUNT, 485);
+  // W11 reserves the JamAI Base ID as its alias (485 → 486).
+  assert.equal(RESERVED_PREFIX_COUNT, 486);
   for (const id of ["gizmo", "kiosapi", "plugsky", "septor"]) {
     assert.equal(RESERVED_PROVIDER_PREFIXES.has(id), true, id);
   }

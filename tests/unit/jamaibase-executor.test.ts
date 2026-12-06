@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { buildProviderValidateRequestBody } from "@/app/(dashboard)/dashboard/providers/[id]/components/modals/providerValidateRequestBody.ts";
 import { deriveConfigFromRegistryModelsUrl } from "@/app/api/providers/[id]/models/discoveryConfig.ts";
 import { assembleProviderModelsHeaders } from "@/app/api/providers/[id]/models/discovery/providerModelsConfig.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 import { validateProviderApiKey } from "@/lib/providers/validation.ts";
+import { validateProviderApiKeySchema } from "@/shared/validation/schemas/provider.ts";
 
 import { getProviderModels } from "../../open-sse/config/providerModels.ts";
 import { getExecutor, hasSpecializedExecutor } from "../../open-sse/executors/index.ts";
@@ -21,7 +23,7 @@ const CHAT_URL = "https://api.jamaibase.com/api/v1/chat/completions";
 const MODELS_URL = "https://api.jamaibase.com/api/v1/models";
 const MODEL = "ellm/meta-llama/Llama-3.1-8B-Instruct";
 const PAT = "test-pat";
-const PROJECT_ID = "test-project";
+const PROJECT_ID = "proj_test-project";
 const MESSAGES = [{ role: "user", content: "Hello" }];
 
 test.after(resetDbInstance);
@@ -156,4 +158,37 @@ test("JamAI Base validates a PAT against the model list in the configured projec
   const headers = new Headers(init?.headers);
   assert.equal(headers.get("authorization"), `Bearer ${PAT}`);
   assert.equal(headers.get("x-project-id"), PROJECT_ID);
+});
+
+test("the credential form keeps JamAI project IDs through request validation", () => {
+  const formData = {
+    jamaibaseProjectId: ` ${PROJECT_ID} `,
+    customUserAgent: "",
+    baseUrl: "",
+    region: "",
+    awsAccessKeyId: "",
+    awsSessionToken: "",
+    cx: "",
+    runtimeKey: "",
+    tunnelId: "",
+    connectorName: "",
+  };
+  const body = buildProviderValidateRequestBody({
+    provider: PROVIDER,
+    apiKey: PAT,
+    formData,
+    isAwsPolly: false,
+    showsRegion: false,
+    defaultRegion: "",
+    isChatGptWebCodex: false,
+  });
+  assert.equal(validateProviderApiKeySchema.parse(body).projectId, PROJECT_ID);
+  assert.equal(
+    validateProviderApiKeySchema.safeParse({ ...body, provider: "vertex" }).success,
+    false
+  );
+  assert.equal(
+    validateProviderApiKeySchema.safeParse({ ...body, projectId: "proj_a\r\ninvalid" }).success,
+    false
+  );
 });

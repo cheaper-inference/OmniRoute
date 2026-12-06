@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 74 provider rows, 27 public pools and matching signup credits", async () => {
+test("the live catalog publishes 75 provider rows, 28 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -257,9 +257,10 @@ test("the live catalog publishes 74 provider rows, 27 public pools and matching 
   // W08z: 66 → 67 provider rows. Z.AI adds no public pool.
   // W09 adds six rows, including three public pools.
   // W10 adds one row with the Inferbase public pool.
-  assert.equal(rows.length, 74);
-  assert.equal(budget.pools.length, 27);
-  assert.equal(tildeRows.length, 27);
+  // W11 adds one row with the JamAI Base public pool.
+  assert.equal(rows.length, 75);
+  assert.equal(budget.pools.length, 28);
+  assert.equal(tildeRows.length, 28);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
     assert.ok(byId.get(id)?.realTokensPerMonth.startsWith("~"), id);
   }
@@ -305,28 +306,36 @@ test("the live table differs from the hand-maintained table only in the recorded
   const oldRows = cellsByProvider(current);
   const newRows = cellsByProvider(rendered);
   // The derived refresh (#22285) wrote the generated table with the W07, W08 and W08z rows (67 rows).
-  // W09 adds six more and W10 adds Inferbase.
   assert.equal(oldRows.size, 67);
+  // The stored table predates the additions from W09 and W10.
+  const inheritedRows: Record<string, string[]> = {
+    "bee-heossi": ["recurring", "~2M", "—", "caution", "1"],
+    synap: ["recurring", "~1.5M", "—", "caution", "1"],
+    inferbase: ["recurring", "~1.2M", "—", "caution", "1"],
+    miapi: ["recurring", "~80K", "—", "caution", "1"],
+    aihubmix: ["uncapped", "uncapped\\*", "—", "caution", "1"],
+    infron: ["uncapped", "uncapped\\*", "—", "caution", "1"],
+    zro: ["uncapped", "uncapped\\*", "—", "ok", "1"],
+  };
+  for (const [id, cells] of Object.entries(inheritedRows)) {
+    assert.equal(oldRows.has(id), false, id);
+    assert.deepEqual(newRows.get(id), cells, id);
+  }
+
   const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
-      const before = oldRows.get(id);
+      const before = oldRows.get(id) ?? inheritedRows[id];
       const after = newRows.get(id);
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
   assert.deepEqual(differences, {
-    "bee-heossi": { before: undefined, after: ["recurring", "~2M", "—", "caution", "1"] },
-    synap: { before: undefined, after: ["recurring", "~1.5M", "—", "caution", "1"] },
-    inferbase: { before: undefined, after: ["recurring", "~1.2M", "—", "caution", "1"] },
-    miapi: { before: undefined, after: ["recurring", "~80K", "—", "caution", "1"] },
-    aihubmix: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    infron: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "caution", "1"] },
-    zro: { before: undefined, after: ["uncapped", "uncapped\\*", "—", "ok", "1"] },
+    jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(
-    [...newRows.keys()].filter((id) => !(id in differences)),
+    [...newRows.keys()].filter((id) => !(id in differences) && !(id in inheritedRows)),
     [...oldRows.keys()].filter((id) => !(id in differences))
   );
 });

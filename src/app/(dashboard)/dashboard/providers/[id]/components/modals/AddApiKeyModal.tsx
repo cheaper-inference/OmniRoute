@@ -116,6 +116,7 @@ export default function AddApiKeyModal({
   const usesBaseUrl = isBaseUrlConfigurableProvider(provider);
   const defaultBaseUrl = getProviderBaseUrlDefault(provider);
   const isVertex = provider === "vertex" || provider === "vertex-partner";
+  const isJamaiBase = provider === "jamaibase";
   const { defaultRegion, showsRegion } = ProviderRegion.getProviderRegionConfig(provider);
   const isModal = provider === "modal";
   const isGlm = isGlmProvider(provider);
@@ -435,6 +436,9 @@ export default function AddApiKeyModal({
       };
       if (isVertex && formData.vertexProjectId.trim()) {
         mergedProviderSpecificData.projectId = formData.vertexProjectId.trim();
+      }
+      if (isJamaiBase && formData.jamaibaseProjectId.trim()) {
+        mergedProviderSpecificData.projectId = formData.jamaibaseProjectId.trim();
       }
       assignM365RefreshToken(provider, formData, mergedProviderSpecificData);
 
@@ -843,6 +847,18 @@ export default function AddApiKeyModal({
                   </div>
                 );
               })()}
+            {isJamaiBase && (
+              <Input
+                label={providerText(t, "jamaibaseProjectIdLabel", "JamAI Base project ID")}
+                value={formData.jamaibaseProjectId}
+                onChange={(e) => setFormData({ ...formData, jamaibaseProjectId: e.target.value })}
+                hint={providerText(
+                  t,
+                  "jamaibaseProjectIdHint",
+                  "Leave blank if the PAT is linked to the project."
+                )}
+              />
+            )}
             {isVertex && (
               <Input
                 label={providerText(t, "vertexProjectIdLabel", "Google Cloud project ID")}

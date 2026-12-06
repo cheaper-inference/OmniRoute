@@ -16,6 +16,7 @@ import { APIKEY_PROVIDERS_COVERAGE_N1 } from "./coverage-n1";
 import { APIKEY_PROVIDERS_COVERAGE_C1 } from "./coverage-c1";
 import { APIKEY_PROVIDERS_COVERAGE_N2 } from "./coverage-n2";
 import { APIKEY_PROVIDERS_COVERAGE_INFERBASE } from "./coverage-inferbase";
+import { APIKEY_PROVIDERS_COVERAGE_JAMAIBASE } from "./coverage-jamaibase";
 
 export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_GATEWAYS,
@@ -30,4 +31,5 @@ export const APIKEY_PROVIDERS = {
   ...APIKEY_PROVIDERS_COVERAGE_C1,
   ...APIKEY_PROVIDERS_COVERAGE_N2,
   ...APIKEY_PROVIDERS_COVERAGE_INFERBASE,
+  ...APIKEY_PROVIDERS_COVERAGE_JAMAIBASE,
 };
