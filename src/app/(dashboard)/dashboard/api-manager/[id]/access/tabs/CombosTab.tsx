@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
+import Card from "@/shared/components/Card";
 import { AllowedCombosSection } from "@/app/(dashboard)/dashboard/api-manager/components/AllowedCombosSection";
 import { ApiKeyAutoCombosToggle } from "@/app/(dashboard)/dashboard/api-manager/components/ApiKeyAutoCombosToggle";
 import { ApiKeyCcDiscoveryAliasesToggle } from "@/app/(dashboard)/dashboard/api-manager/components/ApiKeyCcDiscoveryAliasesToggle";
@@ -41,7 +42,7 @@ function NamedCombosUnderAll({
   const t = useTranslations("apiManager");
   if (names.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2 p-3 rounded-lg border border-border bg-surface/40">
+    <Card.Section className="flex flex-col gap-2">
       <p className="text-xs text-text-muted">
         {t("namedCombosSkipBlockedModels", { count: names.length })}
       </p>
@@ -49,7 +50,7 @@ function NamedCombosUnderAll({
         {names.map((name) => (
           <span
             key={name}
-            className="inline-flex items-center gap-1 pl-2 pr-0.5 py-0.5 rounded border border-border bg-surface text-[11px] text-text-main"
+            className="inline-flex items-center gap-1 pl-2 pr-0.5 py-0.5 rounded border border-border bg-surface text-2xs text-text-main"
           >
             <span data-testid="named-combo-under-all" className="truncate max-w-[16rem]">
               {name}
@@ -65,7 +66,7 @@ function NamedCombosUnderAll({
           </span>
         ))}
       </div>
-    </div>
+    </Card.Section>
   );
 }
 
