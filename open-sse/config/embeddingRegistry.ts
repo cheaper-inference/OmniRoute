@@ -430,6 +430,18 @@ export const EMBEDDING_PROVIDERS: Record<string, EmbeddingProvider> = {
     ],
   },
 
+  // AssetFeed — OpenAI-compatible /embeddings. The upstream model id carries the vendor
+  // prefix, so it stays in the registry id (normalizeProviderScopedModelId keeps it).
+  assetfeed: {
+    id: "assetfeed",
+    baseUrl: "https://api.assetfeed.com/api/v1/models/embeddings",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "assetfeed/assetfeed-embed-v1.3", name: "AssetFeed Embed v1.3", dimensions: 768 },
+    ],
+  },
+
   "voyage-ai": {
     id: "voyage-ai",
     baseUrl: "https://api.voyageai.com/v1/embeddings",

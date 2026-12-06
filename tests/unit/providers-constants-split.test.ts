@@ -77,7 +77,8 @@ const P = await import("../../src/shared/constants/providers.ts");
 // DotHoosh adds one gateway entry — 274.
 // W06 adds six API-key providers in apikey/coverage-c1.ts (+6: 274 -> 280).
 // LLMTR adds one API-key provider in the gateways family (+1: 280 -> 281).
-const APIKEY_PROVIDER_COUNT = 281;
+// AssetFeed adds one API-key provider in the specialty-media family (+1: 281 -> 282).
+const APIKEY_PROVIDER_COUNT = 282;
 
 test("barrel still exports every catalog + key helpers", () => {
   for (const name of [

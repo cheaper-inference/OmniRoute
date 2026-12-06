@@ -424,6 +424,15 @@ export async function validateProviderApiKey({
         modelId: embeddingProvider?.models?.[0]?.id || "voyage-4-lite",
       });
     },
+    assetfeed: ({ apiKey, providerSpecificData }: any) => {
+      const embeddingProvider = getEmbeddingProvider("assetfeed");
+      return validateEmbeddingApiProvider({
+        apiKey,
+        providerSpecificData,
+        url: embeddingProvider?.baseUrl,
+        modelId: embeddingProvider?.models?.[0]?.id || "assetfeed/assetfeed-embed-v1.3",
+      });
+    },
     "jina-ai": ({ apiKey, providerSpecificData }: any) =>
       validateJinaFoundationProvider({ apiKey, providerSpecificData }),
     gitlab: ({ apiKey, providerSpecificData }: any) =>
