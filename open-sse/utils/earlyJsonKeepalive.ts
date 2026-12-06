@@ -133,7 +133,8 @@ export async function withEarlyJsonKeepalive(
   );
   const raced = await raceThreshold(settled, options.thresholdMs);
   if (raced) {
-    if (raced.ok) return raced.response;
+    // An explicit comparison: the repo's non-strict tsconfig does not narrow a bare `raced.ok`.
+    if (raced.ok === true) return raced.response;
     throw raced.error;
   }
 
