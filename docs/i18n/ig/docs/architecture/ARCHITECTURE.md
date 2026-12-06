@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Asụsụ:** 🇺🇸 [Bekee](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-_Emelitere ikpeazụ: 2026-06-28_
+## Nchịkọta Onye Isi
 
-## Nchịkọta onye isi
+OmniRoute bụ ọnụ ụzọ ntụgharị AI mpaghara na dashboard e wuru na Next.js.
+Ọ na-enye otu njedebe dakọtara na OpenAI (`/v1/*`) ma na-ebugharị okporo ụzọ n'etiti ọtụtụ ndị na-eweta ọrụ dị n’elu site na ntụgharị, fallback, mmeghari token, na nsuso ojiji.
 
-OmniRoute bụ okporo ụzọ AI mpaghara yana dashboard arụnyere na Next.js. Ọ na-enye otu njedebe OpenAI dakọtara (`/v1/*`) yana okporo ụzọ gafere ọtụtụ ndị na-eweta elu nwere ntụgharị asụsụ, ndaghachi azụ, ume ọhụrụ token, na nsochi ojiji.
+Ikike ndị bụ isi:
 
-Ikike isi:
+- API dakọtara na OpenAI maka CLI/ngwaọrụ (412 ndị na-eweta ọrụ, 159 modul executor)
+- Ntụgharị arịrịọ/nzaghachi n’etiti usoro ndị na-eweta ọrụ
+- Fallback ngwakọta model (usoro ọtụtụ model)
+- Nzọụkwụ ngwakọta ahaziri ahazi (`provider + model + connection`) na nhazi oge n’oge ọsọ site na `compositeTiers`
+- Fallback n’ogo akaụntụ (ọtụtụ akaụntụ maka onye na-eweta ọrụ ọ bụla)
+- Nlele quota tupu arịrịọ na nhọrọ akaụntụ P2C maara quota n’ụzọ isi chat
+- Njikwa njikọ ndị na-eweta ọrụ OAuth + API-key (27 modul ndị na-eweta OAuth)
+- Mmepụta embedding site na `/v1/embeddings` (18 ndị na-eweta ọrụ)
+- Mmepụta onyonyo site na `/v1/images/generations` (10+ ndị na-eweta ọrụ, 20+ model)
+- Ntughari ọdịyo ka ọ bụrụ ederede site na `/v1/audio/transcriptions` (18 ndị na-eweta ọrụ)
+- Ntughari ederede ka ọ bụrụ okwu site na `/v1/audio/speech` (24 ndị na-eweta ọrụ arụnyere n’ime)
+- Mmepụta vidiyo site na `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Mmepụta egwu site na `/v1/music/generations` (ComfyUI)
+- Nchọ web site na `/v1/search` (20 ndị na-eweta ọrụ)
+- Moderation site na `/v1/moderations`
+- Nhazigharị ọkwa site na `/v1/rerank`
+- Nyocha mkpado echiche (`<think>...</think>`) maka model na-eme echiche
+- Nhicha nzaghachi maka ndakọrịta siri ike na OpenAI SDK
+- Nhazi ọrụ (developer→system, system→user) maka ndakọrịta n’etiti ndị na-eweta ọrụ
+- Ntughari mmepụta ahaziri ahazi (json_schema → Gemini responseSchema)
+- Nchekwa mpaghara maka ndị na-eweta ọrụ, igodo, aha nnọchi, ngwakọta, ntọala, ọnụahịa (122 modul DB)
+- Nsochi ojiji/ọnụ ahịa na ndekọ arịrịọ
+- Mmekọrịta igwe ojii nhọrọ maka mmekọrịta ọtụtụ ngwaọrụ/ọnọdụ
+- Ndepụta IP ndị kwere/egbochiri maka njikwa ohere API
+- Njikwa mmefu echiche (passthrough/auto/custom/adaptive)
+- Ntinye system prompt zuru ụwa ọnụ
+- Nsochi session na fingerprinting
+- Mmachi ọnụego emelitere n’akaụntụ ọ bụla nwere profaịlụ akọwapụtara onye na-eweta ọrụ
+- Usoro circuit breaker maka nkwụsi ike onye na-eweta ọrụ
+- Nchedo megide ìgwè arịrịọ na-abịa n’otu oge site na mkpọchi mutex
+- Cache deduplication arịrịọ dabere na signature
+- Layer ngalaba: iwu ọnụ ahịa, amụma fallback, amụma lockout
+- Context Relay: nchịkọta inyefe session maka ịga n’ihu mgbe a na-atụgharị akaụntụ
+- Nchekwa ọnọdụ ngalaba (cache SQLite write-through maka fallbacks, mmefu, lockouts, circuit breakers)
+- Injin amụma maka nyocha arịrịọ etiti (lockout → budget → fallback)
+- Telemetry arịrịọ nwere nchịkọta latency p50/p95/p99
+- Telemetry ebumnuche ngwakọta na ahụike akụkọ ihe mere eme nke ebumnuche ngwakọta site na `combo_execution_key` / `combo_step_id`
+- ID njikọ (X-Request-Id) maka tracing site na mmalite ruo na njedebe
+- Ndekọ nyocha nnabata iwu nwere nhọrọ ịpụ maka API key ọ bụla
+- Framework eval maka mmesi obi ike ịdị mma LLM
+- Dashboard ahụike nwere ọnọdụ circuit breaker ndị na-eweta ọrụ n’oge dị adị
+- MCP Server (ngwaọrụ 110) nwere transports 3 (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) nwere skills na usoro ndụ task
+- Usoro ebe nchekwa (mwepụta, ntinye, retrieval, nchịkọta)
+- Usoro skills (registry, executor, sandbox, skills arụnyere n’ime)
+- Proxy MITM nwere njikwa asambodo na njikwa DNS
+- Middleware nchedo megide prompt injection
+- Pipeline mkpakọ prompt nwere Caveman, RTK, pipeline ndị a tụkọtara, ngwakọta mkpakọ, ngwugwu asụsụ, na analytics
+- Registry ACP (Agent Communication Protocol)
+- Ndị na-eweta OAuth modular (22 modul nke ọ bụla n’okpuru `src/lib/oauth/providers/`)
+- Script iwepụ/uninstall zuru ezu
+- Omume mmezi gburugburu OAuth
+- Àkwà mmiri WebSocket maka ndị ahịa OpenAI-compatible WS (`/v1/ws`)
+- Njikwa token sync (issue/revoke, nbudata ngwugwu nhazi ETag-versioned)
+- GLM Thinking (`glmt`) preset onye na-eweta ọrụ nke mbụ
+- Ọgụgụ token ngwakọ (onye na-eweta ọrụ n’akụkụ `/messages/count_tokens` yana estimation fallback)
+- Ntinye akpaghị aka nke aha nnọchi model (30+ nhazi asụsụ dị iche iche n’etiti proxy dị iche iche n’oge mmalite)
+- Fetch outbound dị nchebe nwere nchedo SSRF, igbochi URL nkeonwe, na retry a pụrụ ịhazi
+- Retry chat maara cooldown nwere `requestRetry` na `maxRetryIntervalSec` a pụrụ ịhazi
+- Nkwado gburugburu runtime site na Zod n’oge mmalite
+- Compliance audit v2 nwere pagination, ihe omume CRUD onye na-eweta ọrụ, na ndekọ nkwado nke gbochiri SSRF
 
-- OpenAI-dakọtara API elu maka CLI/tools (ndị na-enye 403, modul 159 mmebe)
-- ntụgharị asụsụ Request/response n'ofe ụdị ndị na-eweta
-- Nlereanya combo ọdịda (usoro ihe nlere ọtụtụ)
-- Nzọụkwụ ngwakọta ahaziri ahazi (`provider + model + connection`) yana ịtụ oge ojiri aga site na `compositeTiers`
-- Nlaghachi azụ nke ọkwa akaụntụ (ọtụtụ akaụntụ maka onye na-eweta ya)
-- Quota preflight na oke-maara akaụntụ P2C n'ụzọ nkata bụ isi
-- njikwa njikọ onye na-eweta OAuth + API (modul ndị na-eweta OAuth 27)
-- Na-etinye ọgbọ site na `/v1/embeddings` (ndị na-eweta 18)
-- Ọgbọ onyonyo site na `/v1/images/generations` (ndị na-eweta + 10, ụdị 20 + )
-- Ndegharị ọdịyo site na `/v1/audio/transcriptions` (ndị na-eweta 18)
-- Ederede gaa na-okwu site na `/v1/audio/speech` (ndị na-eweta arụrụ n'ime 24)
-- Ọgbọ vidiyo site na `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Ọgbọ egwu site na `/v1/music/generations` (ComfyUI)
-- Web search via `/v1/search` (20 providers)
-- Mgbanwe site na `/v1/moderations`
-- Ntughari site na `/v1/rerank`
-- Chee echiche mkpado mkpado (`<think>...</think>`) maka ụdị echiche
-- Idocha nzaghachi maka ndakọrịta OpenAI SDK siri ike
-- Nhazi nke ọrụ (usoro → onye nrụpụta, onye ọrụ → sistemụ) maka ndakọrịta ndị na-eweta obe
-- Ntugharị mmepụta ahaziri (json_schema → Gemini responseSchema)
-- Nkwụsi ike mpaghara maka ndị na-eweta, igodo, utu aha, combos, ntọala, ọnụahịa (modul DB 122)
-- Usage/cost nsuso na ịrịọ ndekọ
-- Mmekọrịta igwe ojii nhọrọ maka mmekọrịta multi-device/state
-- IP allowlist/blocklist maka njikwa ohere API
-- Njikwa mmefu ego iche echiche (passthrough/auto/custom/adaptive)
-- Usoro ịgba ọgwụ mgbochi ọrịa zuru ụwa ọnụ
-- Nleba anya na akara mkpịsị aka oge
-- Na-eji profaịlụ ndị na-eweta ndị na-eweta ihe na-eme ka mmachi ọnụego kwa-akaụntụ kwalite
-- Usoro ihe nkesa sekit maka nkwụsi ike nke ndị na-eweta ya
-- Nchekwa igwe mgbochi égbè eluigwe nwere mkpọchi mutex
-- cache mwepu arịrịọ dabere mbinye aka
-- Ngalaba oyi akwa: iwu ọnụ ahịa, amụma ọdịda, amụma mkpọchi
-- Ntugharị ihe dị na ya: nchịkọta aka nke oge maka ngbanwe akaụntụ
-- Nkwụsi ike nke steeti ngalaba (SQLite dee-site na cache maka ndaghachi azụ, mmefu ego, mkpọchi, ndị na-emebi sekit)
-- Injin amụma maka nyocha arịrịọ etiti (mkpọchi → budget → fallback)
-- Rịọ telemetry ya na nchịkọta latency p50/p95/p99
-- Combo lekwasịrị anya telemetry na ahụ ike gbadoro anya akụkọ ihe mere eme site na `combo_execution_key` / `combo_step_id`
-- Mmekọrịta ID (X-Arịrịọ-Id) maka nchụso ngwụcha ruo ọgwụgwụ
-- Ndebanye nyocha nnabata site na ịpụpụ kwa igodo API
-- Eval framework maka mmesi obi ike LLM
-- Dashboard ahụike nwere ọkwa sekit nke na-eweta oge
-- MCP Server (ngwaọrụ 110) nwere ụgbọ njem 3 (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) nwere nkà na usoro ndụ ọrụ
-- Sistemụ ebe nchekwa (mwepụta, ịgba ọgwụ, iweghachi, nchịkọta)
-- Sistemụ nka (ndebanye aha, onye mmebe, igbe ájá, nka arụnyere n'ime)
-- MITM proxy nwere njikwa akwụkwọ yana njikwa DNS
-- Prompt injection guard middleware
-- Pipeline mkpakọ ngwa ngwa na Caveman, RTK, pipeline ekpokọtara, combos mkpakọ, ngwugwu asụsụ, na nyocha.
-- ACP (Agent Communication Protocol) ndekọ
-- Ndị na-enye OAuth modular (modul 22 n'okpuru `src/lib/oauth/providers/`)
-- scripts Uninstall/full-uninstall
-- OAuth mmezi gburugburu ebe obibi edinam
-- akwa mmiri WebSocket maka ndị ahịa WS OpenAI dakọtara (`/v1/ws`)
-- Njikwa mmekọrịta mmekọrịta (issue/revoke, ETag-ụdị config budata)
-- GLM Thinking (`glmt`) preset nke onye na-eweta klas mbụ
-- Ngụkọ ngwakọ ngwakọ ( `/messages/count_tokens` n'akụkụ onye na-eweta ya nwere ndaghachi azụ n'uche)
-- Model utu aha auto-seeding (30 + cross-proxy dialect normalizations na mmalite)
-- Ọpụpụ enweghị nchekwa yana onye nche SSRF, igbochi URL nkeonwe yana nwaa nhazigharị
-- Nchọgharị Cooldown maara nke ọma na `requestRetry` na `maxRetryIntervalSec` nwere ike ịhazi
-- Nkwado gburugburu oge ojiri na Zod na mmalite
-- Nyochaa nnabata v2 nwere pagination, ihe omume CRUD eweta, yana ndenye nkwado egbochiri SSRF
+Ụdị runtime bụ isi:
 
-Ụdị oge ojiri agba agba:
-
-- Ụzọ ngwa Next.js n'okpuru `src/app/api/*` mejuputa ma dashboard APIs yana ndakọrịta APIs
-- Isi SSE/routing kekọrịtara na `src/sse/*` + `open-sse/*` na-ejikwa ogbugbu ndị na-eweta, ntụgharị asụsụ, nkwanye, ndaghachi azụ na ojiji.
+- Ụzọ app Next.js dị n’okpuru `src/app/api/*` na-arụ ọrụ ma dị ka API dashboard ma dị ka API ndakọrịta
+- Isi SSE/routing a na-ekerịta dị na `src/sse/*` + `open-sse/*` na-ahụ maka ime onye na-eweta ọrụ, ntụgharị, streaming, fallback, na ojiji
 
 ## Eserese Nrụtụaka
 
@@ -511,12 +510,13 @@ DB Steeti Ngalaba (SQLite):
 - Nyocha njirimara handshake WebSocket: `src/lib/ws/handshake.ts` — na-enyocha arịrịọ nkwalite WS site na igodo API ma ọ bụ kuki session
 - Nyocha njirimara WebSocket nke dashboard dị ndụ: `src/server/ws/liveServer.ts` — sidecar (port `LIVE_WS_PORT`) na-anabata kuki session dashboard ma ọ bụ igodo Bearer API nwere scope njikwa (`manage`/`admin`); a na-ajụ igodo inference-only. Endpoint publisher `POST /__omniroute_event` nke ime ya na-anabata naanị ndị ogbo loopback mgbe header proxy-hop (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) adịghị
 
-## 5) Mmekọrịta Cloud
+## 5) Mmekọrịta Igwe Ojii
 
-- Mbido scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- Ọrụ oge niile: `src/shared/services/cloudSyncScheduler.ts`
-- Ọrụ oge niile: `src/shared/services/modelSyncScheduler.ts`
-- Route njikwa: `src/app/api/sync/cloud/route.ts`
+- Mmalite onye nhazi: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Ọrụ oge: `src/shared/services/cloudSyncScheduler.ts`
+- Ọrụ oge: `src/shared/services/modelSyncScheduler.ts`
+- Ọrụ oge (nhọrọ maka njikọ nke ọ bụla): `src/shared/services/modelHealthCheckScheduler.ts` — na-anwale ụdị nke njikọ, na-ezo ọdịda na-akpaghị aka ma na-eweghachite naanị ihe ọ zoro n'onwe ya (`src/lib/db/modelHealthAutoHidden.ts`)
+- Ụzọ njikwa: `src/app/api/sync/cloud/route.ts`
 
 ## Usoro Ndụ Arịrịọ (`/v1/chat/completions`)
 

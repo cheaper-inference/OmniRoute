@@ -4,9 +4,7 @@
 
 ---
 
-Ce document consigne la décision d’implémentation relative à
-[l’issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854). Les produits publics sont
-représentés sous la forme de quatre familles de fournisseurs. La région constitue une donnée de connexion, et non un produit distinct.
+Ce document enregistre la décision de mise en œuvre pour [le problème #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854). Les produits publics sont représentés par quatre familles de fournisseurs. La région correspond aux données de connexion, pas à un produit distinct.
 
 ## Décision
 
@@ -21,16 +19,16 @@ L’ID existant `alibaba-cn` reste un alias de compatibilité à l’exécution 
 
 Qwen Cloud avec paiement à l’usage et Alibaba Cloud Model Studio partagent actuellement les mêmes hôtes d’exécution compatibles avec DashScope, mais restent des identités de fournisseur distinctes, car les utilisateurs obtiennent leurs clés et gèrent leurs comptes par l’intermédiaire d’interfaces produit différentes. Les produits Alibaba et Qwen Cloud Token Plan utilisent des familles de points de terminaison différentes ; les quatre produits restent donc associés à des ID de fournisseur distincts.
 
-## Matrice des points de terminaison
+## Matrice de point final
 
-| Famille de fournisseurs | `global-sg`                                                              | `china-beijing`                                                      | Format d’échange |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic        |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI           |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI           |
+| Famille de prestataires | `global-sg`                                                              | `china-beijing`                                                      | Format de fil |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic     |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI        |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI        |
 
-La clé API et le point de terminaison doivent appartenir au même produit et à la même région. La sélection d’une région modifie le point de terminaison prédéfini utilisé pour la validation et les requêtes ordinaires.
+La clé API et le point de terminaison doivent appartenir au même produit et à la même région. La sélection d’une région modifie le point de terminaison prédéfini utilisé par la validation et les requêtes normales.
 
 ## Contrat de connexion
 

@@ -230,25 +230,25 @@ Støtter** 22 rutingstrategier** (se `src/shared/constants/routingStrategies.ts`
 
 | Strategi            | Oppførsel                                                                                      |
 | ------------------- | ---------------------------------------------------------------------------------------------- |
-| `priority`          | Liste med bestilling av første mål                                                             |
+| `priority`          | Førstemålsordnede liste                                                                        |
 | `weighted`          | Sannsynligvis etter målvekt                                                                    |
 | `round-robin`       | Sykle gjennom målene i rekkefølge                                                              |
 | `context-relay`     | Gi bort kontekst på tvers av mål                                                               |
 | `fill-first`        | Fyll kvoten før du går videre til neste                                                        |
 | `p2c`               | Kraften til to valg                                                                            |
-| `random`            | Uniform tilfeldig                                                                              |
-| `least-used`        | Velg den med færrest nyere bruk                                                                |
-| `cost-optimized`    | Billigste sunne mål først                                                                      |
-| `reset-aware`       | Klar over leverandørens tilbakestillingsvinduer                                                |
-| `reset-window`      | Tilbakestill vindusbasert ruting                                                               |
+| `random`            | Fersk shuffle per forespørsel                                                                  |
+| `least-used`        | Velg den med færrest registrerte forespørsler                                                  |
+| `cost-optimized`    | Laveste kataloginngangspris først                                                              |
+| `reset-aware`       | Resterende kvote + tilbakestilling haster                                                      |
+| `reset-window`      | Kvotevindu som tilbakestilles snarest først                                                    |
 | `expiry-first`      | Bruk først ubrukt kontoen hvis kvote ville utløpe                                              |
 | `headroom`          | Mest gjenværende kvoteplass først                                                              |
 | `quota-weighted`    | Hopp over oppbrukte kontoer, og trekk deretter med gjenværende kvote ÷ under flyging           |
-| `strict-random`     | Virkelig ensartet (ingen kvalitetsvekting)                                                     |
+| `strict-random`     | Blandet kortstokk: hvert mål gjentas én gang før                                               |
 | `auto`              | Bruk 16-faktorscore (`autoCombo/`)                                                             |
 | `lkgp`              | Siste kjente gode leverandør først                                                             |
-| `context-optimized` | Best for forespørsler med lang kontekst                                                        |
-| `cache-optimized`   | Fest hvert gjenbrukbare ledetekstprefiks til samme konto (spørsmålsbuffertreff)                |
+| `context-optimized` | Største kjente kontekstvindu først                                                             |
+| `cache-optimized`   | Foretrekk kontoen som sannsynligvis har ledetekstprefikset i hurtigbufferen                    |
 | `fusion`            | Vift ut til et panel parallelt, og syntetiser deretter via en dommer (`fusion.ts`)             |
 | `pipeline`          | Kjedetrinn — hvert måls utgang mater den neste                                                 |
 | `jev`               | Opt-in: TypeSafe Jev innrømmer hvilke rangerte oppføringer som kjører; ellers bestillingen din |
@@ -291,7 +291,7 @@ Tjenester er** fokuserte, enkeltformålsmoduler** som behandlere komponerer. De 
 
 - `rateLimitManager.ts` — token-bøtte per nøkkel + leverandør
 - `usage.ts` — bruksopptak
-- `quotaCache.ts` — øyeblikksbilder av minnekvoter
+- `quotaCache.ts` — øyeblikksbilder av kvote i minnet
 
 ### Konto og token
 
@@ -308,7 +308,7 @@ Tjenester er** fokuserte, enkeltformålsmoduler** som behandlere komponerer. De 
 
 ### Spenst
 
-- `resilience.ts` — forsøk på nytt, backoff, breaker-orkestrering
+- `resilience.ts` — forsøk på nytt, backoff, breaker orkestrering
 - `emergencyFallback.ts` — siste utvei fallback
 - `modelDeprecation.ts` — automatisk rute til etterfølgende modeller
 
@@ -341,7 +341,7 @@ Stort sett én fil per leverandør. Eksekutørklassene utvider alle `BaseExecuto
 
 Leverandører løses via `getExecutor(providerId)`, som returnerer den konfigurerte eksekveren. OpenAI/Anthropic-compatible leverandører bruker `DefaultExecutor` (`executors/default.ts`). Leverandørspesifikk oppførsel (base URL, auth-hoder, API versjon) er konfigurert i `open-sse/config/providers/`, mens forespørselsteksttransformasjoner håndteres i `open-sse/translator/`.
 
-**Tilpasset URL** er satt via leverandørkonfigurasjon:
+**Egendefinert URL** er satt via leverandørkonfigurasjon:
 
 ```ts
 // Provider config in open-sse/config/providers/
@@ -486,14 +486,14 @@ Dette håndterer:
 
 ## Konfigurasjon
 
-`open-sse/config/` har konfigurasjonslaget:
+`open-sse/config/` inneholder konfigurasjonslaget:
 
 | Fil                           | Hensikt                                          |
 | ----------------------------- | ------------------------------------------------ |
 | `providerRegistry.ts`         | Chat-modellregister over 412-leverandørkatalogen |
 | `providerModels.ts`           | Modellaliaser, formatkartlegging                 |
 | `constants.ts`                | Tidsavbrudd, grenser, statuskoder                |
-| `defaultThinkingSignature.ts` | Standard Claude -tenkesignatur                   |
+| `defaultThinkingSignature.ts` | Standard Claude tenkende signatur                |
 | `modelStrip.ts` (i tjenester) | Per-leverandør feltstripping                     |
 
 ### Leverandørregisterskjema

@@ -1,1 +1,0 @@
-- **feat(providers):** add six OpenAI-compatible providers and document the recurring free allowances from Meldport and Lucidity Composite.

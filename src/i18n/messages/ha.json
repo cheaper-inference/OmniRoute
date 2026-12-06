@@ -7295,7 +7295,7 @@
     "vertexCredentialLabel": "API Key ko Service Account JSON",
     "vertexCredentialOptionalLabel": "Tabbacin Vertex (na zaɓi)",
     "vertexAdcCredentialHint": "Bar fanko don amfani da Tsoffin Takaddun Shaida akan sabar OmniRoute. Tabbacin da aka kawo yana ɗaukar fifiko.",
-    "vertexProjectIdLabel": "Google Cloud project ID",
+    "vertexProjectIdLabel": "ID na aikin Google Cloud",
     "vertexProjectIdHint": "Don ADC, bar komai don amfani da tsarin aikin uwar garken ko aikin da Google Cloud ya bayar.",
     "vertexCredentialHint": "API keys suna amfani da kundin projects da aka zaɓa. Service Account JSON yana ba da damar gano Model Garden kai tsaye.",
     "vertexServiceAccountPlaceholder": "Liƙa API key, Service Account JSON ('{\"type\":\"service_account\",\"project_id\":\"…\",\"client_email\":\"…\",\"private_key\":\"…\"}'), ko OAuth access token",
