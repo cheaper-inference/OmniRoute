@@ -10,6 +10,9 @@ All OmniRoute management API routes are classified into one of three protection
 tiers. Classification is static, defined in `src/server/authz/routeGuard.ts`,
 and evaluated before any other auth branch runs.
 
+In the Microsoft Store edition, the management policy applies `LOCAL_ONLY` first, then returns
+`403 STORE_EDITION_DISABLED` for restricted MITM, tunnel binary and embedded service operations.
+
 ## Tiers
 
 ### Tier 1 — LOCAL_ONLY
