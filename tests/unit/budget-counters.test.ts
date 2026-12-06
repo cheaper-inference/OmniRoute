@@ -132,6 +132,81 @@ test("a rule write invalidates the cache", () => {
   assert.equal(cache.getCachedPlan("k4", now), undefined);
 });
 
+function seedKey(id: string) {
+  core
+    .getDbInstance()
+    .prepare(
+      "INSERT OR IGNORE INTO api_keys (id, name, key, created_at) VALUES (?, ?, ?, datetime('now'))"
+    )
+    .run(id, id, `sk-${id}`);
+}
+function keyRule(keyId: string, period: Key["period"], amountUsd = 1) {
+  return rules.upsertBudgetRule(
+    { scopeType: "key", scopeId: keyId, kind: "per_member", period, amountUsd },
+    null
+  );
+}
+function seedCache(id: string) {
+  cache.invalidateBudgetPlans();
+  cache.setCachedPlan(id, plan(), now);
+}
+const cached = (id: string) => cache.getCachedPlan(id, now) !== undefined;
+
+test("upsertBudgetRule update branch invalidates the cache", () => {
+  seedKey("inv-upd");
+  keyRule("inv-upd", "daily");
+  seedCache("c1");
+  keyRule("inv-upd", "daily", 2);
+  assert.equal(cached("c1"), false);
+});
+
+test("updateBudgetRule invalidates the cache", () => {
+  seedKey("inv-upd2");
+  const r = keyRule("inv-upd2", "daily");
+  seedCache("c2");
+  rules.updateBudgetRule(r.id, { amountUsd: 5 });
+  assert.equal(cached("c2"), false);
+});
+
+test("deleteBudgetRules invalidates the cache", () => {
+  seedKey("inv-del");
+  const r = keyRule("inv-del", "daily");
+  seedCache("c3");
+  rules.deleteBudgetRules([r.id]);
+  assert.equal(cached("c3"), false);
+});
+
+test("deleteRulesForGroup invalidates the cache", () => {
+  seedCache("c4");
+  rules.deleteRulesForGroup("no-such-group");
+  assert.equal(cached("c4"), false);
+});
+
+test("deleteOverridesForKey invalidates the cache", () => {
+  seedKey("inv-ovr");
+  keyRule("inv-ovr", "daily");
+  seedCache("c5");
+  rules.deleteOverridesForKey("inv-ovr");
+  assert.equal(cached("c5"), false);
+});
+
+test("a failed rule write leaves the cache intact", () => {
+  seedKey("inv-fail");
+  const a = keyRule("inv-fail", "daily");
+  keyRule("inv-fail", "weekly");
+  seedCache("c6");
+  assert.throws(() => rules.updateBudgetRule("missing-id", { amountUsd: 1 }));
+  assert.throws(() => rules.updateBudgetRule(a.id, { period: "weekly" }));
+  assert.throws(() =>
+    rules.upsertBudgetRule(
+      { scopeType: "group", scopeId: "g", kind: "pooled", period: "daily", amountUsd: null },
+      null
+    )
+  );
+  assert.equal(cached("c6"), true);
+  cache.invalidateBudgetPlans();
+});
+
 test("the cache evicts beyond 5000 entries", () => {
   cache.invalidateBudgetPlans();
   for (let i = 0; i < 5001; i++) cache.setCachedPlan(`e${i}`, plan(), now);
