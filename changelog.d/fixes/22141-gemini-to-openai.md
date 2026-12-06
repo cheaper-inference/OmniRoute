@@ -1,1 +1,0 @@
-- **fix(translator):** Gemini-format requests with function calls that carry no `id` now translate to the same OpenAI messages every time. The generated call ids were random, so each turn sent different bytes and broke the upstream prompt cache. ([#22141](https://github.com/cheaper-inference/OmniRoute/pull/22141))

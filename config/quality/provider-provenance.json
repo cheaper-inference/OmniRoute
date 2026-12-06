@@ -631,6 +631,19 @@
         "url": "https://zro.moonmath.ai/terms",
         "checkedAt": "2026-12-06"
       }
+    },
+    {
+      "providerId": "inferbase",
+      "addedOn": "2026-12-06",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://inferbase.ai/pricing",
+      "checkedAt": "2026-12-06",
+      "checkedExcerpt": "50 managed requests and $0.50 of model usage a day, free",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://inferbase.ai/terms",
+        "checkedAt": "2026-12-06"
+      }
     }
   ],
   "contributorPending": [
@@ -4696,6 +4709,47 @@
           },
           "source": "official-doc",
           "sourceUrl": "https://zro.moonmath.ai/pricing",
+          "checkedAt": "2026-12-06"
+        }
+      ],
+      "historicalGaps": []
+    },
+    "inferbase": {
+      "evidence": [
+        {
+          "fact": { "scope": "provider", "field": "terms" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/terms",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "provider", "field": "baseUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/docs/gateway/client-compatibility",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "provider", "field": "modelsUrl" },
+          "source": "official-doc",
+          "sourceUrl": "https://api.inferbase.ai/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "provider", "field": "authType" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/docs/getting-started/quickstart",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "auto", "field": "id" },
+          "source": "official-doc",
+          "sourceUrl": "https://api.inferbase.ai/v1/models",
+          "checkedAt": "2026-12-06"
+        },
+        {
+          "fact": { "scope": "model", "modelId": "auto", "field": "freeEligibility" },
+          "source": "official-doc",
+          "sourceUrl": "https://inferbase.ai/docs/organization-and-account/billing#the-free-plan",
           "checkedAt": "2026-12-06"
         }
       ],

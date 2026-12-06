@@ -1,1 +1,0 @@
-- **fix(translator):** an OpenAI-format upstream that names its reasoning field `reasoning` (OpenRouter, Groq) now reaches Gemini and Antigravity clients as thought parts, as `reasoning_content` already did. Before, that reasoning text was dropped. ([#22156](https://github.com/cheaper-inference/OmniRoute/pull/22156))

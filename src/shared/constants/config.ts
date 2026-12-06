@@ -20,6 +20,7 @@ export const PROVIDER_ENDPOINTS = {
   aihubmix: "https://aihubmix.com/v1/chat/completions",
   infron: "https://llm.onerouter.pro/v1/chat/completions",
   zro: "https://zro.moonmath.ai/v1/chat/completions",
+  inferbase: "https://api.inferbase.ai/v1/chat/completions",
   seekai: "https://seekai.cc/v1/chat/completions",
   agentrouter: "https://agentrouter.org/v1/chat/completions",
   openrouter: "https://openrouter.ai/api/v1/chat/completions",

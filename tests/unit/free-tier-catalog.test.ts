@@ -18,7 +18,8 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   // W07 adds free access without a published token budget.
   // W08 adds uncapped access and signup credits without adding a recurring budget.
   // W09 adds Synap, Bee and MIAPI: 24 → 27.
-  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 27);
+  // W10 adds Inferbase: 27 → 28.
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 28);
   for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
     assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
   }
@@ -27,6 +28,7 @@ test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
   assert.equal(FREE_TIER_BUDGETS["api-airforce"], undefined);
   // 10,000 Neurons/day priced on glm-4.7-flash (Workers AI pricing page, 2026-11-23).
   assert.equal(FREE_TIER_BUDGETS["cloudflare-ai"], 22_700_000);
+  assert.equal(FREE_TIER_BUDGETS.inferbase, 1_200_000);
   // #11773: Cerebras is a one-time $5 signup credit, not a recurring monthly grant.
   assert.equal(FREE_TIER_BUDGETS.cerebras, undefined);
   // LongCat documents paid API billing: https://longcat.chat/platform/docs/change-log (2026-11-27).
@@ -62,17 +64,18 @@ test("computeFreeTierTotals sums the documented budgets", () => {
   // W04 adds 9.9M across three provider budgets.
   // W06 adds 4.92M across two provider budgets.
   // W09 adds 3.58M across three provider budgets.
-  assert.equal(t.providerCount, 27);
-  assert.equal(t.documentedMonthlyTokens, 114_861_000);
+  // W10 adds Inferbase's estimated 1.2M.
+  assert.equal(t.providerCount, 28);
+  assert.equal(t.documentedMonthlyTokens, 116_061_000);
   assert.equal(typeof t.headline, "string");
-  assert.match(t.headline, /over 115M /);
+  assert.match(t.headline, /over 116M /);
 });
 
 test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
   const all = computeFreeTierTotals();
   const clean = computeFreeTierTotals({ excludeTosAvoid: true });
   assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
-  assert.equal(clean.documentedMonthlyTokens, 114_836_000);
-  // W09: 27 legacy provider budgets, minus one ToS-avoid provider.
-  assert.equal(clean.providerCount, 26);
+  assert.equal(clean.documentedMonthlyTokens, 116_036_000);
+  // W10: 28 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 27);
 });

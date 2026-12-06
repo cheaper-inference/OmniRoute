@@ -11,6 +11,7 @@ import {
   fmtTokens,
   fmtWords,
 } from "../../../scripts/docs/gen-readme-free-tier-budget.mjs";
+import { RF } from "../../../scripts/docs/readmeFacts.mjs";
 import { buildChecks } from "../../../scripts/check/check-docs-counts-sync.mjs";
 import { releaseOnlyUnlessTouched } from "../../../scripts/check/lib/derivedArtifactScope.mjs";
 import { loadFactsSnapshot } from "../../../scripts/release/facts.mjs";
@@ -35,6 +36,8 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 const { code } = snapshotFacts;
 const budget = code.publicFreeTierBudget;
+const noteIntro =
+  "* Sum of every catalog row, ended offers included, the way free-tier catalogs count.";
 const notePrefix = "Counting each shared quota once:";
 const steadyNote = `${notePrefix} ${code.headlineSteadyLabel} a month today`;
 const hasSignupCredits = budget.oneTime.length > 0 && code.headlineFirst > code.headlineSteady;
@@ -122,7 +125,7 @@ test("the card highlights the starred row sum and puts the applicable headline f
   assert.deepEqual(c.hero, [`${label("rowSumTotalLabel")}*`]);
   assert.deepEqual(c.heroLabel, ["FREE TOKENS / MONTH"]);
   assert.deepEqual(c.note, [
-    "* Sum of every catalog row, ended offers included, the way free-tier catalogs count.",
+    noteIntro,
     hasSignupCredits
       ? `${steadyNote}, up to ${label("headlineFirstLabel")} in your first month with signup credits.`
       : `${steadyNote}.`,
@@ -135,7 +138,12 @@ test("the card highlights the starred row sum and puts the applicable headline f
     "the big figure comes first"
   );
   const svg = await renderReadmeFreeTierBudget();
-  assert.ok(svg.includes(`>${esc(c.note[1])}</text>`));
+  assert.equal(
+    footnoteLines(documentFrom(svg))
+      .map((node) => node.textContent)
+      .join(" "),
+    c.note.join(" ")
+  );
   if (hasSignupCredits) {
     assert.match(svg, /\+ FIRST MONTH · ONE-TIME SIGNUP CREDITS /);
     assert.ok(c.creditChips.length > 0);
@@ -171,20 +179,96 @@ const documentFrom = (svg: string) =>
   new JSDOM(svg, { contentType: "image/svg+xml" }).window.document;
 const heightOf = (doc: Document) =>
   Number(doc.documentElement.getAttribute("viewBox")?.split(" ")[3]);
-// The pool grid holds four pools to a row. The canvas is 914 px tall with up to five rows and
-// 30 px taller for each row beyond that.
+// The canvas has room for five pool rows, signup credits, and a one-line note at 868 px.
 const extraRowsHeight = (pools: number) => Math.max(0, Math.ceil(pools / 4) - 5) * 30;
+const footerOf = (doc: Document) => {
+  const footer = doc.querySelector('rect.surface[x="60"][width="1080"][rx="12"]');
+  assert.ok(footer, "missing footer strip");
+  return footer;
+};
+const footerBottom = (doc: Document) => {
+  const footer = footerOf(doc);
+  return Number(footer.getAttribute("y")) + Number(footer.getAttribute("height"));
+};
+const footnoteLines = (doc: Document) =>
+  Array.from(doc.querySelectorAll("text")).filter(
+    (node) => node.textContent?.startsWith(noteIntro) || node.textContent?.startsWith(notePrefix)
+  );
+const textStartingWith = (doc: Document, prefix: string) => {
+  const node = Array.from(doc.querySelectorAll("text")).find((el) =>
+    el.textContent?.startsWith(prefix)
+  );
+  assert.ok(node, `missing text: ${prefix}`);
+  return node;
+};
+
+function assertFootnoteLayout(doc: Document, lines: string[]) {
+  const nodes = footnoteLines(doc);
+  assert.deepEqual(
+    nodes.map((node) => node.textContent),
+    lines
+  );
+  const base = footerBottom(doc);
+  for (const [i, node] of nodes.entries()) {
+    assert.ok(node.matches(`text[x="60"][y="${base + 18 + i * 16}"]`));
+    const outline = node.previousElementSibling;
+    assert.ok(outline?.matches("g.label-sm:has(use)"));
+    assert.match(outline.getAttribute("style") ?? "", /^fill:var\(--muted\);?$/);
+  }
+  assert.ok(heightOf(doc) - Number(nodes.at(-1)?.getAttribute("y")) >= 20);
+}
+
+test("the headline stats use the hero roles and the compact usage strip leaves the note below it", async () => {
+  const doc = documentFrom(await renderReadmeFreeTierBudget());
+  assert.ok(
+    doc.querySelector(
+      'rect.surface[x="716"][y="92"][width="424"][height="208"][rx="12"][stroke-width="1"]'
+    )
+  );
+  assert.ok(doc.querySelector('rect.accent[x="716"][y="92"][width="6"][height="208"][rx="3"]'));
+  for (const [x, y, value, label] of [
+    [752, 164, String(RF.providers), "AI PROVIDERS"],
+    [948, 164, RF.hasFreeLabel, "WITH A FREE OFFER"],
+    [752, 256, String(RF.freeAccessRows), "FREE-ACCESS CATALOG ROWS"],
+    [948, 256, String(RF.freePublishedPools), "PUBLISHED QUOTA POOLS"],
+  ] as const) {
+    const number = doc.querySelector(`text[x="${x}"][y="${y}"]`);
+    assert.equal(number?.textContent, value);
+    assert.ok(number?.previousElementSibling?.matches("g.num:has(use)"), label);
+    const caption = doc.querySelector(`text[x="${x}"][y="${y + 24}"]`);
+    assert.equal(caption?.textContent, label);
+    assert.ok(caption?.previousElementSibling?.matches("g.lbl:has(use)"), label);
+  }
+  // The label under the big figure shares a baseline with the panel's bottom row of labels.
+  const heroLabel = doc.querySelector('text[x="62"][y="280"]');
+  assert.equal(heroLabel?.textContent, "FREE TOKENS / MONTH");
+  assert.ok(heroLabel?.previousElementSibling?.matches("g.kicker:has(use)"));
+  assert.equal(
+    doc.querySelector('text[x="752"][y="280"]')?.textContent,
+    "FREE-ACCESS CATALOG ROWS"
+  );
+  const meta = doc.querySelector('text[x="62"][y="326"]');
+  assert.equal(meta?.textContent, buildFreeTierBudgetCopy().heroMeta.join(""));
+  const metaOutline = meta?.previousElementSibling;
+  assert.ok(metaOutline?.matches("g.label-sm:has(use)"));
+  assert.match(metaOutline.getAttribute("style") ?? "", /^fill:var\(--muted\);?$/);
+  assert.equal(
+    metaOutline.querySelectorAll('[style*="--ink"]').length,
+    0,
+    "the small counts under the big figure are not highlighted"
+  );
+  for (const id of ["ftb-tk1", "ftb-tk2", "ftb-tk3"]) {
+    const d = doc.getElementById(id)?.getAttribute("d") ?? "";
+    assert.match(d, /^M 316,\d+ C .* 704,\d+$/, `${id} runs from the big figure to the panel`);
+  }
+  assert.equal(footerOf(doc).getAttribute("height"), "60");
+  assert.equal(doc.querySelectorAll("line").length, 0, "the usage strip has no divider");
+  assertFootnoteLayout(doc, [buildFreeTierBudgetCopy().note.join(" ")]);
+});
 
 describe("the signup section follows the facts snapshot", () => {
   const credits = [{ provider: "test-credit", v: 1_000 }];
   const higherFirst = code.headlineSteady + credits[0].v;
-  const textStartingWith = (doc: Document, prefix: string) => {
-    const node = Array.from(doc.querySelectorAll("text")).find((el) =>
-      el.textContent?.startsWith(prefix)
-    );
-    assert.ok(node, `missing text: ${prefix}`);
-    return node;
-  };
   let withCredits: Document;
 
   before(() => {
@@ -201,11 +285,28 @@ describe("the signup section follows the facts snapshot", () => {
   test("the card shows signup credits when the numeric totals differ but their labels round equally", () => {
     textStartingWith(withCredits, "+ FIRST MONTH · ONE-TIME SIGNUP CREDITS ");
     assert.equal(withCredits.querySelectorAll("rect.ok-bg.stroke-ok").length, 1);
-    assert.equal(heightOf(withCredits), 914 + extraRowsHeight(budget.pools.length));
-    assert.equal(
-      textStartingWith(withCredits, notePrefix).textContent,
-      `${steadyNote}, up to ${code.headlineSteadyLabel} in your first month with signup credits.`
-    );
+    assert.equal(heightOf(withCredits), 868 + extraRowsHeight(budget.pools.length));
+    assertFootnoteLayout(withCredits, [
+      `${noteIntro} ${steadyNote}, up to ${code.headlineSteadyLabel} in your first month with signup credits.`,
+    ]);
+  });
+
+  test("the note splits at the sentence boundary and adds one line to the canvas when needed", () => {
+    const firstLabel = `~${"8".repeat(80)}M`;
+    const { result, svg } = generateWithCode({
+      ...code,
+      headlineFirst: higherFirst,
+      headlineFirstLabel: firstLabel,
+      publicFreeTierBudget: { ...budget, first: higherFirst, oneTime: credits },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const doc = documentFrom(svg);
+    assert.equal(heightOf(doc), heightOf(withCredits) + 16);
+    assert.equal(footerBottom(doc), footerBottom(withCredits));
+    assertFootnoteLayout(doc, [
+      noteIntro,
+      `${steadyNote}, up to ${firstLabel} in your first month with signup credits.`,
+    ]);
   });
 
   for (const [name, oneTime, first] of [
@@ -229,8 +330,8 @@ describe("the signup section follows the facts snapshot", () => {
       }
       assert.equal(doc.querySelectorAll("rect.ok-bg.stroke-ok").length, 0);
       assert.ok(shrink > 0, "the viewBox should lose the height of the signup section");
-      assert.equal(textStartingWith(doc, notePrefix).textContent, `${steadyNote}.`);
-      for (const prefix of ["PLUS THE UN-COUNTABLE", "$10 OpenRouter top-up", notePrefix]) {
+      assertFootnoteLayout(doc, [`${noteIntro} ${steadyNote}.`]);
+      for (const prefix of ["PLUS THE UN-COUNTABLE", "$10 OpenRouter top-up", noteIntro]) {
         const y = (source: Document) => Number(textStartingWith(source, prefix).getAttribute("y"));
         assert.equal(y(withCredits) - y(doc), shrink, `${prefix} should move up with the viewBox`);
       }
@@ -259,11 +360,6 @@ describe("the canvas grows with the pool grid", () => {
     assert.equal(result.status, 0, result.stderr);
     return documentFrom(svg);
   };
-  const footerBottom = (doc: Document) => {
-    const footer = doc.querySelector('rect[rx="12"]');
-    assert.ok(footer, "missing footer strip");
-    return Number(footer.getAttribute("y")) + Number(footer.getAttribute("height"));
-  };
   let fiveRows: Document;
 
   before(() => {
@@ -271,7 +367,7 @@ describe("the canvas grows with the pool grid", () => {
   });
 
   test("up to five rows keep the canvas the card was drawn for", () => {
-    assert.equal(heightOf(fiveRows), hasSignupCredits ? 914 : 846);
+    assert.equal(heightOf(fiveRows), hasSignupCredits ? 868 : 800);
     assert.equal(heightOf(withPools(13)), heightOf(fiveRows));
   });
 

@@ -1,1 +1,0 @@
-- **feat(radar):** the Radar screens are visible by default (`RADAR_ENABLED` now defaults to on), while downloading data still needs a separate one-click opt-in; without it there is no network call and no Radar data, and `RADAR_ENABLED=false` keeps the old hidden behaviour ([#21713](https://github.com/cheaper-inference/OmniRoute/pull/21713))

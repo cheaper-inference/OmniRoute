@@ -405,6 +405,11 @@
       "configSource": "<custom-config>",
       "provider": "inner-ai"
     },
+    "inferbase": {
+      "className": "InferbaseExecutor",
+      "configSource": "inferbase",
+      "provider": "inferbase"
+    },
     "inner-ai": {
       "className": "InnerAiExecutor",
       "configSource": "<custom-config>",
@@ -741,6 +746,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 148,
+  "keyCount": 149,
   "sharedInstances": []
 }

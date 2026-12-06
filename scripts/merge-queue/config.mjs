@@ -69,11 +69,36 @@ const OPTIONAL_CONFIG_KEYS = [
   "snapshotConcurrency",
   "inFlightSnapshot",
   "localConflictCheck",
+  "preflight",
 ];
 /** Keys of `reuse` (validation reuse, tick reuseValidation): both required when it is present. */
 const REUSE_KEYS = ["enabled", "maxAgeMinutes"];
 /** Longest age of a green verdict that `reuse.maxAgeMinutes` accepts: one day. */
 export const REUSE_MAX_AGE_LIMIT_MINUTES = 24 * 60;
+/**
+ * Keys of the optional `preflight` block (the pre-admission, preflight.mjs): only `enabled` is
+ * required when it is present, the others have the defaults of PREFLIGHT_DEFAULTS.
+ */
+const PREFLIGHT_KEYS = ["enabled", "checks", "maxAgeMinutes", "maxPendingMinutes", "concurrency"];
+/**
+ * `preflight.enabled`: off; "shadow" (the runs happen and are recorded, no eligibility changes);
+ * or on.
+ */
+export const PREFLIGHT_ENABLED = Object.freeze([false, "shadow", true]);
+/**
+ * Most preflight runs at once that `preflight.concurrency` accepts: below
+ * contracts.ABANDONED_LIMIT (20), so the runs of a tick that abandons every one are all cancelled.
+ */
+export const PREFLIGHT_CONCURRENCY_MAX = 16;
+/** Longest wait for a verdict that `preflight.maxPendingMinutes` accepts: four hours. */
+const PREFLIGHT_MAX_PENDING_LIMIT_MINUTES = 240;
+/** What the keys of `preflight` other than `enabled` are when the block leaves them out. */
+export const PREFLIGHT_DEFAULTS = Object.freeze({
+  checks: Object.freeze(["Lint", "Candidate Pre-flight (static)"]),
+  maxAgeMinutes: 60,
+  maxPendingMinutes: 30,
+  concurrency: 4,
+});
 const DEFAULT_VOICE = "app";
 /** Label keys of `lanes` (both required when `lanes` is present). */
 const LANE_KEYS = ["hotfixLabel", "baseRepairLabel"];
@@ -281,6 +306,11 @@ function validateLanes(raw, errors) {
  * @property {{enabled: boolean, maxAgeMinutes: number}} [reuse]  validation reuse (tick
  *   reuseValidation); absent or not enabled: off
  * @property {boolean} [dependsOn]  honour "Depends-On: #N" lines (depends-on.mjs); absent: off
+ * @property {{enabled: false|"shadow"|true, checks: string[], maxAgeMinutes: number,
+ *             maxPendingMinutes: number, concurrency: number}} [preflight]  the pre-admission
+ *   (preflight.mjs): one PR composed on the base tip and tested by the jobs of `checks` before
+ *   it may enter a batch; absent or `enabled: false`: off; "shadow": the runs are recorded and
+ *   no eligibility changes. The other keys carry their defaults (PREFLIGHT_DEFAULTS)
  * @property {string[]} advisoryChecks         check names whose failure is tolerated
  * @property {string[]} aggregateChecks        always() gate checks that fail whenever a job they
  *                                             need fails; ignored by classify next to other failures
@@ -418,6 +448,85 @@ function validateReuse(raw, errors) {
   positiveInt(raw.reuse.maxAgeMinutes, "reuse.maxAgeMinutes", errors, {
     max: REUSE_MAX_AGE_LIMIT_MINUTES,
   });
+}
+
+/**
+ * `preflight` (optional; left out or `enabled: false`: no pre-admission, a labeled PR is admitted
+ * as without it): {enabled, checks?, maxAgeMinutes?, maxPendingMinutes?, concurrency?}. Every
+ * problem goes to `errors`; returns the block with its defaults applied (PREFLIGHT_DEFAULTS), or
+ * undefined when it is left out or is not an object.
+ *  - `enabled`: required, one of PREFLIGHT_ENABLED; only `false` together with `dependsOn: true`:
+ *    a preflight composes a PR alone on the base tip, so a PR that needs a "Depends-On" PR the
+ *    queue would compose before it could fail its static jobs there and be read as red;
+ *  - `checks`: the jobs whose verdict a preflight reads: not empty, no empty name, no duplicate,
+ *    and every name one of deterministicChecks. So none is a required, aggregate or advisory
+ *    check (classifiedCheckList), and its failure is one the queue already takes as proof;
+ *  - `maxAgeMinutes`: how long a green verdict admits a PR once the base tip has moved, 5 to
+ *    REUSE_MAX_AGE_LIMIT_MINUTES;
+ *  - `maxPendingMinutes`: the longest a PR waits for a verdict before it is admitted without
+ *    one, 10 to PREFLIGHT_MAX_PENDING_LIMIT_MINUTES;
+ *  - `concurrency`: preflight runs at once, 1 to PREFLIGHT_CONCURRENCY_MAX.
+ * Absence is `raw.preflight === undefined`, so the runbook's key probe (a Proxy that owns no key)
+ * still sees every key read.
+ */
+function validatePreflight(raw, errors) {
+  const block = raw.preflight;
+  if (block === undefined) return undefined;
+  if (!isRecord(block)) {
+    errors.push("preflight: expected object");
+    return undefined;
+  }
+  for (const key of Object.keys(block)) {
+    if (!PREFLIGHT_KEYS.includes(key)) errors.push(`preflight.${key}: unknown key`);
+  }
+  if (!PREFLIGHT_ENABLED.includes(block.enabled))
+    errors.push('preflight.enabled: expected false, "shadow" or true');
+  else if (block.enabled !== false && Object.hasOwn(raw, "dependsOn") && raw.dependsOn === true)
+    errors.push(
+      "preflight.enabled: must be false while dependsOn is true " +
+        "(a preflight tests a PR alone, without the PRs it depends on)"
+    );
+  const valueOf = (key) => (Object.hasOwn(block, key) ? block[key] : PREFLIGHT_DEFAULTS[key]);
+  const checks = valueOf("checks");
+  if (!Array.isArray(checks) || checks.length === 0) {
+    errors.push("preflight.checks: expected a non-empty array of check names");
+  } else {
+    const deterministic =
+      Object.hasOwn(raw, "deterministicChecks") && Array.isArray(raw.deterministicChecks)
+        ? raw.deterministicChecks
+        : [];
+    checks.forEach((name, i) => {
+      if (!nonEmptyString(name))
+        errors.push(`preflight.checks[${i}]: expected a non-empty check name`);
+      else if (!deterministic.includes(name))
+        errors.push(
+          `preflight.checks[${i}]: ${JSON.stringify(name)} must be one of deterministicChecks`
+        );
+    });
+    if (new Set(checks).size !== checks.length)
+      errors.push("preflight.checks: duplicate check names");
+  }
+  const maxAgeMinutes = valueOf("maxAgeMinutes");
+  positiveInt(maxAgeMinutes, "preflight.maxAgeMinutes", errors, {
+    min: 5,
+    max: REUSE_MAX_AGE_LIMIT_MINUTES,
+  });
+  const maxPendingMinutes = valueOf("maxPendingMinutes");
+  positiveInt(maxPendingMinutes, "preflight.maxPendingMinutes", errors, {
+    min: 10,
+    max: PREFLIGHT_MAX_PENDING_LIMIT_MINUTES,
+  });
+  const concurrency = valueOf("concurrency");
+  positiveInt(concurrency, "preflight.concurrency", errors, {
+    max: PREFLIGHT_CONCURRENCY_MAX,
+  });
+  return {
+    ...block,
+    checks: Array.isArray(checks) ? [...checks] : checks,
+    maxAgeMinutes,
+    maxPendingMinutes,
+    concurrency,
+  };
 }
 
 /**
@@ -633,6 +742,7 @@ export function validateConfig(raw) {
   if (!QUEUE_MODES.includes(raw.mode))
     errors.push(`mode: expected one of ${QUEUE_MODES.join(", ")}`);
   validateReuse(raw, errors);
+  const preflight = validatePreflight(raw, errors);
   if (Object.hasOwn(raw, "dependsOn") && typeof raw.dependsOn !== "boolean") {
     errors.push("dependsOn: expected boolean");
   }
@@ -675,6 +785,8 @@ export function validateConfig(raw) {
           lanes,
           voice,
           parkedLabel,
+          // Left out = no pre-admission, and the key stays absent from the config.
+          ...(preflight ? { preflight } : {}),
         }),
         errors: [],
       };

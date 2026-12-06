@@ -4,21 +4,20 @@
 
 ---
 
-> **Sandhedskilde:** `src/lib/agentSkills/` (katalog, generator, parsere) + mappen `skills/` (SKILL.md-filer)
-> **Senest opdateret:** 2026-08-02 — v3.8.50
+> **Sandhedens kilde:** `src/lib/agentSkills/` (katalog, generator, parsere) + `skills/` mappe (SKILL.md filer)
 
-Agent Skills er strukturerede SKILL.md-filer, der lærer eksterne agenter, MCP-klienter og A2A-orkestratorer, hvordan de bruger OmniRoutes REST API og CLI. I modsætning til [Omni Skills](./SKILLS.md) (som er LLM-værktøjsdefinitioner, der afvikles inde i OmniRoute), er Agent Skills et _dokumentationskatalog_ — statisk markdown, der kan føres direkte ind i en agents kontekst.
+Agentfærdigheder er strukturerede SKILL.md filer, der lærer eksterne agenter, MCP klienter og A2A orkestratorer at bruge OmniRoute's REST API og CLI. I modsætning til [Omni Skills](./SKILLS.md) (som er LLM værktøjsdefinitioner udført inde i OmniRoute), er Agent Skills en _dokumentationskatalog_ — statisk markdown, der kan føres direkte ind i agentkonteksten.
 
 ---
 
 ## Oversigt
 
-Kataloget indeholder **45 Agent Skills** (23 REST API + 21 CLI + 1 konfigurationsworkflow). Hver skill har:
+Kataloget indeholder** 45 Agentfærdigheder** (23 REST API + 21 CLI + 1 konfigurationsarbejdsgang). Hver færdighed har:
 
-- Et **kanonisk ID** (`omni-auth`, `cli-serve` osv.)
-- En **SKILL.md**-fil i `skills/{id}/SKILL.md` med YAML-frontmatter (`name`, `description`) + omfattende markdown-indhold
-- **REST-slutpunkter** (API-skills) eller **CLI-underkommandoer** (CLI-skills), som er afledt af OpenAPI-specifikationen og CLI-registreringsdatabasen
-- En **rå GitHub-URL** til direkte hentning: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- EN** kanoniske ID** (`omni-auth`, `cli-serve`, osv.)
+- EN**SKILL.md** fil i `skills/{id}/SKILL.md` med YAML frontmatter (`name`, `description`) + rich markdown body
+- **REST endepunkter** (API færdigheder) eller**CLI underkommandoer** (CLI skills) afledt af OpenAPI spec og CLI registreringsdatabasen
+- EN**GitHub rå URL** til live hentning: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Se [A2A-SERVER.md](./A2A-SERVER.md) for protokoldetaljer.
 
 ---
 
-## Sådan anvender eksterne agenter færdigheder
+## Hvordan eksterne agenter bruger færdigheder
 
-### 1. Registrering via REST
+### 1. Opdagelse via REST
 
 ```bash
-# Hent hele kataloget
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Hent SKILL.md til kontekstindsættelse
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Registrering via MCP
+### 2. Opdagelse via MCP
 
 ```typescript
-// I en Claude Desktop-/Cursor-MCP-klient:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → array af AgentSkill med rawUrl for hver
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Registrering via A2A
+### 3. Opdagelse via A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table er en markdown-tabel med alle 45 færdigheds-id'er + rawUrl-kolonner
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Direkte hentning af rådata fra GitHub (kræver ingen server)
+### 4. Direkte GitHub -råhentning (ingen server påkrævet)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generatorens svar er en `GeneratorReport`:
 
 ---
 
-## Dæknings-API
+## Dækning API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

@@ -4,9 +4,9 @@
 
 ---
 
-> **Was lebt wo: jedes verfolgte Verzeichnis der obersten Ebene und jede Stammdatei mit einem einzeiligen Zweck.** Letzte Aktualisierung: 13.11.2026 (OmniRoute v3.8.54)
+> **Was lebt wo: jedes verfolgte Verzeichnis der obersten Ebene und jede Stammdatei mit einem einzeiligen Zweck.**
 >
-> Verwenden Sie diese Karte, um sich in der Codebasis zurechtzufinden, und folgen Sie dann den Links zu den entsprechenden Dokumenten. Die Dateianzahl wurde mit `git ls-files` am oben genannten Datum gemessen. Sie ändern sich mit fast jeder Veröffentlichung. Behandeln Sie sie daher als Größenordnungen.
+> Verwenden Sie diese Karte, um sich in der Codebasis zurechtzufinden, und folgen Sie dann den Links zu den entsprechenden Dokumenten. Die Anzahl der Dateien stammt von `git ls-files` und ändert sich mit fast jeder Veröffentlichung. Behandeln Sie sie als Größenordnungen.
 
 ## Baum der obersten Ebene
 
@@ -225,6 +225,8 @@ src/
 
 API Routen folgen `Route → CORS → Zod validation → optional auth → policy → handler`; siehe [ARCHITECTURE.md](ARCHITECTURE.md) und [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
+Die Radarbildschirme sind standardmäßig sichtbar. Die Feed-Synchronisierung beginnt nach der Zustimmung über den Radar- oder Free-Tiers-Bildschirm. Siehe [Radaraktivierung](../frameworks/RADAR.md#flag-radar_enabled-default-off).
+
 ### `src/lib/` — -Serverbibliotheken
 
 Ungefähr 90 Unterordner plus ungefähr 90 Module der obersten Ebene. Hauptgruppen:
@@ -248,15 +250,15 @@ Ungefähr 90 Unterordner plus ungefähr 90 Module der obersten Ebene. Hauptgrupp
 
 Wissenswerte Top-Level-Module:
 
-| Datei                                                          | Zweck                                                                                     |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Antwort-Caching und Idempotenz                                                            |
-| `webhookDispatcher.ts`                                         | HMAC-signierte Webhook-Zustellung                                                         |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelmanager                                                                             |
-| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Integritätsprüfungen der Anmeldeinformationen im Hintergrund und Aktualisierungsschaltung |
-| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Desinfektionsmittel für Streaming-Antworten                                               |
-| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prozesslebenszyklus                                                                       |
-| `*.stub.ts`                                                    | Build-Profil-Stubs, die durch Aliase in `next.config.mjs` eingefügt wurden                |
+| Datei                                                          | Zweck                                                                          |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Antwort-Caching und Idempotenz                                                 |
+| `webhookDispatcher.ts`                                         | HMAC-signierte Webhook-Zustellung                                              |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Tunnelmanager                                                                  |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Hintergrundüberprüfungen der Anmeldeinformationen und Aktualisierungsschaltung |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Desinfektionsmittel für Streaming-Antworten                                    |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Prozesslebenszyklus                                                            |
+| `*.stub.ts`                                                    | Build-Profil-Stubs, die von Aliasen in `next.config.mjs` eingefügt wurden      |
 
 ### `src/lib/db/` — Datenbank
 
@@ -454,12 +456,13 @@ Häufig genutzte Einstiegspunkte:
 | Skript                                                              | Zweck                                                                                                           |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` -Läufer                                                                             |
-| `build/build-next-isolated.mjs`                                     | `npm run build` (Next.js eigenständiger Build)                                                                  |
+| `build/build-next-isolated.mjs`                                     | Erstellt Next.js nach der nativen Abhängigkeitsprüfung in `npm run build` und `npm run build:fast`              |
+| `build/colocate-standalone.mjs`                                     | Bündelt eigenständige Worker, nachdem Next.js in `npm run build` erfolgreich war                                |
 | `build/prepublish.ts`                                               | `npm run build:cli`: stellt den npm `dist/` zusammen                                                            |
 | `build/postinstall.mjs`                                             | npm `postinstall` Hook                                                                                          |
 | `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                    |
 | `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regeneriert PROVIDER_REFERENCE.md)                                            |
-| `docs/gen-openapi-module.mjs`                                       | `prebuild:docs` (erzeugt `src/app/docs/lib/openapi.generated.ts`)                                               |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (erzeugt `src/app/docs/lib/openapi.generated.ts`)                                          |
 | `i18n/run-translation.mjs`                                          | `npm run i18n:run` (Dokumentenspiegel)                                                                          |
 | `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                       |
 | `release/aggregate-changelog.mjs`                                   | Faltet `changelog.d/` -Fragmente zu `CHANGELOG.md`                                                              |

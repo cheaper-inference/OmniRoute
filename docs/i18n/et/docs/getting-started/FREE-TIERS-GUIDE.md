@@ -16,42 +16,42 @@ OmniRoute **koondab** seadistatud ühendused ühte lõpp-punkti. Peate endiselt 
 
 ---
 
-## Tüüpilised tasuta juurdepääsu pakkujad
+## Esinduslikud vaba juurdepääsu pakkujad
 
-### Korduv, võtmeta või piiramatu juurdepääs
+### Korduv, võtmeta või piiramata juurdepääs
 
-Nendel pakkujatel on auditeeritud kataloogis korduv, võtmeta või piiramatu tasuta juurdepääsu võimalus. „Piiramatu” tähendab, et avaldatud tokenipiirang puudub; siiski võivad kehtida päringusageduse, samaaegsuse, konto, piirkondlikud ja eeskirjadest tulenevad piirangud:
+Nendel pakkujatel on auditeeritud kataloogis korduv võtmeta või piiramata vaba juurdepääsutee. „Katmata” tähendab, et märgi ülempiir pole avaldatud; intressi-, samaaegsus-, konto-, piirkondlikud ja poliitikapiirangud võivad endiselt kehtida:
 
-| Pakkuja           | Mudelid                                                                                 | Kvoot                                                                                                                                                     | Ühenduse loomine                                                                                                                |
-| ----------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ja teised                                   | Auditeeritud kataloogi hinnangul ühine igakuine 25K tokeni reserv                                                                                         | OAuthi-/kontovoog; kasutustingimused on kataloogis märgistatud kui `avoid`                                                      |
-| **Pollinations**  | Praegune võtmeta mudelite valik; mõned varasemad mudelid on lõpetatud või nõuavad võtit | Võtmeta; avaldatud tokenipiirang puudub                                                                                                                   | Võtmeta mudelite jaoks pole pakkuja autentimisandmeid vaja                                                                      |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ja teised                   | Tasuta API-võti (päringusageduse piiranguteta, kaarti pole vaja); **iga päring logitakse** teadusuuringute jaoks (loobumine aadressil logfare.ai/consent) | Võti kohe aadressilt logfare.ai/register; kasutustingimused ja privaatsusteave aadressidel logfare.ai/tos ja logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI kataloog                                                                     | Auditeeritud reservi hinnang on avaldatud kasutusühikute põhjal ~30M tokenit kuus                                                                         | Cloudflare'i konto ja API autentimisandmed                                                                                      |
-| **Gemini**        | Gemini Flashi mudeliperekond                                                            | Projektist ja mudelist sõltuvad päringusageduse piirangud; põhipakkumine ei sisalda fikseeritud igakuist tokenitoetust                                    | Google AI Studio API-võti; kontrollige projekti aktiivseid piiranguid                                                           |
-| **Groq**          | Llama, GPT-OSS ja Qwen mudelid                                                          | Auditeeritud reservi hinnang on ~15M tokenit kuus                                                                                                         | Groqi API-võti; kehtivad päringusageduse piirangud                                                                              |
+| Pakkuja           | Mudelid                                                                               | Kvoot                                                                                                                                     | Kuidas ühendada                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 ja teised                                 | Auditeeritud kataloogi hinnangul on igakuine jagatud kogum 25 000 märgiga                                                                 | OAuth/account vool; ToS märgistas kataloogis `avoid`                                     |
+| **Tolmeldamised** | Praegune võtmeta mudelikomplekt; mõned endised mudelid on lõpetatud või vajavad võtit | Võtmeta; pole avaldatud märgi piiri                                                                                                       | Võtmeta mudelite puhul pole pakkuja mandaati                                             |
+| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 ja palju muud             | Tasuta API võti (ilma intressipiiranguteta, ilma kaardita);** iga päring logitakse** uurimistöö jaoks (loobuge saidil logfare.ai/consent) | Kiirvõti logfare.ai/register juures; ToS/privacy ja logfare.ai/tos ja logfare.ai/privacy |
+| **Cloudflare AI** | Tööliste AI kataloog                                                                  | Auditeeritud kogumi hinnangud ~ 23M tokens/month avaldatud kasutusühikutest (kataloogi auditeeritud 23.11.2026)                           | Cloudflare konto ja API mandaadid                                                        |
+| **Gemini**        | Gemini Flash perekond                                                                 | Muutuvad project/model piirangud; pealkirjas pole fikseeritud igakuist märgitoetust                                                       | Google AI Studio API võti; kontrollige projekti aktiivseid limiite                       |
+| **Groq**          | Llama, GPT-OSS ja Qwen mudelid                                                        | Auditeeritud kogumi hinnanguline ~ 24M tokens/month (4 korki mudeli kohta, kataloogi auditeeritud 23.11.2026)                             | Groq API võti; kehtivad intressipiirangud                                                |
 
-### Registreerumistoetused ja pakkujapõhised krediidid
+### Registreerumistoetused ja teenusepakkujapõhised krediidid
 
-Need pakkujad annavad registreerumistoetusi või sooduskrediiti vastavalt oma sobivusreeglitele. 2026-10-08 seisuga kinnitatud [Cerebrase hinnakiri](https://www.cerebras.ai/pricing) nõuab makseviisi ühekordse $5 krediidi saamiseks, mis aegub 30 päeva pärast; see ei ole korduv tokenikvoot. [Gemini päringusageduse piirangud](https://ai.google.dev/gemini-api/docs/rate-limits) sõltuvad projektist, mudelist ja paketist, mistõttu neid ei teisendata garanteeritud igakuiseks tokenitoetuseks.
+Need pakkujad pakuvad registreerumistoetusi või sooduskrediite vastavalt nende sobivusreeglitele. Nagu kinnitati 2026-10-08, nõuab [Cerebras hinnakujundus](https://www.cerebras.ai/pricing) ühekordse 5-dollarise krediidi jaoks makseviisi, mis aegub 30 päeva pärast; see ei ole korduv märgikvoot. [Gemini määra limiidid](https://ai.google.dev/gemini-api/docs/rate-limits) erinevad projekti, mudeli ja astme lõikes, seega ei konverteerita neid garanteeritud igakuiseks märgitoetuseks.
 
-| Pakkuja       | Tasuta krediit                                                       | Mudelid                      | Kuidas saada                                                    |
-| ------------- | -------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
-| **Cerebras**  | Ühekordne $5 sooduskrediit; aegub 30 päeva pärast                    | Praegune inferentsikataloog  | Konto ja kehtiv makseviis                                       |
-| **DeepSeek**  | 5M tasuta tokenit                                                    | DeepSeek V4                  | Registreeruge aadressil platform.deepseek.com                   |
-| **LongCat**   | Ühekordne 10M tokeni toetus                                          | LongCat 2.0                  | API-võti + KYC; pärast toetuse lõppemist kasutuspõhine maksmine |
-| **Vertex AI** | $300 registreerumiskrediit, mis vastab eelarvemudelis ~300M tokenile | Gemini ja partnerite mudelid | Google Cloudi konto; kehtivad arvelduse ja sobivuse reeglid     |
+| Pakkuja       | Tasuta krediiti                                                                    | Mudelid                      | Kuidas saada                                                     |
+| ------------- | ---------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------- |
+| **Cerebras**  | ühekordne 5-dollarine sooduskrediit; aegub 30 päeva pärast                         | Praegune järelduste kataloog | Konto ja kehtiv makseviis                                        |
+| **DeepSeek**  | 5 miljonit tasuta žetoone                                                          | DeepSeek V4                  | Registreeruge saidil platform.deepseek.com                       |
+| **LongCat**   | 10 miljoni märgiga ühekordne toetus                                                | LongCat 2.0                  | API klahv + KYC; pärast toetusraha maksmist                      |
+| **Vertex AI** | 300-dollarine registreerumiskrediit on eelarvemudelis esindatud ~ 300M žetoonidena | Gemini ja partnerite mudelid | Google Cloud konto; kehtivad arveldus- ja abikõlblikkuse reeglid |
 
 ### Muu piiratud juurdepääs
 
-Nendel pakkujatel on konkreetsete piirangutega **tasuta paketid**:
+Nendel pakkujatel on** tasuta tasemed** konkreetsete piirangutega:
 
-| Pakkuja                        | Tasuta piirang                                                                              | Mudelid                             | Sobib kõige paremini |
-| ------------------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------- |
-| **GitHub Models**              | Auditeeritud ühise reservi hinnang on ~18M tokenit kuus                                     | Lai mudelite hindamise valik        |
-| **Hugging Face**               | Väike korduv igakuine reserv                                                                | Katsed ja mudelite mitmekesisus     |
-| **OpenRouteri tasuta mudelid** | Ühine päringupiiranguga reserv; valikuline ühekordne lisakrediit suurendab korduvat limiiti | Lai varumudelite kataloog           |
-| **AI Horde**                   | Võtmeta kogukonnapõhine võimsus; saadavus varieerub                                         | Võimalusepõhine hajutatud inferents |
+| Pakkuja                       | Tasuta limiit                                                                                  | Mudelid                          | Parim jaoks |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------- | ----------- |
+| **GitHub mudelid**            | Auditeeritud jagatud basseini hinnangud on ~ 18 miljonit tokens/month                          | Lai mudeli hindamine             |
+| **Kallistav nägu**            | Väike korduv igakuine kogum                                                                    | Katsed ja mudelite valik         |
+| **OpenRouter tasuta mudelid** | Piiratud taotlustega jagatud bassein; valikuline ühekordne lisamine suurendab korduvat toetust | Lai varukataloog                 |
+| **AI Horde**                  | Võtmeta kogukonna suutlikkus; saadavus varieerub                                               | Oportunistlik hajutatud järeldus |
 
 ---
 
@@ -81,31 +81,51 @@ Seejärel kasutage `model: "auto"` ja OmniRoute teeb järgmist:
 
 ## Kuidas ühendada tasuta teenusepakkujaid
 
-### 1. samm: avage juhtpaneel
+### 1. toiming: avage armatuurlaud
 
 Avage brauseris `http://localhost:20128`.
 
-### 2. samm: avage teenusepakkujate jaotis
+### 2. samm: avage teenusepakkujad
 
-Klõpsake külgribal valikut **Teenusepakkujad**.
+Klõpsake** Pakkujad** külgribal.
 
-### 3. samm: klõpsake teenusepakkuja lisamise nuppu
+### 3. samm: klõpsake nuppu Lisa pakkuja
 
-Klõpsake nuppu **+ Lisa teenusepakkuja**.
+Klõpsake nuppu**+ Lisa pakkuja** nuppu.
 
-### 4. samm: valige tasuta teenusepakkuja
+### 4. samm: valige tasuta pakkuja
 
-Sirvige kataloogi ning kontrollige iga teenusepakkuja praeguseid `hasFree`-metaandmeid, autentimist, kvooti, privaatsust ja kasutustingimusi. Teenusepakkuja kaart ja
-[tasuta pakettide viited](../reference/FREE_TIERS.md) eristavad perioodiliselt uuenevaid ressursikogumeid,
-piiramata või võtmeta juurdepääsu, registreerumiskrediiti, lõpetatud pakkumisi ja suurema riskiga allikaid.
+Sirvige kataloogi ja kontrollige iga pakkuja praeguseid `hasFree`, autentimise, kvoodi, privaatsuse ja ToS metaandmeid. Pakkuja kaart ja [tasuta tasandite viide](../reference/FREE_TIERS.md) eristavad korduvaid kogumeid, juurdepääsu uncapped/keyless, registreerumiskrediite, katkestatud kirjeid ja kõrgema riskiga allikaid.
 
-### 5. samm: klõpsake ühendamisnuppu
+### 5. samm: klõpsake nuppu Ühenda
 
-`NOAUTH`-teenusepakkuja puhul ei küsi OmniRoute välise teenuse identimisteavet. See ei taga, et väline teenus aktsepteerib kolmandate osapoolte kliente või et sellel on vaba läbilaskevõimsust. OAuthi ja API-võtmega teenusepakkujad tuleb ühendada nende dokumenteeritud kontoprotsessi kaudu. Kui ruuteri autentimine on lubatud, kasutab teie klient endiselt OmniRoute'i API-võtit, mis on kuvatud jaotises **Juhtpaneel → Lõpp-punktid**.
+`NOAUTH` pakkuja puhul ei nõua OmniRoute ülesvoolu mandaati. See ei garanteeri, et üleminek võtab vastu kolmandatest osapooltest kliente või et tal on vaba võimsust. OAuth ja API-võtme pakkujad peavad olema ühendatud nende dokumenteeritud kontovoo kaudu. Teie klient kasutab endiselt OmniRoute API võtit, mis on loodud** Armatuurlaud → API klahvid** (kuvatakse ainult üks kord loomisel), kui ruuteri autentimine on lubatud.
 
-### 6. samm: korrake toimingut
+### 6. samm: korrake
 
-Ühendage mitu teenusepakkujat, kelle tingimused ja privaatsusmudel sobivad teie kasutusotstarbega.
+Ühendage mitu pakkujat, kelle tingimused ja privaatsusmudel sobivad teie kasutusjuhtumiga.
+
+---
+
+## Pärineb dsh-st "Meie tasuta mudel"
+
+Dsh-agendi hosti pistikprogramm [dsh-our-free-modell](https://github.com/Ebony-Vinyl/dsh-our-free-model) jõuab kahte ülesvoolu. OmniRoute on juba igaühe jaoks pakkuja, kuid ainult üks neist on OmniRoute vaba tee:
+
+| Plugina rada | Ülesvoolu                                 | OmniRoute pakkuja           | Tasuta OmniRoute? | Kuidas ühendada                                                            |
+| ------------ | ----------------------------------------- | --------------------------- | ----------------- | -------------------------------------------------------------------------- |
+| Kilo kanal   | Kilo AI värav (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Jah               | API klahv valikuline: jätke see tühjaks, et kasutada lüüsi tasuta basseini |
+| Vaba rada    | OpenCode Zen (`opencode.ai`)              | `opencode-zen`              | Ei                | Teie enda OpenCode API võti [opencode.ai/zen](https://opencode.ai/zen) st  |
+
+**Kilo.** Nimetage tasuta basseini nimega `kilo-gateway/<model>` või `kg/<model>`, näiteks `kg/kilo-auto/free` (Kilo tasuta automaatne ruuter) või mõni lüüsi `:free` mudelitest. Vaba komplekt pöörleb; `kilo-gateway` läbib mudeli ID-sid, mida OmniRoute sisseehitatud loendis ei ole, seega saab tänapäeval lüüsiloendites oleva mudeli välja kutsuda enne, kui kataloog seda sisaldab. Kilo tasuta mudelikaartidel öeldakse, et ülesvoolu pakkuja võib viipasid logida ja kasutada oma teenuste täiustamiseks, seega ärge saatke tundlikke andmeid.
+
+**OpenCode.** Pistikprogrammi vaba rada on OpenCode võtmevaba pakkumine. OmniRoute ei paku seda pakkumist tasuta juurdepääsuna:
+
+- OmniRoute võtmeta OpenCode pakkuja eemaldati OpenCode operaatori taotlusel (vt [Eemaldatud pakkujad](../reference/REMOVED_PROVIDERS.md) ).
+- OpenCode[lõpp-punkti dokumentatsioon](https://opencode.ai/v2/docs/console/models/#endpoints) seob tema tasuta vestluspakkumised OpenCode enda kliendiga, nii et OmniRoute ei arvesta ega märgi neid tasuta.
+
+Plugina kuvatavad mudeli ID-d, nagu `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` ja `nemotron-3.5-lightning-free`, on `opencode-zen` kataloogis. Ühendage `opencode-zen` oma OpenCode võtmega, et neid oma OpenCode konto tingimuste alusel kasutada.
+
+**Pistikprogrammi kohalik port.** Pistikprogramm võib avaldada oma mudelid kohalikus OpenAI-ga ühilduvas pordis (vaikimisi `18899`). Iga sellise lõpp-punkti saab lisada [kohandatud OpenAI-ga ühilduva pakkujana](../guides/USER_GUIDE.md#custom-openai-compatible-providers), kuid OmniRoute ei installi, ei käivita ega värskenda pistikprogrammi ning pistikprogramm otsustab, milline ülesvoolu iga päringut teenindab. Ülaltoodud OpenCode piirangud kehtivad OpenCode pakkumisele olenemata sellest, kumb klient päringu saadab.
 
 ---
 
@@ -152,18 +172,16 @@ kvoodist või juurdepääsupoliitikast möödahiilimiseks.
 
 ---
 
-## Tasuta taseme arvutus
+## Tasuta Tier Math
 
-Aktiivne ja jagatud kogumite dubleerimist vältiv kataloog näitab praegu järgmist:
+Reaalajas, basseini dubleeritud kataloog teatab praegu:
 
-| Mõõdik                               | Praegune auditeeritud väärtus | Tõlgendus                                                                                 |
-| ------------------------------------ | ----------------------------: | ----------------------------------------------------------------------------------------- |
-| Korduv mõõdetav limiit               |       **~1.62B tokenit kuus** | Jagatud kogumeid arvestatakse üks kord; piiramata teenusepakkujad on summast välja jäetud |
-| Esimene kuu registreerumisboonustega |            **~2.22B tokenit** | Korduv kogusumma koos ühekordsete ja korduvate krediitidega                               |
+| Mõõdik                               |  Praegune auditeeritud väärtus | Tõlgendamine                                                              |
+| ------------------------------------ | -----------------------------: | ------------------------------------------------------------------------- |
+| Korduv kvantifitseeritud toetus      | **~ 111M tasuta tokens/month** | Jagatud kogumid loetakse üks kord; jätab summast välja piiramata pakkujad |
+| Esimene kuu registreerimistoetustega |  **~ 111M teie esimesel kuul** | Korduv kogusumma pluss ühekordsed ja korduvad ainepunktid                 |
 
-Need on kogu kataloogi hõlmavad hinnangud eraldi sobilike kontode kohta, mitte OmniRoute'i pakutav limiit ega prognoos uue installatsiooni jaoks. Teie kasutatav maht sõltub ühendatud teenusepakkujatest ja nende kehtivatest tingimustest. Väärtused arvutatakse faili `open-sse/config/freeModelCatalog.ts` põhjal; jagatud kogumite dubleerimise vältimise, kasutustingimuste märgiste,
-lõpetatud kirjete ja registreerumiskrediidi metoodika kohta vaadake
-[tasuta tasemete teatmikku](../reference/FREE_TIERS.md).
+Need on kataloogi hõlmavad hinnangud eraldi kõlblike kontode kohta, mitte OmniRoute pakutav saastekvoot ega uue paigalduse prognoos. Teie kasutatav võimsus sõltub ühendatud teenusepakkujatest ja nende hetketingimustest. Väärtused arvutatakse `open-sse/config/freeModelCatalog.ts`; vaadake [tasuta tasandite viidet](../reference/FREE_TIERS.md) kogumi deduplikatsiooni, ToS -lippude, katkestatud kirjete ja registreerumis-krediidi metoodika kohta.
 
 ---
 

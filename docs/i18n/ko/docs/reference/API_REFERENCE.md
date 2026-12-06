@@ -65,35 +65,37 @@ Content-Type: application/json
 }
 ```
 
+모델 확인 결과 알 수 없는 모델로 보고되면 OmniRoute는 업스트림 제공업체에 연결하기 전에 `error.code`를 `model_not_found`로 설정하여 HTTP `404`를 반환합니다.
+이는 `/v1/messages` 및 `/v1/responses`에도 적용됩니다.
+
 ### 사용자 지정 헤더
 
-| Header                   | 방향 | 설명                                                                                                                                                                                 |
-| ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | 요청 | 캐시를 우회하려면 `true`로 설정                                                                                                                                                      |
-| `x-omniroute-no-memory`  | 요청 | 이 요청에 대한 메모리 + 스킬 주입을 건너뛰려면 `true`로 설정 (no-cache를 미러링하며 호출별 토큰/비용 오버헤드를 방지)                                                                |
-| `X-OmniRoute-Progress`   | 요청 | 진행률 이벤트를 사용하려면 `true`로 설정                                                                                                                                             |
-| `X-Session-Id`           | 요청 | 외부 세션 어피니티를 위한 고정 세션 키                                                                                                                                               |
-| `x_session_id`           | 요청 | 밑줄 변형도 허용됨 (직접 HTTP)                                                                                                                                                       |
-| `X-OmniRoute-Session-Id` | 요청 | 호출자가 제공하는 세션/대화 태그 (메모리에도 전달됨). 값이 있으면 세션별 비용 귀속을 위해 `call_logs.session_tag`에 있는 그대로 영속화됨 (#8249) — 값이 없을 때는 절대 생성되지 않음 |
-| `Idempotency-Key`        | 요청 | 중복 제거 키 (5초 윈도우)                                                                                                                                                            |
-| `X-Request-Id`           | 요청 | 대체 중복 제거 키                                                                                                                                                                    |
-| `x-omniroute-connection` | 요청 | ID를 기준으로 단일 모델 요청을 하나의 공급자 연결(계정)에 고정 — [요청별 계정 고정](#account-pinning-per-request) 참조                                                               |
-| `X-OmniRoute-Cache`      | 응답 | `HIT` 또는 `MISS` (스트리밍하지 않는 경우)                                                                                                                                           |
-| `X-OmniRoute-Idempotent` | 응답 | 중복 제거된 경우 `true`                                                                                                                                                              |
-| `X-OmniRoute-Progress`   | 응답 | 진행률 추적이 활성화된 경우 `enabled`                                                                                                                                                |
-| `X-OmniRoute-Session-Id` | 응답 | OmniRoute에서 사용한 유효 세션 ID                                                                                                                                                    |
-| `X-OmniRoute-Request-Id` | 응답 | 요청 상관관계 ID (확인 가능한 경우)                                                                                                                                                  |
-| `X-OmniRoute-Version`    | 응답 | OmniRoute 빌드 버전 (항상 포함됨)                                                                                                                                                    |
-| `X-OmniRoute-Cost-Saved` | 응답 | 캐시가 `HIT`일 때 캐시로 절감된 USD (캐시 적중 시에만)                                                                                                                               |
-| `X-OmniRoute-Decision`   | 응답 | 라우팅 추적: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>`은 조합 전략이며, 조합이 아닌 요청에서는 `single`) — 완료 응답에 항상 포함됨                               |
+| 헤더                     | 방향 | 설명                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | 요청 | 캐시를 우회하려면 `true`로 설정                                                                                                                                                                                                                                                                                                    |
+| `x-omniroute-no-memory`  | 요청 | 이 요청에 대한 메모리 + 스킬 주입을 건너뛰려면 `true`로 설정 (no-cache를 미러링하며 호출당 토큰/비용 오버헤드를 방지)                                                                                                                                                                                                              |
+| `x-omniroute-no-log`     | 요청 | 이 추론 요청의 요청/응답 페이로드를 호출 로그에서 제외하려면 `true`로 설정 (Chat Completions, Responses, Messages, Completions, Gemini 등 모든 chat 계열 경로에 적용). 타임스탬프, 모델, 상태, 소요 시간 및 토큰 수는 계속 기록됩니다. 전체 콘텐츠 제외를 적용하려면 `x-omniroute-no-memory` 및 `x-omniroute-no-cache`와 함께 사용 |
+| `X-OmniRoute-Progress`   | 요청 | 진행률 이벤트를 사용하려면 `true`로 설정                                                                                                                                                                                                                                                                                           |
+| `X-Session-Id`           | 요청 | 외부 세션 고정을 위한 고정 세션 키                                                                                                                                                                                                                                                                                                 |
+| `x_session_id`           | 요청 | 밑줄 변형도 허용됨 (직접 HTTP)                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Session-Id` | 요청 | 호출자가 제공하는 세션/대화 태그 (메모리에도 전달됨). 지정된 경우 세션별 비용 귀속(#8249)을 위해 `call_logs.session_tag`에 있는 그대로 저장되며, 지정되지 않은 경우에는 절대 생성되지 않음                                                                                                                                         |
+| `Idempotency-Key`        | 요청 | 중복 제거 키 (5초 윈도우)                                                                                                                                                                                                                                                                                                          |
+| `X-Request-Id`           | 요청 | 대체 중복 제거 키                                                                                                                                                                                                                                                                                                                  |
+| `x-omniroute-connection` | 요청 | 단일 모델 요청을 ID로 특정 제공업체 연결(계정)에 고정 — [요청별 계정 고정](#account-pinning-per-request) 참조                                                                                                                                                                                                                      |
+| `X-OmniRoute-Cache`      | 응답 | `HIT` 또는 `MISS` (스트리밍하지 않는 경우)                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Idempotent` | 응답 | 중복 제거된 경우 `true`                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Progress`   | 응답 | 진행률 추적이 활성화된 경우 `enabled`                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Session-Id` | 응답 | OmniRoute에서 사용하는 유효 세션 ID                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Request-Id` | 응답 | 요청 상관관계 ID(알려진 경우)                                                                                                                                                                                                                                                                                                      |
+| `X-OmniRoute-Version`    | 응답 | OmniRoute 빌드 버전(항상 포함됨)                                                                                                                                                                                                                                                                                                   |
+| `X-OmniRoute-Cost-Saved` | 응답 | HIT 시 캐시로 절감된 USD 금액(캐시 적중 시에만)                                                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Decision`   | 응답 | 라우팅 추적: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>`은 조합 전략이며, 조합이 아닌 요청에서는 `single`) — 완료 응답에 항상 포함됨                                                                                                                                                                             |
 
 > Nginx 참고: 밑줄이 포함된 헤더(예: `x_session_id`)에 의존하는 경우 `underscores_in_headers on;`을 활성화하세요.
 
 #### 요청별 계정 고정
 
-공급자에 여러 연결(계정 또는 키)이 있는 경우 OmniRoute는 일반적으로 계정 선택 전략을
-통해 하나를 선택합니다. 대신 요청에서 `x-omniroute-connection` 헤더를 사용하여 특정 연결 하나를
-고정할 수 있습니다.
+공급자에 여러 연결(계정 또는 키)이 있는 경우 OmniRoute는 일반적으로 계정 선택 전략을 통해 하나를 선택합니다. 대신 요청에서 `x-omniroute-connection` 헤더를 사용하여 특정 연결 하나를 고정할 수 있습니다.
 
 ```bash
 curl http://localhost:20128/v1/chat/completions \
@@ -103,16 +105,15 @@ curl http://localhost:20128/v1/chat/completions \
   -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-- **id를 찾는 위치.** 대시보드의 프로바이더 페이지
-  (**대시보드 → 프로바이더 → <provider>**)를 열고 연결 행에서 `xxxxxxxx…` id 칩을 클릭하세요
-  — 전체 connection id가 복사됩니다.
-- **이를 적용하는 요청.** `/v1/chat/completions`, `/v1/messages` 및 `/v1/responses`의 단일 모델 요청(`provider/model`)입니다. 콤보는 헤더를 무시합니다. 대신 각 콤보 단계의 자체 connection을 통해 단계별로 계정을 고정하세요.
-- **고정은 선호가 아니라 엄격하게 적용됩니다.** 고정된 connection만 사용됩니다. 요청 내부에서 오류가 발생하면 해당 계정의 cooldown이 기록되지만, 같은 프로바이더의 다른 계정으로 전환하지는 않습니다.
-- **Cooldown과 quota가 고정을 해제합니다.** 고정된 connection이 cooldown 중이거나 quota를 모두 소진했거나 quota 정책에 의해 차단된 동안에는, 이후 요청이 고정되지 않은 트래픽과 동일하게 프로바이더의 다른 connection으로 fallback됩니다.
-- **알 수 없거나 비활성화된 id는 실패합니다.** 프로바이더의 활성 풀에 없는 id(삭제되었거나, 비활성화되었거나, 다른 프로바이더에 속한 id)는 사용 가능한 계정을 남기지 않으므로, 요청이 다른 곳으로 자동 라우팅되지 않고 실패합니다.
+- **ID를 찾는 위치.** 대시보드에서 공급자 페이지
+  (**Dashboard → Providers → <provider>**)를 열고 연결 행에서 `xxxxxxxx…` ID 칩을 클릭하세요.
+  전체 연결 ID가 클립보드에 복사됩니다.
+- **이 헤더가 적용되는 요청.** `/v1/chat/completions`, `/v1/messages` 및 `/v1/responses`의 단일 모델 요청(`provider/model`)에 적용됩니다. 조합 요청에서는 이 헤더를 무시합니다. 대신 각 조합 단계의 자체 연결을 통해 단계별로 계정을 고정하세요.
+- **고정은 선호가 아니라 엄격한 지정입니다.** 고정된 연결만 사용됩니다. 요청 중 오류가 발생하면 해당 계정의 쿨다운이 기록되지만, 같은 공급자의 다른 계정으로 전환하지 않습니다.
+- **쿨다운 및 할당량에 따라 고정이 해제됩니다.** 고정된 연결이 쿨다운 중이거나 할당량이 소진되었거나 할당량 정책에 의해 차단된 동안에는 이후 요청이 공급자의 다른 연결로 대체됩니다. 이는 계정을 고정하지 않은 트래픽과 정확히 동일합니다.
+- **알 수 없거나 비활성화된 ID는 실패합니다.** 공급자의 활성 풀에 없는 ID(삭제되었거나, 비활성화되었거나, 다른 공급자에 속한 ID)를 지정하면 사용 가능한 계정이 없어지므로 요청이 다른 곳으로 자동 라우팅되지 않고 실패합니다.
 
-Claude Code는 `ANTHROPIC_CUSTOM_HEADERS`를 통해 사용자 지정 헤더를 전송합니다. 이를
-`~/.claude/settings.json`의 `env` 블록에 추가하거나, 프로젝트별로 다른 계정을 고정하려면 프로젝트 수준의 `.claude/settings.json`에 추가하세요:
+Claude Code는 `ANTHROPIC_CUSTOM_HEADERS`를 통해 사용자 지정 헤더를 전송합니다. 이를 `~/.claude/settings.json`의 `env` 블록에 추가하거나, 프로젝트별로 다른 계정을 고정하려면 프로젝트 수준의 `.claude/settings.json`에 추가하세요.
 
 ```jsonc
 {
@@ -124,12 +125,12 @@ Claude Code는 `ANTHROPIC_CUSTOM_HEADERS`를 통해 사용자 지정 헤더를 �
 }
 ```
 
-소스: `src/sse/handlers/chat.ts` (헤더 읽기), `src/sse/services/auth.ts` 및
-`src/sse/services/sessionAffinityPin.ts` (고정 해제 및 풀에서 누락된 항목 확인).
+출처: `src/sse/handlers/chat.ts`(헤더 읽기), `src/sse/services/auth.ts` 및
+`src/sse/services/sessionAffinityPin.ts`(고정 해제 및 풀에서 누락된 항목 확인).
 
-> **비용 텔레메트리 헤더:** 스트리밍하지 않는 성공 응답에도 `X-OmniRoute-*` 비용 텔레메트리 세트가 포함됩니다 — `X-OmniRoute-Response-Cost` (USD, 소수점 이하 10자리 고정; 무료/가격 미책정인 경우 `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, `X-OmniRoute-Fallback-Attempts` (0보다 큰 경우에만), 그리고 `X-OmniRoute-Request-Id` 및 `X-OmniRoute-Version`입니다. 이러한 헤더는 chat completions, `/v1/responses`, `/v1/messages`, **그리고 미디어 엔드포인트** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` 및 `/v1/moderations` (항상 비용 `0`) — 에서 생성됩니다. 미디어 비용은 가격 정보가 제공되는 경우 모달리티별(이미지당, 초당, 문자당, 검색 단위당)로 계산되며, 그렇지 않으면 `0`입니다(fail-open).
+> **비용 원격 측정 헤더:** 스트리밍하지 않는 성공 응답에도 `X-OmniRoute-*` 비용 원격 측정 세트가 포함됩니다. 여기에는 `X-OmniRoute-Response-Cost`(USD, 소수점 이하 10자리 고정; 무료/가격 미지정인 경우 `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, `X-OmniRoute-Fallback-Attempts`(`> 0`인 경우에만)와 `X-OmniRoute-Request-Id` 및 `X-OmniRoute-Version`이 포함됩니다. 이러한 헤더는 채팅 완성, `/v1/responses`, `/v1/messages` **및 미디어 엔드포인트** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations` 및 `/v1/moderations`(항상 비용 `0`) — 에서 생성됩니다. 미디어 비용은 가격 정보가 제공되는 경우 모달리티별(이미지당, 초당, 문자당, 검색 단위당)로 계산되며, 그렇지 않으면 `0`으로 처리됩니다(fail-open).
 
-> **캐시 적중 비용 의미:** 시맨틱 캐시 적중(`X-OmniRoute-Cache-Hit: true`)에서는 upstream 호출이 수행되지 않으므로 `X-OmniRoute-Response-Cost`는 `0.0000000000`입니다(적중 결과를 제공하는 데 드는 **증분** 비용). 원래 비용/발생했을 비용은 `X-OmniRoute-Cost-Saved`에 별도로 보고됩니다. 결제 처리 소비자는 `X-OmniRoute-Response-Cost`를 합산해야 하며(적중 비용은 없음), 캐시 분석에서는 `X-OmniRoute-Cost-Saved`를 집계할 수 있습니다.
+> **캐시 적중 비용 의미:** 의미 기반 캐시 HIT(`X-OmniRoute-Cache-Hit: true`)에서는 업스트림 호출이 이루어지지 않으므로 `X-OmniRoute-Response-Cost`는 `0.0000000000`입니다(적중 결과를 제공하는 데 발생한 **증분** 비용). 원래 비용/발생했을 비용은 `X-OmniRoute-Cost-Saved`에 별도로 보고됩니다. 결제 소비자는 `X-OmniRoute-Response-Cost`를 합산해야 하며(적중 비용은 없음), 캐시 분석에서는 `X-OmniRoute-Cost-Saved`를 집계할 수 있습니다.
 
 ## 독점 관리 세션 임대
 
@@ -345,22 +346,56 @@ Content-Type: application/json
 }
 ```
 
-사용 가능한 공급자에는 OpenAI (GPT 이미지 2), xAI (Grok 이미지), Together AI (FLUX), Fireworks AI, Nebius(FLUX), Hyperbolic, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (로컬), ComfyUI (로컬).
+사용 가능한 제공업체에는 OpenAI(GPT Image 2), xAI(Grok Image), Together AI(FLUX), Fireworks AI, Nebius(FLUX), Hyperbolic, NanoBanana, **OpenRouter**, **ZenMux**, SD WebUI(로컬), ComfyUI(로컬)가 포함됩니다.
 
-`n` `data[]` 에 `n` 이미지를 반환합니다. 업스트림 API 호출당 하나의 이미지를 반환하는 제공자(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI)는 최대 4개의 `n` 별도 업스트림 호출을 수신합니다. 고정된 `seed` 은 호출 인덱스(`seed`, `seed + 1`, …)에 의해 오프셋되므로 이미지는 다르지만 재현 가능합니다. `n` 는 10으로 제한됩니다. 호출이 실패하면 요청이 전체적으로 실패합니다. 팬아웃 형식 목록은 `open-sse/handlers/imageGeneration/fanOut.ts` 의 `SINGLE_IMAGE_FANOUT_FORMATS` 입니다.
+`n`은 `data[]`에 `n`개의 이미지를 반환합니다. 업스트림 API가 호출당 하나의 이미지만 반환하는 제공업체
+(Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik,
+NVIDIA NIM, Cloudflare Workers AI)는 업스트림을 최대 4개까지 동시에 실행하여 `n`번 별도로 호출합니다.
+고정된 `seed`는 호출 인덱스(`seed`, `seed + 1`, …)만큼 오프셋되므로 이미지가 서로 다르면서도
+재현 가능합니다. `n`의 최댓값은 10입니다. 호출 중 하나라도 실패하면 요청 전체가 실패합니다.
+팬아웃 형식 목록은 `open-sse/handlers/imageGeneration/fanOut.ts`의
+`SINGLE_IMAGE_FANOUT_FORMATS`입니다.
 
-ZenMux 기존 API 키 연결을 재사용하고 `zenmux/` 또는 `zm/` 접두사를 허용합니다.
+Codex GPT Image 모델(`codex/gpt-image-*`)은 PNG만 반환합니다. `jpeg` 또는 `webp`를 요청하더라도
+업스트림은 PNG 바이트와 함께 `200`을 응답합니다. 다른 `output_format`(`webp`, `jpeg`, ...)을
+사용한 요청은 조용히 무시되는 대신 HTTP 400으로 거부됩니다. 생략하거나 `png`를 전송하세요.
+`output_compression`은 전달되지 않습니다.
 
-- `zenmux/openai/gpt-image-2` ZenMux 의 OpenAI 이미지 API 사용합니다. 옵션에는 `size`, `quality`, `n`, `output_format`, `output_compression`, `background` 및 `response_format` 포함됩니다.
-- `zm/meta/muse-image-1.0` 와 같은 다른 게시자는 ZenMux 의 Vertex AI `:predict` 엔드포인트를 사용합니다. `n` `sampleCount`, `aspect_ratio` `aspectRatio`, `image_size` (`1K`, `2K`, `4K`)는 `sampleImageSize` 에 매핑됩니다. 픽셀 `size` 보장된 픽셀 크기가 아닌 종횡비만 제공합니다. 지원되는 비율, 해상도 및 개수는 모델에 따라 다릅니다.
-- `zm/inclusionai/ming-image-0.1-design` 자체 차원을 선택합니다. `size`, `aspect_ratio` 및 `image_size` 생략합니다. 명시적 값은 HTTP 400을 반환합니다. PNG, JPEG 및 WebP `output_format` 로 요청할 수 있습니다.
+ZenMux는 기존 API 키 연결을 재사용하며 `zenmux/` 또는 `zm/` 접두사를 허용합니다.
 
-이 통합은 참조 이미지 편집이 아닌 텍스트-이미지 생성을 지원합니다. 정점 출력은 `data[].b64_json` 로 정규화됩니다. `response_format: "url"` 이미지 바이트만 사용할 수 있는 경우 업스트림 HTTPS URL 또는 base64 데이터 URL 반환합니다. Empty/filtered 출력은 빈 성공이 아닌 오류를 반환합니다. 모델 액세스는 ZenMux 계정에 따라 다릅니다. [ZenMux 의 정점 API](https://docs.zenmux.ai/api/vertexai/generate-images) 및 [OpenAI 이미지 API](https://docs.zenmux.ai/api/openai/generate-an-image) 참조하세요.
+- `zenmux/openai/gpt-image-2`는 ZenMux의 OpenAI Images API를 사용합니다. 옵션에는 `size`,
+  `quality`, `n`, `output_format`, `output_compression`, `background`, `response_format`이 포함됩니다.
+- `zm/meta/muse-image-1.0`과 같은 다른 퍼블리셔는 ZenMux의 Vertex AI `:predict`
+  엔드포인트를 사용합니다. `n`은 `sampleCount`에, `aspect_ratio`는 `aspectRatio`에,
+  `image_size`(`1K`, `2K`, `4K`)는 `sampleImageSize`에 매핑됩니다. 픽셀 단위의 `size`는
+  픽셀 크기를 보장하지 않고 가로세로 비율만 제공합니다. 지원되는 비율, 해상도 및 개수는
+  모델마다 다릅니다.
+- `zm/inclusionai/ming-image-0.1-design`은 자체적으로 크기를 선택합니다. `size`,
+  `aspect_ratio`, `image_size`를 생략해야 하며, 값을 명시하면 HTTP 400이 반환됩니다. `output_format`을
+  사용하여 PNG, JPEG, WebP를 요청할 수 있습니다.
 
-Microsoft 365 Copilot 로그인 연결은 Copilot 의 내장 이미지 도구를 통해 `copilot-m365-web/m365-copilot-image` 제공합니다. 즉, 이미지당 하나의 Copilot 회전(`n` 1–4), `size` 방향만 조정하고 인라인으로 반환된 이미지(`b64_json` 또는 `response_format: "url"` 의 경우 데이터 URL )입니다. [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) 참조하세요.
+이 통합은 참조 이미지 편집이 아닌 텍스트-이미지 생성을 지원합니다. Vertex 출력은
+`data[].b64_json`으로 정규화됩니다. `response_format: "url"`은 업스트림 HTTPS URL을 반환하거나,
+이미지 바이트만 사용할 수 있는 경우 base64 데이터 URL을 반환합니다. 비어 있거나 필터링된 출력은
+빈 성공 응답 대신 오류를 반환합니다. 모델 액세스 권한은 ZenMux 계정에 따라 달라집니다.
+[ZenMux의 Vertex API](https://docs.zenmux.ai/api/vertexai/generate-images) 및
+[OpenAI Images API](https://docs.zenmux.ai/api/openai/generate-an-image)를 참조하세요.
+
+Microsoft 365 Copilot 로그인 연결은 Copilot에 내장된 이미지 도구를 통해
+`copilot-m365-web/m365-copilot-image`를 제공합니다. 이미지당 Copilot 턴 하나(`n`은 1–4),
+`size`는 방향만 조정하며, 이미지는 인라인으로 반환됩니다(`b64_json` 또는
+`response_format: "url"`인 경우 데이터 URL). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation)을
+참조하세요.
+
+Qoder PAT 연결은 Qoder 클라우드 에이전트를 통해 `qoder/imagegen`(`if/imagegen`)을 제공하며,
+각각 5MiB인 참조 이미지를 최대 3개까지 사용할 수 있습니다. 호출자의 프롬프트는 해당 에이전트에
+지시사항으로 전달되고, 에이전트는 운영자의 Qoder PAT로 실행됩니다. 따라서 이 모델에 접근할 수 있는
+API 키를 가진 누구나 운영자의 Qoder 계정에서 에이전트를 유도할 수 있습니다(프롬프트 인젝션).
+신뢰할 수 있는 키에만 노출하세요. 다른 키가 Qoder 연결에 접근할 수 없도록
+`allowedConnections`로 제한하세요.
 
 ```bash
-# List all image models
+# 모든 이미지 모델 나열
 GET /v1/images/generations
 ```
 
@@ -382,17 +417,18 @@ Content-Type: application/json
 }
 ```
 
-`model`은 `provider/model` 접두사를 통해 OCR 제공업체를 선택합니다. 접두사가 없는 모델 ID(예:
-`mistral-ocr-latest`)는 등록된 제공업체로 확인되며, `model`을 생략하면 Mistral
-(`mistral-ocr-latest`)이 기본값으로 사용됩니다. 등록된 제공업체(`open-sse/config/ocrRegistry.ts`):
+`model`은 `provider/model` 접두사를 통해 OCR 제공자를 선택합니다. 단독 모델 ID(예:
+`mistral-ocr-latest`)는 등록된 제공자로 확인되며, `model`을 생략하면 Mistral(
+`mistral-ocr-latest`)이 기본값으로 사용됩니다. 등록된 제공자
+(`open-sse/config/ocrRegistry.ts`):
 
-| 제공업체 ID                   | 모델 ID              | `model` 값                                                           | 참고                                                                                                   |
-| ----------------------------- | -------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (또는 접두사 없는 `mistral-ocr-latest`) | 동기식 — 단일 업스트림 호출의 응답이 직접 반환됩니다.                                                  |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                          | 비동기식 업스트림(`analyze` + 폴링) — 아래를 참조하세요.                                               |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                              | Vertex AI의 `openapi/chat/completions` 파트너 엔드포인트를 통한 동기식 — 인증/URL은 아래를 참조하세요. |
+| Provider id                   | Model id                          | `model` value                                               | Notes                                                                                                                                                                                                                        |
+| ----------------------------- | --------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`              | `mistral/mistral-ocr-latest` (or bare `mistral-ocr-latest`) | 동기식 — 단일 업스트림 호출에서 응답이 직접 반환됩니다.                                                                                                                                                                      |
+| `azure-document-intelligence` | `prebuilt-read`                   | `azure-document-intelligence/prebuilt-read`                 | 비동기 업스트림(`analyze` + 폴링) — 아래를 참조하세요.                                                                                                                                                                       |
+| `vertex-deepseek-ocr`         | self-deployed (no built-in model) | `vertex-deepseek-ocr/<your-deployed-model-id>`              | 자체 Vertex AI Model Garden DeepSeek-OCR 엔드포인트(`openapi/chat/completions` 형식)를 통한 동기식 처리입니다. Google은 2026-10-21에 관리형 `deepseek-ocr-maas`를 폐기했으므로(#20423), 해당 ID를 사용하면 400을 반환합니다. |
 
-세 제공업체 모두 동일한 Mistral 형식의 본문으로 응답합니다.
+세 제공자는 모두 동일한 Mistral 형식의 본문으로 응답합니다.
 
 ```json
 {
@@ -406,22 +442,23 @@ Content-Type: application/json
 
 Azure Document Intelligence의 `analyze` API는 비동기식입니다. 초기 요청은 본문 대신
 `Operation-Location` 헤더를 반환하며, 결과를 폴링해야 합니다. 핸들러
-(`open-sse/handlers/ocr.ts`)는 최대 30회 시도 동안 매초 해당 URL을 폴링하고, `ok`가 아닌 폴링
-응답이나 `"failed"` 상태가 반환되면 즉시 실패하며(폴링을 계속하지 않음), 시도 예산이 소진된 후에도
-작업이 계속 실행 중이면 `504`를 반환합니다. 최종 Azure 응답은 호출자에게 반환되기 전에 Mistral에서
-사용하는 것과 동일한 `pages`/`markdown` 형식으로 정규화되므로, 클라이언트 코드는 제공업체별
-예외 처리를 별도로 수행할 필요가 없습니다.
+(`open-sse/handlers/ocr.ts`)는 최대 30회 시도 동안 매초 해당 URL을 폴링하고, `ok`가 아닌
+폴링 응답 또는 `"failed"` 상태가 반환되면 즉시 실패 처리하여(폴링을 계속하지 않음), 시도
+예산이 소진된 후에도 작업이 실행 중이면 `504`를 반환합니다. 최종 Azure 응답은 호출자에게
+반환되기 전에 Mistral에서 사용하는 것과 동일한 `pages`/`markdown` 형식으로 정규화되므로,
+클라이언트 코드는 제공자를 별도로 처리할 필요가 없습니다.
 
 ### Vertex AI DeepSeek OCR 인증 및 엔드포인트 확인
 
-`vertex-deepseek-ocr`은 OmniRoute가 이미 채팅/이미지 트래픽에 지원하는 것과 동일한 Vertex AI 인증
-(`open-sse/executors/vertex.ts`)을 재사용합니다. 연결의 API 키는 서비스 계정 JSON 자격 증명일 수
-있으며(JWT 전달자 흐름을 통해 단기 OAuth 액세스 토큰으로 교환됨), 이미 발급된 OAuth 액세스 토큰일
-수도 있습니다. 이 경우 토큰을 그대로 사용합니다. 업스트림 엔드포인트 URL은 연결의 프로젝트와
-리전을 기반으로 구성되는 Vertex의 일반 `openapi/chat/completions` 파트너 엔드포인트입니다.
-명시적인 `providerSpecificData.project`/`providerSpecificData.region`이 항상 우선하며, 그렇지
-않으면 프로젝트는 서비스 계정 JSON의 `project_id`에서 파생되고 리전은 기본적으로
-`us-central1`로 설정됩니다. 두 확인 작업은 모두 `open-sse/handlers/ocr.ts`
+`vertex-deepseek-ocr`은 OmniRoute가 이미 채팅/이미지 트래픽에 지원하는 것과 동일한 Vertex AI
+인증을 재사용합니다(`open-sse/executors/vertex.ts`). 연결의 API 키는 서비스 계정 JSON
+자격 증명(JWT 전달자 흐름을 통해 단기 OAuth 액세스 토큰으로 교환됨)이거나, 있는 그대로
+사용되는 이미 발급된 OAuth 액세스 토큰입니다. 업스트림 엔드포인트 URL은 연결의 프로젝트와
+리전을 기반으로 구성되는 Vertex의 일반
+`openapi/chat/completions` 파트너 엔드포인트입니다. 명시적인
+`providerSpecificData.project`/`providerSpecificData.region`이 항상 우선하며, 그렇지 않으면
+프로젝트는 서비스 계정 JSON의 `project_id`에서 파생되고 리전은 기본적으로
+`us-central1`로 설정됩니다. 두 확인 과정 모두 `open-sse/handlers/ocr.ts`의
 (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`)에서 수행되며,
 `src/app/api/v1/ocr/route.ts`가 `handleOcr`로 디스패치하기 전에 이를 사용합니다.
 
@@ -677,77 +714,134 @@ curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
 
 ## 호환성 엔드포인트
 
-| 메서드 | 경로                                      | 형식                                     |
-| ------ | ----------------------------------------- | ---------------------------------------- |
-| POST   | `/v1/chat/completions`                    | OpenAI                                   |
-| POST   | `/v1/messages`                            | Anthropic                                |
-| POST   | `/v1/responses`                           | OpenAI Responses                         |
-| POST   | `/v1/embeddings`                          | OpenAI                                   |
-| POST   | `/v1/images/generations`                  | OpenAI Images                            |
-| POST   | `/v1/images/edits`                        | OpenAI Images (편집/인페인팅)            |
-| POST   | `/v1/videos/generations`                  | OpenAI 스타일 동영상 생성                |
-| POST   | `/v1/music/generations`                   | OpenAI 스타일 음악 생성                  |
-| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                       |
-| POST   | `/v1/audio/speech`                        | OpenAI TTS (오디오 본문 반환)            |
-| POST   | `/v1/rerank`                              | Cohere/Voyage 스타일 재순위 지정         |
-| POST   | `/v1/classify`                            | Jina 분류 (`api.jina.ai`)                |
-| POST   | `/v1/segment`                             | Jina 세그먼트 분할기 (`segment.jina.ai`) |
-| POST   | `/v1/moderations`                         | OpenAI Moderations                       |
-| GET    | `/v1/models`                              | OpenAI                                   |
-| POST   | `/v1/models/query`                        | 필터링된 모델 후보 목록                  |
-| POST   | `/v1/messages/count_tokens`               | Anthropic                                |
-| GET    | `/v1beta/models`                          | Gemini                                   |
-| POST   | `/v1beta/models/{...path}`                | Gemini generateContent                   |
-| POST   | `/v1/api/chat`                            | Ollama                                   |
-| GET    | `/api/v1/vscode/{token}/`                 | OpenAI 카탈로그 별칭                     |
-| GET    | `/api/v1/vscode/{token}/models`           | OpenAI 모델 별칭                         |
-| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI 토큰화 별칭                       |
-| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses 토큰화 별칭             |
-| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama 토큰화 별칭                       |
-| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama 태그 토큰화 별칭                  |
+| 메서드 | 경로                                      | 형식                              |
+| ------ | ----------------------------------------- | --------------------------------- |
+| POST   | `/v1/chat/completions`                    | OpenAI                            |
+| POST   | `/v1/messages`                            | Anthropic                         |
+| POST   | `/v1/responses`                           | OpenAI Responses                  |
+| POST   | `/v1/embeddings`                          | OpenAI                            |
+| POST   | `/v1/images/generations`                  | OpenAI Images                     |
+| POST   | `/v1/images/edits`                        | OpenAI Images (편집/인페인팅)     |
+| POST   | `/v1/videos/generations`                  | OpenAI 스타일 동영상 생성         |
+| POST   | `/v1/music/generations`                   | OpenAI 스타일 음악 생성           |
+| POST   | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                |
+| POST   | `/v1/audio/speech`                        | OpenAI TTS (오디오 본문 반환)     |
+| POST   | `/v1/rerank`                              | Cohere/Voyage 스타일 재순위화     |
+| POST   | `/v1/classify`                            | Jina 분류 (`api.jina.ai`)         |
+| POST   | `/v1/segment`                             | Jina 세그멘터 (`segment.jina.ai`) |
+| POST   | `/v1/moderations`                         | OpenAI Moderations                |
+| POST   | `/v1/systemone`                           | System One 타입 지정 결정         |
+| POST   | `/v1/decisions`                           | OpenAI Decisions (네이티브)       |
+| GET    | `/v1/systemone/models`                    | 결정 모델 카탈로그                |
+| GET    | `/v1/models`                              | OpenAI                            |
+| POST   | `/v1/models/query`                        | 필터링된 모델 후보 목록           |
+| POST   | `/v1/messages/count_tokens`               | Anthropic                         |
+| GET    | `/v1beta/models`                          | Gemini                            |
+| POST   | `/v1beta/models/{...path}`                | Gemini generateContent            |
+| POST   | `/v1/api/chat`                            | Ollama                            |
+| GET    | `/api/v1/vscode/{token}/`                 | OpenAI 카탈로그 별칭              |
+| GET    | `/api/v1/vscode/{token}/models`           | OpenAI 모델 별칭                  |
+| POST   | `/api/v1/vscode/{token}/chat/completions` | OpenAI 토큰화 별칭                |
+| POST   | `/api/v1/vscode/{token}/responses`        | OpenAI Responses 토큰화 별칭      |
+| POST   | `/api/v1/vscode/{token}/api/chat`         | Ollama 토큰화 별칭                |
+| GET    | `/api/v1/vscode/{token}/api/tags`         | Ollama 태그 토큰화 별칭           |
 
-모든 POST 경로는 동일한 형식을 따릅니다: `Bearer your-api-key` + Zod로 검증된 JSON 본문 (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` 등, `src/shared/validation/schemas.ts` 참조). 스키마 검증에 실패하면 4xx가 반환됩니다.
+모든 POST 경로는 동일한 형식을 따릅니다: `Bearer your-api-key` + Zod로 검증된 JSON 본문 (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` 등은 `src/shared/validation/schemas.ts` 참조). 스키마 검증에 실패하면 4xx가 반환됩니다.
 
-`Authorization: Bearer ...`를 첨부할 수 없는 클라이언트의 경우, OmniRoute는 쿼리 문자열 호환 방식 (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) 또는 아래에 문서화된 전용 `/api/v1/vscode/{token}/...` 엔드포인트를 통해서도 URL에서 API 키를 허용합니다.
+`Authorization: Bearer ...`를 첨부할 수 없는 클라이언트의 경우, OmniRoute는 URL을 통한 API 키도 허용합니다. 방법은 쿼리 문자열 호환 방식(`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) 또는 아래에 문서화된 전용 `/api/v1/vscode/{token}/...` 엔드포인트를 사용하는 것입니다.
 
 ```bash
-# 재순위 지정 (클라우드 레지스트리 제공자 또는 "<prefix>/<model>" 형식의 OpenAI 호환 제공자 노드)
+# 재순위화(클라우드 레지스트리 제공자 또는 "<prefix>/<model>" 형식의 OpenAI 호환 제공자 노드)
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina 분류 (Foundation API 자격 증명)
+# Jina 분류(Foundation API 자격 증명)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina 세그먼트 분할기
+# Jina 세그멘터
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina 검색 (s.jina.ai; 제공자 별칭: jina-search, jina-ai, jina)
+# Jina 검색(s.jina.ai; 제공자 별칭: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
 # 조정
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (또는 요청한 형식) 본문 반환
+# TTS — audio/mpeg(또는 요청한 형식)의 본문 반환
 POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS에는 언어와 음성이 필요합니다: `language`의 기본값은 "en"이며, 음성이 없거나
+# Soniox TTS에는 언어와 음성이 필요합니다: `language`의 기본값은 "en"입니다. 음성이 없거나
 # OpenAI 기본 음성 이름(alloy, nova, …)인 경우 "Adrian"이 됩니다.
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# 이미지 편집 (multipart)
+# 이미지 편집(multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# 동영상 / 음악 생성 (제공자 접두사가 포함된 모델 ID)
+# 동영상/음악 생성(제공자 접두사가 포함된 모델 ID)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **Provider 노드 재순위 지정:** `POST /v1/rerank`는 `<node-prefix>/<model>`로 지정된 OpenAI 호환 provider 노드(oMLX, vLLM, Infinity, 게이트웨이 뒤의 TEI 등)로도 라우팅됩니다. 루프백 노드(`localhost`, `127.0.0.1`, `172.16.0.0/12`)는 항상 사용 가능하며, 운영자가 `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`에 나열한 호스트 이름(예: `http://reranker:8080/v1`과 같은 Docker/Compose 서비스 이름)도 사용 가능합니다. 이러한 노드는 직접 호출되며 `HTTP(S)_PROXY` 또는 연결에 고정된 프록시를 절대 거치지 않습니다. 다른 호스트(예: LAN 장치 또는 Tailscale 피어)의 노드는 운영자가 `RERANK_REMOTE_PROVIDER_NODES` 기능 플래그를 활성화하고 해당 노드의 기본 URL이 provider 아웃바운드 URL 정책(`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`)을 통과하는 경우에만 사용할 수 있습니다. 메모리 엔진의 재순위 지정 단계는 루프백을 통해 이 경로를 호출하므로, Memory 설정의 `rerankProviderModel`에도 동일한 규칙이 적용됩니다.
+> **Rerank 프로바이더 노드:** `POST /v1/rerank`는 `<node-prefix>/<model>`로 지정된 OpenAI 호환 프로바이더 노드
+> (oMLX, vLLM, Infinity, 게이트웨이 뒤의 TEI, …)에도 라우팅됩니다. 루프백
+> 노드(`localhost`, `127.0.0.1`, `172.16.0.0/12`)는 항상 적합한 대상으로 간주되며, 운영자가
+> `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`에 나열한 호스트 이름(예: `http://reranker:8080/v1`과 같은
+> Docker/Compose 서비스 이름)도 마찬가지입니다. 이러한 노드는 직접 호출되며, `HTTP(S)_PROXY`나
+> 연결에 고정된 프록시를 절대 거치지 않습니다. 그 밖의 호스트에 있는 노드 — LAN 박스 또는
+> Tailscale 피어 — 는 운영자가
+> `RERANK_REMOTE_PROVIDER_NODES` 기능 플래그를 활성화하고 해당 노드의 기본 URL이 프로바이더
+> 아웃바운드 URL 정책(`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`)을
+> 통과하는 경우에만 적합한 대상으로 간주됩니다. 메모리 엔진의 rerank 단계는
+> 루프백을 통해 이 경로를 호출하므로, Memory 설정의 `rerankProviderModel`에도 동일한 규칙이 적용됩니다.
 >
-> **로컬 서버 형식:** 노드는 `<base>/v1/rerank`에서 호출되며, 404가 반환되면 `<base>/rerank`(Infinity, TEI)에서 호출됩니다. 업스트림 본문에는 Cohere/OpenAI 표기(`documents`, `return_documents`)와 TEI 표기(`texts`, `return_text`)가 모두 포함됩니다. 또한 업스트림 응답은 Cohere 엔벌로프로 정규화됩니다. TEI의 단순 `[{index, score, text}]`, 얇은 게이트웨이의 `{results: [{index, score}]}`, Voyage 형식의 `{data: [...]}`는 모두 클라이언트에 `{results: [{index, relevance_score, document?}]}` 형식으로 반환되며, 점수순으로 정렬되고 `top_n`으로 제한됩니다.
+> **로컬 서버 형태:** 노드는 `<base>/v1/rerank`에서 호출되며, 404가 반환되면 `<base>/rerank`에서
+> 호출됩니다(Infinity, TEI). 업스트림 본문에는 Cohere/OpenAI 표기(`documents`,
+> `return_documents`)와 TEI 표기(`texts`, `return_text`)가 모두 포함되며, 업스트림 응답은
+> Cohere 봉투 형식으로 정규화됩니다. TEI의 원시 `[{index, score, text}]`, 씬 게이트웨이의
+> `{results: [{index, score}]}`, Voyage 스타일의 `{data: [...]}`는 모두 클라이언트에
+> `{results: [{index, relevance_score, document?}]}`로 반환되며, 점수순으로 정렬되고 `top_n` 개수로 제한됩니다.
 
-> **Provider 노드 검색:** OpenAI 호환 provider 노드의 모델은 노드 접두사 아래의 `GET /v1/models`에 표시됩니다. 엔드포인트 메타데이터가 없는 행(일반적인 로컬 `/v1/models` 목록의 경우)은 노드의 `apiType`을 상속합니다. 따라서 `embeddings` 노드의 모델은 기본적으로 chat으로 처리되지 않고 `type: "embedding"`으로, `rerank` 노드의 모델은 `type: "rerank"`으로 처리됩니다. 동기화되었거나 수동으로 추가된 행에 `supportedEndpoints`가 명시되어 있으면 해당 값이 계속 우선합니다.
+> **프로바이더 노드 검색:** OpenAI 호환 프로바이더 노드의 모델은 노드 접두사 아래의 `GET /v1/models`에
+> 표시됩니다. 엔드포인트 메타데이터가 없는 행(일반적인 로컬 `/v1/models` 목록의 경우)은 노드의
+> `apiType`을 상속하므로, `embeddings` 노드의 모델은 `type: "embedding"`이 되고
+> `rerank` 노드의 모델은 기본값인 chat 대신 `type: "rerank"`가 됩니다. 동기화되었거나 수동으로
+> 추가된 행에 명시적인 `supportedEndpoints`가 있으면 여전히 해당 값이 우선합니다.
 
-### 전용 Provider 경로
+### 타입이 지정된 결정
+
+결정 모델은 텍스트를 생성하는 대신 보정된 확률로 타입이 지정된 질문에 답합니다.
+이들은 chat 모델이 아니며, 두 와이어 형식은 서로 변환되지 않습니다.
+
+- `POST /v1/systemone` — System One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev,
+  OpenRouter decisions, Cloudflare Workers AI, 로컬 Ollama).
+- `POST /v1/decisions` — `openai` 연결에서 제공되는 네이티브 OpenAI Decisions `{ model, input, questions: [...] }`.
+  모델은 `openai/gpt-6-luna`입니다(베어 `gpt-6-luna`도 작동함).
+  답변은 질문 순서대로 변경 없이 반환됩니다.
+- `GET /v1/systemone/models` — 두 종류를 모두 포함하는 하나의 카탈로그이며, 각 행에는 해당 행의 `api_format`
+  (`systemone` 또는 `decisions`)가 표시됩니다. `limit` / `after`는 최종 목록을 페이지로 나눕니다.
+  `X-OmniRoute-Catalog-Status` 헤더에는 `complete`, `partial` 또는 `unavailable`(503)이 표시됩니다.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions`에서는 자격 증명을 읽기 전에 API 키의 모델 허용 목록, `decisions` 엔드포인트 범주,
+예산 및 연결 범위를 확인합니다. 자격 증명은 키의 범위 내에 저장된 `openai` 연결입니다(환경 키는 절대 사용하지 않음).
+연결 기본 URL은 자격 증명, 쿼리 또는 프래그먼트가 없고 이 OmniRoute를 가리키지 않는 `http(s)` URL인 경우에만
+사용됩니다. 호출은 `decision` 자동 라우터([AUTO-COMBO](../routing/AUTO-COMBO.md))와 동일하게 보호된
+전송 경로를 통해 나갑니다. 즉, 프로바이더 아웃바운드 가드, 재시도 없음, 리디렉션 없음, 5초 시간 제한 및
+64KB 응답 제한이 적용됩니다(더 큰 응답은 502). 요청 본문은 4MiB로 제한됩니다. 각 호출은 새로운
+`Idempotency-Key`를 전송합니다. 오류에는 업스트림 상태만 포함되며, 업스트림 본문, URL, 키 또는 프롬프트는
+절대 포함되지 않습니다.
+
+### 전용 프로바이더 경로
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -755,7 +849,7 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-Provider 접두사가 없으면 자동으로 추가됩니다. 일치하지 않는 모델은 `400`을 반환합니다.
+프로바이더 접두사는 없는 경우 자동으로 추가됩니다. 모델이 일치하지 않으면 `400`이 반환됩니다.
 
 ---
 
@@ -1244,38 +1338,52 @@ https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-cred
 
 ## 대시보드 및 관리
 
-관리 경로(공용 auth/login 제외한 `/api/*` )는 다음과 같습니다.** ~ 아니다** 일반 추론 API 키로 승인됩니다. 자격 증명 계열, 범위 및 컬 예: [관리 인증](../guides/MANAGEMENT-AUTH.md)
+관리 라우트(` /api/*` 단, 공개 인증/로그인 제외)는 **일반 추론 API 키로 인증되지 않습니다**. 자격 증명 제품군, 스코프 및 curl 예시는 다음을 참조하세요:
+[관리 인증](../guides/MANAGEMENT-AUTH.md).
 
-### 입증
+### 인증
 
-| 엔드포인트                    | 방법     | 설명                                                                                                                                                                                                                                                                            |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth/login`             | POST     | 로그인                                                                                                                                                                                                                                                                          |
-| `/api/auth/logout`            | POST     | 로그아웃                                                                                                                                                                                                                                                                        |
-| `/api/settings/require-login` | GET/POST | 로그인 상태(GET, 공개). POST 비밀번호를 설정하고 로그인을 전환합니다. 비밀번호가 존재하는 경우 운영자만 가능합니다(대시보드 세션, 로컬 CLI 또는 로그인이 비활성화됨 — API 키 및 `oma_` 토큰이 `403` 얻음). 대시보드 세션은 비밀번호를 대체하기 위해 `currentPassword` 보냅니다. |
+| Endpoint                      | Method   | Description                                                                                                                                                                                                                                                                             |
+| ----------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | 로그인                                                                                                                                                                                                                                                                                  |
+| `/api/auth/logout`            | POST     | 로그아웃                                                                                                                                                                                                                                                                                |
+| `/api/settings/require-login` | GET/POST | 로그인 상태(GET, 공개). POST는 비밀번호를 설정하거나 로그인을 전환합니다. 비밀번호가 존재하면 운영자만 사용할 수 있습니다(대시보드 세션, 로컬 CLI 또는 로그인 비활성화 상태 — API 키와 `oma_` 토큰은 `403`을 받음). 대시보드 세션은 비밀번호를 변경할 때 `currentPassword`를 전송합니다 |
 
-### 공급자 관리
+### 프로바이더 관리
 
-| 엔드포인트                              | 방법                      | 설명                                                                                                                        |
-| --------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST                  | 공급자 나열/생성                                                                                                            |
-| `/api/providers/[id]`                   | GET/PUT/DELETE            | 공급자 관리                                                                                                                 |
-| `/api/providers/[id]/test`              | POST                      | 테스트 공급자 연결                                                                                                          |
-| `/api/providers/[id]/models`            | GET                       | 공급자 모델 나열                                                                                                            |
-| `/api/providers/validate`               | POST                      | 공급자 구성 확인                                                                                                            |
-| `/api/providers/bulk`                   | POST                      | ONE 공급자를 위한 API 키 대량 추가                                                                                          |
-| `/api/providers/import`                 | POST                      | 구문 분석된 CSV/JSON 파일(#6836)에서 이종 공급자 LIST 가져옵니다. 행별 부분 실패 결과                                       |
-| `/api/provider-nodes*`                  | 다양한                    | 공급자 노드 관리                                                                                                            |
-| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | 사용자 정의 모델 및 모델별 재정의(추가, 업데이트, hide/show, 삭제)                                                          |
-| `/api/provider-models/validate-and-add` | POST                      | 관리 인증, 옵트인 엄격한 연결 검증 및 원자적 사용자 정의 모델 등록 [모델 검증을](../guides/MODEL-VALIDATION.md) 참조하세요. |
+| Endpoint                                | Method                    | Description                                                                                                                         |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | 프로바이더 나열 / 생성                                                                                                              |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | 프로바이더 관리                                                                                                                     |
+| `/api/providers/[id]/test`              | POST                      | 프로바이더 연결 테스트                                                                                                              |
+| `/api/providers/[id]/models`            | GET                       | 프로바이더 모델 나열                                                                                                                |
+| `/api/providers/validate`               | POST                      | 프로바이더 구성 검증                                                                                                                |
+| `/api/providers/bulk`                   | POST                      | 하나의 프로바이더에 대한 API 키 일괄 추가                                                                                           |
+| `/api/providers/import`                 | POST                      | 구문 분석된 CSV/JSON 파일에서 서로 다른 프로바이더의 LIST 가져오기(#6836); 행별 부분 실패 결과                                      |
+| `/api/provider-nodes*`                  | Various                   | 프로바이더 노드 관리                                                                                                                |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | 사용자 지정 모델 및 모델별 재정의(추가, 업데이트, 숨기기/표시, 삭제)                                                                |
+| `/api/provider-models/validate-and-add` | POST                      | 관리 인증이 적용되는 옵트인 엄격 연결 검증 및 원자적 사용자 지정 모델 등록. [모델 검증](../guides/MODEL-VALIDATION.md)을 참조하세요 |
 
-synced/imported 모델의 경우 `PUT /api/provider-models` `provider`, `modelId` 및 `maxOutputTokenOverride` 허용합니다. 양의 정수는 수동 출력 토큰 한도를 설정하고 `null` 이를 지워 기본값을 복원합니다. `GET /api/provider-models?provider=<provider>` 사용자 정의 모델 행이 없는 모델을 포함하여 `modelOutputOverrides` 에서 이러한 값을 반환합니다. 재정의는 런타임 `max_output_tokens` 기능을 사용하고 모델 재동기화 후에도 유지됩니다. OpenAI 호환 공급자 페이지는 동일한 edit/clear 컨트롤을 제공하고 명시적인 비전 지원이 포함된 모델을 표시합니다.
+Google AI Studio(`gemini`)의 경우, 수동 사용자 지정 모델 이름은 활성 검색 카탈로그에서 이미 해당 모델을 알리는 경우에만
+`GET /v1/models`의 일치하는 모델에 대한 표시 레이블을 변경합니다.
+레이블을 추가해도 누락된 모델이 게시되거나 사용 가능한 엔드포인트 또는 토큰 제한이 변경되지는 않습니다.
 
-호환되는 공급자 노드에서 쓰기 경로(`POST`, `PUT`, `PATCH`, `DELETE` 및 `/api/provider-models/validate-and-add`)는 모델 ID를 기본 업스트림 ID로 저장합니다. 접두사가 붙은 목록에서 붙여넣은 ID에는 축소된 노드 자체 접두사의 선행 스택이 있으며 응답은 저장된 ID를 반영합니다. 정식 공급자의 슬래시 ID(예: `nvidia/nemotron-…`)는 그대로 저장됩니다. `/v1/models` 누적된 `<prefix>/<prefix>/<model>` ID를 결코 방출하지 않습니다.
+동기화되거나 가져온 모델의 경우 `PUT /api/provider-models`는 `provider`, `modelId` 및
+`maxOutputTokenOverride`를 허용합니다. 양의 정수는 수동 출력 토큰 상한을 설정하고 `null`은 이를
+삭제하여 기본값을 복원합니다. `GET /api/provider-models?provider=<provider>`는 사용자 지정 모델 행이 없는 모델을
+포함하여 이러한 값을 `modelOutputOverrides`에 반환합니다. 재정의는 런타임 `max_output_tokens` 기능을 사용하며
+모델을 다시 동기화한 후에도 유지됩니다. OpenAI 호환 프로바이더 페이지에서도 동일한 편집/삭제 컨트롤을 제공하며,
+명시적인 비전 지원이 있는 모델을 표시합니다.
 
-사용자 정의 채팅 완료 노드는 명시적 추론 거부를 업스트림 백엔드에 적용합니다. 성공적인 연결 테스트는 `/models` 항목이 인식된 `owned_by` 값( `vllm`, `sglang` 또는 `llamacpp` 을 증명하는 각 정확한 모델 ID 에 대한 채팅 템플릿 컨트롤을 자동으로 선택합니다. 투명한 OpenAI 호환 래퍼는 중첩된 `openai` 객체 내부에 원래 모델 항목을 보존할 수 있습니다. 감지는 이러한 봉투를 최대 3개까지 따릅니다. 소유권이 누락되었거나 알 수 없거나 충돌하는 모델은 일반적인 OpenAI 동작을 유지합니다. 감지는 기존 카탈로그 요청을 재사용하고, 완료 토큰을 생성하지 않으며, 연결 끝점이 변경되면 무효화됩니다.
+호환되는 프로바이더 노드에서는 쓰기 경로(`POST`, `PUT`, `PATCH`, `DELETE` 및
+`/api/provider-models/validate-and-add`)가 모델 ID를 업스트림의 순수 ID로 저장합니다. 접두사가 붙은 목록에서
+붙여 넣은 ID의 경우 노드 자체 접두사의 선행 반복이 하나로 축약되며, 응답에는 저장된 ID가 그대로 반환됩니다.
+표준 프로바이더의 슬래시가 포함된 ID(예: `nvidia/nemotron-…`)는 있는 그대로 저장됩니다.
+`/v1/models`는 중복된 `<prefix>/<prefix>/<model>` ID를 절대 출력하지 않습니다.
 
-해당 메타데이터를 노출하지 않는 백엔드의 동작을 고정하려면 기존 부분 공급자 업데이트 API 사용하세요.
+사용자 지정 Chat Completions 노드는 명시적인 추론 비활성화를 업스트림 백엔드에 맞게 조정합니다. 성공적인 연결 테스트에서는 `/models` 항목이 인식된 `owned_by` 값을 증명하는 각 정확한 모델 ID에 대해 채팅 템플릿 제어를 자동으로 선택합니다. 인식되는 값은 `vllm`, `sglang`, `llamacpp`입니다. 투명한 OpenAI 호환 래퍼는 중첩된 `openai` 객체 내부에 원래 모델 항목을 보존할 수 있으며, 감지는 이러한 봉투를 최대 3개까지 따라갑니다. 소유 정보가 없거나, 알 수 없거나, 충돌하는 모델은 일반 OpenAI 동작을 유지합니다. 감지는 기존 카탈로그 요청을 재사용하고 완료 토큰을 생성하지 않으며, 연결 엔드포인트가 변경되면 무효화됩니다.
+
+이 메타데이터를 노출하지 않는 백엔드에 동작을 고정하려면 기존 부분 제공자 업데이트 API를 사용합니다.
 
 ```json
 {
@@ -1285,91 +1393,91 @@ synced/imported 모델의 경우 `PUT /api/provider-models` `provider`, `modelId
 }
 ```
 
-해당 본문을 `PUT /api/providers/<connection-id>` 로 보내세요. 해당 연결에서 `none` 의 명시적인 추론 노력은 `chat_template_kwargs.thinking=false` 및 `chat_template_kwargs.enable_thinking=false` 로 전송됩니다. 명시적 기본 템플릿 값은 서버측 추론 규칙이 강제로 노력하지 않는 한 신뢰할 수 있는 상태로 유지됩니다. 이 설정은 사용자 정의 OpenAI 호환 연결이 채팅 완료 본문을 전달하는 경우에만 적용됩니다. 응답 요청과 일반 공급자는 기본 요청 형태를 유지합니다. 일반 OpenAI `reasoning_effort` 통과를 강제하려면 `reasoningControl` `openai` 로 설정하고, 자동 감지를 사용하려면 it/set 를 `null` 로 생략하세요.
+해당 본문을 `PUT /api/providers/<connection-id>`와 함께 전송합니다. 이 연결에서는 명시적인 추론 수준 `none`이 `chat_template_kwargs.thinking=false` 및 `chat_template_kwargs.enable_thinking=false`로 전송됩니다. 명시적인 네이티브 템플릿 값은 서버 측 추론 규칙이 추론 수준을 강제하지 않는 한 계속 우선합니다. 이 설정은 사용자 지정 OpenAI 호환 연결이 Chat Completions 본문을 디스패치하는 경우에만 적용됩니다. Responses 요청과 일반 제공자는 네이티브 요청 형식을 유지합니다. 일반적인 OpenAI `reasoning_effort` 전달을 강제하려면 `reasoningControl`을 `openai`로 설정하고, 자동 감지를 사용하려면 생략하거나 `null`로 설정합니다.
 
-Claude 코드 자동 모드 분류자는 명시적 추론 제어가 포함되지 않은 경우 기본 기본 사고를 비활성화하도록 요청합니다. 감지에서는 모델 이름이나 완료 제한이 아닌 클로드 형식 요청의 분류기 시스템 마커를 사용합니다. 명시적 본문 제어, 지원되는 effort/thinking 헤더, 라우팅 규칙 및 해결된 모델 노력은 기존 우선순위를 유지합니다. 두 분류자 단계 모두 프롬프트, 완료 제한, 중지 시퀀스 및 실제 업스트림 권한 판정을 유지합니다. 두 번째 단계에서는 여전히 요청된 가시적 추론을 일반 텍스트로 생성할 수 있습니다.
+Claude Code 자동 모드 분류기 요청은 명시적인 추론 제어가 포함되지 않은 경우 기본적으로 네이티브 사고 기능이 비활성화됩니다. 감지는 모델 이름이나 완료 제한이 아니라 Claude 형식 요청의 분류기 시스템 마커를 사용합니다. 명시적인 본문 제어, 지원되는 effort/thinking 헤더, 라우팅 규칙 및 확인된 모델 effort는 기존 우선순위를 유지합니다. 두 분류기 단계 모두 프롬프트, 완료 제한, 중지 시퀀스 및 실제 업스트림 권한 판정을 유지합니다. 두 번째 단계는 요청한 표시용 추론을 일반 텍스트로 계속 생성할 수 있습니다.
 
 ### OAuth 흐름
 
-| 엔드포인트                       | 방법   | 설명           |
+| 엔드포인트                       | 메서드 | 설명           |
 | -------------------------------- | ------ | -------------- |
-| `/api/oauth/[provider]/[action]` | 다양한 | 공급자별 OAuth |
+| `/api/oauth/[provider]/[action]` | 다양함 | 제공자별 OAuth |
 
 ### 라우팅 및 구성
 
-| 엔드포인트            | 방법     | 설명                      |
-| --------------------- | -------- | ------------------------- |
-| `/api/models`         | GET/PUT  | 모델 목록/별명 업데이트   |
-| `/api/models/alias`   | GET/POST | 모델 별칭                 |
-| `/api/models/catalog` | GET      | 공급자 + 유형별 모든 모델 |
-| `/api/combos*`        | 다양한   | 콤보 관리                 |
-| `/api/keys*`          | 다양한   | API 키 관리               |
-| `/api/pricing`        | GET      | 모델 가격                 |
+| 엔드포인트            | 메서드   | 설명                       |
+| --------------------- | -------- | -------------------------- |
+| `/api/models`         | GET/PUT  | 모델 목록 / 별칭 업데이트  |
+| `/api/models/alias`   | GET/POST | 모델 별칭                  |
+| `/api/models/catalog` | GET      | 제공자 및 유형별 모든 모델 |
+| `/api/combos*`        | 다양함   | 콤보 관리                  |
+| `/api/keys*`          | 다양함   | API 키 관리                |
+| `/api/pricing`        | GET      | 모델 가격                  |
 
 #### 모델 제한 출처
 
-`GET /api/models?withLimits=1` (또한 `true`; `0`/`false` 또는 생략하면 기본 페이로드가 변경되지 않은 상태로 유지됨)는 모든 모델 행에 `contextWindow`, `maxInputTokens`, `maxOutputTokens` 및 `capsSource` 객체를 추가합니다. `capsSource` 각 제한을 제공하는 규칙의 이름을 지정하므로 놀라운 제한(예: 1M 모델의 128k)을 그 출처로 추적할 수 있습니다. 확인된 값은 라우팅에서 사용하는 값과 동일합니다. 플래그는 필드만 추가하고 값은 변경하지 않습니다. 다른 `withLimits` 값은 `400` 로 거부됩니다.
+`GET /api/models?withLimits=1` (`true`도 가능하며, `0`/`false` 또는 생략하면 기본 페이로드가 변경되지 않음)는 모든 모델 행에 `contextWindow`, `maxInputTokens`, `maxOutputTokens` 및 `capsSource` 객체를 추가합니다. `capsSource`는 각 제한을 제공한 규칙을 나타내므로, 예상치 못한 제한(예: 1M 모델에서 128k)을 그 출처까지 추적할 수 있습니다. 확인된 값은 라우팅에서 사용하는 값과 동일하며, 이 플래그는 필드만 추가하고 값을 변경하지 않습니다. 그 외의 `withLimits` 값은 `400`으로 거부됩니다.
 
-| `capsSource` 값                              | 기원                                                          |
-| -------------------------------------------- | ------------------------------------------------------------- |
-| `override:context`                           | 지속적인 컨텍스트 창 재정의(`model_context_overrides`)        |
-| `override:max_input` / `override:max_output` | 지속적인 `max_input_tokens` / `max_output_tokens` 기능 재정의 |
-| `static-authoritative:<provider>/<model>`    | 정적 권한 컨텍스트 창 테이블                                  |
-| `synced:<provider>/<model>`                  | models.dev 동기화 기능 행                                     |
-| `registry:<provider>/<model>`                | 공급자 레지스트리 항목                                        |
-| `spec:<model>`                               | 정적 모델 사양                                                |
-| `effort-base:` 접두사                        | 노력 접미사 변형의 기본 모델에서 빌린 행                      |
-| `none`                                       | 어떤 소스도 한계를 선언하지 않습니다(값은 `null`).            |
+| `capsSource` 값                              | 출처                                                        |
+| -------------------------------------------- | ----------------------------------------------------------- |
+| `override:context`                           | 저장된 컨텍스트 윈도우 재정의(`model_context_overrides`)    |
+| `override:max_input` / `override:max_output` | 저장된 `max_input_tokens` / `max_output_tokens` 기능 재정의 |
+| `static-authoritative:<provider>/<model>`    | 정적 권위 컨텍스트 윈도우 테이블                            |
+| `synced:<provider>/<model>`                  | models.dev에서 동기화된 기능 행                             |
+| `registry:<provider>/<model>`                | 제공자 레지스트리 항목                                      |
+| `spec:<model>`                               | 정적 모델 사양                                              |
+| `effort-base:` 접두사                        | effort 접미사가 붙은 변형의 기본 모델에서 가져온 행         |
+| `none`                                       | 어떤 출처도 제한을 선언하지 않음(값은 `null`)               |
 
-구현: `src/lib/modelCapabilities.ts` 의 `getResolvedModelCapabilitiesWithLimitSources()` 및 `src/lib/modelCapabilityLimits.ts` 의 우선순위 체인.
+구현: `src/lib/modelCapabilities.ts`의 `getResolvedModelCapabilitiesWithLimitSources()` 및 `src/lib/modelCapabilityLimits.ts`의 우선순위 체인.
 
-### 사용 및 분석
+### 사용량 및 분석
 
-| 엔드포인트                       | 방법            | 설명                                                                                                                                                                                                                                                               |
-| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/usage/history`             | GET             | 이용내역                                                                                                                                                                                                                                                           |
-| `/api/usage/logs`                | GET             | 사용 로그                                                                                                                                                                                                                                                          |
-| `/api/usage/request-logs`        | GET             | 요청 수준 로그                                                                                                                                                                                                                                                     |
-| `/api/usage/[connectionId]`      | GET             | 연결당 사용량                                                                                                                                                                                                                                                      |
-| `/api/usage/token-limits`        | GET/POST/DELETE | API 키당 토큰 제한 예산                                                                                                                                                                                                                                            |
-| `/api/usage/model-latency-stats` | GET             | 롤링 per-provider/model 지연 시간 집계(avg/p50/p95/p99, 성공률) 필터: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                              |
-| `/api/usage/cache-health`        | GET             | `call_logs` — write/read 비율, p50/p90/p99 쓰기 크기 분포, 대량 쓰기 집중, 모델별 분할 및 `healthy`/`degraded`/`thrash`/`no-data` 결과에 대한 프롬프트 캐시 상태 요약. 쿼리 매개변수 `range` (`1h`\| `24h`\| `7d`\| `30d`, 기본값 `24h`) 및 선택적 `model` (#8827) |
+| Endpoint                         | Method          | Description                                                                                                                                                                                                                                                      |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | 사용량 기록                                                                                                                                                                                                                                                      |
+| `/api/usage/logs`                | GET             | 사용량 로그                                                                                                                                                                                                                                                      |
+| `/api/usage/request-logs`        | GET             | 요청 수준 로그                                                                                                                                                                                                                                                   |
+| `/api/usage/[connectionId]`      | GET             | 연결별 사용량                                                                                                                                                                                                                                                    |
+| `/api/usage/token-limits`        | GET/POST/DELETE | API 키별 토큰 한도 예산                                                                                                                                                                                                                                          |
+| `/api/usage/model-latency-stats` | GET             | 제공업체/모델별 지연 시간의 이동 집계(평균/p50/p95/p99, 성공률); 필터: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                           |
+| `/api/usage/cache-health`        | GET             | `call_logs`에 대한 프롬프트 캐시 상태 요약 — 쓰기/읽기 비율, p50/p90/p99 쓰기 크기 분포, 대량 쓰기 집중도, 모델별 분할 및 `healthy`/`degraded`/`thrash`/`no-data` 판정; 쿼리 매개변수 `range` (`1h`\|`24h`\|`7d`\|`30d`, 기본값 `24h`) 및 선택적 `model` (#8827) |
 
 ### API 키 권한
 
-`PATCH /api/keys/{id}` 기존 키의 권한을 업데이트합니다. 모든 `/api/keys*` 경로와 마찬가지로 추론 키가 아닌 관리 인증( [관리 인증](../guides/MANAGEMENT-AUTH.md) 참조)이 필요합니다. 변경하려는 필드만 보냅니다. 그 중 아무것도 없는 요청은 `No valid fields to update` 로 거부됩니다. 허용되는 필드는 `src/shared/validation/schemas/keys.ts` 의 `updateKeyPermissionsSchema` 에 의해 정의됩니다.
+`PATCH /api/keys/{id}`는 기존 키의 권한을 업데이트합니다. 모든 `/api/keys*` 경로와 마찬가지로 추론 키가 아닌 관리 권한 부여가 필요합니다([관리 인증](../guides/MANAGEMENT-AUTH.md) 참조). 변경하려는 필드만 전송하세요. 해당 필드가 하나도 없는 요청은 `No valid fields to update` 오류와 함께 거부됩니다. 허용되는 필드는 `src/shared/validation/schemas/keys.ts`의 `updateKeyPermissionsSchema`에 정의되어 있습니다.
 
-| 필드                                        | 유형                                                      | 메모                                                                                                                                                                                                                            |
-| ------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                                      | 문자열, 1-200자                                           |                                                                                                                                                                                                                                 |
-| `isActive`                                  | 부울                                                      |                                                                                                                                                                                                                                 |
-| `isBanned`                                  | 부울                                                      |                                                                                                                                                                                                                                 |
-| `expiresAt`                                 | ISO 8601 날짜/시간 또는 `null`                            | `null` 만료일을 지웁니다                                                                                                                                                                                                        |
-| `modelAccessMode`                           | `all` \| `restricted`                                     | 모드가 `all` 인 경우 `allowedModels` 비어 있어야 합니다.                                                                                                                                                                        |
-| `allowedModels`, `blockedModels`            | 문자열 배열(최대 1000개)                                  |                                                                                                                                                                                                                                 |
-| `allowedCombos`                             | 문자열 배열, 최대 500개                                   | 키를 조합하여 호출할 수 있는 게이트; 직접 모델은 `modelAccessMode` / `allowedModels` 에 의해 관리됩니다.                                                                                                                        |
-| `connectionAccessMode`                      | `all` \| `restricted`                                     | `allowedConnections` `restricted` 인 경우 비어 있지 않아야 하고 `all` 인 경우 비어 있어야 합니다.                                                                                                                               |
-| `allowedConnections`                        | UUIDs 배열, 최대 100개                                    |                                                                                                                                                                                                                                 |
-| `allowAutoCombos`                           | 부울                                                      | `false` 이 키가 있는 `auto/*` 모델에 대한 요청을 거부합니다. 설정하지 않은 키는 허용됩니다.                                                                                                                                     |
-| `catalogScope`                              | `all` \| `combos` \| `models`                             | 이 키에 대해 `GET /v1/models` 나열하는 것(콤보만, 모델만 또는 둘 다) 키가 호출할 수 있는 내용은 변경되지 않습니다.                                                                                                              |
-| `forcedModel`                               | 최대 300자 문자열 또는 `null`                             | `X-Route-Model` 및 `body.model` 통해 채팅 요청을 이 model/combo 로 라우팅합니다. 키 제한은 여전히 적용됩니다.                                                                                                                   |
-| `noLog`, `autoResolve`                      | 부울                                                      |                                                                                                                                                                                                                                 |
-| `throttleDelayMs`                           | 정수, 0-300000                                            |                                                                                                                                                                                                                                 |
-| `maxSessions`                               | 정수, 0-10000                                             |                                                                                                                                                                                                                                 |
-| `rateLimits`                                | `{ limit, window }` (양의 정수, 최대 50) 또는 `null` 배열 | `null` 한계를 뛰어넘는다                                                                                                                                                                                                        |
-| `accessSchedule`                            | 일정 개체 또는 `null`                                     | `null` 일정을 지웠어                                                                                                                                                                                                            |
-| `scopes`                                    | 문자열 배열, 최대 32개                                    |                                                                                                                                                                                                                                 |
-| `allowedEndpoints`                          | 문자열 배열, 최대 20개                                    |                                                                                                                                                                                                                                 |
-| `streamDefaultMode`                         | `legacy` \| `json`                                        |                                                                                                                                                                                                                                 |
-| `cacheDefaultMode`                          | `legacy` \| `bypass`                                      | [키별 캐시 우회를](#per-key-cache-bypass) 참조하세요.                                                                                                                                                                           |
-| `compressionEnabled`                        | 부울                                                      |                                                                                                                                                                                                                                 |
-| `codexServiceMode`                          | Codex 서비스 모드 중 하나                                 |                                                                                                                                                                                                                                 |
-| `disableNonPublicModels`                    | 부울                                                      |                                                                                                                                                                                                                                 |
-| `allowUsageCommand`                         | 부울                                                      |                                                                                                                                                                                                                                 |
-| `usageLimitEnabled`                         | 부울                                                      |                                                                                                                                                                                                                                 |
-| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 숫자 >= 0 또는 `null`                                     |                                                                                                                                                                                                                                 |
-| `fiveHourUsageLimitUsd`                     | 숫자 >= 0 또는 `null`                                     | 5시간 롤링 USD 예산은 일일 및 주간 한도(`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`)처럼 적용됩니다. `retry-after` 는 창에서 가장 오래된 지출이 만료되는 경우이며, 한도를 훨씬 초과하는 키는 여전히 차단될 수 있습니다. |
-| `chaosModeEnabled`                          | 부울                                                      |                                                                                                                                                                                                                                 |
+| Field                                       | Type                                                         | Notes                                                                                                                                                                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | 문자열, 1~200자                                              |                                                                                                                                                                                                                                                                           |
+| `isActive`                                  | 부울                                                         |                                                                                                                                                                                                                                                                           |
+| `isBanned`                                  | 부울                                                         |                                                                                                                                                                                                                                                                           |
+| `expiresAt`                                 | ISO 8601 날짜/시간 또는 `null`                               | `null`은 만료 시간을 삭제합니다                                                                                                                                                                                                                                           |
+| `modelAccessMode`                           | `all` \| `restricted`                                        | 모드가 `all`이면 `allowedModels`는 비어 있어야 합니다                                                                                                                                                                                                                     |
+| `allowedModels`, `blockedModels`            | 문자열 배열, 최대 1000개                                     |                                                                                                                                                                                                                                                                           |
+| `allowedCombos`                             | 문자열 배열, 최대 500개                                      | 키가 호출할 수 있는 콤보를 제한합니다. 직접 모델은 `modelAccessMode` / `allowedModels`에 의해 제어됩니다                                                                                                                                                                  |
+| `connectionAccessMode`                      | `all` \| `restricted`                                        | `restricted`인 경우 `allowedConnections`는 비어 있지 않아야 하며, `all`인 경우 비어 있어야 합니다                                                                                                                                                                         |
+| `allowedConnections`                        | UUID 배열, 최대 100개                                        |                                                                                                                                                                                                                                                                           |
+| `allowAutoCombos`                           | 부울                                                         | `false`이면 이 키를 사용한 `auto/*` 모델 요청을 거부합니다. 한 번도 설정하지 않은 키는 허용됩니다                                                                                                                                                                         |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                | 이 키에 대해 `GET /v1/models`가 나열하는 항목입니다(콤보만, 모델만 또는 둘 다). 키가 호출할 수 있는 항목은 변경하지 않습니다                                                                                                                                              |
+| `forcedModel`                               | 최대 300자의 문자열 또는 `null`                              | `X-Route-Model` 및 `body.model`보다 우선하여 채팅 요청을 이 모델/콤보로 라우팅합니다. 키의 제한은 계속 적용됩니다                                                                                                                                                         |
+| `noLog`, `autoResolve`                      | 부울                                                         |                                                                                                                                                                                                                                                                           |
+| `throttleDelayMs`                           | 정수, 0~300000                                               |                                                                                                                                                                                                                                                                           |
+| `maxSessions`                               | 정수, 0-10000                                                |                                                                                                                                                                                                                                                                           |
+| `rateLimits`                                | `{ limit, window }`의 배열(양의 정수, 최대 50개) 또는 `null` | `null`은 제한을 지웁니다                                                                                                                                                                                                                                                  |
+| `accessSchedule`                            | 스케줄 객체 또는 `null`                                      | `null`은 스케줄을 지웁니다                                                                                                                                                                                                                                                |
+| `scopes`                                    | 문자열 배열, 최대 32개                                       |                                                                                                                                                                                                                                                                           |
+| `allowedEndpoints`                          | 문자열 배열, 최대 20개                                       |                                                                                                                                                                                                                                                                           |
+| `streamDefaultMode`                         | `legacy` \| `json`                                           |                                                                                                                                                                                                                                                                           |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                         | [키별 캐시 우회](#per-key-cache-bypass) 참조                                                                                                                                                                                                                              |
+| `compressionEnabled`                        | 부울                                                         |                                                                                                                                                                                                                                                                           |
+| `codexServiceMode`                          | Codex 서비스 모드 중 하나                                    |                                                                                                                                                                                                                                                                           |
+| `disableNonPublicModels`                    | 부울                                                         |                                                                                                                                                                                                                                                                           |
+| `allowUsageCommand`                         | 부울                                                         |                                                                                                                                                                                                                                                                           |
+| `usageLimitEnabled`                         | 부울                                                         |                                                                                                                                                                                                                                                                           |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | 0 이상인 숫자 또는 `null`                                    |                                                                                                                                                                                                                                                                           |
+| `fiveHourUsageLimitUsd`                     | 0 이상인 숫자 또는 `null`                                    | 일일 및 주간 제한과 동일한 방식으로 적용되는 이동 5시간 USD 예산(`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`)입니다. `retry-after`는 윈도우에서 가장 오래된 사용 금액이 만료되는 시점이며, 이로 인해 제한을 훨씬 초과한 키가 계속 차단된 상태로 남을 수 있습니다. |
+| `chaosModeEnabled`                          | 부울                                                         |                                                                                                                                                                                                                                                                           |
 
 ```bash
 curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
@@ -1380,163 +1488,199 @@ curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
 
 ### 설정
 
-| 엔드포인트                            | 방법          | 설명                                                                                                                                                                                                                                                    |
-| ------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | 일반 설정. 보안 정책 키(`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`)에는 `currentPassword` 필요하고 운영자 자격 증명 — API 키와 `oma_` 토큰은 `403` 얻습니다. 모든 돌연변이에는 `admin` 액세스 토큰 범위가 필요합니다 |
-| `/api/settings/proxy`                 | GET/PUT       | 네트워크 프록시 구성                                                                                                                                                                                                                                    |
-| `/api/settings/proxy/test`            | POST          | 프록시 연결 테스트                                                                                                                                                                                                                                      |
-| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                  |
-| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** 요구** 다시 쓰기 모드(통과/자동 제거/사용자 정의/적응). 압축과 무관합니다. [THINKING_BUDGET.md 를](../guides/THINKING_BUDGET.md) 참조하세요.                                                                                       |
-| `/api/settings/system-prompt`         | GET/PUT       | 글로벌 시스템 프롬프트                                                                                                                                                                                                                                  |
-| `/api/settings/compression`           | GET/PUT       | 전역 압축 구성                                                                                                                                                                                                                                          |
-| `/api/settings/purge-request-history` | POST          | 요청 로그 행 및 로컬 통화 로그 아티팩트 지우기                                                                                                                                                                                                          |
+| Endpoint                              | Method        | Description                                                                                                                                                                                                                                                    |
+| ------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | 일반 설정. 보안 정책 키(`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`)에는 `currentPassword`와 운영자 자격 증명이 필요하며 — API 키와 `oma_` 토큰은 `403`을 반환하고, 모든 변경 작업에는 `admin` 액세스 토큰 범위가 필요합니다 |
+| `/api/settings/proxy`                 | GET/PUT       | 네트워크 프록시 구성                                                                                                                                                                                                                                           |
+| `/api/settings/proxy/test`            | POST          | 프록시 연결 테스트                                                                                                                                                                                                                                             |
+| `/api/settings/ip-filter`             | GET/PUT       | IP 허용 목록/차단 목록                                                                                                                                                                                                                                         |
+| `/api/settings/thinking-budget`       | GET/PUT       | 사고/추론 **요청** 재작성 모드(passthrough / auto-strip / custom / adaptive). 압축과는 독립적입니다. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md)를 참조하세요.                                                                                          |
+| `/api/settings/system-prompt`         | GET/PUT       | 전역 시스템 프롬프트                                                                                                                                                                                                                                           |
+| `/api/settings/compression`           | GET/PUT       | 전역 압축 구성                                                                                                                                                                                                                                                 |
+| `/api/settings/purge-request-history` | POST          | 요청 로그 행과 로컬 호출 로그 아티팩트 삭제                                                                                                                                                                                                                    |
 
 ### 컨텍스트 및 압축
 
-| 엔드포인트                             | 방법           | 설명                                                         |
-| -------------------------------------- | -------------- | ------------------------------------------------------------ |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked 압축 미리보기 |
-| `/api/compression/language-packs`      | GET            | 사용 가능한 Caveman 언어 팩 목록                             |
-| `/api/compression/rules`               | GET            | Caveman 규칙 메타데이터 나열                                 |
-| `/api/context/caveman/config`          | GET/PUT        | 원시인 관련 설정 별칭                                        |
-| `/api/context/rtk/config`              | GET/PUT        | 사용자 정의 필터 및 원시 출력 보존을 포함한 RTK 관련 설정    |
-| `/api/context/rtk/filters`             | GET            | RTK 필터 카탈로그 및 맞춤형 필터 진단                        |
-| `/api/context/rtk/test`                | POST           | 텍스트 페이로드에 대해 RTK preview/test 실행                 |
-| `/api/context/rtk/raw-output/[id]`     | GET            | 포인터 ID로 보관된 수정된 원시 출력 읽기                     |
-| `/api/context/combos`                  | GET/POST       | 압축 콤보 list/create                                        |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | 압축 콤보 detail/update/delete                               |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | 라우팅 콤보에 압축 콤보 할당                                 |
-| `/api/context/analytics`               | GET            | 압축 분석 별칭                                               |
+| Endpoint                               | Method         | Description                                                   |
+| -------------------------------------- | -------------- | ------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked 압축 미리 보기 |
+| `/api/compression/language-packs`      | GET            | 사용 가능한 Caveman 언어 팩 목록                              |
+| `/api/compression/rules`               | GET            | Caveman 규칙 메타데이터 목록                                  |
+| `/api/context/caveman/config`          | GET/PUT        | Caveman 전용 설정 별칭                                        |
+| `/api/context/rtk/config`              | GET/PUT        | 사용자 지정 필터와 원시 출력 보존을 포함한 RTK 전용 설정      |
+| `/api/context/rtk/filters`             | GET            | RTK 필터 카탈로그 및 사용자 지정 필터 진단                    |
+| `/api/context/rtk/test`                | POST           | 텍스트 페이로드에 대해 RTK 미리 보기/테스트 실행              |
+| `/api/context/rtk/raw-output/[id]`     | GET            | 포인터 ID로 보존된 삭제 처리 원시 출력 읽기                   |
+| `/api/context/combos`                  | GET/POST       | 압축 콤보 목록/생성                                           |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | 압축 콤보 세부 정보/업데이트/삭제                             |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | 압축 콤보를 라우팅 콤보에 할당                                |
+| `/api/context/analytics`               | GET            | 압축 분석 별칭                                                |
 
 ### 모니터링
 
-| 엔드포인트                           | 방법       | 설명                                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | 활성 세션 추적                                                                                                                                                                                                                                                                                                                                                                            |
-| `/api/rate-limits`                   | GET        | 계정당 요율 한도                                                                                                                                                                                                                                                                                                                                                                          |
-| `/api/monitoring/health`             | GET        | 상태 확인 + 공급자 요약(`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). 관리 뷰에는 `credentialHealth`: 프로브 캐시 스칼라, `failed>0` 일 때 `failedConnections` 및 `staleDbNonOkCount` ( 게이지가 아닌 SQLite 고정 `test_status`)가 포함됩니다. [MONITORING_GUIDE.md 를](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) 참조하세요. |
-| `/api/cache/stats`                   | GET/DELETE | 캐시 통계 / 지우기                                                                                                                                                                                                                                                                                                                                                                        |
-| `/api/modality-bridge/stats`         | GET        | 인 메모리 `attempts`, 성공/`bridged`, 실패, 캐시 적중, `totalLatencyMs`, `latencySamples`, 샘플 지정 `averageLatencyMs` 및 마지막 사용 시간(재시작 시 재설정, 관리 인증)                                                                                                                                                                                                                  |
-| `/api/modality-bridge/video/runtime` | GET        | 관리 전 엄격한 신뢰 루프백 검사 auth/probe; 정리된 FFmpeg/ffprobe 가용성 및 버전(스토어 없음)                                                                                                                                                                                                                                                                                             |
-| `/api/modality-bridge/video/extract` | POST       | 내부 인증된 신뢰할 수 있는 루프백 바이트 브로커. 50 MiB 입력, 제한된 queue/32 MiB 출력, `503` 용량, `499` 연결 해제, `504` 마감일; 공개 업로드가 아님 API                                                                                                                                                                                                                                 |
+| Endpoint                             | Method     | Description                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | 활성 세션 추적                                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/rate-limits`                   | GET        | 계정별 요청 제한                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/monitoring/health`             | GET        | 상태 확인 + 제공자 요약(`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). 관리 화면에는 프로브 캐시 스칼라, `failed>0`일 때의 `failedConnections`, 그리고 `staleDbNonOkCount`(게이지가 아닌 SQLite의 고정된 `test_status`)가 포함된 `credentialHealth`가 표시됩니다. [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status)를 참조하세요. |
+| `/api/cache/stats`                   | GET/DELETE | 캐시 통계 / 삭제                                                                                                                                                                                                                                                                                                                                                                                           |
+| `/api/modality-bridge/stats`         | GET        | 메모리 내 `attempts`, 성공 횟수/`bridged`, 실패 횟수, 캐시 적중 횟수, `totalLatencyMs`, `latencySamples`, 샘플 기준 `averageLatencyMs`, 마지막 사용 시간(재시작 시 초기화됨; 관리 인증 필요)                                                                                                                                                                                                               |
+| `/api/modality-bridge/video/runtime` | GET        | 관리 인증/프로브 전에 엄격한 신뢰된 루프백 확인 수행; 정제된 FFmpeg/ffprobe 가용성 및 버전 정보(`no-store`)                                                                                                                                                                                                                                                                                                |
+| `/api/modality-bridge/video/extract` | POST       | 내부 인증된 신뢰된 루프백 바이트 브로커; 입력 50MiB, 제한된 대기열/32MiB 출력, 용량 초과 시 `503`, 연결 해제 시 `499`, 기한 초과 시 `504`; 공개 업로드 API가 아님                                                                                                                                                                                                                                          |
 
-### 비디오 프레임 드릴다운
+### 비디오 프레임 상세 조회
 
-`GET /api/v1/video-bridge/drilldown` 명시적으로 동의된 Video Bridge 요청 후 `x-omniroute-video-drilldown` 에 반환된 테넌트 바인딩 불투명 핸들을 읽습니다. 읽기와 `DELETE` 모두 항상 유효한 API 키와 운영자의 독립적인 `modalityBridgeVideoDrilldownRemoteEnabled` 권한이 필요합니다. 생산 유지에는 추가로 `modalityBridgeVideoDrilldownEnabled` 및 엄격한 부품별 `drilldown: true` 필요합니다. 키에 비어 있지 않은 엔드포인트 허용 목록이 있는 경우 호출자가 `/v1` 또는 `/api/v1` 사용하는지 여부에 관계없이 GET 및 DELETE 모두에 대해 `video` 포함해야 합니다.
+`GET /api/v1/video-bridge/drilldown`은 명시적으로 동의한 Video Bridge 요청 후
+`x-omniroute-video-drilldown`에 반환된 테넌트에 바인딩된 불투명 핸들을 읽습니다.
+읽기와 `DELETE` 모두 항상 유효한 API 키와 운영자의 독립적인
+`modalityBridgeVideoDrilldownRemoteEnabled` 권한을 요구합니다. 프로덕션 보존에는 추가로
+`modalityBridgeVideoDrilldownEnabled`와 파트별 엄격한 `drilldown: true`가 필요합니다.
+키에 비어 있지 않은 엔드포인트 허용 목록이 있는 경우 호출자가 `/v1` 또는 `/api/v1` 중
+어느 경로를 사용하든 GET과 DELETE 모두에 `video`가 포함되어야 합니다.
 
-GET 쿼리: 필수 `handle`; 선택적 `variant` (`preview`, `standard`, `detail`), `limit` (1–8; 레거시 `frames` 는 허용되지만 `limit` 와 결합될 수 없음), 0부터 시작하는 `page` 및 `start`/`end` 초. 두 포커스 범위가 모두 제공되면 `end` `start` 보다 커야 합니다. Duplicate/unknown 쿼리 키가 거부됩니다. 성공적인 응답에는 `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant` 및 선택적 `focusWindow` 포함됩니다. 무점포 JSON 는 Base64를 포함하여 32 MiB 로 제한됩니다. 대형 출력은 413을 반환합니다. 더 적은 수의 프레임을 요청하세요.
+GET 쿼리: 필수 `handle`; 선택적 `variant`(`preview`, `standard`, `detail`),
+`limit`(1–8; 레거시 `frames`도 허용되지만 `limit`과 함께 사용할 수 없음),
+0부터 시작하는 `page`, `start`/`end` 초 단위. focus 경계가 모두 제공되는 경우
+`end`는 `start`보다 커야 합니다. 중복되거나 알 수 없는 쿼리 키는 거부됩니다.
+성공한 응답에는 `derivation`, `durationSeconds`, `frames`,
+`hasMore`, `page`, `variant`, 선택적 `focusWindow`가 포함됩니다. no-store JSON은 Base64를
+포함하여 32MiB로 제한됩니다. 출력이 너무 크면 413을 반환합니다. 더 적은 프레임을 요청하세요.
 
-`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` 반환합니다. 알 수 없음, 만료됨 및 크로스 키 GETs 는 구별할 수 없는 404 응답입니다. 크로스 키 DELETE 소유자 항목을 제거할 수 없습니다. 비활성화된 액세스는 403, missing/invalid 인증 401, 잘못된 쿼리 400, 취소 499 및 임시 오류 503을 반환합니다. 핸들은 프로세스 로컬이며 10분 후에 만료되며 다시 시작해도 유지되지 않습니다. 새로운 핸들은 `v1.` 와 32바이트 임의 Base64URL 토큰을 사용합니다. 토큰 해시만 유지됩니다. 레거시 64-16진수 토큰은 호환성을 위해 구문적으로 읽을 수 있는 상태로 유지됩니다. 동의, 할당량 및 변형 파생 세부 정보는 [Video Bridge 가드레일을](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) 참조하세요.
+`DELETE /api/v1/video-bridge/drilldown?handle=...`은 `{ "removed": 0|1 }`을 반환합니다.
+알 수 없거나 만료되었거나 다른 키에 속한 GET 요청은 구분할 수 없는 404 응답을 반환합니다. 다른 키에
+속한 DELETE는 소유자의 항목을 삭제할 수 없습니다. 비활성화된 액세스는 403, 인증 정보가 없거나 유효하지
+않은 경우 401, 유효하지 않은 쿼리는 400, 취소는 499, 일시적인 오류는 503을 반환합니다.
+핸들은 프로세스에 로컬이며 10분 후 만료되고 재시작 후에는 유지되지 않습니다.
+새 핸들은 `v1.`과 32바이트의 무작위 Base64URL 토큰을 사용하며 토큰 해시만 보존됩니다.
+이전 버전의 64자리 16진수 토큰은 호환성을 위해 구문상 계속 읽을 수 있습니다.
+동의, 할당량 및 변형 도출 세부 정보는 [Video Bridge guardrails](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets)를 참조하세요.
 
-### 백업 및 Export/Import
+### 백업 및 내보내기/가져오기
 
-| 엔드포인트                  | 방법   | 설명                                                                         |
-| --------------------------- | ------ | ---------------------------------------------------------------------------- |
-| `/api/db-backups`           | GET    | 사용 가능한 백업 나열                                                        |
-| `/api/db-backups`           | PUT    | 수동 백업 만들기                                                             |
-| `/api/db-backups`           | POST   | 특정 백업에서 복원                                                           |
-| `/api/db-backups`           | PATCH  | 백업 보존 설정 저장(운영자 전용)                                             |
-| `/api/db-backups`           | DELETE | 저장된 백업을 보존 설정으로 정리(운영자 전용)                                |
-| `/api/db-backups/export`    | GET    | 데이터베이스를 .sqlite 파일로 다운로드                                       |
-| `/api/db-backups/import`    | POST   | 데이터베이스를 교체할 .sqlite 파일 업로드(`?dryRun=true` 유효성 검사만 해당) |
-| `/api/db-backups/exportAll` | GET    | 전체 백업을 .tar.gz 아카이브로 다운로드                                      |
+| Endpoint                    | Method | Description                                                              |
+| --------------------------- | ------ | ------------------------------------------------------------------------ |
+| `/api/db-backups`           | GET    | 사용 가능한 백업 나열                                                    |
+| `/api/db-backups`           | PUT    | 수동 백업 생성                                                           |
+| `/api/db-backups`           | POST   | 특정 백업에서 복원                                                       |
+| `/api/db-backups`           | PATCH  | 백업 보존 설정 저장 (운영자 전용)                                        |
+| `/api/db-backups`           | DELETE | 보존 설정에 따라 저장된 백업 정리 (운영자 전용)                          |
+| `/api/db-backups/export`    | GET    | 데이터베이스를 .sqlite 파일로 다운로드                                   |
+| `/api/db-backups/import`    | POST   | 데이터베이스를 대체할 .sqlite 파일 업로드 (`?dryRun=true`는 검증만 수행) |
+| `/api/db-backups/exportAll` | GET    | 전체 백업을 .tar.gz 아카이브로 다운로드                                  |
 
-`/api/db-backups/export`, `/api/db-backups/exportAll` 및 `/api/settings/export-json` 저장된 모든 자격 증명을 전달하므로 대시보드 세션이나 로컬 CLI (또는 로그인 비활성화)가 필요합니다. 모든 범위의 API 키와 `oma_` 액세스 토큰은 `403` 얻습니다. 복원은 동일한 경계를 유지합니다. `POST /api/db-backups/import` (`dryRun=true` 포함), `POST /api/db-backups` (ID별 복원) 및 `POST /api/settings/import-json` 라이브 데이터베이스 또는 설정을 대체하므로 머신 자격 증명도 거기에서 `403` 가져옵니다. `omniroute sync import` 로컬 CLI 자격 증명을 보냅니다. `DELETE /api/db-backups` (저장된 백업 정리) 및 `PATCH /api/db-backups` (보존 설정: 지속된 값은 모든 백업 후 자동 정리를 구동함)도 마찬가지입니다. 나열(`GET`) 및 수동 백업 생성(`PUT`)은 일반 관리 인증을 유지합니다.
+`/api/db-backups/export`, `/api/db-backups/exportAll` 및 `/api/settings/export-json`은
+저장된 모든 자격 증명을 제공하므로 대시보드 세션 또는 로컬 CLI(또는 로그인이
+비활성화된 경우)가 필요합니다. 모든 범위의 API 키와 `oma_` 액세스 토큰은 `403`을
+반환합니다. 복원에도 동일한 경계가 적용됩니다. `POST /api/db-backups/import`
+(`dryRun=true` 포함), `POST /api/db-backups`(ID로 복원) 및
+`POST /api/settings/import-json`은 운영 중인 데이터베이스 또는 설정을 대체하므로
+머신 자격 증명도 여기서 `403`을 반환합니다. `omniroute sync import`는 로컬 CLI
+자격 증명을 전송합니다. `DELETE /api/db-backups`(저장된 백업 정리) 및
+`PATCH /api/db-backups`(보존 설정)도 마찬가지입니다. 저장된 값에 따라 모든 백업 후
+자동 정리가 수행됩니다. 목록 조회(`GET`) 및 수동 백업 생성(`PUT`)에는 일반적인
+관리 인증이 계속 적용됩니다.
+
+"저장된 모든 자격 증명"에 대한 한 가지 예외는 시스템 소유 API 키
+(`source = "system"`)의 보안 값입니다. 두 데이터베이스 다운로드에서는 이를
+보안 값이 아닌 표시자로 대체하고, 설정 JSON 내보내기에서는 해당 키를 제외합니다.
+따라서 다운로드한 파일을 복원하면 시스템 키를 사용할 수 없게 되지만, 서버 백업을
+ID로 복원하는 경우(`POST /api/db-backups`)에는 시스템 키가 유지됩니다.
 
 ### 클라우드 동기화
 
-| 엔드포인트             | 방법   | 설명                 |
-| ---------------------- | ------ | -------------------- |
-| `/api/sync/cloud`      | 다양한 | 클라우드 동기화 작업 |
-| `/api/sync/initialize` | POST   | 동기화 초기화        |
-| `/api/cloud/*`         | 다양한 | 클라우드 관리        |
+| Endpoint               | Method  | Description          |
+| ---------------------- | ------- | -------------------- |
+| `/api/sync/cloud`      | Various | 클라우드 동기화 작업 |
+| `/api/sync/initialize` | POST    | 동기화 초기화        |
+| `/api/cloud/*`         | Various | 클라우드 관리        |
 
 ### 터널
 
-| 엔드포인트                 | 방법 | 설명                                                               |
-| -------------------------- | ---- | ------------------------------------------------------------------ |
-| `/api/tunnels/cloudflared` | GET  | 대시보드에 대한 Cloudflare Quick Tunnel install/runtime 상태 읽기  |
-| `/api/tunnels/cloudflared` | POST | Cloudflare 빠른 터널(`action=enable/disable`) 활성화 또는 비활성화 |
-| `/api/tunnels/ngrok`       | GET  | 대시보드에 대한 ngrok Tunnel 런타임 상태 읽기                      |
-| `/api/tunnels/ngrok`       | POST | ngrok 터널(`action=enable/disable`) 활성화 또는 비활성화           |
+| Endpoint                   | Method | Description                                                            |
+| -------------------------- | ------ | ---------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET    | 대시보드를 위한 Cloudflare Quick Tunnel 설치/런타임 상태 조회          |
+| `/api/tunnels/cloudflared` | POST   | Cloudflare Quick Tunnel 활성화 또는 비활성화 (`action=enable/disable`) |
+| `/api/tunnels/ngrok`       | GET    | 대시보드를 위한 ngrok Tunnel 런타임 상태 조회                          |
+| `/api/tunnels/ngrok`       | POST   | ngrok Tunnel 활성화 또는 비활성화 (`action=enable/disable`)            |
 
 ### CLI 도구
 
-| 엔드포인트                         | 방법 | 설명              |
-| ---------------------------------- | ---- | ----------------- |
-| `/api/cli-tools/claude-settings`   | GET  | Claude CLI 상태   |
-| `/api/cli-tools/codex-settings`    | GET  | Codex CLI 상태    |
-| `/api/cli-tools/droid-settings`    | GET  | 드로이드 CLI 상태 |
-| `/api/cli-tools/openclaw-settings` | GET  | OpenClaw CLI 상태 |
-| `/api/cli-tools/runtime/[toolId]`  | GET  | 일반 CLI 런타임   |
+| Endpoint                           | Method | Description       |
+| ---------------------------------- | ------ | ----------------- |
+| `/api/cli-tools/claude-settings`   | GET    | Claude CLI 상태   |
+| `/api/cli-tools/codex-settings`    | GET    | Codex CLI 상태    |
+| `/api/cli-tools/droid-settings`    | GET    | Droid CLI 상태    |
+| `/api/cli-tools/openclaw-settings` | GET    | OpenClaw CLI 상태 |
+| `/api/cli-tools/runtime/[toolId]`  | GET    | 일반 CLI 런타임   |
 
-CLI 응답에는 `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason` 포함됩니다.
+CLI 응답에는 다음이 포함됩니다: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
 ### ACP 에이전트
 
-| 엔드포인트        | 방법   | 설명                                                                    |
-| ----------------- | ------ | ----------------------------------------------------------------------- |
-| `/api/acp/agents` | GET    | 감지된 모든 에이전트(기본 제공 + 사용자 정의)를 상태와 함께 나열합니다. |
-| `/api/acp/agents` | POST   | 사용자 정의 에이전트 추가 또는 새로 고침 감지 캐시                      |
-| `/api/acp/agents` | DELETE | `id` 쿼리 매개변수로 사용자 정의 에이전트 제거                          |
+| Endpoint          | Method | Description                                               |
+| ----------------- | ------ | --------------------------------------------------------- |
+| `/api/acp/agents` | GET    | 상태와 함께 감지된 모든 에이전트(내장 + 사용자 지정) 나열 |
+| `/api/acp/agents` | POST   | 사용자 지정 에이전트 추가 또는 감지 캐시 새로 고침        |
+| `/api/acp/agents` | DELETE | 쿼리 매개변수 `id`로 사용자 지정 에이전트 제거            |
 
-GET 응답에는 `agents[]` (id, 이름, 바이너리, 버전, 설치됨, 프로토콜, isCustom) 및 `summary` (전체, 설치됨, notFound, builtIn, 사용자 정의)가 포함됩니다.
+GET 응답에는 `agents[]`(id, name, binary, version, installed, protocol, isCustom) 및
+`summary`(total, installed, notFound, builtIn, custom)가 포함됩니다.
 
 ### 복원력 및 속도 제한
 
-| 엔드포인트                        | 방법      | 설명                                                                                                                                                                                                                                                                                                                                                         |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/api/resilience`                 | GET/PATCH | Get/update 요청 대기열, 연결 휴지, 공급자 차단기 및 대기 설정                                                                                                                                                                                                                                                                                                |
-| `/api/resilience/reset`           | POST      | 공급자 회로 차단기 재설정                                                                                                                                                                                                                                                                                                                                    |
-| `/api/resilience/model-cooldowns` | GET       | 활성(공급자, 연결, 모델)별 잠금을 남은 시간별로 정렬하여 나열합니다.                                                                                                                                                                                                                                                                                         |
-| `/api/resilience/model-cooldowns` | DELETE    | 모든 것을 지우려면 모델 잠금 — body `{provider, model}` 또는 `{all: true}` 지우십시오.                                                                                                                                                                                                                                                                       |
-| `/api/rate-limits`                | GET/POST  | 계정별 비율 제한 상태(GET) 또는 연결에 대한 비율 제한 보호를 전환합니다(POST `{connectionId, enabled}`). `rateLimitProtection` 에 대해 지원되는 쓰기 경로( `PUT /api/providers/[id]` 통해 수정되지 않음). 참고: `enabled: false` 명시적 보호를 비활성화하지만 전역 자동 활성화 안전망(`autoEnableApiKeyProviders`)에서 활성 API 키 연결을 선택하지 않습니다. |
-| `/api/rate-limit`                 | GET       | 전역 속도 제한 구성(더 이상 사용되지 않음, 별칭은 `/api/rate-limits`)                                                                                                                                                                                                                                                                                        |
+| Endpoint                          | Method    | Description                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | 요청 대기열, 연결 쿨다운, 제공자 차단기 및 대기 설정 조회/업데이트                                                                                                                                                                                                                                                                                                                |
+| `/api/resilience/reset`           | POST      | 제공자 회로 차단기 재설정                                                                                                                                                                                                                                                                                                                                                         |
+| `/api/resilience/model-cooldowns` | GET       | 활성 상태인 제공자별·연결별·모델별 잠금 목록을 남은 시간순으로 정렬하여 표시                                                                                                                                                                                                                                                                                                      |
+| `/api/resilience/model-cooldowns` | DELETE    | 모델 잠금 해제 — 본문 `{provider, model}` 또는 모든 항목을 삭제하려면 `{all: true}`                                                                                                                                                                                                                                                                                               |
+| `/api/rate-limits`                | GET/POST  | 계정별 속도 제한 상태(GET) 또는 연결에 대한 속도 제한 보호 설정 전환(POST `{connectionId, enabled}`). `rateLimitProtection`에 대해 지원되는 쓰기 경로이며, `PUT /api/providers/[id]`를 통해서는 수정되지 않습니다. 참고: `enabled: false`는 명시적 보호를 비활성화하지만, 활성 API 키 연결이 전역 자동 활성화 안전망(`autoEnableApiKeyProviders`)에서 제외되도록 하지는 않습니다. |
+| `/api/rate-limit`                 | GET       | 전역 속도 제한 구성(지원 중단됨; `/api/rate-limits`의 별칭)                                                                                                                                                                                                                                                                                                                       |
 
-> 4개의 `/api/resilience/*` 경로 모두 필요** 관리 인증** (`requireManagementAuth`). 공급자 차단기, 연결 휴지통, 모델 잠금에 대한 전체 분석은 [탄력성(확장)을](#resilience-extended) 참조하세요.
+> `/api/resilience/*`의 네 가지 경로 모두 **관리 인증**(`requireManagementAuth`)이 필요합니다. 제공자 차단기, 연결 쿨다운 및 모델 잠금에 대한 자세한 설명은 [Resilience (extended)](#resilience-extended)를 참조하세요.
 
 ### 평가
 
-| 엔드포인트   | 방법     | 설명                       |
+| Endpoint     | Method   | Description                |
 | ------------ | -------- | -------------------------- |
-| `/api/evals` | GET/POST | 평가 제품군 나열/평가 실행 |
+| `/api/evals` | GET/POST | 평가 모음 나열 / 평가 실행 |
 
 ### 정책
 
-| 엔드포인트      | 방법            | 설명             |
+| Endpoint        | Method          | Description      |
 | --------------- | --------------- | ---------------- |
 | `/api/policies` | GET/POST/DELETE | 라우팅 정책 관리 |
 
 ### 규정 준수
 
-| 엔드포인트                  | 방법 | 설명                          |
-| --------------------------- | ---- | ----------------------------- |
-| `/api/compliance/audit-log` | GET  | 규정 준수 감사 로그(마지막 N) |
+| Endpoint                    | Method | Description                   |
+| --------------------------- | ------ | ----------------------------- |
+| `/api/compliance/audit-log` | GET    | 규정 준수 감사 로그(최근 N개) |
 
-### v1beta(Gemini 호환)
+### v1beta (Gemini 호환)
 
-| 엔드포인트                 | 방법 | 설명                                |
-| -------------------------- | ---- | ----------------------------------- |
-| `/v1beta/models`           | GET  | Gemini 형식으로 모델 나열           |
-| `/v1beta/models/{...path}` | POST | Gemini `generateContent` 엔드포인트 |
+| Endpoint                   | Method | Description                         |
+| -------------------------- | ------ | ----------------------------------- |
+| `/v1beta/models`           | GET    | Gemini 형식으로 모델 나열           |
+| `/v1beta/models/{...path}` | POST   | Gemini `generateContent` 엔드포인트 |
 
-이러한 엔드포인트는 기본 Gemini SDK 호환성을 기대하는 클라이언트를 위해 Gemini 의 API 형식을 미러링합니다.
+이 엔드포인트는 기본 Gemini SDK 호환성을 기대하는 클라이언트를 위해 Gemini의 API 형식을 그대로 따릅니다.
 
-### 내부/시스템 APIs
+### 내부 / 시스템 API
 
-| 엔드포인트               | 방법 | 설명                                            |
-| ------------------------ | ---- | ----------------------------------------------- |
-| `/api/init`              | GET  | 백그라운드 동기화 서비스 시작(관리 인증)        |
-| `/api/tags`              | GET  | Ollama 호환 모델 태그( Ollama 클라이언트용)     |
-| `/api/restart`           | POST | 정상적인 서버 다시 시작 트리거                  |
-| `/api/shutdown`          | POST | 정상적인 서버 종료 트리거                       |
-| `/api/system/env/repair` | POST | OAuth 공급자 환경 변수 복구                     |
-| `/api/system/version`    | GET  | Current/latest 버전, 업데이트 상태, 릴리스 채널 |
-| `/api/system/version`    | POST | 최신 버전으로 배포 인식 업데이트 시작           |
+| Endpoint                 | Method | Description                                  |
+| ------------------------ | ------ | -------------------------------------------- |
+| `/api/init`              | GET    | 백그라운드 동기화 서비스 시작(관리 인증)     |
+| `/api/tags`              | GET    | Ollama 호환 모델 태그(Ollama 클라이언트용)   |
+| `/api/restart`           | POST   | 정상적인 서버 재시작 트리거                  |
+| `/api/shutdown`          | POST   | 정상적인 서버 종료 트리거                    |
+| `/api/system/env/repair` | POST   | OAuth 제공자 환경 변수 복구                  |
+| `/api/system/version`    | GET    | 현재/최신 버전, 업데이트 상태 및 릴리스 채널 |
+| `/api/system/version`    | POST   | 최신 버전으로의 배포 인식 업데이트 시작      |
 
-> **메모:** 이러한 엔드포인트는 시스템 내부적으로 또는 Ollama 클라이언트 호환성을 위해 사용됩니다. 일반적으로 최종 사용자는 호출하지 않습니다.
+> **참고:** 이 엔드포인트는 시스템 내부 또는 Ollama 클라이언트 호환성을 위해 사용됩니다. 일반적으로 최종 사용자가 호출하지 않습니다.
 
-### OAuth 환경 복구 _(v3.6.1 +)_
+### OAuth 환경 복구 _(v3.6.1 이상)_
 
 ```bash
 POST /api/system/env/repair
@@ -1547,7 +1691,7 @@ Content-Type: application/json
 }
 ```
 
-특정 공급자에 대한 누락되거나 손상된 OAuth 환경 변수를 복구합니다. 보고:
+특정 공급자의 누락되었거나 손상된 OAuth 환경 변수를 복구합니다. 다음을 반환합니다:
 
 ```json
 {
@@ -1563,7 +1707,10 @@ Content-Type: application/json
 GET /api/system/version
 ```
 
-루프백 전용 관리 경로(관리자 인증). 실행 중인 버전, 최신 게시 버전 및 자동 업데이트 상태를 반환합니다. `releaseChannel` 및 `channels` 는 추가 필드입니다(레일 3.8.54). `channel` 대시보드 업데이터가 사용하는 배포 모드(`npm`, `source` 또는 `docker-compose`)를 — 의미로 유지합니다.
+루프백 전용 관리 라우트(admin 인증)입니다. 실행 중인 버전, 가장 최근에
+게시된 버전 및 자동 업데이트 상태를 반환합니다. `releaseChannel` 및 `channels`는 추가된
+필드이며(rail 3.8.54), `channel`은 대시보드 업데이터가 사용하는 배포 모드
+(`npm`, `source` 또는 `docker-compose`)라는 기존 의미를 유지합니다.
 
 ```json
 {
@@ -1579,10 +1726,27 @@ GET /api/system/version
 }
 ```
 
-- `releaseChannel` — 실행 중인 빌드의 npm 채널: `-nightly.*` 버전의 경우 `nightly`, 기타 사전 릴리스(`-rc.*`, `-beta.*`, `-alpha.*`)의 경우 `next`, `channels.latest` 보다 오래된 주요 안정 버전의 경우 `lts`, 그렇지 않은 경우 `latest`. 게시 시 npm dist-tag를 선택하는 `scripts/release/dist-tag.mjs` 과 동일한 규칙입니다.
-- `channels` — 는 `npm view omniroute dist-tags` (레지스트리 HTTP 폴백)에서 각 dist-tag의 헤드를 게시했으며 `latest` 와 동일한 10분 TTL 로 캐시되었습니다. `latest` 는 항상 존재합니다( `latest` 필드로 되돌아간 다음 `"unavailable"` 대체). `next`, `nightly` 및 `lts` 해당 dist-tag가 존재할 때만 나타납니다. `Cache-Control: no-cache` 요청은 두 조회를 모두 새로 고칩니다.
+- `releaseChannel` — 실행 중인 빌드의 npm 채널입니다. `-nightly.*` 버전은 `nightly`,
+  그 외의 프리릴리스(`-rc.*`, `-beta.*`, `-alpha.*`)는 `next`, `channels.latest`보다
+  이전 메이저 버전의 안정 버전은 `lts`, 그 외에는 `latest`입니다. 게시 시 npm dist-tag를
+  선택하는 `scripts/release/dist-tag.mjs`와 동일한 규칙을 사용합니다.
+- `channels` — `npm view omniroute dist-tags`에서 가져온 각 dist-tag의 게시된 최신 버전입니다
+  (레지스트리 HTTP 폴백 사용). `latest`와 동일한 10분 TTL로 캐시됩니다. `latest`는 항상
+  존재하며(`latest` 필드로 폴백한 다음 `"unavailable"`로 폴백), `next`, `nightly` 및 `lts`는
+  해당 dist-tag가 존재할 때만 표시됩니다. `Cache-Control: no-cache` 요청은 두 조회를 모두
+  새로 고칩니다.
 
-채널 모델(4.0 GA 이전의 `latest` = v3, `next` = rc, `nightly` = `develop` 빌드, 4.0 GA 이후의 `lts` = v3 패치)은 `docs/ops/RELEASE_STRATEGY.md` 에 설명되어 있습니다.
+`MANAGED_UPDATE_ROLLBACK_ENABLED`가 활성화된 경우, `GET /api/system/version?operationId=<uuid>`는
+대신 관리형 업데이트의 영구 판정을 반환합니다(관리 인증, `Cache-Control: no-store`; 잘못된
+id에는 400, 알 수 없는 id에는 404). `status`는 `running`, `updated`, `rolled-back`,
+`manual-recovery` 또는 `unsupported` 중 하나이며, `phase`, 두 버전, `runningVersion`을
+포함합니다. `manual-recovery`인 경우에는 `snapshotPath` 및 `recovery.steps`도 포함합니다.
+호스트가 대상 범위에 포함될 때(서비스가 CLI로 관리되는 Linux에서의 전역 npm 설치) 대응하는
+`POST`는 해당 `operationId`와 함께 `202`를 반환하며, 그렇지 않으면 이전과 동일하게
+동작합니다. 흐름과 제한 사항은 `docs/guides/CLI-INTEGRATIONS.md`를 참조하세요.
+
+채널 모델(`latest` = 4.0 GA 전까지의 v3, `next` = rc, `nightly` = `develop` 빌드,
+`lts` = 4.0 GA 이후의 v3 패치)은 `docs/ops/RELEASE_STRATEGY.md`에 설명되어 있습니다.
 
 ---
 
@@ -1594,10 +1758,29 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-구성된 STT 제공업체를 사용하여 오디오 파일을 전사합니다. 첫 번째 경로
-세그먼트는 네이티브 제공업체(`openai/…`, `deepgram/…`)를 선택합니다. 다른
+구성된 STT 제공자를 사용하여 오디오 파일을 전사합니다. 첫 번째 경로
+세그먼트는 네이티브 제공자를 선택합니다(`openai/…`, `deepgram/…`). 다른
 벤더의 모델을 다시 내보내는 게이트웨이는 정규화된 ID를 사용합니다
 (`openrouter/deepgram/nova-3`).
+
+**Codex Transcribe (OAuth)**를 **Speech to Text** 탭에서 선택하거나
+`model=cx/transcribe`를 전송합니다(`codex/transcribe`도 작동함). OmniRoute는
+기존 Codex OAuth 연결을 재사용하고 녹음을 ChatGPT의 내부 전사 엔드포인트로
+전송합니다.
+
+> **비공식 엔드포인트.** 이는 OpenAI의 공식 문서에 설명된 API가 아닙니다. 오디오는
+> 연결에 구성된 프록시를 통해 Codex OAuth 계정으로 OpenAI에 전송되며, 이
+> 엔드포인트는 사전 통지 없이 변경되거나 작동을 중지할 수 있습니다. 모델을 통해서만
+> 옵트인됩니다:
+> `cx/transcribe`는 자동으로 선택되지 않습니다. OpenAI로 전송할 권한이 있는
+> 오디오에만 사용하십시오.
+
+이 모델은 최대 25 MiB, 120초 길이의 multipart `file`을 허용합니다. 선택 사항인
+`response_format`은 `json`(기본값이며 `text` 필드 포함) 또는 `text`입니다. 언어,
+프롬프트, 타임스탬프 및 자막 형식은 지원되지 않습니다. FFmpeg는 오디오를 로컬에서
+모노 16 kHz PCM16 WAV로 변환합니다. FFmpeg는 `PATH`에 있어야 합니다. 기본 Docker
+이미지에는 FFmpeg가 포함되어 있지 않으므로 `--build-arg OMNIROUTE_INSTALL_FFMPEG=1`로
+빌드하십시오. FFmpeg가 없으면 요청이 503으로 실패합니다.
 
 **요청:**
 
@@ -1619,21 +1802,22 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 }
 ```
 
-**모델 ID 예시:** `openai/whisper-1` (OpenAI 키 필요),
-`openrouter/deepgram/nova-3` (OpenRouter 키 필요),
-`deepgram/nova-3` (네이티브 Deepgram 키 필요). 단독으로 사용하는
-`deepgram/nova-3` 요청은 OpenRouter를 사용하지 않습니다.
+**모델 ID 예시:** `openai/whisper-1`(OpenAI 키 필요),
+`openrouter/deepgram/nova-3`(OpenRouter 키 필요),
+`deepgram/nova-3`(네이티브 Deepgram 키 필요). 단순한
+`deepgram/nova-3` 요청은 **OpenRouter를 사용하지 않습니다**.
 
 **지원 형식:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
 
 **Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
-WebSocket을 통한 파일 모드 전사입니다(Gemini API 키 필요). 업로드된 파일은 `ffmpeg`를 사용하여
-16 kHz 모노 PCM으로 변환됩니다(`PATH`에 있어야 하며, 파일이 이미 16 kHz 모노 PCM WAV인 경우는
-예외). 변환된 파일은 세션으로 스트리밍되고 최종 텍스트는 `{ "text": "..." }`로 반환됩니다. 선택적
-`language` 및 `prompt` 양식 필드는 그대로 전달됩니다. 제한 사항: 25 MiB를 초과하는 업로드 또는
-디코딩된 오디오가 10분을 초과하는 경우 `413`이 반환됩니다. 변환이 60초보다 오래 실행되면
-프로세스가 종료되고 `504`가 반환됩니다. API 키는 `x-goog-api-key` 헤더로만 전송되며 WebSocket URL에는
-절대 포함되지 않습니다.
+WebSocket을 통한 파일 모드 전사입니다(Gemini API 키 필요). 업로드된 파일은
+`ffmpeg`를 사용하여 16 kHz 모노 PCM으로 변환되며(`PATH`에 있어야 함. 단, 파일이
+이미 16 kHz 모노 PCM WAV인 경우 제외), 세션으로 스트리밍된 후 최종 텍스트가
+`{ "text": "..." }`로 반환됩니다. 선택 사항인 `language` 및 `prompt` 양식 필드는
+그대로 전달됩니다. 제한 사항: 25 MiB를 초과하는 업로드 또는 디코딩된 오디오가
+10분을 초과하는 경우 `413`이 반환됩니다. 변환이 60초를 초과하여 실행되면
+프로세스가 종료되고 `504`가 반환됩니다. API 키는 `x-goog-api-key` 헤더로만
+전송되며 WebSocket URL에는 절대 포함되지 않습니다.
 
 ---
 
@@ -1726,7 +1910,7 @@ Content-Type: application/json
 }
 ```
 
-> **스키마 참고** (`setBudgetSchema`): `apiKeyId`는 필수이며, `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd` 중 하나 이상이 0보다 커야 합니다. 선택적 필드: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). 기존 `{keyId, limit, period}` 형식은 `400 Bad Request`를 반환합니다.
+> **스키마 참고** (`setBudgetSchema`): `apiKeyId`는 필수이며, `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd` 중 하나 이상이 0보다 커야 합니다. 선택적 필드: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). 레거시 `{keyId, limit, period}` 형식은 `400 Bad Request`를 반환합니다.
 
 ## 토큰 제한
 
