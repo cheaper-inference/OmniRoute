@@ -62,8 +62,10 @@ import { isManagedBase } from "./config.mjs";
 import { readLandingFiles } from "./github.mjs";
 import {
   BASE_RED_LABEL,
+  CLASS_TOKEN_LABEL,
   FREEZE_LABEL,
   baseRedTitle,
+  classTokenLabel,
   commentMarker,
   isProtectedPath,
   isSha,
@@ -781,6 +783,11 @@ function itemClass(config, pull, snapshot, manifest, landing) {
  *   files: string[], pull: object, landing: object|null}>}
  */
 export async function assessPull(ctx, n, env) {
+  const reads = await readPullAssessment(ctx, n, (pull) => landingOf(ctx, env, pull));
+  return assessSnapshot(ctx, env, reads, reads.landing);
+}
+
+async function readPullAssessment(ctx, n, readLanding = () => null) {
   const { gh, config, eligibility } = ctx;
   const classDetails = ctx.flags?.class === true;
   const raw = await gh.getPull(n);
@@ -788,16 +795,22 @@ export async function assessPull(ctx, n, env) {
   const [manifest, checkRuns, landing] = await Promise.all([
     classDetails ? gh.listPullFileManifest(n, { classDetails }) : gh.listPullFileManifest(n),
     gh.listCheckRuns(pull.headSha),
-    landingOf(ctx, env, pull),
+    readLanding(pull),
   ]);
   const prChecks = await readPrGates(gh, eligibility, config, pull, checkRuns);
+  return { pull, manifest, checkRuns, prChecks, landing };
+}
+
+function assessSnapshot(ctx, env, { pull, manifest, checkRuns, prChecks }, landing) {
+  const { config } = ctx;
   const snapshot = snapshotOf(pull, manifest.files, manifest.listed, prChecks, landing);
   const judged = judgeSnapshot(ctx, env, snapshot);
   const reasons = [...judged.reasons];
   const held = holdReason(config, ctx.holds, pull);
   if (held) reasons.push({ code: "held", detail: held });
   const item = itemOf(ctx, pull, snapshot, judged, checkRuns, landing);
-  if (classDetails) Object.assign(item, itemClass(config, pull, snapshot, manifest, landing));
+  if (ctx.flags?.class === true)
+    Object.assign(item, itemClass(config, pull, snapshot, manifest, landing));
   if (reasons.length === 0 && ctx.chain) {
     const chain = chainReason(ctx, env, pull, manifest.files);
     if (chain) reasons.push(chain);
@@ -1341,6 +1354,11 @@ async function labelPinned(ctx, item, labels) {
 }
 
 function classRefusal(ctx, list, item, res, policy) {
+  const expectedToken = classTokenLabel(item.headSha);
+  const stale = res.pull.labels.find(
+    (label) => CLASS_TOKEN_LABEL.test(label) && label !== expectedToken
+  );
+  if (stale) return `stale class token ${stale}: remove it`;
   const why = refusal(ctx, list, item, res);
   if (why) return why;
   if (res.pull.crossRepo) return "the head branch is from a fork or its repository is unknown";
@@ -1361,20 +1379,46 @@ function rememberLabel(env, item, res) {
   env.heads[item.number] = item.headSha;
 }
 
-async function commentClassApproval(ctx, item, key, tier, reasons) {
+function classApprovalComment(ctx, item, key, actor, tier, reasons) {
+  const { gh } = ctx;
   const head = short(item.headSha);
   const body =
     `Queued under approval class ${tier} (${reasons.join(", ")}): a pull request of this repository with green gates, ` +
     "no CodeQL hold, no open Sonar issue, no protected path and no agent surface, " +
     `at head ${head}. Rule: docs/ops/OMNI_QUEUE.md, "Approval by class". ` +
     "To take it out of the queue, remove the \`omni-queue\` label.";
-  let posted;
-  try {
-    ({ posted } = await ctx.gh.commentOnce(item.number, key, body));
-  } catch (error) {
-    throw new Error(`class approval comment failed: ${error.message}`);
-  }
-  if (!posted) throw new Error("class approval comment marker already exists");
+  const marked = `${body}\n\n${commentMarker(key)}`;
+  let before;
+  return {
+    async post() {
+      // Keep the IDs from commentOnce's first read. It may throw after its POST, and cleanup
+      // should only consider matching comments that appeared after that first read.
+      const reader = {
+        async listIssueComments(n) {
+          const comments = await gh.listIssueComments(n);
+          before ??= new Set(comments.map(({ id }) => id));
+          return comments;
+        },
+      };
+      let posted;
+      try {
+        ({ posted } = await gh.commentOnce(item.number, key, body, { reader }));
+      } catch (error) {
+        throw new Error(`class approval comment failed: ${error.message}`);
+      }
+      if (!posted) {
+        before = undefined;
+        throw new Error("class approval comment marker already exists");
+      }
+    },
+    async remove() {
+      if (!before) return;
+      const comments = await gh.listIssueComments(item.number);
+      for (const { id, author, body } of comments) {
+        if (!before.has(id) && author === actor && body === marked) await gh.deleteIssueComment(id);
+      }
+    },
+  };
 }
 
 function appendClassApproval(ctx, record) {
@@ -1389,21 +1433,18 @@ function appendClassApproval(ctx, record) {
   }
 }
 
-async function classAssessment(ctx, list, item, env, policy) {
+async function classSonarReason(ctx, item) {
   const { gh } = ctx;
-  const res = await assessPull(ctx, item.number, env);
-  const why = classRefusal(ctx, list, item, res, policy);
-  if (why) return { res, why };
   const sonar = await sonarOf(ctx.fetchFn, { owner: gh.owner, repo: gh.repo, n: item.number });
-  return {
-    res,
-    why:
-      sonar.open === 0
-        ? null
-        : sonar.open > 0
-          ? `Sonar has ${sonar.open} open issue(s)`
-          : "Sonar could not be verified",
-  };
+  if (sonar.open === 0) return null;
+  if (sonar.open > 0) return `Sonar has ${sonar.open} open issue(s)`;
+  return "Sonar could not be verified";
+}
+
+async function classAssessment(ctx, list, item, env, policy) {
+  const res = await assessPull(ctx, item.number, env);
+  const why = classRefusal(ctx, list, item, res, policy) ?? (await classSonarReason(ctx, item));
+  return { res, why };
 }
 
 function blockedBase(base, blockers) {
@@ -1413,12 +1454,19 @@ function blockedBase(base, blockers) {
 
 /** Re-read the entire assessment, including the chain and its base tip, after the comment. */
 async function reassessClass(ctx, list, item, policy, first) {
+  const sonar = await classSonarReason(ctx, item);
+  const reads = await readPullAssessment(ctx, item.number);
   const env = await baseEnv(ctx, list.base);
   if (env.blockers.length) throw new Error(blockedBase(list.base, env.blockers));
   if (env.batch.stopped) throw new Error(`could not read every open PR: ${env.batch.stopped}`);
   prepareChain(ctx, env, list.base, [{ n: item.number, head: item.headSha }]);
-  const fresh = { ...ctx, holds: ctx.reloadHolds() };
-  const { res, why } = await classAssessment(fresh, list, item, env, policy);
+
+  // Finish the network reads with the current tip and the diff pinned to that tip.
+  const tipSha = await ctx.gh.getBranchSha(list.base);
+  const landing = await landingOf(ctx, { batch: { tipSha } }, reads.pull);
+  if (tipSha !== env.batch.tipSha) throw new Error("the base advanced while preparing the chain");
+  const res = assessSnapshot({ ...ctx, holds: null }, env, reads, landing);
+  const why = classRefusal(ctx, list, item, res, policy) ?? sonar;
   if (why) throw new Error(why);
   if (
     res.item.class !== first.class ||
@@ -1428,6 +1476,9 @@ async function reassessClass(ctx, list, item, policy, first) {
       `classification changed since the comment (now ${res.item.class}: ${res.item.classReasons.join(", ")})`
     );
   }
+  // Read the operator's local holds after the network and chain checks.
+  const held = ctx.reloadHolds().get(item.number);
+  if (held) throw new Error(`held: ${held}`);
 }
 
 async function verifyClassHead(gh, item, repoPath) {
@@ -1448,19 +1499,29 @@ async function verifyClassHead(gh, item, repoPath) {
   throw new Error("could not verify the head after 3 attempts");
 }
 
-async function removeClassLabel(ctx, item, reason) {
+async function removeClassLabels(ctx, item, repoPath, token, reason) {
+  const { gh, config } = ctx;
+  const labelPath = `${repoPath}/issues/${item.number}/labels/${encodeURIComponent(config.label)}`;
   try {
-    await ctx.gh.removeLabel(item.number, ctx.config.label);
-    return `${reason}; the ${ctx.config.label} label was removed again`;
+    // A 404 does not confirm that a timed-out POST will never reach GitHub.
+    await gh.request("DELETE", labelPath, { retry: false });
   } catch (error) {
-    return `${reason}; FAILED TO REMOVE ${ctx.config.label}, CHECK #${item.number} MANUALLY: ${error.message}`;
+    // Keep the token available to the job as long as the queue label might be attached.
+    return {
+      outcome: "label-state-unknown",
+      reason: `label-state-unknown: the approval job decides by the token; ${reason}; could not confirm removal of ${config.label} (${error.message})`,
+    };
   }
+  let detail = `${reason}; the ${config.label} label was removed again`;
+  try {
+    await gh.removeLabel(item.number, token);
+  } catch (error) {
+    detail += `; could not remove class token ${token}: ${error.message}`;
+  }
+  return { outcome: "not-labeled", reason: detail };
 }
 
-/**
- * A fresh comment ties each attempt to the head seen by the CLI. The label POST has no head
- * precondition, so verify its result and compensate on a failed or ambiguous write.
- */
+/** Record the attempt, then attach the queue label and its head token in one request. */
 async function attemptClassLabel(ctx, list, item, policy, actor, first, onLabelPost) {
   const { gh, config, out } = ctx;
   const time = ctx.now();
@@ -1470,16 +1531,11 @@ async function attemptClassLabel(ctx, list, item, policy, actor, first, onLabelP
     .replace(/\.\d{3}Z$/, "Z");
   const commentKey = `class-approved:${short(item.headSha)}:${stamp}`;
   const { class: tier, classReasons: reasons } = first;
-  await commentClassApproval(ctx, item, commentKey, tier, reasons);
-
-  // commentOnce intentionally returns no comment ID. Use the exact actor and marker to find
-  // the comment we just wrote, for its server timestamp and for cleanup after a refusal.
-  const marker = commentMarker(commentKey);
-  const findComment = async () =>
-    (await gh.listIssueComments(item.number)).find(
-      (entry) => entry.author === actor && entry.body.endsWith(`\n\n${marker}`)
-    );
-  let comment;
+  const comment = classApprovalComment(ctx, item, commentKey, actor, tier, reasons);
+  const token = classTokenLabel(item.headSha);
+  const repoPath = `/repos/${gh.owner}/${gh.repo}`;
+  let commentPosted = false;
+  let tokenPrepared = false;
   let postAttempted = false;
   const record = {
     time,
@@ -1491,51 +1547,64 @@ async function attemptClassLabel(ctx, list, item, policy, actor, first, onLabelP
     actor,
     commentKey,
   };
-  const auditOutcome = (reason) =>
+  const auditOutcome = (outcome, reason) =>
     appendClassApproval(ctx, {
       ...record,
       time: ctx.now(),
       event: "outcome",
-      outcome: reason ? "not-labeled" : "labeled",
+      outcome,
       ...(reason ? { reason } : {}),
     });
 
   try {
+    await comment.post();
+    commentPosted = true;
     appendClassApproval(ctx, { ...record, event: "attempt" });
-    comment = await findComment();
-    const created = Date.parse(comment?.createdAt);
-    if (!Number.isFinite(created))
-      throw new Error("class approval comment creation time could not be verified");
     await reassessClass(ctx, list, item, policy, first);
-    if (
-      Math.max(Date.parse(ctx.now()) - created, Date.parse(ctx.now()) - Date.parse(time)) > 60_000
-    ) {
-      throw new Error("class approval comment is more than 60 seconds old");
+    try {
+      await gh.createRepositoryLabel({
+        name: token,
+        color: "ededed",
+        description: "omni-queue class approval token",
+      });
+    } catch (error) {
+      throw new Error(`class token could not be created: ${error.message}`);
     }
-    const repoPath = `/repos/${gh.owner}/${gh.repo}`;
-    postAttempted = true;
+    tokenPrepared = true;
     onLabelPost();
-    // Do not replay a timed-out POST after the freshness window, or after it already applied.
+    postAttempted = true;
+    // Do not replay a timed-out POST: it may have already attached the labels.
     await gh.request("POST", `${repoPath}/issues/${item.number}/labels`, {
-      body: { labels: [config.label] },
+      body: { labels: [config.label, token] },
       retry: false,
     });
     await verifyClassHead(gh, item, repoPath);
-    auditOutcome(null);
+    auditOutcome("labeled");
   } catch (error) {
+    let outcome = "not-labeled";
     let reason = sanitizeTitle(String(error?.message ?? error));
-    if (postAttempted) reason = await removeClassLabel(ctx, item, reason);
-    try {
-      comment ??= await findComment();
-      if (!comment) throw new Error("could not find the posted comment");
-      await gh.deleteIssueComment(comment.id);
-    } catch (cleanupError) {
-      reason += `; could not delete the class approval comment: ${cleanupError.message}`;
+    if (postAttempted) {
+      ({ outcome, reason } = await removeClassLabels(ctx, item, repoPath, token, reason));
+    } else {
+      if (tokenPrepared) {
+        try {
+          await gh.deleteRepositoryLabel(token);
+        } catch (cleanupError) {
+          reason += `; could not delete repository class token ${token}: ${cleanupError.message}`;
+        }
+      }
+      try {
+        await comment.remove();
+      } catch (cleanupError) {
+        reason += `; could not delete the class approval comment: ${cleanupError.message}`;
+      }
     }
-    try {
-      auditOutcome(reason);
-    } catch (auditError) {
-      out(`#${item.number}: could not record the outcome — ${auditError.message}`);
+    if (commentPosted) {
+      try {
+        auditOutcome(outcome, reason);
+      } catch (auditError) {
+        out(`#${item.number}: could not record the outcome — ${auditError.message}`);
+      }
     }
     throw new Error(reason);
   }

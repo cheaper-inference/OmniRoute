@@ -27,6 +27,10 @@ export const BASE_RED_LABEL = "base-red";
 export const BASE_RED_TITLE_PREFIX = "🔴 Release branch not green: ";
 export const FREEZE_LABEL = "release-freeze";
 
+/** Temporary repository label that carries a class approval's evaluated head. */
+export const CLASS_TOKEN_LABEL = /^omni-queue-class-[0-9a-f]{12}$/;
+export const classTokenLabel = (sha) => `omni-queue-class-${sha.slice(0, 12)}`;
+
 /** Number of history events kept in the state document (oldest dropped first). */
 export const HISTORY_LIMIT = 200;
 export const ALERTED_EPISODES_LIMIT = 50;

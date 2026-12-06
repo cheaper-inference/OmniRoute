@@ -159,6 +159,7 @@ async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
   const fake = await startFakeGitHub({ token: "ready-token", now: () => NOW });
   t.after(() => fake.close());
   let tip = TIP;
+  fake.refs.set(`heads/${BASE}`, tip);
   const resolver = graphqlFrom(fake, () => tip);
   // Answers of GET /rate_limit, in order (the last one repeats).
   const rates = [{ core: 5000, graphql: 5000 }];
@@ -235,6 +236,7 @@ async function setup(t, { sonar = {}, config: cliConfig = config } = {}) {
     /** The base tip the next GraphQL pages report. */
     setTip: (next) => {
       tip = next;
+      fake.refs.set(`heads/${BASE}`, tip);
     },
     rateCalls: () => rateCalls,
     graphqlFailures,
@@ -1003,9 +1005,13 @@ const classConfig = (maxPerRun = 10, classes = ["L0", "L1"]) => ({
   approvalClasses: { enabled: true, classes, maxPerRun },
 });
 const auditPath = (ctx) => join(ctx.outDir, "class-approvals.jsonl");
+const tokenFor = (head) => `omni-queue-class-${head.slice(0, 12)}`;
+const classPost = (n) => `${n}:omni-queue,${tokenFor(sha(`head-${n}`))}`;
 const classWrites = (fake) =>
   fake.requests.filter(
-    (r) => r.method === "POST" && /^\/issues\/\d+\/(comments|labels)$/.test(r.path)
+    (r) =>
+      r.method === "POST" &&
+      (r.path === "/labels" || /^\/issues\/\d+\/(comments|labels)$/.test(r.path))
   );
 const approveClass = (list, ...args) => ["approve", "--list", list, "--class", ...args];
 const classAudit = (ctx) => readFileSync(auditPath(ctx), "utf8").trim().split("\n").map(JSON.parse);
@@ -1074,10 +1080,17 @@ test("approve --class: fresh readiness, class and ownership decide, with a per-r
   const holds = join(ctx.outDir, "holds.txt");
   writeFileSync(holds, "#26 final review pending\n");
   assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
-  assert.deepEqual(labelPosts(fake), ["10:omni-queue", "11:omni-queue"]);
+  assert.deepEqual(labelPosts(fake), [classPost(10), classPost(11)]);
   assert.deepEqual(
     classWrites(fake).map((r) => r.path),
-    ["/issues/10/comments", "/issues/10/labels", "/issues/11/comments", "/issues/11/labels"]
+    [
+      "/issues/10/comments",
+      "/labels",
+      "/issues/10/labels",
+      "/issues/11/comments",
+      "/labels",
+      "/issues/11/labels",
+    ]
   );
   for (const [n, reason] of [
     [12, "L2 (existing-test-changed)"],
@@ -1120,7 +1133,7 @@ test("approve --class honors configured classes and --only on a list without cla
   }
   writeFileSync(list, JSON.stringify(saved));
   assert.equal(await ctx.run(approveClass(list, "--only", "1,2")), 0);
-  assert.deepEqual(labelPosts(ctx.fake), ["11:omni-queue"]);
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(11)]);
   assert.match(ctx.lines.out.join("\n"), /#10: left for the owner.*L1 \(low-risk\)/);
 });
 
@@ -1137,15 +1150,31 @@ test("approve --class writes the exact fresh comment before each label and audit
     "To take it out of the queue, remove the `omni-queue` label.";
   const key = (time) => `class-approved:${short}:${time}`;
   const comment = (time) => `${body}\n\n${commentMarker(key(time))}`;
+  const createToken = [
+    "/labels",
+    {
+      name: tokenFor(head),
+      color: "ededed",
+      description: "omni-queue class approval token",
+    },
+  ];
+  const attach = ["/issues/10/labels", { labels: ["omni-queue", tokenFor(head)] }];
   ctx.fake.comments.set(10, [
     { id: 1, user: { login: "contributor" }, body: comment("20261129T175959Z") },
   ]);
   assert.equal(await ctx.run(approveClass(list)), 0, ctx.lines.err.join("\n"));
   assert.deepEqual(
     classWrites(ctx.fake).map((r) => [r.path, r.body]),
+    [["/issues/10/comments", { body: comment("20261129T180000Z") }], createToken, attach]
+  );
+  const startCreate = ctx.fake.requests.findIndex(
+    (r) => r.method === "POST" && r.path === "/labels"
+  );
+  assert.deepEqual(
+    ctx.fake.requests.slice(startCreate - 2, startCreate).map(({ method, path }) => [method, path]),
     [
-      ["/issues/10/comments", { body: comment("20261129T180000Z") }],
-      ["/issues/10/labels", { labels: ["omni-queue"] }],
+      ["GET", `/git/ref/heads/${BASE}`],
+      ["GET", landingPath(10)],
     ]
   );
   const record = {
@@ -1166,8 +1195,12 @@ test("approve --class writes the exact fresh comment before each label and audit
   };
   assert.deepEqual(classAudit(ctx), records(NOW, "20261129T180000Z"));
   assert.equal(await ctx.run(approveClass(list)), 0);
-  assert.equal(classWrites(ctx.fake).length, 2, "an already labeled PR is left alone");
+  assert.equal(classWrites(ctx.fake).length, 3, "an already labeled PR is left alone");
   pull.labels.length = 0;
+  assert.ok(
+    ctx.fake.repoLabels.has(tokenFor(head)),
+    "the second creation receives 422 already_exists"
+  );
   const later = "2026-11-29T18:00:01.000Z";
   ctx.fake.now = () => later;
   assert.equal(await ctx.run(approveClass(list), { now: () => later }), 0);
@@ -1175,9 +1208,11 @@ test("approve --class writes the exact fresh comment before each label and audit
     classWrites(ctx.fake).map((r) => [r.path, r.body]),
     [
       ["/issues/10/comments", { body: comment("20261129T180000Z") }],
-      ["/issues/10/labels", { labels: ["omni-queue"] }],
+      createToken,
+      attach,
       ["/issues/10/comments", { body: comment("20261129T180001Z") }],
-      ["/issues/10/labels", { labels: ["omni-queue"] }],
+      createToken,
+      attach,
     ]
   );
   assert.deepEqual(classAudit(ctx), [
@@ -1353,6 +1388,136 @@ for (const [name, change, reason] of [
   });
 }
 
+for (const [name, change, reason] of [
+  [
+    "a hold is added",
+    ({ outDir }) => writeFileSync(join(outDir, "holds.txt"), "#10 hold during Sonar\n"),
+    /held: hold during Sonar/,
+  ],
+  [
+    "the base advances",
+    ({ fake, setTip }) => {
+      const tip = sha("advanced-during-sonar");
+      setTip(tip);
+      landingDiff(fake, 10, ["scripts/merge-queue/tick.mjs"], { baseSha: tip, tip });
+    },
+    /protected landing surface/,
+  ],
+  [
+    "the PR becomes a draft",
+    ({ fake }) => {
+      fake.pulls.get(10).draft = true;
+    },
+    /draft/,
+  ],
+]) {
+  test(`approve --class stops when ${name} during the second Sonar read`, async (t) => {
+    const ctx = await setup(t, { config: classConfig() });
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    let reads = 0;
+    const fetch = async () => {
+      if (++reads === 2) {
+        assert.equal(classAudit(ctx).at(-1).event, "attempt");
+        change(ctx);
+      }
+      return { ok: true, json: async () => ({ paging: { total: 0 } }) };
+    };
+    assert.equal(await ctx.run(approveClass(list), { fetch }), 1);
+    assert.match(ctx.lines.out.join("\n"), reason);
+    assert.deepEqual(labelPosts(ctx.fake), []);
+    assert.deepEqual(ctx.fake.comments.get(10), []);
+    assert.equal(classAudit(ctx).at(-1).outcome, "not-labeled");
+  });
+}
+
+test("approve --class leaves a stale token for the owner before writing a comment", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const stale = tokenFor(sha("old-head"));
+  pull.labels.push({ name: stale });
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.ok(ctx.lines.out.some((line) => line.includes(`stale class token ${stale}: remove it`)));
+  assert.deepEqual(classWrites(ctx.fake), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+test("approve --class leaves the item for the owner when repository label creation fails", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const pull = readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.inject({
+    method: "POST",
+    path: "/labels",
+    status: 422,
+    body: { errors: [{ field: "color", code: "invalid" }] },
+  });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /left for the owner.*token.*422/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(pull.labels, []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+  assert.equal(classAudit(ctx).at(-1).outcome, "not-labeled");
+});
+
+test("approve --class cleans up its comment when commentOnce cannot confirm the POST", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  ctx.fake.inject({ method: "GET", path: "/issues/10/comments", status: 200, body: [] });
+  ctx.fake.inject({ method: "GET", path: "/issues/10/comments", status: 403 });
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.match(ctx.lines.out.join("\n"), /comment failed/);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+  assert.deepEqual(ctx.fake.comments.get(10), []);
+  assert.throws(() => readFileSync(auditPath(ctx)), { code: "ENOENT" });
+});
+
+for (const timeout of [false, true]) {
+  test(`approve --class retains the record and reports an unknown label state after ${timeout ? "a timeout and 404" : "failed removal"}`, async (t) => {
+    const ctx = await setup(t, { config: classConfig() });
+    const pull = readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    const evaluated = pull.head.sha;
+    const request = ctx.gh.request;
+    let deliverPost;
+    ctx.gh.request = async (method, path, opts) => {
+      if (method !== "POST" || !path.endsWith("/issues/10/labels")) {
+        return request(method, path, opts);
+      }
+      assert.equal(opts.retry, false);
+      pull.head.sha = sha("head-at-label-post");
+      if (!timeout) return request(method, path, opts);
+      deliverPost = () => request(method, path, opts);
+      throw new Error("network: timed out");
+    };
+    if (!timeout) {
+      ctx.fake.inject({ method: "DELETE", path: "/issues/10/labels/omni-queue", status: 403 });
+    }
+    assert.equal(await ctx.run(approveClass(list)), 1);
+    assert.equal(classAudit(ctx).at(-1).outcome, "label-state-unknown");
+    assert.match(
+      ctx.lines.out.join("\n"),
+      /label-state-unknown.*approval job decides by the token/
+    );
+    assert.equal(ctx.fake.comments.get(10).length, 1);
+    assert.ok(
+      ctx.fake.requests.some(
+        (r) => r.method === "DELETE" && r.path === "/issues/10/labels/omni-queue"
+      )
+    );
+    if (timeout) {
+      assert.deepEqual(pull.labels, []);
+      await deliverPost();
+    }
+    assert.deepEqual(
+      pull.labels.map(({ name }) => name),
+      ["omni-queue", tokenFor(evaluated)]
+    );
+  });
+}
+
 for (const failReads of [false, true]) {
   test(`approve --class removes the label when ${failReads ? "all three verification reads fail" : "the POST is processed on a different head"}`, async (t) => {
     const ctx = await setup(t, { config: classConfig(1) });
@@ -1391,13 +1556,16 @@ for (const failReads of [false, true]) {
         .slice(post + 1)
         .some((r) => r.method === "DELETE" && r.path === "/issues/10/labels/omni-queue")
     );
-    assert.deepEqual(pull.labels, []);
-    assert.deepEqual(ctx.fake.comments.get(10), []);
-    assert.deepEqual(
-      labelPosts(ctx.fake),
-      ["10:omni-queue"],
-      "a rolled-back POST consumes the cap"
+    assert.ok(
+      requests
+        .slice(post + 1)
+        .some(
+          (r) => r.method === "DELETE" && r.path === `/issues/10/labels/${tokenFor(sha("head-10"))}`
+        )
     );
+    assert.deepEqual(pull.labels, []);
+    assert.equal(ctx.fake.comments.get(10).length, 1);
+    assert.deepEqual(labelPosts(ctx.fake), [classPost(10)], "a rolled-back POST consumes the cap");
     const [attempt, outcome] = classAudit(ctx);
     assert.equal(attempt.event, "attempt");
     assert.equal(outcome.outcome, "not-labeled");
@@ -1407,7 +1575,7 @@ for (const failReads of [false, true]) {
   });
 }
 
-test("approve --class does not label after the GitHub comment is more than 60 seconds old", async (t) => {
+test("approve --class still labels after an attempt takes more than 60 seconds", async (t) => {
   const ctx = await setup(t, { config: classConfig() });
   readyPull(ctx.fake, 10);
   const list = await readyList(ctx);
@@ -1415,14 +1583,15 @@ test("approve --class does not label after the GitHub comment is more than 60 se
   let now = NOW;
   ctx.gh.commentOnce = async (...args) => {
     const result = await comment(...args);
-    now = "2026-11-29T18:01:01.000Z";
+    ctx.fake.comments.get(10)[0].created_at = "2026-11-29T18:00:50.000Z";
+    now = "2026-11-29T18:01:05.000Z";
     return result;
   };
-  assert.equal(await ctx.run(approveClass(list), { now: () => now }), 1);
-  assert.match(ctx.lines.out.join("\n"), /comment is more than 60 seconds old/);
-  assert.deepEqual(labelPosts(ctx.fake), []);
-  assert.deepEqual(ctx.fake.comments.get(10), []);
-  assert.equal(classAudit(ctx).at(-1).outcome, "not-labeled");
+  assert.equal(await ctx.run(approveClass(list), { now: () => now }), 0);
+  assert.match(ctx.lines.out.join("\n"), /applied omni-queue/);
+  assert.deepEqual(labelPosts(ctx.fake), [classPost(10)]);
+  assert.equal(ctx.fake.comments.get(10).length, 1);
+  assert.equal(classAudit(ctx).at(-1).outcome, "labeled");
 });
 
 for (const [name, override, reason] of [

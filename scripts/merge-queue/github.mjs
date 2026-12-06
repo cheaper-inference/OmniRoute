@@ -103,6 +103,8 @@ export class GitHubError extends Error {
  *            `reader` = the client that lists the comments (the App's: every read stays the
  *            App's), the POST and DELETE stay this client's; `alsoLogins` = more logins whose
  *            markers count next to botLogin (the owner's login, read from the owner's token)
+ * @property {(label: {name: string, color: string, description: string}) => Promise<void>} createRepositoryLabel
+ * @property {(name: string) => Promise<void>} deleteRepositoryLabel   404 = already gone
  * @property {(commentId: number) => Promise<void>} deleteIssueComment   404 = already gone
  * @property {(opts: {labels?: string[], state?: "open"|"closed"|"all"}) => Promise<{number: number,
  *            title: string, body: string, labels: string[], state: string,
@@ -1128,6 +1130,35 @@ export function createGitHubClient(options) {
     async removeLabel(n, label) {
       assertNumber(n);
       await request("DELETE", r(`/issues/${n}/labels/${encodeURIComponent(label)}`), {
+        allowStatuses: [404],
+      });
+    },
+
+    async createRepositoryLabel({ name, color, description }) {
+      const path = r("/labels");
+      const { status, data } = await request("POST", path, {
+        body: { name, color, description },
+        allowStatuses: [422],
+        retry: false,
+      });
+      if (status === 201) return;
+      if (
+        status === 422 &&
+        Array.isArray(data?.errors) &&
+        data.errors.some((error) => error?.field === "name" && error?.code === "already_exists")
+      ) {
+        return;
+      }
+      throw new GitHubError(
+        status,
+        "POST",
+        path,
+        redact(errorMessage(data, "label creation failed"))
+      );
+    },
+
+    async deleteRepositoryLabel(name) {
+      await request("DELETE", r(`/labels/${encodeURIComponent(name)}`), {
         allowStatuses: [404],
       });
     },
