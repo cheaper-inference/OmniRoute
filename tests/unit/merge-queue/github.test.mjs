@@ -1048,6 +1048,56 @@ test("getCommit and getBranchSha read the git object store", async (t) => {
   });
   assert.equal(await gh.getBranchSha("release/v3.8.54"), tip);
   assert.equal(await gh.getBranchSha("release/v9.9.9"), null);
+
+  const head = sha("pr-head");
+  fake.addPull({
+    number: 7,
+    base: { ref: "release/v3.8.54" },
+    head: { sha: head, ref: "feature-7" },
+  });
+  const before = fake.requests.length;
+  const open = await gh.getEliminationSnapshot("release/v3.8.54", 7);
+  assert.deepEqual(open, {
+    tip,
+    headSha: head,
+    state: "open",
+    baseRef: "release/v3.8.54",
+  });
+  const posted = fake.requests.slice(before);
+  assert.equal(posted.length, 1, "the tip and the pull request are one request");
+  assert.deepEqual(
+    posted.map((r) => [r.method, r.path]),
+    [["POST", "!/graphql"]]
+  );
+  assert.equal(posted[0].body.variables.ref, "refs/heads/release/v3.8.54");
+  assert.equal(posted[0].body.variables.number, 7);
+  assert.match(posted[0].body.query, /ref\(qualifiedName:\$ref\)/);
+  assert.match(posted[0].body.query, /pullRequest\(number:\$number\)/);
+
+  fake.pulls.get(7).state = "closed";
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+  fake.pulls.get(7).state = "open";
+  fake.pulls.get(7).merged = true;
+  assert.equal((await gh.getEliminationSnapshot("release/v3.8.54", 7)).state, "closed");
+
+  assert.equal((await gh.getEliminationSnapshot("release/v9.9.9", 7)).tip, null);
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 8),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
+  fake.inject({
+    method: "POST",
+    path: "!/graphql",
+    status: 200,
+    body: {
+      data: { repository: { ref: { target: { oid: tip } }, pullRequest: null } },
+      errors: [{ message: "partial" }],
+    },
+  });
+  await assert.rejects(
+    gh.getEliminationSnapshot("release/v3.8.54", 7),
+    (error) => error instanceof GitHubError && /could not be read/.test(error.message)
+  );
   const commit = await gh.getCommit(tip);
   assert.deepEqual(commit.parents, [root]);
   assert.equal(commit.message, "m");

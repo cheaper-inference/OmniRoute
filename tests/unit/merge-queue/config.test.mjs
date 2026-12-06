@@ -206,13 +206,27 @@ const ConfigSchema = z
       )
   )
   // a preflight tests a PR alone, without the PRs it depends on
-  .refine((c) => !c.preflight || c.preflight.enabled === false || c.dependsOn !== true);
+  .refine((c) => !c.preflight || c.preflight.enabled === false || c.dependsOn !== true)
+  .refine((c) => c.parallel?.elimination !== true || c.landing.mode === "merge-ff");
 
 test("the shipped config passes the Zod schema and the runtime validator", () => {
   const parsed = ConfigSchema.safeParse(raw);
   assert.equal(parsed.success, true, JSON.stringify(parsed.error?.issues ?? []));
   assert.deepEqual(validateConfig(raw), { ok: true, config: raw, errors: [] });
   assert.equal(loadConfig().label, "omni-queue");
+});
+
+test("culprit by elimination requires merge-ff landings", () => {
+  const config = clone();
+  config.landing.mode = "squash-api";
+  config.localConflictCheck = false;
+  config.parallel.elimination = true;
+  assert.deepEqual(validateConfig(config).errors, [
+    'parallel.elimination: needs landing.mode "merge-ff"',
+  ]);
+
+  config.parallel.elimination = false;
+  assert.equal(validateConfig(config).ok, true);
 });
 
 test("the shipped config writes the preflight block, every key at its default", () => {
@@ -881,10 +895,16 @@ const MUTATIONS = {
     c.landing.signing = "none";
     delete c.landing.identity;
   },
-  // localConflictCheck (shipped on) needs merge-ff: a squash-api landing goes without it.
+  // Both localConflictCheck and parallel.elimination require merge-ff.
   "valid: squash-api landing": (c) => {
     c.landing.mode = "squash-api";
     c.localConflictCheck = false;
+    c.parallel.elimination = false;
+  },
+  "invalid: squash-api with parallel elimination": (c) => {
+    c.landing.mode = "squash-api";
+    c.localConflictCheck = false;
+    c.parallel.elimination = true;
   },
   "valid: app actor without identity": (c) => {
     c.landing.actor = "app";

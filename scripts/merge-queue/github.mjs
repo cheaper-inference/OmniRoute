@@ -112,6 +112,13 @@ export class GitHubError extends Error {
  *
  * — commits / checks / statuses —
  * @property {(branch: string) => Promise<string|null>} getBranchSha   null when absent
+ * @property {(branch: string, n: number) => Promise<{tip: string|null, headSha: string,
+ *            state: "open"|"closed", baseRef: string}>} getEliminationSnapshot
+ *            ONE POST /graphql, the base tip (`ref.target.oid`, null when the ref is absent)
+ *            and pull request n's head SHA, state and base ref, from the same answer. Throws
+ *            when the request fails, the payload carries GraphQL errors, or the pull request
+ *            is absent or incomplete. No other client method reads the ref and the pull request
+ *            in the same request.
  * @property {(sha: string) => Promise<{sha: string, treeSha: string, parents: string[],
  *            message: string}>} getCommit
  * @property {(sha: string) => Promise<import("./checks.mjs").CheckRun[]>} listCheckRuns
@@ -1185,6 +1192,64 @@ export function createGitHubClient(options) {
       // A prefix match returns an array (older API behavior): only an exact ref counts.
       if (Array.isArray(res.data)) return null;
       return res.data?.object?.sha ?? null;
+    },
+
+    async getEliminationSnapshot(branch, n) {
+      if (typeof branch !== "string" || branch.length === 0) {
+        throw new Error(`invalid branch: ${branch}`);
+      }
+      assertNumber(n);
+      // Static query: branch name and PR number travel as variables, one POST.
+      const query = [
+        "query($owner:String!,$name:String!,$ref:String!,$number:Int!){",
+        "repository(owner:$owner,name:$name){",
+        "ref(qualifiedName:$ref){target{oid}}",
+        "pullRequest(number:$number){headRefOid state baseRefName}",
+        "}}",
+      ].join("");
+      const res = await request("POST", "/graphql", {
+        body: {
+          query,
+          variables: { owner, name: repo, ref: `refs/heads/${branch}`, number: n },
+        },
+      });
+      const body = res.data;
+      const errors = body && typeof body === "object" ? body.errors : null;
+      const repoData = body && typeof body === "object" ? body.data?.repository : null;
+      // A GraphQL `errors` array is a failed read even when `data` is also present: the
+      // answer is not a single consistent view the caller can act on.
+      if (!repoData || (Array.isArray(errors) && errors.length > 0)) {
+        throw new GitHubError(
+          res.status,
+          "POST",
+          "/graphql",
+          "elimination snapshot could not be read"
+        );
+      }
+      const pull = repoData.pullRequest;
+      const state =
+        pull?.state === "OPEN"
+          ? "open"
+          : pull?.state === "CLOSED" || pull?.state === "MERGED"
+            ? "closed"
+            : null;
+      const oid = repoData.ref?.target?.oid ?? null;
+      if (
+        !pull ||
+        !state ||
+        !isSha(pull.headRefOid) ||
+        typeof pull.baseRefName !== "string" ||
+        pull.baseRefName.length === 0 ||
+        (oid !== null && !isSha(oid))
+      ) {
+        throw new GitHubError(
+          res.status,
+          "POST",
+          "/graphql",
+          "elimination snapshot could not be read"
+        );
+      }
+      return { tip: oid, headSha: pull.headRefOid, state, baseRef: pull.baseRefName };
     },
 
     async getCommit(sha) {
