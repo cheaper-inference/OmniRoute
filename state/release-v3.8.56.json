@@ -3,50 +3,27 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b15",
+    "batchId": "b16",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b15-ee200dd1e2a3",
-    "candidateSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
-    "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
-    "treeSha": "28117bee1dd16f03194aaf63f3346eff9b090ce8",
+    "candidateRef": "omni-queue/release-v3.8.56/b16-b46e3c94c198",
+    "candidateSha": "b46e3c94c198b89e465ef39d677e247228043705",
+    "baseSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+    "treeSha": "933156f5791cbe4becac5e209ca16bcb5394e6cd",
     "prs": [
       {
-        "n": 22299,
-        "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
-        "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
+        "n": 22297,
+        "head": "d79d53f5068bce843f2668d7b85b5ab3b5530b8f",
+        "title": "feat(providers): add seven OpenAI-compatible providers with sourced free quotas (plan 05 W09)",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T11:11:56Z"
-      },
-      {
-        "n": 22296,
-        "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
-        "title": "chore(ci): the boundary ratchet names the edges a change adds",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-06T11:12:02Z"
+        "labeledAt": "2026-12-06T11:12:07Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T11:37:41.657Z",
+    "stage": "testing",
+    "startedAt": "2026-12-06T11:59:20.533Z",
     "attempts": 0,
     "bisect": {
       "rootBatchId": "b13",
       "segments": [
-        [
-          {
-            "n": 22299,
-            "head": "12fc4f735aecef27f7bf87a96a4de5ac87c84289",
-            "title": "fix: explicit comparators for the string sorts and a handled live WebSocket revalidation failure",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:11:56Z"
-          },
-          {
-            "n": 22296,
-            "head": "cd0e3c2a84cc72a5e59f67ddb0ddfd4897d7d373",
-            "title": "chore(ci): the boundary ratchet names the edges a change adds",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-06T11:12:02Z"
-          }
-        ],
         [
           {
             "n": 22297,
@@ -58,19 +35,25 @@
         ]
       ],
       "culprits": [],
-      "landed": [],
-      "steps": 2,
-      "hang": false,
-      "knownRed": [
-        22297
+      "landed": [
+        22299,
+        22296
       ],
+      "steps": 3,
+      "hang": false,
       "rootRedChecks": [
         "Unit Tests (8/16)"
       ]
-    },
-    "landAttempts": 1
+    }
   },
   "baseChecks": [
+    {
+      "baseSha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+      "ref": "omni-queue/release-v3.8.56/b15-ee200dd1e2a3",
+      "status": "green",
+      "startedAt": "2026-12-06T11:37:41.657Z",
+      "signatures": []
+    },
     {
       "baseSha": "3f3bb5cf68eac5458d8252f6ffa97c0f0347c825",
       "ref": "omni-queue/release-v3.8.56/b12-3f3bb5cf68ea",
@@ -133,23 +116,16 @@
       "status": "green",
       "startedAt": "2026-12-05T18:37:53.733Z",
       "signatures": []
-    },
-    {
-      "baseSha": "6e1d491d09884e8e2ab9ca851ae0824ba1ccdaad",
-      "ref": "omni-queue/release-v3.8.56/b3-6e1d491d0988",
-      "status": "green",
-      "startedAt": "2026-12-05T17:50:58.913Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 15,
-    "ciRuns": 15,
-    "landedPrs": 23,
-    "landedBatches": 12,
+    "batchSeq": 16,
+    "ciRuns": 16,
+    "landedPrs": 25,
+    "landedBatches": 13,
     "redBatches": 2,
     "bisections": 1,
     "culprits": 0
@@ -960,12 +936,47 @@
       "sha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
       "detail": "prefix of 2 green, lands first; the culprit is within #22297",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
+    },
+    {
+      "at": "2026-12-06T11:59:02.303Z",
+      "type": "land-blessed",
+      "batchId": "b15",
+      "prs": [
+        22299,
+        22296
+      ],
+      "sha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
+    },
+    {
+      "at": "2026-12-06T11:59:04.664Z",
+      "type": "landed",
+      "batchId": "b15",
+      "prs": [
+        22299,
+        22296
+      ],
+      "sha": "ee200dd1e2a3b0b577de87c03a1231682622e578",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
+    },
+    {
+      "at": "2026-12-06T11:59:23.046Z",
+      "type": "batch-started",
+      "batchId": "b16",
+      "prs": [
+        22297
+      ],
+      "sha": "b46e3c94c198b89e465ef39d677e247228043705",
+      "detail": "bisect of b13: 1 PR(s) on ee200dd1e2a3",
+      "labeledAt": {
+        "22297": "2026-12-06T11:12:07Z"
+      },
+      "kind": "segment",
+      "root": "b13",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47646626697"
     }
   ],
-  "updatedAt": "2026-12-06T11:59:00.024Z",
-  "batchWindow": 6,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T11:59:00.024Z"
-  }
+  "updatedAt": "2026-12-06T11:59:29.118Z",
+  "batchWindow": 6
 }
