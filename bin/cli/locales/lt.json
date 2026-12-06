@@ -1307,7 +1307,7 @@
     "scaffold": "Sukurti naujo papildinio pradinį šabloną"
   },
   "launch": {
-    "description": "Paleisti Claude Code, nukreiptą į OmniRoute (vietinį arba nuotolinį, naudojant --profile)",
+    "description": "Paleiskite DI programavimo įrankį, nukreiptą į OmniRoute: omniroute launch <tool> (Claude Code, kai įrankis nenurodytas)",
     "token": "Atpažinimo ženklas, kurį turi siųsti Claude klientas (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nepasiekiamas per {port}. Paleiskite jį naudodami „omniroute serve“.",
     "notFound": "„claude“ CLI nerastas PATH.",

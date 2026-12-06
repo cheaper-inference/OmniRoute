@@ -1307,7 +1307,7 @@
     "scaffold": "Générer la structure de base d’un nouveau plugin"
   },
   "launch": {
-    "description": "Lancer Claude Code en le connectant à OmniRoute (local ou distant, avec --profile)",
+    "description": "Lancez un outil de programmation IA configuré pour OmniRoute : omniroute launch <tool> (Claude Code lorsqu’aucun outil n’est indiqué)",
     "token": "Jeton que le client Claude doit envoyer (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute n’est pas accessible sur {port}. Démarrez-le avec 'omniroute serve'.",
     "notFound": "La CLI 'claude' est introuvable dans PATH.",

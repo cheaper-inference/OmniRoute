@@ -405,6 +405,11 @@
       "configSource": "<custom-config>",
       "provider": "inner-ai"
     },
+    "inferbase": {
+      "className": "InferbaseExecutor",
+      "configSource": "inferbase",
+      "provider": "inferbase"
+    },
     "inner-ai": {
       "className": "InnerAiExecutor",
       "configSource": "<custom-config>",
@@ -564,6 +569,16 @@
       "className": "QoderExecutor",
       "configSource": "qoder",
       "provider": "qoder"
+    },
+    "qwenwork": {
+      "className": "QwenworkExecutor",
+      "configSource": "qwenwork",
+      "provider": "qwenwork"
+    },
+    "qwenwork-enterprise": {
+      "className": "QwenworkExecutor",
+      "configSource": "qwenwork-enterprise",
+      "provider": "qwenwork-enterprise"
     },
     "replicate": {
       "className": "ReplicateExecutor",
@@ -731,6 +746,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 146,
+  "keyCount": 149,
   "sharedInstances": []
 }

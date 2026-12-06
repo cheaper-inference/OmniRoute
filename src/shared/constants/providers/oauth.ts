@@ -82,6 +82,24 @@ export const OAUTH_PROVIDERS = {
     authHint:
       "Sign in with your browser, or paste your ~/.grok/auth.json (or the JWT access token) from the Grok Build CLI; refresh_token is rotated automatically either way. Imagine image/video and TTS/STT reuse this login where your account is entitled.",
   },
+  qwenwork: {
+    id: "qwenwork",
+    alias: "qww",
+    name: "QwenWork",
+    serviceKinds: ["llm"],
+    icon: "grid_view",
+    color: "#8B5CF6",
+    website: "https://qwenwork.cn",
+  },
+  "qwenwork-enterprise": {
+    id: "qwenwork-enterprise",
+    alias: "qwwe",
+    name: "QwenWork Enterprise",
+    serviceKinds: ["llm"],
+    icon: "business",
+    color: "#6D28D9",
+    website: "https://qwenwork.cn",
+  },
   qoder: {
     id: "qoder",
     serviceKinds: ["llm", "image"],

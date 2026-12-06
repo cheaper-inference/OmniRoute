@@ -1307,7 +1307,7 @@
     "scaffold": "ახალი პლაგინის საწყისი შაბლონის შექმნა"
   },
   "launch": {
-    "description": "Claude Code-ის გაშვება OmniRoute-ზე მითითებით (ლოკალურად ან დისტანციურად, --profile პარამეტრით)",
+    "description": "გაუშვით OmniRoute-ზე მიმართული AI კოდირების ინსტრუმენტი: omniroute launch <tool> (თუ ინსტრუმენტი მითითებული არ არის, Claude Code)",
     "token": "ტოკენი, რომელიც Claude-ის კლიენტმა უნდა გაგზავნოს (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute მიუწვდომელია პორტზე {port}. გაუშვით ბრძანებით 'omniroute serve'.",
     "notFound": "'claude' CLI ვერ მოიძებნა PATH-ში.",

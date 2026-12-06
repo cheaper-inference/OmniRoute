@@ -16,7 +16,8 @@ import { baseRedTitle, candidateRef } from "../../../scripts/merge-queue/contrac
 import { normalizeWorkflowJob } from "../../../scripts/merge-queue/github.mjs";
 import { BASE, REPOSITORY, createHarness, fakeSha } from "./helpers/tick-fakes.mjs";
 
-const raw = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8"));
+const shippedRaw = JSON.parse(readFileSync(DEFAULT_CONFIG_PATH, "utf8"));
+const raw = shippedRaw;
 const types = (state) => state.history.map((e) => e.type);
 const rerunCalls = (h) => h.writesOf("rerunFailedJobs").map((w) => w.args[0]);
 const decided = (result, text) => result.decisions.some((line) => line.includes(text));
@@ -700,6 +701,9 @@ test("normalizeWorkflowJob keeps the names of the steps that concluded failure",
 // ─────────────────────────────────── config.deterministicChecks ───────────────────────────────────
 
 test("deterministicChecks: optional, default []; a list of distinct non-empty check names", () => {
+  // Without the `preflight` block: each of its checks must be a deterministic check
+  // (config-preflight.test.mjs), so the shipped block refuses the lists tried here.
+  const { preflight: _block, ...raw } = shippedRaw;
   const { deterministicChecks: _shipped, ...absent } = raw;
   const ok = validateConfig(absent);
   assert.equal(ok.ok, true, JSON.stringify(ok.errors));

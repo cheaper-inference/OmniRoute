@@ -1307,7 +1307,7 @@
     "scaffold": "Opprett en grunnstruktur for et nytt programtillegg"
   },
   "launch": {
-    "description": "Start Claude Code koblet til OmniRoute (lokalt eller eksternt, med --profile)",
+    "description": "Start et AI-kodeverktøy rettet mot OmniRoute: omniroute launch <tool> (Claude Code når ingen verktøy er angitt)",
     "token": "Tokenet som Claude-klienten skal sende (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute er ikke tilgjengelig på {port}. Start den med 'omniroute serve'.",
     "notFound": "'claude'-CLI-en ble ikke funnet i PATH.",
