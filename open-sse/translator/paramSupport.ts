@@ -4,7 +4,7 @@
 //
 // Rule semantics:
 //   - `provider` (optional) limits the rule to a single provider id.
-//   - `match` is a RegExp tested against the model id OR a predicate (model -> boolean).
+//   - `match` is a RegExp tested against the model id or a predicate on the model and body.
 //   - `drop` is the list of param keys to remove when the rule fires.
 //   - `dropIfNull` removes a key only when its value is literally `null`, leaving
 //     real values untouched. For upstreams that reject `null` on an optional
@@ -22,12 +22,13 @@
 // introduces new keys and never throws on null/undefined bodies — call sites
 // can chain it without extra guards.
 
+import { hasOpenRouterRoutingConstraint } from "../config/openRouterRouting.ts";
 import { getParamFilterConfig, ModelParamFilter, ProviderParamFilter } from "@/lib/db/paramFilters";
 import { getProviderModel } from "../config/providerModels.ts";
 
 type StripRule = {
   provider?: string;
-  match: RegExp | ((model: string) => boolean);
+  match: RegExp | ((model: string, body: Record<string, unknown>) => boolean);
   drop?: string[];
   dropIfNull?: string[];
   clampToModelMaxOutput?: boolean;
@@ -111,6 +112,8 @@ const STRIP_RULES: StripRule[] = [
   // support for this field (providerSupportsCaching already treats nvidia as
   // non-cache-capable) — safe to drop provider-wide, not model-specific. #7617.
   { provider: "nvidia", match: /.*/, drop: ["prompt_cache_key"] },
+  // NVIDIA Chat Completions takes `messages` and rejects a top-level `text` field.
+  { provider: "nvidia", match: (_model, body) => Array.isArray(body.messages), drop: ["text"] },
   // VolcEngine Ark caps the Kimi coding-plan endpoint at max_tokens <= 32768
   // server-side ("integer above maximum value, expected a value <= 32768"),
   // independent of the model's own catalog ceiling. Confirmed against two
@@ -208,10 +211,12 @@ const STRIP_RULES: StripRule[] = [
   // task-budgets beta travels with it. `output_config.effort` stays: the adaptive-thinking
   // Claude models there need it. Non-Claude opencode-go ids accept the field.
   { provider: "opencode-go", match: /claude/i, dropOutputConfigFields: ["task_budget"] },
+  // OpenCode Go's GPT models reject temperature on /responses but accept top_p.
+  { provider: "opencode-go", match: /(?:^|\/)gpt-[^/]+$/i, drop: ["temperature"] },
 ];
 
-function matches(rule: StripRule, model: string): boolean {
-  return typeof rule.match === "function" ? rule.match(model) : rule.match.test(model);
+function matches(rule: StripRule, model: string, body: Record<string, unknown>): boolean {
+  return typeof rule.match === "function" ? rule.match(model, body) : rule.match.test(model);
 }
 
 /**
@@ -302,7 +307,7 @@ export function stripUnsupportedParams<T>(
   // Phase 1: Hardcoded rules (unchanged)
   for (const rule of STRIP_RULES) {
     if (rule.provider && rule.provider !== provider) continue;
-    if (!matches(rule, model)) continue;
+    if (!matches(rule, model, rec)) continue;
     for (const key of rule.drop ?? []) {
       if (rec[key] !== undefined) delete rec[key];
     }
@@ -400,6 +405,9 @@ export function applyConfigFilters(
 
   const modelCfg = config.models?.[model ?? ""];
   applyModelLevelFilters(body, snapshot, modelCfg);
+  if (provider === "openrouter" && hasOpenRouterRoutingConstraint(snapshot.provider)) {
+    body.provider = snapshot.provider;
+  }
 }
 
 // Exported for unit tests only — do not import from production code.
