@@ -40,7 +40,8 @@ import {
   createTurnInProgressResult,
 } from "./chatCore/turnExecutionGuard.ts";
 import { checkSemanticCache, isSemanticCacheEnabled } from "./chatCore/semanticCache.ts";
-import { checkLifecycle, resolveLifecycle } from "./chatCore/modelLifecyclePolicy.ts";
+import { resolveLifecycle } from "./chatCore/modelLifecyclePolicy.ts";
+import { validateRequestedModel } from "./chatCore/requestedModelValidation.ts";
 import {
   shouldDefaultAllowClassifier,
   detectClassifierFormat,
@@ -786,8 +787,8 @@ async function handleChatCoreInner({
     responsesInputItems
   );
 
-  const requestedLifecycleError = checkLifecycle(provider, model, log);
-  if (requestedLifecycleError) return requestedLifecycleError;
+  const requestedModelError = validateRequestedModel(provider, model, body, log);
+  if (requestedModelError) return requestedModelError;
 
   // Check for bypass patterns (warmup, skip) - return fake response
   const bypassResponse = handleBypassRequest(body, model, userAgent);

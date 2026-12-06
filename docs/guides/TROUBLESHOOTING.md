@@ -162,6 +162,10 @@ reviewed dev tools, validates native dependencies, syncs `.env` from
 
 ## Gemini Web and Playwright Chromium
 
+For `gemini-web` and `gweb`, `400 unsupported_control_for_provider` means that
+OmniRoute cannot honor an explicit `reasoning_effort` of `xhigh` or `max`. Omit
+that option or select a connection that supports the requested effort.
+
 If a Gemini Web request returns `503` with a message that Playwright Chromium
 is not installed, the npm package is present but the browser binary is missing.
 Playwright deliberately keeps browser downloads separate from npm package

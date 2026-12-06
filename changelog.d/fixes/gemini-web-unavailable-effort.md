@@ -1,0 +1,1 @@
+- **Gemini Web:** Return a clear request error for explicit `xhigh` and `max` effort before opening a browser, while respecting operator settings that replace the request's effort.
