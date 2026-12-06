@@ -3451,6 +3451,7 @@
     "profileSyncTitle": "CLI profile auto-sync",
     "profileSyncDescription": "After provider models are synchronized, automatically regenerate CLI tool profiles from the live catalog. Off by default — only profile files are written; the active/default configuration is never changed.",
     "profileSyncLoadFailed": "Failed to load settings",
+    "openclawApiVariant": "API",
     "codexProfiles": "Codex profiles",
     "codexProfilesDescription": "Regenerate ~/.codex/*.config.toml after model discovery.",
     "claudeProfiles": "Claude Code profiles",
@@ -16022,6 +16023,10 @@
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
+      },
+      "OPENCLAW_CARD_API_VARIANT_ENABLED": {
+        "label": "OpenClaw Card API Variant",
+        "description": "Let the OpenClaw card write api anthropic-messages, with a base URL without /v1, for Claude models, so OpenClaw keeps its own prompt-cache layout. The card shows an API selector only while this is on. Off by default: the card always writes openai-completions and a base URL with /v1, exactly as before."
       }
     }
   },

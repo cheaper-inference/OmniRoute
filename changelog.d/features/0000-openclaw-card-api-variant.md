@@ -1,0 +1,1 @@
+- **feat(cli-tools):** Opt-in `OPENCLAW_CARD_API_VARIANT_ENABLED` adds an API selector to the OpenClaw card; choosing `anthropic-messages` for a Claude model writes that api and a base URL without `/v1`, so OpenClaw keeps its own prompt-cache layout (off by default; the card keeps writing `openai-completions`).

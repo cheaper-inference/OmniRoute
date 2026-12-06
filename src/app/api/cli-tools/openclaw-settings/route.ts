@@ -14,6 +14,7 @@ import { saveCliToolLastConfigured, deleteCliToolLastConfigured } from "@/lib/db
 import { cliModelConfigSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { resolveApiKey } from "@/shared/services/apiKeyResolver";
+import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 import { readJsoncConfig } from "../_lib/jsoncConfig";
 import { cliModelLabel } from "../_lib/modelLabel";
 import {
@@ -30,6 +31,22 @@ const getOpenClawDir = () => path.dirname(getOpenClawSettingsPath());
 // commas) and return null on any parse error so the dashboard renders
 // "installed but not configured" instead of a 500 misread as "not installed".
 const readSettings = async () => readJsoncConfig(getOpenClawSettingsPath());
+
+// Opt-in (OPENCLAW_CARD_API_VARIANT_ENABLED): a Claude model may use api anthropic-messages, whose
+// client appends /v1/messages itself, so its baseUrl has no /v1. Anything else keeps the default.
+const resolveProviderApi = (requestedApi: unknown, model: string, baseUrl: string) => {
+  if (
+    requestedApi === "anthropic-messages" &&
+    /claude/i.test(model) &&
+    isFeatureFlagEnabled("OPENCLAW_CARD_API_VARIANT_ENABLED")
+  ) {
+    return { api: "anthropic-messages", baseUrl: baseUrl.replace(/\/v1\/?$/, "") };
+  }
+  return {
+    api: "openai-completions",
+    baseUrl: baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`,
+  };
+};
 
 // Check if settings has OmniRoute config
 const hasOmniRouteConfig = (settings: any) => {
@@ -137,17 +154,17 @@ export async function POST(request: Request) {
     if (!settings.models) settings.models = {};
     if (!settings.models.providers) settings.models.providers = {};
 
-    // Normalize baseUrl to ensure /v1 suffix
-    const normalizedBaseUrl = baseUrl.endsWith("/v1") ? baseUrl : `${baseUrl}/v1`;
+    // Normalize baseUrl to ensure /v1 suffix (the opt-in anthropic-messages variant drops it)
+    const provider = resolveProviderApi(rawBody?.api, model, baseUrl);
 
     // Update agents.defaults.model.primary
     settings.agents.defaults.model.primary = `omniroute/${model}`;
 
     // Update models.providers.omniroute
     settings.models.providers["omniroute"] = {
-      baseUrl: normalizedBaseUrl,
+      baseUrl: provider.baseUrl,
       apiKey: apiKey || "your_api_key",
-      api: "openai-completions",
+      api: provider.api,
       models: [
         {
           id: model,
