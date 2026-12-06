@@ -61,3 +61,36 @@ test("the loopback bridge bypasses Node's environment HTTP proxy", async (t) => 
   assert.equal(bridgeRequests, 1);
   assert.equal(proxyRequests, 0);
 });
+
+test("bridge rejects unsupported statuses and invalid status text without throwing from a socket callback", async (t) => {
+  const metadata = [{ status: 101 }, { status: 600 }, { status: 200, statusText: "bad\nreason" }];
+  let index = 0;
+  const port = await listen(t, (req, res) => {
+    req.resume();
+    const meta = metadata[index++] ?? { status: 200 };
+    res.end(JSON.stringify(meta) + "\nfixture body");
+  });
+  t.after(publishAntigravityGoBridgeEndpoint({ port, token: "fixture-token" }));
+
+  const send = () =>
+    sendViaAntigravityGoBridge({ url: "https://example.test", method: "POST", headers: [] }, null);
+
+  for (const meta of metadata) {
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Bridge did not settle the request")), 5000);
+    });
+    try {
+      await assert.rejects(
+        Promise.race([send(), deadline]),
+        { code: "ERR_ENCODE_META", isPreSend: false },
+        JSON.stringify(meta)
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const response = await send();
+  assert.equal(await response?.text(), "fixture body");
+});

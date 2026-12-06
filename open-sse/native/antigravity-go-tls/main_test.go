@@ -292,3 +292,31 @@ func TestClassifyBridgeErrorDistinguishesTLSCertificateVerification(t *testing.T
 		t.Errorf("TLS alert = %q, want ERR_NETWORK", got)
 	}
 }
+
+func TestBridgeRejectsProtocolUpgrade(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Connection", "Upgrade")
+		w.Header().Set("Upgrade", "example")
+		w.WriteHeader(http.StatusSwitchingProtocols)
+	}))
+	defer upstream.Close()
+
+	pool := newTransportPool()
+	defer pool.closeAll()
+	req := httptest.NewRequest(http.MethodPost, "/fetch", nil)
+	req.Header.Set("X-Bridge-Token", "fixture-token")
+	req.Header.Set("X-Target-Meta", `{"url":"`+upstream.URL+`","method":"GET"}`)
+	res := httptest.NewRecorder()
+	newBridgeHandler("fixture-token", pool).ServeHTTP(res, req)
+
+	if res.Code != http.StatusBadGateway {
+		t.Fatalf("bridge status = %d, want %d", res.Code, http.StatusBadGateway)
+	}
+	var payload bridgeErrorPayload
+	if err := json.Unmarshal(res.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Code != "ERR_INVALID_STATUS" {
+		t.Errorf("bridge error code = %q, want ERR_INVALID_STATUS", payload.Code)
+	}
+}

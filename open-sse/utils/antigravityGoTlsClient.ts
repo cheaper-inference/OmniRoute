@@ -1,4 +1,5 @@
 import http from "node:http";
+import { z } from "zod";
 
 export const ANTIGRAVITY_GO_TLS_FLAG = "ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED";
 
@@ -10,12 +11,6 @@ export interface AntigravityGoTargetMeta {
   redirect?: string;
   connectGuard?: string;
   blockBenchmarkRange?: boolean;
-}
-
-export interface AntigravityGoBridgeResponseMeta {
-  status: number;
-  statusText: string;
-  headers: [string, string][];
 }
 
 export interface AntigravityGoBridgeLike {
@@ -46,7 +41,15 @@ export class AntigravityGoBridgeError extends Error {
 const BRIDGE_ENDPOINT_KEY = Symbol.for("omniroute.antigravityGoTls.endpoint");
 // This private hop must never inherit the process-wide environment proxy.
 const LOOPBACK_AGENT = new http.Agent({ keepAlive: true });
-const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+const NULL_BODY_STATUSES = new Set([204, 205, 304]);
+const bridgeResponseMetaSchema = z.object({
+  status: z.number().int().min(200).max(599),
+  statusText: z.string().optional().default(""),
+  headers: z
+    .array(z.tuple([z.string(), z.string()]))
+    .optional()
+    .default([]),
+});
 
 const PRE_SEND_BRIDGE_CODES = new Set([
   "ECONNREFUSED",
@@ -112,7 +115,7 @@ function parseErrorPayload(raw: string): { code: string; message: string } {
       message: typeof parsed.message === "string" ? parsed.message : "Bridge request failed",
     };
   } catch {
-    return { code: "ERR_NETWORK", message: raw.slice(0, 200) || "Bridge request failed" };
+    return { code: "ERR_NETWORK", message: "Bridge request failed" };
   }
 }
 
@@ -128,13 +131,222 @@ function buildWebHeaders(pairs: [string, string][]): Headers {
   return headers;
 }
 
-function parseMetaLine(lineBuf: Buffer): AntigravityGoBridgeResponseMeta {
-  const parsed = JSON.parse(lineBuf.toString("utf8")) as Partial<AntigravityGoBridgeResponseMeta>;
-  return {
-    status: typeof parsed.status === "number" ? parsed.status : 502,
-    statusText: typeof parsed.statusText === "string" ? parsed.statusText : "",
-    headers: Array.isArray(parsed.headers) ? parsed.headers : [],
-  };
+function createBridgeBodyStream(
+  res: http.IncomingMessage,
+  remainder: Buffer,
+  signal?: AbortSignal | null
+): ReadableStream<Uint8Array> {
+  let cancelBody: (() => void) | undefined;
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      let settled = false;
+
+      function detach() {
+        signal?.removeEventListener("abort", onAbort);
+        res.off("data", onData);
+        res.off("end", onEnd);
+        res.off("close", onClose);
+        res.off("error", onError);
+      }
+
+      function settle(error?: unknown) {
+        if (settled) return;
+        settled = true;
+        detach();
+        if (error === undefined) controller.close();
+        else controller.error(error);
+      }
+
+      function onAbort() {
+        res.destroy();
+        settle(createAbortError(signal));
+      }
+
+      function onData(chunk: Buffer) {
+        if (!settled) controller.enqueue(new Uint8Array(chunk));
+      }
+
+      function onEnd() {
+        settle();
+      }
+
+      function onClose() {
+        if (signal?.aborted) settle(createAbortError(signal));
+        else if (res.complete) settle();
+        else {
+          settle(
+            new AntigravityGoBridgeError("Antigravity Go TLS upstream stream interrupted", {
+              code: "ECONNRESET",
+            })
+          );
+        }
+      }
+
+      function onError(err: Error) {
+        settle(signal?.aborted ? createAbortError(signal) : bridgeIoError(err));
+      }
+
+      cancelBody = () => {
+        settled = true;
+        detach();
+      };
+      if (remainder.length > 0) onData(remainder);
+      if (signal?.aborted) {
+        onAbort();
+        return;
+      }
+      signal?.addEventListener("abort", onAbort, { once: true });
+      res.on("data", onData);
+      res.on("end", onEnd);
+      res.on("close", onClose);
+      res.on("error", onError);
+      if (res.readableEnded) onEnd();
+    },
+    cancel() {
+      cancelBody?.();
+      res.destroy();
+    },
+  });
+}
+
+function createUpstreamResponse(
+  res: http.IncomingMessage,
+  line: Buffer,
+  remainder: Buffer,
+  method: string,
+  signal?: AbortSignal | null
+): Response {
+  const { status, statusText, headers } = bridgeResponseMetaSchema.parse(
+    JSON.parse(line.toString("utf8"))
+  );
+  const noBody = method.toUpperCase() === "HEAD" || NULL_BODY_STATUSES.has(status);
+  const body = noBody ? null : createBridgeBodyStream(res, remainder, signal);
+  const response = new Response(body, { status, statusText, headers: buildWebHeaders(headers) });
+  if (noBody) {
+    res.once("error", () => res.destroy());
+    res.resume();
+  }
+  return response;
+}
+
+function readBridgeResponse(
+  res: http.IncomingMessage,
+  method: string,
+  signal?: AbortSignal | null
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    let buffered: Buffer = Buffer.alloc(0);
+
+    function detach() {
+      res.off("data", onData);
+      res.off("end", onIncomplete);
+      res.off("close", onIncomplete);
+      res.off("error", onError);
+    }
+
+    function onIncomplete() {
+      detach();
+      reject(
+        new AntigravityGoBridgeError("Go TLS bridge closed before response metadata", {
+          code: "ECONNRESET",
+        })
+      );
+    }
+
+    function onError(err: Error) {
+      detach();
+      reject(bridgeIoError(err));
+    }
+
+    function onData(chunk: Buffer) {
+      buffered = buffered.length > 0 ? Buffer.concat([buffered, chunk]) : chunk;
+      const newline = buffered.indexOf(0x0a);
+      if (newline === -1) return;
+
+      detach();
+      try {
+        resolve(
+          createUpstreamResponse(
+            res,
+            buffered.subarray(0, newline),
+            buffered.subarray(newline + 1),
+            method,
+            signal
+          )
+        );
+      } catch {
+        res.destroy();
+        reject(
+          new AntigravityGoBridgeError("Invalid bridge metadata", { code: "ERR_ENCODE_META" })
+        );
+      }
+    }
+
+    res.on("data", onData);
+    res.once("end", onIncomplete);
+    res.once("close", onIncomplete);
+    res.once("error", onError);
+  });
+}
+
+function readBridgeFailure(res: http.IncomingMessage): Promise<never> {
+  return new Promise((_, reject) => {
+    const chunks: Buffer[] = [];
+    res.on("data", (chunk: Buffer) => chunks.push(chunk));
+    res.once("end", () => {
+      const { code, message } = parseErrorPayload(Buffer.concat(chunks).toString("utf8"));
+      reject(
+        new AntigravityGoBridgeError(message, { code, isPreSend: PRE_SEND_BRIDGE_CODES.has(code) })
+      );
+    });
+    res.once("error", (err) => reject(bridgeIoError(err)));
+  });
+}
+
+function waitForBridgeResponse(
+  req: http.ClientRequest,
+  method: string,
+  signal?: AbortSignal | null
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    let requestFinished = false;
+    let responseReceived = false;
+
+    function cleanup() {
+      signal?.removeEventListener("abort", onAbort);
+    }
+
+    function fail(err: unknown) {
+      cleanup();
+      reject(err);
+    }
+
+    function onAbort() {
+      req.destroy();
+      fail(createAbortError(signal));
+    }
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+    req.once("finish", () => {
+      requestFinished = true;
+    });
+    req.on("error", (err) => {
+      fail(
+        signal?.aborted
+          ? createAbortError(signal)
+          : bridgeIoError(err, !requestFinished && !responseReceived)
+      );
+    });
+    req.once("response", (res) => {
+      responseReceived = true;
+      const response =
+        res.statusCode === 200 ? readBridgeResponse(res, method, signal) : readBridgeFailure(res);
+      void response.then((upstream) => {
+        cleanup();
+        resolve(upstream);
+      }, fail);
+    });
+  });
 }
 
 function requestBridgeHandle(
@@ -143,270 +355,27 @@ function requestBridgeHandle(
   body: Uint8Array | null,
   signal?: AbortSignal | null
 ): Promise<Response> {
-  if (signal?.aborted) {
-    return Promise.reject(createAbortError(signal));
-  }
+  if (signal?.aborted) return Promise.reject(createAbortError(signal));
 
-  return new Promise<Response>((resolveResponse, rejectResponse) => {
-    let headSettled = false;
-    let requestFinished = false;
-    let responseReceived = false;
-    const reqHeaders: Record<string, string> = {
-      "X-Bridge-Token": handle.token,
-      "X-Target-Meta": toAsciiJson(meta),
-    };
-    if (body && body.byteLength > 0) {
-      reqHeaders["Content-Length"] = String(body.byteLength);
-    } else if (meta.method !== "GET" && meta.method !== "HEAD") {
-      reqHeaders["Content-Length"] = "0";
-    }
+  const headers: Record<string, string> = {
+    "X-Bridge-Token": handle.token,
+    "X-Target-Meta": toAsciiJson(meta),
+  };
+  if (body?.byteLength) headers["Content-Length"] = String(body.byteLength);
+  else if (meta.method !== "GET" && meta.method !== "HEAD") headers["Content-Length"] = "0";
 
-    const req = http.request({
-      agent: LOOPBACK_AGENT,
-      hostname: "127.0.0.1",
-      port: handle.port,
-      path: "/fetch",
-      method: "POST",
-      headers: reqHeaders,
-    });
-
-    const onPreResponseAbort = () => {
-      const err = createAbortError(signal);
-      req.destroy();
-      if (!headSettled) {
-        headSettled = true;
-        rejectResponse(err);
-      }
-    };
-    signal?.addEventListener("abort", onPreResponseAbort, { once: true });
-
-    const failBeforeHeaders = (err: unknown) => {
-      signal?.removeEventListener("abort", onPreResponseAbort);
-      if (headSettled) return;
-      headSettled = true;
-      rejectResponse(err);
-    };
-
-    req.once("finish", () => {
-      requestFinished = true;
-    });
-    req.on("error", (err) => {
-      if (signal?.aborted) {
-        failBeforeHeaders(createAbortError(signal));
-        return;
-      }
-      failBeforeHeaders(bridgeIoError(err, !requestFinished && !responseReceived));
-    });
-
-    req.on("response", (res) => {
-      responseReceived = true;
-      if (res.statusCode !== 200) {
-        const chunks: Buffer[] = [];
-        res.on("data", (chunk: Buffer) => chunks.push(chunk));
-        res.on("end", () => {
-          const payload = parseErrorPayload(Buffer.concat(chunks).toString("utf8"));
-          failBeforeHeaders(
-            new AntigravityGoBridgeError(payload.message, {
-              code: payload.code,
-              isPreSend: PRE_SEND_BRIDGE_CODES.has(payload.code),
-            })
-          );
-        });
-        res.on("error", (err) => failBeforeHeaders(bridgeIoError(err)));
-        return;
-      }
-
-      let buffered: Buffer = Buffer.alloc(0);
-
-      const detachHeadListeners = () => {
-        res.off("data", onMetaChunk);
-        res.off("end", onEarlyEnd);
-        res.off("close", onEarlyClose);
-        res.off("error", onEarlyError);
-      };
-
-      const onEarlyEnd = () => {
-        detachHeadListeners();
-        failBeforeHeaders(
-          new AntigravityGoBridgeError("Go TLS bridge ended before response metadata", {
-            code: "ECONNRESET",
-          })
-        );
-      };
-      const onEarlyClose = () => {
-        detachHeadListeners();
-        failBeforeHeaders(
-          new AntigravityGoBridgeError("Go TLS bridge closed before response metadata", {
-            code: "ECONNRESET",
-          })
-        );
-      };
-      const onEarlyError = (err: Error) => {
-        detachHeadListeners();
-        failBeforeHeaders(bridgeIoError(err));
-      };
-
-      const onMetaChunk = (chunk: Buffer) => {
-        buffered = buffered.length > 0 ? Buffer.concat([buffered, chunk]) : chunk;
-        const newlineIdx = buffered.indexOf(0x0a);
-        if (newlineIdx === -1) return;
-
-        detachHeadListeners();
-        signal?.removeEventListener("abort", onPreResponseAbort);
-
-        let respMeta: AntigravityGoBridgeResponseMeta;
-        try {
-          respMeta = parseMetaLine(buffered.subarray(0, newlineIdx));
-        } catch (parseErr) {
-          res.destroy();
-          failBeforeHeaders(
-            new AntigravityGoBridgeError(
-              parseErr instanceof Error ? parseErr.message : "Invalid bridge metadata",
-              { code: "ERR_ENCODE_META", isPreSend: false }
-            )
-          );
-          return;
-        }
-
-        const remainder = buffered.subarray(newlineIdx + 1);
-        headSettled = true;
-
-        const isNullBody =
-          meta.method.toUpperCase() === "HEAD" || NULL_BODY_STATUSES.has(respMeta.status);
-        const responseHeaders = buildWebHeaders(respMeta.headers);
-
-        if (isNullBody) {
-          res.resume();
-          resolveResponse(
-            new Response(null, {
-              status: respMeta.status,
-              statusText: respMeta.statusText,
-              headers: responseHeaders,
-            })
-          );
-          return;
-        }
-
-        let cancelStreamCleanup: (() => void) | null = null;
-        const bodyStream = new ReadableStream<Uint8Array>({
-          start(controller) {
-            let streamClosed = false;
-            let endedCleanly = false;
-
-            const cleanup = () => {
-              signal?.removeEventListener("abort", onBodyAbort);
-              res.off("data", onBodyData);
-              res.off("end", onBodyEnd);
-              res.off("close", onBodyClose);
-              res.off("error", onBodyError);
-            };
-            cancelStreamCleanup = () => {
-              streamClosed = true;
-              cleanup();
-            };
-
-            const closeStream = () => {
-              if (streamClosed) return;
-              streamClosed = true;
-              cleanup();
-              controller.close();
-            };
-
-            const errorStream = (err: unknown) => {
-              if (streamClosed) return;
-              streamClosed = true;
-              cleanup();
-              controller.error(err);
-            };
-
-            const onBodyAbort = () => {
-              const err = createAbortError(signal);
-              res.destroy();
-              errorStream(err);
-            };
-
-            const onBodyData = (dataChunk: Buffer) => {
-              if (streamClosed) return;
-              controller.enqueue(new Uint8Array(dataChunk));
-            };
-
-            const onBodyEnd = () => {
-              endedCleanly = true;
-              closeStream();
-            };
-
-            const onBodyClose = () => {
-              if (streamClosed) return;
-              if (signal?.aborted) {
-                errorStream(createAbortError(signal));
-                return;
-              }
-              if (endedCleanly || res.complete) {
-                closeStream();
-                return;
-              }
-              errorStream(
-                new AntigravityGoBridgeError("Antigravity Go TLS upstream stream interrupted", {
-                  code: "ECONNRESET",
-                })
-              );
-            };
-
-            const onBodyError = (err: Error) => {
-              if (signal?.aborted) {
-                errorStream(createAbortError(signal));
-                return;
-              }
-              errorStream(err);
-            };
-
-            if (remainder.length > 0) {
-              controller.enqueue(new Uint8Array(remainder));
-            }
-
-            if (signal?.aborted) {
-              onBodyAbort();
-              return;
-            }
-
-            signal?.addEventListener("abort", onBodyAbort, { once: true });
-            res.on("data", onBodyData);
-            res.on("end", onBodyEnd);
-            res.on("close", onBodyClose);
-            res.on("error", onBodyError);
-
-            if (res.readableEnded) {
-              endedCleanly = true;
-              closeStream();
-            }
-          },
-          cancel() {
-            cancelStreamCleanup?.();
-            res.destroy();
-          },
-        });
-
-        resolveResponse(
-          new Response(bodyStream, {
-            status: respMeta.status,
-            statusText: respMeta.statusText,
-            headers: responseHeaders,
-          })
-        );
-      };
-
-      res.on("data", onMetaChunk);
-      res.once("end", onEarlyEnd);
-      res.once("close", onEarlyClose);
-      res.once("error", onEarlyError);
-    });
-
-    if (body && body.byteLength > 0) {
-      req.end(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
-    } else {
-      req.end();
-    }
+  const req = http.request({
+    agent: LOOPBACK_AGENT,
+    hostname: "127.0.0.1",
+    port: handle.port,
+    path: "/fetch",
+    method: "POST",
+    headers,
   });
+  const response = waitForBridgeResponse(req, meta.method, signal);
+  if (body?.byteLength) req.end(Buffer.from(body.buffer, body.byteOffset, body.byteLength));
+  else req.end();
+  return response;
 }
 
 export async function sendViaAntigravityGoBridge(

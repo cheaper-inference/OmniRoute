@@ -316,6 +316,14 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 			return
 		}
 		defer upResp.Body.Close()
+		// Fetch responses cannot represent protocol upgrades or other non-final statuses.
+		if upResp.StatusCode < 200 || upResp.StatusCode > 599 {
+			writeBridgeError(w, http.StatusBadGateway, bridgeErrorPayload{
+				Code:    "ERR_INVALID_STATUS",
+				Message: "Unsupported upstream HTTP status",
+			})
+			return
+		}
 
 		respHeaders := make([][]string, 0, len(upResp.Header))
 		for k, vals := range upResp.Header {
