@@ -122,6 +122,46 @@ export function buildRequestKeepaliveFrame(body: { model?: unknown } | null | un
   });
 }
 
+type ChatAdmissionLease = Parameters<typeof releaseChatAdmissionAfterHandler>[1];
+
+/**
+ * The request did not ask for the route's own SSE transport. When the handler will answer
+ * with JSON, no byte reaches the client until the answer is complete, so a proxy with an
+ * idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep that
+ * connection open with leading whitespace; the admission lease is held until the handler
+ * settles, not just until the keepalive response opens.
+ */
+async function respondWithoutTransportStream(ctx: {
+  request: any;
+  resolved: Parameters<typeof handleChat>[0];
+  body: Parameters<typeof handleChat>[2];
+  correlationId: string;
+  accept: string;
+  lease: ChatAdmissionLease;
+  finishAdmission: (response: Response) => Response | Promise<Response>;
+}): Promise<Response> {
+  const { request, resolved, body, correlationId, accept } = ctx;
+  const answer = handleChat(resolved, null, body, correlationId).then((handlerResponse) =>
+    maybeQueueQuotaSessionRecovery({
+      request: resolved,
+      body,
+      response: handlerResponse,
+      endpoint: "responses",
+    })
+  );
+  const userAgent = request.headers.get("user-agent");
+  if (resolveClientStreamFlag(body, accept, "openai-responses", userAgent)) {
+    return ctx.finishAdmission(await answer);
+  }
+  return withEarlyJsonKeepalive(
+    releaseChatAdmissionAfterHandler(answer, ctx.lease, { signal: request.signal }),
+    {
+      thresholdMs: resolveJsonKeepaliveThresholdMs(),
+      extraHeaders: { "X-Correlation-Id": correlationId },
+    }
+  );
+}
+
 async function postHandler(request: any) {
   // Defense-in-depth: the authz proxy (src/proxy.ts) is the primary gate, but
   // its matcher can miss path variants (e.g. uppercase /V1/ aliases), so the
@@ -266,29 +306,15 @@ async function postHandler(request: any) {
       });
     }
 
-    const answer = handleChat(resolved, null, resolvedBody, correlationId).then((handlerResponse) =>
-      maybeQueueQuotaSessionRecovery({
-        request: resolved,
-        body: resolvedBody,
-        response: handlerResponse,
-        endpoint: "responses",
-      })
-    );
-    const userAgent = request.headers.get("user-agent");
-    if (resolveClientStreamFlag(resolvedBody, accept, "openai-responses", userAgent)) {
-      return finishAdmission(await answer);
-    }
-    // JSON answer: no byte reaches the client until it is complete, so a proxy with an
-    // idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep the
-    // connection open with leading whitespace; the admission lease is held until the
-    // handler settles, not just until the keepalive response opens.
-    return await withEarlyJsonKeepalive(
-      releaseChatAdmissionAfterHandler(answer, admission.lease, { signal: request.signal }),
-      {
-        thresholdMs: resolveJsonKeepaliveThresholdMs(),
-        extraHeaders: { "X-Correlation-Id": correlationId },
-      }
-    );
+    return await respondWithoutTransportStream({
+      request,
+      resolved,
+      body: resolvedBody,
+      correlationId,
+      accept,
+      lease: admission.lease,
+      finishAdmission,
+    });
   } catch (error) {
     admission.lease?.release();
     throw error;
