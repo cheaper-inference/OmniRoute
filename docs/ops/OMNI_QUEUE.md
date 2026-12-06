@@ -2245,9 +2245,9 @@ it ignores a stored `secondRed` and its round probes' `failedChecks` and `passed
 
 Shipped `false` since 2026-12-06. A deterministic check that compares against the candidate's
 base can give a different verdict on the same tree, so the proof can dequeue a PR whose own run
-would be green. From enablement on 2026-11-30 through the switch off, the stored history showed
-0 of 11 culprits found by elimination, so it saved no runs. Turning it on again requires a list
-of checks that judge the tree alone.
+would be green. From enablement on 2026-11-30 through the switch off, the stored queue history
+holds 4 culprits, each found by its own red run and none by elimination, so it saved no runs.
+Turning it on again requires a list of checks that judge the tree alone.
 
 The bisection blames a PR only after its own red run, so a range narrowed down to one PR costs one
 more run. Example (b127, 2026-11-30): the round (2, 3, 5) over six PRs said "no prefix green; the
