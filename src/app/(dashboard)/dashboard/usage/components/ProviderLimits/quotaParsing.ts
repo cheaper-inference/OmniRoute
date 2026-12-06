@@ -571,6 +571,18 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
   if (providerId === "codex") return parseCodex(data);
   if (providerId === "claude") return parseClaude(data);
+  if (providerId === "cheaperinference") {
+    return quotaEntries(data)
+      .filter(([key]) => key === "credits_usd" || key === "credits_reserved")
+      .map(([key, quota]) =>
+        buildCreditsQuota(
+          key,
+          Number(quota?.remaining ?? 0),
+          safePercentage(quota?.remainingPercentage) ?? 0,
+          { currency: "USD", displayName: key === "credits_usd" ? "Available" : "Reserved" }
+        )
+      );
+  }
   if (providerId === "deepseek") return parseDeepseek(data);
   if (providerId === "kilocode") return parseKilocode(data);
   // TokenRouter shares the `quotas.balance` USD credits-row shape (usage/tokenrouter.ts).

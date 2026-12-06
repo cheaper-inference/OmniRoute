@@ -19,6 +19,7 @@ export const PROVIDER_LABEL: Record<string, string> = {
   nan: "NaN.Builders",
   apmix: "Apmix",
   deepseek: "DeepSeek",
+  cheaperinference: "Cheaper Inference",
   "xai-oauth": "xAI OAuth (Grok)",
   "grok-cli": "Grok Build",
   llmgateway: "LLM Gateway",
