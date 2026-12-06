@@ -65,26 +65,55 @@ export const METADATA_KEYS = new Set([
   // attached to every streamed chunk since 2025-08-27 (Mistral changelog). Not answer
   // text; routing it to content spliced padding into the next real text delta.
   "p",
-  // Metering provenance label attached alongside usage records (#22303).
-  "usage_provenance",
 ]);
 
-// Envelope keys that legitimately own a metering/telemetry object (`usage`, `usageMetadata`,
-// `timings`). Scoping subtree exclusion to these parents keeps nested tool-call arguments
-// (e.g. `tool_use.input.usage` or `functionCall.args.usage`) traversed for redaction.
-const ENVELOPE_USAGE_PARENTS = new Set(["", "message", "response", "x_groq"]);
+/**
+ * Envelope traversal context relative to the JSON SSE event root:
+ * - `"root"`: top-level SSE JSON event object (or elements of a root JSON array).
+ * - `"message"` | `"response"` | `"x_groq"`: direct top-level envelope containers that
+ *   legitimately own a metering `usage` object (Claude `message_start.message`, Responses
+ *   `response.completed.response`, Groq `x_groq`).
+ * - `"payload"`: anywhere deeper (e.g. `choices[]`, Claude `content_block.input`,
+ *   Gemini `candidates[].content.parts[].functionCall.args`, tool outputs, user data).
+ */
+export type EnvelopeLocation = "root" | "message" | "response" | "x_groq" | "payload";
+
+const ENVELOPE_USAGE_CONTAINERS = new Set<EnvelopeLocation>(["message", "response", "x_groq"]);
+
+/** Advance envelope location when stepping from `location` into property `key`. */
+export function nextEnvelopeLocation(
+  location: EnvelopeLocation,
+  key: string,
+  isArray = false
+): EnvelopeLocation {
+  if (isArray) return location;
+  if (location === "root" && (key === "message" || key === "response" || key === "x_groq")) {
+    return key;
+  }
+  return "payload";
+}
 
 /**
- * True when an object/array property is a metering or telemetry subtree rather than
- * model-generated text (#22303). Recursing into `usage` / `usage_evidence` / `usageMetadata`
- * / `timings` treats nested string leaves (`usage_evidence.*.source`, `*.method`,
- * `promptTokensDetails[].modality`, etc.) as streamed answer content, clearing them to `""`
- * and flushing them into a trailing `delta.content` chunk.
+ * True when an object/array property at `location` is a real envelope metering/telemetry
+ * subtree rather than model-generated or tool-input payload (#22303).
+ *
+ * Scoped strictly by path from the event root so nested tool inputs (e.g.
+ * `tool_use.input.usage_evidence`, `tool_use.input.message.usage`) stay traversed and
+ * redacted while envelope `usage` / `usageMetadata` / `timings` / `usage_evidence`
+ * subtrees are never buffered into `delta.content`.
  */
-export function isMetadataSubtree(key: string, parentKey = ""): boolean {
-  if (key === "usage_evidence" || key === "usageEvidence") return true;
-  if (key === "usage" || key === "usageMetadata" || key === "timings") {
-    return ENVELOPE_USAGE_PARENTS.has(parentKey);
+export function isMetadataSubtree(key: string, location: EnvelopeLocation = "payload"): boolean {
+  if (location === "root") {
+    return (
+      key === "usage" ||
+      key === "usageMetadata" ||
+      key === "timings" ||
+      key === "usage_evidence" ||
+      key === "usageEvidence"
+    );
+  }
+  if (ENVELOPE_USAGE_CONTAINERS.has(location)) {
+    return key === "usage" || key === "usage_evidence" || key === "usageEvidence";
   }
   return false;
 }
@@ -143,7 +172,8 @@ function redactClaudeFrameStrings(
   obj: any,
   streamed: ClaudeStreamedPath[],
   redact: (text: string) => string,
-  parentKey = ""
+  parentKey = "",
+  location: EnvelopeLocation = "root"
 ): void {
   if (!obj || typeof obj !== "object" || obj.type === "redacted_thinking") return;
   const isArray = Array.isArray(obj);
@@ -151,9 +181,15 @@ function redactClaudeFrameStrings(
     if (CLAUDE_OPAQUE_KEYS.has(key)) continue;
     if (streamed.some((path) => path.holder === obj && path.field === key)) continue;
     if (typeof obj[key] !== "string") {
-      if (isMetadataSubtree(key, parentKey)) continue;
-      redactClaudeFrameStrings(obj[key], streamed, redact, isArray ? parentKey : key);
-    } else if (classifyField(key, parentKey) !== null) {
+      if (isMetadataSubtree(key, location)) continue;
+      redactClaudeFrameStrings(
+        obj[key],
+        streamed,
+        redact,
+        isArray ? parentKey : key,
+        nextEnvelopeLocation(location, key, isArray)
+      );
+    } else if (classifyField(key, parentKey, location) !== null) {
       obj[key] = redact(obj[key]);
     }
   }
@@ -179,7 +215,11 @@ export function isResponsesToolArgsDelta(json: any): boolean {
  * "content" — this keeps non-standard/unrecognized stream shapes (arbitrary JSON keys that
  * match none of the known provider formats) from silently losing their text.
  */
-export function classifyField(key: string, parentKey = ""): FieldCategory | null {
+export function classifyField(
+  key: string,
+  parentKey = "",
+  location: EnvelopeLocation = "payload"
+): FieldCategory | null {
   if (FIXED_CATEGORY_MAP[key]) {
     return FIXED_CATEGORY_MAP[key];
   }
@@ -188,6 +228,12 @@ export function classifyField(key: string, parentKey = ""): FieldCategory | null
   }
   if (key === "data" && parentKey === "reasoning_details") {
     return null; // Opaque encrypted reasoning payload — pass through untouched.
+  }
+  if (
+    key === "usage_provenance" &&
+    (location === "root" || ENVELOPE_USAGE_CONTAINERS.has(location))
+  ) {
+    return null;
   }
   if (METADATA_KEYS.has(key)) {
     return null;
@@ -299,6 +345,7 @@ export function createSseTextTransform(
     release: opts?.releaseResponsesLane,
     classify: classifyField,
     isMetadataSubtree,
+    nextEnvelopeLocation,
   });
   let responsesStream = false;
   const emitResponses = (
@@ -396,7 +443,8 @@ export function createSseTextTransform(
             obj: any,
             currentChoiceIdx = 0,
             currentToolIdx = 0,
-            parentKey = ""
+            parentKey = "",
+            location: EnvelopeLocation = "root"
           ) => {
             if (!obj || typeof obj !== "object") return;
             if (isOpaqueReasoningDetail(obj, parentKey)) return;
@@ -426,7 +474,7 @@ export function createSseTextTransform(
                 const field =
                   key === "delta" && obj === json && isResponsesToolArgsDelta(json)
                     ? "toolArgs"
-                    : classifyField(key, parentKey);
+                    : classifyField(key, parentKey, location);
                 if (field === null) {
                   continue;
                 }
@@ -449,8 +497,14 @@ export function createSseTextTransform(
                 obj[key] = processor(val, field, isStopSignal, compositeKey, isSnapshot, fieldName);
                 matched = true;
               } else if (typeof obj[key] === "object") {
-                if (isMetadataSubtree(key, parentKey)) continue;
-                sanitizeObject(obj[key], choiceIdx, toolIdx, isArray ? parentKey : key);
+                if (isMetadataSubtree(key, location)) continue;
+                sanitizeObject(
+                  obj[key],
+                  choiceIdx,
+                  toolIdx,
+                  isArray ? parentKey : key,
+                  nextEnvelopeLocation(location, key, isArray)
+                );
               }
             }
           };

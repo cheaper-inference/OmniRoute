@@ -30,7 +30,8 @@ process.env.PII_RESPONSE_MODE = "redact";
 const { createCredentialSseTransform } =
   await import("../../src/lib/streamingCredentialTransform.ts");
 const { createPiiSseTransform } = await import("../../src/lib/streamingPiiTransform.ts");
-const { isMetadataSubtree } = await import("../../src/lib/sseTextTransform.ts");
+const { classifyField, isMetadataSubtree, nextEnvelopeLocation } =
+  await import("../../src/lib/sseTextTransform.ts");
 
 test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
@@ -196,21 +197,36 @@ test("#22303: Gemini usageMetadata modality strings across multi-chunk streams d
   assert.equal(events[1].usageMetadata?.candidatesTokensDetails?.[0]?.modality, "TEXT");
 });
 
-test("#22303: isMetadataSubtree scopes usage/timings/usageMetadata to envelope parents and always skips usage_evidence", () => {
-  assert.equal(isMetadataSubtree("usage", ""), true);
+test("#22303: isMetadataSubtree and classifyField scope metering exclusions strictly to envelope locations", () => {
+  assert.equal(isMetadataSubtree("usage", "root"), true);
   assert.equal(isMetadataSubtree("usage", "message"), true);
   assert.equal(isMetadataSubtree("usage", "response"), true);
   assert.equal(isMetadataSubtree("usage", "x_groq"), true);
-  assert.equal(isMetadataSubtree("usageMetadata", ""), true);
-  assert.equal(isMetadataSubtree("timings", ""), true);
-  assert.equal(isMetadataSubtree("usage_evidence", "usage"), true);
-  assert.equal(isMetadataSubtree("usageEvidence", "custom"), true);
+  assert.equal(isMetadataSubtree("usageMetadata", "root"), true);
+  assert.equal(isMetadataSubtree("timings", "root"), true);
+  assert.equal(isMetadataSubtree("usage_evidence", "root"), true);
+  assert.equal(isMetadataSubtree("usageEvidence", "message"), true);
 
-  // Nested tool-call arguments or arbitrary content objects must stay traversed.
-  assert.equal(isMetadataSubtree("usage", "input"), false);
-  assert.equal(isMetadataSubtree("usage", "args"), false);
-  assert.equal(isMetadataSubtree("timings", "args"), false);
-  assert.equal(isMetadataSubtree("delta", "choices"), false);
+  // Anywhere inside payload (tool inputs, choices, candidates, etc.) must stay traversed.
+  assert.equal(isMetadataSubtree("usage", "payload"), false);
+  assert.equal(isMetadataSubtree("usage_evidence", "payload"), false);
+  assert.equal(isMetadataSubtree("usageEvidence", "payload"), false);
+  assert.equal(isMetadataSubtree("usageMetadata", "payload"), false);
+  assert.equal(isMetadataSubtree("timings", "payload"), false);
+  assert.equal(isMetadataSubtree("delta", "payload"), false);
+
+  // nextEnvelopeLocation promotes only direct children of root into envelope containers.
+  assert.equal(nextEnvelopeLocation("root", "message"), "message");
+  assert.equal(nextEnvelopeLocation("root", "response"), "response");
+  assert.equal(nextEnvelopeLocation("root", "x_groq"), "x_groq");
+  assert.equal(nextEnvelopeLocation("root", "content_block"), "payload");
+  assert.equal(nextEnvelopeLocation("payload", "message"), "payload");
+  assert.equal(nextEnvelopeLocation("message", "content"), "payload");
+
+  // usage_provenance is skipped at envelope locations, never inside arbitrary payloads.
+  assert.equal(classifyField("usage_provenance", "", "root"), null);
+  assert.equal(classifyField("usage_provenance", "message", "message"), null);
+  assert.equal(classifyField("usage_provenance", "input", "payload"), "content");
 });
 
 test("#22303: generic fallback flush preserves envelope usage_evidence instead of clearing or overwriting it", async () => {
@@ -247,17 +263,41 @@ test("#22303: secrets in answer content and nested tool-call args.usage are stil
   assert.match(chatText, /\[REDACTED:openai\]/);
   assert.ok(!chatText.includes("reported"), "usage_evidence must not leak into content");
 
-  // 2. A tool call input whose user payload happens to contain a `usage` object is still redacted.
+  // 2. Claude tool_use.input containing usage, usage_evidence, usageEvidence, nested
+  //    message.usage, or string usage_provenance must ALL stay redacted while real
+  //    envelope usage_evidence on message_start / message_delta remains untouched.
+  const secret1 = "sk-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const secret2 = "sk-BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
+  const secret3 = "sk-CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC";
+  const secret4 = "sk-DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD";
+  const secret5 = "sk-EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE";
   const claudeToolStream = [
-    `event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"report","input":{"usage":{"apiKey":"${secret}"}}}}\n\n`,
+    `event: message_start\ndata: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5","content":[],"usage":{"input_tokens":5,"usage_evidence":{"input":{"source":"reported"}}}}}\n\n`,
+    `event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"report","input":{"usage":{"apiKey":"${secret1}"},"usage_evidence":{"apiKey":"${secret2}"},"usageEvidence":{"apiKey":"${secret3}"},"message":{"usage":{"apiKey":"${secret4}"}},"usage_provenance":"${secret5}"}}}\n\n`,
     `event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":5,"usage_evidence":{"output":{"source":"reported"}}}}\n\n`,
     `event: message_stop\ndata: {"type":"message_stop"}\n\n`,
   ];
   const claudeOut = await runStream(createCredentialSseTransform(), claudeToolStream);
-  assert.ok(!claudeOut.includes(secret), "secret inside tool_use.input.usage must stay redacted");
-  assert.match(claudeOut, /\[REDACTED:openai\]/);
+  for (const [label, s] of [
+    ["tool_use.input.usage", secret1],
+    ["tool_use.input.usage_evidence", secret2],
+    ["tool_use.input.usageEvidence", secret3],
+    ["tool_use.input.message.usage", secret4],
+    ["tool_use.input.usage_provenance", secret5],
+  ] as const) {
+    assert.ok(!claudeOut.includes(s), `secret inside ${label} must stay redacted`);
+  }
+  assert.equal(
+    (claudeOut.match(/\[REDACTED:openai\]/g) ?? []).length,
+    5,
+    "all five credential-shaped values inside tool_use.input must be redacted"
+  );
   assert.ok(
-    claudeOut.includes('"source":"reported"'),
-    "Claude message_delta usage_evidence intact"
+    claudeOut.includes('"input":{"source":"reported"}'),
+    "Claude message_start.message.usage.usage_evidence intact"
+  );
+  assert.ok(
+    claudeOut.includes('"output":{"source":"reported"}'),
+    "Claude message_delta.usage.usage_evidence intact"
   );
 });
