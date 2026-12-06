@@ -6,17 +6,31 @@
  * claude-...-{low,medium,high,xhigh,max}. Anthropic has no such model, so the suffixed id 404s
  * upstream. This strips it back to the real base id and surfaces the level as reasoning_effort so
  * the OpenAI→Claude translator / Claude-Code bridge can turn it into Claude thinking/effort config.
- * An explicit client-supplied effort always wins; native Claude passthrough (sourceFormat === claude)
- * is left untouched (it carries its own `thinking`). The body is mutated in place (model +
- * reasoning_effort), byte-identical to the previous inline block; the new effectiveModel and an
- * optional log line are returned for the handler to apply.
+ * An explicit client-supplied effort always wins. Native passthrough consumes the selected
+ * tier separately, after handling the client's native directives.
  */
 
-import { splitClaudeEffortSuffix } from "../../config/providerModels.ts";
+import {
+  findModelSpecIdByExactOrAlias,
+  isAdaptiveThinkingOnly,
+} from "@/shared/constants/modelSpecs";
+import {
+  CLAUDE_EFFORT_SUFFIXES,
+  splitClaudeEffortSuffix,
+  supportsDeclaredClaudeMaxEffort,
+} from "../../config/providerModels.ts";
+import {
+  hasClaudeCodeOAuthToken,
+  isClaudeCodeRequestClient,
+  readClaudeCodeThinkingHeaders,
+} from "../../executors/base/headers.ts";
 import { resolveProviderModelAlias } from "../../services/modelCanonicalization.ts";
 import { isClaudeCodeCompatibleProvider } from "../../services/claudeCodeCompatible.ts";
 import { FORMATS } from "../../translator/formats.ts";
-import { isKnownClaudeEffortBaseModel } from "../../utils/claudeEffortVariants.ts";
+import {
+  claudeEffortLevelsFor,
+  isKnownClaudeEffortBaseModel,
+} from "../../utils/claudeEffortVariants.ts";
 import { isAntigravityLiteralTierModelId } from "../../utils/antigravityLiteralModelIds.ts";
 import { isDevinLiteralModelIdProvider } from "../../utils/devinLiteralModelIds.ts";
 
@@ -85,7 +99,7 @@ export function applyClaudeEffortVariant(opts: {
   /** Mutated in place (model + reasoning_effort) when an effort suffix is stripped. */
   body: unknown;
   sourceFormat: string;
-}): { effectiveModel: string; log: string | null } {
+}): { effectiveModel: string; effort?: string; log: string | null } {
   const { provider, body, sourceFormat } = opts;
   const variant = resolveClaudeEffortVariantBase(provider, opts.effectiveModel);
   if (!variant) return { effectiveModel: opts.effectiveModel, log: null };
@@ -100,6 +114,109 @@ export function applyClaudeEffortVariant(opts: {
   }
   return {
     effectiveModel: resolvedBase,
+    effort,
     log: `Claude effort variant: stripped "-${effort}" → ${resolvedBase} (reasoning_effort=${effort})`,
   };
+}
+
+type Body = Record<string, unknown>;
+
+function asRecord(value: unknown): Body | undefined {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Body) : undefined;
+}
+
+function hasNativeExplicitEffort(body: Body): boolean {
+  return [
+    body.reasoning_effort,
+    body.reasoningEffort,
+    asRecord(body.reasoning)?.effort,
+    asRecord(body.output_config)?.effort,
+  ].some((effort) => effort != null && effort !== "");
+}
+
+function canSetNativeAdaptiveEffort(body: Body): boolean {
+  const thinking = asRecord(body.thinking);
+  const toolChoice = asRecord(body.tool_choice)?.type ?? body.tool_choice;
+  return (
+    thinking?.type === "adaptive" &&
+    !Object.hasOwn(thinking, "budget_tokens") &&
+    !Object.hasOwn(thinking, "max_tokens") &&
+    toolChoice !== "any" &&
+    toolChoice !== "tool" &&
+    !hasNativeExplicitEffort(body) &&
+    (body.output_config === undefined || asRecord(body.output_config) !== undefined)
+  );
+}
+
+function supportsNativeClaudeAdaptiveEffort(
+  provider: string,
+  model: string,
+  effort: string
+): boolean {
+  const specId = findModelSpecIdByExactOrAlias(model, { stripNamespace: false });
+  // Claude 4.6 supports both adaptive and manual; newer adaptive models use the spec flag.
+  if (
+    !specId?.startsWith("claude-") ||
+    (specId !== "claude-opus-4-6" &&
+      specId !== "claude-sonnet-4-6" &&
+      !isAdaptiveThinkingOnly(specId))
+  ) {
+    return false;
+  }
+  // Generated catalog variants omit max; an explicitly tiered provider row can still advertise it.
+  return effort === "max"
+    ? supportsDeclaredClaudeMaxEffort(provider, model)
+    : claudeEffortLevelsFor(provider, model).includes(effort);
+}
+
+export function selectNativeClaudeEffort(opts: {
+  provider: string;
+  model: string;
+  effort?: string | null;
+  body: Body;
+  translatedBody: Body;
+  headers?: Record<string, string> | null;
+  credentials?: Body | null;
+}): { model: string; effort: string } | undefined {
+  const { provider, model, effort, body, translatedBody, headers, credentials } = opts;
+  if (
+    (provider !== "claude" && provider !== "anthropic") ||
+    !effort ||
+    !canSetNativeAdaptiveEffort(body) ||
+    !canSetNativeAdaptiveEffort(translatedBody) ||
+    !supportsNativeClaudeAdaptiveEffort(provider, model, effort)
+  ) {
+    return;
+  }
+  // A directive may be kept in the history rather than hoisted to output_config.
+  if (
+    Array.isArray(body.messages) &&
+    body.messages.some((message) => message?.role === "system" && hasNativeExplicitEffort(message))
+  ) {
+    return;
+  }
+  if (
+    provider === "claude" &&
+    (isClaudeCodeRequestClient(headers) || hasClaudeCodeOAuthToken(credentials))
+  ) {
+    const { headerEffort, headerThinking } = readClaudeCodeThinkingHeaders(headers);
+    if (
+      headerEffort === "off" ||
+      CLAUDE_EFFORT_SUFFIXES.some((tier) => tier === headerEffort) ||
+      headerThinking === "off"
+    ) {
+      return;
+    }
+  }
+  return { model, effort };
+}
+
+export function applyNativeClaudeEffort(
+  body: Body,
+  model: string,
+  selection?: { model: string; effort: string }
+): Body {
+  // Do not carry the selected model's tier to a sibling fallback model.
+  if (selection?.model !== model || !canSetNativeAdaptiveEffort(body)) return body;
+  return { ...body, output_config: { ...asRecord(body.output_config), effort: selection.effort } };
 }

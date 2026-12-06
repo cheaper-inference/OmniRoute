@@ -4,6 +4,7 @@ import { PROVIDER_CLAUDE } from "../../services/systemTransforms.ts";
 import { isClaudeCodeCompatible } from "../../services/provider.ts";
 import {
   supportsClaudeMaxEffort,
+  supportsDeclaredClaudeMaxEffort,
   supportsXHighEffort,
   getProviderModel,
   getProviderModels,
@@ -915,6 +916,14 @@ export function sanitizeReasoningEffortForProvider(
   // new models from being unusable for weeks until they're whitelisted (#8057).
   if (effortStr === "max") {
     if (supportsMax) return working; // explicitly known to accept max
+    // Anthropic's Opus 4.6 accepts max despite not supporting xhigh.
+    if (
+      provider === "anthropic" &&
+      c.outputConfig?.effort === "max" &&
+      supportsDeclaredClaudeMaxEffort(provider, providerModelIdForClamp)
+    ) {
+      return working;
+    }
 
     // A model that explicitly advertises its accepted tiers is safe to normalize.
     // Keep the default pass-through for absent metadata: an unlisted model might

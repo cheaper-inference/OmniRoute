@@ -1,0 +1,1 @@
+- **fix(providers):** Apply advertised first-party Claude effort suffixes to native adaptive Messages requests while preserving explicit client policy. ([#22332](https://github.com/cheaper-inference/OmniRoute/pull/22332)) — thanks @makcimbx
