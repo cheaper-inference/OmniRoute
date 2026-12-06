@@ -382,6 +382,26 @@ request. The header is absent on every other response.
 
 ---
 
+## Claude Prompt-Cache Lifetimes
+
+When OmniRoute builds the Claude cache markers itself, it picks the lifetime per block:
+
+- `system` and `tools` get `ttl: "1h"` (`5m` on Vertex, which omits `ttl`).
+- The conversation tail (the second-to-last user turn and the last assistant turn) gets `5m`: the marker has no `ttl` field.
+- A marker the client sent keeps the client's `ttl` as it arrived, when OmniRoute preserves client markers. A request body with no marker at all gets the markers above.
+
+A cached prefix that is idle for more than five minutes is written again at the next turn. The `system` and `tools` blocks outlive that pause. The tail does not. To cover pauses longer than five minutes, turn on [`CLAUDE_CACHE_TAIL_TTL_1H`](#flag-catalog) (default off): the tail then takes the same lifetime as `system` and `tools`. A `1h` write costs 2x the base input price and a `5m` write costs 1.25x, so turn the flag on only when pauses of more than five minutes are common. The flag changes only markers that OmniRoute builds. Markers that the client sent are not changed.
+
+Per-client notes (what the client sends, so what OmniRoute keeps or builds):
+
+- **Goose**: sends `{"type":"ephemeral"}` (5 minutes) unless `GOOSE_CACHE_TTL=1h` is set, which puts `ttl: "1h"` on every marker. Subagents clamp to 5 minutes. With the default, a pause of more than five minutes loses the cache. Set `GOOSE_CACHE_TTL=1h` in Goose, or turn on `CLAUDE_CACHE_TAIL_TTL_1H` when OmniRoute builds the markers.
+- **Kilo**: the AI SDK route sends `{"type":"ephemeral"}` with no `ttl` (5 minutes). On the Claude Messages route OmniRoute keeps those markers as sent. Where OmniRoute builds the markers, the tail is `5m` unless `CLAUDE_CACHE_TAIL_TTL_1H` is on.
+- **Cline**: a headless run can wait more than five minutes on a tool. Where OmniRoute builds the markers, the tail is `5m` unless `CLAUDE_CACHE_TAIL_TTL_1H` is on, so the next turn writes the tail again.
+- **OpenChamber** (session warming): the client pings every 4 minutes when it cannot read the model's cache lifetime. `system` and `tools` already live 1 hour, so only the `5m` tail needs the pings. With `CLAUDE_CACHE_TAIL_TTL_1H` on, the whole prefix lives 1 hour and 4-minute pings only add cost. Set `settings.cache.ttl` on the model in the client's model settings: the client then pings at 0.9 times that lifetime.
+- **OpenClaw**: `OPENCLAW_CACHE_RETENTION=long` sends no `ttl` through a proxy base URL; the client adds `ttl: "1h"` only for `api.anthropic.com`, Vertex, or an explicit `cacheRetention: "long"` on the model. Behind OmniRoute, set `params.cacheRetention: "long"` per model; the environment variable alone does nothing.
+
+---
+
 ## Adding a Flag
 
 1. Create one file in `src/shared/constants/featureFlags/`, named after the key (`<KEY>.ts`),
