@@ -1165,10 +1165,11 @@ jobs:
           persist-credentials: false
       # The boundary ratchet compares with the candidate base (the commit the changes job
       # resolved), and the checkout holds only the tested commit: this fetches that one commit
-      # (--depth=1), as Quality Gates (Extended) does, with up to 3 attempts (waits of 2 s, then
-      # 5 s). The name keeps it a setup step for isSetupStep in scripts/merge-queue/classify.mjs.
-      # With all retries exhausted, the step warns and succeeds. Without a candidate base SHA,
-      # nothing is fetched. In both cases the gates step skips the boundary ratchet.
+      # (--depth=1), as Quality Gates (Extended) does, with up to 3 attempts of 60 s each
+      # (waits of 2 s, then 5 s). The name keeps it a setup step for isSetupStep in
+      # scripts/merge-queue/classify.mjs. After 3 failed attempts, the step warns and succeeds.
+      # Without a valid candidate base SHA, nothing is fetched. The gates step skips the
+      # boundary ratchet unless the candidate base commit is in the checkout.
       - name: Prepare the candidate base commit
         env:
           BASE_SHA: ${{ needs.changes.outputs.candidateBase }}
@@ -1179,9 +1180,9 @@ jobs:
             echo "Base commit $BASE_SHA is already in the checkout."
           else
             for attempt in 1 2 3; do
-              if git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
+              if timeout 60 git fetch --no-tags --depth=1 origin "$BASE_SHA"; then break; fi
               if [ "$attempt" -eq 3 ]; then
-                echo "::warning title=Pre-flight: candidate base not fetched::Git fetch of base commit $BASE_SHA failed after 3 attempts. The boundary ratchet will be skipped in this job."
+                echo "::warning title=Pre-flight: candidate base not fetched::Git fetch of base commit $BASE_SHA failed after 3 attempts. The step succeeds. The gates step will skip the boundary ratchet unless the base commit is in the checkout."
                 exit 0
               fi
               sleep "$((attempt * 3 - 1))" || true

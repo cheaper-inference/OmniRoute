@@ -129,6 +129,12 @@ test("the base fetch step is a setup step for the classifier", () => {
   assert.doesNotMatch(JSON.stringify(job), /outputs\.preflight|\/pf/);
 });
 
+test("the base fetch step invokes git fetch only through timeout 60", () => {
+  const [step] = fetchSteps();
+  assert.equal(step.run.match(/\bgit fetch\b/g)?.length, 1);
+  assert.match(step.run, /^\s*if timeout 60 git fetch --no-tags --depth=1 origin "\$BASE_SHA";/m);
+});
+
 // Like the real npm: without --silent it prints the "> pkg@version script" banner, whose second
 // line names a config file of the checkout (tsconfig.typecheck-core.json is created below). The
 // log gets one line per call: the gate, then whatever the step passed after it.
@@ -315,7 +321,10 @@ test("red on the boundary gate: annotated with its verdict, and the later gates 
 const BASE_MEASUREMENT_FALLBACK = "falling back to the absolute ceiling";
 
 test("the boundary fallback marker used by the workflow matches measure-boundary.mjs", () => {
-  assert.ok(read("scripts/quality/measure-boundary.mjs").includes(BASE_MEASUREMENT_FALLBACK));
+  const warning = read("scripts/quality/measure-boundary.mjs").match(
+    /^\s*console\.error\(\s*(`\[boundary\] WARNING --base-ref [^`]+`)\s*\);/m
+  )?.[1];
+  assert.ok(warning?.includes(BASE_MEASUREMENT_FALLBACK), "the marker is in the printed warning");
   assert.ok(gatesStep().run.includes(BASE_MEASUREMENT_FALLBACK));
 });
 
@@ -416,7 +425,10 @@ test("a skipped boundary gate hides no red: another gate still fails the step", 
  * that holds the base commit (or a path that does not exist). `sleep` is a fake that records
  * its argument, so the retries do not wait.
  */
-function runFetch(t, { originExists = true, baseSha, sleepLogName = "sleeps" } = {}) {
+function runFetch(
+  t,
+  { originExists = true, baseSha, sleepLogName = "sleeps", timesOut = false } = {}
+) {
   const dir = mkdtempSync(join(tmpdir(), "candidate-preflight-fetch-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, "bin");
@@ -430,6 +442,13 @@ function runFetch(t, { originExists = true, baseSha, sleepLogName = "sleeps" } =
     `#!/usr/bin/env bash\nprintf '%s\\n' "$1" >> "$FAKE_SLEEP_LOG"\n`
   );
   chmodSync(join(bin, "sleep"), 0o755);
+  if (timesOut) {
+    writeFileSync(
+      join(bin, "timeout"),
+      '#!/usr/bin/env bash\necho "simulated fetch timeout" >&2\nexit 124\n',
+      { mode: 0o755 }
+    );
+  }
   const base = repoWithCommit(origin);
   // A commit no ref names, as a base that moved on: the server must accept a want by id.
   git(origin, ["config", "uploadpack.allowAnySHA1InWant", "true"]);
@@ -485,9 +504,28 @@ test("a base commit that cannot be fetched warns and succeeds after 3 attempts",
   const warnings = res.stdout.match(/^::warning .+$/gm) ?? [];
   assert.equal(warnings.length, 1, res.stdout);
   assert.match(warnings[0], /^::warning title=Pre-flight: candidate base not fetched::/);
-  assert.match(warnings[0], /after 3 attempts.*boundary ratchet will be skipped in this job/);
+  assert.ok(
+    warnings[0].includes(`Git fetch of base commit ${repo.baseSha} failed after 3 attempts.`),
+    warnings[0]
+  );
+  assert.match(
+    warnings[0],
+    /after 3 attempts\. The step succeeds\. The gates step will skip the boundary ratchet unless the base commit is in the checkout\.$/
+  );
   assert.doesNotMatch(res.stdout, /::error/);
   assert.equal(res.stderr.match(/^fatal: Could not read from remote repository\.$/gm)?.length, 3);
+  assert.deepEqual(repo.sleeps(), ["2", "5"]);
+});
+
+test("three base fetch timeouts warn once and the step succeeds", (t) => {
+  const repo = runFetch(t, { originExists: false, baseSha: UNKNOWN_SHA, timesOut: true });
+  const res = repo.run();
+  assert.equal(res.stderr.match(/^simulated fetch timeout$/gm)?.length, 3, res.stderr);
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  const warnings = res.stdout.match(/^::warning .+$/gm) ?? [];
+  assert.equal(warnings.length, 1, res.stdout);
+  assert.match(warnings[0], /^::warning title=Pre-flight: candidate base not fetched::/);
+  assert.doesNotMatch(res.stdout, /::error/);
   assert.deepEqual(repo.sleeps(), ["2", "5"]);
 });
 

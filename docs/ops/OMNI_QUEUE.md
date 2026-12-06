@@ -1403,10 +1403,12 @@ deterministic failure.
   The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
   `check:known-symbols`. The three whole-tree gates are `check:boundary:ratchet`,
   `check:cycles:ratchet` and `check:feature-flags-index`. For each failed gate, the job emits
-  an error annotation that names the gate and the first file in its output that exists in the
-  checkout, if any. The job finishes the loop before returning `failure`.
+  an error annotation that names the gate and the first file that exists in the checkout among
+  the first 50 path-like matches in the gate's output, if any. The job finishes the loop before
+  returning `failure`.
   `Prepare the candidate base commit` fetches a valid base SHA missing from the checkout with
-  `--depth=1`. If all three attempts fail, the step emits a warning and succeeds.
+  `--depth=1` and a 60 s limit per attempt. If all three attempts fail, the step emits a warning
+  and succeeds.
   The boundary gate is skipped before invocation with a notice when the base SHA is empty, or
   with a warning when the SHA is invalid or its commit is unavailable. With the commit present,
   the gate runs with `--base-ref`. If it fails and reports that the base could not be measured
