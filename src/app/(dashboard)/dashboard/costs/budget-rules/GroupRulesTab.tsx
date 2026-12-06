@@ -1,6 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
 import Button from "@/shared/components/Button";
 import Badge from "@/shared/components/Badge";
 import EmptyState from "@/shared/components/EmptyState";
@@ -72,54 +80,52 @@ export default function GroupRulesTab() {
         />
       ) : (
         rules.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-text-muted">
-                  <th className="py-2 pr-3">{t("colGroup")}</th>
-                  <th className="py-2 pr-3">{t("colType")}</th>
-                  <th className="py-2 pr-3">{t("colAmount")}</th>
-                  <th className="py-2 pr-3">{t("colResets")}</th>
-                  <th className="py-2 pr-3">{t("colMembers")}</th>
-                  <th className="py-2">
-                    <span className="sr-only">{t("colActions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((rule) => (
-                  <tr key={rule.id} className="border-t border-border">
-                    <td className="py-2 pr-3 font-medium">
-                      {rule.groupName}{" "}
-                      {inactive.has(rule.scopeId) && (
-                        <Badge variant="warning" size="sm">
-                          {t("inactiveGroup")}
-                        </Badge>
-                      )}
-                    </td>
-                    <td className="py-2 pr-3">
-                      {t(rule.kind === "pooled" ? "kindPooled" : "kindPerMember")}
-                    </td>
-                    <td className="py-2 pr-3">{money(rule.amountUsd ?? 0, locale)}</td>
-                    <td className="py-2 pr-3">{t(`resets_${rule.period}`)}</td>
-                    <td className="py-2 pr-3">{rule.memberCount}</td>
-                    <td className="py-2 text-right whitespace-nowrap">
-                      <Button size="2xs" variant="ghost" onClick={() => open(rule)}>
-                        {t("edit")}
-                      </Button>
-                      <Button
-                        size="2xs"
-                        variant="destructive-ghost"
-                        onClick={() => setRemoving(rule)}
-                      >
-                        {t("deleteRule")}
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table scrollLabel={t("tabGroups")} scrollbarLabel={t("tabGroups")}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("colGroup")}</TableHead>
+                <TableHead>{t("colType")}</TableHead>
+                <TableHead numeric>{t("colAmount")}</TableHead>
+                <TableHead>{t("colResets")}</TableHead>
+                <TableHead numeric>{t("colMembers")}</TableHead>
+                <TableHead align="end">
+                  <span className="sr-only">{t("colActions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rules.map((rule) => (
+                <TableRow key={rule.id}>
+                  <TableCell>
+                    {rule.groupName}{" "}
+                    {inactive.has(rule.scopeId) && (
+                      <Badge variant="warning" size="sm">
+                        {t("inactiveGroup")}
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {t(rule.kind === "pooled" ? "kindPooled" : "kindPerMember")}
+                  </TableCell>
+                  <TableCell numeric>{money(rule.amountUsd ?? 0, locale)}</TableCell>
+                  <TableCell>{t(`resets_${rule.period}`)}</TableCell>
+                  <TableCell numeric>{rule.memberCount}</TableCell>
+                  <TableCell align="end" className="whitespace-nowrap">
+                    <Button size="2xs" variant="ghost" onClick={() => open(rule)}>
+                      {t("edit")}
+                    </Button>
+                    <Button
+                      size="2xs"
+                      variant="destructive-ghost"
+                      onClick={() => setRemoving(rule)}
+                    >
+                      {t("deleteRule")}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )
       )}
       {form && (

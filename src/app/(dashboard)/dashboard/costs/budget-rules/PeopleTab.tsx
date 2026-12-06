@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
 import Checkbox from "@/shared/components/Checkbox";
@@ -190,42 +198,36 @@ export default function PeopleTab() {
         />
       ) : (
         rows.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-text-muted">
-                  <th className="w-8 py-2 pr-2">
-                    <Checkbox
-                      aria-label={t("selectAll")}
-                      checked={allOnPage}
-                      onChange={togglePage}
-                    />
-                  </th>
-                  <th className="py-2 pr-3">{t("colPerson")}</th>
-                  <th className="min-w-48 py-2 pr-3">{t("colUsage")}</th>
-                  <th className="py-2 pr-3">{t("colBudget")}</th>
-                  <th className="py-2 pr-3">{t("colStatus")}</th>
-                  <th className="py-2">
-                    <span className="sr-only">{t("colActions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <PersonRowView
-                    key={row.keyId}
-                    row={row}
-                    locale={locale}
-                    checked={Boolean(selected[row.keyId])}
-                    onToggle={() => toggle(row)}
-                    onOpen={() => setViewing(row)}
-                    onEdit={() => setEditing([row])}
-                    onRemove={() => askRemove([row])}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table scrollLabel={t("tabPeople")} scrollbarLabel={t("tabPeople")}>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-8">
+                  <Checkbox aria-label={t("selectAll")} checked={allOnPage} onChange={togglePage} />
+                </TableHead>
+                <TableHead>{t("colPerson")}</TableHead>
+                <TableHead className="min-w-48">{t("colUsage")}</TableHead>
+                <TableHead>{t("colBudget")}</TableHead>
+                <TableHead>{t("colStatus")}</TableHead>
+                <TableHead align="end">
+                  <span className="sr-only">{t("colActions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <PersonRowView
+                  key={row.keyId}
+                  row={row}
+                  locale={locale}
+                  checked={Boolean(selected[row.keyId])}
+                  onToggle={() => toggle(row)}
+                  onOpen={() => setViewing(row)}
+                  onEdit={() => setEditing([row])}
+                  onRemove={() => askRemove([row])}
+                />
+              ))}
+            </TableBody>
+          </Table>
         )
       )}
       {total > PAGE_SIZE && (
@@ -305,21 +307,17 @@ function PersonRowView({
   const a = row.allowance;
   const name = personName(row) || t("unnamed");
   return (
-    <tr className="border-t border-border">
-      <td className="py-2 pr-2">
+    <TableRow>
+      <TableCell>
         <Checkbox aria-label={t("selectPerson", { name })} checked={checked} onChange={onToggle} />
-      </td>
-      <td className="py-2 pr-3">
-        <button
-          type="button"
-          className="text-left font-medium underline-offset-2 hover:underline"
-          onClick={onOpen}
-        >
+      </TableCell>
+      <TableCell>
+        <Button size="2xs" variant="ghost" onClick={onOpen}>
           {name}
-        </button>
+        </Button>
         {row.upn && <div className="text-xs text-text-muted">{row.upn}</div>}
-      </td>
-      <td className="py-2 pr-3">
+      </TableCell>
+      <TableCell>
         {a && a.amountUsd !== null ? (
           <>
             <UsageBar percent={usagePercent(a.spentUsd, a.amountUsd)} label={name} />
@@ -330,8 +328,8 @@ function PersonRowView({
         ) : (
           <span className="text-text-muted">—</span>
         )}
-      </td>
-      <td className="py-2 pr-3">
+      </TableCell>
+      <TableCell>
         {a ? (
           <>
             {a.label}
@@ -344,13 +342,13 @@ function PersonRowView({
         ) : (
           <span className="text-text-muted">{t("noBudget")}</span>
         )}
-      </td>
-      <td className="py-2 pr-3">
+      </TableCell>
+      <TableCell>
         <Badge size="sm" variant={statusVariant(row.status)}>
           {t(statusKey(row.status))}
         </Badge>
-      </td>
-      <td className="py-2 text-right whitespace-nowrap">
+      </TableCell>
+      <TableCell align="end" className="whitespace-nowrap">
         <Button size="2xs" variant="ghost" onClick={onEdit}>
           {t("setBudget")}
         </Button>
@@ -359,7 +357,7 @@ function PersonRowView({
             {t("removeBudget")}
           </Button>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
