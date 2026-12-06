@@ -120,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 33,
-    "ciRuns": 33,
+    "batchSeq": 34,
+    "ciRuns": 34,
     "landedPrs": 55,
     "landedBatches": 29,
     "redBatches": 4,
@@ -1935,8 +1935,76 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47715442756"
+    },
+    {
+      "at": "2026-12-06T23:25:58.466Z",
+      "type": "batch-started",
+      "batchId": "b34",
+      "prs": [
+        22198
+      ],
+      "sha": "15bc8f17006bdba78f82314b1c13658a36579dc5",
+      "detail": "1 PR(s) on 4301284260e5; window 6; stacked on b33, compared with 4235194775b8",
+      "labeledAt": {
+        "22198": "2026-12-06T23:18:40Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47716084224"
     }
   ],
-  "updatedAt": "2026-12-06T23:19:39.887Z",
-  "batchWindow": 6
+  "updatedAt": "2026-12-06T23:26:00.076Z",
+  "batchWindow": 6,
+  "lastFullReadAt": "2026-12-06T23:25:28.887Z",
+  "stack": [
+    {
+      "batchId": "b34",
+      "candidateRef": "omni-queue/release-v3.8.56/b34-15bc8f17006b",
+      "candidateSha": "15bc8f17006bdba78f82314b1c13658a36579dc5",
+      "baseSha": "4301284260e525bbfc02e41749ba695d4a887612",
+      "compareSha": "4235194775b86932000226a002fdea216eea72c8",
+      "treeSha": "dbfcbb0d0b4ec8b13243afca3f3c790c7ee20c4d",
+      "prs": [
+        {
+          "n": 22198,
+          "head": "24892f9f0e2e5d45b67735a2a224517522f97b89",
+          "title": "fix(executors): share one Auggie model discovery and stop when the client leaves",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T23:18:40Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22312,
+          "head": "f698b711635d6d2943623675e00163ab1a55d90a",
+          "title": "docs(readme): lead with the free-token headline and install buttons",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T23:14:33Z"
+        },
+        {
+          "n": 22200,
+          "head": "daeba012d5f1471ab4e908c6f54737bd0cb3bba0",
+          "title": "fix(executors): cancel the body of a 429 that the same-URL retry discards",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T23:18:46Z"
+        },
+        {
+          "n": 22203,
+          "head": "3c53994e189f2dd9c1a30ba069f3ed4347656508",
+          "title": "fix(chatcore): answer 400 for a non-string tool_call name and read Kimi usage for API-key connections",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T23:18:52Z"
+        },
+        {
+          "n": 22226,
+          "head": "10467d43d98c0960cbe80186bc523b5244208207",
+          "title": "fix(syntx): treat a non-string message role as no role",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-06T23:18:57Z"
+        }
+      ],
+      "startedAt": "2026-12-06T23:25:53.315Z",
+      "status": "testing"
+    }
+  ]
 }
