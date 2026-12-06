@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { groupExists, listGroupRules, upsertBudgetRule } from "@/lib/db/budgetRules";
+import {
+  groupExists,
+  listGroupRules,
+  listGroupsWithMemberCount,
+  upsertBudgetRule,
+} from "@/lib/db/budgetRules";
 import { GroupRuleCreateSchema } from "@/shared/validation/schemas/budgetRules";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -12,7 +17,7 @@ export async function GET(request: Request): Promise<Response> {
   const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
   try {
-    return NextResponse.json({ rules: listGroupRules() });
+    return NextResponse.json({ rules: listGroupRules(), groups: listGroupsWithMemberCount() });
   } catch (error) {
     return budgetErrorResponse(error, "Failed to list budget rules");
   }

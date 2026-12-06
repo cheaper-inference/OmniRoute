@@ -386,6 +386,33 @@ test("people: expiring and override filters consider every live override of a ke
   assert.equal(overridden.total, 2);
 });
 
+test("rules GET also returns every group with its member count, including groups without a rule", async () => {
+  addKey("a1");
+  addKey("a2");
+  addGroup("with-rule", ["a1"]);
+  addGroup("no-rule", ["a1", "a2"]);
+  addGroup("off", []);
+  db().prepare("UPDATE key_groups SET is_active = 0 WHERE id = 'off'").run();
+  rules.upsertBudgetRule(
+    {
+      scopeType: "group",
+      scopeId: "with-rule",
+      kind: "per_member",
+      period: "monthly",
+      amountUsd: 5,
+    },
+    null
+  );
+  const res = await json(await rulesRoute.GET(await req("/api/budget-rules/rules")));
+  assert.equal((res.rules as Array<Json>).length, 1);
+  const groups = res.groups as Array<Json>;
+  const byId = (id: string) => groups.find((g) => g.id === id)!;
+  assert.equal(byId("no-rule").memberCount, 2);
+  assert.equal(byId("with-rule").memberCount, 1);
+  assert.equal(byId("off").isActive, false);
+  assert.equal(byId("no-rule").isActive, true);
+});
+
 test("people: overrideIds lists every live override of a key, and DELETE removes them all", async () => {
   addKey("m");
   addKey("n");

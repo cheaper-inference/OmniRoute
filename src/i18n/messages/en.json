@@ -96,6 +96,7 @@
     "deleteTitle": "Delete this rule?",
     "deleteBody": "People in {group} will no longer get this budget.",
     "deleteConfirm": "Delete rule",
+    "inactiveOption": "{name} (off)",
     "inactiveGroup": "Group is off, so this budget is off",
     "peopleIntro": "See what each person can spend. Set a personal budget to replace their group's budget.",
     "search": "Search people",

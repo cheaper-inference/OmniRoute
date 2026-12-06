@@ -25,7 +25,6 @@ export function validateRule(groupId: string, amount: number | null): string {
 export default function RuleForm({
   rule,
   groups,
-  memberCounts,
   pending,
   error,
   onClose,
@@ -33,7 +32,6 @@ export default function RuleForm({
 }: {
   rule: GroupRule | null;
   groups: Group[];
-  memberCounts: Record<string, number>;
   pending: boolean;
   error: string;
   onClose: () => void;
@@ -45,7 +43,8 @@ export default function RuleForm({
   const [period, setPeriod] = useState<BudgetPeriod>(rule?.period ?? "monthly");
   const [amount, setAmount] = useState<number | null>(rule?.amountUsd ?? null);
   const [problem, setProblem] = useState("");
-  const members = memberCounts[groupId];
+  const picked = groups.find((g) => g.id === groupId);
+  const members = picked?.memberCount;
   const shown = problem || (error ? `error${error}` : "");
 
   async function submit(event: React.FormEvent) {
@@ -69,10 +68,13 @@ export default function RuleForm({
             <option value="">{t("formGroupPlaceholder")}</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.name}
+                {g.isActive ? g.name : t("inactiveOption", { name: g.name })}
               </option>
             ))}
           </Select>
+          {picked && !picked.isActive && (
+            <p className="text-sm text-warning">{t("inactiveGroup")}</p>
+          )}
           {members !== undefined && (
             <p className="text-sm text-text-muted">{t("formMembers", { count: members })}</p>
           )}

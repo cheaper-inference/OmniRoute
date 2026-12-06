@@ -169,6 +169,28 @@ export function listGroupRules(): Array<BudgetRule & { groupName: string; member
   return rows.map((r) => ({ ...toRule(r), groupName: r.group_name, memberCount: r.member_count }));
 }
 
+export function listGroupsWithMemberCount(): Array<{
+  id: string;
+  name: string;
+  isActive: boolean;
+  memberCount: number;
+}> {
+  const rows = getDbInstance()
+    .prepare(
+      `SELECT g.id, g.name, g.is_active,
+              (SELECT COUNT(*) FROM key_group_members m WHERE m.group_id = g.id) AS member_count
+         FROM key_groups g
+        ORDER BY g.name`
+    )
+    .all() as Array<{ id: string; name: string; is_active: number; member_count: number }>;
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    isActive: Boolean(r.is_active),
+    memberCount: r.member_count,
+  }));
+}
+
 function liveOverride(rule: BudgetRule, nowMs: number): boolean {
   return rule.endsAt === null || new Date(rule.endsAt).getTime() > nowMs;
 }

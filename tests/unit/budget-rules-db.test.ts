@@ -200,3 +200,20 @@ test("schema rejects a group rule with a NULL amount", () => {
     codeIs("invalid_amount")
   );
 });
+
+test("listGroupsWithMemberCount lists every group with its member count, by name", () => {
+  addKey("lg-k1");
+  addKey("lg-k2");
+  addGroup("lg-b", "Zeta", 1);
+  addGroup("lg-a", "Alpha", 0);
+  addMember("lg-k1", "lg-b");
+  addMember("lg-k2", "lg-b");
+  const all = rules.listGroupsWithMemberCount();
+  const mine = all.filter((g) => g.id === "lg-a" || g.id === "lg-b");
+  assert.deepEqual(mine, [
+    { id: "lg-a", name: "Alpha", isActive: false, memberCount: 0 },
+    { id: "lg-b", name: "Zeta", isActive: true, memberCount: 2 },
+  ]);
+  const names = all.map((g) => g.name);
+  assert.deepEqual(names, [...names].sort());
+});

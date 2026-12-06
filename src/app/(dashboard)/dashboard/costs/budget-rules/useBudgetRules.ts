@@ -43,16 +43,13 @@ function useResource<T>(url: string | null) {
 }
 
 export function useGroupRules() {
-  const rules = useResource<{ rules: GroupRule[] }>("/api/budget-rules/rules");
-  const groups = useResource<{ groups: Group[] }>("/api/keys/groups");
+  const res = useResource<{ rules: GroupRule[]; groups: Group[] }>("/api/budget-rules/rules");
   return {
-    rules: rules.data?.rules ?? [],
-    groups: groups.data?.groups ?? [],
-    loading: rules.loading || groups.loading,
-    error: rules.error || groups.error,
-    reload: async () => {
-      await Promise.all([rules.reload(), groups.reload()]);
-    },
+    rules: res.data?.rules ?? [],
+    groups: res.data?.groups ?? [],
+    loading: res.loading,
+    error: res.error,
+    reload: res.reload,
   };
 }
 

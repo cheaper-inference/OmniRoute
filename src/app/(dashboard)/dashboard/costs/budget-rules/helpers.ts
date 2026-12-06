@@ -25,6 +25,7 @@ export interface Group {
   id: string;
   name: string;
   isActive: boolean;
+  memberCount: number;
 }
 export interface PersonRow {
   keyId: string;

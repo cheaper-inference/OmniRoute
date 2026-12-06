@@ -17,7 +17,6 @@ export default function GroupRulesTab() {
   const write = useWrite();
   const [form, setForm] = useState<{ rule: GroupRule | null } | null>(null);
   const [removing, setRemoving] = useState<GroupRule | null>(null);
-  const memberCounts = Object.fromEntries(rules.map((r) => [r.scopeId, r.memberCount]));
   const inactive = new Set(groups.filter((g) => !g.isActive).map((g) => g.id));
 
   function open(rule: GroupRule | null) {
@@ -127,7 +126,6 @@ export default function GroupRulesTab() {
         <RuleForm
           rule={form.rule}
           groups={groups}
-          memberCounts={memberCounts}
           pending={write.pending}
           error={write.error}
           onClose={() => setForm(null)}
