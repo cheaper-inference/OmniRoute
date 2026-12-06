@@ -1419,8 +1419,10 @@ deterministic failure.
   `check:cycles:ratchet` and `check:feature-flags-index`. The last gate,
   `check:generated-artifacts`, checks only artifacts the candidate edits. For each failed gate,
   the job emits an error annotation that names the gate and the first file that exists in the
-  checkout among the first 50 path-like matches in the gate's output, if any. The job finishes
-  the loop before returning `failure`.
+  checkout among the first 50 path-like matches in the gate's output, if any. For
+  `check:generated-artifacts` that annotation names no file: the gate itself annotates each stale
+  artifact (at most 10), and specs that already lacked a timing on the pinned base are not counted
+  against the candidate. The job finishes the loop before returning `failure`.
   `Prepare the candidate base commit` fetches a valid base SHA missing from the checkout with
   `--depth=1` and a 60 s limit per attempt. If all three attempts fail, the step emits a warning
   and succeeds.

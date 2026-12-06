@@ -19,7 +19,7 @@
 //   pr      — only the artifacts the change itself edits are judged: an edited generated file
 //             must still be exactly the generator output, so a hand edit or a stale
 //             regeneration fails; drift the base accumulated since the last refresh is skipped.
-//             For timings, only specs newly missing an entry since the base fail.
+//             With --pinned-base, only timings specs newly missing an entry since the base fail.
 //             No resolvable diff base → every artifact is judged (fail-closed). With
 //             --pinned-base, the gate compares trees directly and errors if the base is missing.
 //
@@ -57,21 +57,19 @@ export function missingE2eTimings(root = ROOT) {
 function missingE2eTimingsAtBase(root, baseSha) {
   /** @type {import("node:child_process").ExecFileSyncOptionsWithStringEncoding} */
   const options = { cwd: root, encoding: "utf8", stdio: "pipe" };
-  try {
-    const timings = JSON.parse(execFileSync("git", ["show", `${baseSha}:${E2E_TIMINGS}`], options));
-    const files = execFileSync(
-      "git",
-      ["ls-tree", "--name-only", "-z", baseSha, "--", `${E2E_DIR}/`],
-      options
-    );
-    return specsWithoutTimings(
-      files.split("\0").map((file) => path.posix.basename(file)),
-      timings
-    );
-  } catch {
-    // An unreadable baseline leaves the strict check in effect.
-    return null;
-  }
+  // No catch on purpose: with a pinned base, a base that cannot be read must end the gate with an
+  // error and no verdict (the fast job then skips it and Lint judges), never with a FAIL that
+  // blames the candidate for specs the base already missed.
+  const timings = JSON.parse(execFileSync("git", ["show", `${baseSha}:${E2E_TIMINGS}`], options));
+  const files = execFileSync(
+    "git",
+    ["ls-tree", "--name-only", "-z", baseSha, "--", `${E2E_DIR}/`],
+    options
+  );
+  return specsWithoutTimings(
+    files.split("\0").map((file) => path.posix.basename(file)),
+    timings
+  );
 }
 
 /** @typedef {{ path: string, verify: (context?: { baseSha: string | null }) => Promise<string | null> }} GeneratedArtifactCheck */
@@ -99,7 +97,7 @@ export async function defaultGeneratedArtifactChecks(root = ROOT) {
     verify: async ({ baseSha } = { baseSha: null }) => {
       let missing = missingE2eTimings(root);
       if (baseSha && missing.length > 0) {
-        const inherited = new Set(missingE2eTimingsAtBase(root, baseSha) ?? []);
+        const inherited = new Set(missingE2eTimingsAtBase(root, baseSha));
         missing = missing.filter((spec) => !inherited.has(spec));
       }
       return missing.length === 0
@@ -168,7 +166,9 @@ export async function runGeneratedArtifactChecks({
   const failed = [];
   for (const check of checks) {
     if (!scope.strict.includes(check.path)) continue;
-    const problem = await check.verify({ baseSha: scope.baseSha });
+    // Only a pinned base (the fast pre-flight job) subtracts what the base already missed; without
+    // one (Lint), the verdict is exactly what it was before --pinned-base existed.
+    const problem = await check.verify({ baseSha: pinnedBase ? scope.baseSha : null });
     if (problem) {
       failed.push(check.path);
       log(`${GENERATED_ARTIFACT_TAG} ✗ ${problem}`);

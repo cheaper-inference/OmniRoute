@@ -195,7 +195,14 @@ test("missingE2eTimings lists the specs without an entry", () => {
   }
 });
 
-async function runWithE2eTimingChange(t: TestContext, addedSpec?: string) {
+async function runWithE2eTimingChange(
+  t: TestContext,
+  {
+    addedSpec,
+    pinned = true,
+    baseHasTimings = true,
+  }: { addedSpec?: string; pinned?: boolean; baseHasTimings?: boolean } = {}
+) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gen-artifacts-timing-change-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }));
   const git = (...args: string[]) =>
@@ -226,7 +233,9 @@ async function runWithE2eTimingChange(t: TestContext, addedSpec?: string) {
   for (const spec of ["a.spec.ts", "timed.spec.ts"]) {
     fs.writeFileSync(path.join(dir, "tests", "e2e", spec), "");
   }
-  fs.writeFileSync(path.join(dir, E2E_TIMINGS), JSON.stringify({ "timed.spec.ts": 1 }));
+  if (baseHasTimings) {
+    fs.writeFileSync(path.join(dir, E2E_TIMINGS), JSON.stringify({ "timed.spec.ts": 1 }));
+  }
   const base = commit("base");
 
   if (addedSpec) {
@@ -236,29 +245,55 @@ async function runWithE2eTimingChange(t: TestContext, addedSpec?: string) {
   commit("head", base);
 
   const { lines, log } = capture();
-  const result = await runGeneratedArtifactChecks({
+  const run = runGeneratedArtifactChecks({
     checks: await defaultGeneratedArtifactChecks(dir),
-    argv: [...noArgs, "--mode=pr", `--pinned-base=${base}`],
-    env: { CI: "true" },
+    // Without a pinned base the gate finds its base by merge-base, as in Lint.
+    argv: [...noArgs, "--mode=pr", ...(pinned ? [`--pinned-base=${base}`] : [])],
+    env: pinned ? { CI: "true" } : { CI: "true", BASE_SHA: base },
     cwd: dir,
     log,
   });
+  return { run, lines };
+}
+
+async function judgeE2eTimingChange(
+  t: TestContext,
+  opts?: Parameters<typeof runWithE2eTimingChange>[1]
+) {
+  const { run, lines } = await runWithE2eTimingChange(t, opts);
+  const result = await run;
   return { result, output: lines.join("\n") };
 }
 
 test("an e2e spec already missing on the base is not this change's failure", async (t) => {
-  const { result, output } = await runWithE2eTimingChange(t);
+  const { result, output } = await judgeE2eTimingChange(t);
   assert.deepEqual(result.judged, [E2E_TIMINGS]);
   assert.deepEqual(result.failed, []);
   assert.match(output, /^\[generated-artifacts\] OK /m);
 });
 
 test("an e2e spec the change adds without timings still fails", async (t) => {
-  const { result, output } = await runWithE2eTimingChange(t, "b.spec.ts");
+  const { result, output } = await judgeE2eTimingChange(t, { addedSpec: "b.spec.ts" });
   assert.deepEqual(result.failed, [E2E_TIMINGS]);
   assert.match(output, /misses 1 spec\(s\): b\.spec\.ts — run/);
   assert.doesNotMatch(output, /a\.spec\.ts/);
   assert.match(output, /^\[generated-artifacts\] FAIL /m);
+});
+
+test("without a pinned base (Lint) a spec the base already missed still fails, as before", async (t) => {
+  const { result, output } = await judgeE2eTimingChange(t, { pinned: false });
+  assert.deepEqual(result.failed, [E2E_TIMINGS]);
+  assert.match(output, /misses 1 spec\(s\): a\.spec\.ts — run/);
+});
+
+test("a pinned base whose timings cannot be read ends the gate with an error, never a FAIL", async (t) => {
+  const { run, lines } = await runWithE2eTimingChange(t, { baseHasTimings: false });
+  await assert.rejects(run);
+  assert.equal(
+    lines.some((line) => line.includes("FAIL")),
+    false,
+    lines.join("\n")
+  );
 });
 
 test("the default checks cover every README diagram plus the e2e timings seed", async () => {
