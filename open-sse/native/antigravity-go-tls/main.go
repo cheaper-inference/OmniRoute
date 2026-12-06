@@ -35,8 +35,11 @@ type bridgeResponseMeta struct {
 }
 
 type bridgeErrorPayload struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code          string `json:"code"`
+	Message       string `json:"message"`
+	// AfterResponse marks a failure after an upstream response (a followed redirect), so the
+	// Node wrapper never replays the request through its default fetch.
+	AfterResponse bool `json:"afterResponse,omitempty"`
 }
 
 type transportKey struct {
@@ -299,6 +302,14 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 		}
 
 		client := &http.Client{Transport: tr}
+		redirected := false
+		client.CheckRedirect = func(_ *http.Request, via []*http.Request) error {
+			redirected = true
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			return nil
+		}
 		switch strings.ToLower(meta.Redirect) {
 		case "manual":
 			client.CheckRedirect = func(*http.Request, []*http.Request) error {
@@ -312,7 +323,9 @@ func newBridgeHandler(expectedToken string, pool *transportPool) http.Handler {
 
 		upResp, err := client.Do(upReq)
 		if err != nil {
-			writeBridgeError(w, http.StatusBadGateway, classifyBridgeError(err))
+			payload := classifyBridgeError(err)
+			payload.AfterResponse = redirected
+			writeBridgeError(w, http.StatusBadGateway, payload)
 			return
 		}
 		defer upResp.Body.Close()

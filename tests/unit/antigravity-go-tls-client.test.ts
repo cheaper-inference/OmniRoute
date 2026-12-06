@@ -94,3 +94,29 @@ test("bridge rejects unsupported statuses and invalid status text without throwi
   const response = await send();
   assert.equal(await response?.text(), "fixture body");
 });
+
+test("a connection error after an upstream redirect is not treated as pre-send", async (t) => {
+  // F6: a 302 to a POST followed by a refused connection must not let the wrapper replay the
+  // POST through the default fetch. The bridge marks such failures with afterResponse.
+  const payloads = [
+    { code: "ECONNREFUSED", message: "Connection refused", afterResponse: true },
+    { code: "ECONNREFUSED", message: "Connection refused" },
+  ];
+  let index = 0;
+  const port = await listen(t, (req, res) => {
+    req.resume();
+    const payload = payloads[index++];
+    res.writeHead(502, { "Content-Type": "application/json" }).end(JSON.stringify(payload));
+  });
+  t.after(publishAntigravityGoBridgeEndpoint({ port, token: "fixture-token" }));
+
+  const send = () =>
+    sendViaAntigravityGoBridge(
+      { url: "https://example.test", method: "POST", headers: [] },
+      Buffer.from("{}"),
+      AbortSignal.timeout(5000)
+    );
+
+  await assert.rejects(send(), { code: "ECONNREFUSED", isPreSend: false });
+  await assert.rejects(send(), { code: "ECONNREFUSED", isPreSend: true });
+});

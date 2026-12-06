@@ -107,15 +107,23 @@ function bridgeIoError(err: Error, isPreSend = false): AntigravityGoBridgeError 
   });
 }
 
-function parseErrorPayload(raw: string): { code: string; message: string } {
+type BridgeErrorPayload = { code: string; message: string; afterResponse: boolean };
+
+function parseErrorPayload(raw: string): BridgeErrorPayload {
   try {
-    const parsed = JSON.parse(raw) as { code?: unknown; message?: unknown };
+    const parsed = JSON.parse(raw) as {
+      code?: unknown;
+      message?: unknown;
+      afterResponse?: unknown;
+    };
     return {
       code: typeof parsed.code === "string" ? parsed.code : "ERR_NETWORK",
       message: typeof parsed.message === "string" ? parsed.message : "Bridge request failed",
+      // The bridge already received an upstream response (a followed redirect): never replay.
+      afterResponse: parsed.afterResponse === true,
     };
   } catch {
-    return { code: "ERR_NETWORK", message: "Bridge request failed" };
+    return { code: "ERR_NETWORK", message: "Bridge request failed", afterResponse: false };
   }
 }
 
@@ -294,10 +302,11 @@ function readBridgeFailure(res: http.IncomingMessage): Promise<never> {
     const chunks: Buffer[] = [];
     res.on("data", (chunk: Buffer) => chunks.push(chunk));
     res.once("end", () => {
-      const { code, message } = parseErrorPayload(Buffer.concat(chunks).toString("utf8"));
-      reject(
-        new AntigravityGoBridgeError(message, { code, isPreSend: PRE_SEND_BRIDGE_CODES.has(code) })
+      const { code, message, afterResponse } = parseErrorPayload(
+        Buffer.concat(chunks).toString("utf8")
       );
+      const isPreSend = !afterResponse && PRE_SEND_BRIDGE_CODES.has(code);
+      reject(new AntigravityGoBridgeError(message, { code, isPreSend }));
     });
     res.once("error", (err) => reject(bridgeIoError(err)));
   });
