@@ -14,6 +14,8 @@
  * `inlineData` parts of non-model turns become `image_url` data URLs. Gemini 3 nests a tool's
  * image in `functionResponse.parts`; it follows the tool message like a sibling part would.
  *
+ * `cachedContent` (an explicit Gemini cache handle) is carried over unchanged.
+ *
  * `tools[].googleSearch` becomes the internal `web_search` tool, and `generationConfig`
  * JSON mode (`responseMimeType: "application/json"` + `responseJsonSchema` or
  * `responseSchema`) becomes `response_format`.
@@ -70,6 +72,7 @@ interface GeminiGenerateBody {
   systemInstruction?: { parts?: GeminiPart[] };
   contents?: GeminiContent[];
   tools?: GeminiTool[];
+  cachedContent?: string;
   generationConfig?: {
     maxOutputTokens?: number;
     temperature?: number;
@@ -105,6 +108,7 @@ export interface InternalChatBody {
   top_p?: number;
   tools?: InternalTool[];
   response_format?: unknown;
+  cachedContent?: string;
 }
 
 /**
@@ -263,6 +267,11 @@ export function convertGeminiToInternal(
     temperature: geminiBody.generationConfig?.temperature,
     top_p: geminiBody.generationConfig?.topP,
   };
+
+  // An explicit Gemini cache handle; the Gemini request translator forwards it upstream.
+  if (typeof geminiBody.cachedContent === "string" && geminiBody.cachedContent) {
+    result.cachedContent = geminiBody.cachedContent;
+  }
 
   // JSON mode: the schema is optional, `responseSchema` wins over `responseJsonSchema`.
   if (geminiBody.generationConfig?.responseMimeType === "application/json") {

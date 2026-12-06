@@ -1,0 +1,1 @@
+- **fix(gemini):** The Gemini-native `/v1beta` route now keeps the request `cachedContent` handle (an explicit Gemini cache), so a Google SDK client that sets one reaches the upstream with it instead of losing it.
