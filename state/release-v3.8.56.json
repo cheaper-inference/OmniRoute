@@ -3,13 +3,41 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b30",
+    "batchId": "b31",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b30-f83b000a73ca",
-    "candidateSha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
-    "baseSha": "c99dcd69fab729a441607061fdefffa1efc057ef",
-    "treeSha": "599d2ea4eebc0181ca0efadc467ce662b4a75e64",
+    "candidateRef": "omni-queue/release-v3.8.56/b31-af1603e07f0f",
+    "candidateSha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
+    "baseSha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+    "treeSha": "cf87eb1b500174af1cdd03ebca824d2f8f5c3d4e",
     "prs": [
+      {
+        "n": 22227,
+        "head": "ded90034db6c3f91569bbc96b98813235f57eb37",
+        "title": "fix(sse): list the Antigravity models each account is offered",
+        "author": "backryun",
+        "labeledAt": "2026-12-06T21:14:56Z"
+      },
+      {
+        "n": 22301,
+        "head": "7f6a9d75613c9ac2737689a68623a7c5409e1bb4",
+        "title": "fix(sse): fall back between the effort tiers of Antigravity models",
+        "author": "backryun",
+        "labeledAt": "2026-12-06T21:15:02Z"
+      },
+      {
+        "n": 22302,
+        "head": "2fdf55e4ebc3ad4b1c0db1543631f72ff995f499",
+        "title": "fix(sse): send the Antigravity hub identity the live clients send",
+        "author": "backryun",
+        "labeledAt": "2026-12-06T21:15:09Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-06T22:01:40.880Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "c99dcd69fab729a441607061fdefffa1efc057ef",
+    "chainPrs": [
       {
         "n": 22306,
         "head": "e98f7c303f41d0a492da37a352d4a813decb5de5",
@@ -45,14 +73,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-06T20:50:49Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-06T21:04:37.851Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+      "ref": "omni-queue/release-v3.8.56/b30-f83b000a73ca",
+      "status": "green",
+      "startedAt": "2026-12-06T21:04:37.851Z",
+      "signatures": []
+    },
     {
       "baseSha": "c99dcd69fab729a441607061fdefffa1efc057ef",
       "ref": "omni-queue/release-v3.8.56/b29-c99dcd69fab7",
@@ -115,23 +145,16 @@
       "status": "green",
       "startedAt": "2026-12-06T15:29:38.070Z",
       "signatures": []
-    },
-    {
-      "baseSha": "2181861776f65bacea1890045fb0872d1afa7969",
-      "ref": "omni-queue/release-v3.8.56/b20-2181861776f6",
-      "status": "green",
-      "startedAt": "2026-12-06T14:21:48.554Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 31,
-    "ciRuns": 31,
-    "landedPrs": 42,
-    "landedBatches": 26,
+    "batchSeq": 32,
+    "ciRuns": 32,
+    "landedPrs": 47,
+    "landedBatches": 27,
     "redBatches": 3,
     "bisections": 1,
     "culprits": 1
@@ -1741,40 +1764,107 @@
       ],
       "sha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47709688811"
+    },
+    {
+      "at": "2026-12-06T22:23:12.214Z",
+      "type": "land-blessed",
+      "batchId": "b30",
+      "prs": [
+        22306,
+        22316,
+        22318,
+        22325,
+        22328
+      ],
+      "sha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47709688811"
+    },
+    {
+      "at": "2026-12-06T22:23:14.691Z",
+      "type": "landed",
+      "batchId": "b30",
+      "prs": [
+        22306,
+        22316,
+        22318,
+        22325,
+        22328
+      ],
+      "sha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47709688811"
+    },
+    {
+      "at": "2026-12-06T22:24:10.234Z",
+      "type": "batch-started",
+      "batchId": "b32",
+      "prs": [
+        22168,
+        22169,
+        22171,
+        22172,
+        22173
+      ],
+      "sha": "4235194775b86932000226a002fdea216eea72c8",
+      "detail": "5 PR(s) on af1603e07f0f; window 6; stacked on b31, compared with c99dcd69fab7",
+      "labeledAt": {
+        "22168": "2026-12-06T22:17:06Z",
+        "22169": "2026-12-06T22:17:12Z",
+        "22171": "2026-12-06T22:17:17Z",
+        "22172": "2026-12-06T22:17:22Z",
+        "22173": "2026-12-06T22:17:28Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47709688811"
     }
   ],
-  "updatedAt": "2026-12-06T22:23:09.762Z",
+  "updatedAt": "2026-12-06T22:24:11.502Z",
   "batchWindow": 6,
-  "lastFullReadAt": "2026-12-06T22:01:09.120Z",
+  "lastFullReadAt": "2026-12-06T22:23:32.722Z",
   "stack": [
     {
-      "batchId": "b31",
-      "candidateRef": "omni-queue/release-v3.8.56/b31-af1603e07f0f",
-      "candidateSha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
-      "baseSha": "f83b000a73cae507daa0ab2a61aa8db47d501726",
+      "batchId": "b32",
+      "candidateRef": "omni-queue/release-v3.8.56/b32-4235194775b8",
+      "candidateSha": "4235194775b86932000226a002fdea216eea72c8",
+      "baseSha": "af1603e07f0fb44ee12bf4df9e58ef3665465bcd",
       "compareSha": "c99dcd69fab729a441607061fdefffa1efc057ef",
-      "treeSha": "cf87eb1b500174af1cdd03ebca824d2f8f5c3d4e",
+      "treeSha": "864a928f9cf533d11adc63b0966b0eba12690a5b",
       "prs": [
         {
-          "n": 22227,
-          "head": "ded90034db6c3f91569bbc96b98813235f57eb37",
-          "title": "fix(sse): list the Antigravity models each account is offered",
+          "n": 22168,
+          "head": "96758fd8e2cbd1031a63881d64fff692e6bf93c7",
+          "title": "fix(api): enforce every budget limit over its own period",
           "author": "backryun",
-          "labeledAt": "2026-12-06T21:14:56Z"
+          "labeledAt": "2026-12-06T22:17:06Z"
         },
         {
-          "n": 22301,
-          "head": "7f6a9d75613c9ac2737689a68623a7c5409e1bb4",
-          "title": "fix(sse): fall back between the effort tiers of Antigravity models",
+          "n": 22169,
+          "head": "26a55df42c572051d7ea5974dfab444182433b31",
+          "title": "fix(db): restart a team budget window that a shorter duration left in the future",
           "author": "backryun",
-          "labeledAt": "2026-12-06T21:15:02Z"
+          "labeledAt": "2026-12-06T22:17:12Z"
         },
         {
-          "n": 22302,
-          "head": "2fdf55e4ebc3ad4b1c0db1543631f72ff995f499",
-          "title": "fix(sse): send the Antigravity hub identity the live clients send",
+          "n": 22171,
+          "head": "0a98a4aa76d5ca13ebed7df62b21c835af0607e9",
+          "title": "fix(sse): release the in-flight lease of the request that settled",
           "author": "backryun",
-          "labeledAt": "2026-12-06T21:15:09Z"
+          "labeledAt": "2026-12-06T22:17:17Z"
+        },
+        {
+          "n": 22172,
+          "head": "ee307078517078264e417803b7578e10886c4b12",
+          "title": "fix(sse): keep unknown content block types when rebuilding a Claude message",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T22:17:22Z"
+        },
+        {
+          "n": 22173,
+          "head": "74679d14120550935861db67642f8771fbd03f75",
+          "title": "fix(db): drop cached budgets when the database is replaced or imported",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T22:17:28Z"
         }
       ],
       "chainPrs": [
@@ -1812,14 +1902,31 @@
           "title": "test: retry the temp-dir cleanup in the empty-content-code test",
           "author": "diegosouzapw",
           "labeledAt": "2026-12-06T20:50:49Z"
+        },
+        {
+          "n": 22227,
+          "head": "ded90034db6c3f91569bbc96b98813235f57eb37",
+          "title": "fix(sse): list the Antigravity models each account is offered",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T21:14:56Z"
+        },
+        {
+          "n": 22301,
+          "head": "7f6a9d75613c9ac2737689a68623a7c5409e1bb4",
+          "title": "fix(sse): fall back between the effort tiers of Antigravity models",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T21:15:02Z"
+        },
+        {
+          "n": 22302,
+          "head": "2fdf55e4ebc3ad4b1c0db1543631f72ff995f499",
+          "title": "fix(sse): send the Antigravity hub identity the live clients send",
+          "author": "backryun",
+          "labeledAt": "2026-12-06T21:15:09Z"
         }
       ],
-      "startedAt": "2026-12-06T22:01:40.880Z",
+      "startedAt": "2026-12-06T22:24:06.583Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-06T22:23:09.762Z"
-  }
+  ]
 }
