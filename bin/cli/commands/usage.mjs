@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { apiFetch } from "../api.mjs";
 import { buildSafeCliLaunchEnv } from "../launch-env.mjs";
-import { emit, maskSecret } from "../output.mjs";
+import { emit, EXIT_CODES, maskSecret } from "../output.mjs";
 import { t } from "../i18n.mjs";
 
 const fmtTs = (v) => (v ? new Date(v).toISOString().replace("T", " ").slice(0, 19) : "-");
@@ -54,23 +54,23 @@ const logsSchema = [
   { key: "status", header: "Status" },
 ];
 
-async function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
+async function runNativeAgyUsage(opts, cmd, operatorAgyEnv) {
   const { output, timeout } = cmd.optsWithGlobals();
   if (!["table", "json"].includes(output)) {
     process.stderr.write(`${t("usage.agy.error.output")}\n`);
-    process.exitCode = 1;
+    process.exitCode = EXIT_CODES.INVALID_ARG;
     return;
   }
 
   const timeoutMs = Number(timeout);
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2_147_483_647) {
     process.stderr.write(`${t("usage.agy.error.timeout_value")}\n`);
-    process.exitCode = 1;
+    process.exitCode = EXIT_CODES.INVALID_ARG;
     return;
   }
 
   const { findOnPath } = await import("../launch/core/resolve-bin.mjs");
-  const env = { ...buildSafeCliLaunchEnv(), ...operatorProxyEnv };
+  const env = { ...buildSafeCliLaunchEnv(), ...operatorAgyEnv };
   const executableName = process.platform === "win32" ? "agy.exe" : "agy";
   const binary = findOnPath(executableName, env.PATH ?? env.Path);
   if (!binary) {
@@ -90,6 +90,8 @@ async function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
   });
   if (error?.code === "ETIMEDOUT") {
     process.stderr.write(`${t("usage.agy.error.timeout")}\n`);
+    process.exitCode = EXIT_CODES.TIMEOUT;
+    return;
   } else if (error) {
     process.stderr.write(`${t("usage.agy.error.execution", { message: error.message })}\n`);
   } else if (signal) {
@@ -98,7 +100,7 @@ async function runNativeAgyUsage(opts, cmd, operatorProxyEnv) {
   process.exitCode = status ?? 1;
 }
 
-export function registerUsage(program, { operatorProxyEnv } = {}) {
+export function registerUsage(program, { operatorAgyEnv } = {}) {
   const usage = program.command("usage").description(t("usage.description"));
 
   // analytics
@@ -132,7 +134,7 @@ export function registerUsage(program, { operatorProxyEnv } = {}) {
     .command("agy")
     .description(t("usage.agy.description"))
     .option("--json", t("usage.agy.json"))
-    .action((opts, cmd) => runNativeAgyUsage(opts, cmd, operatorProxyEnv));
+    .action((opts, cmd) => runNativeAgyUsage(opts, cmd, operatorAgyEnv));
 
   // logs
   usage

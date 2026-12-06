@@ -15,18 +15,24 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { cliCoverageNodeArgs } from "../_helpers/cliCwdEnvHarness.ts";
+import { nativeAgyFixture, nativeAgyFixtureProxy } from "../_helpers/nativeAgyCliFixture.ts";
 
 const cli = fileURLToPath(new URL("../../bin/omniroute.mjs", import.meta.url));
 const coverageArgs = cliCoverageNodeArgs(cli);
 const posix = { skip: process.platform === "win32" };
 const nativeJson = '{"fixture":"unmodified native payload"}\n';
 
-function fixture(t: TestContext, mode: "ok" | "error" | "slow" | "missing" = "ok") {
+function fixture(
+  t: TestContext,
+  mode: "ok" | "error" | "slow" | "missing" = "ok",
+  extraEnv: Record<string, string> = {}
+) {
   const root = mkdtempSync(join(tmpdir(), "omniroute-agy-usage-"));
   const executableDir = join(root, "native programs");
   const accountHome = join(root, "native home");
   const dataDir = join(root, "router data");
   const calls = join(executableDir, "calls");
+  const bus = join(executableDir, "bus");
   mkdirSync(executableDir);
   mkdirSync(accountHome);
   t.after(() => rmSync(root, { force: true, recursive: true }));
@@ -45,6 +51,7 @@ fi`,
       join(executableDir, "agy"),
       `#!/bin/sh
 printf '%s|%s|%s|%s|%s\\n' "$1" "$2" "$HTTPS_PROXY" "$HTTP_PROXY" "$OMNIROUTE_API_KEY" >> "\${0%/*}/calls"
+printf '%s\\n' "$DBUS_SESSION_BUS_ADDRESS" > "\${0%/*}/bus"
 ${action}
 `,
       { mode: 0o700 }
@@ -72,6 +79,7 @@ ${action}
           OMNIROUTE_NO_UPDATE_NOTIFIER: "1",
           OMNIROUTE_API_KEY: "test-router-key",
           HTTPS_PROXY: "http://operator-proxy.test:8080",
+          ...extraEnv,
         },
       });
       assert.equal(error, undefined);
@@ -86,7 +94,7 @@ ${action}
     }
   };
 
-  return { calls, dataDir, run };
+  return { bus, calls, dataDir, run };
 }
 
 test("usage agy forwards native account quota from a PATH directory with spaces", posix, (t) => {
@@ -154,15 +162,64 @@ test("usage agy help and unsupported output do not run the native CLI", posix, (
   assert.match(help.stdout, /Show quota for the locally signed-in Antigravity CLI account/);
   assert.match(help.stdout, /--json\s+Write the native quota response as JSON/);
   const invalid = run("usage", "agy", "--output", "csv");
-  assert.equal(invalid.status, 1, invalid.stderr);
+  assert.equal(invalid.status, 2, invalid.stderr);
   assert.match(invalid.stderr, /supports text and JSON/);
+  const unsupported = run("--output", "yaml", "usage", "agy");
+  assert.equal(unsupported.status, 2, unsupported.stderr);
+  assert.match(unsupported.stderr, /allowed choices/i);
+  const missingTimeout = run("usage", "agy", "--timeout");
+  assert.equal(missingTimeout.status, 2, missingTimeout.stderr);
+  assert.match(missingTimeout.stderr, /argument missing/i);
   assert.equal(existsSync(calls), false);
 });
 
 test("usage agy terminates a stalled quota process within the CLI timeout", posix, (t) => {
   const { calls, run } = fixture(t, "slow");
   const result = run("usage", "agy", "--timeout", "100");
-  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.status, 124, result.stderr);
   assert.match(result.stderr, /Antigravity quota lookup timed out/);
   assert.equal(readFileSync(calls, "utf8"), "usage||http://operator-proxy.test:8080||\n");
+});
+
+test(
+  "usage agy forwards the Linux session bus without passing router credentials",
+  { skip: process.platform !== "linux" },
+  (t) => {
+    const address = "unix:abstract=omniroute-fixture-keyring";
+    const { bus, calls, dataDir, run } = fixture(t, "ok", { DBUS_SESSION_BUS_ADDRESS: address });
+    const result = run("usage", "agy");
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(bus, "utf8"), `${address}\n`);
+    assert.equal(readFileSync(calls, "utf8"), "usage||http://operator-proxy.test:8080||\n");
+    assert.equal(existsSync(dataDir), false);
+  }
+);
+
+test("usage agy rejects invalid deadlines before spawning the native executable", posix, (t) => {
+  const { calls, run } = fixture(t);
+  for (const timeout of ["0", "NaN", "2147483648"]) {
+    const result = run("--timeout", timeout, "usage", "agy");
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /positive --timeout in milliseconds/i);
+  }
+  assert.equal(existsSync(calls), false);
+});
+
+test("usage agy discovers and runs the native executable on PATH", (t) => {
+  const { calls, dataDir, run } = nativeAgyFixture(t, "usage");
+  const result = run("usage", "agy", "--json");
+  assert.equal(result.status, 19, result.stderr);
+  assert.equal(result.stdout, "native stdout\n");
+  assert.equal(result.stderr, "native stderr\n");
+  assert.equal(existsSync(join(dataDir, ".env")), false);
+  assert.equal(
+    readFileSync(calls, "utf8"),
+    JSON.stringify({
+      command: "usage",
+      args: ["--json"],
+      proxy: nativeAgyFixtureProxy,
+      routerProxy: null,
+      key: null,
+    }) + "\n"
+  );
 });

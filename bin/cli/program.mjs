@@ -10,7 +10,7 @@ export { loadCliPlugins } from "./plugins.mjs";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(__dirname, "..", "..", "package.json"), "utf8"));
 
-export function createProgram({ operatorProxyEnv } = {}) {
+export function createProgram({ operatorAgyEnv } = {}) {
   const program = new Command();
 
   program
@@ -37,6 +37,6 @@ export function createProgram({ operatorProxyEnv } = {}) {
     .showHelpAfterError(true)
     .exitOverride();
 
-  registerCommands(program, { operatorProxyEnv });
+  registerCommands(program, { operatorAgyEnv });
   return program;
 }
