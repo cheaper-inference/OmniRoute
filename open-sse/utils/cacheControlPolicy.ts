@@ -241,6 +241,21 @@ export function providerHonorsOpenAIFormatCacheControl(
   );
 }
 
+/** Whether the resolved upstream protocol supports a client `cache_control` marker. */
+export function destinationHonorsCacheControl(
+  provider: string | null | undefined,
+  targetFormat?: string | null,
+  connectionCacheOverride?: ConnectionCacheOverride | null,
+  model?: string | null
+): boolean {
+  if (connectionCacheOverride?.cacheControlPassthrough === "strip") return false;
+  return (
+    isClaudeTargetFormat(targetFormat) ||
+    (targetFormat?.toLowerCase() === "openai" &&
+      providerHonorsOpenAIFormatCacheControl(provider, connectionCacheOverride, model))
+  );
+}
+
 /**
  * Providers that accept OpenAI's explicit prompt-caching field
  * `prompt_cache_breakpoint` on content parts (GPT-5.6+ explicit mode). Kept

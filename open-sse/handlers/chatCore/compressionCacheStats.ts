@@ -8,9 +8,8 @@
  * affects the request.
  */
 
-import { FORMATS } from "../../translator/formats.ts";
 import {
-  providerHonorsOpenAIFormatCacheControl,
+  destinationHonorsCacheControl,
   type ConnectionCacheOverride,
   type GeminiPromptCacheMode,
 } from "../../utils/cacheControlPolicy.ts";
@@ -60,14 +59,12 @@ export function recordCompressionCacheStats(args: {
       const hasSupportedExplicitMarker =
         cacheContext.hasCacheControl &&
         cacheContext.isCachingProvider &&
-        args.connectionCacheOverride?.cacheControlPassthrough !== "strip" &&
-        (cacheContext.targetFormat === FORMATS.CLAUDE ||
-          (cacheContext.targetFormat === FORMATS.OPENAI &&
-            providerHonorsOpenAIFormatCacheControl(
-              cacheContext.provider,
-              args.connectionCacheOverride,
-              args.effectiveModel
-            )));
+        destinationHonorsCacheControl(
+          cacheContext.provider,
+          cacheContext.targetFormat,
+          args.connectionCacheOverride,
+          args.effectiveModel
+        );
       recordCacheStats({
         provider: cacheContext.provider ?? args.provider ?? "unknown",
         model: args.effectiveModel ?? "",
