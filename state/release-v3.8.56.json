@@ -18,7 +18,7 @@
         "labeledAt": "2026-12-07T20:01:28Z"
       }
     ],
-    "stage": "testing",
+    "stage": "landing",
     "startedAt": "2026-12-07T20:16:10.299Z",
     "attempts": 0,
     "bisect": null,
@@ -31,7 +31,8 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-07T19:03:23Z"
       }
-    ]
+    ],
+    "landAttempts": 1
   },
   "baseChecks": [
     {
@@ -118,30 +119,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T22:24:10.234Z",
-      "type": "batch-started",
-      "batchId": "b32",
-      "prs": [
-        22168,
-        22169,
-        22171,
-        22172,
-        22173
-      ],
-      "sha": "4235194775b86932000226a002fdea216eea72c8",
-      "detail": "5 PR(s) on af1603e07f0f; window 6; stacked on b31, compared with c99dcd69fab7",
-      "labeledAt": {
-        "22168": "2026-12-06T22:17:06Z",
-        "22169": "2026-12-06T22:17:12Z",
-        "22171": "2026-12-06T22:17:17Z",
-        "22172": "2026-12-06T22:17:22Z",
-        "22173": "2026-12-06T22:17:28Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47709688811"
-    },
     {
       "at": "2026-12-06T22:25:54.503Z",
       "type": "checks-green",
@@ -2705,9 +2682,23 @@
       ],
       "sha": "ddef9b984617813543b15402490d478470214ff6",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47909589678"
+    },
+    {
+      "at": "2026-12-07T20:38:53.543Z",
+      "type": "checks-green",
+      "batchId": "b79",
+      "prs": [
+        22451
+      ],
+      "sha": "2526ce9d5790191ed52cc29a9348b0ab435777bd",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47913739365"
     }
   ],
-  "updatedAt": "2026-12-07T20:34:05.000Z",
+  "updatedAt": "2026-12-07T20:39:06.781Z",
   "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T20:33:59.653Z"
+  "lastFullReadAt": "2026-12-07T20:33:59.653Z",
+  "landingsWithoutVerdict": {
+    "count": 1,
+    "since": "2026-12-07T20:39:06.781Z"
+  }
 }
