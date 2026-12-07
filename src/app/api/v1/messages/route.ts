@@ -6,6 +6,7 @@ import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { withChatAdmission } from "@/shared/middleware/withChatAdmission";
 import { requireJsonContentType } from "@/shared/middleware/requireJsonContentType";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
+import { withAnthropicErrorType } from "@/shared/utils/anthropicErrorEnvelope";
 import {
   withEarlyStreamKeepalive,
   ANTHROPIC_PING_FRAME,
@@ -203,22 +204,27 @@ async function postHandler(request: any, context: any, preParsedBody: any = null
       resolveIncomingCorrelationId(request.headers.get("x-correlation-id")) ?? generateRequestId();
     const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(request.signal);
     return applyHeaders(
-      await withEarlyStreamKeepalive(handleChat(request, null, body, correlationId, streamSignal), {
-        signal: streamSignal,
-        thresholdMs: resolveKeepaliveThreshold(body?.model),
-        keepaliveFrame: ANTHROPIC_PING_FRAME,
-        correlationId,
-        extraHeaders: { "X-Correlation-Id": correlationId },
-        deadlineController,
-      })
+      await withEarlyStreamKeepalive(
+        handleChat(request, null, body, correlationId, streamSignal).then(withAnthropicErrorType),
+        {
+          signal: streamSignal,
+          thresholdMs: resolveKeepaliveThreshold(body?.model),
+          keepaliveFrame: ANTHROPIC_PING_FRAME,
+          correlationId,
+          extraHeaders: { "X-Correlation-Id": correlationId },
+          deadlineController,
+        }
+      )
     );
   }
   return applyHeaders(
-    await handleChat(
-      request,
-      null,
-      body,
-      resolveIncomingCorrelationId(request.headers.get("x-correlation-id")) ?? undefined
+    await withAnthropicErrorType(
+      await handleChat(
+        request,
+        null,
+        body,
+        resolveIncomingCorrelationId(request.headers.get("x-correlation-id")) ?? undefined
+      )
     )
   );
 }

@@ -65,3 +65,32 @@ export function anthropicErrorResponse(
     headers: { "Content-Type": "application/json" },
   });
 }
+
+/**
+ * Give an OmniRoute-made JSON error on the Messages route the Anthropic top-level `type: "error"`.
+ * Every existing key stays (`error.type`, `error.code`, `retry_after`, ...), so OpenAI-shaped readers
+ * keep working. Status and headers (Retry-After) are kept. Anything else is returned as it is:
+ * success, non-JSON, SSE, and a body that already has a top-level `type` (an Anthropic upstream error).
+ */
+export async function withAnthropicErrorType(response: Response): Promise<Response> {
+  if (response.ok) return response;
+  if (!(response.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+    return response;
+  }
+  let body: unknown;
+  try {
+    body = await response.clone().json();
+  } catch {
+    return response;
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return response;
+  const record = body as Record<string, unknown>;
+  if (record.type !== undefined || !record.error || typeof record.error !== "object") {
+    return response;
+  }
+  return new Response(JSON.stringify({ type: "error", ...record }), {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
