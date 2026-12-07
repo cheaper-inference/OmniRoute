@@ -298,7 +298,8 @@ function pageOf(data) {
  * the smaller size stays for the pages after it. Prints the PRs and points of each page and adds
  * the points to ctx.counter. Stops with {stopped} (what was read so far is kept) when a page still
  * fails, when a next-page cursor does not advance, when another page is needed below RATE_FLOOR,
- * or when fewer distinct PRs were read than the connection's totalCount.
+ * or when fewer distinct PRs were read than the connection's totalCount. A later occurrence of
+ * a PR replaces its data in the position where it was first seen.
  * @returns {Promise<{pulls: object[], tipSha: string|null, stopped: string|null, total: number|null}>}
  */
 async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {} }) {
@@ -310,17 +311,18 @@ async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {
     after: null,
     ...filter,
   };
-  const pulls = [];
-  const seen = new Set();
+  const pulls = new Map();
+  const requestedCursors = new Set();
   let tipSha = null;
   let total = null;
   let size = 0;
   let retries = 0;
-  const done = (stopped) => ({ pulls, tipSha, stopped, total });
+  const done = (stopped) => ({ pulls: [...pulls.values()], tipSha, stopped, total });
   for (let number = 1; ;) {
     let data;
     let page;
     try {
+      requestedCursors.add(variables.after);
       data = await ctx.graphql(query, { ...variables, first: pageSizes[size] });
       page = pageOf(data);
     } catch (error) {
@@ -339,18 +341,16 @@ async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {
     tipSha = tipSha ?? data.repository.ref?.target?.oid ?? null;
     total = total ?? page.totalCount;
     for (const node of page.nodes) {
-      if (seen.has(node.number)) continue;
-      seen.add(node.number);
-      pulls.push(mapPull(node));
+      pulls.set(node.number, mapPull(node));
     }
     ctx.out(
-      `GraphQL page ${number}: ${page.nodes.length} PRs (first ${pageSizes[size]}), ${cost} points, ${pulls.length} of ${total} read`
+      `GraphQL page ${number}: ${page.nodes.length} PRs (first ${pageSizes[size]}), ${cost} points, ${pulls.size} of ${total} read`
     );
     const { hasNextPage, endCursor } = page.pageInfo;
     if (!hasNextPage) {
-      return done(pulls.length < total ? `read ${pulls.length} of ${total} open PRs` : null);
+      return done(pulls.size < total ? `read ${pulls.size} of ${total} open PRs` : null);
     }
-    if (!endCursor || endCursor === variables.after) {
+    if (!endCursor || requestedCursors.has(endCursor)) {
       return done(`GraphQL page ${number} did not advance the cursor`);
     }
     const remaining = data.rateLimit?.remaining;
@@ -1239,10 +1239,13 @@ function readList(ctx, path) {
   if (!isManagedBase(ctx.config, list.base)) {
     throw ctx.usage(`${list.base} is not a queue-managed base`);
   }
-  const items = Array.isArray(list.items) ? list.items : [];
-  const bad = items.find((item) => !validItem(item));
-  if (bad) throw ctx.usage(`malformed item in ${path}: ${JSON.stringify(bad).slice(0, 120)}`);
-  return { ...list, items };
+  if (!Array.isArray(list.items)) throw ctx.usage(`items in ${path} must be an array`);
+  for (const item of list.items) {
+    if (!validItem(item)) {
+      throw ctx.usage(`malformed item in ${path}: ${JSON.stringify(item).slice(0, 120)}`);
+    }
+  }
+  return list;
 }
 
 /** The items --only names; without it every item but the agent-surface ones. */
@@ -1300,11 +1303,10 @@ function refusal(ctx, list, item, res) {
 
 /**
  * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
- * POST and check the head and labels after the last one. A head that moved in between (a push while
- * the chain was read, or while labeling) gets every label this call applied removed
- * again, since the approval job binds the approval to the head of the label event, which the list
- * never named. On failure, `left` lists labels known to be left on the PR and `maybe` lists
- * labels whose application could not be confirmed.
+ * POST and check the head and labels after the last one. If the head moved during labeling,
+ * attempt to remove the labels because the approval job binds approval to the head of the label
+ * event. On failure, `left` lists sent labels present in the confirmation read, and `maybe`
+ * lists every sent label if the read failed.
  */
 async function labelPinned(ctx, item, labels) {
   const { gh } = ctx;
@@ -1312,25 +1314,29 @@ async function labelPinned(ctx, item, labels) {
     `head moved to ${short(sha)} while labeling (listed ${short(item.headSha)})`;
   const before = await gh.getPull(item.number);
   if (before.headSha !== item.headSha) return { ok: false, why: moved(before.headSha) };
-  const applied = [];
+  const sent = [];
+  const present = (pull) => sent.filter((label) => pull.labels.includes(label));
+  const confirmOnStop = async (why) => {
+    try {
+      const pull = await gh.getPull(item.number);
+      return { ok: false, why, left: present(pull) };
+    } catch {
+      return { ok: false, why, maybe: sent };
+    }
+  };
   for (const label of labels) {
+    sent.push(label);
     try {
       await gh.addLabels(item.number, [label]);
-      applied.push(label);
     } catch (error) {
-      return {
-        ok: false,
-        why: `labeling failed: ${sanitizeTitle(error?.message ?? error)}`,
-        left: applied,
-        maybe: [label],
-      };
+      return confirmOnStop(`labeling failed: ${sanitizeTitle(error?.message ?? error)}`);
     }
   }
   let after;
   try {
     after = await gh.getPull(item.number);
   } catch (error) {
-    return { ok: false, why: sanitizeTitle(error?.message ?? error), maybe: applied };
+    return { ok: false, why: sanitizeTitle(error?.message ?? error), maybe: sent };
   }
   if (after.headSha === item.headSha) {
     const missing = labels.find((label) => !after.labels.includes(label));
@@ -1338,18 +1344,17 @@ async function labelPinned(ctx, item, labels) {
     return {
       ok: false,
       why: `label ${missing} is not on the pull request after labeling`,
-      left: labels.filter((label) => after.labels.includes(label)),
+      left: present(after),
     };
   }
-  const left = [];
-  for (const label of [...applied].reverse()) {
+  for (const label of [...sent].reverse()) {
     try {
       await gh.removeLabel(item.number, label);
     } catch {
-      left.push(label);
+      // A failed DELETE can still take effect. Read the labels after all removal attempts.
     }
   }
-  return { ok: false, why: `${moved(after.headSha)}; the labels were removed again`, left };
+  return confirmOnStop(`${moved(after.headSha)}; the labels were removed again`);
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
