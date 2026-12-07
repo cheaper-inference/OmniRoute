@@ -34,7 +34,7 @@ const L1: MediaWaveExpectation[] = CHAT_RUNTIMES.map(({ id, url, keyless }) => (
   collection: "LOCAL_PROVIDERS",
   endpoints: { "local-llm": { url, authHeader: keyless ? "none" : "bearer" } },
   hasFree: false,
-  ...(keyless ? { keyless: true } : {}),
+  keyless,
 }));
 
 L1.push({
@@ -89,6 +89,14 @@ test("Infinity is a local embedding runtime excluded from chat and one-click onb
   assert.equal(eligible.has("infinity"), false);
   assert.equal(resolveLocalProviderBaseUrl("infinity", ""), INFINITY_BASE_URL);
   assert.equal(getEmbeddingProvider("infinity")?.localDefault, INFINITY_BASE_URL);
+  assert.equal(
+    getEmbeddingProvider("infinity")?.localDefault,
+    LOCAL_PROVIDERS.infinity.localDefault
+  );
+  assert.equal(
+    getEmbeddingProvider("infinity")?.baseUrl,
+    `${LOCAL_PROVIDERS.infinity.localDefault}/embeddings`
+  );
 });
 
 test("Infinity embeddings use the local endpoint with an empty base URL", async (t) => {
