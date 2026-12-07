@@ -583,10 +583,14 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   // must retain the regular "effort" ModelParameter.
   // Both 256K and 500K synthetic ids resolve to the canonical grok-4.7 model.
   const isGrok47 = modelId === "grok-4.7";
-  const isSyntheticCursorGrok = input.modelId.startsWith("cursor-grok-4.7-");
+  const normalizedInputModelId = normalizeCursorModelId(input.modelId);
+  const isSyntheticGrokEffortAlias =
+    /^(?:cursor-)?grok-4\\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
+      normalizedInputModelId
+    );
   const useStandardGrok =
     isGrok47 &&
-    isSyntheticCursorGrok &&
+    isSyntheticGrokEffortAlias &&
     resolvedParameters.some((parameter) => parameter.id === "effort");
   const parameters = useStandardGrok
     ? resolvedParameters.map((parameter) =>
