@@ -25,7 +25,34 @@ interface SearchStats {
   last24h: Array<{ hour: string; count: number }>;
   cacheHitRate: number;
   avgDurationMs: number;
-  freeTier?: { list: string; total: number };
+  freeTier?: unknown;
+}
+
+interface FreeTierSummary {
+  list: string;
+  total: number;
+}
+
+function isFreeTierSummary(value: unknown): value is FreeTierSummary {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<FreeTierSummary>;
+  return typeof candidate.list === "string" && isFiniteNumber(candidate.total);
+}
+
+function FreeTierNote({ freeTier }: { freeTier: unknown }) {
+  const t = useTranslations("analytics");
+  if (!isFreeTierSummary(freeTier) || freeTier.total <= 0) return null;
+  return (
+    <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
+      <Icon name="check_circle" size={16} className="text-success mt-0.5" />
+      <span>
+        {t("searchAnalyticsFreeTierSummary", {
+          list: freeTier.list,
+          total: freeTier.total.toLocaleString("en-US"),
+        })}
+      </span>
+    </div>
+  );
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -36,7 +63,6 @@ function isSearchStats(value: unknown): value is SearchStats {
   if (!value || typeof value !== "object") return false;
 
   const candidate = value as Partial<SearchStats>;
-  const { freeTier } = candidate;
   return (
     isFiniteNumber(candidate.total) &&
     isFiniteNumber(candidate.today) &&
@@ -45,11 +71,6 @@ function isSearchStats(value: unknown): value is SearchStats {
     isFiniteNumber(candidate.totalCostUsd) &&
     isFiniteNumber(candidate.cacheHitRate) &&
     isFiniteNumber(candidate.avgDurationMs) &&
-    (freeTier === undefined ||
-      (freeTier !== null &&
-        typeof freeTier === "object" &&
-        typeof freeTier.list === "string" &&
-        isFiniteNumber(freeTier.total))) &&
     !!candidate.byProvider &&
     typeof candidate.byProvider === "object" &&
     !Array.isArray(candidate.byProvider) &&
@@ -182,7 +203,6 @@ export default function SearchAnalyticsTab() {
     );
   }
 
-  const { freeTier } = stats;
   const providers = Object.entries(stats.byProvider).sort(([, a], [, b]) => b.count - a.count);
 
   return (
@@ -254,17 +274,7 @@ export default function SearchAnalyticsTab() {
         </Card>
       )}
 
-      {freeTier && freeTier.total > 0 && (
-        <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
-          <Icon name="check_circle" size={16} className="text-success mt-0.5" />
-          <span>
-            {t("searchAnalyticsFreeTierSummary", {
-              list: freeTier.list,
-              total: freeTier.total.toLocaleString("en-US"),
-            })}
-          </span>
-        </div>
-      )}
+      <FreeTierNote freeTier={stats.freeTier} />
     </div>
   );
 }

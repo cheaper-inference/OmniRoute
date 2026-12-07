@@ -121,6 +121,8 @@ test("search analytics interpolates the registry summary in the English message"
     ),
     "utf8"
   );
+  assert.match(source, /export default function SearchAnalyticsTab\(/);
+  assert.match(source, /t\("searchAnalyticsFreeTierSummary"/);
   assert.doesNotMatch(source, /\d,\d{3}\/mo/);
   assert.doesNotMatch(source, /open-sse\/config\//);
   const summary = en.analytics.searchAnalyticsFreeTierSummary;
