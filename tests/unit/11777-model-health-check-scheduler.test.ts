@@ -239,6 +239,15 @@ test("interval override via MODEL_HEALTH_CHECK_INTERVAL_HOURS", () => {
   );
 });
 
+test("an interval past the timer range is clamped, not turned into a 1ms loop", () => {
+  // Node arms a delay above 2^31-1 ms (about 24.8 days) as 1ms, so a monthly check
+  // would probe every opted-in model back to back.
+  assert.equal(
+    scheduler.resolveHealthCheckIntervalMs({ MODEL_HEALTH_CHECK_INTERVAL_HOURS: "720" }),
+    2_147_483_647
+  );
+});
+
 test("a local exclusive-lease 409 rejection is a skipped probe, never a hide", async () => {
   const outcome = scheduler.mapSingleModelTestResult({
     modelId: "prov-lease/leased-model",
