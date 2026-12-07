@@ -200,6 +200,32 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
 };
 
 export const OCR_PROVIDERS: Record<string, OcrProvider> = {
+  mistral: {
+    id: "mistral",
+    baseUrl: "https://api.mistral.ai/v1/ocr",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "mistral-ocr-latest", name: "Mistral OCR" },
+      { id: "mistral-ocr-2512", name: "Mistral OCR 3" },
+    ],
+  },
+  "azure-document-intelligence": {
+    id: "azure-document-intelligence",
+    baseUrl: "",
+    authType: "apikey",
+    authHeader: "Ocp-Apim-Subscription-Key",
+    models: [{ id: "prebuilt-read", name: "Azure Document Intelligence (Read)" }],
+    transformation: AZURE_DI_TRANSFORMATION,
+  },
+  "vertex-deepseek-ocr": {
+    id: "vertex-deepseek-ocr",
+    baseUrl: "",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [],
+    transformation: VERTEX_DEEPSEEK_TRANSFORMATION,
+  },
   nutrient: {
     id: "nutrient",
     baseUrl: "https://api.nutrient.io/extraction/parse",
@@ -262,32 +288,6 @@ export const OCR_PROVIDERS: Record<string, OcrProvider> = {
       { id: "3", name: "OCR Engine 3" },
     ],
     transformation: OCR_SPACE_TRANSFORMATION,
-  },
-  mistral: {
-    id: "mistral",
-    baseUrl: "https://api.mistral.ai/v1/ocr",
-    authType: "apikey",
-    authHeader: "bearer",
-    models: [
-      { id: "mistral-ocr-latest", name: "Mistral OCR" },
-      { id: "mistral-ocr-2512", name: "Mistral OCR 3" },
-    ],
-  },
-  "azure-document-intelligence": {
-    id: "azure-document-intelligence",
-    baseUrl: "",
-    authType: "apikey",
-    authHeader: "Ocp-Apim-Subscription-Key",
-    models: [{ id: "prebuilt-read", name: "Azure Document Intelligence (Read)" }],
-    transformation: AZURE_DI_TRANSFORMATION,
-  },
-  "vertex-deepseek-ocr": {
-    id: "vertex-deepseek-ocr",
-    baseUrl: "",
-    authType: "apikey",
-    authHeader: "bearer",
-    models: [],
-    transformation: VERTEX_DEEPSEEK_TRANSFORMATION,
   },
 };
 
