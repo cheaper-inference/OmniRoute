@@ -240,7 +240,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-Marketplace installs store the `SKILL.md` text in the `handler` field, which holds the handler name supplied as `handlerCode` for custom installs. When the model calls a marketplace tool, OmniRoute returns up to 32,000 characters of `SKILL.md` as the tool result and adds a notice if the text was truncated. OmniRoute never executes code from the marketplace.
+The `handlerCode` string is a **handler name lookup** — not executable code. The executor maps it via `skillExecutor.registerHandler(name, fn)` (`src/lib/skills/executor.ts`). Marketplace installs store the `SKILL.md` text in this field instead: when the model calls such a tool, OmniRoute returns that text as the tool result, up to 32,000 characters and with a notice when it was truncated. Arbitrary user-supplied source is not eval'd, and no code from a marketplace is executed.
 
 ---
 
