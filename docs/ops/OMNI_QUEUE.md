@@ -3039,8 +3039,11 @@ session`): a new alert lands as an open alert on the release and counts in the C
      that read if the head matches the list, or from the read after removal attempts otherwise.
      It prints `left on #<N>: …` only for sent labels it observes in a readable array with a
      string `name` in every entry.
-     If the read throws or the labels are unreadable, it reports all sent labels as `may be on
-#<N>: …`. After successful POSTs, if the confirmation matches the listed head but has unreadable
+     If the read it reports from is the confirmation read or the read after the first removals,
+     and it throws or its labels are unreadable, it reports all sent labels as `may be on
+#<N>: …`. After a second removal, a last read that throws or is unreadable reports only the
+     labels of that second removal under `may be on`.
+     After successful POSTs, if the confirmation matches the listed head but has unreadable
      labels, `approve` stops with `the labels of #<N> could not be read after labeling`. `applied` requires
      the listed head and every requested label in the confirmation. Label names are compared
      literally, as in the approval job.
