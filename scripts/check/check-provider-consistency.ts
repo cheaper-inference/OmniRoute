@@ -60,6 +60,7 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   triton: "Local provider (Triton) roteado via baseUrl de conexão.",
   "docker-model-runner": "Local provider roteado via baseUrl de conexão.",
   xinference: "Local provider (XInference) roteado via baseUrl de conexão.",
+  jan: "Local provider (Jan) routed via the connection baseUrl.",
   oobabooga: "Local provider (Oobabooga) roteado via baseUrl de conexão.",
 };
 

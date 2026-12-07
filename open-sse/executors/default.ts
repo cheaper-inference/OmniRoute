@@ -361,6 +361,7 @@ export class DefaultExecutor extends BaseExecutor {
       case "triton":
       case "docker-model-runner":
       case "xinference":
+      case "jan":
       case "oobabooga": {
         // #3197 (residual of #3136): for self-hosted/local providers, prefer the
         // catalog's localDefault when no explicit baseUrl is set. `this.config`

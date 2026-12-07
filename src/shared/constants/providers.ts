@@ -314,6 +314,7 @@ export const SELF_HOSTED_CHAT_PROVIDER_IDS = new Set([
   "docker-model-runner",
   "xinference",
   "oobabooga",
+  "jan",
   "opencode-server",
 ]);
 
