@@ -4,9 +4,10 @@ import { CheckboxGroup } from "@omniroute/ui-kit/checkbox";
 import Checkbox from "@/shared/components/Checkbox";
 import { WEBHOOK_EVENT_VALUES } from "@/lib/webhooks/eventDescriptions";
 
-// The API accepts exactly these names; a hand-kept list drifted and offered removed events.
-const WEBHOOK_EVENTS = WEBHOOK_EVENT_VALUES;
 const REFRESH_FAILURE_EVENT = "token.refresh_failed";
+// The API accepts exactly these names; a hand-kept list drifted and offered removed events.
+// The opt-in refresh alert is not covered by "*", so it keeps its own checkbox below.
+const WEBHOOK_EVENTS = WEBHOOK_EVENT_VALUES.filter((event) => event !== REFRESH_FAILURE_EVENT);
 
 interface EventChecklistProps {
   label?: string;

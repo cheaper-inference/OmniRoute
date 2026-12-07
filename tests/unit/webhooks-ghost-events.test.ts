@@ -14,11 +14,12 @@ describe("webhook catalogue", () => {
     assert.equal(keys.includes("combo.switched"), false);
     // completed, failed, quota.exceeded, test.ping, proxy.set_aside, proxy.pool.exhausted,
     // provider.reset_redeemed, provider.exhausted, connection.auth_failed, token.refresh_failed
-    assert.equal(keys.length, 9);
+    assert.equal(keys.length, 10);
     assert.equal(keys.includes("proxy.set_aside"), true);
     assert.equal(keys.includes("proxy.pool.exhausted"), true);
     assert.equal(keys.includes("provider.reset_redeemed"), true);
     assert.equal(keys.includes("token.refresh_failed"), true);
+    assert.equal(keys.includes("connection.auth_failed"), true);
   });
 
   it("rejected legacy events via zod (400)", () => {
