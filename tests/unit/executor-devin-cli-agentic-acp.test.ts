@@ -418,6 +418,36 @@ test("ACP client handles fragmented frames, multiple chunks, and stderr", async 
   }
 });
 
+test("ACP client keeps a multi-byte character split across stdout chunks", async () => {
+  const tmpDir = sandboxTmp("devin-agentic-utf8-split-");
+  const scriptFile = writeScenarioMock(
+    tmpDir,
+    `rl.on("line", (line) => {
+  const msg = JSON.parse(line);
+  if (acceptAskMode(msg)) return;
+  if (msg.method === "initialize") send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1 } });
+  if (msg.method === "session/new") sendSession(msg, "utf8-split");
+  if (msg.method === "session/prompt") {
+    const frame = Buffer.from(JSON.stringify({ jsonrpc: "2.0", method: "session/update", params: { sessionId: "utf8-split", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "héllo 世界" } } } }) + "\\n", "utf8");
+    const cut = frame.indexOf(Buffer.from("世", "utf8")) + 1;
+    process.stdout.write(frame.subarray(0, cut));
+    setTimeout(() => {
+      process.stdout.write(frame.subarray(cut));
+      send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "end_turn" } });
+    }, 20);
+  }
+});`
+  );
+  try {
+    const result = await executeTextRequest(scriptFile);
+    assert.equal(result.response.status, 200, await result.response.clone().text());
+    const body = JSON.parse(await result.response.text());
+    assert.equal(body.content[0].text, "héllo 世界");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
 test("ACP client fails closed when Devin attempts an internal tool call", async () => {
   const tmpDir = sandboxTmp("devin-agentic-internal-tool-");
   const scriptFile = writeScenarioMock(
