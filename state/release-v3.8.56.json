@@ -3,23 +3,23 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b38",
+    "batchId": "b39",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b38-9293b6672205",
-    "candidateSha": "9293b667220529364fed473039c62ccf4fad0328",
-    "baseSha": "07a4c22846f95f996f63d2000d69b231c2933c6b",
-    "treeSha": "ff46d1fc31ca3770b70a3f8b2cc9db30734e63fa",
+    "candidateRef": "omni-queue/release-v3.8.56/b39-5b32976a4ec0",
+    "candidateSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
+    "baseSha": "9293b667220529364fed473039c62ccf4fad0328",
+    "treeSha": "7a8694fa4175651b971751b06f53cb605fc6ada3",
     "prs": [
       {
-        "n": 22335,
-        "head": "67b75bd2dc43d6abfe1cde9e0fe6cb9a90f21c3c",
-        "title": "docs(i18n): retranslate 37 mirrors from the v3.8.55 wave",
+        "n": 22341,
+        "head": "8c4efc4614361a6813767b2651d58da61cab0b47",
+        "title": "docs: drop the third-party plugin mapping from the Free Tiers Guide",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-07T00:43:28Z"
+        "labeledAt": "2026-12-07T00:58:59Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T00:44:36.260Z",
+    "stage": "testing",
+    "startedAt": "2026-12-07T00:59:46.544Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "15bc8f17006bdba78f82314b1c13658a36579dc5",
@@ -100,11 +100,24 @@
         "title": "chore(ci): turn the omni-queue culprit by elimination off",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-07T00:27:42Z"
+      },
+      {
+        "n": 22335,
+        "head": "67b75bd2dc43d6abfe1cde9e0fe6cb9a90f21c3c",
+        "title": "docs(i18n): retranslate 37 mirrors from the v3.8.55 wave",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T00:43:28Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "9293b667220529364fed473039c62ccf4fad0328",
+      "ref": "omni-queue/release-v3.8.56/b38-9293b6672205",
+      "status": "green",
+      "startedAt": "2026-12-07T00:44:36.260Z",
+      "signatures": []
+    },
     {
       "baseSha": "07a4c22846f95f996f63d2000d69b231c2933c6b",
       "ref": "omni-queue/release-v3.8.56/b37-07a4c22846f9",
@@ -167,13 +180,6 @@
       "status": "green",
       "startedAt": "2026-12-06T20:17:29.550Z",
       "signatures": []
-    },
-    {
-      "baseSha": "cf1b11b2783dbedb62f570a75f778a0e4d7a1353",
-      "ref": "omni-queue/release-v3.8.56/b28-cf1b11b2783d",
-      "status": "green",
-      "startedAt": "2026-12-06T18:01:28.437Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -182,8 +188,8 @@
   "counters": {
     "batchSeq": 39,
     "ciRuns": 39,
-    "landedPrs": 71,
-    "landedBatches": 34,
+    "landedPrs": 72,
+    "landedBatches": 35,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -2305,120 +2311,30 @@
       ],
       "sha": "9293b667220529364fed473039c62ccf4fad0328",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47726710426"
-    }
-  ],
-  "updatedAt": "2026-12-07T01:06:17.325Z",
-  "batchWindow": 7,
-  "lastFullReadAt": "2026-12-07T00:59:23.436Z",
-  "stack": [
+    },
     {
-      "batchId": "b39",
-      "candidateRef": "omni-queue/release-v3.8.56/b39-5b32976a4ec0",
-      "candidateSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
-      "baseSha": "9293b667220529364fed473039c62ccf4fad0328",
-      "compareSha": "15bc8f17006bdba78f82314b1c13658a36579dc5",
-      "treeSha": "7a8694fa4175651b971751b06f53cb605fc6ada3",
+      "at": "2026-12-07T01:06:19.537Z",
+      "type": "land-blessed",
+      "batchId": "b38",
       "prs": [
-        {
-          "n": 22341,
-          "head": "8c4efc4614361a6813767b2651d58da61cab0b47",
-          "title": "docs: drop the third-party plugin mapping from the Free Tiers Guide",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T00:58:59Z"
-        }
+        22335
       ],
-      "chainPrs": [
-        {
-          "n": 21646,
-          "head": "52c82391472a704976e60d4e1c3c775351e85b26",
-          "title": "feat(providers): add MartLLM for chat and image generation on one key",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T23:46:13Z"
-        },
-        {
-          "n": 22300,
-          "head": "5f4a08ddc639f0eb5bca8601df24f90b1e0bcc82",
-          "title": "fix(ci): give the orphan-cleanup file sort an explicit comparator",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T23:46:19Z"
-        },
-        {
-          "n": 22315,
-          "head": "324b4e863fc2dcc15e5d15ffaa948784914e2233",
-          "title": "ci: run go vet and go test for the native Antigravity sidecar",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T23:46:25Z"
-        },
-        {
-          "n": 22317,
-          "head": "cdbbf026e80cbf8180f5d8674631ccd440f27d2f",
-          "title": "ci(docker): keep the image SBOM off the release upload and send a short overview to Docker Hub",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-06T23:46:32Z"
-        },
-        {
-          "n": 22338,
-          "head": "d51c7249ff2b71205a9d08106ebd957540876320",
-          "title": "test(api): run the route guard and cliproxy coexistence suites in CI",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T00:07:33Z"
-        },
-        {
-          "n": 22352,
-          "head": "840e08370c7d02c4f6366324373d3b8714f4646a",
-          "title": "fix(oauth): bind the callback server to loopback and answer 400 to malformed request targets",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T00:07:38Z"
-        },
-        {
-          "n": 20402,
-          "head": "684c2513f178e760dc319ba7067bba1bd1dce9d8",
-          "title": "fix(embeddings): preserve nvidia/ namespace on uncurated model IDs (#20387)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-07T00:12:04Z"
-        },
-        {
-          "n": 20683,
-          "head": "b28ceec5e36b81ab5effb83b02f6118c080ceca3",
-          "title": "fix(resilience): scope model_not_found lockouts to the missing model on codex (#20622)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-07T00:12:10Z"
-        },
-        {
-          "n": 20757,
-          "head": "42a37772850e9a05ba84c5735969b4cd5509ef64",
-          "title": "fix: start the live-zone TTL when the entry is stored (#20621)",
-          "author": "zerafachris",
-          "labeledAt": "2026-12-07T00:12:16Z"
-        },
-        {
-          "n": 21026,
-          "head": "d2f0b74d8a402b81a7d2c57ff548c12192b07f35",
-          "title": "fix(catalog): drop retired Groq Compound and Qwen3.6 from the registry",
-          "author": "AyhamJo7",
-          "labeledAt": "2026-12-07T00:12:22Z"
-        },
-        {
-          "n": 22357,
-          "head": "072876bb5ffcdd8f2a96e4eaf6360773744c7b45",
-          "title": "chore(ci): turn the omni-queue culprit by elimination off",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T00:27:42Z"
-        },
-        {
-          "n": 22335,
-          "head": "67b75bd2dc43d6abfe1cde9e0fe6cb9a90f21c3c",
-          "title": "docs(i18n): retranslate 37 mirrors from the v3.8.55 wave",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T00:43:28Z"
-        }
+      "sha": "9293b667220529364fed473039c62ccf4fad0328",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47726710426"
+    },
+    {
+      "at": "2026-12-07T01:06:21.649Z",
+      "type": "landed",
+      "batchId": "b38",
+      "prs": [
+        22335
       ],
-      "startedAt": "2026-12-07T00:59:46.544Z",
-      "status": "testing"
+      "sha": "9293b667220529364fed473039c62ccf4fad0328",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47726710426"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T01:06:17.325Z"
-  }
+  "updatedAt": "2026-12-07T01:06:34.116Z",
+  "batchWindow": 7,
+  "lastFullReadAt": "2026-12-07T01:06:29.815Z"
 }
