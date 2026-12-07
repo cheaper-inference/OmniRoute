@@ -165,10 +165,18 @@ test("first output that arrives after the budget expired does not revive the tar
     comboTargetTimeoutMs: 100,
     log: noopLog(),
     handleSingleModel: async (_body, _model, target) => {
-      const hook = (target as { comboFirstOutput?: { onFirstOutput: () => void } })
-        .comboFirstOutput;
-      setTimeout(() => hook?.onFirstOutput(), 150);
-      await delay(250);
+      const { comboFirstOutput: hook, modelAbortSignal: signal } = target as {
+        comboFirstOutput?: { onFirstOutput: () => void };
+        modelAbortSignal?: AbortSignal;
+      };
+      // Report the first output only once the budget has expired (expiry aborts the target),
+      // instead of racing two wall-clock timers, which a loaded machine can reorder.
+      // The 5 s fallback turns a budget that never fires into a failure instead of a hang.
+      await Promise.race([
+        new Promise((resolve) => signal?.addEventListener("abort", resolve, { once: true })),
+        delay(5000),
+      ]);
+      hook?.onFirstOutput();
       return jsonResponse({ answer: "too late" });
     },
   });
