@@ -112,6 +112,15 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   "hpc-ai": "caution",
   "the-grid": "caution",
   "reflection-ai": "caution",
+  cometapi: "caution",
+  "edenai-run": "caution",
+  crusoecloud: "caution",
+  "gmi-serving": "caution",
+  aiand: "caution",
+  coralbricks: "caution",
+  cortecs: "ok",
+  tensormesh: "caution",
+  runanywhere: "caution",
 };
 
 export interface FreeTierTotals {
