@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 50,
-    "ciRuns": 50,
+    "batchSeq": 51,
+    "ciRuns": 51,
     "landedPrs": 89,
     "landedBatches": 46,
     "redBatches": 4,
@@ -108,22 +108,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-05T17:37:22.825Z",
-      "type": "batch-started",
-      "batchId": "b2",
-      "prs": [
-        22233
-      ],
-      "sha": "ad34244758b0f0234eadbb146393e7b709c1c44d",
-      "detail": "1 PR(s) on 019721c92173; window 6; stacked on b1, compared with 2d9b7742c976",
-      "labeledAt": {
-        "22233": "2026-12-05T17:36:19Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47548817861"
-    },
     {
       "at": "2026-12-05T17:50:14.634Z",
       "type": "checks-green",
@@ -2776,8 +2760,55 @@
       "kind": "root",
       "window": 8,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47756547316"
+    },
+    {
+      "at": "2026-12-07T05:36:56.201Z",
+      "type": "batch-started",
+      "batchId": "b51",
+      "prs": [
+        22369
+      ],
+      "sha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
+      "detail": "1 PR(s) on 581a8c28e590; window 8; stacked on b50, compared with 20927a6c4376",
+      "labeledAt": {
+        "22369": "2026-12-07T05:29:15Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47757499345"
     }
   ],
-  "updatedAt": "2026-12-07T05:29:17.530Z",
-  "batchWindow": 8
+  "updatedAt": "2026-12-07T05:36:57.756Z",
+  "batchWindow": 8,
+  "lastFullReadAt": "2026-12-07T05:36:30.834Z",
+  "stack": [
+    {
+      "batchId": "b51",
+      "candidateRef": "omni-queue/release-v3.8.56/b51-689dec8cd85f",
+      "candidateSha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
+      "baseSha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
+      "compareSha": "20927a6c437638f4f09130f07320ae77631e0bfe",
+      "treeSha": "2d0c1ea661a31268d5d2db6b013738dfa7e08067",
+      "prs": [
+        {
+          "n": 22369,
+          "head": "2969fdd9ca74d52ef433a2629db59375a3b7739a",
+          "title": "fix(ci): push the sync-back to a branch name the derived-paths gate accepts and hard-link node_modules",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T05:29:15Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22349,
+          "head": "eb28152a8a02e3b9ab1baac28d22f602b20ef567",
+          "title": "feat(electron): Microsoft Store edition of the desktop app",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T05:15:27Z"
+        }
+      ],
+      "startedAt": "2026-12-07T05:36:52.404Z",
+      "status": "testing"
+    }
+  ]
 }
