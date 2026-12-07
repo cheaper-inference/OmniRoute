@@ -1,0 +1,1 @@
+- **fix(cache):** requests routed to an Azure OpenAI connection by its provider id (`azure-openai/...`) now get the same prompt-cache handling as OpenAI: a stable `prompt_cache_key` derived from the prompt prefix, and a compression pass that keeps the cacheable prefix intact. Only the short alias `azure/...` had this before.
