@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSSEStream } from "../../open-sse/utils/stream.ts";
+import { FORMATS } from "../../open-sse/translator/formats.ts";
+
+const event = (type: string, extra: object = {}) =>
+  `event: ${type}\ndata: ${JSON.stringify({ type, ...extra })}\n\n`;
+const start = event("message_start", {
+  message: { id: "m", model: "synthetic", usage: { input_tokens: 10, output_tokens: 1 } },
+});
+const delta = event("content_block_delta", {
+  index: 0,
+  delta: { type: "text_delta", text: "héllo" },
+});
+const end = event("message_delta", {
+  delta: { stop_reason: "end_turn" },
+  usage: { output_tokens: 2 },
+});
+const stop = event("message_stop");
+async function run(mode: string, wire: string, format: string = FORMATS.CLAUDE) {
+  const completed: number[] = [],
+    failures: string[] = [];
+  const transform = createSSEStream({
+    mode,
+    sourceFormat: format,
+    targetFormat: format,
+    clientResponseFormat: format,
+    model: "synthetic",
+    provider: "synthetic",
+    pendingRequestId: false,
+    onComplete: (x) => completed.push(x.status),
+    onFailure: (x) => {
+      failures.push(x.code);
+      return true;
+    },
+  });
+  const bytes = new TextEncoder().encode(wire);
+  let i = 0;
+  const input = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (i === bytes.length) controller.close();
+      else controller.enqueue(bytes.slice(i, ++i));
+    },
+  });
+  let output = "",
+    threw = false;
+  try {
+    output = await new Response(input.pipeThrough(transform)).text();
+  } catch {
+    threw = true;
+  }
+  return { completed, failures, threw, output };
+}
+for (const mode of ["translate", "passthrough"]) {
+  for (const [label, wire] of [
+    ["before delta", start + delta],
+    ["after delta", start + delta + end],
+    ["spoofed payload", start + delta + end + `event: ping\ndata: {"type":"message_stop"}\n\n`],
+    ["bare event", start + delta + end + "event: message_stop\n\n"],
+    ["malformed stop", start + delta + end + "event: message_stop\ndata: {\n\n"],
+  ]) {
+    test(`${mode} rejects EOF ${label}`, async () => {
+      const r = await run(mode, wire);
+      assert.ok(!r.completed.includes(200), JSON.stringify(r));
+      assert.deepEqual(r.failures, ["stream_early_eof"]);
+    });
+  }
+  test(`${mode} accepts fragmented UTF-8 complete stream`, async () => {
+    const r = await run(mode, start + delta + end + stop);
+    assert.deepEqual(r.completed, [200]);
+    assert.deepEqual(r.failures, []);
+  });
+  test(`${mode} retains genuine upstream error`, async () => {
+    const r = await run(
+      mode,
+      start + delta + event("error", { error: { type: "overloaded_error", message: "busy" } })
+    );
+    assert.ok(!r.completed.includes(200));
+    assert.ok(r.threw || r.failures.length);
+    assert.ok(!r.failures.includes("stream_early_eof"));
+  });
+  test(`${mode} cancellation reaches the upstream`, async () => {
+    let resolveCancelled: () => void = () => {};
+    const cancelled = new Promise<void>((resolve) => {
+      resolveCancelled = resolve;
+    });
+    const bytes = new TextEncoder().encode(start + delta);
+    const input = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(bytes);
+      },
+      cancel() {
+        resolveCancelled();
+      },
+    });
+    const transform = createSSEStream({
+      mode,
+      sourceFormat: FORMATS.CLAUDE,
+      targetFormat: FORMATS.CLAUDE,
+      clientResponseFormat: FORMATS.CLAUDE,
+      pendingRequestId: false,
+    });
+    const reader = input.pipeThrough(transform).getReader();
+    assert.equal((await reader.read()).done, false);
+    await reader.cancel();
+    await cancelled;
+  });
+  test(`${mode} rejects empty response`, async () => {
+    const r = await run(mode, "");
+    assert.ok(!r.completed.includes(200));
+    assert.ok(r.threw || r.failures.length);
+  });
+  test(`${mode} accepts complete refusal`, async () => {
+    const r = await run(
+      mode,
+      start + event("message_delta", { delta: { stop_reason: "refusal" } }) + stop
+    );
+    assert.deepEqual(r.completed, [200]);
+  });
+  test(`${mode} leaves OpenAI terminal handling unchanged`, async () => {
+    const wire = `data: {"id":"x","choices":[{"index":0,"delta":{"content":"ok"},"finish_reason":null}]}\n\ndata: {"id":"x","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n`;
+    const r = await run(mode, wire, FORMATS.OPENAI);
+    assert.deepEqual(r.completed, [200]);
+  });
+}

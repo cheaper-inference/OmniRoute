@@ -18,6 +18,7 @@ import { createUsageGuard } from "./streamUsageGuard.ts";
 import { createByteLengthQueueStrategies } from "./byteQueueStrategy.ts";
 import { initTranslateStreamState } from "./streamTranslateState.ts";
 import { createNativeClaudeUsageTracker } from "./nativeClaudeUsage.ts";
+import { createClaudeTerminalTracker } from "./claudeTerminalTracker.ts";
 import {
   extractUsage,
   hasValidUsage,
@@ -1127,6 +1128,10 @@ export function createSSEStream(options: StreamOptions = {}) {
   });
   // Per-stream instances to avoid shared state with concurrent streams
   const decoder = new TextDecoder();
+  const claudeTerminal =
+    providerWireFormat === FORMATS.CLAUDE && clientExpectsClaudeStream
+      ? createClaudeTerminalTracker()
+      : null;
   const encoder = new TextEncoder();
 
   // Idle timeout state — closes stream if provider stops sending data
@@ -1660,6 +1665,7 @@ export function createSSEStream(options: StreamOptions = {}) {
         if (nextPendingLineBytes === null) return abortOversizePendingLine(controller);
         pendingLineBytes = nextPendingLineBytes;
         const text = final ? decoder.decode() : decoder.decode(chunk, { stream: true });
+        claudeTerminal?.push(text);
         if (!final || text) reqLogger?.appendProviderChunk?.(text);
         const framedText = final ? `${text}\n\n` : text;
         buffer += framedText;
@@ -2958,6 +2964,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             return;
           }
           const remaining = decoder.decode();
+          claudeTerminal?.push(remaining);
           if (remaining) buffer += remaining;
           let normalizedTailLines: string[] = [];
           if (multilineSseDataLineNormalizer.hasPending()) {
@@ -3174,6 +3181,19 @@ export function createSSEStream(options: StreamOptions = {}) {
                 );
                 return;
               }
+            }
+
+            if (shouldAbortClaudeStream()) {
+              emitClaudeEmptyStreamErrorAndAbort(controller);
+              return;
+            }
+            if (claudeTerminal && !claudeTerminal.stopped()) {
+              abortWithPublicStreamError(
+                controller,
+                "Claude stream ended before message_stop",
+                "stream_early_eof"
+              );
+              return;
             }
 
             if (passthroughUnparsableDataTail) {
@@ -3647,6 +3667,21 @@ export function createSSEStream(options: StreamOptions = {}) {
             })
           ) {
             controller.error(markStreamPendingRequestCleared(buildEmptyChoicesStreamError()));
+            return;
+          }
+
+          // Preserve the established empty-response classification before EOF handling.
+          if (shouldAbortClaudeStream()) {
+            emitClaudeEmptyStreamErrorAndAbort(controller);
+            return;
+          }
+          // Never let translator flush synthesize success for an incomplete native Claude stream.
+          if (claudeTerminal && !claudeTerminal.stopped()) {
+            abortWithPublicStreamError(
+              controller,
+              "Claude stream ended before message_stop",
+              "stream_early_eof"
+            );
             return;
           }
 
