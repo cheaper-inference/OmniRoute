@@ -3063,13 +3063,16 @@ request after labeling` means the read found the label absent. This covers a POS
    If the reread lists the item itself, `approve` stops at that item with status 1 and
    `already-labeled: label <queue label> is applied` before confirming any omitted PRs.
    It starts with the fresh results in the order read. For each omitted PR that it labeled in
-   this run, `approve` calls `getPull` once per reread. If the label array is readable and the
-   head matches the one it labeled, it appends the PR only when the queue label is present and
-   the PR remains open and unmerged on this base. Otherwise it leaves the PR out.
+   this run, `approve` calls `getPull` once per reread. If the REST read fails, the label array
+   is unreadable, the head is unreadable or different, or the base ref is missing, empty, blank
+   or not a string, it stops with
+   `could not confirm #<M>, labeled by this run, before labeling #<N>`.
+   Otherwise it appends the PR only when the queue label is present and the PR is open, unmerged
+   and on this base, and leaves it out when one of those is false.
    It appends confirmed PRs in the order it labeled them.
-   If the REST read fails, the label array is unreadable, or the head is unreadable or different,
-   it stops with `could not confirm #<M>, labeled by this run, before labeling #<N>`.
-   An unreadable base in the REST confirmation stops with the same `could not confirm #<M>…` line.
+   This confirmation trusts the fields of that single REST answer: the client reads a missing
+   `state` as open and missing merge flags as not merged, and a lagging answer that shows the
+   label gone or an older base takes the PR out of the chain.
    The sequence is unchanged only if the same PR numbers and heads appear in the same order as
    in the last assessment, with the same set of file paths for each PR regardless of path order.
    The entire run uses the base tip from the initial read, including in reassessments. On a
@@ -3103,15 +3106,23 @@ request after labeling` means the read found the label absent. This covers a POS
    lists those in the same order. These lines report the DELETE attempts and the labels seen at
    the pin. After the first DELETEs, `approve` reads the PR again. For each sent label that read
    still shows, it calls the removal once more, whatever the first call answered: an error, a 404
-   (which the client accepts) or success. It does so in the same order as before, tolerates
-   failures, and reads the PR again. Each removal call can be more than one HTTP request, because
-   the client retries. This second removal can take off a label another approver put back in
-   between.
-   It reports presence from the last read with `left on` or `may be on` as above, then exits with
-   status 1. If the last read lists the labels and finds none of the sent labels, it prints
-   neither presence line. If either presence line follows removal attempts, the next line is
-   `#<N> may still carry <labels> on a head this run did not confirm: remove them by hand`.
-   Remove the listed labels on that PR when this line appears.
+   (which the client accepts) or success. It does so in the same order as before and tolerates
+   failures. Then it reads the PR again, once for the whole set and only when there was a second
+   removal. Each removal call can be more than one HTTP request, because the client retries. This
+   second removal can take off a label another approver put back in between.
+   With no second removal, it reports presence from the read after the first removals with
+   `left on` or `may be on` as above. After a second removal, a label that the read after the
+   first removals still showed stays reported to the end: under `left on` when the last read
+   lists it, under `may be on` when the last read does not list it or failed. `left on` also
+   names any other sent label the last read lists, so both lines can appear together. Then
+   `approve` exits with status 1. If the read after the first removals lists the labels and shows
+   none of the sent ones, it prints neither presence line. If either presence line follows
+   removal attempts, the next line is
+   `#<N> may still carry <labels> on a head this run did not confirm: remove them by hand`,
+   and it names every label of both lines.
+   Remove the listed labels on that PR when this line appears. A label reported under
+   `may be on` after a last read that did not list it may already be gone: look at the PR before
+   removing.
    Reapplying a removed label follows the same rule as applying it the first time: the owner's
    approval for that PR at its current head. The operator does not put a removed
    `protected-approved` back on their own. It returns only when the owner's approval of that label
@@ -3136,8 +3147,10 @@ Cleanup comes after that event, so the approval job may already have recorded ap
 head. A DELETE can fail, and cleanup can remove a label another approver applied after the pin read.
 A confirmed PR is appended after the fresh ones, so the chain can skip a conflict that the
 queue's real order would show. The labeled read carries the first 100 file paths of each PR,
-so the comparison misses changes beyond them. A lagging read that shows a label gone while it
-is still on the PR yields no presence line or hand-removal line for that label. The confirmation
+so the comparison misses changes beyond them. A lagging read after the first removals that
+shows a label gone while it is still on the PR yields no second removal, presence line or
+hand-removal line for that label. Once that read has shown the label, a lagging last read no
+longer hides it. The confirmation
 read misses a head that moves and returns to the listed SHA before the read.
 A labeled read that lags and still lists the item stops the batch with `already-labeled` even if
 the label is already gone: run `approve` again. A renamed file can make the same queue read as
