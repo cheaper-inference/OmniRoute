@@ -3,15 +3,63 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const POLICY = "v8-shard-provenance-v1";
+// What a producer publishes, by kind. "partial": the aggregate each unit shard merges from its
+// own coverage (prepare-v8-coverage.mjs merge-shard), what the Coverage job folds. "raw": the
+// sealed raw artifact of a shard, what "prepare" folds; green shards no longer upload it in CI.
+// The policy is the receipt's, so a receipt of one kind never admits artifacts of the other.
+const KINDS = {
+  raw: {
+    policy: "v8-shard-provenance-v1",
+    artifact: "coverage-shard",
+    steps: ["Package successful shard coverage", "Upload complete shard coverage"],
+  },
+  partial: {
+    policy: "v8-shard-partial-provenance-v1",
+    artifact: "coverage-partial",
+    steps: [
+      "Package successful shard coverage",
+      "Merge shard coverage into a partial",
+      "Upload shard partial coverage",
+    ],
+  },
+};
 const SHA = /^[a-f0-9]{40}$/;
 const DIGEST = /^sha256:[a-f0-9]{64}$/;
 const MAX_ATTEMPTS = 50;
 const PAGE_SIZE = 100;
 const MAX_RECORDS = 1000;
+/**
+ * GitHub's jobs listing can keep a step of a completed job as queued or in_progress for minutes:
+ * on run 46956868145 (b178, 2026-12-02) "Merge shard coverage into a partial" of shard 16 stayed
+ * in_progress inside a job already completed/success whose upload step had completed, and a
+ * re-run of Coverage alone read the same record. Such a listing is read again, STEP_REREADS
+ * times at most in the whole selection, STEP_REREAD_DELAY_MS apart (45 s in all).
+ */
+export const STEP_REREADS = 3;
+export const STEP_REREAD_DELAY_MS = 15_000;
+/** Step statuses of a step GitHub has not recorded as done (completed is the only other). */
+const UNFINISHED_STEP = new Set(["queued", "in_progress", "pending", "waiting"]);
+const PRODUCER_JOB = /^Unit Tests \(([1-9][0-9]*)\/([1-9][0-9]*)\)$/;
+const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * The one refusal that says GitHub's record lags behind the run, not that the run or this
+ * workflow is wrong: a producer job completed with success whose upload step is still listed as
+ * not done after the re-reads (requireProducerSteps). Only this reason is written as an
+ * annotation of the job (refusalOutput), and only it is infrastructure for the merge queue
+ * (scripts/merge-queue/classify.mjs, COVERAGE_EVIDENCE_RE). Every other reason (a step or an
+ * artifact missing or renamed, a matrix mismatch, an API refusal, an unexpected exception) is a
+ * Coverage failure like any other, blamed on the change that causes it.
+ */
+export const STEP_UNFINISHED = "V8_EVIDENCE_INCOMPLETE:producer-step-unfinished";
 
 function requireEvidence(condition, reason) {
   if (!condition) throw new Error(`V8_EVIDENCE_INCOMPLETE:${reason}`);
+}
+
+/** The producer kind of a selection; "raw" when none is named. */
+export function coverageKind(kind = "raw") {
+  requireEvidence(Object.hasOwn(KINDS, kind), "coverage-kind-invalid");
+  return KINDS[kind];
 }
 
 function id(value) {
@@ -90,8 +138,9 @@ export function resolveCoverageContext(env, event, checkoutSha) {
 /** The receipt keeps producer attempts intact; the consumer attempt is separate. */
 export function verifyCoverageSelection(receipt, options) {
   const expected = binding(options);
+  const kind = coverageKind(options.kind);
   requireEvidence(
-    receipt?.schemaVersion === 1 && receipt.policy === POLICY,
+    receipt?.schemaVersion === 1 && receipt.policy === kind.policy,
     "receipt-policy-invalid"
   );
   requireEvidence(
@@ -122,7 +171,7 @@ export function verifyCoverageSelection(receipt, options) {
     jobs.add(jobId);
     artifacts.add(artifactId);
     requireEvidence(
-      producer.artifactName === `coverage-shard-${attempt}-${producer.index}` &&
+      producer.artifactName === `${kind.artifact}-${attempt}-${producer.index}` &&
         DIGEST.test(producer.artifactDigest ?? ""),
       "receipt-artifact-invalid"
     );
@@ -213,13 +262,66 @@ function executionFingerprint(job) {
   });
 }
 
-export async function selectCoverageArtifacts(options, { getJson }) {
+/** A producer step GitHub still lists as not done: queued or running, no conclusion yet. */
+function unfinished(step) {
+  return (
+    UNFINISHED_STEP.has(step?.status) && (step.conclusion === null || step.conclusion === undefined)
+  );
+}
+
+/**
+ * A job of the listing that GitHub reports completed/success while one of the steps `kind` reads
+ * is still listed as not done: a record behind the job it belongs to (STEP_REREADS).
+ */
+function lagsBehindItsJob(job, kind) {
+  return (
+    PRODUCER_JOB.test(job?.name ?? "") &&
+    job.status === "completed" &&
+    job.conclusion === "success" &&
+    Array.isArray(job.steps) &&
+    job.steps.some((step) => kind.steps.includes(step?.name) && unfinished(step))
+  );
+}
+
+/**
+ * The steps of successful producer `job` that made and uploaded its artifact, each listed once
+ * and done. A step GitHub still lists as not done (after the re-reads, STEP_REREADS) is accepted
+ * when it is not the upload step: the job concluded success, and a job concludes only after its
+ * steps ended, a failed one making it fail; the upload step has completed with success, and the
+ * artifact it uploaded is required further on (producer-artifact-missing-or-ambiguous). The upload
+ * step itself still listed as not done is refused as STEP_UNFINISHED; a step that concluded
+ * anything but success, or a missing one, as producer-upload-incomplete.
+ * That acceptance rests on how .github/workflows/ci.yml writes these steps in the Unit Tests job
+ * ("Package successful shard coverage", "Merge shard coverage into a partial", "Upload shard
+ * partial coverage", around lines 1489-1529): none of them has continue-on-error or an if:, so
+ * a failure of any of them fails the job; the upload has if-no-files-found: error; and the
+ * Coverage job's combine (prepare-v8-coverage.mjs) checks each partial against the sealed
+ * manifest it carries. A change to any of those must revisit this rule.
+ */
+function requireProducerSteps(job, kind) {
+  const upload = kind.steps.at(-1);
+  for (const name of kind.steps) {
+    const steps = job.steps.filter((step) => step.name === name);
+    requireEvidence(steps.length === 1, "producer-upload-incomplete");
+    const [step] = steps;
+    if (step.status === "completed") {
+      requireEvidence(step.conclusion === "success", "producer-upload-incomplete");
+    } else {
+      requireEvidence(unfinished(step), "producer-upload-incomplete");
+      requireEvidence(name !== upload, "producer-step-unfinished"); // STEP_UNFINISHED
+    }
+  }
+}
+
+export async function selectCoverageArtifacts(options, { getJson, sleep = realSleep }) {
   const expected = binding(options);
+  const kind = coverageKind(options.kind);
   const prefix = `/repos/${expected.repository}/actions/runs/${expected.runId}`;
   const run = await get(getJson, prefix);
   const selected = new Map();
   const retained = new Map();
   let laterAttemptStart = Infinity;
+  let rereadsLeft = STEP_REREADS;
   for (
     let attempt = Number(expected.consumerAttempt);
     attempt >= 1 && selected.size < expected.total;
@@ -231,10 +333,16 @@ export async function selectCoverageArtifacts(options, { getJson }) {
         : await get(getJson, `${prefix}/attempts/${attempt}`);
     const started = attemptStart(metadata, expected, attempt);
     requireEvidence(started < laterAttemptStart, "attempt-time-ambiguous");
-    const jobs = await list(getJson, `${prefix}/attempts/${attempt}/jobs`, "jobs");
+    const route = `${prefix}/attempts/${attempt}/jobs`;
+    let jobs = await list(getJson, route, "jobs");
+    while (rereadsLeft > 0 && jobs.some((job) => lagsBehindItsJob(job, kind))) {
+      rereadsLeft -= 1;
+      await sleep(STEP_REREAD_DELAY_MS);
+      jobs = await list(getJson, route, "jobs");
+    }
     const attemptIndices = new Set();
     for (const job of jobs) {
-      const match = /^Unit Tests \(([1-9][0-9]*)\/([1-9][0-9]*)\)$/.exec(job.name ?? "");
+      const match = PRODUCER_JOB.exec(job.name ?? "");
       if (!match) continue;
       const index = Number(match[1]);
       requireEvidence(
@@ -259,15 +367,7 @@ export async function selectCoverageArtifacts(options, { getJson }) {
         Array.isArray(job.steps) && job.steps.every((step) => step && typeof step === "object"),
         "producer-steps-invalid"
       );
-      for (const name of ["Package successful shard coverage", "Upload complete shard coverage"]) {
-        const steps = job.steps.filter((step) => step.name === name);
-        requireEvidence(
-          steps.length === 1 &&
-            steps[0].status === "completed" &&
-            steps[0].conclusion === "success",
-          "producer-upload-incomplete"
-        );
-      }
+      requireProducerSteps(job, kind);
       const jobStart = time(job.started_at);
       const jobEnd = time(job.completed_at);
       requireEvidence(jobStart <= jobEnd && jobEnd <= laterAttemptStart, "producer-time-invalid");
@@ -299,7 +399,7 @@ export async function selectCoverageArtifacts(options, { getJson }) {
   const producers = [];
   for (let index = 1; index <= expected.total; index++) {
     const { job, attempt, attemptStartedAt, nextAttemptStartedAt } = selected.get(index);
-    const name = `coverage-shard-${attempt}-${index}`;
+    const name = `${kind.artifact}-${attempt}-${index}`;
     const matches = artifacts.filter((artifact) => artifact.name === name);
     requireEvidence(matches.length === 1, "producer-artifact-missing-or-ambiguous");
     const artifact = matches[0];
@@ -334,14 +434,18 @@ export async function selectCoverageArtifacts(options, { getJson }) {
       nextAttemptStartedAt,
     });
   }
-  const receipt = { schemaVersion: 1, policy: POLICY, ...expected, producers };
+  const receipt = { schemaVersion: 1, policy: kind.policy, ...expected, producers };
   verifyCoverageSelection(receipt, options);
   return receipt;
 }
 
 async function main() {
-  const [output, total] = process.argv.slice(2);
-  requireEvidence(process.argv.length === 4 && output, "usage-select-output-total");
+  const [output, total, kind = "raw"] = process.argv.slice(2);
+  requireEvidence(
+    (process.argv.length === 4 || process.argv.length === 5) && output,
+    "usage-select-output-total"
+  );
+  coverageKind(kind);
   const env = process.env;
   const event = JSON.parse(await readFile(env.GITHUB_EVENT_PATH, "utf8"));
   const checkoutSha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -363,7 +467,10 @@ async function main() {
     requireEvidence(response.ok, "github-api-status");
     return response.json();
   };
-  const receipt = await selectCoverageArtifacts({ ...context, total: Number(total) }, { getJson });
+  const receipt = await selectCoverageArtifacts(
+    { ...context, total: Number(total), kind },
+    { getJson }
+  );
   await writeFile(output, JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
   const artifactIds = receipt.producers.map((producer) => producer.artifactId).join(",");
   await appendFile(env.GITHUB_OUTPUT, `artifact_ids=${artifactIds}\n`);
@@ -377,12 +484,29 @@ async function main() {
   );
 }
 
+/**
+ * What the command prints for a refusal `error`: the reason on stderr, always; and, for
+ * STEP_UNFINISHED only, the same marker as an annotation of the job (a workflow command on
+ * stdout), which is what the merge queue reads to take the infrastructure path. Any other
+ * reason, an unexpected exception included, gets no annotation: a Coverage failure as before.
+ * @returns {{stderr: string, stdout: string|null}}
+ */
+export function refusalOutput(error) {
+  const reason = /^V8_EVIDENCE_INCOMPLETE:[a-z-]+$/.test(error?.message ?? "")
+    ? error.message
+    : "V8_EVIDENCE_INCOMPLETE:local-evidence-unavailable";
+  return {
+    stderr: reason,
+    stdout:
+      reason === STEP_UNFINISHED ? `::error title=Coverage producer evidence::${reason}` : null,
+  };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch((error) => {
-    const reason = /^V8_EVIDENCE_INCOMPLETE:[a-z-]+$/.test(error?.message ?? "")
-      ? error.message
-      : "V8_EVIDENCE_INCOMPLETE:local-evidence-unavailable";
-    console.error(reason);
+    const { stderr, stdout } = refusalOutput(error);
+    console.error(stderr);
+    if (stdout) console.log(stdout);
     process.exitCode = 1;
   });
 }
