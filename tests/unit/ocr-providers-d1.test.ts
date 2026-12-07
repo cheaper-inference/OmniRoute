@@ -7,7 +7,11 @@ import {
   type MediaFreeQuotaUnit,
 } from "@omniroute/open-sse/config/mediaFreeQuota.ts";
 
-import { getOcrProvider, getOcrTransformation } from "@omniroute/open-sse/config/ocrRegistry.ts";
+import {
+  getOcrProvider,
+  getOcrTransformation,
+  OCR_PROVIDERS,
+} from "@omniroute/open-sse/config/ocrRegistry.ts";
 import { handleOcr } from "@omniroute/open-sse/handlers/ocr.ts";
 import { resetDbInstance } from "@/lib/db/core.ts";
 import { validateProviderApiKey } from "@/lib/providers/validation.ts";
@@ -480,4 +484,14 @@ test("D1 adds three monthly OCR quotas in their own units", () => {
   assert.equal(after.byKind.ocr.providers - before.byKind.ocr.providers, 5);
   assert.deepEqual(changedUnits(before.quota, after.quota), expected);
   assert.deepEqual(changedUnits(before.byKind.ocr.quota, after.byKind.ocr.quota), expected);
+});
+
+test("D1 OCR providers are listed after existing providers in both catalogs", () => {
+  const waveIds = D1.map(({ id }) => id);
+  assert.deepEqual(new Set(Object.keys(APIKEY_PROVIDERS).slice(-waveIds.length)), new Set(waveIds));
+  assert.deepEqual(Object.keys(OCR_PROVIDERS).slice(0, 3), [
+    "mistral",
+    "azure-document-intelligence",
+    "vertex-deepseek-ocr",
+  ]);
 });
