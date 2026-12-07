@@ -16001,6 +16001,10 @@
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
       },
+      "QODER_CLI_NO_SESSION_PERSISTENCE": {
+        "label": "Qoder CLI: No Session Persistence",
+        "description": "Start the qodercli print runs that serve Qoder (PAT) chat requests with --no-session-persistence, so a proxied call leaves no session on disk under the Qoder CLI config directory. Needs a qodercli that knows the option (1.1.106 does); an older CLI may reject it and fail the request. The ACP transport and the model listing are not changed. Off by default: the print call keeps its arguments exactly as before."
+      },
       "CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED": {
         "label": "Credential Health: Retest Auto-Disabled Connections",
         "description": "Let the credential health sweep retest connections the gateway switched off by itself (marked autoDisabledAt; at most once per 6 h each and 5 per sweep) and switch a connection back on when its retest passes (#16190). Off by default: switched-off connections stay off until an operator re-enables or re-tests them, exactly like before. Operator-disabled connections and connections switched off after a permanent ban are never retested."
