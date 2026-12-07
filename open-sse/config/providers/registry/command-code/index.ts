@@ -1,5 +1,9 @@
 import type { RegistryEntry } from "../../shared.ts";
 
+// The CLI gateway rejects params.max_tokens above this ceiling. The executor
+// also uses it for flat Chat max_tokens and Responses max_output_tokens.
+export const COMMAND_CODE_MAX_OUTPUT_TOKENS = 200_000;
+
 const COMMAND_CODE_REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
 export const command_codeProvider: RegistryEntry = {
@@ -149,7 +153,7 @@ export const command_codeProvider: RegistryEntry = {
       supportsReasoning: true,
       supportedThinkingEfforts: COMMAND_CODE_REASONING_EFFORTS,
       contextLength: 1048576,
-      maxOutputTokens: 384000,
+      maxOutputTokens: COMMAND_CODE_MAX_OUTPUT_TOKENS,
     },
     {
       id: "moonshotai/Kimi-K2.6",

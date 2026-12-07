@@ -19,42 +19,42 @@ OmniRoute **regroupe** les connexions configurées au sein d’un point de termi
 
 ---
 
-## Fournisseurs représentatifs avec accès gratuit
+## Fournisseurs représentatifs d’accès gratuit
 
-### Accès récurrent, sans clé ou sans plafond
+### Accès récurrent, sans clé ou non plafonné
 
-Ces fournisseurs proposent un accès gratuit récurrent, sans clé ou sans plafond dans le catalogue audité. « Sans plafond » signifie qu’aucune limite de jetons n’est publiée ; des limites de débit, de concurrence, de compte, de région et de politique peuvent néanmoins s’appliquer :
+Ces fournisseurs disposent d'un chemin d'accès gratuit récurrent, sans clé ou non plafonné dans le catalogue audité. « Non plafonné » signifie qu'il n'y a pas de plafond de jetons publié ; Les limites de taux, de simultanéité, de compte, régionales et de politique peuvent toujours s'appliquer :
 
-| Fournisseur       | Modèles                                                                                                  | Quota                                                                                                                                                        | Méthode de connexion                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 et autres                                                    | Le catalogue audité estime à 25K jetons la réserve mensuelle partagée                                                                                        | Flux OAuth/compte ; les CGU sont signalées comme `avoid` dans le catalogue                             |
-| **Pollinations**  | Ensemble actuel de modèles sans clé ; certains anciens modèles ont été abandonnés ou nécessitent une clé | Sans clé ; aucune limite de jetons publiée                                                                                                                   | Aucun identifiant du fournisseur pour les modèles sans clé                                             |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 et plus encore                               | Clé API gratuite (aucune limite de débit, aucune carte) ; **chaque requête est journalisée** à des fins de recherche (désinscription sur logfare.ai/consent) | Clé instantanée sur logfare.ai/register ; CGU/confidentialité sur logfare.ai/tos et logfare.ai/privacy |
-| **Cloudflare AI** | Catalogue Workers AI                                                                                     | La réserve auditée est estimée à environ 30M jetons/mois d’après les unités d’utilisation publiées                                                           | Compte Cloudflare et identifiants API                                                                  |
-| **Gemini**        | Famille Gemini Flash                                                                                     | Limites de débit variables selon le projet/modèle ; aucune allocation mensuelle fixe de jetons n’est incluse dans le résumé                                  | Clé API Google AI Studio ; vérifiez les limites actives du projet                                      |
-| **Groq**          | Modèles Llama, GPT-OSS et Qwen                                                                           | La réserve auditée est estimée à environ 15M jetons/mois                                                                                                     | Clé API Groq ; des limites de débit s’appliquent                                                       |
+| Fournisseur          | Modèles                                                                                               | Quota                                                                                                                                                  | Comment se connecter                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| **Kiro AI**          | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 et autres                                                 | Le catalogue audité estime un pool mensuel partagé de 25 000 jetons                                                                                    | flux OAuth/account ; ToS a signalé `avoid` dans le catalogue                                 |
+| **Pollinisations**   | Ensemble de modèles sans clé actuel ; certains anciens modèles sont abandonnés ou nécessitent une clé | Sans clé ; pas de plafond de jetons publié                                                                                                             | Aucune information d'identification du fournisseur pour les modèles sans clé                 |
+| **Tarif journalier** | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 et plus                                   | Clé API gratuite (pas de limite de débit, pas de carte) ;** chaque demande est enregistrée** pour la recherche (désinscription sur logfare.ai/consent) | Clé instantanée chez logfare.ai/register; ToS/privacy à logfare.ai/tos et logfare.ai/privacy |
+| **Cloudflare AI**    | Catalogue des travailleurs AI                                                                         | Le pool audité estime ~ 23M tokens/month à partir des unités d'utilisation publiées (catalogue audité 2026-11-23)                                      | compte Cloudflare et informations d'identification API                                       |
+| **Gemini**           | Famille Flash Gemini                                                                                  | Limites de taux project/model variables ; aucune subvention de jeton mensuelle fixe n'est incluse dans le titre                                        | Clé Google AI Studio API ; vérifier les limites actives du projet                            |
+| **Groq**             | Modèles Llama, GPT-OSS et Qwen                                                                        | Estimations de pool auditées ~ 24M tokens/month (4 plafonds par modèle, catalogue audité 2026-11-23)                                                   | clé Groq API des limites de taux s'appliquent                                                |
 
-### Allocations à l’inscription et crédits propres aux fournisseurs
+### Subventions d'inscription et crédits spécifiques au fournisseur
 
-Ces fournisseurs proposent des allocations à l’inscription ou des crédits promotionnels, sous réserve de leurs règles d’admissibilité. Comme vérifié le 2026-10-08, la [tarification de Cerebras](https://www.cerebras.ai/pricing) exige un moyen de paiement pour obtenir un crédit unique de 5 $ qui expire après 30 jours ; il ne s’agit pas d’un quota récurrent de jetons. Les [limites de débit de Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) varient selon le projet, le modèle et le niveau, elles ne sont donc pas converties en une allocation mensuelle garantie de jetons.
+Ces fournisseurs offrent des subventions d'inscription ou des crédits promotionnels, sous réserve de leurs règles d'éligibilité. Comme vérifié le 08/10/2026, [la tarification Cerebras](https://www.cerebras.ai/pricing) nécessite un mode de paiement pour un crédit unique de 5 $ qui expire après 30 jours ; ce n'est pas un quota de jetons récurrent. [Les limites de taux Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) varient selon le projet, le modèle et le niveau, elles ne sont donc pas converties en une subvention mensuelle garantie de jetons.
 
-| Fournisseur   | Crédits gratuits                                                                           | Modèles                       | Comment les obtenir                                                             |
-| ------------- | ------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------------------- |
-| **Cerebras**  | Crédit promotionnel unique de 5 $ ; expire après 30 jours                                  | Catalogue d’inférence actuel  | Compte et moyen de paiement valide                                              |
-| **DeepSeek**  | 5M jetons gratuits                                                                         | DeepSeek V4                   | Inscrivez-vous sur platform.deepseek.com                                        |
-| **LongCat**   | Allocation unique de 10M jetons                                                            | LongCat 2.0                   | Clé API + KYC ; paiement à l’utilisation après épuisement de l’allocation       |
-| **Vertex AI** | Crédit d’inscription de 300 $ représenté par environ 300M jetons dans le modèle budgétaire | Gemini et modèles partenaires | Compte Google Cloud ; les règles de facturation et d’admissibilité s’appliquent |
+| Fournisseur   | Crédits gratuits                                                                               | Modèles                       | Comment obtenir                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------- |
+| **Cerebras**  | Crédit promotionnel unique de 5 $ ; expire après 30 jours                                      | Catalogue d'inférence actuel  | Compte et mode de paiement valide                                             |
+| **DeepSeek**  | 5 millions de jetons gratuits                                                                  | DeepSeek V4                   | Inscrivez-vous sur platform.deepseek.com                                      |
+| **LongCat**   | Subvention unique de 10 millions de jetons                                                     | LongCat 2.0                   | clé API + KYC; paiement au fur et à mesure après la subvention                |
+| **Sommet AI** | Crédit d'inscription de 300 $ représenté sous forme de jetons ~ 300M dans le modèle budgétaire | Gemini et modèles partenaires | Compte Google Cloud ; des règles de facturation et d'éligibilité s'appliquent |
 
-### Autres accès limités
+### Autre accès limité
 
-Ces fournisseurs proposent des **offres gratuites** assorties de limites spécifiques :
+Ces fournisseurs ont** niveaux gratuits** avec des limites précises :
 
-| Fournisseur                | Limite gratuite                                                                                                     | Modèles                                   | Idéal pour |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ---------- |
-| **GitHub Models**          | La réserve partagée auditée est estimée à environ 18M jetons/mois                                                   | Évaluation d’un large éventail de modèles |
-| **Hugging Face**           | Petite réserve mensuelle récurrente                                                                                 | Expériences et diversité des modèles      |
-| **OpenRouter free models** | Réserve partagée limitée en nombre de requêtes ; un rechargement unique facultatif augmente l’allocation récurrente | Large catalogue de secours                |
-| **AI Horde**               | Capacité communautaire sans clé ; la disponibilité varie                                                            | Inférence distribuée opportuniste         |
+| Fournisseur                     | Limite gratuite                                                                                     | Modèles                           | Idéal pour |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------- | ---------- |
+| **Modèles GitHub**              | Estimations auditées du pool partagé ~ 18M tokens/month                                             | Évaluation générale du modèle     |
+| **Visage câlin**                | Petite cagnotte mensuelle récurrente                                                                | Expériences et variété de modèles |
+| **modèles gratuits OpenRouter** | Pool partagé à requêtes limitées ; un complément unique facultatif augmente l’allocation récurrente | Large catalogue de secours        |
+| **AI Horde**                    | Capacité communautaire sans clé ; la disponibilité varie                                            | Inférence distribuée opportuniste |
 
 ---
 
@@ -84,32 +84,29 @@ Utilisez ensuite `model: "auto"` et OmniRoute effectuera les opérations suivant
 
 ## Comment connecter des fournisseurs gratuits
 
-### Étape 1 : Ouvrir le tableau de bord
+### Étape 1 : ouvrez le tableau de bord
 
 Accédez à `http://localhost:20128` dans votre navigateur.
 
-### Étape 2 : Accéder aux fournisseurs
+### Étape 2 : Accédez aux fournisseurs
 
-Cliquez sur **Fournisseurs** dans la barre latérale.
+Cliquez** Fournisseurs** dans la barre latérale.
 
-### Étape 3 : Cliquer sur Ajouter un fournisseur
+### Étape 3 : Cliquez sur Ajouter un fournisseur
 
-Cliquez sur le bouton **+ Ajouter un fournisseur**.
+Cliquez sur le**+ Ajouter un fournisseur** bouton.
 
-### Étape 4 : Sélectionner un fournisseur gratuit
+### Étape 4 : Sélectionnez un fournisseur gratuit
 
-Parcourez le catalogue et examinez les métadonnées actuelles de chaque fournisseur concernant `hasFree`, l’authentification, les quotas, la confidentialité
-et les conditions d’utilisation. La fiche du fournisseur et la
-[Référence des offres gratuites](../reference/FREE_TIERS.md) distinguent les quotas
-récurrents, les accès sans limite ou sans clé, les crédits d’inscription, les entrées abandonnées et les sources présentant davantage de risques.
+Parcourez le catalogue et inspectez les métadonnées `hasFree`, d'authentification, de quota, de confidentialité et ToS actuelles de chaque fournisseur. La carte du fournisseur et la [référence des niveaux gratuits](../reference/FREE_TIERS.md) distinguent les pools récurrents, l'accès uncapped/keyless, les crédits d'inscription, les entrées interrompues et les sources à plus haut risque.
 
-### Étape 5 : Cliquer sur Connecter
+### Étape 5 : Cliquez sur Connecter
 
-Pour un fournisseur `NOAUTH`, OmniRoute ne demande aucun identifiant auprès du service en amont. Cela ne garantit pas que celui-ci accepte les clients tiers ni qu’il dispose d’une capacité suffisante. Les fournisseurs utilisant OAuth ou une clé API doivent être connectés en suivant la procédure documentée pour leur compte. Votre client utilise toujours la clé API OmniRoute affichée dans **Tableau de bord → Points de terminaison** lorsque l’authentification du routeur est activée.
+Pour un fournisseur `NOAUTH`, OmniRoute ne demande pas d'informations d'identification en amont. Cela ne garantit pas que l’amont accepte des clients tiers ou dispose de capacité disponible. Les fournisseurs de clés OAuth et API doivent être connectés via leur flux de compte documenté. Votre client utilise toujours une clé OmniRoute API créée dans** Clés du tableau de bord → API** (affiché une seule fois, lors de la création) lorsque l'authentification du routeur est activée.
 
-### Étape 6 : Répéter
+### Étape 6 : Répétez
 
-Connectez plusieurs fournisseurs dont les conditions d’utilisation et le modèle de confidentialité correspondent à votre cas d’usage.
+Connectez plusieurs fournisseurs dont les conditions et le modèle de confidentialité correspondent à votre cas d'utilisation.
 
 ---
 
@@ -156,18 +153,16 @@ le quota ou la politique d’accès d’un fournisseur.
 
 ---
 
-## Calcul de l’offre gratuite
+## Mathématiques de niveau gratuit
 
-Le catalogue en production, après déduplication des pools, indique actuellement :
+Le catalogue en direct et dédupliqué par pool rapporte actuellement :
 
-| Métrique                                    | Valeur actuelle auditée | Interprétation                                                                                         |
-| ------------------------------------------- | ----------------------: | ------------------------------------------------------------------------------------------------------ |
-| Allocation récurrente quantifiée            |  **~1.62B tokens/mois** | Les pools partagés ne sont comptés qu’une fois ; les fournisseurs sans plafond sont exclus de la somme |
-| Premier mois avec les crédits d’inscription |       **~2.22B tokens** | Total récurrent auquel s’ajoutent les crédits ponctuels et récurrents                                  |
+| Métrique                                    |         Valeur auditée actuelle | Interprétation                                                                           |
+| ------------------------------------------- | ------------------------------: | ---------------------------------------------------------------------------------------- |
+| Subvention quantifiée récurrente            | **~ 111M gratuit tokens/month** | Les pools partagés comptent une fois ; exclut les prestataires non plafonnés de la somme |
+| Premier mois avec subventions d'inscription |      **~ 111M le premier mois** | Total récurrent plus crédits ponctuels et récurrents                                     |
 
-Il s’agit d’estimations portant sur l’ensemble du catalogue et réparties entre différents comptes éligibles, et non d’une allocation fournie par OmniRoute ni d’une prévision pour une nouvelle installation. Votre capacité utilisable dépend des fournisseurs que vous connectez et de leurs conditions actuelles. Les valeurs sont calculées à partir de `open-sse/config/freeModelCatalog.ts` ; consultez la
-[Référence des offres gratuites](../reference/FREE_TIERS.md) pour en savoir plus sur la déduplication des pools, les indicateurs relatifs aux conditions d’utilisation,
-les entrées abandonnées et la méthodologie appliquée aux crédits d’inscription.
+Il s'agit d'estimations à l'échelle du catalogue sur des comptes éligibles distincts, et non d'une allocation fournie par OmniRoute ou d'une prédiction pour une nouvelle installation. Votre capacité utilisable dépend des fournisseurs auxquels vous vous connectez et de leurs conditions actuelles. Les valeurs sont calculées à partir de `open-sse/config/freeModelCatalog.ts`; consultez la [référence des niveaux gratuits](../reference/FREE_TIERS.md) pour la déduplication du pool, les indicateurs ToS, les entrées interrompues et la méthodologie de crédit d'inscription.
 
 ---
 
