@@ -16,6 +16,7 @@ import {
   buildQoderChunk,
   buildQoderCompletionPayload,
   buildQoderPrompt,
+  buildQoderUsage,
   createQoderErrorResponse,
   isQoderUpstreamBusy,
   isQoderBillingBlock,
@@ -23,6 +24,7 @@ import {
   parseQoderRetryAfterSeconds,
   parseQoderCliResult,
   runQoderCli,
+  type QoderCliUsage,
 } from "../services/qoderCli.ts";
 import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
@@ -44,7 +46,11 @@ function truncate(text: string, max: number): string {
  * content chunk → stop chunk → [DONE]). qodercli's `--print` mode returns the
  * whole answer at once, so there are no incremental deltas to forward.
  */
-function buildQoderCliSseStream(model: string, text: string): ReadableStream<Uint8Array> {
+function buildQoderCliSseStream(
+  model: string,
+  text: string,
+  usage?: QoderCliUsage
+): ReadableStream<Uint8Array> {
   const id = `chatcmpl-${randomUUID()}`;
   const created = Math.floor(Date.now() / 1000);
   const encoder = new TextEncoder();
@@ -57,9 +63,8 @@ function buildQoderCliSseStream(model: string, text: string): ReadableStream<Uin
       if (text) {
         controller.enqueue(send(buildQoderChunk({ id, model, created, delta: { content: text } })));
       }
-      controller.enqueue(
-        send(buildQoderChunk({ id, model, created, delta: {}, finishReason: "stop" }))
-      );
+      const stop = buildQoderChunk({ id, model, created, delta: {}, finishReason: "stop" });
+      controller.enqueue(send(usage ? { ...stop, usage: buildQoderUsage(usage) } : stop));
       controller.enqueue(encoder.encode("data: [DONE]\n\n"));
       controller.close();
     },
@@ -508,7 +513,7 @@ export class QoderExecutor extends BaseExecutor {
       };
     }
 
-    const { text, isError, errorMessage } = parseQoderCliResult(run.stdout);
+    const { text, isError, errorMessage, usage } = parseQoderCliResult(run.stdout);
     if (isError) {
       // When qodercli exits 0 but returns is_error=true with an empty result,
       // the real upstream error is almost always on stderr. Surface it instead
@@ -528,7 +533,7 @@ export class QoderExecutor extends BaseExecutor {
 
     if (stream) {
       return {
-        response: new Response(buildQoderCliSseStream(model, text), {
+        response: new Response(buildQoderCliSseStream(model, text, usage), {
           status: 200,
           headers: {
             "Content-Type": "text/event-stream",
@@ -543,7 +548,7 @@ export class QoderExecutor extends BaseExecutor {
     }
 
     return {
-      response: new Response(JSON.stringify(buildQoderCompletionPayload({ model, text })), {
+      response: new Response(JSON.stringify(buildQoderCompletionPayload({ model, text, usage })), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       }),
