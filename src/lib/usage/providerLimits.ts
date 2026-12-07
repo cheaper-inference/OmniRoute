@@ -191,7 +191,8 @@ export function notifyProviderUsageRecorded(
   provider: string | null | undefined,
   connectionId: string | null | undefined
 ): void {
-  if ((provider !== "antigravity" && provider !== "agy") || !connectionId) return;
+  if ((provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") || !connectionId)
+    return;
   scheduleProviderLimitsPostUsageRefresh(connectionId);
 }
 
@@ -204,7 +205,7 @@ function hasRetrieveUserQuotaSource(
   provider: string,
   cache: ProviderLimitsCacheEntry | undefined
 ): boolean {
-  if (provider !== "antigravity" && provider !== "agy") return true;
+  if (provider !== "antigravity" && provider !== "agy" && provider !== "agy-acp") return true;
   if (!cache?.quotas) return false;
   return Object.values(cache.quotas).some((quota) => {
     if (!isRecord(quota)) return false;
@@ -220,7 +221,12 @@ function sanitizeProviderLimitsCacheForConnection(
   entry: ProviderLimitsCacheEntry | null
 ): ProviderLimitsCacheEntry | null {
   if (!connection || !entry || !entry.quotas) return entry;
-  if (connection.provider !== "antigravity" && connection.provider !== "agy") return entry;
+  if (
+    connection.provider !== "antigravity" &&
+    connection.provider !== "agy" &&
+    connection.provider !== "agy-acp"
+  )
+    return entry;
 
   const sanitizedQuotas = normalizeUsageQuotasForProvider(
     connection.provider,
@@ -235,7 +241,12 @@ function shouldRefreshProviderLimitsCache(
   cache: ProviderLimitsCacheEntry | undefined
 ): boolean {
   if (!cache?.quotas) return true;
-  if (connection.provider !== "antigravity" && connection.provider !== "agy") return false;
+  if (
+    connection.provider !== "antigravity" &&
+    connection.provider !== "agy" &&
+    connection.provider !== "agy-acp"
+  )
+    return false;
 
   return (
     !hasRetrieveUserQuotaSource(connection.provider, cache) ||

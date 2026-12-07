@@ -294,7 +294,7 @@ export async function importManagedModels({
   const providerFilteredModels =
     providerId === "antigravity"
       ? normalizedDiscoveredModels.filter((model) => isDiscoverableAntigravityModelId(model.id))
-      : providerId === "agy"
+      : providerId === "agy" || providerId === "agy-acp"
         ? normalizedDiscoveredModels.filter((model) => isDiscoverableAgyModelId(model.id))
         : normalizedDiscoveredModels;
   // #11088 (option 1): self-hosted providers keep their non-chat models — chat

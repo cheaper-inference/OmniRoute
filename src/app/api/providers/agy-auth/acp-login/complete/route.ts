@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       ipAddress: auditContext.ipAddress || undefined,
       requestId: auditContext.requestId,
       metadata: {
-        provider: "agy",
+        provider: connection.provider ?? "agy-acp",
         created: true,
         source: "acp-login",
         email: signedIn.email,

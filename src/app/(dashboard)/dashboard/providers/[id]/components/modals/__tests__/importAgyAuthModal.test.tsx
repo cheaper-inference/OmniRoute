@@ -29,11 +29,13 @@ const TOKEN_B = { access_token: "access-b", refresh_token: "refresh-b" };
 
 const cleanups: Array<() => void> = [];
 
-function renderModal(onSuccess = vi.fn()) {
+function renderModal(onSuccess = vi.fn(), acpOnly = false) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
-  act(() => root.render(<ImportAgyAuthModal onClose={vi.fn()} onSuccess={onSuccess} />));
+  act(() =>
+    root.render(<ImportAgyAuthModal onClose={vi.fn()} onSuccess={onSuccess} acpOnly={acpOnly} />)
+  );
   cleanups.push(() => {
     act(() => root.unmount());
     container.remove();
@@ -117,6 +119,13 @@ function signInLink(): HTMLAnchorElement | null {
 }
 
 describe("ImportAgyAuthModal", () => {
+  it("ACP-only hides the token tabs and opens the CLI sign-in", () => {
+    renderModal(vi.fn(), true);
+    expect(document.body.textContent).not.toContain("agyImportTabLocal");
+    expect(document.body.textContent).not.toContain("agyImportTabBulk");
+    expect(buttonNamed("agyImportAcpOpen")).toBeTruthy();
+  });
+
   beforeEach(() => {
     (
       globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }

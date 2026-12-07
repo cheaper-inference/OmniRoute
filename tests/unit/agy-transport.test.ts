@@ -47,6 +47,9 @@ test("the connection wins over the environment default", () => {
     "acp"
   );
   assert.equal(resolveAgyTransport({}, {}), "http");
+  // The dedicated provider is ACP by type, without any stored marker.
+  assert.equal(resolveAgyTransport({}, {}, "agy-acp"), "acp");
+  assert.equal(resolveAgyTransport({ providerSpecificData: {} }, {}, "agy-acp"), "acp");
 });
 
 test("isAgyAcpConnection is false for every other provider", () => {
@@ -56,10 +59,11 @@ test("isAgyAcpConnection is false for every other provider", () => {
   assert.equal(isAgyAcpConnection({ provider: "AGY", providerSpecificData: acp }), true);
   assert.equal(isAgyAcpConnection({ provider: "gemini", providerSpecificData: acp }), false);
   assert.equal(isAgyAcpConnection({ provider: "agy", providerSpecificData: {} }), false);
+  assert.equal(isAgyAcpConnection({ provider: "agy-acp", providerSpecificData: {} }), true);
   assert.equal(isAgyAcpConnection(null), false);
 });
 
-test("the ACP environment default only applies to the two provider ids", () => {
+test("the ACP environment default only applies to the Antigravity provider ids", () => {
   assert.equal(
     isAgyAcpConnection({ provider: "agy", providerSpecificData: {} }, { AGY_CLI_TRANSPORT: "acp" }),
     true
@@ -78,6 +82,15 @@ test("a direct Google surface is refused on ACP and allowed on HTTP", () => {
       "usage"
     ),
     undefined
+  );
+
+  assert.throws(
+    () =>
+      assertAgyDirectApiAllowed(
+        { provider: "agy-acp", providerSpecificData: {} },
+        "retrieveUserQuota"
+      ),
+    (error: unknown) => error instanceof AgyDirectApiBlocked
   );
 
   assert.throws(

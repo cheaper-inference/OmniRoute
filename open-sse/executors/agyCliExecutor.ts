@@ -84,7 +84,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** The model names agy reports for this provider, so a bare id is passed through. */
 export function agyModelId(model: string): string {
-  return model.replace(/^(?:antigravity|agy)\//, "");
+  return model.replace(/^(?:antigravity|agy|agy-acp)\//, "");
 }
 
 // ── Rendering the reply as Antigravity frames ───────────────────────────────
@@ -257,6 +257,7 @@ export type AgyCliRequest = {
   body: unknown;
   stream: boolean;
   credentials: ProviderCredentials;
+  provider?: string | null;
   signal?: AbortSignal | null;
 };
 
@@ -286,6 +287,30 @@ export function clientInstructions(system: string): string {
 }
 
 /**
+ * The connection's own egress as proxy variables for the spawned CLI.
+ *
+ * The CLI runs outside OmniRoute's fetch, so the connection proxy has to be
+ * handed to it. Keeping it per connection is what keeps rotating accounts on
+ * their own IPs instead of hopping between them.
+ */
+export async function connectionProxyEnv(connectionId?: string): Promise<Record<string, string>> {
+  if (!connectionId) return {};
+  const { resolveConnectionProxy } = await import("../services/connectionProxyFetch.ts");
+  const raw = (await resolveConnectionProxy(connectionId)) as Record<string, unknown> | null;
+  if (!raw) return {};
+  const host = typeof raw.host === "string" ? raw.host : "";
+  const port = typeof raw.port === "number" ? raw.port : Number(raw.port);
+  if (!host || !Number.isFinite(port)) return {};
+  const rawScheme = String(raw.protocol ?? raw.scheme ?? raw.type ?? "http").replace(":", "");
+  const scheme = rawScheme.startsWith("socks") ? "socks5" : rawScheme;
+  const user = typeof raw.username === "string" ? raw.username : "";
+  const pass = typeof raw.password === "string" ? raw.password : "";
+  const auth = user ? `${encodeURIComponent(user)}:${encodeURIComponent(pass)}@` : "";
+  const url = `${scheme}://${auth}${host}:${port}`;
+  return { HTTP_PROXY: url, HTTPS_PROXY: url, ALL_PROXY: url };
+}
+
+/**
  * Drive one completion through ACP and return the Antigravity response.
  *
  * Both failure layers are reported as responses rather than thrown: agy missing
@@ -307,8 +332,18 @@ export async function executeViaAgyCli(
     // `null` is the first account: agy's own home, exactly as before account
     // homes existed, so an upgraded install keeps its history.
     const home = agyHomeOf(credentials);
+    // A dedicated provider must never borrow the default home: two connections
+    // sharing one sign-in is exactly the multi-account bleed this type avoids.
+    if (request.provider?.toLowerCase() === "agy-acp" && !home) {
+      throw new AgyTurnError(
+        "This ACP connection has no account home. Sign the account in again from the dashboard.",
+        400,
+        true
+      );
+    }
     // A CLI installed inside the account's home must be found there.
     const agyPath = findAgyBinary(process.env, home ?? os.homedir());
+    const extraEnv = await connectionProxyEnv(credentials.connectionId);
     const result = await inAccount(home, () =>
       runAgyPrompt({
         connectionId: credentials.connectionId || "default",
@@ -321,6 +356,7 @@ export async function executeViaAgyCli(
         tools,
         signal: signal ?? undefined,
         agyPath,
+        extraEnv,
       })
     );
     const reply = replyParts(result);

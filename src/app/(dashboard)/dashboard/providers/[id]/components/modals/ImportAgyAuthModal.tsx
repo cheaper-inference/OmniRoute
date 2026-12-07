@@ -17,6 +17,8 @@ import {
 interface ImportAgyAuthModalProps {
   onClose: () => void;
   onSuccess: () => void;
+  /** The `agy-acp` provider signs in only through the CLI; hide the token tabs. */
+  acpOnly?: boolean;
 }
 
 type AgyImportTopTab = "acp" | "local" | "single" | "bulk";
@@ -713,9 +715,17 @@ function BulkTab({ onClose, onSuccess }: ImportAgyAuthModalProps) {
   );
 }
 
-export function ImportAgyAuthModal({ onClose, onSuccess }: ImportAgyAuthModalProps) {
+export function ImportAgyAuthModal({ onClose, onSuccess, acpOnly }: ImportAgyAuthModalProps) {
   const t = useTranslations("providers");
   const [topTab, setTopTab] = useState<AgyImportTopTab>("acp");
+
+  if (acpOnly) {
+    return (
+      <Modal isOpen onClose={onClose} title={t("agyImportTitle")} size="lg">
+        <AcpLoginTab onClose={onClose} onSuccess={onSuccess} />
+      </Modal>
+    );
+  }
 
   return (
     <Modal isOpen onClose={onClose} title={t("agyImportTitle")} size="lg">

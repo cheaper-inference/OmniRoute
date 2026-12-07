@@ -24,8 +24,8 @@
 /** Which transport a connection uses. HTTP is the default and the safe answer. */
 export type AgyTransport = "http" | "acp";
 
-/** The two provider ids that share this executor (`agy` is the CLI-era alias). */
-const AGY_PROVIDER_IDS = new Set(["antigravity", "agy"]);
+/** The three provider ids that share this executor (`agy` is the CLI-era alias). */
+const AGY_PROVIDER_IDS = new Set(["antigravity", "agy", "agy-acp"]);
 
 /** Anything that carries a connection's per-provider settings. */
 export type AgyConnectionLike =
@@ -66,18 +66,20 @@ export function transportOf(settings: unknown): AgyTransport | null {
  */
 export function resolveAgyTransport(
   credentials: { providerSpecificData?: unknown } | null | undefined,
-  env: NodeJS.ProcessEnv = process.env
+  env: NodeJS.ProcessEnv = process.env,
+  provider?: string | null
 ): AgyTransport {
   const stated = transportOf(credentials?.providerSpecificData);
   if (stated) return stated;
+  if ((provider || "").trim().toLowerCase() === "agy-acp") return "acp";
   return /^acp$/i.test((env.AGY_CLI_TRANSPORT || "").trim()) ? "acp" : "http";
 }
 
 /**
  * Whether a loaded connection is on the ACP transport.
  *
- * Only the two provider ids qualify, so a caller that holds some other
- * provider's connection never has to ask twice.
+ * Only the Antigravity provider ids qualify, so a caller that holds some other
+ * provider's connection never has to ask twice. `agy-acp` is ACP by type.
  */
 export function isAgyAcpConnection(
   connection: AgyConnectionLike,
@@ -85,6 +87,7 @@ export function isAgyAcpConnection(
 ): boolean {
   const provider = connection?.provider;
   if (typeof provider !== "string" || !AGY_PROVIDER_IDS.has(provider.toLowerCase())) return false;
+  if (provider.toLowerCase() === "agy-acp") return true;
   return (
     resolveAgyTransport({ providerSpecificData: connection?.providerSpecificData }, env) === "acp"
   );

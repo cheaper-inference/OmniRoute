@@ -156,24 +156,27 @@ After the sign-in succeeds, refresh the token in the OmniRoute Dashboard. The pr
 
 ### A second account
 
-One connection is one Google account. To add another:
+One connection is one Google account. There are two ways to add another:
 
-1. Dashboard → Providers → agy → **Connect** → **Add Account (CLI Sign-in)**.
-2. **Open sign-in page**, approve with the second Google account, then **Finish sign-in** with the
-   code Google shows.
+- **Provider "Antigravity CLI (ACP)"** — the anti-ban path. Dashboard → Providers → Antigravity CLI
+  (ACP) → **Connect**. The modal runs only the official CLI sign-in.
+- **Provider agy (HTTP)** — Dashboard → agy → **Connect** → **Add Account (CLI Sign-in)**. The sign-in
+  is the same; the connection then replays an imported token over HTTP.
 
-The tab runs `agy acp --login` on the OmniRoute host, so two things must hold:
+Either way: **Open sign-in page**, approve with the second Google account, then **Finish sign-in**
+with the code Google shows. The CLI keeps the sign-in in a directory of its own — one per account —
+and the ACP connection records that directory (`providerSpecificData.agyHome`). Quota and the model
+list come from the same CLI (`agy usage`, `agy models`), which is why an ACP connection stores no
+credential: there is nothing to store and nothing to leak. Every account keeps its own home, proxy
+and concurrency, so rotating accounts does not share a sign-in or hop IPs. Two rows for the same
+account are refused, and so is an ACP row for an account whose existing connection holds an imported
+token.
+
+The sign-in runs on the OmniRoute host, so two things must hold:
 
 - the dashboard is opened from that host — the route that spawns the CLI is loopback-only, like the
   other process-spawning routes;
 - the CLI is 1.5.19 or later on that host.
-
-No token reaches OmniRoute. The CLI keeps the sign-in in a directory of its own — one per account —
-and the connection records only `transport: "acp"` plus that directory
-(`providerSpecificData.agyHome`). Quota and the model list come from the same CLI (`agy usage`,
-`agy models`), which is why an ACP connection stores no credential: there is nothing to store and
-nothing to leak. Two rows for the same account are refused, and so is an ACP row for an account
-whose existing connection holds an imported token.
 
 ### How to verify
 
@@ -183,7 +186,7 @@ Check the database:
 # Inside OmniRoute container
 node -e "const db=require('better-sqlite3')('/app/data/storage.sqlite'); \
   console.log(JSON.stringify(db.prepare(\
-    'SELECT email,project_id FROM provider_connections WHERE provider=\"agy\"'\
+    'SELECT email,project_id FROM provider_connections WHERE provider IN (\"agy\",\"agy-acp\")'\
   ).all(), null, 2))"
 ```
 

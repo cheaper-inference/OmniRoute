@@ -822,8 +822,8 @@ function agyAcpRefreshRefusal(log?: ExecutorLog | null): AntigravityCredentials 
 export class AntigravityExecutor extends BaseExecutor {
   streamReadinessTimeoutMs?: number;
 
-  constructor(options?: { streamReadinessTimeoutMs?: number }) {
-    super("antigravity", PROVIDERS.antigravity);
+  constructor(options?: { streamReadinessTimeoutMs?: number; provider?: string }) {
+    super(options?.provider || "antigravity", PROVIDERS.antigravity);
     this.streamReadinessTimeoutMs = options?.streamReadinessTimeoutMs;
   }
 
@@ -1498,12 +1498,13 @@ export class AntigravityExecutor extends BaseExecutor {
   async execute(input: AntigravityExecuteInput) {
     // The ACP transport is a distinct provider; HTTP is unchanged for every
     // connection that does not use it (see agyCliExecutor.ts).
-    if (resolveAgyTransport(input.credentials) === "acp") {
+    if (resolveAgyTransport(input.credentials, process.env, this.getProvider()) === "acp") {
       const { response, url } = await executeViaAgyCli({
         model: input.model,
         body: input.body,
         stream: input.stream,
         credentials: input.credentials,
+        provider: this.getProvider(),
         signal: input.signal,
       });
       return {

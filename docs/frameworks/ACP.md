@@ -15,6 +15,21 @@ and custom-agent registration. These are local-only management routes, not a
 public API for spawning processes or submitting prompts. The internal
 `AcpManager` does not automatically become an HTTP provider fallback.
 
+## Provider transport: `agy-acp`
+
+Beyond the dashboard inventory, OmniRoute exposes an **Antigravity CLI (ACP)** provider. It is a
+sibling of `antigravity`: the same account entitlement, but the turn runs through the official CLI
+over ACP instead of a harvested OAuth token. The CLI owns sign-in, quota, and the model catalog; the
+connection keeps its own CLI home and never stores a token.
+
+- Client tools are lent to the agent through the internal `ide-tools` MCP bridge; calls return to
+  the caller with stable IDs and results.
+- Known identity lines that the backend answers with a false 429 are reworded before dispatch.
+- The HTTP provider is unchanged, and an ACP connection never falls back to it.
+
+Unmodified harness use through ACP is the path Google's FAQ calls permitted; the direct consumer
+endpoints are still the unsupported path used by the HTTP provider.
+
 ## Registered contracts
 
 `config/cli-tools-manifest.json` is the source of truth for built-in launch

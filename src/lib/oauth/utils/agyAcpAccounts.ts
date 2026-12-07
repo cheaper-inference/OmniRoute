@@ -72,7 +72,7 @@ async function createAgyAcpConnection(
   if (existing) {
     if (
       isAgyAcpConnection({
-        provider: "agy",
+        provider: String(existing.provider || "agy"),
         providerSpecificData: existing.providerSpecificData as Record<string, unknown>,
       })
     ) {
@@ -90,9 +90,9 @@ async function createAgyAcpConnection(
   }
 
   return createProviderConnection({
-    provider: "agy",
+    provider: "agy-acp",
     // ACP connections keep every credential out of the database; the CLI signed in.
-    authType: "oauth",
+    authType: "none",
     name: options.name?.trim() || email || "Antigravity CLI (ACP)",
     email,
     isActive: true,

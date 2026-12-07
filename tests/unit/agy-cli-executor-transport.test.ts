@@ -113,6 +113,48 @@ test("Antigravity stays on HTTP unless ACP is opted into", async () => {
   });
 });
 
+test("the agy-acp provider type answers through ACP with no environment marker", async () => {
+  const fake = installFakeAgy();
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-exec-typed-"));
+  try {
+    await withEnv(
+      {
+        AGY_CLI_TRANSPORT: undefined,
+        AGY_PATH: fake.path,
+        AGY_BRIDGE_START_TIMEOUT_MS: "10000",
+        HOME: workDir,
+        USERPROFILE: workDir,
+        LOCALAPPDATA: workDir,
+      },
+      async () => {
+        const { AntigravityExecutor } = await import("../../open-sse/executors/antigravity.ts");
+        const acp = await import("../../open-sse/services/agyCliAcp.ts");
+        const platform = await import("../../open-sse/services/agyCliPlatform.ts");
+        const account = platform.newHome();
+        const executor = new AntigravityExecutor({ provider: "agy-acp" });
+        try {
+          const result = await executor.execute({
+            model: "gemini-3-pro",
+            body: userMessage("what does a.txt say?"),
+            stream: false,
+            credentials: credentials({ providerSpecificData: { agyHome: account.id } }),
+          });
+          const response = "response" in result ? result.response : result;
+          assert.equal(response.status, 200);
+          assert.match(await response.text(), /the file says hi/);
+          assert.equal("transport" in result ? result.transport : null, "agy-cli");
+        } finally {
+          await acp.shutdownAgyPool();
+          platform.dropHome(account.home);
+        }
+      }
+    );
+  } finally {
+    fs.rmSync(workDir, { recursive: true, force: true });
+    fake.cleanup();
+  }
+});
+
 test("an ACP request is answered from agy without any HTTP call", async () => {
   const fake = installFakeAgy();
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-exec-work-"));

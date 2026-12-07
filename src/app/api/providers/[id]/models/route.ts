@@ -1881,7 +1881,7 @@ export async function GET(
       return buildApiDiscoveryResponse(models);
     }
 
-    if (provider === "antigravity" || provider === "agy") {
+    if (provider === "antigravity" || provider === "agy" || provider === "agy-acp") {
       const cachedResponse = maybeReturnCachedDiscovery();
       if (cachedResponse) return cachedResponse;
 

@@ -309,6 +309,7 @@ export class AgyAcpProcess implements BridgePeer {
       tools: BridgeTool[];
       model?: string | null;
       effort?: string | null;
+      extraEnv?: Record<string, string>;
     },
     private readonly onDispose: (key: string, instance: AgyAcpProcess) => void
   ) {
@@ -452,6 +453,7 @@ export class AgyAcpProcess implements BridgePeer {
     if (this.options.workDir) args.push("--add-dir", this.options.workDir);
     const spawnSpec = agySpawnSpec(this.options.agyPath, args, process.platform, process.env);
     const env = childEnv(process.env, {
+      ...this.options.extraEnv,
       PATH: `${binDir}${path.delimiter}${process.env.PATH || ""}`,
       AGY_BRIDGE_CONTROL_PORT: String(port),
       AGY_BRIDGE_TOKEN: this.token,
@@ -1221,6 +1223,8 @@ export type AgyPromptRequest = AgyPromptInput & {
   workDir: string;
   agyPath?: string | null;
   effort?: string | null;
+  /** Per-account egress (sticky proxy) and other spawn-only variables. */
+  extraEnv?: Record<string, string>;
 };
 
 /**
@@ -1298,6 +1302,7 @@ function createInstance(key: string, request: AgyPromptRequest, agyPath: string)
       tools: request.tools || [],
       model: request.model,
       effort: request.effort,
+      extraEnv: request.extraEnv,
     },
     (disposedKey, disposed) => {
       if (processes.get(disposedKey) === disposed) processes.delete(disposedKey);

@@ -179,7 +179,10 @@ export async function enrichWithAntigravityBackend(
 // ──── Find existing connection ────────────────────────────────────────────────
 
 export async function findExistingAgyConnection(email: string): Promise<JsonRecord | null> {
-  const connections = await getProviderConnections({ provider: "agy" });
+  const connections = [
+    ...(await getProviderConnections({ provider: "agy" })),
+    ...(await getProviderConnections({ provider: "agy-acp" })),
+  ];
   const lowerEmail = email.toLowerCase();
   return (
     (connections.find((c) => {
@@ -204,7 +207,7 @@ export async function findExistingAgyConnection(email: string): Promise<JsonReco
 function refuseAgyAcpImport(existing: JsonRecord): void {
   if (
     isAgyAcpConnection({
-      provider: "agy",
+      provider: String(existing.provider || "agy"),
       providerSpecificData: toRecord(existing.providerSpecificData),
     })
   ) {

@@ -73,7 +73,7 @@ test("model discovery reads the CLI catalog on ACP instead of the HTTP catalog",
   const source = read("src/app/api/providers/[id]/models/route.ts");
   const antigravityBlock = blockAfter(
     source,
-    'if (provider === "antigravity" || provider === "agy")',
+    'if (provider === "antigravity" || provider === "agy"',
     2500
   );
   const cliAt = antigravityBlock.indexOf("readAgyCliModels");

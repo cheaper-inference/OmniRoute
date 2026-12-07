@@ -38,7 +38,7 @@ test("creates a connection that points at the account home and holds no token", 
     email: "second@example.test",
   });
 
-  assert.equal(connection.provider, "agy");
+  assert.equal(connection.provider, "agy-acp");
   assert.equal(connection.email, "second@example.test");
   // No credential of any kind: the CLI keeps the sign-in in the account home.
   assert.ok(!connection.accessToken);

@@ -169,6 +169,7 @@ export async function getUsageForProvider(
       return await getGitHubUsage(accessToken, providerSpecificData, id || "");
     case "antigravity":
     case "agy":
+    case "agy-acp":
       // The ACP transport holds no token for this account: the CLI owns the
       // sign-in, so the quota has to be read through it. Falling through to
       // `getAntigravityUsage` would spend a token this transport exists to
