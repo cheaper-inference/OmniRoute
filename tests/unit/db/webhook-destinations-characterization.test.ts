@@ -284,6 +284,104 @@ test("insertDelivery: errors are sanitized before they are stored", async () => 
   assert.equal(errors[1], sanitizeErrorMessage("") || null);
 });
 
+test("delivery queue: enqueue skips disabled webhooks; claim leases 60s and caps attempts at 5", () => {
+  const hook = webhooks.createWebhook({ url: "https://example.com/a" });
+  const draft = webhooks.createWebhook({ url: "https://example.com/draft", enabled: false });
+  assert.equal(draft.enabled, false);
+  assert.deepEqual(deliveries.enqueueWebhookDeliveries([], "{}", 1_000), []);
+  const ids = deliveries.enqueueWebhookDeliveries(
+    [
+      { webhookId: hook.id, destinationFingerprint: "fp" },
+      { webhookId: draft.id, destinationFingerprint: "fp" },
+    ],
+    '{"event":"e"}',
+    1_000
+  );
+  assert.equal(ids.length, 1);
+  const [id] = ids;
+  assert.equal(deliveries.getWebhookDeliveryAvailableAt(id), 1_000);
+  assert.deepEqual(deliveries.getDueWebhookDeliveryIds(999, 10), []);
+  assert.deepEqual(deliveries.getDueWebhookDeliveryIds(1_000, 10), [id]);
+
+  const claimed = deliveries.claimWebhookDelivery(id, 1_000)!;
+  assert.deepEqual(claimed, {
+    id,
+    webhookId: hook.id,
+    destinationFingerprint: "fp",
+    payload: '{"event":"e"}',
+    attempts: 1,
+    availableAt: 61_000,
+  });
+  assert.equal(deliveries.claimWebhookDelivery(id, 60_999), undefined);
+  let now = 61_000;
+  let attempts = 1;
+  for (let i = 0; i < 6; i++) {
+    attempts = deliveries.claimWebhookDelivery(id, now)!.attempts;
+    now += 60_000;
+  }
+  assert.equal(deliveries.MAX_WEBHOOK_ATTEMPTS, 4);
+  assert.equal(attempts, deliveries.MAX_WEBHOOK_ATTEMPTS + 1);
+
+  const current = deliveries.claimWebhookDelivery(id, now)!;
+  deliveries.retryWebhookDelivery(claimed, 5);
+  assert.equal(deliveries.getWebhookDeliveryAvailableAt(id), current.availableAt);
+  deliveries.retryWebhookDelivery(current, 5);
+  assert.equal(deliveries.getWebhookDeliveryAvailableAt(id), 5);
+});
+
+test("delivery queue: completion sanitizes, records the result and disables at ten", async () => {
+  const { sanitizeErrorMessage } = await import("../../../open-sse/utils/error.ts");
+  const hook = webhooks.createWebhook({ url: "https://example.com/a" });
+  for (let i = 0; i < 8; i++) webhooks.recordWebhookDelivery(hook.id, 500, false);
+  const raw =
+    "connect ECONNREFUSED 10.1.2.3:443\n    at TCPConnectWrap.afterConnect (node:net:1555:16)";
+  const ids = deliveries.enqueueWebhookDeliveries(
+    [
+      { webhookId: hook.id, destinationFingerprint: "fp" },
+      { webhookId: hook.id, destinationFingerprint: "fp" },
+      { webhookId: hook.id, destinationFingerprint: "fp" },
+    ],
+    "{}",
+    0
+  );
+  const result = { eventType: "e", status: "failed", httpStatus: 502, error: raw };
+
+  const stale = deliveries.claimWebhookDelivery(ids[0], 0)!;
+  deliveries.claimWebhookDelivery(ids[0], 60_000);
+  deliveries.completeWebhookDelivery(stale, result);
+  assert.notEqual(deliveries.getWebhookDeliveryAvailableAt(ids[0]), undefined);
+  assert.deepEqual(deliveries.getDeliveries(hook.id, 10), []);
+
+  deliveries.completeWebhookDelivery(deliveries.claimWebhookDelivery(ids[1], 0)!);
+  assert.equal(deliveries.getWebhookDeliveryAvailableAt(ids[1]), undefined);
+  assert.deepEqual(deliveries.getDeliveries(hook.id, 10), []);
+  assert.equal(webhooks.getWebhook(hook.id)!.failure_count, 8);
+
+  deliveries.completeWebhookDelivery(deliveries.claimWebhookDelivery(ids[2], 0)!, result);
+  let stored = webhooks.getWebhook(hook.id)!;
+  assert.deepEqual(
+    deliveries.getDeliveries(hook.id, 10).map((d) => [d.status, d.http_status, d.error]),
+    [["failed", 502, sanitizeErrorMessage(raw) || null]]
+  );
+  assert.equal(stored.failure_count, 9);
+  assert.equal(stored.last_status, 502);
+  assert.equal(stored.enabled, true, "nine failures stay enabled");
+
+  const [next] = deliveries.enqueueWebhookDeliveries(
+    [{ webhookId: hook.id, destinationFingerprint: "fp" }],
+    "{}",
+    0
+  );
+  deliveries.completeWebhookDelivery(deliveries.claimWebhookDelivery(next, 0)!, {
+    eventType: "e",
+    status: "failed",
+  });
+  stored = webhooks.getWebhook(hook.id)!;
+  assert.equal(stored.failure_count, 10);
+  assert.equal(stored.last_status, 0, "a missing HTTP status is recorded as 0");
+  assert.equal(stored.enabled, false, "the tenth failure disables it");
+});
+
 test("deliveries: newest first by created_at then id; limit applies; 100 kept per webhook", () => {
   const hook = webhooks.createWebhook({ url: "https://example.com/a" });
   const other = webhooks.createWebhook({ url: "https://example.com/b" });
