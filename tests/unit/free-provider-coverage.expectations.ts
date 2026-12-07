@@ -356,6 +356,20 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     /100 million signup tokens.*7 days/i,
     100_000_000
   ),
+  gonkarouter: {
+    ...e4b(
+      signup(
+        "gonkarouter-signup",
+        ["zai-org/GLM-5.3-Flash", "deepseek-ai/DeepSeek-V4-Flash-0731", "MiniMaxAI/MiniMax-M2.7"],
+        "caution",
+        1_000_000,
+        ["new-accounts-only"]
+      ),
+      /1 million tokens once.*no card required.*operator/i,
+      1_000_000
+    ),
+    lastWave: "N3",
+  },
   regolo: e4b(
     signup("regolo-trial", ["gpt-oss-120b"], "ok", 30_000_000, ["new-accounts-only"]),
     /1 million weighted tokens per day for 30 days.*no card/i,
@@ -579,6 +593,70 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /free daily.*may retain request content and logs/i,
     }),
     lastWave: "N2",
+  },
+  wallaby: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /\$0\.50.*once.*no card.*no expiration.*some models/i,
+    }),
+    lastWave: "N3",
+  },
+  impossibl: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /\$0\.05.*claiming.*\$1 once per person.*adjusted or expire/i,
+    }),
+    lastWave: "N3",
+  },
+  vectoree: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /\$5.*CLI.*link a project.*internal business or development/i,
+    }),
+    lastWave: "N3",
+  },
+  routerplex: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /verified.*\$1 once.*does not expire.*operator.*reselling raw API access/i,
+    }),
+    lastWave: "N3",
+  },
+  standardcompute: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /eligible new accounts.*\$0\.25.*one-time.*after activation.*no card/i,
+    }),
+    lastWave: "N3",
+  },
+  "hpc-ai": {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /new users.*trial credit.*\$2 at launch.*current amount.*expire or be revoked/i,
+    }),
+    lastWave: "N3",
+  },
+  "the-grid": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /charges per token.*signup bonus.*current value is unpublished/i,
+    }),
+    lastWave: "N3",
+  },
+  "reflection-ai": {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /Beam is free during the beta.*daily usage limits.*change or end/i,
+    }),
+    lastWave: "N3",
   },
   crazyrouter: {
     ...e2({
