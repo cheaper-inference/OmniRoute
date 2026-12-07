@@ -1,0 +1,1 @@
+- **fix(kimi):** Kimi Code requests on the Anthropic protocol with thinking on now send the `anthropic-beta: context-management-2025-06-27` header, as the Kimi Code client does, instead of only a `betas` field in the JSON body.
