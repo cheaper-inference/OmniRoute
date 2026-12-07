@@ -490,7 +490,7 @@ createResponsesApiTransformStream(): TransformStream
 
 | ფაილი                           | მიზანი                                          |
 | ------------------------------- | ----------------------------------------------- |
-| `providerRegistry.ts`           | ჩატის მოდელის რეესტრი 423 პროვაიდერის კატალოგზე |
+| `providerRegistry.ts`           | ჩატის მოდელის რეესტრი 431 პროვაიდერის კატალოგზე |
 | `providerModels.ts`             | მოდელის მეტსახელები, ფორმატის რუქა              |
 | `constants.ts`                  | ვადები, ლიმიტები, სტატუსის კოდები               |
 | `defaultThinkingSignature.ts`   | ნაგულისხმევი Claude აზროვნების ხელმოწერა        |

@@ -6,9 +6,9 @@
 
 > **Isi mmalite nke eziokwu:** `electron/` ọrụ
 
-OmniRoute na-ebunye ngwa desktọpụ cross-platform (Windows / macOS / Linux) arụnyere na ya**Electron 41** +** Onye nrụpụta elektrọn 26.10** . Ngwa desktọpụ ahụ na-eme ka ihe nkesa Next.js kwụ ọtọ dị ka usoro nwata, tụọ aka `BrowserWindow` na ya, wee gbakwunye tray sistemu, ihe na-emelite akpaaka, akwa IPC, yana bootstrap nzuzo efu.
+OmniRoute na-ebunye ngwa desktọpụ cross-platform (Windows / macOS / Linux) arụnyere na ya**Electron 45** +** Onye nrụpụta elektrọn 26.18** . Ngwa desktọpụ ahụ na-eme ka ihe nkesa Next.js kwụ ọtọ dị ka usoro nwata, tụọ aka `BrowserWindow` na ya, wee gbakwunye tray sistemu, ihe na-emelite akpaaka, akwa IPC, yana bootstrap nzuzo efu.
 
-## Nhazi
+## Nrụpụta ihe owuwu
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -35,11 +35,11 @@ Ekwenyere na `electron/package.json`:
 
 | ngwugwu            | Ụdị                                                            |
 | ------------------ | -------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                      |
-| `electron-builder` | `^26.15.3`                                                     |
-| `electron-updater` | `^6.8.9`                                                       |
-| `better-sqlite3`   | mgbọrọgwụ `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| Ụdị ngwa           | `3.8.0`                                                        |
+| `electron`         | `^45.2.2`                                                      |
+| `electron-builder` | `^26.18.0`                                                     |
+| `electron-updater` | `^6.8.11`                                                      |
+| `better-sqlite3`   | mgbọrọgwụ `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| Ụdị ngwa           | `3.8.56`                                                       |
 | Ngwa id            | `online.omniroute.desktop`                                     |
 | Aha ngwaahịa       | `OmniRoute`                                                    |
 
@@ -236,6 +236,26 @@ Gbaa `npm ci --ignore-scripts` na `electron/`. Mkpọchi desktọpụ enweghị 
 | Linux   | AppImage + DEB (x64 + aka64)      |
 
 ntọala NSIS : `oneClick: false`, na-ahapụ onye ọrụ ịhọrọ ndekọ nrụnye, mepụta Desktop na mkpirisi mmalite-Menu.
+
+### Microsoft Ụlọ ahịa mbipụta
+
+Mee x64 MSIX na Windows. Mgbe idobere ngwa ahụ na Center Partner, detuo aha njirimara ngwungwu, aha pụrụiche nke onye mbipụta, na aha ngosi onye mbipụta site na nkọwa njirimara ngwa ahụ. Na mgbọrọgwụ na ndabere Electron arụnyere, mee iwu ndị a site na mgbọrọgwụ repo na PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Ụlọ ahịa ahụ na-ewulite ùkwù nke kwụ ọtọ wee dee `.msix` na `.build/electron-store/`. Ụlọ ahịa ahụ bịanyere aka na ngwungwu etinyere mgbe ọnweghị asambodo mbinye aka. Megharịa onyonyo taịlị ka ị gbanwee akara ngosi ngwa na `node scripts/build/generate-appx-tiles.mjs`.
+
+Ngwunye ụlọ ahịa na-eme ka mbipụta a na-akpaghị aka. Iji mee ihe mgbochi ụlọ ahịa na-arụ ọrụ desktọpụ oge niile, tọọ `OMNIROUTE_STORE_EDITION=1` ma ọ bụ `true` na gburugburu usoro Electron tupu ịmalite. Isi usoro na-edobe mbipụta maka ihe nkesa agbakwunyere ya. Jiri `.env` ma ọ bụ `server.env` maka ọkọlọtọ a naanị mgbe ị na-eme ihe nkesa n'onwe ya.
+
+Mbipụta ụlọ ahịa ahụ na-ewepụ autostart desktọpụ, MITM na njikwa nkwụchi okporo ụzọ, ọwara igwe ojii ejirila (nbudata na mmalite ọnụọgụ abụọ), yana ihe nrụnye Tailscale. ngrok na onye ahịa Tailscale arụnyerelarị nọrọ dị. Ọ na-egbochi arịrịọ niile agbakwunyere ndị na-ahụ maka ọrụ agbakwunyere n'okpuru `/api/services`, na-amafe autostart ọrụ agbakwunyere, ma na-egosi na ụdị ha echekwara adịghị. Ọ na-egbochikwa mmụgharị n'okpuru `/api/local` (ndị na-ebupute ọrụ mpaghara), `/api/vnc-session`, na `/api/system/version`.
+
+Ụlọ ahịa Microsoft na-ebuga mmelite ngwa. Dashboard ahụ na-awụpụ nleba anya ma zoo ọkọlọtọ mmelite ya na njikọ nbudata ya. [Microsoft Amụma ụlọ ahịa](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Nlele anwụrụ ọkụ na-ewu ewu
 

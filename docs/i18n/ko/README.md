@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — 무료 AI 게이트웨이
+
+**~ 11.8B\* 한 달에 무료 토큰. 431개의 공급자 중 74개는 무료로 액세스할 수 있습니다. 300개의 개별 무료 모델. 하나의 OpenAI 호환 엔드포인트.**
+
+OmniRoute 유료 키 및 사용자 정의 OpenAI 호환 엔드포인트와 함께 단일 `/v1` API 뒤에 수십 개의 AI 공급자로 구성된 무료 계층을 배치합니다. 각 요청에 대한 경로를 선택하고 한도에 도달하면 다음 공급자로 이동합니다. 모든 할당량을 추적하므로 남은 할당량이 무엇인지 알 수 있으며 신속한 압축을 통해 각 할당량을 더 오래 지속할 수 있습니다. 키는 컴퓨터에서 암호화됩니다. 모두 무료이며 오픈 소스입니다.
+
+[![npm 버전](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker 허브](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![최신 릴리스](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![별](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![라이센스: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[OmniRoute.온라인](https://omniroute.online)** · 현재 무료 카탈로그에는 무료 액세스가 가능한 343개의 카탈로그 행과 게시된 할당량이 있는 33개의 풀이 있습니다.
+
+<sub>\* 카탈로그의 모든 행의 합계(종료된 제안 포함), 무료 계층 카탈로그 계산 방식. 각 공유 할당량을 한 번 계산하면 공급자당 하나의 계정이 현재 한 달에 약 ~ 134M에 도달합니다. [→ 계산 방법](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**만든 사람 [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute 대시보드" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — 무료 AI 게이트웨이
-
-**[Diego Souza](https://github.com/diegosouzapw)가 제작**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — 코딩을 멈추지 마세요. 모든 AI 도구 → 412개 제공업체 — 130개 이상 무료 혜택 제공 — 하나의 엔드포인트를 통해 이용. Claude Code, Codex, Cursor, Cline, Copilot 및 Antigravity를 자동 폴백 기능과 함께 무료 Claude / GPT / Gemini로 연결합니다. RTK + Caveman 스택 압축으로 토큰을 15–95% 절약(평균 약 89%)하여 한도에 도달하지 않습니다. AI 제공업체 412곳 · 무료 혜택 제공 130곳 이상 · 라우팅 전략 22개 · $0부터 시작. 카탈로그의 모든 행을 합산하고 종료된 혜택까지 포함하면 월 약 11.7B개의 무료 토큰. 각 공유 할당량을 한 번씩만 계산하면 월 약 111M개."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## 타사 무료 요금제 전체에서 월 약 11.7B\*개의 무료 토큰
+## ~ 11.8B\* 타사 무료 계층 전체의 월별 무료 토큰
 
 </div>
 
-> **여기의 모든 것은 무료입니다. 유료 장벽이 없습니다.**<br/>
-> ★ [마음에 드셨나요? GitHub에서 Star를 눌러 주세요](https://github.com/cheaper-inference/OmniRoute)
+> **여기에 있는 모든 것은 무료입니다. 페이월이 없습니다.**<br/> ★ [마음에 드시나요? GitHub 에서 우리를 스타로 만들어주세요](https://github.com/cheaper-inference/OmniRoute)
 
-다른 카탈로그는 최신 데이터 이용에 연 US$ 19부터 평생 이용에 US$ 49까지 청구합니다. 여기서는 모든 것이 무료입니다. <sub>가격 확인일: 2026-11-18.</sub>
+다른 카탈로그에서는 라이브 데이터에 대한 평생 액세스 비용을 연간 US$ 19부터 US$ 49까지 청구합니다. 여기에서는 모든 것이 무료입니다. <sub> 가격은 2026-11-18에 확인되었습니다.</sub>
 
-> **사용자 본인의 제공업체 계정을 연결하세요.** 이는 타사 무료 요금제이며 OmniRoute에서 토큰을 지급하는 것이 아닙니다. 가입하고, 제공업체가 요구하는 경우 인증 정보를 발급받은 뒤, 사용할 수 있는 제공업체를 연결하세요. 각 제공업체는 자체 한도, 이용 가능 여부 및 약관을 정합니다.
+> **자신의 제공업체 계정을 가져오세요.** 이는 OmniRoute 의 토큰 부여가 아닌 타사 무료 계층입니다. 가입하고 공급자가 요구하는 자격 증명을 받고 사용할 수 있는 자격 증명을 연결하세요. 각 공급자는 자체 제한, 가용성 및 조건을 설정합니다.
 >
-> 무료 요금제를 직접 조합하면 수십 개의 SDK와 수십 개의 요청 제한이 필요하고, 남은 사용량을 명확히 파악할 수 없습니다. OmniRoute는 무료로 이용할 수 있는 카탈로그 행 296개를 유지하며, 공개된 할당량이 있는 26개 풀에서 실제 수치를 계산하고 각 공유 풀은 한 번만 계산합니다. 지역 신원 확인 후에만 열리는 할당량(현재는 ModelScope)은 별도로 표시되며, 지역 신원 확인을 거친 약 +~7M은 실제 수치에 추가하지 않습니다. 남은 사용량은 대시보드(` /dashboard/free-tiers`)에 표시됩니다.
+> 무료 계층을 직접 쌓는 것은 수십 개의 SDKs, 수십 개의 속도 제한을 의미하며 남은 것이 무엇인지 명확하게 알 수 없습니다. OmniRoute 무료 액세스가 가능한 343개의 카탈로그 행을 유지하고 게시된 할당량이 있는 33개의 풀에서 실제 수치를 계산합니다. 각 공유 풀은 한 번씩 계산됩니다. 지역 신원 확인(현재, ModelScope) 후에만 열리는 할당량은 지역 신원 확인 뒤에 +~ 12M 뒤에 표시되며 실제 수치에는 추가되지 않습니다. 남은 것은 대시보드(`/dashboard/free-tiers`)에 표시됩니다.
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute 무료 요금제 예산 카드. 카탈로그의 모든 행을 합산하고 종료된 혜택까지 포함하면 월 약 11.7B개의 무료 토큰이며, 각 공유 할당량을 한 번씩만 계산하면 월 약 111M개입니다. 공개된 할당량이 있는 풀 26개와 무료로 이용할 수 있는 카탈로그 행 296개를 하나의 엔드포인트로 제공합니다. 카탈로그 감사일: 2026-12-04. 막대는 실제 수치가 어디에서 나오는지 보여 주며, 풀마다 하나의 구간으로 표시됩니다. 가입 크레딧과 토큰 상한이 없는 무료 제공업체는 별도로 표시하며 실제 수치에 추가하지 않습니다. /dashboard/free-tiers에서 실시간 사용량 및 잔여 토큰을 확인할 수 있습니다."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* 종료된 혜택까지 포함하여 카탈로그의 모든 행을 합산한 수치로, 무료 요금제 카탈로그에서 계산하는 방식입니다. 각 공유 할당량을 한 번씩만 계산하면 제공업체당 계정 하나로 현재 월 약 ~111M개에 도달합니다. [계산 방법 →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* 카탈로그의 모든 행의 합계(종료된 제안 포함), 무료 계층 카탈로그 계산 방식. 각 공유 할당량을 한 번 계산하면 공급자당 하나의 계정이 현재 한 달에 약 ~ 134M에 도달합니다. [→ 계산 방법](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> 실시간 `/dashboard/free-tiers` 페이지의 애니메이션 요약입니다. 각 수치의 계산 방법: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> 라이브 `/dashboard/free-tiers` 페이지의 애니메이션 요약입니다. 각 수치 계산 방법:** [docs/reference/FREE_TIERS.md#우리가계산하는방법](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>카탈로그 최종 감사일: 2026-12-04. 수치는 양방향으로 변동합니다. 제공업체가 무료 요금제를 종료하면 실제 수치가 감소하고, 새로운 제공업체가 추가되면 증가합니다. 과도하게 반올림한 최상의 경우가 아니라 카탈로그에서 계산한 수치를 그대로 공개합니다.</sub>
+> <sub> 카탈로그는 2026년 12월 7일에 마지막 감사를 받았습니다. 수치는 양방향으로 움직입니다. 공급자가 무료 등급을 종료하면 실제 숫자가 줄어듭니다. 새로운 것이 착륙하고 올라갑니다. 우리는 카탈로그가 계산한 내용을 게시하며, 결코 최상의 사례를 모아서 게시하지 않습니다.</sub>
 
 <br/>
 
 <div align="center">
 
-### 커뮤니티 참여
+### 커뮤니티에 가입하세요
 
-**👋 유지 관리자 팔로우 — 새로운 제공업체, 릴리스 및 팁을 가장 먼저 확인하세요:**
+**👋 관리자 — 를 따르십시오. 먼저 새로운 공급자, 릴리스 및 팁을 얻으십시오.**
 
-[![LinkedIn에서 Diego 팔로우](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![GitHub에서 @diegosouzapw 팔로우](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![ LinkedIn 에서 Diego 팔로우](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![ GitHub 에서 @diegosouzapw 팔로우](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![웹사이트](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp 글로벌](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![ 웹사이트](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**질문, 제공업체 팁, 로드맵 및 지원 → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Official Channel](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**질문, 공급자 팁, 로드맵 및 지원 → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 글로벌](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 브라질](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 공식 채널](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [포털](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![별](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![별](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![별 기록 순위](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub 순위](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![오픈 소스 LLM 게이트웨이](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![스타 기록 순위](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub 순위](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![오픈 소스 LLM 게이트웨이](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="GitHub 별을 기준으로 선정한 상위 5개 오픈 소스 LLM 게이트웨이의 OmniRoute 별 순위입니다. OmniRoute만 이름이 표시됩니다. GitHub API에서 매일 업데이트됩니다."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ v3.8.55부터 v3.8.59까지의 제공자 및 모델 수는 각 릴리스가 생�
 
 <a id="first-run"></a>
 
-## 설치하고, 제공자를 연결한 다음 하나의 엔드포인트로 라우팅하세요
+## 공급자를 설치하고 연결한 다음 하나의 엔드포인트를 통해 라우팅합니다.
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute를 사용하는 네 단계. npm install -g omniroute로 설치하고, omniroute를 실행한 다음, 대시보드에서 제공자를 연결하고 API 키를 생성하고, model auto를 사용해 http://localhost:20128/v1을 호출합니다."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# 제공자를 연결한 후 대시보드 → API 키에서 OmniRoute 키를 생성합니다:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto`에는 적합한 라우트가 필요합니다. 새로 설치한 환경에는 적합한 키리스 대상이 없을 수 있으며, 키리스 제공자는 타사 클라이언트를 거부할 수 있습니다. Kiro를 포함해 `tos: avoid`로 표시된 제공자는 기본적으로 자동 라우팅에서 제외되며, 계정을 연결해도 이 설정은 재정의되지 않습니다. 제공자를 선택하기 전에 [무료 티어 가이드](docs/getting-started/FREE-TIERS-GUIDE.md)를 참조하세요.</sub>
+<sub>`auto` 적합한 경로가 필요합니다. 새로 설치하면 적합한 키 없는 대상이 없을 수 있으며, 키 없는 공급자는 타사 클라이언트를 거부할 수 있습니다. `tos: avoid` 를 포함하여 Kiro 로 표시된 공급자는 기본적으로 자동 라우팅에서 제외됩니다. 계정을 연결해도 해당 설정이 재정의되지 않습니다. 공급자를 선택하기 전에 [무료 계층 가이드를](docs/getting-started/FREE-TIERS-GUIDE.md) 참조하세요.</sub>
 
-<sub>**Python, Node.js, PHP 및 cURL**용 복사-붙여넣기 빠른 시작 스크립트: [`examples/quickstart/`](examples/quickstart/). 단계별 버전: [빠른 시작](#quick-start).</sub>
+<sub>빠른 시작 스크립트를 복사하여 붙여넣으세요.** 파이썬, Node.js, PHP 및 cURL** : [`examples/quickstart/`](examples/quickstart/). 단계별 버전: [빠른 시작](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # 약속
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="약속 — 하나의 엔드포인트와 412개의 제공자. 다른 정상 대상이 사용 가능한 동안 자동 폴백이 라우팅을 유지합니다. 여섯 가지 핵심 요소: 412개 제공자에 걸친 복원력 있는 폴백 · 적합한 워크로드에서 최대 95% 토큰 절감 · 무료 혜택을 제공하는 130개 이상의 제공자와 무료로 영구 사용 가능한 40개의 반복/키리스 제공자를 통해 $0로 시작 · 하나의 구성으로 39개의 CLI/에이전트 통합 · /v1에서 OpenAI, Claude, Gemini 및 Responses API 호환 · 회로 차단기, TLS 스텔스, MCP 110개 도구, A2A, 메모리, 가드레일, 평가, 9,500개 이상의 추적 테스트 파일에 걸친 65,000개 이상의 정적 테스트 선언을 포함한 프로덕션 제어 기능."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# OmniRoute를 사용해야 하는 이유
+# 왜 OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute를 사용해야 하는 이유 — 10개의 대시보드, 만료된 API 키, 예상치 못한 요금에 더 이상 매달리지 마세요. 매일 겪는 10가지 문제와 해결책: 사용하지 않아 만료되는 할당량 → 구독 최대 활용; 코딩 중 발생하는 속도 제한 → 4단계 자동 폴백(구독 → API → 저가 → 무료); 토큰을 소모하는 도구 출력 → RTK + Caveman 압축(15–95%); 비싼 API → 입력 토큰 가격이 더 낮은 경로를 우선 시도하는 비용 최적화 라우팅; 도구마다 별도의 설정 필요 → 하나의 엔드포인트, 하나의 대시보드; AI 차단 → 3단계 프록시 + TLS 스텔스; 만료된 키 → 3계층 복원력(회로 차단기, 키 쿨다운, 모델 차단); 하나의 구독을 팀에서 공유 → 공정 할당량을 지원하는 키 풀; 다른 사람의 클라우드를 거치는 프롬프트 → AES-256-GCM으로 암호화된 키를 사용하는 로컬 우선 방식; 지출 가시성 부족 → 실시간 분석(사용량, 할당량, 절감액, p95 지연 시간)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute 요청 흐름: IDE 또는 CLI(Claude Code, Cursor, Cline…)가 하나의 로컬 엔드포인트(http://localhost:20128/v1)를 호출합니다. OmniRoute 스마트 라우터(RTK + Caveman 압축, 22가지 라우팅 전략, 회로 차단기, TLS 스텔스, MCP, A2A, 가드레일)는 적합하고 정상 상태인 대상이 남아 있는 동안 4개 제공자 티어에 걸쳐 폴백할 수 있습니다 — 티어 1 구독, 티어 2 API 키, 티어 3 저가, 티어 4 무료."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ CLI는 22가지 전략 중 15가지를 지원합니다. 대시보드와 콤보 A
 
 <br/>
 
-## OmniRoute를 차별화하는 요소
+## OmniRoute 차별화하는 요소
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute를 차별화하는 요소 — 13가지 기능에 대해 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과 비교한 최신 기능 스냅샷. OmniRoute: 412개 제공업체, 무료 혜택을 제공하는 130개 이상의 제공업체, 22가지 라우팅 전략, 13개 엔진 토큰 압축, 110개 도구가 내장된 MCP 서버, A2A 에이전트 프로토콜, 영구 메모리, 가드레일, 클라우드 에이전트, TLS 지문 은닉, Desktop/Termux/PWA 및 67개 i18n UI 로캘. OmniRoute는 MIT 라이선스를 따르며 자체 호스팅할 수 있습니다. 경쟁 제품의 기능 및 수치는 변경될 수 있습니다. 링크된 방법론을 참조하세요."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 9router, OpenRouter, CLIProxyAPI 및 LiteLLM과의 전체 방법론 및 기능별 상세 비교 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 전체 방법론 &amp; 기능별 세부 정보 vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
 
 <a id="ai-providers"></a>
 
-## 412개의 AI 제공업체, 무료 액세스가 가능한 50곳
+## 431개 AI 제공업체, 74개 무료 액세스 제공
 
-각 숫자는 서로 다른 항목을 집계합니다. 어느 숫자도 다른 숫자에 더해지지 않습니다.
+각 숫자는 다른 것을 계산합니다. 그들 중 어느 것도 다른 것에 추가되지 않습니다.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="각 숫자가 집계하는 항목. 등록된 제공업체 412곳. 무료 혜택이 표시된 곳 130곳 이상. 무료 액세스가 가능한 곳 50곳: API 키가 필요한 곳 47곳, 키가 필요 없는 곳 2곳, 도구 계정을 통한 곳 1곳, 웹 채팅을 통한 곳 0곳. 무료 액세스가 가능한 카탈로그 행 296개, 서로 다른 무료 모델 262개, 반복 제공 또는 키가 필요 없는 제공업체 40곳, 게시된 할당량이 있는 풀 26개. 종료된 혜택을 포함해 모든 카탈로그 행을 합산한 월간 무료 토큰 약 11.7B개; 공유 할당량을 한 번씩만 계산한 월간 약 111M개."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>채팅 카탈로그: 255개 제공업체의 정적 모델 목록, 3,335개의 제공업체/모델 쌍, 1,614개의 서로 다른 원시 모델 ID.</sub>
+<sub>채팅 카탈로그: 255개 제공자의 정적 모델 목록, 3,335개의 provider/model 쌍, 1,614개의 개별 원시 모델 IDs.</sub>
 
-### 모든 주요 연구소 — 하나의 엔드포인트를 통해
+### 하나의 엔드포인트를 통한 모든 주요 연구실 —
 
 <div align="center">
 
@@ -718,14 +727,14 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
   </tr>
   <tr>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" alt="Qwen"/><br/><sub>Qwen</sub><br/><sub>                           </sub></td>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Meta Llama</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>메타 Llama</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/groq.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/groq.svg" width="40" alt="Groq"/></picture><br/><sub>Groq</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nvidia-color.svg" width="40" alt="NVIDIA"/><br/><sub>NVIDIA</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/minimax-color.svg" width="40" alt="MiniMax"/><br/><sub>MiniMax</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>당황</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ deyin.ai와 Zoo Code는 카탈로그나 CLI 매니페스트에 포함되어 있�
   </tr>
 </table>
 
-<sub>등록된 제공업체 412곳 중 18곳이 표시되어 있습니다. 전체 목록은 [제공업체 참조](docs/reference/PROVIDER_REFERENCE.md)에서 확인하세요.</sub>
+<sub>등록된 제공업체 431개 중 18개가 표시됩니다. [공급자 참조](docs/reference/PROVIDER_REFERENCE.md) 에서 해당 내용을 모두 확인하세요.</sub>
 
 </div>
 
 ### 매일 또는 매월 무료
 
-이 제공업체들은 반복 제공되거나 키가 필요 없는 무료 액세스를 제공합니다.
+이러한 공급자는 반복적이거나 키 없는 무료 액세스를 제공합니다.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>반복 제공<br/>Kilo Auto Free, Tencent Hy3<br/>무료 모델 12개, 공개된 토큰 한도 없음</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>반복 제공<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>하루 약 200회 요청</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>반복 제공<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>공개된 토큰 한도 없음</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>반복 제공<br/>ERNIE 4.0 8K<br/>공개된 토큰 한도 없음</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>키 불필요<br/>모델 24개, 키 없음<br/>익명 액세스는 최선의 노력으로 제공됨</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>일일<br/>모델 9개<br/>하루 10K Neurons</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>킬로 게이트웨이</b><br/><sub>반복<br/>Kilo Auto Free, Tencent Hy3<br/>12개의 무료 모델, 게시된 토큰 한도 없음</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>요청이 많은</b><br/><sub>반복<br/>GPT-OSS 120B, 네모트론 3 나노 30B<br/>약 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>반복<br/>GLM-4.7-플래시, GLM-4.5-플래시<br/>게시된 토큰 한도 없음</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>반복<br/>ERNIE 4.0 8K<br/>게시된 토큰 한도 없음</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>수분</b><br/><sub>키가 없는<br/>24개 모델, 키 없음<br/>익명 액세스가 최선의 노력입니다</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare 노동자 AI</b><br/><sub>일일<br/>9개 모델<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>반복 제공<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>약 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>일일<br/><code>:free</code> 모델<br/>일회성 $10 충전 시 한도가 하루 1,000회 요청으로 증가</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>반복 제공<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>속도 제한이 있으며 공개된 토큰 한도 없음</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>반복<br/>젬마 4 31B, 네모트론 3.5 슈퍼<br/>약 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>일일<br/><code>:free</code> 모델<br/>일회성 $10 충전으로 한도가 1,000 requests/day 로 늘어납니다.</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>반복<br/>Gemini 2.5 플래시, Gemini 3 플래시 미리보기<br/>속도 제한, 게시된 토큰 한도 없음</sub></td>
     <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>일일<br/>GPT-OSS 120B, GPT-OSS 20B<br/>모델별 일일 한도</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>월간<br/>Command A 제품군<br/>월 약 800K 토큰</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>월간<br/>morph-v3-large, morph-v3-fast<br/>월 200회 요청</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>월간 간행물<br/>명령 A 가족<br/>약 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>모프</b><br/><sub>월간 간행물<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### 체험 및 가입 크레딧
+### 평가판 및 가입 크레딧
 
-이러한 체험 및 가입 크레딧은 소진되거나 만료되는 일회성 혜택입니다.
+이러한 평가판 및 가입 크레딧은 소진되거나 만료되는 일회성 제안입니다.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>일회성 $5 크레딧, 30일 동안 유효. 카드가 필요합니다.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>모델 9개에 대한 가입 크레딧</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow에 등록된 $0 모델<br/>$1 크레딧 및 본인 인증 후 제공되는 $0 모델</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>가입 시 5M 토큰, 카드 불필요</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 시작 크레딧</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 체험 크레딧</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>일회성 $5 크레딧, 30일간 유효합니다. 카드가 필요합니다.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-미리보기, Kimi-K3<br/>9개 모델에 대한 가입 크레딧</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow 가 나열한 $0 모델<br/>$1 크레딧 및 신원 확인 후 $0 모델</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 플래시<br/>가입 시 500만 토큰, 카드 없음</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 스타터 크레딧</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>쌍곡선</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1~5 평가판 크레딧</sub></td>
   </tr>
 </table>
 
-제공업체의 한도와 이용 자격은 변경될 수 있으므로, 할당량에 의존하기 전에 제공업체를 확인하세요. 전체 카탈로그 → [제공업체 참조](docs/reference/PROVIDER_REFERENCE.md) · 한도, 풀 및 예산 계산 → [무료 티어](docs/reference/FREE_TIERS.md) · 실시간 사용량 → <code>/dashboard/free-tiers</code>
+제공자 한도 및 자격 변경 할당량에 의존하기 전에 공급자를 확인하십시오. 전체 카탈로그 → [공급자 참조](docs/reference/PROVIDER_REFERENCE.md) · 한도, 풀 및 예산 수학 → [무료 계층](docs/reference/FREE_TIERS.md) · 실시간 사용량 → <code>/dashboard/free-tiers</code>
 
-## OmniRoute가 실행되는 위치
+## OmniRoute 실행되는 곳
 
-> 하나의 서버, 다양한 환경: 전역 npm 설치, 컨테이너, 데스크톱 앱, macOS 메뉴 막대 또는 Android 휴대폰. 그런 다음 브라우저, VS Code 또는 OpenCode에서 클라이언트가 서버에 연결됩니다.
+> 하나의 서버, 많은 집: 전역 npm 설치, 컨테이너, 데스크톱 앱, macOS 메뉴 표시줄 또는 Android 휴대폰. 그런 다음 클라이언트는 브라우저, VS Code 또는 OpenCode 에서 연결합니다.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="월간 npm 다운로드"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute 및 cheaperinference/omniroute의 Docker 풀 합계"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub 릴리스 자산 다운로드"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Open VSX의 OmniCopilot 버전"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG 다운로드"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### 서버 실행
 
 <table>
-  <tr><th align="left">플랫폼</th><th align="left">설치</th><th align="left">참고</th></tr>
+  <tr><th align="left">플랫폼</th><th align="left">설치하다</th><th align="left">메모</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS 및 Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> 또는 <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> 및 <code>linux/arm64</code>. 이전 이미지와 <code>next</code> 채널은 계속 <code>diegosouzapw/omniroute</code>에 있습니다</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> 또는 Quadlet</td><td align="left"><a href="contrib/podman/README.md"><code>contrib/podman</code></a>에 바로 사용할 수 있는 단위 파일 제공</td></tr>
-  <tr><td align="left" nowrap><b>헤드리스 서버 / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API만 활성화되고 대시보드는 비활성화됩니다. 강화된 Compose 번들은 <a href="contrib/vps/README.md"><code>contrib/vps</code></a>에 있습니다</td></tr>
-  <tr><td align="left" nowrap><b>데스크톱 앱 (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases에서 다운로드</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel 및 Apple Silicon), Linux <code>.AppImage</code> 및 <code>.deb</code> (x64 및 arm64)</td></tr>
-  <tr><td align="left" nowrap><b>CLI에서 시스템 트레이 실행</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows 및 그래픽 Linux. 트레이 메뉴에서 대시보드와 로그를 열고, 자동 시작을 전환하며, 서버를 중지할 수 있습니다</td></tr>
-  <tr><td align="left" nowrap><b>macOS 메뉴 막대 (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">커뮤니티 앱입니다. 서버를 감독하고 자동으로 업데이트합니다. Apple Silicon, macOS 13 이상. <a href="#omniroutetray">자세한 내용은 아래 참조</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">루트 권한이 필요하지 않습니다. Node 22.x 또는 24.x 이상과 네이티브 모듈용 빌드 도구가 필요합니다. 계속 실행되도록 배터리 최적화를 비활성화하세요</td></tr>
-  <tr><td align="left" nowrap><b>소스에서 실행</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">직접 수정하고 기여할 수 있습니다</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> 및 <code>linux/arm64</code>. 이전 이미지와 <code>next</code> 채널은 <code>diegosouzapw/omniroute</code> 에 유지됩니다.</td></tr>
+  <tr><td align="left" nowrap><b>포드맨</b></td><td align="left" nowrap><code>podman compose</code> 또는 쿼드렛</td><td align="left">기성품 단위 <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>헤드리스 서버 / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API 만, 대시보드는 꺼짐. 강화된 Compose 번들 <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>데스크톱 앱(Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">릴리스에서 다운로드</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel 및 Apple Silicon), Linux <code>.AppImage</code> 및 <code>.deb</code> (x64 및 arm64)</td></tr>
+  <tr><td align="left" nowrap><b>CLI 의 시스템 트레이</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows 및 그래픽 Linux. 트레이 메뉴는 대시보드와 로그를 열고, 자동 시작을 전환하고, 서버를 중지합니다.</td></tr>
+  <tr><td align="left" nowrap><b>macOS 메뉴 표시줄(OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">커뮤니티 앱. 서버를 감독하고 자동 업데이트합니다. 애플 실리콘, macOS 13 +. <a href="#omniroutetray">아래 세부정보</a></td></tr>
+  <tr><td align="left" nowrap><b>안드로이드(Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">루트가 없습니다. Node 22.x 또는 24.x + 가 필요하며 기본 모듈용 빌드 도구가 필요합니다. 배터리 최적화를 비활성화하여 계속 실행하세요.</td></tr>
+  <tr><td align="left" nowrap><b>소스에서</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">해킹해서 기여하세요</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js가 지원되는 런타임입니다.** 최선의 노력으로 제공되는 호환성 경로를 사용하면 `bun install -g omniroute`가 `bun:sqlite`에서 시작되지만, 동일한 지원이 보장되지는 않습니다.
+> **Node.js 는 지원되는 런타임입니다.** 최선의 호환성 경로를 사용하면 동일한 지원 보장 없이 `bun install -g omniroute` `bun:sqlite` 에서 시작할 수 있습니다.
 
 ### 실행 중인 서버에 연결
 
 <table>
-  <tr><th align="left">클라이언트</th><th align="left">방법</th><th align="left">참고</th></tr>
-  <tr><td align="left" nowrap><b>브라우저 / PWA</b></td><td align="left" nowrap>대시보드 열기 → "홈 화면에 추가" / "앱 설치"</td><td align="left">Android, iOS 및 데스크톱 Chrome/Edge. 전체 화면으로 실행되고 정적 자산을 캐시합니다. 라우팅을 위해 서버에 계속 연결할 수 있어야 합니다</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> 확장 설치</td><td align="left">기본 Copilot Chat 선택기에 OmniRoute 모델이 표시됩니다. <a href="#omnicopilot">자세한 내용은 아래 참조</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> 또는 <code>@omniroute/opencode-provider</code></td><td align="left">게이트웨이에 사용할 OpenCode 공급자 구성을 작성합니다</td></tr>
+  <tr><th align="left">고객</th><th align="left">어떻게</th><th align="left">메모</th></tr>
+  <tr><td align="left" nowrap><b>브라우저 / PWA</b></td><td align="left" nowrap>대시보드 열기 → "홈 화면에 추가" / "앱 설치"</td><td align="left">Android, iOS 및 데스크톱 Chrome/Edge. 전체 화면을 실행하고 정적 자산을 캐시합니다. 라우팅을 위해 서버에 계속 접근할 수 있어야 합니다.</td></tr>
+  <tr><td align="left" nowrap><b>VS 코드 Copilot 채팅</b></td><td align="left" nowrap>설치하다 <b>OmniCopilot</b> 확대</td><td align="left">기본 Copilot 채팅 선택기의 OmniRoute 모델. <a href="#omnicopilot">아래 세부정보</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> 또는 <code>@omniroute/opencode-provider</code></td><td align="left">게이트웨이에 대한 OpenCode 공급자 구성을 작성합니다.</td></tr>
 </table>
 
-### 배포 현황
+### 배포 스냅샷
 
-2026-12-04에 수집되었습니다.
+2026년 12월 6일에 수집되었습니다.
 
-| 측정 항목                        |       수치 | 범위                                                                                              |
-| -------------------------------- | ---------: | ------------------------------------------------------------------------------------------------- |
-| 최근 30일간 npm 다운로드         |   312,000+ | `omniroute`, 수집일 이전 30일                                                                     |
-| 두 이미지의 Docker 풀            | 2,284,000+ | `diegosouzapw/omniroute` 및 `cheaperinference/omniroute`, 2026년 2월 이후                         |
-| 모든 GitHub 릴리스 자산 다운로드 |   668,000+ | 설치 프로그램 및 업데이트 매니페스트, 소스 아카이브, SBOM 및 선택적 팩                            |
-| 최초 게시 이후 npm 다운로드      | 1,450,000+ | `omniroute`, 2026년 2월 14일 – 11월 15일                                                          |
-| Docker 풀, 기존 이미지           |  2,167,893 | `diegosouzapw/omniroute`, 2026년 2월 – 11월 29일                                                  |
-| Docker 풀, 조직 이미지           |      7,906 | `cheaperinference/omniroute`, 공식 이미지, 2026년 11월 16일 – 29일                                |
-| 데스크톱 설치 프로그램 다운로드  |   201,000+ | `.exe`, `.dmg`, `.AppImage` 또는 `.deb`로 끝나는 릴리스 자산, 283개 릴리스, 2026년 11월 16일 기준 |
-| OmniCopilot, VS Code Marketplace |    54,400+ | Marketplace `install` 통계, 2026년 12월 2일 기준                                                  |
-| OmniCopilot, Open VSX            |    23,800+ | Open VSX `downloadCount`, 2026년 12월 2일 기준                                                    |
-| OmniRouteTray DMG 다운로드       |     1,600+ | 모든 `zoispag/omniroute-tray` 릴리스, 2026년 11월 16일 기준                                       |
+| 측정하다                          |       세다 | 범위                                                                                             |
+| --------------------------------- | ---------: | ------------------------------------------------------------------------------------------------ |
+| npm 다운로드, 지난 30일           |   300,000+ | `omniroute`, 수집일 30일 전                                                                      |
+| Docker 풀, 두 이미지 모두         | 2,320,000+ | `diegosouzapw/omniroute` 및 `cheaperinference/omniroute`, 2026년 2월부터                         |
+| 모든 GitHub 릴리스 자산 다운로드  |   677,000+ | 설치 프로그램과 업데이트 매니페스트, 소스 아카이브, SBOMs 및 선택적 팩                           |
+| 첫 게시 이후 npm 다운로드 수      | 1,450,000+ | `omniroute`, 2026년 2월 14일~11월 15일                                                           |
+| Docker 풀, 역사적 이미지          |  2,167,893 | `diegosouzapw/omniroute`, 2026년 2월 – 11월 29일                                                 |
+| Docker 풀, 조직 이미지            |      7,906 | `cheaperinference/omniroute`, 공식 이미지, 2026년 11월 16~29일                                   |
+| 데스크탑 설치 프로그램 다운로드   |   201,000+ | `.exe`, `.dmg`, `.AppImage` 또는 `.deb` 로 끝나는 자산 출시, 283개 릴리스(2026년 11월 16일 기준) |
+| OmniCopilot, VS 코드 마켓플레이스 |    54,400+ | 마켓플레이스 `install` 통계(2026년 12월 2일 기준)                                                |
+| OmniCopilot, VSX 열기             |    23,800+ | 2026년 12월 2일부터 VSX `downloadCount` 열기                                                     |
+| OmniRouteTray DMG 다운로드        |     1,600+ | 모든 `zoispag/omniroute-tray` 릴리스(2026년 11월 16일 기준)                                      |
 
-<sub>수집기는 첫 세 행을 매일 업데이트하며, 나머지 각 행은 Scope 셀에 날짜가 표시된 수동 조사 결과입니다. 다운로드, 설치 및 풀은 고유 사용자가 아니며 각 행의 범위가 서로 다르므로 행별 수치를 합산하지 않습니다. 출처: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. 위 배지는 실시간으로 업데이트됩니다.</sub>
+<sub>수집기는 처음 세 행을 매일 업데이트하고 나머지 각 행은 범위 셀에 날짜가 기록된 수동 조사입니다. 다운로드, 설치 및 가져오기는 고유한 사용자가 아니며 각 행은 자체 범위를 유지하므로 행이 함께 추가되지 않습니다. 출처: npm 다운로드 API, Docker 허브 API, GitHub 릴리스 API, Visual Studio Marketplace 갤러리 API, Open VSX API. 위의 배지는 실시간으로 업데이트됩니다.</sub>
 
-<sub>가이드: [Docker](docs/guides/DOCKER_GUIDE.md) · [헤드리스 모드](docs/guides/HEADLESS.md) · [데스크톱](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [메뉴 표시줄 트레이](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>가이드: [Docker](docs/guides/DOCKER_GUIDE.md) · [헤드리스 모드](docs/guides/HEADLESS.md) · [데스크탑](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [메뉴바 트레이](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: VS Code의 기본 Copilot Chat 안에서 OmniRoute 사용
+### OmniCopilot: VS 코드의 기본 Copilot 채팅 내부의 OmniRoute
 
-> 새로운 사이드바나 새로운 채팅 UI가 필요하지 않습니다. OmniRoute가 제공하는 모든 채팅 모델이 **이미 사용 중인 Copilot Chat 모델 선택기**에 표시되며, Copilot의 에이전트 모드, 도구 호출, MCP 서버 및 사용자 지정 지침은 선택한 모델에서 계속 작동합니다.
+> 새로운 사이드바도 없고 새로운 UI 도 없습니다. OmniRoute 가 제공하는 모든 채팅 모델은** 이미 사용하고 있는 Copilot Chat 모델 선택기** , Copilot 의 에이전트 모드, 도구 호출, MCP 서버 및 사용자 정의 지침은 선택한 모델에서 계속 작동합니다.
 
-**OmniCopilot**을 설치하고 OmniRoute 서버를 시작한 다음(확장 프로그램의 기본값은 `http://localhost:20128`), Copilot Chat → 모델 선택기 → **모델 관리…** → **OmniRoute**를 열고 원하는 모델을 선택하세요. 편집기에서는 **확장** 보기를 열고 **"OmniRoute"**를 검색한 다음 **설치**를 클릭할 수도 있습니다.
+설치하다**OmniCopilot** , OmniRoute 서버를 시작한 다음(확장자는 기본적으로 `http://localhost:20128`) Copilot Chat → 모델 선택기 → 엽니다.** 모델 관리…** →**OmniRoute** 그리고 원하는 모델을 선택하세요. 편집기에서 다음을 열 수도 있습니다.** 확장** 보기, 검색** "OmniRoute"** 그리고 클릭** 설치하다** .
 
 <table>
-  <tr><th align="left">스토어</th><th align="left">설치</th><th align="left">편집기</th><th align="right">스냅샷, 2026년 12월 2일</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code 안정 버전 및 Insiders</td><td align="right">54,400+ 설치</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ 다운로드</td></tr>
+  <tr><th align="left">가게</th><th align="left">설치하다</th><th align="left">편집자</th><th align="right">스냅샷, 2026년 12월 2일</th></tr>
+  <tr><td align="left" nowrap><b>VS 코드 마켓플레이스</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS 코드 안정 및 내부자</td><td align="right">54,400 + 설치</td></tr>
+  <tr><td align="left" nowrap><b>VSX 레지스트리 열기</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, 코드 서버, Gitpod, Antigravity, Kiro</td><td align="right">23,800 + 다운로드</td></tr>
 </table>
 
-<sub>두 스토어의 현재 릴리스: <b>1.5.3</b>(2026년 11월 29일 게시). Marketplace 설치 수와 Open VSX 다운로드 수는 서로 다른 지표이므로 합산하지 않습니다. 모델이 표시되려면 포크에서 VS Code의 채팅 제공자 API를 구현해야 합니다.</sub>
+<sub>두 매장 모두에서 현재 출시됨: <b>1.5.3</b> (2026년 11월 29일 게시). Marketplace 설치와 Open VSX 다운로드는 서로 다른 측정항목이므로 함께 합산되지 않습니다. 모델이 나타나려면 포크가 VS 코드의 채팅 제공자 API 구현해야 합니다.</sub>
 
 <table>
-  <tr><th align="left">기능</th><th align="left">제공되는 기능</th></tr>
-  <tr><td align="left" nowrap><b>에이전트 모드 및 도구 호출</b></td><td align="left">VS Code의 네이티브 언어 모델 공급자 API에서 실행되므로 Copilot의 에이전트 모드, 도구, MCP 서버 및 지침이 변경 없이 작동합니다. 64자를 초과하는 MCP 도구 이름은 전송 시 단축되었다가 복원됩니다</td></tr>
-  <tr><td align="left" nowrap><b>비전</b></td><td align="left">OmniRoute 카탈로그에서 비전 기능을 지원하는 것으로 표시된 모델은 채팅에서 이미지 첨부 파일을 허용합니다</td></tr>
-  <tr><td align="left" nowrap><b>스트리밍 추론</b></td><td align="left">사고 모델은 답변이 스트리밍되는 동안 답변 위에 추론 과정을 표시합니다. VS Code 1.120+에서는 <b>사고 강도</b> 메뉴가 <code>reasoning_effort</code>를 전송합니다</td></tr>
-  <tr><td align="left" nowrap><b>모델 선택기에 표시되는 가격 및 조합</b></td><td align="left">각 모델에 가격과 컨텍스트 창이 표시됩니다. OmniRoute 조합은 전략과 단계가 포함된 모델로 표시됩니다</td></tr>
-  <tr><td align="left" nowrap><b>연결 및 사용량</b></td><td align="left">상태 표시줄 점, 일일 한도 백분율 및 키의 지출과 공급자 할당량을 보여 주는 활동 표시줄 패널을 제공합니다(v3.8.50 이상으로 실행되는 OmniRoute 서버 필요)</td></tr>
-  <tr><td align="left" nowrap><b>안전하게 보관되는 키</b></td><td align="left">VS Code SecretStorage(OS 키체인)에 API 키를 저장하며, 저장한 서버에 연결합니다. 워크스페이스별 키를 선택적으로 설정할 수 있습니다</td></tr>
-  <tr><td align="left" nowrap><b>코딩 CLI</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code>가 Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode 등의 OmniRoute 프로필을 작성합니다</td></tr>
-  <tr><td align="left" nowrap><b>탭의 대시보드</b></td><td align="left"><code>DASHBOARD_ALLOW_EMBED=vscode</code>로 서버를 빌드한 경우 OmniRoute 대시보드를 편집기 탭에서 엽니다. 그렇지 않으면 브라우저로 전환됩니다</td></tr>
-  <tr><td align="left" nowrap><b>42개 언어</b></td><td align="left">확장 프로그램 UI가 VS Code 표시 언어를 따릅니다</td></tr>
+  <tr><th align="left">능력</th><th align="left">당신이 얻는 것</th></tr>
+  <tr><td align="left" nowrap><b>에이전트 모드 및 도구 호출</b></td><td align="left">VS Code의 기본 언어 모델 제공자 API 에서 실행되므로 Copilot 의 에이전트 모드, 도구, MCP 서버 및 지침은 변경되지 않고 작동합니다. 64자를 초과하는 MCP 도구 이름은 연결 중에 단축되어 복원됩니다.</td></tr>
+  <tr><td align="left" nowrap><b>비전</b></td><td align="left">OmniRoute 카탈로그에서 비전 지원으로 표시된 모델은 채팅에서 이미지 첨부 파일을 허용합니다.</td></tr>
+  <tr><td align="left" nowrap><b>스트리밍 추론</b></td><td align="left">사고 모델은 스트리밍되는 답변 위에 추론을 보여줍니다. VS 코드 1.120 + 에서 <b>생각하는 노력</b> 메뉴에서 <code>reasoning_effort</code> 보냅니다.</td></tr>
+  <tr><td align="left" nowrap><b>선택기의 가격 및 콤보</b></td><td align="left">각 모델에는 가격과 컨텍스트 창이 표시됩니다. OmniRoute 콤보는 전략과 단계와 함께 모델로 나타납니다.</td></tr>
+  <tr><td align="left" nowrap><b>연결 및 사용법</b></td><td align="left">상태 표시줄 점, 일일 한도 비율 및 키 지출 및 공급자 할당량이 포함된 활동 표시줄 패널(v3.8.50 이상에서는 OmniRoute 서버 필요)</td></tr>
+  <tr><td align="left" nowrap><b>키는 안전하게 보관됩니다</b></td><td align="left">VS 코드 SecretStorage (OS 키체인)의 API 키는 저장된 서버에 연결되어 있습니다. 작업공간별 선택적 키</td></tr>
+  <tr><td align="left" nowrap><b>CLIs 코딩</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode 등에 대한 OmniRoute 프로필을 작성합니다.</td></tr>
+  <tr><td align="left" nowrap><b>탭의 대시보드</b></td><td align="left">서버가 <code>DASHBOARD_ALLOW_EMBED=vscode</code> 로 구축되었을 때 편집기 탭에서 OmniRoute 대시보드를 엽니다. 그렇지 않으면 브라우저로 돌아갑니다.</td></tr>
+  <tr><td align="left" nowrap><b>42개 언어</b></td><td align="left">확장 UI VS 코드 표시 언어를 따릅니다.</td></tr>
 </table>
 
 > [!NOTE]
-> **요구 사항.** OmniCopilot에는 **VS Code 1.104+**가 필요합니다. **VS Code 1.122**부터는 GitHub 로그인이나 Copilot 플랜 없이도 공급자 모델을 사용할 수 있으며, 이전 버전에서는 로그인된 Copilot 플랜도 필요합니다. 인라인 완성 및 임베딩 기반 기능은 공급자 API에 포함되지 않으며 여전히 GitHub Copilot이 필요합니다. Copilot Business/Enterprise에서는 관리자가 타사 모델 공급자를 비활성화할 수 있습니다. 업스트림 사용량에는 각 공급자의 자체 가격 및 할당량이 적용됩니다.
+> **요구 사항.** OmniCopilot 필요**VS 코드 1.104 +** . 에서**VS 코드 1.122** , 공급자 모델은 GitHub 로그인이나 Copilot 계획 없이 작동합니다. 이전 버전에는 로그인된 Copilot 계획도 필요합니다. 인라인 완성 및 임베딩 기반 기능은 제공자 API 외부에 있으며 여전히 GitHub Copilot 필요합니다. Copilot Business/Enterprise 에서 관리자는 타사 모델 공급자를 비활성화할 수 있습니다. 업스트림 사용량은 각 공급자의 자체 가격 및 할당량을 따릅니다.
 
-<sub>소스, 이슈 및 릴리스: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). 설정, 선택기 개수, 대시보드 탭 및 문제 해결: [VS Code Copilot Chat 가이드](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>소스, 이슈 및 릴리스: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). 설정, 선택기 개수, 대시보드 탭 및 문제 해결: [VS 코드 Copilot 채팅 가이드](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: macOS 메뉴 막대의 OmniRoute
+### OmniRouteTray: macOS 메뉴 표시줄의 OmniRoute
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**는 메뉴 막대에서 `omniroute serve`를 계속 실행합니다. 서버를 시작하고, 재부팅 후에도 실행 상태를 유지하며, 터미널을 열어 두지 않고 제자리에서 업데이트합니다. [Tauri v2](https://v2.tauri.app/)로 빌드되었으며, 자체 서명된 Node 24 런타임과 앱 전용 OmniRoute 설치본을 포함하고, 기존 `~/.omniroute/` 구성 및 데이터베이스를 공유합니다.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** 메뉴 표시줄에서 `omniroute serve` 계속 실행합니다. 서버를 시작하고, 재부팅 후에도 활성 상태를 유지하며, 터미널을 열어두지 않고 제자리에서 업데이트합니다. [Tauri v2](https://v2.tauri.app/) 로 구축된 이 제품은 자체 서명된 Node 24 런타임과 앱 소유 OmniRoute 설치를 제공하고 기존 `~/.omniroute/` 구성 및 데이터베이스를 공유합니다.
 
 <table>
-  <tr><th align="left">기능</th><th align="left">작동 방식</th></tr>
-  <tr><td align="left" nowrap><b>서버 감독</b></td><td align="left"><code>omniroute serve</code>를 실행하거나 이미 실행 중인 인스턴스를 인계받습니다. 한 번 클릭하여 재시작할 수 있습니다</td></tr>
-  <tr><td align="left" nowrap><b>게이트웨이 상태</b></td><td align="left">활성 공급자, p95 지연 시간, 프롬프트 캐시 적중률 및 열린 회로 차단기를 하나의 상태 줄에 표시합니다</td></tr>
-  <tr><td align="left" nowrap><b>할당량</b></td><td align="left">공급자 할당량 막대와 Claude 세션/주간 한도를 재설정 카운트다운과 함께 표시하며, 남은 비율 또는 사용 비율로 나타냅니다. 필요하지 않은 계정은 숨길 수 있습니다</td></tr>
-  <tr><td align="left" nowrap><b>비용 및 추세</b></td><td align="left">오늘, 어제, 1D, 7D 또는 30D의 지출을 달러 또는 토큰으로 표시하며, 30일 사용량 스파크라인도 제공합니다</td></tr>
-  <tr><td align="left" nowrap><b>자동 업데이트</b></td><td align="left">새 OmniRoute 릴리스를 제자리에서 설치합니다. 단계적 설치, 원자적 교체 및 실패 시 롤백을 지원합니다. 더 최신 버전의 트레이 릴리스도 알려 줍니다</td></tr>
-  <tr><td align="left" nowrap><b>진단, 로그, 대시보드</b></td><td align="left">한 번 클릭하여 진단, 서버 로그 및 포트 링크의 대시보드를 이용할 수 있습니다</td></tr>
-  <tr><td align="left" nowrap><b>트레이 전용, 로그인 시 시작</b></td><td align="left">Dock 아이콘이 없으며 전체 화면 앱을 포함해 활성 공간을 따릅니다. 로그인 시 선택적으로 실행할 수 있습니다</td></tr>
+  <tr><th align="left">특징</th><th align="left">기능</th></tr>
+  <tr><td align="left" nowrap><b>서버 감독</b></td><td align="left"><code>omniroute serve</code> 생성하거나 이미 실행 중인 인스턴스를 채택합니다. 원클릭 재시작</td></tr>
+  <tr><td align="left" nowrap><b>게이트웨이 상태</b></td><td align="left">하나의 상태 줄에 활성 공급자, p95 대기 시간, 프롬프트 캐시 속도 및 개방형 회로 차단기가 있습니다.</td></tr>
+  <tr><td align="left" nowrap><b>할당량</b></td><td align="left">재설정 카운트다운이 포함된 제공자 할당량 막대 및 Claude session/weekly 제한은 남은 % 또는 사용된 %로 표시됩니다. 필요하지 않은 계정 숨기기</td></tr>
+  <tr><td align="left" nowrap><b>비용 및 추세</b></td><td align="left">오늘, 어제, 1D, 7D 또는 30D에 대해 달러 또는 토큰으로 지출하고 30일 사용량 스파크라인도 제공됩니다.</td></tr>
+  <tr><td align="left" nowrap><b>자동 업데이트</b></td><td align="left">단계적 설치, 원자 스왑, 실패 시 롤백 등 새로운 OmniRoute 릴리스를 제자리에 설치합니다. 최신 트레이 릴리스에도 플래그를 지정합니다.</td></tr>
+  <tr><td align="left" nowrap><b>의사, 로그, 대시보드</b></td><td align="left">포트 링크에서 원클릭 진단, 서버 로그, 대시보드 확인</td></tr>
+  <tr><td align="left" nowrap><b>트레이 전용, 로그인 시 시작</b></td><td align="left">도크 아이콘이 없습니다. 활성 공간을 따라가며 전체 화면 앱이 포함됩니다. 로그인 시 선택적 실행</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura 이상. 최신 릴리스 <b>v0.1.22</b>; 2026년 11월 16일 기준 릴리스 전체에서 <b>DMG 1,600건 이상 다운로드</b>. 다운로드를 선호하시나요? <a href="https://github.com/zoispag/omniroute-tray/releases">릴리스</a>에서 <code>.dmg</code>를 받으세요. 빌드는 임시 서명되어 있으므로 <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code>를 한 번 실행해야 합니다(Homebrew에서는 자동으로 처리합니다).<br/><a href="https://github.com/zoispag">@zoispag</a>가 만든 커뮤니티 프로젝트(MIT)이며 공식 OmniRoute 릴리스가 아닙니다.</sub>
+<sub>Apple Silicon, macOS 13 Ventura 이상. 최신 릴리스 <b>v0.1.22</b>; <b>1,600 + DMG 다운로드</b> 2026년 11월 16일 기준 릴리스 전체. 다운로드를 원하시나요? <code>.dmg</code> 다음에서 가져오세요. <a href="https://github.com/zoispag/omniroute-tray/releases">릴리스</a>; 빌드는 임시 서명되므로 <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> 한 번 실행하세요(Homebrew가 이 작업을 수행합니다).<br/>커뮤니티 프로젝트 <a href="https://github.com/zoispag">@zoispag</a> (MIT), 공식 OmniRoute 릴리스가 아닙니다.</sub>
 
 <br/>
 
@@ -1295,29 +1304,29 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
 
 # OmniRoute 사용 예시
 
-## 동영상 가이드
+## 비디오 가이드
 
-커뮤니티 제작자들이 OmniRoute에 관한 수천 개의 동영상을 게시했습니다. 필요한 내용에 맞는 목록을 사용하세요.
+커뮤니티 제작자는 OmniRoute 에 관한 수천 개의 비디오를 게시했습니다. 필요한 것과 일치하는 목록을 사용하십시오.
 
-### 설정 과정을 보고 싶은 경우
+### 누군가가 설정하는 모습을 보고 싶다면
 
-최근 둘러보기 가이드입니다. 각 링크는 2026-11-16에 YouTube의 oEmbed 엔드포인트를 통해 확인되었습니다.
+최근 연습. 각 링크는 2026년 11월 16일에 YouTube 의 oEmbed 엔드포인트에 대해 확인되었습니다.
 
 <table>
   <tr>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>아비 · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>모스타파-조오오 · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| 제작자                                                            | 다루는 내용                                         | 게시일     | 스냅샷 시점 조회수 |
-| ----------------------------------------------------------------- | --------------------------------------------------- | ---------- | -----------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code용 무료 LLM API로 OmniRoute 설치 및 구성 | 2026-11-04 |             55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT 및 Gemini를 OmniRoute에 연결            | 2026-10-23 |              1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | OmniRoute를 통해 Hermes Agent 실행(아랍어)          | 2026-11-05 |             12,711 |
+| 창조자                                                            | 다루는 내용                                                 | 게시됨     | 스냅샷의 조회수 |
+| ----------------------------------------------------------------- | ----------------------------------------------------------- | ---------- | --------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude 코드용 무료 LLM APIs 사용하여 OmniRoute 설치 및 구성 | 2026-11-04 |          55,951 |
+| [아비](https://www.youtube.com/watch?v=Ib-boTvKCIY)               | Claude, GPT 및 Gemini OmniRoute 에 연결                     | 2026-10-23 |           1,873 |
+| [모스타파-조오](https://www.youtube.com/watch?v=z5VAMUixQBc)      | OmniRoute 통해 Hermes 에이전트 실행(아랍어)                 | 2026-11-05 |          12,711 |
 
-### 조회수가 가장 높은 동영상을 보고 싶은 경우
+### 가장 많이 본 영상을 원하신다면
 
 <table>
   <tr>
@@ -1329,42 +1338,42 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · 마일리브사이</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> 제작자                                      | 플랫폼         | 게시일     | 확인된 조회수 |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | ------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |     3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |     1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |     1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |       785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |       692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |       685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |       620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |       610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |       547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |       426,596 |
+|   # | <img width="2000" height="0" alt=""> 크리에이터                                 | 플랫폼         | 게시됨     | 알려진 견해 |
+| --: | ------------------------------------------------------------------------------- | -------------- | ---------- | ----------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                      | 인스타그램     | 2026-07-18 |   3,042,474 |
+|   2 | [네이피어7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                        | 인스타그램     | 2026-08-05 |   1,454,535 |
+|   3 | [Amidia AI & 기술](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                 | YouTube        | 2026-08-21 |   1,073,166 |
+|   4 | [우마이어 알람 초드리](https://www.youtube.com/watch?v=l3WLKr56gQQ)             | YouTube        | 2026-07-26 |     785,126 |
+|   5 | [오픈스택](https://www.instagram.com/reel/DaSs65mMrHk/)                         | 인스타그램     | 2026-07-02 |     692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)    | TikTok         | 2026-08-06 |     685,788 |
+|   7 | [마일리브사이](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |     620,400 |
+|   8 | [니코텍](https://www.tiktok.com/@nikothetech/video/7671890769665477918)         | TikTok         | 2026-08-09 |     610,803 |
+|   9 | [바이바브 시신티](https://www.youtube.com/watch?v=QucgvbO5gsM)                  | YouTube        | 2026-07-22 |     547,609 |
+|  10 | [닉 자동화](https://www.youtube.com/shorts/fZIBK_4fKq8)                         | YouTube 반바지 | 2026-07-18 |     426,596 |
 
-제작자 제목과 캡션은 각 제작자가 작성한 것입니다. 일부는 OmniRoute가 보장하는 것보다 더 많은 것을 약속할 수 있으며, 실제로 제공되는 내용은 제공업체의 할당량과 약관에 따라 결정됩니다.
+크리에이터 제목과 캡션은 고유한 것입니다. 일부는 OmniRoute 보증 이상의 것을 약속합니다. 공급자 할당량 및 조건에 따라 실제로 얻을 수 있는 것이 결정됩니다.
 
-### 수치를 확인하려면
+### 숫자를 원하시면
 
-| <img width="2000" height="0" alt=""> 플랫폼 |    동영상 |  확인된 조회수 |
+| <img width="2000" height="0" alt=""> 플랫폼 |    비디오 |    알려진 견해 |
 | ------------------------------------------- | --------: | -------------: |
-| YouTube                                     |     2,221 |     15,629,909 |
-| Instagram                                   |       613 |     17,481,636 |
-| TikTok                                      |       687 |     11,554,438 |
-| **합계**                                    | **3,521** | **44,665,983** |
+| YouTube                                     |     2,241 |     15,777,751 |
+| 인스타그램                                  |       620 |     17,429,503 |
+| TikTok                                      |       695 |     11,867,295 |
+| **총**                                      | **3,556** | **45,074,549** |
 
-2026-12-04 기준 스냅샷: **고유 동영상 3,521개**(YouTube 2,221 · TikTok 687 · Instagram 613), **확인된 조회수 44,665,983회**, **채널 및 프로필 2,129개**입니다. 중복 항목은 표준 URL을 기준으로 통합하며, 가장 높은 조회수를 유지합니다. 아직 조회수가 집계되지 않은 동영상은 포함되지 않습니다. 수집 시간은 플랫폼마다 다릅니다.
+2026년 12월 6일의 스냅샷:** 3,556개의 고유 동영상** (YouTube 2,241 · TikTok 695 · 인스타그램 620),** 알려진 조회수 45,074,549회** ,** 2,155개 채널 및 프로필** . 중복 항목은 표준 URL 에 의해 병합되어 가장 높은 개수를 유지합니다. 아직 조회수가 없는 동영상은 집계에 포함되지 않습니다. 수집 시간은 플랫폼에 따라 다릅니다.
 
-### 동영상을 제작했다면
+### 영상을 만들었다면
 
-**OmniRoute에 관한 동영상을 제작하셨나요?** 링크와 함께 [이슈](https://github.com/cheaper-inference/OmniRoute/issues/new) 또는 [토론](https://github.com/cheaper-inference/OmniRoute/discussions)을 열어 주시면 여기에 추가하겠습니다.
+**OmniRoute 에 대한 비디오를 만들었나요?** 링크가 있는 [문제](https://github.com/cheaper-inference/OmniRoute/issues/new) 나 [토론을](https://github.com/cheaper-inference/OmniRoute/discussions) 열면 여기에 추가됩니다.
 
 <br/>
 
@@ -1374,22 +1383,22 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
 
 # 커뮤니티 및 도움말
 
-> 모든 것이 한곳에 있습니다 — 유지 관리자를 팔로우하거나, 커뮤니티에서 대화하거나, 이슈를 열어 보세요.
+> 모든 것이 한 곳에서 — 관리자를 팔로우하고, 커뮤니티와 채팅하거나, 문제를 열 수 있습니다.
 
-| 채널                                           | 위치 / 방법                                                                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn — 유지 관리자 팔로우**           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                           |
-| 🐙 **GitHub — 릴리스 및 팁을 받으려면 팔로우** | [@diegosouzapw](https://github.com/diegosouzapw)                                                                    |
-| 💬 **Discord**                                 | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                              |
-| ✈️ **Telegram**                                | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                              |
-| 🟢 **WhatsApp — 🌍 글로벌**                    | [그룹 참여](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                        |
-| 🟢 **WhatsApp — 🇧🇷 브라질**                    | [그룹 참여](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                        |
-| 🌍 **웹사이트**                                | [omniroute.online](https://omniroute.online)                                                                        |
-| 🌍 **🌍StHub OmniRoute 커뮤니티(무료)**        | [sthub 포털](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                 |
-| 📦 **소스 코드**                               | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                            |
-| 🐛 **버그 신고**                               | [이슈 열기](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` 출력 첨부                |
-| 🤝 **기여하기**                                | [CONTRIBUTING.md](CONTRIBUTING.md) · [브랜치 및 릴리스 모델](docs/ops/BRANCHING_MODEL.md) · `good first issue` 선택 |
-| 💚 **프로젝트 후원**                           | [후원 방법 ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                    |
+| 채널                                        | 어디서 / 어떻게                                                                                                   |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — 관리자를 따릅니다          | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                         |
+| 🐙**GitHub** 릴리스 및 팁을 보려면 — 팔로우 | [@diegosouzapw](https://github.com/diegosouzapw)                                                                  |
+| 💬 **Discord**                              | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                            |
+| ✈️ **Telegram**                             | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                            |
+| 🟢**WhatsApp — 🌍 글로벌**                  | [그룹에 가입하다](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                |
+| 🟢**WhatsApp — 🇧🇷 브라질**                  | [그룹 없음](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                      |
+| 🌍** 웹사이트**                             | [OmniRoute.온라인](https://omniroute.online)                                                                      |
+| 🌍**🌍StHub OmniRoute 커뮤니티(무료)**      | [포털 스텁](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                |
+| 📦** 소스 코드**                            | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                          |
+| 🐛** 버그 신고**                            | [이슈 열기](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` 출력 첨부              |
+| 🤝** 기여하다**                             | [CONTRIBUTING.md](CONTRIBUTING.md) · [분기 및 릴리스 모델](docs/ops/BRANCHING_MODEL.md) · `good first issue` 선택 |
+| 💚** 프로젝트를 지원하세요**                | [Ways to support ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)            |
 
 </div>
 
@@ -1425,372 +1434,372 @@ Husky 훅을 설치합니다. `npm run dev`로 앱을 시작하세요.
 
 <br/>
 
-## 문서
+## 선적 서류 비치
 
-번역 문서를 제외한 [`docs/`](docs/)의 모든 Markdown 파일과 저장소의 다른 위치에 있는 문서(기여 가이드, 변경 로그, 패키지 README, OpenAPI 파일)가 아래에 연결되어 있습니다. 검색 가능한 색인은 [`docs/README.md`](docs/README.md)입니다. 66개 언어로 번역된 문서는 [`docs/i18n/`](docs/i18n/README.md)에 있습니다.
+번역 외부의 [`docs/`](docs/) 의 모든 Markdown 파일과 저장소의 다른 곳에 있는 문서(기여 가이드, 변경 로그, 패키지 READMEs, OpenAPI 파일)가 아래에 링크되어 있습니다. 검색 가능한 인덱스는 [`docs/README.md`](docs/README.md) 입니다. 66개 언어로 번역된 내용은 [`docs/i18n/`](docs/i18n/README.md) 에 있습니다.
 
-| 다음에 해당한다면…                                | <img width="2000" height="0" alt=""> 먼저 읽을 문서            | 그런 다음 찾아볼 문서          |
-| ------------------------------------------------- | -------------------------------------------------------------- | ------------------------------ |
-| OmniRoute를 처음 사용함                           | [문서 색인](docs/README.md)                                    | [문서 13개](#docs-start)       |
-| 서버를 배포하거나 운영함                          | [Docker 가이드](docs/guides/DOCKER_GUIDE.md)                   | [문서 24개](#docs-deploy)      |
-| 요청 라우팅 방식을 제어하고 싶음                  | [Auto-Combo 엔진](docs/routing/AUTO-COMBO.md)                  | [문서 20개](#docs-routing)     |
-| 지출 및 할당량을 추적하고 싶음                    | [비용 및 지출 추적](docs/guides/COST_TRACKING.md)              | [문서 10개](#docs-usage)       |
-| 특정 프로바이더에 연결하려고 함                   | [프로바이더 레퍼런스](docs/reference/PROVIDER_REFERENCE.md)    | [문서 33개](#docs-providers)   |
-| 토큰을 절약하거나 컨텍스트를 추가하고 싶음        | [압축 가이드](docs/compression/COMPRESSION_GUIDE.md)           | [문서 11개](#docs-compression) |
-| 코딩 도구 또는 omniroute CLI를 사용함             | [CLI 통합](docs/guides/CLI-INTEGRATIONS.md)                    | [문서 17개](#docs-cli)         |
-| API를 기반으로 개발함                             | [API 레퍼런스](docs/reference/API_REFERENCE.md)                | [문서 17개](#docs-api)         |
-| OmniRoute를 확장하거나 트래픽을 모니터링하고 싶음 | [플러그인 마켓플레이스](docs/frameworks/PLUGIN_MARKETPLACE.md) | [문서 16개](#docs-extend)      |
-| 프록시를 통해 업스트림 트래픽을 라우팅함          | [프록시 가이드](docs/ops/PROXY_GUIDE.md)                       | [문서 6개](#docs-network)      |
-| 보안을 검토함                                     | [보안 정책](SECURITY.md)                                       | [문서 17개](#docs-security)    |
-| 코드를 이해하고 싶음                              | [아키텍처](docs/architecture/ARCHITECTURE.md)                  | [문서 10개](#docs-internals)   |
-| 기여하고 싶음                                     | [기여 가이드](CONTRIBUTING.md)                                 | [문서 25개](#docs-project)     |
-| 에셋 관련 참고 사항을 찾고 있음                   | [플래그 아이콘](docs/assets/flags/README.md)                   | [문서 1개](#docs-records)      |
+| 만약 당신이…                                    | <img width="2000" height="0" alt=""> 먼저 읽기                 | 그런 다음 탐색                 |
+| ----------------------------------------------- | -------------------------------------------------------------- | ------------------------------ |
+| OmniRoute 를 처음 사용해요                      | [문서 색인](docs/README.md)                                    | [13개 문서](#docs-start)       |
+| 서버를 배포 또는 운영 중입니다.                 | [Docker 가이드](docs/guides/DOCKER_GUIDE.md)                   | [문서 24개](#docs-deploy)      |
+| 요청이 라우팅되는 방식을 제어하고 싶습니다.     | [자동 콤보 엔진](docs/routing/AUTO-COMBO.md)                   | [문서 20개](#docs-routing)     |
+| 지출 및 할당량을 추적하고 싶습니다.             | [비용 및 지출 추적](docs/guides/COST_TRACKING.md)              | [문서 10개](#docs-usage)       |
+| 특정 공급자를 연결하고 있습니다                 | [공급자 참조](docs/reference/PROVIDER_REFERENCE.md)            | [문서 33개](#docs-providers)   |
+| 토큰을 저장하거나 컨텍스트를 추가하고 싶습니다. | [압축 가이드](docs/compression/COMPRESSION_GUIDE.md)           | [문서 11개](#docs-compression) |
+| 코딩 도구 또는 omniroute CLI 사용하십시오.      | [CLI 통합](docs/guides/CLI-INTEGRATIONS.md)                    | [문서 17개](#docs-cli)         |
+| API 에 맞서 싸우고 있어                         | [API 참조](docs/reference/API_REFERENCE.md)                    | [문서 17개](#docs-api)         |
+| OmniRoute 확장하거나 트래픽을 보고 싶습니다.    | [플러그인 마켓플레이스](docs/frameworks/PLUGIN_MARKETPLACE.md) | [문서 16개](#docs-extend)      |
+| 프록시를 통해 업스트림 트래픽 라우팅            | [프록시 가이드](docs/ops/PROXY_GUIDE.md)                       | [6개 서류](#docs-network)      |
+| 보안을 검토하고 있습니다                        | [보안정책](SECURITY.md)                                        | [문서 17개](#docs-security)    |
+| 코드를 이해하고 싶다                            | [건축학](docs/architecture/ARCHITECTURE.md)                    | [문서 10개](#docs-internals)   |
+| 기여하고 싶다                                   | [기여](CONTRIBUTING.md)                                        | [문서 25개](#docs-project)     |
+| 자산 노트를 찾고 있습니다                       | [플래그 아이콘](docs/assets/flags/README.md)                   | [문서 1개](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### OmniRoute를 처음 사용하는 경우
+### OmniRoute 처음 사용하는 경우
 
-설치하고, 첫 번째 프로바이더에 연결한 다음 대시보드를 알아봅니다. 주제: **시작하기**.
+첫 번째 공급자를 설치하고 연결하고 대시보드를 알아보세요. 주제:** 시작하기** .
 
-| 문서                                                           | <img width="2000" height="0" alt=""> 답변하는 내용                        | 파일                                       |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
-| [문서 색인](docs/README.md)                                    | 전체 문서 모음을 목적별로 그룹화한 탐색 가능한 색인                       | `docs/README.md`                           |
-| [빠른 시작 가이드](docs/getting-started/QUICK-START.md)        | 설치하고, 적합한 프로바이더에 연결한 다음 IDE를 OmniRoute에 연결하는 방법 | `docs/getting-started/QUICK-START.md`      |
-| [프로바이더 가이드](docs/getting-started/PROVIDERS-GUIDE.md)   | 프로바이더란 무엇이며 AI 모델을 OmniRoute에 연결하는 방법                 | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [무료 티어 가이드](docs/getting-started/FREE-TIERS-GUIDE.md)   | 프로바이더의 무료 액세스가 작동하는 방식과 이를 책임감 있게 결합하는 방법 | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo 가이드](docs/getting-started/AUTO-COMBO-GUIDE.md)  | 요청마다 OmniRoute가 모델을 선택하도록 하는 방법에 대한 초보자용 소개     | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [웹 쿠키 프로바이더](docs/getting-started/WEB-COOKIE-GUIDE.md) | API 키 대신 기존 브라우저 세션을 통해 AI 서비스를 사용하는 방법           | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [셀프 호스팅 가이드](docs/getting-started/SELF_HOST_GUIDE.md)  | Docker Compose를 사용한 5분 셀프 호스팅 배포                              | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [사용자 가이드](docs/guides/USER_GUIDE.md)                     | 프로바이더, 콤보, CLI 통합 및 배포                                        | `docs/guides/USER_GUIDE.md`                |
-| [설정 가이드](docs/guides/SETUP_GUIDE.md)                      | 모든 설치 방법, CLI 도구 구성, MCP/A2A 설정 및 시간 제한 조정             | `docs/guides/SETUP_GUIDE.md`               |
-| [기능 갤러리](docs/guides/FEATURES.md)                         | 모든 대시보드 섹션을 시각적으로 둘러보기                                  | `docs/guides/FEATURES.md`                  |
-| [티어](docs/guides/TIERS.md)                                   | 라우팅을 위해 프로바이더를 세 가지 경제적 티어로 그룹화하는 방법          | `docs/guides/TIERS.md`                     |
-| [문제 해결](docs/guides/TROUBLESHOOTING.md)                    | 설치 경고를 포함한 일반적인 문제와 해결 방법                              | `docs/guides/TROUBLESHOOTING.md`           |
-| [제거 가이드](docs/guides/UNINSTALL.md)                        | 모든 설치 방법에 대한 완전한 제거                                         | `docs/guides/UNINSTALL.md`                 |
+| 문서                                                          | <img width="2000" height="0" alt=""> 대답은 무엇입니까?           | 파일                                       |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------ |
+| [문서 색인](docs/README.md)                                   | 의도별로 그룹화된 전체 문서 세트의 탐색 가능한 색인               | `docs/README.md`                           |
+| [빠른 시작 가이드](docs/getting-started/QUICK-START.md)       | 적격 공급자를 설치하고 연결하고 IDE 를 OmniRoute 로 지정하십시오. | `docs/getting-started/QUICK-START.md`      |
+| [공급자 가이드](docs/getting-started/PROVIDERS-GUIDE.md)      | 공급자란 무엇이며 AI 모델을 OmniRoute 에 연결하는 방법            | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [무료 등급 가이드](docs/getting-started/FREE-TIERS-GUIDE.md)  | 공급자 무료 액세스의 작동 방식 및 이를 책임감 있게 결합하는 방법  | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [자동 콤보 가이드](docs/getting-started/AUTO-COMBO-GUIDE.md)  | OmniRoute 요청에 따라 모델을 선택하도록 하는 초보자 소개          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [웹 쿠키 제공업체](docs/getting-started/WEB-COOKIE-GUIDE.md)  | API 키 대신 기존 브라우저 세션을 통해 AI 서비스 사용              | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [셀프 호스트 가이드](docs/getting-started/SELF_HOST_GUIDE.md) | Docker Compose를 사용한 5분 자체 호스팅 배포                      | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [사용자 가이드](docs/guides/USER_GUIDE.md)                    | 공급자, 콤보, CLI 통합 및 배포                                    | `docs/guides/USER_GUIDE.md`                |
+| [설정 가이드](docs/guides/SETUP_GUIDE.md)                     | 모든 설치 방법, CLI 도구 구성, MCP/A2A 설정 및 시간 초과 조정     | `docs/guides/SETUP_GUIDE.md`               |
+| [기능 갤러리](docs/guides/FEATURES.md)                        | 모든 대시보드 섹션의 시각적 둘러보기                              | `docs/guides/FEATURES.md`                  |
+| [계층](docs/guides/TIERS.md)                                  | 라우팅을 위해 공급자를 세 가지 경제적 계층으로 그룹화하는 방법    | `docs/guides/TIERS.md`                     |
+| [문제 해결](docs/guides/TROUBLESHOOTING.md)                   | 설치 경고를 포함한 일반적인 문제 및 해결 방법                     | `docs/guides/TROUBLESHOOTING.md`           |
+| [제거 가이드](docs/guides/UNINSTALL.md)                       | 모든 설치 방법에 대해 깔끔한 제거                                 | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
 ### 서버를 배포하거나 운영하는 경우
 
-노트북, VPS, 컨테이너 플랫폼 또는 휴대폰에서 OmniRoute를 실행하고 구성합니다. 주제: **설치, 배포 및 구성**.
+노트북, VPS, 컨테이너 플랫폼 또는 휴대폰에서 OmniRoute 실행하고 구성합니다. 주제:** 설치, 배포 및 구성** .
 
-| <img width="2000" height="0" alt=""> 문서                  | 답변하는 내용                                                     | 파일                                      |
-| ---------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
-| [Docker 가이드](docs/guides/DOCKER_GUIDE.md)               | Docker 실행, Compose 프로필, Caddy HTTPS, 터널 및 이미지 태그     | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman 가이드](contrib/podman/README.md)                  | Podman compose 및 Quadlet systemd 통합, SELinux 참고 사항         | `contrib/podman/README.md`                |
-| [헤드리스 Linux VPS 번들](contrib/vps/README.md)           | 데스크톱 없이 Linux VPS에서 게시된 서버 이미지 실행               | `contrib/vps/README.md`                   |
-| [Windows 도우미](contrib/windows/README.md)                | Windows 소스 체크아웃에서 OmniRoute를 실행하는 더블 클릭 스크립트 | `contrib/windows/README.md`               |
-| [VM 배포](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | VM + nginx + Cloudflare를 사용한 엔드투엔드 배포                  | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io 배포](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | 영구 스토리지를 사용하여 Fly.io에 배포                            | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes 배포](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | k3s 및 k8s용 Kustomize 오버레이와 Helm 차트                       | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [헤드리스 모드](docs/guides/HEADLESS.md)                   | 대시보드 없이 `/v1/*` 프록시만 실행                               | `docs/guides/HEADLESS.md`                 |
-| [Electron 데스크톱 가이드](docs/guides/ELECTRON_GUIDE.md)  | Windows, macOS 및 Linux용 데스크톱 앱                             | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron 앱 소스](electron/README.md)                     | 데스크톱 래퍼의 빌드 및 패키징 방법                               | `electron/README.md`                      |
-| [Termux 가이드](docs/guides/TERMUX_GUIDE.md)               | Android에서 OmniRoute를 헤드리스 서버로 실행                      | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA 가이드](docs/guides/PWA_GUIDE.md)                     | 대시보드를 프로그레시브 웹 앱으로 설치                            | `docs/guides/PWA_GUIDE.md`                |
-| [로컬 Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md) | 호스트에서 Ollama를 실행하면서 Docker에서 OmniRoute 실행          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)  | Docker Model Runner를 로컬 제공자로 사용                          | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [브라우저 로그인 컨테이너](docker/vnc-browser/README.md)   | 대화형 웹 로그인이 필요한 제공자를 위한 격리된 브라우저           | `docker/vnc-browser/README.md`            |
-| [원격 모드](docs/guides/REMOTE-MODE.md)                    | 범위가 지정된 토큰으로 노트북 CLI에서 원격 OmniRoute 제어         | `docs/guides/REMOTE-MODE.md`              |
-| [터널 가이드](docs/ops/TUNNELS_GUIDE.md)                   | 터널을 통해 로컬 서버를 공개적으로 노출                           | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis 프로덕션 구성](docs/ops/REDIS_PRODUCTION_CONFIG.md) | 캐시, 어피니티 및 다중 인스턴스 설정을 위한 선택적 Redis          | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [데이터베이스 가이드](docs/ops/DATABASE_GUIDE.md)          | 스키마, 마이그레이션 및 데이터베이스 작업                         | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite 런타임](docs/ops/SQLITE_RUNTIME.md)                | 시작 시 SQLite 드라이버가 확인되는 방식                           | `docs/ops/SQLITE_RUNTIME.md`              |
-| [환경 변수](docs/reference/ENVIRONMENT.md)                 | 모든 `.env` 변수와 기본값                                         | `docs/reference/ENVIRONMENT.md`           |
-| [기능 플래그](docs/reference/FEATURE_FLAGS.md)             | 런타임 토글 및 변경 방법                                          | `docs/reference/FEATURE_FLAGS.md`         |
-| [관리 인증](docs/guides/MANAGEMENT-AUTH.md)                | 관리 라우트를 인증할 수 있는 네 가지 자격 증명 계열               | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n 가이드](docs/guides/I18N.md)                         | 67개 언어 지원, 번역 워크플로 및 RTL                              | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> 문서                  | 답변 내용                                                                   | 파일                                      |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker 가이드](docs/guides/DOCKER_GUIDE.md)               | Docker 실행, 프로필 작성, Caddy HTTPS, 터널 및 이미지 태그                  | `docs/guides/DOCKER_GUIDE.md`             |
+| [포드맨 가이드](contrib/podman/README.md)                  | Podman Compose 및 Quadlet 시스템 통합, SELinux 참고 사항                    | `contrib/podman/README.md`                |
+| [헤드리스 Linux VPS 번들](contrib/vps/README.md)           | 데스크탑 없이 Linux VPS 에서 게시된 서버 이미지 실행                        | `contrib/vps/README.md`                   |
+| [Windows 도우미](contrib/windows/README.md)                | Windows 소스 체크아웃에서 OmniRoute 실행하려면 스크립트를 두 번 클릭하세요. | `contrib/windows/README.md`               |
+| [VM 배포](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | VM + nginx + Cloudflare 배포, 종단 간                                       | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io 배포](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | 영구 스토리지를 사용하여 Fly.io에 배포                                      | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [쿠버네티스 배포](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | k3s 및 k8s용 Kustomize 오버레이와 Helm 차트                                 | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [헤드리스 모드](docs/guides/HEADLESS.md)                   | 대시보드 없이 `/v1/*` 프록시만 실행                                         | `docs/guides/HEADLESS.md`                 |
+| [Electron 데스크탑 가이드](docs/guides/ELECTRON_GUIDE.md)  | Windows, macOS 및 Linux 용 데스크탑 앱                                      | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron 앱 소스](electron/README.md)                     | 데스크탑 래퍼의 구축 및 패키징 방법                                         | `electron/README.md`                      |
+| [Termux 가이드](docs/guides/TERMUX_GUIDE.md)               | Android에서 OmniRoute 헤드리스 서버로 실행                                  | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA 가이드](docs/guides/PWA_GUIDE.md)                     | 대시보드를 Progressive Web App으로 설치                                     | `docs/guides/PWA_GUIDE.md`                |
+| [로컬 Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md) | 호스트에서 실행 중인 Ollama 가 있는 Docker 의 OmniRoute                     | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker 모델러너](docs/guides/DOCKER_MODEL_RUNNER.md)      | Docker Model Runner를 로컬 공급자로 사용                                    | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [브라우저 로그인 컨테이너](docker/vnc-browser/README.md)   | 대화형 웹 로그인이 필요한 공급자를 위한 격리된 브라우저                     | `docker/vnc-browser/README.md`            |
+| [원격 모드](docs/guides/REMOTE-MODE.md)                    | 범위가 지정된 토큰을 사용하여 노트북 CLI 에서 원격 OmniRoute 구동하세요.    | `docs/guides/REMOTE-MODE.md`              |
+| [터널 안내](docs/ops/TUNNELS_GUIDE.md)                     | 터널을 통해 로컬 서버를 공개적으로 노출                                     | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis 생산 구성](docs/ops/REDIS_PRODUCTION_CONFIG.md)     | 캐시, 선호도 및 다중 인스턴스 설정을 위한 선택적 Redis                      | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [데이터베이스 가이드](docs/ops/DATABASE_GUIDE.md)          | 스키마, 마이그레이션 및 데이터베이스 작업                                   | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite 런타임](docs/ops/SQLITE_RUNTIME.md)                | 시작 시 SQLite 드라이버가 해결되는 방법                                     | `docs/ops/SQLITE_RUNTIME.md`              |
+| [환경 변수](docs/reference/ENVIRONMENT.md)                 | 모든 `.env` 변수와 해당 기본값                                              | `docs/reference/ENVIRONMENT.md`           |
+| [기능 플래그](docs/reference/FEATURE_FLAGS.md)             | 런타임 토글 및 이를 변경하는 방법                                           | `docs/reference/FEATURE_FLAGS.md`         |
+| [관리인증](docs/guides/MANAGEMENT-AUTH.md)                 | 관리 경로를 승인할 수 있는 4개의 자격 증명 계열                             | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n 가이드](docs/guides/I18N.md)                         | 67개 언어 지원, 번역 워크플로 및 RTL                                        | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### 요청 라우팅 방식을 제어하려는 경우
+### 요청 라우팅 방법을 제어하려는 경우
 
-콤보, 전략, 폴백 및 세 가지 복원력 메커니즘입니다. 주제: **라우팅, 콤보 및 복원력**.
+콤보, 전략, 대체 및 세 가지 탄력성 메커니즘. 주제:** 라우팅, 콤보 및 탄력성** .
 
-| <img width="2000" height="0" alt=""> 문서                              | 답변하는 내용                                                          | 파일                                            |
+| <img width="2000" height="0" alt=""> 문서                              | 답변 내용                                                              | 파일                                            |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------- |
-| [자동 콤보 엔진](docs/routing/AUTO-COMBO.md)                           | 점수 요소, 전략, 모드 팩 및 자체 복구                                  | `docs/routing/AUTO-COMBO.md`                    |
-| [구독 우선 라우팅](docs/routing/SUBSCRIPTION_LADDER.md)                | 유료 연결보다 요금제에 포함된 연결 우선                                | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                   | 검증 가능한 무료 대상이 아닌 경우 모두 거부                            | `docs/routing/STRICT_ZERO_COST.md`              |
-| [쿼터 공유 엔진](docs/routing/QUOTA_SHARE.md)                          | 공유 계정의 시간 기반 쿼터를 키 간에 분할                              | `docs/routing/QUOTA_SHARE.md`                   |
-| [API 키 연결 기본 설정](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | 각 프로젝트를 자체 기본 계정으로 라우팅하고 대체 경로 제공             | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [모델 노출 허용/거부 목록](docs/routing/MODEL_EXPOSURE_LIST.md)        | `/v1/models`에서 광고할 모델 선별                                      | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [모델 인텔리전스](docs/routing/MODEL_INTELLIGENCE.md)                  | 라우팅에 사용되는 크라우드소싱 ELO 품질 신호                           | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [추론 라우팅](docs/routing/REASONING_ROUTING.md)                       | 추론 요구 사항에 따라 라우팅하는 규칙                                  | `docs/routing/REASONING_ROUTING.md`             |
-| [추론 재생](docs/routing/REASONING_REPLAY.md)                          | 후속 턴에서 추론 내용을 요구하는 제공자에게 해당 내용 재생             | `docs/routing/REASONING_REPLAY.md`              |
-| [결정적 라우팅](docs/routing/DETERMINISTIC_ROUTING.md)                 | 자체 호스팅 진입점에 대한 결정적 전략                                  | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [자체 호스팅 OpenAI 진입점](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)  | `/v1/chat/completions`를 자체 OpenAI 호환 서버로 라우팅                | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [유효한 빈 턴](docs/routing/EMPTY_TURNS.md)                            | 표시되는 텍스트가 없는 어시스턴트 턴을 보존하는 방법                   | `docs/routing/EMPTY_TURNS.md`                   |
-| [카오스 모드](docs/guides/CHAOS-MODE.md)                               | 하나의 작업을 여러 제공자에게 동시에 전송                              | `docs/guides/CHAOS-MODE.md`                     |
-| [사고 예산](docs/guides/THINKING_BUDGET.md)                            | 제공자에게 전달되는 과정에서 클라이언트의 사고 및 추론 매개변수 재작성 | `docs/guides/THINKING_BUDGET.md`                |
-| [복원력 가이드](docs/architecture/RESILIENCE_GUIDE.md)                 | 회로 차단기, 연결 쿨다운 및 모델 차단                                  | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [자동 콤보 엔진](docs/routing/AUTO-COMBO.md)                           | 점수 요소, 전략, 모드 팩 및 자가 치유                                  | `docs/routing/AUTO-COMBO.md`                    |
+| [구독 우선 라우팅](docs/routing/SUBSCRIPTION_LADDER.md)                | 유료 연결보다 요금제 포함 연결을 선호하세요                            | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                   | 검증 가능하게 무료가 아닌 대상은 거부하세요.                           | `docs/routing/STRICT_ZERO_COST.md`              |
+| [할당량 공유 엔진](docs/routing/QUOTA_SHARE.md)                        | 공유 계정의 시간 기반 할당량을 키 전체에 분할                          | `docs/routing/QUOTA_SHARE.md`                   |
+| [API 키 연결 기본 설정](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | 대체 기능을 사용하여 각 프로젝트를 자체 기본 계정으로 라우팅           | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [모델 노출 allow/deny 목록](docs/routing/MODEL_EXPOSURE_LIST.md)       | `/v1/models` 광고하는 모델을 선별하세요                                | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [모델 인텔리전스](docs/routing/MODEL_INTELLIGENCE.md)                  | 라우팅에 사용되는 크라우드 소싱 ELO 품질 신호                          | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [추론 라우팅](docs/routing/REASONING_ROUTING.md)                       | 요구 사항을 추론하여 라우팅하는 규칙                                   | `docs/routing/REASONING_ROUTING.md`             |
+| [추론 재생](docs/routing/REASONING_REPLAY.md)                          | 후속 차례에 이를 요구하는 제공자에게 추론 콘텐츠를 재생합니다.         | `docs/routing/REASONING_REPLAY.md`              |
+| [결정적 라우팅](docs/routing/DETERMINISTIC_ROUTING.md)                 | 자체 호스팅 항목에 대한 결정적 전략                                    | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [자체 호스팅 OpenAI 항목](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)    | `/v1/chat/completions` 자체 OpenAI 호환 서버로 라우팅                  | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [유효한 빈 회전](docs/routing/EMPTY_TURNS.md)                          | 눈에 보이는 텍스트 없이 어시스턴트가 회전하는 방식이 유지됩니다.       | `docs/routing/EMPTY_TURNS.md`                   |
+| [카오스 모드](docs/guides/CHAOS-MODE.md)                               | 한 번에 여러 공급자에게 하나의 작업 보내기                             | `docs/guides/CHAOS-MODE.md`                     |
+| [생각하는 예산](docs/guides/THINKING_BUDGET.md)                        | 공급자에게 가는 도중에 고객의 사고 및 추론 매개변수를 다시 작성합니다. | `docs/guides/THINKING_BUDGET.md`                |
+| [탄력성 가이드](docs/architecture/RESILIENCE_GUIDE.md)                 | 회로 차단기, 연결 쿨다운 및 모델 잠금                                  | `docs/architecture/RESILIENCE_GUIDE.md`         |
 | [적응형 라우팅](docs/architecture/ADAPTIVE_ROUTING.md)                 | 라우팅 이벤트, 품질 피드백 및 설명 가능성                              | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [접수 레인](docs/architecture/admission-lanes.md)                      | 두 레인 시스템, 각 시스템의 게이트 및 보고 위치                        | `docs/architecture/admission-lanes.md`          |
-| [라우팅 정책](docs/OMNIROUTE_ROUTING_POLICY.md)                        | 할당, 상태, 쿼터 및 지연 시간 규칙이 적용되는 순서                     | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [제공자 장애 조치](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                | 재시도 결정 전에 장애를 분류하는 방법                                  | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [할당 인계](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | 할당과 제공자 쿼터의 차이                                              | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| [입장 차선](docs/architecture/admission-lanes.md)                      | 2차선 시스템, 각각의 게이트 및 보고 위치                               | `docs/architecture/admission-lanes.md`          |
+| [라우팅 정책](docs/OMNIROUTE_ROUTING_POLICY.md)                        | 할당, 상태, 할당량 및 대기 시간 규칙이 적용되는 순서                   | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [공급자 장애 조치](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                | 재시도 결정 전에 실패를 분류하는 방법                                  | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [할당 전달](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | 할당 대 공급자 할당량                                                  | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### 지출 및 쿼터를 추적하려는 경우
+### 지출 및 할당량을 추적하려는 경우
 
-비용 추정, 쿼터 추적, 팀 예산 및 무료 티어 데이터입니다. 주제: **사용량, 쿼터 및 비용**.
+비용 추정, 할당량 추적, 팀 예산 및 무료 계층 데이터. 주제:** 사용량, 할당량 및 비용** .
 
-| <img width="2000" height="0" alt=""> 문서                         | 답변하는 내용                                                         | 파일                                       |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
-| [비용 및 지출 추적](docs/guides/COST_TRACKING.md)                 | 요청 비용의 추정, 기록 및 보고 방법                                   | `docs/guides/COST_TRACKING.md`             |
-| [사용량, 할당량 및 지출](docs/guides/USAGE_QUOTA_GUIDE.md)        | 사용량 분석, 할당량 카드 및 키별 제한                                 | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [팀 비용 센터](docs/guides/TEAM_COST_CENTERS.md)                  | 공유 예산으로 하나의 결제 소유자 아래에 키를 그룹화                   | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [키 템플릿](docs/guides/KEY-TEMPLATES.md)                         | 재사용 가능한 비밀 정보가 없는 API 키 설정 스냅샷                     | `docs/guides/KEY-TEMPLATES.md`             |
-| [캐시된 입력 보고](docs/ops/CACHED_INPUT_REPORTING.md)            | 캐시 읽기 토큰이 분석에 표시되는 방식                                 | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [할당량 텔레메트리](docs/OMNIROUTE_QUOTA_TELEMETRY.md)            | 제공업체 할당량 텔레메트리와 회계 처리의 차이                         | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [무료 티어 및 무료 토큰 예산](docs/reference/FREE_TIERS.md)       | 게시된 할당량이 있는 26개 풀과 무료 액세스가 가능한 카탈로그 행 296개 | `docs/reference/FREE_TIERS.md`             |
-| [무료 제공업체 순위](docs/guides/FREE_PROVIDER_RANKINGS.md)       | 무료 제공업체의 Arena ELO 순위 및 실제 트래픽 안정성                  | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [모니터링 및 관찰 가능성](docs/ops/MONITORING_GUIDE.md)           | 상태 엔드포인트, 메트릭 및 로그                                       | `docs/ops/MONITORING_GUIDE.md`             |
-| [모니터링 및 비용 탐색](docs/architecture/MONITORING_SECTIONS.md) | 모니터링 및 비용 페이지의 구조                                        | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> 문서                         | 답변 내용                                                        | 파일                                       |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ |
+| [비용 및 지출 추적](docs/guides/COST_TRACKING.md)                 | 요청 비용을 추정, 기록 및 보고하는 방법                          | `docs/guides/COST_TRACKING.md`             |
+| [사용량, 할당량 및 지출](docs/guides/USAGE_QUOTA_GUIDE.md)        | 사용량 분석, 할당량 카드 및 키별 제한                            | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [팀 비용 센터](docs/guides/TEAM_COST_CENTERS.md)                  | 예산을 공유하여 하나의 청구 소유자 아래에 키를 그룹화하세요.     | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [주요 템플릿](docs/guides/KEY-TEMPLATES.md)                       | API 키 설정의 재사용 가능하고 비밀이 없는 스냅샷                 | `docs/guides/KEY-TEMPLATES.md`             |
+| [캐시된 입력 보고](docs/ops/CACHED_INPUT_REPORTING.md)            | 캐시 읽기 토큰이 분석에 표시되는 방식                            | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [할당량 원격 측정](docs/OMNIROUTE_QUOTA_TELEMETRY.md)             | 공급자 할당량 원격 측정과 회계                                   | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [무료 등급 및 무료 토큰 예산](docs/reference/FREE_TIERS.md)       | 할당량이 게시된 33개 풀과 무료 액세스가 가능한 343개 카탈로그 행 | `docs/reference/FREE_TIERS.md`             |
+| [무료 제공자 순위](docs/guides/FREE_PROVIDER_RANKINGS.md)         | 무료 제공업체를 위한 Arena ELO 순위 및 실제 트래픽 안정성        | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [모니터링 및 관찰 가능성](docs/ops/MONITORING_GUIDE.md)           | 상태 엔드포인트, 지표 및 로그                                    | `docs/ops/MONITORING_GUIDE.md`             |
+| [모니터링 및 비용 탐색](docs/architecture/MONITORING_SECTIONS.md) | 모니터링 및 비용 페이지의 구조                                   | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### 특정 제공업체에 연결하는 경우
+### 특정 공급자를 연결하는 경우
 
-특별한 설정이 필요한 제공업체를 위한 제공업체 카탈로그 및 가이드입니다. 주제: **제공업체**.
+특별한 설정이 있는 공급자를 위한 공급자 카탈로그와 가이드. 주제:** 공급자** .
 
-| <img width="2000" height="0" alt=""> 문서                                       | 답변하는 내용                                                        | 파일                                               |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                      | 등록된 모든 공급자의 생성된 카탈로그                                 | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Removed providers](docs/reference/REMOVED_PROVIDERS.md)                        | 운영자의 요청으로 제거된 공급자                                      | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | JSON 안전 공급자 기능 매니페스트                                     | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude Code 계정을 통해 Claude 모델 제공                             | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` 토큰으로 연결                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | 인증된 claude.ai 세션을 통한 OpenAI 형식 요청                        | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | ChatGPT Web을 통해 Codex Responses 턴 연결                           | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web persistent CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | 영구 Chrome DevTools 프로필 재사용                                   | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OmniRoute를 통해 OpenAI Codex를 사용하는 두 가지 방법                | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | 실험적 Copilot 공급자와 관련 정책상의 주의 사항                      | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | Microsoft 365 Copilot을 통한 OpenAI 형식 요청                        | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | IDE 세션 없이 OmniRoute 뒤에 Cursor 배치                             | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                             | OmniRoute가 컨테이너에서 실행될 때의 Cursor 공급자 설정              | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                       | `/v1/images/generations`에서 Cursor 플랜 이미지 사용                 | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                   | OmniRoute가 컨테이너에서 실행될 때의 Zed 계정 가져오기               | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity) 계정 연결                                | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                         | Kiro (AWS 호스팅 코딩 어시스턴트) 계정 추가                          | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | AgentRouter Anthropic 호환 릴레이 설정                               | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Alibaba 및 Qwen 공급자 제품군이 분리되는 방식                        | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | ChatPlayground의 Azure, LMSYS 및 Perplexity 엔드포인트를 통한 라우팅 | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | 외부에서 호스팅되는 OpenAI 호환 게이트웨이                           | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | 관리형 MiniMax 구독 게이트웨이를 통한 채팅 라우팅                    | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate and Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM 디렉터리에서 추가된 채팅 공급자                             | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                      | Grok Build 연결을 통한 이미지, 동영상 및 음성                        | `docs/providers/grok-cli-media.md`                 |
-| [Grok image generation](docs/guides/GROK_IMAGES.md)                             | `/v1/images/generations`의 Grok 이미지                               | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode image input](docs/ops/ZCODE_IMAGES.md)                                   | ZCode 실행기를 위한 네이티브 이미지 블록                             | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | OmniRoute의 Anthropic 엔드포인트를 통해 실제 Claude Code 런타임 실행 | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal 네이티브 API](docs/integrations/FAL_NATIVE.md)                             | 옵트인 fal 멀티모달 모델 API                                         | `docs/integrations/FAL_NATIVE.md`                  |
-| [사용자 지정 JSON API 노드](docs/guides/CUSTOM_JSON_API.md)                     | OpenAI 형식을 사용하지 않는 JSON 엔드포인트 연결                     | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [CSV 또는 JSON에서 공급자 가져오기](docs/providers/CSV-IMPORT.md)               | 하나의 파일에서 여러 API 키 연결 생성                                | `docs/providers/CSV-IMPORT.md`                     |
-| [브라우저 세션 동기화 확장 프로그램](docs/guides/SESSION-SYNC-EXTENSION.md)     | 웹 공급자 세션을 동기화 상태로 유지                                  | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [세션 동기화 확장 프로그램 소스](contrib/session-sync/README.md)                | 세션 쿠키를 동기화하는 Chrome 확장 프로그램 및 루프백 브리지         | `contrib/session-sync/README.md`                   |
-| [사용자 지정 모델 유효성 검사](docs/guides/MODEL-VALIDATION.md)                 | 모델을 추가하기 전에 `omniroute models test-add` 실행                | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> 문서                                  | 답변 내용                                                                      | 파일                                               |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [공급자 참조](docs/reference/PROVIDER_REFERENCE.md)                        | 등록된 모든 제공업체의 카탈로그 생성                                           | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [삭제된 제공업체](docs/reference/REMOVED_PROVIDERS.md)                     | 운영자의 요청에 따라 삭제된 제공업체                                           | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [공급자 플러그인 매니페스트](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)   | JSON 안전 공급자 기능 매니페스트                                               | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude 코드(OAuth)](docs/providers/CLAUDE_CODE.md)                        | Claude 코드 계정을 통해 Claude 모델 제공                                       | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude 코드 설정 토큰](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)         | `claude setup-token` 토큰으로 연결                                             | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude 웹](docs/providers/CLAUDE_WEB.md)                                  | 인증된 clude.ai 세션을 통한 OpenAI 형식 요청                                   | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT 웹(Codex)](docs/providers/CHATGPT_WEB.md)                         | 브리지 Codex 응답은 ChatGPT 웹을 통해 전환됩니다.                              | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT 웹 영구 CDP 프로필](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)    | 영구 Chrome DevTools 프로필 재사용                                             | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex 앱 서버 제공자](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OmniRoute 통해 OpenAI Codex 사용하는 두 가지 방법                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                         | 실험적인 Copilot 공급자 및 정책 관련 주의 사항                                 | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                    | Microsoft 365 Copilot 를 통한 OpenAI 형식 요청                                 | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API 키와 CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)            | IDE 세션 없이 OmniRoute 뒤에 Cursor 배치                                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Docker 의 Cursor](docs/providers/CURSOR-DOCKER.md)                        | OmniRoute 컨테이너에서 실행될 때 Cursor 공급자 설정                            | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor 이미지 생성](docs/providers/CURSOR_IMAGE.md)                       | `/v1/images/generations` 의 Cursor 계획 이미지                                 | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Docker 의 Zed](docs/providers/ZED-DOCKER.md)                              | OmniRoute 컨테이너에서 실행될 때 Zed 계정 가져오기                             | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity 온보딩](docs/guides/ANTIGRAVITY-ONBOARDING.md)                | Google One AI (Antigravity) 계정 연결                                          | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro 설정](docs/guides/KIRO_SETUP.md)                                     | Kiro (AWS 호스팅 코딩 도우미) 계정 추가                                        | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                               | AgentRouter Anthropic 호환 릴레이 설정                                         | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba 및 Qwen 제품군](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | Alibaba 및 Qwen 공급자 제품군이 분할되는 방법                                  | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                         | ChatPlayground 의 Azure, LMSYS 및 Perplexity 엔드포인트를 통해 라우팅          | `docs/providers/CHATPLAYGROUND.md`                 |
+| [데몬 루트](docs/providers/DEMON_ROUTE.md)                                 | 외부 호스팅 OpenAI 호환 게이트웨이                                             | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax 코드](docs/providers/MINIMAX_CODE.md)                             | 관리형 MiniMax 구독 게이트웨이를 통해 채팅 라우팅                              | `docs/providers/MINIMAX_CODE.md`                   |
+| [복제와 대뇌](docs/providers/REPLICATE-CEREBRIUM.md)                       | Free-LLM 디렉토리에서 추가된 채팅 제공자                                       | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok OAuth 미디어 빌드](docs/providers/grok-cli-media.md)                 | Grok Build 연결을 통한 이미지, 비디오 및 음성                                  | `docs/providers/grok-cli-media.md`                 |
+| [Grok 이미지 생성](docs/guides/GROK_IMAGES.md)                             | `/v1/images/generations` 의 Grok 이미지                                        | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode 이미지 입력](docs/ops/ZCODE_IMAGES.md)                              | ZCode 실행기용 네이티브 이미지 블록                                            | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude 다리](docs/DEVIN_CLAUDE_BRIDGE.md)                           | OmniRoute 의 Anthropic 엔드포인트를 통해 실제 Claude 코드 런타임을 실행하세요. | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [팔 네이티브 APIs](docs/integrations/FAL_NATIVE.md)                        | 옵트인 fal 다중 모드 모델 APIs                                                 | `docs/integrations/FAL_NATIVE.md`                  |
+| [사용자 정의 JSON API 노드](docs/guides/CUSTOM_JSON_API.md)                | OpenAI 형식을 사용하지 않는 JSON 엔드포인트 연결                               | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [CSV 또는 JSON 에서 공급자 가져오기](docs/providers/CSV-IMPORT.md)         | 하나의 파일에서 많은 API 키 연결 만들기                                        | `docs/providers/CSV-IMPORT.md`                     |
+| [브라우저 세션 동기화 확장](docs/guides/SESSION-SYNC-EXTENSION.md)         | 웹 제공업체 세션을 동기화 상태로 유지                                          | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [세션 동기화 확장 소스](contrib/session-sync/README.md)                    | 세션 쿠키를 동기화하는 Chrome 확장 프로그램 및 루프백 브리지                   | `contrib/session-sync/README.md`                   |
+| [커스텀 모델 검증](docs/guides/MODEL-VALIDATION.md)                        | 모델을 추가하기 전의 `omniroute models test-add`                               | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### 토큰을 절약하거나 컨텍스트를 추가하려는 경우
+### 토큰을 저장하거나 컨텍스트를 추가하려는 경우
 
-프롬프트 압축 엔진, 컨텍스트 소스 및 영구 메모리입니다. 주제: **압축, 컨텍스트 및 메모리**.
+프롬프트 압축 엔진, 컨텍스트 소스 및 영구 메모리. 주제:** 압축, 컨텍스트 및 메모리** .
 
-| <img width="2000" height="0" alt=""> 문서                       | 답변하는 내용                                               | 파일                                             |
-| --------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
-| [압축 가이드](docs/compression/COMPRESSION_GUIDE.md)            | 모드, 트리거 및 사전 예방적 압축 파이프라인                 | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [압축 엔진](docs/compression/COMPRESSION_ENGINES.md)            | 엔진 계약, 스택형 파이프라인 및 대시보드/API/MCP 인터페이스 | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK 압축](docs/compression/RTK_COMPRESSION.md)                 | 명령 출력 압축, 필터 및 원시 출력 복구                      | `docs/compression/RTK_COMPRESSION.md`            |
-| [압축 규칙 형식](docs/compression/COMPRESSION_RULES_FORMAT.md)  | Caveman 및 RTK용 JSON 규칙 팩 스키마                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [압축 언어 팩](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)  | 언어 감지 및 Caveman 규칙 팩 작성                           | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [압축 확장](docs/compression/EXTENDING_COMPRESSION.md)          | 파이프라인에 자체 엔진 또는 단계 추가                       | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [위임된 컨텍스트 편집](docs/compression/CONTEXT_EDITING.md)     | Anthropic에 위임된 Claude 전용 컨텍스트 관리                | `docs/compression/CONTEXT_EDITING.md`            |
-| [메모리](docs/frameworks/MEMORY.md)                             | FTS5 및 벡터를 사용하는 영구 대화형 메모리                  | `docs/frameworks/MEMORY.md`                      |
-| [로컬 코퍼스 컨텍스트](docs/frameworks/LOCAL_CORPUS_CONTEXT.md) | 승인된 하나의 텍스트 파일 디렉터리를 컨텍스트로 노출        | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion 컨텍스트](docs/frameworks/NOTION_CONTEXT.md)            | Notion 워크스페이스를 컨텍스트 소스로 사용                  | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian 컨텍스트](docs/frameworks/OBSIDIAN_CONTEXT.md)        | Obsidian 볼트를 컨텍스트 소스로 사용                        | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> 문서                       | 답변 내용                                            | 파일                                             |
+| --------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------ |
+| [압축 가이드](docs/compression/COMPRESSION_GUIDE.md)            | 모드, 트리거 및 사전 압축 파이프라인                 | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [압축 엔진](docs/compression/COMPRESSION_ENGINES.md)            | 엔진 계약, 스택 파이프라인 및 dashboard/API/MCP 표면 | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK 압축](docs/compression/RTK_COMPRESSION.md)                 | 명령 출력 압축, 필터 및 원시 출력 복구               | `docs/compression/RTK_COMPRESSION.md`            |
+| [압축 규칙 형식](docs/compression/COMPRESSION_RULES_FORMAT.md)  | Caveman 및 RTK 용 JSON 규칙 팩 스키마                | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [압축 언어 팩](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)  | 언어 감지 및 Caveman 규칙 팩 작성                    | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [압축 확장](docs/compression/EXTENDING_COMPRESSION.md)          | 파이프라인에 자체 엔진 또는 단계 추가                | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [위임된 컨텍스트 편집](docs/compression/CONTEXT_EDITING.md)     | Anthropic 에 위임된 Claude 전용 컨텍스트 관리        | `docs/compression/CONTEXT_EDITING.md`            |
+| [메모리](docs/frameworks/MEMORY.md)                             | FTS5 및 벡터를 사용한 지속적인 대화형 메모리         | `docs/frameworks/MEMORY.md`                      |
+| [로컬 코퍼스 컨텍스트](docs/frameworks/LOCAL_CORPUS_CONTEXT.md) | 승인된 텍스트 파일 디렉터리 하나를 컨텍스트로 노출   | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion 컨텍스트](docs/frameworks/NOTION_CONTEXT.md)            | Notion 작업공간을 컨텍스트 소스로 사용               | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian 컨텍스트](docs/frameworks/OBSIDIAN_CONTEXT.md)        | Obsidian Vault를 컨텍스트 소스로 사용                | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### 코딩 도구 또는 omniroute CLI를 사용하는 경우
+### 코딩 도구나 OmniRoute CLI 사용하는 경우
 
-코딩 CLI 및 편집기를 구성하고 `omniroute` 명령을 사용합니다. 주제: **CLI 도구 및 코딩 에이전트**.
+코딩 CLIs 및 편집기를 구성하고 `omniroute` 명령을 사용하십시오. 주제:**CLI 도구 및 코딩 에이전트** .
 
-| <img width="2000" height="0" alt=""> 문서                            | 답변하는 내용                                                | 파일                                          |
-| -------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
-| [CLI 통합](docs/guides/CLI-INTEGRATIONS.md)                          | 지원되는 각 도구의 `setup-*`, `configure` 및 `run`           | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI 도구 참조](docs/reference/CLI-TOOLS.md)                         | 코딩 CLI 및 편집기의 도구별 설정 참고 사항                   | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code 구성](docs/guides/CLAUDE-CODE-CONFIGURATION.md)         | 로컬 또는 원격 OmniRoute를 가리키도록 Claude Code 구성       | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI 구성](docs/guides/CODEX-CLI-CONFIGURATION.md)             | OmniRoute를 백엔드로 사용하여 Codex CLI 사용                 | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode 통합](docs/frameworks/OPENCODE.md)                         | OpenCode가 OmniRoute의 카탈로그를 읽는 방법                  | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 플러그인](docs/guides/OPENCODE-V2-PLUGIN.md)            | `@omniroute/opencode-plugin-v2` 설치 및 구성                 | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 패키지](@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 플러그인용 패키지 README                         | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin 패키지](@omniroute/opencode-plugin/README.md)       | OpenCode v1 플러그인용 패키지 README                         | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider 패키지](@omniroute/opencode-provider/README.md)   | OpenCode용 레거시 구성 생성기                                | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode 세션 ID](docs/reference/OPENCODE-SESSION-IDENTITY.md)      | OpenCode 대화 ID가 대화 차례 간에 유지되는 방법              | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)  | VS Code의 기본 Copilot Chat 선택기에 표시되는 OmniRoute 모델 | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                        | CLI용 복사 전용 대시보드 컴패니언                            | `docs/guides/CLI-COMPANION.md`                |
-| [CLI 모델 카탈로그](docs/guides/CLI-MANUAL-MODELS.md)                | CLI에서 카탈로그를 읽고 수동 모델 메타데이터 관리            | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI 실행 계약](docs/guides/CLI-LAUNCH-CONTRACTS.md)                 | CLI ID, 실행 및 구성을 위한 공유 매니페스트                  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI 스모크 테스트](docs/guides/CLI-SMOKE-TESTS.md)                  | 설치된 코딩 CLI를 위한 격리된 하네스                         | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI 구성 미리 보기](docs/security/CLI-CONFIGURATION.md)             | 구성 미리 보기 및 쓰기 작업이 승인되는 방법                  | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI 시스템 ID 토큰](docs/security/CLI_TOKEN.md)                     | CLI 명령이 로컬 관리 API에 인증하는 방법                     | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> 문서                            | 답변 내용                                                   | 파일                                          |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------- |
+| [CLI 통합](docs/guides/CLI-INTEGRATIONS.md)                          | 지원되는 각 도구에 대한 `setup-*`, `configure` 및 `run`     | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI 도구 참조](docs/reference/CLI-TOOLS.md)                         | CLIs 및 편집기 코딩을 위한 도구별 설정 참고 사항            | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude 코드 구성](docs/guides/CLAUDE-CODE-CONFIGURATION.md)         | 로컬 또는 원격 OmniRoute 에서 Claude 코드 지정              | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI 구성](docs/guides/CODEX-CLI-CONFIGURATION.md)             | 백엔드로 OmniRoute 와 함께 Codex CLI 를 사용하십시오.       | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode 통합](docs/frameworks/OPENCODE.md)                         | OpenCode OmniRoute 의 카탈로그를 읽는 방법                  | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 플러그인](docs/guides/OPENCODE-V2-PLUGIN.md)            | `@omniroute/opencode-plugin-v2` 설치 및 구성                | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 패키지](@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 플러그인용 패키지 README                        | `@omniroute/opencode-plugin-v2/README.md`     |
+| [오픈코드 플러그인 패키지](@omniroute/opencode-plugin/README.md)     | OpenCode v1 플러그인용 패키지 README                        | `@omniroute/opencode-plugin/README.md`        |
+| [오픈코드 제공자 패키지](@omniroute/opencode-provider/README.md)     | OpenCode 용 레거시 구성 생성기                              | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode 세션 ID](docs/reference/OPENCODE-SESSION-IDENTITY.md)      | OpenCode 대화 ID가 여러 차례에 걸쳐 유지되는 방법           | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS 코드 Copilot 채팅(OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | VS 코드의 기본 Copilot 채팅 선택기의 OmniRoute 모델         | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI 동반자](docs/guides/CLI-COMPANION.md)                           | CLI 용 복사 전용 대시보드 컴패니언                          | `docs/guides/CLI-COMPANION.md`                |
+| [CLI 모델 카탈로그](docs/guides/CLI-MANUAL-MODELS.md)                | CLI 에서 카탈로그를 읽고 수동 모델 메타데이터를 관리하세요. | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI 출시 계약](docs/guides/CLI-LAUNCH-CONTRACTS.md)                 | CLI ID, 실행 및 구성을 위한 공유 매니페스트                 | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI 연기 테스트](docs/guides/CLI-SMOKE-TESTS.md)                    | 설치된 코딩 CLIs 용 절연 하네스                             | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI 구성 미리보기](docs/security/CLI-CONFIGURATION.md)              | 구성 미리보기 및 쓰기가 승인되는 방식                       | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI 머신 ID 토큰](docs/security/CLI_TOKEN.md)                       | CLI 명령이 로컬 관리 API 에 인증하는 방법                   | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### API를 기반으로 빌드하는 경우
+### API 상대로 구축하는 경우
 
-HTTP API, OpenAPI, MCP, A2A, ACP 및 클라우드 에이전트. 주제: **API 및 에이전트 프로토콜**.
+HTTP API, OpenAPI, MCP, A2A, ACP 및 클라우드 에이전트. 주제:**APIs 및 에이전트 프로토콜** .
 
-| <img width="2000" height="0" alt=""> 문서                            | 답변하는 내용                                                    | 파일                                       |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ |
-| [API 레퍼런스](docs/reference/API_REFERENCE.md)                      | 공개 `/v1` 표면 및 가장 많이 사용되는 관리 엔드포인트            | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI 사양](docs/openapi.yaml)                                    | 기계 판독 가능한 OpenAPI 3.1 사양                                | `docs/openapi.yaml`                        |
-| [OpenAI 호환성](docs/reference/OPENAI_COMPATIBILITY.md)              | `/v1`의 OpenAI 형태 클라이언트 API                               | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [임베딩 운영 가이드](docs/reference/EMBEDDINGS.md)                   | `POST /v1/embeddings` 운영자 참고 사항                           | `docs/reference/EMBEDDINGS.md`             |
-| [빠른 시작 코드 예제](examples/quickstart/README.md)                 | 복사하여 붙여 넣을 수 있는 Python, Node.js, PHP 및 cURL 스크립트 | `examples/quickstart/README.md`            |
-| [릴레이 백엔드 전략](docs/reference/RELAY_BACKEND_STRATEGY.md)       | `/api/v1/relay/chat/completions`의 세 가지 릴레이 모드           | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [릴레이 문제 해결](docs/reference/RELAY_TROUBLESHOOTING.md)          | Vercel, Deno 및 Cloudflare 릴레이 문제                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server 가이드](docs/frameworks/MCP-SERVER.md)                   | 설치, 전송 방식 및 110개 도구 레퍼런스                           | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                   | 110개 MCP 도구, IDE 구성, Python/TS/Go 클라이언트                | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                | 문서를 Markdown으로 변환하는 MCP 서버 통합                       | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [통합 색인](docs/integrations/README.md)                             | OmniRoute와 통합되는 외부 서비스 및 도구                         | `docs/integrations/README.md`              |
-| [A2A Server 가이드](docs/frameworks/A2A-SERVER.md)                   | 에이전트 카드, 작업, 스킬 및 스트리밍                            | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                           | JSON-RPC 2.0 프로토콜, 스킬 및 작업 관리                         | `src/lib/a2a/README.md`                    |
-| [에이전트 프로토콜 가이드](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP 또는 클라우드 에이전트를 사용할 시점                    | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                        | 에이전트 클라이언트 프로토콜 레지스트리 및 CLI 런처              | `docs/frameworks/ACP.md`                   |
-| [클라우드 에이전트](docs/frameworks/CLOUD_AGENT.md)                  | Codex Cloud, Cursor, Devin 및 Jules 오케스트레이션               | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                        | OmniRoute를 통해 IDE 에이전트 HTTPS 트래픽을 다시 라우팅         | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> 문서                            | 답변 내용                                               | 파일                                       |
+| -------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------ |
+| [API 참조](docs/reference/API_REFERENCE.md)                          | 공용 `/v1` 표면 및 가장 많이 사용되는 관리 엔드포인트   | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI 사양](docs/openapi.yaml)                                    | 기계 판독 가능한 OpenAPI 3.1 사양                       | `docs/openapi.yaml`                        |
+| [OpenAI 호환성](docs/reference/OPENAI_COMPATIBILITY.md)              | OpenAI 형태의 클라이언트 API ( `/v1`                    | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [임베딩 런북](docs/reference/EMBEDDINGS.md)                          | `POST /v1/embeddings` 에 대한 운영자 노트               | `docs/reference/EMBEDDINGS.md`             |
+| [빠른 시작 코드 예시](examples/quickstart/README.md)                 | Python, Node.js, PHP 및 cURL 스크립트 복사하여 붙여넣기 | `examples/quickstart/README.md`            |
+| [릴레이 백엔드 전략](docs/reference/RELAY_BACKEND_STRATEGY.md)       | `/api/v1/relay/chat/completions` 의 세 가지 릴레이 모드 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [릴레이 문제 해결](docs/reference/RELAY_TROUBLESHOOTING.md)          | Vercel, Deno 및 Cloudflare 릴레이 문제                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP 서버 가이드](docs/frameworks/MCP-SERVER.md)                     | 설치, 운송 및 110개 도구 참조                           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP 서버 README](open-sse/mcp-server/README.md)                     | 110개의 MCP 도구, IDE 구성, Python/TS/Go 클라이언트     | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                | 문서-마크다운 MCP 서버 통합                             | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [통합 지수](docs/integrations/README.md)                             | OmniRoute 와 통합되는 외부 서비스 및 도구               | `docs/integrations/README.md`              |
+| [A2A 서버 가이드](docs/frameworks/A2A-SERVER.md)                     | 에이전트 카드, 작업, 기술 및 스트리밍                   | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A 서버 README](src/lib/a2a/README.md)                             | JSON-RPC 2.0 프로토콜, 기술 및 작업 관리                | `src/lib/a2a/README.md`                    |
+| [에이전트 프로토콜 가이드](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP 또는 클라우드 에이전트를 사용하는 경우         | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                        | 에이전트 클라이언트 프로토콜 레지스트리 및 CLI 실행기   | `docs/frameworks/ACP.md`                   |
+| [클라우드 에이전트](docs/frameworks/CLOUD_AGENT.md)                  | Codex Cloud, Cursor, Devin 및 Jules 조정                | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                        | OmniRoute 통해 IDE 에이전트 HTTPS 트래픽 경로 재지정    | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### OmniRoute를 확장하거나 트래픽을 모니터링하려는 경우
+### OmniRoute 확장하거나 트래픽을 감시하려는 경우
 
-플러그인, 스킬, 임베디드 서비스, 웹훅, 내보내기 및 스튜디오. 주제: **확장 및 관찰**.
+플러그인, 기술, 임베디드 서비스, 웹후크, 내보내기 및 스튜디오. 주제:** 확장하고 관찰하기** .
 
-| <img width="2000" height="0" alt=""> 문서                      | 답변하는 내용                                             | 파일                                     |
-| -------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
-| [플러그인 마켓플레이스](docs/frameworks/PLUGIN_MARKETPLACE.md) | 독립 실행형 서버 플러그인 및 설치 방법                    | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI 플러그인 시스템](docs/frameworks/PLUGINS.md)              | `omniroute-cmd-*` 플러그인으로 `omniroute` CLI 확장       | `docs/frameworks/PLUGINS.md`             |
-| [플러그인 SDK](docs/frameworks/PLUGIN_SDK.md)                  | 플러그인 API 참조                                         | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse 플러그인 예제](examples/plugins/langfuse/README.md)  | 라우팅된 모든 completion에 대해 Langfuse trace 생성       | `examples/plugins/langfuse/README.md`    |
-| [Skills 프레임워크](docs/frameworks/SKILLS.md)                 | 모델과 운영자를 위한 재사용 가능한 기능                   | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills 카탈로그](docs/frameworks/AGENT-SKILLS.md)       | 에이전트에게 OmniRoute 사용 방법을 가르치는 SKILL.md 파일 | `docs/frameworks/AGENT-SKILLS.md`        |
-| [임베디드 서비스](docs/frameworks/EMBEDDED-SERVICES.md)        | OmniRoute가 설치하고 감독하는 사이드카 도구               | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [라우터 백엔드](docs/architecture/ROUTER_BACKENDS.md)          | 네이티브, Bifrost, CLIProxy 및 기타 백엔드를 위한 계약    | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [웹훅](docs/frameworks/WEBHOOKS.md)                            | 플랫폼 이벤트에 대한 HTTP 웹훅                            | `docs/frameworks/WEBHOOKS.md`            |
-| [로그 내보내기](docs/frameworks/LOG-EXPORT.md)                 | 호출 로그를 분석 저장소로 지속적으로 내보내기             | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                              | 라우팅 및 모델 품질 벤치마크                              | `docs/frameworks/EVALS.md`               |
-| [트래픽 검사기](docs/frameworks/TRAFFIC_INSPECTOR.md)          | LLM을 인식하는 HTTPS 트래픽 디버거                        | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)      | 대시보드 플레이그라운드                                   | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | 하나의 스튜디오에서 웹 검색 및 fetch 제공업체 사용        | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                              | 옵트인 방식의 서명된 무료 모델 카탈로그 오버레이          | `docs/frameworks/RADAR.md`               |
-| [게이미피케이션](docs/frameworks/GAMIFICATION.md)              | 로컬 XP, 연속 기록 및 리더보드                            | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> 문서                       | 답변 내용                                             | 파일                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| [플러그인 마켓플레이스](docs/frameworks/PLUGIN_MARKETPLACE.md)  | 독립형 서버 플러그인 및 설치 방법                     | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI 플러그인 시스템](docs/frameworks/PLUGINS.md)               | `omniroute-cmd-*` 플러그인으로 `omniroute` CLI 확장   | `docs/frameworks/PLUGINS.md`             |
+| [플러그인 SDK](docs/frameworks/PLUGIN_SDK.md)                   | 플러그인 API 참조                                     | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse 플러그인 예](examples/plugins/langfuse/README.md)     | 라우팅된 모든 완료에 대해 Langfuse 추적을 내보냅니다. | `examples/plugins/langfuse/README.md`    |
+| [기술 프레임워크](docs/frameworks/SKILLS.md)                    | 모델 및 운영자를 위한 재사용 가능한 기능              | `docs/frameworks/SKILLS.md`              |
+| [상담원 기술 카탈로그](docs/frameworks/AGENT-SKILLS.md)         | 에이전트에게 OmniRoute 사용을 가르치는 SKILL.md 파일  | `docs/frameworks/AGENT-SKILLS.md`        |
+| [임베디드 서비스](docs/frameworks/EMBEDDED-SERVICES.md)         | OmniRoute 설치하고 감독하는 사이드카 도구             | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [라우터 백엔드](docs/architecture/ROUTER_BACKENDS.md)           | 네이티브, Bifrost, CLIProxy 및 기타 백엔드 계약       | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [웹훅](docs/frameworks/WEBHOOKS.md)                             | 플랫폼 이벤트의 HTTP 웹훅                             | `docs/frameworks/WEBHOOKS.md`            |
+| [로그 내보내기](docs/frameworks/LOG-EXPORT.md)                  | 통화 기록을 분석 저장소로 지속적으로 내보내기         | `docs/frameworks/LOG-EXPORT.md`          |
+| [평가](docs/frameworks/EVALS.md)                                | 벤치마크 라우팅 및 모델 품질                          | `docs/frameworks/EVALS.md`               |
+| [교통 조사관](docs/frameworks/TRAFFIC_INSPECTOR.md)             | LLM 인식 HTTPS 트래픽 디버거                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [플레이그라운드 스튜디오](docs/frameworks/PLAYGROUND_STUDIO.md) | 대시보드 놀이터                                       | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [검색 도구 스튜디오](docs/frameworks/SEARCH_TOOLS_STUDIO.md)    | 하나의 스튜디오에서 웹 검색 및 가져오기 제공업체      | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [레이더](docs/frameworks/RADAR.md)                              | 선택 서명된 무료 모델 카탈로그 오버레이               | `docs/frameworks/RADAR.md`               |
+| [게임화](docs/frameworks/GAMIFICATION.md)                       | 로컬 XP, 연속 기록 및 순위표                          | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
 ### 프록시를 통해 업스트림 트래픽을 라우팅하는 경우
 
-아웃바운드 프록시, 프록시 풀 및 이그레스 제어. 주제: **프록시 및 네트워크**.
+아웃바운드 프록시, 프록시 풀 및 송신 제어. 주제:** 프록시 및 네트워크** .
 
-| <img width="2000" height="0" alt=""> 문서                           | 답변하는 내용                                       | 파일                                 |
-| ------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------ |
-| [프록시 가이드](docs/ops/PROXY_GUIDE.md)                            | 업스트림 트래픽을 위한 HTTP, HTTPS 및 SOCKS5 프록시 | `docs/ops/PROXY_GUIDE.md`            |
-| [이름이 지정된 대량 프록시 가져오기](docs/ops/PROXY_BULK_IMPORT.md) | 이름이 지정된 여러 프록시를 한 번에 붙여넣기        | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [프록시 페이로드 트래픽](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)         | 프록시별 업로드 및 다운로드 페이로드 카운터         | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [로컬 proxy-core 구성](docs/routing/PROXY_CORE_CONFIG.md)           | 구독에서 로컬 core 구성 생성                        | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [무료 프록시 API](docs/reference/FREE_PROXIES_API.md)               | 엄선된 무료 프록시 풀 및 해당 API                   | `docs/reference/FREE_PROXIES_API.md` |
-| [이그레스 IP 제품군 정책](docs/security/EGRESS_POLICY.md)           | 프록시별 IPv4 또는 IPv6 강제                        | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> 문서                    | 답변 내용                                           | 파일                                 |
+| ------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------ |
+| [프록시 가이드](docs/ops/PROXY_GUIDE.md)                     | 업스트림 트래픽을 위한 HTTP, HTTPS 및 SOCKS5 프록시 | `docs/ops/PROXY_GUIDE.md`            |
+| [명명된 대량 프록시 가져오기](docs/ops/PROXY_BULK_IMPORT.md) | 한 번에 여러 개의 명명된 프록시 붙여넣기            | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [프록시 페이로드 트래픽](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)  | 프록시별 업로드 및 다운로드 페이로드 카운터         | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [로컬 프록시 코어 구성](docs/routing/PROXY_CORE_CONFIG.md)   | 구독에서 로컬 핵심 구성 생성                        | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [무료 프록시 API](docs/reference/FREE_PROXIES_API.md)        | 선별된 무료 프록시 풀과 해당 API                    | `docs/reference/FREE_PROXIES_API.md` |
+| [이그레스 IP 가족 정책](docs/security/EGRESS_POLICY.md)      | 프록시당 IPv4 또는 IPv6 강제 적용                   | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
 ### 보안을 검토하는 경우
 
-인증, 가드레일, 강화 및 공급망. 주제: **보안 및 규정 준수**.
+인증, 가드레일, 강화 및 공급망. 주제:** 보안 및 규정 준수** .
 
-| <img width="2000" height="0" alt=""> 문서                    | 답변하는 내용                                      | 파일                                      |
+| <img width="2000" height="0" alt=""> 문서                    | 답변 내용                                          | 파일                                      |
 | ------------------------------------------------------------ | -------------------------------------------------- | ----------------------------------------- |
-| [보안 정책](SECURITY.md)                                     | 취약점 보고 및 지원 버전                           | `SECURITY.md`                             |
-| [가드레일](docs/security/GUARDRAILS.md)                      | PII, 프롬프트 인젝션 및 모달리티 가드레일          | `docs/security/GUARDRAILS.md`             |
-| [추론 인증 상태](docs/security/INFERENCE_AUTH_POSTURE.md)    | `/v1/models` 및 추론 엔드포인트의 게이트 방식      | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [권한 부여 가이드](docs/architecture/AUTHZ_GUIDE.md)         | 경로 인식 및 기본 거부 방식의 권한 부여 파이프라인 | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [경로 가드 등급](docs/security/ROUTE_GUARD_TIERS.md)         | 관리 경로를 위한 세 가지 보호 등급                 | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                   | 클라이언트 API를 위한 Microsoft Entra ID 토큰      | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                | 응답을 읽을 수 있는 브라우저 오리진                | `docs/security/CORS.md`                   |
-| [규정 준수 및 감사](docs/security/COMPLIANCE.md)             | 관리자 및 공급자 작업을 위한 감사 기록             | `docs/security/COMPLIANCE.md`             |
-| [스텔스 가이드](docs/security/STEALTH_GUIDE.md)              | TLS 및 헤더 핑거프린트 처리                        | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY 복호화](docs/security/MITM-TPROXY-DECRYPT.md)   | 프록시 설정을 무시하는 CLI를 위한 투명 캡처        | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [차단 감지](docs/security/BAN_DETECTION.md)                  | 업스트림 오류에서 계정 차단 감지                   | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)          | agentrouter 업스트림의 키워드 기반 콘텐츠 필터     | `docs/security/AGENTROUTER_WAF.md`        |
-| [오류 정제](docs/security/ERROR_SANITIZATION.md)             | 응답에 스택 추적이 포함되지 않도록 함              | `docs/security/ERROR_SANITIZATION.md`     |
+| [보안정책](SECURITY.md)                                      | 취약점 보고 및 지원 버전                           | `SECURITY.md`                             |
+| [난간](docs/security/GUARDRAILS.md)                          | PII, 프롬프트 주입 및 양식 가드레일                | `docs/security/GUARDRAILS.md`             |
+| [추론 인증 상태](docs/security/INFERENCE_AUTH_POSTURE.md)    | `/v1/models` 및 추론 엔드포인트가 게이트되는 방식  | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [인증 가이드](docs/architecture/AUTHZ_GUIDE.md)              | 경로 인식, 장애 폐쇄 인증 파이프라인               | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [경로 보호 계층](docs/security/ROUTE_GUARD_TIERS.md)         | 관리 경로에 대한 세 가지 보호 계층                 | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [엔트라 ID SSO](docs/security/ENTRA_SSO.md)                  | 클라이언트 API 를 위한 Microsoft Entra ID 토큰     | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                | 응답을 읽을 수 있는 브라우저 원본                  | `docs/security/CORS.md`                   |
+| [규정 준수 및 감사](docs/security/COMPLIANCE.md)             | 관리 및 공급자 작업에 대한 감사 기록               | `docs/security/COMPLIANCE.md`             |
+| [스텔스 가이드](docs/security/STEALTH_GUIDE.md)              | TLS 및 헤더 지문 처리                              | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY 해독](docs/security/MITM-TPROXY-DECRYPT.md)     | 프록시 설정을 무시하는 CLIs 의 투명 캡처           | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [금지 감지](docs/security/BAN_DETECTION.md)                  | 업스트림 오류로 인한 계정 금지 감지                | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)          | 에이전트 라우터 업스트림의 키워드 기반 콘텐츠 필터 | `docs/security/AGENTROUTER_WAF.md`        |
+| [오류 정리](docs/security/ERROR_SANITIZATION.md)             | 응답에서 스택 추적 유지                            | `docs/security/ERROR_SANITIZATION.md`     |
 | [공개 자격 증명](docs/security/PUBLIC_CREDS.md)              | 공개 업스트림 OAuth 값이 삽입되는 방식             | `docs/security/PUBLIC_CREDS.md`           |
-| [공급망](docs/security/SUPPLY_CHAIN.md)                      | npm 및 Docker를 위한 출처 및 무결성 게이트         | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev 조사 결과](docs/security/SOCKET_DEV_FINDINGS.md) | 공급망 조사 결과에 대한 유지 관리자 증명           | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS 보안 기준선](docs/security/LTS_SECURITY_BASELINE.md)    | v3.9.x LTS 라인을 위한 보안 준비                   | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| [공급망](docs/security/SUPPLY_CHAIN.md)                      | npm 및 Docker 에 대한 출처 및 무결성 게이트        | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev 조사 결과](docs/security/SOCKET_DEV_FINDINGS.md) | 공급망 조사 결과에 대한 유지관리자 증명            | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS 보안 기준](docs/security/LTS_SECURITY_BASELINE.md)      | v3.9.x LTS 라인에 대한 보안 준비                   | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### 코드를 이해하고 싶은 경우
+### 코드를 이해하고 싶다면
 
-시스템이 어떻게 구성되어 있고 어떻게 변경하는지 설명합니다. 주제: **아키텍처 및 내부 구조**.
+시스템이 어떻게 구성되고 어떻게 변경되는지. 주제:** 아키텍처 및 내부** .
 
-| <img width="2000" height="0" alt=""> 문서                             | 답변하는 내용                             | 파일                                                |
-| --------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------- |
-| [아키텍처](docs/architecture/ARCHITECTURE.md)                         | 시스템 아키텍처, 데이터 흐름 및 내부 구조 | `docs/architecture/ARCHITECTURE.md`                 |
-| [코드베이스 문서](docs/architecture/CODEBASE_DOCUMENTATION.md)        | 저장소에 존재하는 항목에 대한 단계별 설명 | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [저장소 맵](docs/architecture/REPOSITORY_MAP.md)                      | 코드의 각 부분이 위치한 곳                | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse 아키텍처](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)         | 스트리밍 엔진 작업 공간                   | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [수정 시나리오](docs/architecture/MODIFICATION_SCENARIOS.md)          | 일반적인 변경을 위한 단계별 레시피        | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [디자인 시스템](docs/architecture/DESIGN_SYSTEM.md)                   | 시각적 아이덴티티 및 벤더 제공 UI 키트    | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [영속성 경계 ADR](docs/architecture/persistence-backend-boundary.md)  | `src/lib/db/` 뒤에서 플러그형 영속성 제공 | `docs/architecture/persistence-backend-boundary.md` |
-| [클러스터 결정 사항](docs/architecture/cluster-decisions.md)          | 선택적 사이드카 프로필에 대한 제안        | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute와 대안 비교](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | 다른 오픈 소스 라우터와의 기능 비교       | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [다이어그램](docs/diagrams/README.md)                                 | Mermaid 소스 및 내보낸 SVG                | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> 문서                            | 답변 내용                               | 파일                                                |
+| -------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------- |
+| [건축학](docs/architecture/ARCHITECTURE.md)                          | 시스템 아키텍처, 데이터 흐름 및 내부    | `docs/architecture/ARCHITECTURE.md`                 |
+| [코드베이스 문서](docs/architecture/CODEBASE_DOCUMENTATION.md)       | 저장소에 존재하는 내용을 살펴봅니다.    | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [저장소 맵](docs/architecture/REPOSITORY_MAP.md)                     | 코드의 각 부분이 있는 곳                | `docs/architecture/REPOSITORY_MAP.md`               |
+| [개방형 아키텍처](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)          | 스트리밍 엔진 작업공간                  | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [수정 시나리오](docs/architecture/MODIFICATION_SCENARIOS.md)         | 일반적인 변경 사항에 대한 단계별 레시피 | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [디자인 시스템](docs/architecture/DESIGN_SYSTEM.md)                  | 시각적 아이덴티티 및 판매되는 UI 키트   | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [지속성 경계 ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` 뒤에 있는 플러그형 지속성 | `docs/architecture/persistence-backend-boundary.md` |
+| [클러스터 결정](docs/architecture/cluster-decisions.md)              | 선택적 사이드카 프로필에 대한 제안      | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute 대 대안](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)    | 다른 오픈소스 라우터와의 기능 비교      | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [다이어그램](docs/diagrams/README.md)                                | 인어 소스 및 내보내기된 SVGs            | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### 기여하고 싶은 경우
+### 기여하고 싶다면
 
-작업이 프로젝트에 반영되는 방식과 릴리스가 생성되는 방식을 설명합니다. 주제: **기여, 품질 및 릴리스**.
+작업이 프로젝트에 어떻게 들어가고 릴리스가 어떻게 중단되는지. 주제:** 기여, 품질 및 릴리스** .
 
-| <img width="2000" height="0" alt=""> 문서                        | 답변하는 내용                                      | 파일                                             |
-| ---------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
-| [기여하기](CONTRIBUTING.md)                                      | 개발 환경 설정 및 지침                             | `CONTRIBUTING.md`                                |
-| [행동 강령](CODE_OF_CONDUCT.md)                                  | 기여자 규약                                        | `CODE_OF_CONDUCT.md`                             |
-| [변경 로그](CHANGELOG.md)                                        | 버전별 릴리스 기록                                 | `CHANGELOG.md`                                   |
-| [로드맵](ROADMAP.md)                                             | v3.9.0 LTS까지 및 그 이후의 계획된 마일스톤        | `ROADMAP.md`                                     |
-| [개발자 환경](docs/DEVELOPER-ENVIRONMENT.md)                     | 개발 중 로컬 `.env` 동작 및 보안 비밀              | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [기여 골든 패스](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)           | PR을 위한 가장 작고 신뢰할 수 있는 개발 루프       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [브랜치 및 릴리스 모델](docs/ops/BRANCHING_MODEL.md)             | PR의 대상과 `main` 및 태그의 의미                  | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree 격리](docs/ops/WORKTREE_ISOLATION.md)                  | 작업별 하나의 worktree 및 브랜치                   | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [엄격한 규칙](docs/ops/HARD_RULES_DETAIL.md)                     | 프로젝트의 엄격한 규칙에 대한 전체 내용 및 근거    | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main 브랜치 보호](docs/ops/BRANCH_PROTECTION_MAIN.md)           | 필수 보호 설정                                     | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                             | 프로젝트 자체의 병합 큐                            | `docs/ops/OMNI_QUEUE.md`                         |
-| [병합 트레인 런북](docs/ops/MERGE_TRAIN.md)                      | 병합 큐 및 수동 병합 트레인 절차                   | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay 통합 큐](docs/ops/RELAY_INTEGRATION_QUEUE.md)             | 사전 구성된 통합을 위한 선택적 큐 규칙             | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [품질 게이트](docs/architecture/QUALITY_GATES.md)                | 모든 CI 품질 게이트                                | `docs/architecture/QUALITY_GATES.md`             |
-| [품질 게이트 플레이북](docs/ops/QUALITY_GATE_PLAYBOOK.md)        | 게이트 시스템의 평가 및 재현 가이드                | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [품질 증거 계약](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | 릴리스 승인 보고서의 버전 관리 형식                | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [커버리지 계획](docs/ops/COVERAGE_PLAN.md)                       | 테스트 커버리지 전략                               | `docs/ops/COVERAGE_PLAN.md`                      |
-| [빌드 경고](docs/ops/BUILD_WARNINGS.md)                          | 예상되는 빌드 경고 및 Bun 문제 해결                | `docs/ops/BUILD_WARNINGS.md`                     |
-| [릴리스 체크리스트](docs/ops/RELEASE_CHECKLIST.md)               | 릴리스 전 검증 단계                                | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                       | 큐와 릴리스 브랜치를 green 상태로 유지             | `docs/ops/RELEASE_GREEN.md`                      |
-| [릴리스 전략](docs/ops/RELEASE_STRATEGY.md)                      | LTS 레일, 채널 및 레이블                           | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                   | v3.8.59 종료 시 유지 관리자의 의사 결정 체크리스트 | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [성능 기준선](docs/ops/PERF_BASELINE.md)                         | LTS 레일을 위한 재현 가능한 성능 기준선            | `docs/ops/PERF_BASELINE.md`                      |
-| [호몰로게이션 스위트](docs/ops/HOMOLOGATION.md)                  | 실제 환경 E2E 검증                                 | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner box 운영](docs/ops/RUNNER_BOX.md)                        | 자체 호스팅 CI runner 운영                         | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> 문서                        | 답변 내용                                      | 파일                                             |
+| ---------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| [기여](CONTRIBUTING.md)                                          | 개발 설정 및 지침                              | `CONTRIBUTING.md`                                |
+| [행동 강령](CODE_OF_CONDUCT.md)                                  | 기여자 서약                                    | `CODE_OF_CONDUCT.md`                             |
+| [변경 내역](CHANGELOG.md)                                        | 버전별 출시 내역                               | `CHANGELOG.md`                                   |
+| [로드맵](ROADMAP.md)                                             | v3.9.0 LTS 이상까지 계획된 마일스톤            | `ROADMAP.md`                                     |
+| [개발자 환경](docs/DEVELOPER-ENVIRONMENT.md)                     | 개발 중 로컬 `.env` 동작 및 비밀               | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [기여 골든패스](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)            | PR 위한 가장 작고 안정적인 개발 루프           | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [분기 및 릴리스 모델](docs/ops/BRANCHING_MODEL.md)               | PRs 대상 위치 및 `main` 및 태그의 의미         | `docs/ops/BRANCHING_MODEL.md`                    |
+| [작업 트리 격리](docs/ops/WORKTREE_ISOLATION.md)                 | 작업당 하나의 작업 트리 및 분기                | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [엄격한 규칙](docs/ops/HARD_RULES_DETAIL.md)                     | 프로젝트의 엄격한 규칙에 대한 전문 및 근거     | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [메인 분기 보호](docs/ops/BRANCH_PROTECTION_MAIN.md)             | 필수 보호 설정                                 | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [옴니 큐](docs/ops/OMNI_QUEUE.md)                                | 프로젝트 자체 병합 대기열                      | `docs/ops/OMNI_QUEUE.md`                         |
+| [기차 실행서 병합](docs/ops/MERGE_TRAIN.md)                      | 병합 대기열 및 수동 병합 열차 절차             | `docs/ops/MERGE_TRAIN.md`                        |
+| [릴레이 통합 대기열](docs/ops/RELAY_INTEGRATION_QUEUE.md)        | 사전 구성된 통합을 위한 옵트인 대기열 규칙     | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [품질 게이트](docs/architecture/QUALITY_GATES.md)                | 모든 CI 품질 게이트                            | `docs/architecture/QUALITY_GATES.md`             |
+| [품질 게이트 플레이북](docs/ops/QUALITY_GATE_PLAYBOOK.md)        | 게이트 시스템 평가 및 복제 가이드              | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [품질 증거 계약](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | 릴리스 승인 보고서의 버전별 형식               | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [보장 플랜](docs/ops/COVERAGE_PLAN.md)                           | 테스트 커버리지 전략                           | `docs/ops/COVERAGE_PLAN.md`                      |
+| [빌드 경고](docs/ops/BUILD_WARNINGS.md)                          | 예상되는 빌드 경고 및 Bun 문제 해결            | `docs/ops/BUILD_WARNINGS.md`                     |
+| [릴리스 체크리스트](docs/ops/RELEASE_CHECKLIST.md)               | 출시 전 검증 단계                              | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [출시-그린](docs/ops/RELEASE_GREEN.md)                           | 대기열과 릴리스 분기를 녹색으로 유지합니다.    | `docs/ops/RELEASE_GREEN.md`                      |
+| [출시 전략](docs/ops/RELEASE_STRATEGY.md)                        | LTS 레일, 채널 및 라벨                         | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                   | v3.8.59 끝에 있는 유지관리자의 결정 체크리스트 | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [성능 기준](docs/ops/PERF_BASELINE.md)                           | LTS 레일의 재현 가능한 성능 기준               | `docs/ops/PERF_BASELINE.md`                      |
+| [승인 스위트](docs/ops/HOMOLOGATION.md)                          | 실제 환경 E2E 검증                             | `docs/ops/HOMOLOGATION.md`                       |
+| [러너 박스 작업](docs/ops/RUNNER_BOX.md)                         | 자체 호스팅 CI 러너 작업                       | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### 에셋 관련 메모를 찾고 있다면
+### 자산노트를 찾고 계시다면
 
-`docs/`에 보관된 이미지 에셋에 대한 메모입니다. 주제: **작업 기록**.
+`docs/` 에 보관된 이미지 자산에 대한 참고 사항입니다. 주제:** 근무 기록** .
 
-| 문서                                         | <img width="2000" height="0" alt=""> 답변하는 내용 | 파일                          |
-| -------------------------------------------- | -------------------------------------------------- | ----------------------------- |
-| [플래그 아이콘](docs/assets/flags/README.md) | 언어 선택기에서 사용하는 국가 플래그               | `docs/assets/flags/README.md` |
+| 문서                                         | <img width="2000" height="0" alt=""> 대답은 무엇입니까? | 파일                          |
+| -------------------------------------------- | ------------------------------------------------------- | ----------------------------- |
+| [플래그 아이콘](docs/assets/flags/README.md) | 언어 선택기에 사용되는 국가 플래그                      | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1798,127 +1807,127 @@ HTTP API, OpenAPI, MCP, A2A, ACP 및 클라우드 에이전트. 주제: **API �
 
 <div align="center">
 
-# 주요 기여자
+# 최우수 기여자
 
-> OmniRoute는 열정적인 오픈 소스 커뮤니티에 의해 만들어집니다. 이들은 프로젝트의 품질, 안정성 및 도달 범위에 직접적인 영향을 미치는 탁월한 기여를 해 왔습니다. **감사합니다.**
+> OmniRoute 는 열정적인 오픈 소스 커뮤니티에 의해 형성되었습니다. 이들 개인은 프로젝트의 품질, 안정성 및 범위에 직접적인 영향을 미치는 탁월한 기여를 했습니다.** 감사합니다.**
 
-### 병합된 pull request 기준 외부 기여자
+### 병합된 풀 요청을 통한 외부 기여자
 
 <table>
-  <tr><th align="center">순위</th><th align="left">기여자</th><th align="center">병합된 PR</th><th align="right">~변경된 줄</th></tr>
+  <tr><th align="center">계급</th><th align="left">기부자</th><th align="center">병합된 PRs</th><th align="right">~ 변경된 줄</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
-  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>파코카르톤</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>백련</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>자기 자신</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>헤르야르사</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>하트마크</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>평온-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>아티크</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>치라그127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
-  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>블0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>우드슨</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>르퀘즈베</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>2026-11-16 15:55:12 UTC에 <code>release/v3.8.54</code>에서 집계했으며, 2026-11-17 00:12 UTC에 이후 병합을 다시 확인했습니다. 페이지가 매겨진 GitHub GraphQL 집계에는 병합된 PR이 10,685개 포함되어 있습니다. 이 중 저장소 소유자가 작성한 PR은 4,399개, Dependabot이 작성한 PR은 249개, 다른 봇/앱이 작성한 PR은 6개이며, <b>서로 다른 기여자 922명이 작성한 외부 PR은 6,031개</b>입니다. “변경된 줄”은 GitHub의 추가 줄 수와 삭제 줄 수를 합한 값으로, 이 표에 포함된 모든 PR에 대해 2026-11-17에 확인했으며 생성된 파일, 잠금 파일, 카탈로그, 번역 및 문서가 포함됩니다. 이는 변경량(churn)이지 작성자가 직접 작성한 LOC가 아닙니다. 이 표의 PR 2,716개 중 46개는 GitHub diff가 500,000줄을 초과한다고 보고합니다(예: 단일 provider 추가인 #13399는 변경된 파일을 2,347개로 표시함). 이로 인해 위의 일부 합계가 부풀려졌습니다. 동률은 공동 순위로 표시합니다.</sub>
+<sub>인구 조사는 2026-11-16 15:55:12 UTC 에서 <code>release/v3.8.54</code> 에 수행되었으며 나중에 병합을 위해 2026-11-17 00:12 UTC 에 다시 확인되었습니다. 페이지가 매겨진 GitHub GraphQL 인구 조사에는 10,685개의 병합된 PRs 포함되어 있습니다. 4,399개는 저장소 소유자, 249개는 Sendabot, 6개는 다른 bots/apps 및 <b>922명의 개별 기여자로부터 얻은 6,031개의 외부 PRs</b>. "변경된 줄"은 GitHub 추가 + 삭제이며 이 테이블에 계산된 모든 PR 에 대해 2026-11-17에 읽으며 생성된 파일, 잠금 파일, 카탈로그, 번역 및 문서를 포함합니다. LOC 작성된 것이 아니라 이탈입니다. 이 표의 2,716개 PRs 중 46개는 GitHub diff가 500,000줄을 초과한다고 보고합니다(예: 단일 공급자 추가인 #13399 2,347개의 변경된 파일을 나열함). 이는 위의 여러 합계를 부풀립니다. 동점은 함께 순위가 매겨집니다.</sub>
 
-### GitHub에서 귀속한 커밋
+### GitHub 속성 커밋
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>현기증</b>
       </a><br/>
-      <sub>🥇 GitHub 기여로 집계된 커밋 429개</sub>
+      <sub>🥇 429 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
-        <b>Minxi Hou</b>
+        <b>허우 민시</b>
       </a><br/>
-      <sub>🥈 GitHub 기여로 집계된 커밋 345개</sub>
+      <sub>🥈 345 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>파이조</b>
       </a><br/>
-      <sub>🥉 GitHub 기여로 집계된 커밋 230개</sub>
+      <sub>🥉 230 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>파코 카르톤스</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 222개</sub>
+      <sub>🏅 222 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
-        <b>backryun</b>
+        <b>백련</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 202개</sub>
+      <sub>🏅 202 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>얀 레온</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 137개</sub>
+      <sub>🏅 137 GitHub 속성 커밋</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>라비 타루마</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 128개</sub>
+      <sub>🏅 128 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>마르쿠스 하르퉁</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 117개</sub>
+      <sub>🏅 117 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>랜디</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 108개</sub>
+      <sub>🏅 108 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 75개</sub>
+      <sub>🏅 75 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>크리스</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 70개</sub>
+      <sub>🏅 70 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>평온</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 69개</sub>
+      <sub>🏅 69 GitHub 속성 커밋</sub>
     </td>
   </tr>
   <tr>
@@ -1927,49 +1936,49 @@ HTTP API, OpenAPI, MCP, A2A, ACP 및 클라우드 에이전트. 주제: **API �
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 68개</sub>
+      <sub>🏅 68 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
-        <b>Koosha Paridehpour</b>
+        <b>쿠샤 파리데푸르</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 68개</sub>
+      <sub>🏅 68 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>제노비트</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 62개</sub>
+      <sub>🏅 62 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
-        <b>Xiangzhe</b>
+        <b>샹저</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 51개</sub>
+      <sub>🏅 51 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>랜스 우드슨</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 49개</sub>
+      <sub>🏅 49 GitHub 속성 커밋</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
-        <b>Bl0ck</b>
+        <b>블록</b>
       </a><br/>
-      <sub>🏅 GitHub 기여로 집계된 커밋 49개</sub>
+      <sub>🏅 49 GitHub 속성 커밋</sub>
     </td>
   </tr>
 </table>
 
-<sub>2026-11-17 00:12:50 UTC에 재확인함: GitHub 기여로 집계된 커밋은 저장소 Contributors API가 <code>release/v3.8.54</code> 기본 브랜치에 대해 보고한 결과입니다. API는 944개의 식별자(사용자 430명, 봇 2개, 익명 512개)를 반환했으며, 이 표에서는 유지 관리자, 봇 및 익명 식별자를 제외하고 공동 순위를 유지합니다. 이 표는 위의 병합된 PR 순위 및 아래의 Git 메타데이터 조사 결과와는 별개입니다.</sub>
+<sub>2026-11-17 00:12:50에 다시 확인됨 UTC: <code>release/v3.8.54</code> 기본 분기에 대한 저장소 기여자 API 가 보고한 GitHub 속성 커밋입니다. API 는 944개의 ID(사용자 430명, 봇 2개, 익명 512개)를 반환했습니다. 이 테이블은 관리자, 봇 및 익명 신원을 제외하고 경쟁 관계를 유지합니다. 이는 위의 병합 PR 순위 및 아래의 Git-메타데이터 인구조사와는 다릅니다.</sub>
 
-> 🙏 이러한 기여자들의 기능, 버그 수정, 인프라 개선은 OmniRoute를 안정적이고 풍부한 기능을 갖춘 도구로 만드는 **핵심 요소**입니다. 모든 풀 리퀘스트, 모든 테스트 케이스, 모든 i18n 번역 파일이 중요합니다. 오픈 소스는 이들과 같은 사람들이 만들어 갑니다.
+> 🙏 이러한 기여자의 기능, 버그 수정 및 인프라 개선은** 핵심 부분** OmniRoute 안정적이고 기능이 풍부하게 만드는 요소입니다. 모든 풀 리퀘스트, 모든 테스트 케이스, 모든 i18n 번역 파일이 중요합니다. 오픈소스는 그들과 같은 사람들에 의해 만들어졌습니다.
 
 </div>
 
@@ -2265,17 +2274,17 @@ OmniRoute는 거인들의 어깨 위에 서 있습니다. **[9router](https://gi
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Grok Build 할당량 표면을 식별했으며, 이후 OmniRoute에서 라이브 와이어 형식을 독립적으로 검증하고 수정했습니다.</td></tr>
 </table>
 
-## 라이선스
+## 특허
 
-MIT 라이선스 - 자세한 내용은 [LICENSE](LICENSE)를 참조하세요.
+MIT 라이센스 - 자세한 내용은 [LICENSE](LICENSE) 참조하세요.
 
 ---
 
 <div align="center">
 
-**[⬆ 맨 위로 돌아가기](#omniroute--the-free-ai-gateway)** · 오픈 소스 AI 커뮤니티를 위해 ❤️로 만들었습니다.
+**[맨 위로 돌아 ⬆](#omniroute--the-free-ai-gateway)** · 오픈 소스 AI 커뮤니티를 위해 ❤️ 로 구축되었습니다.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> 제작 · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT 라이선스 · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>작성자: <a href="https://github.com/diegosouzapw">디에고 소우자</a> · OmniRoute v3.8.56 · 노드 ≥ 22.22.2 · MIT 라이센스 · <a href="https://omniroute.online">OmniRoute.온라인</a></sub>
 
 </div>
-<!-- 커뮤니티 Q&A를 위한 GitHub Discussions가 활성화되어 있습니다 -->
+<!-- GitHub Discussions enabled for community Q&A -->

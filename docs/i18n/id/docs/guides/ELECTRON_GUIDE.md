@@ -6,7 +6,7 @@
 
 > **Sumber kebenaran:** ruang kerja `electron/`
 
-OmniRoute mengirimkan aplikasi desktop lintas platform (Windows / macOS / Linux) yang dibangun di atasnya**Electron 41** +** pembangun elektron 26.10** . Aplikasi desktop memunculkan server mandiri Next.js sebagai proses anak, mengarahkan `BrowserWindow` ke sana, dan menambahkan baki sistem, pembaru otomatis, jembatan IPC, dan bootstrap rahasia tanpa konfigurasi.
+OmniRoute mengirimkan aplikasi desktop lintas platform (Windows / macOS / Linux) yang dibangun di atasnya**Electron 45** +** pembangun elektron 26.18** . Aplikasi desktop memunculkan server mandiri Next.js sebagai proses anak, mengarahkan `BrowserWindow` ke sana, dan menambahkan baki sistem, pembaru otomatis, jembatan IPC, dan bootstrap rahasia tanpa konfigurasi.
 
 ## Arsitektur
 
@@ -35,11 +35,11 @@ Dikonfirmasi dari `electron/package.json`:
 
 | Kemasan            | Versi                                                           |
 | ------------------ | --------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                       |
-| `electron-builder` | `^26.15.3`                                                      |
-| `electron-updater` | `^6.8.9`                                                        |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuild — tanpa Electron build ulang) |
-| Versi aplikasi     | `3.8.0`                                                         |
+| `electron`         | `^45.2.2`                                                       |
+| `electron-builder` | `^26.18.0`                                                      |
+| `electron-updater` | `^6.8.11`                                                       |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuild — tanpa Electron build ulang) |
+| Versi aplikasi     | `3.8.56`                                                        |
 | ID aplikasi        | `online.omniroute.desktop`                                      |
 | Nama Produk        | `OmniRoute`                                                     |
 
@@ -236,6 +236,26 @@ Jalankan `npm ci --ignore-scripts` di `electron/`. File kunci desktop tidak memi
 | Linux   | AppImage + DEB (x64 + lengan64)       |
 
 pengaturan NSIS : `oneClick: false`, memungkinkan pengguna memilih direktori instalasi, membuat pintasan Desktop dan Start-Menu.
+
+### edisi Toko Microsoft
+
+Bangun x64 MSIX di Windows. Setelah memesan aplikasi di Pusat Mitra, salin nama identitas paket, nama khusus penerbit, dan nama tampilan penerbit dari detail identitas aplikasi. Dengan dependensi root dan Electron terinstal, jalankan perintah ini dari root repo di PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Pembuatan Store menampilkan paket mandiri dan menulis `.msix` ke `.build/electron-store/`. Toko menandatangani paket yang dikirimkan ketika tidak ada sertifikat penandatanganan yang diberikan. Buat ulang gambar ubin setelah mengubah ikon aplikasi dengan `node scripts/build/generate-appx-tiles.mjs`.
+
+Paket toko mengaktifkan edisi ini secara otomatis. Untuk menerapkan pembatasan Store di versi desktop biasa, atur `OMNIROUTE_STORE_EDITION=1` atau `true` di lingkungan proses utama Electron sebelum peluncuran. Proses utama menetapkan edisi untuk server tertanamnya. Gunakan `.env` atau `server.env` untuk tanda ini hanya ketika menjalankan server sendiri.
+
+Edisi Store menonaktifkan autostart desktop, MITM dan kontrol intersepsi lalu lintas, terowongan cloudflared yang dikelola (pengunduhan dan peluncuran biner), dan penginstal Tailscale. ngrok dan klien Tailscale yang sudah terinstal tetap tersedia. Ini memblokir semua permintaan ke penangan layanan tertanam di bawah `/api/services`, melewati autostart layanan tertanam, dan menandai model yang disimpan tidak tersedia. Ini juga memblokir mutasi pada `/api/local` (peluncur layanan lokal), `/api/vnc-session`, dan `/api/system/version`.
+
+Microsoft Store memberikan pembaruan aplikasi. Dasbor melewatkan pencarian rilis dan menyembunyikan spanduk pembaruan dan tautan unduhannya. [Microsoft Kebijakan toko](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Pembuatan Paket Pengujian Asap
 

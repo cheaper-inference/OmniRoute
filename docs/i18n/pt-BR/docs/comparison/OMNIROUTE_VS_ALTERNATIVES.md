@@ -11,7 +11,7 @@ Comparação objetiva de recursos com roteadores AI de código aberto populares.
 | Recurso                                                   |                  OmniRoute 3.8                  |      LiteLLM 1.x      | OpenRouter (SaaS) | Chave de portal |
 | --------------------------------------------------------- | :---------------------------------------------: | :-------------------: | :---------------: | :-------------: |
 | **Provedores**                                            |                     **329**                     |         ~100          |        ~50        |       ~30       |
-| **Provedores com acesso gratuito**                        |           **50 com acesso gratuito**            |          n/a          |     passagem      |       n/a       |
+| **Provedores com acesso gratuito**                        |           **74 com acesso gratuito**            |          n/a          |     passagem      |       n/a       |
 | **Auto-hospedável**                                       |                       ✅                        |          ✅           |        ❌         |     ⚠ pago      |
 | **entradas do catálogo OAuth**                            |                     **23**                      |        parcial        |        ❌         |       ❌        |
 | **Combos de fallback automático**                         |               **22 estratégias**                | baseado em prioridade | baseado em níveis |    ponderado    |
@@ -38,7 +38,7 @@ Comparação objetiva de recursos com roteadores AI de código aberto populares.
 
 ## Quando escolher OmniRoute
 
-- Você se auto-hospeda e quer** cobertura máxima do provedor** (423 prestadores, 50 com acesso gratuito)
+- Você se auto-hospeda e quer** cobertura máxima do provedor** (431 prestadores, 74 com acesso gratuito)
 - Você precisa de um** servidor MCP integrado** (ferramentas LLM, memória, habilidades expostas como ferramentas)
 - Você precisa** protocolo A2A** para fluxos de trabalho entre agentes
 - Você quer** furtividade de impressão digital** (JA3/JA4) para evitar a detecção pelo CAPTCHAs upstream

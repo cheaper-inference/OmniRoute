@@ -10,19 +10,19 @@
 
 ## TL;DR — kemm inferenza ħielsa ma OmniRoute attwalment aggregat?
 
-Dawn iċ-ċifri jiddeskrivu kontijiet separati ta’ partijiet terzi u kundizzjonijiet ta’ eliġibbiltà fil-katalgu kollu. OmniRoute ma jagħtix dan il-baġit: trid tikseb il-kontijiet jew il-kredenzjali meħtieġa, tgħaqqad fornituri eliġibbli, u tirrispetta l-limiti tagħhom. Il-kapaċità użabbli attwali tista' tkun aktar baxxa, inkluż żero fuq installazzjoni ġdida mingħajr rotta eliġibbli. Fornituri mmarkati `tos: avoid` huma esklużi minn rotta awtomatika awtomatikament.
+Dawn iċ-ċifri jiddeskrivu kontijiet separati ta’ partijiet terzi u kundizzjonijiet ta’ eliġibbiltà fil-katalgu kollu. OmniRoute ma tagħtix dan il-baġit: trid tikseb il-kontijiet jew il-kredenzjali meħtieġa, tgħaqqad fornituri eliġibbli, u tirrispetta l-limiti tagħhom. Il-kapaċità użabbli attwali tista' tkun aktar baxxa, inkluż żero fuq installazzjoni ġdida mingħajr rotta eliġibbli. Fornituri mmarkati `tos: avoid` huma esklużi minn rotta awtomatika b'mod awtomatiku.
 
 **Iċċekkjat 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) joffri kreditu promozzjonali ta' $5 ta' darba li jeħtieġ metodu ta' ħlas, li jiskadi wara 30 jum. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) jippubblika limiti tar-rata project/model/tier ; jibqa' barra l-intestatura kwantifikata ta' kull xahar.
 
-| Metriku                                                 | Tokens / xahar        | Tifsira                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Għotja rikorrenti dokumentata (stabbli)**             | **~ 111M**            | Saff ħieles** pools** (katalgu għal kull mudell), kull ġabra kondiviża magħduda** darba** . Is-sors dirett wara `/api/free-tier/summary` u l-paġna Free-Tier Budget tad-dashboard.** Uża dan in-numru.**                                                                         |
-| **+ l-ewwel xahar b'krediti ta' signup**                | **~ 111M**            | Krediti ta' reġistrazzjoni ta' darba + stabbli, imnaqqsa għal kull kont.** L-ewwel xahar biss** — ma jirripetix.** Illum hija daqs iċ-ċifra kostanti:** l-ebda kreditu ta' reġistrazzjoni fil-katalgu m'għandu ammont ta' token pubbliku, għalhekk l-ebda wieħed ma huwa miżjud. |
-| **+ b'xejn b'mod permanenti, l-ebda limitu ppubblikat** | _mhux kwantifikabbli_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — reali rikorrenti access, rate/concurrency-limited,** ebda token cap biex jgħodd** . Elenkat, qatt magħqud (li jingħadduhom `RPM×24/7` hija l-inflazzjoni li nirrifjutaw).                 |
-| **+ depożitu-unlock boost**                             | **+~ 24M**            | A darba** $10** OpenRouter top-up jgħolli l-pool ħieles tiegħu minn 50 → 1000 req/day. Irrapurtat separatament sabiex qatt ma jintefaħ in-numru stabbli.                                                                                                                         |
-| **+ wara kontroll tal-identità re;jonali**              | **+~ 7M**             | `modelscope` (Alibaba Cloud vinkolanti + kontinentali-Ċina verifika tal-isem reali). Kwota rikorrenti reali, esposta bħala `gatedRecurringTokens` / `gatedProviders` u fuq id-dashboard. Qatt mqassra fit-titlu: +~ 7M wara l-verifika tal-identità reġjonali.                   |
+| Metriku                                                 | Tokens / xahar        | Tifsira                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Għotja rikorrenti dokumentata (stabbli)**             | **~ 134M**            | Saff ħieles** pixxini** (katalgu għal kull mudell), kull ġabra kondiviża magħduda** darba** . Is-sors dirett wara `/api/free-tier/summary` u l-paġna Free-Tier Budget tad-dashboard.** Uża dan in-numru.**                                                                   |
+| **+ l-ewwel xahar b'krediti ta' signup**                | **~ 264M**            | Krediti ta' reġistrazzjoni ta' darba + stabbli, imnaqqsa għal kull kont.** L-ewwel xahar biss** — ma jirripetix.** Illum hija daqs iċ-ċifra kostanti:** l-ebda kreditu ta' reġistrazzjoni fil-katalgu m'għandu ammont ta' token pubbliku, għalhekk l-ebda wieħed ma jiżdied. |
+| **+ b'xejn b'mod permanenti, l-ebda limitu ppubblikat** | _mhux kwantifikabbli_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — reali rikorrenti access, rate/concurrency-limited,** ebda token cap biex jgħodd** . Elenkat, qatt magħqud (li jingħadduhom `RPM×24/7` hija l-inflazzjoni li nirrifjutaw).             |
+| **+ depożitu-unlock boost**                             | **+~ 24M**            | A darba** $10** OpenRouter top-up jgħolli l-pool ħieles tiegħu minn 50 → 1000 req/day. Irrapurtat separatament sabiex qatt ma jintefaħ in-numru stabbli.                                                                                                                     |
+| **+ wara kontroll tal-identità re;jonali**              | **+~ 12M**            | `modelscope` (Alibaba Cloud vinkolanti + kontinentali-Ċina verifika tal-isem reali). Kwota rikorrenti reali, esposta bħala `gatedRecurringTokens` / `gatedProviders` u fuq id-dashboard. Qatt mqassra fit-titlu: +~ 12M wara l-verifika tal-identità reġjonali.              |
 
-**Titlu onest:** _Katalgi OmniRoute**~ 111M tokens b'xejn** xahar li tista' fil-fatt tuża, minn 26 pool b'kwota ppubblikata, flimkien ma' denb twil ta' fornituri bla limitu permanenti mingħajr limitu. RTK + Il-kompressjoni ta' Caveman (15–95% iffrankar ta' tokens) tinfirex aktar._
+**Titlu onest:** _Katalgi OmniRoute**~ 134M tokens b'xejn** xahar li tista' fil-fatt tuża, minn 33 pool bi kwota ppubblikata, flimkien ma' denb twil ta' fornituri bla limitu permanenti mingħajr limitu. RTK + Il-kompressjoni ta' Caveman (15–95% iffrankar ta' tokens) tinfirex aktar._
 
 > _Noti storiċi. Iċ-ċifri hawn taħt jiddeskrivu l-katalgu f'dak iż-żmien; mhumiex in-numri tal-lum._
 >
@@ -44,7 +44,7 @@ L-akbar** dokumentat** kontributuri għaċ-ċifra reali llum: `groq` 24M (4 tapp
 
 ## Korrezzjoni, Novembru 2026
 
-Sa dan ir-rilaxx, din il-paġna u ż- README qalu 1.62 biljun tokens b'xejn fix-xahar. Dak kien ħażin. Erba 'pools iġorru 93% minnha, u l-erba' kienu nbidlu fil-fornitur filwaqt li l-katalgu tagħna baqa' l-istess. Iċ-ċifra reali llum hija ~ 111M tokens b'xejn fix-xahar. It-tabella tpoġġi dak li nbidel f'kull fornitur ħdejn dak li aħna ħażinna.
+Sa dan ir-rilaxx, din il-paġna u ż- README qalu 1.62 biljun tokens b'xejn fix-xahar. Dak kien ħażin. Erba 'pools iġorru 93% minnha, u l-erba' kienu nbidlu fil-fornitur filwaqt li l-katalgu tagħna baqa' l-istess. Iċ-ċifra reali llum hija ~ 134M tokens b'xejn fix-xahar. It-tabella tpoġġi dak li nbidel f'kull fornitur ħdejn dak li aħna ħażinna.
 
 | Dak li nbidel fil-fornitur (data, sors)                                                                                                       | Dak li konna ħażin (x'inhu, minn meta)                                                                 |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -73,7 +73,7 @@ Ringiela tgħodd għall-figuri ħielsa meta dan kollu jgħodd:
 
 Xi jfisser kull għadd pubbliku:
 
-- **Fornituri b'aċċess b'xejn** (50 illum: 47 b'ċavetta API, 2 mingħajr ċavetta, 1 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalogu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
+- **Fornituri b'aċċess b'xejn** (74 illum: 71 b'ċavetta API, 2 mingħajr ċavetta, 1 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalgu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
 - **Ringieli tal-katalogu b'aċċess ħieles** (214 illum): ringiela waħda għal kull fornitur u mudell.
 - **Pools bi kwota ppubblikata** (12 illum): il-kwoti kondiviżi wara ċ-ċifra reali, kull waħda magħduda darba.
 - **Mudelli distinti b'xejn** (185 illum): ir-ringieli miġbura skond il-mudell ID.
@@ -85,9 +85,9 @@ Kull għadd huwa katalogat, mhux ittestjat għal kull sejħa: jgħid dak li jele
 
 Tliet ċifri ġejjin mill-istess katalgu, verifikati fl-2026-11-23:
 
-- **Il-figura reali, ~ 111M tokens b'xejn fix-xahar.** Kull kwota kondiviża tingħadd darba, għalhekk ħames mudelli wara allowance waħda ta' kuljum huma allowance waħda. Dan huwa dak li kont wieħed f'kull fornitur jista 'attwalment juża. Il-krediti ta' reġistrazzjoni ma jżidu xejn magħha llum.
-- **Il-figura l-kbira, ~ 11.7B magħquda ringiela b'ringiela** , ntemmet offerti inklużi. Dan huwa l-mod kif jgħoddu katalgi oħra. Kważi kollha hija storja: 94.4% minn offerti li m'għadhomx jeżistu. Iż README jimmarka din il-figura b'asterisk. In-nota ta' qiegħ il-paġna tagħha tagħti t-tikketta tas-somma ta' ringiela, iċ-ċifra reali u link għal din it-taqsima.
-- **Il-katalgu ħaj, ~ 650M miġbura għal kull ringiela ħaj** : l-istess somma ringiela b'ringiela mingħajr l-offerti mitmuma.
+- **Il-figura reali, ~ 134M tokens b'xejn fix-xahar.** Kull kwota kondiviża tingħadd darba, għalhekk ħames mudelli wara allowance waħda ta' kuljum huma allowance waħda. Dan huwa dak li kont wieħed f'kull fornitur jista 'attwalment juża. Il-krediti ta' reġistrazzjoni ma jżidu xejn magħha llum.
+- **Il-figura l-kbira, ~ 11.8B magħquda ringiela b'ringiela** , ntemmet offerti inklużi. Dan huwa l-mod kif jgħoddu katalgi oħra. Kważi kollha hija storja: 94.3% minn offerti li m'għadhomx jeżistu. Iż README jimmarka din il-figura b'asterisk. In-nota ta' qiegħ il-paġna tagħha tagħti t-tikketta tas-somma ta' ringiela, iċ-ċifra reali u link għal din it-taqsima.
+- **Il-katalgu ħaj, ~ 677M miġbura għal kull ringiela ħaj** : l-istess somma ringiela b'ringiela mingħajr l-offerti mitmuma.
 
 Il-metodu filliera b'ringiela (`row-sum-v1`) isegwi erba' regoli:
 
@@ -96,7 +96,7 @@ Il-metodu filliera b'ringiela (`row-sum-v1`) isegwi erba' regoli:
 3. Il-krediti ta' reġistrazzjoni, it-tisħiħ tad-depożiti u r-ringieli mitfija (`enabled: false`) jitħallew barra.
 4. Iċ-ċifra l-kbira żżid ir-reġistru tal-offerti mitmuma (`open-sse/config/freeModelCatalog.retired.data.ts`) fl-aħħar kwota kull ringiela elenkata. Irtiraw biss ringieli peress li `RETIRED_LEDGER_SINCE` jidħlu fiha, u kull ringiela tinżel 12-il xahar wara li ntemmet.
 
-Jekk il-mod ta 'l-għadd ta' ringiela b'ringiela jieqaf milli jkun komuni, jew il-mantenitur jiddeċiedi hekk, il-figura l-kbira tħalli kull paġna u tibqa 'l-figura reali biss.
+Jekk il-mod ta 'l-għadd ta' ringiela b'ringiela ma jibqax komuni, jew il-mantenitur jiddeċiedi hekk, il-figura l-kbira tħalli kull paġna u l-figura reali biss tibqa '.
 
 ## Imneħħi / ebda saff b'xejn
 
@@ -189,13 +189,13 @@ apposta.
 ## Metodoloġija u twissijiet
 
 - In-numri huma** upper-bound stimi** mil-limiti dokumentati ta' kull fornitur ta' saff ħieles, ikkontrollati l-aħħar** 2026-11-23** għal kull ringiela bi kwota. Il-livelli b'xejn jinbidlu kontinwament — jerġgħu jivverifikaw qabel ma sserraħ fuq figura.
-- **Għal xiex dħul tabilħaqq.** L-ebda dħul ma jġorr klassifikazzjoni ta' kunfidenza għal kull ringiela, u ż- API ma sservi xejn — tittratta kull figura hawn fuq bħala stima tal-istess kwalità mhux iddikjarata. Żewġ fatti huma differenti, minħabba li huma kkurati bl-idejn aktar milli dedotti: 89 daħla jġorru hard stop dokumentat b'mod indipendenti (39 minnhom ir-ringieli xKiro, li kollha jaqsmu konċessjoni waħda ta 'kuljum), u 41 daħla jġorru żvelar ta' taħriġ fil-pront. `hardStopGuaranteed` huwa ssettjat biss meta t-termini tal-fornitur stess jgħidu li l-qbiż tal-allowance b'xejn jirrifjuta t-talba aktar milli siekta jibda jħallak, bis-sors f'kumment ħdejn id-dħul; qatt ma hija default għal `true`, u dħul li ħadd ma vverifika ma jibqax issettjat. Allura bandiera hard-stop nieqsa tfisser "mhux stabbilit", mhux "magħruf li jkollok kont".** mod STRICT** (l-opt-in `freeAccessPolicy=strict` routing guard) jafda biss entrati li jġorru l-bandiera; kull saff ħieles ieħor huwa eskluż bħala `no-hard-stop` (ara `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Meta l-gwardja tiffiltra pool, ir-reġistru viżibbli mill-operatur jirrapporta kemm l-għadd tal-esklużjoni kif ukoll is-sehem `no-hard-stop` tiegħu.
+- **Għal xiex dħul tabilħaqq.** L-ebda dħul ma jġorr klassifikazzjoni ta' kunfidenza għal kull ringiela, u ż- API ma sservi xejn — tittratta kull figura hawn fuq bħala stima tal-istess kwalità mhux iddikjarata. Żewġ fatti huma differenti, minħabba li huma kkurati bl-idejn aktar milli dedotti: 89 daħla jġorru hard stop dokumentat b'mod indipendenti (39 minnhom ir-ringieli xKiro, li kollha jaqsmu konċessjoni waħda ta 'kuljum), u 46 daħla jġorru żvelar ta' taħriġ fil-pront. `hardStopGuaranteed` huwa ssettjat biss meta t-termini tal-fornitur stess jgħidu li l-qbiż tal-allowance b'xejn jirrifjuta t-talba aktar milli siekta jibda jħallak, bis-sors f'kumment ħdejn id-dħul; qatt ma hija default għal `true`, u dħul li ħadd ma vverifika ma jibqax issettjat. Allura bandiera hard-stop nieqsa tfisser "mhux stabbilit", mhux "magħruf li jkollok kont".** mod STRICT** (l-opt-in `freeAccessPolicy=strict` routing guard) jafda biss entrati li jġorru l-bandiera; kull saff ħieles ieħor huwa eskluż bħala `no-hard-stop` (ara `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Meta l-gwardja tiffiltra pool, ir-reġistru viżibbli mill-operatur jirrapporta kemm l-għadd tal-esklużjoni kif ukoll is-sehem `no-hard-stop` tiegħu.
 - `estMonthlyFreeTokens` = tokens rikorrenti kull xahar biss.** Krediti ta' reġistrazzjoni ta' darba ma jerġgħux iseħħu** u jgħodd bħala 0. Il-livelli maqtugħin huma wkoll 0.
 - Daily token cap → `monthly = daily × 30`. RPD biss iddokumentat → `RPD × ~800 output tokens × 30`. Biss RPM/TPM (l-ebda limitu ta’ kuljum) →** bla limitu** (ara hawn taħt).
 - **Aċċess b'xejn, iżda l-ebda token cap ippubblikat** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): dawn huma rate/concurrency-limited. Aħna nikklassifikawhom `recurring-uncapped` u** qatt somma minnhom** — multiplikazzjoni `RPM × 24/7 × 30d` tipproduċi limitu fantasija (l-inflazzjoni aħna nirrifjutaw). NVIDIA's API huwa użu ta' prova biss; ara ToS caveat taghha hawn taht.
 - **Spinta għall-ftuħ tad-depożitu:** top-up żgħir ta’ darba li jgħolli b’mod permanenti kwota b’xejn (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Irrappurtat bħala ċifra separata, miżmuma barra mit-titlu kostanti.
 - **Kwoti ta' eliġibbiltà** (`eligibilityGate: "regional-identity"`): kwota reali rikorrenti li tiftaħ biss wara verifika tal-identità marbuta mar-reġjun (verifika tal-isem reali taċ-Ċina kontinentali llum). Magħduda bl-istess regola pool-dedupe f'figura separata (`gatedRecurringTokens`), qatt fil-titlu kostanti. Ir-reġim (`freeType`) mhux mibdul, għalhekk ir-rotot ma nbidilx.
-- **Klassijiet ta' evidenza.** Ir-regola: numru fil-katalgu jiċċita s-sors tiegħu f’kumment `// evidence:` ħdejn l-entrata — `public-page` (paġna tal-fornitur li kulħadd jista’ jaqra), `api-public` (endpoint mhux awtentikat tal-fornitur, eż. endpoint tal-pjanijiet pubbliċi ta’ NaraRouter fuq router.bynara.id), jew `console-verified <date> por <who>` (iċ-ċifra tkun viżibbli biss f’dik il-kont u l-paġna pubblika; limitu jeżisti). L-istat illum: il-ħames blokki verifikati mill-ġdid fl-2026-09-02 jġorruh (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); l-entrati li jkunu qabel il-verifika mill-ġdid tal-2026-09-02 jirtu r-riċerka preċedenti sakemm jintmessu; kwalunkwe** ġdid jew mibdul** numru mingħajr kumment ta 'evidenza huwa bug. Illum `mistral` biss huwa verifikat bil-console.
+- **Klassijiet ta' evidenza.** Ir-regola: numru fil-katalgu jiċċita s-sors tiegħu f’kumment `// evidence:` ħdejn l-entrata — `public-page` (paġna tal-fornitur li kulħadd jista’ jaqra), `api-public` (endpoint mhux awtentikat tal-fornitur, eż. endpoint tal-pjanijiet pubbliċi ta NaraRouter fuq router.bynara.id), jew `console-verified <date> por <who>` (iċ-ċifra tkun viżibbli biss f’dak il-kont u l-paġna pubblika; limitu jeżisti). L-istat illum: il-ħames blokki verifikati mill-ġdid fl-2026-09-02 jġorruh (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); l-entrati li jkunu qabel il-verifika mill-ġdid tal-2026-09-02 jirtu r-riċerka preċedenti sakemm jintmessu; kwalunkwe** ġodda jew mibdula** numru mingħajr kumment ta 'evidenza huwa bug. Illum `mistral` biss huwa verifikat bil-console.
 
 ---
 
@@ -205,9 +205,9 @@ Il-biċċa l-kbira taċ-ċifri ta '"tokens b'xejn fix-xahar" f'dan l-ispazju hum
 
 - **Kull pool kondiviż jingħadd darba.** Ħames mudelli wara allowance waħda huma allowance waħda, mhux ħamsa. Il-qari ringiela b'ringiela tal-istess katalogu, u għaliex nipprintjawh, jinsab fuq [Kif ngħoddu](#how-we-count).
 - **Il-limiti ta 'kuljum huma konvertiti, ir-rati mhumiex.** Kap tokens/day dokumentat isir `× 30`; limitu requests/day dokumentat isir `RPD × ~800 tokens × 30`; fornitur li jippubblika biss talbiet għal kull minuta għandu** le** ċifra ta' kull xahar u hija elenkata bħala _uncapped_, qatt magħquda. Il-multiplikazzjoni ta' limitu ta' rata 24/7 hija l-inflazzjoni li nirrifjutaw.
-- **Il-kwoti wara kontroll tal-identità reġjonali huma murija apparti** (`+~7M behind regional identity verification`), għax ħafna mill-qarrejja ma jistgħux jużawhom.
+- **Il-kwoti wara kontroll tal-identità reġjonali huma murija apparti** (`+~12M behind regional identity verification`), għax ħafna mill-qarrejja ma jistgħux jużawhom.
 - **Il-krediti ta' reġistrazzjoni huma ta' l-ewwel xahar biss** u rrappurtati bħala t-tieni figura, qatt mħallta fin-numru stabbli.
-- **X'jagħmel il-kontroll tad-dokumenti.** `npm run check:docs-counts` (mod ta’ rilaxx) jerġa’ jikkalkula ċ-ċifra reali, iċ-ċifra tal-ewwel xahar u ż-żewġ somom ringiela b’ringiela mill-katalgu, u tfalli meta README, din il-paġna jew il-Gwida tal-Livelli Ħieles jistampaw valur differenti jew jistampaw iċ-ċifra kbira mingħajr it-tikketta tagħha u dik reali. Il-karta tal-baġit hija miġbuda mill-ġdid mill-istess fatti fil-ħruġ.
+- **X'jagħmel il-kontroll tad-dokumenti.** `npm run check:docs-counts` (mod ta’ rilaxx) jerġa’ jikkalkula ċ-ċifra reali, iċ-ċifra tal-ewwel xahar u ż-żewġ somom ringiela b’ringiela mill-katalgu, u tfalli meta README, din il-paġna jew il-Gwida tal-Livelli Ħieles jistampaw valur differenti jew jistampaw iċ-ċifra kbira mingħajr it-tikketta tagħha u dik reali. Il-karta tal-baġit tinġibed mill-ġdid mill-istess fatti mal-ħruġ.
 
 ---
 
@@ -316,70 +316,94 @@ Il-biċċa l-kbira taċ-ċifri ta '"tokens b'xejn fix-xahar" f'dan l-ispazju hum
 
 ---
 
-## Saff ħieles għal kull fornitur (katalogu awditjat 2026-12-04)
+## Saff ħieles għal kull fornitur (katalogu awditjat 2026-12-07)
 
 > Ġenerat mill-katalgu għal kull mudell (`open-sse/config/freeModelCatalog.data.ts`) mill-aġġornament derivat. Biex tbiddel ringiela, ibdel il-katalgu; edits hawn huma miktuba fuqhom. Ringieli b'total ta' tokens pubbliku kull xahar jiġu l-ewwel, l-ogħla total l-ewwel. Imbagħad jiġu offerti mhux limitati bl-ogħla kreditu tal-ewwel xahar, offerti rikorrenti mingħajr total pubbliku ta' kull xahar mill-fornitur ID, offerti ta' kreditu rikorrenti mill-fornitur ID, krediti ta' reġistrazzjoni bl-ogħla kreditu tal-ewwel xahar, u offerti mingħajr ċavetta mill-fornitur ID. Ammonti ugwali huma ordnati mill-fornitur ID, bil-krediti neqsin l-aħħar. `uncapped*` tfisser aċċess bla ħlas rikorrenti mingħajr limitu ta’ token ippubblikat u ma jikkontribwixxi l-ebda tokens ta’ kull xahar għat-total pubbliku. `not counted` tfisser offerta rikorrenti m'għandha l-ebda kwota pubblika ta' kull xahar pożittiva fil-katalgu. `not counted` segwit minn (`avoid`) jimmarka kwoti rikorrenti esklużi mill-verdett tagħhom ToS. `behind a … check` tfisser kull rekord b'xejn għall-fornitur huwa gated, bl-ewwel gate applikabbli murija. `—` ifisser li l-katalgu m'għandu l-ebda ammont ta' token pubbliku għal dik iċ-ċellula. Fornituri li l-offerta tagħhom intemmet huma fil- [livell Imneħħi/mhux b'xejn](#removed--no-free-tier).
 
-| Fornitur         | Tip liberu                | Real tokens/mo                       | Kreditu tal-ewwel xahar | ToS          | Mudelli |
-| ---------------- | ------------------------- | ------------------------------------ | ----------------------- | ------------ | ------- |
-| `groq`           | rikorrenti                | ~ 24M (4 tappijiet għal kull mudell) | —                       | kawtela      | 4       |
-| `cloudflare-ai`  | rikorrenti                | ~ 23M                                | —                       | kawtela      | 6       |
-| `xkiro`          | rikorrenti                | ~ 15M                                | —                       | kawtela      | 38      |
-| `plugsky`        | rikorrenti                | ~ 7.5M                               | —                       | kawtela      | 2       |
-| `zylo-api`       | rikorrenti                | ~ 6M                                 | —                       | kawtela      | 10      |
-| `requesty`       | rikorrenti                | ~ 4.8M                               | —                       | kawtela      | 5       |
-| `routeway`       | rikorrenti                | ~ 4.8M                               | —                       | kawtela      | 7       |
-| `gitlawb`        | rikorrenti                | ~ 3.6M                               | —                       | ok           | 1       |
-| `onomeo`         | rikorrenti                | ~ 3.5M                               | —                       | kawtela      | 6       |
-| `meldport`       | rikorrenti                | ~ 3M                                 | —                       | kawtela      | 6       |
-| `dgrid`          | rikorrenti                | ~ 2.4M                               | —                       | kawtela      | 1       |
-| `naga-ac`        | rikorrenti                | ~ 2.4M                               | —                       | kawtela      | 13      |
-| `lucidity`       | rikorrenti                | ~ 1.9M                               | —                       | kawtela      | 8       |
-| `bazaarlink`     | rikorrenti                | ~ 1.4M                               | —                       | kawtela      | 1       |
-| `kenari`         | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 15      |
-| `kiosapi`        | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 3       |
-| `meganova-ai`    | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 8       |
-| `openrouter`     | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 10      |
-| `septor`         | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 47      |
-| `cohere`         | rikorrenti                | ~ 800K                               | —                       | kawtela      | 6       |
-| `free-ai`        | rikorrenti                | ~ 800K                               | —                       | ok           | 10      |
-| `sambanova`      | rikorrenti                | ~ 480K                               | —                       | kawtela      | 2       |
-| `morph`          | rikorrenti                | ~ 160K                               | —                       | ok           | 2       |
-| `gemini`         | bla limitu                | bla limitu\*                         | —                       | kawtela      | 4       |
-| `gizmo`          | bla limitu                | wara kontroll tar-reġjun             | —                       | kawtela      | 6       |
-| `glm`            | bla limitu                | bla limitu\*                         | —                       | ok           | 2       |
-| `iflytek`        | bla limitu                | bla limitu\*                         | —                       | evita        | 1       |
-| `kilo-gateway`   | bla limitu                | bla limitu\*                         | —                       | kawtela      | 4       |
-| `nlpcloud`       | bla limitu                | bla limitu\*                         | —                       | evita        | 1       |
-| `nvidia`         | bla limitu                | bla limitu\*                         | —                       | kawtela      | 1       |
-| `sealion`        | bla limitu                | bla limitu\*                         | —                       | ok           | 5       |
-| `sparkdesk`      | bla limitu                | bla limitu\*                         | —                       | kawtela      | 1       |
-| `tokenharbor`    | bla limitu                | bla limitu\*                         | —                       | kawtela      | 2       |
-| `aion`           | rikorrenti                | wara karta check                     | —                       | ok           | 6       |
-| `kiro`           | rikorrenti                | mhux maghdud (`avoid`)               | —                       | evita        | 7       |
-| `modelscope`     | rikorrenti                | wara kontroll tal-identità reġjonali | —                       | kawtela      | 2       |
-| `nara`           | rikorrenti                | wara Telegram check                  | —                       | kawtela      | 1       |
-| `navy`           | rikorrenti                | wara Discord check                   | —                       | kawtela      | 5       |
-| `t3-web`         | rikorrenti                | mhux maghdud (`avoid`)               | —                       | evita        | 23      |
-| `bytez`          | kreditu (rec.)            | —                                    | —                       | ambigwa      | 1       |
-| `agentrouter`    | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `ai21`           | kreditu għall-iskrizzjoni | —                                    | —                       | evita        | 2       |
-| `baichuan`       | kreditu għall-iskrizzjoni | —                                    | —                       | ambigwa      | 1       |
-| `byteplus`       | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 14      |
-| `cerebras`       | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `doubao`         | kreditu għall-iskrizzjoni | —                                    | —                       | ambigwa      | 3       |
-| `freemodel-dev`  | kreditu għall-iskrizzjoni | —                                    | —                       | mhux magħruf | 4       |
-| `monsterapi`     | kreditu għall-iskrizzjoni | —                                    | —                       | ambigwa      | 1       |
-| `publicai`       | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 2       |
-| `qoder`          | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `scaleway`       | kreditu għall-iskrizzjoni | —                                    | —                       | ok           | 3       |
-| `sensenova`      | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `vertex`         | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 5       |
-| `agy`            | bla ċavetta               | —                                    | —                       | evita        | 3       |
-| `aihorde`        | bla ċavetta               | —                                    | —                       | ok           | 3       |
-| `duckduckgo-web` | bla ċavetta               | —                                    | —                       | evita        | 6       |
-| `muse-spark-web` | bla ċavetta               | —                                    | —                       | evita        | 3       |
-| `ovhcloud`       | bla ċavetta               | —                                    | —                       | ok           | 5       |
+| Fornitur         | Tip liberu                 | Real tokens/mo                       | Kreditu tal-ewwel xahar | ToS          | Mudelli |
+| ---------------- | -------------------------- | ------------------------------------ | ----------------------- | ------------ | ------- |
+| `groq`           | rikorrenti                 | ~ 24M (4 tappijiet għal kull mudell) | —                       | kawtela      | 4       |
+| `cloudflare-ai`  | rikorrenti                 | ~ 23M                                | —                       | kawtela      | 6       |
+| `dreamprompting` | rikorrenti                 | ~ 15M                                | —                       | kawtela      | 1       |
+| `xkiro`          | rikorrenti                 | ~ 15M                                | —                       | kawtela      | 38      |
+| `plugsky`        | rikorrenti                 | ~ 7.5M                               | —                       | kawtela      | 2       |
+| `zylo-api`       | rikorrenti                 | ~ 6M                                 | —                       | kawtela      | 10      |
+| `requesty`       | rikorrenti                 | ~ 4.8M                               | —                       | kawtela      | 5       |
+| `routeway`       | rikorrenti                 | ~ 4.8M                               | —                       | kawtela      | 7       |
+| `gitlawb`        | rikorrenti                 | ~ 3.6M                               | —                       | ok           | 1       |
+| `onomeo`         | rikorrenti                 | ~ 3.5M                               | —                       | kawtela      | 6       |
+| `jamaibase`      | rikorrenti                 | ~ 3M                                 | —                       | ambigwa      | 1       |
+| `meldport`       | rikorrenti                 | ~ 3M                                 | —                       | kawtela      | 6       |
+| `dgrid`          | rikorrenti                 | ~ 2.4M                               | —                       | kawtela      | 1       |
+| `naga-ac`        | rikorrenti                 | ~ 2.4M                               | —                       | kawtela      | 13      |
+| `bee-heossi`     | rikorrenti                 | ~ 2M                                 | —                       | kawtela      | 1       |
+| `lucidity`       | rikorrenti                 | ~ 1.9M                               | —                       | kawtela      | 8       |
+| `synap`          | rikorrenti                 | ~ 1.5M                               | —                       | kawtela      | 1       |
+| `bazaarlink`     | rikorrenti                 | ~ 1.4M                               | —                       | kawtela      | 1       |
+| `inferbase`      | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 1       |
+| `kenari`         | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 15      |
+| `kiosapi`        | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 3       |
+| `meganova-ai`    | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 8       |
+| `openrouter`     | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 10      |
+| `septor`         | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 47      |
+| `cohere`         | rikorrenti                 | ~ 800K                               | —                       | kawtela      | 6       |
+| `free-ai`        | rikorrenti                 | ~ 800K                               | —                       | ok           | 10      |
+| `sambanova`      | rikorrenti                 | ~ 480K                               | —                       | kawtela      | 2       |
+| `morph`          | rikorrenti                 | ~ 160K                               | —                       | ok           | 2       |
+| `rewind`         | rikorrenti                 | ~ 150K                               | —                       | kawtela      | 1       |
+| `miapi`          | rikorrenti                 | ~ 80K                                | —                       | kawtela      | 1       |
+| `agy`            | bla limitu                 | bla limitu\*                         | —                       | evita        | 4       |
+| `aihubmix`       | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `anyapi`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 3       |
+| `bigmodel`       | bla limitu                 | wara verifika tat-telefon            | —                       | kawtela      | 6       |
+| `empiriolabs`    | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 3       |
+| `gemini`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 4       |
+| `gizmo`          | bla limitu                 | wara kontroll tar-reġjun             | —                       | kawtela      | 6       |
+| `iflytek`        | bla limitu                 | bla limitu\*                         | —                       | evita        | 1       |
+| `infron`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `kilo-gateway`   | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 4       |
+| `llm-kiwi`       | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `mixlayer`       | bla limitu                 | bla limitu\*                         | —                       | ok           | 1       |
+| `nlpcloud`       | bla limitu                 | bla limitu\*                         | —                       | evita        | 1       |
+| `nvidia`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `opper`          | bla limitu                 | bla limitu\*                         | —                       | ok           | 4       |
+| `sealion`        | bla limitu                 | bla limitu\*                         | —                       | ok           | 5       |
+| `siliconflow-cn` | bla limitu                 | wara KYC check                       | —                       | kawtela      | 2       |
+| `sparkdesk`      | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `tokenharbor`    | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 2       |
+| `typhoon`        | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `zai`            | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 3       |
+| `zro`            | bla limitu                 | bla limitu\*                         | —                       | ok           | 1       |
+| `aion`           | rikorrenti                 | wara karta check                     | —                       | ok           | 6       |
+| `gigachat`       | rikorrenti                 | wara verifika tat-telefon            | —                       | kawtela      | 2       |
+| `kiro`           | rikorrenti                 | mhux maghdud (`avoid`)               | —                       | evita        | 7       |
+| `logfare`        | rikorrenti                 | wara Discord check                   | —                       | kawtela      | 4       |
+| `modelscope`     | rikorrenti                 | wara kontroll tal-identità reġjonali | —                       | kawtela      | 2       |
+| `nara`           | rikorrenti                 | wara Telegram check                  | —                       | kawtela      | 1       |
+| `navy`           | rikorrenti                 | wara Discord check                   | —                       | kawtela      | 5       |
+| `t3-web`         | rikorrenti                 | mhux maghdud (`avoid`)               | —                       | evita        | 23      |
+| `bytez`          | kreditu (rec.)             | —                                    | —                       | ambigwa      | 1       |
+| `dahl`           | kreditu ta' reġistrazzjoni | —                                    | 100M                    | kawtela      | 3       |
+| `regolo`         | kreditu ta' reġistrazzjoni | —                                    | 30M                     | ok           | 1       |
+| `agentrouter`    | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `ai21`           | kreditu ta' reġistrazzjoni | —                                    | —                       | evita        | 2       |
+| `alibaba`        | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 2       |
+| `alibaba-cn`     | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 3       |
+| `byteplus`       | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 14      |
+| `cerebras`       | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `crazyrouter`    | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `doubao`         | kreditu ta' reġistrazzjoni | —                                    | —                       | ambigwa      | 3       |
+| `freemodel-dev`  | kreditu ta' reġistrazzjoni | —                                    | —                       | mhux magħruf | 4       |
+| `monsterapi`     | kreditu ta' reġistrazzjoni | —                                    | —                       | ambigwa      | 1       |
+| `publicai`       | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 2       |
+| `qoder`          | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `scaleway`       | kreditu ta' reġistrazzjoni | —                                    | —                       | ok           | 3       |
+| `sensenova`      | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `vertex`         | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 5       |
+| `aihorde`        | bla ċavetta                | —                                    | —                       | ok           | 3       |
+| `duckduckgo-web` | bla ċavetta                | —                                    | —                       | evita        | 6       |
+| `muse-spark-web` | bla ċavetta                | —                                    | —                       | evita        | 3       |
+| `ovhcloud`       | bla ċavetta                | —                                    | —                       | ok           | 5       |
 
 ---
 

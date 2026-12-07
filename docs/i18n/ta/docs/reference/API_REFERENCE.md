@@ -1812,10 +1812,10 @@ GET /api/telemetry/summary
 ## பட்ஜெட்
 
 ```bash
-# அனைத்து API key-களுக்குமான பட்ஜெட் நிலையைப் பெறுக
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# பட்ஜெட்டை அமைக்கவும் அல்லது புதுப்பிக்கவும்
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1829,7 +1829,9 @@ Content-Type: application/json
 }
 ```
 
-> **Schema குறிப்புகள்** (`setBudgetSchema`): `apiKeyId` கட்டாயம்; `dailyLimitUsd`, `weeklyLimitUsd`, அல்லது `monthlyLimitUsd` ஆகியவற்றில் குறைந்தது ஒன்று பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும். விருப்பப் புலங்கள்: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). மரபுவழி `{keyId, limit, period}` வடிவம் `400 Bad Request`-ஐ வழங்கும்.
+> **திட்ட குறிப்புகள்** (`setBudgetSchema`): `apiKeyId` தேவை; `dailyLimitUsd`, `weeklyLimitUsd` அல்லது `monthlyLimitUsd` ஆகியவற்றில் குறைந்தபட்சம் ஒன்று பூஜ்ஜியத்தை விட அதிகமாக இருக்க வேண்டும். விருப்பப் புலங்கள்: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). மரபு `{keyId, limit, period}` வடிவம் `400 Bad Request` வழங்குகிறது.
+
+> பூஜ்ஜியத்திற்கு மேல் உள்ள ஒவ்வொரு வரம்பும் அதன் சொந்த காலத்தில் (நாள், திங்கள் முதல் வாரம், காலண்டர் மாதம்; UTC, `resetTime` ஆல் மாற்றப்பட்டது) செயல்படுத்தப்படுகிறது. `resetInterval` சுருக்கம் மற்றும் எச்சரிக்கை அறிக்கையின் காலத்தைத் தேர்ந்தெடுக்கிறது. ஒரு பழைய விதி இன்னும் மேலே பொருந்தும்: `resetInterval` என்பது `weekly` அல்லது `monthly` மற்றும் அந்த காலகட்டத்தின் வரம்பு பூஜ்ஜியமாக இருக்கும் போது, `dailyLimitUsd` முழு காலகட்டத்தின் செலவிலும் சரிபார்க்கப்படும். மறுக்கப்பட்ட கோரிக்கையின் `Retry-After` என்பது அதை மறுக்கும் வரம்பின் மீட்டமைப்பாகும்; பலர் செய்யும் போது, சமீபத்தியது.
 
 ## டோக்கன் வரம்புகள்
 

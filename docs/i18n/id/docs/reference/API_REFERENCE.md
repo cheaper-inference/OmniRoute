@@ -1923,10 +1923,10 @@ GET /api/telemetry/summary
 ## Anggaran
 
 ```bash
-# Dapatkan status anggaran untuk semua kunci API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Tetapkan atau perbarui anggaran
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1940,7 +1940,9 @@ Content-Type: application/json
 }
 ```
 
-> **Catatan skema** (`setBudgetSchema`): `apiKeyId` wajib diisi; setidaknya salah satu dari `dailyLimitUsd`, `weeklyLimitUsd`, atau `monthlyLimitUsd` harus lebih besar dari nol. Kolom opsional: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk lama `{keyId, limit, period}` mengembalikan `400 Bad Request`.
+> **Catatan skema** (`setBudgetSchema`): `apiKeyId` diperlukan; setidaknya salah satu dari `dailyLimitUsd`, `weeklyLimitUsd`, atau `monthlyLimitUsd` harus lebih besar dari nol. Bidang opsional: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk warisan `{keyId, limit, period}` mengembalikan `400 Bad Request`.
+
+> Setiap batas di atas nol diterapkan pada periodenya masing-masing (hari, minggu mulai Senin, bulan kalender; UTC, digeser `resetTime`). `resetInterval` memilih periode ringkasan dan laporan peringatan. Satu aturan lama masih berlaku di atas: ketika `resetInterval` adalah `weekly` atau `monthly` dan batas periode tersebut adalah nol, `dailyLimitUsd` juga dicocokkan dengan pembelanjaan seluruh periode. `Retry-After` permintaan yang ditolak adalah pengaturan ulang batas penolakannya; ketika beberapa melakukannya, yang terbaru.
 
 ## Batas Token
 

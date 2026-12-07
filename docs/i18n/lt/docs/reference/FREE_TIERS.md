@@ -12,17 +12,17 @@
 
 Šie skaičiai apibūdina atskiras trečiųjų šalių paskyras ir tinkamumo sąlygas visame kataloge. OmniRoute neskiria šio biudžeto: turite gauti reikiamas paskyras arba kredencialus, prijungti tinkamus teikėjus ir laikytis jų apribojimų. Faktinis naudingasis pajėgumas gali būti mažesnis, įskaitant nulį naujame įrenginyje, kuriame nėra tinkamo maršruto. Teikėjai, pažymėti `tos: avoid` pagal numatytuosius nustatymus neįtraukiami į automatinį maršrutą.
 
-**Patikrinta 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) siūlo vienkartinį 5 USD reklamos kreditą, kuriam reikia mokėjimo būdo ir kuris baigiasi po 30 dienų. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) skelbia project/model/tier normos ribas; ji lieka už kiekybinės mėnesio antraštės ribų.
+**Patikrinta 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) siūlo vienkartinį 5 USD reklamos kreditą, kuriam reikia mokėjimo būdo ir kuris baigiasi po 30 dienų. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) skelbia project/model/tier normos ribas; jis lieka už kiekybinės mėnesio antraštės ribų.
 
-| Metrika                                                 | Žetonai / mėn  | Reikšmė                                                                                                                                                                                                                                                                            |
-| ------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentuota pasikartojanti dotacija (nuolatinė)**    | **~ 111M**     | Laisva pakopa** baseinai** (kiekvieno modelio katalogas), skaičiuojamas kiekvienas bendras baseinas** vieną kartą** . Tiesioginis `/api/free-tier/summary` šaltinis ir prietaisų skydelio nemokamas biudžeto puslapis.** Naudokite šį numerį.**                                    |
-| **+ pirmasis mėnuo su registracijos kreditais**         | **~ 111M**     | Nuolatiniai + vienkartiniai registracijos kreditai, išskaičiuoti iš vienos paskyros.** Tik pirmas menesis** — nepasikartoja.** Šiandien jis lygus pastoviam skaičiui:** joks registravimosi kreditas kataloge neturi viešos žetonų sumos, todėl nė vienas nepridedamas.            |
-| **+ visam laikui nemokama, nepaskelbta viršutinė riba** | _neįvertinama_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — tikra pasikartojanti prieiga, rate/concurrency-limited,** nėra žetonų dangtelio skaičiuoti** . Sąrašas, niekada nesumuojamas (suskaičiavus juos `RPM×24/7` tai infliacija, kurią atmetame). |
-| **+ depozito atrakinimo padidinimas**                   | **+~ 24M**     | Vienkartinis** 10 USD** OpenRouter papildymas padidina laisvą baseiną nuo 50 → 1000 req/day. Pranešama atskirai, todėl jis niekada nepadidina pastovaus skaičiaus.                                                                                                                 |
-| **+ už regioninės tapatybės patikrinimo**               | **+~ 7M**      | `modelscope` (Alibaba Debesis privalomas + žemyninė Kinija tikrojo vardo patvirtinimas). Tikra pasikartojanti kvota, rodoma kaip `gatedRecurringTokens` / `gatedProviders` ir prietaisų skydelyje. Niekada neįtraukta į antraštę: +~ 7M už regioninės tapatybės patvirtinimo.      |
+| Metrika                                                 | Žetonai / mėn  | Reikšmė                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dokumentuota pasikartojanti dotacija (nuolatinė)**    | **~ 134M**     | Laisva pakopa** baseinai** (kiekvieno modelio katalogas), skaičiuojamas kiekvienas bendras baseinas** vieną kartą** . Tiesioginis `/api/free-tier/summary` šaltinis ir prietaisų skydelio nemokamas biudžeto puslapis.** Naudokite šį numerį.**                                           |
+| **+ pirmasis mėnuo su registracijos kreditais**         | **~ 264M**     | Nuolatiniai + vienkartiniai registracijos kreditai, išskaičiuoti iš vienos paskyros.** Tik pirmas menesis** — nepasikartoja.** Šiandien jis lygus pastoviam skaičiui:** joks registravimosi kreditas kataloge neturi viešos žetonų sumos, todėl joks nepridedamas.                        |
+| **+ visam laikui nemokama, nepaskelbta viršutinė riba** | _neįvertinama_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — tikra pasikartojanti prieiga, rate/concurrency-limited,** nėra žetonų dangtelio skaičiuoti** . Sąrašas, niekada nesumuojamas (suskaičiavus juos `RPM×24/7` tai infliacija, kurią atmetame).        |
+| **+ depozito atrakinimo padidinimas**                   | **+~ 24M**     | Vienkartinis** 10 USD** OpenRouter papildymas padidina laisvą baseiną nuo 50 → 1000 req/day. Pranešama atskirai, todėl niekada nepadidėja pastovus skaičius.                                                                                                                              |
+| **+ už regioninės tapatybės patikrinimo**               | **+~ 12M**     | `modelscope` (Alibaba Debesis privalomas + žemyninė Kinija tikrojo vardo patvirtinimas). Tikra pasikartojanti kvota, rodoma kaip `gatedRecurringTokens` / `gatedProviders` ir prietaisų skydelyje. Niekada neįtraukta į antraštę: +~ 12M atsilieka nuo regioninės tapatybės patvirtinimo. |
 
-**Nuoširdi antraštė:** _OmniRoute katalogai**~ 111M nemokami žetonai** mėnuo, kurį iš tikrųjų galite naudoti, iš 26 telkinių su paskelbta kvota ir ilga nuolatinių nemokamų paslaugų teikėjų uodega. RTK + Urvinio žmogaus suspaudimas (15–95 % sutaupyta žetonų) tai dar labiau išplečiama._
+**Nuoširdi antraštė:** _OmniRoute katalogai**~ 134M nemokami žetonai** mėnuo, kurį iš tikrųjų galite naudoti, iš 33 telkinių su paskelbta kvota ir ilga nuolatinių nemokamų paslaugų teikėjų uodega. RTK + Urvinio žmogaus suspaudimas (15–95 % sutaupyta žetonų) tai dar labiau išplečiama._
 
 > _Istorijos užrašai. Žemiau pateikti skaičiai apibūdina to meto katalogą; tai ne šiandieniniai skaičiai._
 >
@@ -44,7 +44,7 @@ Didžiausias** dokumentuota** prisideda prie tikrosios šiandienos figūros: `gr
 
 ## Pataisa, 2026 m. lapkričio mėn
 
-Iki šio išleidimo šiame puslapyje ir README buvo nurodyta 1,62 milijardo nemokamų žetonų per mėnesį. Tai buvo neteisinga. Keturiuose telkiniuose buvo 93% jo, o visi keturi buvo pakeisti pas tiekėją, o mūsų katalogas liko toks pat. Tikrasis skaičius šiandien yra ~ 111M nemokamų žetonų per mėnesį. Lentelėje pateikiama tai, kas pasikeitė kiekviename paslaugų teikėje, šalia to, ką suklydome.
+Iki šio išleidimo šiame puslapyje ir README buvo nurodyta 1,62 milijardo nemokamų žetonų per mėnesį. Tai buvo neteisinga. Keturiuose telkiniuose buvo 93% jo, o visi keturi buvo pakeisti pas tiekėją, o mūsų katalogas liko toks pat. Tikrasis skaičius šiandien yra ~ 134M nemokamų žetonų per mėnesį. Lentelėje pateikiama tai, kas pasikeitė kiekviename teikėje, šalia to, ką suklydome.
 
 | Kas pasikeitė pas teikėją (data, šaltinis)                                                                                             | Ką mes suklydome (kas, nuo kada)                                                                              |
 | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ Iki šio išleidimo šiame puslapyje ir README buvo nurodyta 1,62 milijardo nemo
 | (nėra)                                                                                                                                 | README pažadėjo pakartotinį auditą kas dvi savaites. Paskutinis prieš tai buvo 2026-09-02                     |
 | (nėra)                                                                                                                                 | Dokumentų patikrinimas leido nukrypti nuo 0,05 milijardo milijardų ir negalėjo nuskaityti skaičių milijonais  |
 
-Susumavus vieną kvotą eilutėje, išpūstas bet koks katalogas, įskaitant mūsų. README pažymi eilutės sumuotą figūrą žvaigždute ir paaiškina abi figūras savo išnašoje.
+Susumavus vieną kvotą eilutėje, išpūstas bet koks katalogas, įskaitant mūsų. Žvaigždute README pažymi eilutės sumuotą figūrą ir paaiškina abi figūras savo išnašoje.
 
 ## Kas skaičiuoja
 
@@ -68,12 +68,12 @@ Susumavus vieną kvotą eilutėje, išpūstas bet koks katalogas, įskaitant mū
 - Kvota kartojama ir skelbiama paties teikėjo puslapyje, šalia katalogo eilutės pateikiami įrodymai su data.
 - Viena paskyra vienam teikėjui. Nieko, dėl ko reikia mokėjimo, kortelės, užstato ar tapatybės čekio (KYC). Kvota, kuriai norint prisiregistruoti reikia telefono numerio, Telegram arba Discord nurodoma atskirai, kaip „prisiregistravus socialiniuose tinkluose“, niekuomet realiai.
 - Nė vienas teikėjas nepažymėjo `tos: "avoid"`, o tik oficialus teikėjo API.
-- Vienkartiniai registracijos kreditai įskaičiuojami tik į pirmojo mėnesio skaičių ir tik tada, kai kortelės neprašoma. Vienkartinis indėlis, padidinantis kvotą, yra atskiras postūmis. Reklamos niekada neįskaičiuojamos į tikrą skaičių.
+- Vienkartiniai registracijos kreditai įskaičiuojami tik į pirmojo mėnesio skaičių ir tik tada, kai kortelės neprašoma. Vienkartinis indėlis, padidinantis kvotą, yra atskiras postūmis. Reklamos niekada neįskaičiuojamos realiai.
 - Paieškos, balso ir medijos paslaugų teikėjai neatsižvelgia į prieigos tipą ir kiekvieną simbolinį skaičių. Jie gauna savo skaičių savo vienetais (rezultatai, simboliai, vaizdai) šiame puslapyje, kai juos prideda perskaičiavimas; jie niekada nededami vienas prie kito arba nepaverčiami žetonais.
 
 Ką reiškia kiekvienas viešas skaičius:
 
-- **Teikėjai, turintys nemokamą prieigą** (50 šiandien: 47 su API raktu, 2 be rakto, 1 per įrankio paskyrą): teikėjai, turintys bent vieną katalogo eilutę, kuri suteikia nemokamą prieigą pagal tai, kaip ją pasiekiate.
+- **Teikėjai, turintys nemokamą prieigą** (74 šiandien: 71 su API raktu, 2 be rakto, 1 per įrankio paskyrą): teikėjai, turintys bent vieną katalogo eilutę, suteikiančią nemokamą prieigą pagal tai, kaip ją pasiekiate.
 - **Katalogo eilutės su nemokama prieiga** (šiandien 214): viena eilutė kiekvienam teikėjui ir modeliui.
 - **Baseinai su paskelbta kvota** (šiandien 12): bendros kvotos už realų skaičių, kiekviena skaičiuojama vieną kartą.
 - **Skirtingi nemokami modeliai** (šiandien 185): eilutės sugrupuotos pagal modelį ID.
@@ -85,11 +85,11 @@ Kiekvienas skaičius yra kataloguojamas, o ne tikrinamas vieno skambučio metu: 
 
 Trys skaičiai yra iš to paties katalogo, patikrinto 2026-11-23:
 
-- **Tikras skaičius, ~ 111M nemokamų žetonų per mėnesį.** Kiekviena bendra kvota skaičiuojama vieną kartą, taigi penki modeliai už vienos dienpinigių yra viena pašalpa. Tai iš tikrųjų gali naudoti viena kiekvieno teikėjo paskyra. Registracijos kreditai šiandien nieko neprideda.
-- **Didelė figūra, ~ 11.7B, sumuojama eilutė po eilutės** , įtraukti pasibaigę pasiūlymai. Taip skaičiuojami kiti katalogai. Beveik visa tai yra istorija: 94,5% pasiūlymų, kurių nebėra. README pažymi šią figūrą žvaigždute. Jo išnašoje pateikiama eilutės sumos etiketė, tikras skaičius ir nuoroda į šį skyrių.
-- **Tiesioginis katalogas, ~ 650M, sumuojamas kiekvienoje tiesioginėje eilutėje** : ta pati eilutė po eilutės suma be pasibaigusių pasiūlymų.
+- **Tikras skaičius, ~ 134M nemokamų žetonų per mėnesį.** Kiekviena bendra kvota skaičiuojama vieną kartą, taigi penki modeliai už vienos dienpinigių yra viena pašalpa. Tai iš tikrųjų gali naudoti viena kiekvieno teikėjo paskyra. Registracijos kreditai šiandien nieko neprideda.
+- **Didelė figūra, ~ 11.8B, sumuojama eilutė po eilutės** , įtraukti pasibaigę pasiūlymai. Taip skaičiuojami kiti katalogai. Beveik visa tai yra istorija: 94,3% pasiūlymų, kurių nebėra. README pažymi šią figūrą žvaigždute. Jo išnašoje pateikiama eilutės sumos etiketė, tikras skaičius ir nuoroda į šį skyrių.
+- **Tiesioginis katalogas, ~ 677M, sumuojamas kiekvienoje tiesioginėje eilutėje** : ta pati eilutė po eilutės suma be pasibaigusių pasiūlymų.
 
-Eilutės po eilės metodas (`row-sum-v1`) vadovaujasi keturiomis taisyklėmis:
+Eilutės metodas (`row-sum-v1`) vadovaujasi keturiomis taisyklėmis:
 
 1. Kiekviena išvardyta eilutė pridedama tokia, kokia yra, nesujungiant eilučių, kurios dalijasi vienu telkiniu.
 2. Pridedamos tik žetonuose paskelbtos kvotos. Užklausose, kredituose ar neuronuose paskelbta kvota skaičiuojama kaip nulis (`FREE_QUOTA_UNIT` `open-sse/config/freeModelCatalog.ts`).
@@ -202,13 +202,13 @@ todėl šis atskyrimas išlaikomas sąmoningai.
 ## Metodika ir įspėjimai
 
 - Skaičiai yra** viršutinės ribos įverčiai** nuo kiekvieno teikėjo dokumentais patvirtintų laisvosios pakopos limitų, paskutinį kartą patikrintų** 2026-11-23** kiekvienai eilutei su kvota. Nemokamos pakopos nuolat keičiasi, prieš pasikliaudami figūra, patikrinkite — naujo.
-- **Ką iš tikrųjų garantuoja įrašas.** Nė vienas įrašas neapima kiekvienos eilutės patikimumo įvertinimo, o API neaptarnauja jokio — kiekvieną aukščiau pateiktą skaičių traktuoja kaip tos pačios nenurodytos kokybės įvertinimą. Du faktai skiriasi, nes jie yra surinkti ranka, o ne numanomi: 89 įrašai turi nepriklausomai dokumentuotą griežtą sustabdymą (39 iš jų xKiro eilutės, kurios visos dalijasi viena dienpinigiais), o 41 įraše pateikiamas greitas mokymas. `hardStopGuaranteed` nustatomas tik tada, kai paties teikėjo sąlygose teigiama, kad viršijus nemokamą pašalpą prašymas atsisakoma, o ne tyliai pradedama išrašyti sąskaitas, o šaltinis yra komentare šalia įrašo; pagal nutylėjimą niekada nenustatytas `true`, o įrašas, kurio niekas nepatvirtino, lieka nenustatytas. Taigi trūkstama „hard-stop“ vėliavėlė reiškia „neįsteigta“, o ne „žinoma, kad jums atsiskaitys“.**STRICT režimas** (pasirenkama `freeAccessPolicy=strict` maršruto parinkimo apsauga) pasitiki tik įrašais, kuriuose yra vėliavėlė; kiekviena kita nemokama pakopa neįtraukiama kaip `no-hard-stop` (žr. `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kai apsauga filtruoja telkinį, operatoriaus matomas žurnalas praneša ir išskyrimų skaičių, ir jo `no-hard-stop` dalį.
+- **Ką iš tikrųjų garantuoja įrašas.** Nė vienas įrašas neapima kiekvienos eilutės patikimumo įvertinimo, o API neaptarnauja jokio — kiekvieną aukščiau pateiktą skaičių traktuoja kaip tos pačios nenurodytos kokybės įvertinimą. Du faktai skiriasi, nes jie yra surinkti ranka, o ne numanomi: 89 įrašai turi nepriklausomai dokumentuotą griežtą stabdymą (39 iš jų xKiro eilutės, kurios visos dalijasi viena dienpinigiais), o 46 įrašuose pateikiamas greitas mokymas. `hardStopGuaranteed` nustatomas tik tada, kai paties teikėjo sąlygose teigiama, kad viršijus nemokamą pašalpą prašymas atsisakoma, o ne tyliai pradedama išrašyti sąskaitas, o šaltinis yra komentare šalia įrašo; pagal nutylėjimą niekada nenustatytas `true`, o įrašas, kurio niekas nepatvirtino, lieka nenustatytas. Taigi trūkstama „hard-stop“ vėliavėlė reiškia „neįsteigta“, o ne „žinoma, kad jums atsiskaitys“.**STRICT režimas** (pasirenkama `freeAccessPolicy=strict` maršruto parinkimo apsauga) pasitiki tik įrašais, kuriuose yra vėliavėlė; kiekviena kita nemokama pakopa neįtraukiama kaip `no-hard-stop` (žr. `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kai apsauga filtruoja telkinį, operatoriaus matomas žurnalas praneša ir išskyrimų skaičių, ir jo `no-hard-stop` dalį.
 - Tik `estMonthlyFreeTokens` = pasikartojantys mėnesiniai žetonai.** Vienkartiniai registracijos kreditai nepasikartoja** ir skaičiuoti kaip 0. Nutrauktos pakopos taip pat yra 0.
 - Dienos žetonų dangtelis → `monthly = daily × 30`. Tik RPD dokumentuotas → `RPD × ~800 output tokens × 30`. Tik RPM/TPM (be dienos ribos) →** neuždengtas** (žr. žemiau).
 - **Nemokama prieiga, bet nepaskelbta žetonų riba** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): tai yra rate/concurrency-limited. Mes juos klasifikuojame `recurring-uncapped` ir** niekada jų nesuminkite** — padauginus `RPM × 24/7 × 30d` gautume fantazijos lubas (infliaciją, kurią atmetame). NVIDIAAPI skirtas tik bandomajam naudojimui; žr. jo ToS įspėjimą žemiau.
 - **Indėlio atrakinimo padidinimas:** vienkartinis nedidelis papildymas, visam laikui padidinantis nemokamą kvotą (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Pranešama kaip atskira figūra, neįtraukta į nuolatinę antraštę.
 - **Tinkamumo kvotos** (`eligibilityGate: "regional-identity"`): tikra pasikartojanti kvota, kuri atidaroma tik atlikus tapatybės patikrinimą pagal regioną (šiandien tikrinama žemyninė Kinija). Skaičiuojama taikant tą pačią „pool-dedupe“ taisyklę į atskirą figūrą (`gatedRecurringTokens`), niekada neįtraukiama į nuolatinę antraštę. Režimas (`freeType`) nesikeičia, todėl maršrutas nesikeičia.
-- **Įrodymų klasės.** Taisyklė: skaičius kataloge nurodo šaltinį `// evidence:` komentare šalia įrašo — `public-page` (tiekėjo puslapis, kurį gali perskaityti bet kas), `api-public` (neautentifikuotas teikėjo galutinis taškas, pvz., NaraRouter viešųjų planų galutinis taškas adresu router.bynara.id) arba `console-verified <date> por <who>` (skaičius matomas tik tada, kai komentaro puslapyje rašoma, kas yra komentaras ir dangtelis). egzistuoja). The state today: the five blocks re-audited on 2026-09-02 carry it (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); entries that predate the 2026-09-02 re-audit inherit the earlier research until they are touched; bet koks** naujas arba pakeistas** numeris be įrodymų komentaro yra klaida. Šiandien tik `mistral` yra patikrinta konsolėje.
+- **Įrodymų klasės.** Taisyklė: skaičius kataloge nurodo šaltinį `// evidence:` komentare šalia įrašo — `public-page` (tiekėjo puslapis, kurį gali perskaityti bet kas), `api-public` (neautentifikuotas teikėjo galutinis taškas, pvz., NaraRouter viešųjų planų galutinis taškas adresu router.bynara.id) arba `console-verified <date> por <who>` (skaičius matomas tik tada, kai komentaro puslapyje rašoma, kas yra komentaras ir dangtelis). egzistuoja). Būsena šiandien: 2026-09-02 pakartotinai audituoti penki blokai jį neša (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); įrašai, padaryti prieš 2026-09-02 pakartotinį auditą, paveldi ankstesnius tyrimus, kol jie nebus paliečiami; bet koks** naujas arba pakeistas** numeris be įrodymų komentaro yra klaida. Šiandien tik `mistral` yra patikrinta konsolėje.
 
 ---
 
@@ -218,7 +218,7 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 
 - **Kiekvienas bendras baseinas skaičiuojamas vieną kartą.** Penki modeliai už vieną pašalpą yra viena pašalpa, o ne penki. To paties katalogo eilutė po eilutės ir kodėl mes jį spausdiname, yra skiltyje [Kaip mes skaičiuojame](#how-we-count).
 - **Dienos ribos konvertuojamos, įkainiai ne.** Dokumentais patvirtintas tokens/day dangtelis tampa `× 30`; dokumentuotas requests/day dangtelis tampa `RPD × ~800 tokens × 30`; teikėjas, kuris skelbia tik užklausas per minutę, turi** ne** mėnesio skaičius ir yra nurodytas kaip _neapribotas_, niekada nesumuojamas. Kainos ribos padauginimas iš 24/7 yra infliacija, kurios mes atsisakome.
-- **Regioninės tapatybės patikros kvotos rodomos atskirai** (`+~7M behind regional identity verification`), nes dauguma skaitytojų negali jomis naudotis.
+- **Regioninės tapatybės patikros kvotos rodomos atskirai** (`+~12M behind regional identity verification`), nes dauguma skaitytojų negali jomis naudotis.
 - **Registracijos kreditai yra tik pirmąjį mėnesį** ir pateikiamas kaip antras skaičius, niekada nesusimaišęs su pastoviu skaičiumi.
 - **Ką daro dokumentų patikra.** `npm run check:docs-counts` (išleidimo režimas) perskaičiuoja tikrąjį skaičių, pirmojo mėnesio skaičių ir dviejų eilučių sumas iš katalogo ir nepavyksta, kai README, šis puslapis arba nemokamų lygių vadovas atspausdina kitą reikšmę arba išspausdina didelę figūrą be etiketės ir tikrosios. Biudžeto kortelė yra perbraižyta pagal tuos pačius faktus išleidžiant.
 
@@ -329,7 +329,7 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 
 ---
 
-## Teikėjo nemokamos pakopos (katalogas audituotas 2026-12-04)
+## Teikėjo nemokamos pakopos (katalogas audituotas 2026-12-07)
 
 > Sugeneruota iš kiekvieno modelio katalogo (`open-sse/config/freeModelCatalog.data.ts`) naudojant išvestinį atnaujinimą. Norėdami pakeisti eilutę, pakeiskite katalogą; čia pataisymai perrašomi. Pirmoje vietoje yra eilutės su viešąja mėnesio prieigos rakto suma, pirmiausia – didžiausia bendra suma. Tada ateina neapriboti pasiūlymai su didžiausiu pirmojo mėnesio kreditu, pasikartojantys pasiūlymai be viešos mėnesio bendros teikėjo ID, pasikartojantys kredito pasiūlymai teikėjo ID, registracijos kreditai pagal didžiausią pirmojo mėnesio kreditą ir teikėjo ID pasiūlymai be raktų. Teikėjas ID užsako vienodas sumas, trūkstamų kreditų – paskutinis. `uncapped*` reiškia pasikartojančią nemokamą prieigą be paskelbtos žetonų ribos ir neįneša jokių mėnesinių žetonų į viešąją sumą. `not counted` reiškia, kad pasikartojantis pasiūlymas neturi teigiamos viešos mėnesio kvotos kataloge. `not counted` ir (`avoid`) pažymi pasikartojančias kvotas, neįtrauktas jų ToS verdiktu. `behind a … check` reiškia, kad kiekvienas nemokamas teikėjo įrašas yra apribotas, o rodomi pirmieji taikomi vartai. `—` reiškia, kad kataloge nėra viešo prieigos rakto kiekio šiam langeliui. Teikėjai, kurių pasiūlymas baigėsi, yra [Pašalinta / nėra nemokamos pakopos](#removed--no-free-tier).
 
@@ -337,6 +337,7 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 | ---------------- | ---------------------- | -------------------------------------- | ---------------------- | ------------- | -------- |
 | `groq`           | pasikartojantis        | ~ 24M (4 kiekvieno modelio dangteliai) | —                      | atsargiai     | 4        |
 | `cloudflare-ai`  | pasikartojantis        | ~ 23M                                  | —                      | atsargiai     | 6        |
+| `dreamprompting` | pasikartojantis        | ~ 15M                                  | —                      | atsargiai     | 1        |
 | `xkiro`          | pasikartojantis        | ~ 15M                                  | —                      | atsargiai     | 38       |
 | `plugsky`        | pasikartojantis        | ~ 7,5 mln                              | —                      | atsargiai     | 2        |
 | `zylo-api`       | pasikartojantis        | ~ 6M                                   | —                      | atsargiai     | 10       |
@@ -344,11 +345,15 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 | `routeway`       | pasikartojantis        | ~ 4.8M                                 | —                      | atsargiai     | 7        |
 | `gitlawb`        | pasikartojantis        | ~ 3,6 mln                              | —                      | gerai         | 1        |
 | `onomeo`         | pasikartojantis        | ~ 3,5 mln                              | —                      | atsargiai     | 6        |
+| `jamaibase`      | pasikartojantis        | ~ 3M                                   | —                      | dviprasmiškas | 1        |
 | `meldport`       | pasikartojantis        | ~ 3M                                   | —                      | atsargiai     | 6        |
 | `dgrid`          | pasikartojantis        | ~ 2.4M                                 | —                      | atsargiai     | 1        |
 | `naga-ac`        | pasikartojantis        | ~ 2.4M                                 | —                      | atsargiai     | 13       |
+| `bee-heossi`     | pasikartojantis        | ~ 2M                                   | —                      | atsargiai     | 1        |
 | `lucidity`       | pasikartojantis        | ~ 1,9 mln                              | —                      | atsargiai     | 8        |
+| `synap`          | pasikartojantis        | ~ 1,5 mln                              | —                      | atsargiai     | 1        |
 | `bazaarlink`     | pasikartojantis        | ~ 1.4M                                 | —                      | atsargiai     | 1        |
+| `inferbase`      | pasikartojantis        | ~ 1,2 mln                              | —                      | atsargiai     | 1        |
 | `kenari`         | pasikartojantis        | ~ 1,2 mln                              | —                      | atsargiai     | 15       |
 | `kiosapi`        | pasikartojantis        | ~ 1,2 mln                              | —                      | atsargiai     | 3        |
 | `meganova-ai`    | pasikartojantis        | ~ 1,2 mln                              | —                      | atsargiai     | 8        |
@@ -358,28 +363,48 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 | `free-ai`        | pasikartojantis        | ~ 800K                                 | —                      | gerai         | 10       |
 | `sambanova`      | pasikartojantis        | ~ 480K                                 | —                      | atsargiai     | 2        |
 | `morph`          | pasikartojantis        | ~ 160K                                 | —                      | gerai         | 2        |
+| `rewind`         | pasikartojantis        | ~ 150K                                 | —                      | atsargiai     | 1        |
+| `miapi`          | pasikartojantis        | ~ 80K                                  | —                      | atsargiai     | 1        |
+| `agy`            | neuždengtas            | neuždengtas\*                          | —                      | vengti        | 4        |
+| `aihubmix`       | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 1        |
+| `anyapi`         | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 3        |
+| `bigmodel`       | neuždengtas            | už telefono patikrinimo                | —                      | atsargiai     | 6        |
+| `empiriolabs`    | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 3        |
 | `gemini`         | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 4        |
 | `gizmo`          | neuždengtas            | už regiono patikrinimo                 | —                      | atsargiai     | 6        |
-| `glm`            | neuždengtas            | neuždengtas\*                          | —                      | gerai         | 2        |
 | `iflytek`        | neuždengtas            | neuždengtas\*                          | —                      | vengti        | 1        |
+| `infron`         | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 1        |
 | `kilo-gateway`   | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 4        |
+| `llm-kiwi`       | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 1        |
+| `mixlayer`       | neuždengtas            | neuždengtas\*                          | —                      | gerai         | 1        |
 | `nlpcloud`       | neuždengtas            | neuždengtas\*                          | —                      | vengti        | 1        |
 | `nvidia`         | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 1        |
+| `opper`          | neuždengtas            | neuždengtas\*                          | —                      | gerai         | 4        |
 | `sealion`        | neuždengtas            | neuždengtas\*                          | —                      | gerai         | 5        |
+| `siliconflow-cn` | neuždengtas            | už KYC čekio                           | —                      | atsargiai     | 2        |
 | `sparkdesk`      | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 1        |
 | `tokenharbor`    | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 2        |
+| `typhoon`        | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 1        |
+| `zai`            | neuždengtas            | neuždengtas\*                          | —                      | atsargiai     | 3        |
+| `zro`            | neuždengtas            | neuždengtas\*                          | —                      | gerai         | 1        |
 | `aion`           | pasikartojantis        | už kortelės patikrinimo                | —                      | gerai         | 6        |
+| `gigachat`       | pasikartojantis        | už telefono patikrinimo                | —                      | atsargiai     | 2        |
 | `kiro`           | pasikartojantis        | neskaičiuojama (`avoid`)               | —                      | vengti        | 7        |
+| `logfare`        | pasikartojantis        | už Discord čekio                       | —                      | atsargiai     | 4        |
 | `modelscope`     | pasikartojantis        | už regiono tapatybės patikrinimą       | —                      | atsargiai     | 2        |
 | `nara`           | pasikartojantis        | už Telegram čekio                      | —                      | atsargiai     | 1        |
 | `navy`           | pasikartojantis        | už Discord čekio                       | —                      | atsargiai     | 5        |
 | `t3-web`         | pasikartojantis        | neskaičiuojama (`avoid`)               | —                      | vengti        | 23       |
 | `bytez`          | kreditas (įskaitant)   | —                                      | —                      | dviprasmiškas | 1        |
+| `dahl`           | registracijos kreditas | —                                      | 100 mln                | atsargiai     | 3        |
+| `regolo`         | registracijos kreditas | —                                      | 30 mln                 | gerai         | 1        |
 | `agentrouter`    | registracijos kreditas | —                                      | —                      | atsargiai     | 1        |
 | `ai21`           | registracijos kreditas | —                                      | —                      | vengti        | 2        |
-| `baichuan`       | registracijos kreditas | —                                      | —                      | dviprasmiškas | 1        |
+| `alibaba`        | registracijos kreditas | —                                      | —                      | atsargiai     | 2        |
+| `alibaba-cn`     | registracijos kreditas | —                                      | —                      | atsargiai     | 3        |
 | `byteplus`       | registracijos kreditas | —                                      | —                      | atsargiai     | 14       |
 | `cerebras`       | registracijos kreditas | —                                      | —                      | atsargiai     | 1        |
+| `crazyrouter`    | registracijos kreditas | —                                      | —                      | atsargiai     | 1        |
 | `doubao`         | registracijos kreditas | —                                      | —                      | dviprasmiškas | 3        |
 | `freemodel-dev`  | registracijos kreditas | —                                      | —                      | nežinomas     | 4        |
 | `monsterapi`     | registracijos kreditas | —                                      | —                      | dviprasmiškas | 1        |
@@ -388,7 +413,6 @@ Dauguma „nemokamų žetonų per mėnesį“ skaičių šioje srityje yra kiekv
 | `scaleway`       | registracijos kreditas | —                                      | —                      | gerai         | 3        |
 | `sensenova`      | registracijos kreditas | —                                      | —                      | atsargiai     | 1        |
 | `vertex`         | registracijos kreditas | —                                      | —                      | atsargiai     | 5        |
-| `agy`            | be rakto               | —                                      | —                      | vengti        | 3        |
 | `aihorde`        | be rakto               | —                                      | —                      | gerai         | 3        |
 | `duckduckgo-web` | be rakto               | —                                      | —                      | vengti        | 6        |
 | `muse-spark-web` | be rakto               | —                                      | —                      | vengti        | 3        |

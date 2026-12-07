@@ -6,7 +6,9 @@
 
 ## Áttekintés
 
-Az összes OmniRoute-kezelési API-útvonal a három védelmi szint egyikébe van besorolva. A besorolás statikus, a `src/server/authz/routeGuard.ts` fájlban van definiálva, és minden más hitelesítési ág futtatása előtt kerül kiértékelésre.
+Minden OmniRoute management API útvonal a három védelmi szint egyikébe van besorolva. Az osztályozás statikus, `src/server/authz/routeGuard.ts`-ben van meghatározva, és minden más hitelesítési ág futtatása előtt kiértékelődik.
+
+A Microsoft Store kiadásban a kezelési házirend először `LOCAL_ONLY` alkalmazza, majd `403 STORE_EDITION_DISABLED` adja vissza a korlátozott útvonalakhoz. Minden metódust blokkol `/api/services` alatti beágyazott szolgáltatáskezelőknél, beleértve az állapot- és modellolvasást. Ezenkívül blokkolja `/api/local` (helyi szolgáltatásindítók), `/api/vnc-session` és `/api/system/version` (irányítópult-frissítések) alatti mutációkat, a korlátozott MITM, forgalomellenőrzési, alagút-bináris és verziókezelő műveletek mellett. Az engedélyezési folyamat közvetlenül válaszol CORS elővizsgálatokra.
 
 ## Szintek
 

@@ -11,7 +11,7 @@ Objektivní srovnání funkcí vs populární open-source AI routery.
 | Funkce                                               |                  OmniRoute 3.8                  |    LiteLLM 1.x     | OpenRouter (SaaS) |  Přenášedlo  |
 | ---------------------------------------------------- | :---------------------------------------------: | :----------------: | :---------------: | :----------: |
 | **Poskytovatelé**                                    |                     **329**                     |        ~100        |        ~50        |     ~30      |
-| **Poskytovatelé s volným přístupem**                 |            **50 s volným přístupem**            |        n/a         |     průchozí      |     n/a      |
+| **Poskytovatelé s volným přístupem**                 |            **74 s volným přístupem**            |        n/a         |     průchozí      |     n/a      |
 | **Samoobslužný**                                     |                       ✅                        |         ✅         |        ❌         | ⚠ zaplaceno  |
 | **položky katalogu OAuth**                           |                     **23**                      |      částečný      |        ❌         |      ❌      |
 | **Automatická záložní komba**                        |                **22 strategií**                 | na základě priorit | na základě úrovně |    vážený    |
@@ -38,7 +38,7 @@ Objektivní srovnání funkcí vs populární open-source AI routery.
 
 ## Kdy zvolit OmniRoute
 
-- Jste self-hostitel a chcete** maximální pokrytí poskytovatelem** (423 poskytovatelů, 50 s volným přístupem)
+- Jste self-hostitel a chcete** maximální pokrytí poskytovatelem** (431 poskytovatelů, 74 s volným přístupem)
 - Potřebujete a** vestavěný server MCP** (nástroje LLM, paměť, dovednosti vystavené jako nástroje)
 - Potřebujete** protokol A2A** pro pracovní postupy agent-agent
 - chcete** tajnost otisků prstů** (JA3/JA4), aby se zabránilo detekci proti proudu CAPTCHAs

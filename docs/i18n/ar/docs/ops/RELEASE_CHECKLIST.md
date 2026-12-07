@@ -57,11 +57,19 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **قواعد اللعب الخاصة بالقطعة الأثرية المكسورة (بدون تغيير):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` باعتباره المنعكس الافتراضي (الدقائق، قابلة للعكس)؛ `npm unpublish` فقط داخل نافذة 72h/no-dependents وليس كخطوة أولى أبدًا. Docker: لا تقم أبدًا بإعادة كتابة علامة الإصدار، حيث يقوم التراجع عن — بإعادة تعيين `latest` إلى آخر ملخص جيد.
 
-**Docker Hub `latest` (مطلوب في كل نشرة SemVer مستقرة):** يجب وضع علامة على سير عمل `docker-publish`** كلاهما** `X.Y.Z` ، وعندما يوافق `should-promote-latest.sh` يكون هذا هو أعلى مستوى مستقر SemVer، `:latest` مع** نفس الملخص** . بعد المهمة: Hub `latest` Digest يساوي ملخص SemVer الجديد ويتم نقل `last_updated`. لا تترك `:latest` على إصدار أقدم بينما تتحدث ملاحظات الإصدار عن الإصلاحات الموجودة فقط على git. إنشاء بدايات سريعة باستخدام `:latest`؛ يجب أن يستمر GitOps في تثبيت `X.Y.Z`. راجع [قنوات إصدار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317.
+**Docker Hub `latest` (مطلوب في كل نشرة SemVer مستقرة):** يجب وضع علامة على سير عمل `docker-publish`** كلاهما** `X.Y.Z` ، وعندما يوافق `should-promote-latest.sh` على أن هذا هو أعلى SemVer مستقر، `:latest` مع** نفس الملخص** . بعد المهمة: Hub `latest` Digest يساوي ملخص SemVer الجديد ويتم نقل `last_updated`. لا تترك `:latest` على إصدار أقدم بينما تتحدث ملاحظات الإصدار عن الإصلاحات الموجودة فقط على git. إنشاء بدايات سريعة باستخدام `:latest`؛ يجب أن يستمر GitOps في تثبيت `X.Y.Z`. راجع [قنوات إصدار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317.
 
-**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، دون إعادة البناء. يتم تعيين النظرة العامة على Docker Hub لهذا المستودع يدويًا: حيث ترفض API التي تقوم بتحريرها رموز الوصول إلى المؤسسة.
+**مستودع منظمة Docker Hub (`cheaperinference/omniroute`):** لا يستطيع Docker Hub نقل مستودع بين مساحات الأسماء، لذلك يحتفظ `diegosouzapw/omniroute` بسجل السحب الخاص به وكل إصدار، وتقوم مهمة `mirror-org-dockerhub` لـ `docker-publish` بنسخ كل إصدار تم إصداره (و `:latest` عند ترقيته) من `ghcr.io/cheaper-inference/omniroute` إلى مستودع المؤسسة. يحتاج إلى أسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ؛ بدونها، تظل الوظيفة خضراء مع تحذير "تم تخطي مرآة Docker Hub org" وتنشر السجلات الأخرى بشكل طبيعي. لنشر نسخة تم إصدارها هناك لاحقًا، قم بتشغيل** الإجراءات → قم بعكس صورة Docker على Docker Hub org → Run سير العمل** باستخدام `version=X.Y.Z` (و `promote_latest` لأعلى إصدار مستقر): يقوم بنسخ الصور الموجودة، بدون إعادة البناء. يتم تعيين النظرة العامة على Docker Hub لهذا المستودع يدويًا: حيث ترفض API التي تقوم بتحريرها رموز الوصول إلى المؤسسة. قم بلصق محتويات `deploy/dockerhub/README.md`، وهو نفس الملف الذي يرسله سير عمل النشر إلى `diegosouzapw/omniroute`.
 
 ينسخ سير العمل نفسه أيضًا كل إصدار لحزمة GHCR القديمة `ghcr.io/diegosouzapw/omniroute` حتى 30/06/2027، لذلك تستمر عمليات التثبيت المثبتة به في التحديث؛ يحمل فهرسه وصفًا "تم النقل إلى `ghcr.io/cheaper-inference/omniroute`". إنه يحتاج إلى سر `GHCR_LEGACY_TOKEN` (رمز وصول شخصي كلاسيكي لـ `diegosouzapw` مع `write:packages`) ؛ بدونها، يتم تخطي هذه المهمة مع ظهور تحذير "تم تخطي مرآة GHCR القديمة".
+
+### الصورة المرشحة للإصدار المجمد
+
+يتخطى `docker-publish` عمليات الدفع إلى فرع الإصدار بمجرد أن يتوقف عن كونه الفرع الافتراضي. قبل وضع العلامات، قم بالتشغيل يدويًا** صورة المرشح Docker** مع تعيين `ref` على فرع الإصدار المجمد أو الالتزام الكامل SHA. ينشئ سير العمل الصورة، ويختبر تسجيل الدخول ومفاتيح المرور، ويحتفظ بالصورة بشكل افتراضي كقطعة أثرية يتم تشغيلها لمدة 3 أيام دون نشرها.
+
+### صورة ‏سوق DigitalOcean
+
+بعد إصدار مستقر، قم بإرسال [سير عمل صورة DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) يدويًا مع إصدار الإصدار. يتم تنفيذه فقط عندما يكون `cheaperinference/omniroute:latest` نفس الملخص الموجود في علامة هذا الإصدار. يتدرب `submit=false` الافتراضي على بناء اللقطة واختبار الدخان HTTPS. قم بتعيين `submit=true` لإرسال اللقطة المختبرة إلى DigitalOcean للمراجعة. راجع [مجموعة الصور](../../deploy/digitalocean/README.md) للحصول على بيانات الاعتماد وتعليمات البناء اليدوية.
 
 ## المسار السريع للإصلاحات العاجلة (التسمية `hotfix`)
 
@@ -93,7 +101,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 - [ ] تم إغلاق كافة عناصر Linear/issue المفتوحة لهذا الإصدار أو دفعها إلى المرحلة التالية
 - [ ] CI الخضراء على فرع `release/vX.Y.0`
 - [ ] لا توجد علامات `TODO(release)` في الكود: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] الصورة الأساسية Docker محدثة (حاليًا `node:24.15.0-trixie-slim`)
+- [ ] الصورة الأساسية Docker `runtime-os` محدثة (حاليًا `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### الإصدار وسجل التغيير
 
@@ -147,7 +155,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 
 **النطاقات الصالحة:** `db`، `sse`، `oauth`، `dashboard`، `api`، `cli`، `docker`، `ci`، `mcp`، `a2a`، `memory`، `skills`، `cloud-agent`، `guardrails`، `compression`، `auto-combo`، `resilience`، `providers`، `executors`، `translator`، `domain`، `authz`
 
-التغييرات العاجلة: أضف تذييل `BREAKING CHANGE:` أو `!` بعد النطاق (على سبيل المثال `feat(api)!: drop /v0`).
+التغييرات العاجلة: قم بإضافة تذييل `BREAKING CHANGE:` أو `!` بعد النطاق (على سبيل المثال `feat(api)!: drop /v0`).
 
 ### التوثيق
 
@@ -190,7 +198,7 @@ npm run test:e2e           # اختياري، لكنه موصى به
 - [ ] إذا تمت إضافة موفر جديد: المنفذ المقابل في `open-sse/executors/`
 - [ ] إذا كان التنسيق غير OpenAI: مترجم بتنسيق `open-sse/translator/`
 - [ ] الموديلات المسجلة في `open-sse/config/providerRegistry.ts`
-- [ ] اختبارات الوحدة في `tests/unit/` تغطي تصنيف مقدم الخدمة والتوجيه
+- [ ] اختبارات الوحدة في تصنيف مزود تغطية `tests/unit/` والتوجيه
 
 ### سطح المكتب (Electron)
 
@@ -281,7 +289,7 @@ npm run build:release
 - [ ] قم بتدخين `GET /planos` و `/termos` و `/privacidade` و `/reembolso` على مضيف الرادار المسمى
 - [ ] سجل المشغل identity/contact/address والمراجعة القانونية المعتمدة من المالك في الخدمة الخاصة
 - [ ] قم بتمرين Stripe Checkout وخطاف الويب الموقع في وضع الاختبار فقط
-- [ ] قم بتسليم بريد إلكتروني مشفر للمعاملات مرة واحدة باستخدام sender/domain المعتمد
+- [ ] قم بتسليم بريد إلكتروني مشفر واحد للمعاملات باستخدام sender/domain المعتمد
 - [ ] إثبات استعادة النسخة الاحتياطية وإجراء بحث واحد خاضع للإشراف ومحدد بالميزانية
 - [ ] الموافقة على سياسة مراجعة BRL/PIX قبل قبول أدلة التبرع
 - [ ] تمكين الخروج العام فقط بعد البوابات السابقة، ثم تفعيل `news.json` ID الجديد

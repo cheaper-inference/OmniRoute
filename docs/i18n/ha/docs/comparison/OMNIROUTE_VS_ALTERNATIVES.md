@@ -6,12 +6,12 @@
 
 Maƙasudin fasalin kwatanta da mashahurin buɗaɗɗen tushen AI magudanar ruwa.
 
-> **Hanya** : An duba wuraren ajiyar jama'a 2026-Q2. Sigogi kamar yadda aka jera. Gabatar da gyara ta hanyar PR — muna son wannan ya zama daidai.
+> **Hanya** : An duba wuraren ajiyar jama'a 2026-Q2. Siffofin kamar yadda aka jera. Gabatar da gyara ta hanyar PR — muna son wannan ya zama daidai.
 
 | Siffar                                             |              OmniRoute 3.8               |  LiteLLM 1.x  | OpenRouter (SaaS) |  Portkey   |
 | -------------------------------------------------- | :--------------------------------------: | :-----------: | :---------------: | :--------: |
 | **Masu bayarwa**                                   |                 **329**                  |     ~100      |        ~50        |    ~30     |
-| **Masu ba da damar shiga kyauta**                  |       **50 tare da shiga kyauta**        |      n/a      |      wucewa       |    n/a     |
+| **Masu ba da damar shiga kyauta**                  |       **74 tare da shiga kyauta**        |      n/a      |      wucewa       |    n/a     |
 | **Mai son kai**                                    |                    ✅                    |      ✅       |        ❌         |   ⚠ biya   |
 | **OAuth catalog shigarwar**                        |                  **23**                  |       m       |        ❌         |     ❌     |
 | **Haɗuwa ta atomatik**                             |              **Dabaru 22**               | tushen fifiko |  tushen matakin   |   nauyi    |
@@ -38,7 +38,7 @@ Maƙasudin fasalin kwatanta da mashahurin buɗaɗɗen tushen AI magudanar ruwa.
 
 ## Lokacin zabar OmniRoute
 
-- Kai mai masaukin baki da so** matsakaicin ɗaukar hoto** (Masu samarwa 423, 50 tare da shiga kyauta)
+- Kai mai masaukin baki da so** matsakaicin ɗaukar hoto** (Masu samar da 431, 74 tare da damar shiga kyauta)
 - Kuna buƙatar a** ginanniyar uwar garken MCP** (kayan aikin LLM, ƙwaƙwalwar ajiya, ƙwarewar da aka fallasa azaman kayan aiki)
 - Kuna bukata**A2A protocol** don wakili-zuwa-wakili ayyukan aiki
 - Kuna so** satar sawun yatsa** (JA3/JA4) don gujewa ganowa ta sama CAPTCHAs

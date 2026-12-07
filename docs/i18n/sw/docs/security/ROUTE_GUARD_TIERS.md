@@ -6,7 +6,9 @@
 
 ## Muhtasari
 
-Njia zote za API ya usimamizi wa OmniRoute zimeainishwa katika moja ya viwango vitatu vya ulinzi. Uainishaji ni tuli, umefafanuliwa katika `src/server/authz/routeGuard.ts`, na hutathminiwa kabla ya tawi lingine lolote la uthibitishaji kuendeshwa.
+Njia zote za OmniRoute za usimamizi wa API zimeainishwa katika mojawapo ya viwango vitatu vya ulinzi. Uainishaji ni tuli, umefafanuliwa katika `src/server/authz/routeGuard.ts`, na hutathminiwa kabla ya tawi lingine lolote la uthibitishaji kuanza.
+
+Katika toleo la Microsoft Store, sera ya usimamizi inatumika `LOCAL_ONLY` kwanza, kisha kurejesha `403 STORE_EDITION_DISABLED` kwa njia zilizowekewa vikwazo. Inazuia kila njia kwa vidhibiti vya huduma vilivyopachikwa chini ya `/api/services`, pamoja na hali na usomaji wa modeli. Pia huzuia mabadiliko yaliyo chini ya `/api/local` (vizindua huduma za ndani), `/api/vnc-session`, na `/api/system/version` (sasisho la dashibodi), pamoja na MITM zilizowekewa vikwazo, ukaguzi wa trafiki, mfumo wa binary wa njia na uendeshaji wa msimamizi wa matoleo. Bomba la uidhinishaji hujibu CORS preflights moja kwa moja.
 
 ## Viwango
 

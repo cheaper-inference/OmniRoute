@@ -754,103 +754,52 @@ static directory मोजली जाते (`docs/i18n/${locale}/...` हे 
 
 ---
 
-## वेगाचा टप्पा (2026-08-30 → v4.0 LTS): प्रत्येक बेसलाइन 20% ने सैल
+## वेग टप्पा (2026-08-30 → v4.0 LTS): प्रत्येक बेसलाइन 20% ने सैल केली
 
-मालकाचा निर्णय (2026-08-30): v4.0 चे मॉड्युलरायझेशन पूर्ण होईपर्यंत कर्जाची मर्यादा कायम
-ठेवण्यापेक्षा शिपिंगचा वेग अधिक महत्त्वाचा आहे. प्रत्येक **संख्यात्मक** रॅचेट बेसलाइन एका
-ऑडिट करता येण्याजोग्या पासमध्ये 20% ने सैल करण्यात आली आहे आणि हा टप्पा
-`config/quality/quality-baseline.json` मध्ये घोषित केला आहे:
+मालकाचा निर्णय (2026-08-30): v4.0 मॉड्युलरायझेशन होईपर्यंत, कर्जाची रेषा धारण करण्यापेक्षा शिपिंग गती अधिक महत्त्वाची आहे. प्रत्येक** संख्यात्मक** एका ऑडिटेबल पासमध्ये रॅचेट बेसलाइन 20% ने सैल केली होती आणि फेज `config/quality/quality-baseline.json` मध्ये घोषित केला जातो:
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| काय बदलले                                                                                                                                                                                                                    | कुठे                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `metrics.*.value` — कमी असणे चांगले असलेल्या संख्यांसाठी ×1.2, जास्त असणे चांगले असलेल्या टक्केवारींसाठी ÷1.2 (coverage floor 60 कायम ठेवला, `eslintErrors` 0 राहते, `eslintWarnings` 0 → frozen suppression count च्या 20%) | `quality-baseline.json` (`_relax_velocity_2026_08_30` नोंदीमध्ये प्रत्येक before → after दिले आहे)     |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                                             | `complexity-baseline.json`, `duplication-baseline.json`                                                |
-| `cap`, `testCap`, प्रत्येक `frozen[*]` / `testFrozen[*]` ओळीची मर्यादा ×1.2                                                                                                                                                  | `file-size-baseline.json`                                                                              |
-| प्रत्येक फाइलसाठी / प्रत्येक TS-कोडसाठीच्या संख्यात्मक मर्यादा ×1.2                                                                                                                                                          | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
-| `THRESHOLD` 36 → 30                                                                                                                                                                                                          | `scripts/check/check-openapi-coverage.mjs`                                                             |
-| `_policy.requireTighten === false` असताना `--require-tighten` सल्लागार स्वरूपाचे होते                                                                                                                                        | `scripts/quality/check-quality-ratchet.mjs`                                                            |
-| nightly `bank-ratchet-shrinks` थांबवले आहे (ते मोजलेली घट नोंदवून headroom पूर्ववत केले असते)                                                                                                                                | `.github/workflows/nightly-release-green.yml`                                                          |
+| काय बदलले                                                                                                                                                                                  | कुठे                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` — लोअर-इज-बेटर गणना × 1.2, जास्त-चांगली-चांगली टक्केवारी ÷ 1.2 (कव्हरेज फ्लोअर 60 ठेवले, `eslintErrors` राहते 0, `eslintWarnings` 0 → 20% गोठवलेल्या सप्रेशन संख्येच्या) | `quality-baseline.json` (`_relax_velocity_2026_08_30` नोंद यादी प्रत्येक आधी → नंतर)                   |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                           | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`, `testCap`, प्रत्येक `frozen[*]` / `testFrozen[*]` लाइन कॅप × 1.2                                                                                                                    | `file-size-baseline.json`                                                                              |
+| प्रति-फाइल / प्रति-TS-कोड गणना × 1.2                                                                                                                                                       | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                                                                        | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten` सल्लागार बनतो तर `_policy.requireTighten === false`                                                                                                                    | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| रात्रीचे `bank-ratchet-shrinks` विराम (हे मोजलेले संकुचित होईल आणि हेडरूम पूर्ववत करेल)                                                                                                    | `.github/workflows/nightly-release-green.yml`                                                          |
 
-Allowlist (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`,
-…) हे **बजेट नाहीत** आणि त्यांना स्पर्श केलेला नाही. पास/फेल धोरणाचे गेट (secrets, SQL नियम,
-docs/env contract, i18n parity, unit tests) अपरिवर्तित आहेत — लाल टेस्ट अजूनही लाल टेस्टच आहे.
+अनुमत यादी (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`, …) आहेत** नाही** बजेट आणि स्पर्श केला गेला नाही. Pass/fail पॉलिसी गेट्स (सिक्रेट्स, SQL नियम, docs/env कॉन्ट्रॅक्ट, i18n पॅरिटी, युनिट चाचण्या) अपरिवर्तित — एक लाल चाचणी अजूनही लाल चाचणी आहे.
 
 **टूलिंग**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — ही
-  एकदाच चालणारी सैल प्रक्रिया (`scripts/quality/relax-baselines.mjs`); समान note वापरून
-  दुसऱ्यांदा चालवण्यास नकार देते.
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —
-  CI ज्या पद्धतीने करते त्याच पद्धतीने प्रत्येक संख्यात्मक गेटचे मोजमाप करते आणि प्रत्येक गेटसाठी
-  उरलेले headroom छापते (`scripts/quality/baseline-headroom.mjs`). nightly `baseline-headroom`
-  job workflow run summary मध्ये हे टेबल प्रकाशित करते आणि त्याचा JSON/Markdown अहवाल
-  `baseline-headroom-<run_id>` म्हणून अपलोड करते; तो 90 दिवस ठेवला जातो. Warning आणि critical
-  ओळी त्यांच्या cap च्या 10% च्या आत असलेले किंवा आधीच त्यापेक्षा जास्त गेलेले गेट ओळखतात.
-  बजेट वापरले जात असल्याची पूर्वसूचना म्हणून या अहवालांचे पुनरावलोकन करा; दोषी गेटच्या
-  `_rebaseline_*` नोंदी तपासा. Job आता कायमस्वरूपी issue तयार किंवा अद्यतनित करत नाही;
-  #12149 पूर्वीच्या अहवालांचा इतिहास जतन करते.
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — वन-शॉट विश्रांती (`scripts/quality/relax-baselines.mjs`); एकाच नोटसह दोनदा धावण्यास नकार दिला.
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — प्रत्येक अंकीय गेटचे मोजमाप CI करते आणि उर्वरित हेडरूम प्रति गेट (`scripts/quality/baseline-headroom.mjs`) प्रिंट करते. रात्रीचे `baseline-headroom` जॉब वर्कफ्लो रन सारांशमध्ये टेबल प्रकाशित करते आणि त्याचा JSON/Markdown अहवाल `baseline-headroom-<run_id>` म्हणून अपलोड करते, 90 दिवसांसाठी राखून ठेवते. चेतावणी आणि गंभीर पंक्ती त्यांच्या कॅपच्या 10% आत किंवा आधीच त्यावरील गेट्स ओळखतात. या अहवालांचे अर्थसंकल्प वापरल्या जाण्याची पूर्व चेतावणी म्हणून पुनरावलोकन करा; आक्षेपार्ह गेटच्या `_rebaseline_*` नोट्सची तपासणी करा. नोकरी यापुढे कायमस्वरूपी समस्या निर्माण किंवा अद्यतनित करत नाही; #12149 पूर्वीचा अहवाल इतिहास जतन करतो.
 
-**नवीन-कोड मोड (Clean-as-You-Code) — 2026-08-30 पासून, फक्त PR fast-path**
+**2026-08-30 पासून नवीन-कोड मोड (क्लीन-एज-यू-कोड) —, फक्त PR फास्ट-पाथ**
 
-`pull_request` घटनांवर `quality.yml`, `check:file-size`,
-`check:complexity-ratchets` आणि `check:dead-code` यांना `--base-ref <PR base SHA>` देते.
-`check:complexity-ratchets` आणि `check:dead-code` साठी गेट merge-base ची तुलना
-**PR ने स्पर्श केलेल्या फाइल्सपुरती मर्यादित** करून HEAD शी करते
-(`scripts/check/newCodeMode.mjs`: merge-base तात्पुरत्या `git worktree` मध्ये materialize केला
-जातो, तेथे आणि HEAD वर ESLint/knip चालवले जातात आणि प्रत्येक फाइलच्या संख्यांची तुलना केली जाते):
+`pull_request` इव्हेंटवर `quality.yml` `--base-ref <PR base SHA>` ला `check:file-size`, `check:complexity-ratchets` आणि `check:dead-code` जातो. `check:complexity-ratchets` आणि `check:dead-code` साठी गेट HEAD मर्ज-बेसशी तुलना करते** PR ने स्पर्श केलेल्या फाईल्सपुरते मर्यादित** (`scripts/check/newCodeMode.mjs`: मर्ज-बेस फेकून दिलेल्या `git worktree` मध्ये साकारला जातो, ESLint/knip तेथे चालतो आणि HEAD वर, प्रति-फाइल संख्या भिन्न असतात):
 
-- **blocking** — PR ने बदललेल्या फाइल्समध्ये cyclomatic/cognitive violations किंवा dead exports जोडले
-  (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` लॉगमध्ये);
-- **advisory** — frozen baseline च्या तुलनेत जागतिक एकूण. वारशाने आलेला drift निरपराध PR ला
-  कधीही लाल करत नाही; release reconciliation वेळी drift पुन्हा freeze केला जातो आणि headroom job
-  त्यावर लक्ष ठेवते.
+- **अवरोधित करणे** — PR बदललेल्या फायलींमध्ये cyclomatic/cognitive उल्लंघन किंवा मृत निर्यात जोडले (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` लॉगमध्ये);
+- **सल्लागार** — जागतिक एकूण वि. फ्रोझन बेसलाइन. अनुवांशिक प्रवाह कधीही निष्पाप PR ला लाल करत नाही; ड्रिफ्ट रिलीझ सलोखाच्या वेळी पुन्हा गोठवले जाते आणि हेडरूम जॉबद्वारे पाहिले जाते.
 
-`check:file-size` स्वतःच्या नियमांनुसार base ref वापरते
-(`scripts/check/check-file-size.mjs`, #8522):
-ते tree मधील प्रत्येक source आणि test फाइल तपासते, `git show` वापरून PR base वरील प्रत्येक फाइलची
-ओळींची संख्या वाचते आणि फाइल तेव्हाच अयशस्वी ठरवते जेव्हा ती तिच्या baseline ceiling पेक्षा
-(`frozen` / `testFrozen`, किंवा baseline बाहेरील फाइलसाठी `cap` / `testCap`) आणि तिच्या base
-size पेक्षा मोठ्या असलेल्या मर्यादेच्या पलीकडे वाढते. Base वर आधीच drift झालेली फाइल त्यामुळे
-निरपराध PR ला कधीही लाल करत नाही.
+`check:file-size` बेस रेफ स्वतःच्या अटींवर वापरतो (`scripts/check/check-file-size.mjs`, #8522): ते झाडातील प्रत्येक स्त्रोत आणि चाचणी फाइल तपासते, प्रत्येकाची ओळ गणना येथे वाचते PR सह बेस `git show`, आणि फाईल केवळ तेव्हाच अयशस्वी होते जेव्हा ती त्याच्या बेसलाइन कमाल मर्यादेपेक्षा मोठी होते (`frozen` / `testFrozen`, किंवा `cap` / `testCap` बेसलाइनच्या बाहेरील फाईलसाठी) आणि त्याचा बेस आकार. आधीच पायावर वाहून गेलेली फाईल त्यामुळे कधीही निष्पाप व्यक्तीला लाल करत नाही PR.
 
-`check:boundary:ratchet` हा नियम त्याच्या एकमेव संख्येलाही लागू करतो
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR इव्हेंट्सवर
-`quality.yml` मधील fast-gates आणि `ci.yml` मधील lint job, दोन्ही PR चा base SHA पाठवतात,
-base commit चे मापन `git archive` export मधून केले जाते, आणि `open-sse → src` edge ची
-संख्या `metrics.boundaryOpenSseToSrc` आणि base वरील संख्येपैकी जी मोठी असेल, तिच्यापेक्षा
-जास्त झाली तरच PR अयशस्वी ठरतो. Ceiling पेक्षा जास्त असलेला base drift
-(`base drift herdado`) नोंदवला जातो, परंतु निर्दोष PR ला कधीही red केले जात नाही; push → main
-मध्ये absolute ceiling कायम राहते, आणि निराकरण न होणारा base SHA warning सह त्यावर fallback होतो.
+`check:boundary:ratchet` हाच नियम त्याच्या सिंगल नंबरवर लागू होतो (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): चालू PR दोन्ही घटना `quality.yml` फास्ट-गेट्स आणि द `ci.yml` लिंट नोकरी पास PR आधार SHA, बेस कमिट a वरून मोजले जाते `git archive` निर्यात, आणि द PR अयशस्वी फक्त तेव्हाच `open-sse → src` ची धार संख्या मोठ्या पेक्षा जास्त आहे `metrics.boundaryOpenSseToSrc` आणि बेस वर गणना. कमाल मर्यादेच्या वर बेस ड्रिफ्ट नोंदवले गेले आहे (`base drift herdado`) पण निर्दोष कधीही लाल करत नाही PR; ढकलणे → मुख्य परिपूर्ण कमाल मर्यादा आणि एक न सोडवता येणारा आधार ठेवते SHA चेतावणी देऊन परत येतो. सापेक्ष अयशस्वी झाल्यास, गेट बेसपासून अनुपस्थित असलेल्या दहा आयात कडांची यादी करतो `[boundary] new edge: <from> → <to>` निकालापूर्वी आणि किती वगळले याचा अहवाल द्या. मध्ये GitHub क्रिया, प्रत्येक सूचीबद्ध धार एक त्रुटी भाष्य देखील तयार करते, जेव्हा त्याचा मार्ग 200-वर्ण प्रदर्शन मर्यादेत बसतो आणि कोणताही वारसा नसतो तेव्हा आयात फाइलशी दुवा साधला जातो `##[` वर्कफ्लो-कमांड मार्कर.
 
-Omni-queue उमेदवार (push to `omni-queue/**`, [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) पहा)
-याला pull request प्रमाणेच हाताळले जाते: दोन्ही workflows उमेदवाराचा base
-(`needs.changes.outputs.candidateBase`) `--base-ref` म्हणून पाठवतात, आणि
-`check:ts7-diagnostics-ratchet` देखील त्याच्याविरुद्ध चालते. नवीन code gates पैकी दोन्हीसाठी
-तुलनेसाठीचा base हा स्वतः तो SHA असतो, top merge commit चा पहिला parent नसतो; त्यामुळे
-batch मधील प्रत्येक pull request चे परीक्षण केले जाते.
+ओम्नी-क्यू उमेदवार ( `omni-queue/**` ला पुश करा, [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) पहा) पुल विनंती प्रमाणेच वागणूक मिळते: दोन्ही वर्कफ्लो उमेदवार बेस (`needs.changes.outputs.candidateBase`) `--base-ref` म्हणून पास करतात आणि `check:ts7-diagnostics-ratchet` त्याच्या विरुद्ध देखील धावतात. दोन नवीन-कोड गेट्ससाठी तुलना बेस हा आहे की SHA स्वतःच, शीर्ष विलीन कमिटचा पहिला पालक नाही, म्हणून बॅचच्या प्रत्येक पुल विनंतीचा न्याय केला जातो.
 
-`workflow_dispatch` runs, release-green sweep आणि nightly headroom job यांच्याकडे PR base
-नसतो आणि ते absolute (global) comparison कायम ठेवतात. Coverage, duplication आणि
-type-coverage सध्या globalच राहतात (त्यांची tools per-file diff स्वस्तात तयार करत नाहीत) —
-यांनाही याच पद्धतीने हाताळण्यासाठी उमेदवार आहेत.
+`workflow_dispatch` रन, रिलीझ-ग्रीन स्वीप आणि नाईटली हेडरूम जॉबमध्ये PR बेस नाही आणि परिपूर्ण (जागतिक) तुलना ठेवा. कव्हरेज, डुप्लिकेशन आणि टाईप-कव्हरेज सध्या जागतिक पातळीवर राहतील (त्यांची साधने स्वस्तात प्रति-फाइल फरक तयार करत नाहीत) समान उपचारांसाठी — उमेदवार.
 
-**v4.0 मध्ये phase बंद करणे (LTS = पूर्वीपेक्षा अधिक कडक, "पुन्हा नेहमीसारखे" नाही)**
+**v4.0 वर टप्पा बंद करणे (LTS = पूर्वीपेक्षा घट्ट, "सामान्यकडे परत" नाही)**
 
-1. शुद्ध `release/v4.0.0` tip वर: नोंद म्हणून `npm run quality:headroom --json`, त्यानंतर
-   `npm run quality:ratchet -- --update`, `check:file-size --update`,
-   `check:complexity-ratchets --update`, `check:dead-code --update`, प्रत्येक typecheck gate चे
-   `--update` — प्रत्येक baseline मोजलेल्या मूल्यापर्यंत कमी होतो.
-2. `quality-baseline.json` मधून `_policy` हटवा (`--require-tighten` आणि nightly
-   banking पुन्हा सक्षम होतात), तसेच `check-openapi-coverage.mjs` मध्ये
-   `THRESHOLD = 36` (किंवा त्याहून अधिक) पुनर्स्थापित करा.
-3. Modularization मुळे मिळालेल्या सुधारणांपेक्षा पुढे जाऊन कडकपणा वाढवा: file-size `cap`
-   पुन्हा 1000 (किंवा 800) करा, coverage floors +5 करा, आणि modularized packages साठी
-   dead exports 0 ठेवा.
+1. शुद्ध `release/v4.0.0` टीपवर: रेकॉर्डसाठी `npm run quality:headroom --json`, नंतर `npm run quality:ratchet -- --update`, `check:file-size --update`, `check:complexity-ratchets --update`, `check:dead-code --update`, प्रत्येक टाइपचेक गेटचा `--update` — प्रत्येक बेसलाइन मोजलेल्या मूल्यापर्यंत खाली येते.
+2. हटवा `_policy` पासून `quality-baseline.json` (पुन्हा शस्त्रे `--require-tighten` आणि रात्रीचे बँकिंग), पुनर्संचयित करा `THRESHOLD = 36` (किंवा उच्च) मध्ये `check-openapi-coverage.mjs`.
+3. मॉड्युलरायझेशनने भरलेल्या मोजमापाच्या पलीकडे घट्ट करा: फाइल-आकार `cap` परत 1000 (किंवा 800), कव्हरेज फ्लोअर्स + 5, मॉड्युलराइज्ड पॅकेजेससाठी मृत निर्यात 0.
 
 ## रॅचेट बेसलाइन (`quality-baseline.json`)
 

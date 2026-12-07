@@ -16,19 +16,19 @@ Ang mga figure na ito ay naglalarawan ng mga hiwalay na third-party na account a
 
 | Sukatan                                                   | Mga token / buwan | Ibig sabihin                                                                                                                                                                                                                                                                                               |
 | --------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Nakadokumento na umuulit na grant (steady)**            | **~ 111M**        | Free-tier** mga pool** (catalog ng bawat modelo), binibilang ang bawat shared pool** minsan** . Ang live na pinagmulan sa likod `/api/free-tier/summary` at ang pahina ng Libreng-Tier na Badyet ng dashboard.** Gamitin ang numerong ito.**                                                               |
-| **+ unang buwan na may mga kredito sa pag-signup**        | **~ 111M**        | Panay + isang beses na mga kredito sa pag-signup, nababawas sa bawat account.** Unang buwan lang** hindi umuulit —.** Ngayon ito ay katumbas ng steady figure:** walang signup credit sa catalog ang may pampublikong halaga ng token, kaya walang idinagdag.                                              |
+| **Nakadokumento na umuulit na grant (steady)**            | **~ 134M**        | Free-tier** mga pool** (catalog ng bawat modelo), binibilang ang bawat shared pool** minsan** . Ang live na pinagmulan sa likod `/api/free-tier/summary` at ang pahina ng Libreng-Tier na Badyet ng dashboard.** Gamitin ang numerong ito.**                                                               |
+| **+ unang buwan na may mga kredito sa pag-signup**        | **~ 264M**        | Panay + isang beses na mga kredito sa pag-signup, nababawas sa bawat account.** Unang buwan lang** hindi umuulit —.** Ngayon ito ay katumbas ng steady figure:** walang signup credit sa catalog ang may pampublikong halaga ng token, kaya walang idinagdag.                                              |
 | **+ permanenteng libre, walang naka-publish na cap**      | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — tunay na paulit-ulit na access, rate/concurrency-limited,** walang token cap na mabibilang** . Nakalista, hindi kailanman summed (ang pagbibilang sa kanila sa `RPM×24/7` ay ang inflation na tinatanggihan namin). |
 | **+ deposit-unlock boost**                                | **+~ 24M**        | Isang beses** $10** itinataas OpenRouter top-up ang libreng pool nito mula sa 50 → 1000 req/day. Iniulat nang hiwalay upang hindi nito kailanman mapataas ang steady na numero.                                                                                                                            |
-| **+ sa likod ng pagsusuri sa pagkakakilanlan ng rehiyon** | **+~ 7M**         | `modelscope` (Alibaba Cloud binding + mainland-China real-name verification). Tunay na umuulit na quota, nakalantad bilang `gatedRecurringTokens` / `gatedProviders` at sa dashboard. Hindi kailanman summed sa headline: +~ 7M sa likod ng regional identity verification.                                |
+| **+ sa likod ng pagsusuri sa pagkakakilanlan ng rehiyon** | **+~ 12M**        | `modelscope` (Alibaba Cloud binding + mainland-China real-name verification). Tunay na umuulit na quota, nakalantad bilang `gatedRecurringTokens` / `gatedProviders` at sa dashboard. Hindi kailanman summed sa headline: +~ 12M sa likod ng regional identity verification.                               |
 
-**Tapat na headline:** _OmniRoute catalogs**~ 111M libreng token** isang buwan na maaari mong aktwal na gamitin, mula sa 26 na pool na may naka-publish na quota, kasama ang isang mahabang buntot ng permanenteng-free, walang-cap na mga provider. RTK + Caveman compression (15–95% token savings) ay umaabot pa._
+**Tapat na headline:** _OmniRoute catalogs**~ 134M libreng token** isang buwan na maaari mong aktwal na gamitin, mula sa 33 pool na may naka-publish na quota, kasama ang isang mahabang buntot ng permanenteng-free, walang-cap na mga provider. RTK + Caveman compression (15–95% token savings) ay umaabot pa._
 
 > _Mga tala sa kasaysayan. Ang mga numero sa ibaba ay naglalarawan sa katalogo sa panahong iyon; hindi sila mga numero ngayon._
 >
 > **Bakit ito bumaba mula sa dating 1.94 bilyon.** Ang 2026-06-17 refresh ay isang honesty correction, hindi isang kawalan: `gemini` ay pool-deduped na ngayon (napalaki sa pamamagitan ng pagbibilang ng bawat Flash variant nang hiwalay, 462M → 60M), `cloudflare-ai` na itinama sa kanyang tunay na 10k-Neurons/day (122M → 30M), `doubao` recurring ay inalis bilang isang hindi-shutdown na pag-signup at (na-reclassify na isang hindi pag-shutdown na pag-signup at (hindi na-shutdown na pag-signup) at (na-reclassify na isang hindi pag-shutdown na pag-signup)`chutes`/`phind`/`kluster` itinigil). Bahagyang na-offset ng `llm7` (tama 5M/day → 150M) at mga bagong libreng provider (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Karagdagang itinama sa 1.37 bilyon sa v3.8.42:** `longcat` ay na-reclassify mula sa isang 150M/mo na umuulit na gawad sa isang beses na 10M na kredito sa pag-signup pagkatapos nitong magtapos ng libreng preview. Parehong honesty rule — walang provider na nalaglag nang hindi sinasadya.
+> **Karagdagang itinama sa 1.37 bilyon sa v3.8.42:** `longcat` ay muling na-classify mula sa isang 150M/mo na umuulit na gawad sa isang beses na 10M na kredito sa pag-signup pagkatapos nitong magtapos ng libreng preview. Parehong honesty rule — walang provider na nalaglag nang hindi sinasadya.
 >
 > **Na-update noong 2026-08-26 pagkatapos magretiro sa Felo Web:** Ang Felo Web ay hindi kasama habang ang provenance/licensing na nagmula sa GPL ay nananatili sa HOLD; ang source ay nag-ulat ng 38 pool key sa oras na iyon.
 >
@@ -44,7 +44,7 @@ Pinakamalaki** dokumentado** mga nag-aambag sa totoong pigura ngayon: `groq` 24M
 
 ## Pagwawasto, Nobyembre 2026
 
-Hanggang sa paglabas na ito, ang page na ito at ang README ay nagsabi ng 1.62 bilyong libreng token sa isang buwan. Mali iyon. Apat na pool ang nagdala ng 93% nito, at lahat ng apat ay nagbago sa provider habang ang aming catalog ay nanatiling pareho. Ang totoong figure ngayon ay ~ 111M libreng token sa isang buwan. Inilalagay ng talahanayan kung ano ang nabago sa bawat provider sa tabi ng kung ano ang mali namin.
+Hanggang sa paglabas na ito, ang page na ito at ang README ay nagsabi ng 1.62 bilyong libreng token sa isang buwan. Mali iyon. Apat na pool ang nagdala ng 93% nito, at lahat ng apat ay nagbago sa provider habang ang aming catalog ay nanatiling pareho. Ang totoong figure ngayon ay ~ 134M libreng token sa isang buwan. Inilalagay ng talahanayan kung ano ang nabago sa bawat provider sa tabi ng kung ano ang mali namin.
 
 | Ano ang nagbago sa provider (petsa, pinagmulan)                                                                                                                 | Ano ang mali namin (ano, mula noong)                                                                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Ang isang hilera ay binibilang sa mga libreng numero kapag ang lahat ng ito ay h
 
 Ano ang ibig sabihin ng bawat pampublikong bilang:
 
-- **Mga provider na may libreng access** (50 ngayon: 47 na may API key, 2 walang susi, 1 sa pamamagitan ng tool account): mga provider na may kahit isang row ng catalog na nagbibigay ng libreng access, sa pamamagitan ng kung paano mo ito maabot.
+- **Mga provider na may libreng access** (74 ngayon: 71 na may API key, 2 walang key, 1 sa pamamagitan ng tool account): mga provider na may kahit isang row ng catalog na nagbibigay ng libreng access, sa pamamagitan ng kung paano mo ito maabot.
 - **Mga row ng catalog na may libreng access** (214 ngayon): isang row bawat provider at modelo.
 - **Mga pool na may naka-publish na quota** (12 ngayon): ang mga nakabahaging quota sa likod ng tunay na figure, bawat isa ay binibilang ng isang beses.
 - **Mga natatanging libreng modelo** (185 ngayon): ang mga row na nakapangkat ayon sa modelong ID.
@@ -85,9 +85,9 @@ Naka-catalog ang bawat bilang, hindi sinusubok bawat tawag: sinasabi nito kung a
 
 Tatlong numero ang nagmula sa parehong catalog, na-audit noong 2026-11-23:
 
-- **Ang totoong figure, ~ 111M libreng token sa isang buwan.** Ang bawat nakabahaging quota ay binibilang nang isang beses, kaya limang modelo sa likod ng isang pang-araw-araw na allowance ay isang allowance. Ito ang aktwal na magagamit ng isang account sa bawat provider. Ang mga kredito sa pag-sign up ay walang idinagdag dito ngayon.
-- **Ang malaking figure, ~ 11.7B summed row by row** , kasama ang mga natapos na alok. Ito ang paraan ng pagbibilang ng ibang mga katalogo. Halos lahat ng ito ay kasaysayan: 94.4% mula sa mga alok na wala na. Ang README ay minarkahan ang figure na ito ng isang asterisk. Ang footnote nito ay nagbibigay ng row-sum label, ang tunay na figure at isang link sa seksyong ito.
-- **Ang live na catalog, ~ 650M summed bawat live row** : ang parehong row-by-row sum na walang mga natapos na alok.
+- **Ang tunay na figure, ~ 134M libreng token sa isang buwan.** Ang bawat nakabahaging quota ay binibilang nang isang beses, kaya limang modelo sa likod ng isang pang-araw-araw na allowance ay isang allowance. Ito ang aktwal na magagamit ng isang account sa bawat provider. Ang mga kredito sa pag-sign up ay walang idinagdag dito ngayon.
+- **Ang malaking figure, ~ 11.8B summed row by row** , kasama ang mga natapos na alok. Ito ang paraan ng pagbibilang ng ibang mga katalogo. Halos lahat ng ito ay kasaysayan: 94.3% mula sa mga alok na wala na. Ang README ay minarkahan ang figure na ito ng asterisk. Ang footnote nito ay nagbibigay ng row-sum label, ang tunay na figure at isang link sa seksyong ito.
+- **Ang live na catalog, ~ 677M na pinagsama-sama sa bawat live na hilera** : ang parehong row-by-row sum na walang mga natapos na alok.
 
 Ang row-by-row method (`row-sum-v1`) ay sumusunod sa apat na panuntunan:
 
@@ -96,7 +96,7 @@ Ang row-by-row method (`row-sum-v1`) ay sumusunod sa apat na panuntunan:
 3. Ang mga kredito sa pag-signup, pagpapalaki ng deposito at mga row na naka-off (`enabled: false`) ay hindi naiwan.
 4. Idinaragdag ng malaking figure ang ledger ng mga natapos na alok (`open-sse/config/freeModelCatalog.retired.data.ts`) sa huling quota sa bawat row na nakalista. Mga row lang ang nagretiro mula noong ipasok ito `RETIRED_LEDGER_SINCE`, at bumaba ang bawat row 12 buwan pagkatapos nito.
 
-Kung ang row-by-row na paraan ng pagbibilang ay hihinto sa pagiging karaniwan, o ang maintainer ang nagpasya, ang malaking figure ay umalis sa bawat pahina at ang tunay na figure lamang ang mananatili.
+Kung ang row-by-row na paraan ng pagbibilang ay hihinto sa pagiging karaniwan, o ang maintainer ang nagpasya, ang malaking figure ay aalis sa bawat pahina at ang tunay na figure lang ang mananatili.
 
 ## Inalis / walang libreng tier
 
@@ -201,12 +201,12 @@ pagkakahating ito.
 ## Pamamaraan at mga babala
 
 - Ang mga numero ay** upper-bound na mga pagtatantya** mula sa mga nakadokumentong limitasyon sa libreng antas ng bawat provider, huling sinuri** 2026-11-23** para sa bawat row na may quota. Ang mga libreng tier ay patuloy na nagbabago — muling i-verify bago umasa sa isang figure.
-- **Ano talaga ang tinitiyak ng isang entry.** Walang entry na nagdadala ng per-row confidence rating, at ang API ay hindi nagsisilbing — na tinatrato ang bawat figure sa itaas bilang isang pagtatantya ng pareho, hindi nakasaad na kalidad. Dalawang katotohanan ang magkaiba, dahil ang mga ito ay na-curate sa pamamagitan ng kamay sa halip na hinuha: 89 na mga entry ang may independiyenteng dokumentado na hard stop (39 sa mga ito ay ang mga xKiro row, na lahat ay nagbabahagi ng isang pang-araw-araw na allowance), at 41 na mga entry ang nagdadala ng isang maagang pagsisiwalat ng pagsasanay. `hardStopGuaranteed` ay itinakda lamang kapag ang sariling mga tuntunin ng provider ay nagsabi na ang paglampas sa libreng allowance ay tumatanggi sa kahilingan sa halip na tahimik na simulang singilin ka, kasama ang pinagmulan sa isang komento sa tabi ng entry; hindi ito kailanman na-default sa `true`, at ang isang entry na walang na-verify ay mananatiling hindi nakatakda. Kaya ang isang nawawalang hard-stop na flag ay nangangahulugang "hindi itinatag", hindi "kilalang sisingilin ka."**STRICT mode** (ang opt-in `freeAccessPolicy=strict` routing guard) ay nagtitiwala lamang sa mga entry na nagdadala ng bandila; bawat iba pang libreng tier ay hindi kasama bilang `no-hard-stop` (tingnan `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kapag nag-filter ang guard ng pool, iniuulat ng operator-visible log ang bilang ng pagbubukod at ang bahagi ng `no-hard-stop` nito.
+- **Ano talaga ang tinitiyak ng isang entry.** Walang entry na nagdadala ng per-row confidence rating, at ang API ay hindi nagsisilbing — na tinatrato ang bawat figure sa itaas bilang isang pagtatantya ng pareho, hindi nakasaad na kalidad. Dalawang katotohanan ang magkaiba, dahil ang mga ito ay na-curate sa pamamagitan ng kamay sa halip na hinuha: 89 na mga entry ang may independiyenteng dokumentado na hard stop (39 sa mga ito ay ang mga xKiro row, na lahat ay nagbabahagi ng isang pang-araw-araw na allowance), at 46 na mga entry ang nagdadala ng isang maagang pagsisiwalat ng pagsasanay. `hardStopGuaranteed` ay itinakda lamang kapag ang sariling mga tuntunin ng provider ay nagsabi na ang paglampas sa libreng allowance ay tumatanggi sa kahilingan sa halip na tahimik na simulang singilin ka, kasama ang pinagmulan sa isang komento sa tabi ng entry; hindi ito kailanman na-default sa `true`, at ang isang entry na walang na-verify ay mananatiling hindi nakatakda. Kaya ang isang nawawalang hard-stop na flag ay nangangahulugang "hindi itinatag", hindi "kilalang sisingilin ka."**STRICT mode** (ang opt-in `freeAccessPolicy=strict` routing guard) ay nagtitiwala lamang sa mga entry na nagdadala ng bandila; bawat iba pang libreng tier ay hindi kasama bilang `no-hard-stop` (tingnan `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kapag nag-filter ang guard ng pool, iniuulat ng operator-visible log ang bilang ng pagbubukod at ang bahagi ng `no-hard-stop` nito.
 - `estMonthlyFreeTokens` = umuulit na buwanang mga token lamang.** Ang isang beses na mga kredito sa pag-signup ay hindi umuulit** at binibilang bilang 0. Ang mga natigil na tier ay 0 din.
 - Araw-araw na token cap → `monthly = daily × 30`. RPD lang ang nakadokumento → `RPD × ~800 output tokens × 30`. RPM/TPM lang (walang daily cap) →** walang takip** (tingnan sa ibaba).
 - **Libreng access, ngunit walang na-publish na token cap** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): ito ay rate/concurrency-limited. Inuuri namin silang `recurring-uncapped` at** huwag na huwag silang susumahin** Ang pagpaparami ng — `RPM × 24/7 × 30d` ay magbubunga ng isang fantasy ceiling (ang inflation na tinatanggihan namin). NVIDIA ng API ay trial-use lamang; tingnan ang ToS caveat nito sa ibaba.
 - **Pagpapalakas ng deposit-unlock:** isang minsanang maliit na top-up na permanenteng nagtataas ng libreng quota (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Iniulat bilang isang hiwalay na figure, na hindi nakalagay sa steady na headline.
-- **Mga quota na may gate ng pagiging karapat-dapat** (`eligibilityGate: "regional-identity"`): isang tunay na umuulit na quota na nagbubukas lamang pagkatapos ng pagsusuri sa pagkakakilanlan sa rehiyon (pag-verify ng totoong pangalan ng mainland-China ngayon). Binibilang na may parehong pool-dedupe na panuntunan sa isang hiwalay na figure (`gatedRecurringTokens`), hindi kailanman sa steady headline. Ang rehimen (`freeType`) ay hindi nagbabago, kaya ang pagruruta ay hindi nagbabago.
+- **Mga quota na may pahintulot sa pagiging kwalipikado** (`eligibilityGate: "regional-identity"`): isang tunay na umuulit na quota na nagbubukas lamang pagkatapos ng pagsusuri sa pagkakakilanlan sa rehiyon (pag-verify ng totoong pangalan ng mainland-China ngayon). Binibilang na may parehong pool-dedupe na panuntunan sa isang hiwalay na figure (`gatedRecurringTokens`), hindi kailanman sa steady headline. Ang rehimen (`freeType`) ay hindi nagbabago, kaya ang pagruruta ay hindi nagbabago.
 - **Mga klase ng ebidensya.** Ang panuntunan: binanggit ng isang numero sa catalog ang pinagmulan nito sa isang `// evidence:` na komento sa tabi ng entry na — `public-page` (isang pahina ng provider na mababasa ng sinuman), `api-public` (isang hindi napatunayang endpoint ng provider, hal. ang endpoint ng mga pampublikong plano ng NaraRouter sa router.bynara.id), o `console-verified <date> por <who>` (makikita lamang ang figure sa loob ng isang account console; ang komento ay nagtatala at nakakita ng pampublikong pahina nito at nakakita nito). Ang estado ngayon: ang limang bloke na muling na-audit noong 2026-09-02 ay nagdadala nito (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); ang mga entry na nauna sa muling pag-audit ng 2026-09-02 ay namamana ng naunang pananaliksik hanggang sa mahawakan ang mga ito; anuman** bago o binago** Ang numero na walang komentong ebidensya ay isang bug. Ngayon ang `mistral` lang ang na-verify ng console.
 
 ---
@@ -217,9 +217,9 @@ Karamihan sa mga numero ng "libreng token bawat buwan" sa espasyong ito ay mga k
 
 - **Ang bawat shared pool ay binibilang nang isang beses.** Ang limang modelo sa likod ng isang allowance ay isang allowance, hindi lima. Ang row-by-row na pagbabasa ng parehong catalog, at kung bakit namin ito ini-print, ay nasa [How we count](#how-we-count).
 - **Ang mga pang-araw-araw na cap ay na-convert, ang mga rate ay hindi.** Ang isang nakadokumentong tokens/day cap ay nagiging `× 30`; ang isang dokumentadong requests/day cap ay nagiging `RPD × ~800 tokens × 30`; isang provider na naglalathala lamang ng mga kahilingan-bawat-minuto ay mayroon** hindi** buwanang figure at nakalista bilang _uncapped_, hindi kailanman summed. Ang pagpaparami ng limitasyon ng rate sa 24/7 ay ang inflation na tinatanggihan namin.
-- **Ang mga quota sa likod ng pagsusuri sa pagkakakilanlan ng rehiyon ay ipinapakita nang hiwalay** (`+~7M behind regional identity verification`), dahil hindi magagamit ng karamihan sa mga mambabasa ang mga ito.
+- **Ang mga quota sa likod ng pagsusuri sa pagkakakilanlan ng rehiyon ay ipinapakita nang hiwalay** (`+~12M behind regional identity verification`), dahil hindi magagamit ng karamihan sa mga mambabasa ang mga ito.
 - **Ang mga kredito sa pag-signup ay unang buwan lamang** at iniulat bilang pangalawang figure, hindi kailanman pinaghalo sa steady number.
-- **Ano ang ginagawa ng docs check.** Nire-compute ng `npm run check:docs-counts` (release mode) ang totoong figure, ang first-month figure at ang dalawang row-by-row sums mula sa catalog, at nabigo kapag ang README, ang page na ito o ang Free Tiers Guide ay nag-print ng ibang value o nag-print ng malaking figure na walang label nito at ang tunay. Ang card ng badyet ay muling iginuhit mula sa parehong mga katotohanan sa inilabas.
+- **Ano ang ginagawa ng docs check.** Nire-compute ng `npm run check:docs-counts` (release mode) ang totoong figure, ang unang buwan na figure at ang dalawang row-by-row sums mula sa catalog, at nabigo kapag ang README, ang page na ito o ang Free Tiers Guide ay nag-print ng ibang halaga o nag-print ng malaking figure na walang label nito at ang tunay na isa. Ang card ng badyet ay muling iginuhit mula sa parehong mga katotohanan sa inilabas.
 
 ---
 
@@ -328,7 +328,7 @@ Karamihan sa mga numero ng "libreng token bawat buwan" sa espasyong ito ay mga k
 
 ---
 
-## Free-tier ng bawat provider (na-audit ang catalog noong 2026-12-04)
+## Free-tier ng bawat provider (na-audit ang catalog noong 2026-12-07)
 
 > Binuo mula sa per-model catalog (`open-sse/config/freeModelCatalog.data.ts`) sa pamamagitan ng nagmula na pag-refresh. Upang baguhin ang isang row, baguhin ang catalog; ang mga pag-edit dito ay na-overwrite. Nauuna ang mga row na may kabuuang buwanang token ng publiko, nauuna ang pinakamataas na kabuuan. Pagkatapos ay darating ang mga walang takip na alok sa pamamagitan ng pinakamataas na credit sa unang buwan, mga umuulit na alok na walang pampublikong buwanang kabuuan ng provider ID, mga paulit-ulit na credit na alok ng provider ID, mga kredito sa pag-signup ng pinakamataas na credit sa unang buwan, at walang key na mga alok ng provider ID. Ang mga pantay na halaga ay iniutos ng provider ID, na may mga nawawalang credit ang huling. Ang ibig sabihin ng `uncapped*` ay paulit-ulit na libreng pag-access nang walang naka-publish na token cap at hindi nag-aambag ng buwanang token sa kabuuang kabuuang publiko. Ang ibig sabihin ng `not counted` ay ang umuulit na alok ay walang positibong pampublikong buwanang quota sa catalog. `not counted` na sinusundan ng (`avoid`) na mga marka ng umuulit na quota na hindi kasama ng kanilang ToS na hatol. Ang ibig sabihin ng `behind a … check` ay ang bawat libreng record para sa provider ay gated, na ipinapakita ang unang naaangkop na gate. Ang ibig sabihin ng `—` ay walang pampublikong halaga ng token ang catalog para sa cell na iyon. Ang mga provider na ang alok ay natapos na ay nasa [Inalis / walang libreng tier](#removed--no-free-tier).
 
@@ -336,6 +336,7 @@ Karamihan sa mga numero ng "libreng token bawat buwan" sa espasyong ito ay mga k
 | ---------------- | ---------------------- | --------------------------------------------------- | -------------------- | ------------ | ---------- |
 | `groq`           | umuulit                | ~ 24M (4 na cap sa bawat modelo)                    | —                    | pag-iingat   | 4          |
 | `cloudflare-ai`  | umuulit                | ~ 23M                                               | —                    | pag-iingat   | 6          |
+| `dreamprompting` | umuulit                | ~ 15M                                               | —                    | pag-iingat   | 1          |
 | `xkiro`          | umuulit                | ~ 15M                                               | —                    | pag-iingat   | 38         |
 | `plugsky`        | umuulit                | ~ 7.5M                                              | —                    | pag-iingat   | 2          |
 | `zylo-api`       | umuulit                | ~ 6M                                                | —                    | pag-iingat   | 10         |
@@ -343,11 +344,15 @@ Karamihan sa mga numero ng "libreng token bawat buwan" sa espasyong ito ay mga k
 | `routeway`       | umuulit                | ~ 4.8M                                              | —                    | pag-iingat   | 7          |
 | `gitlawb`        | umuulit                | ~ 3.6M                                              | —                    | ok           | 1          |
 | `onomeo`         | umuulit                | ~ 3.5M                                              | —                    | pag-iingat   | 6          |
+| `jamaibase`      | umuulit                | ~ 3M                                                | —                    | malabo       | 1          |
 | `meldport`       | umuulit                | ~ 3M                                                | —                    | pag-iingat   | 6          |
 | `dgrid`          | umuulit                | ~ 2.4M                                              | —                    | pag-iingat   | 1          |
 | `naga-ac`        | umuulit                | ~ 2.4M                                              | —                    | pag-iingat   | 13         |
+| `bee-heossi`     | umuulit                | ~ 2M                                                | —                    | pag-iingat   | 1          |
 | `lucidity`       | umuulit                | ~ 1.9M                                              | —                    | pag-iingat   | 8          |
+| `synap`          | umuulit                | ~ 1.5M                                              | —                    | pag-iingat   | 1          |
 | `bazaarlink`     | umuulit                | ~ 1.4M                                              | —                    | pag-iingat   | 1          |
+| `inferbase`      | umuulit                | ~ 1.2M                                              | —                    | pag-iingat   | 1          |
 | `kenari`         | umuulit                | ~ 1.2M                                              | —                    | pag-iingat   | 15         |
 | `kiosapi`        | umuulit                | ~ 1.2M                                              | —                    | pag-iingat   | 3          |
 | `meganova-ai`    | umuulit                | ~ 1.2M                                              | —                    | pag-iingat   | 8          |
@@ -357,28 +362,48 @@ Karamihan sa mga numero ng "libreng token bawat buwan" sa espasyong ito ay mga k
 | `free-ai`        | umuulit                | ~ 800K                                              | —                    | ok           | 10         |
 | `sambanova`      | umuulit                | ~ 480K                                              | —                    | pag-iingat   | 2          |
 | `morph`          | umuulit                | ~ 160K                                              | —                    | ok           | 2          |
+| `rewind`         | umuulit                | ~ 150K                                              | —                    | pag-iingat   | 1          |
+| `miapi`          | umuulit                | ~ 80K                                               | —                    | pag-iingat   | 1          |
+| `agy`            | walang takip           | walang takip\*                                      | —                    | iwasan       | 4          |
+| `aihubmix`       | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 1          |
+| `anyapi`         | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 3          |
+| `bigmodel`       | walang takip           | sa likod ng isang pagsusuri sa telepono             | —                    | pag-iingat   | 6          |
+| `empiriolabs`    | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 3          |
 | `gemini`         | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 4          |
 | `gizmo`          | walang takip           | sa likod ng isang pagsusuri sa rehiyon              | —                    | pag-iingat   | 6          |
-| `glm`            | walang takip           | walang takip\*                                      | —                    | ok           | 2          |
 | `iflytek`        | walang takip           | walang takip\*                                      | —                    | iwasan       | 1          |
+| `infron`         | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 1          |
 | `kilo-gateway`   | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 4          |
+| `llm-kiwi`       | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 1          |
+| `mixlayer`       | walang takip           | walang takip\*                                      | —                    | ok           | 1          |
 | `nlpcloud`       | walang takip           | walang takip\*                                      | —                    | iwasan       | 1          |
 | `nvidia`         | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 1          |
+| `opper`          | walang takip           | walang takip\*                                      | —                    | ok           | 4          |
 | `sealion`        | walang takip           | walang takip\*                                      | —                    | ok           | 5          |
+| `siliconflow-cn` | walang takip           | sa likod ng isang KYC check                         | —                    | pag-iingat   | 2          |
 | `sparkdesk`      | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 1          |
 | `tokenharbor`    | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 2          |
+| `typhoon`        | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 1          |
+| `zai`            | walang takip           | walang takip\*                                      | —                    | pag-iingat   | 3          |
+| `zro`            | walang takip           | walang takip\*                                      | —                    | ok           | 1          |
 | `aion`           | umuulit                | sa likod ng isang card check                        | —                    | ok           | 6          |
+| `gigachat`       | umuulit                | sa likod ng isang pagsusuri sa telepono             | —                    | pag-iingat   | 2          |
 | `kiro`           | umuulit                | hindi binibilang (`avoid`)                          | —                    | iwasan       | 7          |
+| `logfare`        | umuulit                | sa likod ng isang Discord check                     | —                    | pag-iingat   | 4          |
 | `modelscope`     | umuulit                | sa likod ng pagsusuri sa pagkakakilanlan ng rehiyon | —                    | pag-iingat   | 2          |
 | `nara`           | umuulit                | sa likod ng isang Telegram check                    | —                    | pag-iingat   | 1          |
 | `navy`           | umuulit                | sa likod ng isang Discord check                     | —                    | pag-iingat   | 5          |
 | `t3-web`         | umuulit                | hindi binibilang (`avoid`)                          | —                    | iwasan       | 23         |
 | `bytez`          | kredito (rec.)         | —                                                   | —                    | malabo       | 1          |
+| `dahl`           | kredito sa pag-sign up | —                                                   | 100M                 | pag-iingat   | 3          |
+| `regolo`         | kredito sa pag-sign up | —                                                   | 30M                  | ok           | 1          |
 | `agentrouter`    | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 1          |
 | `ai21`           | kredito sa pag-sign up | —                                                   | —                    | iwasan       | 2          |
-| `baichuan`       | kredito sa pag-sign up | —                                                   | —                    | malabo       | 1          |
+| `alibaba`        | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 2          |
+| `alibaba-cn`     | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 3          |
 | `byteplus`       | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 14         |
 | `cerebras`       | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 1          |
+| `crazyrouter`    | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 1          |
 | `doubao`         | kredito sa pag-sign up | —                                                   | —                    | malabo       | 3          |
 | `freemodel-dev`  | kredito sa pag-sign up | —                                                   | —                    | hindi kilala | 4          |
 | `monsterapi`     | kredito sa pag-sign up | —                                                   | —                    | malabo       | 1          |
@@ -387,7 +412,6 @@ Karamihan sa mga numero ng "libreng token bawat buwan" sa espasyong ito ay mga k
 | `scaleway`       | kredito sa pag-sign up | —                                                   | —                    | ok           | 3          |
 | `sensenova`      | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 1          |
 | `vertex`         | kredito sa pag-sign up | —                                                   | —                    | pag-iingat   | 5          |
-| `agy`            | walang susi            | —                                                   | —                    | iwasan       | 3          |
 | `aihorde`        | walang susi            | —                                                   | —                    | ok           | 3          |
 | `duckduckgo-web` | walang susi            | —                                                   | —                    | iwasan       | 6          |
 | `muse-spark-web` | walang susi            | —                                                   | —                    | iwasan       | 3          |

@@ -1954,10 +1954,10 @@ GET /api/telemetry/summary
 ## Rozpočet
 
 ```bash
-# Získať stav rozpočtu pre všetky kľúče API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Nastaviť alebo aktualizovať rozpočet
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1971,7 +1971,9 @@ Content-Type: application/json
 }
 ```
 
-> **Poznámky k schéme** (`setBudgetSchema`): `apiKeyId` je povinné; aspoň jedno z polí `dailyLimitUsd`, `weeklyLimitUsd` alebo `monthlyLimitUsd` musí byť väčšie ako nula. Voliteľné polia: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Starší tvar `{keyId, limit, period}` vracia `400 Bad Request`.
+> **Poznámky k schéme** (`setBudgetSchema`): `apiKeyId` je povinné; aspoň jeden z `dailyLimitUsd`, `weeklyLimitUsd` alebo `monthlyLimitUsd` musí byť väčší ako nula. Nepovinné polia: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Starý tvar `{keyId, limit, period}` vráti `400 Bad Request`.
+
+> Každý limit nad nulou sa uplatňuje počas vlastného obdobia (deň, týždeň začínajúci pondelkom, kalendárny mesiac; UTC, posunuté o `resetTime`). `resetInterval` vyberie obdobie, za ktoré sa hlási súhrn a varovanie. Ešte stále platí jedno staršie pravidlo: keď je `resetInterval` `weekly` alebo `monthly` a limit pre toto obdobie je nula, `dailyLimitUsd` sa tiež porovnáva s výdavkami za celé obdobie. `Retry-After` odmietnutej požiadavky je resetovanie limitu, ktorý ju odmieta; keď to robia viacerí, najnovšie.
 
 ## Tokenové limity
 

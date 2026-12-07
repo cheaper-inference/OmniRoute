@@ -184,111 +184,114 @@ sodass die Navigation inaktiv bleibt.
 
 ### Ed25519-Signatur über exakte Bytes
 
-Die Feed-Nutzlast ist mit Ed25519 signiert. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) überprüft die Signatur über die **exakten Antwort-Bytes**,
-die über das Netzwerk empfangen wurden — die Nutzlast wird vor der Überprüfung niemals
-erneut serialisiert, sodass eine Byte-für-Byte-Neucodierung die Signaturprüfung nicht
-unbemerkt ungültig machen oder umgehen kann. Ein Überprüfungsfehler
-(`invalid_signature`) bricht die Synchronisierung ab, bevor die Nutzlast überhaupt
-geparst oder zwischengespeichert wird.
+Die Feed-Nutzlast ist mit Ed25519 signiert. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) überprüft die Signatur über** genaue Antwortbytes** Bei Empfang über die Leitung — wird die Nutzlast vor der Verifizierung nie erneut serialisiert, so dass eine Byte-für-Byte-Neucodierung die Signaturprüfung nicht stillschweigend ungültig machen oder umgehen kann. Ein Verifizierungsfehler (`invalid_signature`) bricht die Synchronisierung ab, bevor die Nutzlast jemals analysiert oder zwischengespeichert wird.
 
-### Gepinnter öffentlicher Schlüssel + Rotation
+### Angepinnte öffentliche Schlüssel- + -Rotation
 
-Die öffentlichen Schlüssel zur Überprüfung sind in `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`) festgelegt. Der heute signierende Schlüssel steht an erster
-Stelle, und ein Offline-Reserveschlüssel ist bereits dahinter festgelegt, sodass eine
-Rotation nicht auf eine Client-Version warten muss. Ein Feed wird akzeptiert, wenn einer
-der festgelegten Schlüssel seine Signatur validiert. Bei einer Rotation rückt der neue
-Signaturschlüssel an die erste Stelle, und der alte bleibt erhalten, bis jeder
-zwischengespeicherte Feed neu signiert wurde. `RADAR_FEED_PUBKEY` ersetzt das gesamte
-Array, sodass ein Fork den Reserveschlüssel nicht übernimmt.
+Die verifizierenden öffentlichen Schlüssel sind in `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) gepinnt. Der Schlüssel, der heute signiert, kommt zuerst, und ein Offline-Reserveschlüssel ist bereits danach angeheftet, sodass eine Rotation nicht auf eine Client-Veröffentlichung wartet. Ein Feed überprüft, ob ein angehefteter Schlüssel seine Signatur akzeptiert. Bei der Rotation bewegt sich der neue Signaturschlüssel nach vorne und der alte bleibt, bis jeder zwischengespeicherte Feed neu signiert wurde. `RADAR_FEED_PUBKEY` ersetzt das gesamte Array, sodass ein Fork den Reserveschlüssel nicht erbt.
 
-### Fork-freundliche Umgebungsüberschreibungen
+### Fork-freundliche Env-Überschreibungen
 
-Zwei Umgebungsvariablen ermöglichen es Forks und Self-Hostern, den Client auf ihren
-eigenen Feed statt auf den standardmäßigen OmniRoute-Dienst zu verweisen — siehe
-[So hosten Sie einen Feed selbst](#how-to-self-host-a-feed) weiter unten:
+Zwei Env-Variablen ermöglichen es Forks und Selbsthostern, den Client auf ihren eigenen Feed statt auf den Standard OmniRoute Dienst — zu verweisen. [Weitere Informationen zum Selbsthosten eines Feeds](#how-to-self-host-a-feed) finden Sie weiter unten:
 
 | Var                 | Zweck                                                                                                                                               |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Überschreibt die Basis-URL des Feeds (Standard: `https://radar.omniroute.online`).                                                                  |
-| `RADAR_FEED_PUBKEY` | Überschreibt den festgelegten öffentlichen Schlüssel (base64-DER-SPKI oder PEM) und ersetzt das integrierte Array durch diesen einzelnen Schlüssel. |
+| `RADAR_FEED_URL`    | Überschreibt die Feed-Basis URL (Standard `https://radar.omniroute.online`).                                                                        |
+| `RADAR_FEED_PUBKEY` | Überschreibt den angehefteten öffentlichen Schlüssel (base64-DER SPKI oder PEM) und ersetzt das integrierte Array durch diesen einzelnen Schlüssel. |
 
-### Versionsuntergrenze
+### Version Boden
 
-`syncRadar()` lehnt einen heruntergeladenen Feed ab, dessen `version` nicht strikt
-neuer als die aktuell zwischengespeicherte Version ist (`compareVersions()`,
-Punktnotation `YYYY.MM.DD.n`) — `{ status: "stale" }`. Dadurch wird verhindert, dass
-ein kompromittierter oder falsch konfigurierter Feed-Endpunkt einen Client auf eine
-ältere, anders signierte Nutzlast zurücksetzt.
+`syncRadar()` vergleicht den signierten `version` eines heruntergeladenen Katalogs mit der zwischengespeicherten Version. `compareVersions()` liest `YYYY.MM.DD.n` jeweils eine numerische Komponente. Eine höhere Version ersetzt den Cache. Eine ältere oder gleichwertige Version gibt `{ status: "stale" }` zurück und die zwischengespeicherte Nutzlast bleibt erhalten. Dadurch wird verhindert, dass ein kompromittierter oder falsch konfigurierter Feed-Endpunkt einen Client auf eine ältere Nutzlast zurücksetzt. Eine gleichwertige Version, die mit derselben Stufe bereitgestellt wird, erneuert `fetchedAt` dennoch.
 
-### Zwei Zeitpunkte und warum beide beibehalten werden
+Zwei Kompatibilitätsfälle ersetzen den Cache auf oder unter dem Boden:
 
-Ein zwischengespeicherter Feed enthält zwei unterschiedliche Zeitpunkte, und ihre
-Verwechslung ist genau der Grund, warum beide beibehalten werden:
+- Ein als `community` bereitgestellter Katalog ersetzt einen zwischengespeicherten `live` Katalog, auch wenn seine Version älter ist.
+- Ein Schema-v2-Katalog ersetzt einen zwischengespeicherten Schema-v1-Katalog durch dieselbe Version und bereitgestellte Ebene.
 
-| Feld          | Stammt aus                  | Beantwortet                                             |
-| ------------- | --------------------------- | ------------------------------------------------------- |
-| `generatedAt` | dem signierten Feed-Inhalt  | wie alt die **Daten** sind                              |
-| `fetchedAt`   | der Uhr dieser Installation | wann diese Installation den Cache zuletzt bestätigt hat |
+### Zwei Termine und warum beide eingehalten werden
 
-Ein vor wenigen Minuten abgerufener Feed kann mehrere Wochen alte Werte enthalten.
-Daher kann `fetchedAt` allein einem Betreiber nicht sagen, ob das Overlay aktueller ist
-als die Basis, auf der es aufsetzt. Beide Werte werden in `radar_feed_cache` gespeichert,
-von `getRadarCatalog().meta` zurückgegeben und von `GET /api/radar/status` getrennt
-gemeldet. Eine Zeile, die vor der Existenz der Spalte `generated_at`
-(Migration 163) zwischengespeichert wurde, wird als `null` zurückgelesen — unbekannt
-bleibt unbekannt, anstatt die Abrufzeit zu übernehmen. `radar_referrals_cache` verfügt
-seit Migration 142 über eine eigene Spalte `generated_at`.
+Ein zwischengespeicherter Feed enthält zwei unterschiedliche Daten, und sie zu verwechseln ist der Sinn der Beibehaltung beider Daten:
 
-Die oben genannte Versionsuntergrenze vergleicht `version`, nicht einen der beiden
-Zeitpunkte.
+| Feld          | Kommt von                      | Antworten                                                                          |
+| ------------- | ------------------------------ | ---------------------------------------------------------------------------------- |
+| `generatedAt` | der unterzeichnete Feed-Körper | Wie alt ist der** Daten** Ist                                                      |
+| `fetchedAt`   | Die Uhr dieser Installation    | Als diese Installation das letzte Mal installiert wurde, wurde der Cache bestätigt |
 
-Das Dashboard zeigt `Last fetched`. Die Offers- und Intel-Caches speichern nur
-`fetchedAt`, daher fehlt bei ihren Einträgen in `GET /api/radar/status` der Wert
-`generatedAt`.
+Ein vor Minuten abgerufener Feed kann wochenalte Zahlen enthalten, daher kann `fetchedAt` allein einem Bediener nicht sagen, ob das Overlay aktueller ist als die Basislinie, auf der es sich befindet. Beide werden in `radar_feed_cache` beibehalten, von `getRadarCatalog().meta` zurückgegeben und von `GET /api/radar/status` separat gemeldet. Eine Zeile, die zwischengespeichert wurde, bevor die `generated_at` -Spalte existierte (Migration 163), wird als `null` — unbekannt zurückgelesen und bleibt unbekannt, anstatt die Abrufzeit zu leihen. `radar_referrals_cache` behält seit der Migration 142 sein eigenes `generated_at`.
 
-### Schema-Validierung
+Die obige Versionsebene vergleicht `version`, nicht eines der beiden Datumsangaben.
 
-Die heruntergeladenen Bytes werden **nach** der Signaturprüfung geparst und anhand von
-`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, ein Zod-Schema) validiert. Eine
-Schema-Abweichung gibt `{ status: "invalid_schema" }` zurück, und der Cache bleibt
-unverändert. Die zwischengespeicherte Nutzlast wird bei jedem Lesen
-(`getRadarCatalog()`) vorsorglich erneut validiert — eine beschädigte oder manuell
-bearbeitete Cache-Zeile fällt auf die Basis zurück, anstatt ausgeliefert zu werden.
+Das Dashboard zeigt `Last fetched`. Die Angebote und Intel-Caches speichern nur `fetchedAt`, sodass in ihren Einträgen in `GET /api/radar/status` `generatedAt` weggelassen wird.
 
-### Begrenzung der Antwortgröße (10 MB)
+### Schemavalidierung
 
-`syncRadar()` erzwingt eine **harte Obergrenze von 10 MB** für den Antworttext des Feeds —
-der signierte Feed ist ein JSON-Dokument im KB-Bereich, daher deutet alles über diesem
-Limit auf eine falsch konfigurierte oder bösartige `RADAR_FEED_URL` (oder einen
-Upstream, der Datenmüll ausliefert) hin, nicht auf einen legitimen Katalog.
-Die Durchsetzung erfolgt auf zwei Ebenen:
+Die heruntergeladenen Bytes werden analysiert und anhand von `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, ein Zod Schema) validiert.** nach** Signaturüberprüfung. Eine Schemainkongruenz gibt `{ status: "invalid_schema" }` zurück und der Cache bleibt unberührt. Die zwischengespeicherte Nutzlast wird bei jedem Lesevorgang (`getRadarCatalog()`) defensiv erneut validiert, — eine beschädigte oder handbearbeitete Cache-Zeile auf die Basislinie zurückfällt, anstatt bereitgestellt zu werden.
 
-1. Eine `Content-Length`-Vorabprüfung überspringt das vollständige Lesen des Texts, wenn
-   der Header bereits einen Wert über dem Limit angibt.
-2. Eine laufende Gesamtgrößenprüfung beim Lesen des Texts setzt das Limit auch dann
-   durch, wenn `Content-Length` fehlt oder die tatsächliche Größe zu niedrig angibt —
-   dem Header wird niemals allein vertraut. Durch das Zusammenfügen der gesammelten
-   Chunks bleiben die exakten Bytes erhalten, die anschließend für die
-   Ed25519-Signaturprüfung benötigt werden.
+### Obergrenze für die Antwortgröße (10 MB)
 
-Das Überschreiten des Limits gibt `{ status: "too_large" }` zurück und lässt den Cache
-unverändert — nach demselben nicht-destruktiven Muster wie jeder andere Fehler bei der
-Synchronisierung (`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` erzwingt a** 10 MB Hardcap** Im Feed-Antworttext — handelt es sich bei dem signierten Feed um ein JSON -Dokument im KB-Maßstab. Alles, was darüber hinausgeht, weist also auf eine falsch konfigurierte oder feindselige `RADAR_FEED_URL` (oder einen Upstream-Serving-Müll) hin, nicht auf einen legitimen Katalog. Die Durchsetzung erfolgt auf zwei Ebenen:
+
+1. Bei einer `Content-Length` -Preflight-Prüfung wird das Lesen des Hauptteils vollständig übersprungen, wenn der Header bereits einen Wert über der Obergrenze deklariert.
+2. Eine laufende Gesamtprüfung beim Lesen des Textkörpers erzwingt die Obergrenze, auch wenn `Content-Length` fehlt, oder unterschätzt die tatsächliche Größe — dem Header wird niemals allein vertraut. Durch die Verkettung der angesammelten Blöcke bleiben genau die Bytes erhalten, die anschließend für die Ed25519-Signaturprüfung benötigt werden.
+
+Bei Überschreitung der Obergrenze wird `{ status: "too_large" }` zurückgegeben und der Cache bleibt unberührt. Dabei folgt das gleiche zerstörungsfreie Muster wie bei jedem anderen Synchronisierungsfehler (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Tiers: `community` und `live`
+## Hosting- und Feedvertrag
 
-Das Katalogschema akzeptiert `community` und `live`. Ältere Feeds können weiterhin einen
-`community`-Snapshot bereitstellen. Wenn die Sternanforderung aktiv ist, benötigt eine Anfrage an den Live-Feed einen gültigen Pass. Wenn der Dienst die Anfrage aufgrund eines fehlenden gültigen Passes ablehnt, kann die Synchronisierung `star_required` zurückgeben und den vorhandenen Cache beibehalten.
+Der offizielle Radar-Host ist eine statische Website. Es veröffentlicht signierte JSON Dateien und trifft keine individuelle Entscheidung über deren Inhalt. OmniRoute überprüft die Ed25519-Signatur anhand der genauen Antwortbytes, bevor es einen Feed analysiert oder zwischenspeichert. Siehe [Sicherheitsmodell](#security-model).
 
-### Wie OmniRoute die bereitgestellte Tier liest
+Ein Feed-Host beantwortet diese Anfragen. Es wird lediglich der Katalog benötigt.
 
-`syncRadar()` akzeptiert `community` oder `live` aus dem
-Antwortheader `x-omniroute-feed-tier`. Wenn der Header fehlt oder ungültig ist, verwendet es das Feld
-`tier` des signierten Bodys. OmniRoute speichert den aufgelösten Wert im Cache und zeigt ihn im Dashboard an.
+| Anfrage                     | Was OmniRoute liest                                                   |
+| --------------------------- | --------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Der signierte Freimodellkatalog.                                      |
+| `GET /v1/referrals/latest`  | Der signierte Empfehlungslink-Feed.                                   |
+| `GET /v1/promotions/latest` | Der signierte Werbe-Feed.                                             |
+| `GET /v1/offers/latest`     | Das unterzeichnete Erbe bietet Feed.                                  |
+| `GET /v1/intel/latest`      | Der signierte Intel-Feed.                                             |
+| `GET /health`               | Der Star-Gate-Status in `starGate`. Diese Antwort ist nicht signiert. |
+
+Der Vertrag verwendet drei Header.
+
+| Kopfzeile                    | Richtung       | Vertrag                                                                                         |
+| ---------------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Antwort        | Base64 Ed25519-Signatur der genauen Body-Bytes in jedem signierten Feed.                        |
+| `x-omniroute-feed-tier`      | Antwort        | Kompatibilitätsetikett. Siehe [Ebenen](#tiers-community-and-live).                              |
+| `x-omniroute-radar-schema`   | Kataloganfrage | OmniRoute sendet `2`. Der offizielle Host stellt dieselbe Schema-v2-Datei mit oder ohne bereit. |
+
+### Versionen und Veröffentlichungsrhythmus
+
+Der offizielle Verlag leitet den Katalog `version` aus dem UTC Erscheinungsprotokoll ab. Das Format ist `YYYY.MM.DD.n`, wobei `n` 100 plus die seit Mitternacht verstrichenen Minuten UTC ist. Eine spätere Minute ergibt eine höhere Version, sodass jede Veröffentlichung die [Versionsuntergrenze](#version-floor) überschreitet, auch wenn sich die Katalogdaten nicht geändert haben. Der offizielle Gastgeber veröffentlicht mindestens einmal täglich.
+
+Nach der Anmeldung überprüft OmniRoute stündlich das Alter seiner Caches. Der Katalog, ältere Angebote und Intel werden nach 24 Stunden erneut heruntergeladen. Empfehlungen und Werbeaktionen haben ein Zeitfenster von sechs Stunden.
+
+### Additive Katalogfelder
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` und `priceReference` sind optionale Ergänzungen zum Katalog. Wenn einer von ihnen die Validierung nicht besteht, behandelt der Client ihn als abwesend und akzeptiert den Feed trotzdem. `priceReference` ist ein Objekt mit zwei positiven Zahlen, `yearlyUsd` und `lifetimeUsd`, und einem `checkedAt` Datum im `YYYY-MM-DD` Format.
+
+### Reihen mit Toren
+
+Der offizielle Herausgeber gibt eine Katalogzeile an, in der `gates` und `budget.kind` von `rate_only` aufgeführt sind, die keine monatliche Zuteilung enthält. Wenn das Gated-Kontingent bekannt ist, trägt die Zeile es separat in `gatedTokensPerMonth`, optional mit `gatedPoolId`. OmniRoute verwendet diesen Betrag nur, wenn die Zeile ein anderes Gate als `new-accounts-only` hat.
+
+---
+
+## Stufen: `community` und `live`
+
+Der statische Host veröffentlicht eine signierte Datei pro Feed. Jeder Client, der einen Feed abrufen kann, erhält den gleichen Inhalt. Die Stufe ist ein Kompatibilitätslabel. Der Host sendet `community` mit dem Katalog und Empfehlungen sowie `live` mit Werbeaktionen, älteren Angeboten und Intel. Das Katalogschema akzeptiert weiterhin beide Werte.
+
+Bei aktiver Star-Durchsetzung erfordert eine Anfrage an einen Star-Gated-Feed einen gültigen Pass. Wenn der Dienst die Anfrage mangels gültigem Pass ablehnt, kann die Synchronisierung `star_required` zurückgeben und den vorhandenen Cache behalten.
+
+### Wie OmniRoute die bereitgestellte Stufe liest
+
+Die bereitgestellte Ebene stammt aus dem `x-omniroute-feed-tier` -Antwortheader. Auf dem offiziellen Host steht im Hauptteil des signierten Katalogs `live` und im Header `community`. OmniRoute vertraut dem Header.
+
+Für den Katalog und die Verweise akzeptiert `parseServedTierHeader()` `community` oder `live`. Wenn der Header fehlt oder ungültig ist, verwendet der Katalogleser das `tier` Feld des signierten Textkörpers und der Verweisleser `community`. OmniRoute speichert den aufgelösten Wert zwischen und zeigt ihn im Dashboard an.
+
+Werbeaktionen erfordern `live` im Header und geben `wrong_tier` für jeden anderen Wert zurück. Legacy-Angebote und Intel lesen den Header nicht. Sie speichern `live` sobald sie den signierten Feed akzeptieren.
+
+---
 
 ## Star-Freischaltung
 
@@ -723,32 +726,22 @@ Katalog-URL.
 
 ---
 
-## So hostest du einen Feed selbst
+## So hosten Sie einen Feed selbst
 
-Ein Fork oder Self-Hoster, der vollständige Kontrolle über den Katalog benötigt, kann seinen eigenen Feed-Service betreiben, ohne den Client-Code anzupassen:
+Ein Fork oder Selbsthoster, der die volle Kontrolle über den Katalog haben möchte, kann seinen eigenen Feed veröffentlichen, ohne den Client-Code zu berühren. Jeder statische Host, der Antwortheader pro Pfad festlegt, kann ihn bedienen.
 
-1. Stelle einen `GET /v1/catalog/latest`-Endpunkt bereit, der einen JSON-Body zurückgibt, der `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) erfüllt — mit den obersten Feldern `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` und `totals`. Berücksichtige `x-omniroute-radar-schema: 2`; ein Übergangs-kompatibler Server sollte Anfragen ohne diesen Header standardmäßig an ein separat signiertes v1-Artefakt weiterleiten.
-2. Signiere die exakten Response-Bytes mit einem Ed25519-Schlüsselpaar und gib die Base64-Signatur im Response-Header `x-omniroute-feed-signature` zurück.
-3. Setze `RADAR_FEED_URL` auf die neue Basis-URL und `RADAR_FEED_PUBKEY` auf den passenden öffentlichen Schlüssel (Base64-DER-SPKI oder PEM) — siehe die
-   [Referenz zu Umgebungsvariablen](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Aktiviere bei eingeschalteten Radar-Bildschirmen die Teilnahme über `POST /api/radar/settings` (`{ optIn: true }`).
+1. Erstellen Sie einen JSON Katalog, der `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) mit `schemaVersion: 2` erfüllt. Geben Sie jedem neuen Snapshot einen höheren `version` als dem vorherigen. Siehe [Versionsboden](#version-floor).
+2. Signieren Sie die genauen Dateibytes mit einem Ed25519-Schlüsselpaar. Stellen Sie die Datei bei `GET /v1/catalog/latest` mit der Base64-Signatur im `x-omniroute-feed-signature` -Antwortheader bereit. Veröffentlichen Sie die Datei und ihre Signatur zusammen, da OmniRoute einen Text ablehnt, der nicht mit seiner Signatur übereinstimmt. Setzen Sie `x-omniroute-feed-tier` ebenfalls auf `community`. Ohne diesen Header verwendet OmniRoute das `tier` Feld des signierten Texts. OmniRoute sendet `x-omniroute-radar-schema: 2` mit der Kataloganforderung und ein statischer Host kann es ignorieren.
+3. Setzen Sie `RADAR_FEED_URL` auf die neue Basis URL und `RADAR_FEED_PUBKEY` auf den passenden öffentlichen Schlüssel (base64-DER SPKI oder PEM). — siehe die [Env-Var-Referenz](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Wenn die Radarbildschirme aktiviert sind, melden Sie sich über `POST /api/radar/settings` (`{ optIn: true }`) an.
 
-Es sind keine weiteren Codeänderungen erforderlich — `verifyFeedBytes()` übernimmt die Überschreibung automatisch (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), und Versionsvergleich, Schema-Validierung sowie die Merge-Regeln gelten für einen selbst gehosteten Feed identisch.
+Es sind keine weiteren Codeänderungen erforderlich. — `verifyFeedBytes()` übernimmt die Überschreibung automatisch (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), und Versionsvergleich, Schemavalidierung und Zusammenführungsregeln gelten identisch für einen selbst gehosteten Feed.
 
-Referral-Links (siehe [Referral-Links (kostenlose Credits)](#referral-links-free-credits)
-oben) sind ein separates, optionales Artefakt: Ein Fork, der nur `/v1/catalog/latest`
-bereitstellt, funktioniert weiterhin vollständig — `syncRadarReferrals()` wechselt bei einem
-`404` von `/v1/referrals/latest` zu `{ status: "error" }`, und der Cache bleibt einfach leer, sodass `GET /api/radar/referrals` weiterhin `{ fixed: [], campaigns: [], tier: null }` zurückgibt, anstatt den restlichen Seiteninhalt fehlschlagen zu lassen. Um zusätzlich Referral-Links anzubieten, stelle `GET /v1/referrals/latest` bereit, das `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) erfüllt, und signiere es mit demselben Ed25519-Schlüsselpaar wie den Katalog-Feed.
+Empfehlungslinks ( `{ fixed: [], campaigns: [], tier: null }` [Empfehlungslinks (kostenlose Credits)](#referral-links-free-credits) oben) sind ein `{ status: "error" }`, `/v1/referrals/latest` `syncRadarReferrals()` : Ein `404`, der nur `/v1/catalog/latest` bedient `GET /api/radar/referrals` funktioniert immer noch vollständig — Um auch Empfehlungslinks anzubieten, stellen Sie `GET /v1/referrals/latest` bereit, `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) erfüllt, und signieren Sie es mit demselben Ed25519-Schlüsselpaar wie der Katalog-Feed.
 
-Promotionen verwenden das optionale Artefakt `GET /v1/promotions/latest`. Stelle die von `parseRadarPromotionsFeed()` in `src/lib/radar/promotionsSchema.ts` akzeptierte Struktur bereit.
-Setze den Response-Header `x-omniroute-feed-tier` auf `live` und signiere die exakten Bytes mit demselben Schlüssel.
+Für Werbeaktionen wird das optionale `GET /v1/promotions/latest` Artefakt verwendet. Stellen Sie die von `parseRadarPromotionsFeed()` akzeptierte Form in `src/lib/radar/promotionsSchema.ts` bereit. Setzen Sie den `x-omniroute-feed-tier` Antwortheader auf `live` und signieren Sie die genauen Bytes mit demselben Schlüssel.
 
-Intel ist auf dieselbe Weise optional. Ein Self-Hoster kann `GET /v1/intel/latest` unter Verwendung von
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) bereitstellen und die exakten Bytes mit
-dem gemeinsamen Ed25519-Schlüssel signieren. Ein `404` von diesem Endpunkt leert den lokalen Intel-Cache.
+Intel ist in gleicher Weise optional. Ein Selbsthoster kann `GET /v1/intel/latest` mit `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) bereitstellen und die genauen Bytes mit dem gemeinsam genutzten Ed25519-Schlüssel signieren. Ein `404` von diesem Endpunkt löscht den lokalen Intel-Cache.
 
 ---
 

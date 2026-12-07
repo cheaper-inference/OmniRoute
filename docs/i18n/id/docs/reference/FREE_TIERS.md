@@ -16,17 +16,17 @@ Angka-angka ini menjelaskan masing-masing akun pihak ketiga dan ketentuan kelaya
 
 | Metrik                                                              | Token / bulan        | Arti                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hibah berulang yang terdokumentasi (stabil)**                     | **~ 111M**           | Tingkat gratis** kolam renang** (katalog per model), setiap kumpulan bersama dihitung** sekali** . Sumber langsung di belakang `/api/free-tier/summary` dan halaman Anggaran Tingkat Gratis di dasbor.** Gunakan nomor ini.**                                                           |
-| **+ bulan pertama dengan kredit pendaftaran**                       | **~ 111M**           | Kredit pendaftaran satu kali + yang stabil, dikurangi per akun.** Hanya bulan pertama** — tidak terulang.** Saat ini angka tersebut sama dengan angka tetap:** tidak ada kredit pendaftaran di katalog yang memiliki jumlah token publik, jadi tidak ada yang ditambahkan.              |
+| **Hibah berulang yang terdokumentasi (stabil)**                     | **~ 134M**           | Tingkat gratis** kolam renang** (katalog per model), setiap kumpulan bersama dihitung** sekali** . Sumber langsung di belakang `/api/free-tier/summary` dan halaman Anggaran Tingkat Gratis di dasbor.** Gunakan nomor ini.**                                                           |
+| **+ bulan pertama dengan kredit pendaftaran**                       | **~ 264M**           | Kredit pendaftaran satu kali + yang stabil, dikurangi per akun.** Hanya bulan pertama** — tidak terulang.** Saat ini angka tersebut sama dengan angka tetap:** tidak ada kredit pendaftaran di katalog yang memiliki jumlah token publik, jadi tidak ada yang ditambahkan.              |
 | **+ gratis secara permanen, tidak ada batasan yang dipublikasikan** | _tidak dapat diukur_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — akses berulang nyata, rate/concurrency-limited,** tidak ada batas token untuk dihitung** . Dicantumkan, tidak pernah dijumlahkan (menghitungnya pada `RPM×24/7` adalah inflasi yang kami tolak). |
 | **peningkatan pembukaan kunci deposit +**                           | **+~ 24M**           | Sekali saja** $10** OpenRouter top-up meningkatkan kumpulan gratisnya dari 50 → 1000 req/day. Dilaporkan secara terpisah sehingga tidak pernah meningkatkan jumlah tetap.                                                                                                               |
-| **+ di balik pemeriksaan identitas regional**                       | **+~ 7M**            | `modelscope` (Alibaba Cloud mengikat + verifikasi nama asli daratan-Tiongkok). Kuota berulang yang nyata, ditampilkan sebagai `gatedRecurringTokens` / `gatedProviders` dan di dasbor. Tidak pernah diringkas menjadi headline: +~ 7M dibalik verifikasi identitas daerah.              |
+| **+ di balik pemeriksaan identitas regional**                       | **+~ 12M**           | `modelscope` (Alibaba Cloud mengikat + verifikasi nama asli daratan-Tiongkok). Kuota berulang yang nyata, ditampilkan sebagai `gatedRecurringTokens` / `gatedProviders` dan di dasbor. Tidak pernah diringkas menjadi judul: +~ 12M di belakang verifikasi identitas daerah.            |
 
-**Judul yang jujur:** _Katalog OmniRoute**~ 111 juta token gratis** satu bulan yang benar-benar dapat Anda gunakan, dari 26 pool dengan kuota yang dipublikasikan, ditambah sejumlah penyedia yang bebas permanen dan tanpa batas. RTK + Kompresi Caveman (penghematan token 15–95%) memperluasnya lebih jauh._
+**Judul yang jujur:** _Katalog OmniRoute**~ 134 juta token gratis** satu bulan yang benar-benar dapat Anda gunakan, dari 33 pool dengan kuota yang dipublikasikan, ditambah sejumlah penyedia yang bebas permanen dan tanpa batas. RTK + Kompresi Caveman (penghematan token 15–95%) memperluasnya lebih jauh._
 
 > _Catatan sejarah. Gambar di bawah menjelaskan katalog pada saat itu; itu bukan angka hari ini._
 >
-> **Kenapa turun dari sebelumnya 1,94 miliar.** Penyegaran 17-06-2026 adalah koreksi kejujuran, bukan kerugian: `gemini` kini dikurangi kumpulan (ditingkatkan dengan menghitung setiap varian Flash secara terpisah, 462 juta → 60 juta), `cloudflare-ai` dikoreksi ke 10k-Neurons/day aslinya (122 juta → 30 juta), `doubao` direklasifikasi sebagai kredit pendaftaran satu kali (tidak berulang), dan tingkat penutupan dihapus (`chutes`/`phind`/`kluster` dihentikan). Sebagian diimbangi oleh `llm7` (benar 5M/day → 150M) dan penyedia gratis baru (Kilo, OpenCode Zen,AI GLM-Flash).
+> **Kenapa turun dari sebelumnya 1,94 miliar.** Penyegaran 17-06-2026 adalah koreksi kejujuran, bukan kerugian: `gemini` kini dikurangi kumpulan (ditingkatkan dengan menghitung setiap varian Flash secara terpisah, 462 juta → 60 juta), `cloudflare-ai` dikoreksi ke 10k-Neurons/day aslinya (122 juta → 30 juta), `doubao` direklasifikasi sebagai kredit pendaftaran satu kali (tidak berulang), dan tingkat penutupan dihapus (`chutes`/`phind`/`kluster` dihentikan). Sebagian diimbangi oleh `llm7` (benar 5M/day → 150M) dan penyedia gratis baru (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
 > **Lebih lanjut dikoreksi menjadi 1,37 miliar di v3.8.42:** `longcat` direklasifikasi dari hibah berulang 150M/mo menjadi kredit pendaftaran satu kali sebesar 10 juta setelah pratinjau gratisnya berakhir. Aturan kejujuran yang sama — tidak ada penyedia yang dijatuhkan karena kesalahan.
 >
@@ -44,7 +44,7 @@ Terbesar** didokumentasikan** kontributor angka riil saat ini: `groq` 24M (4 tut
 
 ## Koreksi, November 2026
 
-Hingga rilis ini, halaman ini dan README mengatakan 1,62 miliar token gratis sebulan. Itu salah. Empat kumpulan memuat 93% darinya, dan keempat kumpulan tersebut telah berubah di penyedia sementara katalog kami tetap sama. Angka sebenarnya hari ini adalah ~ 111 juta token gratis sebulan. Tabel ini menunjukkan apa yang berubah pada masing-masing penyedia di samping kesalahan yang kami lakukan.
+Hingga rilis ini, halaman ini dan README mengatakan 1,62 miliar token gratis sebulan. Itu salah. Empat kumpulan memuat 93% darinya, dan keempat kumpulan tersebut telah berubah di penyedia sementara katalog kami tetap sama. Angka sebenarnya hari ini adalah ~ 134 juta token gratis sebulan. Tabel ini menempatkan apa yang berubah di setiap penyedia di samping kesalahan yang kami lakukan.
 
 | Apa yang berubah di penyedia (tanggal, sumber)                                                                                        | Apa yang salah (apa, sejak kapan)                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ Hingga rilis ini, halaman ini dan README mengatakan 1,62 miliar token gratis seb
 | (tidak ada)                                                                                                                           | README menjanjikan audit ulang setiap dua minggu. Yang terakhir sebelum ini terjadi pada 02-09-2026                   |
 | (tidak ada)                                                                                                                           | Pemeriksaan dokumen memungkinkan penyimpangan 0,05B dan tidak dapat membaca angka dalam jutaan                        |
 
-Menjumlahkan satu kuota per baris akan menambah katalog mana pun, termasuk milik kami. README menandai angka penjumlahan baris dengan tanda bintang dan menjelaskan kedua angka tersebut dalam catatan kakinya.
+Menjumlahkan satu kuota per baris akan menambah katalog mana pun, termasuk milik kami. README menandai angka penjumlahan baris dengan tanda bintang dan menjelaskan kedua angka tersebut dalam catatan kaki.
 
 ## Yang penting
 
@@ -67,27 +67,27 @@ Sebuah baris diperhitungkan dalam angka bebas jika semua ini berlaku:
 
 - Kuota berulang dan dipublikasikan di halaman penyedia sendiri, dengan bukti bertanggal di sebelah baris dalam katalog.
 - Satu akun per penyedia. Tidak ada yang memerlukan pembayaran, kartu, deposit atau cek identitas (KYC). Kuota yang memerlukan nomor telepon, Telegram atau Discord untuk mendaftar dicantumkan secara terpisah, sebagai "dengan pendaftaran sosial", tidak pernah dalam angka sebenarnya.
-- Tidak ada penyedia yang menandai `tos: "avoid"`, dan hanya API resmi dari penyedia tersebut.
+- Tidak ada penyedia yang menandai `tos: "avoid"`, dan hanya API resmi penyedia tersebut.
 - Kredit pendaftaran satu kali hanya dihitung pada angka bulan pertama, dan hanya jika tidak ada kartu yang diminta. Setoran satu kali yang menambah kuota merupakan peningkatan tersendiri. Promosi tidak pernah dihitung dalam jumlah sebenarnya.
-- Penyedia pencarian, suara, dan media tidak termasuk dalam hitungan berdasarkan jenis akses dan dari setiap angka token. Mereka mendapatkan penghitungannya sendiri, dalam unitnya sendiri (hasil, karakter, gambar), di halaman ini ketika penghitungan ulang menambahkannya; itu tidak pernah ditambahkan satu sama lain atau diubah menjadi token.
+- Penyedia pencarian, suara, dan media tidak dihitung berdasarkan jenis akses dan di setiap angka token. Mereka mendapatkan hitungannya sendiri, dalam unitnya sendiri (hasil, karakter, gambar), di halaman ini saat penghitungan ulang menambahkannya; itu tidak pernah ditambahkan satu sama lain atau diubah menjadi token.
 
 Arti dari setiap penghitungan publik:
 
-- **Penyedia dengan akses gratis** (50 hari ini: 47 dengan kunci API, 2 tanpa kunci, 1 melalui akun alat): penyedia dengan setidaknya satu baris katalog yang memberikan akses gratis, berdasarkan cara Anda menjangkaunya.
+- **Penyedia dengan akses gratis** (74 hari ini: 71 dengan kunci API, 2 tanpa kunci, 1 melalui akun alat): penyedia dengan setidaknya satu baris katalog yang memberikan akses gratis, berdasarkan cara Anda menjangkaunya.
 - **Baris katalog dengan akses gratis** (214 hari ini): satu baris per penyedia dan model.
 - **Kumpulan dengan kuota yang dipublikasikan** (12 hari ini): kuota bersama di belakang angka sebenarnya, masing-masing dihitung satu kali.
 - **Model gratis yang berbeda** (185 hari ini): baris dikelompokkan berdasarkan model ID.
 - **Ditandai dengan penawaran gratis** (140 + hari ini): setiap penyedia yang entri registrinya membawa `hasFree`, termasuk penyedia penelusuran, suara dan media, uji coba, dan kredit pendaftaran.
 
-Setiap penghitungan dikatalogkan, bukan diuji per panggilan: penghitungan menyatakan apa yang tercantum dalam katalog, bukan jawaban setiap rute saat ini.
+Setiap penghitungan dikatalogkan, bukan diuji per panggilan: penghitungan menyatakan apa yang dicantumkan dalam katalog, bukan jawaban setiap rute saat ini.
 
 ## Bagaimana kita menghitung
 
 Tiga gambar berasal dari katalog yang sama, diaudit pada 23-11-2026:
 
-- **Angka sebenarnya, ~ 111 juta token gratis sebulan.** Setiap kuota yang dibagikan dihitung satu kali, jadi lima model di belakang satu tunjangan harian adalah satu tunjangan. Inilah yang sebenarnya dapat digunakan oleh satu akun di setiap penyedia. Kredit pendaftaran tidak menambah apa pun hari ini.
-- **Angka besarnya, ~ 11.7B dijumlahkan baris demi baris** , termasuk penawaran yang berakhir. Ini adalah cara penghitungan katalog lain. Hampir semuanya tinggal sejarah: 94,5% dari penawaran sudah tidak ada lagi. README menandai angka ini dengan tanda bintang. Catatan kakinya memberikan label jumlah baris, angka sebenarnya dan link ke bagian ini.
-- **Katalog langsung, ~ 650 juta dijumlahkan per baris langsung** : jumlah baris demi baris yang sama tanpa penawaran yang berakhir.
+- **Angka sebenarnya, ~ 134M token gratis sebulan.** Setiap kuota yang dibagikan dihitung satu kali, jadi lima model di belakang satu tunjangan harian adalah satu tunjangan. Inilah yang sebenarnya dapat digunakan oleh satu akun di setiap penyedia. Kredit pendaftaran tidak menambah apa pun hari ini.
+- **Angka besarnya, ~ 11.8B dijumlahkan baris demi baris** , termasuk penawaran yang berakhir. Ini adalah cara penghitungan katalog lain. Hampir semuanya tinggal sejarah: 94,3% dari penawaran sudah tidak ada lagi. README menandai angka ini dengan tanda bintang. Catatan kakinya memberikan label jumlah baris, angka sebenarnya dan link ke bagian ini.
+- **Katalog langsung, ~ 677M dijumlahkan per baris langsung** : jumlah baris demi baris yang sama tanpa penawaran berakhir.
 
 Metode baris demi baris (`row-sum-v1`) mengikuti empat aturan:
 
@@ -203,7 +203,7 @@ terjadi saat diklik — pemisahan ini dipertahankan dengan sengaja.
 ## Metodologi & peringatan
 
 - Angka adalah** perkiraan batas atas** dari batas tingkat gratis yang didokumentasikan masing-masing penyedia, terakhir diperiksa** 23-11-2026** untuk setiap baris dengan kuota. Tingkatan gratis terus berubah — verifikasi ulang sebelum mengandalkan angka.
-- **Benar-benar sebuah entri yang menjamin.** Tidak ada entri yang memiliki peringkat kepercayaan per baris, dan API tidak melayani siapa pun — memperlakukan setiap angka di atas sebagai perkiraan kualitas yang sama dan tidak disebutkan. Ada dua fakta yang berbeda, karena dikurasi secara manual dan bukan disimpulkan: 89 entri memiliki hard stop yang didokumentasikan secara independen (39 di antaranya adalah baris xKiro, yang semuanya berbagi satu tunjangan harian), dan 41 entri berisi pengungkapan pelatihan cepat. `hardStopGuaranteed` diatur hanya ketika ketentuan penyedia sendiri mengatakan bahwa melebihi tunjangan gratis menolak permintaan daripada secara diam-diam mulai menagih Anda, dengan sumber di komentar di sebelah entri; itu tidak pernah ditetapkan secara default ke `true`, dan entri yang belum diverifikasi oleh siapa pun tetap tidak disetel. Jadi bendera hard-stop yang hilang berarti "tidak ditetapkan", bukan "dikenal menagih Anda".** modus STRICT** (penjaga perutean `freeAccessPolicy=strict` opt-in) hanya mempercayai entri yang membawa bendera; setiap tingkat gratis lainnya dikecualikan sebagai `no-hard-stop` (lihat `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Saat penjaga memfilter kumpulan, log yang terlihat oleh operator melaporkan jumlah pengecualian dan pembagian `no-hard-stop`.
+- **Benar-benar sebuah entri yang menjamin.** Tidak ada entri yang memiliki peringkat kepercayaan per baris, dan API tidak melayani siapa pun — memperlakukan setiap angka di atas sebagai perkiraan kualitas yang sama dan tidak disebutkan. Ada dua fakta yang berbeda, karena dikurasi secara manual dan bukan disimpulkan: 89 entri memiliki hard stop yang didokumentasikan secara independen (39 di antaranya adalah baris xKiro, yang semuanya berbagi satu tunjangan harian), dan 46 entri berisi pengungkapan pelatihan cepat. `hardStopGuaranteed` diatur hanya ketika ketentuan penyedia sendiri mengatakan bahwa melebihi tunjangan gratis menolak permintaan daripada secara diam-diam mulai menagih Anda, dengan sumber di komentar di sebelah entri; itu tidak pernah ditetapkan secara default ke `true`, dan entri yang belum diverifikasi oleh siapa pun tetap tidak disetel. Jadi bendera hard-stop yang hilang berarti "tidak ditetapkan", bukan "dikenal menagih Anda".** modus STRICT** (penjaga perutean `freeAccessPolicy=strict` opt-in) hanya mempercayai entri yang membawa bendera; setiap tingkat gratis lainnya dikecualikan sebagai `no-hard-stop` (lihat `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Saat penjaga memfilter kumpulan, log yang terlihat oleh operator melaporkan jumlah pengecualian dan pembagian `no-hard-stop`.
 - `estMonthlyFreeTokens` = token bulanan berulang saja.** Kredit pendaftaran satu kali tidak berulang** dan dihitung sebagai 0. Tingkatan yang dihentikan juga 0.
 - Batas token harian → `monthly = daily × 30`. Hanya RPD yang mendokumentasikan → `RPD × ~800 output tokens × 30`. Hanya RPM/TPM (tanpa batas harian) →** terbuka** (lihat di bawah).
 - **Akses gratis, tetapi tidak ada batasan token yang dipublikasikan** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): ini adalah rate/concurrency-limited. Kami mengklasifikasikannya `recurring-uncapped` dan** jangan pernah menjumlahkannya** — mengalikan `RPM × 24/7 × 30d` akan menghasilkan batas atas fantasi (inflasi yang kita tolak). NVIDIA's API hanya untuk penggunaan percobaan; lihat peringatan ToS di bawah.
@@ -219,7 +219,7 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 
 - **Setiap kumpulan bersama dihitung satu kali.** Lima model dibalik satu tunjangan adalah satu tunjangan, bukan lima. Pembacaan baris demi baris dari katalog yang sama, dan alasan kami mencetaknya, ada di [Bagaimana kami menghitung](#how-we-count).
 - **Batas harian dikonversi, tarif tidak.** Batas tokens/day yang terdokumentasi menjadi `× 30`; batas requests/day yang terdokumentasi menjadi `RPD × ~800 tokens × 30`; penyedia yang hanya menerbitkan permintaan per menit** TIDAK** angka bulanan dan terdaftar sebagai _uncapped_, tidak pernah dijumlahkan. Mengalikan batas suku bunga dengan 24/7 adalah inflasi yang kami tolak.
-- **Kuota di balik pemeriksaan identitas regional ditampilkan secara terpisah** (`+~7M behind regional identity verification`), karena sebagian besar pembaca tidak dapat menggunakannya.
+- **Kuota di balik pemeriksaan identitas regional ditampilkan secara terpisah** (`+~12M behind regional identity verification`), karena sebagian besar pembaca tidak dapat menggunakannya.
 - **Kredit pendaftaran hanya untuk bulan pertama** dan dilaporkan sebagai angka kedua, tidak pernah digabungkan dengan angka tetap.
 - **Apa yang dilakukan pemeriksaan dokumen.** `npm run check:docs-counts` (mode rilis) menghitung ulang angka sebenarnya, angka bulan pertama dan jumlah dua baris demi baris dari katalog, dan gagal ketika README, halaman ini atau Panduan Tingkat Gratis mencetak nilai yang berbeda atau mencetak angka besar tanpa labelnya dan yang asli. Kartu anggaran diambil ulang dari fakta yang sama pada rilis.
 
@@ -330,14 +330,15 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 
 ---
 
-## Tingkat gratis per penyedia (katalog diaudit 04-12-2026)
+## Tingkat gratis per penyedia (katalog diaudit 07-12-2026)
 
-> Dihasilkan dari katalog per model (`open-sse/config/freeModelCatalog.data.ts`) oleh penyegaran turunan. Untuk mengubah baris, ubah katalog; suntingan di sini ditimpa. Baris dengan total token bulanan publik didahulukan, dan total tertinggi didahulukan. Lalu ada penawaran tanpa batas berdasarkan kredit bulan pertama tertinggi, penawaran berulang tanpa total bulanan publik oleh penyedia ID, penawaran kredit berulang oleh penyedia ID, kredit pendaftaran berdasarkan kredit bulan pertama tertinggi, dan penawaran tanpa kunci oleh penyedia ID. Jumlah yang sama dipesan oleh penyedia ID, dengan kredit terakhir yang hilang. `uncapped*` berarti akses gratis berulang tanpa batasan token yang dipublikasikan dan tidak menyumbangkan token bulanan ke total publik. `not counted` berarti penawaran berulang tidak memiliki kuota bulanan publik positif di katalog. `not counted` diikuti oleh (`avoid`) menandai kuota berulang yang dikecualikan oleh keputusan ToS mereka. `behind a … check` berarti setiap catatan gratis untuk penyedia dilindungi undang-undang, dengan gerbang pertama yang berlaku ditampilkan. `—` berarti katalog tidak memiliki jumlah token publik untuk sel itu. Penyedia yang penawarannya berakhir berada dalam [Tingkat Dihapus / tidak ada tingkat gratis](#removed--no-free-tier).
+> Dihasilkan dari katalog per model (`open-sse/config/freeModelCatalog.data.ts`) oleh penyegaran turunan. Untuk mengubah baris, ubah katalog; suntingan di sini ditimpa. Baris dengan total token bulanan publik didahulukan, dan total tertinggi didahulukan. Lalu ada penawaran tanpa batas berdasarkan kredit bulan pertama tertinggi, penawaran berulang tanpa total bulanan publik oleh penyedia ID, penawaran kredit berulang oleh penyedia ID, kredit pendaftaran berdasarkan kredit bulan pertama tertinggi, dan penawaran tanpa kunci oleh penyedia ID. Jumlah yang sama dipesan oleh penyedia ID, dengan kredit yang hilang terakhir. `uncapped*` berarti akses gratis berulang tanpa batasan token yang dipublikasikan dan tidak menyumbangkan token bulanan ke total publik. `not counted` berarti penawaran berulang tidak memiliki kuota bulanan publik positif di katalog. `not counted` diikuti oleh (`avoid`) menandai kuota berulang yang dikecualikan oleh keputusan ToS mereka. `behind a … check` berarti setiap catatan gratis untuk penyedia dilindungi undang-undang, dengan gerbang pertama yang berlaku ditampilkan. `—` berarti katalog tidak memiliki jumlah token publik untuk sel itu. Penyedia yang penawarannya berakhir berada di [Tingkat Dihapus / tidak ada tingkat gratis](#removed--no-free-tier).
 
 | Penyedia         | Tipe bebas         | tokens/mo nyata                       | Kredit bulan pertama | ToS           | Model |
 | ---------------- | ------------------ | ------------------------------------- | -------------------- | ------------- | ----- |
 | `groq`           | berulang           | ~ 24M (4 tutup per model)             | —                    | peringatan    | 4     |
 | `cloudflare-ai`  | berulang           | ~ 23M                                 | —                    | peringatan    | 6     |
+| `dreamprompting` | berulang           | ~ 15M                                 | —                    | peringatan    | 1     |
 | `xkiro`          | berulang           | ~ 15M                                 | —                    | peringatan    | 38    |
 | `plugsky`        | berulang           | ~ 7,5 juta                            | —                    | peringatan    | 2     |
 | `zylo-api`       | berulang           | ~ 6M                                  | —                    | peringatan    | 10    |
@@ -345,11 +346,15 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 | `routeway`       | berulang           | ~ 4,8M                                | —                    | peringatan    | 7     |
 | `gitlawb`        | berulang           | ~ 3,6M                                | —                    | Oke           | 1     |
 | `onomeo`         | berulang           | ~ 3,5M                                | —                    | peringatan    | 6     |
+| `jamaibase`      | berulang           | ~ 3M                                  | —                    | ambigu        | 1     |
 | `meldport`       | berulang           | ~ 3M                                  | —                    | peringatan    | 6     |
 | `dgrid`          | berulang           | ~ 2,4M                                | —                    | peringatan    | 1     |
 | `naga-ac`        | berulang           | ~ 2,4M                                | —                    | peringatan    | 13    |
+| `bee-heossi`     | berulang           | ~ 2M                                  | —                    | peringatan    | 1     |
 | `lucidity`       | berulang           | ~ 1,9M                                | —                    | peringatan    | 8     |
+| `synap`          | berulang           | ~ 1,5 juta                            | —                    | peringatan    | 1     |
 | `bazaarlink`     | berulang           | ~ 1,4M                                | —                    | peringatan    | 1     |
+| `inferbase`      | berulang           | ~ 1,2M                                | —                    | peringatan    | 1     |
 | `kenari`         | berulang           | ~ 1,2M                                | —                    | peringatan    | 15    |
 | `kiosapi`        | berulang           | ~ 1,2M                                | —                    | peringatan    | 3     |
 | `meganova-ai`    | berulang           | ~ 1,2M                                | —                    | peringatan    | 8     |
@@ -359,28 +364,48 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 | `free-ai`        | berulang           | ~ 800K                                | —                    | Oke           | 10    |
 | `sambanova`      | berulang           | ~ 480K                                | —                    | peringatan    | 2     |
 | `morph`          | berulang           | ~ 160K                                | —                    | Oke           | 2     |
+| `rewind`         | berulang           | ~ 150K                                | —                    | peringatan    | 1     |
+| `miapi`          | berulang           | ~ 80K                                 | —                    | peringatan    | 1     |
+| `agy`            | terbuka            | belum dibuka\*                        | —                    | menghindari   | 4     |
+| `aihubmix`       | terbuka            | belum dibuka\*                        | —                    | peringatan    | 1     |
+| `anyapi`         | terbuka            | belum dibuka\*                        | —                    | peringatan    | 3     |
+| `bigmodel`       | terbuka            | di belakang cek telepon               | —                    | peringatan    | 6     |
+| `empiriolabs`    | terbuka            | belum dibuka\*                        | —                    | peringatan    | 3     |
 | `gemini`         | terbuka            | belum dibuka\*                        | —                    | peringatan    | 4     |
 | `gizmo`          | terbuka            | di belakang pemeriksaan wilayah       | —                    | peringatan    | 6     |
-| `glm`            | terbuka            | belum dibuka\*                        | —                    | Oke           | 2     |
 | `iflytek`        | terbuka            | belum dibuka\*                        | —                    | menghindari   | 1     |
+| `infron`         | terbuka            | belum dibuka\*                        | —                    | peringatan    | 1     |
 | `kilo-gateway`   | terbuka            | belum dibuka\*                        | —                    | peringatan    | 4     |
+| `llm-kiwi`       | terbuka            | belum dibuka\*                        | —                    | peringatan    | 1     |
+| `mixlayer`       | terbuka            | belum dibuka\*                        | —                    | Oke           | 1     |
 | `nlpcloud`       | terbuka            | belum dibuka\*                        | —                    | menghindari   | 1     |
 | `nvidia`         | terbuka            | belum dibuka\*                        | —                    | peringatan    | 1     |
+| `opper`          | terbuka            | belum dibuka\*                        | —                    | Oke           | 4     |
 | `sealion`        | terbuka            | belum dibuka\*                        | —                    | Oke           | 5     |
+| `siliconflow-cn` | terbuka            | di belakang cek KYC                   | —                    | peringatan    | 2     |
 | `sparkdesk`      | terbuka            | belum dibuka\*                        | —                    | peringatan    | 1     |
 | `tokenharbor`    | terbuka            | belum dibuka\*                        | —                    | peringatan    | 2     |
+| `typhoon`        | terbuka            | belum dibuka\*                        | —                    | peringatan    | 1     |
+| `zai`            | terbuka            | belum dibuka\*                        | —                    | peringatan    | 3     |
+| `zro`            | terbuka            | belum dibuka\*                        | —                    | Oke           | 1     |
 | `aion`           | berulang           | di belakang cek kartu                 | —                    | Oke           | 6     |
+| `gigachat`       | berulang           | di belakang cek telepon               | —                    | peringatan    | 2     |
 | `kiro`           | berulang           | tidak dihitung (`avoid`)              | —                    | menghindari   | 7     |
+| `logfare`        | berulang           | di belakang cek Discord               | —                    | peringatan    | 4     |
 | `modelscope`     | berulang           | di balik pemeriksaan identitas daerah | —                    | peringatan    | 2     |
 | `nara`           | berulang           | di belakang cek Telegram              | —                    | peringatan    | 1     |
 | `navy`           | berulang           | di belakang cek Discord               | —                    | peringatan    | 5     |
 | `t3-web`         | berulang           | tidak dihitung (`avoid`)              | —                    | menghindari   | 23    |
 | `bytez`          | kredit (rek.)      | —                                     | —                    | ambigu        | 1     |
+| `dahl`           | kredit pendaftaran | —                                     | 100M                 | peringatan    | 3     |
+| `regolo`         | kredit pendaftaran | —                                     | 30M                  | Oke           | 1     |
 | `agentrouter`    | kredit pendaftaran | —                                     | —                    | peringatan    | 1     |
 | `ai21`           | kredit pendaftaran | —                                     | —                    | menghindari   | 2     |
-| `baichuan`       | kredit pendaftaran | —                                     | —                    | ambigu        | 1     |
+| `alibaba`        | kredit pendaftaran | —                                     | —                    | peringatan    | 2     |
+| `alibaba-cn`     | kredit pendaftaran | —                                     | —                    | peringatan    | 3     |
 | `byteplus`       | kredit pendaftaran | —                                     | —                    | peringatan    | 14    |
 | `cerebras`       | kredit pendaftaran | —                                     | —                    | peringatan    | 1     |
+| `crazyrouter`    | kredit pendaftaran | —                                     | —                    | peringatan    | 1     |
 | `doubao`         | kredit pendaftaran | —                                     | —                    | ambigu        | 3     |
 | `freemodel-dev`  | kredit pendaftaran | —                                     | —                    | tidak dikenal | 4     |
 | `monsterapi`     | kredit pendaftaran | —                                     | —                    | ambigu        | 1     |
@@ -389,7 +414,6 @@ Sebagian besar angka "token gratis per bulan" di ruang ini adalah jumlah label p
 | `scaleway`       | kredit pendaftaran | —                                     | —                    | Oke           | 3     |
 | `sensenova`      | kredit pendaftaran | —                                     | —                    | peringatan    | 1     |
 | `vertex`         | kredit pendaftaran | —                                     | —                    | peringatan    | 5     |
-| `agy`            | tanpa kunci        | —                                     | —                    | menghindari   | 3     |
 | `aihorde`        | tanpa kunci        | —                                     | —                    | Oke           | 3     |
 | `duckduckgo-web` | tanpa kunci        | —                                     | —                    | menghindari   | 6     |
 | `muse-spark-web` | tanpa kunci        | —                                     | —                    | menghindari   | 3     |

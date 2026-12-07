@@ -1902,10 +1902,10 @@ GET /api/telemetry/summary
 ## ബജറ്റ്
 
 ```bash
-# എല്ലാ API keys-കൾക്കുമുള്ള budget status നേടുക
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ഒരു budget സജ്ജീകരിക്കുകയോ പുതുക്കുകയോ ചെയ്യുക
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1919,7 +1919,9 @@ Content-Type: application/json
 }
 ```
 
-> **Schema കുറിപ്പുകൾ** (`setBudgetSchema`): `apiKeyId` ആവശ്യമാണ്; `dailyLimitUsd`, `weeklyLimitUsd`, അല്ലെങ്കിൽ `monthlyLimitUsd` എന്നിവയിൽ കുറഞ്ഞത് ഒന്ന് പൂജ്യത്തേക്കാൾ കൂടുതലായിരിക്കണം. ഐച്ഛിക fields: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). പഴയ `{keyId, limit, period}` shape `400 Bad Request` നൽകുന്നു.
+> **സ്കീമ കുറിപ്പുകൾ** (`setBudgetSchema`): `apiKeyId` ആവശ്യമാണ്; `dailyLimitUsd`, `weeklyLimitUsd`, അല്ലെങ്കിൽ `monthlyLimitUsd` എന്നിവയിലൊന്നെങ്കിലും പൂജ്യത്തേക്കാൾ വലുതായിരിക്കണം. ഓപ്ഷണൽ ഫീൽഡുകൾ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). ലെഗസി `{keyId, limit, period}` ആകൃതി `400 Bad Request` നൽകുന്നു.
+
+> പൂജ്യത്തിന് മുകളിലുള്ള ഓരോ പരിധിയും അതിൻ്റേതായ കാലയളവിൽ നടപ്പിലാക്കുന്നു (ദിവസം, തിങ്കൾ മുതൽ ആഴ്ച, കലണ്ടർ മാസം; UTC, `resetTime` മാറ്റി). `resetInterval` സംഗ്രഹവും മുന്നറിയിപ്പ് റിപ്പോർട്ടും ഉള്ള കാലയളവ് തിരഞ്ഞെടുക്കുന്നു. മുകളിൽ ഒരു പഴയ നിയമം ഇപ്പോഴും ബാധകമാണ്: `resetInterval` `weekly` അല്ലെങ്കിൽ `monthly` ആണെങ്കിൽ ആ കാലയളവിൻ്റെ പരിധി പൂജ്യമായിരിക്കുമ്പോൾ, `dailyLimitUsd` മുഴുവൻ കാലയളവിൻ്റെ ചെലവിൽ നിന്നും പരിശോധിക്കും. നിരസിച്ച അഭ്യർത്ഥനയുടെ `Retry-After` എന്നത് അത് നിരസിക്കുന്ന പരിധിയുടെ പുനഃസജ്ജീകരണമാണ്; പലരും ചെയ്യുമ്പോൾ, ഏറ്റവും പുതിയത്.
 
 ## ടോക്കൺ പരിധികൾ
 

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "version": "3.8.56",
-  "providers": 423,
-  "providerReferenceTotal": 423,
+  "providers": 431,
+  "providerReferenceTotal": 431,
   "migrations": 269,
   "locales": 67,
   "routingStrategies": 22,
@@ -13,24 +13,24 @@
     "functions": 72.02,
     "branches": 65.08
   },
-  "executors": 187,
+  "executors": 188,
   "oauthProviders": 33,
   "a2aSkills": 6,
   "cloudAgents": 4,
   "code": {
-    "freeSteady": 116061000,
-    "entries": 683,
-    "freeFirst": 246061000,
-    "freeGated": 6600000,
-    "freePools": 32,
+    "freeSteady": 134211000,
+    "entries": 706,
+    "freeFirst": 264211000,
+    "freeGated": 12016666,
+    "freePools": 35,
     "engines": 13,
     "cliTotal": 39,
     "cliCode": 28,
     "cliAgent": 11,
     "mcpTools": 110,
     "mcpScopes": 33,
-    "providers": 423,
-    "freeForever": 54,
+    "providers": 431,
+    "freeForever": 56,
     "modePacks": [
       "ship-fast",
       "cost-saver",
@@ -39,22 +39,22 @@
       "reliability-first",
       "chaos-mode"
     ],
-    "catalogDate": "2026-12-06",
+    "catalogDate": "2026-12-07",
     "sortBy": "reliability",
     "intelligentKeys": 16,
     "hardStop": 89,
     "trainsOnPrompts": 46,
-    "freeTierCount": 74,
-    "freeTierReg": 74,
-    "manifestFreeTier": 74,
+    "freeTierCount": 82,
+    "freeTierReg": 82,
+    "manifestFreeTier": 82,
     "freeTierBudget": {
-      "steady": 116061000,
-      "first": 246061000,
+      "steady": 134211000,
+      "first": 264211000,
       "boost": 52800000,
-      "gated": 6600000,
-      "poolCount": 32,
-      "modelCount": 683,
-      "discontinued": 313,
+      "gated": 12016666,
+      "poolCount": 35,
+      "modelCount": 706,
+      "discontinued": 316,
       "avoidProviders": 11,
       "pools": [
         {
@@ -67,6 +67,12 @@
           "provider": "cloudflare-ai",
           "name": "Cloudflare Workers AI",
           "tokens": 22700000,
+          "caps": 0
+        },
+        {
+          "provider": "dreamprompting",
+          "name": "DreamPrompting",
+          "tokens": 15000000,
           "caps": 0
         },
         {
@@ -109,6 +115,12 @@
           "provider": "onomeo",
           "name": "onomeo",
           "tokens": 3456000,
+          "caps": 0
+        },
+        {
+          "provider": "jamaibase",
+          "name": "JamAI Base",
+          "tokens": 3000000,
           "caps": 0
         },
         {
@@ -211,6 +223,12 @@
           "provider": "morph",
           "name": "Morph",
           "tokens": 160000,
+          "caps": 0
+        },
+        {
+          "provider": "rewind",
+          "name": "Rewind.ai",
+          "tokens": 150000,
           "caps": 0
         },
         {
@@ -242,7 +260,6 @@
         "AnyAPI AI",
         "EmpirioLabs AI",
         "Gemini",
-        "GLM Coding",
         "iFlytek Spark",
         "Infron",
         "Kilo Gateway",
@@ -259,41 +276,41 @@
         "Z.AI",
         "Zro by MoonMath"
       ],
-      "gatedProviderNames": ["Aion Labs", "ModelScope"]
+      "gatedProviderNames": ["Aion Labs", "GigaChat", "ModelScope"]
     },
-    "headlineSteady": 116036000,
-    "headlineFirst": 246036000,
-    "headlineGated": 6600000,
-    "headlineSocialGated": 229500000,
-    "rowSumLive": 653600000,
+    "headlineSteady": 134186000,
+    "headlineFirst": 264186000,
+    "headlineGated": 12016666,
+    "headlineSocialGated": 289500000,
+    "rowSumLive": 677166666,
     "rowSumRetired": 11099000000,
-    "rowSumTotal": 11752600000,
-    "rowSumRetiredShare": 0.9444,
+    "rowSumTotal": 11776166666,
+    "rowSumRetiredShare": 0.9425,
     "freeProviders": {
-      "total": 66,
-      "apiKey": 63,
+      "total": 74,
+      "apiKey": 71,
       "keyless": 2,
       "toolAccount": 1,
       "webChat": 0
     },
-    "freeModels": 284,
-    "freeAccessRows": 323,
-    "freePublishedPools": 30,
-    "hasFreeProviders": 143,
+    "freeModels": 300,
+    "freeAccessRows": 343,
+    "freePublishedPools": 33,
+    "hasFreeProviders": 155,
     "freeSearchProviders": 8,
     "freeAudioProviders": 1,
-    "headlineSteadyLabel": "~116M",
-    "headlineFirstLabel": "~246M",
-    "rowSumLiveLabel": "~654M",
+    "headlineSteadyLabel": "~134M",
+    "headlineFirstLabel": "~264M",
+    "rowSumLiveLabel": "~677M",
     "rowSumTotalLabel": "~11.8B",
     "publicFreeTierBudget": {
-      "steady": 116036000,
-      "first": 246036000,
+      "steady": 134186000,
+      "first": 264186000,
       "boost": 52800000,
-      "gated": 6600000,
-      "poolCount": 28,
-      "modelCount": 608,
-      "discontinued": 285,
+      "gated": 12016666,
+      "poolCount": 31,
+      "modelCount": 631,
+      "discontinued": 288,
       "avoidProviders": 0,
       "pools": [
         {
@@ -306,6 +323,12 @@
           "provider": "cloudflare-ai",
           "name": "Cloudflare Workers AI",
           "tokens": 22700000,
+          "caps": 0
+        },
+        {
+          "provider": "dreamprompting",
+          "name": "DreamPrompting",
+          "tokens": 15000000,
           "caps": 0
         },
         {
@@ -348,6 +371,12 @@
           "provider": "onomeo",
           "name": "onomeo",
           "tokens": 3456000,
+          "caps": 0
+        },
+        {
+          "provider": "jamaibase",
+          "name": "JamAI Base",
+          "tokens": 3000000,
           "caps": 0
         },
         {
@@ -453,6 +482,12 @@
           "caps": 0
         },
         {
+          "provider": "rewind",
+          "name": "Rewind.ai",
+          "tokens": 150000,
+          "caps": 0
+        },
+        {
           "provider": "miapi",
           "name": "MIAPI",
           "tokens": 80000,
@@ -474,7 +509,6 @@
         "AnyAPI AI",
         "EmpirioLabs AI",
         "Gemini",
-        "GLM Coding",
         "Infron",
         "Kilo Gateway",
         "LLM.Kiwi",
@@ -489,7 +523,7 @@
         "Z.AI",
         "Zro by MoonMath"
       ],
-      "gatedProviderNames": ["Aion Labs", "ModelScope"]
+      "gatedProviderNames": ["Aion Labs", "GigaChat", "ModelScope"]
     },
     "freeTierProviderRows": [
       {
@@ -507,6 +541,14 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "6"
+      },
+      {
+        "provider": "dreamprompting",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~15M",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
       },
       {
         "provider": "xkiro",
@@ -563,6 +605,14 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "6"
+      },
+      {
+        "provider": "jamaibase",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~3M",
+        "firstMonthCredit": "—",
+        "tos": "ambiguous",
+        "models": "1"
       },
       {
         "provider": "meldport",
@@ -701,6 +751,14 @@
         "models": "2"
       },
       {
+        "provider": "rewind",
+        "freeType": "recurring",
+        "realTokensPerMonth": "~150K",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
         "provider": "miapi",
         "freeType": "recurring",
         "realTokensPerMonth": "~80K",
@@ -733,6 +791,14 @@
         "models": "3"
       },
       {
+        "provider": "bigmodel",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "behind a phone check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "6"
+      },
+      {
         "provider": "empiriolabs",
         "freeType": "uncapped",
         "realTokensPerMonth": "uncapped\\*",
@@ -755,14 +821,6 @@
         "firstMonthCredit": "—",
         "tos": "caution",
         "models": "6"
-      },
-      {
-        "provider": "glm",
-        "freeType": "uncapped",
-        "realTokensPerMonth": "uncapped\\*",
-        "firstMonthCredit": "—",
-        "tos": "ok",
-        "models": "2"
       },
       {
         "provider": "iflytek",
@@ -837,6 +895,14 @@
         "models": "5"
       },
       {
+        "provider": "siliconflow-cn",
+        "freeType": "uncapped",
+        "realTokensPerMonth": "behind a KYC check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
         "provider": "sparkdesk",
         "freeType": "uncapped",
         "realTokensPerMonth": "uncapped\\*",
@@ -885,12 +951,28 @@
         "models": "6"
       },
       {
+        "provider": "gigachat",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a phone check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "2"
+      },
+      {
         "provider": "kiro",
         "freeType": "recurring",
         "realTokensPerMonth": "not counted (`avoid`)",
         "firstMonthCredit": "—",
         "tos": "avoid",
         "models": "7"
+      },
+      {
+        "provider": "logfare",
+        "freeType": "recurring",
+        "realTokensPerMonth": "behind a Discord check",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "4"
       },
       {
         "provider": "modelscope",
@@ -965,12 +1047,20 @@
         "models": "2"
       },
       {
-        "provider": "baichuan",
+        "provider": "alibaba",
         "freeType": "signup credit",
         "realTokensPerMonth": "—",
         "firstMonthCredit": "—",
-        "tos": "ambiguous",
-        "models": "1"
+        "tos": "caution",
+        "models": "2"
+      },
+      {
+        "provider": "alibaba-cn",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "3"
       },
       {
         "provider": "byteplus",
@@ -982,6 +1072,14 @@
       },
       {
         "provider": "cerebras",
+        "freeType": "signup credit",
+        "realTokensPerMonth": "—",
+        "firstMonthCredit": "—",
+        "tos": "caution",
+        "models": "1"
+      },
+      {
+        "provider": "crazyrouter",
         "freeType": "signup credit",
         "realTokensPerMonth": "—",
         "firstMonthCredit": "—",

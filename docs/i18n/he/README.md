@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — AI החינמי
+
+**~ 11.8B\* אסימונים בחינם לחודש. 431 ספקים, 74 עם גישה חופשית. 300 דגמים מובחנים בחינם. נקודת קצה אחת תואמת OpenAI.**
+
+OmniRoute שם את השכבות החינמיות של עשרות ספקי AI מאחורי `/v1` API יחיד, יחד עם המפתחות בתשלום שלך וכל נקודת קצה מותאמת אישית תואמת OpenAI. הוא בוחר מסלול עבור כל בקשה ועובר לספק הבא כאשר אחד מגיע למגבלה שלו. הוא עוקב אחר כל מכסה, כך שאתה יודע מה נשאר, ודחיסה מהירה גורמת לכל מכסה להימשך זמן רב יותר. המפתחות מוצפנים במחשב שלך. הכל בחינם וקוד פתוח.
+
+[![גרסה npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![מהדורה אחרונה](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![רישיון: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · הקטלוג החינמי כולל היום 343 שורות קטלוג עם גישה חופשית ו-33 בריכות עם מכסה שפורסמה
+
+<sub>\* סכום כל שורה בקטלוג, כולל הצעות שהסתיימו, כמו ספירת קטלוגים בשכבה חופשית. אם סופרים כל מכסה משותפת פעם אחת, חשבון אחד לכל ספק מגיע היום לכ-134 מיליון ~ בחודש. [איך אנחנו סופרים →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**נוצר על ידי [דייגו סוזה](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="לוח הבקרה של OmniRoute" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — שער ה-AI החינמי
-
-**נוצר על ידי [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — לעולם אל תפסיקו לתכנת. כל כלי AI → 412 ספקים — 130+ עם הצעה חינמית — דרך נקודת קצה אחת. Claude Code, Codex, Cursor, Cline, Copilot ו-Antigravity אל Claude / GPT / Gemini בחינם, עם מעבר אוטומטי במקרה של כשל. דחיסה משולבת של RTK + Caveman חוסכת 15–95% מהטוקנים (כ-89% בממוצע) — לעולם לא תגיעו למגבלות. 412 ספקי AI · 130+ עם הצעה חינמית · 22 אסטרטגיות ניתוב · $0 להתחלה. כ-11.7B טוקנים חינמיים בחודש בסיכום של כל שורה בקטלוג, כולל הצעות שהסתיימו; כ-111M בחודש בספירה של כל מכסה משותפת פעם אחת."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* טוקנים חינמיים / חודש בכל שכבות החינם של צד שלישי
+## ~ 11.8B\* אסימונים חינם / חודש על פני שכבות חינם של צד שלישי
 
 </div>
 
-> **הכול כאן בחינם. ללא חומת תשלום.**<br/>
-> ★ [אוהבים את זה? תנו לנו כוכב ב-GitHub](https://github.com/cheaper-inference/OmniRoute)
+> **הכל כאן בחינם. אין חומת תשלום.**<br/> ★ [אוהב את זה? סמן אותנו ב- GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-קטלוגים אחרים גובים החל מ-19 דולר ארה״ב לשנה ועד 49 דולר עבור גישה לכל החיים לנתונים חיים. כאן הכול בחינם. <sub>המחירים נבדקו ב-2026-11-18.</sub>
+קטלוגים אחרים גובים מ- US$19 בשנה ל- US$49 עבור גישה לכל החיים לנתונים חיים. כאן הכל בחינם. מחירי <sub> נבדקו בתאריך 2026-11-18.</sub>
 
-> **הביאו חשבונות ספק משלכם.** אלה שכבות חינם של צד שלישי, לא הקצאת טוקנים מ-OmniRoute. הירשמו, קבלו פרטי גישה במקומות שבהם ספק מבקש אותם, וחברו את הספקים שבהם תוכלו להשתמש. כל ספק קובע את המגבלות, הזמינות והתנאים שלו.
+> **הביאו חשבונות ספק משלכם.** אלו הם שכבות חינם של צד שלישי, לא מענק סמלי מ- OmniRoute. הירשם, קבל אישורים היכן שספק מבקש אותם וחבר את אלה שאתה יכול להשתמש בהם. כל ספק מגדיר את המגבלות, הזמינות והתנאים שלו.
 >
-> צבירת שכבות חינם באופן ידני פירושה עשרות SDKs, עשרות מגבלות קצב וללא תמונה ברורה של מה נשאר לכם. OmniRoute שומר 296 שורות קטלוג עם גישה חינמית ומחשב את הנתון האמיתי מ-26 מאגרים עם מכסה שפורסמה, כאשר כל מאגר משותף נספר פעם אחת. מכסות שנפתחות רק לאחר בדיקת זהות אזורית (נכון להיום, ModelScope) מוצגות בנפרד, +~7M מאחורי אימות זהות אזורי, ולעולם אינן מתווספות לנתון האמיתי. מה שנשאר מופיע בלוח הבקרה (`/dashboard/free-tiers`).
+> ערימת שכבות חופשיות ביד משמעה עשרות SDKs, עשרות מגבלות תעריף ואין מושג ברור מה נשאר לך. OmniRoute שומר על 343 שורות קטלוג עם גישה חופשית ומחשב את הנתון האמיתי מ-33 בריכות עם מכסה שפורסמה, כל מאגר משותף נספר פעם אחת. מכסות שנפתחות רק לאחר בדיקת זהות אזורית (היום, ModelScope) מוצגות בנפרד, +~ 12M מאחורי אימות זהות אזורית, ולעולם לא מתווספות לנתון האמיתי. מה שנשאר מופיע בלוח המחוונים (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="כרטיס תקציב השכבות החינמיות של OmniRoute. ~11.7B טוקנים חינמיים בחודש בסיכום של כל שורה בקטלוג, כולל הצעות שהסתיימו; ~111M בחודש בספירה של כל מכסה משותפת פעם אחת. 26 מאגרים עם מכסה שפורסמה ו-296 שורות קטלוג עם גישה חינמית דרך נקודת קצה אחת, הקטלוג נבדק ב-2026-12-04. העמודה מציגה מהיכן מגיע הנתון האמיתי, מקטע אחד לכל מאגר. זיכויי הרשמה וספקים חינמיים ללא תקרת טוקנים מופיעים בנפרד ולעולם אינם מתווספים אליו. טוקנים שנעשה בהם שימוש ונותרו זמינים בזמן אמת ב-/dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* הסכום של כל שורה בקטלוג, כולל הצעות שהסתיימו, כפי שקטלוגים של שכבות חינם סופרים. בספירה של כל מכסה משותפת פעם אחת, חשבון אחד לכל ספק מגיע כיום לכ-~111M בחודש. [כיצד אנו סופרים →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* סכום כל שורה בקטלוג, כולל הצעות שהסתיימו, כמו ספירת קטלוגים בשכבה חופשית. אם סופרים כל מכסה משותפת פעם אחת, חשבון אחד לכל ספק מגיע היום לכ-134 מיליון ~ בחודש. [איך אנחנו סופרים →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> סיכום מונפש של דף `/dashboard/free-tiers` החי. כיצד כל נתון נספר: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> סיכום אנימציה של עמוד `/dashboard/free-tiers` החי. איך סופרים כל נתון:** [docs/reference/FREE_TIERS.md#איך-אנחנו סופרים](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>הקטלוג נבדק לאחרונה ב-2026-12-04. הנתונים משתנים לשני הכיוונים. ספק מסיים שכבה חינמית והמספר האמיתי יורד. ספק חדש מצטרף והוא עולה. אנו מפרסמים את מה שהקטלוג מחשב, ולא תרחיש אופטימי מעוגל כלפי מעלה.</sub>
+> קטלוג <sub> נבדק לאחרונה ב-2026-12-07. הדמויות נעות לשני הכיוונים. ספק מסיים שכבה חינמית והמספר האמיתי יורד. אחד חדש נוחת והוא מטפס. אנו מפרסמים את מה שהקטלוג מחשב, אף פעם לא מקרה הטוב ביותר מעוגל.</sub>
 
 <br/>
 
 <div align="center">
 
-### הצטרפו לקהילה
+### הצטרף לקהילה
 
-**👋 עקבו אחר המתחזק — קבלו ראשונים ספקים חדשים, גרסאות ועדכונים:**
+**👋 עקוב אחר המתחזק — קבל ספקים חדשים, מהדורות וטיפים תחילה:**
 
-[![עקבו אחר Diego ב-LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![עקבו אחר @diegosouzapw ב-GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![עקוב אחרי דייגו ב- LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![עקוב אחרי @diegosouzapw ב- GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp גלובלי](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp ברזיל](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![אתר](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![אתר](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**שאלות, טיפים על ספקים, מפת דרכים ותמיכה → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 גלובלי](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 ברזיל](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 ערוץ רשמי](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [פורטל](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**שאלות, טיפים לספקים, מפת דרכים ותמיכה → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 הערוץ הרשמי](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [פורטל](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![כוכבים](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![כוכבים](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![דירוג היסטוריית הכוכבים](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![דירוג GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![שערי LLM בקוד פתוח](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![דירוג היסטוריית הכוכבים](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub rank](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![קוד פתוח LLM gateways](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="דירוג הכוכבים של OmniRoute: חמשת שערי ה-LLM המובילים בקוד פתוח לפי מספר כוכבי GitHub, כאשר רק OmniRoute מצוין בשמו. מתעדכן מדי יום מ-API של GitHub."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@
 
 <a id="first-run"></a>
 
-## התקינו, חברו ספק, ולאחר מכן נַתבו דרך נקודת קצה אחת
+## התקן, חבר ספק ואז נתב דרך נקודת קצה אחת
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="ארבעה שלבים לשימוש ב-OmniRoute. התקינו באמצעות npm install -g omniroute, הריצו את omniroute, חברו ספק וצרו מפתח API בלוח הבקרה, ולאחר מכן קראו ל-http://localhost:20128/v1 עם המודל auto."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# לאחר חיבור ספק, צרו את מפתח OmniRoute שלכם בלוח הבקרה → מפתחות API:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>האפשרות `auto` זקוקה לנתיב מתאים. בהתקנה חדשה ייתכן שלא יהיו יעדים מתאימים ללא מפתח, וספק ללא מפתח עשוי לדחות לקוחות של צד שלישי. ספקים המסומנים ב-`tos: avoid`, כולל Kiro, אינם נכללים בניתוב אוטומטי כברירת מחדל; חיבור חשבון אינו עוקף הגדרה זו. עיינו ב-[מדריך השכבות החינמיות](docs/getting-started/FREE-TIERS-GUIDE.md) לפני בחירת ספק.</sub>
+<sub>`auto` צריך מסלול מתאים. להתקנה חדשה לא יכולה להיות יעדים מתאימים ללא מפתח, וספק ללא מפתח עשוי לדחות לקוחות צד שלישי. ספקים המסומנים `tos: avoid`, כולל Kiro, אינם נכללים בניתוב אוטומטי כברירת מחדל; חיבור חשבון אינו עוקף את ההגדרה הזו. עיין [במדריך השכבות החינמיות](docs/getting-started/FREE-TIERS-GUIDE.md) לפני בחירת ספק.</sub>
 
-<sub>סקריפטים מהירים להעתקה והדבקה עבור **Python, Node.js, PHP ו-cURL**: [`examples/quickstart/`](examples/quickstart/). גרסה שלב אחר שלב: [התחלה מהירה](#quick-start).</sub>
+<sub>העתק והדבק סקריפטים להתחלה מהירה עבור** Python, Node.js, PHP ו- cURL** : [`examples/quickstart/`](examples/quickstart/). גרסה שלב אחר שלב: [התחלה מהירה](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # ההבטחה
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="ההבטחה — נקודת קצה אחת ו-412 ספקים. מנגנון גיבוי אוטומטי שומר על הניתוב כל עוד יעד בריא אחר זמין. שישה עקרונות: גיבוי עמיד בין 412 ספקים · חיסכון של עד 95% באסימונים בעומסי עבודה מתאימים · $0 להתחלה עם יותר מ-130 ספקים המציעים אפשרות חינמית ו-40 ספקים חינמיים לצמיתות ללא תשלום חוזר או מפתח · 39 אינטגרציות CLI/סוכנים באמצעות תצורה אחת · תאימות ל-OpenAI, Claude, Gemini ול-Responses API ב-/v1 · בקרות ייצור הכוללות מפסקי זרם, הסוואת TLS, 110 כלי MCP, A2A, זיכרון, מעקות בטיחות, הערכות ויותר מ-65,000 הצהרות בדיקה סטטיות ביותר מ-9,500 קובצי בדיקה במעקב."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
 # למה OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="למה OmniRoute — הפסיקו לנהל 10 לוחות בקרה, מפתחות API שפגו וחשבוניות מפתיעות. עשרה כאבים יומיומיים לעומת הפתרונות: מכסה שפגה ללא שימוש → מיצוי מרבי של המינויים; מגבלות קצב באמצע כתיבת קוד → גיבוי אוטומטי בארבע שכבות (מינוי → API → זול → חינמי); פלטי כלים שצורכים אסימונים → דחיסה באמצעות RTK + Caveman (15–95%); ממשקי API יקרים → ניתוב ממוטב עלויות שמנסה תחילה מחירים נמוכים יותר לאסימון קלט; לכל כלי יש הגדרה משלו → נקודת קצה אחת, לוח בקרה אחד; חסימת AI → פרוקסי בשלוש רמות + הסוואת TLS; מפתחות שאינם פעילים → עמידות בשלוש שכבות (מפסקי זרם, השהיית מפתח, נעילת מודל); צוות שמשתף מינוי אחד → מאגרי מפתחות עם מכסות לחלוקה הוגנת; העברת הנחיות דרך הענן של מישהו אחר → גישה מקומית תחילה עם מפתחות מוצפנים באמצעות AES-256-GCM; חוסר נראות על ההוצאות → ניתוחים בזמן אמת (שימוש, מכסה, חיסכון, השהיה באחוזון 95)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="זרימת בקשה ב-OmniRoute: סביבת הפיתוח המשולבת או ה-CLI שלכם (Claude Code, Cursor, Cline…) קוראים לנקודת קצה מקומית אחת (http://localhost:20128/v1); הנתב החכם של OmniRoute (דחיסה באמצעות RTK + Caveman, 22 אסטרטגיות ניתוב, מפסקי זרם, הסוואת TLS, MCP, A2A ומעקות בטיחות) יכול לעבור כגיבוי בין 4 שכבות ספקים כל עוד נותר יעד מתאים ובריא — שכבה 1: מינוי, שכבה 2: מפתח API, שכבה 3: זול ושכבה 4: חינמי."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ omniroute combo create my-pool --strategy fill-first \
 
 <br/>
 
-## מה מייחד את OmniRoute
+## מה מייחד OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="מה מייחד את OmniRoute — תמונת מצב מתוארכת של תכונות בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM על פני 13 יכולות. OmniRoute: 412 ספקים, יותר מ־130 ספקים עם הצעה בחינם, 22 אסטרטגיות ניתוב, דחיסת טוקנים באמצעות 13 מנועים, שרת MCP מובנה עם 110 כלים, פרוטוקול סוכנים A2A, זיכרון מתמשך, מנגנוני הגנה, סוכני ענן, חמקנות של טביעת אצבע TLS, ממשקי Desktop/Termux/PWA ו־67 אזורי שפה בממשק המשתמש. OmniRoute מופץ ברישיון MIT וניתן לאירוח עצמי. היכולות והספירות של המתחרים עשויות להשתנות; לפרטים עיינו במתודולוגיה המקושרת."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 מתודולוגיה מלאה ופרטים לפי תכונה בהשוואה ל־9router, OpenRouter, CLIProxyAPI ו־LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 מתודולוגיה מלאה &amp; לפי תכונות לעומת 9נתב, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
 
 <a id="ai-providers"></a>
 
-## 412 ספקי AI, 50 עם גישה חינמית
+## 431 ספקי AI, 74 עם גישה חופשית
 
-כל מספר סופר משהו שונה. אף אחד מהם אינו מתווסף לאחר.
+כל מספר סופר משהו אחר. אף אחד מהם לא מתווסף לאחר.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="מה כל מספר סופר. 412 ספקים רשומים. יותר מ-130 מסומנים עם הצעה חינמית. 50 עם גישה חינמית: 47 עם מפתח API, 2 ללא מפתח, 1 דרך חשבון כלי ו-0 דרך צ'אט אינטרנטי. 296 שורות קטלוג עם גישה חינמית, 262 מודלים חינמיים ייחודיים, 40 ספקים חוזרים או ללא מפתח, ו-26 מאגרים עם מכסה שפורסמה. כ-11.7B טוקנים חינמיים בחודש בסיכום כל שורת קטלוג, כולל הצעות שהסתיימו; כ-111M בחודש בספירת כל מכסה משותפת פעם אחת."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>קטלוג צ'אט: רשימות מודלים סטטיות מ-255 מהספקים, 3,335 צמדי ספק/מודל, 1,614 מזהי מודלים גולמיים ייחודיים.</sub>
+<sub>קטלוג צ'אט: רשימות דגמים סטטיות מ-255 מהספקים, 3,335 זוגות provider/model, 1,614 מודל גולמי מובהק IDs.</sub>
 
-### כל מעבדת AI מובילה — דרך נקודת קצה אחת
+### כל מעבדה גדולה — דרך נקודת קצה אחת
 
 <div align="center">
 
@@ -718,14 +727,14 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
   </tr>
   <tr>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" alt="Qwen"/><br/><sub>Qwen</sub><br/><sub>                           </sub></td>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Meta Llama</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>מטא Llama</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/groq.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/groq.svg" width="40" alt="Groq"/></picture><br/><sub>Groq</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nvidia-color.svg" width="40" alt="NVIDIA"/><br/><sub>NVIDIA</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/minimax-color.svg" width="40" alt="MiniMax"/><br/><sub>MiniMax</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>מְבוּכָה</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,109 +743,109 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
   </tr>
 </table>
 
-<sub>18 מתוך 412 הספקים הרשומים מוצגים. ראו את כולם ב[מדריך הספקים](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 מתוך 431 ספקים רשומים מוצגים. ראה את כולם [בהפניה לספק](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
-### בחינם מדי יום או מדי חודש
+### חינם כל יום או חודש
 
-ספקים אלה מציעים גישה חינמית חוזרת או ללא מפתח.
-
-<table>
-  <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>מתחדש<br/>Kilo Auto Free, Tencent Hy3<br/>12 מודלים חינמיים, ללא מגבלת טוקנים שפורסמה</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>מתחדש<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>כ-200 בקשות ביום</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>מתחדש<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>ללא מגבלת טוקנים שפורסמה</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>מתחדש<br/>ERNIE 4.0 8K<br/>ללא מגבלת טוקנים שפורסמה</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ללא מפתח<br/>24 מודלים, ללא מפתח<br/>הגישה האנונימית היא על בסיס מאמץ סביר</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>יומי<br/>9 מודלים<br/>10K נוירונים ביום</sub></td>
-  </tr>
-  <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>מתחדש<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>כ-40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>יומי<br/>מודלים מסוג <code>:free</code><br/>הפקדה חד-פעמית של $10 מעלה את המכסה ל-1,000 בקשות ביום</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>מתחדש<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>מוגבל לפי קצב, ללא מגבלת טוקנים שפורסמה</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>יומי<br/>GPT-OSS 120B, GPT-OSS 20B<br/>מכסה יומית לכל מודל</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>חודשי<br/>משפחת Command A<br/>כ-800K טוקנים בחודש</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>חודשי<br/>morph-v3-large, morph-v3-fast<br/>200 בקשות בחודש</sub></td>
-  </tr>
-</table>
-
-### זיכויי ניסיון והרשמה
-
-תקופות הניסיון וזיכויי ההרשמה האלה הם הצעות חד-פעמיות שמסתיימות או פגות.
+ספקים אלה מציעים גישה חופשית חוזרת או ללא מפתח.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>זיכוי חד-פעמי של $5, בתוקף למשך 30 יום. נדרש כרטיס.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>זיכויי הרשמה עבור 9 מודלים</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>מודלים ב-$0 המופיעים ב-SiliconFlow<br/>זיכוי של $1, בתוספת מודלים ב-$0 לאחר אימות זהות</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M טוקנים בעת ההרשמה, ללא כרטיס</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>זיכוי התחלתי של $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>זיכוי ניסיון של $1–5</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>שער קילו</b><br/><sub>מַחזוֹרִי<br/>קילו אוטומטי חינם, Tencent Hy3<br/>12 דגמים בחינם, ללא כובע סמל פורסם</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>בקשה</b><br/><sub>מַחזוֹרִי<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>בערך 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>ז AI GLM</b><br/><sub>מַחזוֹרִי<br/>GLM-4.7-פלאש, GLM-4.5-פלאש<br/>לא פורסם מכסה אסימון</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>מַחזוֹרִי<br/>ERNIE 4.0 8K<br/>לא פורסם מכסה אסימון</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>האבקות</b><br/><sub>ללא מפתח<br/>24 דגמים, ללא מפתח<br/>גישה אנונימית היא המאמץ הטוב ביותר</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare פועלים AI</b><br/><sub>יוֹמִי<br/>9 דגמים<br/>10K Neurons/day</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>מַחזוֹרִי<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>בערך 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>יוֹמִי<br/>דגמי <code>:free</code><br/>תוספת חד פעמית של $10 מעלה את התקרה ל-1,000 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>מַחזוֹרִי<br/>Gemini 2.5 Flash, Gemini 3 Flash תצוגה מקדימה<br/>מוגבל לתעריף, ללא מכסת אסימון שפורסמה</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>יוֹמִי<br/>GPT-OSS 120B, GPT-OSS 20B<br/>מכסה יומית לכל דגם</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>יַרחוֹן<br/>פיקוד על משפחה<br/>בערך 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>יַרחוֹן<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-המגבלות והזכאות אצל הספקים משתנות; בדקו אצל הספק לפני שאתם מסתמכים על מכסה. קטלוג מלא → [מדריך הספקים](docs/reference/PROVIDER_REFERENCE.md) · מגבלות, מאגרים וחישוב התקציב → [רמות חינמיות](docs/reference/FREE_TIERS.md) · שימוש בזמן אמת → <code>/dashboard/free-tiers</code>
+### זיכוי ניסיון והרשמה
 
-## היכן OmniRoute פועל
+נסיונות ונקודות ההרשמה הללו הן הצעות חד פעמיות שנגמרות או שפג תוקפן.
 
-> שרת אחד, מקומות רבים: התקנת npm גלובלית, קונטיינר, אפליקציית שולחן עבודה, שורת התפריטים של macOS או טלפון Android. לאחר מכן לקוחות מתחברים אליו מהדפדפן, מ־VS Code או מ־OpenCode.
+<table>
+  <tr>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>אשראי חד פעמי של $5, תקף ל-30 יום. נדרש כרטיס.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>זיכוי הרשמה על 9 דגמים</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0 דגמים ברשימה של SiliconFlow<br/>זיכוי של $1, בתוספת $0 דגמים לאחר אימות זהות</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>אסימונים של 5 מיליון בהרשמה, ללא כרטיס</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>זיכוי של $1 למתחילים</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>היפרבולי</b><br/><sub>QwQ 32B, DeepSeek R1<br/>זיכוי ניסיון של 1-5 דולר</sub></td>
+  </tr>
+</table>
+
+מגבלות ספק ושינוי זכאות; בדוק את הספק לפני שאתה מסתמך על מכסה. קטלוג מלא → [הפניה לספק](docs/reference/PROVIDER_REFERENCE.md) · מגבלות, בריכות ותקציב מתמטיקה → [שכבות חינם](docs/reference/FREE_TIERS.md) · שימוש חי → <code>/dashboard/free-tiers</code>
+
+## איפה OmniRoute פועל
+
+> שרת אחד, בתים רבים: התקנת npm גלובלית, קונטיינר, אפליקציית שולחן עבודה, שורת התפריטים macOS או טלפון אנדרואיד. לאחר מכן לקוחות מתחברים אליו מהדפדפן, VS Code או OpenCode.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="הורדות npm בחודש"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="משיכות Docker משולבות של diegosouzapw/omniroute ושל cheaperinference/omniroute"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="הורדות נכסי מהדורות מ־GitHub"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="גרסת OmniCopilot ב־Open VSX"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="הורדות DMG של OmniRouteTray"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
-### הפעלת השרת
+### הפעל את השרת
 
 <table>
-  <tr><th align="left">פלטפורמה</th><th align="left">התקנה</th><th align="left">הערות</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS ו־Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> או <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> ו־<code>linux/arm64</code>. תמונות קודמות וערוץ <code>next</code> נשארים ב־<code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> או Quadlet</td><td align="left">יחידות מוכנות לשימוש ב־<a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>שרת ללא ממשק / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API בלבד, לוח המחוונים כבוי. חבילת Compose מוקשחת ב־<a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>אפליקציית שולחן עבודה (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">הורדה מהמהדורות</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel ו־Apple Silicon), Linux <code>.AppImage</code> ו־<code>.deb</code> (x64 ו־arm64)</td></tr>
-  <tr><td align="left" nowrap><b>מגש המערכת מה־CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows ו־Linux גרפי. תפריט המגש פותח את לוח המחוונים ואת היומנים, מפעיל או משבית הפעלה אוטומטית ועוצר את השרת</td></tr>
-  <tr><td align="left" nowrap><b>שורת התפריטים של macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">אפליקציה קהילתית. מפקחת על השרת ומעדכנת אותו אוטומטית. Apple Silicon, macOS 13 ומעלה. <a href="#omniroutetray">פרטים בהמשך</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">ללא צורך בהרשאות root. נדרש Node 22.x או 24.x ומעלה וכלי בנייה עבור מודולים מקומיים. יש להשבית את אופטימיזציית הסוללה כדי להשאיר אותו פועל</td></tr>
-  <tr><td align="left" nowrap><b>מקוד המקור</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">פיתוח ותרומה לפרויקט</td></tr>
+  <tr><th align="left">פּלַטפוֹרמָה</th><th align="left">לְהַתְקִין</th><th align="left">הערות</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS ו- Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> או <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> <code>linux/arm64</code>. תמונות מוקדמות יותר וערוץ <code>next</code> נשארים ב- <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>פודמן</b></td><td align="left" nowrap><code>podman compose</code> או Quadlet</td><td align="left">יחידות מוכנות ב <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>שרת ללא ראש / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API בלבד, לוח המחוונים כבוי. חבילה של חיבור מוקשה <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>אפליקציית שולחן עבודה (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">הורד מתוך מהדורות</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel ו- Apple Silicon), Linux <code>.AppImage</code> ו- <code>.deb</code> (x64 ו-arm64)</td></tr>
+  <tr><td align="left" nowrap><b>מגש מערכת מה- CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows ו- Linux גרפי . תפריט מגש פותח את לוח המחוונים ויומן, מחליף הפעלה אוטומטית, עוצר את השרת</td></tr>
+  <tr><td align="left" nowrap><b>שורת התפריטים של macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">אפליקציית קהילה. מפקח ומעדכן אוטומטית את השרת. Apple Silicon, macOS 13 +. <a href="#omniroutetray">פרטים למטה</a></td></tr>
+  <tr><td align="left" nowrap><b>אנדרואיד (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">אין שורש. צריך Node 22.x או 24.x + ולבנות כלים עבור מודולים מקוריים. השבת את אופטימיזציית הסוללה כדי להמשיך לפעול</td></tr>
+  <tr><td align="left" nowrap><b>ממקור</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">לפרוץ לזה ולתרום</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js הוא סביבת ההרצה הנתמכת.** נתיב תאימות על בסיס מאמצים סבירים מאפשר ל־`bun install -g omniroute` לפעול באמצעות `bun:sqlite`, ללא אותה התחייבות לתמיכה.
+> **Node.js הוא זמן הריצה הנתמך.** נתיב תאימות במאמץ הטוב ביותר מאפשר `bun install -g omniroute` להתחיל ב- `bun:sqlite`, ללא אותה ערובה לתמיכה.
 
-### התחברות לשרת פועל
+### התחבר לשרת פועל
 
 <table>
-  <tr><th align="left">לקוח</th><th align="left">כיצד</th><th align="left">הערות</th></tr>
-  <tr><td align="left" nowrap><b>דפדפן / PWA</b></td><td align="left" nowrap>פתחו את לוח המחוונים → "הוספה למסך הבית" / "התקנת אפליקציה"</td><td align="left">Android, iOS ו־Chrome/Edge בשולחן העבודה. פועל במסך מלא ושומר במטמון נכסים סטטיים; השרת חייב להישאר נגיש לצורך ניתוב</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>התקינו את התוסף <b>OmniCopilot</b></td><td align="left">מודלי OmniRoute בבורר המקומי של Copilot Chat. <a href="#omnicopilot">פרטים בהמשך</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> או <code>@omniroute/opencode-provider</code></td><td align="left">כותב את תצורת ספק OpenCode עבור השער שלכם</td></tr>
+  <tr><th align="left">לָקוּחַ</th><th align="left">אֵיך</th><th align="left">הערות</th></tr>
+  <tr><td align="left" nowrap><b>דפדפן / PWA</b></td><td align="left" nowrap>פתח את לוח המחוונים → "הוסף למסך הבית" / "התקן אפליקציה"</td><td align="left">Android, iOS ו- Desktop Chrome/Edge. מפעיל מסך מלא ומטמון נכסים סטטיים; השרת חייב להישאר נגיש לניתוב</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot צ'אט</b></td><td align="left" nowrap>התקן את <b>OmniCopilot</b> הַרחָבָה</td><td align="left">דגמי OmniRoute בבורר הצ'אט המקורי Copilot. <a href="#omnicopilot">פרטים למטה</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> או <code>@omniroute/opencode-provider</code></td><td align="left">כותב את תצורת ספק OpenCode עבור השער שלך</td></tr>
 </table>
 
-### תמונת מצב של ההפצה
+### תמונת מצב של הפצה
 
-נאסף בתאריך 2026-12-04.
+נאסף בתאריך 2026-12-06.
 
-| מדד                               |      ספירה | טווח                                                                                                 |
-| --------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
-| הורדות npm, ב-30 הימים האחרונים   |   312,000+ | `omniroute`, 30 הימים שקדמו לתאריך האיסוף                                                            |
-| משיכות Docker, שתי התמונות        | 2,284,000+ | `diegosouzapw/omniroute` ו-`cheaperinference/omniroute`, מאז February 2026                           |
-| כל הורדות נכסי ההפצות ב-GitHub    |   668,000+ | תוכנות התקנה וכן מניפסטים לעדכונים, ארכיוני מקור, SBOMs וחבילות אופציונליות                          |
-| הורדות npm מאז הפרסום הראשון      | 1,450,000+ | `omniroute`, 14 February – 15 November 2026                                                          |
-| משיכות Docker, תמונה היסטורית     |  2,167,893 | `diegosouzapw/omniroute`, February – 29 November 2026                                                |
-| משיכות Docker, תמונת הארגון       |      7,906 | `cheaperinference/omniroute`, התמונה הרשמית, 16 – 29 November 2026                                   |
-| הורדות תוכנות התקנה לשולחן העבודה |   201,000+ | נכסי הפצה המסתיימים ב-`.exe`, `.dmg`, `.AppImage` או `.deb`, מתוך 283 הפצות, נכון ל-16 November 2026 |
-| OmniCopilot, VS Code Marketplace  |    54,400+ | נתון `install` של Marketplace, נכון ל-2 December 2026                                                |
-| OmniCopilot, Open VSX             |    23,800+ | `downloadCount` של Open VSX, נכון ל-2 December 2026                                                  |
-| הורדות DMG של OmniRouteTray       |     1,600+ | כל ההפצות של `zoispag/omniroute-tray`, נכון ל-16 November 2026                                       |
+| לִמְדוֹד                         |  לִסְפּוֹר | תְחוּם                                                                                             |
+| -------------------------------- | ---------: | -------------------------------------------------------------------------------------------------- |
+| הורדות npm, 30 הימים האחרונים    |   300,000+ | `omniroute`, 30 הימים שלפני מועד האיסוף                                                            |
+| Docker מושך, שתי התמונות         | 2,320,000+ | `diegosouzapw/omniroute` ו- `cheaperinference/omniroute`, מאז פברואר 2026                          |
+| כל הורדות הנכסים GitHub          |   677,000+ | מתקינים בתוספת מניפסטים של עדכונים, ארכיוני מקור, SBOMs וחבילות אופציונליות                        |
+| הורדות npm מאז הפרסום הראשון     | 1,450,000+ | `omniroute`, 14 בפברואר - 15 בנובמבר 2026                                                          |
+| Docker מושך, תמונה היסטורית      |  2,167,893 | `diegosouzapw/omniroute`, פברואר - 29 בנובמבר 2026                                                 |
+| Docker pulls, תדמית ארגון        |      7,906 | `cheaperinference/omniroute`, התמונה הרשמית, 16 - 29 בנובמבר 2026                                  |
+| הורדות של מתקין שולחן עבודה      |   201,000+ | נכסי שחרור המסתיימים ב- `.exe`, `.dmg`, `.AppImage` או `.deb`, 283 מהדורות, נכון ל-16 בנובמבר 2026 |
+| OmniCopilot, VS Code Marketplace |    54,400+ | סטטיסטיקת `install` של Marketplace, נכון ל-2 בדצמבר 2026                                           |
+| OmniCopilot, פתח את VSX          |    23,800+ | פתח VSX `downloadCount`, נכון ל-2 בדצמבר 2026                                                      |
+| הורדות OmniRouteTray DMG         |     1,600+ | כל מהדורות `zoispag/omniroute-tray`, נכון ל-16 בנובמבר 2026                                        |
 
-<sub>האספן מעדכן את שלוש השורות הראשונות מדי יום, וכל שורה שנותרה היא סקר ידני המתוארך בתא הטווח שלה. הורדות, התקנות ומשיכות אינן מייצגות משתמשים ייחודיים, ולכל שורה טווח משלה, לכן אין לחבר את השורות יחד. מקורות: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. התגים שלמעלה מתעדכנים בזמן אמת.</sub>
+<sub>האספן מעדכן את שלוש השורות הראשונות מדי יום, וכל שורה שנותרה היא סקר ידני המתוארך בתא ההיקף שלה. הורדות, התקנות ומשיכות אינן משתמשים ייחודיים, וכל שורה שומרת על היקף משלה, כך שהשורות אינן מתווספות יחד. מקורות: npm הורדות API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. התגים למעלה מתעדכנים בשידור חי.</sub>
 
-<sub>מדריכים: [Docker](docs/guides/DOCKER_GUIDE.md) · [מצב ללא ממשק](docs/guides/HEADLESS.md) · [שולחן עבודה](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [מגש שורת התפריטים](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>מדריכים: [Docker](docs/guides/DOCKER_GUIDE.md) · [מצב ללא ראש](docs/guides/HEADLESS.md) · [שולחן עבודה](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [מגש שורת תפריטים](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
@@ -844,60 +853,60 @@ deyin.ai ו-Zoo Code אינם נמצאים בקטלוג או במניפסט של
 
 ### OmniCopilot: OmniRoute בתוך Copilot Chat המקורי של VS Code
 
-> אין סרגל צד חדש ואין ממשק צ'אט חדש. כל מודל צ'אט ש-OmniRoute מספק מופיע ב**בוחר מודלי Copilot Chat שבו אתם כבר משתמשים**, ומצב הסוכן של Copilot, קריאה לכלים, שרתי MCP והוראות מותאמות אישית ממשיכים לפעול עם המודל שבחרתם.
+> אין סרגל צד חדש ואין צ'אט חדש UI. כל מודל צ'אט שה- OmniRoute שלך משרת מופיע ב-** בוחר מודלים Copilot Chat שאתה כבר משתמש בו** , ומצב הסוכן של Copilot, קריאת הכלים, שרתי MCP והוראות מותאמות אישית ממשיכים לעבוד על הדגם שאתה בוחר.
 
-התקינו את **OmniCopilot**, הפעילו את שרת OmniRoute שלכם (ברירת המחדל של ההרחבה היא `http://localhost:20128`), ואז פתחו את Copilot Chat → בוחר המודלים → **ניהול מודלים…** → **OmniRoute** וסמנו את המודלים הרצויים. בעורך תוכלו גם לפתוח את תצוגת **הרחבות**, לחפש **"OmniRoute"** וללחוץ על **התקנה**.
+לְהַתְקִין**OmniCopilot** , הפעל את שרת OmniRoute שלך (ברירת המחדל של התוסף הוא `http://localhost:20128`), ואז פתח Copilot Chat → model picker →** נהל דגמים...** →**OmniRoute** וסמן את הדגמים שאתה רוצה. בעורך ניתן גם לפתוח את** הרחבות** לראות, לחפש** "OmniRoute"** ולחץ** לְהַתְקִין** .
 
 <table>
-  <tr><th align="left">חנות</th><th align="left">התקנה</th><th align="left">עורכים</th><th align="right">תמונת מצב, 2 Dec 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable ו-Insiders</td><td align="right">54,400+ התקנות</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ הורדות</td></tr>
+  <tr><th align="left">חנות</th><th align="left">לְהַתְקִין</th><th align="left">עורכים</th><th align="right">תמונת מצב, 2 בדצמבר 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable ו-Insiders</td><td align="right">54,400 התקנות +</td></tr>
+  <tr><td align="left" nowrap><b>פתח את רישום VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, שרת קוד, Gitpod, Antigravity, Kiro</td><td align="right">23,800 הורדות +</td></tr>
 </table>
 
-<sub>הגרסה הנוכחית בשתי החנויות: <b>1.5.3</b> (פורסמה ב-29 November 2026). התקנות ב-Marketplace והורדות מ-Open VSX הן מדדים שונים ואין לחבר ביניהם. מזלג חייב לממש את ה-chat-provider API של VS Code כדי שהמודלים יופיעו.</sub>
+<sub>מהדורה נוכחית בשתי החנויות: <b>1.5.3</b> (פורסם ב-29 בנובמבר 2026). התקנות Marketplace והורדות Open VSX הן מדדים שונים ואינם מתווספים יחד. מזלג חייב ליישם את ספק הצ'אט API של VS Code כדי שהדגמים יופיעו.</sub>
 
 <table>
-  <tr><th align="left">יכולת</th><th align="left">מה מקבלים</th></tr>
-  <tr><td align="left" nowrap><b>מצב סוכן וקריאה לכלים</b></td><td align="left">פועל על גבי API הספק של מודלי השפה המקורי של VS Code, כך שמצב הסוכן, הכלים, שרתי MCP וההוראות של Copilot פועלים ללא שינוי. שמות כלי MCP שאורכם עולה על 64 תווים מקוצרים בעת ההעברה ומשוחזרים</td></tr>
-  <tr><td align="left" nowrap><b>ראייה</b></td><td align="left">מודלים שסומנו כמודלים בעלי יכולת ראייה בקטלוג OmniRoute מקבלים קבצים מצורפים של תמונות בצ'אט</td></tr>
-  <tr><td align="left" nowrap><b>הסקה זורמת</b></td><td align="left">מודלי חשיבה מציגים את תהליך החשיבה שלהם מעל התשובה בזמן הזרמתה. ב-VS Code 1.120 ומעלה, תפריט <b>מאמץ חשיבה</b> שולח את <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>מחירים ושילובים בבורר</b></td><td align="left">כל מודל מציג את המחיר ואת חלון ההקשר שלו. השילובים של OmniRoute מופיעים כמודלים, עם האסטרטגיה והשלבים שלהם</td></tr>
-  <tr><td align="left" nowrap><b>חיבור ושימוש</b></td><td align="left">נקודה בשורת המצב, אחוז מהמגבלה היומית וחלונית בסרגל הפעילות עם ההוצאות של המפתח שלך ומכסות הספקים (נדרש שרת OmniRoute בגרסה v3.8.50 ואילך)</td></tr>
-  <tr><td align="left" nowrap><b>המפתחות נשמרים בבטחה</b></td><td align="left">מפתח API ב-VS Code SecretStorage (מחזיק מפתחות של מערכת ההפעלה), המקושר לשרת שעבורו נשמר. מפתח אופציונלי לכל סביבת עבודה</td></tr>
-  <tr><td align="left" nowrap><b>ממשקי שורת פקודה לקידוד</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> כותב פרופילים של OmniRoute עבור Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode ועוד</td></tr>
-  <tr><td align="left" nowrap><b>לוח מחוונים בכרטיסייה</b></td><td align="left">פותח את לוח המחוונים של OmniRoute בכרטיסיית עורך כאשר השרת נבנה עם <code>DASHBOARD_ALLOW_EMBED=vscode</code>; אחרת חוזר לדפדפן</td></tr>
-  <tr><td align="left" nowrap><b>42 שפות</b></td><td align="left">ממשק המשתמש של התוסף עוקב אחר שפת התצוגה של VS Code</td></tr>
+  <tr><th align="left">יְכוֹלֶת</th><th align="left">מה שאתה מקבל</th></tr>
+  <tr><td align="left" nowrap><b>מצב סוכן וקריאה לכלי</b></td><td align="left">פועל על ספק מודל שפת האם של VS Code API, כך שמצב הסוכן, הכלים, שרתי MCP וההוראות של Copilot פועלים ללא שינוי. שמות כלי MCP מעל 64 תווים מתקצרים על החוט ומשוחזרים</td></tr>
+  <tr><td align="left" nowrap><b>חָזוֹן</b></td><td align="left">דגמים שסומנו כבעלי יכולת ראייה בקטלוג OmniRoute מקבלים קבצים מצורפים של תמונות בצ'אט</td></tr>
+  <tr><td align="left" nowrap><b>הנמקה זורמת</b></td><td align="left">מודלים חשיבה מראים את ההיגיון שלהם מעל התשובה כשהיא זורמת. בקוד VS 1.120 +, א <b>מאמץ חשיבה</b> תפריט שולח <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>מחירים ושילובים בבורר</b></td><td align="left">כל דגם מציג את חלון המחיר וההקשר שלו. שילובי OmniRoute מופיעים כמודלים, עם האסטרטגיה והשלבים שלהם</td></tr>
+  <tr><td align="left" nowrap><b>חיבור ושימוש</b></td><td align="left">נקודה בשורת המצב, אחוז מגבלה יומי וחלונית סרגל פעילות עם ההוצאות של המפתח ומכסות הספקים (צריך שרת OmniRoute בגרסה 3.8.50 ואילך)</td></tr>
+  <tr><td align="left" nowrap><b>מפתחות נשמרו</b></td><td align="left">מפתח API בקוד VS SecretStorage (מחזיק מפתחות OS ), קשור לשרת עבורו הוא נשמר. מפתח אופציונלי לכל סביבת עבודה</td></tr>
+  <tr><td align="left" nowrap><b>קידוד CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> כותב פרופילי OmniRoute עבור Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode ועוד</td></tr>
+  <tr><td align="left" nowrap><b>לוח מחוונים בכרטיסייה</b></td><td align="left">פותח את לוח המחוונים OmniRoute בלשונית עורך כאשר השרת נבנה עם <code>DASHBOARD_ALLOW_EMBED=vscode</code>; אחרת זה נופל בחזרה לדפדפן</td></tr>
+  <tr><td align="left" nowrap><b>42 שפות</b></td><td align="left">ההרחבה UI עוקבת אחר שפת התצוגה של קוד VS שלך</td></tr>
 </table>
 
 > [!NOTE]
-> **דרישות.** OmniCopilot זקוק ל-**VS Code 1.104+**. החל מ-**VS Code 1.122**, מודלי הספק פועלים ללא התחברות ל-GitHub או תוכנית Copilot; בגרסאות ישנות יותר נדרשת גם תוכנית Copilot עם התחברות. השלמות מוטבעות ותכונות המבוססות על הטמעות נשארות מחוץ ל-API של הספק ועדיין דורשות GitHub Copilot. ב-Copilot Business/Enterprise, מנהלי מערכת יכולים להשבית ספקי מודלים של צד שלישי. השימוש מול הספקים מתבצע בהתאם לתמחור ולמכסות של כל ספק.
+> **דרישות.** OmniCopilot צריך** קוד VS 1.104 +** . מִן** קוד VS 1.122** , דגמי ספקים עובדים ללא כניסה של GitHub או תוכנית Copilot ; גרסאות ישנות יותר זקוקות גם לתוכנית Copilot מחוברת. השלמות מוטבעות ותכונות מבוססות הטמעות נשארות מחוץ לספק API ועדיין צריך GitHub Copilot. ב- Copilot Business/Enterprise, מנהלי מערכת יכולים להשבית ספקי דגמים של צד שלישי. השימוש במעלה הזרם עוקב אחר התמחור והמכסות של כל ספק משלו.
 
-<sub>מקור, דיווחי בעיות וגרסאות: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). הגדרה, מספרי פריטים בבורר, כרטיסיית לוח המחוונים ופתרון בעיות: [מדריך Copilot Chat של VS Code](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>מקור, גיליונות ומהדורות: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). הגדרה, ספירות בוחר, כרטיסיית לוח המחוונים ופתרון בעיות: [מדריך VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: OmniRoute בשורת התפריטים של macOS
+### OmniRouteTray: OmniRoute בשורת התפריטים macOS
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** משאיר את `omniroute serve` פועל משורת התפריטים: הוא מפעיל את השרת, שומר עליו פעיל גם לאחר אתחולים ומעדכן אותו במקום, ללא צורך להשאיר מסוף פתוח. נבנה באמצעות [Tauri v2](https://v2.tauri.app/), כולל סביבת ריצה חתומה משלו של Node 24 והתקנת OmniRoute בבעלות היישום, ומשתף את תצורת ומסד הנתונים הקיימים שלך ב-`~/.omniroute/`.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** שומר `omniroute serve` פועל מסרגל התפריטים: הוא מפעיל את השרת, שומר אותו בחיים לאורך אתחולים מחדש ומעדכן אותו במקום, ללא טרמינל פתוח. נבנה עם [Tauri v2](https://v2.tauri.app/), הוא שולח זמן ריצה חתום של Node 24 והתקנת OmniRoute בבעלות אפליקציה, ומשתף את תצורת `~/.omniroute/` ומסד הנתונים הקיימים שלך.
 
 <table>
-  <tr><th align="left">תכונה</th><th align="left">מה היא עושה</th></tr>
-  <tr><td align="left" nowrap><b>פיקוח על השרת</b></td><td align="left">מפעיל את <code>omniroute serve</code> או מאמץ מופע שכבר פועל; הפעלה מחדש בלחיצה אחת</td></tr>
-  <tr><td align="left" nowrap><b>תקינות השער</b></td><td align="left">ספקים פעילים, זמן אחזור p95, שיעור מטמון הנחיות ומפסקים פתוחים במעגלים, הכול בשורת מצב אחת</td></tr>
-  <tr><td align="left" nowrap><b>מכסות</b></td><td align="left">פסי מכסות של ספקים ומגבלות הפעלה/שבוע של Claude עם ספירה לאחור לאיפוס, המוצגים כאחוז שנותר או כאחוז שנעשה בו שימוש; הסתרת חשבונות שאין בהם צורך</td></tr>
-  <tr><td align="left" nowrap><b>עלות ומגמה</b></td><td align="left">הוצאות עבור היום, אתמול, יום אחד, 7 ימים או 30 ימים, בדולרים או באסימונים, וכן תרשים שימוש זעיר של 30 יום</td></tr>
-  <tr><td align="left" nowrap><b>עדכון אוטומטי</b></td><td align="left">מתקין גרסאות חדשות של OmniRoute במקום: התקנה מדורגת, החלפה אטומית וחזרה לאחור במקרה של כשל. מסמן גם גרסה חדשה יותר של היישום בשורת התפריטים</td></tr>
-  <tr><td align="left" nowrap><b>אבחון, יומנים ולוח מחוונים</b></td><td align="left">אבחון בלחיצה אחת, יומני שרת ולוח המחוונים מקישור הפורט</td></tr>
-  <tr><td align="left" nowrap><b>שורת תפריטים בלבד, הפעלה בעת התחברות</b></td><td align="left">ללא סמל ב-Dock; עוקב אחר מרחב העבודה הפעיל, כולל יישומים במסך מלא; הפעלה אופציונלית בעת התחברות</td></tr>
+  <tr><th align="left">תכונה</th><th align="left">מה זה עושה</th></tr>
+  <tr><td align="left" nowrap><b>פיקוח שרת</b></td><td align="left">מולידה <code>omniroute serve</code> או מאמץ מופע שכבר פועל; הפעל מחדש בלחיצה אחת</td></tr>
+  <tr><td align="left" nowrap><b>בריאות שער</b></td><td align="left">ספקים פעילים, חביון p95, קצב מטמון הודעות ומפסקי מעגל פתוחים בשורת סטטוס אחת</td></tr>
+  <tr><td align="left" nowrap><b>מכסות</b></td><td align="left">סרגלי מכסת ספקים ומגבלות Claude session/weekly עם ספירה לאחור מאופסת, מוצגות כ-% שמאלה או % בשימוש; הסתר חשבונות שאינך צריך</td></tr>
+  <tr><td align="left" nowrap><b>עלות ומגמה</b></td><td align="left">הוצא להיום, אתמול, 1D, 7D או 30D, בדולרים או באסימונים, בתוספת ניצוץ של 30 יום לשימוש</td></tr>
+  <tr><td align="left" nowrap><b>עדכון אוטומטי</b></td><td align="left">מתקין מהדורות חדשות OmniRoute במקום: התקנה מבוימת, החלפה אטומית, חזרה לאחור בעת כשל. מסמן גם גרסה חדשה יותר של מגש</td></tr>
+  <tr><td align="left" nowrap><b>רופא, יומנים, לוח מחוונים</b></td><td align="left">אבחון בלחיצה אחת, יומני שרת ולוח המחוונים מקישור היציאה</td></tr>
+  <tr><td align="left" nowrap><b>מגש בלבד, התחל בכניסה</b></td><td align="left">אין סמל עגינה; עוקב אחר המרחב הפעיל, כולל אפליקציות במסך מלא; הפעלה אופציונלית בעת הכניסה</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura ומעלה. הגרסה האחרונה <b>v0.1.22</b>; <b>יותר מ-1,600 הורדות DMG</b> בכל הגרסאות נכון ל-16 בנובמבר 2026. מעדיפים הורדה? קבלו את קובץ ה-<code>.dmg</code> מתוך <a href="https://github.com/zoispag/omniroute-tray/releases">הגרסאות</a>; הבנייה חתומה בחתימת ad-hoc, לכן יש להריץ פעם אחת את <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> (Homebrew עושה זאת עבורכם).<br/>פרויקט קהילתי מאת <a href="https://github.com/zoispag">@zoispag</a> (MIT), ולא גרסה רשמית של OmniRoute.</sub>
+<sub>Apple Silicon, macOS 13 Ventura ומעלה. המהדורה האחרונה <b>v0.1.22</b>; <b>1,600 + DMG</b> בכל מהדורות החל מה-16 בנובמבר 2026. מעדיף הורדה? קח את ה- <code>.dmg</code> מ <a href="https://github.com/zoispag/omniroute-tray/releases">משחרר</a>; ה-build חתום אד-הוק, אז הפעל <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> פעם אחת (Homebrew עושה את זה בשבילך).<br/>פרויקט קהילתי של <a href="https://github.com/zoispag">@zoispag</a> (MIT), לא שחרור רשמי OmniRoute.</sub>
 
 <br/>
 
@@ -1298,27 +1307,27 @@ Linux/systemd Quadlet.
 
 ## מדריכי וידאו
 
-יוצרים מהקהילה פרסמו אלפי סרטונים על OmniRoute. השתמשו ברשימה שמתאימה לצרכים שלכם.
+יוצרי קהילה פרסמו אלפי סרטונים על OmniRoute. השתמש ברשימה שמתאימה למה שאתה צריך.
 
-### אם אתם רוצים לצפות במישהו מגדיר את המערכת
+### אם אתה רוצה לראות מישהו מגדיר את זה
 
-מדריכים עדכניים. כל קישור נבדק מול נקודת הקצה oEmbed של YouTube בתאריך 2026-11-16.
+הדרכות אחרונות. כל קישור נבדק מול נקודת הקצה oEmbed של YouTube בתאריך 2026-11-16.
 
 <table>
   <tr>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>אבי · 2026-10-23</sub></td>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| יוצר                                                              | מה הסרטון כולל                                                         | פורסם בתאריך | צפיות בעת צילום הנתונים |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------ | ----------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | התקנה והגדרה של OmniRoute עם ממשקי API חינמיים של LLM עבור Claude Code | 2026-11-04   |                  55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | חיבור Claude, GPT ו-Gemini ל-OmniRoute                                 | 2026-10-23   |                   1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | הפעלת Hermes Agent דרך OmniRoute (בערבית)                              | 2026-11-05   |                  12,711 |
+| יוֹצֵר                                                        | מה זה מכסה                                                 | פורסם      | צפיות בתמונת מצב |
+| ------------------------------------------------------------- | ---------------------------------------------------------- | ---------- | ---------------: |
+| [רמיגיוש זלבסקי](https://www.youtube.com/watch?v=1GWGCjrgppI) | התקן והגדר את OmniRoute עם LLM APIs בחינם עבור Claude Code | 2026-11-04 |           55,951 |
+| [אבי](https://www.youtube.com/watch?v=Ib-boTvKCIY)            | חבר את Claude, GPT ו- Gemini ל- OmniRoute                  | 2026-10-23 |            1,873 |
+| [מוסטפא-ג'ואו](https://www.youtube.com/watch?v=z5VAMUixQBc)   | הפעל את סוכן הרמס דרך OmniRoute (בערבית)                   | 2026-11-05 |           12,711 |
 
-### אם אתם רוצים את הסרטונים הנצפים ביותר
+### אם אתה רוצה את הסרטונים הנצפים ביותר
 
 <table>
   <tr>
@@ -1331,41 +1340,41 @@ Linux/systemd Quadlet.
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikotetech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> יוצר                                        | פלטפורמה       | פורסם      | צפיות ידועות |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | -----------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |    3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |    1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |    1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |      785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |      692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |      685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |      620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |      610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |      547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |      426,596 |
+|   # | <img width="2000" height="0" alt="">                                          | פּלַטפוֹרמָה          | פורסם      | השקפות ידועות |
+| --: | ----------------------------------------------------------------------------- | --------------------- | ---------- | ------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                    | אינסטגרם              | 2026-07-18 |     3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                       | אינסטגרם              | 2026-08-05 |     1,454,535 |
+|   3 | [אמידיה AI & טק](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                 | YouTube               | 2026-08-21 |     1,073,166 |
+|   4 | [אומאיר עלאם צ'אודרי](https://www.youtube.com/watch?v=l3WLKr56gQQ)            | YouTube               | 2026-07-26 |       785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                   | אינסטגרם              | 2026-07-02 |       692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)  | TikTok                | 2026-08-06 |       685,788 |
+|   7 | [מיילריבסאי](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok                | 2026-07-29 |       620,400 |
+|   8 | [nikotetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)   | TikTok                | 2026-08-09 |       610,803 |
+|   9 | [ואיבהב סינטי](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube               | 2026-07-22 |       547,609 |
+|  10 | [ניק אוטומטיז](https://www.youtube.com/shorts/fZIBK_4fKq8)                    | מכנסיים קצרים YouTube | 2026-07-18 |       426,596 |
 
-כותרות הסרטונים והכיתובים נכתבו על ידי היוצרים עצמם. חלקם מבטיחים יותר ממה ש-OmniRoute מבטיחה; מכסות הספקים ותנאיהם קובעים מה תקבלו בפועל.
+הכותרות והכיתובים של היוצרים הם שלהם. חלקם מבטיחים יותר מאשר ערבויות OmniRoute ; מכסות ספקים ותנאים מחליטים מה אתה מקבל בפועל.
 
-### אם אתם רוצים את המספרים
+### אם אתה רוצה את המספרים
 
-| <img width="2000" height="0" alt=""> פלטפורמה |   סרטונים |   צפיות ידועות |
+| פלטפורמת <img width="2000" height="0" alt=""> |   סרטונים |  השקפות ידועות |
 | --------------------------------------------- | --------: | -------------: |
-| YouTube                                       |     2,221 |     15,629,909 |
-| Instagram                                     |       613 |     17,481,636 |
-| TikTok                                        |       687 |     11,554,438 |
-| **סה״כ**                                      | **3,521** | **44,665,983** |
+| YouTube                                       |     2,241 |     15,777,751 |
+| אינסטגרם                                      |       620 |     17,429,503 |
+| TikTok                                        |       695 |     11,867,295 |
+| **סַך הַכֹּל**                                | **3,556** | **45,074,549** |
 
-תמונת מצב ל-2026-12-04: **3,521 סרטונים ייחודיים** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 צפיות ידועות**, **2,129 ערוצים ופרופילים**. כפילויות מוזגו לפי כתובת URL קנונית, תוך שמירה על הספירה הגבוהה ביותר; סרטונים שעדיין אין להם נתון צפיות אינם נספרים. זמני האיסוף משתנים בין הפלטפורמות.
+תמונת מצב של 2026-12-06:** 3,556 סרטונים ייחודיים** (YouTube 2,241 · TikTok 695 · Instagram 620),** 45,074,549 צפיות ידועות** ,** 2,155 ערוצים ופרופילים** . כפילויות מתמזגות על ידי URL קנוני, תוך שמירה על הספירה הגבוהה ביותר; סרטונים ללא ספירת צפיות עדיין אינם נספרים. זמני האיסוף משתנים בהתאם לפלטפורמה.
 
-### אם יצרתם סרטון
+### אם עשית סרטון
 
-**יצרתם סרטון על OmniRoute?** פתחו [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) או [דיון](https://github.com/cheaper-inference/OmniRoute/discussions) עם הקישור, ונוסיף אותו לכאן.
+**עשה סרטון על OmniRoute?** פתח [נושא](https://github.com/cheaper-inference/OmniRoute/issues/new) או [דיון](https://github.com/cheaper-inference/OmniRoute/discussions) עם הקישור ונוסיף אותו כאן.
 
 <br/>
 
@@ -1375,22 +1384,22 @@ Linux/systemd Quadlet.
 
 # קהילה ועזרה
 
-> הכול במקום אחד — עקבו אחר המתחזק, שוחחו עם הקהילה או פתחו issue.
+> הכל במקום אחד — אחר המתחזק, צ'אט עם הקהילה או פתח בעיה.
 
-| ערוץ                                            | איפה / איך                                                                                                        |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn — עקבו אחר המתחזק**               | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                         |
-| 🐙 **GitHub — עקבו לקבלת עדכוני גרסאות וטיפים** | [@diegosouzapw](https://github.com/diegosouzapw)                                                                  |
-| 💬 **Discord**                                  | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                            |
-| ✈️ **Telegram**                                 | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                            |
-| 🟢 **WhatsApp — 🌍 גלובלי**                     | [הצטרפו לקבוצה](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                  |
-| 🟢 **WhatsApp — 🇧🇷 ברזיל**                      | [הצטרפו לקבוצה](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                  |
-| 🌍 **אתר**                                      | [omniroute.online](https://omniroute.online)                                                                      |
-| 🌍 **🌍StHub קהילת OmniRoute (חינמית)**         | [פורטל sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)              |
-| 📦 **קוד המקור**                                | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                          |
-| 🐛 **דיווח על באג**                             | [פתחו issue](https://github.com/cheaper-inference/OmniRoute/issues) — צרפו את הפלט של `npm run system-info`       |
-| 🤝 **תרומה**                                    | [CONTRIBUTING.md](CONTRIBUTING.md) · [מודל הסתעפות והפצות](docs/ops/BRANCHING_MODEL.md) · בחרו `good first issue` |
-| 💚 **תמיכה בפרויקט**                            | [דרכים לתמוך ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                |
+| עָרוּץ                                   | איפה / איך                                                                                                      |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — עקוב אחר המתחזק         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                       |
+| 🐙**GitHub** — עקוב אחר מהדורות וטיפים   | [@diegosouzapw](https://github.com/diegosouzapw)                                                                |
+| 💬 **Discord**                           | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                          |
+| ✈️ **Telegram**                          | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                          |
+| 🟢**WhatsApp — 🌍 גלובלי**               | [להצטרף לקבוצה](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                |
+| 🟢**WhatsApp — 🇧🇷 ברזיל**                | [entar no grupo](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                               |
+| 🌍** אֲתַר אִינטֶרנֶט**                  | [omniroute.online](https://omniroute.online)                                                                    |
+| 🌍**🌍StHub OmniRoute Community (חינם)** | [סטאב פורטל](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)             |
+| 📦** קוד מקור**                          | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                        |
+| 🐛** דווח על באג**                       | [פתח בעיה](https://github.com/cheaper-inference/OmniRoute/issues) — attach `npm run system-info` output         |
+| 🤝** לִתְרוֹם**                          | [CONTRIBUTING.md](CONTRIBUTING.md) · [דגם הסתעפות ושחרור](docs/ops/BRANCHING_MODEL.md) · בחר `good first issue` |
+| 💚** תמכו בפרויקט**                      | [דרכים לתמוך ב- ↑](#-support-omniroute) · [GitHub נותני חסות](https://github.com/sponsors/diegosouzapw)         |
 
 </div>
 
@@ -1428,370 +1437,370 @@ Linux/systemd Quadlet.
 
 ## תיעוד
 
-כל קובצי ה-Markdown שבתוך [`docs/`](docs/), למעט התרגומים, מקושרים להלן, וכן המסמכים שנמצאים במקומות אחרים במאגר (מדריך התרומות, יומן השינויים, קובצי ה-README של החבילות וקובץ OpenAPI). האינדקס הניתן לחיפוש נמצא ב-[`docs/README.md`](docs/README.md). תרגומים ל-66 שפות נמצאים ב-[`docs/i18n/`](docs/i18n/README.md).
+כל קובץ Markdown ב- [`docs/`](docs/) מחוץ לתרגומים מקושר למטה, בתוספת המסמכים שנמצאים במקומות אחרים במאגר (מדריך תורם, Changelog, Package READMEs, קובץ OpenAPI ). האינדקס הניתן לחיפוש הוא [`docs/README.md`](docs/README.md). תרגומים ל-66 שפות הם ב- [`docs/i18n/`](docs/i18n/README.md).
 
-| אם אתם…                                        | <img width="2000" height="0" alt=""> קראו תחילה          | לאחר מכן עיינו ב-              |
-| ---------------------------------------------- | -------------------------------------------------------- | ------------------------------ |
-| חדשים ב-OmniRoute                              | [אינדקס התיעוד](docs/README.md)                          | [13 מסמכים](#docs-start)       |
-| פורסים או מפעילים שרת                          | [מדריך Docker](docs/guides/DOCKER_GUIDE.md)              | [24 מסמכים](#docs-deploy)      |
-| רוצים לשלוט באופן ניתוב הבקשות                 | [מנוע Auto-Combo](docs/routing/AUTO-COMBO.md)            | [20 מסמכים](#docs-routing)     |
-| רוצים לעקוב אחר הוצאות ומכסה                   | [מעקב עלויות והוצאות](docs/guides/COST_TRACKING.md)      | [10 מסמכים](#docs-usage)       |
-| מתחברים לספק מסוים                             | [מדריך עזר לספקים](docs/reference/PROVIDER_REFERENCE.md) | [33 מסמכים](#docs-providers)   |
-| רוצים לחסוך בטוקנים או להוסיף הקשר             | [מדריך הדחיסה](docs/compression/COMPRESSION_GUIDE.md)    | [11 מסמכים](#docs-compression) |
-| משתמשים בכלי תכנות או ב-omniroute CLI          | [אינטגרציות CLI](docs/guides/CLI-INTEGRATIONS.md)        | [17 מסמכים](#docs-cli)         |
-| מפתחים מול ה-API                               | [מדריך עזר ל-API](docs/reference/API_REFERENCE.md)       | [17 מסמכים](#docs-api)         |
-| רוצים להרחיב את OmniRoute או לצפות בתעבורה שלו | [שוק התוספים](docs/frameworks/PLUGIN_MARKETPLACE.md)     | [16 מסמכים](#docs-extend)      |
-| מנתבים תעבורה במעלה הזרם דרך פרוקסים           | [מדריך פרוקסים](docs/ops/PROXY_GUIDE.md)                 | [6 מסמכים](#docs-network)      |
-| בוחנים אבטחה                                   | [מדיניות האבטחה](SECURITY.md)                            | [17 מסמכים](#docs-security)    |
-| רוצים להבין את הקוד                            | [ארכיטקטורה](docs/architecture/ARCHITECTURE.md)          | [10 מסמכים](#docs-internals)   |
-| רוצים לתרום                                    | [תרומה לפרויקט](CONTRIBUTING.md)                         | [25 מסמכים](#docs-project)     |
-| מחפשים הערות על נכסים                          | [סמלי דגלים](docs/assets/flags/README.md)                | [מסמך אחד](#docs-records)      |
+| אם אתה…                                   | <img width="2000" height="0" alt=""> קרא קודם               | לאחר מכן עיין                  |
+| ----------------------------------------- | ----------------------------------------------------------- | ------------------------------ |
+| הם חדשים ב- OmniRoute                     | [אינדקס תיעוד](docs/README.md)                              | [13 מסמכים](#docs-start)       |
+| פורסים או מפעילים שרת                     | [מדריך Docker](docs/guides/DOCKER_GUIDE.md)                 | [24 מסמכים](#docs-deploy)      |
+| רוצה לשלוט על אופן ניתוב הבקשות           | [מנוע אוטומטי קומבו](docs/routing/AUTO-COMBO.md)            | [20 מסמכים](#docs-routing)     |
+| רוצה לעקוב אחר הוצאות ומכסה               | [מעקב אחר עלויות והוצאות](docs/guides/COST_TRACKING.md)     | [10 מסמכים](#docs-usage)       |
+| מחברים ספק מסוים                          | [הפניה לספק](docs/reference/PROVIDER_REFERENCE.md)          | [33 מסמכים](#docs-providers)   |
+| רוצה לשמור אסימונים או להוסיף הקשר        | [מדריך דחיסה](docs/compression/COMPRESSION_GUIDE.md)        | [11 מסמכים](#docs-compression) |
+| השתמש בכלי קידוד או ב-omniroute CLI       | [CLI אינטגרציות](docs/guides/CLI-INTEGRATIONS.md)           | [17 מסמכים](#docs-cli)         |
+| בונים נגד API                             | [API](docs/reference/API_REFERENCE.md)                      | [17 מסמכים](#docs-api)         |
+| רוצה להרחיב OmniRoute או לצפות בתנועה שלו | [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md) | [16 מסמכים](#docs-extend)      |
+| נתב תנועה במעלה הזרם דרך פרוקסי           | [מדריך פרוקסי](docs/ops/PROXY_GUIDE.md)                     | [6 מסמכים](#docs-network)      |
+| בוחנים את האבטחה                          | [מדיניות אבטחה](SECURITY.md)                                | [17 מסמכים](#docs-security)    |
+| רוצה להבין את הקוד                        | [אַדְרִיכָלוּת](docs/architecture/ARCHITECTURE.md)          | [10 מסמכים](#docs-internals)   |
+| רוצה לתרום                                | [תורם](CONTRIBUTING.md)                                     | [25 מסמכים](#docs-project)     |
+| מחפשים הערות נכסים                        | [סמלי דגל](docs/assets/flags/README.md)                     | [מסמך אחד](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### אם אתם חדשים ב-OmniRoute
+### אם אתה חדש ב- OmniRoute
 
-התקינו, התחברו לספק הראשון ולמדו להכיר את לוח הבקרה. נושא: **תחילת העבודה**.
+התקן, חבר ספק ראשון ולמד את לוח המחוונים. נוֹשֵׂא:** מתחילים** .
 
-| מסמך                                                                | <img width="2000" height="0" alt=""> על איזו שאלה הוא עונה         | קובץ                                       |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
-| [אינדקס התיעוד](docs/README.md)                                     | אינדקס לניווט בכל אוסף התיעוד, המקובץ לפי מטרה                     | `docs/README.md`                           |
-| [מדריך התחלה מהירה](docs/getting-started/QUICK-START.md)            | התקנה, חיבור ספק מתאים והפניית סביבת הפיתוח אל OmniRoute           | `docs/getting-started/QUICK-START.md`      |
-| [מדריך הספקים](docs/getting-started/PROVIDERS-GUIDE.md)             | מהו ספק וכיצד לחבר מודלי AI אל OmniRoute                           | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [מדריך המסלולים החינמיים](docs/getting-started/FREE-TIERS-GUIDE.md) | כיצד פועלת הגישה החינמית של הספקים וכיצד לשלב אותה באחריות         | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [מדריך Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)        | מבוא למתחילים לאפשרות ל-OmniRoute לבחור את המודל לכל בקשה          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [ספקי Web Cookie](docs/getting-started/WEB-COOKIE-GUIDE.md)         | שימוש בשירות AI דרך סשן הדפדפן הקיים במקום מפתח API                | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [מדריך אירוח עצמי](docs/getting-started/SELF_HOST_GUIDE.md)         | פריסה באירוח עצמי בתוך חמש דקות באמצעות Docker Compose             | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [מדריך למשתמש](docs/guides/USER_GUIDE.md)                           | ספקים, שילובים, אינטגרציית CLI ופריסה                              | `docs/guides/USER_GUIDE.md`                |
-| [מדריך הגדרה](docs/guides/SETUP_GUIDE.md)                           | כל שיטות ההתקנה, הגדרת כלי CLI, הגדרת MCP/A2A וכיוונון זמני ההמתנה | `docs/guides/SETUP_GUIDE.md`               |
-| [גלריית היכולות](docs/guides/FEATURES.md)                           | סיור חזותי בכל חלקי לוח הבקרה                                      | `docs/guides/FEATURES.md`                  |
-| [מסלולים](docs/guides/TIERS.md)                                     | כיצד הספקים מקובצים לשלושה מסלולים כלכליים לצורך ניתוב             | `docs/guides/TIERS.md`                     |
-| [פתרון בעיות](docs/guides/TROUBLESHOOTING.md)                       | בעיות נפוצות והפתרונות להן, כולל אזהרות התקנה                      | `docs/guides/TROUBLESHOOTING.md`           |
-| [מדריך הסרת התקנה](docs/guides/UNINSTALL.md)                        | הסרה נקייה לכל שיטת התקנה                                          | `docs/guides/UNINSTALL.md`                 |
+| מִסְמָך                                                         | <img width="2000" height="0" alt=""> מה זה עונה             | קוֹבֶץ                                     |
+| --------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------ |
+| [אינדקס תיעוד](docs/README.md)                                  | אינדקס ניתן לניווט של כל מערך התיעוד, מקובץ לפי כוונה       | `docs/README.md`                           |
+| [מדריך התחלה מהירה](docs/getting-started/QUICK-START.md)        | התקן, חבר ספק זכאי וכוון IDE שלך ל- OmniRoute               | `docs/getting-started/QUICK-START.md`      |
+| [מדריך לספקים](docs/getting-started/PROVIDERS-GUIDE.md)         | מה זה ספק ואיך לחבר דגמי AI ל- OmniRoute                    | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [מדריך שכבות חינם](docs/getting-started/FREE-TIERS-GUIDE.md)    | כיצד פועלת הגישה החופשית של ספק וכיצד לשלב זאת בצורה אחראית | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [מדריך אוטומטי קומבו](docs/getting-started/AUTO-COMBO-GUIDE.md) | מבוא למתחילים לתת OmniRoute לבחור את הדגם לפי בקשה          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [ספקי עוגיות אינטרנט](docs/getting-started/WEB-COOKIE-GUIDE.md) | השתמש בשירות AI דרך הפעלת הדפדפן הקיימת שלך במקום מפתח API  | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [מדריך לארח עצמי](docs/getting-started/SELF_HOST_GUIDE.md)      | פריסה של חמש דקות באירוח עצמי עם Docker Compose             | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [מדריך למשתמש](docs/guides/USER_GUIDE.md)                       | ספקים, שילובים, שילוב ופריסה CLI                            | `docs/guides/USER_GUIDE.md`                |
+| [מדריך התקנה](docs/guides/SETUP_GUIDE.md)                       | כל שיטת התקנה, תצורת כלי CLI, הגדרת MCP/A2A וכוונון פסק זמן | `docs/guides/SETUP_GUIDE.md`               |
+| [גלריית תכונות](docs/guides/FEATURES.md)                        | סיור ויזואלי בכל מדור לוח המחוונים                          | `docs/guides/FEATURES.md`                  |
+| [שכבות](docs/guides/TIERS.md)                                   | כיצד הספקים מקובצים לשלושה שכבות כלכליות לניתוב             | `docs/guides/TIERS.md`                     |
+| [פתרון בעיות](docs/guides/TROUBLESHOOTING.md)                   | בעיות נפוצות ותיקוניהן, כולל אזהרות התקנה                   | `docs/guides/TROUBLESHOOTING.md`           |
+| [מדריך הסרת ההתקנה](docs/guides/UNINSTALL.md)                   | הסרה נקייה עבור כל שיטת התקנה                               | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### אם אתם פורסים או מפעילים שרת
+### אם אתה פורס או מפעיל שרת
 
-הפעל את OmniRoute במחשב נייד, ב-VPS, בפלטפורמת קונטיינרים או בטלפון, והגדר אותו. נושא: **התקנה, פריסה והגדרה**.
+הפעל OmniRoute במחשב נייד, VPS, פלטפורמת מיכל או טלפון, והגדר אותו. נוֹשֵׂא:** התקנה, פריסה והגדר** .
 
-| <img width="2000" height="0" alt=""> מסמך                     | על איזו שאלה הוא עונה                                                   | קובץ                                      |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
-| [מדריך Docker](docs/guides/DOCKER_GUIDE.md)                   | הפעלת Docker, פרופילי Compose, HTTPS עם Caddy, מנהרות ותגיות תמונה      | `docs/guides/DOCKER_GUIDE.md`             |
-| [מדריך Podman](contrib/podman/README.md)                      | Compose של Podman ושילוב Quadlet עם systemd, הערות לגבי SELinux         | `contrib/podman/README.md`                |
-| [חבילת Linux ל-VPS ללא ממשק](contrib/vps/README.md)           | הפעלת תמונת השרת שפורסמה ב-VPS של Linux ללא שולחן העבודה                | `contrib/vps/README.md`                   |
-| [כלי עזר ל-Windows](contrib/windows/README.md)                | סקריפטים להפעלה בלחיצה כפולה של OmniRoute מתוך checkout של מקור Windows | `contrib/windows/README.md`               |
-| [פריסת VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                   | פריסת VM + nginx + Cloudflare, מקצה לקצה                                | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [פריסה ב-Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | פריסה ב-Fly.io עם אחסון מתמשך                                           | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [פריסה ב-Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | שכבות Kustomize עבור k3s ו-k8s, וכן תרשים Helm                          | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [מצב ללא ממשק](docs/guides/HEADLESS.md)                       | הפעלת פרוקסי `/v1/*` בלבד ללא לוח הבקרה                                 | `docs/guides/HEADLESS.md`                 |
-| [מדריך Electron לשולחן העבודה](docs/guides/ELECTRON_GUIDE.md) | אפליקציית שולחן עבודה עבור Windows, macOS ו-Linux                       | `docs/guides/ELECTRON_GUIDE.md`           |
-| [קוד המקור של אפליקציית Electron](electron/README.md)         | כיצד מעטפת שולחן העבודה נבנית ונארזת                                    | `electron/README.md`                      |
-| [מדריך Termux](docs/guides/TERMUX_GUIDE.md)                   | הפעלת OmniRoute כשרת ללא ממשק ב-Android                                 | `docs/guides/TERMUX_GUIDE.md`             |
-| [מדריך PWA](docs/guides/PWA_GUIDE.md)                         | התקנת לוח הבקרה כיישום Progressive Web App                              | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama מקומי + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)   | OmniRoute ב-Docker כאשר Ollama פועל במארח                               | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)     | שימוש ב-Docker Model Runner כספק מקומי                                  | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [קונטיינר להתחברות בדפדפן](docker/vnc-browser/README.md)      | דפדפן מבודד עבור ספקים הזקוקים להתחברות אינטראקטיבית דרך האינטרנט       | `docker/vnc-browser/README.md`            |
-| [מצב מרוחק](docs/guides/REMOTE-MODE.md)                       | הפעלת OmniRoute מרוחק מ-CLI של המחשב הנייד עם אסימונים מוגבלים          | `docs/guides/REMOTE-MODE.md`              |
-| [מדריך מנהרות](docs/ops/TUNNELS_GUIDE.md)                     | חשיפת השרת המקומי לציבור באמצעות מנהרות                                 | `docs/ops/TUNNELS_GUIDE.md`               |
-| [הגדרת Redis לייצור](docs/ops/REDIS_PRODUCTION_CONFIG.md)     | Redis אופציונלי עבור מטמונים, זיקה והגדרות מרובות מופעים                | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [מדריך מסד הנתונים](docs/ops/DATABASE_GUIDE.md)               | סכימה, מיגרציות ופעולות מסד נתונים                                      | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite בזמן ריצה](docs/ops/SQLITE_RUNTIME.md)                | כיצד מנהל ההתקן של SQLite נפתר בעת ההפעלה                               | `docs/ops/SQLITE_RUNTIME.md`              |
-| [משתני סביבה](docs/reference/ENVIRONMENT.md)                  | כל משתנה `.env` וערך ברירת המחדל שלו                                    | `docs/reference/ENVIRONMENT.md`           |
-| [דגלי תכונות](docs/reference/FEATURE_FLAGS.md)                | מתגים בזמן ריצה וכיצד לשנות אותם                                        | `docs/reference/FEATURE_FLAGS.md`         |
-| [אימות ניהול](docs/guides/MANAGEMENT-AUTH.md)                 | ארבע משפחות פרטי הזיהוי שיכולות לאשר נתיבי ניהול                        | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [מדריך i18n](docs/guides/I18N.md)                             | תמיכה ב-67 שפות, תהליך העבודה לתרגום ו-RTL                              | `docs/guides/I18N.md`                     |
+| מסמך <img width="2000" height="0" alt="">                    | מה זה עונה                                                      | קוֹבֶץ                                    |
+| ------------------------------------------------------------ | --------------------------------------------------------------- | ----------------------------------------- |
+| [מדריך Docker](docs/guides/DOCKER_GUIDE.md)                  | Docker run, Compose profiles, Caddy HTTPS, מנהרות ותגיות תמונה  | `docs/guides/DOCKER_GUIDE.md`             |
+| [מדריך פודמן](contrib/podman/README.md)                      | Podman compose ו-Quadlet אינטגרציה מערכתית, הערות SELinux       | `contrib/podman/README.md`                |
+| [צרור Linux VPS ללא ראש](contrib/vps/README.md)              | הפעל את תמונת השרת שפורסמה על Linux VPS ללא שולחן העבודה        | `contrib/vps/README.md`                   |
+| [Windows](contrib/windows/README.md)                         | לחץ פעמיים על סקריפטים כדי להפעיל OmniRoute מתשלום מקור Windows | `contrib/windows/README.md`               |
+| [פריסת VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | VM + nginx + Cloudflare, מקצה לקצה                              | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [פריסת Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)          | פרוס ל-Fly.io עם אחסון מתמשך                                    | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [פריסת Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | התאמה אישית של שכבות-על עבור k3s ו-k8s, בתוספת תרשים Helm       | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [מצב ללא ראש](docs/guides/HEADLESS.md)                       | הפעל רק את פרוקסי `/v1/*` ללא לוח המחוונים                      | `docs/guides/HEADLESS.md`                 |
+| [Electron מדריך לשולחן עבודה](docs/guides/ELECTRON_GUIDE.md) | אפליקציית שולחן עבודה עבור Windows, macOS ו- Linux              | `docs/guides/ELECTRON_GUIDE.md`           |
+| [מקור האפליקציה Electron](electron/README.md)                | כיצד בנויה וארוז מעטפת שולחן העבודה                             | `electron/README.md`                      |
+| [מדריך טרמוקס](docs/guides/TERMUX_GUIDE.md)                  | הפעל OmniRoute כשרת חסר ראש באנדרואיד                           | `docs/guides/TERMUX_GUIDE.md`             |
+| [מדריך PWA](docs/guides/PWA_GUIDE.md)                        | התקן את לוח המחוונים כאפליקציית אינטרנט מתקדמת                  | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama + Docker מקומי](docs/guides/LOCAL_OLLAMA_DOCKER.md)  | OmniRoute ב- Docker כאשר Ollama פועל על המארח                   | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)    | השתמש ב- Docker Model Runner כספק מקומי                         | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [מיכל לכניסה לדפדפן](docker/vnc-browser/README.md)           | דפדפן מבודד לספקים הזקוקים לכניסה אינטראקטיבית לאינטרנט         | `docker/vnc-browser/README.md`            |
+| [מצב מרחוק](docs/guides/REMOTE-MODE.md)                      | כונן OmniRoute מרחוק מהמחשב הנייד שלך CLI עם אסימונים עם היקף   | `docs/guides/REMOTE-MODE.md`              |
+| [מדריך מנהרות](docs/ops/TUNNELS_GUIDE.md)                    | חשוף את השרת המקומי בפומבי דרך מנהרות                           | `docs/ops/TUNNELS_GUIDE.md`               |
+| [תצורת ייצור Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md)     | Redis אופציונלי עבור מטמונים, זיקה והגדרות ריבוי מופעים         | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [מדריך מסד נתונים](docs/ops/DATABASE_GUIDE.md)               | סכימה, העברות ופעולות מסד נתונים                                | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite זמן ריצה](docs/ops/SQLITE_RUNTIME.md)                | כיצד מנהל ההתקן SQLite נפתר בעת ההפעלה                          | `docs/ops/SQLITE_RUNTIME.md`              |
+| [משתני סביבה](docs/reference/ENVIRONMENT.md)                 | כל משתנה `.env` וברירת המחדל שלו                                | `docs/reference/ENVIRONMENT.md`           |
+| [תכונה דגלים](docs/reference/FEATURE_FLAGS.md)               | מעברי זמן ריצה וכיצד לשנות אותם                                 | `docs/reference/FEATURE_FLAGS.md`         |
+| [אימות ניהול](docs/guides/MANAGEMENT-AUTH.md)                | ארבע משפחות האישורים שיכולות לאשר מסלולי ניהול                  | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [מדריך i18n](docs/guides/I18N.md)                            | תמיכה ב-67 שפות, זרימת עבודה בתרגום ו- RTL                      | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### אם ברצונך לשלוט באופן ניתוב הבקשות
+### אם אתה רוצה לשלוט על אופן ניתוב הבקשות
 
-שילובים, אסטרטגיות, חלופות ושלושת מנגנוני העמידות. נושא: **ניתוב, שילובים ועמידות**.
+שילובים, אסטרטגיות, נפילות ושלושת מנגנוני החוסן. נוֹשֵׂא:** ניתוב, שילובים וחוסן** .
 
-| <img width="2000" height="0" alt=""> מסמך                                 | על מה הוא עונה                                            | קובץ                                            |
-| ------------------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------- |
-| [מנוע Auto-Combo](docs/routing/AUTO-COMBO.md)                             | גורמי דירוג, אסטרטגיות, חבילות מצבים וריפוי עצמי          | `docs/routing/AUTO-COMBO.md`                    |
-| [ניתוב לפי מינוי תחילה](docs/routing/SUBSCRIPTION_LADDER.md)              | העדפת חיבורים הכלולים בתוכנית לפני חיבורים בתשלום         | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                      | סירוב לכל יעד שאינו חינמי באופן שניתן לאמת                | `docs/routing/STRICT_ZERO_COST.md`              |
-| [מנוע שיתוף מכסה](docs/routing/QUOTA_SHARE.md)                            | חלוקת מכסה מבוססת-זמן של חשבון משותף בין מפתחות           | `docs/routing/QUOTA_SHARE.md`                   |
-| [העדפת חיבור לפי מפתח API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | ניתוב כל פרויקט לחשבון הראשי שלו עם חלופה                 | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [רשימת הרשאה/חסימה לחשיפת מודלים](docs/routing/MODEL_EXPOSURE_LIST.md)    | בחירה אילו מודלים `/v1/models` מפרסם                      | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [בינת מודלים](docs/routing/MODEL_INTELLIGENCE.md)                         | אות איכות ELO שמקורו בקהילה ומשמש לניתוב                  | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [ניתוב חשיבה](docs/routing/REASONING_ROUTING.md)                          | כללים לניתוב לפי צורכי חשיבה                              | `docs/routing/REASONING_ROUTING.md`             |
-| [שחזור חשיבה](docs/routing/REASONING_REPLAY.md)                           | שחזור תוכן החשיבה לספקים שדורשים אותו בסבבי המשך          | `docs/routing/REASONING_REPLAY.md`              |
-| [ניתוב דטרמיניסטי](docs/routing/DETERMINISTIC_ROUTING.md)                 | אסטרטגיות דטרמיניסטיות לכניסה באירוח עצמי                 | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [כניסת OpenAI באירוח עצמי](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)      | ניתוב `/v1/chat/completions` לשרתים תואמי OpenAI שבבעלותך | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [סבבים ריקים תקפים](docs/routing/EMPTY_TURNS.md)                          | כיצד נשמרים סבבי עוזר ללא טקסט גלוי                       | `docs/routing/EMPTY_TURNS.md`                   |
-| [מצב כאוס](docs/guides/CHAOS-MODE.md)                                     | שליחת משימה אחת למספר ספקים בו-זמנית                      | `docs/guides/CHAOS-MODE.md`                     |
-| [תקציב חשיבה](docs/guides/THINKING_BUDGET.md)                             | שכתוב פרמטרי החשיבה וההיסק של הלקוח בדרך לספקים           | `docs/guides/THINKING_BUDGET.md`                |
-| [מדריך עמידות](docs/architecture/RESILIENCE_GUIDE.md)                     | מפסק מעגל, תקופת צינון לחיבור ונעילת מודל                 | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [ניתוב אדפטיבי](docs/architecture/ADAPTIVE_ROUTING.md)                    | אירועי ניתוב, משוב איכות ויכולת הסבר                      | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [נתיבי קבלה](docs/architecture/admission-lanes.md)                        | שתי מערכות הנתיבים, מה מווסת כל אחת והיכן הן מדווחות      | `docs/architecture/admission-lanes.md`          |
-| [מדיניות ניתוב](docs/OMNIROUTE_ROUTING_POLICY.md)                         | הסדר שבו חלים כללי ההקצאה, התקינות, המכסה וההשהיה         | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [מעבר אוטומטי בין ספקים](docs/OMNIROUTE_PROVIDER_FAILOVER.md)             | כיצד כשלים מסווגים לפני קבלת החלטות לגבי ניסיונות חוזרים  | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [מסירת הקצאה](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                       | הקצאה לעומת מכסת ספק                                      | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| מסמך <img width="2000" height="0" alt="">                             | מה זה עונה                                             | קוֹבֶץ                                          |
+| --------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------- |
+| [מנוע אוטומטי קומבו](docs/routing/AUTO-COMBO.md)                      | גורמי ניקוד, אסטרטגיות, ערכות מצב וריפוי עצמי          | `docs/routing/AUTO-COMBO.md`                    |
+| [ניתוב מנוי ראשון](docs/routing/SUBSCRIPTION_LADDER.md)               | העדיפו חיבורים הכלולים בתכנית לפני חיבורים בתשלום      | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                  | סרב לכל מטרה שאינה חופשית בדוקה                        | `docs/routing/STRICT_ZERO_COST.md`              |
+| [מנוע שיתוף מכסות](docs/routing/QUOTA_SHARE.md)                       | פיצול מכסה מבוססת זמן של חשבון משותף בין מפתחות        | `docs/routing/QUOTA_SHARE.md`                   |
+| [העדפת חיבור מפתח API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | נתב כל פרויקט לחשבון ראשי משלו עם נפילה                | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [דגמי חשיפת allow/deny רשימה](docs/routing/MODEL_EXPOSURE_LIST.md)    | אצור אילו דגמים מפרסמת `/v1/models`                    | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [מודל מודיעין](docs/routing/MODEL_INTELLIGENCE.md)                    | אות ELO ממקור המונים בשימוש בניתוב                     | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [נימוק הנמקה](docs/routing/REASONING_ROUTING.md)                      | שולט במסלול זה לפי צרכי הנמקה                          | `docs/routing/REASONING_ROUTING.md`             |
+| [נימוק חוזר](docs/routing/REASONING_REPLAY.md)                        | הפעל מחדש תוכן הנמקה לספקים שדורשים זאת בפניות המשך    | `docs/routing/REASONING_REPLAY.md`              |
+| [ניתוב דטרמיניסטי](docs/routing/DETERMINISTIC_ROUTING.md)             | אסטרטגיות דטרמיניסטיות לכניסה באירוח עצמי              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [כניסת OpenAI באירוח עצמי](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)  | נתב `/v1/chat/completions` לשרתים התואמים OpenAI שלך   | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [סיבובים ריקים תקפים](docs/routing/EMPTY_TURNS.md)                    | כיצד נשמרים פניות עוזר ללא טקסט גלוי                   | `docs/routing/EMPTY_TURNS.md`                   |
+| [מצב כאוס](docs/guides/CHAOS-MODE.md)                                 | שלח משימה אחת למספר ספקים בו זמנית                     | `docs/guides/CHAOS-MODE.md`                     |
+| [חשיבה תקציב](docs/guides/THINKING_BUDGET.md)                         | שכתוב את פרמטרי החשיבה וההיגיון של הלקוח בדרך לספקים   | `docs/guides/THINKING_BUDGET.md`                |
+| [מדריך חוסן](docs/architecture/RESILIENCE_GUIDE.md)                   | מפסק זרם, קירור חיבור ונעילת דגם                       | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [ניתוב אדפטיבי](docs/architecture/ADAPTIVE_ROUTING.md)                | ניתוב אירועים, משוב איכותי ויכולת הסבר                 | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [פסי כניסה](docs/architecture/admission-lanes.md)                     | מערכות שני הנתיבים, אילו שערים כל אחד והיכן הם מדווחים | `docs/architecture/admission-lanes.md`          |
+| [מדיניות ניתוב](docs/OMNIROUTE_ROUTING_POLICY.md)                     | סדר שבו חלים כללי ההקצאה, הבריאות, המכסה והשהייה       | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [ספק כשל](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                        | כיצד מסווגים כשלים לפני קבלת החלטות חוזרות             | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [מסירת הקצאה](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                   | הקצאה מול מכסת ספקים                                   | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### אם ברצונך לעקוב אחר הוצאות ומכסה
+### אם אתה רוצה לעקוב אחר הוצאות ומכסה
 
-הערכת עלויות, מעקב אחר מכסה, תקציבי צוות ונתוני שכבה חינמית. נושא: **שימוש, מכסה ועלות**.
+הערכת עלויות, מעקב אחר מכסות, תקציבי צוות ונתוני שכבה חופשית. נוֹשֵׂא:** שימוש, מכסה ועלות** .
 
-| <img width="2000" height="0" alt=""> מסמך                          | על מה הוא עונה                                              | קובץ                                       |
-| ------------------------------------------------------------------ | ----------------------------------------------------------- | ------------------------------------------ |
-| [מעקב אחר עלויות והוצאות](docs/guides/COST_TRACKING.md)            | כיצד מוערכת, מתועדת ומדווחת עלות הבקשות                     | `docs/guides/COST_TRACKING.md`             |
-| [שימוש, מכסה והוצאות](docs/guides/USAGE_QUOTA_GUIDE.md)            | ניתוח שימוש, כרטיסי מכסה ומגבלות לכל מפתח                   | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [מרכזי עלויות צוותים](docs/guides/TEAM_COST_CENTERS.md)            | קיבוץ מפתחות תחת בעלים אחד לחיוב עם תקציבים משותפים         | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [תבניות מפתחות](docs/guides/KEY-TEMPLATES.md)                      | תמונות מצב לשימוש חוזר של הגדרות מפתחות API ללא סודות       | `docs/guides/KEY-TEMPLATES.md`             |
-| [דיווח על קלט שנשמר במטמון](docs/ops/CACHED_INPUT_REPORTING.md)    | כיצד אסימוני קריאה מהמטמון מוצגים בניתוח הנתונים            | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [טלמטריית מכסות](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | טלמטריית מכסות הספק לעומת הנהלת חשבונות                     | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [רמות חינמיות ותקציב אסימונים חינמי](docs/reference/FREE_TIERS.md) | 26 מאגרים עם מכסה שפורסמה ו-296 רשומות קטלוג עם גישה חינמית | `docs/reference/FREE_TIERS.md`             |
-| [דירוגי ספקים חינמיים](docs/guides/FREE_PROVIDER_RANKINGS.md)      | דירוגי Arena ELO ומהימנות בתעבורה אמיתית עבור ספקים חינמיים | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [ניטור ותצפיתיות](docs/ops/MONITORING_GUIDE.md)                    | נקודות קצה של תקינות, מדדים ויומנים                         | `docs/ops/MONITORING_GUIDE.md`             |
-| [ניווט בניטור ובעלויות](docs/architecture/MONITORING_SECTIONS.md)  | מבנה דפי הניטור והעלויות                                    | `docs/architecture/MONITORING_SECTIONS.md` |
+| מסמך <img width="2000" height="0" alt="">                        | מה זה עונה                                                    | קוֹבֶץ                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------ |
+| [מעקב אחר עלויות והוצאות](docs/guides/COST_TRACKING.md)          | כיצד אומדן, נרשם ומדווח עלות הבקשה                            | `docs/guides/COST_TRACKING.md`             |
+| [שימוש, מכסה והוצאה](docs/guides/USAGE_QUOTA_GUIDE.md)           | ניתוח שימוש, כרטיסי מכסה ומגבלות לכל מפתח                     | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [מרכזי עלות צוותים](docs/guides/TEAM_COST_CENTERS.md)            | קבץ מפתחות תחת בעל חיוב אחד עם תקציבים משותפים                | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [תבניות מפתח](docs/guides/KEY-TEMPLATES.md)                      | צילומי מצב ניתנים לשימוש חוזר ללא סוד של הגדרות מפתח API      | `docs/guides/KEY-TEMPLATES.md`             |
+| [דיווח קלט במטמון](docs/ops/CACHED_INPUT_REPORTING.md)           | כיצד מוצגים אסימוני קריאת מטמון בניתוח                        | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [מכסה טלמטריה](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                | טלמטריית מכסת ספקים לעומת הנהלת חשבונות                       | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [שכבות חינם ותקציב אסימון חינם](docs/reference/FREE_TIERS.md)    | 33 בריכות עם מכסה שפורסמה ו-343 שורות קטלוגיות עם גישה חופשית | `docs/reference/FREE_TIERS.md`             |
+| [דירוגי ספקים בחינם](docs/guides/FREE_PROVIDER_RANKINGS.md)      | דירוגי Arena ELO ואמינות תנועה אמיתית עבור ספקים בחינם        | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [ניטור ותצפית](docs/ops/MONITORING_GUIDE.md)                     | נקודות קצה בריאות, מדדים ויומנים                              | `docs/ops/MONITORING_GUIDE.md`             |
+| [ניטור וניווט בעלויות](docs/architecture/MONITORING_SECTIONS.md) | מבנה דפי הניטור והעלות                                        | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### אם אתם מתחברים לספק מסוים
+### אם אתה מחבר ספק מסוים
 
-קטלוג ספקים וכן מדריכים לספקים עם הגדרות מיוחדות. נושא: **ספקים**.
+קטלוג ספקים בתוספת מדריכים לספקים עם הגדרה מיוחדת. נוֹשֵׂא:** ספקים** .
 
-| <img width="2000" height="0" alt=""> מסמך                                    | על מה הוא עונה                                                                   | קובץ                                               |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [מדריך עזר לספקים](docs/reference/PROVIDER_REFERENCE.md)                     | קטלוג שנוצר אוטומטית של כל הספקים הרשומים                                        | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [ספקים שהוסרו](docs/reference/REMOVED_PROVIDERS.md)                          | ספקים שהוסרו לבקשת המפעיל שלהם                                                   | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [מניפסט תוסף הספק](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)               | מניפסט יכולות ספק בפורמט בטוח ל-JSON                                             | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                         | הגשת מודלים של Claude דרך חשבון Claude Code                                      | `docs/providers/CLAUDE_CODE.md`                    |
-| [אסימון הגדרה של Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)     | התחברות באמצעות אסימון `claude setup-token`                                      | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                   | בקשות בפורמט OpenAI דרך סשן מאומת של claude.ai                                   | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                         | תיווך סבבי Responses של Codex דרך ChatGPT Web                                    | `docs/providers/CHATGPT_WEB.md`                    |
-| [פרופיל CDP מתמשך של ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | שימוש חוזר בפרופיל קבוע של Chrome DevTools                                       | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [ספק Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)             | שתי הדרכים להשתמש ב-OpenAI Codex דרך OmniRoute                                   | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                           | ספק Copilot ניסיוני והסתייגויות המדיניות שלו                                     | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                      | בקשות בפורמט OpenAI דרך Microsoft 365 Copilot                                    | `docs/providers/COPILOT-M365.md`                   |
-| [מפתח API ו-CLI של Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)         | הצבת Cursor מאחורי OmniRoute ללא סשן IDE                                         | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor ב-Docker](docs/providers/CURSOR-DOCKER.md)                           | הגדרת ספק Cursor כאשר OmniRoute פועל במכולה                                      | `docs/providers/CURSOR-DOCKER.md`                  |
-| [יצירת תמונות ב-Cursor](docs/providers/CURSOR_IMAGE.md)                      | תמונות מתוכנית Cursor ב-`/v1/images/generations`                                 | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed ב-Docker](docs/providers/ZED-DOCKER.md)                                 | ייבוא חשבון Zed כאשר OmniRoute פועל במכולה                                       | `docs/providers/ZED-DOCKER.md`                     |
-| [קליטת Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                   | חיבור חשבונות Google One AI (Antigravity)                                        | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [הגדרת Kiro](docs/guides/KIRO_SETUP.md)                                      | הוספת חשבונות Kiro (עוזר תכנות באירוח AWS)                                       | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                 | הגדרת ממסר AgentRouter תואם ל-Anthropic                                          | `docs/providers/AGENTROUTER.md`                    |
-| [משפחות Alibaba ו-Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | אופן החלוקה של משפחות הספקים Alibaba ו-Qwen                                      | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                           | ניתוב דרך נקודות הקצה של Azure, LMSYS ו-Perplexity ב-ChatPlayground              | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                 | שער תואם ל-OpenAI המתארח חיצונית                                                 | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                               | ניתוב צ'אט דרך שער המנוי המנוהל של MiniMax                                       | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate ו-Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)               | ספקי צ'אט שנוספו מספריית Free-LLM                                                | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [מדיה של Grok Build OAuth](docs/providers/grok-cli-media.md)                 | תמונות, וידאו ודיבור דרך חיבור Grok Build                                        | `docs/providers/grok-cli-media.md`                 |
-| [יצירת תמונות ב-Grok](docs/guides/GROK_IMAGES.md)                            | תמונות Grok ב-`/v1/images/generations`                                           | `docs/guides/GROK_IMAGES.md`                       |
-| [קלט תמונה ב-ZCode](docs/ops/ZCODE_IMAGES.md)                                | בלוקי תמונה מקוריים עבור מבצע ZCode                                              | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                           | הפעלת סביבת הריצה האמיתית של Claude Code דרך נקודת הקצה של Anthropic ב-OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                           | ממשקי API מולטימודליים של fal בהצטרפות מרצון                                     | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                      | חיבור נקודות קצה של JSON שאינן משתמשות בפורמט של OpenAI                          | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)            | יצירת חיבורי מפתחות API רבים מקובץ אחד                                           | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)      | שמירה על סנכרון של הפעלות מול ספקי אינטרנט                                       | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)              | תוסף Chrome וגשר loopback שמסנכרנים קובצי Cookie של הפעלות                       | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                   | `omniroute models test-add` לפני הוספת מודל                                      | `docs/guides/MODEL-VALIDATION.md`                  |
+| מסמך <img width="2000" height="0" alt="">                                       | מה זה עונה                                                                   | קוֹבֶץ                                             |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------- |
+| [הפניה לספק](docs/reference/PROVIDER_REFERENCE.md)                              | נוצר קטלוג של כל ספק רשום                                                    | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [הוסרו ספקים](docs/reference/REMOVED_PROVIDERS.md)                              | ספקים הוסרו לפי בקשת המפעיל שלהם                                             | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [מניפסט פלאגין של ספק](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)              | מניפסט יכולת של ספק JSON בטוח                                                | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [קוד Claude (OAuth)](docs/providers/CLAUDE_CODE.md)                             | שרת דגמי Claude דרך חשבון Claude Code                                        | `docs/providers/CLAUDE_CODE.md`                    |
+| [אסימון הגדרת קוד Claude](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | התחבר עם אסימון `claude setup-token`                                         | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | בקשות בפורמט OpenAI באמצעות הפעלת claude.ai מאומתת                           | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | Bridge Codex Responses עובר דרך ChatGPT Web                                  | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web persistent profile CDP](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | שימוש חוזר בפרופיל Chrome DevTools קבוע                                      | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [ספק שרת אפליקציות Codex](docs/guides/CODEX-APP-SERVER-PROVIDER.md)             | שתי הדרכים להשתמש OpenAI Codex דרך OmniRoute                                 | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | ספק Copilot ניסיוני וההתראות המדיניות שלו                                    | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | בקשות בפורמט OpenAI דרך Microsoft 365 Copilot                                | `docs/providers/COPILOT-M365.md`                   |
+| [מפתח Cursor API ו- CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | שים Cursor מאחורי OmniRoute ללא סשן IDE                                      | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor Docker](docs/providers/CURSOR-DOCKER.md)                                | הגדרת ספק Cursor כאשר OmniRoute פועל במיכל                                   | `docs/providers/CURSOR-DOCKER.md`                  |
+| [יצירת תמונה Cursor](docs/providers/CURSOR_IMAGE.md)                            | תמונות תוכנית Cursor ב- `/v1/images/generations`                             | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed Docker](docs/providers/ZED-DOCKER.md)                                      | ייבוא חשבון Zed כאשר OmniRoute פועל בקונטיינר                                | `docs/providers/ZED-DOCKER.md`                     |
+| [עלייה למטוס Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                | חבר חשבונות Google One AI (Antigravity).                                     | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [הגדרת Kiro](docs/guides/KIRO_SETUP.md)                                         | הוסף חשבונות Kiro (עוזר קידוד שמתארח ב-AWS).                                 | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | הגדר את ממסר תואם AgentRouter Anthropic                                      | `docs/providers/AGENTROUTER.md`                    |
+| [משפחות Alibaba ו- Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)      | כיצד מתחלקות משפחות ספקי Alibaba ו- Qwen                                     | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | נתיב דרך נקודות הקצה Azure, LMSYS ו-Perplexity של ChatPlayground             | `docs/providers/CHATPLAYGROUND.md`                 |
+| [מסלול שדים](docs/providers/DEMON_ROUTE.md)                                     | שער מתארח חיצוני תואם OpenAI                                                 | `docs/providers/DEMON_ROUTE.md`                    |
+| [קוד MiniMax](docs/providers/MINIMAX_CODE.md)                                   | נתב צ'אט דרך שער המנוי המנוהל MiniMax                                        | `docs/providers/MINIMAX_CODE.md`                   |
+| [שכפול וצרבריום](docs/providers/REPLICATE-CEREBRIUM.md)                         | ספקי צ'אט נוספו מספריית Free-LLM                                             | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok בניית OAuth media](docs/providers/grok-cli-media.md)                      | תמונות, וידאו ודיבור דרך חיבור Grok Build                                    | `docs/providers/grok-cli-media.md`                 |
+| [יצירת תמונה Grok](docs/guides/GROK_IMAGES.md)                                  | תמונות Grok על `/v1/images/generations`                                      | `docs/guides/GROK_IMAGES.md`                       |
+| [קלט תמונה ZCode](docs/ops/ZCODE_IMAGES.md)                                     | בלוקי תמונה מקוריים עבור המבצע ZCode                                         | `docs/ops/ZCODE_IMAGES.md`                         |
+| [גשר Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                 | הפעל את זמן הריצה האמיתי של קוד Claude דרך נקודת הקצה Anthropic של OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [Fal יליד APIs](docs/integrations/FAL_NATIVE.md)                                | Opt-in fal multimodal דגם APIs                                               | `docs/integrations/FAL_NATIVE.md`                  |
+| [צמתי JSON API מותאמים אישית](docs/guides/CUSTOM_JSON_API.md)                   | חבר נקודות קצה JSON שאינן מדברות בפורמט OpenAI                               | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [יבוא ספקים מ- CSV או JSON](docs/providers/CSV-IMPORT.md)                       | צור חיבורי מפתח API רבים מקובץ אחד                                           | `docs/providers/CSV-IMPORT.md`                     |
+| [סיומת סנכרון הפעלה של דפדפן](docs/guides/SESSION-SYNC-EXTENSION.md)            | שמור את הפעלות של ספקי האינטרנט מסונכרנות                                    | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [מקור תוסף Session Sync](contrib/session-sync/README.md)                        | תוסף Chrome וגשר לולאה חוזר שמסנכרנים קובצי Cookie של הפעלה                  | `contrib/session-sync/README.md`                   |
+| [אימות דגם מותאם אישית](docs/guides/MODEL-VALIDATION.md)                        | `omniroute models test-add` לפני הוספת דגם                                   | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### אם ברצונך לחסוך בטוקנים או להוסיף הקשר
+### אם אתה רוצה לשמור אסימונים או להוסיף הקשר
 
-מנועי דחיסת הנחיות, מקורות הקשר וזיכרון מתמשך. נושא: **דחיסה, הקשר וזיכרון**.
+מנועי דחיסה מהירים, מקורות הקשר וזיכרון מתמשך. נוֹשֵׂא:** דחיסה, הקשר וזיכרון** .
 
-| <img width="2000" height="0" alt=""> מסמך                                    | על מה הוא עונה                                        | קובץ                                             |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | מצבים, גורמי הפעלה וצינור הדחיסה היזום                | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | חוזי מנועים, צינורות מוערמים וממשקי Dashboard/API/MCP | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | דחיסת פלט פקודות, מסננים ושחזור פלט גולמי             | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | סכמות של חבילות כללי JSON עבור Caveman ו-RTK          | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | זיהוי שפה וכתיבת חבילות כללים עבור Caveman            | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | הוספת מנוע או שלב משלך לצינור                         | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | ניהול הקשר בלעדי ל-Claude בהאצלה ל-Anthropic          | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | זיכרון שיח מתמשך עם FTS5 ווקטורים                     | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | חשיפת ספרייה מאושרת אחת של קובצי טקסט כהקשר           | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | שימוש במרחב עבודה של Notion כמקור הקשר                | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | שימוש בכספת Obsidian כמקור הקשר                       | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| מסמך <img width="2000" height="0" alt="">                           | מה זה עונה                                          | קוֹבֶץ                                           |
+| ------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------ |
+| [מדריך דחיסה](docs/compression/COMPRESSION_GUIDE.md)                | מצבים, טריגרים וצינור הדחיסה הפרואקטיבי             | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [מנועי דחיסה](docs/compression/COMPRESSION_ENGINES.md)              | חוזי מנוע, צינורות מוערמים ומשטחי dashboard/API/MCP | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK דחיסה](docs/compression/RTK_COMPRESSION.md)                    | דחיסת פקודה-פלט, מסננים ושחזור פלט גולמי            | `docs/compression/RTK_COMPRESSION.md`            |
+| [פורמט כללי דחיסה](docs/compression/COMPRESSION_RULES_FORMAT.md)    | סכימות חבילת חוקים JSON עבור Caveman ו- RTK         | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [חבילות שפות דחיסה](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | זיהוי שפה ועריכת חבילת כללים של איש מערות           | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [הרחבת דחיסה](docs/compression/EXTENDING_COMPRESSION.md)            | הוסף מנוע או צעד משלך לצינור                        | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [עריכת הקשר מואצלת](docs/compression/CONTEXT_EDITING.md)            | ניהול הקשר של קלוד בלבד הועבר Anthropic             | `docs/compression/CONTEXT_EDITING.md`            |
+| [זֵכֶר](docs/frameworks/MEMORY.md)                                  | זיכרון שיחה מתמשך עם FTS5 ווקטורים                  | `docs/frameworks/MEMORY.md`                      |
+| [הקשר קורפוס מקומי](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)        | חשוף ספרייה מאושרת אחת של קבצי טקסט כהקשר           | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [הקשר Notion](docs/frameworks/NOTION_CONTEXT.md)                    | השתמש בסביבת עבודה Notion כמקור הקשר                | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [הקשר Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                | השתמש בכספת Obsidian כמקור הקשר                     | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### אם אתה משתמש בכלי תכנות או ב-CLI של omniroute
+### אם אתה משתמש בכלי קידוד או ב-omniroute CLI
 
-הגדרת ממשקי CLI ועורכים לתכנות, ושימוש בפקודה `omniroute`. נושא: **כלי CLI וסוכני תכנות**.
+הגדר את הקידוד CLIs ואת העורכים, והשתמש בפקודה `omniroute`. נוֹשֵׂא:** כלי CLI וסוכני קידוד** .
 
-| <img width="2000" height="0" alt=""> מסמך                           | על מה הוא עונה                                           | קובץ                                          |
+| מסמך <img width="2000" height="0" alt="">                           | מה זה עונה                                               | קוֹבֶץ                                        |
 | ------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------- |
-| [אינטגרציות CLI](docs/guides/CLI-INTEGRATIONS.md)                   | `setup-*`, `configure` ו-`run` עבור כל כלי נתמך          | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [מדריך עזר לכלי CLI](docs/reference/CLI-TOOLS.md)                   | הערות הגדרה לפי כלי עבור ממשקי CLI ועורכים לקידוד        | `docs/reference/CLI-TOOLS.md`                 |
-| [תצורת Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)       | הפניית Claude Code אל OmniRoute מקומי או מרוחק           | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [תצורת Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)           | שימוש ב-Codex CLI עם OmniRoute כ-backend שלו             | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [אינטגרציית OpenCode](docs/frameworks/OPENCODE.md)                  | כיצד OpenCode קורא את הקטלוג של OmniRoute                | `docs/frameworks/OPENCODE.md`                 |
-| [תוסף OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)               | התקנה והגדרה של `@omniroute/opencode-plugin-v2`          | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [חבילת opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md) | README של החבילה עבור תוסף OpenCode v2                   | `@omniroute/opencode-plugin-v2/README.md`     |
-| [חבילת opencode-plugin](@omniroute/opencode-plugin/README.md)       | README של החבילה עבור תוסף OpenCode v1                   | `@omniroute/opencode-plugin/README.md`        |
-| [חבילת opencode-provider](@omniroute/opencode-provider/README.md)   | מחולל תצורה מדור קודם עבור OpenCode                      | `@omniroute/opencode-provider/README.md`      |
-| [זהות סשן של OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | כיצד מזהי שיחות של OpenCode נשמרים בין תורות             | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md) | מודלים של OmniRoute בבורר Copilot Chat המקורי של VS Code | `docs/guides/VSCODE-COPILOT.md`               |
-| [Companion ל-CLI](docs/guides/CLI-COMPANION.md)                     | Companion של לוח מחוונים להעתקה בלבד עבור ה-CLI          | `docs/guides/CLI-COMPANION.md`                |
-| [קטלוג מודלים של CLI](docs/guides/CLI-MANUAL-MODELS.md)             | קריאת הקטלוג וניהול מטא-נתונים של מודלים ידניים מה-CLI   | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [חוזי הפעלה של CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)            | מניפסט משותף עבור מזהי CLI, הפעלה ותצורה                 | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [בדיקות smoke של CLI](docs/guides/CLI-SMOKE-TESTS.md)               | תשתית מבודדת עבור ממשקי CLI מותקנים                      | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [תצוגות מקדימות של תצורת CLI](docs/security/CLI-CONFIGURATION.md)   | כיצד תצוגות מקדימות וכתיבות של תצורה מקבלות הרשאה        | `docs/security/CLI-CONFIGURATION.md`          |
-| [אסימון machine-ID של CLI](docs/security/CLI_TOKEN.md)              | כיצד פקודות CLI מאמתות את עצמן מול API הניהול המקומי     | `docs/security/CLI_TOKEN.md`                  |
+| [CLI אינטגרציות](docs/guides/CLI-INTEGRATIONS.md)                   | `setup-*`, `configure` ו- `run` עבור כל כלי נתמך         | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [הפניה CLI Tools](docs/reference/CLI-TOOLS.md)                      | הערות הגדרה לכל כלי עבור קידוד CLIs ועורכי               | `docs/reference/CLI-TOOLS.md`                 |
+| [תצורת Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)       | הצבע על קוד Claude על OmniRoute מקומי או מרוחק           | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [תצורת Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)           | השתמש ב- Codex CLI עם OmniRoute בתור הקצה האחורי שלו     | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [שילוב OpenCode](docs/frameworks/OPENCODE.md)                       | איך OpenCode קורא את הקטלוג של OmniRoute                 | `docs/frameworks/OPENCODE.md`                 |
+| [תוסף OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)               | התקן והגדר את `@omniroute/opencode-plugin-v2`            | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [חבילת opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md) | חבילת README עבור הפלאגין OpenCode v2                    | `@omniroute/opencode-plugin-v2/README.md`     |
+| [חבילת opencode-plugin](@omniroute/opencode-plugin/README.md)       | חבילת README עבור הפלאגין OpenCode v1                    | `@omniroute/opencode-plugin/README.md`        |
+| [חבילת ספקי opencode](@omniroute/opencode-provider/README.md)       | מחולל הגדרות מדור קודם עבור OpenCode                     | `@omniroute/opencode-provider/README.md`      |
+| [זהות מפגש OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md)   | איך מזהי שיחה OpenCode נשמרים על פני פניות               | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md) | דגמי OmniRoute בבוחר Copilot המקורי של VS Code           | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](docs/guides/CLI-COMPANION.md)                       | שותף ללוח המחוונים להעתקה בלבד עבור CLI                  | `docs/guides/CLI-COMPANION.md`                |
+| [קטלוג דגמי CLI](docs/guides/CLI-MANUAL-MODELS.md)                  | קרא את הקטלוג ונהל את המטא נתונים של המודל הידני מה- CLI | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [חוזי השקה של CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)             | מניפסט משותף עבור מזהי CLI, השקה ותצורה                  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [בדיקות עשן CLI](docs/guides/CLI-SMOKE-TESTS.md)                    | רתמה מבודדת לקידוד CLIs מותקן                            | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [תצוגות מקדימות של תצורת CLI](docs/security/CLI-CONFIGURATION.md)   | כיצד מורשים תצוגה מקדימה וכתיבה של תצורה                 | `docs/security/CLI-CONFIGURATION.md`          |
+| [אסימון מזהה מכונה CLI](docs/security/CLI_TOKEN.md)                 | כיצד פקודות CLI מאמתות לניהול המקומי API                 | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### אם אתם בונים מול ה-API
+### אם אתה בונה נגד API
 
-API של HTTP, OpenAPI, MCP, A2A, ACP וסוכנים בענן. נושא: **ממשקי API ופרוטוקולי סוכנים**.
+HTTP API, OpenAPI, MCP, A2A, ACP וענן. נוֹשֵׂא:**APIs ופרוטוקולים של סוכן** .
 
-| <img width="2000" height="0" alt=""> מסמך                          | על מה הוא עונה                                           | קובץ                                       |
-| ------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------ |
-| [API Reference](docs/reference/API_REFERENCE.md)                   | הממשק הציבורי של `/v1` ונקודות הקצה הנפוצות ביותר לניהול | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI spec](docs/openapi.yaml)                                  | מפרט OpenAPI 3.1 הניתן לקריאה על ידי מכונה               | `docs/openapi.yaml`                        |
-| [OpenAI compatibility](docs/reference/OPENAI_COMPATIBILITY.md)     | ממשק הלקוח במבנה של OpenAI בכתובת `/v1`                  | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings runbook](docs/reference/EMBEDDINGS.md)                 | הערות למפעילים עבור `POST /v1/embeddings`                | `docs/reference/EMBEDDINGS.md`             |
-| [Quickstart code examples](examples/quickstart/README.md)          | סקריפטים להעתקה ולהדבקה ב-Python, Node.js, PHP ו-cURL    | `examples/quickstart/README.md`            |
-| [Relay backend strategy](docs/reference/RELAY_BACKEND_STRATEGY.md) | שלושת מצבי ה-relay עבור `/api/v1/relay/chat/completions` | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay troubleshooting](docs/reference/RELAY_TROUBLESHOOTING.md)   | בעיות relay ב-Vercel, Deno וב-Cloudflare                 | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server Guide](docs/frameworks/MCP-SERVER.md)                  | התקנה, תעבורות ומפרט של 110 כלים                         | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                 | 110 כלי MCP, תצורות IDE ולקוחות Python/TS/Go             | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)              | שילוב שרת MCP להמרת מסמכים ל-Markdown                    | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Integrations index](docs/integrations/README.md)                  | שירותים וכלים חיצוניים המשתלבים עם OmniRoute             | `docs/integrations/README.md`              |
-| [A2A Server Guide](docs/frameworks/A2A-SERVER.md)                  | כרטיס סוכן, משימות, יכולות והזרמת נתונים                 | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                         | פרוטוקול JSON-RPC 2.0, יכולות וניהול משימות              | `src/lib/a2a/README.md`                    |
-| [Agent Protocols Guide](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)  | מתי להשתמש ב-A2A, ב-ACP או בסוכני ענן                    | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                      | רישום Agent Client Protocol ומפעילי CLI                  | `docs/frameworks/ACP.md`                   |
-| [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                     | תזמור Codex Cloud, Cursor, Devin ו-Jules                 | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                      | ניתוב מחדש של תעבורת HTTPS של סוכני IDE דרך OmniRoute    | `docs/frameworks/AGENTBRIDGE.md`           |
+| מסמך <img width="2000" height="0" alt="">                        | מה זה עונה                                             | קוֹבֶץ                                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------ |
+| [API](docs/reference/API_REFERENCE.md)                           | משטח `/v1` ציבורי ונקודות הקצה הניהוליות הנפוצות ביותר | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI](docs/openapi.yaml)                                     | מפרט OpenAPI 3.1 קריא במכונה                           | `docs/openapi.yaml`                        |
+| [OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)                 | הלקוח בצורת OpenAI API ב- `/v1`                        | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [ספר ריצה של הטבעות](docs/reference/EMBEDDINGS.md)               | הערות מפעיל עבור `POST /v1/embeddings`                 | `docs/reference/EMBEDDINGS.md`             |
+| [דוגמאות לקוד התחלה מהירה](examples/quickstart/README.md)        | העתק-הדבק סקריפטים של Python, Node.js, PHP ו- cURL     | `examples/quickstart/README.md`            |
+| [אסטרטגיית ממסר אחורי](docs/reference/RELAY_BACKEND_STRATEGY.md) | שלושת מצבי הממסר עבור `/api/v1/relay/chat/completions` | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [פתרון בעיות בממסר](docs/reference/RELAY_TROUBLESHOOTING.md)     | בעיות ממסר Vercel, Deno ו- Cloudflare                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [מדריך שרת MCP](docs/frameworks/MCP-SERVER.md)                   | התקנה, הובלות והפניה לכלי 110                          | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP README](open-sse/mcp-server/README.md)                      | 110 כלים MCP, תצורות IDE, לקוחות Python/TS/Go          | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)            | שילוב שרת MCP Document-to-Markdown                     | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [אינדקס אינטגרציות](docs/integrations/README.md)                 | שירותים וכלים חיצוניים המשתלבים עם OmniRoute           | `docs/integrations/README.md`              |
+| [מדריך שרת A2A](docs/frameworks/A2A-SERVER.md)                   | כרטיס סוכן, משימות, כישורים וסטרימינג                  | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A README](src/lib/a2a/README.md)                              | פרוטוקול JSON-RPC 2.0, מיומנויות וניהול משימות         | `src/lib/a2a/README.md`                    |
+| [מדריך פרוטוקולי סוכן](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | מתי להשתמש A2A, ACP או סוכני ענן                       | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                    | רישום פרוטוקול לקוח ו- CLI                             | `docs/frameworks/ACP.md`                   |
+| [סוכני ענן](docs/frameworks/CLOUD_AGENT.md)                      | תזמורת Codex Cloud, Cursor, Devin ו- Jules             | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                    | ניתוב מחדש של תעבורת IDE agent HTTPS דרך OmniRoute     | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### אם ברצונך להרחיב את OmniRoute או לעקוב אחר התעבורה שלו
+### אם אתה רוצה להרחיב OmniRoute או לצפות בתנועה שלו
 
-תוספים, יכולות, שירותים מוטמעים, webhooks, ייצואים וסטודיואים. נושא: **הרחבה ותצפית**.
+תוספים, כישורים, שירותים משובצים, webhooks, יצוא ואולפנים. נוֹשֵׂא:** להאריך ולהתבונן** .
 
-| <img width="2000" height="0" alt=""> מסמך                     | על מה הוא עונה                                             | קובץ                                     |
-| ------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------- |
-| [שוק התוספים](docs/frameworks/PLUGIN_MARKETPLACE.md)          | תוספי שרת עצמאיים וכיצד להתקין אותם                        | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [מערכת תוספי CLI](docs/frameworks/PLUGINS.md)                 | הרחבת ה־CLI של `omniroute` באמצעות תוספי `omniroute-cmd-*` | `docs/frameworks/PLUGINS.md`             |
-| [SDK לתוספים](docs/frameworks/PLUGIN_SDK.md)                  | אסמכתה ל־API של תוספים                                     | `docs/frameworks/PLUGIN_SDK.md`          |
-| [דוגמה לתוסף Langfuse](examples/plugins/langfuse/README.md)   | הפקת מעקבי Langfuse עבור כל השלמה שנותבה                   | `examples/plugins/langfuse/README.md`    |
-| [מסגרת Skills](docs/frameworks/SKILLS.md)                     | יכולות הניתנות לשימוש חוזר עבור מודלים ומפעילים            | `docs/frameworks/SKILLS.md`              |
-| [קטלוג Agent Skills](docs/frameworks/AGENT-SKILLS.md)         | קובצי SKILL.md המלמדים סוכנים להשתמש ב־OmniRoute           | `docs/frameworks/AGENT-SKILLS.md`        |
-| [שירותים מוטמעים](docs/frameworks/EMBEDDED-SERVICES.md)       | כלי sidecar ש־OmniRoute מתקין ומפקח עליהם                  | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [מנועי ניתוב](docs/architecture/ROUTER_BACKENDS.md)           | חוזה עבור מנועי native, Bifrost, CLIProxy ומנועים אחרים    | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                       | Webhooks של HTTP באירועי פלטפורמה                          | `docs/frameworks/WEBHOOKS.md`            |
-| [ייצוא יומנים](docs/frameworks/LOG-EXPORT.md)                 | ייצוא רציף של יומני קריאות למאגרי אנליטיקה                 | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                             | ביצוע השוואות של ניתוב ואיכות מודלים                       | `docs/frameworks/EVALS.md`               |
-| [מפקח תעבורה](docs/frameworks/TRAFFIC_INSPECTOR.md)           | מנפה באגים בתעבורת HTTPS המודע ל־LLM                       | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)     | סביבת ה־playground של לוח הבקרה                            | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | ספקי חיפוש ושליפה באינטרנט בסטודיו אחד                     | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                             | שכבת־על של קטלוג מודלים חינמיים חתומים, בהצטרפות מרצון     | `docs/frameworks/RADAR.md`               |
-| [מישחוק](docs/frameworks/GAMIFICATION.md)                     | XP מקומי, רצפים ולוחות מובילים                             | `docs/frameworks/GAMIFICATION.md`        |
+| מסמך <img width="2000" height="0" alt="">                        | מה זה עונה                                             | קוֹבֶץ                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------ | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)      | תוספי שרת עצמאיים וכיצד להתקין אותם                    | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [מערכת תוסף CLI](docs/frameworks/PLUGINS.md)                     | הרחב את ה- `omniroute` CLI עם תוספים `omniroute-cmd-*` | `docs/frameworks/PLUGINS.md`             |
+| [תוסף SDK](docs/frameworks/PLUGIN_SDK.md)                        | הפניית תוסף API                                        | `docs/frameworks/PLUGIN_SDK.md`          |
+| [דוגמה לפלאגין של Langfuse](examples/plugins/langfuse/README.md) | Emit Langfuse עקבות עבור כל השלמה מנותבת               | `examples/plugins/langfuse/README.md`    |
+| [מסגרת מיומנויות](docs/frameworks/SKILLS.md)                     | יכולות לשימוש חוזר לדגמים ולמפעילים                    | `docs/frameworks/SKILLS.md`              |
+| [קטלוג כישורי סוכן](docs/frameworks/AGENT-SKILLS.md)             | קבצי SKILL.md שמלמדים סוכנים להשתמש OmniRoute          | `docs/frameworks/AGENT-SKILLS.md`        |
+| [שירותים משובצים](docs/frameworks/EMBEDDED-SERVICES.md)          | כלי Sidecar ש- OmniRoute מתקין ומפקח                   | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [קצה אחורי של נתב](docs/architecture/ROUTER_BACKENDS.md)         | חוזה עבור Native, Bifrost, CLIProxy ואחרים             | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                          | HTTP webhooks על אירועי פלטפורמה                       | `docs/frameworks/WEBHOOKS.md`            |
+| [ייצוא יומן](docs/frameworks/LOG-EXPORT.md)                      | ייצוא רציף של יומני שיחות לחנויות אנליטיקה             | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                | ניתוב בנצ'מרק ואיכות דגם                               | `docs/frameworks/EVALS.md`               |
+| [מפקח תנועה](docs/frameworks/TRAFFIC_INSPECTOR.md)               | מאתר באגים לתעבורה HTTPS מודע ל-LLM                    | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [סטודיו למגרש משחקים](docs/frameworks/PLAYGROUND_STUDIO.md)      | מגרש המשחקים של לוח המחוונים                           | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [סטודיו לכלי חיפוש](docs/frameworks/SEARCH_TOOLS_STUDIO.md)      | ספקי חיפוש ואחזור באינטרנט בסטודיו אחד                 | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [מכ"ם](docs/frameworks/RADAR.md)                                 | הצטרפו לשכבת-על של קטלוג חתום בדגם חופשי               | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                  | XP מקומית, פסים ולוחות הישגים                          | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### אם אתם מנתבים תעבורה במעלה הזרם דרך פרוקסים
+### אם אתה מנתב תעבורה במעלה הזרם דרך פרוקסי
 
-פרוקסי יוצאים, מאגרי פרוקסי ובקרות יציאה. נושא: **פרוקסים ורשת**.
+פרוקסי יוצאים, מאגרי פרוקסי ובקרות יציאה. נוֹשֵׂא:** פרוקסי ורשת** .
 
-| <img width="2000" height="0" alt=""> מסמך                        | על מה הוא עונה                                 | קובץ                                 |
-| ---------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------ |
-| [מדריך פרוקסים](docs/ops/PROXY_GUIDE.md)                         | פרוקסי HTTP, HTTPS ו־SOCKS5 לתעבורה במעלה הזרם | `docs/ops/PROXY_GUIDE.md`            |
-| [ייבוא מרובה של פרוקסים בעלי שם](docs/ops/PROXY_BULK_IMPORT.md)  | הדבקת פרוקסים רבים בעלי שם בבת אחת             | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [תעבורת מטען דרך פרוקסי](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)      | מוני מטען להעלאה ולהורדה לכל פרוקסי            | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [תצורת proxy-core מקומית](docs/routing/PROXY_CORE_CONFIG.md)     | יצירת תצורת core מקומית ממינוי                 | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API לפרוקסים חינמיים](docs/reference/FREE_PROXIES_API.md)       | מאגר הפרוקסים החינמיים המאוצר וה־API שלו       | `docs/reference/FREE_PROXIES_API.md` |
-| [מדיניות משפחת כתובות IP ליציאה](docs/security/EGRESS_POLICY.md) | כפיית IPv4 או IPv6 לכל פרוקסי                  | `docs/security/EGRESS_POLICY.md`     |
+| מסמך <img width="2000" height="0" alt="">                    | מה זה עונה                                          | קוֹבֶץ                               |
+| ------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------ |
+| [מדריך פרוקסי](docs/ops/PROXY_GUIDE.md)                      | פרוקסי HTTP, HTTPS ו- SOCKS5 עבור תעבורה במעלה הזרם | `docs/ops/PROXY_GUIDE.md`            |
+| [ייבוא פרוקסי בכמות גדולה](docs/ops/PROXY_BULK_IMPORT.md)    | הדבק פרוקסי רבים בעלי שם בבת אחת                    | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [תעבורת מטען פרוקסי](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)      | לפי פרוקסי מונים להעלאה והורדה של עומס              | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [תצורת ליבת proxy מקומית](docs/routing/PROXY_CORE_CONFIG.md) | צור תצורת ליבה מקומית ממנוי                         | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [פרוקסי חינם API](docs/reference/FREE_PROXIES_API.md)        | מאגר הפרוקסי החינמי שנאסף וה- API שלו               | `docs/reference/FREE_PROXIES_API.md` |
+| [מדיניות משפחה של יציאת IP](docs/security/EGRESS_POLICY.md)  | כפה IPv4 או IPv6 לכל פרוקסי                         | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### אם אתם בוחנים את האבטחה
+### אם אתה בודק אבטחה
 
-אימות, אמצעי הגנה, הקשחה ושרשרת האספקה. נושא: **אבטחה ותאימות**.
+אימות, מעקות, הקשחה ושרשרת אספקה. נוֹשֵׂא:** אבטחה ותאימות** .
 
-| <img width="2000" height="0" alt=""> מסמך                      | על מה הוא עונה                                            | קובץ                                      |
-| -------------------------------------------------------------- | --------------------------------------------------------- | ----------------------------------------- |
-| [מדיניות אבטחה](SECURITY.md)                                   | דיווח על פגיעויות וגרסאות נתמכות                          | `SECURITY.md`                             |
-| [אמצעי הגנה](docs/security/GUARDRAILS.md)                      | PII, הזרקת הנחיות ואמצעי הגנה לפי מודל                    | `docs/security/GUARDRAILS.md`             |
-| [מצב אימות inference](docs/security/INFERENCE_AUTH_POSTURE.md) | כיצד `/v1/models` ונקודות הקצה של inference מוגנים        | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [מדריך הרשאות](docs/architecture/AUTHZ_GUIDE.md)               | צינור הרשאות מודע לנתיב ובמצב של כשל-סגור                 | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [רמות הגנה על נתיבים](docs/security/ROUTE_GUARD_TIERS.md)      | שלוש רמות ההגנה עבור נתיבי ניהול                          | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                     | אסימוני Microsoft Entra ID עבור ממשק ה־API של הלקוח       | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                  | אילו מקורות דפדפן רשאים לקרוא תגובות                      | `docs/security/CORS.md`                   |
-| [ציות וביקורת](docs/security/COMPLIANCE.md)                    | רשומות ביקורת עבור פעולות מנהל ופעולות ספק                | `docs/security/COMPLIANCE.md`             |
-| [מדריך התגנבות](docs/security/STEALTH_GUIDE.md)                | טיפול בטביעות אצבע של TLS ושל כותרות                      | `docs/security/STEALTH_GUIDE.md`          |
-| [פענוח MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)      | לכידה שקופה עבור CLI שמתעלמים מהגדרות proxy               | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [זיהוי חסימה](docs/security/BAN_DETECTION.md)                  | זיהוי חסימות חשבון משגיאות upstream                       | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)            | מסנן התוכן המבוסס על מילות מפתח ב־upstream של agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [טיהור שגיאות](docs/security/ERROR_SANITIZATION.md)            | מניעת חשיפת מעקבי מחסנית בתגובות                          | `docs/security/ERROR_SANITIZATION.md`     |
-| [פרטי גישה ציבוריים](docs/security/PUBLIC_CREDS.md)            | כיצד ערכי OAuth ציבוריים של upstream מוטמעים              | `docs/security/PUBLIC_CREDS.md`           |
-| [שרשרת אספקה](docs/security/SUPPLY_CHAIN.md)                   | שערי מקוריות ושלמות עבור npm ו־Docker                     | `docs/security/SUPPLY_CHAIN.md`           |
-| [ממצאי Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)       | הצהרת המתחזק לגבי ממצאי שרשרת האספקה                      | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [בסיס אבטחת LTS](docs/security/LTS_SECURITY_BASELINE.md)       | הכנות אבטחה עבור קו ה־LTS של v3.9.x                       | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| מסמך <img width="2000" height="0" alt="">                     | מה זה עונה                                               | קוֹבֶץ                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------- |
+| [מדיניות אבטחה](SECURITY.md)                                  | דיווח על פגיעות וגרסאות נתמכות                           | `SECURITY.md`                             |
+| [מעקות בטיחות](docs/security/GUARDRAILS.md)                   | PII, הזרקה מהירה ומעקות בטיחות                           | `docs/security/GUARDRAILS.md`             |
+| [תנוחת אישור מסקנות](docs/security/INFERENCE_AUTH_POSTURE.md) | איך נקודות קצה `/v1/models` והסק מסודרות                 | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [מדריך הרשאות](docs/architecture/AUTHZ_GUIDE.md)              | צינור הרשאות מודע למסלול, סגור לכשל                      | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [שכבות שומרי מסלול](docs/security/ROUTE_GUARD_TIERS.md)       | שלושת דרגות ההגנה למסלולי ניהול                          | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                    | אסימוני Microsoft Entra ID עבור הלקוח API                | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                 | אילו מקורות דפדפן עשויים לקרוא תגובות                    | `docs/security/CORS.md`                   |
+| [ציות וביקורת](docs/security/COMPLIANCE.md)                   | ביקורת רשומות עבור פעולות מנהליות וספקים                 | `docs/security/COMPLIANCE.md`             |
+| [מדריך התגנבות](docs/security/STEALTH_GUIDE.md)               | טיפול בטביעת אצבע TLS ו-header                           | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY פענוח](docs/security/MITM-TPROXY-DECRYPT.md)     | לכידה שקופה עבור CLIs שמתעלמת מהגדרות פרוקסי             | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [איסור גילוי](docs/security/BAN_DETECTION.md)                 | זיהוי חסימות חשבונות משגיאות במעלה הזרם                  | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)           | מסנן התוכן המבוסס על מילות מפתח ב-agentrouter במעלה הזרם | `docs/security/AGENTROUTER_WAF.md`        |
+| [שגיאת חיטוי](docs/security/ERROR_SANITIZATION.md)            | שמור על עקבות מחסנית מחוץ לתגובות                        | `docs/security/ERROR_SANITIZATION.md`     |
+| [אישורים ציבוריים](docs/security/PUBLIC_CREDS.md)             | כיצד מוטמעים ערכי OAuth ציבוריים במעלה הזרם              | `docs/security/PUBLIC_CREDS.md`           |
+| [שרשרת אספקה](docs/security/SUPPLY_CHAIN.md)                  | שערי מוצא ושלמות ל-npm ו- Docker                         | `docs/security/SUPPLY_CHAIN.md`           |
+| [ממצאי Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)      | אישור מתחזק לממצאי שרשרת האספקה                          | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [קו בסיס אבטחה LTS](docs/security/LTS_SECURITY_BASELINE.md)   | הכנה אבטחה לקו v3.9.x LTS                                | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### אם ברצונך להבין את הקוד
+### אם אתה רוצה להבין את הקוד
 
-כיצד המערכת בנויה וכיצד לשנות אותה. נושא: **ארכיטקטורה ורכיבים פנימיים**.
+איך מורכבת המערכת ואיך משנים אותה. נוֹשֵׂא:** אדריכלות ופנים** .
 
-| <img width="2000" height="0" alt=""> מסמך                               | על מה הוא עונה                                  | קובץ                                                |
-| ----------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------- |
-| [ארכיטקטורה](docs/architecture/ARCHITECTURE.md)                         | ארכיטקטורת המערכת, זרימת נתונים ורכיבים פנימיים | `docs/architecture/ARCHITECTURE.md`                 |
-| [תיעוד בסיס הקוד](docs/architecture/CODEBASE_DOCUMENTATION.md)          | סקירה של הקיים במאגר                            | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [מפת המאגר](docs/architecture/REPOSITORY_MAP.md)                        | היכן נמצא כל חלק של הקוד                        | `docs/architecture/REPOSITORY_MAP.md`               |
-| [ארכיטקטורת open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)         | סביבת העבודה של מנוע הזרמת הנתונים              | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [תרחישי שינוי](docs/architecture/MODIFICATION_SCENARIOS.md)             | מתכונים צעד-אחר-צעד לשינויים נפוצים             | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [מערכת עיצוב](docs/architecture/DESIGN_SYSTEM.md)                       | זהות חזותית וערכת ה־UI המצורפת                  | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [ADR של גבול ההתמדה](docs/architecture/persistence-backend-boundary.md) | התמדה הניתנת לחיבור מאחורי `src/lib/db/`        | `docs/architecture/persistence-backend-boundary.md` |
-| [החלטות אשכול](docs/architecture/cluster-decisions.md)                  | הצעה לפרופילים אופציונליים של sidecar           | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute לעומת חלופות](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)  | השוואת תכונות עם נתבים אחרים בקוד פתוח          | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [תרשימים](docs/diagrams/README.md)                                      | מקורות Mermaid וקובצי SVG מיוצאים               | `docs/diagrams/README.md`                           |
+| מסמך <img width="2000" height="0" alt="">                                | מה זה עונה                              | קוֹבֶץ                                              |
+| ------------------------------------------------------------------------ | --------------------------------------- | --------------------------------------------------- |
+| [אַדְרִיכָלוּת](docs/architecture/ARCHITECTURE.md)                       | ארכיטקטורת מערכת, זרימת נתונים ופנימיות | `docs/architecture/ARCHITECTURE.md`                 |
+| [תיעוד בסיס קוד](docs/architecture/CODEBASE_DOCUMENTATION.md)            | הדרכה על מה שקיים במאגר                 | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [מפת מאגר](docs/architecture/REPOSITORY_MAP.md)                          | איפה כל חלק בקוד חי                     | `docs/architecture/REPOSITORY_MAP.md`               |
+| [ארכיטקטורה פתוחה](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | סביבת העבודה של מנוע הסטרימינג          | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [תרחישי שינוי](docs/architecture/MODIFICATION_SCENARIOS.md)              | מתכונים שלב אחר שלב לשינויים נפוצים     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [מערכת עיצוב](docs/architecture/DESIGN_SYSTEM.md)                        | זהות חזותית וערכת UI הנמכרת             | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [גבול התמדה ADR](docs/architecture/persistence-backend-boundary.md)      | התמדה ניתנת לחיבור מאחורי `src/lib/db/` | `docs/architecture/persistence-backend-boundary.md` |
+| [החלטות אשכול](docs/architecture/cluster-decisions.md)                   | הצעה לפרופילי קרונות צד אופציונליים     | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute מול אלטרנטיבות](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | השוואת תכונות עם נתבים אחרים בקוד פתוח  | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [דיאגרמות](docs/diagrams/README.md)                                      | מקורות בתולת ים SVGs מיוצאת             | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### אם ברצונך לתרום
+### אם אתה רוצה לתרום
 
-כיצד עבודה נכנסת לפרויקט וכיצד יוצרים מהדורות. נושא: **תרומה, איכות ומהדורות**.
+איך העבודה נכנסת לפרוייקט ואיך חותכים מהדורות. נוֹשֵׂא:** תורם, איכות ומשחרר** .
 
-| <img width="2000" height="0" alt=""> מסמך                           | על מה הוא עונה                                  | קובץ                                             |
-| ------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| [תרומה](CONTRIBUTING.md)                                            | הגדרת סביבת פיתוח והנחיות                       | `CONTRIBUTING.md`                                |
-| [קוד התנהגות](CODE_OF_CONDUCT.md)                                   | אמנת התורמים                                    | `CODE_OF_CONDUCT.md`                             |
-| [יומן שינויים](CHANGELOG.md)                                        | היסטוריית גרסאות לפי גרסה                       | `CHANGELOG.md`                                   |
-| [מפת דרכים](ROADMAP.md)                                             | אבני דרך מתוכננות עד v3.9.0 LTS ומעבר לה        | `ROADMAP.md`                                     |
-| [סביבת פיתוח](docs/DEVELOPER-ENVIRONMENT.md)                        | התנהגות `.env` מקומית וסודות במהלך הפיתוח       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [הנתיב המומלץ לתרומה](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)         | לולאת הפיתוח הקטנה והאמינה ביותר עבור PR        | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [מודל הסתעפות והפצה](docs/ops/BRANCHING_MODEL.md)                   | לאן PRs מיועדים ומה המשמעות של `main` ושל תגיות | `docs/ops/BRANCHING_MODEL.md`                    |
-| [בידוד Worktree](docs/ops/WORKTREE_ISOLATION.md)                    | Worktree וענף אחד לכל משימה                     | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [כללים מחייבים](docs/ops/HARD_RULES_DETAIL.md)                      | הטקסט המלא וההצדקה לכללים המחייבים של הפרויקט   | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [הגנה על הענף main](docs/ops/BRANCH_PROTECTION_MAIN.md)             | הגדרות ההגנה הנדרשות                            | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                | תור המיזוג של הפרויקט                           | `docs/ops/OMNI_QUEUE.md`                         |
-| [מדריך הפעלה של רכבת המיזוג](docs/ops/MERGE_TRAIN.md)               | תור המיזוג והליך ידני של רכבת המיזוג            | `docs/ops/MERGE_TRAIN.md`                        |
-| [תור שילוב Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)              | כלל תור בהצטרפות מרצון לשילובים שהורכבו מראש    | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [שערי איכות](docs/architecture/QUALITY_GATES.md)                    | כל שער איכות של CI                              | `docs/architecture/QUALITY_GATES.md`             |
-| [מדריך הפעלה לשערי איכות](docs/ops/QUALITY_GATE_PLAYBOOK.md)        | מדריך להערכה ולשכפול של מערכת השערים            | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [חוזה ראיות האיכות](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | הפורמט המנוהל בגרסאות של דוח אישור ההפצה        | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [תוכנית כיסוי](docs/ops/COVERAGE_PLAN.md)                           | אסטרטגיית כיסוי הבדיקות                         | `docs/ops/COVERAGE_PLAN.md`                      |
-| [אזהרות בנייה](docs/ops/BUILD_WARNINGS.md)                          | אזהרות בנייה צפויות ופתרון בעיות ב-Bun          | `docs/ops/BUILD_WARNINGS.md`                     |
-| [רשימת תיוג להפצה](docs/ops/RELEASE_CHECKLIST.md)                   | שלבי אימות לפני הפצה                            | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                          | שמירה על תור ועל ענף ההפצה במצב תקין            | `docs/ops/RELEASE_GREEN.md`                      |
-| [אסטרטגיית הפצה](docs/ops/RELEASE_STRATEGY.md)                      | מסלול LTS, ערוצים ותוויות                       | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                      | רשימת הבדיקה להחלטת המתחזק בסוף v3.8.59         | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [בסיס ביצועים](docs/ops/PERF_BASELINE.md)                           | בסיס ביצועים בר-שחזור עבור מסלול LTS            | `docs/ops/PERF_BASELINE.md`                      |
-| [חבילת הסמכה](docs/ops/HOMOLOGATION.md)                             | אימות E2E בסביבה אמיתית                         | `docs/ops/HOMOLOGATION.md`                       |
-| [תפעול תיבת Runner](docs/ops/RUNNER_BOX.md)                         | תפעול Runner של CI באירוח עצמי                  | `docs/ops/RUNNER_BOX.md`                         |
+| מסמך <img width="2000" height="0" alt="">                           | מה זה עונה                                     | קוֹבֶץ                                           |
+| ------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------ |
+| [תורם](CONTRIBUTING.md)                                             | מערך פיתוח והנחיות                             | `CONTRIBUTING.md`                                |
+| [קוד התנהגות](CODE_OF_CONDUCT.md)                                   | אמנת התורמים                                   | `CODE_OF_CONDUCT.md`                             |
+| [יומן שינויים](CHANGELOG.md)                                        | היסטוריית מהדורות לכל גרסה                     | `CHANGELOG.md`                                   |
+| [מפת דרכים](ROADMAP.md)                                             | אבני דרך מתוכננות עד v3.9.0 LTS ואילך          | `ROADMAP.md`                                     |
+| [סביבת מפתחים](docs/DEVELOPER-ENVIRONMENT.md)                       | התנהגות `.env` מקומית וסודות במהלך הפיתוח      | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [תרומה שביל זהב](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)              | לולאת הפיתוח האמינה הקטנה ביותר עבור PR        | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [מודל הסתעפות ושחרור](docs/ops/BRANCHING_MODEL.md)                  | איפה PRs target ומה אומר `main` ותגים          | `docs/ops/BRANCHING_MODEL.md`                    |
+| [בידוד עצי עבודה](docs/ops/WORKTREE_ISOLATION.md)                   | עץ עבודה וענף אחד לכל משימה                    | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [כללים קשים](docs/ops/HARD_RULES_DETAIL.md)                         | הטקסט המלא והרציונל של הכללים הקשים של הפרויקט | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [הגנת ענפים לראשית](docs/ops/BRANCH_PROTECTION_MAIN.md)             | הגדרות הגנה נדרשות                             | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [אומני תור](docs/ops/OMNI_QUEUE.md)                                 | תור המיזוג של הפרויקט עצמו                     | `docs/ops/OMNI_QUEUE.md`                         |
+| [מיזוג פנקס ריצות רכבת](docs/ops/MERGE_TRAIN.md)                    | מיזוג תור ונוהל מיזוג רכבת ידני                | `docs/ops/MERGE_TRAIN.md`                        |
+| [תור שילוב ממסר](docs/ops/RELAY_INTEGRATION_QUEUE.md)               | כלל תור הצטרפות לאינטגרציות מוכנות מראש        | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [שערים איכותיים](docs/architecture/QUALITY_GATES.md)                | כל שער איכות CI                                | `docs/architecture/QUALITY_GATES.md`             |
+| [ספר משחקי שער איכותי](docs/ops/QUALITY_GATE_PLAYBOOK.md)           | מדריך הערכה ושכפול למערכת השער                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [חוזה ראיות איכותי](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | פורמט גרסה של דוח קבלה לשחרור                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [תוכנית כיסוי](docs/ops/COVERAGE_PLAN.md)                           | אסטרטגיית כיסוי מבחן                           | `docs/ops/COVERAGE_PLAN.md`                      |
+| [בניית אזהרות](docs/ops/BUILD_WARNINGS.md)                          | אזהרות בנייה צפויות ופתרון בעיות Bun           | `docs/ops/BUILD_WARNINGS.md`                     |
+| [רשימת שחרור](docs/ops/RELEASE_CHECKLIST.md)                        | שלבי אימות לפני שחרור                          | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [שחרור-ירוק](docs/ops/RELEASE_GREEN.md)                             | שמור על התור ושחרר ענף ירוק                    | `docs/ops/RELEASE_GREEN.md`                      |
+| [אסטרטגיית שחרור](docs/ops/RELEASE_STRATEGY.md)                     | מסילת LTS, ערוצים ותוויות                      | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                      | רשימת ההחלטות של המתחזק בסוף גרסה 3.8.59       | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [קו בסיס ביצועים](docs/ops/PERF_BASELINE.md)                        | קו בסיס ביצועים שניתן לשחזור עבור מסילת LTS    | `docs/ops/PERF_BASELINE.md`                      |
+| [סוויטת הומולוגיות](docs/ops/HOMOLOGATION.md)                       | אימות E2E לסביבה אמיתית                        | `docs/ops/HOMOLOGATION.md`                       |
+| [פעולות תיבת ראנר](docs/ops/RUNNER_BOX.md)                          | אירוח עצמי של מבצעי ראנר CI                    | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### אם אתם מחפשים הערות על נכסים
+### אם אתה מחפש הערות נכסים
 
-הערות על נכסי התמונות השמורים ב-`docs/`. נושא: **רשומות עבודה**.
+הערות לגבי נכסי התמונה שנשמרו ב- `docs/`. נוֹשֵׂא:** רשומות עבודה** .
 
-| מסמך                                      | <img width="2000" height="0" alt=""> על מה הוא עונה | קובץ                          |
-| ----------------------------------------- | --------------------------------------------------- | ----------------------------- |
-| [סמלי דגלים](docs/assets/flags/README.md) | דגלי המדינות המשמשים את בורר השפה                   | `docs/assets/flags/README.md` |
+| מִסְמָך                                 | <img width="2000" height="0" alt=""> מה זה עונה | קוֹבֶץ                        |
+| --------------------------------------- | ----------------------------------------------- | ----------------------------- |
+| [סמלי דגל](docs/assets/flags/README.md) | דגלי מדינות המשמשים את בורר השפה                | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1801,15 +1810,15 @@ API של HTTP, OpenAPI, MCP, A2A, ACP וסוכנים בענן. נושא: **ממ�
 
 # תורמים מובילים
 
-> OmniRoute מעוצב בידי קהילת קוד פתוח נלהבת. אנשים אלה תרמו תרומות יוצאות דופן שמשפיעות ישירות על האיכות, היציבות והתפוצה של הפרויקט. **תודה.**
+> OmniRoute עוצב על ידי קהילת קוד פתוח נלהבת. אנשים אלה תרמו תרומות יוצאות דופן המשפיעות ישירות על האיכות, היציבות והטווח של הפרויקט.** תודה לך.**
 
-### תורמים חיצוניים לפי בקשות משיכה שמוזגו
+### תורמים חיצוניים על ידי בקשות משיכה ממוזגות
 
 <table>
-  <tr><th align="center">דירוג</th><th align="left">תורם</th><th align="center">בקשות משיכה שמוזגו</th><th align="right">~שורות ששונו</th></tr>
+  <tr><th align="center">דַרגָה</th><th align="left">תוֹרֵם</th><th align="center">מוזג PRs</th><th align="right">~ שונו קווים</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>פאקוקרטונים</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
@@ -1817,9 +1826,9 @@ API של HTTP, OpenAPI, MCP, A2A, ACP וסוכנים בענן. נושא: **ממ�
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>הארטמרק</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>שלווה-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
@@ -1829,97 +1838,97 @@ API של HTTP, OpenAPI, MCP, A2A, ACP וסוכנים בענן. נושא: **ממ�
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>המפקד נערך ב־2026-11-16 15:55:12 UTC ב־<code>release/v3.8.54</code> ונבדק מחדש עבור מיזוגים מאוחרים יותר ב־2026-11-17 00:12 UTC. מפקד GitHub GraphQL המדורג לעמודים כולל 10,685 בקשות משיכה שמוזגו: 4,399 על ידי בעל המאגר, 249 על ידי Dependabot, 6 על ידי בוטים/יישומים אחרים, ו־<b>6,031 בקשות משיכה חיצוניות מ־922 תורמים ייחודיים</b>. “שורות ששונו” הן סכום ההוספות והמחיקות של GitHub, שנקרא ב־2026-11-17 עבור כל בקשת משיכה שנכללה בטבלה זו, וכולל קבצים שנוצרו, קובצי נעילה, קטלוגים, תרגומים ותיעוד; זהו היקף השינויים ולא LOC שנכתב על ידי המחבר. 46 מתוך 2,716 בקשות המשיכה בטבלה זו מדווחות על ידי GitHub על הפרשים של יותר מ־500,000 שורות (לדוגמה #13399, הוספת ספק יחידה, מציגה 2,347 קבצים ששונו), דבר שמנפח כמה מהסכומים שלעיל. דירוגים זהים מוצגים יחד.</sub>
+<sub>מפקד האוכלוסין נערך 2026-11-16 15:55:12 UTC על <code>release/v3.8.54</code> ונבדק מחדש למיזוגים מאוחרים יותר ב-2026-11-17 00:12 UTC. המפקד המעוצב GitHub GraphQL מכיל 10,685 PRs ממוזגים: 4,399 על ידי בעל המאגר, 249 על ידי Dependabot, 6 על ידי bots/apps אחר, ו <b>6,031 PRs חיצוניים מ-922 תורמים ברורים</b>. "שורות שונו" הוא GitHub תוספות + מחיקות, קרא בתאריך 2026-11-17 עבור כל PR שנספר בטבלה זו, וכולל קבצים שנוצרו, קבצי נעילה, קטלוגים, תרגומים ותיעוד; זה נטישה, לא נכתב LOC. 46 מתוך 2,716 PRs בטבלה זו מדווחים על הבדלים GitHub מעל 500,000 שורות (לדוגמה #13399, תוספת של ספק יחיד, מפרטת 2,347 קבצים שהשתנו), מה שמנפח מספר סכומים לעיל. הקשרים מדורגים יחד.</sub>
 
-### קומיטים המשויכים ל־GitHub
+### התחייבויות המיוחסות ל-GitHub
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>סחרחורת</b>
       </a><br/>
-      <sub>🥇 429 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🥇 429 התחייבויות המיוחסות ל- GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
         <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 345 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>התחייבויות המיוחסות 🥈 345 GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>פאיג'ו</b>
       </a><br/>
-      <sub>🥉 230 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>commits המיוחסים ל-🥉 230 GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>פאקו קרטונים</b>
       </a><br/>
-      <sub>🏅 222 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 222 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>commits המיוחסים ל-🏅 202 GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>יאן ליאון</b>
       </a><br/>
-      <sub>🏅 137 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 137 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>ראווי תארומה</b>
       </a><br/>
-      <sub>🏅 128 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 128 התחייבויות המיוחסות ל- GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>מרקוס הרטונג</b>
       </a><br/>
-      <sub>🏅 117 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 117 התחייבויות המיוחסות ל- GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>רנדי</b>
       </a><br/>
-      <sub>🏅 108 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 108 התחייבויות המיוחסות ל- GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 75 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 75 התחייבויות המיוחסות ל- GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>כריס</b>
       </a><br/>
-      <sub>🏅 70 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 70 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>רוֹגַע</b>
       </a><br/>
-      <sub>🏅 69 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 69 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
   </tr>
   <tr>
@@ -1928,49 +1937,49 @@ API של HTTP, OpenAPI, MCP, A2A, ACP וסוכנים בענן. נושא: **ממ�
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 68 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 68 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>זנוביט</b>
       </a><br/>
-      <sub>🏅 62 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 62 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
-        <b>Xiangzhe</b>
+        <b>שיאנגזה</b>
       </a><br/>
-      <sub>🏅 51 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 51 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>לאנס וודסון</b>
       </a><br/>
-      <sub>🏅 49 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 49 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 49 קומיטים שיוחסו ל-GitHub</sub>
+      <sub>🏅 49 התחייבויות המיוחסות ל-GitHub</sub>
     </td>
   </tr>
 </table>
 
-<sub>נבדק מחדש בתאריך 2026-11-17 00:12:50 UTC: קומיטים שיוחסו ל-GitHub, כפי שדווחו על ידי API התורמים של המאגר עבור ענף ברירת המחדל <code>release/v3.8.54</code>. ה-API החזיר 944 זהויות (430 משתמשים, 2 בוטים, 512 אנונימיים); טבלה זו אינה כוללת את המתחזק, בוטים וזהויות אנונימיות, ומשמרת שוויונות בדירוג. היא נפרדת הן מדירוג ה-PRים שמוזגו לעיל והן ממפקד מטא-נתוני ה-Git שלהלן.</sub>
+<sub>נבדק מחדש ב-2026-11-17 00:12:50 UTC: התחייבויות המיוחסות ל-GitHub שדווחו על ידי המאגר Contributors API עבור ענף ברירת המחדל <code>release/v3.8.54</code>. ה- API החזיר 944 זהויות (430 משתמשים, 2 בוטים, 512 אנונימיים); טבלה זו אינה כוללת את המתחזק, הבוטים והזהות האנונימית ושומרת על קשרי תחרות. זה נבדל הן מדירוג יחסי הציבור הממוזג שלמעלה והן ממפקד ה-Git-metadata למטה.</sub>
 
-> 🙏 התכונות, תיקוני הבאגים ושיפורי התשתית של התורמים האלה הם **חלק מרכזי** ממה שהופך את OmniRoute לאמין ועשיר בתכונות. כל בקשת משיכה, כל מקרה בדיקה וכל קובץ תרגום של i18n חשובים. קוד פתוח נבנה בזכות אנשים כמוהם.
+> 🙏 התכונות של התורמים האלה, תיקוני באגים ושיפורי תשתית הם א** חלק הליבה** ממה שהופך OmniRoute לאמין ועשיר בתכונות. כל בקשת משיכה, כל מקרה בדיקה וכל קובץ תרגום i18n חשובים. קוד פתוח נבנה על ידי אנשים כמוהם.
 
 </div>
 
@@ -2266,17 +2275,17 @@ OmniRoute עומד על כתפי ענקים. הוא התחיל כ-fork של **[9
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>זיהה את משטח המכסה של Grok Build; לאחר מכן OmniRoute אימת ותיקן באופן עצמאי את פורמט התקשורת החי.</td></tr>
 </table>
 
-## רישיון
+## רִשָׁיוֹן
 
-רישיון MIT - לפרטים נוספים ראו [LICENSE](LICENSE).
+רישיון MIT - ראה [LICENSE](LICENSE) לפרטים.
 
 ---
 
 <div align="center">
 
-**[⬆ חזרה לראש הדף](#omniroute--the-free-ai-gateway)** · נבנה ❤️ עבור קהילת הבינה המלאכותית בקוד פתוח.
+**[⬆ חזרה למעלה](#omniroute--the-free-ai-gateway)** · נבנה עם ❤️ עבור קהילת AI בקוד פתוח.
 
-<sub>נוצר על ידי <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · רישיון MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>נוצר על ידי <a href="https://github.com/diegosouzapw">דייגו סוזה</a> · OmniRoute v3.8.56 · Node ≥ 22.22.2 · רישיון MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- דיונים ב-GitHub מופעלים לשאלות ותשובות של הקהילה -->
+<!-- GitHub Discussions enabled for community Q&A -->

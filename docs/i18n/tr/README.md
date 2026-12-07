@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — Ücretsiz AI Geçidi
+
+**Ayda ~ 11,8 milyar\* ücretsiz jeton. 431 sağlayıcı, 74'ü ücretsiz erişime sahip. 300 farklı ücretsiz model. OpenAI uyumlu bir uç nokta.**
+
+OmniRoute düzinelerce AI sağlayıcısının ücretsiz katmanlarını, ücretli anahtarlarınız ve herhangi bir özel OpenAI uyumlu uç noktayla birlikte tek bir `/v1` API arkasına koyar. Her istek için bir rota seçer ve limite ulaşıldığında bir sonraki sağlayıcıya geçer. Her kotayı izler, böylece ne kaldığını bilirsiniz ve hızlı sıkıştırma her kotanın daha uzun süre dayanmasını sağlar. Anahtarlar makinenizde şifrelenir. Tamamı ücretsiz ve açık kaynaktır.
+
+[![npm sürümü](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![Son sürüm](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Yıldızlar](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![Lisans: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · bugünkü ücretsiz katalogda ücretsiz erişime sahip 343 katalog satırı ve yayınlanmış kotası olan 33 havuz bulunmaktadır
+
+<sub>\* Katalogdaki her satırın toplamı, sona eren teklifler dahil, ücretsiz katmanlı katalogların sayılma şekli. Paylaşılan her kotayı bir kez sayarsak, sağlayıcı başına bir hesap bugün ayda yaklaşık 134 milyon ~ ulaşıyor. [→ nasıl sayarız?](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Oluşturan [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Kontrol Paneli" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — Ücretsiz Yapay Zekâ Ağ Geçidi
-
-**[Diego Souza](https://github.com/diegosouzapw) tarafından oluşturuldu**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kod yazmayı asla bırakmayın. Her yapay zekâ aracı → 412 sağlayıcı — 130+ ücretsiz teklif sunuyor — tek bir uç nokta üzerinden. Claude Code, Codex, Cursor, Cline, Copilot ve Antigravity; otomatik geri dönüş ile ÜCRETSİZ Claude / GPT / Gemini'ye bağlanır. RTK + Caveman katmanlı sıkıştırma %15–95 token tasarrufu sağlar (ortalama ~%89) — sınırlara asla takılmayın. 412 yapay zekâ sağlayıcısı · 130+ ücretsiz teklif · 22 yönlendirme stratejisi · Başlamak için $0. Her katalog satırı toplandığında ayda ~11,7 milyar ücretsiz token; sona ermiş teklifler dâhil. Her paylaşılan kota yalnızca bir kez sayıldığında ayda ~111 milyon."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## Üçüncü Taraf Ücretsiz Katmanlarında Ayda ~11,7 Milyar\* Ücretsiz Token
+## ~ 11,8 Milyar\* Üçüncü Taraf Ücretsiz Seviyelerde Ücretsiz Token / Ay
 
 </div>
 
-> **Buradaki her şey ücretsizdir. Ödeme duvarı yok.**<br/>
-> ★ [Beğendiniz mi? GitHub'da yıldız verin](https://github.com/cheaper-inference/OmniRoute)
+> **Burada her şey ücretsizdir. Ödeme duvarı yok.**<br/> ★ [Beğendin mi? Bize GitHub yıldız verin](https://github.com/cheaper-inference/OmniRoute)
 
-Diğer kataloglar canlı verilere erişim için yıllık 19 ABD dolarından ömür boyu erişim için 49 ABD dolarına kadar ücret alır. Buradaki her şey ücretsizdir. <sub>Fiyatlar 2026-11-18 tarihinde kontrol edilmiştir.</sub>
+Diğer kataloglar, canlı verilere ömür boyu erişim için yıllık 19 $ US 49 $ US kadar ücret almaktadır. Burada her şey bedava. <sub> Fiyatlar 2026-11-18'de kontrol edildi.</sub>
 
-> **Kendi sağlayıcı hesaplarınızı getirin.** Bunlar üçüncü taraf ücretsiz katmanlarıdır; OmniRoute tarafından sağlanan bir token hibesi değildir. Kayıt olun, sağlayıcı istediğinde kimlik bilgilerinizi alın ve kullanabileceğiniz sağlayıcıları bağlayın. Her sağlayıcı kendi limitlerini, kullanılabilirliğini ve koşullarını belirler.
+> **Kendi sağlayıcı hesaplarınızı getirin.** Bunlar, OmniRoute jeton bağışı değil, üçüncü taraf ücretsiz katmanlardır. Kaydolun, sağlayıcının istediği kimlik bilgilerini alın ve kullanabileceğiniz kimlik bilgilerini bağlayın. Her sağlayıcı kendi sınırlarını, kullanılabilirliğini ve koşullarını belirler.
 >
-> Ücretsiz katmanları elle birleştirmek; onlarca SDK, onlarca hız sınırı ve elinizde ne kaldığına dair net bir fikir olmaması anlamına gelir. OmniRoute, ücretsiz erişime sahip 296 katalog satırını tutar ve gerçek rakamı, yayımlanmış kotaya sahip 26 havuzdan hesaplar; her paylaşılan havuz yalnızca bir kez sayılır. Yalnızca bölgesel kimlik doğrulamasından sonra açılan kotalar (bugün için ModelScope) ayrı gösterilir: bölgesel kimlik doğrulamasının arkasında +~7 milyon ve gerçek rakama hiçbir zaman eklenmez. Geriye kalanlar kontrol panelinde (`/dashboard/free-tiers`) görünür.
+> Ücretsiz katmanları elle istiflemek, düzinelerce SDKs, düzinelerce oran sınırı ve geriye ne kaldığınız konusunda net bir fikrin olmaması anlamına gelir. OmniRoute 343 katalog satırını ücretsiz erişimle tutar ve yayınlanmış bir kotaya sahip 33 havuzdan gerçek rakamı hesaplar; her paylaşılan havuz bir kez sayılır. Yalnızca bölgesel kimlik kontrolünden sonra açılan kotalar (bugün, ModelScope) ayrı olarak gösterilir, bölgesel kimlik doğrulamasının 12M +~ gerisindedir ve hiçbir zaman gerçek rakama eklenmez. Geriye kalanlar kontrol panelinde gösterilir (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute ücretsiz katman bütçesi kartı. Her katalog satırı toplandığında ayda ~11,7 milyar ücretsiz token; sona ermiş teklifler dâhil. Her paylaşılan kota yalnızca bir kez sayıldığında ayda ~111 milyon. Tek bir uç noktanın arkasında yayımlanmış kotaya sahip 26 havuz ve ücretsiz erişime sahip 296 katalog satırı; katalog 2026-12-04 tarihinde denetlenmiştir. Çubuk, gerçek rakamın nereden geldiğini gösterir; her havuz için bir bölüm bulunur. Kayıt kredileri ve token sınırı olmayan ücretsiz sağlayıcılar ayrı listelenir ve bu rakama hiçbir zaman eklenmez. /dashboard/free-tiers üzerinde canlı kullanılan ve kalan tokenlar."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Katalogdaki her satırın toplamı; sona ermiş teklifler dâhil, ücretsiz katman kataloglarının sayım yöntemiyle. Her paylaşılan kota yalnızca bir kez sayıldığında, sağlayıcı başına bir hesap bugün ayda yaklaşık ~111 milyon tokena ulaşır. [Nasıl sayıyoruz →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Katalogdaki her satırın toplamı, sona eren teklifler dahil, ücretsiz katmanlı katalogların sayılma şekli. Paylaşılan her kotayı bir kez sayarsak, sağlayıcı başına bir hesap bugün ayda yaklaşık 134 milyon ~ ulaşıyor. [→ nasıl sayarız?](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Canlı `/dashboard/free-tiers` sayfasının animasyonlu özeti. Her rakamın nasıl sayıldığı: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> Canlı `/dashboard/free-tiers` sayfasının animasyonlu özeti. Her rakam nasıl sayılır:** [docs/reference/FREE_TIERS.md#nasıl-sayıyoruz](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>Katalog son olarak 2026-12-04 tarihinde denetlenmiştir. Rakamlar her iki yönde de değişebilir. Bir sağlayıcı ücretsiz katmanı sona erdirirse gerçek sayı düşer. Yeni bir sağlayıcı eklenirse sayı yükselir. Kataloğun hesapladığı verileri yayımlarız; yukarı yuvarlanmış en iyi durum senaryosunu değil.</sub>
+> <sub> Kataloğu en son 2026-12-07 tarihinde denetlendi. Rakamlar her iki yönde de hareket ediyor. Bir sağlayıcı ücretsiz katmanı sonlandırır ve gerçek sayı düşer. Yenisi iniyor ve tırmanıyor. Kataloğun hesapladığı şeyleri yayınlıyoruz, asla en iyi durumu özetlemiyoruz.</sub>
 
 <br/>
 
 <div align="center">
 
-### Topluluğa katılın
+### Topluluğa katıl
 
-**👋 Geliştiriciyi takip edin — yeni sağlayıcıları, sürümleri ve ipuçlarını herkesten önce öğrenin:**
+**👋 Bakımcıyı takip edin — önce yeni sağlayıcıları, yayınları ve ipuçlarını alın:**
 
-[![Diego'yu LinkedIn'de takip edin](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![@diegosouzapw hesabını GitHub'da takip edin](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Diego'yu LinkedIn takip edin](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![@diegosouzapw'u GitHub takip edin](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Web sitesi](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brezilya](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Web sitesi](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**Sorular, sağlayıcı ipuçları, yol haritası ve destek → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Resmî Kanal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Sorular, sağlayıcı ipuçları, yol haritası ve destek → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Resmi Kanal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Yıldızlar](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Yıldızlar](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Yıldız Geçmişi Sıralaması](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub sıralaması](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![Açık kaynaklı LLM ağ geçitleri](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Yıldız Geçmişi Sıralaması](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub rütbesi](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![Açık kaynak LLM ağ geçitleri](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute yıldız sıralaması: GitHub yıldızlarına göre en iyi beş açık kaynaklı LLM ağ geçidi; yalnızca OmniRoute'un adı gösterilir. Günlük olarak GitHub API'sinden güncellenir."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -212,38 +221,38 @@ Bu README'nin her bölümü, yapmak istediğiniz işe göre gruplandırılmışt
 
 ## Bir sağlayıcı yükleyin, bağlayın ve ardından tek bir uç nokta üzerinden yönlendirin
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute'u kullanmak için dört adım. npm install -g omniroute ile yükleyin, omniroute komutunu çalıştırın, kontrol panelinde bir sağlayıcı bağlayıp API anahtarı oluşturun, ardından model auto ile http://localhost:20128/v1 adresini çağırın."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# Bir sağlayıcı bağladıktan sonra Kontrol Paneli → API Anahtarları bölümünde OmniRoute anahtarınızı oluşturun:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` için uygun bir yönlendirme gerekir. Yeni bir kurulumda uygun anahtarsız hedef bulunmayabilir ve anahtarsız bir sağlayıcı üçüncü taraf istemcileri reddedebilir. Kiro dahil `tos: avoid` olarak işaretlenen sağlayıcılar, varsayılan olarak otomatik yönlendirmeden hariç tutulur; bir hesap bağlamak bu ayarı geçersiz kılmaz. Bir sağlayıcı seçmeden önce [Ücretsiz Katmanlar Kılavuzu](docs/getting-started/FREE-TIERS-GUIDE.md) bölümüne bakın.</sub>
+<sub>`auto` uygun bir rotaya ihtiyacı var. Yeni bir kurulumun uygun anahtarsız hedefleri olamaz ve anahtarsız sağlayıcı üçüncü taraf istemcileri reddedebilir. Kiro dahil olmak üzere `tos: avoid` işaretli sağlayıcılar varsayılan olarak otomatik yönlendirmenin dışında bırakılır; bir hesabın bağlanması bu ayarı geçersiz kılmaz. Bir sağlayıcı seçmeden önce [Ücretsiz Kullanım Kılavuzu'na](docs/getting-started/FREE-TIERS-GUIDE.md) bakın.</sub>
 
-<sub>**Python, Node.js, PHP ve cURL** için kopyala-yapıştır hızlı başlangıç betikleri: [`examples/quickstart/`](examples/quickstart/). Adım adım sürüm: [Hızlı Başlangıç](#quick-start).</sub>
-
-<br/>
+<sub>Hızlı başlangıç komut dosyalarını kopyala-yapıştır** Python, Node.js, PHP ve cURL** : [`examples/quickstart/`](examples/quickstart/). Adım adım sürüm: [Hızlı Başlangıç](#quick-start).</sub>
 
 <br/>
 
-# Vaat
+<br/>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Vaat — tek bir uç nokta ve 412 sağlayıcı. Başka bir sağlıklı hedef kullanılabilir durumdayken otomatik geri dönüş yönlendirmeyi sürdürür. Altı temel sütun: 412 sağlayıcı genelinde dayanıklı geri dönüş · uygun iş yüklerinde %95'e varan token tasarrufu · ücretsiz teklif sunan 130'dan fazla sağlayıcı ve sürekli/anahtarsız olarak sonsuza kadar ücretsiz 40 sağlayıcı ile başlangıç maliyeti $0 · tek bir yapılandırma üzerinden 39 CLI/agent entegrasyonu · /v1 adresinde OpenAI, Claude, Gemini ve Responses API uyumluluğu · devre kesiciler, TLS gizliliği, MCP 110 araç, A2A, bellek, güvenlik kuralları, değerlendirmeler ve 9.500'den fazla izlenen test dosyasındaki 65.000'den fazla statik test bildirimi dahil üretim denetimleri."/>
+# Söz
+
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# OmniRoute neden?
+# Neden OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute neden — 10 kontrol paneli, kullanılamayan API anahtarları ve beklenmedik faturalandırmalarla uğraşmayı bırakın. On günlük sorun ve çözüm: kullanılmadan süresi dolan kota → abonelikleri en üst düzeyde kullanma; kodlama sırasında ortaya çıkan hız sınırları → 4 katmanlı otomatik geri dönüş (Abonelik → API → Ucuz → Ücretsiz); token tüketen araç çıktıları → RTK + Caveman sıkıştırması (%15–95); pahalı API'ler → önce daha düşük girdi-token fiyatlarını deneyen maliyet optimize edilmiş yönlendirme; her aracın kendine ait kurulumu → tek uç nokta, tek kontrol paneli; engellenen yapay zekâ → 3 seviyeli proxy + TLS gizliliği; kullanılamayan anahtarlar → 3 katmanlı dayanıklılık (devre kesiciler, anahtar bekleme süresi, model kilitleme); aynı aboneliği paylaşan ekip → adil paylaşım kotalarına sahip anahtar havuzları; istemlerin bir başkasının bulutundan geçmesi → AES-256-GCM ile şifrelenmiş anahtarlarla yerel öncelikli yaklaşım; harcama görünürlüğünün olmaması → canlı analizler (kullanım, kota, tasarruf, p95 gecikme)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute istek akışı: IDE'niz veya CLI'niz (Claude Code, Cursor, Cline…) tek bir yerel uç noktayı (http://localhost:20128/v1) çağırır; OmniRoute Akıllı Yönlendiricisi (RTK + Caveman sıkıştırması, 22 yönlendirme stratejisi, devre kesiciler, TLS gizliliği, MCP, A2A, güvenlik kuralları), uygun ve sağlıklı bir hedef mevcut olduğu sürece 4 sağlayıcı katmanı arasında geri dönüş yapabilir — 1. Katman Abonelik, 2. Katman API Anahtarı, 3. Katman Ucuz ve 4. Katman Ücretsiz."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Yasaklanmış, süresi dolmuş ve kredisi tükenmiş bağlantılar bekleme süre
 
 <br/>
 
-## OmniRoute'u Farklı Kılanlar
+## OmniRoute Farklı Kılan Nedir?
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute'u farklı kılanlar — 13 yetenek genelinde 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tarihli bir özellik anlık görüntüsü. OmniRoute: 412 sağlayıcı, ücretsiz teklif sunan 130'dan fazla sağlayıcı, 22 yönlendirme stratejisi, 13 motorlu token sıkıştırma, 110 araç içeren yerleşik MCP sunucusu, A2A aracı protokolü, kalıcı bellek, koruma kuralları, bulut aracıları, TLS parmak izi gizliliği, Desktop/Termux/PWA ve 67 i18n arayüz yerel ayarı. OmniRoute MIT lisanslıdır ve kendi sunucunuzda barındırılabilir. Rakiplerin yetenekleri ve sayıları değişebilir; bağlantısı verilen yönteme bakın."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 9router, OpenRouter, CLIProxyAPI ve LiteLLM ile tam yöntem ve özellik bazında ayrıntılı karşılaştırma → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Tam metodoloji &amp; özellik başına ayrıntı vs 9 yönlendirici, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,13 +704,13 @@ deyin.ai ve Zoo Code katalogda veya CLI bildiriminde yer almamaktadır. Bunları
 
 <a id="ai-providers"></a>
 
-## 412 Yapay Zekâ Sağlayıcısı, 50'si Ücretsiz Erişim Sunuyor
+## 431 AI Sağlayıcı, 74'ü Ücretsiz Erişimli
 
 Her sayı farklı bir şeyi sayar. Hiçbiri diğerine eklenmez.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Her sayının neyi saydığı. 412 kayıtlı sağlayıcı. 130'dan fazlası ücretsiz bir teklifle işaretlendi. 50'si ücretsiz erişim sunuyor: 47'si API anahtarıyla, 2'si anahtarsız, 1'i bir araç hesabı üzerinden ve 0'ı web sohbeti üzerinden. Ücretsiz erişime sahip 296 katalog satırı, 262 farklı ücretsiz model, yinelenen veya anahtarsız 40 sağlayıcı ve yayımlanmış kotaya sahip 26 havuz. Her katalog satırı toplanarak ayda ~11,7 milyar ücretsiz token; her paylaşılan kota bir kez sayıldığında ayda ~111 milyon."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Sohbet kataloğu: 255 sağlayıcıdan statik model listeleri, 3.335 sağlayıcı/model çifti, 1.614 farklı ham model kimliği.</sub>
+<sub>Sohbet kataloğu: 255 sağlayıcıdan statik model listeleri, 3.335 provider/model çifti, 1.614 farklı ham model IDs.</sub>
 
 ### Her büyük laboratuvar — tek bir uç nokta üzerinden
 
@@ -725,7 +734,7 @@ Her sayı farklı bir şeyi sayar. Hiçbiri diğerine eklenmez.
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Şaşkınlık</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,107 +743,107 @@ Her sayı farklı bir şeyi sayar. Hiçbiri diğerine eklenmez.
   </tr>
 </table>
 
-<sub>Kayıtlı 412 sağlayıcının 18'i gösteriliyor. Tümünü [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md) içinde görün.</sub>
+<sub>431 kayıtlı sağlayıcıdan 18'i gösteriliyor. Bunların hepsini [Sağlayıcı](docs/reference/PROVIDER_REFERENCE.md) Referansında görebilirsiniz.</sub>
 
 </div>
 
-### Her gün veya ay ücretsiz
+### Her gün veya her ay ücretsiz
 
 Bu sağlayıcılar yinelenen veya anahtarsız ücretsiz erişim sunar.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Tekrarlayan<br/>Kilo Auto Free, Tencent Hy3<br/>12 ücretsiz model, yayımlanmış token sınırı yok</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Tekrarlayan<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Günde yaklaşık 200 istek</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Tekrarlayan<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Yayımlanmış token sınırı yok</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Tekrarlayan<br/>ERNIE 4.0 8K<br/>Yayımlanmış token sınırı yok</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Anahtarsız<br/>24 model, anahtar gerekmez<br/>Anonim erişim en iyi çaba temelindedir</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Günlük<br/>9 model<br/>Günde 10K Neuron</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Ağ Geçidi</b><br/><sub>Tekrarlanan<br/>Kilo Otomatik Ücretsiz, Tencent Hy3<br/>12 ücretsiz model, yayınlanmış token sınırı yok</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Talep edilen</b><br/><sub>Tekrarlanan<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Yaklaşık 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Tekrarlanan<br/>GLM-4.7-Flaş, GLM-4.5-Flaş<br/>Yayınlanmış jeton sınırı yok</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Tekrarlanan<br/>ERNIE 4.0 8K<br/>Yayınlanmış jeton sınırı yok</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Tozlaşma</b><br/><sub>Anahtarsız<br/>24 model, anahtar yok<br/>Anonim erişim en iyi çabadır</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare İşçiler AI</b><br/><sub>Günlük<br/>9 model<br/>10 bin Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Tekrarlayan<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Yaklaşık 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Günlük<br/><code>:free</code> modelleri<br/>Tek seferlik 10 $ yükleme, sınırı günde 1.000 isteğe yükseltir</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Tekrarlayan<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Hız sınırlandırmalı, yayımlanmış token sınırı yok</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Tekrarlanan<br/>Gemma 4 31B, Nemotron 3.5 Süper<br/>Yaklaşık 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Günlük<br/><code>:free</code> modelleri<br/>Tek seferlik 10$'lık yükleme, sınırı 1.000 requests/day çıkarır</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Tekrarlanan<br/>Gemini 2.5 Flash, Gemini 3 Flash Önizlemesi<br/>Hız sınırlı, yayınlanmış jeton sınırı yok</sub></td>
     <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Günlük<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Model başına günlük sınır</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Aylık<br/>Command A ailesi<br/>Ayda yaklaşık 800K token</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Aylık<br/>morph-v3-large, morph-v3-fast<br/>Ayda 200 istek</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Aylık<br/>Bir aileye komuta etmek<br/>Yaklaşık 800 bin tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morf</b><br/><sub>Aylık<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
 ### Deneme ve kayıt kredileri
 
-Bu denemeler ve kayıt kredileri, tükenen veya süresi dolan tek seferlik tekliflerden oluşur.
+Bu denemeler ve kayıt kredileri, biten veya süresi dolan tek seferlik tekliflerdir.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Tek seferlik 5 $ kredi, 30 gün geçerli. Kart gerekir.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>9 modelde kayıt kredileri</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow tarafından listelenen 0 $ modelleri<br/>1 $ kredi, ayrıca kimlik doğrulamasından sonra 0 $ modelleri</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Kayıtta 5M token, kart gerekmez</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>1 $ başlangıç kredisi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>1–5 $ deneme kredisi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Tek seferlik 5 ABD doları tutarında kredi, 30 gün geçerlidir. Kart gerekli.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Önizleme, Kimi-K3<br/>9 model için kayıt kredisi</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow tarafından listelenen 0 ABD doları değerindeki modeller<br/>1 ABD Doları kredi artı kimlik doğrulamasından sonra 0 ABD Doları model</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flaş<br/>Kayıt sırasında 5 milyon jeton, kart yok</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>1$ başlangıç kredisi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hiperbolik</b><br/><sub>QwQ 32B, DeepSeek R1<br/>1–5 ABD Doları deneme kredisi</sub></td>
   </tr>
 </table>
 
-Sağlayıcı sınırları ve uygunluk koşulları değişebilir; bir kotaya güvenmeden önce sağlayıcıyı kontrol edin. Tam katalog → [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md) · Sınırlar, havuzlar ve bütçe hesabı → [Ücretsiz Katmanlar](docs/reference/FREE_TIERS.md) · Canlı kullanım → <code>/dashboard/free-tiers</code>
+Sağlayıcı sınırları ve uygunluk değişikliği; Bir kotaya güvenmeden önce sağlayıcıyı kontrol edin. Tam katalog → [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md) · Limitler, havuzlar ve bütçe matematiği → [Ücretsiz Katmanlar](docs/reference/FREE_TIERS.md) · Canlı kullanım → <code>/dashboard/free-tiers</code>
 
-## OmniRoute'un Çalıştığı Yerler
+## OmniRoute Çalıştırıldığı Yer
 
-> Tek sunucu, birçok ortam: genel bir npm kurulumu, bir container, bir masaüstü uygulaması, macOS menü çubuğu veya bir Android telefonu. İstemciler daha sonra tarayıcıdan, VS Code'dan veya OpenCode'dan buna bağlanır.
+> Tek sunucu, birçok ev: küresel bir npm kurulumu, bir kapsayıcı, bir masaüstü uygulaması, macOS menü çubuğu veya bir Android telefon. İstemciler daha sonra tarayıcıdan VS Code veya OpenCode üzerinden ona bağlanır.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="Aylık npm indirme sayısı"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute ve cheaperinference/omniroute Docker çekimlerinin toplamı"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub sürüm varlığı indirmeleri"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot'un Open VSX üzerindeki sürümü"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG indirmeleri"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
-### Sunucuyu çalıştırma
+### Sunucuyu çalıştırın
 
 <table>
-  <tr><th align="left">Platform</th><th align="left">Kurulum</th><th align="left">Notlar</th></tr>
+  <tr><th align="left">platformu</th><th align="left">Düzenlemek</th><th align="left">Notlar</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS ve Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> veya <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> ve <code>linux/arm64</code>. Önceki imajlar ve <code>next</code> kanalı <code>diegosouzapw/omniroute</code> üzerinde kalır</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> veya Quadlet</td><td align="left">Kullanıma hazır birimler <a href="contrib/podman/README.md"><code>contrib/podman</code></a> içinde</td></tr>
-  <tr><td align="left" nowrap><b>Başsız sunucu / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Yalnızca API, pano kapalı. Güçlendirilmiş Compose paketi <a href="contrib/vps/README.md"><code>contrib/vps</code></a> içinde</td></tr>
-  <tr><td align="left" nowrap><b>Masaüstü uygulaması (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Sürümler sayfasından indirin</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel ve Apple Silicon), Linux <code>.AppImage</code> ve <code>.deb</code> (x64 ve arm64)</td></tr>
-  <tr><td align="left" nowrap><b>CLI'dan sistem tepsisi</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows ve grafik arayüzlü Linux. Tepsi menüsü panoyu ve günlükleri açar, otomatik başlatmayı etkinleştirip devre dışı bırakır, sunucuyu durdurur</td></tr>
-  <tr><td align="left" nowrap><b>macOS menü çubuğu (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Topluluk uygulaması. Sunucuyu denetler ve otomatik olarak günceller. Apple Silicon, macOS 13+. <a href="#omniroutetray">Ayrıntılar aşağıda</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Root gerekmez. Node 22.x veya 24.x+ ve yerel modüller için derleme araçları gerekir. Çalışmaya devam etmesi için pil optimizasyonunu devre dışı bırakın</td></tr>
-  <tr><td align="left" nowrap><b>Kaynak koddan</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Üzerinde çalışın ve katkıda bulunun</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> ve <code>linux/arm64</code>. Önceki görüntüler ve <code>next</code> kanalı <code>diegosouzapw/omniroute</code> kalıyor</td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> veya Quadlet</td><td align="left">Hazır birimler <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Başsız sunucu / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">yalnızca API, kontrol paneli kapalı. Sertleştirilmiş Oluşturma paketi <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Masaüstü uygulaması (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Sürümlerden İndir</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel ve Apple Silicon), Linux <code>.AppImage</code> ve <code>.deb</code> (x64 ve arm64)</td></tr>
+  <tr><td align="left" nowrap><b>CLI sistem tepsisi</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows ve grafiksel Linux. Tepsi menüsü kontrol panelini ve günlükleri açar, otomatik başlatmayı değiştirir, sunucuyu durdurur</td></tr>
+  <tr><td align="left" nowrap><b>macOS menü çubuğu (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Topluluk uygulaması. Sunucuyu denetler ve otomatik olarak günceller. Elma Silikonu, macOS 13 +. <a href="#omniroutetray">Ayrıntılar aşağıda</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Kök yok. Node 22.x veya 24.x + ve yerel modüller için derleme araçlarına ihtiyaç vardır. Çalışmaya devam etmek için pil optimizasyonunu devre dışı bırakın</td></tr>
+  <tr><td align="left" nowrap><b>Kaynaktan</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Hackleyin ve katkıda bulunun</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js desteklenen çalışma zamanıdır.** En iyi çaba temelindeki bir uyumluluk yolu, `bun install -g omniroute` komutunun `bun:sqlite` üzerinde başlamasını sağlar; ancak aynı destek garantisi sunulmaz.
+> **Node.js desteklenen çalışma zamanıdır.** En iyi çaba uyumluluk yolu, aynı destek garantisi olmadan `bun install -g omniroute` `bun:sqlite` üzerinde başlamasına olanak tanır.
 
-### Çalışan bir sunucuya bağlanma
+### Çalışan bir sunucuya bağlanın
 
 <table>
-  <tr><th align="left">İstemci</th><th align="left">Nasıl</th><th align="left">Notlar</th></tr>
-  <tr><td align="left" nowrap><b>Tarayıcı / PWA</b></td><td align="left" nowrap>Panoyu açın → "Ana Ekrana Ekle" / "Uygulamayı yükle"</td><td align="left">Android, iOS ve masaüstü Chrome/Edge. Tam ekran çalışır ve statik varlıkları önbelleğe alır; yönlendirme için sunucunun erişilebilir kalması gerekir</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> uzantısını yükleyin</td><td align="left">OmniRoute modelleri yerel Copilot Chat seçicisinde. <a href="#omnicopilot">Ayrıntılar aşağıda</a></td></tr>
+  <tr><th align="left">Müşteri</th><th align="left">Nasıl</th><th align="left">Notlar</th></tr>
+  <tr><td align="left" nowrap><b>Tarayıcı / PWA</b></td><td align="left" nowrap>"Ana Ekrana Ekle" / "Uygulamayı Yükle" kontrol → açın</td><td align="left">Android, iOS ve masaüstü Chrome/Edge. Tam ekranda çalıştırır ve statik varlıkları önbelleğe alır; sunucu yönlendirme için erişilebilir kalmalıdır</td></tr>
+  <tr><td align="left" nowrap><b>VS Kodu Copilot Sohbet</b></td><td align="left" nowrap>Şunu yükleyin: <b>OmniCopilot</b> eklenti</td><td align="left">yerel Copilot Sohbet seçicideki OmniRoute modelleri. <a href="#omnicopilot">Ayrıntılar aşağıda</a></td></tr>
   <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> veya <code>@omniroute/opencode-provider</code></td><td align="left">Ağ geçidiniz için OpenCode sağlayıcı yapılandırmasını yazar</td></tr>
 </table>
 
-### Dağıtım özeti
+### Dağıtım anlık görüntüsü
 
-2026-12-04 tarihinde derlenmiştir.
+2026-12-06'da toplandı.
 
-| Ölçüm                                |       Sayı | Kapsam                                                                                                  |
-| ------------------------------------ | ---------: | ------------------------------------------------------------------------------------------------------- |
-| npm indirmeleri, son 30 gün          |   312.000+ | `omniroute`, toplama tarihinden önceki 30 gün                                                           |
-| Docker çekmeleri, her iki imaj       | 2.284.000+ | `diegosouzapw/omniroute` ve `cheaperinference/omniroute`, Şubat 2026'dan beri                           |
-| Tüm GitHub sürüm varlığı indirmeleri |   668.000+ | Yükleyiciler ile güncelleme manifestoları, kaynak arşivleri, SBOM'lar ve isteğe bağlı paketler          |
-| İlk yayımdan bu yana npm indirmeleri | 1.450.000+ | `omniroute`, 14 Şubat – 15 Kasım 2026                                                                   |
-| Docker çekmeleri, geçmiş imaj        |  2.167.893 | `diegosouzapw/omniroute`, Şubat – 29 Kasım 2026                                                         |
-| Docker çekmeleri, kuruluş imajı      |      7.906 | `cheaperinference/omniroute`, resmi imaj, 16 – 29 Kasım 2026                                            |
-| Masaüstü yükleyici indirmeleri       |   201.000+ | `.exe`, `.dmg`, `.AppImage` veya `.deb` ile biten sürüm varlıkları, 283 sürüm, 16 Kasım 2026 itibarıyla |
-| OmniCopilot, VS Code Marketplace     |    54.400+ | Marketplace `install` istatistiği, 2 Aralık 2026 itibarıyla                                             |
-| OmniCopilot, Open VSX                |    23.800+ | Open VSX `downloadCount`, 2 Aralık 2026 itibarıyla                                                      |
-| OmniRouteTray DMG indirmeleri        |     1.600+ | Tüm `zoispag/omniroute-tray` sürümleri, 16 Kasım 2026 itibarıyla                                        |
+| Ölçüm                                |     Saymak | Kapsam                                                                                                 |
+| ------------------------------------ | ---------: | ------------------------------------------------------------------------------------------------------ |
+| npm indirmeleri, son 30 gün          |   300,000+ | `omniroute`, tahsilat tarihinden önceki 30 gün                                                         |
+| Docker çekiyor, her iki görüntü de   | 2,320,000+ | `diegosouzapw/omniroute` ve `cheaperinference/omniroute`, Şubat 2026'dan beri                          |
+| Tüm GitHub sürüm varlık indirmeleri  |   677,000+ | Yükleyicilere ek olarak güncelleme bildirimleri, kaynak arşivleri, SBOMs ve isteğe bağlı paketler      |
+| İlk yayından bu yana npm indirmeleri | 1,450,000+ | `omniroute`, 14 Şubat – 15 Kasım 2026                                                                  |
+| Docker çeker, tarihi görüntü         |  2,167,893 | `diegosouzapw/omniroute`, Şubat – 29 Kasım 2026                                                        |
+| Docker çekimleri, organizasyon imajı |      7,906 | `cheaperinference/omniroute`, resmi görsel, 16 – 29 Kasım 2026                                         |
+| Masaüstü yükleyici indirmeleri       |   201,000+ | 16 Kasım 2026 itibarıyla `.exe`, `.dmg`, `.AppImage` veya `.deb` ile biten sürüm varlıkları, 283 sürüm |
+| OmniCopilot, VS Kod Pazaryeri        |    54,400+ | 2 Aralık 2026 itibarıyla Marketplace `install` istatistiği                                             |
+| OmniCopilot, VSX aç                  |    23,800+ | 2 Aralık 2026 itibarıyla VSX `downloadCount` açın                                                      |
+| OmniRouteTray DMG indirmeleri        |     1,600+ | 16 Kasım 2026 itibarıyla tüm `zoispag/omniroute-tray` sürümleri                                        |
 
-<sub>Toplayıcı ilk üç satırı günlük olarak günceller; kalan her satır, Scope hücresinde belirtilen tarihe sahip manuel bir araştırmadır. İndirmeler, yüklemeler ve çekmeler benzersiz kullanıcıları göstermez ve her satır kendi kapsamını korur; bu nedenle satırlar birbiriyle toplanmaz. Kaynaklar: npm indirme API'si, Docker Hub API'si, GitHub Releases API'si, Visual Studio Marketplace galeri API'si, Open VSX API'si. Yukarıdaki rozetler canlı olarak güncellenir.</sub>
+<sub>Toplayıcı ilk üç satırı günlük olarak günceller ve geri kalan her satır, Kapsam hücresinde tarihlenen manuel bir ankettir. İndirmeler, yüklemeler ve çekmeler benzersiz kullanıcılar değildir ve her satır kendi kapsamını korur, dolayısıyla satırlar birbirine eklenmez. Kaynaklar: npm indirmeleri API, Docker Hub API, GitHub Sürümler API, Visual Studio Marketplace galerisi API, Open VSX API. Yukarıdaki rozetler canlı olarak güncellenmektedir.</sub>
 
 <sub>Kılavuzlar: [Docker](docs/guides/DOCKER_GUIDE.md) · [Başsız mod](docs/guides/HEADLESS.md) · [Masaüstü](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menü çubuğu tepsisi](https://github.com/zoispag/omniroute-tray)</sub>
 
@@ -842,62 +851,62 @@ Sağlayıcı sınırları ve uygunluk koşulları değişebilir; bir kotaya güv
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: VS Code'un yerel Copilot Chat'i içinde OmniRoute
+### OmniCopilot: VS Kodunun yerel Copilot Sohbeti içindeki OmniRoute
 
-> Yeni bir kenar çubuğu ve yeni bir sohbet arayüzü yok. OmniRoute'un sunduğu her sohbet modeli, **zaten kullandığınız Copilot Chat model seçicisinde** görünür ve Copilot'un aracı modu, araç çağırma, MCP sunucuları ve özel talimatları seçtiğiniz model üzerinde çalışmaya devam eder.
+> Yeni kenar çubuğu ve yeni sohbet UI yok. OmniRoute sunduğu her sohbet modeli,**Copilot Zaten kullandığınız Sohbet modeli seçici** ve Copilot aracı modu, araç çağrısı, MCP sunucuları ve özel talimatlar seçtiğiniz model üzerinde çalışmaya devam eder.
 
-**OmniCopilot**'ı yükleyin, OmniRoute sunucunuzu başlatın (uzantı varsayılan olarak `http://localhost:20128` adresini kullanır), ardından Copilot Chat → model seçici → **Modelleri Yönet…** → **OmniRoute** yolunu izleyin ve istediğiniz modelleri işaretleyin. Düzenleyicide ayrıca **Uzantılar** görünümünü açabilir, **"OmniRoute"** araması yapabilir ve **Yükle**'ye tıklayabilirsiniz.
+Düzenlemek**OmniCopilot** , OmniRoute sunucunuzu başlatın (uzantı varsayılan olarak `http://localhost:20128` şeklindedir), ardından Copilot Chat → model seçici → açın** Modelleri Yönet…** →**OmniRoute** ve istediğiniz modelleri işaretleyin. Editörde ayrıca şunları da açabilirsiniz:** Uzantılar** görüntüleme, arama** "OmniRoute"** ve tıklayın** Düzenlemek** .
 
 <table>
-  <tr><th align="left">Mağaza</th><th align="left">Yükleme</th><th align="left">Düzenleyiciler</th><th align="right">Anlık görüntü, 2 Aralık 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable ve Insiders</td><td align="right">54.400+ yükleme</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23.800+ indirme</td></tr>
+  <tr><th align="left">Mağaza</th><th align="left">Düzenlemek</th><th align="left">Editörler</th><th align="right">Anlık görüntü, 2 Aralık 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Kod Pazaryeri</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Kodu kararlı ve İçeriden Öğrenenler</td><td align="right">54.400 + yüklemesi</td></tr>
+  <tr><td align="left" nowrap><b>VSX Kaydını aç</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, kod sunucusu, Gitpod, Antigravity, Kiro</td><td align="right">23.800 + indirmesi</td></tr>
 </table>
 
-<sub>Her iki mağazadaki mevcut sürüm: <b>1.5.3</b> (29 Kasım 2026'da yayımlandı). Marketplace yüklemeleri ile Open VSX indirmeleri farklı ölçümlerdir ve birbiriyle toplanmaz. Modellerin görünmesi için bir fork'un VS Code'un sohbet sağlayıcısı API'sini uygulaması gerekir.</sub>
+<sub>Her iki mağazadaki mevcut sürüm: <b>1.5.3</b> (29 Kasım 2026'da yayınlandı). Marketplace yüklemeleri ve Open VSX indirmeleri farklı ölçümlerdir ve birbirine eklenmez. Modellerin görünmesi için bir çatalın VS Code'un sohbet sağlayıcısı API uygulaması gerekir.</sub>
 
 <table>
-  <tr><th align="left">Yetenek</th><th align="left">Sunduğu özellikler</th></tr>
-  <tr><td align="left" nowrap><b>Aracı modu ve araç çağırma</b></td><td align="left">VS Code'un yerel dil modeli sağlayıcısı API'si üzerinde çalışır; böylece Copilot'un aracı modu, araçları, MCP sunucuları ve talimatları değişiklik yapılmadan çalışır. 64 karakterden uzun MCP araç adları aktarım sırasında kısaltılır ve geri yüklenir</td></tr>
-  <tr><td align="left" nowrap><b>Görsel</b></td><td align="left">OmniRoute kataloğunda görsel destekli olarak işaretlenen modeller, sohbette görsel eklerini kabul eder</td></tr>
-  <tr><td align="left" nowrap><b>Akışlı akıl yürütme</b></td><td align="left">Düşünen modeller, akış sırasında akıl yürütmelerini yanıtın üzerinde gösterir. VS Code 1.120+ sürümünde <b>Düşünme eforu</b> menüsü <code>reasoning_effort</code> gönderir</td></tr>
-  <tr><td align="left" nowrap><b>Seçicide fiyatlar ve kombinasyonlar</b></td><td align="left">Her model fiyatını ve bağlam penceresini gösterir. OmniRoute kombinasyonları, stratejileri ve adımlarıyla birlikte model olarak görünür</td></tr>
-  <tr><td align="left" nowrap><b>Bağlantı ve kullanım</b></td><td align="left">Durum çubuğu noktası, günlük limit yüzdesi ve anahtarınızın harcamasını ve sağlayıcı kotalarını gösteren bir Etkinlik Çubuğu paneli (v3.8.50 veya sonraki sürümde bir OmniRoute sunucusu gerekir)</td></tr>
-  <tr><td align="left" nowrap><b>Anahtarlar güvende tutulur</b></td><td align="left">VS Code SecretStorage'da (işletim sistemi anahtar zinciri) saklanan API anahtarı, kaydedildiği sunucuya bağlıdır. İsteğe bağlı olarak çalışma alanı başına anahtar</td></tr>
-  <tr><td align="left" nowrap><b>Kodlama CLI'ları</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code>, Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode ve daha fazlası için OmniRoute profilleri yazar</td></tr>
-  <tr><td align="left" nowrap><b>Sekmede pano</b></td><td align="left">Sunucu <code>DASHBOARD_ALLOW_EMBED=vscode</code> ile oluşturulduğunda OmniRoute panosunu bir düzenleyici sekmesinde açar; aksi durumda tarayıcıya geri döner</td></tr>
-  <tr><td align="left" nowrap><b>42 dil</b></td><td align="left">Uzantı arayüzü, VS Code görüntüleme dilinizi kullanır</td></tr>
+  <tr><th align="left">Yetenek</th><th align="left">Ne elde edeceksin</th></tr>
+  <tr><td align="left" nowrap><b>Temsilci modu ve araç çağrısı</b></td><td align="left">VS Code'un ana dil modeli sağlayıcısı API üzerinde çalışır, dolayısıyla Copilot aracı modu, araçları, MCP sunucuları ve talimatları değişmeden çalışır. 64 karakterin üzerindeki MCP araç adları kabloda kısaltılır ve geri yüklenir</td></tr>
+  <tr><td align="left" nowrap><b>Görüş</b></td><td align="left">OmniRoute kataloğunda görüş özellikli olarak işaretlenen modeller, sohbetteki resim eklerini kabul eder</td></tr>
+  <tr><td align="left" nowrap><b>Akış mantığı</b></td><td align="left">Düşünme modelleri, cevap akarken kendi akıl yürütmelerini cevabın üzerinde gösterir. VS Kodu 1.120 +, bir <b>Düşünme çabası</b> menü <code>reasoning_effort</code> gönderir</td></tr>
+  <tr><td align="left" nowrap><b>Seçicideki fiyatlar ve kombinasyonlar</b></td><td align="left">Her model kendi fiyatını ve içerik penceresini gösterir. OmniRoute kombinleri stratejisi ve adımlarıyla model olarak karşımıza çıkıyor</td></tr>
+  <tr><td align="left" nowrap><b>Bağlantı ve kullanım</b></td><td align="left">Durum çubuğu noktası, günlük limit yüzdesi ve anahtarınızın harcamasını ve sağlayıcı kotalarını içeren bir Etkinlik Çubuğu paneli (v3.8.50 veya sonraki sürümlerde bir OmniRoute sunucusu gerekir)</td></tr>
+  <tr><td align="left" nowrap><b>Anahtarlar güvende tutuldu</b></td><td align="left">VS Kodundaki API anahtarı SecretStorage (OS anahtarlık), kaydedildiği sunucuya bağlı. Çalışma alanı başına isteğe bağlı anahtar</td></tr>
+  <tr><td align="left" nowrap><b>CLIs kodlama</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode ve daha fazlası için OmniRoute profilleri yazar</td></tr>
+  <tr><td align="left" nowrap><b>Bir sekmedeki kontrol paneli</b></td><td align="left">Sunucu <code>DASHBOARD_ALLOW_EMBED=vscode</code> ile oluşturulduğunda OmniRoute kontrol panelini bir düzenleyici sekmesinde açar; aksi takdirde tarayıcıya geri döner</td></tr>
+  <tr><td align="left" nowrap><b>42 dil</b></td><td align="left">UI uzantısı, VS Kodu görüntüleme dilinizi takip eder</td></tr>
 </table>
 
 > [!NOTE]
-> **Gereksinimler.** OmniCopilot için **VS Code 1.104+** gerekir. **VS Code 1.122** sürümünden itibaren sağlayıcı modelleri GitHub oturumu açmadan veya Copilot planı olmadan çalışır; daha eski sürümlerde oturum açılmış bir Copilot planı da gerekir. Satır içi tamamlamalar ve yerleştirmelere dayalı özellikler sağlayıcı API'sinin dışında kalır ve hâlâ GitHub Copilot gerektirir. Copilot Business/Enterprise'ta yöneticiler üçüncü taraf model sağlayıcılarını devre dışı bırakabilir. Üst akış kullanımı, her sağlayıcının kendi fiyatlandırmasına ve kotalarına tabidir.
+> **Gereksinimler.** OmniCopilot ihtiyaçları**VS Kodu 1.104 +** . İtibaren**VS Kodu 1.122** sağlayıcı modelleri GitHub oturum açma veya Copilot planı olmadan çalışır; eski sürümlerin ayrıca oturum açılmış bir Copilot planına ihtiyacı vardır. Satır içi tamamlamalar ve yerleştirme tabanlı özellikler API sağlayıcısının dışında kalır ve yine de GitHub Copilot ihtiyaç duyar. Copilot Business/Enterprise yöneticiler üçüncü taraf model sağlayıcılarını devre dışı bırakabilir. Yukarı akış kullanımı, her sağlayıcının kendi fiyatlandırmasını ve kotalarını takip eder.
 
-<sub>Kaynak, sorunlar ve sürümler: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Kurulum, seçici sayıları, pano sekmesi ve sorun giderme: [VS Code Copilot Chat kılavuzu](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>Kaynak, sayılar ve sürümler: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Kurulum, seçici sayıları, kontrol paneli sekmesi ve sorun giderme: [VS Code Copilot Sohbet kılavuzu](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: macOS menü çubuğunda OmniRoute
+### OmniRouteTray: macOS menü çubuğundaki OmniRoute
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**, `omniroute serve` komutunu menü çubuğundan çalışır durumda tutar: sunucuyu başlatır, yeniden başlatmalar arasında çalışır durumda tutar ve açık bir terminal bırakmadan yerinde günceller. [Tauri v2](https://v2.tauri.app/) ile geliştirilmiştir; kendi imzalı Node 24 çalışma zamanını ve uygulamaya ait bir OmniRoute kurulumunu içerir, mevcut `~/.omniroute/` yapılandırmanızı ve veritabanınızı paylaşır.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** `omniroute serve` menü çubuğundan çalışmasını sağlar: sunucuyu başlatır, yeniden başlatmalarda canlı tutar ve hiçbir terminal açık kalmadan yerinde günceller. [Tauri v2](https://v2.tauri.app/) ile oluşturulmuş olup, kendi imzalı Node 24 çalışma zamanını ve uygulamaya ait bir OmniRoute kurulumunu gönderir ve mevcut `~/.omniroute/` yapılandırmanızı ve veritabanınızı paylaşır.
 
 <table>
-  <tr><th align="left">Özellik</th><th align="left">Ne yapar</th></tr>
-  <tr><td align="left" nowrap><b>Sunucu denetimi</b></td><td align="left"><code>omniroute serve</code> komutunu başlatır veya hâlihazırda çalışan bir örneği devralır; tek tıklamayla yeniden başlatma</td></tr>
-  <tr><td align="left" nowrap><b>Ağ geçidi durumu</b></td><td align="left">Etkin sağlayıcılar, p95 gecikme süresi, istem önbelleği oranı ve açık devre kesicileri tek bir durum satırında gösterir</td></tr>
-  <tr><td align="left" nowrap><b>Kotalar</b></td><td align="left">Sağlayıcı kota çubukları ve sıfırlama geri sayımlarıyla birlikte Claude oturum/haftalık limitleri; % kalan veya % kullanılan olarak gösterilir; ihtiyacınız olmayan hesapları gizleyin</td></tr>
-  <tr><td align="left" nowrap><b>Maliyet ve eğilim</b></td><td align="left">Bugün, Dün, 1G, 7G veya 30G için dolar ya da belirteç cinsinden harcamanın yanı sıra 30 günlük kullanım mini grafiği</td></tr>
-  <tr><td align="left" nowrap><b>Otomatik güncelleme</b></td><td align="left">Yeni OmniRoute sürümlerini yerinde kurar: hazırlama kurulumu, atomik değiştirme, başarısızlık durumunda geri alma. Daha yeni bir tray sürümü olduğunu da bildirir</td></tr>
-  <tr><td align="left" nowrap><b>Tanılama, günlükler, pano</b></td><td align="left">Tek tıklamayla tanılama, sunucu günlükleri ve bağlantı noktası bağlantısından pano</td></tr>
-  <tr><td align="left" nowrap><b>Yalnızca tepsi, girişte başlat</b></td><td align="left">Dock simgesi yoktur; tam ekran uygulamalar da dahil olmak üzere etkin alanı takip eder; isteğe bağlı olarak girişte başlatılır</td></tr>
+  <tr><th align="left">Özellik</th><th align="left">Ne işe yarar</th></tr>
+  <tr><td align="left" nowrap><b>Sunucu denetimi</b></td><td align="left"><code>omniroute serve</code> doğurur veya halihazırda çalışmakta olan bir örneği benimser; tek tıklamayla yeniden başlatma</td></tr>
+  <tr><td align="left" nowrap><b>Ağ geçidi sağlığı</b></td><td align="left">Aktif sağlayıcılar, p95 gecikmesi, istem önbellek hızı ve açık devre kesiciler tek bir durum satırında</td></tr>
+  <tr><td align="left" nowrap><b>Kotalar</b></td><td align="left">Geri sayımların sıfırlanmasıyla birlikte sağlayıcı kota çubukları ve Claude session/weekly sınırları, kalan % veya kullanılan % olarak gösterilir; ihtiyacınız olmayan hesapları gizleyin</td></tr>
+  <tr><td align="left" nowrap><b>Maliyet ve trend</b></td><td align="left">Bugün, Dün, 1 Gün, 7 Gün veya 30 Gün için dolar veya jeton cinsinden harcayın, ayrıca 30 günlük kullanım grafiği</td></tr>
+  <tr><td align="left" nowrap><b>Otomatik güncelleme</b></td><td align="left">Yeni OmniRoute sürümlerini yerine yükler: aşamalı kurulum, atomik takas, arıza durumunda geri alma. Daha yeni bir tepsi sürümünü de işaretler</td></tr>
+  <tr><td align="left" nowrap><b>Doktor, günlükler, kontrol paneli</b></td><td align="left">Bağlantı noktası bağlantısından tek tıklamayla tanılama, sunucu günlükleri ve kontrol paneli</td></tr>
+  <tr><td align="left" nowrap><b>Yalnızca tepsi, oturum açma sırasında başlayın</b></td><td align="left">Dock simgesi yok; tam ekran uygulamalar dahil aktif alanı takip eder; oturum açma sırasında isteğe bağlı başlatma</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura veya daha yenisi. En son sürüm <b>v0.1.22</b>; 16 Kasım 2026 itibarıyla sürümler genelinde <b>1.600+ DMG indirmesi</b>. İndirmeyi mi tercih ediyorsunuz? <a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a> sayfasından <code>.dmg</code> dosyasını edinin; derleme ad-hoc imzalıdır, bu nedenle bir kez <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> komutunu çalıştırın (Homebrew bunu sizin için yapar).<br/><a href="https://github.com/zoispag">@zoispag</a> tarafından geliştirilen bir topluluk projesidir (MIT); resmi bir OmniRoute sürümü değildir.</sub>
+<sub>Apple Silicon, macOS 13 Ventura veya daha yenisi. En son sürüm <b>v0.1.22</b>; <b>1.600 + DMG indirmesi</b> 16 Kasım 2026 itibarıyla tüm sürümlerde. İndirmeyi mi tercih ediyorsunuz? <code>.dmg</code> şuradan alın: <a href="https://github.com/zoispag/omniroute-tray/releases">Bültenler</a>; yapı geçici olarak imzalanmıştır, bu nedenle <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> bir kez çalıştırın (Homebrew bunu sizin için yapar).<br/>tarafından hazırlanan bir topluluk projesi <a href="https://github.com/zoispag">@zoispag</a> (MIT), resmi bir OmniRoute sürümü değil.</sub>
 
 <br/>
 
@@ -1295,13 +1304,13 @@ aynı işlem tarafından tek bir bağlantı noktasında sunulur; bu nedenle bug�
 
 # OmniRoute İş Başında
 
-## Video Rehberleri
+## Video Kılavuzları
 
-Topluluk içerik üreticileri OmniRoute hakkında binlerce video yayımladı. İhtiyacınıza uygun listeyi kullanın.
+Topluluk yaratıcıları OmniRoute hakkında binlerce video yayınladı. İhtiyacınız olanla eşleşen listeyi kullanın.
 
-### Birinin kurulumu yaptığını izlemek istiyorsanız
+### Birisinin kurulumunu izlemek istiyorsanız
 
-Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTube'un oEmbed uç noktasıyla kontrol edilmiştir.
+Son izlenecek yollar. Her bağlantı, 2026-11-16 tarihinde YouTubeoEmbed uç noktasına göre kontrol edildi.
 
 <table>
   <tr>
@@ -1311,11 +1320,11 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
   </tr>
 </table>
 
-| İçerik üreticisi                                                  | Kapsam                                                                        | Yayımlanma | Anlık görüntüdeki izlenme |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- | ------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code için ücretsiz LLM API'leriyle OmniRoute'u yükleme ve yapılandırma | 2026-11-04 |                    55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT ve Gemini'yi OmniRoute'a bağlama                                  | 2026-10-23 |                     1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Hermes Agent'ı OmniRoute üzerinden çalıştırma (Arapça)                        | 2026-11-05 |                    12,711 |
+| Yaratıcı                                                          | Neleri kapsıyor                                                           | Yayınlandı | Anlık görüntüdeki görünümler |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------- | ---------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code için OmniRoute ücretsiz LLM APIs ile yükleyin ve yapılandırın | 2026-11-04 |                       55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT ve Gemini OmniRoute bağlayın                                  | 2026-10-23 |                        1,873 |
+| [Mustafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Hermes Agent'ı OmniRoute aracılığıyla çalıştırın (Arapça)                 | 2026-11-05 |                       12,711 |
 
 ### En çok izlenen videoları istiyorsanız
 
@@ -1323,48 +1332,48 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
   <tr>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI ve Teknoloji</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milreevesai</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Otomatikleştirir</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> İçerik üreticisi                            | Platform       | Yayınlanma | Bilinen görüntülenme |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | -------------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |            3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |            1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |            1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |              785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |              692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |              685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |              620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |              610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |              547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |              426,596 |
+|   # | <img width="2000" height="0" alt=""> Yaratıcısı                                | platformu    | Yayınlandı | Bilinen görünümler |
+| --: | ------------------------------------------------------------------------------ | ------------ | ---------- | -----------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                     | instagram    | 2026-07-18 |          3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                        | instagram    | 2026-08-05 |          1,454,535 |
+|   3 | [Amidia AI ve Teknoloji](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)          | YouTube      | 2026-08-21 |          1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)             | YouTube      | 2026-07-26 |            785,126 |
+|   5 | [Theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                    | instagram    | 2026-07-02 |            692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)   | TikTok       | 2026-08-06 |            685,788 |
+|   7 | [milreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok       | 2026-07-29 |            620,400 |
+|   8 | [Nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)   | TikTok       | 2026-08-09 |            610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                 | YouTube      | 2026-07-22 |            547,609 |
+|  10 | [Nick Otomatikleştirir](https://www.youtube.com/shorts/fZIBK_4fKq8)            | YouTube Şort | 2026-07-18 |            426,596 |
 
-İçerik üreticilerinin başlıkları ve açıklamaları kendilerine aittir. Bazıları OmniRoute'un garanti ettiğinden fazlasını vaat ediyor olabilir; gerçekte elde edeceğiniz sonuçları sağlayıcı kotaları ve koşulları belirler.
+İçerik oluşturucu başlıkları ve altyazıları kendilerine aittir. Bazıları OmniRoute garantilerinden daha fazlasını vaat ediyor; sağlayıcı kotaları ve şartları gerçekte ne alacağınızı belirler.
 
-### Sayıları görmek istiyorsanız
+### Eğer sayıları istiyorsanız
 
-| <img width="2000" height="0" alt=""> Platform |  Videolar | Bilinen görüntülenme |
-| --------------------------------------------- | --------: | -------------------: |
-| YouTube                                       |     2,221 |           15,629,909 |
-| Instagram                                     |       613 |           17,481,636 |
-| TikTok                                        |       687 |           11,554,438 |
-| **Toplam**                                    | **3,521** |       **44,665,983** |
+| <img width="2000" height="0" alt=""> Platformu |  Videolar | Bilinen görünümler |
+| ---------------------------------------------- | --------: | -----------------: |
+| YouTube                                        |     2,241 |         15,777,751 |
+| instagram                                      |       620 |         17,429,503 |
+| TikTok                                         |       695 |         11,867,295 |
+| **Toplam**                                     | **3,556** |     **45,074,549** |
 
-2026-12-04 tarihli anlık görüntü: **3,521 benzersiz video** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 bilinen görüntülenme**, **2,129 kanal ve profil**. Yinelenenler kurallı URL'ye göre birleştirilir ve en yüksek sayı korunur; henüz görüntülenme sayısı olmayan videolar hesaba katılmaz. Derleme zamanları platforma göre değişir.
+2026-12-06'nın anlık görüntüsü:** 3.556 benzersiz video** (YouTube 2.241 · TikTok 695 · Instagram 620),** 45.074.549 bilinen görüntüleme** ,** 2.155 kanal ve profil** . Kopyalar kanonik URL ile birleştirilir ve en yüksek sayı korunur; henüz izlenme sayısı olmayan videolar sayılmaz. Toplama süreleri platforma göre değişir.
 
-### Bir video hazırladıysanız
+### Bir video yapsaydın
 
-**OmniRoute hakkında bir video mu hazırladınız?** Bağlantıyla birlikte bir [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) veya [tartışma](https://github.com/cheaper-inference/OmniRoute/discussions) açın, biz de buraya ekleyelim.
+**OmniRoute hakkında bir video mu yaptınız?** Bağlantıyı kullanarak bir [konu](https://github.com/cheaper-inference/OmniRoute/issues/new) veya [tartışma](https://github.com/cheaper-inference/OmniRoute/discussions) açın, biz de buraya ekleyelim.
 
 <br/>
 
@@ -1374,22 +1383,22 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
 
 # Topluluk ve Yardım
 
-> Her şey tek bir yerde — geliştiriciyi takip edin, toplulukla sohbet edin veya bir issue açın.
+> Her şey tek bir yerde —, bakımcıyı takip edin, toplulukla sohbet edin veya bir konu açın.
 
-| Kanal                                                | Nerede / nasıl                                                                                                              |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — geliştiriciyi takip edin           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                   |
-| 🐙 **GitHub** — sürümler ve ipuçları için takip edin | [@diegosouzapw](https://github.com/diegosouzapw)                                                                            |
-| 💬 **Discord**                                       | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                      |
-| ✈️ **Telegram**                                      | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                      |
-| 🟢 **WhatsApp — 🌍 Global**                          | [gruba katılın](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                            |
-| 🟢 **WhatsApp — 🇧🇷 Brezilya**                        | [gruba katılın](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                            |
-| 🌍 **Web sitesi**                                    | [omniroute.online](https://omniroute.online)                                                                                |
-| 🌍 **🌍StHub OmniRoute Topluluğu (ücretsiz)**        | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                       |
-| 📦 **Kaynak kodu**                                   | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                    |
-| 🐛 **Hata bildirin**                                 | [bir issue açın](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` çıktısını ekleyin           |
-| 🤝 **Katkıda bulunun**                               | [CONTRIBUTING.md](CONTRIBUTING.md) · [Dallanma ve Sürüm Modeli](docs/ops/BRANCHING_MODEL.md) · bir `good first issue` seçin |
-| 💚 **Projeyi destekleyin**                           | [Destek olma yolları ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                  |
+| Kanal                                               | Nerede / nasıl                                                                                                              |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — bakımcıyı takip et                 | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                   |
+| 🐙**GitHub** Sürümler ve ipuçları için — takip edin | [@diegosouzapw](https://github.com/diegosouzapw)                                                                            |
+| 💬 **Discord**                                      | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                      |
+| ✈️ **Telegram**                                     | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                      |
+| 🟢**WhatsApp — 🌍 Küresel**                         | [gruba katıl](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                              |
+| 🟢**WhatsApp — 🇧🇷 Brezilya**                        | [grup yok](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                 |
+| 🌍** Web sitesi**                                   | [omniroute.online](https://omniroute.online)                                                                                |
+| 🌍**🌍StHub OmniRoute Topluluğu (ücretsiz)**        | [portal saplaması](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                   |
+| 📦** Kaynak kodu**                                  | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                    |
+| 🐛** Hata bildir**                                  | [bir sorun açın](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` çıktısını ekleyin           |
+| 🤝** Katkı yapmak**                                 | [CONTRIBUTING.md](CONTRIBUTING.md) · [Dallanma ve Yayın Modeli](docs/ops/BRANCHING_MODEL.md) · bir `good first issue` seçin |
+| 💚** Projeyi destekleyin**                          | [↑ desteklemenin yolları](#-support-omniroute) · [GitHub Sponsorlar](https://github.com/sponsors/diegosouzapw)              |
 
 </div>
 
@@ -1425,372 +1434,372 @@ Yakın tarihli kurulum anlatımları. Her bağlantı, 2026-11-16 tarihinde YouTu
 
 <br/>
 
-## Belgeler
+## Dokümantasyon
 
-Çeviriler dışındaki [`docs/`](docs/) dizininde bulunan tüm Markdown dosyaları ve deponun başka yerlerinde bulunan belgeler (katkıda bulunma kılavuzu, değişiklik günlüğü, paket README'leri ve OpenAPI dosyası) aşağıda bağlantılıdır. Aranabilir dizin [`docs/README.md`](docs/README.md) konumundadır. 66 dile çeviriler [`docs/i18n/`](docs/i18n/README.md) konumundadır.
+[`docs/`](docs/) çevirilerin dışındaki her Markdown dosyasına ve ayrıca arşivin başka yerlerinde bulunan belgelere (katkıda bulunan kılavuz, değişiklik günlüğü, READMEs paketi, OpenAPI dosyası) aşağıda bağlantı verilmiştir. Aranabilir dizin [`docs/README.md`](docs/README.md). 66 dile çeviriler [`docs/i18n/`](docs/i18n/README.md) dilindedir.
 
-| Eğer…                                                          | <img width="2000" height="0" alt=""> Önce okuyun             | Ardından göz atın             |
-| -------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
-| OmniRoute'ta yeniyseniz                                        | [Belge dizini](docs/README.md)                               | [13 belge](#docs-start)       |
-| bir sunucu dağıtıyor veya işletiyorsanız                       | [Docker Kılavuzu](docs/guides/DOCKER_GUIDE.md)               | [24 belge](#docs-deploy)      |
-| isteklerin nasıl yönlendirileceğini kontrol etmek istiyorsanız | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)              | [20 belge](#docs-routing)     |
-| harcamaları ve kotayı takip etmek istiyorsanız                 | [Maliyet ve Harcama Takibi](docs/guides/COST_TRACKING.md)    | [10 belge](#docs-usage)       |
-| belirli bir sağlayıcıya bağlanıyorsanız                        | [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md)  | [33 belge](#docs-providers)   |
-| belirteçleri kaydetmek veya bağlam eklemek istiyorsanız        | [Sıkıştırma Kılavuzu](docs/compression/COMPRESSION_GUIDE.md) | [11 belge](#docs-compression) |
-| bir kodlama aracı veya omniroute CLI kullanıyorsanız           | [CLI Entegrasyonları](docs/guides/CLI-INTEGRATIONS.md)       | [17 belge](#docs-cli)         |
-| API'ye dayalı geliştirme yapıyorsanız                          | [API Referansı](docs/reference/API_REFERENCE.md)             | [17 belge](#docs-api)         |
-| OmniRoute'u genişletmek veya trafiğini izlemek istiyorsanız    | [Eklenti Pazaryeri](docs/frameworks/PLUGIN_MARKETPLACE.md)   | [16 belge](#docs-extend)      |
-| üst yön trafiğini proxy'ler üzerinden yönlendiriyorsanız       | [Proxy Kılavuzu](docs/ops/PROXY_GUIDE.md)                    | [6 belge](#docs-network)      |
-| güvenliği inceliyorsanız                                       | [Güvenlik Politikası](SECURITY.md)                           | [17 belge](#docs-security)    |
-| kodu anlamak istiyorsanız                                      | [Mimari](docs/architecture/ARCHITECTURE.md)                  | [10 belge](#docs-internals)   |
-| katkıda bulunmak istiyorsanız                                  | [Katkıda Bulunma](CONTRIBUTING.md)                           | [25 belge](#docs-project)     |
-| varlık notlarını arıyorsanız                                   | [Bayrak simgeleri](docs/assets/flags/README.md)              | [1 belge](#docs-records)      |
+| Eğer…                                                      | <img width="2000" height="0" alt=""> Önce oku                | Daha sonra göz atın           |
+| ---------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+| OmniRoute yeniyim                                          | [Dokümantasyon dizini](docs/README.md)                       | [13 belge](#docs-start)       |
+| bir sunucuyu dağıtıyor veya çalıştırıyorsanız              | [Docker Kılavuzu](docs/guides/DOCKER_GUIDE.md)               | [24 belge](#docs-deploy)      |
+| İsteklerin nasıl yönlendirildiğini kontrol etmek istiyorum | [Otomatik Kombo Motor](docs/routing/AUTO-COMBO.md)           | [20 belge](#docs-routing)     |
+| Harcamayı ve kotayı takip etmek istiyorum                  | [Maliyet ve Harcama Takibi](docs/guides/COST_TRACKING.md)    | [10 belge](#docs-usage)       |
+| belirli bir sağlayıcıya bağlanıyorlar                      | [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md)  | [33 belge](#docs-providers)   |
+| belirteçleri kaydetmek veya bağlam eklemek istiyorsunuz    | [Sıkıştırma Kılavuzu](docs/compression/COMPRESSION_GUIDE.md) | [11 belge](#docs-compression) |
+| bir kodlama aracı veya omniroute CLI kullanın              | [CLI Entegrasyonları](docs/guides/CLI-INTEGRATIONS.md)       | [17 belge](#docs-cli)         |
+| API karşı inşa ediyorlar                                   | [API Referansı](docs/reference/API_REFERENCE.md)             | [17 belge](#docs-api)         |
+| OmniRoute genişletmek veya trafiğini izlemek istiyorum     | [Eklenti Pazarı](docs/frameworks/PLUGIN_MARKETPLACE.md)      | [16 belge](#docs-extend)      |
+| yukarı akış trafiğini proxy'ler aracılığıyla yönlendirme   | [Vekil Kılavuzu](docs/ops/PROXY_GUIDE.md)                    | [6 belge](#docs-network)      |
+| güvenliği inceliyorlar                                     | [Güvenlik Politikası](SECURITY.md)                           | [17 belge](#docs-security)    |
+| kodu anlamak istiyorum                                     | [Mimarlık](docs/architecture/ARCHITECTURE.md)                | [10 belge](#docs-internals)   |
+| katkıda bulunmak istiyorum                                 | [Katkıda Bulunmak](CONTRIBUTING.md)                          | [25 belge](#docs-project)     |
+| varlık notları arıyorum                                    | [Bayrak simgeleri](docs/assets/flags/README.md)              | [1 belge](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### OmniRoute'ta yeniyseniz
+### OmniRoute yeniyseniz
 
-Kurulum yapın, ilk sağlayıcıya bağlanın ve kontrol panelini öğrenin. Konu: **Başlangıç**.
+İlk sağlayıcıyı kurun, bağlayın ve kontrol panelini öğrenin. Ders:** Başlarken** .
 
-| Belge                                                                          | <img width="2000" height="0" alt=""> Yanıtladığı soru                                                  | Dosya                                      |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Belge dizini](docs/README.md)                                                 | Amaca göre gruplandırılmış tüm belge kümesinin gezilebilir dizini                                      | `docs/README.md`                           |
-| [Hızlı Başlangıç kılavuzu](docs/getting-started/QUICK-START.md)                | Uygun bir sağlayıcıyı kurun, bağlayın ve IDE'nizi OmniRoute'a yönlendirin                              | `docs/getting-started/QUICK-START.md`      |
-| [Sağlayıcılar Kılavuzu](docs/getting-started/PROVIDERS-GUIDE.md)               | Sağlayıcının ne olduğu ve AI modellerinin OmniRoute'a nasıl bağlanacağı                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Ücretsiz Katmanlar Kılavuzu](docs/getting-started/FREE-TIERS-GUIDE.md)        | Sağlayıcıların ücretsiz erişiminin nasıl çalıştığı ve bunun sorumlu bir şekilde nasıl birleştirileceği | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo Kılavuzu](docs/getting-started/AUTO-COMBO-GUIDE.md)                | OmniRoute'un istek başına modeli seçmesine izin vermeye giriş                                          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Web Cookie Sağlayıcıları](docs/getting-started/WEB-COOKIE-GUIDE.md)           | API anahtarı yerine mevcut tarayıcı oturumunuz üzerinden bir AI hizmetini kullanma                     | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Kendi Sunucunda Barındırma Kılavuzu](docs/getting-started/SELF_HOST_GUIDE.md) | Docker Compose ile beş dakikada kendi sunucunda barındırılan dağıtım                                   | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Kullanıcı Kılavuzu](docs/guides/USER_GUIDE.md)                                | Sağlayıcılar, kombinasyonlar, CLI entegrasyonu ve dağıtım                                              | `docs/guides/USER_GUIDE.md`                |
-| [Kurulum Kılavuzu](docs/guides/SETUP_GUIDE.md)                                 | Tüm kurulum yöntemleri, CLI aracı yapılandırması, MCP/A2A kurulumu ve zaman aşımı ayarı                | `docs/guides/SETUP_GUIDE.md`               |
-| [Özellikler Galerisi](docs/guides/FEATURES.md)                                 | Her kontrol paneli bölümünün görsel turu                                                               | `docs/guides/FEATURES.md`                  |
-| [Katmanlar](docs/guides/TIERS.md)                                              | Sağlayıcıların yönlendirme için üç ekonomik katmana nasıl ayrıldığı                                    | `docs/guides/TIERS.md`                     |
-| [Sorun Giderme](docs/guides/TROUBLESHOOTING.md)                                | Kurulum uyarıları da dahil olmak üzere yaygın sorunlar ve çözümleri                                    | `docs/guides/TROUBLESHOOTING.md`           |
-| [Kaldırma Kılavuzu](docs/guides/UNINSTALL.md)                                  | Her kurulum yöntemi için temiz kaldırma                                                                | `docs/guides/UNINSTALL.md`                 |
+| Belge                                                                        | <img width="2000" height="0" alt=""> Neye cevap veriyor                                 | Dosya                                      |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Dokümantasyon dizini](docs/README.md)                                       | Amaca göre gruplandırılmış, tüm belge setinin gezinilebilir dizini                      | `docs/README.md`                           |
+| [Hızlı Başlangıç kılavuzu](docs/getting-started/QUICK-START.md)              | Uygun bir sağlayıcıyı yükleyin, bağlayın ve IDE OmniRoute yönlendirin                   | `docs/getting-started/QUICK-START.md`      |
+| [Sağlayıcı Rehberi](docs/getting-started/PROVIDERS-GUIDE.md)                 | Sağlayıcı nedir ve AI modellerinin OmniRoute nasıl bağlanacağı                          | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Ücretsiz Seviyeler Kılavuzu](docs/getting-started/FREE-TIERS-GUIDE.md)      | Sağlayıcının ücretsiz erişimi nasıl çalışır ve sorumlu bir şekilde nasıl birleştirilir? | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Otomatik Kombo Kılavuzu](docs/getting-started/AUTO-COMBO-GUIDE.md)          | OmniRoute istek başına modeli seçmesine izin vermeye yeni başlayanlar için giriş        | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Web Çerez Sağlayıcıları](docs/getting-started/WEB-COOKIE-GUIDE.md)          | API anahtarı yerine mevcut tarayıcı oturumunuz aracılığıyla bir AI hizmeti kullanın     | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Kendi Kendine Barındırma Kılavuzu](docs/getting-started/SELF_HOST_GUIDE.md) | Docker Compose ile beş dakikalık, şirket içinde barındırılan dağıtım                    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Kullanım Kılavuzu](docs/guides/USER_GUIDE.md)                               | Sağlayıcılar, kombinasyonlar, CLI entegrasyonu ve dağıtımı                              | `docs/guides/USER_GUIDE.md`                |
+| [Kurulum Kılavuzu](docs/guides/SETUP_GUIDE.md)                               | Her yükleme yöntemi, CLI aracı yapılandırması, MCP/A2A kurulumu ve zaman aşımı ayarı    | `docs/guides/SETUP_GUIDE.md`               |
+| [Özellikler Galerisi](docs/guides/FEATURES.md)                               | Her kontrol paneli bölümünün görsel turu                                                | `docs/guides/FEATURES.md`                  |
+| [Katmanlar](docs/guides/TIERS.md)                                            | Sağlayıcılar yönlendirme için nasıl üç ekonomik katmana ayrılır?                        | `docs/guides/TIERS.md`                     |
+| [Sorun giderme](docs/guides/TROUBLESHOOTING.md)                              | Yükleme uyarıları da dahil olmak üzere yaygın sorunlar ve bunların düzeltmeleri         | `docs/guides/TROUBLESHOOTING.md`           |
+| [Kaldırma Kılavuzu](docs/guides/UNINSTALL.md)                                | Her yükleme yöntemi için temiz kaldırma                                                 | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### Bir sunucu dağıtıyor veya işletiyorsanız
+### Bir sunucuyu dağıtıyorsanız veya çalıştırıyorsanız
 
-OmniRoute’u bir dizüstü bilgisayarda, VPS’te, konteyner platformunda veya telefonda çalıştırın ve yapılandırın. Konu: **Kurulum, dağıtım ve yapılandırma**.
+OmniRoute bir dizüstü bilgisayarda, VPS, konteyner platformunda veya telefonda çalıştırın ve yapılandırın. Ders:** Kurulum, dağıtım ve yapılandırma** .
 
-| <img width="2000" height="0" alt=""> Belge                         | Yanıtladığı konu                                                                                       | Dosya                                     |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Docker Rehberi](docs/guides/DOCKER_GUIDE.md)                      | Docker çalıştırma, Compose profilleri, Caddy HTTPS, tüneller ve imaj etiketleri                        | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman Rehberi](contrib/podman/README.md)                         | Podman compose ve Quadlet systemd entegrasyonu, SELinux notları                                        | `contrib/podman/README.md`                |
-| [Başsız Linux VPS paketi](contrib/vps/README.md)                   | Yayınlanmış sunucu imajını masaüstü olmadan bir Linux VPS’te çalıştırma                                | `contrib/vps/README.md`                   |
-| [Windows yardımcıları](contrib/windows/README.md)                  | OmniRoute’u bir Windows kaynak deposundan çalıştırmak için çift tıklamalı betikler                     | `contrib/windows/README.md`               |
-| [VM Dağıtımı](docs/ops/VM_DEPLOYMENT_GUIDE.md)                     | Baştan sona VM + nginx + Cloudflare dağıtımı                                                           | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io Dağıtımı](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)             | Kalıcı depolamayla Fly.io’ya dağıtım                                                                   | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes Dağıtımı](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)     | k3s ve k8s için Kustomize katmanları ve bir Helm grafiği                                               | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Başsız Mod](docs/guides/HEADLESS.md)                              | Yalnızca `/v1/*` proxy’sini pano olmadan çalıştırma                                                    | `docs/guides/HEADLESS.md`                 |
-| [Electron Masaüstü Rehberi](docs/guides/ELECTRON_GUIDE.md)         | Windows, macOS ve Linux için masaüstü uygulaması                                                       | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron uygulama kaynak kodu](electron/README.md)                | Masaüstü sarmalayıcısının nasıl oluşturulup paketlendiği                                               | `electron/README.md`                      |
-| [Termux Rehberi](docs/guides/TERMUX_GUIDE.md)                      | OmniRoute’u Android’de başsız sunucu olarak çalıştırma                                                 | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA Rehberi](docs/guides/PWA_GUIDE.md)                            | Panoyu Progressive Web App olarak yükleme                                                              | `docs/guides/PWA_GUIDE.md`                |
-| [Yerel Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | Ollama ana makinede çalışırken OmniRoute’u Docker’da kullanma                                          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)          | Docker Model Runner’ı yerel sağlayıcı olarak kullanma                                                  | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Tarayıcı oturum açma konteyneri](docker/vnc-browser/README.md)    | Etkileşimli web oturumu açma gerektiren sağlayıcılar için yalıtılmış tarayıcı                          | `docker/vnc-browser/README.md`            |
-| [Uzak Mod](docs/guides/REMOTE-MODE.md)                             | Kapsamı sınırlandırılmış belirteçlerle dizüstü bilgisayarınızın CLI’ından uzak bir OmniRoute’u yönetme | `docs/guides/REMOTE-MODE.md`              |
-| [Tüneller Rehberi](docs/ops/TUNNELS_GUIDE.md)                      | Yerel sunucuyu tüneller aracılığıyla herkese açık hâle getirme                                         | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis Üretim Yapılandırması](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Önbellekler, yakınlık ve çok örnekli kurulumlar için isteğe bağlı Redis                                | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Veritabanı Rehberi](docs/ops/DATABASE_GUIDE.md)                   | Şema, geçişler ve veritabanı işlemleri                                                                 | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Çalışma Zamanı](docs/ops/SQLITE_RUNTIME.md)                | SQLite sürücüsünün başlangıçta nasıl çözümlendiği                                                      | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Ortam Değişkenleri](docs/reference/ENVIRONMENT.md)                | Her `.env` değişkeni ve varsayılanı                                                                    | `docs/reference/ENVIRONMENT.md`           |
-| [Özellik Bayrakları](docs/reference/FEATURE_FLAGS.md)              | Çalışma zamanı geçişleri ve bunların nasıl değiştirileceği                                             | `docs/reference/FEATURE_FLAGS.md`         |
-| [Yönetim Kimlik Doğrulaması](docs/guides/MANAGEMENT-AUTH.md)       | Yönetim rotalarını yetkilendirebilen dört kimlik bilgisi ailesi                                        | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n Rehberi](docs/guides/I18N.md)                                | 67 dil desteği, çeviri iş akışı ve RTL                                                                 | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Belgesi                       | Neye cevap veriyor                                                                       | Dosya                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker Kılavuzu](docs/guides/DOCKER_GUIDE.md)                     | Docker run, Profil oluşturma, Caddy HTTPS, tüneller ve resim etiketleri                  | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman Rehberi](contrib/podman/README.md)                         | Podman oluşturma ve Quadlet sistem entegrasyonu, SELinux notları                         | `contrib/podman/README.md`                |
+| [Başsız Linux VPS paketi](contrib/vps/README.md)                   | Yayınlanan sunucu görüntüsünü masaüstü olmadan Linux VPS çalıştırın                      | `contrib/vps/README.md`                   |
+| [Windows yardımcıları](contrib/windows/README.md)                  | OmniRoute Windows kaynak ödemesinden çalıştırmak için komut dosyalarına çift tıklayın    | `contrib/windows/README.md`               |
+| [VM Dağıtımı](docs/ops/VM_DEPLOYMENT_GUIDE.md)                     | VM + nginx + Cloudflare dağıtımı, uçtan uca                                              | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io Dağıtımı](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)             | Kalıcı depolamayla Fly.io'ya dağıtın                                                     | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes Dağıtımı](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)     | K3'ler ve k8'ler için katmanları ve ayrıca Helm grafiğini özelleştirin                   | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Başsız Mod](docs/guides/HEADLESS.md)                              | Kontrol paneli olmadan yalnızca `/v1/*` proxy'sini çalıştırın                            | `docs/guides/HEADLESS.md`                 |
+| [Electron Masaüstü Kılavuzu](docs/guides/ELECTRON_GUIDE.md)        | Windows, macOS ve Linux için masaüstü uygulaması                                         | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron uygulama kaynağı](electron/README.md)                    | Masaüstü sarmalayıcı nasıl oluşturulur ve paketlenir?                                    | `electron/README.md`                      |
+| [Termux Kılavuzu](docs/guides/TERMUX_GUIDE.md)                     | OmniRoute Android'de başsız bir sunucu olarak çalıştırın                                 | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA Kılavuzu](docs/guides/PWA_GUIDE.md)                           | Kontrol panelini Aşamalı Web Uygulaması olarak yükleyin                                  | `docs/guides/PWA_GUIDE.md`                |
+| [Yerel Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | Ana bilgisayarda Ollama çalışırken Docker OmniRoute                                      | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Koşucu](docs/guides/DOCKER_MODEL_RUNNER.md)          | Docker Model Runner'ı yerel sağlayıcı olarak kullanın                                    | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Tarayıcı oturum açma kapsayıcısı](docker/vnc-browser/README.md)   | Etkileşimli web oturum açma işlemine ihtiyaç duyan sağlayıcılar için yalıtılmış tarayıcı | `docker/vnc-browser/README.md`            |
+| [Uzak Mod](docs/guides/REMOTE-MODE.md)                             | Kapsamlı belirteçlerle dizüstü bilgisayarınız CLI uzak bir OmniRoute sürün               | `docs/guides/REMOTE-MODE.md`              |
+| [Tüneller Rehberi](docs/ops/TUNNELS_GUIDE.md)                      | Yerel sunucuyu tüneller aracılığıyla herkese açık hale getirin                           | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis Üretim Yapılandırması](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Önbellekler, benzeşim ve çoklu örnek kurulumları için isteğe bağlı Redis                 | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Veritabanı Kılavuzu](docs/ops/DATABASE_GUIDE.md)                  | Şema, geçişler ve veritabanı işlemleri                                                   | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Çalışma Zamanı](docs/ops/SQLITE_RUNTIME.md)                | SQLite sürücüsü başlangıçta nasıl çözümlenir?                                            | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Ortam Değişkenleri](docs/reference/ENVIRONMENT.md)                | Her `.env` değişkeni ve varsayılanı                                                      | `docs/reference/ENVIRONMENT.md`           |
+| [Özellik Bayrakları](docs/reference/FEATURE_FLAGS.md)              | Çalışma zamanı geçişleri ve bunların nasıl değiştirileceği                               | `docs/reference/FEATURE_FLAGS.md`         |
+| [Yönetim Kimlik Doğrulaması](docs/guides/MANAGEMENT-AUTH.md)       | Yönetim rotalarını yetkilendirebilen dört kimlik bilgisi ailesi                          | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n Kılavuzu](docs/guides/I18N.md)                               | 67 dil desteği, çeviri iş akışı ve RTL                                                   | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
 ### İsteklerin nasıl yönlendirileceğini kontrol etmek istiyorsanız
 
-Kombinasyonlar, stratejiler, geri dönüşler ve üç dayanıklılık mekanizması. Konu: **Yönlendirme, kombinasyonlar ve dayanıklılık**.
+Kombinasyonlar, stratejiler, geri dönüşler ve üç esneklik mekanizması. Ders:** Yönlendirme, kombinasyonlar ve esneklik** .
 
-| <img width="2000" height="0" alt=""> Belge                                      | Yanıtladığı konu                                                                        | Dosya                                           |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Otomatik Birleştirme Motoru](docs/routing/AUTO-COMBO.md)                       | Puanlama faktörleri, stratejiler, mod paketleri ve kendi kendini iyileştirme            | `docs/routing/AUTO-COMBO.md`                    |
-| [Önce abonelik yönlendirmesi](docs/routing/SUBSCRIPTION_LADDER.md)              | Ücretli bağlantılardan önce plana dahil bağlantıları tercih etme                        | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                            | Doğrulanabilir şekilde ücretsiz olmayan tüm hedefleri reddetme                          | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Kota Paylaşım Motoru](docs/routing/QUOTA_SHARE.md)                             | Paylaşılan bir hesabın zamana dayalı kotasını anahtarlar arasında bölme                 | `docs/routing/QUOTA_SHARE.md`                   |
-| [API anahtarı bağlantı tercihi](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)  | Her projeyi geri dönüş seçeneğiyle kendi birincil hesabına yönlendirme                  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model görünürlük izin/ret listesi](docs/routing/MODEL_EXPOSURE_LIST.md)        | `/v1/models` tarafından tanıtılan modelleri seçme                                       | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Zekâsı](docs/routing/MODEL_INTELLIGENCE.md)                              | Yönlendirme tarafından kullanılan, topluluk kaynaklı ELO kalite sinyali                 | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Akıl Yürütme Yönlendirmesi](docs/routing/REASONING_ROUTING.md)                 | Akıl yürütme gereksinimlerine göre yönlendirme yapan kurallar                           | `docs/routing/REASONING_ROUTING.md`             |
-| [Akıl Yürütme Tekrarı](docs/routing/REASONING_REPLAY.md)                        | Takip turlarında akıl yürütme içeriğini gerektiren sağlayıcılara yeniden oynatma        | `docs/routing/REASONING_REPLAY.md`              |
-| [Belirlenimci yönlendirme](docs/routing/DETERMINISTIC_ROUTING.md)               | Kendi barındırdığınız giriş için belirlenimci stratejiler                               | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Kendi barındırdığınız OpenAI girişi](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | `/v1/chat/completions` uç noktasını OpenAI uyumlu kendi sunucularınıza yönlendirme      | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Geçerli boş turlar](docs/routing/EMPTY_TURNS.md)                               | Görünür metin içermeyen asistan turlarının nasıl korunduğu                              | `docs/routing/EMPTY_TURNS.md`                   |
-| [Kaos Modu](docs/guides/CHAOS-MODE.md)                                          | Tek bir görevi aynı anda birden çok sağlayıcıya gönderme                                | `docs/guides/CHAOS-MODE.md`                     |
-| [Düşünme Bütçesi](docs/guides/THINKING_BUDGET.md)                               | Sağlayıcılara giderken istemcinin düşünme ve akıl yürütme parametrelerini yeniden yazma | `docs/guides/THINKING_BUDGET.md`                |
-| [Dayanıklılık Kılavuzu](docs/architecture/RESILIENCE_GUIDE.md)                  | Devre kesici, bağlantı soğuma süresi ve model kilitleme                                 | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Uyarlanabilir Yönlendirme](docs/architecture/ADAPTIVE_ROUTING.md)              | Yönlendirme olayları, kalite geri bildirimi ve açıklanabilirlik                         | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Kabul şeritleri](docs/architecture/admission-lanes.md)                         | İki şerit sistemi, her birini neyin denetlediği ve nerede raporlandıkları               | `docs/architecture/admission-lanes.md`          |
-| [Yönlendirme Politikası](docs/OMNIROUTE_ROUTING_POLICY.md)                      | Tahsis, sağlık, kota ve gecikme kurallarının uygulanma sırası                           | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Sağlayıcı Yük Devretmesi](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                 | Yeniden deneme kararlarından önce hataların nasıl sınıflandırıldığı                     | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Tahsis Devri](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                            | Tahsis ile sağlayıcı kotası arasındaki fark                                             | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> Belgesi                                         | Neye cevap veriyor                                                                         | Dosya                                           |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [Otomatik Kombo Motor](docs/routing/AUTO-COMBO.md)                                   | Puanlama faktörleri, stratejiler, mod paketleri ve kendi kendini iyileştirme               | `docs/routing/AUTO-COMBO.md`                    |
+| [Abonelik öncelikli yönlendirme](docs/routing/SUBSCRIPTION_LADDER.md)                | Ücretli olanlardan önce planın dahil olduğu bağlantıları tercih edin                       | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                 | Ücretsiz olduğu doğrulanamayan herhangi bir hedefi reddedin                                | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Kota Paylaşım Motoru](docs/routing/QUOTA_SHARE.md)                                  | Paylaşılan bir hesabın zamana dayalı kotasını anahtarlara bölme                            | `docs/routing/QUOTA_SHARE.md`                   |
+| [API anahtarı bağlantı tercihi](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)       | Her projeyi geri dönüşle kendi birincil hesabına yönlendirin                               | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Model pozlama allow/deny listesi](docs/routing/MODEL_EXPOSURE_LIST.md)              | `/v1/models` hangi modellerin reklamını yaptığını seçin                                    | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Model Zekası](docs/routing/MODEL_INTELLIGENCE.md)                                   | Yönlendirme tarafından kullanılan kitle kaynaklı ELO kalite sinyali                        | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Muhakeme Yönlendirme](docs/routing/REASONING_ROUTING.md)                            | Gerekçelendirme ihtiyaçlarına göre yön veren kurallar                                      | `docs/routing/REASONING_ROUTING.md`             |
+| [Muhakeme Tekrarı](docs/routing/REASONING_REPLAY.md)                                 | Akıl yürütme içeriğini, takip dönüşlerinde buna ihtiyaç duyan sağlayıcılara tekrar oynatın | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministik yönlendirme](docs/routing/DETERMINISTIC_ROUTING.md)                   | Kendi kendine barındırılan giriş için deterministik stratejiler                            | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Şirket içinde barındırılan OpenAI girişi](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | `/v1/chat/completions` kendi OpenAI uyumlu sunucularınıza yönlendirin                      | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Geçerli boş dönüşler](docs/routing/EMPTY_TURNS.md)                                  | Asistanın görünür metin olmadan yaptığı dönüşler nasıl korunur?                            | `docs/routing/EMPTY_TURNS.md`                   |
+| [Kaos Modu](docs/guides/CHAOS-MODE.md)                                               | Bir görevi aynı anda birden fazla sağlayıcıya gönderin                                     | `docs/guides/CHAOS-MODE.md`                     |
+| [Bütçeyi Düşünmek](docs/guides/THINKING_BUDGET.md)                                   | Sağlayıcılara giden yolda müşteri düşünme ve muhakeme parametrelerini yeniden yazın        | `docs/guides/THINKING_BUDGET.md`                |
+| [Dayanıklılık Kılavuzu](docs/architecture/RESILIENCE_GUIDE.md)                       | Devre kesici, bağlantı soğuma süresi ve model kilitleme                                    | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Uyarlanabilir Yönlendirme](docs/architecture/ADAPTIVE_ROUTING.md)                   | Olayları yönlendirme, kaliteli geri bildirim ve açıklanabilirlik                           | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Giriş şeritleri](docs/architecture/admission-lanes.md)                              | İki şeritli sistemler, her birinin hangi kapıları olduğu ve nerede rapor verdikleri        | `docs/architecture/admission-lanes.md`          |
+| [Yönlendirme Politikası](docs/OMNIROUTE_ROUTING_POLICY.md)                           | Tahsis, sistem durumu, kota ve gecikme kurallarının uygulanma sırası                       | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Sağlayıcı Yük Devretme](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                        | Yeniden deneme kararlarından önce başarısızlıklar nasıl sınıflandırılır?                   | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Tahsis Aktarımı](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                              | Tahsis ve sağlayıcı kotası                                                                 | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### Harcama ve kotayı izlemek istiyorsanız
+### Harcamayı ve kotayı takip etmek istiyorsanız
 
-Maliyet tahmini, kota izleme, ekip bütçeleri ve ücretsiz katman verileri. Konu: **Kullanım, kota ve maliyet**.
+Maliyet tahmini, kota takibi, ekip bütçeleri ve ücretsiz katman verileri. Ders:** Kullanım, kota ve maliyet** .
 
-| <img width="2000" height="0" alt=""> Belge                                      | Yanıtladığı soru                                                                         | Dosya                                      |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Maliyet ve Harcama Takibi](docs/guides/COST_TRACKING.md)                       | İstek maliyetinin nasıl tahmin edildiği, kaydedildiği ve raporlandığı                    | `docs/guides/COST_TRACKING.md`             |
-| [Kullanım, Kota ve Harcama](docs/guides/USAGE_QUOTA_GUIDE.md)                   | Kullanım analizleri, kota kartları ve anahtar başına sınırlar                            | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Ekip Maliyet Merkezleri](docs/guides/TEAM_COST_CENTERS.md)                     | Anahtarların paylaşılan bütçelerle tek bir faturalandırma sahibi altında gruplanması     | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Anahtar Şablonları](docs/guides/KEY-TEMPLATES.md)                              | API anahtarı ayarlarının yeniden kullanılabilir, gizli bilgi içermeyen anlık görüntüleri | `docs/guides/KEY-TEMPLATES.md`             |
-| [Önbelleğe Alınmış Girdi Raporlaması](docs/ops/CACHED_INPUT_REPORTING.md)       | Önbellekten okunan belirteçlerin analizlerde nasıl gösterildiği                          | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Kota Telemetrisi](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Sağlayıcı kotası telemetrisi ile muhasebeleştirme arasındaki fark                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Ücretsiz Katmanlar ve Ücretsiz Belirteç Bütçesi](docs/reference/FREE_TIERS.md) | Yayınlanmış kotaya sahip 26 havuz ve ücretsiz erişim sunan katalogdaki 296 satır         | `docs/reference/FREE_TIERS.md`             |
-| [Ücretsiz Sağlayıcı Sıralamaları](docs/guides/FREE_PROVIDER_RANKINGS.md)        | Ücretsiz sağlayıcılar için Arena ELO sıralamaları ve gerçek trafik güvenilirliği         | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [İzleme ve Gözlemlenebilirlik](docs/ops/MONITORING_GUIDE.md)                    | Durum uç noktaları, ölçümler ve günlükler                                                | `docs/ops/MONITORING_GUIDE.md`             |
-| [İzleme ve Maliyet Gezinmesi](docs/architecture/MONITORING_SECTIONS.md)         | İzleme ve maliyet sayfalarının yapısı                                                    | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> Belgesi                                 | Neye cevap veriyor                                                               | Dosya                                      |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Maliyet ve Harcama Takibi](docs/guides/COST_TRACKING.md)                    | Talep maliyeti nasıl tahmin edilir, kaydedilir ve raporlanır?                    | `docs/guides/COST_TRACKING.md`             |
+| [Kullanım, Kota ve Harcama](docs/guides/USAGE_QUOTA_GUIDE.md)                | Kullanım analizleri, kota kartları ve anahtar başına limitler                    | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Ekip Maliyet Merkezleri](docs/guides/TEAM_COST_CENTERS.md)                  | Paylaşılan bütçelerle anahtarları tek bir fatura sahibi altında gruplayın        | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Anahtar Şablonlar](docs/guides/KEY-TEMPLATES.md)                            | API anahtar ayarlarının yeniden kullanılabilir, sır içermeyen anlık görüntüleri  | `docs/guides/KEY-TEMPLATES.md`             |
+| [Önbelleğe alınmış giriş raporlaması](docs/ops/CACHED_INPUT_REPORTING.md)    | Önbellek okuma belirteçleri analitikte nasıl gösterilir?                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kota Telemetrisi](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | Sağlayıcı kotası telemetrisi ve muhasebe karşılaştırması                         | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Ücretsiz Seviyeler ve Ücretsiz Jeton Bütçesi](docs/reference/FREE_TIERS.md) | Yayınlanmış kotası olan 33 havuz ve ücretsiz erişime sahip 343 katalog satırı    | `docs/reference/FREE_TIERS.md`             |
+| [Ücretsiz Sağlayıcı Sıralaması](docs/guides/FREE_PROVIDER_RANKINGS.md)       | Ücretsiz sağlayıcılar için Arena ELO sıralamaları ve gerçek trafik güvenilirliği | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [İzleme ve Gözlemlenebilirlik](docs/ops/MONITORING_GUIDE.md)                 | Sağlık uç noktaları, ölçümleri ve günlükleri                                     | `docs/ops/MONITORING_GUIDE.md`             |
+| [İzleme ve Maliyetler navigasyonu](docs/architecture/MONITORING_SECTIONS.md) | İzleme ve maliyet sayfalarının yapısı                                            | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
 ### Belirli bir sağlayıcıya bağlanıyorsanız
 
-Özel kurulum gerektiren sağlayıcılar için sağlayıcı kataloğu ve kılavuzlar. Konu: **Sağlayıcılar**.
+Sağlayıcı kataloğu artı özel kurulumlu sağlayıcılar için kılavuzlar. Ders:** Sağlayıcılar** .
 
-| <img width="2000" height="0" alt=""> Belge                                   | Yanıtladığı soru                                                                           | Dosya                                              |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| [Sağlayıcı referansı](docs/reference/PROVIDER_REFERENCE.md)                  | Kayıtlı her sağlayıcının oluşturulmuş kataloğu                                             | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Kaldırılan sağlayıcılar](docs/reference/REMOVED_PROVIDERS.md)               | Operatörlerinin isteği üzerine kaldırılan sağlayıcılar                                     | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Sağlayıcı eklenti bildirimi](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)    | JSON güvenli sağlayıcı yetenek bildirimi                                                   | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                         | Claude modellerini bir Claude Code hesabı üzerinden sunma                                  | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code kurulum belirteci](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)   | Bir `claude setup-token` belirteciyle bağlanma                                             | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                   | Kimliği doğrulanmış bir claude.ai oturumu üzerinden OpenAI biçimli istekler                | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                         | Codex Responses dönüşlerini ChatGPT Web üzerinden aktarma                                  | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web kalıcı CDP profili](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)  | Kalıcı bir Chrome DevTools profilini yeniden kullanma                                      | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server sağlayıcısı](docs/guides/CODEX-APP-SERVER-PROVIDER.md)     | OpenAI Codex'i OmniRoute üzerinden kullanmanın iki yolu                                    | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                           | Deneysel Copilot sağlayıcısı ve bunun politika sınırlamaları                               | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                      | Microsoft 365 Copilot üzerinden OpenAI biçimli istekler                                    | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API anahtarı ve CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)       | Bir IDE oturumu olmadan Cursor'ı OmniRoute arkasına alma                                   | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Docker'da Cursor](docs/providers/CURSOR-DOCKER.md)                          | OmniRoute bir kapsayıcıda çalışırken Cursor sağlayıcısı kurulumu                           | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor görüntü oluşturma](docs/providers/CURSOR_IMAGE.md)                   | `/v1/images/generations` üzerinde Cursor plan görüntüleri                                  | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Docker'da Zed](docs/providers/ZED-DOCKER.md)                                | OmniRoute bir kapsayıcıda çalışırken Zed hesabını içe aktarma                              | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity'ye başlangıç](docs/guides/ANTIGRAVITY-ONBOARDING.md)            | Google One AI (Antigravity) hesaplarını bağlama                                            | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro kurulumu](docs/guides/KIRO_SETUP.md)                                   | Kiro (AWS tarafından barındırılan kodlama asistanı) hesapları ekleme                       | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                 | AgentRouter Anthropic uyumlu geçişini kurma                                                | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba ve Qwen aileleri](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | Alibaba ve Qwen sağlayıcı ailelerinin nasıl ayrıldığı                                      | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                           | ChatPlayground'ın Azure, LMSYS ve Perplexity uç noktaları üzerinden yönlendirme            | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                 | Harici olarak barındırılan OpenAI uyumlu ağ geçidi                                         | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                               | Sohbeti yönetilen MiniMax abonelik ağ geçidi üzerinden yönlendirme                         | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate ve Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)              | Free-LLM dizininden eklenen sohbet sağlayıcıları                                           | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth medya](docs/providers/grok-cli-media.md)                   | Grok Build bağlantısı üzerinden görüntü, video ve konuşma                                  | `docs/providers/grok-cli-media.md`                 |
-| [Grok görüntü oluşturma](docs/guides/GROK_IMAGES.md)                         | `/v1/images/generations` üzerinde Grok görüntüleri                                         | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode görüntü girdisi](docs/ops/ZCODE_IMAGES.md)                            | ZCode yürütücüsü için yerel görüntü blokları                                               | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                           | Gerçek Claude Code çalışma zamanını OmniRoute'un Anthropic uç noktası üzerinden çalıştırın | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                           | İsteğe bağlı fal çok modlu model API'leri                                                  | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                      | OpenAI biçimini kullanmayan JSON uç noktalarına bağlanın                                   | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)            | Tek bir dosyadan birden çok API anahtarı bağlantısı oluşturun                              | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)      | Web sağlayıcısı oturumlarını senkronize tutun                                              | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)              | Oturum çerezlerini senkronize eden Chrome uzantısı ve loopback köprüsü                     | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                   | Model eklemeden önce `omniroute models test-add` komutunu çalıştırın                       | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Belgesi                                       | Neye cevap veriyor                                                                        | Dosya                                              |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Sağlayıcı Referansı](docs/reference/PROVIDER_REFERENCE.md)                        | Her kayıtlı sağlayıcının oluşturulan kataloğu                                             | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Sağlayıcılar kaldırıldı](docs/reference/REMOVED_PROVIDERS.md)                     | Sağlayıcılar, operatörlerinin talebi üzerine kaldırıldı                                   | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Sağlayıcı Eklentisi Bildirimi](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)        | JSON açısından güvenli sağlayıcı özelliği bildirimi                                       | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Kodu (OAuth)](docs/providers/CLAUDE_CODE.md)                               | Claude modellerini bir Claude Code hesabı aracılığıyla sunun                              | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Kodu kurulum jetonu](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` jetonuyla bağlanın                                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                         | Kimliği doğrulanmış bir Claude.ai oturumu aracılığıyla OpenAI biçimli istekler            | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                               | Bridge Codex Responses, ChatGPT Web üzerinden geçiyor                                     | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web kalıcı CDP profili](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)        | Kalıcı bir Chrome DevTools profilini yeniden kullanma                                     | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex Uygulama Sunucusu sağlayıcısı](docs/guides/CODEX-APP-SERVER-PROVIDER.md)    | OpenAI Codex OmniRoute aracılığıyla kullanmanın iki yolu                                  | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                 | Deneysel Copilot sağlayıcısı ve politika uyarıları                                        | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                            | Microsoft 365 Copilot aracılığıyla OpenAI biçimli istekler                                | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API anahtarı ve CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)             | IDE oturumu olmadan Cursor OmniRoute arkasına koyun                                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [DockerCursor](docs/providers/CURSOR-DOCKER.md)                                    | OmniRoute bir kapta çalıştığında Cursor sağlayıcı kurulumu                                | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor görüntü oluşturma](docs/providers/CURSOR_IMAGE.md)                         | `/v1/images/generations` Cursor planı görselleri                                          | `docs/providers/CURSOR_IMAGE.md`                   |
+| [DockerZed](docs/providers/ZED-DOCKER.md)                                          | OmniRoute bir kapsayıcıda çalıştığında Zed hesabının içe aktarılması                      | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity katılım](docs/guides/ANTIGRAVITY-ONBOARDING.md)                       | Google One AI (Antigravity) hesaplarını bağlayın                                          | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro kurulumu](docs/guides/KIRO_SETUP.md)                                         | Kiro (AWS tarafından barındırılan kodlama asistanı) hesapları ekleyin                     | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                       | AgentRouter Antropik uyumlu aktarmayı kurun                                               | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba ve Qwen aileleri](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)       | Alibaba ve Qwen sağlayıcı aileleri nasıl bölünüyor?                                       | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                 | ChatPlayground Azure, LMSYS ve Perplexity uç noktaları üzerinden yönlendirme yapın        | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Şeytan Rotası](docs/providers/DEMON_ROUTE.md)                                     | Harici olarak barındırılan OpenAI uyumlu ağ geçidi                                        | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Kodu](docs/providers/MINIMAX_CODE.md)                                     | Sohbeti yönetilen MiniMax abonelik ağ geçidi üzerinden yönlendirin                        | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replika ve Serebrium](docs/providers/REPLICATE-CEREBRIUM.md)                      | Free-LLM dizininden eklenen sohbet sağlayıcıları                                          | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok OAuth ortamı oluşturun](docs/providers/grok-cli-media.md)                    | Grok Build bağlantısı aracılığıyla görüntüler, videolar ve konuşmalar                     | `docs/providers/grok-cli-media.md`                 |
+| [Grok görüntü oluşturma](docs/guides/GROK_IMAGES.md)                               | `/v1/images/generations` Grok görüntüleri                                                 | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode görüntü girişi](docs/ops/ZCODE_IMAGES.md)                                   | ZCode yürütücüsü için yerel görüntü blokları                                              | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Köprüsü](docs/DEVIN_CLAUDE_BRIDGE.md)                                | Gerçek Claude Code çalışma zamanını OmniRouteAnthropic uç noktası aracılığıyla çalıştırın | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal yerli APIs](docs/integrations/FAL_NATIVE.md)                                  | fal multimodal modeli APIs tercih edin                                                    | `docs/integrations/FAL_NATIVE.md`                  |
+| [Özel JSON API düğümleri](docs/guides/CUSTOM_JSON_API.md)                          | OpenAI biçimini konuşmayan JSON uç noktalarını bağlayın                                   | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Sağlayıcıları CSV veya JSON içe aktarın](docs/providers/CSV-IMPORT.md)            | Tek bir dosyadan çok sayıda API anahtarı bağlantısı oluşturun                             | `docs/providers/CSV-IMPORT.md`                     |
+| [Tarayıcı Oturumu Senkronizasyonu uzantısı](docs/guides/SESSION-SYNC-EXTENSION.md) | Web sağlayıcı oturumlarını senkronize tutun                                               | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Oturum Senkronizasyonu uzantısı kaynağı](contrib/session-sync/README.md)          | Oturum çerezlerini senkronize eden Chrome uzantısı ve geridöngü köprüsü                   | `contrib/session-sync/README.md`                   |
+| [Özel bir modeli doğrulama](docs/guides/MODEL-VALIDATION.md)                       | `omniroute models test-add` bir model eklemeden önce                                      | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Jeton tasarrufu yapmak veya bağlam eklemek istiyorsanız
+### Belirteçleri kaydetmek veya bağlam eklemek istiyorsanız
 
-İstem sıkıştırma motorları, bağlam kaynakları ve kalıcı bellek. Konu: **Sıkıştırma, bağlam ve bellek**.
+Hızlı sıkıştırma motorları, bağlam kaynakları ve kalıcı bellek. Ders:** Sıkıştırma, bağlam ve bellek** .
 
-| <img width="2000" height="0" alt=""> Belge                                   | Yanıtladığı konu                                                          | Dosya                                            |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Modlar, tetikleyiciler ve proaktif sıkıştırma işlem hattı                 | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Motor sözleşmeleri, katmanlı işlem hatları ve dashboard/API/MCP yüzeyleri | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Komut çıktısı sıkıştırma, filtreler ve ham çıktı kurtarma                 | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Caveman ve RTK için JSON kural paketi şemaları                            | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Dil algılama ve Caveman kural paketi yazımı                               | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | İşlem hattına kendi motorunuzu veya adımınızı ekleyin                     | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Yalnızca Claude'a özel bağlam yönetimini Anthropic'e devredin             | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | FTS5 ve vektörlerle kalıcı konuşma belleği                                | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Onaylanmış tek bir metin dosyaları dizinini bağlam olarak sunun           | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Bağlam kaynağı olarak bir Notion çalışma alanı kullanın                   | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Bağlam kaynağı olarak bir Obsidian kasası kullanın                        | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> Belgesi                                 | Neye cevap veriyor                                                          | Dosya                                            |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Sıkıştırma Kılavuzu](docs/compression/COMPRESSION_GUIDE.md)                 | Modlar, tetikleyiciler ve proaktif sıkıştırma hattı                         | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Sıkıştırma Motorları](docs/compression/COMPRESSION_ENGINES.md)              | Motor sözleşmeleri, istiflenmiş boru hatları ve dashboard/API/MCP yüzeyleri | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Sıkıştırma](docs/compression/RTK_COMPRESSION.md)                        | Komut-çıktı sıkıştırması, filtreler ve ham çıktı kurtarma                   | `docs/compression/RTK_COMPRESSION.md`            |
+| [Sıkıştırma Kuralları Formatı](docs/compression/COMPRESSION_RULES_FORMAT.md) | Caveman ve RTK için JSON kural paketi şemaları                              | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Sıkıştırma Dil Paketleri](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)   | Dil algılama ve Caveman kural paketi yazma                                  | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Sıkıştırmayı Uzatma](docs/compression/EXTENDING_COMPRESSION.md)             | Kendi motorunuzu veya adımınızı üretim hattına ekleyin                      | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Yetkilendirilmiş İçerik Düzenleme](docs/compression/CONTEXT_EDITING.md)     | Anthropic devredilen yalnızca Claude içerik yönetimi                        | `docs/compression/CONTEXT_EDITING.md`            |
+| [Hafıza](docs/frameworks/MEMORY.md)                                          | FTS5 ve vektörlerle kalıcı konuşma belleği                                  | `docs/frameworks/MEMORY.md`                      |
+| [Yerel Corpus bağlamı](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Onaylanmış bir metin dosyası dizinini bağlam olarak kullanıma sunma         | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion bağlamı](docs/frameworks/NOTION_CONTEXT.md)                          | Bağlam kaynağı olarak Notion çalışma alanını kullanma                       | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian bağlamı](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Bağlam kaynağı olarak Obsidian kasasını kullanma                            | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
 ### Bir kodlama aracı veya omniroute CLI kullanıyorsanız
 
-Kodlama CLI'larını ve düzenleyicileri yapılandırın ve `omniroute` komutunu kullanın. Konu: **CLI araçları ve kodlama aracıları**.
+Kodlama CLIs ve düzenleyicilerini yapılandırın ve `omniroute` komutunu kullanın. Ders:**CLI araçları ve kodlama aracıları** .
 
-| <img width="2000" height="0" alt=""> Belge                             | Yanıtladığı soru                                                        | Dosya                                         |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI Entegrasyonları](docs/guides/CLI-INTEGRATIONS.md)                 | Desteklenen her araç için `setup-*`, `configure` ve `run`               | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI Araçları başvurusu](docs/reference/CLI-TOOLS.md)                  | Kodlama CLI'ları ve düzenleyiciler için araç bazında kurulum notları    | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code yapılandırması](docs/guides/CLAUDE-CODE-CONFIGURATION.md) | Claude Code'u yerel veya uzak bir OmniRoute'a yönlendirme               | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI yapılandırması](docs/guides/CODEX-CLI-CONFIGURATION.md)     | Codex CLI'ı arka ucu olarak OmniRoute ile kullanma                      | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode entegrasyonu](docs/frameworks/OPENCODE.md)                   | OpenCode'un OmniRoute kataloğunu nasıl okuduğu                          | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 eklentisi](docs/guides/OPENCODE-V2-PLUGIN.md)             | `@omniroute/opencode-plugin-v2` kurma ve yapılandırma                   | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 paketi](@omniroute/opencode-plugin-v2/README.md)   | OpenCode v2 eklentisi için paket README'si                              | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin paketi](@omniroute/opencode-plugin/README.md)         | OpenCode v1 eklentisi için paket README'si                              | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider paketi](@omniroute/opencode-provider/README.md)     | OpenCode için eski yapılandırma oluşturucusu                            | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode oturum kimliği](docs/reference/OPENCODE-SESSION-IDENTITY.md) | OpenCode konuşma kimliklerinin turlar arasında nasıl korunduğu          | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)    | VS Code'un yerel Copilot Chat seçicisindeki OmniRoute modelleri         | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Yardımcısı](docs/guides/CLI-COMPANION.md)                         | CLI için yalnızca kopyalama amaçlı pano yardımcısı                      | `docs/guides/CLI-COMPANION.md`                |
-| [CLI model kataloğu](docs/guides/CLI-MANUAL-MODELS.md)                 | Kataloğu okuma ve CLI'dan manuel model meta verilerini yönetme          | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI başlatma sözleşmeleri](docs/guides/CLI-LAUNCH-CONTRACTS.md)       | CLI kimlikleri, başlatma ve yapılandırma için paylaşılan bildirim       | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI duman testleri](docs/guides/CLI-SMOKE-TESTS.md)                   | Yüklü kodlama CLI'ları için yalıtılmış test düzeneği                    | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI yapılandırma önizlemeleri](docs/security/CLI-CONFIGURATION.md)    | Yapılandırma önizlemeleri ve yazma işlemlerinin nasıl yetkilendirildiği | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI makine kimliği belirteci](docs/security/CLI_TOKEN.md)             | CLI komutlarının yerel yönetim API'sinde nasıl kimlik doğruladığı       | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Belgesi                           | Neye cevap veriyor                                                  | Dosya                                         |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Entegrasyonları](docs/guides/CLI-INTEGRATIONS.md)                 | Desteklenen her araç için `setup-*`, `configure` ve `run`           | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Araçlar referansı](docs/reference/CLI-TOOLS.md)                   | CLIs ve editörleri kodlamak için araç başına kurulum notları        | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude Kodu yapılandırması](docs/guides/CLAUDE-CODE-CONFIGURATION.md) | Claude Kodunu yerel veya uzak bir OmniRoute yönlendirin             | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI yapılandırması](docs/guides/CODEX-CLI-CONFIGURATION.md)     | Codex CLI OmniRoute ile arka uç olarak kullanın                     | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode entegrasyonu](docs/frameworks/OPENCODE.md)                   | OpenCode OmniRoute kataloğunu nasıl okur?                           | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 eklentisi](docs/guides/OPENCODE-V2-PLUGIN.md)             | `@omniroute/opencode-plugin-v2` yükleyin ve yapılandırın            | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 paketi](@omniroute/opencode-plugin-v2/README.md)   | OpenCode v2 eklentisi için README paketi                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [açık kod eklenti paketi](@omniroute/opencode-plugin/README.md)        | OpenCode v1 eklentisi için README paketi                            | `@omniroute/opencode-plugin/README.md`        |
+| [açık kod sağlayıcı paketi](@omniroute/opencode-provider/README.md)    | OpenCode için eski yapılandırma oluşturucu                          | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode oturum kimliği](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Sıralar arasında OpenCode konuşma kimlikleri nasıl tutulur?         | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Kodu Copilot Sohbet (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)  | VS Code'un yerel Copilot Sohbet seçicisindeki OmniRoute modelleri   | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Arkadaşı](docs/guides/CLI-COMPANION.md)                           | CLI için salt kopya kontrol paneli yardımcısı                       | `docs/guides/CLI-COMPANION.md`                |
+| [CLI model kataloğu](docs/guides/CLI-MANUAL-MODELS.md)                 | Kataloğu okuyun ve CLI manuel model meta verilerini yönetin         | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI lansman sözleşmeleri](docs/guides/CLI-LAUNCH-CONTRACTS.md)        | CLI kimlikleri, başlatma ve yapılandırma için paylaşılan bildirim   | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI duman testleri](docs/guides/CLI-SMOKE-TESTS.md)                   | CLIs kodlaması için izole edilmiş kablo demeti                      | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI yapılandırma önizlemeleri](docs/security/CLI-CONFIGURATION.md)    | Yapılandırma önizlemeleri ve yazma işlemleri nasıl yetkilendirilir? | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI makine kimliği jetonu](docs/security/CLI_TOKEN.md)                | CLI komutları yerel yönetim API kimlik doğrulamasını nasıl yapar?   | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### API'yi temel alarak geliştiriyorsanız
+### Eğer API karşı inşa ediyorsanız
 
-HTTP API, OpenAPI, MCP, A2A, ACP ve bulut ajanları. Konu: **API'ler ve ajan protokolleri**.
+HTTP API, OpenAPI, MCP, A2A, ACP ve bulut aracıları. Ders:**APIs ve aracı protokolleri** .
 
-| <img width="2000" height="0" alt=""> Belge                              | Yanıtladığı soru                                                    | Dosya                                      |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------ |
-| [API Referansı](docs/reference/API_REFERENCE.md)                        | Genel `/v1` arayüzü ve en sık kullanılan yönetim uç noktaları       | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI belirtimi](docs/openapi.yaml)                                  | Makine tarafından okunabilir OpenAPI 3.1 belirtimi                  | `docs/openapi.yaml`                        |
-| [OpenAI uyumluluğu](docs/reference/OPENAI_COMPATIBILITY.md)             | `/v1` adresindeki OpenAI biçimli istemci API'si                     | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings çalışma kılavuzu](docs/reference/EMBEDDINGS.md)             | `POST /v1/embeddings` için operatör notları                         | `docs/reference/EMBEDDINGS.md`             |
-| [Hızlı başlangıç kod örnekleri](examples/quickstart/README.md)          | Kopyalanıp yapıştırılabilir Python, Node.js, PHP ve cURL betikleri  | `examples/quickstart/README.md`            |
-| [Relay arka uç stratejisi](docs/reference/RELAY_BACKEND_STRATEGY.md)    | `/api/v1/relay/chat/completions` için üç relay modu                 | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay sorun giderme](docs/reference/RELAY_TROUBLESHOOTING.md)          | Vercel, Deno ve Cloudflare relay sorunları                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Sunucu Kılavuzu](docs/frameworks/MCP-SERVER.md)                    | Kurulum, aktarım yöntemleri ve 110 araç referansı                   | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Sunucu README'si](open-sse/mcp-server/README.md)                   | 110 MCP aracı, IDE yapılandırmaları, Python/TS/Go istemcileri       | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                   | Belgeden Markdown'a MCP sunucusu entegrasyonu                       | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Entegrasyonlar dizini](docs/integrations/README.md)                    | OmniRoute ile entegre olan harici hizmetler ve araçlar              | `docs/integrations/README.md`              |
-| [A2A Sunucu Kılavuzu](docs/frameworks/A2A-SERVER.md)                    | Aracı kartı, görevler, yetenekler ve akış                           | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Sunucu README'si](src/lib/a2a/README.md)                           | JSON-RPC 2.0 protokolü, yetenekler ve görev yönetimi                | `src/lib/a2a/README.md`                    |
-| [Aracı Protokolleri Kılavuzu](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP veya bulut aracıların ne zaman kullanılacağı               | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                           | Agent Client Protocol kayıt defteri ve CLI başlatıcıları            | `docs/frameworks/ACP.md`                   |
-| [Bulut Aracılar](docs/frameworks/CLOUD_AGENT.md)                        | Codex Cloud, Cursor, Devin ve Jules'u orkestre etme                 | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                           | IDE aracısı HTTPS trafiğini OmniRoute üzerinden yeniden yönlendirme | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Belgesi                            | Neye cevap veriyor                                                   | Dosya                                      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| [API Referansı](docs/reference/API_REFERENCE.md)                        | Genel `/v1` yüzeyi ve en çok kullanılan yönetim uç noktaları         | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spesifikasyonu](docs/openapi.yaml)                             | Makine tarafından okunabilen OpenAPI 3.1 spesifikasyonu              | `docs/openapi.yaml`                        |
+| [OpenAI uyumluluğu](docs/reference/OPENAI_COMPATIBILITY.md)             | `/v1` OpenAI şeklindeki istemci API                                  | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Katıştırma runbook'u](docs/reference/EMBEDDINGS.md)                    | `POST /v1/embeddings` için operatör notları                          | `docs/reference/EMBEDDINGS.md`             |
+| [Hızlı başlangıç kodu örnekleri](examples/quickstart/README.md)         | Python, Node.js, PHP ve cURL komut dosyalarını kopyalayıp yapıştırın | `examples/quickstart/README.md`            |
+| [Aktarma arka uç stratejisi](docs/reference/RELAY_BACKEND_STRATEGY.md)  | `/api/v1/relay/chat/completions` için üç aktarma modu                | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Röle sorunlarını giderme](docs/reference/RELAY_TROUBLESHOOTING.md)     | Vercel, Deno ve Cloudflare geçiş sorunları                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP Sunucu Kılavuzu](docs/frameworks/MCP-SERVER.md)                    | Kurulum, taşıma ve 110 aletli referans                               | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Sunucusu README](open-sse/mcp-server/README.md)                    | 110 MCP aracı, IDE yapılandırması, Python/TS/Go istemcileri          | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                   | Belgeden Markdown'a MCP sunucusu entegrasyonu                        | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Entegrasyon endeksi](docs/integrations/README.md)                      | OmniRoute ile entegre olan harici hizmetler ve araçlar               | `docs/integrations/README.md`              |
+| [A2A Sunucu Kılavuzu](docs/frameworks/A2A-SERVER.md)                    | Temsilci kartı, görevler, beceriler ve akış                          | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Sunucusu README](src/lib/a2a/README.md)                            | JSON-RPC 2.0 protokolü, beceriler ve görev yönetimi                  | `src/lib/a2a/README.md`                    |
+| [Aracı Protokolleri Kılavuzu](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP veya bulut aracıları ne zaman kullanılmalı?                 | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                           | Agent Client Protokol kayıt defteri ve CLI başlatıcıları             | `docs/frameworks/ACP.md`                   |
+| [Bulut Aracıları](docs/frameworks/CLOUD_AGENT.md)                       | Codex Cloud, Cursor, Devin ve Jules düzenleyin                       | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                           | IDE aracısı HTTPS trafiğini OmniRoute üzerinden yeniden yönlendirin  | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### OmniRoute'u genişletmek veya trafiğini izlemek istiyorsanız
+### OmniRoute genişletmek veya trafiğini izlemek istiyorsanız
 
-Eklentiler, yetenekler, gömülü hizmetler, web kancaları, dışa aktarımlar ve stüdyolar. Konu: **Genişletme ve gözlemleme**.
+Eklentiler, beceriler, yerleşik hizmetler, web kancaları, dışa aktarmalar ve stüdyolar. Ders:** Uzat ve gözlemle** .
 
-| <img width="2000" height="0" alt=""> Belge                       | Yanıtladığı konu                                                       | Dosya                                    |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
-| [Eklenti Pazaryeri](docs/frameworks/PLUGIN_MARKETPLACE.md)       | Kendi içinde bağımsız sunucu eklentileri ve bunların nasıl yükleneceği | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI Eklenti Sistemi](docs/frameworks/PLUGINS.md)                | `omniroute` CLI'sını `omniroute-cmd-*` eklentileriyle genişletme       | `docs/frameworks/PLUGINS.md`             |
-| [Eklenti SDK'sı](docs/frameworks/PLUGIN_SDK.md)                  | Eklenti API referansı                                                  | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse eklenti örneği](examples/plugins/langfuse/README.md)   | Yönlendirilen her tamamlanma için Langfuse izleri yayımlama            | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                    | Modeller ve operatörler için yeniden kullanılabilir yetenekler         | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Kataloğu](docs/frameworks/AGENT-SKILLS.md)         | Aracılara OmniRoute'u kullanmayı öğreten SKILL.md dosyaları            | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Gömülü Hizmetler](docs/frameworks/EMBEDDED-SERVICES.md)         | OmniRoute'un yükleyip denetlediği yan araçlar                          | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Yönlendirici arka uçları](docs/architecture/ROUTER_BACKENDS.md) | Yerel, Bifrost, CLIProxy ve diğer arka uçlar için sözleşme             | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Web kancaları](docs/frameworks/WEBHOOKS.md)                     | Platform etkinlikleri üzerindeki HTTP web kancaları                    | `docs/frameworks/WEBHOOKS.md`            |
-| [Günlük Dışa Aktarımı](docs/frameworks/LOG-EXPORT.md)            | Çağrı günlüklerinin analiz depolarına sürekli dışa aktarımı            | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                | Yönlendirme ve model kalitesini kıyaslama                              | `docs/frameworks/EVALS.md`               |
-| [Trafik İnceleyicisi](docs/frameworks/TRAFFIC_INSPECTOR.md)      | LLM farkındalığına sahip HTTPS trafik hata ayıklayıcısı                | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)        | Kontrol panelindeki playground                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Arama Araçları Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | Tek bir stüdyoda web arama ve getirme sağlayıcıları                    | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                | İsteğe bağlı, imzalı ücretsiz model kataloğu katmanı                   | `docs/frameworks/RADAR.md`               |
-| [Oyunlaştırma](docs/frameworks/GAMIFICATION.md)                  | Yerel XP, seriler ve liderlik tabloları                                | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Belgesi                      | Neye cevap veriyor                                             | Dosya                                    |
+| ----------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------- |
+| [Eklenti Pazarı](docs/frameworks/PLUGIN_MARKETPLACE.md)           | Bağımsız sunucu eklentileri ve bunların nasıl kurulacağı       | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Eklenti Sistemi](docs/frameworks/PLUGINS.md)                 | `omniroute` CLI `omniroute-cmd-*` eklentileriyle genişletin    | `docs/frameworks/PLUGINS.md`             |
+| [Eklenti SDK](docs/frameworks/PLUGIN_SDK.md)                      | Eklenti API referansı                                          | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse eklenti örneği](examples/plugins/langfuse/README.md)    | Yönlendirilen her tamamlama için Langfuse izleri yayınla       | `examples/plugins/langfuse/README.md`    |
+| [Beceri Çerçevesi](docs/frameworks/SKILLS.md)                     | Modeller ve operatörler için yeniden kullanılabilir özellikler | `docs/frameworks/SKILLS.md`              |
+| [Temsilci Becerileri Kataloğu](docs/frameworks/AGENT-SKILLS.md)   | Temsilcilere OmniRoute kullanmayı öğreten SKILL.md dosyaları   | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Gömülü Hizmetler](docs/frameworks/EMBEDDED-SERVICES.md)          | OmniRoute yüklediği ve denetlediği sepet araçları              | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Yönlendirici arka uçları](docs/architecture/ROUTER_BACKENDS.md)  | Yerel, Bifrost, CLIProxy ve diğer arka uçlar için sözleşme     | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Web kancaları](docs/frameworks/WEBHOOKS.md)                      | platform etkinliklerinde HTTP web kancaları                    | `docs/frameworks/WEBHOOKS.md`            |
+| [Günlük Dışa Aktarımı](docs/frameworks/LOG-EXPORT.md)             | Arama günlüklerinin analiz mağazalarına sürekli aktarımı       | `docs/frameworks/LOG-EXPORT.md`          |
+| [Değerlendirmeler](docs/frameworks/EVALS.md)                      | Karşılaştırmalı yönlendirme ve model kalitesi                  | `docs/frameworks/EVALS.md`               |
+| [Trafik Müfettişi](docs/frameworks/TRAFFIC_INSPECTOR.md)          | LLM uyumlu HTTPS trafik hata ayıklayıcısı                      | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Oyun Alanı Stüdyosu](docs/frameworks/PLAYGROUND_STUDIO.md)       | Kontrol paneli oyun alanı                                      | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Arama Araçları Stüdyosu](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Tek stüdyoda web araması ve sağlayıcıları getirme              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                 | Kaydolun imzalı ücretsiz model katalog katmanı                 | `docs/frameworks/RADAR.md`               |
+| [Oyunlaştırma](docs/frameworks/GAMIFICATION.md)                   | Yerel XP, galibiyet serileri ve skor tabloları                 | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Upstream trafiğini proxy'ler üzerinden yönlendiriyorsanız
+### Yukarı akış trafiğini proxy'ler aracılığıyla yönlendirirseniz
 
-Giden proxy'ler, proxy havuzları ve çıkış denetimleri. Konu: **Proxy'ler ve ağ**.
+Giden proxy'ler, proxy havuzları ve çıkış kontrolleri. Ders:** Proxy'ler ve ağ** .
 
-| <img width="2000" height="0" alt=""> Belge                             | Yanıtladığı konu                                        | Dosya                                |
-| ---------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------ |
-| [Proxy Rehberi](docs/ops/PROXY_GUIDE.md)                               | Upstream trafiği için HTTP, HTTPS ve SOCKS5 proxy'leri  | `docs/ops/PROXY_GUIDE.md`            |
-| [Adlandırılmış toplu proxy içe aktarma](docs/ops/PROXY_BULK_IMPORT.md) | Tek seferde çok sayıda adlandırılmış proxy yapıştırma   | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy yük trafiği](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)                 | Proxy başına yükleme ve indirme yükü sayaçları          | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Yerel proxy-core yapılandırması](docs/routing/PROXY_CORE_CONFIG.md)   | Bir abonelikten yerel bir core yapılandırması oluşturma | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Ücretsiz Proxies API](docs/reference/FREE_PROXIES_API.md)             | Seçilmiş ücretsiz proxy havuzu ve API'si                | `docs/reference/FREE_PROXIES_API.md` |
-| [Çıkış IP ailesi ilkesi](docs/security/EGRESS_POLICY.md)               | Proxy başına IPv4 veya IPv6'yı zorunlu kılma            | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Belgesi                              | Neye cevap veriyor                                        | Dosya                                |
+| ------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------ |
+| [Vekil Kılavuzu](docs/ops/PROXY_GUIDE.md)                                 | Yukarı akış trafiği için HTTP, HTTPS ve SOCKS5 proxy'leri | `docs/ops/PROXY_GUIDE.md`            |
+| [Adlandırılmış toplu proxy içe aktarma](docs/ops/PROXY_BULK_IMPORT.md)    | Birçok adlandırılmış proxy'yi aynı anda yapıştırın        | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxy veri trafiği](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)                   | Proxy başına yükleme ve indirme yükü sayaçları            | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Yerel proxy çekirdeği yapılandırması](docs/routing/PROXY_CORE_CONFIG.md) | Abonelikten yerel çekirdek yapılandırması oluşturma       | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Ücretsiz Vekiller API](docs/reference/FREE_PROXIES_API.md)               | Seçilmiş ücretsiz proxy havuzu ve API                     | `docs/reference/FREE_PROXIES_API.md` |
+| [Çıkış IP aile politikası](docs/security/EGRESS_POLICY.md)                | Proxy başına IPv4 veya IPv6 zorunlu kıl                   | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### Güvenliği inceliyorsanız
+### Güvenliği gözden geçiriyorsanız
 
-Kimlik doğrulama, koruyucu önlemler, sağlamlaştırma ve tedarik zinciri. Konu: **Güvenlik ve uyumluluk**.
+Kimlik doğrulama, korkuluklar, güçlendirme ve tedarik zinciri. Ders:** Güvenlik ve uyumluluk** .
 
-| <img width="2000" height="0" alt=""> Belge                                      | Yanıtladığı konu                                                  | Dosya                                     |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------- |
-| [Güvenlik Politikası](SECURITY.md)                                              | Güvenlik açığı bildirme ve desteklenen sürümler                   | `SECURITY.md`                             |
-| [Koruma kuralları](docs/security/GUARDRAILS.md)                                 | PII, prompt injection ve modalite koruma kuralları                | `docs/security/GUARDRAILS.md`             |
-| [Inference kimlik doğrulama yaklaşımı](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` ve inference uç noktalarının nasıl korunduğu         | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Yetkilendirme Kılavuzu](docs/architecture/AUTHZ_GUIDE.md)                      | Rota farkındalıklı, güvenli kapanan yetkilendirme işlem hattı     | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Rota koruma katmanları](docs/security/ROUTE_GUARD_TIERS.md)                    | Yönetim rotaları için üç koruma katmanı                           | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                      | İstemci API'si için Microsoft Entra ID belirteçleri               | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                   | Hangi tarayıcı origin'lerinin yanıtları okuyabileceği             | `docs/security/CORS.md`                   |
-| [Uyumluluk ve Denetim](docs/security/COMPLIANCE.md)                             | Yönetim ve sağlayıcı işlemleri için denetim kayıtları             | `docs/security/COMPLIANCE.md`             |
-| [Gizlilik Kılavuzu](docs/security/STEALTH_GUIDE.md)                             | TLS ve üst bilgi parmak izi işleme                                | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY şifre çözme](docs/security/MITM-TPROXY-DECRYPT.md)                 | Proxy ayarlarını yok sayan CLI'ler için şeffaf yakalama           | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Yasak algılama](docs/security/BAN_DETECTION.md)                                | Üst akış hatalarından hesap yasaklarını algılama                  | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                             | agentrouter üst akışındaki anahtar kelime tabanlı içerik filtresi | `docs/security/AGENTROUTER_WAF.md`        |
-| [Hata temizleme](docs/security/ERROR_SANITIZATION.md)                           | Yığın izlerinin yanıtlara sızmasını önleme                        | `docs/security/ERROR_SANITIZATION.md`     |
-| [Genel kimlik bilgileri](docs/security/PUBLIC_CREDS.md)                         | Genel üst akış OAuth değerlerinin nasıl gömüldüğü                 | `docs/security/PUBLIC_CREDS.md`           |
-| [Tedarik zinciri](docs/security/SUPPLY_CHAIN.md)                                | npm ve Docker için kaynak ve bütünlük denetimleri                 | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev bulguları](docs/security/SOCKET_DEV_FINDINGS.md)                    | Tedarik zinciri bulguları için bakımcı beyanı                     | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS güvenlik temeli](docs/security/LTS_SECURITY_BASELINE.md)                   | v3.9.x LTS serisi için güvenlik hazırlığı                         | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Belgesi                               | Neye cevap veriyor                                                    | Dosya                                     |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------- |
+| [Güvenlik Politikası](SECURITY.md)                                         | Güvenlik açığı raporlaması ve desteklenen sürümler                    | `SECURITY.md`                             |
+| [Korkuluklar](docs/security/GUARDRAILS.md)                                 | PII, hızlı enjeksiyon ve modalite korkulukları                        | `docs/security/GUARDRAILS.md`             |
+| [Çıkarım kimlik doğrulama duruşu](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` ve çıkarım uç noktalarına nasıl geçit verilir?           | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Yetkilendirme Kılavuzu](docs/architecture/AUTHZ_GUIDE.md)                 | Rotayı tanıyan, hatayla kapatılan yetkilendirme hattı                 | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Rota koruma katmanları](docs/security/ROUTE_GUARD_TIERS.md)               | Yönetim yolları için üç koruma katmanı                                | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Giriş ID SSO](docs/security/ENTRA_SSO.md)                                 | API istemcisi için Microsoft Entra ID belirteçleri                    | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                              | Yanıtları hangi tarayıcı kaynakları okuyabilir?                       | `docs/security/CORS.md`                   |
+| [Uyumluluk ve Denetim](docs/security/COMPLIANCE.md)                        | İdari ve sağlayıcı eylemlerine ilişkin denetim kayıtları              | `docs/security/COMPLIANCE.md`             |
+| [Gizlilik Kılavuzu](docs/security/STEALTH_GUIDE.md)                        | TLS ve başlık parmak izi yönetimi                                     | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY şifresini çöz](docs/security/MITM-TPROXY-DECRYPT.md)          | Proxy ayarlarını göz ardı eden CLIs için şeffaf yakalama              | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Yasak tespiti](docs/security/BAN_DETECTION.md)                            | Yukarı akış hatalarından hesap yasaklarını tespit edin                | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                        | Agentrouter yukarı akışındaki anahtar kelimeye dayalı içerik filtresi | `docs/security/AGENTROUTER_WAF.md`        |
+| [Hata giderme](docs/security/ERROR_SANITIZATION.md)                        | Yığın izlerini yanıtlardan uzak tutun                                 | `docs/security/ERROR_SANITIZATION.md`     |
+| [Genel kimlik bilgileri](docs/security/PUBLIC_CREDS.md)                    | Herkese açık yukarı akış OAuth değerleri nasıl gömülür?               | `docs/security/PUBLIC_CREDS.md`           |
+| [Tedarik zinciri](docs/security/SUPPLY_CHAIN.md)                           | NPM ve Docker için kaynak ve bütünlük kapıları                        | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev bulguları](docs/security/SOCKET_DEV_FINDINGS.md)               | Tedarik zinciri bulguları için bakımcı onayı                          | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS güvenlik temeli](docs/security/LTS_SECURITY_BASELINE.md)              | v3.9.x LTS hattı için güvenlik hazırlığı                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
 ### Kodu anlamak istiyorsanız
 
-Sistemin nasıl oluşturulduğu ve nasıl değiştirileceği. Konu: **Mimari ve iç yapılar**.
+Sistem nasıl kurulur ve nasıl değiştirilir? Ders:** Mimari ve iç kısım** .
 
-| <img width="2000" height="0" alt=""> Belge                                   | Yanıtladığı konu                                              | Dosya                                               |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
-| [Mimari](docs/architecture/ARCHITECTURE.md)                                  | Sistem mimarisi, veri akışı ve iç yapılar                     | `docs/architecture/ARCHITECTURE.md`                 |
-| [Kod tabanı belgeleri](docs/architecture/CODEBASE_DOCUMENTATION.md)          | Depoda nelerin bulunduğuna ilişkin açıklama                   | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Depo haritası](docs/architecture/REPOSITORY_MAP.md)                         | Kodun her bir bölümünün bulunduğu yer                         | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse mimarisi](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                | Akış motoru çalışma alanı                                     | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Değişiklik senaryoları](docs/architecture/MODIFICATION_SCENARIOS.md)        | Yaygın değişiklikler için adım adım tarifler                  | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Tasarım Sistemi](docs/architecture/DESIGN_SYSTEM.md)                        | Görsel kimlik ve satıcı tarafından sağlanan UI kiti           | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [Kalıcılık sınırı ADR'si](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` arkasında takılabilir kalıcılık                 | `docs/architecture/persistence-backend-boundary.md` |
-| [Küme kararları](docs/architecture/cluster-decisions.md)                     | İsteğe bağlı sidecar profilleri için öneri                    | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute ve alternatifleri](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)  | Diğer açık kaynaklı yönlendiricilerle özellik karşılaştırması | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diyagramlar](docs/diagrams/README.md)                                       | Mermaid kaynakları ve dışa aktarılan SVG'ler                  | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> Belgesi                               | Neye cevap veriyor                                            | Dosya                                               |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
+| [Mimarlık](docs/architecture/ARCHITECTURE.md)                              | Sistem mimarisi, veri akışı ve dahili bileşenler              | `docs/architecture/ARCHITECTURE.md`                 |
+| [Kod Tabanı Dokümantasyonu](docs/architecture/CODEBASE_DOCUMENTATION.md)   | Depoda ne olduğuna dair izlenecek yol                         | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Depo Haritası](docs/architecture/REPOSITORY_MAP.md)                       | Kodun her bir parçasının yaşadığı yer                         | `docs/architecture/REPOSITORY_MAP.md`               |
+| [açık sse mimarisi](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)              | Akış motoru çalışma alanı                                     | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Değişiklik senaryoları](docs/architecture/MODIFICATION_SCENARIOS.md)      | Yaygın değişiklikler için adım adım tarifler                  | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Tasarım Sistemi](docs/architecture/DESIGN_SYSTEM.md)                      | Görsel kimlik ve satılan UI kiti                              | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Kalıcılık sınırı ADR](docs/architecture/persistence-backend-boundary.md)  | `src/lib/db/` arkasında takılabilir kalıcılık                 | `docs/architecture/persistence-backend-boundary.md` |
+| [Küme kararları](docs/architecture/cluster-decisions.md)                   | Opsiyonel sepet profilleri önerisi                            | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute ve alternatifler](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Diğer açık kaynaklı yönlendiricilerle özellik karşılaştırması | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diyagramlar](docs/diagrams/README.md)                                     | Denizkızı kaynakları ve ihraç edilen SVGs                     | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
 ### Katkıda bulunmak istiyorsanız
 
-Çalışmaların projeye nasıl dahil edildiği ve sürümlerin nasıl yayımlandığı. Konu: **Katkıda bulunma, kalite ve sürümler**.
+Projeye iş nasıl giriyor ve yayınlar nasıl kesiliyor? Ders:** Katkıda bulunma, kalite ve yayınlar** .
 
-| <img width="2000" height="0" alt=""> Belge                                 | Yanıtladığı soru                                                    | Dosya                                            |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
-| [Katkıda bulunma](CONTRIBUTING.md)                                         | Geliştirme kurulumu ve yönergeler                                   | `CONTRIBUTING.md`                                |
-| [Davranış Kuralları](CODE_OF_CONDUCT.md)                                   | Katkıda Bulunanlar Sözleşmesi                                       | `CODE_OF_CONDUCT.md`                             |
-| [Değişiklik günlüğü](CHANGELOG.md)                                         | Sürüm bazında yayın geçmişi                                         | `CHANGELOG.md`                                   |
-| [Yol haritası](ROADMAP.md)                                                 | v3.9.0 LTS ve sonrası için planlanan kilometre taşları              | `ROADMAP.md`                                     |
-| [Geliştirici ortamı](docs/DEVELOPER-ENVIRONMENT.md)                        | Geliştirme sırasında yerel `.env` davranışı ve gizli bilgiler       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Katkının altın yolu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                | Bir PR için en küçük güvenilir geliştirme döngüsü                   | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Dallanma ve Yayın Modeli](docs/ops/BRANCHING_MODEL.md)                    | PR'ların hedefi ve `main` ile etiketlerin anlamı                    | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree yalıtımı](docs/ops/WORKTREE_ISOLATION.md)                        | Her görev için bir worktree ve dal                                  | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Kesin Kurallar](docs/ops/HARD_RULES_DETAIL.md)                            | Projenin kesin kurallarının tam metni ve gerekçesi                  | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main için dal koruması](docs/ops/BRANCH_PROTECTION_MAIN.md)               | Gerekli koruma ayarları                                             | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                       | Projenin kendi birleştirme kuyruğu                                  | `docs/ops/OMNI_QUEUE.md`                         |
-| [Birleştirme treni çalışma kılavuzu](docs/ops/MERGE_TRAIN.md)              | Birleştirme kuyruğu ve manuel birleştirme treni prosedürü           | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay entegrasyon kuyruğu](docs/ops/RELAY_INTEGRATION_QUEUE.md)           | Önceden oluşturulmuş entegrasyonlar için isteğe bağlı kuyruk kuralı | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Kalite Kapıları](docs/architecture/QUALITY_GATES.md)                      | Her CI kalite kapısı                                                | `docs/architecture/QUALITY_GATES.md`             |
-| [Kalite kapısı çalışma kitabı](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | Kapı sistemini değerlendirme ve yineleme kılavuzu                   | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Kalite kanıtı sözleşmesi](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Yayın kabul raporunun sürümlendirilmiş biçimi                       | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Kapsam Planı](docs/ops/COVERAGE_PLAN.md)                                  | Test kapsamı stratejisi                                             | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Derleme uyarıları](docs/ops/BUILD_WARNINGS.md)                            | Beklenen derleme uyarıları ve Bun sorun giderme                     | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Yayın Kontrol Listesi](docs/ops/RELEASE_CHECKLIST.md)                     | Yayın öncesi doğrulama adımları                                     | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                 | Kuyruğu ve yayın dalını yeşil tutma                                 | `docs/ops/RELEASE_GREEN.md`                      |
-| [Yayın stratejisi](docs/ops/RELEASE_STRATEGY.md)                           | LTS hattı, kanallar ve etiketler                                    | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                             | v3.8.59'un sonunda bakımcının karar kontrol listesi                 | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Performans temeli](docs/ops/PERF_BASELINE.md)                             | LTS hattı için yeniden üretilebilir performans temeli               | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologasyon paketi](docs/ops/HOMOLOGATION.md)                            | Gerçek ortamda E2E doğrulaması                                      | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner kutusu işlemleri](docs/ops/RUNNER_BOX.md)                          | Kendi barındırılan CI runner işlemleri                              | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Belgesi                              | Neye cevap veriyor                                              | Dosya                                            |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------ |
+| [Katkıda Bulunmak](CONTRIBUTING.md)                                       | Geliştirme kurulumu ve yönergeleri                              | `CONTRIBUTING.md`                                |
+| [Davranış kodu](CODE_OF_CONDUCT.md)                                       | Katılımcı Sözleşmesi                                            | `CODE_OF_CONDUCT.md`                             |
+| [Değişiklik günlüğü](CHANGELOG.md)                                        | Sürüm başına sürüm geçmişi                                      | `CHANGELOG.md`                                   |
+| [Yol Haritası](ROADMAP.md)                                                | V3.9.0 LTS ve sonrasına kadar planlanan kilometre taşları       | `ROADMAP.md`                                     |
+| [Geliştirici ortamı](docs/DEVELOPER-ENVIRONMENT.md)                       | Geliştirme sırasında yerel `.env` davranışı ve sırları          | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Katkı altın yolu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                  | Bir PR için en küçük güvenilir geliştirme döngüsü               | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Dallanma ve Yayın Modeli](docs/ops/BRANCHING_MODEL.md)                   | PRs hedefi nerede ve `main` ile etiketler ne anlama geliyor?    | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Çalışma ağacı izolasyonu](docs/ops/WORKTREE_ISOLATION.md)                | Görev başına bir çalışma ağacı ve dal                           | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Katı Kurallar](docs/ops/HARD_RULES_DETAIL.md)                            | Projenin katı kurallarının tam metni ve gerekçesi               | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Ana için dal koruması](docs/ops/BRANCH_PROTECTION_MAIN.md)               | Gerekli koruma ayarları                                         | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Çoklu Sıra](docs/ops/OMNI_QUEUE.md)                                      | Projenin kendi birleştirme kuyruğu                              | `docs/ops/OMNI_QUEUE.md`                         |
+| [Tren runbook'unu birleştir](docs/ops/MERGE_TRAIN.md)                     | Birleştirme kuyruğu ve manuel birleştirme treni prosedürü       | `docs/ops/MERGE_TRAIN.md`                        |
+| [Röle entegrasyon kuyruğu](docs/ops/RELAY_INTEGRATION_QUEUE.md)           | Önceden oluşturulmuş entegrasyonlar için katılım kuyruğu kuralı | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Kalite Kapıları](docs/architecture/QUALITY_GATES.md)                     | Her CI kalite kapısı                                            | `docs/architecture/QUALITY_GATES.md`             |
+| [Kalite kapısı başucu kitabı](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | Geçit sistemi için değerlendirme ve çoğaltma kılavuzu           | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kalite kanıt sözleşmesi](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Yayın kabul raporunun versiyonlanmış formatı                    | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Kapsam Planı](docs/ops/COVERAGE_PLAN.md)                                 | Test kapsamı stratejisi                                         | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Uyarılar oluştur](docs/ops/BUILD_WARNINGS.md)                            | Beklenen derleme uyarıları ve Bun sorunlarını giderme           | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Sürüm Kontrol Listesi](docs/ops/RELEASE_CHECKLIST.md)                    | Yayın öncesi doğrulama adımları                                 | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Sürüm-Yeşil](docs/ops/RELEASE_GREEN.md)                                  | Sırayı koruyun ve şubeyi yeşil bırakın                          | `docs/ops/RELEASE_GREEN.md`                      |
+| [Sürüm stratejisi](docs/ops/RELEASE_STRATEGY.md)                          | LTS rayı, kanallar ve etiketler                                 | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                            | Bakımcının v3.8.59'un sonundaki karar kontrol listesi           | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Performans temel çizgisi](docs/ops/PERF_BASELINE.md)                     | LTS rayı için tekrarlanabilir performans temeli                 | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologasyon paketi](docs/ops/HOMOLOGATION.md)                           | Gerçek ortam E2E doğrulaması                                    | `docs/ops/HOMOLOGATION.md`                       |
+| [Koşucu kutusu işlemleri](docs/ops/RUNNER_BOX.md)                         | Kendi kendine barındırılan CI runner işlemleri                  | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Varlık notlarını arıyorsanız
+### Varlık notları arıyorsanız
 
-`docs/` içinde tutulan görüntü varlıklarıyla ilgili notlar. Konu: **Çalışma kayıtları**.
+`docs/` saklanan resim varlıkları hakkında notlar. Ders:** Çalışma kayıtları** .
 
-| Belge                                           | <img width="2000" height="0" alt=""> Yanıtladığı soru | Dosya                         |
-| ----------------------------------------------- | ----------------------------------------------------- | ----------------------------- |
-| [Bayrak simgeleri](docs/assets/flags/README.md) | Dil seçici tarafından kullanılan ülke bayrakları      | `docs/assets/flags/README.md` |
+| Belge                                           | <img width="2000" height="0" alt=""> Neye cevap veriyor | Dosya                         |
+| ----------------------------------------------- | ------------------------------------------------------- | ----------------------------- |
+| [Bayrak simgeleri](docs/assets/flags/README.md) | Dil seçici tarafından kullanılan ülke bayrakları        | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,81 +1809,81 @@ Sistemin nasıl oluşturulduğu ve nasıl değiştirileceği. Konu: **Mimari ve 
 
 # En Çok Katkıda Bulunanlar
 
-> OmniRoute, tutkulu bir açık kaynak topluluğu tarafından şekillendirilmektedir. Bu kişiler, projenin kalitesini, kararlılığını ve erişimini doğrudan etkileyen olağanüstü katkılarda bulunmuştur. **Teşekkürler.**
+> OmniRoute tutkulu bir açık kaynak topluluğu tarafından şekillendirilmiştir. Bu kişiler projenin kalitesini, istikrarını ve erişimini doğrudan etkileyen olağanüstü katkılarda bulundular.** Teşekkür ederim.**
 
-### Birleştirilmiş pull request'lere göre harici katkıda bulunanlar
+### Birleştirilmiş çekme isteklerine göre dış katkıda bulunanlar
 
 <table>
-  <tr><th align="center">Sıra</th><th align="left">Katkıda bulunan</th><th align="center">Birleştirilen PR'ler</th><th align="right">~Değiştirilen satırlar</th></tr>
+  <tr><th align="center">Rütbe</th><th align="left">Katkıda Bulunan</th><th align="center">Birleştirilmiş PRs</th><th align="right">~ Değiştirilen hatlar</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
-  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pakokartonlar</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>arkadaki</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>benlik</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>Herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hart işareti</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>huzur-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>Woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Sayım 2026-11-16 15:55:12 UTC tarihinde <code>release/v3.8.54</code> üzerinde yapıldı ve 2026-11-17 00:12 UTC tarihinde daha sonraki birleştirmeler için yeniden kontrol edildi. Sayfalandırılmış GitHub GraphQL sayımı 10.685 birleştirilmiş PR içeriyor: 4.399'u depo sahibi, 249'u Dependabot, 6'sı diğer botlar/uygulamalar ve <b>922 farklı katkıda bulunandan gelen 6.031 harici PR</b>. “Değiştirilen satırlar”, GitHub eklemeleri + silmeleri anlamına gelir; bu tabloya dahil edilen her PR için 2026-11-17 tarihinde okunmuştur ve oluşturulan dosyaları, kilit dosyalarını, katalogları, çevirileri ve belgeleri içerir; bu, yazarlara ait LOC değil, değişim miktarıdır. Bu tablodaki 2.716 PR'nin 46'sı, 500.000 satırın üzerinde GitHub farkı bildiriyor (örneğin, tek bir sağlayıcı eklemesi olan #13399, 2.347 değiştirilmiş dosya listeliyor); bu durum yukarıdaki toplamların birkaçını şişiriyor. Eşitlikler birlikte sıralanır.</sub>
+<sub>Nüfus sayımı <code>release/v3.8.54</code> 2026-11-16 15:55:12 UTC alındı ve daha sonraki birleşmeler için 2026-11-17 00:12 UTC yeniden kontrol edildi. Sayfalandırılmış GitHub GraphQL sayımı 10.685 birleştirilmiş PRs içerir: 4.399'u depo sahibi tarafından, 249'u Dependabot tarafından, 6'sı diğer bots/apps tarafından ve <b>922 farklı katkıda bulunan kişiden 6.031 harici PRs</b>. "Değiştirilen satırlar", bu tabloda sayılan her PR için 2026-11-17 tarihinde okunan GitHub eklemeleri, + silme işlemleridir ve oluşturulan dosyaları, kilit dosyalarını, katalogları, çevirileri ve belgeleri içerir; bu karmaşadır, yazılmış LOC değil. Bu tablodaki 2.716 PRs 46'sı, GitHub farkının 500.000 satırın üzerinde olduğunu rapor ediyor (örneğin #13399, tek bir sağlayıcı eklemesi, 2.347 değiştirilmiş dosyayı listeliyor), bu da birkaç toplamı daha da artırıyor. Kravatlar birlikte sıralanır.</sub>
 
-### GitHub'a atfedilen commit'ler
+### GitHub ile ilişkilendirilen taahhütler
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>baş dönmesi</b>
       </a><br/>
-      <sub>🥇 GitHub tarafından ilişkilendirilen 429 commit</sub>
+      <sub>🥇 429 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
         <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 GitHub tarafından ilişkilendirilen 345 commit</sub>
+      <sub>🥈 345 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 GitHub tarafından ilişkilendirilen 230 commit</sub>
+      <sub>🥉 230 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>Paco Kartonları</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 222 commit</sub>
+      <sub>🏅 222 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
-        <b>backryun</b>
+        <b>arkadaki</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 202 commit</sub>
+      <sub>🏅 202 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 137 commit</sub>
+      <sub>🏅 137 GitHub'a atfedilen taahhütler</sub>
     </td>
   </tr>
   <tr>
@@ -1883,42 +1892,42 @@ Sistemin nasıl oluşturulduğu ve nasıl değiştirileceği. Konu: **Mimari ve 
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 128 commit</sub>
+      <sub>🏅 128 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 117 commit</sub>
+      <sub>🏅 117 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 108 commit</sub>
+      <sub>🏅 108 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 75 commit</sub>
+      <sub>🏅 75 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 70 commit</sub>
+      <sub>🏅 70 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>sakinlik</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 69 commit</sub>
+      <sub>🏅 69 GitHub'a atfedilen taahhütler</sub>
     </td>
   </tr>
   <tr>
@@ -1927,49 +1936,49 @@ Sistemin nasıl oluşturulduğu ve nasıl değiştirileceği. Konu: **Mimari ve 
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 68 commit</sub>
+      <sub>🏅 68 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 68 commit</sub>
+      <sub>🏅 68 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
         <b>zenobit</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 62 commit</sub>
+      <sub>🏅 62 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
         <b>Xiangzhe</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 51 commit</sub>
+      <sub>🏅 51 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
         <b>Lance Woodson</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 49 commit</sub>
+      <sub>🏅 49 GitHub'a atfedilen taahhütler</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
-        <b>Bl0ck</b>
+        <b>Blok</b>
       </a><br/>
-      <sub>🏅 GitHub tarafından ilişkilendirilen 49 commit</sub>
+      <sub>🏅 49 GitHub'a atfedilen taahhütler</sub>
     </td>
   </tr>
 </table>
 
-<sub>2026-11-17 00:12:50 UTC tarihinde yeniden kontrol edildi: GitHub tarafından ilişkilendirilen commit'ler, deponun Contributors API'si tarafından <code>release/v3.8.54</code> varsayılan dalı için bildirildi. API 944 kimlik döndürdü (430 kullanıcı, 2 bot, 512 anonim); bu tablo bakımcıyı, botları ve anonim kimlikleri hariç tutar ve eşit sıralamaları korur. Bu tablo, hem yukarıdaki birleştirilmiş PR sıralamasından hem de aşağıdaki Git meta verisi sayımından ayrıdır.</sub>
+<sub>17.11.2026 00:12:50'de yeniden kontrol edildi UTC: <code>release/v3.8.54</code> varsayılan dalı için Katkıda Bulunanlar API deposu tarafından bildirilen GitHub'a atfedilen taahhütler. API 944 kimlik döndürdü (430 kullanıcı, 2 bot, 512 anonim); bu tablo bakımcıyı, botları ve anonim kimlikleri hariç tutar ve rekabet bağlarını korur. Hem yukarıdaki birleştirilmiş PR sıralamasından hem de aşağıdaki Git meta veri sayımından farklıdır.</sub>
 
-> 🙏 Bu katkıda bulunanların özellikleri, hata düzeltmeleri ve altyapı iyileştirmeleri, OmniRoute'u güvenilir ve zengin özelliklere sahip kılan unsurların **temel bir parçasıdır**. Her pull request, her test senaryosu ve her i18n çeviri dosyası önemlidir. Açık kaynak, onlar gibi insanlar tarafından geliştirilir.
+> 🙏 Bu katkıda bulunanların özellikleri, hata düzeltmeleri ve altyapı iyileştirmeleri,** çekirdek kısım** OmniRoute güvenilir ve zengin özelliklere sahip kılan şeylerden biri. Her çekme isteği, her test senaryosu ve her i18n çeviri dosyası önemlidir. Açık kaynak onlar gibi insanlar tarafından oluşturulmuştur.
 
 </div>
 
@@ -2267,15 +2276,15 @@ OmniRoute, devlerin omuzlarında yükseliyor. **[9router](https://github.com/dec
 
 ## Lisans
 
-MIT Lisansı - ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+MIT Lisansı - ayrıntılar için [LICENSE](LICENSE) bakın.
 
 ---
 
 <div align="center">
 
-**[⬆ Başa dön](#omniroute--the-free-ai-gateway)** · Açık kaynak yapay zekâ topluluğu için ❤️ ile geliştirildi.
+**[⬆ Başa dön](#omniroute--the-free-ai-gateway)** · Açık kaynak AI topluluğu için ❤️ ile oluşturulmuştur.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> tarafından oluşturuldu · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Tarafından oluşturuldu <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Düğüm ≥ 22.22.2 · MIT Lisansı · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- Topluluk soru ve yanıtları için GitHub Discussions etkinleştirildi -->
+<!-- GitHub Discussions enabled for community Q&A -->

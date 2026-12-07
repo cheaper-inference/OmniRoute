@@ -11,7 +11,7 @@ Objektiv jämförelse av funktioner kontra populära AI routrar med öppen käll
 | Särdrag                                                   |                OmniRoute 3.8                |     LiteLLM 1.x      | OpenRouter (SaaS) | Portnyckel |
 | --------------------------------------------------------- | :-----------------------------------------: | :------------------: | :---------------: | :--------: |
 | **Leverantörer**                                          |                   **329**                   |         ~100         |        ~50        |    ~30     |
-| **Leverantörer med fri tillgång**                         |           **50 med fri tillgång**           |         n/a          |     genomgång     |    n/a     |
+| **Leverantörer med fri tillgång**                         |           **74 med fri tillgång**           |         n/a          |     genomgång     |    n/a     |
 | **Självvärd**                                             |                     ✅                      |          ✅          |        ❌         | ⚠ betalat  |
 | **OAuth katalogposter**                                   |                   **23**                    |       partiell       |        ❌         |     ❌     |
 | **Automatiska reservkombinationer**                       |              **22 strategier**              | prioriteringsbaserad |    nivåbaserad    |   viktad   |
@@ -30,7 +30,7 @@ Objektiv jämförelse av funktioner kontra populära AI routrar med öppen käll
 | **MITM proxy (fångar upp Cursor/Antigravity)**            |           ✅ plattformsoberoende            |          ❌          |        ❌         |     ❌     |
 | **CLI med systemfältet (ingen Electron)**                 |                     ✅                      |          ❌          |        n/a        |    n/a     |
 | **CLI maskin-ID automatisk autentisering**                |                     ✅                      |          ❌          |        n/a        |    n/a     |
-| **Instrumentbräda**                                       |                 Next.js 16                  |    grundläggande     |    proprietär     | proprietär |
+| **Instrumentpanel**                                       |                 Next.js 16                  |    grundläggande     |    proprietär     | proprietär |
 | **i18n**                                                  |               **67 platser**                |          ❌          |        ❌         |     ⚠      |
 | **Kunskaper om offentliga agenter (SKILL.md)**            |                    ✅ 45                    |          ❌          |        ❌         |     ❌     |
 | **Tunnelstöd (Cloudflared, Tailscale, Ngrok)**            |                     ✅                      |          ❌          |        n/a        |    n/a     |
@@ -38,11 +38,11 @@ Objektiv jämförelse av funktioner kontra populära AI routrar med öppen käll
 
 ## När ska man välja OmniRoute
 
-- Du är självvärd och vill** maximal leverantörstäckning** (423 leverantörer, 50 med fri tillgång)
+- Du är självvärd och vill** maximal leverantörstäckning** (431 leverantörer, 74 med fri tillgång)
 - Du behöver en** inbyggd MCP server** (LLM verktyg, minne, färdigheter exponerade som verktyg)
-- Du behöver**A2A protokoll** för agent-till-agent arbetsflöden
+- Du behöver**A2A protokoll** för agent-till-agent-arbetsflöden
 - Du vill** fingeravtryck smygande** (JA3/JA4) för att undvika upptäckt av uppströms CAPTCHAs
-- Du behöver** företagsfunktioner** (guardrails, evals, audit trail) without a SaaS bill
+- Du behöver** företagsfunktioner** (räcke, evals, revisionsspår) utan en SaaS -sedel
 
 ## När du bör välja LiteLLM
 

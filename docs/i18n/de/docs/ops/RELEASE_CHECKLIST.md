@@ -34,7 +34,7 @@ npm run test:e2e           # optional, aber empfohlen
 
 ## npm Trusted Publishing (Standard seit v3.8.51) — auf Anfrage bereitgestellt, direkt als Fallback
 
-`npm-publish.yml` veröffentlicht über** npm Trusted Publishing (OIDC)** Standardmäßig: Der `stage-npm` Job (von Github gehostet) tauscht das ID-Token von GitHub gegen einen kurzlebigen NPM-Anmeldedatensatz für diesen Lauf aus — Kein langlebiger NPM-Token in den Repository-Geheimnissen, keine 2FA-Eingabeaufforderung, Herkunft angehängt. Das ist die Umgehung der NPM-Sanktionen, da Token, die 2FA überspringen, zurückgezogen werden; Es stellt den vollautomatischen Ablauf wieder her, den das Projekt bis Version 3.8.48 hatte, und behält dabei die WS1-Garantie bei (ein durchgesickertes Token kann nicht alleine veröffentlicht werden, — es gibt kein Token).
+`npm-publish.yml` veröffentlicht über** npm Trusted Publishing (OIDC)** Standardmäßig: Der `stage-npm` Job (von Github gehostet) tauscht das ID-Token von GitHub gegen einen kurzlebigen NPM-Anmeldedatensatz für diesen Lauf aus — Kein langlebiger NPM-Token in den Repository-Geheimnissen, keine 2FA-Eingabeaufforderung, Herkunft angehängt. Das ist die Umgehung der NPM-Sanktionen, da Token, die 2FA überspringen, zurückgezogen werden; Es stellt den vollautomatischen Ablauf wieder her, den das Projekt bis Version 3.8.48 hatte, und behält dabei die WS1-Garantie bei (ein durchgesickertes Token kann nicht allein veröffentlicht werden, — es gibt kein Token).
 
 **Einmalige Einrichtung (Inhaber):** npmjs.com → -Paket `omniroute` → -Einstellungen → _Trusted Publisher_ → GitHub: Eigentümer `diegosouzapw`, Repo `OmniRoute`, Workflow `npm-publish.yml` (Umgebung: keine). Bis dies der Fall ist, schlägt der automatische Schritt mit `ENEEDAUTH` fehl: erneutes Versenden mit `publish_mode=staged` (unten) oder `direct`.
 
@@ -55,13 +55,21 @@ Der npm-publish-Workflow veröffentlicht nicht mehr direkt: Er startet den gepac
 
 **Einmalige Härtung (Inhaber, npmjs.com):** Konfigurieren Sie den vertrauenswürdigen Herausgeber für `omniroute` im Nur-Stufen-Modus, sodass ein durchgesickertes langlebiges Token nicht direkt von einem beliebigen Ort aus `npm publish` kann. — CI kann nur bereitstellen; nur die 2FA-Releases des Eigentümers.
 
-**Playbook zu kaputten Artefakten (unverändert):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` als Standardreflex (Minuten, reversibel); `npm unpublish` nur innerhalb des 72h/no-dependents Fensters und niemals als erster Zug. Docker: Niemals ein Versions-Tag neu schreiben. — Rollback wird `latest` auf den letzten guten Digest verwiesen.
+**Playbook zu kaputten Artefakten (unverändert):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` als Standardreflex (Minuten, reversibel); `npm unpublish` nur innerhalb des 72h/no-dependents Fensters und niemals als erster Zug. Docker: Niemals ein Versions-Tag neu schreiben. — Rollback wird `latest` auf den letzten guten Digest zurückgeführt.
 
 **Docker Hub `latest` (erforderlich bei jeder stabilen SemVer Veröffentlichung):** Der `docker-publish` Workflow muss taggen** beide** `X.Y.Z` und, wenn `should-promote-latest.sh` zustimmt, ist dies der höchste stabile SemVer, `:latest` mit dem** gleiche Zusammenfassung** . Nach dem Job: Der Hub `latest` -Digest entspricht dem neuen SemVer -Digest und `last_updated` wird verschoben. Belassen Sie `:latest` nicht auf einem älteren Build, während in den Versionshinweisen Korrekturen erwähnt werden, die nur auf Git vorhanden sind. Verfassen Sie Schnellstarts mit `:latest`; GitOps sollte `X.Y.Z` weiterhin pinnen. Siehe [Docker Release-Kanäle](../guides/DOCKER_GUIDE.md#release-channels) und #10317.
 
-**Docker Hub-Organisations-Repository (`cheaperinference/omniroute`):** Docker Hub kann ein Repository nicht zwischen Namespaces verschieben, daher behält `diegosouzapw/omniroute` seinen Pull-Verlauf und jede Veröffentlichung bei, und der `mirror-org-dockerhub` Job von `docker-publish` kopiert jede veröffentlichte Version (und `:latest` wenn sie hochgestuft wird) von `ghcr.io/cheaper-inference/omniroute` in das Organisations-Repository. Es benötigt die `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -Geheimnisse; Ohne sie bleibt der Job grün mit der Warnung „Docker Hub org Mirror übersprungen“ und die anderen Registrys veröffentlichen normal. Um dort später eine freigegebene Version zu veröffentlichen, führen Sie Folgendes aus:** Aktionen → Docker Image in den Docker Hub org → Run-Workflow spiegeln** mit `version=X.Y.Z` (und `promote_latest` für die höchste stabile Version): Es kopiert die vorhandenen Images, kein Neuaufbau. Die Docker Hub-Übersicht dieses Repositorys wird von Hand festgelegt: Der API, der sie bearbeitet, lehnt Organisationszugriffstoken ab.
+**Docker Hub-Organisations-Repository (`cheaperinference/omniroute`):** Docker Hub kann ein Repository nicht zwischen Namespaces verschieben, daher behält `diegosouzapw/omniroute` seinen Pull-Verlauf und jede Veröffentlichung bei, und der `mirror-org-dockerhub` Job von `docker-publish` kopiert jede veröffentlichte Version (und `:latest` wenn sie hochgestuft wird) von `ghcr.io/cheaper-inference/omniroute` in das Organisations-Repository. Es benötigt die `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -Geheimnisse; Ohne sie bleibt der Job grün mit der Warnung „Docker Hub org Mirror übersprungen“ und die anderen Registrys veröffentlichen normal. Um dort später eine freigegebene Version zu veröffentlichen, führen Sie Folgendes aus:** Aktionen → Docker Image in den Docker Hub org → Run-Workflow spiegeln** mit `version=X.Y.Z` (und `promote_latest` für die höchste stabile Version): Es kopiert die vorhandenen Images, kein Neuaufbau. Die Docker Hub-Übersicht dieses Repositorys wird von Hand festgelegt: Der API, der sie bearbeitet, lehnt Organisationszugriffstoken ab. Fügen Sie den Inhalt von `deploy/dockerhub/README.md` ein, derselben Datei, die der Veröffentlichungsworkflow an `diegosouzapw/omniroute` sendet.
 
 Der gleiche Workflow kopiert auch jede Version bis zum 30.06.2027 in das alte GHCR Paket `ghcr.io/diegosouzapw/omniroute`, sodass Installationen, die noch daran angeheftet sind, weiterhin aktualisiert werden. Sein Index trägt die Beschreibung „nach `ghcr.io/cheaper-inference/omniroute` verschoben“. Es benötigt das `GHCR_LEGACY_TOKEN` Geheimnis (ein klassisches persönliches Zugriffstoken von `diegosouzapw` mit `write:packages`); Ohne diese Funktion wird der Job mit der Warnung „Legacy GHCR Mirror übersprungen“ übersprungen.
+
+### Kandidatenbild für eine eingefrorene Veröffentlichung
+
+`docker-publish` überspringt Pushvorgänge zu einem Release-Zweig, sobald dieser nicht mehr der Standardzweig ist. Vor dem Taggen manuell ausführen**Docker Kandidatenbild** wobei `ref` auf den eingefrorenen Release-Zweig oder den vollständigen Commit SHA eingestellt ist. Der Workflow erstellt das Image, testet Login und Passkeys und behält das Image standardmäßig als dreitägiges Ausführungsartefakt bei, ohne es zu veröffentlichen.
+
+### DigitalOcean Marketplace-Bild
+
+Verteilen Sie nach einer stabilen Veröffentlichung den [DigitalOcean Marketplace-Image-Workflow](../../.github/workflows/digitalocean-marketplace.yml) manuell mit der Veröffentlichungsversion. Der Vorgang wird nur fortgesetzt, wenn `cheaperinference/omniroute:latest` denselben Digest wie das Tag dieser Version hat. Der Standard- `submit=false` probt den Snapshot-Build und HTTPS -Rauchtest. Stellen Sie `submit=true` so ein, dass der getestete Snapshot zur Überprüfung an DigitalOcean gesendet wird. Anmeldeinformationen und manuelle Build-Anweisungen finden Sie im [Image-Kit](../../deploy/digitalocean/README.md).
 
 ## Hotfix-Schnellspur (Label `hotfix`)
 
@@ -93,7 +101,7 @@ Matrix automatisch und ohne Label.
 - [ ] Alle offenen Linear/issue Elemente für diese Version werden geschlossen oder auf den nächsten Meilenstein verschoben
 - [ ] CI grün auf `release/vX.Y.0` Zweig
 - [ ] Keine `TODO(release)` -Markierungen im Code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker Basisimage auf dem neuesten Stand (derzeit `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` Basis-Image auf dem neuesten Stand (derzeit `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Version und Änderungsprotokoll
 
@@ -231,7 +239,7 @@ Führen Sie NOT `npm run build` aus, gefolgt von einem separaten `npm run build:
 - [ ] `npm run build:release` ist erfolgreich und `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` reinigt — ohne `app.__qa_backup`, `scripts/scratch`, `package-lock.json` oder andere lokale Rückstände
 - [ ] `dist/server.js` existiert nach dem Build
-- [ ] Optionaler lokaler gepackter Laufzeitrauch: `npm run dev:candidate -- validate` nach `npm run dev:candidate -- build` bootet den gepackten Tarball auf einem isolierten `DATA_DIR` und überprüft `/api/health` + `/v1/models` (siehe [Beitrag Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Optionaler lokaler gepackter Laufzeitrauch: `npm run dev:candidate -- validate` nach `npm run dev:candidate -- build` bootet den gepackten Tarball auf einem isolierten `DATA_DIR` und prüft `/api/health` + `/v1/models` (siehe [Beitrag Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Markieren und Freigeben
 

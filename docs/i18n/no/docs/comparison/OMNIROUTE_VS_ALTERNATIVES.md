@@ -11,7 +11,7 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 | Trekk                                                  |                OmniRoute 3.8                 |     LiteLLM 1.x     | OpenRouter (SaaS) | Portnøkkel |
 | ------------------------------------------------------ | :------------------------------------------: | :-----------------: | :---------------: | :--------: |
 | **Leverandører**                                       |                   **329**                    |        ~100         |        ~50        |    ~30     |
-| **Tilbydere med gratis tilgang**                       |          **50 med gratis tilgang**           |         n/a         |   gjennomføring   |    n/a     |
+| **Tilbydere med gratis tilgang**                       |          **74 med gratis tilgang**           |         n/a         |   gjennomføring   |    n/a     |
 | **Selvvertskapende**                                   |                      ✅                      |         ✅          |        ❌         |  ⚠ betalt  |
 | **OAuth katalogoppføringer**                           |                    **23**                    |       delvis        |        ❌         |     ❌     |
 | **Auto-reserve-kombinasjoner**                         |              **22 strategier**               | prioriteringsbasert |    nivåbasert     |   vektet   |
@@ -29,16 +29,16 @@ Objektiv funksjonssammenligning kontra populære AI -rutere med åpen kildekode.
 | **Eval rammeverk**                                     |                 ✅ innebygd                  |         ❌          |        ❌         |  ⚠ betalt  |
 | **MITM proxy (skjærer opp Cursor/Antigravity)**        |          ✅ på tvers av plattformer          |         ❌          |        ❌         |     ❌     |
 | **CLI med systemstatusfelt (ingen Electron)**          |                      ✅                      |         ❌          |        n/a        |    n/a     |
-| **CLI maskin-ID autoaut**                              |                      ✅                      |         ❌          |        n/a        |    n/a     |
+| **CLI maskin-ID auto-aut**                             |                      ✅                      |         ❌          |        n/a        |    n/a     |
 | **Dashbord**                                           |                  Next.js 16                  |    grunnleggende    |    proprietær     | proprietær |
 | **i18n**                                               |                **67 steder**                 |         ❌          |        ❌         |     ⚠      |
 | **Offentlig agent ferdigheter (SKILL.md)**             |                    ✅ 45                     |         ❌          |        ❌         |     ❌     |
 | **Tunnelstøtte (Cloudflared, Tailscale, Ngrok)**       |                      ✅                      |         ❌          |        n/a        |    n/a     |
 | **Tillatelse**                                         |                     MIT                      |         MIT         |    proprietær     | proprietær |
 
-## Når skal du velge OmniRoute
+## Når du skal velge OmniRoute
 
-- Du selv vert og ønsker** maksimal leverandørdekning** (423 tilbydere, 50 med gratis tilgang)
+- Du selv vert og ønsker** maksimal leverandørdekning** (431 leverandører, 74 med gratis tilgang)
 - Du trenger en** innebygd MCP server** (LLM verktøy, minne, ferdigheter eksponert som verktøy)
 - Du trenger**A2A -protokollen** for agent-til-agent arbeidsflyter
 - Du vil** fingeravtrykk stealth** (JA3/JA4) for å unngå deteksjon av oppstrøms CAPTCHAs

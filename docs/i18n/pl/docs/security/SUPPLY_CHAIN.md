@@ -6,17 +6,17 @@
 
 OmniRoute publikuje artefakty npm + Docker. Bramy te zapewniają skanowanie pochodzenia, inwentarza (SBOM) i CVE, wszystkie OSS, podłączone do przepływów pracy związanych z wydaniem.** Najpierw doradztwo** postawa — którą teraz zgłaszają, promuj do blokowania po pierwszym zielonym wydaniu.
 
-| Brama                            | Narzędzie                                                                              | Gdzie                                                   | Bloki?                                     | Wyjście                                                   |
-| -------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
-| pochodzenie SLSA (npm)           | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                                       | tylko w przypadku niepowodzenia publikacji | odznaka npmjs / `npm audit signatures`                    |
-| SBOM npm                         | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                                       | tylko w przypadku niepowodzenia generacji  | Zwolnij artefakt + zasobu                                 |
-| obraz SBOM                       | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (połączenie)                       | doradczy                                   | artefakt CycloneDX                                        |
-| poświadczenie obrazu SBOM        | BuildKit przez `docker/build-push-action` (`sbom: generator=…`, przypięty skaner Syft) | `docker-publish.yml` (kompilacja, wszystkie 4 warianty) | tylko w przypadku niepowodzenia kompilacji | SPDX SBOM dołączone do indeksu obrazu w rejestrze         |
-| Poświadczenie obrazu pochodzenia | BuildKit przez `docker/build-push-action` (`provenance: mode=max`)                     | `docker-publish.yml` (kompilacja, wszystkie 4 warianty) | tylko w przypadku niepowodzenia kompilacji | pochodzenie SLSA dołączone do indeksu obrazów w rejestrze |
-| Ciekawostka CVE (SARIF)          | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (połączenie)                       | doradczy                                   | SARIF (HIGH+CRITICAL) → zakładka Bezpieczeństwo           |
-| Ciekawa bramka CRITICAL          | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (połączenie)                       | **bloking**                                | `exit-code: '1'` na naprawialnym CRITICAL                 |
-| osv vulnCount                    | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                         | `ci.yml` (`quality-extended`)                           | **bloking**                                | grzechotki `metrics.vulnCount` (kierunek: dół)            |
-| OpenSSF Karta wyników            | `ossf/scorecard-action`                                                                | `scorecard.yml` (cron)                                  | doradczy                                   | SARIF → Odznaka bezpieczeństwa +                          |
+| Brama                            | Narzędzie                                                                              | Gdzie                                                   | Bloki?                                     | Wyjście                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| pochodzenie SLSA (npm)           | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                                       | tylko w przypadku niepowodzenia publikacji | odznaka npmjs / `npm audit signatures`                   |
+| SBOM npm                         | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                                       | tylko w przypadku niepowodzenia generacji  | Zwolnij artefakt + zasobu                                |
+| obraz SBOM                       | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (połączenie)                       | doradczy                                   | Artefakt uruchomienia przepływu pracy CycloneDX          |
+| poświadczenie obrazu SBOM        | BuildKit przez `docker/build-push-action` (`sbom: generator=…`, przypięty skaner Syft) | `docker-publish.yml` (kompilacja, wszystkie 4 warianty) | tylko w przypadku niepowodzenia kompilacji | SPDX SBOM dołączone do indeksu obrazu w rejestrze        |
+| Poświadczenie obrazu pochodzenia | BuildKit przez `docker/build-push-action` (`provenance: mode=max`)                     | `docker-publish.yml` (kompilacja, wszystkie 4 warianty) | tylko w przypadku niepowodzenia kompilacji | pochodzenie SLSA dołączone do indeksu obrazu w rejestrze |
+| Ciekawostka CVE (SARIF)          | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (połączenie)                       | doradczy                                   | SARIF (HIGH+CRITICAL) → zakładka Bezpieczeństwo          |
+| Ciekawa bramka CRITICAL          | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (połączenie)                       | **bloking**                                | `exit-code: '1'` na naprawialnym CRITICAL                |
+| osv vulnCount                    | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                         | `ci.yml` (`quality-extended`)                           | **bloking**                                | grzechotki `metrics.vulnCount` (kierunek: dół)           |
+| OpenSSF Karta wyników            | `ossf/scorecard-action`                                                                | `scorecard.yml` (cron)                                  | doradczy                                   | SARIF → Odznaka bezpieczeństwa +                         |
 
 Zarówno `audit:deps` jak i `check:vuln-ratchet` pomijają porady objęte sprawdzonym, wygasającym wpisem w `config/quality/dependency-audit-exceptions.json` (ścieżki tylko dla deweloperów, tylko porady wymienione i niekrytyczne). Zobacz `docs/architecture/QUALITY_GATES.md` → „Wyjątki doradcze dotyczące zależności”.
 
@@ -24,7 +24,7 @@ Obraz, którego używa grzechotka CVE** dwa kroki** w `docker-publish.yml`: krok
 
 ## Weryfikacja atestów obrazu
 
-Atestowany SPDX SBOM obejmuje końcowy etap obrazu, który jest domyślnym BuildKit. Zadanie `merge` nadal używa `anchore/sbom-action` do publikowania uzupełniającego CycloneDX SBOM jako artefaktu uruchamiania przepływu pracy dla wersji innych niż `main`.
+Atestowany SPDX SBOM obejmuje końcowy etap obrazu, który jest domyślnym BuildKit. Zadanie `merge` nadal używa `anchore/sbom-action` do publikowania uzupełniającego CycloneDX SBOM jako artefaktu uruchamiania przepływu pracy dla wersji innych niż `main`. Nie jest dołączone do wydania GitHub : zadanie ma tylko `contents: read`, więc przesyłanie wydania akcji jest wyłączone.
 
 Zamień `<version>` na opublikowaną wersję zawierającą atesty i uruchom te polecenia.
 
@@ -33,7 +33,7 @@ docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> -
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
 ```
 
-Te same polecenia działają z przyrostkami znaczników `-web`, `-bun` i `-web-bun` oraz z obrazem `diegosouzapw/omniroute` w Docker Hub.
+Te same polecenia działają z przyrostkami tagów `-web`, `-bun` i `-web-bun` oraz z obrazem `diegosouzapw/omniroute` w Docker Hub.
 
 ## ⚠️ Zmienność CVE (blokowanie bramek osv/Trivy)
 

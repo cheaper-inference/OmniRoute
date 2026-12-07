@@ -6,45 +6,62 @@
 
 <div align="center">
 
+# OmniRoute — Ազատ AI դարպասը
+
+**~ 11.8B\* անվճար խորհրդանիշներ ամսական: 431 պրովայդեր, 74-ը՝ անվճար մուտքով։ 300 տարբեր անվճար մոդելներ: Մեկ OpenAI-ի հետ համատեղելի վերջնակետ:**
+
+OmniRoute տեղադրում է տասնյակ AI պրովայդերների անվճար մակարդակները մեկ `/v1` API հետևում, ձեր վճարովի բանալիների և ցանկացած սովորական OpenAI-ի հետ համատեղելի վերջնակետի հետ միասին: Այն ընտրում է երթուղի յուրաքանչյուր հարցման համար և տեղափոխվում է հաջորդ մատակարար, երբ մեկը հասնում է իր սահմանաչափին: Այն հետևում է յուրաքանչյուր քվոտային, այնպես որ դուք գիտեք, թե ինչ է մնացել, և արագ սեղմումը ստիպում է յուրաքանչյուր քվոտա ավելի երկար տևել: Բանալիները կոդավորված են ձեր մեքենայի վրա: Այդ ամենը անվճար է և բաց կոդով:
+
+[![npm տարբերակ](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![Վերջին թողարկում](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Աստղեր](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![Լիցենզիա՝ MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · Անվճար կատալոգն այսօր ունի 343 կատալոգի տող՝ ազատ մուտքով և 33 լողավազան՝ հրապարակված քվոտայով
+
+<sub>\* Կատալոգի յուրաքանչյուր տողի գումարը, ներառյալ ավարտված առաջարկները, ազատ մակարդակի կատալոգների հաշվարկը: Յուրաքանչյուր ընդհանուր քվոտան մեկ անգամ հաշվելով՝ մեկ մատակարարի մեկ հաշիվն այսօր հասնում է ամսական մոտ 134 միլիոն ~: [Ինչպես ենք հաշվում →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Ստեղծվել է [Դիեգո Սոուզայի](https://github.com/diegosouzapw) կողմից**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute վահանակ" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — Անվճար AI դարպաս
-
-**Ստեղծել է [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Երբեք մի՛ դադարեք կոդավորել։ Յուրաքանչյուր AI գործիք → 412 մատակարար — 130+-ը անվճար առաջարկով — մեկ վերջնակետի միջոցով։ Claude Code, Codex, Cursor, Cline, Copilot և Antigravity՝ դեպի ԱՆՎՃԱՐ Claude / GPT / Gemini՝ ավտոմատ պահուստային անցմամբ։ RTK + Caveman-ի կուտակված սեղմումը խնայում է թոքենների 15–95%-ը (~89% միջինում)՝ երբեք չհասնելով սահմանաչափերին։ 412 AI մատակարար · 130+-ը անվճար առաջարկով · երթուղավորման 22 ռազմավարություն · սկսելու արժեքը՝ $0։ Ամսական ~11.7B անվճար թոքեն՝ կատալոգի յուրաքանչյուր տողը գումարելով, ներառյալ ավարտված առաջարկները. ~111M ամսական՝ յուրաքանչյուր ընդհանուր քվոտան մեկ անգամ հաշվելու դեպքում։"/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## Ամսական ~11.7B\* անվճար թոքեն՝ երրորդ կողմի անվճար մակարդակներում
+## ~ 11.8B\* Անվճար խորհրդանիշներ / ամիս ամբողջ երրորդ կողմի անվճար մակարդակներում
 
 </div>
 
-> **Այստեղ ամեն ինչ անվճար է։ Վճարային պատ չկա։**<br/>
-> ★ [Հավանո՞ւմ եք։ Աստղադրեք մեզ GitHub-ում](https://github.com/cheaper-inference/OmniRoute)
+> **Այստեղ ամեն ինչ անվճար է: Առանց վճարման պատի:**<br/> ★ [Ձեզ դուր է գալիս: Աստղ մեզ GitHub ում](https://github.com/cheaper-inference/OmniRoute)
 
-Այլ կատալոգներ կենդանի տվյալների հասանելիության համար գանձում են տարեկան 19 ԱՄՆ դոլարից մինչև ցմահ հասանելիության 49 ԱՄՆ դոլար։ Այստեղ ամեն ինչ անվճար է։ <sub>Գները ստուգվել են 2026-11-18-ին։</sub>
+Այլ կատալոգները գանձում են US ից տարեկան 19 դոլարից մինչև US 49 դոլար՝ կենդանի տվյալների ողջ կյանքի ընթացքում հասանելիության համար: Այստեղ ամեն ինչ անվճար է։ <sub> Գները ստուգվել են 2026-11-18:</sub>
 
-> **Օգտագործեք ձեր սեփական մատակարարի հաշիվները։** Սրանք երրորդ կողմի անվճար մակարդակներ են, ոչ թե OmniRoute-ի կողմից տրամադրվող թոքենների հատկացում։ Գրանցվեք, ստացեք հավատարմագրերը այնտեղ, որտեղ մատակարարը պահանջում է դրանք, և միացրեք այն ծառայությունները, որոնք կարող եք օգտագործել։ Յուրաքանչյուր մատակարար ինքն է սահմանում իր սահմանաչափերը, հասանելիությունն ու պայմանները։
+> **Բերեք ձեր սեփական մատակարարի հաշիվները:** Սրանք երրորդ կողմի անվճար մակարդակներ են, այլ ոչ թե OmniRoute ի խորհրդանշական դրամաշնորհ: Գրանցվեք, ստացեք հավատարմագրեր, որտեղ մատակարարը խնդրում է դրանք, և միացրեք դրանք, որոնք կարող եք օգտագործել: Յուրաքանչյուր մատակարար սահմանում է իր սահմանները, հասանելիությունը և պայմանները:
 >
-> Անվճար մակարդակները ձեռքով համադրելը նշանակում է տասնյակ SDK-ներ, տասնյակ հաճախականության սահմանաչափեր և անորոշություն այն հարցում, թե որքան ռեսուրս է մնացել ձեզ։ OmniRoute-ը պահպանում է անվճար հասանելիությամբ կատալոգի 296 տող և հաշվարկում է իրական ցուցանիշը հրապարակված քվոտա ունեցող 26 լողավազաններից՝ յուրաքանչյուր ընդհանուր լողավազանը մեկ անգամ հաշվելով։ Քվոտաները, որոնք բացվում են միայն տարածաշրջանային ինքնության ստուգումից հետո (այսօր՝ ModelScope), ցուցադրվում են առանձին՝ +~7M տարածաշրջանային ինքնության ստուգումից հետո, և երբեք չեն ավելացվում իրական ցուցանիշին։ Մնացածը ցուցադրվում է վահանակում (`/dashboard/free-tiers`)։
+> Ազատ շերտերը ձեռքով հավաքելը նշանակում է տասնյակ SDKs, տասնյակ տոկոսադրույքների սահմանափակումներ և հստակ պատկերացում չունեք, թե ինչ եք մնացել: OmniRoute պահում է կատալոգի 343 տող՝ ազատ մուտքով և հաշվարկում է իրական թիվը 33 լողավազանից՝ հրապարակված քվոտայով, յուրաքանչյուր ընդհանուր լողավազան հաշվված է մեկ անգամ: Քվոտաները, որոնք բացվում են միայն տարածաշրջանային ինքնության ստուգումից հետո (այսօր, ModelScope) ցուցադրվում են առանձին, +~ 12M հետ տարածաշրջանային ինքնության ստուգումից և երբեք չեն ավելացվում իրական թվին: Այն, ինչ մնացել է, հայտնվում է վահանակի վրա (`/dashboard/free-tiers`):
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute-ի անվճար մակարդակի բյուջեի քարտ։ Ամսական ~11.7B անվճար թոքեն՝ կատալոգի յուրաքանչյուր տողը գումարելով, ներառյալ ավարտված առաջարկները. ~111M ամսական՝ յուրաքանչյուր ընդհանուր քվոտան մեկ անգամ հաշվելու դեպքում։ Հրապարակված քվոտայով 26 լողավազան և անվճար հասանելիությամբ կատալոգի 296 տող՝ մեկ վերջնակետի հետևում, կատալոգը աուդիտի է ենթարկվել 2026-12-04-ին։ Գոտին ցույց է տալիս, թե որտեղից է ստացվում իրական ցուցանիշը՝ յուրաքանչյուր լողավազանի համար մեկ հատվածով։ Գրանցման բոնուսները և առանց թոքենների սահմանաչափի անվճար մատակարարները ցուցակագրվում են առանձին և երբեք չեն ավելացվում դրան։ Օգտագործված և մնացած թոքենների կենդանի ցուցանիշները՝ /dashboard/free-tiers-ում։"/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Կատալոգի յուրաքանչյուր տողի գումարը՝ ներառյալ ավարտված առաջարկները, այնպես, ինչպես հաշվում են անվճար մակարդակների կատալոգները։ Յուրաքանչյուր ընդհանուր քվոտան մեկ անգամ հաշվելու դեպքում՝ յուրաքանչյուր մատակարարից մեկ հաշիվ ունենալով, այսօր հասանելի է ամսական մոտ ~111M։ [Ինչպես ենք հաշվում →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Կատալոգի յուրաքանչյուր տողի գումարը, ներառյալ ավարտված առաջարկները, ազատ մակարդակի կատալոգների հաշվարկը: Յուրաքանչյուր ընդհանուր քվոտան մեկ անգամ հաշվելով՝ մեկ մատակարարի մեկ հաշիվն այսօր հասնում է ամսական մոտ 134 միլիոն ~: [Ինչպես ենք հաշվում →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Կենդանի `/dashboard/free-tiers` էջի անիմացված ամփոփում։ Ինչպես է հաշվարկվում յուրաքանչյուր ցուցանիշը՝ **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**։
+> կենդանի `/dashboard/free-tiers` էջի անիմացիոն ամփոփում։ Ինչպես է յուրաքանչյուր ցուցանիշը հաշվարկվում.** [docs/reference/FREE_TIERS.md#ինչպես-մենք-հաշվում ենք](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>Կատալոգը վերջին անգամ աուդիտի է ենթարկվել 2026-12-04-ին։ Ցուցանիշները կարող են փոխվել երկու ուղղությամբ։ Մատակարարը դադարեցնում է անվճար մակարդակը, և իրական թիվը նվազում է։ Նորը հայտնվում է, և այն աճում է։ Մենք հրապարակում ենք այն, ինչ հաշվարկում է կատալոգը, ոչ թե վերև կլորացված լավագույն սցենարը։</sub>
+> <sub> Կատալոգը վերջին անգամ ստուգվել է 2026-12-07-ին: Թվերը շարժվում են երկու ուղղությամբ: Պրովայդերը ավարտում է անվճար մակարդակը, և իրական թիվը նվազում է: Նորը վայրէջք է կատարում, և այն բարձրանում է: Մենք հրապարակում ենք այն, ինչ հաշվարկում է կատալոգը, երբեք կլորացված լավագույն դեպքը:</sub>
 
 <br/>
 
@@ -52,27 +69,19 @@
 
 ### Միացեք համայնքին
 
-**👋 Հետևեք նախագծի պահպանողին — առաջինը տեղեկացեք նոր մատակարարների, թողարկումների և խորհուրդների մասին։**
+**👋 Հետևեք — ի սպասարկողին, նախ ստացեք նոր մատակարարներ, թողարկումներ և խորհուրդներ.**
 
-[![Հետևեք Diego-ին LinkedIn-ում](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Հետևեք @diegosouzapw-ին GitHub-ում](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Հետևեք Դիեգոյին LinkedIn ում](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![Հետևեք @diegosouzapw-ին GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Բրազիլիա](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Վեբկայք](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Կայք](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**Հարցեր, մատակարարների վերաբերյալ խորհուրդներ, ճանապարհային քարտեզ և աջակցություն → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Բրազիլիա](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Պաշտոնական ալիք](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Պորտալ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Հարցեր, մատակարարի խորհուրդներ, ճանապարհային քարտեզ և աջակցություն → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Պաշտոնական ալիք](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [պորտալ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Աստղեր](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Աստղեր](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Աստղերի պատմության վարկանիշ](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub-ի վարկանիշ](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![Բաց կոդով LLM դարպասներ](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Star History Rank](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub rank](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![Open-source LLM gateways](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute-ի աստղերի վարկանիշը․ GitHub-ի աստղերի քանակով բաց կոդով LLM դարպասների լավագույն հնգյակը, որտեղ անվանված է միայն OmniRoute-ը։ Թարմացվում է ամեն օր՝ GitHub API-ից։"/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ v3.8.55-ից մինչև v3.8.59 մատակարարների և մոդելների
 
 <a id="first-run"></a>
 
-## Տեղադրեք, միացրեք մատակարար, ապա ուղղորդեք մեկ վերջնակետի միջոցով
+## Տեղադրեք, միացրեք մատակարարին, ապա անցեք մեկ վերջնական կետով
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute-ն օգտագործելու չորս քայլ։ Տեղադրեք npm install -g omniroute հրամանով, գործարկեք omniroute-ը, միացրեք մատակարար և վահանակում ստեղծեք API բանալի, ապա կանչեք http://localhost:20128/v1-ը՝ auto մոդելով։"/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# Մատակարարին միացնելուց հետո ստեղծեք ձեր OmniRoute բանալին Վահանակ → API բանալիներ բաժնում.
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto`-ին անհրաժեշտ է համապատասխան երթուղի։ Թարմ տեղադրումը կարող է չունենալ առանց բանալու համապատասխան թիրախներ, իսկ առանց բանալիի մատակարարը կարող է մերժել երրորդ կողմի հաճախորդներին։ `tos: avoid` նշումով մատակարարները, ներառյալ Kiro-ն, լռելյայն բացառվում են ավտոմատ ուղղորդումից․ հաշիվ միացնելը չի վերացնում այդ կարգավորումը։ Մատակարար ընտրելուց առաջ ծանոթացեք [Անվճար մակարդակների ուղեցույցին](docs/getting-started/FREE-TIERS-GUIDE.md)։</sub>
+<sub>`auto` անհրաժեշտ է համապատասխան երթուղի: Թարմ տեղադրումը չի կարող ունենալ առանց բանալիի համապատասխան թիրախներ, և առանց բանալի մատակարարը կարող է մերժել երրորդ կողմի հաճախորդներին: Պրովայդերները, որոնք նշված են `tos: avoid`, ներառյալ Kiro, լռելյայնորեն բացառված են ավտոմատ երթուղուցից; հաշիվը միացնելը չի անտեսում այդ կարգավորումը: Տե՛ս [Անվճար մակարդակների ուղեցույցը՝](docs/getting-started/FREE-TIERS-GUIDE.md) նախքան մատակարար ընտրելը:</sub>
 
-<sub>**Python, Node.js, PHP և cURL**-ի համար արագ մեկնարկի՝ պատճենելու և տեղադրելու պատրաստ սկրիպտներ՝ [`examples/quickstart/`](examples/quickstart/)։ Քայլ առ քայլ տարբերակը՝ [Արագ մեկնարկ](#quick-start)։</sub>
+<sub>Պատճենեք-տեղադրեք արագ մեկնարկի սկրիպտները** Python, Node.js, PHP և cURL** ՝ [`examples/quickstart/`](examples/quickstart/). Քայլ առ քայլ տարբերակ. [Արագ մեկնարկ](#quick-start) :</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Խոստումը
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Խոստումը՝ մեկ վերջնակետ և 412 մատակարար։ Ավտոմատ պահուստային անցումը շարունակում է ուղղորդումը, քանի դեռ հասանելի է մեկ այլ առողջ թիրախ։ Վեց հիմնասյուն՝ դիմացկուն պահուստային անցում 412 մատակարարների միջև · մինչև 95% նշանների խնայողություն համապատասխան աշխատանքային ծանրաբեռնվածությունների դեպքում · մեկնարկը՝ $0-ից, 130+ մատակարարներով, որոնք առաջարկում են անվճար օգտագործում, և 40 պարբերական/առանց բանալիի՝ ընդմիշտ անվճար մատակարարներով · CLI/գործակալի 39 ինտեգրում՝ մեկ կազմաձևման միջոցով · OpenAI, Claude, Gemini և Responses API-ի համատեղելիություն /v1 հասցեում · արտադրական կառավարում, ներառյալ անջատիչներ, TLS-ի քողարկում, MCP-ի 110 գործիք, A2A, հիշողություն, պաշտպանիչ սահմանափակումներ, գնահատումներ և 65,000+ ստատիկ թեստային հայտարարություններ՝ 9,500+ հետևվող թեստային ֆայլերում։"/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# Ինչո՞ւ OmniRoute
+# Ինչու OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Ինչո՞ւ OmniRoute՝ դադարեք կառավարել 10 վահանակ, չաշխատող API բանալիներ և անսպասելի հաշիվներ։ Տասը ամենօրյա խնդիրներն ու լուծումները՝ չօգտագործված սպառվող քվոտա → առավելագույնս օգտագործեք բաժանորդագրությունները․ կոդավորման ընթացքում սահմանաչափերի հասնել → 4 մակարդակի ավտոմատ պահուստային անցում (Բաժանորդագրություն → API → Էժան → Անվճար)․ գործիքների արդյունքները ծախսում են նշաններ → RTK + Caveman սեղմում (15–95%)․ թանկ API-ներ → ծախսերի համար օպտիմալացված ուղղորդում, որը նախ փորձում է մուտքային նշանների ավելի ցածր գներ․ յուրաքանչյուր գործիք ունի իր կարգավորումը → մեկ վերջնակետ, մեկ վահանակ․ AI-ն արգելափակված է → 3 մակարդակի պրոքսի + TLS-ի քողարկում․ չաշխատող բանալիներ → 3-շերտ դիմացկունություն (անջատիչներ, բանալու սառեցում, մոդելի արգելափակում)․ թիմը կիսում է մեկ բաժանորդագրություն → բանալիների լողավազաններ՝ արդար մասնաբաժնի քվոտաներով․ հարցումները անցնում են ինչ-որ մեկի ամպային ծառայությամբ → տեղային առաջնահերթություն՝ AES-256-GCM-ով գաղտնագրված բանալիներով․ ծախսերի տեսանելիություն չկա → իրական ժամանակի վերլուծություն (օգտագործում, քվոտա, խնայողություն, p95 ուշացում)։"/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute-ի հարցումների հոսքը․ ձեր IDE-ն կամ CLI-ն (Claude Code, Cursor, Cline…) կանչում է մեկ տեղային վերջնակետ (http://localhost:20128/v1)․ OmniRoute-ի խելացի երթուղիչը (RTK + Caveman սեղմում, ուղղորդման 22 ռազմավարություն, անջատիչներ, TLS-ի քողարկում, MCP, A2A, պաշտպանիչ սահմանափակումներ) կարող է անցում կատարել 4 մատակարարի մակարդակների միջև, քանի դեռ կա համապատասխան առողջ թիրախ — Մակարդակ 1՝ Բաժանորդագրություն, Մակարդակ 2՝ API բանալի, Մակարդակ 3՝ Էժան և Մակարդակ 4՝ Անվճար։"/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ CLI-ն ընդունում է 22 ռազմավարություններից 15-ը։
 
 <br/>
 
-## Ինչով է OmniRoute-ը տարբերվում
+## Ինչն է առանձնացնում OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Ինչով է OmniRoute-ը տարբերվում — հնարավորությունների թվագրված ամփոփ պատկեր՝ 9router-ի, OpenRouter-ի, CLIProxyAPI-ի և LiteLLM-ի համեմատությամբ՝ 13 հնարավորությունների շրջանակում։ OmniRoute՝ 412 մատակարար, 130+ մատակարար՝ անվճար առաջարկով, երթուղավորման 22 ռազմավարություն, թոքենների սեղմում՝ 13 շարժիչով, ներկառուցված MCP սերվեր՝ 110 գործիքով, A2A գործակալների արձանագրություն, մշտական հիշողություն, պաշտպանական սահմանափակումներ, ամպային գործակալներ, TLS մատնահետքի քողարկում, Desktop/Termux/PWA և i18n UI-ի 67 տեղայնացում։ OmniRoute-ը MIT լիցենզավորված է և կարող է հյուրընկալվել սեփական ենթակառուցվածքում։ Մրցակիցների հնարավորություններն ու քանակները կարող են փոխվել․ տեսեք կցված մեթոդաբանությունը։"/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 Ամբողջական մեթոդաբանություն և յուրաքանչյուր հնարավորության մանրամասներ՝ 9router-ի, OpenRouter-ի, CLIProxyAPI-ի և LiteLLM-ի համեմատությամբ → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Ամբողջական մեթոդաբանություն &amp; յուրաքանչյուր հատկանիշի մանրամասն ընդդեմ 9 երթուղիչի, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai-ն և Zoo Code-ը ներառված չեն կատալոգում կամ C
 
 <a id="ai-providers"></a>
 
-## 412 AI մատակարար, 50-ը՝ անվճար հասանելիությամբ
+## 431 AI մատակարարներ, 74 անվճար մուտքով
 
-Յուրաքանչյուր թիվ հաշվում է տարբեր բան։ Դրանցից ոչ մեկը չի գումարվում մյուսին։
+Յուրաքանչյուր թիվ տարբեր կերպ է հաշվում: Դրանցից ոչ մեկը մյուսին չի ավելացվում:
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Ինչ է հաշվում յուրաքանչյուր թիվը։ 412 գրանցված մատակարար։ 130+-ը նշված է անվճար առաջարկով։ 50-ը՝ անվճար հասանելիությամբ․ 47-ը՝ API բանալիով, 2-ը՝ առանց բանալու, 1-ը՝ գործիքի հաշվի միջոցով, իսկ 0-ը՝ վեբ-զրույցի միջոցով։ 296 կատալոգի տող՝ անվճար հասանելիությամբ, 262 տարբեր անվճար մոդել, 40 պարբերական կամ առանց բանալու մատակարար, և 26 փաթեթ՝ հրապարակված քվոտայով։ Ամսական մոտ 11.7B անվճար թոքեն՝ հաշվելով կատալոգի յուրաքանչյուր տողը, ներառյալ ավարտված առաջարկները․ ամսական մոտ 111M՝ յուրաքանչյուր ընդհանուր քվոտան մեկ անգամ հաշվելով։"/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Զրույցների կատալոգ․ ստատիկ մոդելների ցանկեր մատակարարներից 255-ի համար, 3,335 մատակարար/մոդել զույգ, 1,614 տարբեր սկզբնական մոդելի ID։</sub>
+<sub>Զրույցի կատալոգ. ստատիկ մոդելների ցուցակներ 255 մատակարարներից, 3,335 provider/model զույգ, 1,614 հստակ հում մոդել IDs:</sub>
 
-### Յուրաքանչյուր խոշոր լաբորատորիա՝ մեկ վերջնակետի միջոցով
+### Յուրաքանչյուր հիմնական լաբորատոր — մեկ վերջնակետով
 
 <div align="center">
 
@@ -725,7 +734,7 @@ deyin.ai-ն և Zoo Code-ը ներառված չեն կատալոգում կամ C
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Տարակուսանք</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ deyin.ai-ն և Zoo Code-ը ներառված չեն կատալոգում կամ C
   </tr>
 </table>
 
-<sub>Ցուցադրված են 412 գրանցված մատակարարներից 18-ը։ Դիտեք բոլորին [Մատակարարների տեղեկատուում](docs/reference/PROVIDER_REFERENCE.md)։</sub>
+<sub>Ցուցադրված են 431 գրանցված պրովայդերներից 18-ը: Տեսեք դրանք բոլորը [Մատակարարի հղումում](docs/reference/PROVIDER_REFERENCE.md) :</sub>
 
 </div>
 
 ### Անվճար ամեն օր կամ ամիս
 
-Այս մատակարարներն առաջարկում են պարբերական կամ առանց բանալու անվճար հասանելիություն։
+Այս մատակարարներն առաջարկում են կրկնվող կամ առանց բանալի անվճար մուտք:
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Կրկնվող<br/>Kilo Auto Free, Tencent Hy3<br/>12 անվճար մոդել, տոկենների չհրապարակված սահմանաչափ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Կրկնվող<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Մոտ 200 հարցում/օր</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Կրկնվող<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Տոկենների չհրապարակված սահմանաչափ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Կրկնվող<br/>ERNIE 4.0 8K<br/>Տոկենների չհրապարակված սահմանաչափ</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Առանց բանալու<br/>24 մոդել, առանց բանալու<br/>Անանուն հասանելիությունը տրամադրվում է լավագույն ջանքերի հիմունքով</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Ամենօրյա<br/>9 մոդել<br/>10K նեյրոն/օր</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Կրկնվող<br/>Kilo Auto Free, Tencent Hy3<br/>12 անվճար մոդել, առանց հրապարակված նշանային գլխարկի</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Հայց</b><br/><sub>Կրկնվող<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Մոտ 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Զ.AI GLM</b><br/><sub>Կրկնվող<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Հրապարակված նշանային գլխարկ չկա</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Կրկնվող<br/>ERNIE 4.0 8K<br/>Հրապարակված նշանային գլխարկ չկա</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Փոշոտումներ</b><br/><sub>Առանց բանալի<br/>24 մոդել, առանց բանալի<br/>Անանուն մուտքը լավագույն ջանքերն է</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Բանվորներ AI</b><br/><sub>Ամենօրյա<br/>9 մոդել<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Կրկնվող<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Մոտ 40 հարցում/րոպե</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Ամենօրյա<br/><code>:free</code> մոդելներ<br/>Միանվագ $10 համալրումը սահմանաչափը բարձրացնում է մինչև 1,000 հարցում/օր</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Կրկնվող<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Հարցումների հաճախականությունը սահմանափակված է, տոկենների չհրապարակված սահմանաչափ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Ամենօրյա<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Օրական սահմանաչափ յուրաքանչյուր մոդելի համար</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Ամսական<br/>Command A ընտանիք<br/>Մոտ 800K տոկեն/ամիս</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Ամսական<br/>morph-v3-large, morph-v3-fast<br/>200 հարցում/ամիս</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Կրկնվող<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Մոտ 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Ամենօրյա<br/><code>:free</code> մոդելներ<br/>Մեկանգամյա 10 դոլար լիցքավորումը բարձրացնում է շեմը մինչև 1000 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Կրկնվող<br/>Gemini 2.5 Flash, Gemini 3 Flash նախադիտում<br/>Սահմանափակ դրույքաչափով, առանց հրապարակված նշանի սահմանաչափի</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Ամենօրյա<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Ամենօրյա գլխարկ յուրաքանչյուր մոդելի համար</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Ամսական<br/>Հրամանիր ընտանիք<br/>Մոտ 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Մորֆ</b><br/><sub>Ամսական<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### Փորձնական և գրանցման կրեդիտներ
+### Փորձնական և գրանցման վարկեր
 
-Այս փորձնական առաջարկներն ու գրանցման կրեդիտները մեկանգամյա են և սպառվում կամ ժամկետանց են դառնում։
+Այս փորձարկումները և գրանցման վարկերը միանգամյա առաջարկներ են, որոնք սպառվում են կամ ավարտվում են:
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Միանվագ $5 կրեդիտ, վավեր է 30 օր։ Քարտը պարտադիր է։</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Գրանցման կրեդիտներ 9 մոդելի համար</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow-ի կողմից նշված $0 արժեքով մոդելներ<br/>$1 կրեդիտ, ինչպես նաև $0 արժեքով մոդելներ՝ ինքնության հաստատումից հետո</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Գրանցվելիս 5M տոկեն, քարտ պետք չէ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 մեկնարկային կրեդիտ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 փորձնական կրեդիտ</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Միանվագ $5 վարկ, վավեր 30 օր: Պահանջվում է քարտ:</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Գրանցման վարկեր 9 մոդելների վրա</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0 մոդելներ թվարկված SiliconFlow ի կողմից<br/>$1 վարկ, գումարած $0 մոդել՝ ինքնությունը հաստատելուց հետո</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M ժետոն գրանցման ժամանակ, առանց քարտի</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 սկզբնական վարկ</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Հիպերբոլիկ</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 փորձնական վարկ</sub></td>
   </tr>
 </table>
 
-Մատակարարների սահմանաչափերն ու հասանելիության պայմանները փոփոխվում են․ քվոտայի վրա հենվելուց առաջ ստուգեք մատակարարին։ Ամբողջական կատալոգ → [Մատակարարների տեղեկատու](docs/reference/PROVIDER_REFERENCE.md) · Սահմանաչափեր, փաթեթներ և բյուջեի հաշվարկ → [Անվճար մակարդակներ](docs/reference/FREE_TIERS.md) · Օգտագործման ընթացիկ տվյալներ → <code>/dashboard/free-tiers</code>
+Մատակարարի սահմանաչափերը և իրավասության փոփոխությունը. նախքան քվոտայի վրա հույս դնելը ստուգեք մատակարարին: Ամբողջական կատալոգ → [Մատակարարի Տեղեկանք](docs/reference/PROVIDER_REFERENCE.md) · Սահմանափակումներ, լողավազաններ և բյուջեի մաթեմատիկական → [Անվճար մակարդակներ](docs/reference/FREE_TIERS.md) · Ուղիղ օգտագործում → <code>/dashboard/free-tiers</code>
 
-## Որտեղ է աշխատում OmniRoute-ը
+## Որտեղ OmniRoute վազում
 
-> Մեկ սերվեր, բազմաթիվ միջավայրեր՝ գլոբալ npm տեղադրում, կոնտեյներ, աշխատասեղանի հավելված, macOS-ի մենյուի տող կամ Android հեռախոս։ Այնուհետև հաճախորդները միանում են դրան դիտարկիչից, VS Code-ից կամ OpenCode-ից։
+> Մեկ սերվեր, բազմաթիվ տներ՝ գլոբալ npm տեղադրում, կոնտեյներ, աշխատասեղանի հավելված, macOS ցանկի տող կամ Android հեռախոս: Այնուհետև հաճախորդները միանում են դրան զննարկիչից, VS Code-ից կամ OpenCode:
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm-ի ներբեռնումները ամսական"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute-ի և cheaperinference/omniroute-ի Docker ներբեռնումները միասին"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub թողարկման ռեսուրսների ներբեռնումները"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot-ի տարբերակը Open VSX-ում"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray-ի DMG ներբեռնումները"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
-### Գործարկել սերվերը
+### Գործարկեք սերվերը
 
 <table>
-  <tr><th align="left">Հարթակ</th><th align="left">Տեղադրում</th><th align="left">Նշումներ</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS և Linux։ Node.js <code>&gt;=22.22.2 &lt;23</code> կամ <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> և <code>linux/arm64</code>։ Ավելի հին պատկերները և <code>next</code> ալիքը մնում են <code>diegosouzapw/omniroute</code>-ում</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> կամ Quadlet</td><td align="left">Պատրաստի միավորները՝ <a href="contrib/podman/README.md"><code>contrib/podman</code></a>-ում</td></tr>
-  <tr><td align="left" nowrap><b>Անգլուխ սերվեր / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Միայն API, վահանակն անջատված է։ Ամրացված Compose փաթեթը՝ <a href="contrib/vps/README.md"><code>contrib/vps</code></a>-ում</td></tr>
-  <tr><td align="left" nowrap><b>Աշխատասեղանի հավելված (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Ներբեռնել Releases-ից</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel և Apple Silicon), Linux <code>.AppImage</code> և <code>.deb</code> (x64 և arm64)</td></tr>
-  <tr><td align="left" nowrap><b>Համակարգի tray՝ CLI-ից</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows և գրաֆիկական Linux։ Tray-ի ընտրացանկը բացում է վահանակն ու մատյանները, միացնում/անջատում է ավտոմատ մեկնարկը և դադարեցնում սերվերը</td></tr>
-  <tr><td align="left" nowrap><b>macOS-ի մենյուի տող (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Համայնքային հավելված։ Վերահսկում և ինքնաբերաբար թարմացնում է սերվերը։ Apple Silicon, macOS 13+։ <a href="#omniroutetray">Մանրամասները՝ ստորև</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Արմատային հասանելիություն չի պահանջվում։ Անհրաժեշտ են Node 22.x կամ 24.x+ և native մոդուլների կառուցման գործիքներ։ Աշխատանքը շարունակելու համար անջատեք մարտկոցի օպտիմալացումը</td></tr>
-  <tr><td align="left" nowrap><b>Աղբյուրից</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Փոփոխեք ծրագիրը և ներդրում կատարեք</td></tr>
+  <tr><th align="left">Հարթակ</th><th align="left">Տեղադրեք</th><th align="left">Նշումներ</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS եւ Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> կամ <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> եւ <code>linux/arm64</code>. Ավելի վաղ պատկերները և <code>next</code> ալիքը մնում են <code>diegosouzapw/omniroute</code> ում</td></tr>
+  <tr><td align="left" nowrap><b>Պոդման</b></td><td align="left" nowrap><code>podman compose</code> կամ Quadlet</td><td align="left">Պատրաստի միավորներ <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Անգլուխ սերվեր / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Միայն API, վահանակն անջատված է: Կարծրացված Կազմեք փաթեթը <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Սեղանի հավելված (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Ներբեռնեք թողարկումներից</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel և Apple Silicon), Linux <code>.AppImage</code> և <code>.deb</code> (x64 և arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Համակարգային սկուտեղ CLI ից</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows եւ գրաֆիկական Linux. Սկուտեղի ընտրացանկը բացում է վահանակը և գրանցամատյանները, միացնում է ավտոմատ մեկնարկը և դադարեցնում սերվերը</td></tr>
+  <tr><td align="left" nowrap><b>macOS մենյուի բար (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Համայնքի հավելված: Վերահսկում և ավտոմատ կերպով թարմացնում է սերվերը: Apple Silicon, macOS 13 +. <a href="#omniroutetray">Մանրամասները ստորև</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Ոչ մի արմատ: Անհրաժեշտ է Node 22.x կամ 24.x + և ստեղծել գործիքներ բնիկ մոդուլների համար: Անջատեք մարտկոցի օպտիմիզացումը՝ այն աշխատեցնելու համար</td></tr>
+  <tr><td align="left" nowrap><b>Աղբյուրից</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Կոտրել այն և նպաստել</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js-ը աջակցվող runtime-ն է։** Փորձնական համատեղելիության ուղին թույլ է տալիս, որ `bun install -g omniroute`-ը գործարկվի `bun:sqlite`-ի միջոցով՝ առանց աջակցության նույն երաշխիքի։
+> **Node.js աջակցվող գործարկման ժամանակն է:** Լավագույն ջանքերի համատեղելիության ուղին թույլ է տալիս `bun install -g omniroute` սկսել `bun:sqlite` ից՝ առանց աջակցության նույն երաշխիքի:
 
-### Միանալ աշխատող սերվերին
+### Միացեք գործող սերվերին
 
 <table>
   <tr><th align="left">Հաճախորդ</th><th align="left">Ինչպես</th><th align="left">Նշումներ</th></tr>
-  <tr><td align="left" nowrap><b>Դիտարկիչ / PWA</b></td><td align="left" nowrap>Բացեք վահանակը → «Add to Home Screen» / «Install app»</td><td align="left">Android, iOS և աշխատասեղանի Chrome/Edge։ Աշխատում է ամբողջ էկրանով և պահում է ստատիկ ռեսուրսները քեշում․ երթուղավորման համար սերվերը պետք է հասանելի մնա</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Տեղադրեք <b>OmniCopilot</b> ընդլայնումը</td><td align="left">OmniRoute-ի մոդելները հասանելի են Copilot Chat-ի բնիկ ընտրացանկում։ <a href="#omnicopilot">Մանրամասները՝ ստորև</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> կամ <code>@omniroute/opencode-provider</code></td><td align="left">Գրում է OpenCode-ի մատակարարի կազմաձևը ձեր gateway-ի համար</td></tr>
+  <tr><td align="left" nowrap><b>Բրաուզեր / PWA</b></td><td align="left" nowrap>Բացեք վահանակը → «Ավելացնել հիմնական էկրանին» / «Տեղադրել հավելվածը»</td><td align="left">Android, iOS և desktop Chrome/Edge. Աշխատում է ամբողջ էկրանով և պահում ստատիկ ակտիվները; սերվերը պետք է հասանելի մնա երթուղավորման համար</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Զրուցարան</b></td><td align="left" nowrap>Տեղադրեք <b>OmniCopilot</b> երկարաձգում</td><td align="left">OmniRoute մոդելները հայրենի Copilot Զրույցի ընտրիչում: <a href="#omnicopilot">Մանրամասները ստորև</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> կամ <code>@omniroute/opencode-provider</code></td><td align="left">Գրում է OpenCode մատակարարի կազմաձևը ձեր դարպասի համար</td></tr>
 </table>
 
-### Տարածման ամփոփ նկար
+### Բաշխման լուսանկար
 
-Հավաքագրվել է 2026-12-04-ին։
+Հավաքված է 2026-12-06.
 
-| Չափանիշ                                                |      Քանակ | Շրջանակ                                                                                                                    |
-| ------------------------------------------------------ | ---------: | -------------------------------------------------------------------------------------------------------------------------- |
-| npm ներբեռնումներ, վերջին 30 օրը                       |   312,000+ | `omniroute`, հավաքագրման ամսաթվին նախորդող 30 օրը                                                                          |
-| Docker pull-ներ, երկու image-ները                      | 2,284,000+ | `diegosouzapw/omniroute` և `cheaperinference/omniroute`, 2026 թվականի փետրվարից                                            |
-| GitHub-ի թողարկումների բոլոր asset-ների ներբեռնումները |   668,000+ | Տեղադրիչներ, թարմացման մանիֆեստներ, source արխիվներ, SBOM-ներ և կամընտիր փաթեթներ                                          |
-| npm ներբեռնումներ առաջին հրապարակումից ի վեր           | 1,450,000+ | `omniroute`, 2026 թվականի փետրվարի 14 – նոյեմբերի 15                                                                       |
-| Docker pull-ներ, պատմական image-ը                      |  2,167,893 | `diegosouzapw/omniroute`, 2026 թվականի փետրվար – նոյեմբերի 29                                                              |
-| Docker pull-ներ, կազմակերպության image-ը               |      7,906 | `cheaperinference/omniroute`, պաշտոնական image-ը, 2026 թվականի նոյեմբերի 16 – 29                                           |
-| Desktop տեղադրիչների ներբեռնումները                    |   201,000+ | `.exe`, `.dmg`, `.AppImage` կամ `.deb`-ով ավարտվող release asset-ներ, 283 թողարկում, 2026 թվականի նոյեմբերի 16-ի դրությամբ |
-| OmniCopilot, VS Code Marketplace                       |    54,400+ | Marketplace-ի `install` վիճակագրությունը, 2026 թվականի դեկտեմբերի 2-ի դրությամբ                                            |
-| OmniCopilot, Open VSX                                  |    23,800+ | Open VSX-ի `downloadCount`-ը, 2026 թվականի դեկտեմբերի 2-ի դրությամբ                                                        |
-| OmniRouteTray DMG ներբեռնումները                       |     1,600+ | `zoispag/omniroute-tray`-ի բոլոր թողարկումները, 2026 թվականի նոյեմբերի 16-ի դրությամբ                                      |
+| Չափել                                      |     հաշվել | Շրջանակ                                                                                                                    |
+| ------------------------------------------ | ---------: | -------------------------------------------------------------------------------------------------------------------------- |
+| npm ներլցումներ, վերջին 30 օր              |   300,000+ | `omniroute`, հավաքագրման օրվանից 30 օր առաջ                                                                                |
+| Docker pulls, երկու պատկերները             | 2,320,000+ | `diegosouzapw/omniroute` և `cheaperinference/omniroute`, 2026 թվականի փետրվարից                                            |
+| GitHub բոլոր ակտիվների ներբեռնումները      |   677,000+ | Տեղադրողներ և թարմացման մանիֆեստներ, սկզբնաղբյուրների արխիվներ, SBOMs և կամընտիր փաթեթներ                                  |
+| npm ներլցումներ առաջին հրապարակումից ի վեր | 1,450,000+ | `omniroute`, 14 փետրվարի - 15 նոյեմբերի 2026 թ                                                                             |
+| Docker pulls, պատմական պատկեր              |  2,167,893 | `diegosouzapw/omniroute`, փետրվար – 29 նոյեմբերի 2026 թ                                                                    |
+| Docker pulls, կազմակերպության պատկեր       |      7,906 | `cheaperinference/omniroute`, պաշտոնական պատկերը, 16 - 29 նոյեմբերի 2026 թ                                                 |
+| Սեղանի տեղադրիչի ներլցումներ               |   201,000+ | Թողարկեք `.exe`, `.dmg`, `.AppImage` կամ `.deb` վերջացող ակտիվները, 283 թողարկումներ 2026 թվականի նոյեմբերի 16-ի դրությամբ |
+| OmniCopilot, VS Code Marketplace           |    54,400+ | Marketplace `install` վիճակագրություն՝ 2026 թվականի դեկտեմբերի 2-ի դրությամբ                                               |
+| OmniCopilot, Բաց VSX                       |    23,800+ | Բաց VSX `downloadCount` 2026 թվականի դեկտեմբերի 2-ից                                                                       |
+| OmniRouteTray DMG ներլցումներ              |     1,600+ | Բոլոր `zoispag/omniroute-tray` թողարկումները՝ 2026 թվականի նոյեմբերի 16-ի դրությամբ                                        |
 
-<sub>Հավաքագրիչը ամեն օր թարմացնում է առաջին երեք տողերը, իսկ յուրաքանչյուր հաջորդ տող ձեռքով կատարված ուսումնասիրություն է, որի ամսաթիվը նշված է Scope բջիջում։ Ներբեռնումները, տեղադրումները և pull-ները եզակի օգտատերերի թիվ չեն, և յուրաքանչյուր տող ունի իր սեփական շրջանակը, ուստի տողերի գումարումը ճիշտ չէ։ Աղբյուրներ՝ npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API։ Վերևի badge-ները թարմացվում են իրական ժամանակում։</sub>
+<sub>Կոլեկցիոները ամեն օր թարմացնում է առաջին երեք տողերը, և յուրաքանչյուր մնացած տող ձեռքով հետազոտություն է, որը թվագրված է իր Scope բջիջում: Ներբեռնումները, տեղադրումները և ձգումները եզակի օգտվողներ չեն, և յուրաքանչյուր տող պահպանում է իր շրջանակը, ուստի տողերը չեն ավելացվում միասին: Աղբյուրներ՝ npm ներբեռնումներ API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace պատկերասրահ API, Open VSX API: Վերևի կրծքանշանները թարմացվում են ուղիղ եթերում:</sub>
 
-<sub>Ուղեցույցներ՝ [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless ռեժիմ](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menu-bar tray](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Ուղեցույցներ՝ [Docker](docs/guides/DOCKER_GUIDE.md) · [Անգլուխ ռեժիմ](docs/guides/HEADLESS.md) · [աշխատասեղան](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [մենյու-բար սկուտեղ](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot․ OmniRoute-ը VS Code-ի բնիկ Copilot Chat-ի ներսում
+### OmniCopilot. OmniRoute VS օրենսգրքի բնիկ Copilot զրույցի ներսում
 
-> Ոչ մի նոր կողագոտի և ոչ մի նոր chat UI։ Ձեր OmniRoute-ի տրամադրած յուրաքանչյուր chat model հայտնվում է **Copilot Chat-ի model picker-ում, որն արդեն օգտագործում եք**, իսկ Copilot-ի agent mode-ը, tool calling-ը, MCP server-ները և custom instruction-ները շարունակում են աշխատել ձեր ընտրած model-ի հետ։
+> Ոչ մի նոր կողագոտ և ոչ մի նոր զրույց UI: Զրույցի յուրաքանչյուր մոդել, որը ծառայում է ձեր OmniRoute, հայտնվում է դրանում**Copilot Զրույցի մոդելի ընտրիչ, որն արդեն օգտագործում եք** և Copilot ի գործակալի ռեժիմը, գործիքի զանգը, MCP սերվերները և հատուկ հրահանգները շարունակում են աշխատել ձեր ընտրած մոդելի վրա:
 
-Տեղադրեք **OmniCopilot**-ը, գործարկեք ձեր OmniRoute server-ը (ընդլայնման լռելյայն հասցեն է՝ `http://localhost:20128`), այնուհետև բացեք Copilot Chat → model picker → **Manage Models…** → **OmniRoute** և նշեք ձեր ուզած model-ները։ Խմբագրիչում կարող եք նաև բացել **Extensions** տեսքը, որոնել **"OmniRoute"** և սեղմել **Install**։
+Տեղադրեք**OmniCopilot** , գործարկեք ձեր OmniRoute սերվերը (ընդլայնումը կանխադրված է `http://localhost:20128`), այնուհետև բացեք Copilot Chat → model picker →** Կառավարեք մոդելները…** →**OmniRoute** և նշեք ձեր ուզած մոդելները: Խմբագրում կարող եք նաև բացել** Ընդլայնումներ** դիտել, որոնել** «OmniRoute»** և սեղմեք** Տեղադրեք** .
 
 <table>
-  <tr><th align="left">Խանութ</th><th align="left">Տեղադրում</th><th align="left">Խմբագրիչներ</th><th align="right">Պատկեր, 2026 թվականի դեկտեմբերի 2</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable և Insiders</td><td align="right">54,400+ տեղադրում</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ ներբեռնում</td></tr>
+  <tr><th align="left">Խանութ</th><th align="left">Տեղադրեք</th><th align="left">Խմբագիրներ</th><th align="right">Պատկեր, 2 դեկտեմբերի 2026 թ</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code կայուն և Insiders</td><td align="right">54,400 + տեղադրում</td></tr>
+  <tr><td align="left" nowrap><b>Բացեք VSX ռեեստրը</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800 + ներլցումներ</td></tr>
 </table>
 
-<sub>Երկու խանութներում էլ ընթացիկ թողարկումն է՝ <b>1.5.3</b> (հրապարակվել է 2026 թվականի նոյեմբերի 29-ին)։ Marketplace-ի տեղադրումները և Open VSX-ի ներբեռնումները տարբեր չափանիշներ են և չեն գումարվում։ Fork-ը պետք է իրականացնի VS Code-ի chat-provider API-ն, որպեսզի model-ները հայտնվեն։</sub>
+<sub>Ընթացիկ թողարկումը երկու խանութներում. <b>1.5.3</b> (հրատարակված է 2026 թվականի նոյեմբերի 29-ին)։ Marketplace-ի տեղադրումները և Open VSX ներբեռնումները տարբեր չափումներ են և չեն գումարվում միասին: Fork-ը պետք է ներդրի VS Code-ի chat-provader API, որպեսզի մոդելները հայտնվեն:</sub>
 
 <table>
   <tr><th align="left">Հնարավորություն</th><th align="left">Ինչ եք ստանում</th></tr>
-  <tr><td align="left" nowrap><b>Գործակալի ռեժիմ և գործիքների կանչում</b></td><td align="left">Աշխատում է VS Code-ի բնիկ լեզվային մոդելի մատակարարի API-ով, ուստի Copilot-ի գործակալի ռեժիմը, գործիքները, MCP սերվերներն ու հրահանգներն աշխատում են առանց փոփոխությունների։ Ավելի քան 64 նիշ ունեցող MCP գործիքների անունները հաղորդման ընթացքում կրճատվում են և վերականգնվում</td></tr>
-  <tr><td align="left" nowrap><b>Տեսողություն</b></td><td align="left">OmniRoute-ի կատալոգում տեսողության հնարավորություն ունեցող նշված մոդելներն ընդունում են պատկերների կցորդներ չաթում</td></tr>
-  <tr><td align="left" nowrap><b>Հոսքային տրամաբանություն</b></td><td align="left">Մտածող մոդելներն իրենց տրամաբանությունը ցուցադրում են պատասխանից վեր՝ դրա հոսքային փոխանցման ընթացքում։ VS Code 1.120+ տարբերակում <b>Thinking effort</b> ընտրացանկը ուղարկում է <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>Գներ և համակցություններ ընտրիչում</b></td><td align="left">Յուրաքանչյուր մոդելի համար ցուցադրվում են դրա գինը և համատեքստի պատուհանը։ OmniRoute-ի համակցությունները ցուցադրվում են որպես մոդելներ՝ իրենց ռազմավարությամբ և քայլերով</td></tr>
-  <tr><td align="left" nowrap><b>Միացում և օգտագործում</b></td><td align="left">Կարգավիճակի տողի կետ, օրական սահմանաչափի տոկոս և Activity Bar-ի վահանակ՝ ձեր բանալու ծախսերով ու մատակարարների քվոտաներով (պահանջում է OmniRoute սերվեր՝ v3.8.50 կամ ավելի նոր տարբերակով)</td></tr>
-  <tr><td align="left" nowrap><b>Բանալիների անվտանգ պահպանում</b></td><td align="left">VS Code SecretStorage-ում պահվող API բանալի (ՕՀ-ի բանալիների պահոց), կապված այն սերվերի հետ, որի համար պահպանվել է։ Յուրաքանչյուր աշխատանքային տարածքի համար առանձին բանալու ընտրովի հնարավորություն</td></tr>
-  <tr><td align="left" nowrap><b>Կոդավորման CLI-ներ</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code>-ն գրում է OmniRoute-ի պրոֆիլներ Codex CLI-ի, Claude Code-ի, Cline-ի, Continue-ի, Cursor-ի, Aider-ի, OpenCode-ի և այլ գործիքների համար</td></tr>
-  <tr><td align="left" nowrap><b>Վահանակը ներդիրում</b></td><td align="left">OmniRoute-ի վահանակը բացում է խմբագրիչի ներդիրում, երբ սերվերը կառուցվել է <code>DASHBOARD_ALLOW_EMBED=vscode</code>-ով, իսկ հակառակ դեպքում անցնում է դիտարկիչին</td></tr>
-  <tr><td align="left" nowrap><b>42 լեզու</b></td><td align="left">Ընդլայնման միջերեսը հետևում է VS Code-ի ցուցադրման լեզվին</td></tr>
+  <tr><td align="left" nowrap><b>Գործակալի ռեժիմ և գործիքի զանգ</b></td><td align="left">Աշխատում է VS Code-ի մայրենի լեզվի մոդելի մատակարար API վրա, ուստի Copilot ի գործակալի ռեժիմը, գործիքները, MCP սերվերները և հրահանգները գործում են անփոփոխ: MCP գործիքների անունները ավելի քան 64 նիշերի վրա կրճատվում են և վերականգնվում</td></tr>
+  <tr><td align="left" nowrap><b>Տեսիլք</b></td><td align="left">OmniRoute կատալոգում դրոշակված որպես տեսողության հնարավորություն ունեցող մոդելները ընդունում են պատկերների կցորդները չաթում</td></tr>
+  <tr><td align="left" nowrap><b>Հոսքային պատճառաբանություն</b></td><td align="left">Մտածող մոդելները ցույց են տալիս իրենց հիմնավորումը պատասխանի վերևում, երբ այն հոսում է: On VS Code 1.120 +, ա <b>Մտածողության ջանք</b> մենյու ուղարկում <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Գները և կոմբինացիաները ընտրիչում</b></td><td align="left">Յուրաքանչյուր մոդել ցույց է տալիս իր գինը և համատեքստի պատուհանը: OmniRoute կոմբինատները հայտնվում են որպես մոդելներ՝ իրենց ռազմավարությամբ և քայլերով</td></tr>
+  <tr><td align="left" nowrap><b>Միացում և օգտագործում</b></td><td align="left">Կարգավիճակի գծի կետ, օրական սահմանաչափի տոկոս և Գործունեության գծի վահանակ՝ ձեր բանալու ծախսերով և մատակարարի քվոտաներով (պահանջվում է OmniRoute սերվեր՝ 3.8.50 կամ ավելի նոր տարբերակում)</td></tr>
+  <tr><td align="left" nowrap><b>Բանալիները պահվում են անվտանգ</b></td><td align="left">API բանալին VS կոդում SecretStorage (OS keychain), կապված այն սերվերի հետ, որի համար պահվել է: Ընտրովի բանալի յուրաքանչյուր աշխատանքային տարածքի համար</td></tr>
+  <tr><td align="left" nowrap><b>Կոդավորում CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> գրում է OmniRoute պրոֆիլներ Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode և այլնի համար</td></tr>
+  <tr><td align="left" nowrap><b>Վահանակը՝ ներդիրում</b></td><td align="left">Բացում է OmniRoute վահանակը խմբագրի ներդիրում, երբ սերվերը կառուցված է <code>DASHBOARD_ALLOW_EMBED=vscode</code> ով; հակառակ դեպքում այն վերադառնում է դիտարկիչին</td></tr>
+  <tr><td align="left" nowrap><b>42 լեզու</b></td><td align="left">UI ընդլայնումը հետևում է ձեր VS Code ցուցադրման լեզվին</td></tr>
 </table>
 
 > [!NOTE]
-> **Պահանջներ։** OmniCopilot-ին անհրաժեշտ է **VS Code 1.104+**։ **VS Code 1.122**-ից սկսած՝ մատակարարի մոդելներն աշխատում են առանց GitHub մուտք գործելու կամ Copilot պլանի, իսկ ավելի հին տարբերակներում անհրաժեշտ է նաև մուտք գործած Copilot պլան։ Ներդրված լրացումները և embedding-ների վրա հիմնված հնարավորությունները չեն ներառվում մատակարարի API-ում և դեռ պահանջում են GitHub Copilot։ Copilot Business/Enterprise-ի դեպքում ադմինիստրատորները կարող են անջատել երրորդ կողմի մոդելների մատակարարներին։ Վերադաս մատակարարի օգտագործումը ենթարկվում է յուրաքանչյուր մատակարարի սեփական գնագոյացմանն ու քվոտաներին։
+> **Պահանջներ.** OmniCopilot կարիք ունի**VS Կոդ 1.104 +** . Սկսած**VS Կոդ 1.122** , մատակարարի մոդելներն աշխատում են առանց GitHub մուտքի կամ Copilot պլանի; Ավելի հին տարբերակներին անհրաժեշտ է նաև մուտքագրված Copilot պլան: Ներկառուցված լրացումները և ներկառուցման վրա հիմնված գործառույթները մնում են մատակարար API ից դուրս և դեռ պետք է GitHub Copilot: Copilot Business/Enterprise ում ադմինիստրատորները կարող են անջատել երրորդ կողմի մոդելների մատակարարները: Վերին հոսքի օգտագործումը հետևում է յուրաքանչյուր մատակարարի սեփական գնին և քվոտաներին:
 
-<sub>Աղբյուր, խնդիրներ և թողարկումներ՝ [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)։ Կարգավորում, ընտրիչի հաշվարկներ, վահանակի ներդիր և խնդիրների լուծում՝ [VS Code Copilot Chat guide](docs/guides/VSCODE-COPILOT.md)։</sub>
+<sub>Աղբյուր, թողարկումներ և թողարկումներ՝ [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Կարգավորում, ընտրողների քանակ, վահանակի ներդիր և անսարքությունների վերացում. [VS Code Copilot Զրույցի ուղեցույց](docs/guides/VSCODE-COPILOT.md) :</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray. OmniRoute-ը macOS-ի ընտրացանկի տողում
+### OmniRouteTray: OmniRoute macOS ցանկի տողում
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**-ը `omniroute serve`-ը գործարկված է պահում ընտրացանկի տողից․ այն գործարկում է սերվերը, պահպանում դրա աշխատանքը վերաբեռնումներից հետո և տեղում թարմացնում այն՝ առանց բաց մնացած տերմինալի։ Կառուցված է [Tauri v2](https://v2.tauri.app/)-ով, ներառում է սեփական ստորագրված Node 24 միջավայրը և հավելվածին պատկանող OmniRoute-ի տեղադրումը, ինչպես նաև օգտագործում է ձեր առկա `~/.omniroute/` կազմաձևն ու տվյալների բազան։
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** պահում է `omniroute serve` աշխատեցնել մենյուի տողից. այն գործարկում է սերվերը, այն կենդանի է պահում վերագործարկման ընթացքում և թարմացնում այն տեղում, առանց տերմինալի բացված: Կառուցված [Tauri v2-](https://v2.tauri.app/) ով, այն առաքում է իր ստորագրված Node 24 գործարկման ժամանակը և հավելվածին պատկանող OmniRoute տեղադրումը և կիսում է ձեր առկա `~/.omniroute/` կազմաձևն ու տվյալների բազան:
 
 <table>
-  <tr><th align="left">Հնարավորություն</th><th align="left">Ինչ է անում</th></tr>
-  <tr><td align="left" nowrap><b>Սերվերի վերահսկում</b></td><td align="left">Գործարկում է <code>omniroute serve</code>-ը կամ ընդունում արդեն աշխատող նմուշը․ վերագործարկում մեկ սեղմումով</td></tr>
-  <tr><td align="left" nowrap><b>Դարպասի վիճակ</b></td><td align="left">Ակտիվ մատակարարները, p95 ուշացումը, հուշումների քեշի գործակիցը և բաց շղթայի անջատիչները՝ մեկ կարգավիճակի տողում</td></tr>
-  <tr><td align="left" nowrap><b>Քվոտաներ</b></td><td align="left">Մատակարարների քվոտաների գծեր և Claude-ի աշխատաշրջանի/շաբաթական սահմանաչափեր՝ զրոյացման հետհաշվարկներով, ցուցադրված որպես մնացած կամ օգտագործված տոկոս․ կարող եք թաքցնել ձեզ չանհրաժեշտ հաշիվները</td></tr>
-  <tr><td align="left" nowrap><b>Ծախս և միտում</b></td><td align="left">Այսօրվա, երեկվա, 1 օրվա, 7 օրվա կամ 30 օրվա ծախսը՝ դոլարով կամ թոքեններով, ինչպես նաև օգտագործման 30-օրյա փոքր գրաֆիկ</td></tr>
-  <tr><td align="left" nowrap><b>Ավտոմատ թարմացում</b></td><td align="left">OmniRoute-ի նոր թողարկումները տեղադրում է տեղում․ փուլային տեղադրում, ատոմային փոխարինում, ձախողման դեպքում հետարկում։ Նշում է նաև tray-ի ավելի նոր թողարկման առկայությունը</td></tr>
-  <tr><td align="left" nowrap><b>Ախտորոշում, մատյաններ, վահանակ</b></td><td align="left">Ախտորոշում մեկ սեղմումով, սերվերի մատյաններ և վահանակը՝ նավահանգստի հղումից</td></tr>
-  <tr><td align="left" nowrap><b>Միայն tray, գործարկում մուտք գործելիս</b></td><td align="left">Dock-ում պատկերակ չկա․ հետևում է ակտիվ տարածքին, ներառյալ լիաէկրան հավելվածները․ ընտրովի գործարկում մուտք գործելիս</td></tr>
+  <tr><th align="left">Առանձնահատկություն</th><th align="left">Ինչ է դա անում</th></tr>
+  <tr><td align="left" nowrap><b>Սերվերի վերահսկողություն</b></td><td align="left">Ձվադրում է <code>omniroute serve</code> կամ ընդունում է արդեն գործարկվող օրինակ. մեկ սեղմումով վերագործարկում</td></tr>
+  <tr><td align="left" nowrap><b>Դարպասի առողջություն</b></td><td align="left">Ակտիվ մատակարարներ, p95 ուշացում, արագ քեշի արագություն և բաց անջատիչներ մեկ կարգավիճակի տողում</td></tr>
+  <tr><td align="left" nowrap><b>Քվոտաներ</b></td><td align="left">Մատակարարի քվոտայի գծերը և Claude session/weekly սահմանաչափերը վերականգնված հետհաշվարկներով՝ ցուցադրված որպես % ձախ կամ % օգտագործված; թաքցնել այն հաշիվները, որոնք ձեզ հարկավոր չեն</td></tr>
+  <tr><td align="left" nowrap><b>Արժեքը և միտումը</b></td><td align="left">Ծախսեք այսօր, երեկ, 1D, 7D կամ 30D, դոլարով կամ ժետոններով, գումարած 30-օրյա օգտագործման կայծ</td></tr>
+  <tr><td align="left" nowrap><b>Ավտոմատ թարմացում</b></td><td align="left">Տեղադրում է OmniRoute նոր թողարկումները տեղում՝ փուլային տեղադրում, ատոմային փոխանակում, հետադարձ ձախողման դեպքում: Նշում է նաև ավելի նոր սկուտեղի թողարկումը</td></tr>
+  <tr><td align="left" nowrap><b>Բժիշկ, տեղեկամատյաններ, վահանակ</b></td><td align="left">Մեկ սեղմումով ախտորոշում, սերվերի տեղեկամատյանները և վահանակը պորտի հղումից</td></tr>
+  <tr><td align="left" nowrap><b>Միայն սկուտեղի համար, սկսեք մուտքից</b></td><td align="left">Նավամատույցի պատկերակ չկա; հետևում է ակտիվ տարածությանը, ներառյալ ամբողջական էկրանով հավելվածները. կամընտիր գործարկում մուտքի ժամանակ</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura կամ ավելի նոր տարբերակ։ Վերջին թողարկումը՝ <b>v0.1.22</b>․ բոլոր թողարկումների համար ներբեռնվել է <b>1,600+ DMG</b>՝ 16 November 2026-ի դրությամբ։ Նախընտրո՞ւմ եք ներբեռնումը։ Ներբեռնեք <code>.dmg</code>-ը <a href="https://github.com/zoispag/omniroute-tray/releases">Թողարկումներ</a> բաժնից․ կառուցվածքը ստորագրված է ad-hoc եղանակով, ուստի մեկ անգամ գործարկեք <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code>-ը (Homebrew-ն դա անում է ձեր փոխարեն)։<br/>Համայնքային նախագիծ՝ <a href="https://github.com/zoispag">@zoispag</a>-ի կողմից (MIT), ոչ թե OmniRoute-ի պաշտոնական թողարկում։</sub>
+<sub>Apple Silicon, macOS 13 Ventura կամ ավելի նոր: Վերջին թողարկումը <b>v0.1.22</b>; <b>1600 + DMG ներլցումներ</b> 2026 թվականի նոյեմբերի 16-ի թողարկումներում: Նախընտրո՞ւմ եք ներբեռնել: Ստացեք <code>.dmg</code> ից <a href="https://github.com/zoispag/omniroute-tray/releases">Թողարկումներ</a>; build-ը ժամանակավոր ստորագրված է, այնպես որ գործարկեք <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> մեկ անգամ (Homebrew-ն դա անում է ձեզ համար):<br/>Համայնքային նախագիծ՝ կողմից <a href="https://github.com/zoispag">@zoispag</a> (MIT), ոչ պաշտոնական OmniRoute թողարկում:</sub>
 
 <br/>
 
@@ -1297,29 +1306,29 @@ Linux/systemd Quadlet-ի կարգավորում։
 
 # OmniRoute-ը գործողության մեջ
 
-## Տեսանյութերի ուղեցույցներ
+## Վիդեո ուղեցույցներ
 
-Համայնքի ստեղծողները հազարավոր տեսանյութեր են հրապարակել OmniRoute-ի մասին։ Օգտվեք այն ցանկից, որը համապատասխանում է ձեր կարիքներին։
+Համայնքի ստեղծողները հազարավոր տեսանյութեր են հրապարակել OmniRoute մասին: Օգտագործեք ցանկը, որը համապատասխանում է ձեզ անհրաժեշտին:
 
-### Եթե ցանկանում եք դիտել, թե ինչպես է որևէ մեկը կարգավորում այն
+### Եթե ցանկանում եք դիտել, թե ինչ-որ մեկին այն կարգավորել է
 
-Վերջին քայլ առ քայլ ուղեցույցները։ Յուրաքանչյուր հղում ստուգվել է YouTube-ի oEmbed endpoint-ի միջոցով՝ 2026-11-16-ին։
+Վերջին շրջագայություններ. Յուրաքանչյուր հղում ստուգվել է YouTube ի oEmbed վերջնակետի համեմատ 2026-11-16-ին:
 
 <table>
   <tr>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Աբի · 2026-10-23</sub></td>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| Ստեղծող                                                           | Ինչ է ընդգրկում                                                                         | Հրապարակվել է | Դիտումներ՝ ըստ պատկերի |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------- | ---------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | OmniRoute-ի տեղադրում և կարգավորում Claude Code-ի համար նախատեսված անվճար LLM API-ներով | 2026-11-04    |                 55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude-ի, GPT-ի և Gemini-ի միացում OmniRoute-ին                                         | 2026-10-23    |                  1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Hermes Agent-ի գործարկում OmniRoute-ի միջոցով (արաբերեն)                                | 2026-11-05    |                 12,711 |
+| Ստեղծող                                                          | Այն, ինչ ծածկում է                                                     | Հրատարակվել է | Դիտումներ՝ snapshot-ում |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------- | ----------------------: |
+| [Ռեմիգիուշ Զալևսկի](https://www.youtube.com/watch?v=1GWGCjrgppI) | Տեղադրեք և կարգավորեք OmniRoute անվճար LLM APIs ով Claude Code-ի համար | 2026-11-04    |                  55,951 |
+| [Աբի](https://www.youtube.com/watch?v=Ib-boTvKCIY)               | Միացրեք Claude, GPT և Gemini OmniRoute                                 | 2026-10-23    |                   1,873 |
+| [Մոստաֆա-ՋոՕո](https://www.youtube.com/watch?v=z5VAMUixQBc)      | Գործարկել Hermes Agent-ը OmniRoute միջոցով (արաբերեն)                  | 2026-11-05    |                  12,711 |
 
-### Եթե ցանկանում եք դիտել ամենաշատ դիտված տեսանյութերը
+### Եթե ցանկանում եք ամենաշատ դիտված տեսանյութերը
 
 <table>
   <tr>
@@ -1338,35 +1347,35 @@ Linux/systemd Quadlet-ի կարգավորում։
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> Ստեղծող                                     | Հարթակ         | Հրապարակված է | Հայտնի դիտումներ |
-| --: | -------------------------------------------------------------------------------- | -------------- | ------------- | ---------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18    |        3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05    |        1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21    |        1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26    |          785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02    |          692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06    |          685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29    |          620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09    |          610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22    |          547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18    |          426,596 |
+|   # | <img width="2000" height="0" alt=""> Ստեղծող                                     | Հարթակ         | Հրատարակվել է | Հայտնի տեսակետներ |
+| --: | -------------------------------------------------------------------------------- | -------------- | ------------- | ----------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18    |         3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05    |         1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21    |         1,073,166 |
+|   4 | [Ումայր Ալամ Չոդրի](https://www.youtube.com/watch?v=l3WLKr56gQQ)                 | YouTube        | 2026-07-26    |           785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02    |           692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06    |           685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29    |           620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09    |           610,803 |
+|   9 | [Վայբհավ Սիսինթի](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22    |           547,609 |
+|  10 | [Նիկ Ավտոմատիս](https://www.youtube.com/shorts/fZIBK_4fKq8)                      | YouTube շորտեր | 2026-07-18    |           426,596 |
 
-Ստեղծողների վերնագրերն ու նկարագրություններն իրենցն են։ Ոմանք խոստանում են ավելին, քան երաշխավորում է OmniRoute-ը․ այն, ինչ իրականում կստանաք, որոշվում է մատակարարների քվոտաներով և պայմաններով։
+Ստեղծողի վերնագրերն ու ենթագրերն իրենցն են: Ոմանք խոստանում են ավելին, քան OmniRoute երաշխիքները. մատակարարի քվոտաներն ու պայմանները որոշում են, թե իրականում ինչ եք ստանում:
 
-### Եթե ցանկանում եք տեսնել թվերը
+### Եթե ուզում եք թվերը
 
-| <img width="2000" height="0" alt=""> Հարթակ | Տեսանյութեր | Հայտնի դիտումներ |
-| ------------------------------------------- | ----------: | ---------------: |
-| YouTube                                     |       2,221 |       15,629,909 |
-| Instagram                                   |         613 |       17,481,636 |
-| TikTok                                      |         687 |       11,554,438 |
-| **Ընդամենը**                                |   **3,521** |   **44,665,983** |
+| <img width="2000" height="0" alt=""> հարթակ | Տեսանյութեր | Հայտնի տեսակետներ |
+| ------------------------------------------- | ----------: | ----------------: |
+| YouTube                                     |       2,241 |        15,777,751 |
+| Instagram                                   |         620 |        17,429,503 |
+| TikTok                                      |         695 |        11,867,295 |
+| **Ընդամենը**                                |   **3,556** |    **45,074,549** |
 
-2026-12-04-ի դրությամբ՝ **3,521 եզակի տեսանյութ** (YouTube՝ 2,221 · TikTok՝ 687 · Instagram՝ 613), **44,665,983 հայտնի դիտում**, **2,129 ալիք և պրոֆիլ**։ Կրկնօրինակները միավորվում են կանոնական URL-ով՝ պահպանելով ամենաբարձր հաշվիչը․ դիտումների քանակ դեռ չունեցող տեսանյութերը չեն հաշվարկվում։ Հավաքագրման ժամերը տարբեր են՝ կախված հարթակից։
+2026-12-06-ի լուսանկար.** 3556 եզակի տեսանյութ** (YouTube 2,241 · TikTok 695 · Instagram 620),** 45,074,549 հայտնի դիտում** ,** 2155 ալիք և պրոֆիլ** . Կրկնօրինակները միաձուլվում են կանոնական URL միջոցով՝ պահպանելով ամենաբարձր թիվը. առանց դիտումների քանակի տեսանյութերը դեռևս չեն հաշվվում: Հավաքման ժամանակները տարբերվում են ըստ հարթակի:
 
-### Եթե տեսանյութ եք ստեղծել
+### Եթե տեսանյութ եք պատրաստել
 
-**Տեսանյութ ստեղծե՞լ եք OmniRoute-ի մասին։** Բացեք [խնդիր](https://github.com/cheaper-inference/OmniRoute/issues/new) կամ [քննարկում](https://github.com/cheaper-inference/OmniRoute/discussions)՝ հղումով, և մենք այն կավելացնենք այստեղ։
+**Տեսանյութ եք պատրաստել OmniRoute մասին:** Բացեք [հարց](https://github.com/cheaper-inference/OmniRoute/issues/new) կամ [քննարկում](https://github.com/cheaper-inference/OmniRoute/discussions) հղումով, և մենք այն կավելացնենք այստեղ:
 
 <br/>
 
@@ -1376,22 +1385,22 @@ Linux/systemd Quadlet-ի կարգավորում։
 
 # Համայնք և օգնություն
 
-> Ամեն ինչ մեկ վայրում է՝ հետևեք սպասարկողին, զրուցեք համայնքի հետ կամ բացեք խնդիր։
+> Ամեն ինչ մեկ տեղում — հետևում է սպասարկողին, զրուցում համայնքի հետ կամ բացում խնդիր:
 
-| Ալիք                                                      | Որտեղ / ինչպես                                                                                                                     |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn — հետևեք սպասարկողին**                      | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                          |
-| 🐙 **GitHub — հետևեք թողարկումների և խորհուրդների համար** | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                   |
-| 💬 **Discord**                                            | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                             |
-| ✈️ **Telegram**                                           | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                             |
-| 🟢 **WhatsApp — 🌍 Գլոբալ**                               | [միանալ խմբին](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                    |
-| 🟢 **WhatsApp — 🇧🇷 Բրազիլիա**                             | [միանալ խմբին](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                    |
-| 🌍 **Կայք**                                               | [omniroute.online](https://omniroute.online)                                                                                       |
-| 🌍 **🌍StHub OmniRoute համայնք (անվճար)**                 | [sthub պորտալ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                              |
-| 📦 **Սկզբնական կոդ**                                      | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                           |
-| 🐛 **Հաղորդել սխալի մասին**                               | [բացել խնդիր](https://github.com/cheaper-inference/OmniRoute/issues) — կցեք `npm run system-info`-ի ելքը                           |
-| 🤝 **Նպաստել**                                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [Ճյուղավորման և թողարկումների մոդել](docs/ops/BRANCHING_MODEL.md) · ընտրեք `good first issue` |
-| 💚 **Աջակցել նախագծին**                                   | [Աջակցելու եղանակներ ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                         |
+| Ալիք                                                 | Որտեղ / ինչպես                                                                                                               |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — հետևեք սպասարկողին                  | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                    |
+| 🐙**GitHub** — հետևեք թողարկումներին և խորհուրդներին | [@diegosouzapw](https://github.com/diegosouzapw)                                                                             |
+| 💬 **Discord**                                       | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                       |
+| ✈️ **Telegram**                                      | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                       |
+| 🟢**WhatsApp — 🌍 Գլոբալ**                           | [միանալ խմբին](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                              |
+| 🟢**WhatsApp — 🇧🇷 Բրազիլիա**                         | [մուտքագրել ոչ մի խումբ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                    |
+| 🌍** Կայք**                                          | [omniroute.online](https://omniroute.online)                                                                                 |
+| 🌍**🌍StHub OmniRoute համայնք (անվճար)**             | [պորտալի կոճղ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                        |
+| 📦** Աղբյուրի կոդը**                                 | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                     |
+| 🐛** Հաղորդել սխալի մասին**                          | [բացել խնդիր](https://github.com/cheaper-inference/OmniRoute/issues) — կցել `npm run system-info` ելք                        |
+| 🤝** Նպաստել**                                       | [CONTRIBUTING.md](CONTRIBUTING.md) · [Մասնաճյուղ և թողարկում մոդել](docs/ops/BRANCHING_MODEL.md) · ընտրել `good first issue` |
+| 💚** Աջակցեք նախագծին**                              | [↑ աջակցության ուղիներ](#-support-omniroute) · [GitHub Հովանավորներ](https://github.com/sponsors/diegosouzapw)               |
 
 </div>
 
@@ -1429,370 +1438,370 @@ Linux/systemd Quadlet-ի կարգավորում։
 
 ## Փաստաթղթեր
 
-[`docs/`](docs/) պանակում գտնվող թարգմանություններից դուրս յուրաքանչյուր Markdown ֆայլ, ինչպես նաև պահոցում այլ վայրերում գտնվող փաստաթղթերը (ներդրման ուղեցույցը, փոփոխությունների մատյանը, փաթեթների README-ները, OpenAPI ֆայլը) ներկայացված են ստորև։ Որոնելի ինդեքսը [`docs/README.md`](docs/README.md)-ն է։ 66 լեզուներով թարգմանությունները գտնվում են [`docs/i18n/`](docs/i18n/README.md) պանակում։
+Թարգմանություններից դուրս [`docs/`](docs/) ի յուրաքանչյուր Markdown ֆայլը կցված է ստորև, գումարած փաստաթղթերը, որոնք ապրում են պահեստի այլ վայրերում (նպաստող ուղեցույց, փոփոխության մատյան, փաթեթ READMEs, OpenAPI ֆայլ): Որոնելի ինդեքսը [`docs/README.md`](docs/README.md) է: 66 լեզուներով թարգմանությունները [`docs/i18n/`](docs/i18n/README.md) ով են:
 
-| Եթե դուք…                                                       | <img width="2000" height="0" alt=""> Նախ կարդացեք               | Այնուհետև դիտեք                    |
-| --------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
-| նոր եք OmniRoute-ում                                            | [Փաստաթղթերի ինդեքս](docs/README.md)                            | [13 փաստաթուղթ](#docs-start)       |
-| տեղադրում կամ շահագործում եք սերվեր                             | [Docker-ի ուղեցույց](docs/guides/DOCKER_GUIDE.md)               | [24 փաստաթուղթ](#docs-deploy)      |
-| ցանկանում եք վերահսկել հարցումների երթուղավորումը               | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                 | [20 փաստաթուղթ](#docs-routing)     |
-| ցանկանում եք հետևել ծախսերին և քվոտային                         | [Ծախսերի և օգտագործման հետևում](docs/guides/COST_TRACKING.md)   | [10 փաստաթուղթ](#docs-usage)       |
-| միացնում եք կոնկրետ մատակարար                                   | [Մատակարարների տեղեկատու](docs/reference/PROVIDER_REFERENCE.md) | [33 փաստաթուղթ](#docs-providers)   |
-| ցանկանում եք խնայել թոքեններ կամ ավելացնել համատեքստ            | [Սեղմման ուղեցույց](docs/compression/COMPRESSION_GUIDE.md)      | [11 փաստաթուղթ](#docs-compression) |
-| օգտագործում եք կոդավորման գործիք կամ omniroute CLI              | [CLI ինտեգրումներ](docs/guides/CLI-INTEGRATIONS.md)             | [17 փաստաթուղթ](#docs-cli)         |
-| ստեղծում եք API-ի հիման վրա                                     | [API-ի տեղեկատու](docs/reference/API_REFERENCE.md)              | [17 փաստաթուղթ](#docs-api)         |
-| ցանկանում եք ընդլայնել OmniRoute-ը կամ հետևել դրա երթևեկությանը | [Փլագինների շուկա](docs/frameworks/PLUGIN_MARKETPLACE.md)       | [16 փաստաթուղթ](#docs-extend)      |
-| վերին հոսքի երթևեկությունն ուղղորդում եք պրոքսիների միջոցով     | [Պրոքսիի ուղեցույց](docs/ops/PROXY_GUIDE.md)                    | [6 փաստաթուղթ](#docs-network)      |
-| վերանայում եք անվտանգությունը                                   | [Անվտանգության քաղաքականություն](SECURITY.md)                   | [17 փաստաթուղթ](#docs-security)    |
-| ցանկանում եք հասկանալ կոդը                                      | [Ճարտարապետություն](docs/architecture/ARCHITECTURE.md)          | [10 փաստաթուղթ](#docs-internals)   |
-| ցանկանում եք ներդրում կատարել                                   | [Ներդրումների ուղեցույց](CONTRIBUTING.md)                       | [25 փաստաթուղթ](#docs-project)     |
-| փնտրում եք ռեսուրսների վերաբերյալ նշումներ                      | [Դրոշների պատկերակներ](docs/assets/flags/README.md)             | [1 փաստաթուղթ](#docs-records)      |
+| Եթե դուք…                                                            | <img width="2000" height="0" alt=""> Նախ կարդացեք           | Այնուհետեւ թերթեք                  |
+| -------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------- |
+| նոր են OmniRoute ում                                                 | [Փաստաթղթերի ինդեքս](docs/README.md)                        | [13 փաստաթուղթ](#docs-start)       |
+| տեղադրում կամ գործարկում են սերվեր                                   | [Docker ուղեցույց](docs/guides/DOCKER_GUIDE.md)             | [24 փաստաթուղթ](#docs-deploy)      |
+| ցանկանում եք վերահսկել, թե ինչպես են հարցումները ուղղորդվում         | [Ավտո-համակցված շարժիչ](docs/routing/AUTO-COMBO.md)         | [20 փաստաթուղթ](#docs-routing)     |
+| ցանկանում եք հետևել ծախսերին և քվոտային                              | [Ծախսերի և ծախսերի հետևում](docs/guides/COST_TRACKING.md)   | [10 փաստաթուղթ](#docs-usage)       |
+| միացնում են կոնկրետ մատակարարին                                      | [Մատակարարի տեղեկանք](docs/reference/PROVIDER_REFERENCE.md) | [33 փաստաթուղթ](#docs-providers)   |
+| ցանկանում եք պահպանել նշաններ կամ ավելացնել համատեքստ                | [Սեղմման ուղեցույց](docs/compression/COMPRESSION_GUIDE.md)  | [11 փաստաթուղթ](#docs-compression) |
+| օգտագործեք կոդավորման գործիք կամ omniroute CLI                       | [CLI ինտեգրումներ](docs/guides/CLI-INTEGRATIONS.md)         | [17 փաստաթուղթ](#docs-cli)         |
+| կառուցում են ընդդեմ API                                              | [API Հղում](docs/reference/API_REFERENCE.md)                | [17 փաստաթուղթ](#docs-api)         |
+| ցանկանում եք երկարացնել OmniRoute կամ դիտել դրա երթեւեկությունը      | [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md) | [16 փաստաթուղթ](#docs-extend)      |
+| երթուղի դեպի հոսանքին հակառակ երթևեկությունը վստահված անձանց միջոցով | [Վստահված անձի ուղեցույց](docs/ops/PROXY_GUIDE.md)          | [6 փաստաթուղթ](#docs-network)      |
+| վերանայում են անվտանգությունը                                        | [Անվտանգության քաղաքականություն](SECURITY.md)               | [17 փաստաթուղթ](#docs-security)    |
+| ուզում եմ հասկանալ կոդը                                              | [Ճարտարապետություն](docs/architecture/ARCHITECTURE.md)      | [10 փաստաթուղթ](#docs-internals)   |
+| ցանկանում է նպաստել                                                  | [Նպաստելով](CONTRIBUTING.md)                                | [25 փաստաթուղթ](#docs-project)     |
+| փնտրում են ակտիվների նշումներ                                        | [Դրոշի պատկերակներ](docs/assets/flags/README.md)            | [1 փաստաթուղթ](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### Եթե նոր եք OmniRoute-ում
+### Եթե դուք նոր եք OmniRoute ում
 
-Տեղադրեք, միացրեք առաջին մատակարարին և ծանոթացեք վահանակին։ Թեմա՝ **Սկսում ենք**։
+Տեղադրեք, միացրեք առաջին մատակարարին և սովորեք վահանակը: Թեմա:** Սկսում ենք** .
 
-| Փաստաթուղթ                                                                    | <img width="2000" height="0" alt=""> Ինչ հարցի է պատասխանում                                                    | Ֆայլ                                       |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Փաստաթղթերի ինդեքս](docs/README.md)                                          | Փաստաթղթերի ամբողջ հավաքածուի նավարկելի ինդեքս՝ խմբավորված ըստ նպատակի                                          | `docs/README.md`                           |
-| [Արագ մեկնարկի ուղեցույց](docs/getting-started/QUICK-START.md)                | Տեղադրեք, միացրեք համապատասխան մատակարարին և IDE-ն ուղղեք դեպի OmniRoute                                        | `docs/getting-started/QUICK-START.md`      |
-| [Մատակարարների ուղեցույց](docs/getting-started/PROVIDERS-GUIDE.md)            | Ինչ է մատակարարը և ինչպես միացնել AI մոդելները OmniRoute-ին                                                     | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Անվճար մակարդակների ուղեցույց](docs/getting-started/FREE-TIERS-GUIDE.md)     | Ինչպես է աշխատում մատակարարների անվճար հասանելիությունը և ինչպես այն պատասխանատու կերպով համադրել               | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo-ի ուղեցույց](docs/getting-started/AUTO-COMBO-GUIDE.md)            | Սկսնակների ներածություն՝ թույլ տալու OmniRoute-ին ընտրել մոդելը յուրաքանչյուր հարցման համար                     | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Վեբ քուքի օգտագործող մատակարարներ](docs/getting-started/WEB-COOKIE-GUIDE.md) | Օգտագործեք AI ծառայությունը ձեր առկա դիտարկիչի աշխատաշրջանի միջոցով՝ API բանալու փոխարեն                        | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Ինքնուրույն հոսթինգի ուղեցույց](docs/getting-started/SELF_HOST_GUIDE.md)     | Հինգ րոպեում ինքնուրույն հոսթինգով տեղադրում Docker Compose-ի միջոցով                                           | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Օգտագործողի ուղեցույց](docs/guides/USER_GUIDE.md)                            | Մատակարարներ, համակցություններ, CLI ինտեգրում և տեղադրում                                                       | `docs/guides/USER_GUIDE.md`                |
-| [Կարգավորման ուղեցույց](docs/guides/SETUP_GUIDE.md)                           | Տեղադրման բոլոր եղանակները, CLI գործիքների կազմաձևումը, MCP/A2A կարգավորումը և ժամանակի սահմանաչափերի ճշգրտումը | `docs/guides/SETUP_GUIDE.md`               |
-| [Հնարավորությունների պատկերասրահ](docs/guides/FEATURES.md)                    | Վահանակի յուրաքանչյուր բաժնի տեսողական շրջայց                                                                   | `docs/guides/FEATURES.md`                  |
-| [Մակարդակներ](docs/guides/TIERS.md)                                           | Ինչպես են մատակարարները երթուղավորման համար խմբավորվում երեք տնտեսական մակարդակներում                           | `docs/guides/TIERS.md`                     |
-| [Խնդիրների վերացում](docs/guides/TROUBLESHOOTING.md)                          | Տարածված խնդիրներն ու դրանց լուծումները, ներառյալ տեղադրման նախազգուշացումները                                  | `docs/guides/TROUBLESHOOTING.md`           |
-| [Ապատեղադրման ուղեցույց](docs/guides/UNINSTALL.md)                            | Մաքուր հեռացում տեղադրման յուրաքանչյուր եղանակի համար                                                           | `docs/guides/UNINSTALL.md`                 |
+| Փաստաթուղթ                                                                | <img width="2000" height="0" alt=""> Ինչ է այն պատասխանում                                   | Ֆայլ                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Փաստաթղթերի ինդեքս](docs/README.md)                                      | Ամբողջ փաստաթղթերի հավաքածուի նավարկելի ինդեքս՝ խմբավորված ըստ մտադրության                   | `docs/README.md`                           |
+| [Արագ մեկնարկի ուղեցույց](docs/getting-started/QUICK-START.md)            | Տեղադրեք, միացրեք իրավասու մատակարարին և ուղղեք ձեր IDE OmniRoute վրա                        | `docs/getting-started/QUICK-START.md`      |
+| [Մատակարարների ուղեցույց](docs/getting-started/PROVIDERS-GUIDE.md)        | Ինչ է մատակարարը և ինչպես միացնել AI մոդելները OmniRoute ին                                  | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Անվճար մակարդակների ուղեցույց](docs/getting-started/FREE-TIERS-GUIDE.md) | Ինչպես է աշխատում մատակարարի անվճար մուտքը և ինչպես համատեղել այն պատասխանատու կերպով        | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Auto-Combo ուղեցույց](docs/getting-started/AUTO-COMBO-GUIDE.md)          | Սկսնակ ներածություն OmniRoute թույլ տալով ընտրել մոդելը յուրաքանչյուր խնդրանքով              | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Վեբ թխուկների մատակարարներ](docs/getting-started/WEB-COOKIE-GUIDE.md)    | Օգտագործեք AI ծառայությունը ձեր բրաուզերի առկա աշխատաշրջանի միջոցով API ստեղնի փոխարեն       | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Self Host ուղեցույց](docs/getting-started/SELF_HOST_GUIDE.md)            | Հինգ րոպեանոց ինքնակառավարման տեղակայում Docker Compose-ով                                   | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Օգտագործողի ուղեցույց](docs/guides/USER_GUIDE.md)                        | Մատակարարներ, կոմբինացիաներ, CLI ինտեգրում և տեղակայում                                      | `docs/guides/USER_GUIDE.md`                |
+| [Կարգավորման ուղեցույց](docs/guides/SETUP_GUIDE.md)                       | Տեղադրման յուրաքանչյուր մեթոդ, CLI գործիքի կազմաձևում, MCP/A2A կարգավորում և ժամանակի լարում | `docs/guides/SETUP_GUIDE.md`               |
+| [Հատկանիշների պատկերասրահ](docs/guides/FEATURES.md)                       | Վիզուալ շրջագայություն վահանակի յուրաքանչյուր հատվածով                                       | `docs/guides/FEATURES.md`                  |
+| [Շերտեր](docs/guides/TIERS.md)                                            | Ինչպես են մատակարարները խմբավորվում երեք տնտեսական մակարդակներում երթուղավորման համար        | `docs/guides/TIERS.md`                     |
+| [Անսարքությունների վերացում](docs/guides/TROUBLESHOOTING.md)              | Ընդհանուր խնդիրներ և դրանց ուղղումներ, ներառյալ տեղադրման նախազգուշացումները                 | `docs/guides/TROUBLESHOOTING.md`           |
+| [Տեղահանման ուղեցույց](docs/guides/UNINSTALL.md)                          | Մաքուր հեռացում տեղադրման յուրաքանչյուր եղանակի համար                                        | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### Եթե տեղադրում կամ շահագործում եք սերվեր
+### Եթե դուք սերվեր եք տեղադրում կամ շահագործում
 
-Գործարկեք OmniRoute-ը նոութբուքում, VPS-ում, կոնտեյներային հարթակում կամ հեռախոսում և կարգավորեք այն։ Թեմա՝ **Տեղադրում, տեղակայում և կարգավորում**։
+Գործարկեք OmniRoute նոութբուքի, VPS, կոնտեյների հարթակի կամ հեռախոսի վրա և կարգավորեք այն: Թեմա:** Տեղադրեք, տեղակայեք և կազմաձևեք** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                       | Ինչ հարցի է պատասխանում                                                              | Ֆայլ                                      |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Docker-ի ուղեցույց](docs/guides/DOCKER_GUIDE.md)                     | Docker-ի գործարկում, Compose-ի պրոֆիլներ, Caddy HTTPS, թունելներ և image tag-եր      | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman-ի ուղեցույց](contrib/podman/README.md)                        | Podman compose և Quadlet systemd-ի ինտեգրում, SELinux-ի նշումներ                     | `contrib/podman/README.md`                |
-| [Headless Linux VPS փաթեթ](contrib/vps/README.md)                     | Հրապարակված server image-ի գործարկում Linux VPS-ում՝ առանց desktop-ի                 | `contrib/vps/README.md`                   |
-| [Windows-ի օժանդակ գործիքներ](contrib/windows/README.md)              | Double-click սկրիպտներ՝ OmniRoute-ը Windows source checkout-ից գործարկելու համար     | `contrib/windows/README.md`               |
-| [VM-ի տեղակայում](docs/ops/VM_DEPLOYMENT_GUIDE.md)                    | VM + nginx + Cloudflare տեղակայում՝ սկզբից մինչև վերջ                                | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io-ի տեղակայում](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | Տեղակայում Fly.io-ում՝ մշտական պահեստով                                              | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes-ի տեղակայում](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)    | Kustomize-ի overlay-ներ k3s-ի և k8s-ի համար, ինչպես նաև Helm chart                   | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless ռեժիմ](docs/guides/HEADLESS.md)                             | Գործարկել միայն `/v1/*` proxy-ն՝ առանց dashboard-ի                                   | `docs/guides/HEADLESS.md`                 |
-| [Electron Desktop-ի ուղեցույց](docs/guides/ELECTRON_GUIDE.md)         | Desktop հավելված Windows-ի, macOS-ի և Linux-ի համար                                  | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron հավելվածի աղբյուրը](electron/README.md)                     | Ինչպես է կառուցվում և փաթեթավորվում desktop wrapper-ը                                | `electron/README.md`                      |
-| [Termux-ի ուղեցույց](docs/guides/TERMUX_GUIDE.md)                     | OmniRoute-ի գործարկում որպես headless server Android-ում                             | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA-ի ուղեցույց](docs/guides/PWA_GUIDE.md)                           | Dashboard-ի տեղադրում որպես Progressive Web App                                      | `docs/guides/PWA_GUIDE.md`                |
-| [Տեղական Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)         | OmniRoute-ը Docker-ում՝ host-ում աշխատող Ollama-ով                                   | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | Docker Model Runner-ի օգտագործում որպես տեղական provider                             | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Բրաուզերով մուտքի կոնտեյներ](docker/vnc-browser/README.md)           | Մեկուսացված բրաուզեր այն provider-ների համար, որոնց անհրաժեշտ է ինտերակտիվ վեբ մուտք | `docker/vnc-browser/README.md`            |
-| [Հեռակա ռեժիմ](docs/guides/REMOTE-MODE.md)                            | Հեռակա OmniRoute-ի կառավարում ձեր նոութբուքի CLI-ից՝ սահմանափակված token-ներով       | `docs/guides/REMOTE-MODE.md`              |
-| [Թունելների ուղեցույց](docs/ops/TUNNELS_GUIDE.md)                     | Տեղական server-ի հրապարակային հասանելիության ապահովում թունելների միջոցով            | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis-ի production կարգավորում](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Ընտրովի Redis՝ cache-երի, affinity-ի և multi-instance կարգավորումների համար          | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Տվյալների բազայի ուղեցույց](docs/ops/DATABASE_GUIDE.md)              | Schema, միգրացիաներ և տվյալների բազայի գործողություններ                              | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                          | Ինչպես է SQLite driver-ը որոշվում գործարկման ժամանակ                                 | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Շրջակա միջավայրի փոփոխականներ](docs/reference/ENVIRONMENT.md)        | Յուրաքանչյուր `.env` փոփոխականը և դրա լռելյայն արժեքը                                | `docs/reference/ENVIRONMENT.md`           |
-| [Feature flag-եր](docs/reference/FEATURE_FLAGS.md)                    | Runtime-ի toggle-ներ և դրանց փոփոխման եղանակը                                        | `docs/reference/FEATURE_FLAGS.md`         |
-| [Կառավարման նույնականացում](docs/guides/MANAGEMENT-AUTH.md)           | Հավատարմագրերի չորս ընտանիքները, որոնք կարող են թույլատրել կառավարման երթուղիները    | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n-ի ուղեցույց](docs/guides/I18N.md)                               | 67 լեզվի աջակցություն, թարգմանության աշխատանքային գործընթաց և RTL                    | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                         | Ինչ է այն պատասխանում                                                                | Ֆայլ                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Docker ուղեցույց](docs/guides/DOCKER_GUIDE.md)                         | Docker run, Կազմել պրոֆիլներ, Caddy HTTPS, թունելներ և պատկերների պիտակներ           | `docs/guides/DOCKER_GUIDE.md`             |
+| [Պոդման ուղեցույց](contrib/podman/README.md)                            | Podman կոմպոզիցիան և Quadlet համակարգային ինտեգրումը, նշում է SELinux                | `contrib/podman/README.md`                |
+| [Անգլուխ Linux VPS կապոց](contrib/vps/README.md)                        | Գործարկեք հրապարակված սերվերի պատկերը Linux VPS ում առանց աշխատասեղանի               | `contrib/vps/README.md`                   |
+| [Windows օգնականներ](contrib/windows/README.md)                         | Կրկնակի սեղմեք սկրիպտների վրա՝ OmniRoute գործարկելու Windows աղբյուրի վճարումից      | `contrib/windows/README.md`               |
+| [VM տեղակայում](docs/ops/VM_DEPLOYMENT_GUIDE.md)                        | VM + nginx + Cloudflare տեղակայում, վերջից մինչև վերջ                                | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io տեղակայում](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                | Տեղադրեք Fly.io-ում՝ մշտական պահեստով                                                | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes տեղակայում](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)        | Անհատականացրեք ծածկույթները k3s-ի և k8s-ի համար, գումարած Helm աղյուսակը             | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Անգլուխ ռեժիմ](docs/guides/HEADLESS.md)                                | Գործարկեք միայն `/v1/*` վստահված անձը առանց վահանակի                                 | `docs/guides/HEADLESS.md`                 |
+| [Electron աշխատասեղանի ուղեցույց](docs/guides/ELECTRON_GUIDE.md)        | Desktop հավելված Windows, macOS և Linux համար                                        | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron հավելվածի աղբյուրը](electron/README.md)                       | Ինչպես է կառուցվում և փաթեթավորվում աշխատասեղանի փաթաթումը                           | `electron/README.md`                      |
+| [Termux ուղեցույց](docs/guides/TERMUX_GUIDE.md)                         | Գործարկեք OmniRoute որպես անգլուխ սերվեր Android-ում                                 | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA ուղեցույց](docs/guides/PWA_GUIDE.md)                               | Տեղադրեք վահանակը որպես առաջադեմ վեբ հավելված                                        | `docs/guides/PWA_GUIDE.md`                |
+| [Տեղական Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | OmniRoute Docker ում Ollama ով աշխատում է հյուրընկալողի վրա                          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)               | Օգտագործեք Docker Model Runner-ը որպես տեղական մատակարար                             | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Բրաուզերի մուտքի կոնտեյներ](docker/vnc-browser/README.md)              | Մեկուսացված զննարկիչ այն մատակարարների համար, որոնց անհրաժեշտ է ինտերակտիվ վեբ մուտք | `docker/vnc-browser/README.md`            |
+| [Հեռավոր ռեժիմ](docs/guides/REMOTE-MODE.md)                             | Հեռավոր OmniRoute վարեք ձեր նոութբուք CLI ից՝ ընդգրկված նշաններով                    | `docs/guides/REMOTE-MODE.md`              |
+| [Թունելների ուղեցույց](docs/ops/TUNNELS_GUIDE.md)                       | Բացահայտեք տեղական սերվերը հրապարակայնորեն թունելների միջոցով                        | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis Արտադրության կոնֆիգուրացիա](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Ընտրովի Redis քեշերի, հարաբերակցության և բազմաբնույթ կարգաբերումների համար           | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Տվյալների բազայի ուղեցույց](docs/ops/DATABASE_GUIDE.md)                | Սխեման, միգրացիաներ և տվյալների բազայի գործողություններ                              | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                            | Ինչպես է SQLite դրայվերը լուծվում գործարկման ժամանակ                                 | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Շրջակա միջավայրի փոփոխականներ](docs/reference/ENVIRONMENT.md)          | Յուրաքանչյուր `.env` փոփոխական և դրա լռելյայն                                        | `docs/reference/ENVIRONMENT.md`           |
+| [Խաղարկային դրոշներ](docs/reference/FEATURE_FLAGS.md)                   | Runtime toggles և ինչպես փոխել դրանք                                                 | `docs/reference/FEATURE_FLAGS.md`         |
+| [Կառավարման վավերացում](docs/guides/MANAGEMENT-AUTH.md)                 | Չորս հավատարմագրային ընտանիքները, որոնք կարող են թույլատրել կառավարման երթուղիները   | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n ուղեցույց](docs/guides/I18N.md)                                   | 67 լեզուների աջակցություն, թարգմանչական աշխատանք և RTL                               | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### Եթե ցանկանում եք վերահսկել, թե ինչպես են ուղղորդվում հարցումները
+### Եթե ցանկանում եք վերահսկել, թե ինչպես են ուղարկվում հարցումները
 
-Կոմբինացիաներ, ռազմավարություններ, fallback-ներ և resilience-ի երեք մեխանիզմները։ Թեմա՝ **Ուղղորդում, կոմբինացիաներ և resilience**։
+Կոմբոներ, ռազմավարություններ, հետադարձ կապեր և ճկունության երեք մեխանիզմներ: Թեմա:** Ուղղորդում, կոմբինացիաներ և ճկունություն** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                                | Ինչ հարցի է պատասխանում                                                                                          | Ֆայլ                                            |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                | Գնահատման գործոններ, ռազմավարություններ, ռեժիմների փաթեթներ և ինքնավերականգնում                                  | `docs/routing/AUTO-COMBO.md`                    |
-| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)              | Նախապատվությունը տալ պլանում ներառված կապերին՝ վճարովիններից առաջ                                                | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | Մերժել ցանկացած թիրախ, որն ստուգելիորեն անվճար չէ                                                                | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                            | Բաշխել ընդհանուր հաշվի ժամանակային քվոտան բանալիների միջև                                                        | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-key connection preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Յուրաքանչյուր նախագիծ ուղղորդել դեպի իր հիմնական հաշիվը՝ պահուստային տարբերակով                                  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)          | Կարգավորել, թե որ մոդելներն է ներկայացնում `/v1/models`                                                          | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                       | Համայնքի կողմից հավաքագրված ELO որակի ազդանշան, որն օգտագործվում է ուղղորդման համար                              | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                         | Մտածողության կարիքներով ուղղորդող կանոններ                                                                       | `docs/routing/REASONING_ROUTING.md`             |
-| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                           | Վերարտադրել մտածողության բովանդակությունը այն մատակարարների համար, որոնք պահանջում են այն հաջորդող հերթափոխերում | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministic routing](docs/routing/DETERMINISTIC_ROUTING.md)                 | Ինքնակառավարվող մուտքի համար դետերմինիստական ռազմավարություններ                                                  | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Self-hosted OpenAI entry](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | `/v1/chat/completions` ուղղորդել դեպի ձեր սեփական՝ OpenAI-ի հետ համատեղելի սերվերները                            | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Valid empty turns](docs/routing/EMPTY_TURNS.md)                               | Ինչպես են պահպանվում առանց տեսանելի տեքստի օգնականի հերթափոխերը                                                  | `docs/routing/EMPTY_TURNS.md`                   |
-| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                        | Միաժամանակ մեկ առաջադրանք ուղարկել մի քանի մատակարարների                                                         | `docs/guides/CHAOS-MODE.md`                     |
-| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                              | Մատակարարներին ուղարկելու ճանապարհին վերաշարադրել հաճախորդի մտածողության և պատճառաբանման պարամետրերը             | `docs/guides/THINKING_BUDGET.md`                |
-| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                      | Շղթայի անջատիչ, կապի սառեցման ժամանակահատված և մոդելի արգելափակում                                               | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                      | Ուղղորդման իրադարձություններ, որակի հետադարձ կապ և բացատրելիություն                                              | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Admission lanes](docs/architecture/admission-lanes.md)                        | Երկու գծային համակարգերը, յուրաքանչյուրի մուտքի վերահսկիչները և դրանց հաշվետվությունների վայրը                   | `docs/architecture/admission-lanes.md`          |
-| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                             | Բաշխման, առողջության, քվոտայի և ուշացման կանոնների կիրառման հերթականությունը                                     | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | Ինչպես են դասակարգվում խափանումները՝ նախքան կրկնափորձի որոշումները                                               | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | Բաշխումն ընդդեմ մատակարարի քվոտայի                                                                               | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                                   | Ինչ է այն պատասխանում                                                                       | Ֆայլ                                            |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Ավտո-համակցված շարժիչ](docs/routing/AUTO-COMBO.md)                               | Գնահատման գործոններ, ռազմավարություններ, ռեժիմների փաթեթներ և ինքնաբուժում                  | `docs/routing/AUTO-COMBO.md`                    |
+| [Բաժանորդագրություն՝ առաջին երթուղին](docs/routing/SUBSCRIPTION_LADDER.md)        | Նախընտրեք պլանում ներառված կապերը վճարովիներից առաջ                                         | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                              | Հրաժարվեք ցանկացած թիրախից, որը ստուգելիորեն ազատ չէ                                        | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Քվոտայի փոխանակման շարժիչ](docs/routing/QUOTA_SHARE.md)                          | Բաժանեք ընդհանուր հաշվի ժամանակի վրա հիմնված քվոտան ստեղների վրա                            | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-բանալին կապի նախապատվություն](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Ուղարկեք յուրաքանչյուր նախագիծ դեպի իր հիմնական հաշիվը հետադարձ կապով                       | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Մոդելի բացահայտման allow/deny ցուցակ](docs/routing/MODEL_EXPOSURE_LIST.md)       | Նշեք, թե որ մոդելներն է գովազդում `/v1/models`                                              | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Մոդելային հետախուզություն](docs/routing/MODEL_INTELLIGENCE.md)                   | Բազմության աղբյուրներից ստացված ELO որակի ազդանշան, որն օգտագործվում է երթուղղման միջոցով   | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Պատճառաբանություն Երթուղիավորում](docs/routing/REASONING_ROUTING.md)             | Կարգավորում է այդ երթուղին՝ հիմնավորելով կարիքները                                          | `docs/routing/REASONING_ROUTING.md`             |
+| [Պատճառաբանություն Replay](docs/routing/REASONING_REPLAY.md)                      | Վերարտադրել հիմնավորման բովանդակությունը մատակարարներին, որոնք պահանջում են այն հաջորդաբար  | `docs/routing/REASONING_REPLAY.md`              |
+| [Դետերմինիստական երթուղի](docs/routing/DETERMINISTIC_ROUTING.md)                  | Դետերմինիստական ռազմավարություններ ինքնակառավարվող մուտքի համար                             | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Self-hosted OpenAI մուտք](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)              | Ուղղեք `/v1/chat/completions` ձեր սեփական OpenAI-ի հետ համատեղելի սերվերներին               | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Վավեր դատարկ շրջադարձեր](docs/routing/EMPTY_TURNS.md)                            | Պահպանվում է, թե ինչպես է օգնականը շրջվում առանց տեսանելի տեքստի                            | `docs/routing/EMPTY_TURNS.md`                   |
+| [Քաոսի ռեժիմ](docs/guides/CHAOS-MODE.md)                                          | Ուղարկեք մեկ առաջադրանք միանգամից մի քանի մատակարարների                                     | `docs/guides/CHAOS-MODE.md`                     |
+| [Մտածող բյուջե](docs/guides/THINKING_BUDGET.md)                                   | Վերագրեք հաճախորդի մտածողության և հիմնավորման պարամետրերը մատակարարների ճանապարհին          | `docs/guides/THINKING_BUDGET.md`                |
+| [Ճկունության ուղեցույց](docs/architecture/RESILIENCE_GUIDE.md)                    | Անջատիչ, կապի սառեցում և մոդելի արգելափակում                                                | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Հարմարվողական երթուղի](docs/architecture/ADAPTIVE_ROUTING.md)                    | Երթուղային իրադարձություններ, որակյալ հետադարձ կապ և բացատրելիություն                       | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Ընդունման ուղիներ](docs/architecture/admission-lanes.md)                         | Երկու գծային համակարգեր, յուրաքանչյուրը ինչ դարպասներ և որտեղ են դրանք հաղորդում            | `docs/architecture/admission-lanes.md`          |
+| [Երթուղային քաղաքականություն](docs/OMNIROUTE_ROUTING_POLICY.md)                   | Հերթականությունը, որով կիրառվում են տեղաբաշխման, առողջության, քվոտայի և հետաձգման կանոնները | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Մատակարարի ձախողում](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                        | Ինչպե՞ս են դասակարգվում ձախողումները՝ նախքան կրկնվող որոշումները                            | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Հատկացում Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                         | Հատկացում ընդդեմ մատակարարի քվոտայի                                                         | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
 ### Եթե ցանկանում եք հետևել ծախսերին և քվոտային
 
-Ծախսերի գնահատում, քվոտայի հետևում, թիմի բյուջեներ և անվճար մակարդակի տվյալներ։ Թեմա՝ **Օգտագործում, քվոտա և ծախս**։
+Ծախսերի գնահատում, քվոտաների հետևում, թիմային բյուջեներ և անվճար մակարդակի տվյալներ: Թեմա:** Օգտագործումը, քվոտան և արժեքը** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                                     | Ինչի պատասխանն է                                                                          | Ֆայլ                                       |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Ծախսերի և օգտագործման հետագծում](docs/guides/COST_TRACKING.md)                     | Ինչպես է հարցման արժեքը գնահատվում, գրանցվում և ներկայացվում                              | `docs/guides/COST_TRACKING.md`             |
-| [Օգտագործում, քվոտա և ծախսեր](docs/guides/USAGE_QUOTA_GUIDE.md)                     | Օգտագործման վերլուծություն, քվոտայի քարտեր և յուրաքանչյուր բանալու սահմանաչափեր           | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Թիմերի ծախսային կենտրոններ](docs/guides/TEAM_COST_CENTERS.md)                      | Բանալիների խմբավորում մեկ հաշվարկային պատասխանատուի ներքո՝ ընդհանուր բյուջեներով          | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Բանալիների ձևանմուշներ](docs/guides/KEY-TEMPLATES.md)                              | API բանալիների կարգավորումների բազմակի օգտագործման, գաղտնի տվյալներ չպարունակող պատկերներ | `docs/guides/KEY-TEMPLATES.md`             |
-| [Քեշավորված մուտքային տվյալների հաշվետվություն](docs/ops/CACHED_INPUT_REPORTING.md) | Ինչպես են քեշից ընթերցված թոքենները ցուցադրվում վերլուծության մեջ                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Քվոտայի հեռաչափություն](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | Մատակարարի քվոտայի հեռաչափությունն ընդդեմ հաշվառման                                       | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Անվճար մակարդակներ և անվճար թոքենների բյուջե](docs/reference/FREE_TIERS.md)        | 26 լողավազան՝ հրապարակված քվոտայով, և կատալոգի 296 տող՝ անվճար հասանելիությամբ            | `docs/reference/FREE_TIERS.md`             |
-| [Անվճար մատակարարների վարկանիշներ](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Arena ELO վարկանիշներ և անվճար մատակարարների՝ իրական տրաֆիկի պայմաններում հուսալիություն  | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Մոնիթորինգ և դիտարկելիություն](docs/ops/MONITORING_GUIDE.md)                       | Առողջության ստուգման վերջնակետեր, չափումներ և գրանցամատյաններ                             | `docs/ops/MONITORING_GUIDE.md`             |
-| [Մոնիթորինգի և ծախսերի նավիգացիա](docs/architecture/MONITORING_SECTIONS.md)         | Մոնիթորինգի և ծախսերի էջերի կառուցվածքը                                                   | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                                  | Ինչ է այն պատասխանում                                                                | Ֆայլ                                       |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Ծախսերի և ծախսերի հետևում](docs/guides/COST_TRACKING.md)                        | Ինչպես է հայտի արժեքը գնահատվում, գրանցվում և զեկուցվում                             | `docs/guides/COST_TRACKING.md`             |
+| [Օգտագործում, քվոտա և ծախսեր](docs/guides/USAGE_QUOTA_GUIDE.md)                  | Օգտագործման վերլուծություն, քվոտա քարտեր և մեկ բանալիով սահմանաչափեր                 | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Թիմային ծախսերի կենտրոններ](docs/guides/TEAM_COST_CENTERS.md)                   | Խմբավորել բանալիները մեկ վճարային սեփականատիրոջ ներքո՝ ընդհանուր բյուջեներով         | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Հիմնական ձևանմուշներ](docs/guides/KEY-TEMPLATES.md)                             | API ի ստեղնաշարի կարգավորումների բազմակի օգտագործման, գաղտնի պատկերներ               | `docs/guides/KEY-TEMPLATES.md`             |
+| [Քեշավորված մուտքագրման հաշվետվություն](docs/ops/CACHED_INPUT_REPORTING.md)      | Ինչպես են ցուցադրվում քեշի ընթերցման նշանները վերլուծություններում                   | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Քվոտա հեռաչափություն](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | Մատակարարի քվոտային հեռաչափություն ընդդեմ հաշվապահության                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Անվճար մակարդակներ և անվճար խորհրդանշական բյուջե](docs/reference/FREE_TIERS.md) | 33 լողավազան՝ հրապարակված քվոտայով և 343 կատալոգային շարք՝ անվճար մուտքով            | `docs/reference/FREE_TIERS.md`             |
+| [Անվճար մատակարարների վարկանիշներ](docs/guides/FREE_PROVIDER_RANKINGS.md)        | Arena ELO վարկանիշը և իրական երթևեկության հուսալիությունը անվճար մատակարարների համար | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Մոնիտորինգ և դիտարկելիություն](docs/ops/MONITORING_GUIDE.md)                    | Առողջության վերջնական կետեր, չափումներ և տեղեկամատյաններ                             | `docs/ops/MONITORING_GUIDE.md`             |
+| [Մոնիտորինգ և ծախսերի նավարկություն](docs/architecture/MONITORING_SECTIONS.md)   | Մոնիտորինգի և ծախսերի էջերի կառուցվածքը                                              | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### Եթե միանում եք կոնկրետ մատակարարի
+### Եթե դուք կապում եք կոնկրետ մատակարարի
 
-Մատակարարների կատալոգ, ինչպես նաև հատուկ կարգավորում պահանջող մատակարարների ուղեցույցներ։ Թեմա՝ **Մատակարարներ**։
+Մատակարարների կատալոգ և ուղեցույցներ հատուկ կարգավորումներով մատակարարների համար: Թեմա:** Մատակարարներ** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                                 | Ինչի պատասխանն է տալիս                                                          | Ֆայլ                                               |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                      | Գրանցված յուրաքանչյուր մատակարարի գեներացված կատալոգը                           | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Հեռացված մատակարարներ](docs/reference/REMOVED_PROVIDERS.md)                    | Մատակարարներ, որոնք հեռացվել են իրենց օպերատորի խնդրանքով                       | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | Մատակարարի հնարավորությունների՝ JSON-ի համար անվտանգ մանիֆեստը                  | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude-ի մոդելների սպասարկում Claude Code-ի հաշվով                              | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | Միացում `claude setup-token` թոքենով                                            | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | OpenAI ձևաչափով հարցումներ վավերացված claude.ai աշխատաշրջանի միջոցով            | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | Codex-ի Responses շրջափուլերի փոխանցում ChatGPT Web-ի միջոցով                   | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web persistent CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Կայուն Chrome DevTools պրոֆիլի կրկնակի օգտագործում                              | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OpenAI Codex-ն OmniRoute-ի միջոցով օգտագործելու երկու եղանակները                | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | Copilot-ի փորձնական մատակարարը և դրա քաղաքականության սահմանափակումները          | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | OpenAI ձևաչափով հարցումներ Microsoft 365 Copilot-ի միջոցով                      | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | Cursor-ի տեղադրում OmniRoute-ի հետևում՝ առանց IDE աշխատաշրջանի                  | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                             | Cursor մատակարարի կարգավորում, երբ OmniRoute-ն աշխատում է կոնտեյներում          | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                       | Cursor-ի պլանի պատկերները `/v1/images/generations`-ում                          | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                   | Zed-ի հաշվի ներմուծում, երբ OmniRoute-ն աշխատում է կոնտեյներում                 | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity) հաշիվների միացում                                   | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                         | Kiro-ի (AWS-ում հոսթվող կոդավորման օգնականի) հաշիվների ավելացում                | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | AgentRouter-ի՝ Anthropic-ի հետ համատեղելի ռելեի կարգավորում                     | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Alibaba-ի և Qwen-ի մատակարարների ընտանիքների բաժանման եղանակը                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | Փոխանցում ChatPlayground-ի Azure, LMSYS և Perplexity վերջնակետներով             | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | Արտաքին հոսթինգով OpenAI-ի հետ համատեղելի gateway                               | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | Զրույցների փոխանցում MiniMax-ի կառավարվող բաժանորդագրության gateway-ով          | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate and Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM գրացուցակից ավելացված զրույցի մատակարարներ                             | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                      | Պատկերներ, տեսանյութ և խոսք Grok Build կապի միջոցով                             | `docs/providers/grok-cli-media.md`                 |
-| [Grok image generation](docs/guides/GROK_IMAGES.md)                             | Grok-ի պատկերները `/v1/images/generations`-ում                                  | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode image input](docs/ops/ZCODE_IMAGES.md)                                   | Պատկերների բնիկ բլոկներ ZCode կատարիչի համար                                    | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | Իրական Claude Code runtime-ը գործարկել OmniRoute-ի Anthropic endpoint-ի միջոցով | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                              | Ընտրովի fal multimodal մոդելների API-ներ                                        | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                         | Միացնել JSON endpoint-ներ, որոնք չեն օգտագործում OpenAI-ի ձևաչափը               | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)               | Մեկ ֆայլից ստեղծել API-բանալիով բազմաթիվ միացումներ                             | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)         | Վեբ-մատակարարների սեսիաները պահել համաժամեցված                                  | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                 | Chrome ընդլայնում և loopback bridge, որը համաժամեցնում է սեսիայի cookie-ները    | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                      | `omniroute models test-add`՝ մոդել ավելացնելուց առաջ                            | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                               | Ինչ է այն պատասխանում                                                                | Ֆայլ                                               |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [Մատակարարի տեղեկանք](docs/reference/PROVIDER_REFERENCE.md)                   | Յուրաքանչյուր գրանցված մատակարարի կատալոգ                                            | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Հեռացված մատակարարները](docs/reference/REMOVED_PROVIDERS.md)                 | Պրովայդերները հեռացվել են իրենց օպերատորի խնդրանքով                                  | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Մատակարարի Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)      | JSON-անվտանգ մատակարարի կարողության դրսևորում                                        | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude ծածկագիր (OAuth)](docs/providers/CLAUDE_CODE.md)                      | Ծառայել Claude մոդելները Claude Code հաշվի միջոցով                                   | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)          | Միացեք `claude setup-token` նշանով                                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                    | OpenAI ֆորմատի հարցումներ վավերացված claude.ai նիստի միջոցով                         | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                          | Bridge Codex Responses-ը շրջվում է ChatGPT Web-ի միջոցով                             | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Վեբ համառ CDP պրոֆիլ](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)     | Կրկին օգտագործեք մշտական Chrome DevTools պրոֆիլը                                     | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server մատակարար](docs/guides/CODEX-APP-SERVER-PROVIDER.md)        | OpenAI Codex ն OmniRoute միջոցով օգտագործելու երկու եղանակ                           | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                            | Փորձարարական Copilot մատակարարը և նրա քաղաքականության նախազգուշացումները             | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                       | OpenAI ֆորմատի հարցումներ Microsoft 365 Copilot միջոցով                              | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API բանալի եւ CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)          | Տեղադրեք Cursor OmniRoute հետևում առանց IDE նիստի                                    | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor ի Docker](docs/providers/CURSOR-DOCKER.md)                            | Cursor մատակարարի կարգավորում, երբ OmniRoute աշխատում է կոնտեյներով                  | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor պատկերի ստեղծում](docs/providers/CURSOR_IMAGE.md)                     | Cursor պլանի պատկերներ `/v1/images/generations` ում                                  | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed ի Docker](docs/providers/ZED-DOCKER.md)                                  | Zed հաշվի ներմուծում, երբ OmniRoute աշխատում է կոնտեյներով                           | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity միացում](docs/guides/ANTIGRAVITY-ONBOARDING.md)                  | Միացրեք Google One AI (Antigravity) հաշիվները                                        | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro տեղադրում](docs/guides/KIRO_SETUP.md)                                   | Ավելացրեք Kiro (AWS հյուրընկալված կոդավորման օգնական) հաշիվներ                       | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                  | Տեղադրեք AgentRouter Anthropic-ի հետ համատեղելի ռելեը                                | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba և Qwen ընտանիքներ](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | Ինչպես են բաժանվում Alibaba և Qwen մատակարարների ընտանիքները                         | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                            | Երթուղի անցեք ChatPlayground ի Azure, LMSYS և Perplexity վերջնակետերով               | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Դևերի երթուղի](docs/providers/DEMON_ROUTE.md)                                | Արտաքին հյուրընկալված OpenAI-ի հետ համատեղելի դարպաս                                 | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax ծածկագիր](docs/providers/MINIMAX_CODE.md)                            | Երթուղային զրույցը կառավարվող MiniMax բաժանորդագրության դարպասի միջոցով              | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate և Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Զրույցի մատակարարներն ավելացվել են Free-LLM գրացուցակից                              | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Կառուցեք OAuth մեդիա](docs/providers/grok-cli-media.md)                 | Պատկերներ, տեսանյութ և խոսք Grok Build կապի միջոցով                                  | `docs/providers/grok-cli-media.md`                 |
+| [Grok պատկերի ստեղծում](docs/guides/GROK_IMAGES.md)                           | Grok պատկերներ `/v1/images/generations` ում                                          | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode պատկերի մուտքագրում](docs/ops/ZCODE_IMAGES.md)                         | Մայրենի պատկերի բլոկներ ZCode կատարողի համար                                         | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude կամուրջ](docs/DEVIN_CLAUDE_BRIDGE.md)                           | Գործարկեք իրական Claude Code գործարկման ժամանակը OmniRoute ի Anthropic վերջնակետով   | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [ֆալ հայրենի APIs](docs/integrations/FAL_NATIVE.md)                           | Ընդունել fal multimodal մոդելը APIs                                                  | `docs/integrations/FAL_NATIVE.md`                  |
+| [Պատվերով JSON API հանգույցներ](docs/guides/CUSTOM_JSON_API.md)               | Միացրեք JSON վերջնակետերը, որոնք չեն խոսում OpenAI ձևաչափով                          | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Ներմուծեք մատակարարներ CSV ից կամ JSON ից](docs/providers/CSV-IMPORT.md)     | Ստեղծեք բազմաթիվ API-ստեղնային կապեր մեկ ֆայլից                                      | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync-ի ընդլայնում](docs/guides/SESSION-SYNC-EXTENSION.md)    | Պահպանեք վեբ-մատակարարի նիստերը համաժամեցված                                         | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync-ի ընդլայնման աղբյուրը](contrib/session-sync/README.md)          | Chrome-ի ընդլայնում և շրջադարձային կամուրջ, որը համաժամացնում է նստաշրջանի թխուկները | `contrib/session-sync/README.md`                   |
+| [Վավերացրեք հատուկ մոդելը](docs/guides/MODEL-VALIDATION.md)                   | `omniroute models test-add` նախքան մոդել ավելացնելը                                  | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Եթե ցանկանում եք խնայել token-ներ կամ ավելացնել համատեքստ
+### Եթե ցանկանում եք պահպանել նշաններ կամ ավելացնել համատեքստ
 
-Prompt-երի սեղմման շարժիչներ, համատեքստի աղբյուրներ և մշտական հիշողություն։ Թեմա՝ **Սեղմում, համատեքստ և հիշողություն**։
+Արագ սեղմման շարժիչներ, համատեքստի աղբյուրներ և մշտական հիշողություն: Թեմա:** Սեղմում, համատեքստ և հիշողություն** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                              | Ինչի է պատասխանում                                                         | Ֆայլ                                             |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Ռեժիմներ, գործարկիչներ և ակտիվ սեղմման pipeline                            | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Շարժիչների պայմանագրեր, շարված pipeline-ներ և dashboard/API/MCP մակերեսներ | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Հրամանների ելքի սեղմում, զտիչներ և չմշակված ելքի վերականգնում              | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Caveman-ի և RTK-ի JSON կանոնների փաթեթների սխեմաներ                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Լեզվի հայտնաբերում և Caveman-ի կանոնների փաթեթների ստեղծում                | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | Pipeline-ին ավելացնել սեփական շարժիչը կամ քայլը                            | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Միայն Claude-ի համատեքստի կառավարում՝ պատվիրակված Anthropic-ին             | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | Մշտական երկխոսական հիշողություն FTS5-ով և վեկտորներով                      | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Հաստատված տեքստային ֆայլերի մեկ գրացուցակ տրամադրել որպես համատեքստ        | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Օգտագործել Notion workspace-ը որպես համատեքստի աղբյուր                     | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Օգտագործել Obsidian vault-ը որպես համատեքստի աղբյուր                       | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                                 | Ինչ է այն պատասխանում                                                       | Ֆայլ                                             |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Սեղմման ուղեցույց](docs/compression/COMPRESSION_GUIDE.md)                      | Ռեժիմները, ձգանները և ակտիվ սեղմման խողովակաշարը                            | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Կոմպրեսիոն շարժիչներ](docs/compression/COMPRESSION_ENGINES.md)                 | Շարժիչի պայմանագրեր, կուտակված խողովակաշարեր և dashboard/API/MCP մակերեսներ | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Սեղմում](docs/compression/RTK_COMPRESSION.md)                              | Հրամանի ելքային սեղմում, զտիչներ և չմշակված արդյունքի վերականգնում          | `docs/compression/RTK_COMPRESSION.md`            |
+| [Սեղմման կանոնների ձևաչափ](docs/compression/COMPRESSION_RULES_FORMAT.md)        | JSON կանոնների փաթեթի սխեմաներ Caveman-ի և RTK համար                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Կոմպրեսիոն լեզուների փաթեթներ](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Լեզվի հայտնաբերում և Caveman կանոնների փաթեթի հեղինակում                    | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Ընդլայնվող սեղմում](docs/compression/EXTENDING_COMPRESSION.md)                 | Խողովակաշարին ավելացրեք ձեր սեփական շարժիչը կամ քայլը                       | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Պատվիրակված համատեքստի խմբագրում](docs/compression/CONTEXT_EDITING.md)         | Միայն Claude-ի համատեքստի կառավարումը պատվիրված է Anthropic ին              | `docs/compression/CONTEXT_EDITING.md`            |
+| [Հիշողություն](docs/frameworks/MEMORY.md)                                       | Մշտական խոսակցական հիշողություն FTS5 և վեկտորների հետ                       | `docs/frameworks/MEMORY.md`                      |
+| [Տեղական կորպուսի համատեքստ](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)           | Բացահայտեք տեքստային ֆայլերի մեկ հաստատված գրացուցակը որպես համատեքստ       | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion համատեքստ](docs/frameworks/NOTION_CONTEXT.md)                           | Օգտագործեք Notion աշխատանքային տարածքը որպես համատեքստի աղբյուր             | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian համատեքստ](docs/frameworks/OBSIDIAN_CONTEXT.md)                       | Օգտագործեք Obsidian պահոցը որպես համատեքստի աղբյուր                         | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
 ### Եթե օգտագործում եք կոդավորման գործիք կամ omniroute CLI
 
-Կարգավորեք կոդավորման CLI-ներն ու խմբագրիչները և օգտագործեք `omniroute` հրամանը։ Թեմա՝ **CLI գործիքներ և կոդավորման գործակալներ**։
+Կազմաձևեք CLIs և խմբագրիչների կոդավորումը և օգտագործեք `omniroute` հրամանը: Թեմա:**CLI գործիքներ և կոդավորման գործակալներ** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                                    | Ինչի պատասխանն է                                                                    | Ֆայլ                                          |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI ինտեգրումներ](docs/guides/CLI-INTEGRATIONS.md)                                | `setup-*`, `configure` և `run` յուրաքանչյուր աջակցվող գործիքի համար                 | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI գործիքների տեղեկատու](docs/reference/CLI-TOOLS.md)                            | Կոդավորման CLI-ների և խմբագրիչների համար յուրաքանչյուր գործիքի կարգավորման նշումներ | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code-ի կազմաձևում](docs/guides/CLAUDE-CODE-CONFIGURATION.md)               | Claude Code-ը տեղական կամ հեռակա OmniRoute-ին միացնելը                              | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI-ի կազմաձևում](docs/guides/CODEX-CLI-CONFIGURATION.md)                   | Codex CLI-ն օգտագործել OmniRoute-ը որպես իր backend                                 | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode-ի ինտեգրում](docs/frameworks/OPENCODE.md)                                | Ինչպես է OpenCode-ը կարդում OmniRoute-ի կատալոգը                                    | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                            | Տեղադրել և կազմաձևել `@omniroute/opencode-plugin-v2`                                | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 փաթեթ](@omniroute/opencode-plugin-v2/README.md)                | OpenCode v2 plugin-ի փաթեթի README-ը                                                | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin փաթեթ](@omniroute/opencode-plugin/README.md)                      | OpenCode v1 plugin-ի փաթեթի README-ը                                                | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider փաթեթ](@omniroute/opencode-provider/README.md)                  | OpenCode-ի համար հին կազմաձևերի գեներատոր                                           | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode-ի սեսիայի նույնականություն](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Ինչպես են OpenCode-ի խոսակցության id-ները պահպանվում հերթագայությունների ընթացքում  | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)                | OmniRoute-ի մոդելները VS Code-ի բնիկ Copilot Chat-ի ընտրիչում                       | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI ուղեկից](docs/guides/CLI-COMPANION.md)                                        | Միայն պատճենման համար նախատեսված վահանակի ուղեկից CLI-ի համար                       | `docs/guides/CLI-COMPANION.md`                |
-| [CLI մոդելների կատալոգ](docs/guides/CLI-MANUAL-MODELS.md)                          | Կարդալ կատալոգը և CLI-ից կառավարել ձեռքով կառավարվող մոդելների մետատվյալները        | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI-ի գործարկման պայմանագրեր](docs/guides/CLI-LAUNCH-CONTRACTS.md)                | CLI id-ների, գործարկման և կազմաձևման համօգտագործվող մանիֆեստ                        | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI-ի smoke թեստեր](docs/guides/CLI-SMOKE-TESTS.md)                               | Տեղադրված կոդավորման CLI-ների մեկուսացված harness                                   | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI-ի կազմաձևման նախադիտումներ](docs/security/CLI-CONFIGURATION.md)               | Ինչպես են կազմաձևերի նախադիտումները և գրառումները լիազորվում                        | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                                 | Ինչպես են CLI հրամանները նույնականացվում տեղական կառավարման API-ում                 | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                            | Ինչ է այն պատասխանում                                               | Ֆայլ                                          |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI ինտեգրումներ](docs/guides/CLI-INTEGRATIONS.md)                        | `setup-*`, `configure` և `run` յուրաքանչյուր աջակցվող գործիքի համար | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools հղում](docs/reference/CLI-TOOLS.md)                             | Մեկ գործիքի տեղադրման նշումներ CLIs և խմբագիրների կոդավորման համար  | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude կոդի կազմաձևում](docs/guides/CLAUDE-CODE-CONFIGURATION.md)         | Տեղադրեք Claude կոդը տեղական կամ հեռավոր OmniRoute ում              | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI կոնֆիգուրացիա](docs/guides/CODEX-CLI-CONFIGURATION.md)          | Օգտագործեք Codex CLI ն OmniRoute հետ որպես դրա հետնամաս             | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode ինտեգրում](docs/frameworks/OPENCODE.md)                          | Ինչպես է OpenCode կարդում OmniRoute ի կատալոգը                      | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                    | Տեղադրեք և կարգավորեք `@omniroute/opencode-plugin-v2`               | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 փաթեթ](@omniroute/opencode-plugin-v2/README.md)        | Փաթեթ README OpenCode v2 հավելվածի համար                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin փաթեթ](@omniroute/opencode-plugin/README.md)              | Փաթեթ README OpenCode v1 հավելվածի համար                            | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider փաթեթ](@omniroute/opencode-provider/README.md)          | Legacy config գեներատոր OpenCode համար                              | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode նիստի ինքնությունը](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Ինչպես են OpenCode խոսակցությունների ID-ները պահվում հերթափոխով     | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Զրուցարան (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | OmniRoute մոդելները VS Code-ի բնիկ Copilot Զրույցի ընտրիչում        | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI ուղեկից](docs/guides/CLI-COMPANION.md)                                | CLI կառավարման վահանակի միայն պատճենման համար                       | `docs/guides/CLI-COMPANION.md`                |
+| [CLI մոդելի կատալոգ](docs/guides/CLI-MANUAL-MODELS.md)                     | Կարդացեք կատալոգը և կառավարեք ձեռքով մոդելի մետատվյալները CLI ից    | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI գործարկման պայմանագրեր](docs/guides/CLI-LAUNCH-CONTRACTS.md)          | Համօգտագործվող մանիֆեստ CLI id-ների, գործարկման և կազմաձևման համար  | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI ծխի թեստեր](docs/guides/CLI-SMOKE-TESTS.md)                           | Տեղադրված կոդավորման CLIs ի մեկուսացված զրահ                        | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI կոնֆիգուրացիայի նախադիտումներ](docs/security/CLI-CONFIGURATION.md)    | Ինչպես են թույլատրվում կազմաձևման նախադիտումները և գրությունները    | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI machine-ID նշան](docs/security/CLI_TOKEN.md)                          | Ինչպես է CLI հրամանները նույնականացնում տեղական կառավարման API ին   | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### Եթե API-ի հիման վրա եք կառուցում
+### Եթե դուք կառուցում եք API դեմ
 
-HTTP API, OpenAPI, MCP, A2A, ACP և cloud agents։ Թեմա՝ **API-ներ և գործակալների արձանագրություններ**։
+HTTP API, OpenAPI, MCP, A2A, ACP և ամպային գործակալներ: Թեմա:**APIs և գործակալի արձանագրությունները** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                               | Ինչ հարցի է պատասխանում                                                 | Ֆայլ                                       |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
-| [API-ի տեղեկանք](docs/reference/API_REFERENCE.md)                             | Հանրային `/v1` մակերեսը և ամենաշատ օգտագործվող կառավարման վերջնակետերը  | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI սպեցիֆիկացիա](docs/openapi.yaml)                                     | Մեքենայաընթեռնելի OpenAPI 3.1 սպեցիֆիկացիա                              | `docs/openapi.yaml`                        |
-| [OpenAI-ի համատեղելիություն](docs/reference/OPENAI_COMPATIBILITY.md)          | OpenAI-ի ձևաչափով հաճախորդի API-ն `/v1` հասցեում                        | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings-ի գործառնական ուղեցույց](docs/reference/EMBEDDINGS.md)            | Օպերատորի նշումներ `POST /v1/embeddings`-ի համար                        | `docs/reference/EMBEDDINGS.md`             |
-| [Արագ մեկնարկի կոդի օրինակներ](examples/quickstart/README.md)                 | Python, Node.js, PHP և cURL-ի պատճենման և տեղադրման սցենարներ           | `examples/quickstart/README.md`            |
-| [Relay-ի backend-ի ռազմավարություն](docs/reference/RELAY_BACKEND_STRATEGY.md) | `/api/v1/relay/chat/completions`-ի relay-ի երեք ռեժիմները               | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay-ի խնդիրների լուծում](docs/reference/RELAY_TROUBLESHOOTING.md)          | Vercel-ի, Deno-ի և Cloudflare-ի relay-ի խնդիրներ                        | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server-ի ուղեցույց](docs/frameworks/MCP-SERVER.md)                       | Տեղադրում, տրանսպորտներ և 110 գործիքի տեղեկանք                          | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server-ի README](open-sse/mcp-server/README.md)                          | 110 MCP գործիք, IDE-ի կարգավորումներ, Python/TS/Go հաճախորդներ          | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                         | Փաստաթղթից Markdown MCP server-ի ինտեգրում                              | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Ինտեգրումների ինդեքս](docs/integrations/README.md)                           | OmniRoute-ի հետ ինտեգրվող արտաքին ծառայություններ և գործիքներ           | `docs/integrations/README.md`              |
-| [A2A Server-ի ուղեցույց](docs/frameworks/A2A-SERVER.md)                       | Agent card, առաջադրանքներ, հմտություններ և հոսքային փոխանցում           | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server-ի README](src/lib/a2a/README.md)                                  | JSON-RPC 2.0 արձանագրություն, հմտություններ և առաջադրանքների կառավարում | `src/lib/a2a/README.md`                    |
-| [Agent Protocols-ի ուղեցույց](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)       | Երբ օգտագործել A2A, ACP կամ ամպային գործակալներ                         | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                                 | Agent Client Protocol-ի ռեեստր և CLI գործարկիչներ                       | `docs/frameworks/ACP.md`                   |
-| [Ամպային գործակալներ](docs/frameworks/CLOUD_AGENT.md)                         | Կազմակերպել Codex Cloud-ը, Cursor-ը, Devin-ը և Jules-ը                  | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                 | IDE-ի գործակալների HTTPS տրաֆիկը OmniRoute-ի միջոցով վերաուղղորդել      | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                                     | Ինչ է այն պատասխանում                                                   | Ֆայլ                                       |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
+| [API Հղում](docs/reference/API_REFERENCE.md)                                        | Հանրային `/v1` մակերեսը և ամենաշատ օգտագործվող կառավարման վերջնակետերը  | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI սպեցիֆ](docs/openapi.yaml)                                                 | Մեքենայով ընթեռնելի OpenAPI 3.1 ճշգրտում                                | `docs/openapi.yaml`                        |
+| [OpenAI համատեղելիություն](docs/reference/OPENAI_COMPATIBILITY.md)                  | OpenAI-ի ձևավորված հաճախորդը API ում `/v1` ում                          | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Ներդրումների գրքույկ](docs/reference/EMBEDDINGS.md)                                | Օպերատորի նշումներ `POST /v1/embeddings` համար                          | `docs/reference/EMBEDDINGS.md`             |
+| [Արագ մեկնարկի կոդի օրինակներ](examples/quickstart/README.md)                       | Copy-paste Python, Node.js, PHP և cURL սկրիպտներ                        | `examples/quickstart/README.md`            |
+| [Ռելե հետին պլանի ռազմավարություն](docs/reference/RELAY_BACKEND_STRATEGY.md)        | Երեք ռելե ռեժիմներ `/api/v1/relay/chat/completions` համար               | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Ռելեի անսարքությունների վերացում](docs/reference/RELAY_TROUBLESHOOTING.md)         | Vercel, Deno և Cloudflare ռելեի խնդիրներ                                | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP սերվերի ուղեցույց](docs/frameworks/MCP-SERVER.md)                              | Տեղադրում, տեղափոխում և 110 գործիքի տեղեկանք                            | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Սերվեր README](open-sse/mcp-server/README.md)                                  | 110 MCP գործիքներ, IDE կոնֆիգուրացիաներ, Python/TS/Go հաճախորդներ       | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                               | Document-to-Markdown MCP սերվերի ինտեգրում                              | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Ինտեգրումների ինդեքս](docs/integrations/README.md)                                 | Արտաքին ծառայություններ և գործիքներ, որոնք ինտեգրվում են OmniRoute      | `docs/integrations/README.md`              |
+| [A2A սերվերի ուղեցույց](docs/frameworks/A2A-SERVER.md)                              | Գործակալի քարտ, առաջադրանքներ, հմտություններ և հոսք                     | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Սերվեր README](src/lib/a2a/README.md)                                          | JSON-RPC 2.0 արձանագրություն, հմտություններ և առաջադրանքների կառավարում | `src/lib/a2a/README.md`                    |
+| [Գործակալի արձանագրությունների ուղեցույց](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Երբ օգտագործել A2A, ACP կամ ամպային գործակալները                        | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                       | Agent Client Protocol ռեեստր և CLI գործարկիչներ                         | `docs/frameworks/ACP.md`                   |
+| [Ամպային գործակալներ](docs/frameworks/CLOUD_AGENT.md)                               | Կազմակերպել Codex Cloud, Cursor, Devin և Jules                          | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                       | Փոխեք IDE գործակալի HTTPS տրաֆիկը OmniRoute միջոցով                     | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### Եթե ցանկանում եք ընդլայնել OmniRoute-ը կամ հետևել դրա տրաֆիկին
+### Եթե ցանկանում եք երկարացնել OmniRoute կամ դիտել դրա երթևեկությունը
 
-Փլագիններ, հմտություններ, ներկառուցված ծառայություններ, վեբհուքներ, արտահանումներ և ստուդիաներ։ Թեմա՝ **Ընդլայնում և դիտարկում**։
+Փլագիններ, հմտություններ, ներկառուցված ծառայություններ, վեբ-կեռիկներ, արտահանումներ և ստուդիաներ: Թեմա:** Ընդլայնել և դիտարկել** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                | Ինչի պատասխանն է տալիս                                                     | Ֆայլ                                     |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
-| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)    | Ինքնաբավ սերվերային պլագիններ և դրանց տեղադրումը                           | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI Plugin System](docs/frameworks/PLUGINS.md)                | Ընդլայնել `omniroute` CLI-ն `omniroute-cmd-*` պլագիններով                  | `docs/frameworks/PLUGINS.md`             |
-| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                    | Պլագինների API-ի տեղեկատու                                                 | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse plugin example](examples/plugins/langfuse/README.md) | Թողարկել Langfuse trace-եր յուրաքանչյուր ուղղորդված ավարտի համար           | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                  | Կրկնակի օգտագործվող հնարավորություններ մոդելների և օպերատորների համար      | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)        | SKILL.md ֆայլեր, որոնք գործակալներին սովորեցնում են օգտագործել OmniRoute-ը | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)      | Կից գործիքներ, որոնք OmniRoute-ը տեղադրում և վերահսկում է                  | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Router backends](docs/architecture/ROUTER_BACKENDS.md)        | Native, Bifrost, CLIProxy և այլ backend-ների պայմանագիրը                   | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                        | HTTP webhook-ներ պլատֆորմի իրադարձությունների համար                        | `docs/frameworks/WEBHOOKS.md`            |
-| [Log Export](docs/frameworks/LOG-EXPORT.md)                    | Կանչերի մատյանների շարունակական արտահանում վերլուծական պահոցներ            | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                              | Ուղղորդման և մոդելների որակի համեմատական գնահատում                         | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)      | LLM-ին իրազեկ HTTPS տրաֆիկի վրիպազերծիչ                                    | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)      | Վահանակի playground-ը                                                      | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | Վեբ որոնման և ստացման մատակարարները մեկ studio-ում                         | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                              | Ընտրովի միացվող՝ ստորագրված անվճար մոդելների կատալոգի վերածածկույթ         | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                | Տեղային XP, streak-եր և առաջատարների աղյուսակներ                           | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                        | Ինչ է այն պատասխանում                                                    | Ֆայլ                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)            | Ինքնուրույն սերվերի պլագիններ և ինչպես տեղադրել դրանք                    | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Plugin համակարգ](docs/frameworks/PLUGINS.md)                      | Ընդլայնել `omniroute` CLI `omniroute-cmd-*` հավելվածներով                | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                            | Plugin API հղում                                                         | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse հավելվածի օրինակ](examples/plugins/langfuse/README.md)       | Թողարկեք Langfuse հետքեր յուրաքանչյուր ուղղորդված ավարտի համար           | `examples/plugins/langfuse/README.md`    |
+| [Հմտությունների շրջանակ](docs/frameworks/SKILLS.md)                    | Մոդելների և օպերատորների համար բազմակի օգտագործման հնարավորություններ    | `docs/frameworks/SKILLS.md`              |
+| [Գործակալների հմտությունների կատալոգ](docs/frameworks/AGENT-SKILLS.md) | SKILL.md ֆայլեր, որոնք գործակալներին սովորեցնում են օգտագործել OmniRoute | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Ներկառուցված ծառայություններ](docs/frameworks/EMBEDDED-SERVICES.md)   | Sidecar գործիքներ, որոնք OmniRoute տեղադրում և վերահսկում է              | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Երթուղիչի հետնամասեր](docs/architecture/ROUTER_BACKENDS.md)           | Պայմանագիր մայրենիի, Bifrost-ի, CLIProxy և այլ backend-ների համար        | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Վեբկեռիկներ](docs/frameworks/WEBHOOKS.md)                             | HTTP webhooks հարթակի իրադարձությունների վրա                             | `docs/frameworks/WEBHOOKS.md`            |
+| [Մատյանների արտահանում](docs/frameworks/LOG-EXPORT.md)                 | Զանգերի տեղեկամատյանների շարունակական արտահանում վերլուծական խանութներ   | `docs/frameworks/LOG-EXPORT.md`          |
+| [Էվալս](docs/frameworks/EVALS.md)                                      | Հենանիշային երթուղի և մոդելի որակ                                        | `docs/frameworks/EVALS.md`               |
+| [Ճանապարհային տեսուչ](docs/frameworks/TRAFFIC_INSPECTOR.md)            | LLM-ին ծանոթ HTTPS տրաֆիկի կարգաբերիչ                                    | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Խաղահրապարակ ստուդիա](docs/frameworks/PLAYGROUND_STUDIO.md)           | Վահանակի խաղահրապարակ                                                    | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)          | Վեբ որոնում և առբերում մատակարարներին մեկ ստուդիայում                    | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Ռադար](docs/frameworks/RADAR.md)                                      | Ընտրեք ստորագրված անվճար մոդելի կատալոգի ծածկույթ                        | `docs/frameworks/RADAR.md`               |
+| [Գեյմիֆիկացում](docs/frameworks/GAMIFICATION.md)                       | Տեղական XP, շերտեր և առաջատարների աղյուսակներ                            | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Եթե upstream տրաֆիկն ուղղորդում եք պրոքսիների միջոցով
+### Եթե դուք ուղղորդում եք հոսանքին հակառակ երթևեկությունը վստահված անձանց միջոցով
 
-Ելքային պրոքսիներ, պրոքսիների լողավազաններ և egress-ի վերահսկողություն։ Թեմա՝ **Պրոքսիներ և ցանց**։
+Արտագնա վստահված անձինք, վստահված անձանց լողավազաններ և արտահոսքի վերահսկում: Թեմա:** Վստահված անձինք և ցանցը** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                     | Ինչի պատասխանն է տալիս                                            | Ֆայլ                                 |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------ |
-| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                              | HTTP, HTTPS և SOCKS5 պրոքսիներ upstream տրաֆիկի համար             | `docs/ops/PROXY_GUIDE.md`            |
-| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | Միանգամից տեղադրել բազմաթիվ անվանված պրոքսիներ                    | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | Յուրաքանչյուր պրոքսիի վերբեռնման և ներբեռնման payload-ի հաշվիչներ | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | Բաժանորդագրությունից ստեղծել տեղային core-ի կոնֆիգուրացիա         | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | Ընտրված անվճար պրոքսիների լողավազանը և դրա API-ն                  | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | Յուրաքանչյուր պրոքսիի համար պարտադրել IPv4 կամ IPv6               | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                              | Ինչ է այն պատասխանում                                                      | Ֆայլ                                 |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------ |
+| [Վստահված անձի ուղեցույց](docs/ops/PROXY_GUIDE.md)                           | HTTP, HTTPS և SOCKS5 վստահված անձինք վերին հոսքի երթևեկության համար        | `docs/ops/PROXY_GUIDE.md`            |
+| [Անվանված մեծամասնական պրոքսի ներմուծում](docs/ops/PROXY_BULK_IMPORT.md)     | Միանգամից տեղադրեք բազմաթիվ անուններով վստահված անձինք                     | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Վստահված անձի ծանրաբեռնվածության տրաֆիկ](docs/ops/PROXY_PAYLOAD_TRAFFIC.md) | Յուրաքանչյուր վստահված անձի վերբեռնման և ներբեռնման բեռնաթափման հաշվիչները | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Տեղական պրոքսի-միջուկի կոնֆիգուրացիա](docs/routing/PROXY_CORE_CONFIG.md)    | Բաժանորդագրությունից ստեղծեք տեղական հիմնական կազմաձև                      | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Անվճար վստահված անձինք API](docs/reference/FREE_PROXIES_API.md)             | Համադրված անվճար վստահված անձի լողավազանը և դրա API                        | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP ընտանեկան քաղաքականություն](docs/security/EGRESS_POLICY.md)       | Ստիպել IPv4 կամ IPv6 մեկ վստահված անձի համար                               | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
 ### Եթե վերանայում եք անվտանգությունը
 
-Նույնականացում, պաշտպանական սահմանափակումներ, ամրապնդում և մատակարարման շղթա։ Թեմա՝ **Անվտանգություն և համապատասխանություն**։
+Նույնականացում, պահակաձողեր, կարծրացում և մատակարարման շղթա: Թեմա:** Անվտանգություն և համապատասխանություն** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                                   | Ինչի պատասխանն է                                                              | Ֆայլ                                      |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
-| [Անվտանգության քաղաքականություն](SECURITY.md)                                     | Խոցելիությունների հաղորդում և աջակցվող տարբերակներ                            | `SECURITY.md`                             |
-| [Պաշտպանական սահմանափակումներ](docs/security/GUARDRAILS.md)                       | PII-ի, prompt injection-ի և մոդալության պաշտպանական սահմանափակումներ          | `docs/security/GUARDRAILS.md`             |
-| [Inference-ի նույնականացման դիրքորոշում](docs/security/INFERENCE_AUTH_POSTURE.md) | Ինչպես են վերահսկվում `/v1/models`-ը և inference-ի endpoint-ները              | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Authorization-ի ուղեցույց](docs/architecture/AUTHZ_GUIDE.md)                     | Route-aware, fail-closed authorization-ի pipeline                             | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Route guard-ի մակարդակներ](docs/security/ROUTE_GUARD_TIERS.md)                   | Կառավարման route-ների պաշտպանության երեք մակարդակները                         | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                        | Microsoft Entra ID-ի token-ները client API-ի համար                            | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                     | Որ browser origin-ները կարող են կարդալ պատասխանները                           | `docs/security/CORS.md`                   |
-| [Համապատասխանություն և աուդիտ](docs/security/COMPLIANCE.md)                       | Ադմինիստրատիվ և provider-ի գործողությունների աուդիտի գրառումներ               | `docs/security/COMPLIANCE.md`             |
-| [Stealth-ի ուղեցույց](docs/security/STEALTH_GUIDE.md)                             | TLS-ի և header fingerprint-ի մշակում                                          | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY-ի ապագաղտնագրում](docs/security/MITM-TPROXY-DECRYPT.md)              | Թափանցիկ որսում այն CLI-ների համար, որոնք անտեսում են proxy-ի կարգավորումները | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Ban-ի հայտնաբերում](docs/security/BAN_DETECTION.md)                              | Upstream-ի սխալներից հաշիվների արգելափակումների հայտնաբերում                  | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                               | agentrouter upstream-ում հիմնաբառերի վրա հիմնված բովանդակության զտիչը         | `docs/security/AGENTROUTER_WAF.md`        |
-| [Սխալների մաքրում](docs/security/ERROR_SANITIZATION.md)                           | Stack trace-ները պատասխաններից դուրս պահել                                    | `docs/security/ERROR_SANITIZATION.md`     |
-| [Հանրային credential-ներ](docs/security/PUBLIC_CREDS.md)                          | Ինչպես են public upstream OAuth արժեքները ներդրվում                           | `docs/security/PUBLIC_CREDS.md`           |
-| [Մատակարարման շղթա](docs/security/SUPPLY_CHAIN.md)                                | npm-ի և Docker-ի ծագման ու ամբողջականության վերահսկման շեմեր                  | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev-ի բացահայտումներ](docs/security/SOCKET_DEV_FINDINGS.md)               | Մատակարարման շղթայի բացահայտումների վերաբերյալ maintainer-ի հավաստում         | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS-ի անվտանգության բազային մակարդակ](docs/security/LTS_SECURITY_BASELINE.md)    | Անվտանգության նախապատրաստում v3.9.x LTS շարքի համար                           | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                        | Ինչ է այն պատասխանում                                                     | Ֆայլ                                      |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| [Անվտանգության քաղաքականություն](SECURITY.md)                          | Խոցելիության մասին հաշվետվություն և աջակցվող տարբերակներ                  | `SECURITY.md`                             |
+| [Պահակներ](docs/security/GUARDRAILS.md)                                | PII, արագ ներարկման և մոդալության պահակակետեր                             | `docs/security/GUARDRAILS.md`             |
+| [Եզրակացություն auth կեցվածք](docs/security/INFERENCE_AUTH_POSTURE.md) | Ինչպես են `/v1/models` և եզրակացության վերջնակետերը փակված                | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Թույլտվության ուղեցույց](docs/architecture/AUTHZ_GUIDE.md)            | Երթուղու տեղյակ, ձախողման պատճառով փակ թույլտվության խողովակաշար          | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Երթուղու պահակային շերտեր](docs/security/ROUTE_GUARD_TIERS.md)        | Կառավարման երթուղիների պաշտպանության երեք մակարդակները                    | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Էնտրա ID SSO](docs/security/ENTRA_SSO.md)                             | Microsoft Entra ID նշաններ հաճախորդի API համար                            | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                          | Որ բրաուզերի ծագումը կարող է կարդալ պատասխանները                          | `docs/security/CORS.md`                   |
+| [Համապատասխանություն և աուդիտ](docs/security/COMPLIANCE.md)            | Աուդիտորական գրառումներ վարչական և մատակարարների գործողությունների համար  | `docs/security/COMPLIANCE.md`             |
+| [Գաղտագողի ուղեցույց](docs/security/STEALTH_GUIDE.md)                  | TLS և վերնագրի մատնահետքերի մշակում                                       | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)            | Թափանցիկ նկարում CLIs համար, որն անտեսում է վստահված անձի կարգավորումները | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Արգելքի հայտնաբերում](docs/security/BAN_DETECTION.md)                 | Հայտնաբերեք հաշվի արգելքները վերին հոսքի սխալներից                        | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                    | Հիմնաբառի վրա հիմնված բովանդակության զտիչ գործակալի վերին հոսքի վրա       | `docs/security/AGENTROUTER_WAF.md`        |
+| [Սխալ ախտահանում](docs/security/ERROR_SANITIZATION.md)                 | Պահպանեք բուրգի հետքերը պատասխաններից                                     | `docs/security/ERROR_SANITIZATION.md`     |
+| [Հանրային հավատարմագրերը](docs/security/PUBLIC_CREDS.md)               | Ինչպես են ներառված հանրային OAuth արժեքները                               | `docs/security/PUBLIC_CREDS.md`           |
+| [Մատակարարման շղթա](docs/security/SUPPLY_CHAIN.md)                     | Ծագման և ամբողջականության դարպասներ npm-ի և Docker համար                  | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev-ի բացահայտումները](docs/security/SOCKET_DEV_FINDINGS.md)   | Պահպանողի ատեստավորում մատակարարման շղթայի գտածոների համար                | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS անվտանգության բազային](docs/security/LTS_SECURITY_BASELINE.md)    | Անվտանգության նախապատրաստում v3.9.x LTS գծի համար                         | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
 ### Եթե ցանկանում եք հասկանալ կոդը
 
-Ինչպես է համակարգը կառուցված և ինչպես փոխել այն։ Թեմա՝ **Ճարտարապետություն և ներքին կառուցվածք**։
+Ինչպես է համակարգը հավաքվել և ինչպես փոխել այն: Թեմա:** Ճարտարապետություն և ինտերիեր** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                                   | Ինչի պատասխանն է                                                   | Ֆայլ                                                |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------- |
-| [Ճարտարապետություն](docs/architecture/ARCHITECTURE.md)                            | Համակարգի ճարտարապետություն, տվյալների հոսք և ներքին կառուցվածք    | `docs/architecture/ARCHITECTURE.md`                 |
-| [Կոդային բազայի փաստաթղթավորում](docs/architecture/CODEBASE_DOCUMENTATION.md)     | Շտեմարանում առկա բաղադրիչների ուղեցույց                            | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Շտեմարանի քարտեզ](docs/architecture/REPOSITORY_MAP.md)                           | Որտեղ է գտնվում կոդի յուրաքանչյուր մասը                            | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse-ի ճարտարապետություն](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)          | Հոսքային շարժիչի workspace-ը                                       | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Փոփոխությունների սցենարներ](docs/architecture/MODIFICATION_SCENARIOS.md)         | Քայլ առ քայլ բաղադրատոմսեր տարածված փոփոխությունների համար         | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Դիզայնի համակարգ](docs/architecture/DESIGN_SYSTEM.md)                            | Տեսողական ինքնություն և vendored UI kit-ը                          | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [Persistence-ի սահմանի ADR](docs/architecture/persistence-backend-boundary.md)    | Pluggable persistence-ը `src/lib/db/`-ի հետևում                    | `docs/architecture/persistence-backend-boundary.md` |
-| [Cluster-ի որոշումներ](docs/architecture/cluster-decisions.md)                    | Ընտրովի sidecar profile-ների առաջարկ                               | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute-ն ընդդեմ այլընտրանքների](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Հնարավորությունների համեմատություն այլ open-source router-ների հետ | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Դիագրամներ](docs/diagrams/README.md)                                             | Mermaid-ի սկզբնաղբյուրներ և արտահանված SVG-ներ                     | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                                 | Ինչ է այն պատասխանում                                                | Ֆայլ                                                |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
+| [Ճարտարապետություն](docs/architecture/ARCHITECTURE.md)                          | Համակարգի ճարտարապետություն, տվյալների հոսք և ներքին կառուցվածք      | `docs/architecture/ARCHITECTURE.md`                 |
+| [Codebase Փաստաթղթեր](docs/architecture/CODEBASE_DOCUMENTATION.md)              | Պահոցում եղածի շրջայց                                                | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Պահեստի քարտեզ](docs/architecture/REPOSITORY_MAP.md)                           | Որտեղ է ապրում կոդի յուրաքանչյուր մասը                               | `docs/architecture/REPOSITORY_MAP.md`               |
+| [բաց հարավային ճարտարապետություն](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)     | Հոսքային շարժիչի աշխատանքային տարածք                                 | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Փոփոխությունների սցենարներ](docs/architecture/MODIFICATION_SCENARIOS.md)       | Ընդհանուր փոփոխությունների քայլ առ քայլ բաղադրատոմսեր                | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Դիզայնի համակարգ](docs/architecture/DESIGN_SYSTEM.md)                          | Տեսողական ինքնությունը և վաճառվող UI հավաքածուն                      | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Համառության սահմանը ADR](docs/architecture/persistence-backend-boundary.md)    | Խցանվող համառություն `src/lib/db/` հետևում                           | `docs/architecture/persistence-backend-boundary.md` |
+| [Կլաստերային որոշումներ](docs/architecture/cluster-decisions.md)                | Առաջարկ կամընտիր կողային ապարատի պրոֆիլների համար                    | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute ընդդեմ այլընտրանքների](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Առանձնահատկությունների համեմատություն այլ բաց կոդով երթուղիչների հետ | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Դիագրամներ](docs/diagrams/README.md)                                           | Mermaid աղբյուրները եւ արտահանվող SVGs                               | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### Եթե ցանկանում եք ներդրում կատարել
+### Եթե ցանկանում եք նպաստել
 
-Ինչպես է աշխատանքը ներառվում նախագծում և ինչպես են պատրաստվում թողարկումները։ Թեմա՝ **Ներդրումներ, որակ և թողարկումներ**։
+Ինչպես է աշխատանքը մտնում նախագծում և ինչպես են կրճատվում թողարկումները: Թեմա:** Ներդրումներ, որակ և թողարկումներ** .
 
-| <img width="2000" height="0" alt=""> Փաստաթուղթ                                 | Ինչ հարցի է պատասխանում                                                    | Ֆայլ                                             |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Ներդրում](CONTRIBUTING.md)                                                     | Մշակման կարգավորում և ուղեցույցներ                                         | `CONTRIBUTING.md`                                |
-| [Վարքականոն](CODE_OF_CONDUCT.md)                                                | Ներդրողների ուխտ                                                           | `CODE_OF_CONDUCT.md`                             |
-| [Փոփոխությունների մատյան](CHANGELOG.md)                                         | Թողարկումների պատմությունն ըստ տարբերակների                                | `CHANGELOG.md`                                   |
-| [Ճանապարհային քարտեզ](ROADMAP.md)                                               | Նախատեսված հանգրվանները մինչև v3.9.0 LTS և դրանից հետո                     | `ROADMAP.md`                                     |
-| [Մշակողի միջավայր](docs/DEVELOPER-ENVIRONMENT.md)                               | Տեղային `.env`-ի վարքագիծը և գաղտնիքները մշակման ընթացքում                 | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Ներդրման ոսկե ուղին](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                     | PR-ի համար մշակման ամենափոքր հուսալի շրջափուլը                             | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Բրանչավորման և թողարկման մոդել](docs/ops/BRANCHING_MODEL.md)                   | Որտեղ են ուղղվում PR-ները, և ինչ են նշանակում `main`-ը և թեգերը            | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree-ի մեկուսացում](docs/ops/WORKTREE_ISOLATION.md)                        | Յուրաքանչյուր առաջադրանքի համար մեկ worktree և բրանչ                       | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Խիստ կանոններ](docs/ops/HARD_RULES_DETAIL.md)                                  | Նախագծի խիստ կանոնների ամբողջական տեքստն ու հիմնավորումը                   | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main-ի բրանչի պաշտպանություն](docs/ops/BRANCH_PROTECTION_MAIN.md)              | Պահանջվող պաշտպանության կարգավորումները                                    | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                            | Նախագծի սեփական merge queue-ն                                              | `docs/ops/OMNI_QUEUE.md`                         |
-| [Merge train-ի գործառնական ուղեցույց](docs/ops/MERGE_TRAIN.md)                  | Merge queue-ի և ձեռքով merge train-ի ընթացակարգը                           | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay-ի ինտեգրման հերթ](docs/ops/RELAY_INTEGRATION_QUEUE.md)                   | Նախապես կազմված ինտեգրումների համար միանալու հնարավորությամբ հերթի կանոնը  | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Որակի դարպասներ](docs/architecture/QUALITY_GATES.md)                           | CI-ի յուրաքանչյուր որակի դարպասը                                           | `docs/architecture/QUALITY_GATES.md`             |
-| [Որակի դարպասի գործելակարգ](docs/ops/QUALITY_GATE_PLAYBOOK.md)                  | Դարպասների համակարգի գնահատման և վերարտադրման ուղեցույցը                   | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Որակի ապացույցների պայմանագիր](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Թողարկման ընդունման հաշվետվության տարբերակավորված ձևաչափը                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Ծածկույթի պլան](docs/ops/COVERAGE_PLAN.md)                                     | Թեստերի ծածկույթի ռազմավարությունը                                         | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Կառուցման նախազգուշացումներ](docs/ops/BUILD_WARNINGS.md)                       | Կառուցման ակնկալվող նախազգուշացումները և Bun-ի անսարքությունների վերացումը | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Թողարկման ստուգաթերթ](docs/ops/RELEASE_CHECKLIST.md)                           | Թողարկումից առաջ վավերացման քայլերը                                        | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                      | Հերթը և թողարկման բրાંચը պահել կանաչ վիճակում                              | `docs/ops/RELEASE_GREEN.md`                      |
-| [Թողարկման ռազմավարություն](docs/ops/RELEASE_STRATEGY.md)                       | LTS-ի ուղին, ալիքները և պիտակները                                          | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                  | Պահպանողի որոշման ստուգաթերթը v3.8.59-ի ավարտին                            | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Արտադրողականության ելակետ](docs/ops/PERF_BASELINE.md)                          | LTS-ի ուղու համար վերարտադրելի արտադրողականության ելակետը                  | `docs/ops/PERF_BASELINE.md`                      |
-| [Համապատասխանության թեստերի փաթեթ](docs/ops/HOMOLOGATION.md)                    | Իրական միջավայրում E2E վավերացումը                                         | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner box-ի գործարկում](docs/ops/RUNNER_BOX.md)                               | Ինքնակառավարվող CI runner-ի գործարկումը                                    | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> փաստաթուղթ                                  | Ինչ է այն պատասխանում                                                  | Ֆայլ                                             |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
+| [Նպաստելով](CONTRIBUTING.md)                                                     | Զարգացման կարգավորում և ուղեցույցներ                                   | `CONTRIBUTING.md`                                |
+| [Վարքագծի կանոններ](CODE_OF_CONDUCT.md)                                          | Աջակցողի դաշնագիր                                                      | `CODE_OF_CONDUCT.md`                             |
+| [Փոփոխությունների օրագիր](CHANGELOG.md)                                          | Յուրաքանչյուր տարբերակի թողարկման պատմություն                          | `CHANGELOG.md`                                   |
+| [Ճանապարհային քարտեզ](ROADMAP.md)                                                | Պլանավորված կարևոր կետեր մինչև v3.9.0 LTS և ավելին                     | `ROADMAP.md`                                     |
+| [Մշակողի միջավայր](docs/DEVELOPER-ENVIRONMENT.md)                                | Տեղական `.env` վարքագիծը և գաղտնիքները զարգացման ընթացքում             | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Ավանդի ոսկե ճանապարհ](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                     | PR ի զարգացման ամենափոքր հուսալի օղակը                                 | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Մասնաճյուղի և թողարկման մոդել](docs/ops/BRANCHING_MODEL.md)                     | Որտեղ PRs թիրախ և ինչ են նշանակում `main` և tags                       | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Աշխատանքային ծառի մեկուսացում](docs/ops/WORKTREE_ISOLATION.md)                  | Մեկ աշխատանքային ծառ և ճյուղ յուրաքանչյուր առաջադրանքի համար           | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Դժվար կանոններ](docs/ops/HARD_RULES_DETAIL.md)                                  | Ամբողջական տեքստը և նախագծի կոշտ կանոնների հիմնավորումը                | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Մասնաճյուղի պաշտպանություն հիմնականի համար](docs/ops/BRANCH_PROTECTION_MAIN.md) | Պահանջվող պաշտպանության պարամետրերը                                    | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni հերթ](docs/ops/OMNI_QUEUE.md)                                              | Նախագծի սեփական միաձուլման հերթ                                        | `docs/ops/OMNI_QUEUE.md`                         |
+| [Միավորել գնացքների ուղեցույցը](docs/ops/MERGE_TRAIN.md)                         | Միաձուլման հերթի և ձեռքով միաձուլման-գնացքի ընթացակարգը                | `docs/ops/MERGE_TRAIN.md`                        |
+| [Ռելեների ինտեգրման հերթ](docs/ops/RELAY_INTEGRATION_QUEUE.md)                   | Նախապես կազմված ինտեգրումների համար հերթի կանոնը                       | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Որակյալ դարպասներ](docs/architecture/QUALITY_GATES.md)                          | Յուրաքանչյուր CI որակի դարպաս                                          | `docs/architecture/QUALITY_GATES.md`             |
+| [Որակի դարպասի խաղագիրք](docs/ops/QUALITY_GATE_PLAYBOOK.md)                      | Դարպասի համակարգի գնահատման և կրկնօրինակման ուղեցույց                  | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Որակի ապացույցների պայմանագիր](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md)  | Թողարկման-ընդունման հաշվետվության տարբերակված ձևաչափը                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Ծածկույթի պլան](docs/ops/COVERAGE_PLAN.md)                                      | Փորձարկման ծածկույթի ռազմավարություն                                   | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Կառուցեք նախազգուշացումներ](docs/ops/BUILD_WARNINGS.md)                         | Կառուցման ակնկալվող նախազգուշացումներ և Bun անսարքությունների վերացում | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Թողարկման ստուգաթերթ](docs/ops/RELEASE_CHECKLIST.md)                            | Նախնական թողարկումը վավերացման քայլեր                                  | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Թողարկում-Կանաչ](docs/ops/RELEASE_GREEN.md)                                     | Պահպանեք հերթը և բաց թողեք ճյուղը կանաչ                                | `docs/ops/RELEASE_GREEN.md`                      |
+| [Ազատման ռազմավարություն](docs/ops/RELEASE_STRATEGY.md)                          | LTS երկաթուղի, ալիքներ և պիտակներ                                      | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                   | Պահպանողի որոշումների ստուգաթերթը v3.8.59-ի վերջում                    | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Կատարման ելակետ](docs/ops/PERF_BASELINE.md)                                     | LTS երկաթուղու վերարտադրելի կատարողականի ելակետ                        | `docs/ops/PERF_BASELINE.md`                      |
+| [Հոմոլոգացիոն փաթեթ](docs/ops/HOMOLOGATION.md)                                   | Իրական միջավայրի E2E վավերացում                                        | `docs/ops/HOMOLOGATION.md`                       |
+| [Runner տուփի գործառնություններ](docs/ops/RUNNER_BOX.md)                         | Self-houred CI runner գործողություններ                                 | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Եթե փնտրում եք ակտիվների վերաբերյալ նշումներ
+### Եթե փնտրում եք ակտիվների նշումներ
 
-`docs/`-ում պահվող պատկերային ակտիվների վերաբերյալ նշումներ։ Թեմա՝ **Աշխատանքային գրառումներ**։
+Նշումներ `docs/` ում պահվող պատկերային ակտիվների մասին: Թեմա:** Աշխատանքային գրառումներ** .
 
-| Փաստաթուղթ                                          | <img width="2000" height="0" alt=""> Ինչ հարցի է պատասխանում | Ֆայլ                          |
-| --------------------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
-| [Դրոշների պատկերակներ](docs/assets/flags/README.md) | Լեզվի ընտրիչի կողմից օգտագործվող երկրների դրոշները           | `docs/assets/flags/README.md` |
+| Փաստաթուղթ                                       | <img width="2000" height="0" alt=""> Ինչ է այն պատասխանում | Ֆայլ                          |
+| ------------------------------------------------ | ---------------------------------------------------------- | ----------------------------- |
+| [Դրոշի պատկերակներ](docs/assets/flags/README.md) | Երկրի դրոշներ, որոնք օգտագործվում են լեզվի ընտրողի կողմից  | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,127 +1809,127 @@ HTTP API, OpenAPI, MCP, A2A, ACP և cloud agents։ Թեմա՝ **API-ներ և գ
 
 <div align="center">
 
-# Հիմնական ներդրողներ
+# Լավագույն ներդրողներ
 
-> OmniRoute-ը ձևավորվում է բաց կոդով ծրագրային ապահովման նվիրված համայնքի կողմից։ Այս անձինք բացառիկ ներդրում են ունեցել՝ անմիջականորեն ազդելով նախագծի որակի, կայունության և տարածման վրա։ **Շնորհակալություն։**
+> OmniRoute ձևավորվել է կրքոտ բաց կոդով համայնքի կողմից: Այս անհատները բացառիկ ներդրումներ են կատարել, որոնք ուղղակիորեն ազդում են ծրագրի որակի, կայունության և հասանելիության վրա:** Շնորհակալություն։**
 
-### Արտաքին ներդրողներն ըստ միավորված pull request-ների
+### Արտաքին ներդրողներ՝ միաձուլված ձգման հարցումներով
 
 <table>
-  <tr><th align="center">Դասակարգում</th><th align="left">Ներդրող</th><th align="center">Միավորված PR-ներ</th><th align="right">~Փոփոխված տողեր</th></tr>
+  <tr><th align="center">կոչում</th><th align="left">Աջակցող</th><th align="center">Միաձուլված PRs</th><th align="right">~ Փոխված տողեր</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>պակոկարտոններ</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>օյի77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>ինքն իրեն</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>հերյարսա</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
   <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>հանգստություն-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
-  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>րկզբեհ</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Մարդահամարն անցկացվել է 2026-11-16 15:55:12 UTC-ին՝ <code>release/v3.8.54</code>-ում, և 2026-11-17 00:12 UTC-ին կրկին ստուգվել է՝ ավելի ուշ միավորումները ներառելու համար։ Էջավորված GitHub GraphQL մարդահամարը պարունակում է 10,685 միավորված PR՝ 4,399-ը՝ պահոցի սեփականատիրոջ կողմից, 249-ը՝ Dependabot-ի, 6-ը՝ այլ բոտերի/հավելվածների, իսկ <b>6,031 արտաքին PR՝ 922 տարբեր ներդրողներից</b>։ «Փոփոխված տողերը» GitHub-ի ավելացումների և հեռացումների գումարն է, որը 2026-11-17-ին ընթերցվել է այս աղյուսակում հաշվված յուրաքանչյուր PR-ի համար և ներառում է գեներացված ֆայլերը, lockfile-ները, կատալոգները, թարգմանություններն ու փաստաթղթավորումը․ սա փոփոխությունների ծավալն է, ոչ թե հեղինակած LOC-ը։ Այս աղյուսակի 2,716 PR-ներից 46-ը GitHub-ի կողմից ցուցադրում են 500,000-ից ավելի տողերի տարբերություններ (օրինակ՝ #13399-ը, որը մեկ provider-ի ավելացում է, ցուցադրում է 2,347 փոփոխված ֆայլ), ինչն ուռճացնում է վերը նշված մի քանի ընդհանուր թվերը։ Հավասար արդյունքները դասակարգվել են միասին։</sub>
+<sub>Մարդահամարն անցկացվել է 2026-11-16 15:55:12 UTC <code>release/v3.8.54</code> ում և ստուգվել է հետագա միաձուլումների համար 2026-11-17 00:12 UTC ին: Էջավորված GitHub GraphQL մարդահամարը պարունակում է 10,685 միավորված PRs՝ 4,399 պահեստարանի սեփականատիրոջ կողմից, 249՝ Dependabot-ի կողմից, 6՝ այլ bots/apps կողմից, և <b>6031 արտաքին PRs 922 տարբեր ներդրողներից</b>. «Փոփոխված տողերը» GitHub լրացումներ են + ջնջումներ, որոնք կարդացվում են 2026-11-17-ին՝ այս աղյուսակում հաշվված յուրաքանչյուր PR համար և ներառում է ստեղծված ֆայլեր, կողպեքի ֆայլեր, կատալոգներ, թարգմանություններ և փաստաթղթեր. դա churn է, հեղինակային չէ LOC. Այս աղյուսակի 2,716 PRs ից 46-ը GitHub տարբերվում է 500,000 տողից բարձր (օրինակ #13399, մեկ մատակարարի հավելումը, ցուցակում է 2,347 փոխված ֆայլ), ինչը ուռճացնում է վերևում գտնվող մի քանի ընդհանուր գումարներ: Կապերը դասակարգվում են միասին:</sub>
 
-### GitHub-ին վերագրված քոմիթներ
+### GitHub-ին վերագրվող պարտավորություններ
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>Գլխապտույտ</b>
       </a><br/>
-      <sub>🥇 429 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🥇 429 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
-        <b>Minxi Hou</b>
+        <b>Մինսի Հոու</b>
       </a><br/>
-      <sub>🥈 345 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🥈 345 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>Պայջո</b>
       </a><br/>
-      <sub>🥉 230 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🥉 230 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>Պակո Քարտոնես</b>
       </a><br/>
-      <sub>🏅 222 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 222 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 202 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>Յան Լեոն</b>
       </a><br/>
-      <sub>🏅 137 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 137 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>Ռավի Թարումա</b>
       </a><br/>
-      <sub>🏅 128 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 128 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>Մարկուս Հարթունգ</b>
       </a><br/>
-      <sub>🏅 117 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 117 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>Ռանդին</b>
       </a><br/>
-      <sub>🏅 108 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 108 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 75 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 75 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>Քրիս</b>
       </a><br/>
-      <sub>🏅 70 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 70 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>հանգստություն</b>
       </a><br/>
-      <sub>🏅 69 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 69 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
   </tr>
   <tr>
@@ -1929,49 +1938,49 @@ HTTP API, OpenAPI, MCP, A2A, ACP և cloud agents։ Թեմա՝ **API-ներ և գ
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 68 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
-        <b>Koosha Paridehpour</b>
+        <b>Քուշա Փարիդեհփուր</b>
       </a><br/>
-      <sub>🏅 68 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 68 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>զենոբիթ</b>
       </a><br/>
-      <sub>🏅 62 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 62 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
-        <b>Xiangzhe</b>
+        <b>Սյանչժե</b>
       </a><br/>
-      <sub>🏅 51 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 51 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>Լենս Վուդսոն</b>
       </a><br/>
-      <sub>🏅 49 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 49 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 49 GitHub-ին վերագրվող քոմիթ</sub>
+      <sub>🏅 49 GitHub-ին վերագրվող պարտավորություններ</sub>
     </td>
   </tr>
 </table>
 
-<sub>Վերաստուգվել է 2026-11-17 00:12:50 UTC-ին․ GitHub-ին վերագրվող քոմիթներ, որոնք հաղորդվել են պահոցի Contributors API-ի կողմից՝ <code>release/v3.8.54</code> լռելյայն ճյուղի համար։ API-ն վերադարձրել է 944 ինքնություն (430 օգտատեր, 2 բոտ, 512 անանուն); այս աղյուսակը չի ներառում սպասարկողին, բոտերին և անանուն ինքնություններին և պահպանում է մրցույթի հավասար արդյունքները։ Այն տարբերվում է ինչպես վերևի միավորված PR-ների վարկանիշից, այնպես էլ ներքևի Git մետատվյալների հաշվառումից։</sub>
+<sub>Վերստուգվել է 2026-11-17 00:12:50 UTC. GitHub-ին վերագրվող պարտավորություններ, որոնք զեկուցվել են շտեմարանի Contributors API ի կողմից <code>release/v3.8.54</code> լռելյայն ճյուղի համար: API վերադարձրեց 944 ինքնություն (430 օգտվող, 2 բոտ, 512 անանուն); այս աղյուսակը բացառում է սպասարկողին, բոտերին և անանուն ինքնությունները և պահպանում է մրցակցային կապերը: Այն տարբերվում է ինչպես վերը նշված միավորված PR վարկանիշից, այնպես էլ ստորև ներկայացված Git-մետատվյալների մարդահամարից:</sub>
 
-> 🙏 Այս ներդրողների հնարավորությունները, սխալների շտկումները և ենթակառուցվածքի բարելավումները **OmniRoute-ի հուսալի և հարուստ հնարավորություններով լինելու առանցքային մասն են**։ Յուրաքանչյուր pull request, յուրաքանչյուր թեստային դեպք և i18n-ի յուրաքանչյուր թարգմանության ֆայլ կարևոր են։ Բաց կոդը ստեղծվում է նրանց նման մարդկանց կողմից։
+> 🙏 Այս ներդրողների առանձնահատկությունները, վրիպակների շտկումը և ենթակառուցվածքի բարելավումները a** հիմնական մասը** այն, ինչը OmniRoute դարձնում է հուսալի և հարուստ: Յուրաքանչյուր ձգման հարցում, յուրաքանչյուր փորձարկման դեպք և յուրաքանչյուր i18n թարգմանության ֆայլ կարևոր է: Բաց կոդերը կառուցված է նրանց նման մարդկանց կողմից:
 
 </div>
 
@@ -2269,15 +2278,15 @@ OmniRoute-ը ստեղծվել է հսկաների ուսերին։ Այն սկս
 
 ## Լիցենզիա
 
-MIT լիցենզիա — մանրամասների համար տես [LICENSE](LICENSE)։
+MIT լիցենզիա - տես [LICENSE](LICENSE) մանրամասների համար:
 
 ---
 
 <div align="center">
 
-**[⬆ Վերադառնալ վերև](#omniroute--the-free-ai-gateway)** · Ստեղծված է ❤️-ով՝ բաց կոդով AI համայնքի համար։
+**[⬆ Վերադառնալ սկիզբ](#omniroute--the-free-ai-gateway)** · Կառուցվել է ❤️ ով բաց կոդով AI համայնքի համար:
 
-<sub>Ստեղծող՝ <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT լիցենզիա · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Ստեղծվել է <a href="https://github.com/diegosouzapw">Դիեգո Սոուզա</a> · OmniRoute v3.8.56 · Node ≥ 22.22.2 · MIT լիցենզիա · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- GitHub Discussions-ը միացված է համայնքի հարցերի և պատասխանների համար -->
+<!-- GitHub Discussions enabled for community Q&A -->

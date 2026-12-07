@@ -1935,10 +1935,10 @@ GET /api/telemetry/summary
 ## Eelarve
 
 ```bash
-# Hangi kõigi API-võtmete eelarve olek
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Määra eelarve või uuenda seda
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1952,7 +1952,9 @@ Content-Type: application/json
 }
 ```
 
-> **Skeemi märkused** (`setBudgetSchema`): `apiKeyId` on kohustuslik; vähemalt üks väljadest `dailyLimitUsd`, `weeklyLimitUsd` või `monthlyLimitUsd` peab olema suurem kui null. Valikulised väljad: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Pärandvorming `{keyId, limit, period}` tagastab `400 Bad Request`.
+> **Skeemi märkmed** (`setBudgetSchema`): `apiKeyId` on nõutav; vähemalt üks `dailyLimitUsd`, `weeklyLimitUsd` või `monthlyLimitUsd` peab olema suurem kui null. Valikulised väljad: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Pärand `{keyId, limit, period}` kujund tagastab `400 Bad Request`.
+
+> Iga nullist suurem limiit jõustatakse oma perioodi jooksul (päev, esmaspäevast algav nädal, kalendrikuu; UTC, nihutatud `resetTime` võrra). `resetInterval` valib perioodi, mille kohta kokkuvõte ja hoiatusaruanne esitatakse. Peal kehtib endiselt üks vanem reegel: kui `resetInterval` on `weekly` või `monthly` ja selle perioodi limiit on null, kontrollitakse `dailyLimitUsd` ka kogu perioodi kuludega. Tagasilükatud taotluse `Retry-After` on piirangu lähtestamine, mis keeldub sellest; kui mitu seda teevad, siis viimane.
 
 ## Tokenipiirangud
 

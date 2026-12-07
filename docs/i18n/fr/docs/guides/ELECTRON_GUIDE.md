@@ -6,7 +6,7 @@
 
 > **Source de vérité :** espace de travail `electron/`
 
-OmniRoute propose une application de bureau multiplateforme (Windows / macOS / Linux) basée sur**Electron 41** +** constructeur d'électrons 26.10** . L'application de bureau génère le serveur autonome Next.js en tant que processus enfant, pointe un `BrowserWindow` dessus et ajoute une barre d'état système, un programme de mise à jour automatique, un pont IPC et un bootstrap secret sans configuration.
+OmniRoute propose une application de bureau multiplateforme (Windows / macOS / Linux) basée sur**Electron 45** +** constructeur d'électrons 26.18** . L'application de bureau génère le serveur autonome Next.js en tant que processus enfant, pointe un `BrowserWindow` dessus et ajoute une barre d'état système, un programme de mise à jour automatique, un pont IPC et un bootstrap secret sans configuration.
 
 ## Architecture
 
@@ -33,15 +33,15 @@ OmniRoute propose une application de bureau multiplateforme (Windows / macOS / L
 
 Confirmé par `electron/package.json`:
 
-| Emballer                     | Version                                                                |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| `electron`                   | `^43.4.1`                                                              |
-| `electron-builder`           | `^26.15.3`                                                             |
-| `electron-updater`           | `^6.8.9`                                                               |
-| `better-sqlite3`             | root `^13.0.2` (Node-API préconstruit — sans reconstruction Electron ) |
-| Version de l'application     | `3.8.0`                                                                |
-| Identifiant de l'application | `online.omniroute.desktop`                                             |
-| Nom du produit               | `OmniRoute`                                                            |
+| Emballer                     | Version                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `electron`                   | `^45.2.2`                                                                |
+| `electron-builder`           | `^26.18.0`                                                               |
+| `electron-updater`           | `^6.8.11`                                                                |
+| `better-sqlite3`             | root `^13.0.3` (Node-API préconstruit — pas de reconstruction Electron ) |
+| Version de l'application     | `3.8.56`                                                                 |
+| Identifiant de l'application | `online.omniroute.desktop`                                               |
+| Nom du produit               | `OmniRoute`                                                              |
 
 ## Scripts (racine `package.json`)
 
@@ -231,11 +231,31 @@ Exécutez `npm ci --ignore-scripts` dans `electron/`. Le fichier de verrouillage
 
 | OS      | Cibles                                             |
 | ------- | -------------------------------------------------- |
-| Windows | NSIS installateur + portable (x64)                 |
+| Windows | programme d'installation de NSIS + portable (x64)  |
 | macOS   | DMG (Intel + arm64, glisser vers les applications) |
 | Linux   | AppImage + DEB (x64 + arm64)                       |
 
 Paramètres NSIS : `oneClick: false`, permet à l'utilisateur de choisir le répertoire d'installation, crée des raccourcis sur le bureau et le menu Démarrer.
+
+### Édition Microsoft Store
+
+Construisez le x64 MSIX sur Windows. Après avoir réservé l’application dans l’Espace partenaires, copiez le nom d’identité du package, le nom unique de l’éditeur et le nom d’affichage de l’éditeur à partir des détails d’identité de l’application. Une fois les dépendances root et Electron installées, exécutez ces commandes à partir de la racine du dépôt dans PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+La version Store prépare le bundle autonome et écrit le `.msix` dans `.build/electron-store/`. Le Store signe le package soumis lorsqu’aucun certificat de signature n’a été fourni. Régénérez les images de vignettes après avoir modifié l'icône de l'application avec `node scripts/build/generate-appx-tiles.mjs`.
+
+Les packages Store activent cette édition automatiquement. Pour exercer les restrictions du Store dans une version de bureau standard, définissez `OMNIROUTE_STORE_EDITION=1` ou `true` dans l'environnement de processus principal Electron avant le lancement. Le processus principal définit l'édition de son serveur intégré. Utilisez `.env` ou `server.env` pour cet indicateur uniquement lorsque vous exécutez le serveur seul.
+
+L'édition Store désactive le démarrage automatique du bureau, les contrôles MITM et d'interception du trafic, le tunnel cloudflared géré (téléchargement et lancement binaire) et le programme d'installation Tailscale. ngrok et un client Tailscale déjà installé restent disponibles. Il bloque toutes les requêtes adressées aux gestionnaires de services intégrés sous `/api/services`, ignore le démarrage automatique des services intégrés et marque leurs modèles stockés comme indisponibles. Il bloque également les mutations sous `/api/local` (lanceurs de services locaux), `/api/vnc-session` et `/api/system/version`.
+
+Le Microsoft Store fournit des mises à jour d'applications. Le tableau de bord ignore les recherches de versions et masque sa bannière de mise à jour et son lien de téléchargement. [Politiques du magasin Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Version packagée pour les tests de fumée
 

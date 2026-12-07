@@ -6,45 +6,62 @@
 
 <div align="center">
 
+# OmniRoute — Lango la Bure AI
+
+**~ 11.8B\* tokeni za bure kwa mwezi. Watoa huduma 431, 74 walio na ufikiaji wa bure. 300 mifano tofauti ya bure. Mwisho mmoja unaoendana na OpenAI.**
+
+OmniRoute huweka viwango vya bila malipo vya watoa huduma wengi wa AI nyuma ya `/v1` API moja , pamoja na funguo zako za kulipia na sehemu yoyote maalum ya mwisho inayooana na OpenAI. Huchagua njia kwa kila ombi na kuhamia kwa mtoa huduma anayefuata mtu anapofikia kikomo chake. Hufuatilia kila kiasi, ili ujue kilichosalia, na mbananyo wa papo hapo hufanya kila mgawo kudumu zaidi. Vifunguo vimesimbwa kwa njia fiche kwenye mashine yako. Yote ni bure na chanzo wazi.
+
+[![npm toleo](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![ Toleo la hivi punde](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Nyota](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![Leseni: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[njia zote.mtandaoni](https://omniroute.online)** · katalogi isiyolipishwa leo ina safu mlalo 343 za katalogi zenye ufikiaji bila malipo na madimbwi 33 yenye mgawo uliochapishwa.
+
+<sub>\* Jumla ya kila safu mlalo katika katalogi, ofa zilizomalizika zikiwemo, jinsi katalogi za viwango vya bure zinavyohesabiwa. Tukihesabu kila nafasi iliyoshirikiwa mara moja, akaunti moja kwa kila mtoaji hufikia takriban ~ 134M kwa mwezi leo. [Jinsi tunavyohesabu →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Imeundwa na [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dashibodi ya OmniRoute" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — Lango la AI Bila Malipo
-
-**Imeundwa na [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Usikome kamwe kuandika msimbo. Kila zana ya AI → watoa huduma 412 — zaidi ya 130 wenye ofa ya bila malipo — kupitia endpoint moja. Claude Code, Codex, Cursor, Cline, Copilot na Antigravity kwenda Claude / GPT / Gemini BILA MALIPO kwa kutumia urejeshaji wa kiotomatiki. Ukandamizaji uliowekwa kwa pamoja wa RTK + Caveman huokoa tokeni 15–95% (wastani wa ~89%) — usifikie kikomo kamwe. Watoa huduma 412 wa AI · zaidi ya 130 wenye ofa ya bila malipo · mikakati 22 ya uelekezaji · kuanzia $0. ~11.7B ya tokeni bila malipo kwa mwezi kwa kujumlisha kila safu ya katalogi, ikijumuisha ofa zilizomalizika; ~111M kwa mwezi ukihesabu kila mgao wa pamoja mara moja."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* Tokeni Bila Malipo / Mwezi Katika Viwango vya Bila Malipo vya Watoa Huduma Wengine
+## ~ 11.8B\* Tokeni Zisizolipishwa / Mwezi Katika Viwango Visivyoli vya Watu Wengine
 
 </div>
 
-> **Kila kitu hapa ni bila malipo. Hakuna paywall.**<br/>
-> ★ [Umeipenda? Tupe nyota kwenye GitHub](https://github.com/cheaper-inference/OmniRoute)
+> **Kila kitu hapa ni bure. Hakuna paywall.**<br/> ★ [Je! Tuwekee nyota kwenye GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-Katalogi nyingine hutoza kuanzia US$ 19 kwa mwaka hadi US$ 49 kwa ufikiaji wa data hai wa maisha yote. Hapa kila kitu ni bila malipo. <sub>Bei zilikaguliwa tarehe 2026-11-18.</sub>
+Katalogi zingine hutoza kutoka US$19 kwa mwaka hadi US$49 kwa ufikiaji wa maisha yote wa data ya moja kwa moja. Hapa kila kitu ni bure. Bei za <sub> ziliangaliwa mnamo 2026-11-18.</sub>
 
-> **Leta akaunti zako mwenyewe za watoa huduma.** Hivi ni viwango vya bila malipo vya wahusika wengine, si mgao wa tokeni kutoka OmniRoute. Jisajili, pata vitambulisho pale mtoa huduma anapovihitaji, na uunganishe vile unavyoweza kutumia. Kila mtoa huduma huweka vikomo, upatikanaji na masharti yake.
+> **Lete akaunti zako za mtoa huduma.** Hizi ni viwango vya bure vya mtu wa tatu, sio ruzuku ya ishara kutoka OmniRoute. Jisajili, pata kitambulisho ambapo mtoa huduma anaziuliza, na uunganishe zile unazoweza kutumia. Kila mtoa huduma huweka mipaka yake, upatikanaji na masharti.
 >
-> Kukusanya viwango vya bila malipo kwa mkono kunamaanisha SDK nyingi, vikomo vingi vya matumizi na kutokuwa na wazo wazi la kiasi kilichobaki. OmniRoute huhifadhi safu 296 za katalogi zenye ufikiaji wa bila malipo na hukokotoa takwimu halisi kutoka kwenye mabwawa 26 yenye mgao uliochapishwa, huku kila bwawa la pamoja likihesabiwa mara moja. Mgao unaofunguka tu baada ya ukaguzi wa utambulisho wa kikanda (leo, ModelScope) huonyeshwa kando, +~7M baada ya uthibitishaji wa utambulisho wa kikanda, na hauongezwi kamwe kwenye takwimu halisi. Kinachobaki huonekana kwenye dashibodi (`/dashboard/free-tiers`).
+> Kuweka viwango vya bure kwa mkono kunamaanisha kadhaa ya SDKs, kadhaa ya vikomo vya viwango na hakuna wazo wazi la ulichobakisha. OmniRoute huhifadhi safu mlalo 343 za katalogi na ufikiaji wa bila malipo na kukokotoa takwimu halisi kutoka kwa madimbwi 33 na mgawo uliochapishwa, kila bwawa la pamoja linahesabiwa mara moja. Nafasi ambazo hufunguliwa tu baada ya ukaguzi wa utambulisho wa eneo (leo, ModelScope) zinaonyeshwa kando, +~ 12M nyuma ya uthibitishaji wa kitambulisho cha eneo, na hazijaongezwa kamwe kwenye takwimu halisi. Kilichosalia huonekana kwenye dashibodi (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kadi ya bajeti ya viwango vya bila malipo ya OmniRoute. ~11.7B ya tokeni bila malipo kwa mwezi kwa kujumlisha kila safu ya katalogi, ikijumuisha ofa zilizomalizika; ~111M kwa mwezi ukihesabu kila mgao wa pamoja mara moja. Mabwawa 26 yenye mgao uliochapishwa na safu 296 za katalogi zenye ufikiaji wa bila malipo kupitia endpoint moja, katalogi iliyokaguliwa 2026-12-04. Upau unaonyesha chanzo cha takwimu halisi, ikiwa na sehemu moja kwa kila bwawa. Salio za kujisajili na watoa huduma wa bila malipo wasio na kikomo cha tokeni zimeorodheshwa kando na haziongezwi kamwe kwenye takwimu hiyo. Tokeni zilizotumika na zilizobaki moja kwa moja kwenye /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Jumla ya kila safu kwenye katalogi, ikijumuisha ofa zilizomalizika, jinsi katalogi za viwango vya bila malipo zinavyohesabu. Ukihesabu kila mgao wa pamoja mara moja, akaunti moja kwa kila mtoa huduma hufikia takriban ~111M kwa mwezi leo. [Jinsi tunavyohesabu →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Jumla ya kila safu mlalo katika katalogi, ofa zilizomalizika zikiwemo, jinsi katalogi za viwango vya bure zinavyohesabiwa. Tukihesabu kila nafasi iliyoshirikiwa mara moja, akaunti moja kwa kila mtoaji hufikia takriban ~ 134M kwa mwezi leo. [Jinsi tunavyohesabu →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Muhtasari uliohuishwa wa ukurasa hai wa `/dashboard/free-tiers`. Jinsi kila takwimu inavyohesabiwa: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> Muhtasari uliohuishwa wa ukurasa `/dashboard/free-tiers` wa moja kwa moja. Jinsi kila takwimu inavyohesabiwa:** [docs/reference/FREE_TIERS.md#jinsi-tunavyohesabu](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>Katalogi ilikaguliwa mara ya mwisho tarehe 2026-12-04. Takwimu hubadilika pande zote mbili. Mtoa huduma anamaliza kiwango cha bila malipo na idadi halisi hupungua. Mtoa huduma mpya anaongezwa na hupanda. Tunachapisha kile katalogi inachokokotoa, si makadirio ya hali bora yaliyopandishwa kwa kuzungushwa.</sub>
+> <sub> Katalogi ilikaguliwa mara ya mwisho mnamo 2026-12-07. Takwimu zinasonga pande zote mbili. Mtoa huduma anamaliza kiwango cha bure na nambari halisi hupungua. Mpya inatua na inapanda. Tunachapisha kile ambacho katalogi inakokotoa, kamwe si kesi bora zaidi.</sub>
 
 <br/>
 
@@ -52,27 +69,19 @@ Katalogi nyingine hutoza kuanzia US$ 19 kwa mwaka hadi US$ 49 kwa ufikiaji wa da
 
 ### Jiunge na jumuiya
 
-**👋 Mfuate msimamizi — pata watoa huduma wapya, matoleo mapya na vidokezo kwanza:**
+**👋 Fuata mtunza — upate watoa huduma wapya, matoleo na vidokezo kwanza:**
 
-[![Mfuate Diego kwenye LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Mfuate @diegosouzapw kwenye GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Fuata Diego kwenye LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![Fuata @diegosouzapw kwenye GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp ya Kimataifa](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Tovuti](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Tovuti](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**Maswali, vidokezo vya watoa huduma, ramani ya maendeleo na usaidizi → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Kimataifa](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Kituo Rasmi](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Lango](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Maswali, vidokezo vya watoa huduma, ramani ya barabara & usaidizi → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Idhaa Rasmi](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Nyota](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Nyota](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Cheo cha Historia ya Nyota](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![Cheo cha GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![Lango za LLM za chanzo huria](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Cheo cha Historia ya Nyota](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![ulud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![ cheo cha GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![ Lango-wazi la LLM](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Uorodheshaji wa OmniRoute kwa nyota: lango tano bora za LLM za chanzo huria kwa kuzingatia nyota za GitHub, huku OmniRoute ikiwa ndiyo pekee iliyotajwa. Husasishwa kila siku kutoka API ya GitHub."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ Kila sehemu ya README hii, imepangwa kulingana na unachotaka kufanya.
 
 <a id="first-run"></a>
 
-## Sakinisha, unganisha mtoa huduma, kisha elekeza kupitia endpointi moja
+## Sakinisha, unganisha mtoa huduma, kisha upitie sehemu moja ya mwisho
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Hatua nne za kutumia OmniRoute. Sakinisha kwa npm install -g omniroute, endesha omniroute, unganisha mtoa huduma na uunde ufunguo wa API kwenye dashibodi, kisha piga simu kwa http://localhost:20128/v1 ukitumia model auto."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# Baada ya kuunganisha mtoa huduma, unda ufunguo wako wa OmniRoute katika Dashibodi → API Keys:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` inahitaji route inayostahiki. Usakinishaji mpya unaweza kukosa malengo yanayostahiki yasiyohitaji ufunguo, na mtoa huduma asiyehitaji ufunguo anaweza kukataa wateja wa wahusika wengine. Watoa huduma waliowekwa alama `tos: avoid`, wakiwemo Kiro, huondolewa kwenye uelekezaji wa kiotomatiki kwa chaguo-msingi; kuunganisha akaunti hakubatilishi mipangilio hiyo. Tazama [Mwongozo wa Viwango vya Bure](docs/getting-started/FREE-TIERS-GUIDE.md) kabla ya kuchagua mtoa huduma.</sub>
+<sub>`auto` inahitaji njia inayostahiki. Usakinishaji mpya hauwezi kuwa na shabaha zisizo na ufunguo zinazostahiki, na mtoa huduma asiye na ufunguo anaweza kukataa wateja wengine. Watoa huduma walio alama `tos: avoid`, ikiwa ni pamoja na Kiro, hawajumuishwi kwenye uelekezaji wa kiotomatiki kwa chaguo-msingi; kuunganisha akaunti hakubatili mpangilio huo. Tazama [Mwongozo wa Viwango Bila Malipo](docs/getting-started/FREE-TIERS-GUIDE.md) kabla ya kuchagua mtoaji.</sub>
 
-<sub>Hati za kuanzia za kunakili na kubandika za **Python, Node.js, PHP na cURL**: [`examples/quickstart/`](examples/quickstart/). Toleo la hatua kwa hatua: [Mwanzo wa Haraka](#quick-start).</sub>
+<sub>Nakili-bandika hati za kuanza haraka kwa** Chatu, Node.js, PHP na cURL** : [`examples/quickstart/`](examples/quickstart/). Toleo la hatua kwa hatua: [Anza Haraka](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Ahadi
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Ahadi — Endpointi moja na watoa huduma 412. Urejeshaji wa kiotomatiki huendeleza uelekezaji mradi tu kuna lengo jingine lenye afya. Nguzo sita: urejeshaji thabiti katika watoa huduma 412 · hadi 95% ya uokoaji wa tokeni kwenye mzigo wa kazi unaostahiki · $0 kuanza na watoa huduma zaidi ya 130 wenye ofa ya bure na watoa huduma 40 wa bure milele bila malipo ya mara kwa mara/wasiohitaji ufunguo · miunganisho 39 ya CLI/agent kupitia usanidi mmoja · uoanifu na OpenAI, Claude, Gemini na Responses API katika /v1 · vidhibiti vya uzalishaji vinavyojumuisha vivunja mzunguko, ujanja wa TLS, zana 110 za MCP, A2A, kumbukumbu, ulinzi, tathmini na matamko 65,000+ ya majaribio tuli katika faili 9,500+ za majaribio zinazofuatiliwa."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
 # Kwa nini OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Kwa nini OmniRoute — acha kuhangaika na dashibodi 10, funguo za API zilizokufa na bili za kushtukiza. Maumivu kumi ya kila siku dhidi ya suluhisho: mgao unaoisha bila kutumiwa → tumia vyema usajili; vikomo vya kiwango katikati ya uandishi wa msimbo → urejeshaji wa kiotomatiki wa viwango 4 (Usajili → API → Nafuu → Bure); matokeo ya zana yanayotumia tokeni → mbano wa RTK + Caveman (15–95%); API ghali → uelekezaji ulioboreshwa kwa gharama unaojaribu kwanza bei za chini za tokeni za ingizo; kila zana ikiwa na usanidi wake → endpointi moja, dashibodi moja; AI imezuiwa → proksi ya viwango 3 + ujanja wa TLS; funguo zilizokufa → ustahimilivu wa tabaka 3 (vivunja mzunguko, kupooza kwa ufunguo, kuzuia modeli); timu kushiriki usajili mmoja → hifadhi za funguo zenye mgao wa haki; maelekezo kupita kwenye wingu la mtu mwingine → mfumo unaotanguliza uhifadhi wa ndani wenye funguo zilizosimbwa kwa AES-256-GCM; kutokuona matumizi ya fedha → uchanganuzi wa moja kwa moja (matumizi, mgao, akiba, ucheleweshaji wa p95)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Mtiririko wa ombi la OmniRoute: IDE au CLI yako (Claude Code, Cursor, Cline…) hupiga simu kwa endpointi moja ya ndani (http://localhost:20128/v1); OmniRoute Smart Router (mbano wa RTK + Caveman, mikakati 22 ya uelekezaji, vivunja mzunguko, ujanja wa TLS, MCP, A2A, ulinzi) inaweza kurejea kwenye viwango 4 vya watoa huduma mradi tu lengo linalostahiki na lenye afya lipo — Kiwango cha 1 Usajili, Kiwango cha 2 Ufunguo wa API, Kiwango cha 3 Nafuu na Kiwango cha 4 Bure."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Miunganisho iliyopigwa marufuku, ambayo muda wake umeisha au ambayo salio lake l
 
 <br/>
 
-## Kinachoitofautisha OmniRoute
+## Ni Nini Hutenganisha OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Kinachoitofautisha OmniRoute — muhtasari wa vipengele wenye tarehe dhidi ya 9router, OpenRouter, CLIProxyAPI na LiteLLM katika uwezo 13. OmniRoute: watoa huduma 412, watoa huduma zaidi ya 130 wenye ofa ya bure, mikakati 22 ya uelekezaji, mbano wa tokeni kwa injini 13, seva ya MCP iliyojengewa ndani yenye zana 110, itifaki ya wakala A2A, kumbukumbu endelevu, vidhibiti, mawakala wa wingu, ujifichaji wa alama za TLS, Desktop/Termux/PWA na lugha 67 za kiolesura cha i18n. OmniRoute imepewa leseni ya MIT na inaweza kujiendeshea. Uwezo na hesabu za washindani zinaweza kubadilika; tazama mbinu iliyounganishwa."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 Mbinu kamili na maelezo ya kila kipengele dhidi ya 9router, OpenRouter, CLIProxyAPI na LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Mbinu kamili &amp; kwa kila kipengele maelezo vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai na Zoo Code hazipo kwenye katalogi au manifest ya CLI. Zisanidi kama wa
 
 <a id="ai-providers"></a>
 
-## 412 Watoa Huduma wa AI, 50 Wenye Ufikiaji Bila Malipo
+## 431 AI Watoa Huduma, 74 Na Ufikiaji Bila Malipo
 
-Kila nambari huhesabu kitu tofauti. Hakuna inayoongezwa kwa nyingine.
+Kila nambari huhesabu kitu tofauti. Hakuna hata mmoja wao anaongezwa kwa mwingine.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Kila nambari huhesabu nini. Watoa huduma 412 waliosajiliwa. 130+ walioainishwa kuwa na ofa ya bila malipo. 50 wenye ufikiaji bila malipo: 47 wenye ufunguo wa API, 2 bila ufunguo, 1 kupitia akaunti ya zana na 0 kupitia gumzo la wavuti. Safu 296 za katalogi zenye ufikiaji bila malipo, miundo 262 tofauti ya bila malipo, watoa huduma 40 wa mara kwa mara au wasiohitaji ufunguo, na madimbwi 26 yenye kiwango cha matumizi kilichochapishwa. Takriban tokeni bilioni 11.7 za bila malipo kwa mwezi zikijumlisha kila safu ya katalogi, zikiwemo ofa zilizokwisha; takriban milioni 111 kwa mwezi zikihesabu kila kiwango cha matumizi kinachoshirikiwa mara moja."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Katalogi ya gumzo: orodha tuli za miundo kutoka kwa watoa huduma 255, jozi 3,335 za mtoa huduma/modeli, vitambulisho 1,614 tofauti vya modeli ghafi.</sub>
+<sub>Katalogi ya gumzo: orodha za miundo tuli kutoka kwa watoa huduma 255, jozi 3,335 provider/model, 1,614 modeli ghafi IDs.</sub>
 
-### Kila maabara kuu — kupitia mwisho mmoja wa kuingilia
+### Kila maabara kuu — kupitia sehemu moja ya mwisho
 
 <div align="center">
 
@@ -725,7 +734,7 @@ Kila nambari huhesabu kitu tofauti. Hakuna inayoongezwa kwa nyingine.
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Kuchanganyikiwa</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ Kila nambari huhesabu kitu tofauti. Hakuna inayoongezwa kwa nyingine.
   </tr>
 </table>
 
-<sub>18 kati ya watoa huduma 412 waliosajiliwa wameonyeshwa. Waone wote katika [Marejeleo ya Watoa Huduma](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 kati ya watoa huduma 431 waliosajiliwa wameonyeshwa. Tazama zote kwenye [Rejeleo la Mtoa Huduma](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
-### Bila malipo kila siku au mwezi
+### Bure kila siku au mwezi
 
-Watoa huduma hawa hutoa ufikiaji wa bila malipo wa mara kwa mara au usiohitaji ufunguo.
+Watoa huduma hawa hutoa ufikiaji wa mara kwa mara au usio na ufunguo bila malipo.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Inayojirudia<br/>Kilo Auto Free, Tencent Hy3<br/>Miundo 12 ya bure, hakuna kikomo cha tokeni kilichochapishwa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Inayojirudia<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Takriban maombi 200 kwa siku</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Inayojirudia<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Hakuna kikomo cha tokeni kilichochapishwa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Inayojirudia<br/>ERNIE 4.0 8K<br/>Hakuna kikomo cha tokeni kilichochapishwa</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Bila ufunguo<br/>Miundo 24, bila ufunguo<br/>Ufikiaji wa bila kutambulisha unatolewa kwa kadiri inavyowezekana</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kila siku<br/>Miundo 9<br/>Neuroni 10K kwa siku</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Inarudiwa<br/>Kilo Bila Malipo, Tencent Hy3<br/>Mifano 12 za bure, hakuna kofia ya ishara iliyochapishwa</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Ombi</b><br/><sub>Inarudiwa<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Takriban requests/day 200</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Inarudiwa<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Hakuna kikomo cha tokeni kilichochapishwa</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Inarudiwa<br/>ERNIE 4.0 8K<br/>Hakuna kikomo cha tokeni kilichochapishwa</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Uchavushaji</b><br/><sub>Isiyo na ufunguo<br/>Mifano 24, hakuna ufunguo<br/>Ufikiaji usiojulikana ni juhudi bora zaidi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Wafanyakazi AI</b><br/><sub>Kila siku<br/>9 mifano<br/>10k Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Inayojirudia<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Takriban RPM 40</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kila siku<br/>Miundo ya <code>:free</code><br/>Kuongeza $10 mara moja huongeza kikomo hadi maombi 1,000 kwa siku</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Inayojirudia<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Ina kikomo cha kasi, hakuna kikomo cha tokeni kilichochapishwa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kila siku<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Kikomo cha kila siku kwa kila muundo</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Kila mwezi<br/>Familia ya Command A<br/>Takriban tokeni 800K kwa mwezi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Kila mwezi<br/>morph-v3-large, morph-v3-fast<br/>Maombi 200 kwa mwezi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Inarudiwa<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Karibu 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kila siku<br/>mifano <code>:free</code><br/>Ongezeko la mara moja la $10 huongeza kikomo hadi requests/day 1,000</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Inarudiwa<br/>Gemini 2.5 Flash, Gemini 3 Onyesho la Kuchungulia la Flash<br/>Kikomo cha bei, hakuna kikomo cha tokeni kilichochapishwa</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kila siku<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Kofia ya kila siku kwa mtindo</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Kila mwezi<br/>Amri A familia<br/>Karibu 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Kila mwezi<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### Salio la majaribio na la kujisajili
+### Salio la majaribio na kujisajili
 
-Majaribio haya na salio la kujisajili ni ofa za mara moja ambazo huisha au kufutika.
+Majaribio haya na salio la kujisajili ni ofa za mara moja ambazo zinaisha au muda wake unaisha.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Salio la $5 la mara moja, halali kwa siku 30. Kadi inahitajika.</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Salio la mara moja la $5, siku 30 halali. Kadi inahitajika.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Salio la kujisajili kwenye miundo 9</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Miundo ya $0 iliyoorodheshwa na SiliconFlow<br/>Salio la $1, pamoja na miundo ya $0 baada ya kuthibitisha utambulisho</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Tokeni 5M unapojisajili, bila kadi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Salio la kuanzia la $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Salio la majaribio la $1–5</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Miundo ya $0 iliyoorodheshwa na SiliconFlow<br/>Salio la $1, pamoja na miundo ya $0 baada ya uthibitishaji wa utambulisho</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Tokeni za 5M unapojisajili, hakuna kadi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Salio la mwanzo la $1</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Salio la $1–5 la majaribio</sub></td>
   </tr>
 </table>
 
-Vikomo na ustahiki wa watoa huduma hubadilika; mthibitishe mtoa huduma kabla ya kutegemea mgao fulani. Katalogi kamili → [Marejeleo ya Watoa Huduma](docs/reference/PROVIDER_REFERENCE.md) · Vikomo, mabwawa na hesabu za bajeti → [Viwango vya Bure](docs/reference/FREE_TIERS.md) · Matumizi ya moja kwa moja → <code>/dashboard/free-tiers</code>
+Vikomo vya mtoaji na mabadiliko ya ustahiki; angalia mtoa huduma kabla ya kutegemea mgawo. Katalogi kamili Marejeleo ya → [Huduma](docs/reference/PROVIDER_REFERENCE.md) · Vikomo, madimbwi na hesabu ya bajeti → [Viwango vya Bila malipo](docs/reference/FREE_TIERS.md) · Matumizi ya moja kwa moja → <code>/dashboard/free-tiers</code>
 
-## OmniRoute Inaendesha Wapi
+## Ambapo OmniRoute Anaendesha
 
-> Seva moja, maeneo mengi: usakinishaji wa kimataifa wa npm, kontena, programu ya kompyuta, upau wa menyu wa macOS au simu ya Android. Kisha wateja huunganisha nayo kutoka kwenye kivinjari, VS Code au OpenCode.
+> Seva moja, nyumba nyingi: usakinishaji wa npm kimataifa, kontena, programu ya mezani, upau wa menyu macOS au simu ya Android. Wateja kisha waunganishe nayo kutoka kwa kivinjari, VS Code au OpenCode.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="vipakuliwa vya npm kwa mwezi"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="uvutaji wa Docker wa diegosouzapw/omniroute na cheaperinference/omniroute kwa pamoja"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="vipakuliwa vya vipengee vya matoleo ya GitHub"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="toleo la OmniCopilot kwenye Open VSX"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="vipakuliwa vya DMG vya OmniRouteTray"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### Endesha seva
 
 <table>
-  <tr><th align="left">Jukwaa</th><th align="left">Usakinishaji</th><th align="left">Maelezo</th></tr>
+  <tr><th align="left">Jukwaa</th><th align="left">Sakinisha</th><th align="left">Vidokezo</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS na Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> au <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> na <code>linux/arm64</code>. Picha za awali na chaneli ya <code>next</code> zinasalia kwenye <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> au Quadlet</td><td align="left">Vitengo vilivyo tayari kwenye <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Seva isiyo na kiolesura / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API pekee, dashibodi imezimwa. Kifurushi cha Compose kilichoimarishwa kwenye <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Programu ya kompyuta (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Pakua kutoka kwenye Matoleo</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel na Apple Silicon), Linux <code>.AppImage</code> na <code>.deb</code> (x64 na arm64)</td></tr>
-  <tr><td align="left" nowrap><b>Tray ya mfumo kutoka CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows na Linux yenye kiolesura cha picha. Menyu ya tray hufungua dashibodi na kumbukumbu, huwasha au kuzima kuanza kiotomatiki, na kusimamisha seva</td></tr>
-  <tr><td align="left" nowrap><b>Upau wa menyu wa macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Programu ya jumuiya. Husimamia na kusasisha seva kiotomatiki. Apple Silicon, macOS 13+. <a href="#omniroutetray">Maelezo hapa chini</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Haihitaji root. Inahitaji Node 22.x au 24.x+ na zana za ujenzi kwa moduli asilia. Zima uboreshaji wa matumizi ya betri ili iendelee kufanya kazi</td></tr>
-  <tr><td align="left" nowrap><b>Kutoka kwenye msimbo chanzo</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Ifanyie marekebisho na uchangie</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> na <code>linux/arm64</code>. Picha za awali na chaneli ya <code>next</code> hukaa kwenye <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> au Quadlet</td><td align="left">Vitengo vilivyotengenezwa tayari ndani <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Seva isiyo na kichwa / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API pekee, dashibodi imezimwa. Kifungu kigumu cha Kutunga ndani <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Programu ya eneo-kazi (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Pakua kutoka kwa Matoleo</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel na Apple Silicon), Linux <code>.AppImage</code> na <code>.deb</code> (x64 na arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Tray ya mfumo kutoka kwa CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows na Linux ya picha . Menyu ya trei inafungua dashibodi na kumbukumbu, inageuza kuwasha kiotomatiki, inasimamisha seva</td></tr>
+  <tr><td align="left" nowrap><b>upau wa menyu wa macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Programu ya jumuiya. Inasimamia na kusasisha seva kiotomatiki. Apple Silicon, macOS 13 +. <a href="#omniroutetray">Maelezo hapa chini</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Hakuna mzizi. Inahitaji Nodi 22.x au 24.x + na ujenge zana za moduli asili. Zima uboreshaji wa betri ili iendelee kufanya kazi</td></tr>
+  <tr><td align="left" nowrap><b>Kutoka kwa chanzo</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Hack juu yake na kuchangia</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js ndiyo mazingira ya utekelezaji yanayoungwa mkono.** Njia ya uoanifu ya juhudi bora huruhusu `bun install -g omniroute` kuanza kwenye `bun:sqlite`, bila dhamana ileile ya usaidizi.
+> **Node.js ndio wakati unaotumika.** Njia bora zaidi ya uoanifu huruhusu `bun install -g omniroute` kuanza kwenye `bun:sqlite`, bila hakikisho sawa la usaidizi.
 
-### Unganisha kwenye seva inayoendesha
+### Unganisha kwa seva inayoendesha
 
 <table>
-  <tr><th align="left">Mteja</th><th align="left">Jinsi</th><th align="left">Maelezo</th></tr>
-  <tr><td align="left" nowrap><b>Kivinjari / PWA</b></td><td align="left" nowrap>Fungua dashibodi → "Ongeza kwenye Skrini ya Mwanzo" / "Sakinisha programu"</td><td align="left">Android, iOS na Chrome/Edge za kompyuta. Huendesha katika skrini nzima na huhifadhi vipengee tuli kwenye akiba; seva lazima ibaki kufikika kwa uelekezaji</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Sakinisha kiendelezi cha <b>OmniCopilot</b></td><td align="left">Miundo ya OmniRoute kwenye kiteuzi asilia cha Copilot Chat. <a href="#omnicopilot">Maelezo hapa chini</a></td></tr>
+  <tr><th align="left">Mteja</th><th align="left">Jinsi gani</th><th align="left">Vidokezo</th></tr>
+  <tr><td align="left" nowrap><b>Kivinjari / PWA</b></td><td align="left" nowrap>Fungua dashibodi → "Ongeza kwenye Skrini ya Nyumbani" / "Sakinisha programu"</td><td align="left">Android, iOS na Chrome/Edge. ya kompyuta ya mezani Huendesha skrini nzima na kuweka akiba ya mali tuli; seva lazima ibaki inapatikana kwa uelekezaji</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Gumzo</b></td><td align="left" nowrap>Sakinisha <b>OmniCopilot</b> ugani</td><td align="left">OmniRoute mifano katika kiteua gumzo asili Copilot. <a href="#omnicopilot">Maelezo hapa chini</a></td></tr>
   <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> au <code>@omniroute/opencode-provider</code></td><td align="left">Huandika usanidi wa mtoa huduma wa OpenCode kwa lango lako</td></tr>
 </table>
 
-### Muhtasari wa usambazaji
+### Picha ya usambazaji
 
-Umekusanywa tarehe 2026-12-04.
+Ilikusanywa mnamo 2026-12-06.
 
-| Kipimo                                          |      Idadi | Wigo                                                                                                              |
-| ----------------------------------------------- | ---------: | ----------------------------------------------------------------------------------------------------------------- |
-| Upakuaji wa npm, siku 30 zilizopita             |   312,000+ | `omniroute`, siku 30 kabla ya tarehe ya ukusanyaji                                                                |
-| Upakuaji wa Docker, picha zote mbili            | 2,284,000+ | `diegosouzapw/omniroute` na `cheaperinference/omniroute`, tangu Februari 2026                                     |
-| Upakuaji wote wa vipengee vya matoleo ya GitHub |   668,000+ | Visakinishi pamoja na maelezo ya masasisho, kumbukumbu za chanzo, SBOM na vifurushi vya hiari                     |
-| Upakuaji wa npm tangu uchapishaji wa kwanza     | 1,450,000+ | `omniroute`, 14 Februari – 15 Novemba 2026                                                                        |
-| Upakuaji wa Docker, picha ya kihistoria         |  2,167,893 | `diegosouzapw/omniroute`, Februari – 29 Novemba 2026                                                              |
-| Upakuaji wa Docker, picha ya shirika            |      7,906 | `cheaperinference/omniroute`, picha rasmi, 16 – 29 Novemba 2026                                                   |
-| Upakuaji wa visakinishi vya eneo-kazi           |   201,000+ | Vipengee vya matoleo vinavyoishia kwa `.exe`, `.dmg`, `.AppImage` au `.deb`, matoleo 283, kufikia 16 Novemba 2026 |
-| OmniCopilot, VS Code Marketplace                |    54,400+ | Takwimu ya `install` ya Marketplace, kufikia 2 Desemba 2026                                                       |
-| OmniCopilot, Open VSX                           |    23,800+ | `downloadCount` ya Open VSX, kufikia 2 Desemba 2026                                                               |
-| Upakuaji wa DMG wa OmniRouteTray                |     1,600+ | Matoleo yote ya `zoispag/omniroute-tray`, kufikia 16 Novemba 2026                                                 |
+| Pima                                                |     Hesabu | Upeo                                                                                                      |
+| --------------------------------------------------- | ---------: | --------------------------------------------------------------------------------------------------------- |
+| vipakuliwa vya npm, siku 30 zilizopita              |   300,000+ | `omniroute`, siku 30 kabla ya tarehe ya ukusanyaji                                                        |
+| Docker huvuta, picha zote mbili                     | 2,320,000+ | `diegosouzapw/omniroute` na `cheaperinference/omniroute`, tangu Februari 2026                             |
+| Vipakuliwa vyote GitHub                             |   677,000+ | Wasakinishaji pamoja na maonyesho ya sasisho, kumbukumbu chanzo, SBOMs na vifurushi vya hiari             |
+| npm vipakuliwa tangu kuchapishwa kwa mara ya kwanza | 1,450,000+ | `omniroute`, 14 Februari - 15 Novemba 2026                                                                |
+| Docker huvuta, picha ya kihistoria                  |  2,167,893 | `diegosouzapw/omniroute`, Februari - 29 Novemba 2026                                                      |
+| Docker huvuta, taswira ya shirika                   |      7,906 | `cheaperinference/omniroute`, picha rasmi, 16 - 29 Novemba 2026                                           |
+| Vipakuliwa vya kisakinishi cha eneo-kazi            |   201,000+ | Toa mali inayoisha kwa `.exe`, `.dmg`, `.AppImage` au `.deb`, 283 matoleo, kuanzia tarehe 16 Novemba 2026 |
+| OmniCopilot, VS Code Marketplace                    |    54,400+ | Takwimu za soko `install`, kufikia tarehe 2 Desemba 2026                                                  |
+| OmniCopilot, Fungua VSX                             |    23,800+ | Fungua VSX `downloadCount`, kuanzia tarehe 2 Desemba 2026                                                 |
+| upakuaji OmniRouteTray DMG                          |     1,600+ | Matoleo yote `zoispag/omniroute-tray`, kuanzia tarehe 16 Novemba 2026                                     |
 
-<sub>Mkusanyaji husasisha safu tatu za kwanza kila siku, na kila safu iliyosalia ni utafiti wa mikono wenye tarehe iliyo katika kisanduku chake cha Wigo. Upakuaji, usakinishaji na upakuaji wa picha si watumiaji wa kipekee, na kila safu ina wigo wake, kwa hivyo safu hazijumlishwi. Vyanzo: API ya upakuaji wa npm, API ya Docker Hub, API ya GitHub Releases, API ya ghala la Visual Studio Marketplace, API ya Open VSX. Beji zilizo hapo juu husasishwa moja kwa moja.</sub>
+<sub>Mkusanyaji husasisha safu mlalo tatu za kwanza kila siku, na kila safu mlalo iliyobaki ni uchunguzi wa mwongozo uliowekwa katika kisanduku chake cha Upeo. Vipakuliwa, usakinishaji na uvutaji si watumiaji wa kipekee, na kila safu mlalo huweka upeo wake, ili safu mlalo zisijumuishwe pamoja. Vyanzo: npm vipakuliwa API, Docker Hub API, GitHub Imetolewa API, Matunzio ya Visual Studio Marketplace API, Fungua VSX API. Beji zilizo hapo juu zinasasishwa moja kwa moja.</sub>
 
-<sub>Miongozo: [Docker](docs/guides/DOCKER_GUIDE.md) · [Hali isiyo na kiolesura](docs/guides/HEADLESS.md) · [Eneo-kazi](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Trei ya upau wa menyu](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Miongozo: [Docker](docs/guides/DOCKER_GUIDE.md) · [Hali isiyo na kichwa](docs/guides/HEADLESS.md) · [Eneo-kazi](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Trei ya menyu-bar](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: OmniRoute ndani ya Copilot Chat asili ya VS Code
+### OmniCopilot: OmniRoute ndani ya VS Chat asili ya Copilot Code
 
-> Hakuna upau mpya wa pembeni wala kiolesura kipya cha mazungumzo. Kila modeli ya mazungumzo inayotolewa na OmniRoute inaonekana katika **kiteuzi cha modeli cha Copilot Chat unachotumia tayari**, na hali ya wakala ya Copilot, mwito wa zana, seva za MCP na maagizo maalum vinaendelea kufanya kazi kwenye modeli unayochagua.
+> Hakuna utepe mpya na hakuna gumzo mpya UI. Kila mtindo wa gumzo OmniRoute yako hutumika huonekana kwenye**Copilot Kiteuzi cha kielelezo cha Gumzo ambacho tayari unatumia** , na hali ya wakala wa Copilot, kupiga simu kwa zana, seva za MCP na maagizo maalum huendelea kufanya kazi kwenye muundo utakaochagua.
 
-Sakinisha **OmniCopilot**, anzisha seva yako ya OmniRoute (kiendelezi hutumia `http://localhost:20128` kwa chaguo-msingi), kisha fungua Copilot Chat → kiteuzi cha modeli → **Manage Models…** → **OmniRoute** na uchague modeli unazotaka. Katika kihariri unaweza pia kufungua mwonekano wa **Extensions**, kutafuta **"OmniRoute"** na kubofya **Install**.
+Sakinisha**OmniCopilot** , anza seva yako OmniRoute (chaguo-msingi za kiendelezi hadi `http://localhost:20128`), kisha ufungue kichagua modeli cha Copilot Chat → →** Dhibiti Miundo...** →**OmniRoute** na uweke alama kwenye mifano unayotaka. Katika kihariri unaweza pia kufungua** Viendelezi** tazama, tafuta** "OmniRoute"** na bonyeza** Sakinisha** .
 
 <table>
-  <tr><th align="left">Duka</th><th align="left">Usakinishaji</th><th align="left">Vihariri</th><th align="right">Picha ya hali, 2 Desemba 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code thabiti na Insiders</td><td align="right">Usakinishaji 54,400+</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">Upakuaji 23,800+</td></tr>
+  <tr><th align="left">Hifadhi</th><th align="left">Sakinisha</th><th align="left">Wahariri</th><th align="right">Picha, 2 Des 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Kanuni imara na wa ndani</td><td align="right">+ 54,400 zilizosakinishwa</td></tr>
+  <tr><td align="left" nowrap><b>Fungua Usajili wa VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, seva ya msimbo, Gitpod, Antigravity, Kiro</td><td align="right">Vipakuliwa vya + 23,800</td></tr>
 </table>
 
-<sub>Toleo la sasa katika maduka yote mawili: <b>1.5.3</b> (lilichapishwa tarehe 29 Novemba 2026). Usakinishaji wa Marketplace na upakuaji wa Open VSX ni vipimo tofauti na havijumlishwi. Fork lazima itekeleze API ya mtoa huduma wa mazungumzo ya VS Code ili modeli zionekane.</sub>
+<sub>Toleo la sasa kwenye duka zote mbili: <b>1.5.3</b> (iliyochapishwa tarehe 29 Novemba 2026). Usakinishaji wa Marketplace na Vipakuliwa vya Open VSX ni vipimo tofauti na havijaongezwa pamoja. Uma lazima utekeleze mtoaji gumzo wa VS Code API ili miundo ionekane.</sub>
 
 <table>
   <tr><th align="left">Uwezo</th><th align="left">Unachopata</th></tr>
-  <tr><td align="left" nowrap><b>Hali ya wakala na kuita zana</b></td><td align="left">Hufanya kazi kwenye API asilia ya mtoa-mifano wa lugha ya VS Code, hivyo hali ya wakala ya Copilot, zana, seva za MCP na maagizo hufanya kazi bila mabadiliko. Majina ya zana za MCP yenye zaidi ya vibambo 64 hufupishwa wakati wa kutumwa na kurejeshwa</td></tr>
-  <tr><td align="left" nowrap><b>Maono</b></td><td align="left">Mifano iliyowekwa alama kuwa na uwezo wa maono katika katalogi ya OmniRoute hukubali viambatisho vya picha kwenye mazungumzo</td></tr>
-  <tr><td align="left" nowrap><b>Ufikiri unaotiririshwa</b></td><td align="left">Mifano inayofikiri huonyesha mchakato wake wa kufikiri juu ya jibu huku likitiririshwa. Kwenye VS Code 1.120+, menyu ya <b>Juhudi ya kufikiri</b> hutuma <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>Bei na mchanganyiko kwenye kiteuzi</b></td><td align="left">Kila mfano huonyesha bei yake na dirisha la muktadha. Mchanganyiko wa OmniRoute huonekana kama mifano, pamoja na mkakati na hatua zake</td></tr>
-  <tr><td align="left" nowrap><b>Muunganisho na matumizi</b></td><td align="left">Kitone cha upau wa hali, asilimia ya kikomo cha kila siku na paneli ya Upau wa Shughuli yenye matumizi ya ufunguo wako na viwango vya mtoa huduma (inahitaji seva ya OmniRoute yenye v3.8.50 au toleo jipya zaidi)</td></tr>
-  <tr><td align="left" nowrap><b>Funguo zinalindwa</b></td><td align="left">Ufunguo wa API huhifadhiwa katika SecretStorage ya VS Code (msururu wa funguo wa mfumo wa uendeshaji), na huhusishwa na seva uliyohifadhiwa kwa ajili yake. Ufunguo wa hiari kwa kila nafasi ya kazi</td></tr>
-  <tr><td align="left" nowrap><b>CLI za usimbaji</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> huandika wasifu wa OmniRoute kwa Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode na nyinginezo</td></tr>
-  <tr><td align="left" nowrap><b>Dashibodi kwenye kichupo</b></td><td align="left">Hufungua dashibodi ya OmniRoute kwenye kichupo cha kihariri wakati seva iliundwa kwa <code>DASHBOARD_ALLOW_EMBED=vscode</code>; la sivyo hufungua kwenye kivinjari</td></tr>
-  <tr><td align="left" nowrap><b>Lugha 42</b></td><td align="left">Kiolesura cha kiendelezi hufuata lugha yako ya kuonyesha ya VS Code</td></tr>
+  <tr><td align="left" nowrap><b>Hali ya wakala na simu ya zana</b></td><td align="left">Hufanya kazi kwenye kitoa modeli ya lugha asili ya VS Code API, kwa hivyo hali ya wakala wa Copilot, zana, seva za MCP na maagizo hufanya kazi bila kubadilika. Majina ya zana ya MCP zaidi ya herufi 64 yanafupishwa kwenye waya na kurejeshwa</td></tr>
+  <tr><td align="left" nowrap><b>Maono</b></td><td align="left">Miundo iliyoalamishwa kama yenye uwezo wa kuona katika katalogi OmniRoute inakubali viambatisho vya picha kwenye gumzo</td></tr>
+  <tr><td align="left" nowrap><b>Utiririshaji hoja</b></td><td align="left">Mitindo ya kufikiria inaonyesha hoja zao juu ya jibu linapotiririka. Kwenye Msimbo wa VS 1.120 +, a <b>Jitihada za kufikiri</b> menyu inatuma <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Bei na mchanganyiko katika kichagua</b></td><td align="left">Kila mfano unaonyesha bei yake na dirisha la muktadha. OmniRoute combos inaonekana kama mifano, na mkakati wao na hatua</td></tr>
+  <tr><td align="left" nowrap><b>Uunganisho na matumizi</b></td><td align="left">Nukta ya upau-hali, asilimia ya kikomo cha kila siku na paneli ya Upau wa Shughuli iliyo na matumizi ya ufunguo wako na viwango vya mtoa huduma (inahitaji seva OmniRoute kwenye v3.8.50 au matoleo mapya zaidi)</td></tr>
+  <tr><td align="left" nowrap><b>Funguo zimehifadhiwa salama</b></td><td align="left">API ufunguo katika VS Msimbo SecretStorage (OS keychain ), umefungwa kwa seva ambayo ilihifadhiwa. Kitufe cha hiari kwa kila nafasi ya kazi</td></tr>
+  <tr><td align="left" nowrap><b>Kuandika CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> huandika wasifu wa OmniRoute kwa Codex CLI, Claude Code, Cline, Endelea, Cursor, Aider, OpenCode na zaidi</td></tr>
+  <tr><td align="left" nowrap><b>Dashibodi kwenye kichupo</b></td><td align="left">Hufungua dashibodi OmniRoute katika kichupo cha kihariri wakati seva ilijengwa na <code>DASHBOARD_ALLOW_EMBED=vscode</code>; vinginevyo itarudi kwenye kivinjari</td></tr>
+  <tr><td align="left" nowrap><b>Lugha 42</b></td><td align="left">Kiendelezi UI kinafuata lugha yako ya kuonyesha ya Msimbo VS</td></tr>
 </table>
 
 > [!NOTE]
-> **Mahitaji.** OmniCopilot inahitaji **VS Code 1.104+**. Kuanzia **VS Code 1.122**, mifano ya mtoa huduma hufanya kazi bila kuingia kwa GitHub au kuwa na mpango wa Copilot; matoleo ya zamani pia yanahitaji mpango wa Copilot ambao umeingia. Ukamilishaji wa ndani na vipengele vinavyotegemea embeddings hubaki nje ya API ya mtoa huduma na bado vinahitaji GitHub Copilot. Kwenye Copilot Business/Enterprise, wasimamizi wanaweza kuzima watoa-mifano wengine. Matumizi ya juu hufuata bei na viwango vya kila mtoa huduma.
+> **Mahitaji.** OmniCopilot mahitaji** Msimbo wa VS 1.104 +** . Kutoka** Msimbo VS 1.122** , mifano ya watoa huduma hufanya kazi bila kuingia kwa GitHub au mpango Copilot ; matoleo ya zamani pia yanahitaji mpango Copilot ulioingia. Ukamilishaji wa ndani na vipengele vinavyotokana na upachikaji hukaa nje ya API ya mtoa huduma na bado zinahitaji GitHub Copilot. Kwenye Copilot Business/Enterprise, wasimamizi wanaweza kulemaza watoa huduma wa wahusika wengine. Matumizi ya mkondo wa juu hufuata bei na viwango vya mtoa huduma kila mmoja.
 
-<sub>Chanzo, masuala na matoleo: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Usanidi, idadi kwenye kiteuzi, kichupo cha dashibodi na utatuzi wa matatizo: [Mwongozo wa VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>Source, issues and releases: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Setup, picker counts, dashboard tab and troubleshooting: [VS Code Copilot Chat guide](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: OmniRoute kwenye upau wa menyu wa macOS
+### OmniRouteTray: OmniRoute kwenye upau wa menyu ya macOS
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** huweka `omniroute serve` ikiendelea kufanya kazi kutoka kwenye upau wa menyu: huanzisha seva, huiweka hai baada ya kuwasha upya na huisasisha papo hapo, bila kuacha terminali ikiwa wazi. Imejengwa kwa [Tauri v2](https://v2.tauri.app/), inakuja na mazingira yake ya wakati wa utekelezaji ya Node 24 yaliyotiwa saini na usakinishaji wa OmniRoute unaomilikiwa na programu, na hushiriki usanidi na hifadhidata yako iliyopo ya `~/.omniroute/`.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** huweka `omniroute serve` ikiendelea kutoka kwa upau wa menyu: huanzisha seva, huiweka hai katika kuwashwa tena na kuisasisha mahali pake, bila terminal iliyoachwa wazi. Imejengwa kwa [Tauri v2](https://v2.tauri.app/), husafirisha muda wake wa utekelezaji wa Node 24 na usakinishaji wa OmniRoute unaomilikiwa na programu, na hushiriki usanidi na hifadhidata yako iliyopo `~/.omniroute/`.
 
 <table>
-  <tr><th align="left">Kipengele</th><th align="left">Kinachofanya</th></tr>
-  <tr><td align="left" nowrap><b>Usimamizi wa seva</b></td><td align="left">Huanzisha <code>omniroute serve</code> au huchukua mfano ambao tayari unaendelea; kuwasha upya kwa kubofya mara moja</td></tr>
-  <tr><td align="left" nowrap><b>Afya ya lango</b></td><td align="left">Watoa huduma wanaotumika, ucheleweshaji wa p95, kiwango cha akiba ya vidokezo na vivunja mzunguko vilivyo wazi kwenye mstari mmoja wa hali</td></tr>
-  <tr><td align="left" nowrap><b>Viwango</b></td><td align="left">Mibaa ya viwango vya watoa huduma na vikomo vya Claude vya kipindi/kila wiki pamoja na vihesabu vya kurejeshwa, vinavyoonyeshwa kama % iliyosalia au % iliyotumika; ficha akaunti usizohitaji</td></tr>
-  <tr><td align="left" nowrap><b>Gharama na mwelekeo</b></td><td align="left">Matumizi ya Today, Yesterday, 1D, 7D au 30D, kwa dola au tokeni, pamoja na mchoro mdogo wa matumizi wa siku 30</td></tr>
-  <tr><td align="left" nowrap><b>Usasishaji otomatiki</b></td><td align="left">Husakinisha matoleo mapya ya OmniRoute papo hapo: usakinishaji wa hatua, ubadilishaji wa atomiki, kurejesha nyuma iwapo kutatokea hitilafu. Pia huashiria toleo jipya la tray</td></tr>
-  <tr><td align="left" nowrap><b>Daktari, kumbukumbu, dashibodi</b></td><td align="left">Uchunguzi kwa kubofya mara moja, kumbukumbu za seva na dashibodi kutoka kwenye kiungo cha porti</td></tr>
-  <tr><td align="left" nowrap><b>Tray pekee, anzisha wakati wa kuingia</b></td><td align="left">Hakuna ikoni ya dock; hufuata nafasi inayotumika, pamoja na programu za skrini nzima; uzinduzi wa hiari wakati wa kuingia</td></tr>
+  <tr><th align="left">Kipengele</th><th align="left">Inafanya nini</th></tr>
+  <tr><td align="left" nowrap><b>Usimamizi wa seva</b></td><td align="left">Inazaa <code>omniroute serve</code> au inachukua mfano ambao tayari unaendelea; mbofyo mmoja anza upya</td></tr>
+  <tr><td align="left" nowrap><b>Lango la afya</b></td><td align="left">Watoa huduma amilifu, muda wa p95, kasi ya akiba ya haraka na vivunja saketi wazi katika laini moja ya hali</td></tr>
+  <tr><td align="left" nowrap><b>Nafasi</b></td><td align="left">Pau za upendeleo wa watoa huduma na vikomo vya Claude session/weekly na vihesabu vilivyowekwa upya, vinavyoonyeshwa kama % kushoto au % iliyotumika; ficha akaunti ambazo hauitaji</td></tr>
+  <tr><td align="left" nowrap><b>Gharama na mwenendo</b></td><td align="left">Tumia kwa Leo, Jana, 1D, 7D au 30D, kwa dola au tokeni, pamoja na matumizi ya siku 30.</td></tr>
+  <tr><td align="left" nowrap><b>Sasisha kiotomatiki</b></td><td align="left">Husakinisha matoleo mapya OmniRoute mahali pake: usakinishaji kwa hatua, ubadilishanaji wa atomiki, urejeshaji unaposhindwa. Inaalamisha toleo jipya la trei pia</td></tr>
+  <tr><td align="left" nowrap><b>Daktari, magogo, dashibodi</b></td><td align="left">Uchunguzi wa mbofyo mmoja, kumbukumbu za seva, na dashibodi kutoka kwa kiungo cha mlango</td></tr>
+  <tr><td align="left" nowrap><b>Tray-pekee, anza wakati wa kuingia</b></td><td align="left">Hakuna ikoni ya kizimbani; hufuata nafasi inayotumika, programu za skrini nzima zimejumuishwa; kuzindua kwa hiari wakati wa kuingia</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura au mpya zaidi. Toleo jipya zaidi <b>v0.1.22</b>; <b>vipakuliwa 1,600+</b> vya DMG katika matoleo yote kufikia 16 Novemba 2026. Unapendelea upakuaji? Pata <code>.dmg</code> kutoka <a href="https://github.com/zoispag/omniroute-tray/releases">Matoleo</a>; muundo umetiliwa saini ya ad-hoc, kwa hivyo endesha <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> mara moja (Homebrew hufanya hivyo kwa niaba yako).<br/>Mradi wa jamii wa <a href="https://github.com/zoispag">@zoispag</a> (MIT), si toleo rasmi la OmniRoute.</sub>
+<sub>Apple Silicon, macOS 13 Ventura au mpya zaidi. Toleo la hivi punde <b>v0.1.22</b>; <b>Vipakuliwa vya + DMG 1,600</b> katika matoleo yote kuanzia tarehe 16 Novemba 2026. Je, unapendelea upakuaji? Pata <code>.dmg</code> kutoka <a href="https://github.com/zoispag/omniroute-tray/releases">Matoleo</a>; ujenzi umetiwa saini ya ad-hoc, kwa hivyo endesha <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> mara moja (Homebrew inakufanyia hii).<br/>Mradi wa jamii na <a href="https://github.com/zoispag">@zoispag</a> (MIT), sio toleo rasmi OmniRoute.</sub>
 
 <br/>
 
@@ -1299,11 +1308,11 @@ mchakato huo huo kwenye bandari moja, kwa hiyo kwa sasa hakuna kifurushi tofauti
 
 ## Miongozo ya Video
 
-Watayarishaji wa maudhui wa jumuiya wamechapisha maelfu ya video kuhusu OmniRoute. Tumia orodha inayolingana na unachohitaji.
+Watayarishi wa jumuiya wamechapisha maelfu ya video kuhusu OmniRoute. Tumia orodha inayolingana na unayohitaji.
 
-### Ikiwa ungependa kumtazama mtu akiisanidi
+### Ikiwa unataka kutazama mtu akiiweka
 
-Miongozo ya hivi karibuni ya hatua kwa hatua. Kila kiungo kilikaguliwa dhidi ya endpoint ya oEmbed ya YouTube tarehe 2026-11-16.
+Matembezi ya hivi majuzi. Kila kiungo kiliangaliwa dhidi ya mwisho wa YouTube's oEmbed mnamo 2026-11-16.
 
 <table>
   <tr>
@@ -1313,13 +1322,13 @@ Miongozo ya hivi karibuni ya hatua kwa hatua. Kila kiungo kilikaguliwa dhidi ya 
   </tr>
 </table>
 
-| Mtayarishaji                                                      | Inachohusu                                                                             | Ilichapishwa | Idadi ya watazamaji wakati wa kunasa data |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------ | ----------------------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Kusakinisha na kusanidi OmniRoute kwa kutumia API za LLM zisizolipishwa za Claude Code | 2026-11-04   |                                    55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Kuunganisha Claude, GPT na Gemini kwenye OmniRoute                                     | 2026-10-23   |                                     1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Kuendesha Hermes Agent kupitia OmniRoute (kwa Kiarabu)                                 | 2026-11-05   |                                    12,711 |
+| Muumba                                                            | Inashughulikia nini                                                  | Imechapishwa | Mionekano katika muhtasari |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------- | ------------ | -------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Sakinisha na usanidi OmniRoute na APIs LLM bure kwa Msimbo wa Claude | 2026-11-04   |                     55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Unganisha Claude, GPT na Gemini kwa OmniRoute                        | 2026-10-23   |                      1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Endesha Wakala wa Hermes kupitia OmniRoute (kwa Kiarabu)             | 2026-11-05   |                     12,711 |
 
-### Ikiwa ungependa video zilizotazamwa zaidi
+### Ikiwa unataka video zilizotazamwa zaidi
 
 <table>
   <tr>
@@ -1338,35 +1347,35 @@ Miongozo ya hivi karibuni ya hatua kwa hatua. Kila kiungo kilikaguliwa dhidi ya 
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> Mtayarishaji                                | Jukwaa         | Iliyochapishwa | Mionekano inayojulikana |
-| --: | -------------------------------------------------------------------------------- | -------------- | -------------- | ----------------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18     |               3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05     |               1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21     |               1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26     |                 785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02     |                 692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06     |                 685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29     |                 620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09     |                 610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22     |                 547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18     |                 426,596 |
+|   # | <img width="2000" height="0" alt=""> Muumba                                      | Jukwaa         | Imechapishwa | Maoni yanayojulikana |
+| --: | -------------------------------------------------------------------------------- | -------------- | ------------ | -------------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18   |            3,042,474 |
+|   2 | [nusu7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                             | Instagram      | 2026-08-05   |            1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21   |            1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26   |              785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02   |              692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06   |              685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29   |              620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09   |              610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22   |              547,609 |
+|  10 | [Nick anajiendesha](https://www.youtube.com/shorts/fZIBK_4fKq8)                  | YouTube Shorts | 2026-07-18   |              426,596 |
 
-Majina na maelezo ya video ni yao wenyewe. Baadhi huahidi zaidi ya kile OmniRoute inachohakikisha; viwango na masharti ya watoa huduma ndivyo huamua unachopata hasa.
+Majina ya watayarishi na manukuu ni yao wenyewe. Wengine huahidi zaidi ya dhamana za OmniRoute ; nafasi za mtoa huduma na masharti huamua kile unachopata haswa.
 
 ### Ikiwa unataka nambari
 
-| <img width="2000" height="0" alt=""> Jukwaa |     Video | Mionekano inayojulikana |
-| ------------------------------------------- | --------: | ----------------------: |
-| YouTube                                     |     2,221 |              15,629,909 |
-| Instagram                                   |       613 |              17,481,636 |
-| TikTok                                      |       687 |              11,554,438 |
-| **Jumla**                                   | **3,521** |          **44,665,983** |
+| Jukwaa la <img width="2000" height="0" alt=""> |     Video | Maoni yanayojulikana |
+| ---------------------------------------------- | --------: | -------------------: |
+| YouTube                                        |     2,241 |           15,777,751 |
+| Instagram                                      |       620 |           17,429,503 |
+| TikTok                                         |       695 |           11,867,295 |
+| **Jumla**                                      | **3,556** |       **45,074,549** |
 
-Muhtasari wa 2026-12-04: **video 3,521 za kipekee** (YouTube 2,221 · TikTok 687 · Instagram 613), **mionekano 44,665,983 inayojulikana**, **chaneli na wasifu 2,129**. Nakala rudufu huunganishwa kwa URL ya kanoni, huku idadi ya juu zaidi ikihifadhiwa; video ambazo bado hazina idadi ya mionekano hazihesabiwi. Nyakati za ukusanyaji hutofautiana kulingana na jukwaa.
+Picha ya 2026-12-06:** Video 3,556 za kipekee** (YouTube 2,241 · TikTok 695 · Instagram 620),** Maoni 45,074,549 yanayojulikana** ,** Chaneli na wasifu 2,155** . Nakala zimeunganishwa na kanuni URL, kuweka hesabu ya juu zaidi; video bila hesabu ya kutazamwa bado hazihesabiwi. Muda wa kukusanya hutofautiana kulingana na jukwaa.
 
-### Ikiwa umetengeneza video
+### Ikiwa ulifanya video
 
-**Umetengeneza video kuhusu OmniRoute?** Fungua [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) au [mjadala](https://github.com/cheaper-inference/OmniRoute/discussions) wenye kiungo, nasi tutaiongeza hapa.
+**Je, umefanya video kuhusu OmniRoute?** Fungua [suala](https://github.com/cheaper-inference/OmniRoute/issues/new) au [mjadala](https://github.com/cheaper-inference/OmniRoute/discussions) na kiungo na tutaliongeza hapa.
 
 <br/>
 
@@ -1376,22 +1385,22 @@ Muhtasari wa 2026-12-04: **video 3,521 za kipekee** (YouTube 2,221 · TikTok 687
 
 # Jumuiya na Usaidizi
 
-> Kila kitu mahali pamoja — mfuate msimamizi, zungumza na jumuiya, au fungua issue.
+> Kila kitu katika sehemu moja — hufuata mtunzaji, zungumza na jumuiya, au fungua suala.
 
-| Chaneli                                       | Wapi / jinsi                                                                                                                |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — mfuate msimamizi            | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                   |
-| 🐙 **GitHub** — fuata kwa matoleo na vidokezo | [@diegosouzapw](https://github.com/diegosouzapw)                                                                            |
-| 💬 **Discord**                                | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                      |
-| ✈️ **Telegram**                               | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                      |
-| 🟢 **WhatsApp — 🌍 Kimataifa**                | [jiunge kwenye kikundi](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                    |
-| 🟢 **WhatsApp — 🇧🇷 Brazili**                  | [jiunge kwenye kikundi](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                    |
-| 🌍 **Tovuti**                                 | [omniroute.online](https://omniroute.online)                                                                                |
-| 🌍 **🌍StHub OmniRoute Community (bure)**     | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                       |
-| 📦 **Msimbo wa chanzo**                       | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                    |
-| 🐛 **Ripoti hitilafu**                        | [fungua issue](https://github.com/cheaper-inference/OmniRoute/issues) — ambatisha matokeo ya `npm run system-info`          |
-| 🤝 **Changia**                                | [CONTRIBUTING.md](CONTRIBUTING.md) · [Muundo wa Matawi na Matoleo](docs/ops/BRANCHING_MODEL.md) · chagua `good first issue` |
-| 💚 **Saidia mradi**                           | [Njia za kusaidia ↑](#-support-omniroute) · [Wafadhili wa GitHub](https://github.com/sponsors/diegosouzapw)                 |
+| Kituo                                        | Wapi / vipi                                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 💼**LinkedIn** — fuata mtunzaji              | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                |
+| 🐙**GitHub** — fuata kwa matoleo na vidokezo | [@diegosouzapw](https://github.com/diegosouzapw)                                                                         |
+| 💬 **Discord**                               | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                   |
+| ✈️ **Telegram**                              | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                   |
+| 🟢**WhatsApp — 🌍 Global**                   | [jiunge na kikundi](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                     |
+| 🟢**WhatsApp — 🇧🇷 Brasil**                   | [kuingia hakuna kikundi](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                |
+| 🌍** Tovuti**                                | [njia zote.mtandaoni](https://omniroute.online)                                                                          |
+| 🌍** Jumuiya 🌍StHub OmniRoute (bure)**      | [mlango wa mlango](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                |
+| 📦** Msimbo wa chanzo**                      | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                 |
+| 🐛** Ripoti hitilafu**                       | [fungua suala](https://github.com/cheaper-inference/OmniRoute/issues) — ambatisha pato la `npm run system-info`          |
+| 🤝** Changia**                               | [CONTRIBUTING.md](CONTRIBUTING.md) · [Muundo wa Tawi na Uachie](docs/ops/BRANCHING_MODEL.md) · chagua `good first issue` |
+| 💚** Saidia mradi**                          | [Ways to support ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                   |
 
 </div>
 
@@ -1429,368 +1438,368 @@ OmniRoute imejengwa kwa kutumia teknolojia zifuatazo, kama ilivyotangazwa katika
 
 ## Nyaraka
 
-Kila faili la Markdown katika [`docs/`](docs/) lililo nje ya tafsiri limeorodheshwa hapa chini, pamoja na nyaraka zinazoishi kwingine katika hazina (mwongozo wa kuchangia, kumbukumbu ya mabadiliko, README za vifurushi, na faili la OpenAPI). Faharasa inayoweza kutafutwa ni [`docs/README.md`](docs/README.md). Tafsiri katika lugha 66 ziko katika [`docs/i18n/`](docs/i18n/README.md).
+Kila faili ya Markdown katika [`docs/`](docs/) nje ya tafsiri imeunganishwa hapa chini, pamoja na hati zinazoishi mahali pengine kwenye hazina (mwongozo wa kuchangia, changelog, kifurushi READMEs, faili ya OpenAPI ). Faharasa inayoweza kutafutwa ni [`docs/README.md`](docs/README.md). Tafsiri katika lugha 66 ziko katika [`docs/i18n/`](docs/i18n/README.md).
 
-| Ikiwa…                                               | <img width="2000" height="0" alt=""> Soma kwanza                   | Kisha vinjari                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------- |
-| wewe ni mgeni katika OmniRoute                       | [Faharasa ya nyaraka](docs/README.md)                              | [Nyaraka 13](#docs-start)       |
-| unapeleka au unaendesha seva                         | [Mwongozo wa Docker](docs/guides/DOCKER_GUIDE.md)                  | [Nyaraka 24](#docs-deploy)      |
-| unataka kudhibiti jinsi maombi yanavyopitishwa       | [Injini ya Auto-Combo](docs/routing/AUTO-COMBO.md)                 | [Nyaraka 20](#docs-routing)     |
-| unataka kufuatilia matumizi na mgao                  | [Ufuatiliaji wa Gharama na Matumizi](docs/guides/COST_TRACKING.md) | [Nyaraka 10](#docs-usage)       |
-| unaunganisha mtoa huduma mahususi                    | [Marejeleo ya Watoa Huduma](docs/reference/PROVIDER_REFERENCE.md)  | [Nyaraka 33](#docs-providers)   |
-| unataka kuhifadhi tokeni au kuongeza muktadha        | [Mwongozo wa Ukandamizaji](docs/compression/COMPRESSION_GUIDE.md)  | [Nyaraka 11](#docs-compression) |
-| unatumia zana ya kuandika msimbo au CLI ya omniroute | [Muunganisho wa CLI](docs/guides/CLI-INTEGRATIONS.md)              | [Nyaraka 17](#docs-cli)         |
-| unatengeneza kwa kutumia API                         | [Marejeleo ya API](docs/reference/API_REFERENCE.md)                | [Nyaraka 17](#docs-api)         |
-| unataka kupanua OmniRoute au kufuatilia trafiki yake | [Soko la Programu-jalizi](docs/frameworks/PLUGIN_MARKETPLACE.md)   | [Nyaraka 16](#docs-extend)      |
-| unapisha trafiki ya juu kupitia proksi               | [Mwongozo wa Proksi](docs/ops/PROXY_GUIDE.md)                      | [Nyaraka 6](#docs-network)      |
-| unakagua usalama                                     | [Sera ya Usalama](SECURITY.md)                                     | [Nyaraka 17](#docs-security)    |
-| unataka kuelewa msimbo                               | [Usanifu](docs/architecture/ARCHITECTURE.md)                       | [Nyaraka 10](#docs-internals)   |
-| unataka kuchangia                                    | [Kuchangia](CONTRIBUTING.md)                                       | [Nyaraka 25](#docs-project)     |
-| unatafuta maelezo ya vipengee                        | [Aikoni za bendera](docs/assets/flags/README.md)                   | [Nyaraka 1](#docs-records)      |
+| Ikiwa wewe…                                          | <img width="2000" height="0" alt=""> Soma kwanza                   | Kisha vinjari                |
+| ---------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------- |
+| ni mpya kwa OmniRoute                                | [Kielezo cha hati](docs/README.md)                                 | [13 hati](#docs-start)       |
+| wanatumia au wanaendesha seva                        | [Docker Mwongozo](docs/guides/DOCKER_GUIDE.md)                     | [24 hati](#docs-deploy)      |
+| wanataka kudhibiti jinsi maombi yanapitishwa         | [Injini ya Mchanganyiko Otomatiki](docs/routing/AUTO-COMBO.md)     | [20 hati](#docs-routing)     |
+| unataka kufuatilia matumizi na kiasi                 | [Ufuatiliaji wa Gharama na Matumizi](docs/guides/COST_TRACKING.md) | [10 hati](#docs-usage)       |
+| wanaunganisha mtoaji maalum                          | [Rejea ya Mtoa huduma](docs/reference/PROVIDER_REFERENCE.md)       | [33 hati](#docs-providers)   |
+| unataka kuhifadhi ishara au kuongeza muktadha        | [Mwongozo wa Ukandamizaji](docs/compression/COMPRESSION_GUIDE.md)  | [11 hati](#docs-compression) |
+| tumia zana ya kusimba au CLI ya omniroute            | [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                | [17 hati](#docs-cli)         |
+| wanajenga dhidi ya API                               | [API Rejea](docs/reference/API_REFERENCE.md)                       | [17 hati](#docs-api)         |
+| wanataka kupanua OmniRoute au kuangalia trafiki yake | [Soko la programu-jalizi](docs/frameworks/PLUGIN_MARKETPLACE.md)   | [16 hati](#docs-extend)      |
+| elekeza trafiki juu ya mkondo kupitia proksi         | [Mwongozo wa Wakala](docs/ops/PROXY_GUIDE.md)                      | [6 hati](#docs-network)      |
+| wanakagua usalama                                    | [Sera ya Usalama](SECURITY.md)                                     | [17 hati](#docs-security)    |
+| wanataka kuelewa kanuni                              | [Usanifu](docs/architecture/ARCHITECTURE.md)                       | [10 hati](#docs-internals)   |
+| wanataka kuchangia                                   | [Kuchangia](CONTRIBUTING.md)                                       | [25 hati](#docs-project)     |
+| wanatafuta noti za mali                              | [Aikoni za bendera](docs/assets/flags/README.md)                   | [1 hati](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### Ikiwa wewe ni mgeni katika OmniRoute
+### Ikiwa wewe ni mgeni kwa OmniRoute
 
-Sakinisha, unganisha mtoa huduma wa kwanza na ujifunze dashibodi. Mada: **Kuanza**.
+Sakinisha, unganisha mtoa huduma wa kwanza na ujifunze dashibodi. Mada:** Kuanza** .
 
-| Nyaraka                                                                         | <img width="2000" height="0" alt=""> Inajibu nini                                                        | Faili                                      |
-| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Faharasa ya nyaraka](docs/README.md)                                           | Faharasa inayoweza kuvinjari ya mkusanyiko mzima wa nyaraka, iliyopangwa kwa madhumuni                   | `docs/README.md`                           |
-| [Mwongozo wa Kuanza Haraka](docs/getting-started/QUICK-START.md)                | Sakinisha, unganisha mtoa huduma anayestahiki na elekeza IDE yako kwenye OmniRoute                       | `docs/getting-started/QUICK-START.md`      |
-| [Mwongozo wa Watoa Huduma](docs/getting-started/PROVIDERS-GUIDE.md)             | Mtoa huduma ni nini na jinsi ya kuunganisha modeli za AI kwenye OmniRoute                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Mwongozo wa Viwango vya Bure](docs/getting-started/FREE-TIERS-GUIDE.md)        | Jinsi ufikiaji wa bure wa mtoa huduma unavyofanya kazi na jinsi ya kuuchanganya kwa uwajibikaji          | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Mwongozo wa Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)              | Utangulizi kwa wanaoanza wa kuruhusu OmniRoute kuchagua modeli kwa kila ombi                             | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Watoa Huduma wa Vidakuzi vya Wavuti](docs/getting-started/WEB-COOKIE-GUIDE.md) | Tumia huduma ya AI kupitia kipindi chako cha sasa cha kivinjari badala ya ufunguo wa API                 | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Mwongozo wa Kujipangia Mwenyewe](docs/getting-started/SELF_HOST_GUIDE.md)      | Upelekwaji wa kujipangia mwenyewe wa dakika tano kwa Docker Compose                                      | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Mwongozo wa Mtumiaji](docs/guides/USER_GUIDE.md)                               | Watoa huduma, michanganyiko, muunganisho wa CLI na upelekwaji                                            | `docs/guides/USER_GUIDE.md`                |
-| [Mwongozo wa Usanidi](docs/guides/SETUP_GUIDE.md)                               | Kila mbinu ya usakinishaji, usanidi wa zana ya CLI, usanidi wa MCP/A2A na urekebishaji wa muda wa kuisha | `docs/guides/SETUP_GUIDE.md`               |
-| [Jumba la Vipengele](docs/guides/FEATURES.md)                                   | Ziara ya kuona ya kila sehemu ya dashibodi                                                               | `docs/guides/FEATURES.md`                  |
-| [Viwango](docs/guides/TIERS.md)                                                 | Jinsi watoa huduma wanavyowekwa katika viwango vitatu vya kiuchumi kwa ajili ya upitishaji               | `docs/guides/TIERS.md`                     |
-| [Utatuzi wa Matatizo](docs/guides/TROUBLESHOOTING.md)                           | Matatizo ya kawaida na marekebisho yake, pamoja na maonyo ya usakinishaji                                | `docs/guides/TROUBLESHOOTING.md`           |
-| [Mwongozo wa Kuondoa Usakinishaji](docs/guides/UNINSTALL.md)                    | Kuondoa kabisa kwa kila mbinu ya usakinishaji                                                            | `docs/guides/UNINSTALL.md`                 |
+| Hati                                                                     | <img width="2000" height="0" alt=""> inajibu nini                                                  | Faili                                      |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Kielezo cha hati](docs/README.md)                                       | Faharasa inayoweza kusomeka ya seti nzima ya hati, iliyopangwa kulingana na nia                    | `docs/README.md`                           |
+| [Mwongozo wa Kuanza Haraka](docs/getting-started/QUICK-START.md)         | Sakinisha, unganisha mtoa huduma anayestahiki na uelekeze IDE yako kwa OmniRoute                   | `docs/getting-started/QUICK-START.md`      |
+| [Mwongozo wa Watoa Huduma](docs/getting-started/PROVIDERS-GUIDE.md)      | Mtoa huduma ni nini na jinsi ya kuunganisha mifano AI kwa OmniRoute                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Mwongozo wa Viwango vya Bure](docs/getting-started/FREE-TIERS-GUIDE.md) | Jinsi ufikiaji bila malipo wa mtoa huduma unavyofanya kazi na jinsi ya kuichanganya kwa kuwajibika | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Mwongozo wa Combo Otomatiki](docs/getting-started/AUTO-COMBO-GUIDE.md)  | Utangulizi wa mwanzilishi wa kuruhusu OmniRoute kuchagua kielelezo kwa kila ombi                   | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Watoa Vidakuzi vya Wavuti](docs/getting-started/WEB-COOKIE-GUIDE.md)    | Tumia huduma AI kupitia kipindi chako cha kivinjari kilichopo badala ya kitufe cha API             | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Mwongozo wa Mwenyeji Mwenyewe](docs/getting-started/SELF_HOST_GUIDE.md) | Utekelezaji wa kujitegemea wa dakika tano na Docker Compose                                        | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Mwongozo wa Mtumiaji](docs/guides/USER_GUIDE.md)                        | Watoa huduma, mchanganyiko, ujumuishaji CLI na upelekaji                                           | `docs/guides/USER_GUIDE.md`                |
+| [Mwongozo wa Kuweka](docs/guides/SETUP_GUIDE.md)                         | Kila njia ya kusakinisha, usanidi wa zana CLI, usanidi wa MCP/A2A na urekebishaji wa muda ulioisha | `docs/guides/SETUP_GUIDE.md`               |
+| [Makala ya sanaa](docs/guides/FEATURES.md)                               | Ziara ya kuona ya kila sehemu ya dashibodi                                                         | `docs/guides/FEATURES.md`                  |
+| [Ngazi](docs/guides/TIERS.md)                                            | Jinsi watoa huduma wanavyopangwa katika viwango vitatu vya kiuchumi kwa uelekezaji                 | `docs/guides/TIERS.md`                     |
+| [Kutatua matatizo](docs/guides/TROUBLESHOOTING.md)                       | Matatizo ya kawaida na marekebisho yao, ikiwa ni pamoja na maonyo ya kusakinisha                   | `docs/guides/TROUBLESHOOTING.md`           |
+| [Mwongozo wa Kuondoa](docs/guides/UNINSTALL.md)                          | Uondoaji safi kwa kila njia ya kusakinisha                                                         | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### Ikiwa unaelekeza au unaendesha seva
+### Ikiwa unapeleka au unaendesha seva
 
-Endesha OmniRoute kwenye laptop, VPS, jukwaa la kontena au simu, na uisanidi. Mada: **Kusakinisha, kupeleka na kusanidi**.
+Endesha OmniRoute kwenye kompyuta ndogo, VPS, jukwaa la kontena au simu, na uisanidi. Mada:** Sakinisha, peleka na usanidi** .
 
-| <img width="2000" height="0" alt=""> Hati                             | Inajibu nini                                                                                      | Faili                                     |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Mwongozo wa Docker](docs/guides/DOCKER_GUIDE.md)                     | Kuendesha Docker, profaili za Compose, HTTPS ya Caddy, tunnel na tagi za image                    | `docs/guides/DOCKER_GUIDE.md`             |
-| [Mwongozo wa Podman](contrib/podman/README.md)                        | Compose ya Podman na ujumuishaji wa Quadlet na systemd, maelezo kuhusu SELinux                    | `contrib/podman/README.md`                |
-| [Kifurushi cha Headless Linux VPS](contrib/vps/README.md)             | Kuendesha image ya seva iliyochapishwa kwenye VPS ya Linux bila desktop                           | `contrib/vps/README.md`                   |
-| [Vifaa vya Windows](contrib/windows/README.md)                        | Skripti za kubofya mara mbili za kuendesha OmniRoute kutoka kwenye checkout ya chanzo cha Windows | `contrib/windows/README.md`               |
-| [Usambazaji wa VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                   | Usambazaji wa VM + nginx + Cloudflare, kutoka mwanzo hadi mwisho                                  | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Usambazaji wa Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)           | Kusambaza kwenye Fly.io kwa hifadhi endelevu                                                      | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Usambazaji wa Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)   | Overlays za Kustomize za k3s na k8s, pamoja na chati ya Helm                                      | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Hali ya Headless](docs/guides/HEADLESS.md)                           | Kuendesha proksi ya `/v1/*` pekee bila dashibodi                                                  | `docs/guides/HEADLESS.md`                 |
-| [Mwongozo wa Electron Desktop](docs/guides/ELECTRON_GUIDE.md)         | Programu ya desktop ya Windows, macOS na Linux                                                    | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Chanzo cha programu ya Electron](electron/README.md)                 | Jinsi wrapper ya desktop inavyojengwa na kufungashwa                                              | `electron/README.md`                      |
-| [Mwongozo wa Termux](docs/guides/TERMUX_GUIDE.md)                     | Kuendesha OmniRoute kama seva ya headless kwenye Android                                          | `docs/guides/TERMUX_GUIDE.md`             |
-| [Mwongozo wa PWA](docs/guides/PWA_GUIDE.md)                           | Kusakinisha dashibodi kama Progressive Web App                                                    | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama ya ndani + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | OmniRoute kwenye Docker huku Ollama ikiendesha kwenye host                                        | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | Kutumia Docker Model Runner kama mtoa huduma wa ndani                                             | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Kontena ya kuingia kwa kivinjari](docker/vnc-browser/README.md)      | Kivinjari kilichotengwa kwa watoa huduma wanaohitaji kuingia kwenye wavuti kwa njia shirikishi    | `docker/vnc-browser/README.md`            |
-| [Hali ya Mbali](docs/guides/REMOTE-MODE.md)                           | Kuendesha OmniRoute ya mbali kutoka CLI ya laptop yako kwa tokeni zenye upeo maalum               | `docs/guides/REMOTE-MODE.md`              |
-| [Mwongozo wa Tunnel](docs/ops/TUNNELS_GUIDE.md)                       | Kufanya seva ya ndani ipatikane hadharani kupitia tunnel                                          | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Usanidi wa Redis wa Uzalishaji](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis ya hiari kwa akiba, uhusishaji na usanidi wa matukio mengi                                  | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Mwongozo wa Hifadhidata](docs/ops/DATABASE_GUIDE.md)                 | Schema, uhamishaji na shughuli za hifadhidata                                                     | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                          | Jinsi kiendeshi cha SQLite kinavyotatuliwa wakati wa kuanzisha                                    | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Vigezo vya Mazingira](docs/reference/ENVIRONMENT.md)                 | Kila kigezo cha `.env` na chaguo-msingi lake                                                      | `docs/reference/ENVIRONMENT.md`           |
-| [Alama za Vipengele](docs/reference/FEATURE_FLAGS.md)                 | Vigeuzi vya wakati wa utekelezaji na jinsi ya kuvibadilisha                                       | `docs/reference/FEATURE_FLAGS.md`         |
-| [Uthibitishaji wa Usimamizi](docs/guides/MANAGEMENT-AUTH.md)          | Familia nne za kitambulisho zinazoweza kuidhinisha njia za usimamizi                              | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Mwongozo wa i18n](docs/guides/I18N.md)                               | Usaidizi wa lugha 67, mtiririko wa kazi wa utafsiri na RTL                                        | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Hati                           | Inajibu nini                                                                              | Faili                                     |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker Mwongozo](docs/guides/DOCKER_GUIDE.md)                      | Docker run, Tunga wasifu, Caddy HTTPS, vichuguu na tagi za picha                          | `docs/guides/DOCKER_GUIDE.md`             |
+| [Mwongozo wa Podman](contrib/podman/README.md)                      | Podman kutunga na ujumuishaji wa mfumo wa Quadlet, noti SELinux                           | `contrib/podman/README.md`                |
+| [Kifurushi cha Linux VPS kisicho na kichwa](contrib/vps/README.md)  | Endesha picha ya seva iliyochapishwa kwenye Linux VPS bila eneo-kazi                      | `contrib/vps/README.md`                   |
+| [Windows wasaidizi](contrib/windows/README.md)                      | Bofya mara mbili maandishi ili kuendesha OmniRoute kutoka kwa chanzo cha malipo Windows   | `contrib/windows/README.md`               |
+| [VM Upelekaji](docs/ops/VM_DEPLOYMENT_GUIDE.md)                     | VM + nginx + Cloudflare kupelekwa, mwisho hadi mwisho                                     | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Usambazaji wa Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | Sambaza kwa Fly.io na hifadhi inayoendelea                                                | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Usambazaji wa Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | Kustomize viwekeleo vya k3 na k8s, pamoja na chati ya Helm                                | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Hali isiyo na kichwa](docs/guides/HEADLESS.md)                     | Endesha proksi `/v1/*` pekee bila dashibodi                                               | `docs/guides/HEADLESS.md`                 |
+| [Electron Mwongozo wa Desktop](docs/guides/ELECTRON_GUIDE.md)       | Programu ya eneo-kazi kwa Windows, macOS na Linux                                         | `docs/guides/ELECTRON_GUIDE.md`           |
+| [chanzo cha programu Electron](electron/README.md)                  | Jinsi kifurushi cha eneo-kazi kinajengwa na kufungwa                                      | `electron/README.md`                      |
+| [Mwongozo wa Termux](docs/guides/TERMUX_GUIDE.md)                   | Endesha OmniRoute kama seva isiyo na kichwa kwenye Android                                | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA Mwongozo](docs/guides/PWA_GUIDE.md)                            | Sakinisha dashibodi kama Programu Inayoendelea ya Wavuti                                  | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)               | OmniRoute katika Docker huku Ollama ikiendeshwa kwa mwenyeji                              | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)           | Tumia Docker Model Runner kama mtoa huduma wa ndani                                       | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Chombo cha kuingia kwenye kivinjari](docker/vnc-browser/README.md) | Kivinjari kilichotengwa kwa watoa huduma wanaohitaji kuingia kwenye wavuti shirikishi     | `docker/vnc-browser/README.md`            |
+| [Hali ya Mbali](docs/guides/REMOTE-MODE.md)                         | Endesha OmniRoute ya mbali kutoka kwa kompyuta yako ndogo CLI ukitumia tokeni zilizopimwa | `docs/guides/REMOTE-MODE.md`              |
+| [Mwongozo wa vichuguu](docs/ops/TUNNELS_GUIDE.md)                   | Fichua seva ya ndani hadharani kupitia vichuguu                                           | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis Usanidi wa Uzalishaji](docs/ops/REDIS_PRODUCTION_CONFIG.md)  | Redis ya hiari kwa akiba, ulinganifu na usanidi wa hali nyingi                            | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Mwongozo wa Hifadhidata](docs/ops/DATABASE_GUIDE.md)               | Schema, uhamiaji na shughuli za hifadhidata                                               | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                        | Jinsi dereva wa SQLite anatatuliwa wakati wa kuanza                                       | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Vigezo vya Mazingira](docs/reference/ENVIRONMENT.md)               | Kila tofauti ya `.env` na chaguo-msingi yake                                              | `docs/reference/ENVIRONMENT.md`           |
+| [Bendera za Kipengele](docs/reference/FEATURE_FLAGS.md)             | Vigeuza wakati wa kukimbia na jinsi ya kuzibadilisha                                      | `docs/reference/FEATURE_FLAGS.md`         |
+| [Uthibitishaji wa Usimamizi](docs/guides/MANAGEMENT-AUTH.md)        | Familia nne za kitambulisho ambazo zinaweza kuidhinisha njia za usimamizi                 | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Mwongozo wa i18n](docs/guides/I18N.md)                             | Usaidizi wa lugha 67, mtiririko wa kazi ya tafsiri na RTL                                 | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### Ikiwa ungependa kudhibiti jinsi maombi yanavyopitishwa
+### Ikiwa unataka kudhibiti jinsi maombi yanavyoelekezwa
 
-Mchanganyiko, mikakati, njia za akiba na mifumo mitatu ya ustahimilivu. Mada: **Uelekezaji, mchanganyiko na ustahimilivu**.
+Mchanganyiko, mikakati, mapungufu na njia tatu za ustahimilivu. Mada:** Uelekezaji, mchanganyiko na uthabiti** .
 
-| <img width="2000" height="0" alt=""> Hati                                              | Inajibu nini                                                                            | Faili                                           |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Injini ya Auto-Combo](docs/routing/AUTO-COMBO.md)                                     | Vipengele vya upangaji alama, mikakati, vifurushi vya modi na kujirekebisha             | `docs/routing/AUTO-COMBO.md`                    |
-| [Uelekezaji unaotanguliza usajili](docs/routing/SUBSCRIPTION_LADDER.md)                | Kupendelea miunganisho iliyojumuishwa kwenye mpango kabla ya inayolipiwa                | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                   | Kukataa lengwa lolote ambalo halijathibitishwa kuwa la bure                             | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Injini ya Kushiriki Kiwango](docs/routing/QUOTA_SHARE.md)                             | Kugawanya kiwango cha muda cha akaunti inayoshirikiwa kati ya funguo                    | `docs/routing/QUOTA_SHARE.md`                   |
-| [Upendeleo wa muunganisho wa API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)   | Kuelekeza kila mradi kwenye akaunti yake kuu pamoja na mbadala                          | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Orodha ya kuruhusu/kukataa uonyeshaji wa modeli](docs/routing/MODEL_EXPOSURE_LIST.md) | Kuchagua modeli ambazo `/v1/models` inatangaza                                          | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Uelewa wa Modeli](docs/routing/MODEL_INTELLIGENCE.md)                                 | Kiashiria cha ubora cha ELO kinachotokana na jumuiya na kutumiwa na uelekezaji          | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Uelekezaji wa Usababu](docs/routing/REASONING_ROUTING.md)                             | Kanuni zinazoelekeza kulingana na mahitaji ya usababu                                   | `docs/routing/REASONING_ROUTING.md`             |
-| [Marudio ya Usababu](docs/routing/REASONING_REPLAY.md)                                 | Kurudia maudhui ya usababu kwa watoa huduma wanaohitaji kwenye zamu zinazofuata         | `docs/routing/REASONING_REPLAY.md`              |
-| [Uelekezaji wa kubainika](docs/routing/DETERMINISTIC_ROUTING.md)                       | Mikakati ya uelekezaji wa kubainika kwa ingizo linalojisimamia                          | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Ingizo la OpenAI linalojisimamia](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | Kuelekeza `/v1/chat/completions` kwenye seva zako zinazoendana na OpenAI                | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Zamu tupu halali](docs/routing/EMPTY_TURNS.md)                                        | Jinsi zamu za msaidizi zisizo na maandishi yanayoonekana zinavyohifadhiwa               | `docs/routing/EMPTY_TURNS.md`                   |
-| [Modi ya Machafuko](docs/guides/CHAOS-MODE.md)                                         | Kutuma kazi moja kwa watoa huduma kadhaa kwa wakati mmoja                               | `docs/guides/CHAOS-MODE.md`                     |
-| [Bajeti ya Kufikiri](docs/guides/THINKING_BUDGET.md)                                   | Kuandika upya vigezo vya kufikiri na usababu vya mteja njiani kuelekea kwa watoa huduma | `docs/guides/THINKING_BUDGET.md`                |
-| [Mwongozo wa Ustahimilivu](docs/architecture/RESILIENCE_GUIDE.md)                      | Kivunja mzunguko, muda wa kupooza muunganisho na kufungia modeli                        | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Uelekezaji Unaobadilika](docs/architecture/ADAPTIVE_ROUTING.md)                       | Matukio ya uelekezaji, mrejesho wa ubora na ufafanuzi                                   | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Njia za udahili](docs/architecture/admission-lanes.md)                                | Mifumo miwili ya njia, kila mmoja unadhibitiwa na nini na inaripoti wapi                | `docs/architecture/admission-lanes.md`          |
-| [Sera ya Uelekezaji](docs/OMNIROUTE_ROUTING_POLICY.md)                                 | Mpangilio ambao kanuni za ugawaji, afya, kiwango na ucheleweshaji hutumika              | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Uhamishaji wa Mtoa Huduma](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | Jinsi hitilafu zinavyoainishwa kabla ya maamuzi ya kujaribu tena                        | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Makabidhiano ya Ugawaji](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                        | Ugawaji dhidi ya kiwango cha mtoa huduma                                                | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> Hati                                                   | Inajibu nini                                                                         | Faili                                           |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [Injini ya Mchanganyiko Otomatiki](docs/routing/AUTO-COMBO.md)                              | Vipengele vya alama, mikakati, pakiti za modi na kujiponya                           | `docs/routing/AUTO-COMBO.md`                    |
+| [Usajili-uelekezaji wa kwanza](docs/routing/SUBSCRIPTION_LADDER.md)                         | Pendelea miunganisho iliyojumuishwa na mpango kabla ya kulipwa                       | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                        | Kataa lengo lolote ambalo si la bure kwa uthibitisho                                 | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Injini ya Kugawana Kiasi](docs/routing/QUOTA_SHARE.md)                                     | Gawanya mgao kulingana na wakati wa akaunti iliyoshirikiwa kwenye vitufe             | `docs/routing/QUOTA_SHARE.md`                   |
+| [Upendeleo wa muunganisho wa ufunguo wa API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Elekeza kila mradi hadi kwenye akaunti yake ya msingi na njia mbadala                | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Orodha ya allow/deny mfiduo wa mfano](docs/routing/MODEL_EXPOSURE_LIST.md)                 | Tathmini ni miundo ipi `/v1/models` inatangaza                                       | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Akili ya mfano](docs/routing/MODEL_INTELLIGENCE.md)                                        | Mawimbi ya ubora ELO inayotokana na umati inayotumiwa na kuelekeza                   | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Kuzingatia Njia](docs/routing/REASONING_ROUTING.md)                                        | Inatawala njia hiyo kwa mahitaji ya hoja                                             | `docs/routing/REASONING_ROUTING.md`             |
+| [Kutoa Sababu Replay](docs/routing/REASONING_REPLAY.md)                                     | Cheza tena maudhui ya hoja kwa watoa huduma wanaohitaji kwenye zamu za ufuatiliaji   | `docs/routing/REASONING_REPLAY.md`              |
+| [Uelekezaji wa uhakika](docs/routing/DETERMINISTIC_ROUTING.md)                              | Mikakati madhubuti ya kuingia kwa mwenyeji mwenyewe                                  | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Ingizo la OpenAI lenyewe](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)                        | Elekeza `/v1/chat/completions` kwa seva zako zinazooana na OpenAI                    | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Zamu tupu halali](docs/routing/EMPTY_TURNS.md)                                             | Jinsi programu ya mratibu inavyogeuka bila maandishi yanayoonekana huhifadhiwa       | `docs/routing/EMPTY_TURNS.md`                   |
+| [Hali ya Machafuko](docs/guides/CHAOS-MODE.md)                                              | Tuma kazi moja kwa watoa huduma kadhaa mara moja                                     | `docs/guides/CHAOS-MODE.md`                     |
+| [Bajeti ya Kufikiria](docs/guides/THINKING_BUDGET.md)                                       | Andika upya fikra za mteja na vigezo vya hoja kwenye njia ya kwenda kwa watoa huduma | `docs/guides/THINKING_BUDGET.md`                |
+| [Mwongozo wa Ustahimilivu](docs/architecture/RESILIENCE_GUIDE.md)                           | Kivunja mzunguko, upunguzaji wa muunganisho na kufungia nje kwa mfano                | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Uelekezaji Unaobadilika](docs/architecture/ADAPTIVE_ROUTING.md)                            | Matukio ya uelekezaji, maoni ya ubora na kueleweka                                   | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Njia za kiingilio](docs/architecture/admission-lanes.md)                                   | Mifumo ya njia mbili, milango gani kila moja na wapi wanaripoti                      | `docs/architecture/admission-lanes.md`          |
+| [Sera ya Usambazaji](docs/OMNIROUTE_ROUTING_POLICY.md)                                      | Agizo ambalo sheria za ugawaji, afya, kiasi na muda wa kusubiri zitatumika           | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Mtoa huduma Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                                 | Jinsi kushindwa kunavyoainishwa kabla ya kujaribu tena maamuzi                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Handoff ya Ugawaji](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                                  | Mgao dhidi ya mgao wa mtoa huduma                                                    | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### Ikiwa unataka kufuatilia matumizi na kiwango
+### Ikiwa unataka kufuatilia matumizi na kiasi
 
-Makadirio ya gharama, ufuatiliaji wa kiwango, bajeti za timu na data ya viwango vya bure. Mada: **Matumizi, kiwango na gharama**.
+Makadirio ya gharama, ufuatiliaji wa kiasi, bajeti za timu na data ya viwango vya bure. Mada:** Matumizi, kiasi na gharama** .
 
-| <img width="2000" height="0" alt=""> Hati                                          | Inajibu nini                                                                                          | Faili                                      |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Ufuatiliaji wa Gharama na Matumizi](docs/guides/COST_TRACKING.md)                 | Jinsi gharama ya ombi inavyokadiriwa, kurekodiwa na kuripotiwa                                        | `docs/guides/COST_TRACKING.md`             |
-| [Matumizi, Kiwango cha Matumizi na Gharama](docs/guides/USAGE_QUOTA_GUIDE.md)      | Takwimu za matumizi, kadi za viwango vya matumizi na vikomo vya kila ufunguo                          | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Vituo vya Gharama vya Timu](docs/guides/TEAM_COST_CENTERS.md)                     | Kuweka funguo chini ya mmiliki mmoja wa malipo pamoja na bajeti zinazoshirikiwa                       | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Violezo vya Funguo](docs/guides/KEY-TEMPLATES.md)                                 | Picha za mipangilio ya funguo za API zinazoweza kutumiwa tena bila siri                               | `docs/guides/KEY-TEMPLATES.md`             |
-| [Kuripoti ingizo lililohifadhiwa kwenye akiba](docs/ops/CACHED_INPUT_REPORTING.md) | Jinsi tokeni za usomaji wa akiba zinavyoonyeshwa kwenye takwimu                                       | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Takwimu za Kiwango cha Matumizi](docs/OMNIROUTE_QUOTA_TELEMETRY.md)               | Takwimu za kiwango cha matumizi cha mtoa huduma dhidi ya uhasibu                                      | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Viwango vya Bure na Bajeti ya Tokeni za Bure](docs/reference/FREE_TIERS.md)       | Mabwawa 26 yenye kiwango cha matumizi kilichochapishwa na safu 296 za katalogi zenye ufikiaji wa bure | `docs/reference/FREE_TIERS.md`             |
-| [Nafasi za Watoa Huduma wa Bure](docs/guides/FREE_PROVIDER_RANKINGS.md)            | Nafasi za Arena ELO na utegemezi wa trafiki halisi kwa watoa huduma wa bure                           | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Ufuatiliaji na Uangalizi](docs/ops/MONITORING_GUIDE.md)                           | Miisho ya afya, vipimo na kumbukumbu                                                                  | `docs/ops/MONITORING_GUIDE.md`             |
-| [Urambazaji wa Ufuatiliaji na Gharama](docs/architecture/MONITORING_SECTIONS.md)   | Muundo wa kurasa za ufuatiliaji na gharama                                                            | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> Hati                                               | Inajibu nini                                                                                       | Faili                                      |
+| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Ufuatiliaji wa Gharama na Matumizi](docs/guides/COST_TRACKING.md)                      | Jinsi gharama ya ombi inavyokadiriwa, kurekodiwa na kuripotiwa                                     | `docs/guides/COST_TRACKING.md`             |
+| [Matumizi, Kiasi na Matumizi](docs/guides/USAGE_QUOTA_GUIDE.md)                         | Takwimu za matumizi, kadi za kiasi na vikomo vya kila ufunguo                                      | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Vituo vya Gharama za Timu](docs/guides/TEAM_COST_CENTERS.md)                           | Vifunguo vya kikundi chini ya mmiliki mmoja wa malipo na bajeti zilizoshirikiwa                    | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Violezo muhimu](docs/guides/KEY-TEMPLATES.md)                                          | Vijipicha vinavyoweza kutumika tena, visivyo na siri vya mipangilio ya API                         | `docs/guides/KEY-TEMPLATES.md`             |
+| [Ripoti ya ingizo iliyoakibishwa](docs/ops/CACHED_INPUT_REPORTING.md)                   | Jinsi tokeni za kusoma kache zinavyoonyeshwa kwenye uchanganuzi                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kiwango cha Telemetry](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                              | Kiwango cha mgao wa mtoa huduma wa telemetry dhidi ya uhasibu                                      | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Viwango Visivyolipishwa na Bajeti ya Tokeni Bila Malipo](docs/reference/FREE_TIERS.md) | Mabwawa 33 yaliyo na nafasi iliyochapishwa na safumlalo 343 za katalogi zenye ufikiaji bila malipo | `docs/reference/FREE_TIERS.md`             |
+| [Nafasi za Watoa Huduma Bila Malipo](docs/guides/FREE_PROVIDER_RANKINGS.md)             | Viwango vya uwanja ELO na utegemezi halisi wa trafiki kwa watoa huduma bila malipo                 | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Ufuatiliaji na Kuzingatiwa](docs/ops/MONITORING_GUIDE.md)                              | Vipimo vya afya, vipimo na kumbukumbu                                                              | `docs/ops/MONITORING_GUIDE.md`             |
+| [Ufuatiliaji na Urambazaji wa Gharama](docs/architecture/MONITORING_SECTIONS.md)        | Muundo wa kurasa za ufuatiliaji na gharama                                                         | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### Ikiwa unaunganisha mtoa huduma mahususi
+### Ikiwa unaunganisha mtoa huduma maalum
 
-Katalogi ya watoa huduma pamoja na miongozo ya watoa huduma walio na usanidi maalum. Mada: **Watoa Huduma**.
+Katalogi ya watoa huduma pamoja na miongozo kwa watoa huduma walio na usanidi maalum. Mada:** Watoa huduma** .
 
-| <img width="2000" height="0" alt=""> Hati                                                 | Inajibu nini                                                                     | Faili                                              |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Marejeleo ya Watoa huduma](docs/reference/PROVIDER_REFERENCE.md)                         | Katalogi inayozalishwa ya kila mtoa huduma aliyesajiliwa                         | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Watoa huduma walioondolewa](docs/reference/REMOVED_PROVIDERS.md)                         | Watoa huduma walioondolewa kwa ombi la waendeshaji wao                           | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifesti ya programu-jalizi ya mtoa huduma](docs/reference/PROVIDER_PLUGIN_MANIFEST.md) | Manifesti ya uwezo wa mtoa huduma iliyo salama kwa JSON                          | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                      | Kuhudumia modeli za Claude kupitia akaunti ya Claude Code                        | `docs/providers/CLAUDE_CODE.md`                    |
-| [Tokeni ya usanidi ya Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)             | Kuunganisha kwa tokeni ya `claude setup-token`                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                                | Maombi ya muundo wa OpenAI kupitia kipindi cha claude.ai kilichoidhinishwa       | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                      | Kupitisha mizunguko ya Codex Responses kupitia ChatGPT Web                       | `docs/providers/CHATGPT_WEB.md`                    |
-| [Wasifu endelevu wa CDP wa ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)        | Kutumia tena wasifu endelevu wa Chrome DevTools                                  | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Mtoa huduma wa Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)               | Njia mbili za kutumia OpenAI Codex kupitia OmniRoute                             | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                        | Mtoa huduma wa majaribio wa Copilot na tahadhari zake za sera                    | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                   | Maombi ya muundo wa OpenAI kupitia Microsoft 365 Copilot                         | `docs/providers/COPILOT-M365.md`                   |
-| [Ufunguo wa API na CLI wa Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)               | Kuweka Cursor nyuma ya OmniRoute bila kipindi cha IDE                            | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor katika Docker](docs/providers/CURSOR-DOCKER.md)                                   | Usanidi wa mtoa huduma wa Cursor wakati OmniRoute inaendeshwa kwenye kontena     | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Uzalishaji wa picha wa Cursor](docs/providers/CURSOR_IMAGE.md)                           | Picha za mpango wa Cursor kwenye `/v1/images/generations`                        | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed katika Docker](docs/providers/ZED-DOCKER.md)                                         | Uingizaji wa akaunti ya Zed wakati OmniRoute inaendeshwa kwenye kontena          | `docs/providers/ZED-DOCKER.md`                     |
-| [Uanzishaji wa Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                        | Kuunganisha akaunti za Google One AI (Antigravity)                               | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Usanidi wa Kiro](docs/guides/KIRO_SETUP.md)                                              | Kuongeza akaunti za Kiro (msaidizi wa usimbaji unaopangishwa na AWS)             | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                              | Kuweka relay ya AgentRouter inayooana na Anthropic                               | `docs/providers/AGENTROUTER.md`                    |
-| [Familia za Alibaba na Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)            | Jinsi familia za watoa huduma za Alibaba na Qwen zimetenganishwa                 | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                        | Kupitisha kupitia vituo vya Azure, LMSYS na Perplexity vya ChatPlayground        | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                              | Lango linalopangishwa nje linalooana na OpenAI                                   | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                            | Kupitisha mazungumzo kupitia lango la usajili wa MiniMax linalodhibitiwa         | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate na Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                           | Watoa huduma wa mazungumzo walioongezwa kutoka saraka ya Free-LLM                | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Midia ya Grok Build kupitia OAuth](docs/providers/grok-cli-media.md)                     | Picha, video na sauti kupitia muunganisho wa Grok Build                          | `docs/providers/grok-cli-media.md`                 |
-| [Uzalishaji wa picha wa Grok](docs/guides/GROK_IMAGES.md)                                 | Picha za Grok kwenye `/v1/images/generations`                                    | `docs/guides/GROK_IMAGES.md`                       |
-| [Ingizo la picha la ZCode](docs/ops/ZCODE_IMAGES.md)                                      | Vizuizi asilia vya picha kwa kitekelezaji cha ZCode                              | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Daraja la Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                                     | Endesha runtime halisi ya Claude Code kupitia endpoint ya Anthropic ya OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [API za asili za fal](docs/integrations/FAL_NATIVE.md)                                    | API za modeli za multimodal za fal zinazowashwa kwa hiari                        | `docs/integrations/FAL_NATIVE.md`                  |
-| [Nodi maalum za JSON API](docs/guides/CUSTOM_JSON_API.md)                                 | Unganisha endpoint za JSON ambazo hazitumii umbizo la OpenAI                     | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Ingiza watoa huduma kutoka CSV au JSON](docs/providers/CSV-IMPORT.md)                    | Unda miunganisho mingi ya funguo za API kutoka faili moja                        | `docs/providers/CSV-IMPORT.md`                     |
-| [Kiendelezi cha Browser Session Sync](docs/guides/SESSION-SYNC-EXTENSION.md)              | Weka vipindi vya watoa huduma wa wavuti katika usawazishaji                      | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Chanzo cha kiendelezi cha Session Sync](contrib/session-sync/README.md)                  | Kiendelezi cha Chrome na daraja la loopback linalosawazisha vidakuzi vya kipindi | `contrib/session-sync/README.md`                   |
-| [Thibitisha modeli maalum](docs/guides/MODEL-VALIDATION.md)                               | `omniroute models test-add` kabla ya kuongeza modeli                             | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Hati                                                     | Inajibu nini                                                                                              | Faili                                              |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Rejea ya Mtoa huduma](docs/reference/PROVIDER_REFERENCE.md)                                  | Katalogi inayozalishwa ya kila mtoaji aliyesajiliwa                                                       | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Watoa huduma walioondolewa](docs/reference/REMOVED_PROVIDERS.md)                             | Watoa huduma waliondolewa kwa ombi la waendeshaji wao                                                     | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Onyesho la Programu-jalizi ya Mtoa Huduma](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)       | Faili ya maelezo ya uwezo wa mtoa huduma kwa usalama wa JSON                                              | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [msimbo Claude (OAuth)](docs/providers/CLAUDE_CODE.md)                                        | Tumikia mifano Claude kupitia akaunti ya Msimbo wa Claude                                                 | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Kanuni ya kuanzisha ishara](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)                | Unganisha na ishara ya `claude setup-token`                                                               | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Mtandao](docs/providers/CLAUDE_WEB.md)                                                | Ombi la umbizo la OpenAI kupitia kipindi cha claude.ai kilichothibitishwa                                 | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Mtandao (Codex)](docs/providers/CHATGPT_WEB.md)                                      | Majibu ya Codex ya daraja hugeuka kupitia ChatGPT Web                                                     | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Wasifu unaoendelea wa CDP](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)                | Tumia tena wasifu unaoendelea wa Chrome DevTools                                                          | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex Mtoa huduma wa Seva ya Programu](docs/guides/CODEX-APP-SERVER-PROVIDER.md)             | Njia mbili za kutumia OpenAI Codex kupitia OmniRoute                                                      | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                            | Mtoa huduma wa Copilot wa majaribio na mapango yake ya sera                                               | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                       | Ombi la umbizo la OpenAI kupitia Microsoft 365 Copilot                                                    | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API ufunguo na CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                         | Weka Cursor nyuma ya OmniRoute bila kikao cha IDE                                                         | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor katika Docker](docs/providers/CURSOR-DOCKER.md)                                       | Cursor mtoa huduma wakati OmniRoute inaendeshwa kwenye kontena                                            | `docs/providers/CURSOR-DOCKER.md`                  |
+| [utengenezaji wa picha Cursor](docs/providers/CURSOR_IMAGE.md)                                | Cursor panga picha kwenye `/v1/images/generations`                                                        | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed katika Docker](docs/providers/ZED-DOCKER.md)                                             | Zed kuingiza akaunti wakati OmniRoute inaendeshwa kwenye kontena                                          | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                               | Unganisha Google AI moja (Antigravity) akaunti                                                            | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [kuanzisha Kiro](docs/guides/KIRO_SETUP.md)                                                   | Ongeza akaunti za Kiro (msaidizi wa usimbaji anayepangishwa na AWS).                                      | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                                  | Sanidi relay inayooana na AgentRouter Anthropic                                                           | `docs/providers/AGENTROUTER.md`                    |
+| [familia Alibaba na Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)                   | Jinsi familia za watoa huduma Alibaba na Qwen zinavyogawanywa                                             | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                            | Njia kupitia ChatPlayground's Azure, LMSYS na sehemu za mwisho za Kushangaa                               | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Njia ya Pepo](docs/providers/DEMON_ROUTE.md)                                                 | Lango linalooana na OpenAI lililopangishwa nje                                                            | `docs/providers/DEMON_ROUTE.md`                    |
+| [nambari MiniMax](docs/providers/MINIMAX_CODE.md)                                             | Piga gumzo kupitia lango la usajili MiniMax linalodhibitiwa                                               | `docs/providers/MINIMAX_CODE.md`                   |
+| [Kuiga na Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                                   | Watoa huduma za gumzo waliongezwa kutoka kwenye saraka ya Free-LLM                                        | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Jenga vyombo vya habari OAuth](docs/providers/grok-cli-media.md)                        | Picha, video na hotuba kupitia Grok Jenga muunganisho                                                     | `docs/providers/grok-cli-media.md`                 |
+| [utengenezaji wa picha Grok](docs/guides/GROK_IMAGES.md)                                      | picha Grok kwenye `/v1/images/generations`                                                                | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode ingizo la picha](docs/ops/ZCODE_IMAGES.md)                                             | Vizuizi vya picha asili vya mtekelezaji ZCode                                                             | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                            | Tekeleza wakati halisi wa utekelezaji wa Msimbo Claude kupitia sehemu ya mwisho ya Anthropic ya OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [APIs ya asili](docs/integrations/FAL_NATIVE.md)                                              | Jijumuishe kwa mtindo wa fal multimodal APIs                                                              | `docs/integrations/FAL_NATIVE.md`                  |
+| [Nodi maalum JSON API](docs/guides/CUSTOM_JSON_API.md)                                        | Unganisha ncha JSON ambazo hazizungumzi umbizo OpenAI                                                     | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Ingiza watoa huduma kutoka CSV au JSON](docs/providers/CSV-IMPORT.md)                        | Unda miunganisho mingi ya ufunguo wa API kutoka kwa faili moja                                            | `docs/providers/CSV-IMPORT.md`                     |
+| [Kiendelezi cha Usawazishaji wa Kipindi cha Kivinjari](docs/guides/SESSION-SYNC-EXTENSION.md) | Weka vipindi vya watoa huduma wa wavuti katika usawazishaji                                               | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Chanzo cha kiendelezi cha Usawazishaji wa Kipindi](contrib/session-sync/README.md)           | Kiendelezi cha Chrome na daraja la kurudi nyuma ambalo husawazisha vidakuzi vya kipindi                   | `contrib/session-sync/README.md`                   |
+| [Thibitisha muundo maalum](docs/guides/MODEL-VALIDATION.md)                                   | `omniroute models test-add` kabla ya kuongeza mfano                                                       | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Ikiwa ungependa kuhifadhi tokeni au kuongeza muktadha
+### Ikiwa unataka kuhifadhi tokeni au kuongeza muktadha
 
-Injini za kubana prompt, vyanzo vya muktadha na kumbukumbu endelevu. Mada: **Mfinyazo, muktadha na kumbukumbu**.
+Injini za ukandamizaji wa haraka, vyanzo vya muktadha na kumbukumbu inayoendelea. Mada:** Mfinyazo, muktadha na kumbukumbu** .
 
-| <img width="2000" height="0" alt=""> Hati                                         | Inajibu nini                                                                 | Faili                                            |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Mwongozo wa Mfinyazo](docs/compression/COMPRESSION_GUIDE.md)                     | Miundo, vichochezi na mchakato wa mfinyazo wa kiotomatiki                    | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Injini za Mfinyazo](docs/compression/COMPRESSION_ENGINES.md)                     | Mikataba ya injini, michakato iliyopangwa na violesura vya dashibodi/API/MCP | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [Mfinyazo wa RTK](docs/compression/RTK_COMPRESSION.md)                            | Mfinyazo wa matokeo ya amri, vichujio na urejeshaji wa matokeo ghafi         | `docs/compression/RTK_COMPRESSION.md`            |
-| [Umbizo la Sheria za Mfinyazo](docs/compression/COMPRESSION_RULES_FORMAT.md)      | Miundo ya vifurushi vya sheria za JSON kwa Caveman na RTK                    | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Vifurushi vya Lugha za Mfinyazo](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Utambuzi wa lugha na uandishi wa vifurushi vya sheria vya Caveman            | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Kupanua Mfinyazo](docs/compression/EXTENDING_COMPRESSION.md)                     | Ongeza injini au hatua yako mwenyewe kwenye mchakato                         | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Uhariri wa Muktadha Uliokabidhiwa](docs/compression/CONTEXT_EDITING.md)          | Usimamizi wa muktadha wa Claude pekee uliokabidhiwa Anthropic                | `docs/compression/CONTEXT_EDITING.md`            |
-| [Kumbukumbu](docs/frameworks/MEMORY.md)                                           | Kumbukumbu endelevu ya mazungumzo yenye FTS5 na vekta                        | `docs/frameworks/MEMORY.md`                      |
-| [Muktadha wa Local Corpus](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)               | Fichua saraka moja iliyoidhinishwa ya faili za maandishi kama muktadha       | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Muktadha wa Notion](docs/frameworks/NOTION_CONTEXT.md)                           | Tumia nafasi ya kazi ya Notion kama chanzo cha muktadha                      | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Muktadha wa Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                       | Tumia vault ya Obsidian kama chanzo cha muktadha                             | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> Hati                                             | Inajibu nini                                                                    | Faili                                            |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Mwongozo wa Ukandamizaji](docs/compression/COMPRESSION_GUIDE.md)                     | Njia, vichochezi na bomba la ukandamizaji amilifu                               | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Injini za Kukandamiza](docs/compression/COMPRESSION_ENGINES.md)                      | Mikataba ya injini, mabomba yaliyopangwa kwa rafu na nyuso za dashboard/API/MCP | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Mfinyazo](docs/compression/RTK_COMPRESSION.md)                                   | Mfinyazo wa pato la amri, vichungi na urejeshaji wa pato ghafi                  | `docs/compression/RTK_COMPRESSION.md`            |
+| [Muundo wa Kanuni za Ukandamizaji](docs/compression/COMPRESSION_RULES_FORMAT.md)      | JSON kanuni za pakiti za Caveman na RTK                                         | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Vifurushi vya Lugha ya Ukandamizaji](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Utambuzi wa lugha na uandishi wa pakiti za sheria za Caveman                    | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Kupanua Ukandamizaji](docs/compression/EXTENDING_COMPRESSION.md)                     | Ongeza injini yako mwenyewe au hatua kwenye bomba                               | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Uhariri wa Muktadha Uliokabidhiwa](docs/compression/CONTEXT_EDITING.md)              | Usimamizi wa muktadha wa Claude pekee umekabidhiwa Anthropic                    | `docs/compression/CONTEXT_EDITING.md`            |
+| [Kumbukumbu](docs/frameworks/MEMORY.md)                                               | Kumbukumbu inayoendelea ya mazungumzo na FTS5 na vekta                          | `docs/frameworks/MEMORY.md`                      |
+| [Muktadha wa Local Corpus](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)                   | Onyesha saraka moja iliyoidhinishwa ya faili za maandishi kama muktadha         | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion muktadha](docs/frameworks/NOTION_CONTEXT.md)                                  | Tumia nafasi ya kazi ya Notion kama chanzo cha muktadha                         | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian muktadha](docs/frameworks/OBSIDIAN_CONTEXT.md)                              | Tumia Obsidian vault kama chanzo cha muktadha                                   | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### Ikiwa unatumia zana ya kuandika msimbo au CLI ya omniroute
+### Ikiwa unatumia zana ya kusimba au omniroute CLI
 
-Sanidi CLI za kuandika msimbo na vihariri, na utumie amri ya `omniroute`. Mada: **Zana za CLI na mawakala wa kuandika msimbo**.
+Sanidi usimbaji CLIs na wahariri, na utumie amri ya `omniroute`. Mada:** zana za CLI na mawakala wa kuweka kumbukumbu** .
 
-| <img width="2000" height="0" alt=""> Hati                                | Inajibu nini                                                                          | Faili                                         |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` na `run` kwa kila zana inayotumika                             | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | Maelezo ya usanidi kwa kila zana ya CLI ya uandishi wa msimbo na vihariri             | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Kuelekeza Claude Code kwenye OmniRoute ya ndani au ya mbali                           | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | Kutumia Codex CLI pamoja na OmniRoute kama mfumo wake wa nyuma                        | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | Jinsi OpenCode inavyosoma katalogi ya OmniRoute                                       | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | Kusakinisha na kusanidi `@omniroute/opencode-plugin-v2`                               | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | README ya kifurushi cha programu-jalizi ya OpenCode v2                                | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | README ya kifurushi cha programu-jalizi ya OpenCode v1                                | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider package](@omniroute/opencode-provider/README.md)      | Jenereta ya awali ya usanidi wa OpenCode                                              | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Jinsi vitambulisho vya mazungumzo ya OpenCode vinavyohifadhiwa katika zamu mbalimbali | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | Miundo ya OmniRoute katika kiteuzi asilia cha Copilot Chat cha VS Code                | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | Msaidizi wa dashibodi wa CLI wa kunakili pekee                                        | `docs/guides/CLI-COMPANION.md`                |
-| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | Kusoma katalogi na kudhibiti metadata ya miundo ya mwongozo kutoka CLI                | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Manifesti ya pamoja ya vitambulisho vya CLI, uanzishaji na usanidi                    | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | Mfumo wa majaribio uliotengwa kwa CLI za uandishi wa msimbo zilizosakinishwa          | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | Jinsi onyesho la awali na uandishi wa usanidi vinavyoidhinishwa                       | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | Jinsi amri za CLI zinavyothibitisha utambulisho kwenye API ya usimamizi ya ndani      | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Hati                                      | Inajibu nini                                                                | Faili                                         |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                            | `setup-*`, `configure` na `run` kwa kila zana inayotumika                   | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools kumbukumbu](docs/reference/CLI-TOOLS.md)                            | Vidokezo vya usanidi wa kila chombo kwa kusimba CLIs na wahariri            | `docs/reference/CLI-TOOLS.md`                 |
+| [usanidi wa msimbo wa Claude](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | Elekeza Msimbo Claude kwa OmniRoute ya karibu au ya mbali                   | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [usanidi Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                    | Tumia Codex CLI na OmniRoute kama mazingira yake ya nyuma                   | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [ushirikiano wa OpenCode](docs/frameworks/OPENCODE.md)                         | Jinsi OpenCode inasoma katalogi ya OmniRoute                                | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 programu-jalizi](docs/guides/OPENCODE-V2-PLUGIN.md)               | Sakinisha na usanidi `@omniroute/opencode-plugin-v2`                        | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [kifurushi cha opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)    | Kifurushi README cha programu-jalizi ya OpenCode v2                         | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin kifurushi](@omniroute/opencode-plugin/README.md)              | Kifurushi README cha programu-jalizi ya OpenCode v1                         | `@omniroute/opencode-plugin/README.md`        |
+| [Opencode-mtoa huduma](@omniroute/opencode-provider/README.md)                 | Jenereta ya usanidi wa urithi wa OpenCode                                   | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode kitambulisho cha kikao](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Jinsi vitambulisho vya mazungumzo OpenCode huwekwa kwa zamu                 | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Gumzo (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)           | OmniRoute models in VS Code's native Copilot Chat picker                    | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Sahaba](docs/guides/CLI-COMPANION.md)                                     | Sahaba ya dashibodi ya kunakili pekee ya CLI                                | `docs/guides/CLI-COMPANION.md`                |
+| [katalogi CLI mfano](docs/guides/CLI-MANUAL-MODELS.md)                         | Soma katalogi na udhibiti metadata ya kielelezo cha mwongozo kutoka kwa CLI | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI kuzindua mikataba](docs/guides/CLI-LAUNCH-CONTRACTS.md)                   | Faili ya wazi iliyoshirikiwa ya vitambulisho vya CLI, uzinduzi na usanidi   | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI vipimo vya moshi](docs/guides/CLI-SMOKE-TESTS.md)                         | Kuunganisha pekee kwa usimbaji uliosakinishwa CLIs                          | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI muhtasari wa usanidi](docs/security/CLI-CONFIGURATION.md)                 | Jinsi uhakiki wa usanidi na uandishi unavyoidhinishwa                       | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI mashine-ID tokeni](docs/security/CLI_TOKEN.md)                            | Jinsi amri za CLI zinavyothibitisha kwa usimamizi wa ndani API              | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### Ikiwa unaunda kwa kutumia API
+### Ikiwa unajenga dhidi ya API
 
-API ya HTTP, OpenAPI, MCP, A2A, ACP na mawakala wa wingu. Mada: **API na itifaki za mawakala**.
+HTTP API, OpenAPI, MCP, A2A, ACP na mawakala wa wingu. Mada:**APIs na itifaki za wakala** .
 
-| <img width="2000" height="0" alt=""> Hati                                   | Inajibu nini                                                            | Faili                                      |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
-| [Marejeleo ya API](docs/reference/API_REFERENCE.md)                         | Kiolesura cha umma cha `/v1` na vituo vya usimamizi vinavyotumika zaidi | `docs/reference/API_REFERENCE.md`          |
-| [Vipimo vya OpenAPI](docs/openapi.yaml)                                     | Vipimo vya OpenAPI 3.1 vinavyoweza kusomeka na mashine                  | `docs/openapi.yaml`                        |
-| [Ulinganifu na OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)              | API ya mteja yenye muundo wa OpenAI katika `/v1`                        | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Mwongozo wa uendeshaji wa Embeddings](docs/reference/EMBEDDINGS.md)        | Maelezo kwa waendeshaji kuhusu `POST /v1/embeddings`                    | `docs/reference/EMBEDDINGS.md`             |
-| [Mifano ya msimbo ya kuanza haraka](examples/quickstart/README.md)          | Skripti za Python, Node.js, PHP na cURL za kunakili na kubandika        | `examples/quickstart/README.md`            |
-| [Mkakati wa backend ya Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)     | Njia tatu za relay za `/api/v1/relay/chat/completions`                  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Utatuzi wa matatizo ya Relay](docs/reference/RELAY_TROUBLESHOOTING.md)     | Masuala ya relay ya Vercel, Deno na Cloudflare                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Mwongozo wa MCP Server](docs/frameworks/MCP-SERVER.md)                     | Usakinishaji, usafirishaji na marejeleo ya zana 110                     | `docs/frameworks/MCP-SERVER.md`            |
-| [README ya MCP Server](open-sse/mcp-server/README.md)                       | Zana 110 za MCP, mipangilio ya IDE, wateja wa Python/TS/Go              | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                       | Muunganisho wa seva ya MCP ya kubadilisha hati kuwa Markdown            | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Faharasa ya miunganisho](docs/integrations/README.md)                      | Huduma na zana za nje zinazounganishwa na OmniRoute                     | `docs/integrations/README.md`              |
-| [Mwongozo wa A2A Server](docs/frameworks/A2A-SERVER.md)                     | Kadi ya wakala, kazi, ujuzi na utiririshaji                             | `docs/frameworks/A2A-SERVER.md`            |
-| [README ya A2A Server](src/lib/a2a/README.md)                               | Itifaki ya JSON-RPC 2.0, ujuzi na usimamizi wa kazi                     | `src/lib/a2a/README.md`                    |
-| [Mwongozo wa Itifaki za Mawakala](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Wakati wa kutumia A2A, ACP au mawakala wa wingu                         | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                               | Sajili ya Agent Client Protocol na vizindua vya CLI                     | `docs/frameworks/ACP.md`                   |
-| [Mawakala wa Wingu](docs/frameworks/CLOUD_AGENT.md)                         | Kuratibu Codex Cloud, Cursor, Devin na Jules                            | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                               | Kuelekeza upya trafiki ya HTTPS ya wakala wa IDE kupitia OmniRoute      | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Hati                                 | Inajibu nini                                                    | Faili                                      |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------ |
+| [API Rejea](docs/reference/API_REFERENCE.md)                              | Sehemu ya `/v1` ya umma na ncha za usimamizi zinazotumiwa zaidi | `docs/reference/API_REFERENCE.md`          |
+| [kisa OpenAPI](docs/openapi.yaml)                                         | Vipimo vinavyoweza kusomeka kwa mashine OpenAPI 3.1             | `docs/openapi.yaml`                        |
+| [OpenAI utangamano](docs/reference/OPENAI_COMPATIBILITY.md)               | Mteja wa umbo la OpenAI API katika `/v1`                        | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Kitabu cha rununu cha upachikaji](docs/reference/EMBEDDINGS.md)          | Vidokezo vya opereta kwa `POST /v1/embeddings`                  | `docs/reference/EMBEDDINGS.md`             |
+| [Anza haraka mifano ya msimbo](examples/quickstart/README.md)             | Nakili-bandika hati za Chatu, Node.js, PHP na cURL              | `examples/quickstart/README.md`            |
+| [Mkakati wa kurudi nyuma](docs/reference/RELAY_BACKEND_STRATEGY.md)       | Njia tatu za relay kwa `/api/v1/relay/chat/completions`         | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Utatuzi wa utatuzi wa relay](docs/reference/RELAY_TROUBLESHOOTING.md)    | Vercel, Deno na masuala ya relay Cloudflare                     | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP Mwongozo wa Seva](docs/frameworks/MCP-SERVER.md)                     | Ufungaji, usafirishaji na kumbukumbu ya zana 110                | `docs/frameworks/MCP-SERVER.md`            |
+| [Seva ya MCP README](open-sse/mcp-server/README.md)                       | Zana 110 MCP, usanidi IDE, wateja Python/TS/Go                  | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                     | Muunganisho wa seva ya MCP ya Hati-kwa-Markdown                 | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Kielezo cha ujumuishaji](docs/integrations/README.md)                    | Huduma za nje na zana zinazounganishwa na OmniRoute             | `docs/integrations/README.md`              |
+| [A2A Mwongozo wa Seva](docs/frameworks/A2A-SERVER.md)                     | Kadi ya wakala, kazi, ujuzi na utiririshaji                     | `docs/frameworks/A2A-SERVER.md`            |
+| [Seva ya A2A README](src/lib/a2a/README.md)                               | Itifaki ya JSON-RPC 2.0, ujuzi na usimamizi wa kazi             | `src/lib/a2a/README.md`                    |
+| [Mwongozo wa Itifaki za Wakala](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Wakati wa kutumia A2A, ACP au mawakala wa wingu                 | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                             | Usajili wa Itifaki ya Mteja wa Wakala na vizindua CLI           | `docs/frameworks/ACP.md`                   |
+| [Mawakala wa Wingu](docs/frameworks/CLOUD_AGENT.md)                       | Okestrate Codex Cloud, Cursor, Devin na Jules                   | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                             | Rudisha wakala wa IDE HTTPS trafiki kupitia OmniRoute           | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### Ikiwa ungependa kupanua OmniRoute au kufuatilia trafiki yake
+### Ikiwa unataka kupanua OmniRoute au kutazama trafiki yake
 
-Programu-jalizi, ujuzi, huduma zilizopachikwa, webhooks, uhamishaji wa data na studio. Mada: **Panua na chunguza**.
+Programu-jalizi, ujuzi, huduma zilizopachikwa, viboreshaji vya wavuti, mauzo ya nje na studio. Mada:** Panua na uangalie** .
 
-| <img width="2000" height="0" alt=""> Hati                                   | Inajibu nini                                                                          | Faili                                    |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------- |
-| [Soko la Programu-jalizi](docs/frameworks/PLUGIN_MARKETPLACE.md)            | Programu-jalizi za seva zinazojitegemea na jinsi ya kuzisakinisha                     | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Mfumo wa Programu-jalizi wa CLI](docs/frameworks/PLUGINS.md)               | Kupanua CLI ya `omniroute` kwa programu-jalizi za `omniroute-cmd-*`                   | `docs/frameworks/PLUGINS.md`             |
-| [SDK ya Programu-jalizi](docs/frameworks/PLUGIN_SDK.md)                     | Rejeleo la API ya programu-jalizi                                                     | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Mfano wa programu-jalizi ya Langfuse](examples/plugins/langfuse/README.md) | Kutuma ufuatiliaji wa Langfuse kwa kila ukamilishaji unaopitishwa                     | `examples/plugins/langfuse/README.md`    |
-| [Mfumo wa Ujuzi](docs/frameworks/SKILLS.md)                                 | Uwezo unaoweza kutumika tena kwa miundo na waendeshaji                                | `docs/frameworks/SKILLS.md`              |
-| [Katalogi ya Ujuzi wa Mawakala](docs/frameworks/AGENT-SKILLS.md)            | Faili za SKILL.md zinazowafundisha mawakala kutumia OmniRoute                         | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Huduma Zilizopachikwa](docs/frameworks/EMBEDDED-SERVICES.md)               | Zana za sidecar ambazo OmniRoute husakinisha na kusimamia                             | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Backend za kipanga njia](docs/architecture/ROUTER_BACKENDS.md)             | Mkataba wa backend asilia, Bifrost, CLIProxy na backend nyingine                      | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                                     | Webhook za HTTP kwenye matukio ya jukwaa                                              | `docs/frameworks/WEBHOOKS.md`            |
-| [Uhamishaji wa Kumbukumbu](docs/frameworks/LOG-EXPORT.md)                   | Uhamishaji endelevu wa kumbukumbu za simu kwenye hifadhi za uchanganuzi               | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                           | Kuweka alama ya uelekezaji na ubora wa miundo                                         | `docs/frameworks/EVALS.md`               |
-| [Kikaguzi cha Trafiki](docs/frameworks/TRAFFIC_INSPECTOR.md)                | Kitatuzi cha trafiki ya HTTPS kinachofahamu LLM                                       | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Studio ya Playground](docs/frameworks/PLAYGROUND_STUDIO.md)                | Playground ya dashibodi                                                               | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Studio ya Zana za Utafutaji](docs/frameworks/SEARCH_TOOLS_STUDIO.md)       | Watoa huduma wa utafutaji na uchukuaji wa wavuti katika studio moja                   | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                           | Ufunikaji wa katalogi ya miundo isiyolipishwa iliyotiwa saini na unaowashwa kwa hiari | `docs/frameworks/RADAR.md`               |
-| [Uchezaji wa Mchezo](docs/frameworks/GAMIFICATION.md)                       | XP ya ndani, mfululizo wa siku na bao za viongozi                                     | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Hati                                   | Inajibu nini                                                             | Faili                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
+| [Soko la programu-jalizi](docs/frameworks/PLUGIN_MARKETPLACE.md)            | Programu jalizi za seva zinazojitosheleza na jinsi ya kuzisakinisha      | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Mfumo wa programu-jalizi](docs/frameworks/PLUGINS.md)                  | Panua `omniroute` CLI na programu jalizi `omniroute-cmd-*`               | `docs/frameworks/PLUGINS.md`             |
+| [Programu-jalizi SDK](docs/frameworks/PLUGIN_SDK.md)                        | Rejeleo la programu- API                                                 | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Mfano wa programu-jalizi ya Langfuse](examples/plugins/langfuse/README.md) | Toa ufuatiliaji wa Langfuse kwa kila kukamilika kwa njia                 | `examples/plugins/langfuse/README.md`    |
+| [Mfumo wa Ujuzi](docs/frameworks/SKILLS.md)                                 | Uwezo unaoweza kutumika tena kwa mifano na waendeshaji                   | `docs/frameworks/SKILLS.md`              |
+| [Katalogi ya Ujuzi wa Wakala](docs/frameworks/AGENT-SKILLS.md)              | SKILL.md faili zinazofundisha mawakala kutumia OmniRoute                 | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Huduma Zilizopachikwa](docs/frameworks/EMBEDDED-SERVICES.md)               | Zana za Sidecar ambazo OmniRoute husakinisha na kusimamia                | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Viunga vya nyuma vya router](docs/architecture/ROUTER_BACKENDS.md)         | Mkataba wa asili, Bifrost, CLIProxy na backends nyingine                 | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Viboko vya mtandao](docs/frameworks/WEBHOOKS.md)                           | HTTP webhooks kwenye matukio ya jukwaa                                   | `docs/frameworks/WEBHOOKS.md`            |
+| [Ingia nje](docs/frameworks/LOG-EXPORT.md)                                  | Usafirishaji unaoendelea wa kumbukumbu za simu kwa maduka ya uchanganuzi | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                           | Uelekezaji wa alama na ubora wa muundo                                   | `docs/frameworks/EVALS.md`               |
+| [Mkaguzi wa Trafiki](docs/frameworks/TRAFFIC_INSPECTOR.md)                  | Kitatuzi cha trafiki HTTPS kinachofahamu LLM                             | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Studio ya Uwanja wa michezo](docs/frameworks/PLAYGROUND_STUDIO.md)         | Uwanja wa michezo wa dashibodi                                           | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Tafuta Vyombo vya Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)          | Tafuta kwenye wavuti na ulete watoa huduma katika studio moja            | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Rada](docs/frameworks/RADAR.md)                                            | Jijumuishe, uwekeleaji wa katalogi wa muundo usiolipishwa uliotiwa saini | `docs/frameworks/RADAR.md`               |
+| [Uboreshaji](docs/frameworks/GAMIFICATION.md)                               | XP za ndani, misururu na bao za wanaoongoza                              | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Ikiwa unaelekeza trafiki ya upstream kupitia proksi
+### Ukielekeza trafiki juu ya mkondo kupitia proksi
 
-Proksi za nje, makundi ya proksi na vidhibiti vya egress. Mada: **Proksi na mtandao**.
+Wakala wa nje, madili ya wakala na vidhibiti vya kutoka. Mada:** Wakala na mtandao** .
 
-| <img width="2000" height="0" alt=""> Hati                                | Inajibu nini                                             | Faili                                |
-| ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------ |
-| [Mwongozo wa Proksi](docs/ops/PROXY_GUIDE.md)                            | Proksi za HTTP, HTTPS na SOCKS5 kwa trafiki ya upstream  | `docs/ops/PROXY_GUIDE.md`            |
-| [Uingizaji wa proksi nyingi zenye majina](docs/ops/PROXY_BULK_IMPORT.md) | Bandika proksi nyingi zenye majina kwa wakati mmoja      | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Trafiki ya mzigo wa proksi](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | Kaunta za mzigo wa upakiaji na upakuaji kwa kila proksi  | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Usanidi wa ndani wa proxy-core](docs/routing/PROXY_CORE_CONFIG.md)      | Tengeneza usanidi wa core ya ndani kutoka kwenye usajili | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API ya Proksi Bure](docs/reference/FREE_PROXIES_API.md)                 | Kundi lililoratibiwa la proksi za bure na API yake       | `docs/reference/FREE_PROXIES_API.md` |
-| [Sera ya familia ya IP ya Egress](docs/security/EGRESS_POLICY.md)        | Lazimisha IPv4 au IPv6 kwa kila proksi                   | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Hati                              | Inajibu nini                                               | Faili                                |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
+| [Mwongozo wa Wakala](docs/ops/PROXY_GUIDE.md)                          | HTTP, HTTPS na proksi SOCKS5 kwa trafiki ya juu ya mkondo  | `docs/ops/PROXY_GUIDE.md`            |
+| [Imeitwa uingizaji wa proksi nyingi](docs/ops/PROXY_BULK_IMPORT.md)    | Bandika proksi nyingi zilizotajwa mara moja                | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Trafiki ya upakiaji wa wakala](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)     | Pakia kwa kila seva mbadala na upakue kaunta za upakiaji   | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Usanidi wa msingi wa seva mbadala](docs/routing/PROXY_CORE_CONFIG.md) | Tengeneza usanidi wa msingi wa ndani kutoka kwa usajili    | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Wakala wa Bure API](docs/reference/FREE_PROXIES_API.md)               | Dimbwi la wakala lisilolipishwa lililoratibiwa na API yake | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP sera ya familia](docs/security/EGRESS_POLICY.md)            | Lazimisha IPv4 au IPv6 kwa kila seva mbadala               | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
 ### Ikiwa unakagua usalama
 
-Uthibitishaji, vidhibiti vya ulinzi, uimarishaji na mnyororo wa usambazaji. Mada: **Usalama na uzingatiaji wa kanuni**.
+Uthibitishaji, linda, ugumu na mnyororo wa usambazaji. Mada:** Usalama na kufuata** .
 
-| <img width="2000" height="0" alt=""> Hati                                     | Inajibu nini                                                                   | Faili                                     |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Sera ya Usalama](SECURITY.md)                                                | Kuripoti udhaifu na matoleo yanayotumika                                       | `SECURITY.md`                             |
-| [Miongozo ya ulinzi](docs/security/GUARDRAILS.md)                             | Miongozo ya ulinzi dhidi ya PII, sindano za maagizo na hali za uendeshaji      | `docs/security/GUARDRAILS.md`             |
-| [Mkao wa uthibitishaji wa inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Jinsi `/v1/models` na endpoint za inference zinavyolindwa                      | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Mwongozo wa idhini](docs/architecture/AUTHZ_GUIDE.md)                        | Bomba la idhini linalozingatia route na kufunga kwa kukataa                    | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Viwango vya ulinzi wa route](docs/security/ROUTE_GUARD_TIERS.md)             | Viwango vitatu vya ulinzi kwa route za usimamizi                               | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                    | Tokeni za Microsoft Entra ID kwa API ya mteja                                  | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                 | Origins zipi za kivinjari zinaweza kusoma majibu                               | `docs/security/CORS.md`                   |
-| [Utii wa kanuni na ukaguzi](docs/security/COMPLIANCE.md)                      | Rekodi za ukaguzi kwa vitendo vya kiutawala na vya mtoa huduma                 | `docs/security/COMPLIANCE.md`             |
-| [Mwongozo wa kujificha](docs/security/STEALTH_GUIDE.md)                       | Ushughulikiaji wa alama za TLS na vichwa                                       | `docs/security/STEALTH_GUIDE.md`          |
-| [Usimbuaji wa MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)              | Ukamataji wa uwazi kwa CLI zinazopuuza mipangilio ya proksi                    | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Ugunduzi wa marufuku](docs/security/BAN_DETECTION.md)                        | Kugundua marufuku za akaunti kutoka kwa hitilafu za upstream                   | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                           | Kichujio cha maudhui kinachotumia maneno muhimu kwenye upstream ya agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [Usafishaji wa hitilafu](docs/security/ERROR_SANITIZATION.md)                 | Kuzuia ufuatiliaji wa stack usiwe kwenye majibu                                | `docs/security/ERROR_SANITIZATION.md`     |
-| [Kitambulisho cha umma](docs/security/PUBLIC_CREDS.md)                        | Jinsi thamani za OAuth za upstream ya umma zinavyopachikwa                     | `docs/security/PUBLIC_CREDS.md`           |
-| [Msururu wa usambazaji](docs/security/SUPPLY_CHAIN.md)                        | Uthibitishaji wa asili na malango ya uadilifu kwa npm na Docker                | `docs/security/SUPPLY_CHAIN.md`           |
-| [Matokeo ya Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)                 | Uthibitisho wa maintainer kwa matokeo ya msururu wa usambazaji                 | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Msingi wa usalama wa LTS](docs/security/LTS_SECURITY_BASELINE.md)            | Maandalizi ya usalama kwa mstari wa LTS wa v3.9.x                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> Hati                                 | Inajibu nini                                                                                   | Faili                                     |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Sera ya Usalama](SECURITY.md)                                            | Kuripoti athari na matoleo yanayotumika                                                        | `SECURITY.md`                             |
+| [Walinzi](docs/security/GUARDRAILS.md)                                    | PII, sindano za papo hapo na kanuni za ulinzi                                                  | `docs/security/GUARDRAILS.md`             |
+| [Mkao wa mwandishi wa inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Jinsi `/v1/models` na miisho ya uelekezaji inavyowekwa lango                                   | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Mwongozo wa Uidhinishaji](docs/architecture/AUTHZ_GUIDE.md)              | Kujua njia, bomba la idhini iliyofungwa                                                        | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Viwango vya walinzi wa njia](docs/security/ROUTE_GUARD_TIERS.md)         | Viwango vitatu vya ulinzi vya njia za usimamizi                                                | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Ingiza ID SSO](docs/security/ENTRA_SSO.md)                               | Microsoft Entra ID tokeni kwa mteja API                                                        | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                             | Ni asili gani ya kivinjari inaweza kusoma majibu                                               | `docs/security/CORS.md`                   |
+| [Uzingatiaji na Ukaguzi](docs/security/COMPLIANCE.md)                     | Rekodi za ukaguzi kwa vitendo vya usimamizi na mtoaji                                          | `docs/security/COMPLIANCE.md`             |
+| [Mwongozo wa siri](docs/security/STEALTH_GUIDE.md)                        | TLS na utunzaji wa alama za vidole vya kichwa                                                  | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY kusimbua](docs/security/MITM-TPROXY-DECRYPT.md)              | Kukamata kwa uwazi kwa CLIs ambayo inapuuza mipangilio ya seva mbadala                         | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Piga marufuku utambuzi](docs/security/BAN_DETECTION.md)                  | Tambua marufuku ya akaunti kutokana na makosa ya mkondo wa juu                                 | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                       | Kichujio cha maudhui chenye msingi wa nenomsingi kwenye kidhibiti kidhibiti cha mkondo cha juu | `docs/security/AGENTROUTER_WAF.md`        |
+| [Hitilafu ya usafishaji](docs/security/ERROR_SANITIZATION.md)             | Weka ufuatiliaji wa rafu nje ya majibu                                                         | `docs/security/ERROR_SANITIZATION.md`     |
+| [Hati za umma](docs/security/PUBLIC_CREDS.md)                             | Jinsi thamani OAuth za juu za umma zinavyopachikwa                                             | `docs/security/PUBLIC_CREDS.md`           |
+| [Mlolongo wa ugavi](docs/security/SUPPLY_CHAIN.md)                        | Milango na uadilifu kwa npm na Docker                                                          | `docs/security/SUPPLY_CHAIN.md`           |
+| [Matokeo ya Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)             | Uthibitisho wa msimamizi kwa matokeo ya ugavi                                                  | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS msingi wa usalama](docs/security/LTS_SECURITY_BASELINE.md)           | Maandalizi ya usalama kwa mstari LTS wa v3.9.x                                                 | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### Ikiwa unataka kuelewa msimbo
+### Ikiwa unataka kuelewa kanuni
 
-Jinsi mfumo ulivyoundwa na jinsi ya kuubadilisha. Mada: **Usanifu na mambo ya ndani**.
+Jinsi mfumo umewekwa pamoja na jinsi ya kuibadilisha. Mada:** Usanifu na mambo ya ndani** .
 
-| <img width="2000" height="0" alt=""> Hati                                        | Inajibu nini                                               | Faili                                               |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
-| [Usanifu](docs/architecture/ARCHITECTURE.md)                                     | Usanifu wa mfumo, mtiririko wa data na mambo ya ndani      | `docs/architecture/ARCHITECTURE.md`                 |
-| [Nyaraka za codebase](docs/architecture/CODEBASE_DOCUMENTATION.md)               | Maelezo ya kile kilichopo kwenye repository                | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Ramani ya repository](docs/architecture/REPOSITORY_MAP.md)                      | Mahali ambapo kila sehemu ya msimbo iko                    | `docs/architecture/REPOSITORY_MAP.md`               |
-| [Usanifu wa open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                  | Nafasi ya kazi ya injini ya utiririshaji                   | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Matukio ya marekebisho](docs/architecture/MODIFICATION_SCENARIOS.md)            | Maelekezo ya hatua kwa hatua kwa mabadiliko ya kawaida     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Mfumo wa usanifu](docs/architecture/DESIGN_SYSTEM.md)                           | Utambulisho wa kuona na seti ya UI iliyowekwa ndani        | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [ADR ya mpaka wa persistence](docs/architecture/persistence-backend-boundary.md) | Persistence inayoweza kuchomekwa nyuma ya `src/lib/db/`    | `docs/architecture/persistence-backend-boundary.md` |
-| [Maamuzi ya cluster](docs/architecture/cluster-decisions.md)                     | Pendekezo la profaili za sidecar za hiari                  | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute dhidi ya mbadala](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)       | Ulinganisho wa vipengele na router nyingine za open-source | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Michoro](docs/diagrams/README.md)                                               | Vyanzo vya Mermaid na SVG zilizotolewa                     | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> Hati                                       | Inajibu nini                                                     | Faili                                               |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
+| [Usanifu](docs/architecture/ARCHITECTURE.md)                                    | Usanifu wa mfumo, mtiririko wa data na wa ndani                  | `docs/architecture/ARCHITECTURE.md`                 |
+| [Hati za Codebase](docs/architecture/CODEBASE_DOCUMENTATION.md)                 | Muhtasari wa kile kilichopo kwenye hazina                        | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Ramani ya Hifadhi](docs/architecture/REPOSITORY_MAP.md)                        | Ambapo kila sehemu ya msimbo inaishi                             | `docs/architecture/REPOSITORY_MAP.md`               |
+| [usanifu wa wazi](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                     | Nafasi ya kazi ya injini ya utiririshaji                         | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Matukio ya urekebishaji](docs/architecture/MODIFICATION_SCENARIOS.md)          | Mapishi ya hatua kwa hatua ya mabadiliko ya kawaida              | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Mfumo wa Kubuni](docs/architecture/DESIGN_SYSTEM.md)                           | Utambulisho unaoonekana na vifaa vya UI vinavyouzwa              | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Mpaka wa kudumu ADR](docs/architecture/persistence-backend-boundary.md)        | Udumifu unaoweza kuzimika nyuma ya `src/lib/db/`                 | `docs/architecture/persistence-backend-boundary.md` |
+| [Maamuzi ya nguzo](docs/architecture/cluster-decisions.md)                      | Pendekezo la wasifu wa hiari wa gari la kando                    | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute dhidi ya njia mbadala](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Ulinganisho wa kipengele na vipanga njia vingine vya chanzo-wazi | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Michoro](docs/diagrams/README.md)                                              | Vyanzo vya nguva na mauzo ya SVGs                                | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### Ikiwa unataka kuchangia
+### Ukitaka kuchangia
 
-Jinsi kazi inavyoingia kwenye mradi na jinsi matoleo yanavyotolewa. Mada: **Kuchangia, ubora na matoleo**.
+Jinsi kazi inavyoingia kwenye mradi na jinsi matoleo yanavyokatwa. Mada:** Kuchangia, ubora na matoleo** .
 
-| <img width="2000" height="0" alt=""> Hati                                      | Inajibu nini                                                 | Faili                                            |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------ |
-| [Kuchangia](CONTRIBUTING.md)                                                   | Usanidi na miongozo ya uendelezaji                           | `CONTRIBUTING.md`                                |
-| [Kanuni za Maadili](CODE_OF_CONDUCT.md)                                        | Mkataba wa Wachangiaji                                       | `CODE_OF_CONDUCT.md`                             |
-| [Kumbukumbu ya Mabadiliko](CHANGELOG.md)                                       | Historia ya matoleo kwa kila toleo                           | `CHANGELOG.md`                                   |
-| [Ramani ya Njia](ROADMAP.md)                                                   | Hatua muhimu zilizopangwa hadi v3.9.0 LTS na kuendelea       | `ROADMAP.md`                                     |
-| [Mazingira ya msanidi](docs/DEVELOPER-ENVIRONMENT.md)                          | Tabia ya `.env` ya ndani na siri wakati wa uendelezaji       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Njia bora ya mchango](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                   | Mzunguko mdogo zaidi wa kuaminika wa uendelezaji kwa PR      | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Muundo wa Matawi na Matoleo](docs/ops/BRANCHING_MODEL.md)                     | PR zinalenga wapi na maana ya `main` na tagi                 | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Kutenganisha Worktree](docs/ops/WORKTREE_ISOLATION.md)                        | Worktree na tawi moja kwa kila kazi                          | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Kanuni Thabiti](docs/ops/HARD_RULES_DETAIL.md)                                | Maandishi kamili na mantiki ya kanuni thabiti za mradi       | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Ulinzi wa tawi la main](docs/ops/BRANCH_PROTECTION_MAIN.md)                   | Mipangilio ya lazima ya ulinzi                               | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                           | Foleni ya kuunganisha ya mradi yenyewe                       | `docs/ops/OMNI_QUEUE.md`                         |
-| [Mwongozo wa uendeshaji wa merge train](docs/ops/MERGE_TRAIN.md)               | Foleni ya kuunganisha na utaratibu wa merge train wa mkono   | `docs/ops/MERGE_TRAIN.md`                        |
-| [Foleni ya ujumuishaji ya Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)          | Kanuni ya foleni ya hiari ya miunganisho iliyoundwa mapema   | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Milango ya Ubora](docs/architecture/QUALITY_GATES.md)                         | Kila lango la ubora la CI                                    | `docs/architecture/QUALITY_GATES.md`             |
-| [Mwongozo wa lango la ubora](docs/ops/QUALITY_GATE_PLAYBOOK.md)                | Mwongozo wa tathmini na urudufishaji wa mfumo wa milango     | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Mkataba wa ushahidi wa ubora](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Muundo wenye matoleo wa ripoti ya kukubali toleo             | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Mpango wa Ufikiaji](docs/ops/COVERAGE_PLAN.md)                                | Mkakati wa ufikiaji wa majaribio                             | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Maonyo ya ujenzi](docs/ops/BUILD_WARNINGS.md)                                 | Maonyo yanayotarajiwa ya ujenzi na utatuzi wa Bun            | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Orodha Hakiki ya Toleo](docs/ops/RELEASE_CHECKLIST.md)                        | Hatua za uthibitishaji kabla ya toleo                        | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                     | Dumisha foleni na tawi la toleo likiwa katika hali ya kijani | `docs/ops/RELEASE_GREEN.md`                      |
-| [Mkakati wa matoleo](docs/ops/RELEASE_STRATEGY.md)                             | Reli ya LTS, vituo na lebo                                   | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                 | Orodha hakiki ya uamuzi wa mtunzaji mwishoni mwa v3.8.59     | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Msingi wa utendaji](docs/ops/PERF_BASELINE.md)                                | Msingi wa utendaji unaoweza kurudiwa wa reli ya LTS          | `docs/ops/PERF_BASELINE.md`                      |
-| [Seti ya uthibitishaji](docs/ops/HOMOLOGATION.md)                              | Uthibitishaji wa E2E katika mazingira halisi                 | `docs/ops/HOMOLOGATION.md`                       |
-| [Uendeshaji wa kisanduku cha Runner](docs/ops/RUNNER_BOX.md)                   | Uendeshaji wa runner wa CI unaopangishwa binafsi             | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Hati                                      | Inajibu nini                                                           | Faili                                            |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------ |
+| [Kuchangia](CONTRIBUTING.md)                                                   | Mpangilio wa maendeleo na miongozo                                     | `CONTRIBUTING.md`                                |
+| [Kanuni ya Maadili](CODE_OF_CONDUCT.md)                                        | Agano la Wachangiaji                                                   | `CODE_OF_CONDUCT.md`                             |
+| [Changelog](CHANGELOG.md)                                                      | Historia ya toleo la kila toleo                                        | `CHANGELOG.md`                                   |
+| [Ramani ya barabara](ROADMAP.md)                                               | Hatua zilizopangwa hadi LTS v3.9.0 na kuendelea                        | `ROADMAP.md`                                     |
+| [Mazingira ya msanidi programu](docs/DEVELOPER-ENVIRONMENT.md)                 | Tabia `.env` za mitaa na siri wakati wa maendeleo                      | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Mchango wa njia ya dhahabu](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)             | Kitanzi kidogo cha kuaminika cha maendeleo kwa PR                      | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Tawi & Kutolewa Model](docs/ops/BRANCHING_MODEL.md)                           | Lengo la PRs na `main` na vitambulisho vinamaanisha nini               | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Kutengwa kwa mti wa kazi](docs/ops/WORKTREE_ISOLATION.md)                     | Mti mmoja wa kazi na tawi kwa kila kazi                                | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Kanuni Ngumu](docs/ops/HARD_RULES_DETAIL.md)                                  | Maandishi kamili na mantiki ya sheria ngumu za mradi                   | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Ulinzi wa tawi kwa kuu](docs/ops/BRANCH_PROTECTION_MAIN.md)                   | Mipangilio ya ulinzi inayohitajika                                     | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Foleni ya Jumla](docs/ops/OMNI_QUEUE.md)                                      | Foleni ya kuunganisha ya mradi                                         | `docs/ops/OMNI_QUEUE.md`                         |
+| [Unganisha kitabu cha treni](docs/ops/MERGE_TRAIN.md)                          | Unganisha foleni na utaratibu wa mwongozo wa kuunganisha treni         | `docs/ops/MERGE_TRAIN.md`                        |
+| [Foleni ya kuunganisha relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)             | Sheria ya foleni ya kuchagua kuingia kwa miunganisho iliyotungwa awali | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Milango ya Ubora](docs/architecture/QUALITY_GATES.md)                         | Kila lango la ubora wa CI                                              | `docs/architecture/QUALITY_GATES.md`             |
+| [Kitabu cha kucheza cha lango la ubora](docs/ops/QUALITY_GATE_PLAYBOOK.md)     | Mwongozo wa tathmini na urudufishaji kwa mfumo wa lango                | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Mkataba wa ushahidi wa ubora](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Umbizo lililotolewa la ripoti ya kukubalika kutolewa                   | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Mpango wa Chanjo](docs/ops/COVERAGE_PLAN.md)                                  | Mkakati wa chanjo ya majaribio                                         | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Jenga maonyo](docs/ops/BUILD_WARNINGS.md)                                     | Maonyo ya muundo unaotarajiwa na utatuzi wa Bun                        | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Toa Orodha](docs/ops/RELEASE_CHECKLIST.md)                                    | Hatua za uthibitishaji wa kutolewa mapema                              | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Kutolewa-Kijani](docs/ops/RELEASE_GREEN.md)                                   | Weka foleni na uachilie tawi la kijani kibichi                         | `docs/ops/RELEASE_GREEN.md`                      |
+| [Mkakati wa kutolewa](docs/ops/RELEASE_STRATEGY.md)                            | LTS reli, njia na lebo                                                 | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                 | Orodha ya ukaguzi ya uamuzi wa mtunza huduma mwishoni mwa v3.8.59      | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Msingi wa utendaji](docs/ops/PERF_BASELINE.md)                                | Msingi wa utendaji unaoweza kurudiwa wa reli LTS                       | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologation Suite](docs/ops/HOMOLOGATION.md)                                 | Uthibitishaji wa E2E mazingira halisi                                  | `docs/ops/HOMOLOGATION.md`                       |
+| [Shughuli za sanduku la mkimbiaji](docs/ops/RUNNER_BOX.md)                     | Shughuli za wakimbiaji CI zinazojiendesha wenyewe                      | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Ikiwa unatafuta dondoo za vipengee
+### Ikiwa unatafuta maelezo ya mali
 
-Dondoo kuhusu vipengee vya picha vilivyohifadhiwa katika `docs/`. Mada: **Kumbukumbu za kazi**.
+Vidokezo kuhusu vipengee vya picha vilivyowekwa `docs/`. Mada:** Rekodi za kazi** .
 
-| Hati                                             | <img width="2000" height="0" alt=""> Inajibu nini | Faili                         |
+| Hati                                             | <img width="2000" height="0" alt=""> inajibu nini | Faili                         |
 | ------------------------------------------------ | ------------------------------------------------- | ----------------------------- |
 | [Aikoni za bendera](docs/assets/flags/README.md) | Bendera za nchi zinazotumiwa na kiteuzi cha lugha | `docs/assets/flags/README.md` |
 
@@ -1800,14 +1809,14 @@ Dondoo kuhusu vipengee vya picha vilivyohifadhiwa katika `docs/`. Mada: **Kumbuk
 
 <div align="center">
 
-# Wachangiaji Wakuu
+# Wachangiaji wakuu
 
-> OmniRoute imeundwa na jumuiya yenye shauku ya programu huria. Watu hawa wametoa michango ya kipekee inayoathiri moja kwa moja ubora, uthabiti na ufikiaji wa mradi. **Asanteni.**
+> OmniRoute inaundwa na jumuiya yenye shauku ya chanzo-wazi. Watu hawa wametoa michango ya kipekee ambayo inaathiri moja kwa moja ubora, uthabiti na ufikiaji wa mradi.** Asante.**
 
-### Wachangiaji wa nje kulingana na maombi ya kuvuta yaliyounganishwa
+### Wachangiaji wa nje kwa maombi yaliyounganishwa ya kuvuta
 
 <table>
-  <tr><th align="center">Nafasi</th><th align="left">Mchangiaji</th><th align="center">PR zilizounganishwa</th><th align="right">~Mistari iliyobadilishwa</th></tr>
+  <tr><th align="center">Cheo</th><th align="left">Mchangiaji</th><th align="center">Iliyounganishwa PRs</th><th align="right">~ Ilibadilishwa mistari</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
@@ -1818,9 +1827,9 @@ Dondoo kuhusu vipengee vya picha vilivyohifadhiwa katika `docs/`. Mada: **Kumbuk
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>alama ya kumbukumbu</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>utulivu-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
@@ -1830,9 +1839,9 @@ Dondoo kuhusu vipengee vya picha vilivyohifadhiwa katika `docs/`. Mada: **Kumbuk
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Sensa ilifanywa 2026-11-16 15:55:12 UTC kwenye <code>release/v3.8.54</code> na kukaguliwa tena kwa miunganisho ya baadaye 2026-11-17 00:12 UTC. Sensa ya GitHub GraphQL yenye kurasa ina PR zilizounganishwa 10,685: 4,399 zilizofanywa na mmiliki wa hazina, 249 na Dependabot, 6 na roboti/programu nyingine, na <b>PR za nje 6,031 kutoka kwa wachangiaji 922 tofauti</b>. “Mistari iliyobadilishwa” ni jumla ya nyongeza + ufutaji wa GitHub, iliyosomwa 2026-11-17 kwa kila PR iliyohesabiwa katika jedwali hili, na inajumuisha faili zilizozalishwa, lockfile, katalogi, tafsiri na nyaraka; ni mabadiliko ya msimbo, si LOC iliyoandikwa. PR 46 kati ya PR 2,716 katika jedwali hili zinaripoti tofauti za GitHub zilizo juu ya mistari 500,000 (kwa mfano #13399, nyongeza moja ya mtoa huduma, inaorodhesha faili 2,347 zilizobadilishwa), jambo linaloongeza jumla kadhaa hapo juu. Nafasi zinazolingana zimewekwa pamoja.</sub>
+<sub>Sensa iliyopigwa 2026-11-16 15:55:12 UTC kwenye <code>release/v3.8.54</code> na kukaguliwa upya ili kuunganishwa baadaye 2026-11-17 00:12 UTC. Sensa ya GitHub GraphQL iliyochongwa ina PRs 10,685 zilizounganishwa: 4,399 na mmiliki wa hazina, 249 na Dependabot, 6 na bots/apps zingine, na <b>PRs 6,031 za nje kutoka kwa wachangiaji 922 tofauti</b>. "Laini zilizobadilishwa" ni GitHub nyongeza za + kufutwa, zilizosomwa mnamo 2026-11-17 kwa kila PR iliyohesabiwa katika jedwali hili, na inajumuisha faili zilizotengenezwa, faili za kufuli, katalogi, tafsiri na hati; ni churn, haijaandikwa LOC. 46 kati ya PRs 2,716 katika ripoti hii ya jedwali GitHub inatofautiana zaidi ya mistari 500,000 (kwa mfano #13399, nyongeza ya mtoaji mmoja, huorodhesha faili 2,347 zilizobadilishwa), ambayo huongeza jumla kadhaa hapo juu. Mahusiano yanawekwa pamoja.</sub>
 
-### Commit zilizohusishwa na GitHub
+### Ahadi zinazohusishwa na GitHub
 
 <table>
   <tr>
@@ -1841,42 +1850,42 @@ Dondoo kuhusu vipengee vya picha vilivyohifadhiwa katika `docs/`. Mada: **Kumbuk
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 commit 429 zilizohusishwa na GitHub</sub>
+      <sub>🥇 429 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
         <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 commit 345 zilizohusishwa na GitHub</sub>
+      <sub>🥈 345 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 commit 230 zilizohusishwa na GitHub</sub>
+      <sub>🥉 230 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>🏅 commit 222 zilizohusishwa na GitHub</sub>
+      <sub>🏅 222 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 commit 202 zilizohusishwa na GitHub</sub>
+      <sub>🏅 202 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 commit 137 zilizohusishwa na GitHub</sub>
+      <sub>🏅 137 ahadi zinazohusishwa na GitHub</sub>
     </td>
   </tr>
   <tr>
@@ -1885,42 +1894,42 @@ Dondoo kuhusu vipengee vya picha vilivyohifadhiwa katika `docs/`. Mada: **Kumbuk
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 commit 128 zilizohusishwa na GitHub</sub>
+      <sub>🏅 128 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 commit 117 zilizohusishwa na GitHub</sub>
+      <sub>🏅 117 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 commit 108 zilizohusishwa na GitHub</sub>
+      <sub>🏅 108 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 commit 75 zilizohusishwa na GitHub</sub>
+      <sub>🏅 75 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 commit 70 zilizohusishwa na GitHub</sub>
+      <sub>🏅 70 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>utulivu</b>
       </a><br/>
-      <sub>🏅 commit 69 zilizohusishwa na GitHub</sub>
+      <sub>🏅 69 ahadi zinazohusishwa na GitHub</sub>
     </td>
   </tr>
   <tr>
@@ -1929,49 +1938,49 @@ Dondoo kuhusu vipengee vya picha vilivyohifadhiwa katika `docs/`. Mada: **Kumbuk
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 commit 68 zilizohusishwa na GitHub</sub>
+      <sub>🏅 68 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 commit 68 zilizohusishwa na GitHub</sub>
+      <sub>🏅 68 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>zenobiti</b>
       </a><br/>
-      <sub>🏅 commit 62 zilizohusishwa na GitHub</sub>
+      <sub>🏅 62 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
         <b>Xiangzhe</b>
       </a><br/>
-      <sub>🏅 commit 51 zilizohusishwa na GitHub</sub>
+      <sub>🏅 51 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
         <b>Lance Woodson</b>
       </a><br/>
-      <sub>🏅 commit 49 zilizohusishwa na GitHub</sub>
+      <sub>🏅 49 ahadi zinazohusishwa na GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 commit 49 zilizohusishwa na GitHub</sub>
+      <sub>🏅 49 ahadi zinazohusishwa na GitHub</sub>
     </td>
   </tr>
 </table>
 
-<sub>Ilikaguliwa tena tarehe 2026-11-17 00:12:50 UTC: commit zilizohusishwa na GitHub zilizoripotiwa na API ya Contributors ya hazina kwa tawi chaguo-msingi <code>release/v3.8.54</code>. API ilirejesha vitambulisho 944 (watumiaji 430, roboti 2, visivyojulikana 512); jedwali hili halijumuishi mtunzaji, roboti na vitambulisho visivyojulikana, na linahifadhi miunganisho ya nafasi. Ni tofauti na upangaji wa PR zilizounganishwa hapo juu na sensa ya metadata ya Git hapa chini.</sub>
+<sub>Ilikaguliwa tena 2026-11-17 00:12:50 UTC: Ahadi zinazohusishwa na GitHub zilizoripotiwa na hazina ya Wachangiaji API kwa tawi chaguo-msingi la <code>release/v3.8.54</code>. API ilirudisha vitambulisho 944 (watumiaji 430, roboti 2, 512 bila majina); jedwali hili halijumuishi mtunzaji, roboti na vitambulisho visivyojulikana na huhifadhi uhusiano wa ushindani. Ni tofauti na kiwango cha PR kilichounganishwa hapo juu na sensa ya metadata ya Git hapa chini.</sub>
 
-> 🙏 Vipengele, marekebisho ya hitilafu, na maboresho ya miundombinu kutoka kwa wachangiaji hawa ni **sehemu kuu** ya kinachoifanya OmniRoute iwe ya kuaminika na yenye vipengele vingi. Kila ombi la kuvuta, kila kisa cha majaribio, na kila faili la tafsiri la i18n ni muhimu. Programu huria hujengwa na watu kama wao.
+> 🙏 Vipengele hivi vya wachangiaji, kurekebishwa kwa hitilafu, na uboreshaji wa miundombinu ni a** sehemu ya msingi** ya kile kinachofanya OmniRoute kuwa ya kuaminika na yenye sifa nyingi. Kila ombi la kuvuta, kila kesi ya majaribio, na kila faili ya tafsiri ya i18n ni muhimu. Chanzo huria hujengwa na watu kama wao.
 
 </div>
 
@@ -2269,15 +2278,15 @@ OmniRoute imesimama juu ya mabega ya magwiji. Ilianza kama fork ya **[9router](h
 
 ## Leseni
 
-Leseni ya MIT - tazama [LICENSE](LICENSE) kwa maelezo zaidi.
+MIT Leseni - tazama [LICENSE](LICENSE) kwa maelezo.
 
 ---
 
 <div align="center">
 
-**[⬆ Rudi juu](#omniroute--the-free-ai-gateway)** · Imetengenezwa kwa ❤️ kwa ajili ya jumuiya ya AI ya chanzo huria.
+**[⬆ Rudi juu](#omniroute--the-free-ai-gateway)** · Imejengwa kwa ❤️ kwa jumuiya ya AI ya chanzo huria.
 
-<sub>Imeundwa na <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Leseni ya MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Imeundwa na <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Nodi ≥ 22.22.2 · MIT Leseni · <a href="https://omniroute.online">njia zote.mtandaoni</a></sub>
 
 </div>
-<!-- GitHub Discussions imewezeshwa kwa Maswali na Majibu ya jumuiya -->
+<!-- GitHub Discussions enabled for community Q&A -->

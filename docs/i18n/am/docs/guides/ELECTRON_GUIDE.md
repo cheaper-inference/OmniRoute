@@ -6,7 +6,7 @@
 
 > **የእውነት ምንጭ፡-** `electron/` የስራ ቦታ
 
-OmniRoute አብሮገነብ የዴስክቶፕ አቋራጭ መተግበሪያ (Windows / macOS / Linux) ይልካል።**Electron 41** +** ኤሌክትሮን-ገንቢ 26.10** . የዴስክቶፕ መተግበሪያ የ Next.js ራሱን የቻለ አገልጋይ በልጅነት ሂደት ያፈልቃል፣ `BrowserWindow` ይጠቁማል እና የሲስተም ትሪ፣ ራስ-አፕዴተር፣ IPC ድልድይ እና ዜሮ-ውቅር ሚስጥራዊ ማስነሻን ይጨምራል።
+OmniRoute አብሮገነብ የዴስክቶፕ አቋራጭ መተግበሪያ (Windows / macOS / Linux) ይልካል።**Electron 45** +** ኤሌክትሮን-ገንቢ 26.18** . የዴስክቶፕ መተግበሪያ የ Next.js ራሱን የቻለ አገልጋይ በልጅነት ሂደት ያፈልቃል፣ `BrowserWindow` ይጠቁማል እና የስርዓት መሣቢያ፣ ራስ-አፕዴተር፣ IPC ድልድይ እና ዜሮ-ውቅር ሚስጥራዊ ማስነሻን ይጨምራል።
 
 ## አርክቴክቸር
 
@@ -31,15 +31,15 @@ OmniRoute አብሮገነብ የዴስክቶፕ አቋራጭ መተግበሪያ 
 
 ## ስሪቶች
 
-ከ `electron/package.json` የተረጋገጠ፡-
+ከ `electron/package.json` የተረጋገጠው፡-
 
 | ጥቅል                | ሥሪት                                                       |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| የመተግበሪያ ስሪት        | `3.8.0`                                                   |
+| `electron`         | `^45.2.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| የመተግበሪያ ስሪት        | `3.8.56`                                                  |
 | የመተግበሪያ መታወቂያ      | `online.omniroute.desktop`                                |
 | የምርት ስም            | `OmniRoute`                                               |
 
@@ -217,15 +217,15 @@ spawn(process.execPath, [serverScript], {
 
 ## የቧንቧ መስመር ይገንቡ
 
-1. `npm run build` → Next.js ራሱን የቻለ በ `.next/standalone`.
+1. `npm run build` → Next.js ለብቻው በ `.next/standalone`.
 2. `prepare-electron-standalone.mjs` → እንደገና ወደ `.next/electron-standalone` ደረጃ በመቀየር `server.js` + `required-server-files.json` ውስጥ ፍፁም ዱካዎችን ይፅፋል ስለዚህ ጥቅሉ ወደ ሌላ ቦታ ሊዛወር ይችላል።
 3. `electron-builder` ፓኬጆች `main.js`, `preload.js`, `node_modules` እና `extraResources: { ../.next/electron-standalone → app }`.
 
 ### በህይወት ኡደት ስክሪፕቶች መጫን ተሰናክሏል።
 
-`npm ci --ignore-scripts` በ `electron/` አሂድ። የዴስክቶፕ መቆለፊያ ፋይል የተፈቀደ የመጫኛ መንጠቆዎች የሉትም። የሚለቀቀው የስራ ፍሰቱ ለተጋራው ለብቻው እና ለእያንዳንዱ ሯጭ ውድቀት ተመሳሳይ ስክሪፕት-ነጻ ስር መጫንን ይጠቀማል፣ከዚያም ከመታሸጉ በፊት የመድረክ አማራጮችን ያጠጣል።
+`npm ci --ignore-scripts` በ `electron/` አሂድ። የዴስክቶፕ መቆለፊያ ፋይል የተፈቀደ የመጫኛ መንጠቆዎች የሉትም። የመልቀቂያው የስራ ፍሰቱ ለተጋራው ለብቻው እና ለእያንዳንዱ ሯጭ ውድቀት ተመሳሳይ ስክሪፕት-ነጻ ስር መጫንን ይጠቀማል፣ከዚያም ከመታሸጉ በፊት የመድረክ አማራጮችን ያጠጣል።
 
-`prepare:bundle` ደረጃውን የጠበቀ `better-sqlite3` ጥቅል እና የኖድ-ኤፒአይ ለአስተናጋጁ ቅድመ ግንባታ ያስፈልገዋል። ለመሻገር፣ ከጫኚው ኢላማዎች ጋር እንዲመሳሰል `ELECTRON_TARGET_PLATFORM` እና `ELECTRON_TARGET_ARCHS` ያዘጋጁ። የ Linux ልቀት ሁለቱንም የglibc ቅድመ ግንባታዎችን ለማረጋገጥ `linux` እና `x64,arm64` ይጠቀማል።
+`prepare:bundle` ደረጃውን የጠበቀ `better-sqlite3` ጥቅል እና ለአስተናጋጁ መስቀለኛ-ኤፒአይ ቅድመ ግንባታ ይፈልጋል። ለመሻገር፣ ከጫኚው ኢላማዎች ጋር እንዲመሳሰል `ELECTRON_TARGET_PLATFORM` እና `ELECTRON_TARGET_ARCHS` ያዘጋጁ። የ Linux ልቀት ሁለቱንም የglibc ቅድመ ግንባታዎችን ለማረጋገጥ `linux` እና `x64,arm64` ይጠቀማል።
 
 ### ግቦችን ይገንቡ
 
@@ -236,6 +236,26 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)         |
 
 NSIS settings: `oneClick: false`, ተጠቃሚው የመጫኛ ማውጫውን እንዲመርጥ ያስችለዋል, የዴስክቶፕ እና የጀምር-ሜኑ አቋራጮችን ይፈጥራል.
+
+### Microsoft የማከማቻ እትም
+
+x64 MSIX በ Windows ላይ ይገንቡ። መተግበሪያውን በአጋር ማእከል ውስጥ ካስያዙት በኋላ የጥቅል መታወቂያ ስሙን፣ የአታሚውን ልዩ ስም እና የአሳታሚ ማሳያ ስሙን ከመተግበሪያው የማንነት ዝርዝሮች ይቅዱ። የ root እና Electron ጥገኞች ተጭነዋል፣ እነዚህን ትዕዛዞች ከ repo root በ PowerShell ያሂዱ።
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+ማከማቻው ራሱን የቻለ ጥቅል ይገነባል እና `.msix` ወደ `.build/electron-store/` ይጽፋል። ማከማቻው ምንም የፊርማ ሰርተፍኬት ሳይቀርብ ሲቀር ይፈርማል። የመተግበሪያ አዶውን በ `node scripts/build/generate-appx-tiles.mjs` ከቀየሩ በኋላ የሰድር ምስሎችን ያድሱ።
+
+የማከማቻ ጥቅሎች ይህን እትም በራስ-ሰር ያንቁት። በመደበኛ የዴስክቶፕ ግንባታ ውስጥ የመደብር ገደቦችን ለመጠቀም፣ ከመጀመሩ በፊት `OMNIROUTE_STORE_EDITION=1` ወይም `true` በ Electron ዋና የሂደት አካባቢ ያዘጋጁ። ዋናው ሂደት እትሙን ለተከተተው አገልጋይ ያዘጋጃል። ለዚህ ባንዲራ `.env` ወይም `server.env` ይጠቀሙ አገልጋዩን በራሱ ሲሰራ ብቻ ነው።
+
+የመደብር እትም የዴስክቶፕ አውቶማቲክን፣ MITM እና የትራፊክ መጥለፍ ቁጥጥሮችን፣ የሚተዳደረው የCloudflared ዋሻ (ሁለትዮሽ ማውረድ እና ማስጀመር) እና Tailscale ጫኝን ያሰናክላል። ngrok እና አስቀድሞ የተጫነ Tailscale ደንበኛ እንዳለ ይቆያሉ። በ `/api/services` ስር ላሉ አገልግሎት ተቆጣጣሪዎች የሚቀርቡትን ሁሉንም ጥያቄዎች ያግዳል፣ የተከተተ አገልግሎት በራስ ማስጀመርን ያልፋል፣ እና የተከማቹ ሞዴሎቻቸው እንደማይገኙ ምልክት ያደርጋል። እንዲሁም በ `/api/local` (አካባቢያዊ አገልግሎት አስጀማሪዎች)፣ `/api/vnc-session` እና `/api/system/version` ስር ሚውቴሽንን ያግዳል።
+
+የ Microsoft መደብር የመተግበሪያ ዝመናዎችን ያቀርባል። ዳሽቦርዱ ፍለጋዎችን በመዝለል የዝማኔ ባነር እና የማውረድ አገናኙን ይደብቃል። [Microsoft የማከማቻ ፖሊሲዎች](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## የጭስ ሙከራ የታሸገ ግንባታ
 

@@ -6,17 +6,17 @@
 
 OmniRoute skelbia npm + Docker artefaktus. Šie vartai suteikia kilmę, inventorių (SBOM) ir CVE nuskaitymą, visi OSS, prijungti prie išleidimo darbo eigos.** Patariamasis – pirmiausia** laikysena — jie praneša dabar, skatina blokavimą po 1-ojo žalio išleidimo.
 
-| Vartai                        | Įrankis                                                                                   | Kur                                              | Blokai?                                | Išvestis                                           |
-| ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------- | -------------------------------------------------- |
-| SLSA kilmė (npm)              | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                                | tik jei nepavyksta paskelbti           | ženklelis npmjs / `npm audit signatures`           |
-| SBOM npm                      | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                                | tik jei generavimas nepavyksta         | Išleisk išteklių + artefaktą                       |
-| SBOM vaizdas                  | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (sujungti)                  | patariamoji                            | CycloneDX artefaktas                               |
-| SBOM vaizdo patvirtinimas     | BuildKit per `docker/build-push-action` (`sbom: generator=…`, prisegtas Syft skaitytuvas) | `docker-publish.yml` (statyti, visi 4 variantai) | tik tuo atveju, jei nepavyksta sukurti | SPDX SBOM pridedamas prie vaizdų rodyklės registre |
-| Kilmės atvaizdo patvirtinimas | BuildKit per `docker/build-push-action` (`provenance: mode=max`)                          | `docker-publish.yml` (statyti, visi 4 variantai) | tik tuo atveju, jei nepavyksta sukurti | SLSA kilmė, pridėta prie vaizdų rodyklės registre  |
-| Trivy CVE (SARIF)             | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (sujungti)                  | patariamoji                            | SARIF (HIGH+CRITICAL) → Saugumo skirtukas          |
-| Smulkūs CRITICAL vartai       | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (sujungti)                  | **blokavimas**                         | `exit-code: '1'` ant pataisomo CRITICAL            |
-| osv vulnCount                 | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                            | `ci.yml` (`quality-extended`)                    | **blokavimas**                         | reketai `metrics.vulnCount` (kryptis: žemyn)       |
-| OpenSSF rezultatų kortelė     | `ossf/scorecard-action`                                                                   | `scorecard.yml` (kronas)                         | patariamoji                            | SARIF → Apsaugos + ženklelis                       |
+| Vartai                        | Įrankis                                                                                   | Kur                                              | Blokai?                        | Išvestis                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------ | -------------------------------------------------- |
+| SLSA kilmė (npm)              | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                                | tik jei nepavyksta paskelbti   | ženklelis npmjs / `npm audit signatures`           |
+| SBOM npm                      | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                                | tik jei generavimas nepavyksta | Išleisk išteklių + artefaktą                       |
+| SBOM vaizdas                  | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (sujungti)                  | patariamoji                    | CycloneDX darbo eigos paleidimo artefaktas         |
+| SBOM vaizdo patvirtinimas     | BuildKit per `docker/build-push-action` (`sbom: generator=…`, prisegtas Syft skaitytuvas) | `docker-publish.yml` (statyti, visi 4 variantai) | tik jei nepavyks sukurti       | SPDX SBOM pridedamas prie vaizdų rodyklės registre |
+| Kilmės atvaizdo patvirtinimas | BuildKit per `docker/build-push-action` (`provenance: mode=max`)                          | `docker-publish.yml` (statyti, visi 4 variantai) | tik jei nepavyks sukurti       | SLSA kilmė, pridėta prie vaizdų rodyklės registre  |
+| Trivy CVE (SARIF)             | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (sujungti)                  | patariamoji                    | SARIF (HIGH+CRITICAL) → Saugumo skirtukas          |
+| Smulkūs CRITICAL vartai       | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (sujungti)                  | **blokavimas**                 | `exit-code: '1'` ant pataisomo CRITICAL            |
+| osv vulnCount                 | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                            | `ci.yml` (`quality-extended`)                    | **blokavimas**                 | reketai `metrics.vulnCount` (kryptis: žemyn)       |
+| OpenSSF rezultatų kortelė     | `ossf/scorecard-action`                                                                   | `scorecard.yml` (kronas)                         | patariamoji                    | SARIF → Apsaugos + ženklelis                       |
 
 Tiek `audit:deps`, tiek `check:vuln-ratchet` praleidžia įspėjimus, kuriems taikomas peržiūrėtas, baigiantis galioti `config/quality/dependency-audit-exceptions.json` įrašas (tik kūrimo keliai, tik sąraše esantys ir nekritiniai patarimai). Žr. `docs/architecture/QUALITY_GATES.md` → „Patariamosios priklausomybės išimtys“.
 
@@ -24,7 +24,7 @@ Vaizdas CVE reketas naudoja** du žingsniai** `docker-publish.yml`: SARIF žings
 
 ## Atvaizdų patvirtinimų tikrinimas
 
-Patvirtintas SPDX SBOM apima galutinį vaizdo etapą, kuris yra numatytasis BuildKit. `merge` užduotis vis dar naudoja `anchore/sbom-action`, kad paskelbtų papildomą CycloneDX SBOM kaip darbo eigos paleidimo artefaktą kitoms nei `main` versijoms.
+Patvirtintas SPDX SBOM apima galutinį vaizdo etapą, kuris yra numatytasis BuildKit. `merge` užduotis vis dar naudoja `anchore/sbom-action`, kad paskelbtų papildomą CycloneDX SBOM kaip darbo eigos paleidimo artefaktą kitoms nei `main` versijoms. Jis nepridėtas prie GitHub Release: užduotis turi tik `contents: read`, todėl veiksmo leidimo įkėlimas išjungtas.
 
 Pakeiskite `<version>` paskelbta versija, kurioje yra atestacijos, ir paleiskite šias komandas.
 

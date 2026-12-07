@@ -796,99 +796,52 @@ Suorituskyvyn lähtötasot (keko, TTFB, koontiaika) tallennetaan, mutta niitä e
 
 ---
 
-## Nopeusvaihe (2026-08-30 → v4.0 LTS): jokaista perustasoa väljennettiin 20 %
+## Nopeusvaihe (2026-08-30 → v4.0 LTS): jokaista perusviivaa löysennetty 20 %
 
-Omistajan päätös (2026-08-30): v4.0:n modulaaristamiseen asti toimitusnopeus on tärkeämpää
-kuin velkarajan pitäminen. Jokaista **numeerista** porrastusperustaa väljennettiin 20 % yhdellä
-auditoitavalla kertaa, ja vaihe ilmoitetaan tiedostossa `config/quality/quality-baseline.json`:
+Omistajan päätös (30.8.2026): v4.0-modularisointiin asti toimitusnopeus on tärkeämpi kuin velkarajan pitäminen. Joka** numeerinen** räikkäperusviiva löystyi 20 % yhdessä tarkastettavassa ajossa, ja vaihe ilmoitetaan `config/quality/quality-baseline.json`:ssa:
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| Mitä muuttui                                                                                                                                                                                                                        | Missä                                                                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `metrics.*.value` — pienempi on parempi -määrät ×1.2, suurempi on parempi -prosenttiosuudet ÷1.2 (kattavuuden alaraja 60 säilytettiin, `eslintErrors` pysyy arvossa 0, `eslintWarnings` 0 → 20 % jäädytetystä suppression-määrästä) | `quality-baseline.json` (`_relax_velocity_2026_08_30`-merkintä sisältää kaikki ennen → jälkeen -arvot) |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                                                    | `complexity-baseline.json`, `duplication-baseline.json`                                                |
-| `cap`, `testCap`, jokainen `frozen[*]`- / `testFrozen[*]`-rivin raja ×1.2                                                                                                                                                           | `file-size-baseline.json`                                                                              |
-| tiedostokohtaiset / TS-koodikohtaiset määrät ×1.2                                                                                                                                                                                   | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
-| `THRESHOLD` 36 → 30                                                                                                                                                                                                                 | `scripts/check/check-openapi-coverage.mjs`                                                             |
-| `--require-tighten` muuttuu ohjeelliseksi, kun `_policy.requireTighten === false`                                                                                                                                                   | `scripts/quality/check-quality-ratchet.mjs`                                                            |
-| öinen `bank-ratchet-shrinks`-ajo keskeytetään (se tallettaisi mitatun pienennyksen ja kumoaisi pelivaran)                                                                                                                           | `.github/workflows/nightly-release-green.yml`                                                          |
+| Mikä muuttui                                                                                                                                                                                                 | Jossa                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` — pienempi on parempi laskee × 1,2, korkeampi on parempi prosenttiosuudet ÷ 1,2 (kattotaso 60 säilytetty, `eslintErrors` pysyy 0, `eslintWarnings` 0 → 20 % jäädytetystä vaimennusluvusta) | `quality-baseline.json` (`_relax_velocity_2026_08_30` muistiinpanoluettelot aina ennen → jälkeen)      |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                             | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`, `testCap`, jokainen `frozen[*]` / `testFrozen[*]` rivi cap × 1.2                                                                                                                                      | `file-size-baseline.json`                                                                              |
+| tiedostokohtaiset / TS-koodit lasketaan × 1.2                                                                                                                                                                | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                                                                                          | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten` tulee neuvoa-antava, kun taas `_policy.requireTighten === false`                                                                                                                         | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| öisin `bank-ratchet-shrinks` tauko (se kumoaisi mitatun kutistuksen ja kumoaisi päätilan)                                                                                                                    | `.github/workflows/nightly-release-green.yml`                                                          |
 
-Sallittujen luetteloita (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`,
-…) **ei** käsitellä budjetteina, eikä niitä muutettu. Hyväksy/hylkää-käytännön portit (salaisuudet, SQL-säännöt,
-dokumentaatio-/ympäristösopimus, i18n-pariteetti, yksikkötestit) ovat ennallaan — punainen testi on edelleen punainen testi.
+Sallitut listat (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`, …) ovat** ei** budjetit, eikä niihin koskettu. Pass/fail politiikan portit (salaisuudet, SQL säännöt, docs/env sopimus, i18n-pariteetti, yksikkötestit) ovat ennallaan — punainen testi on edelleen punainen testi.
 
-**Työkalut**
+**Työkalu**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — kertaluonteinen
-  väljennys (`scripts/quality/relax-baselines.mjs`); kieltäytyy suorittamasta ajoa uudelleen samalla merkinnällä.
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —
-  mittaa jokaisen numeerisen portin CI:n tapaan ja tulostaa kunkin portin jäljellä olevan pelivaran
-  (`scripts/quality/baseline-headroom.mjs`). Öinen `baseline-headroom`-työ julkaisee taulukon työnkulun ajon
-  yhteenvedossa ja lataa JSON-/Markdown-raporttinsa nimellä `baseline-headroom-<run_id>`, ja niitä säilytetään
-  90 päivän ajan. Varoitus- ja kriittiset rivit osoittavat portit, jotka ovat 10 %:n sisällä rajastaan tai
-  jo ylittävät sen. Tarkastele näitä raportteja varhaisena varoituksena budjettien kulumisesta; tarkista
-  ongelmallisen portin `_rebaseline_*`-merkinnät. Työ ei enää luo tai päivitä pysyvää issuea; #12149 säilyttää
-  aiemman raporttihistorian.
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — yhden laukauksen rentoutuminen (`scripts/quality/relax-baselines.mjs`); kieltäytyy juoksemasta kahdesti samalla nuotilla.
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — mittaa jokaisen numeerisen portin samalla tavalla kuin CI ja tulostaa jäljellä olevan liikkumavaran porttia kohti (`scripts/quality/baseline-headroom.mjs`). Iltainen `baseline-headroom` työ julkaisee taulukon työnkulun ajon yhteenvedossa ja lataa JSON/Markdown -raporttinsa muodossa `baseline-headroom-<run_id>`, jota säilytetään 90 päivää. Varoitus- ja kriittiset rivit tunnistavat portit, jotka ovat 10 %:n sisällä niiden ylärajasta tai jo yli sen. Tarkista nämä raportit varhaisena varoituksena kuluneista budjeteista. tarkasta rikkoneen portin `_rebaseline_*` muistiinpanot. Työ ei enää luo tai päivitä pysyvää ongelmaa; #12149 säilyttää aikaisemman raporttihistorian.
 
-**Uuden koodin tila (Clean-as-You-Code) — 2026-08-30 alkaen, vain PR:n pikapolku**
+**Uusi kooditila (Clean-as-You-Code) — alkaen 2026-08-30, PR vain pikapolku**
 
-`pull_request`-tapahtumissa `quality.yml` välittää `--base-ref <PR base SHA>` komennoille
-`check:file-size`, `check:complexity-ratchets` ja `check:dead-code`. Komentojen
-`check:complexity-ratchets` ja `check:dead-code` osalta portti vertaa HEADia merge-baseen,
-**rajoitettuna PR:n muuttamiin tiedostoihin** (`scripts/check/newCodeMode.mjs`: merge-base
-materialisoidaan väliaikaiseen `git worktree`-hakemistoon, ESLint/knip suoritetaan siellä ja HEADissa,
-ja tiedostokohtaiset määrät erotetaan):
+`pull_request` tapahtumissa `quality.yml` siirtää `--base-ref <PR base SHA>` arvoihin `check:file-size`, `check:complexity-ratchets` ja `check:dead-code`. Kun kyseessä on `check:complexity-ratchets` ja `check:dead-code` portti vertaa HEAD yhdistämiskantaan** rajoitettu tiedostoihin, joita PR kosketti** (`scripts/check/newCodeMode.mjs`: yhdistämiskanta materialisoituu poistettavaksi `git worktree`, ESLint/knip ajetaan siellä ja HEAD, tiedostokohtaiset määrät eroavat):
 
-- **estävä** — PR lisäsi syklomaattisia/kognitiivisia rikkomuksia tai kuolleita vientiobjekteja muuttamiinsa tiedostoihin
-  (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` lokissa);
-- **ohjeellinen** — globaali kokonaismäärä verrattuna jäädytettyyn perustasoon. Peritty ajautuminen ei koskaan
-  merkitse viatonta PR:ää punaiseksi; ajautuminen jäädytetään uudelleen julkaisun täsmäytyksessä ja sitä seurataan
-  headroom-työllä.
+- **esto** — PR lisäsi cyclomatic/cognitive -rikkomuksia tai kuolleita vientitiedostoja muutettuihin tiedostoihin (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` lokissa);
+- **neuvoa-antava** — globaali kokonaismäärä vs. jäädytetty perusviiva. Peritty drift ei koskaan punasta viatonta PR:tä; ajelehtiminen jäädytetään uudelleen julkaisun täsmäytysvaiheessa ja sitä tarkkaillaan päätilatyössä.
 
-`check:file-size` käyttää perusviittausta omilla ehdoillaan (`scripts/check/check-file-size.mjs`, #8522):
-se tarkistaa kaikki lähde- ja testitiedostot puussa, lukee kunkin rivimäärän PR:n perustasolla komennolla
-`git show` ja epäonnistuu tiedoston kohdalla vain, jos se kasvaa suuremmaksi kuin sen perustason yläraja
-(`frozen` / `testFrozen` tai `cap` / `testCap` perustason ulkopuoliselle tiedostolle) ja perustason koko.
-Perustasolla jo ajautunut tiedosto ei siksi koskaan merkitse viatonta PR:ää punaiseksi.
+`check:file-size` käyttää perusrefiä omilla ehdoillaan (`scripts/check/check-file-size.mjs`, #8522): se tarkistaa jokaisen puun lähde- ja testitiedoston, lukee jokaisen rivimäärän PR kannasta komennolla `git show` ja epäonnistuu tiedostossa vain, kun se ylittää suuremman perusviivan enimmäismäärästä (`frozen` / `testFrozen`, tai tiedoston peruskoon `cap` / `testCap` ulkopuolella). Tiedosto, joka on jo ajautunut pohjalle, ei siksi koskaan punastu viattomasta PR.
 
-`check:boundary:ratchet` soveltaa samaa sääntöä yhteen lukuunsa
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR-tapahtumissa sekä
-`quality.yml`-työnkulun nopeat tarkistukset että `ci.yml`-työnkulun lint-työ välittävät PR:n
-perus-SHA:n, peruscommit mitataan `git archive` -viennistä, ja PR epäonnistuu vain, kun sen
-`open-sse → src` -reunojen määrä ylittää suuremman arvoista `metrics.boundaryOpenSseToSrc`
-ja perustan reunamäärästä. Perustan ylärajan ylittävä poikkeama ilmoitetaan
-(`base drift herdado`), mutta viatonta PR:ää ei koskaan merkitä epäonnistuneeksi; push →
-main säilyttää absoluuttisen ylärajan, ja ratkaisemattoman perus-SHA:n tapauksessa käytetään
-varoituksen kera sitä.
+`check:boundary:ratchet` soveltaa samaa sääntöä yksittäiseen numeroonsa (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR tapahtumissa sekä `quality.yml` pikaportit että `ci.yml` lint -työ läpäisevät PR -perusarvon SHA, perussitoumus mitataan `git archive` -viennistä ja PR epäonnistuu vain, kun sen `open-sse → src` reunojen määrä ylittää `metrics.boundaryOpenSseToSrc` :n lukumäärän suuremman. Pohjan ajautuminen katon yläpuolelle raportoidaan (`base drift herdado`), mutta se ei koskaan punaista viatonta PR:ää; push → main pitää absoluuttisen katon, ja ratkaisematon pohja SHA putoaa takaisin siihen varoituksella. Suhteellisen epäonnistumisen yhteydessä portti listaa jopa kymmenen tuontireunaa, jotka puuttuvat perustasta `[boundary] new edge: <from> → <to>` ennen tuomiota ja raportoi kuinka monta se jätettiin pois. GitHub Actionsissa jokainen listattu reuna tuottaa myös virhemerkinnän, joka linkitetään tuovaan tiedostoon, kun sen polku mahtuu 200 merkin näyttörajoitukseen eikä sisällä vanhaa `##[` -työnkulun komentomerkkiä.
 
-Omni-jonon ehdokas (push kohteeseen `omni-queue/**`, katso
-[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)) käsitellään samalla tavalla kuin pull request:
-molemmat työnkulut välittävät ehdokkaan perustan
-(`needs.changes.outputs.candidateBase`) parametrina `--base-ref`, ja
-`check:ts7-diagnostics-ratchet` suoritetaan myös sitä vasten. Kahden uuden koodin portin
-vertailuperustana käytetään kyseistä SHA:ta itsessään, ei ylimmän merge-commitin ensimmäistä
-parenttia, joten jokainen erän pull request arvioidaan.
+Monijonoehdokas (työntö `omni-queue/**`, katso [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ) saa saman käsittelyn kuin vetopyyntö: molemmat työnkulut ohittavat ehdokaskannan (`needs.changes.outputs.candidateBase`) muodossa `--base-ref`, ja `check:ts7-diagnostics-ratchet` toimii myös sitä vastaan. Kahden uuden koodin portin vertailuperusteena on se, että SHA itse, ei ylimmän yhdistämistoimituksen ensimmäinen vanhempi, joten jokainen erän vetopyyntö arvioidaan.
 
-`workflow_dispatch`-ajot, release-green-tarkistus ja öinen headroom-työ eivät käytä PR:n
-perustaa, vaan säilyttävät absoluuttisen (globaalin) vertailun. Kattavuus, duplikaatio ja
-tyyppikattavuus pysyvät toistaiseksi globaaleina (niiden työkalut eivät tuota tiedostokohtaista
-diffiä edullisesti) — ehdokkaita samaan käsittelyyn.
+`workflow_dispatch` -ajoissa, julkaisuvihreässä pyyhkäisyssä ja öisissä päänvaratöissä ei ole PR pohjaa ja ne pitävät absoluuttisen (globaalin) vertailun. Kattavuus, päällekkäisyys ja tyyppikattavuus pysyvät toistaiseksi maailmanlaajuisina (heidän työkalunsa eivät tuota tiedostokohtaista eroa halvalla) — ehdokkaat samaan kohteluun.
 
-**Vaiheen sulkeminen versiossa v4.0 (LTS = aiempaa tiukempi, ei ”paluu normaaliin”)**
+**Vaiheen sulkeminen v4.0:ssa (LTS = tiukempi kuin ennen, ei "takaisin normaaliin")**
 
-1. Puhtaassa `release/v4.0.0`-kärjessä: `npm run quality:headroom --json` tietueeksi, sitten
-   `npm run quality:ratchet -- --update`, `check:file-size --update`,
-   `check:complexity-ratchets --update`, `check:dead-code --update`, kunkin tyyppitarkistusportin
-   `--update` — jokainen perustaso laskee mitattuun arvoon.
-2. Poista `_policy` tiedostosta `quality-baseline.json` (aktivoi uudelleen `--require-tighten` ja öisen
-   pankituksen), palauta `THRESHOLD = 36` (tai suurempi) tiedostossa `check-openapi-coverage.mjs`.
-3. Tiukenna mitattua tasoa edelleen siellä, missä modulaaristaminen tuotti hyötyä: tiedostokoon
-   `cap` takaisin arvoon 1000 (tai 800), kattavuuden alarajat +5, moduloitujen pakettien
-   kuolleet viennit arvoon 0.
+1. Puhtaalla `release/v4.0.0` vinkillä: `npm run quality:headroom --json` tietueelle, sitten `npm run quality:ratchet -- --update`, `check:file-size --update`, `check:complexity-ratchets --update`, `check:dead-code --update`, jokaisen tyyppitarkistusportin `--update` — jokainen perusviiva putoaa mitattuun arvoon.
+2. Poista `_policy` `quality-baseline.json` :stä (arms `--require-tighten` ja öinen pankkitoiminta), palauta `THRESHOLD = 36` (tai suurempi) `check-openapi-coverage.mjs` ssä.
+3. Kiristä mittaamatta, missä modularisointi kannatti: tiedostokoko `cap` takaisin 1000 (tai 800), peittokerrokset + 5, kuollut vienti 0 modulaarisille paketeille.
 
 ## Ratchet-perustaso (`quality-baseline.json`)
 

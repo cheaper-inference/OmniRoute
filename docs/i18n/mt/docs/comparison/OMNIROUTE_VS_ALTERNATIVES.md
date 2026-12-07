@@ -11,7 +11,7 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 | Karatteristika                                          |                    OmniRoute 3.8                    |       LiteLLM 1.x        | OpenRouter (SaaS) |   Portkey    |
 | ------------------------------------------------------- | :-------------------------------------------------: | :----------------------: | :---------------: | :----------: |
 | **Fornituri**                                           |                       **329**                       |           ~100           |        ~50        |     ~30      |
-| **Fornituri b'aċċess b'xejn**                           |               **50 b'aċċess ħieles**                |           n/a            |    passthrough    |     n/a      |
+| **Fornituri b'aċċess b'xejn**                           |               **74 b'aċċess ħieles**                |           n/a            |    passthrough    |     n/a      |
 | **Awto-hostable**                                       |                         ✅                          |            ✅            |        ❌         |  ⚠ mhallsa   |
 | **OAuth entrati fil-katalgu**                           |                       **23**                        |         parzjali         |        ❌         |      ❌      |
 | **Auto-fallback combos**                                |                  **22 strateġija**                  | ibbażat fuq il-prijorità | ibbażat fuq saff  |    peżati    |
@@ -30,7 +30,7 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 | **prokura MITM (interċetta Cursor/Antigravity)**        |                  ✅ cross-platform                  |            ❌            |        ❌         |      ❌      |
 | **CLI bit-trej tas-sistema (mhux Electron)**            |                         ✅                          |            ❌            |        n/a        |     n/a      |
 | **CLI machine-ID auto-auth**                            |                         ✅                          |            ❌            |        n/a        |     n/a      |
-| **Dashboard**                                           |                     Next.js 16                      |          bażiku          |   proprjetarja    | proprjetarja |
+| **Daxxbord**                                            |                     Next.js 16                      |          bażiku          |   proprjetarja    | proprjetarja |
 | **i18n**                                                |                    **67 lokal**                     |            ❌            |        ❌         |      ⚠       |
 | **Ħiliet ta' aġent pubbliku (SKILL.md)**                |                        ✅ 45                        |            ❌            |        ❌         |      ❌      |
 | **Appoġġ tal-mina (Cloudflared, Tailscale, Ngrok)**     |                         ✅                          |            ❌            |        n/a        |     n/a      |
@@ -38,7 +38,7 @@ Paragun tal-karatteristiċi oġġettivi vs routers AI open-source popolari.
 
 ## Meta tagħżel OmniRoute
 
-- Inti tospita lilek innifsek u trid** kopertura massima tal-fornitur** (423 fornitur, 50 b'aċċess b'xejn)
+- Inti tospita lilek innifsek u trid** kopertura massima tal-fornitur** (431 fornitur, 74 b'aċċess b'xejn)
 - Għandek bżonn a** server MCP mibni** (għodod LLM, memorja, ħiliet esposti bħala għodda)
 - Għandek bżonn**A2A protokoll** għal flussi tax-xogħol minn aġent għal aġent
 - Trid** stealth tal-marki tas-swaba'** (JA3/JA4) biex tevita skoperta minn upstream CAPTCHAs

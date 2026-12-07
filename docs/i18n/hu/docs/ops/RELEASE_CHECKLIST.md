@@ -59,9 +59,17 @@ Az npm-publish munkafolyamat már nem tesz közzé közvetlenül: elindítja a c
 
 **Docker Hub `latest` (minden stabil SemVer közzétételhez szükséges):** a `docker-publish` munkafolyamatnak címkéznie kell** mindkét** `X.Y.Z` és ha `should-promote-latest.sh` egyetért, ez a legmagasabb stabil SemVer, `:latest` a** ugyanaz az emésztés** . A feladat elvégzése után: A Hub `latest` kivonat megegyezik az új SemVer kivonattal, és `last_updated` áthelyezve. Ne hagyja `:latest` egy régebbi builden, miközben a kiadási megjegyzések csak a git-en létező javításokról beszélnek. Gyorsindítások összeállítása használja `:latest`; GitOps folyamatosan rögzítenie kell `X.Y.Z`. Lásd [Docker kiadási csatornák](../guides/DOCKER_GUIDE.md#release-channels) és #10317.
 
-**Docker Hub szervezeti adattár (`cheaperinference/omniroute`):** Docker Hub nem tud áthelyezni egy adattárat a névterek között, ezért `diegosouzapw/omniroute` megőrzi lehívási előzményeit és minden kiadást, a `docker-publish` `mirror-org-dockerhub` feladata pedig minden egyes kiadott verziót (és előléptetéskor `:latest` ) átmásolja a `ghcr.io/cheaper-inference/omniroute` ból a szervezeti lerakatba. Szüksége van a `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` titkaira; nélkülük a feladat zöld marad, a "Docker Hub org mirror kihagyva" figyelmeztetéssel, és a többi registry normálisan publikál. A kiadott verzió későbbi közzétételéhez futtassa** Műveletek → Docker kép tükrözése a Docker Hub org-hoz → Munkafolyamat futtatása** `version=X.Y.Z` vel (és `promote_latest` a legmagasabb stabil verziónál): a meglévő képeket másolja, nincs újraépítés. Ennek a tárháznak Docker hub áttekintése kézzel van beállítva: az azt szerkesztõ API elutasítja a szervezeti hozzáférési tokeneket.
+**Docker Hub szervezeti adattár (`cheaperinference/omniroute`):** Docker Hub nem tud áthelyezni egy adattárat a névterek között, ezért `diegosouzapw/omniroute` megőrzi lehívási előzményeit és minden kiadást, a `docker-publish` `mirror-org-dockerhub` feladata pedig minden egyes kiadott verziót (és előléptetéskor `:latest` ) átmásolja a `ghcr.io/cheaper-inference/omniroute` ból a szervezeti lerakatba. Szüksége van a `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` titkaira; nélkülük a feladat zöld marad, a "Docker Hub org mirror kihagyva" figyelmeztetéssel, és a többi registry normálisan publikál. A kiadott verzió későbbi közzétételéhez futtassa** Műveletek → Docker kép tükrözése a Docker Hub org-hoz → Munkafolyamat futtatása** `version=X.Y.Z` vel (és `promote_latest` a legmagasabb stabil verziónál): a meglévő képeket másolja, nincs újraépítés. Ennek a tárháznak Docker hub áttekintése kézzel van beállítva: az azt szerkesztõ API elutasítja a szervezeti hozzáférési tokeneket. Illessze be a `deploy/dockerhub/README.md` tartalmát, ugyanazt a fájlt, amelyet a közzétételi munkafolyamat küld a `diegosouzapw/omniroute` nek.
 
 Ugyanez a munkafolyamat minden kiadást a `ghcr.io/diegosouzapw/omniroute` örökölt GHCR csomagba másol 2027-06-30-ig, így a még mindig hozzá rögzített telepítések folyamatosan frissülnek; indexe "mozgatott `ghcr.io/cheaper-inference/omniroute`" leírást tartalmaz. Szüksége van a `GHCR_LEGACY_TOKEN` secret-re (a `diegosouzapw` klasszikus személyes hozzáférési tokenje a `write:packages`); enélkül a feladat kihagyja a "Régi GHCR tükör kihagyva" figyelmeztetéssel.
+
+### Jelölt kép egy fagyasztott kiadáshoz
+
+`docker-publish` átugorja a leküldéseket egy kiadási ágra, ha az már nem lesz az alapértelmezett ág. A címkézés előtt futtassa manuálisan**Docker jelölt kép** `ref` vel a fagyasztott kiadási ágra vagy a teljes véglegesítés SHA re állítva. A munkafolyamat összeállítja a képet, ellenőrzi a bejelentkezést és a jelszót, és alapértelmezés szerint 3 napos futtatású melléktermékként tartja meg a képet anélkül, hogy közzé tenné.
+
+### DigitalOcean Marketplace kép
+
+A stabil kiadás után manuálisan küldje el a [DigitalOcean Marketplace lemezkép munkafolyamatát](../../.github/workflows/digitalocean-marketplace.yml) a kiadási verzióval. Csak akkor folytatódik, ha `cheaperinference/omniroute:latest` ugyanazt a kivonatot tartalmazza, mint az adott verzió címkéje. Az alapértelmezett `submit=false` a pillanatkép összeállítását és HTTPS füsttesztjét próbálja meg. Állítsa be `submit=true`, hogy elküldje a tesztelt pillanatképet DigitalOcean ellenőrzésre. Tekintse meg a [képkészletet](../../deploy/digitalocean/README.md) a hitelesítő adatokért és a kézi összeállítási utasításokért.
 
 ## Gyorsított hotfix-folyamat (`hotfix` címke)
 
@@ -93,7 +101,7 @@ automatikusan, címke nélkül is kihagyják az E2E-mátrixot.
 - [ ] Ennél a verziónál az összes nyitott Linear/issue elem be van zárva, vagy a következő mérföldkőhöz került
 - [ ] CI zöld a `release/vX.Y.0` ágon
 - [ ] Nincsenek `TODO(release)` jelölők a kódban: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker alapkép naprakész (jelenleg `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` alapkép naprakész (jelenleg `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Verzió és változásnapló
 
@@ -212,7 +220,7 @@ A repository három különálló kimeneti könyvtárat használ — soha ne kev
 | `.build/` | Köztes — `next build` kimenet létrehozása (`distDir`)                | Nem (gitignorálva) |
 | `dist/`   | Szállítható npm — köteg, amelyet `assembleStandalone` állított össze | Nem (gitignorálva) |
 
-> **Kezelői megjegyzés:** a távoli VPS képkönyvtár `/usr/lib/node_modules/omniroute/app/` marad. Csak a** in-repo** build kimenet áthelyezve (`app/` → `dist/`). A készségek telepítése rsync `dist/` tartalmat a távoli `app/` dir — nem igényel VPS elérési utat.
+> **Üzemeltetői megjegyzés:** a távoli VPS képkönyvtár `/usr/lib/node_modules/omniroute/app/` marad. Csak a** in-repo** build kimenet áthelyezve (`app/` → `dist/`). A készségek telepítése rsync `dist/` tartalmat a távoli `app/` dir — nem igényel VPS elérési utat.
 
 **Egyépületes áramlás:**
 
@@ -278,9 +286,9 @@ A Radar bejelentését szándékosan követték el `active: false`. Az aktivál�
 
 - [ ] Az összes egymásra helyezett Radar PRs össze van vonva, és a kioldócsúcs CI zöld színű
 - [ ] Telepítse és ellenőrizze, hogy a radarképernyők alapértelmezés szerint láthatók-e, és a hírcsatorna szinkronizálása tétlen marad a feliratkozásig
-- [ ] Füstöljön `GET /planos`, `/termos`, `/privacidade` és `/reembolso` a nevezett Radar gazdagépen
-- [ ] identity/contact/address lemezkezelő és a tulajdonos által jóváhagyott jogi felülvizsgálat a magánszolgáltatásban
-- [ ] A Stripe Checkout gyakorlat és az aláírt webhook csak teszt módban használható
+- [ ] Füstölje el `GET /planos`, `/termos`, `/privacidade` és `/reembolso` elnevezést a Radar gazdagépen
+- [ ] Lemezkezelő identity/contact/address és tulajdonos által jóváhagyott jogi felülvizsgálat a magánszolgáltatásban
+- [ ] A Stripe Checkout gyakorlatot és az aláírt webhookot csak teszt módban végezze
 - [ ] Gyakoroljon egy titkosított tranzakciós e-mail kézbesítést a jóváhagyott sender/domain val
 - [ ] Bizonyítsa be a biztonsági mentés visszaállítását és egy felügyelt, költségvetéssel korlátozott kutatási futtatást
 - [ ] Az adományozási bizonyítékok elfogadása előtt hagyja jóvá a BRL/PIX felülvizsgálati szabályzatát

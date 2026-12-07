@@ -14,15 +14,15 @@ Ces chiffres décrivent les comptes tiers distincts et les conditions d'éligibi
 
 **Vérifié le 08/10/2026 :** [Cerebras](https://www.cerebras.ai/pricing) propose un crédit promotionnel unique de 5 $ nécessitant un mode de paiement, expirant après 30 jours. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) publie les limites de taux project/model/tier ; il reste en dehors du titre mensuel quantifié.
 
-| Métrique                                           | Jetons / mois      | Signification                                                                                                                                                                                                                                                                             |
-| -------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Subvention récurrente documentée (stable)**      | **~**              | Niveau gratuit** piscines** (catalogue par modèle), chaque pool partagé compté** une fois** . La source en direct derrière `/api/free-tier/summary` et la page Budget de niveau gratuit du tableau de bord.** Utilisez ce numéro.**                                                       |
-| **+ premier mois avec crédits d'inscription**      | **~**              | Crédits d'inscription uniques + stables, dédupliqués par compte.** Premier mois seulement** — ne se reproduit pas.** Aujourd’hui, il équivaut au chiffre stable :** Aucun crédit d'inscription dans le catalogue n'a de montant de jeton public, donc aucun n'est ajouté.                 |
-| **+ gratuit en permanence, pas de plafond publié** | _non quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — accès récurrent réel, rate/concurrency-limited,** pas de plafond de jetons à compter** . Répertoriés, jamais additionnés (les compter à `RPM×24/7` est l'inflation que nous rejetons).             |
-| **boost de déverrouillage de dépôt +**             | **+~**             | Une fois** 10 $** La recharge OpenRouter augmente son pool gratuit de 50 → à 1000 req/day. Signalé séparément afin de ne jamais gonfler le nombre stable.                                                                                                                                 |
-| **+ derrière un contrôle d'identité régional**     | **+~ 7M**          | `modelscope` (vérification du nom réel de la liaison Alibaba Cloud + en Chine continentale). Véritable quota récurrent, exposé en `gatedRecurringTokens` / `gatedProviders` et sur le tableau de bord. Jamais résumé dans le titre : 7M +~ derrière la vérification d'identité régionale. |
+| Métrique                                           | Jetons / mois      | Signification                                                                                                                                                                                                                                                                         |
+| -------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Subvention récurrente documentée (stable)**      | **~**              | Niveau gratuit** piscines** (catalogue par modèle), chaque pool partagé compté** une fois** . La source en direct derrière `/api/free-tier/summary` et la page Budget de niveau gratuit du tableau de bord.** Utilisez ce numéro.**                                                   |
+| **+ premier mois avec crédits d'inscription**      | **~**              | Crédits d'inscription uniques + stables, dédupliqués par compte.** Premier mois seulement** — ne se reproduit pas.** Aujourd’hui, il équivaut au chiffre stable :** Aucun crédit d'inscription dans le catalogue n'a de montant de jeton public, donc aucun n'est ajouté.             |
+| **+ gratuit en permanence, pas de plafond publié** | _non quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — accès récurrent réel, rate/concurrency-limited,** pas de plafond de jetons à compter** . Répertoriés, jamais additionnés (les compter à `RPM×24/7` est l'inflation que nous rejetons).         |
+| **boost de déverrouillage de dépôt +**             | **+~**             | Une fois** 10 $** La recharge OpenRouter augmente son pool gratuit de 50 → à 1000 req/day. Signalé séparément afin de ne jamais gonfler le nombre stable.                                                                                                                             |
+| **+ derrière un contrôle d'identité régional**     | **+~ 12M**         | `modelscope` (vérification du nom réel de la liaison Alibaba Cloud + en Chine continentale). Véritable quota récurrent, exposé en `gatedRecurringTokens` / `gatedProviders` et sur le tableau de bord. Jamais résumé dans le titre : 12M +~ derrière le contrôle d'identité régional. |
 
-**Titre honnête :** _Catalogues OmniRoute**~ 111 millions de jetons gratuits** un mois que vous pouvez réellement utiliser, à partir de 26 pools avec un quota publié, ainsi qu'une longue liste de fournisseurs gratuits en permanence et sans plafond. La compression RTK + Caveman (économies de jetons de 15 à 95 %) va encore plus loin._
+**Titre honnête :** _Catalogues OmniRoute**~ 134 millions de jetons gratuits** un mois que vous pouvez réellement utiliser, à partir de 33 pools avec un quota publié, ainsi qu'une longue liste de fournisseurs gratuits en permanence et sans plafond. La compression RTK + Caveman (économies de jetons de 15 à 95 %) va encore plus loin._
 
 > _Notes historiques. Les figures ci-dessous décrivent le catalogue de l'époque ; ce ne sont pas les chiffres d'aujourd'hui._
 >
@@ -32,7 +32,7 @@ Ces chiffres décrivent les comptes tiers distincts et les conditions d'éligibi
 >
 > **Mis à jour le 2026-08-26 après la retraite de Felo Web :** Felo Web est exclu tandis que son provenance/licensing dérivé de la GPL reste sur HOLD; la source a signalé 38 clés de pool à l'époque.
 >
-> **Ré-audité le 02/09/2026 par rapport aux propres pages des fournisseurs** (sources : les commentaires `// evidence:` à côté de chaque entrée ré-auditée dans `open-sse/config/freeModelCatalog.data.ts`) : `gemini` et `ollama-cloud` ne publient plus de chiffre symbolique (Google a supprimé la table gratuite par modèle le 23/12/2025 ; le plan gratuit de Ollama est des « crédits d'utilisation de démarrage ») et sont désormais répertoriés comme** non plafonné** , jamais additionné (− 80M); `groq` vaut cinq** par modèle** Caps 200K-TPD (6M chacun, + 15M) avec trois IDs à la retraite abandonnés ; `nara` est un compartiment 7M/day (+ 60M, 210M). Le 1B de `mistral` est visible uniquement dans la console du compte — voir _Evidence classes_ sous Méthodologie.
+> **Ré-audité le 2026-09-02 par rapport aux propres pages des fournisseurs** (sources : les commentaires `// evidence:` à côté de chaque entrée ré-auditée dans `open-sse/config/freeModelCatalog.data.ts`) : `gemini` et `ollama-cloud` ne publient plus de chiffre symbolique (Google a supprimé la table gratuite par modèle le 23/12/2025 ; le plan gratuit de Ollama est des « crédits d'utilisation de démarrage ») et sont désormais répertoriés comme** non plafonné** , jamais additionné (− 80M); `groq` vaut cinq** par modèle** Caps 200K-TPD (6M chacun, + 15M) avec trois IDs retirés abandonnés ; `nara` est un compartiment 7M/day (+ 60M, 210M). Le 1B de `mistral` est visible uniquement dans la console du compte — voir _Evidence classes_ sous Méthodologie.
 >
 > **Mis à jour le 09/11/2026 (#19334) :** `ollama-cloud` a été supprimé du catalogue gratuit après que Ollama a mis fin à son offre gratuite et a fait passer tous les modèles cloud au paiement à l'utilisation.
 >
@@ -44,7 +44,7 @@ Le plus grand** documenté** contributeurs au chiffre réel aujourd'hui : `groq
 
 ## Correction, novembre 2026
 
-Jusqu'à cette version, cette page et le README indiquaient 1,62 milliard de jetons gratuits par mois. C'était faux. Quatre pools en transportaient 93 %, et tous les quatre avaient changé chez le fournisseur tandis que notre catalogue restait le même. Le chiffre réel aujourd’hui est ~ 111 millions de jetons gratuits par mois. Le tableau place ce qui a changé chez chaque fournisseur à côté de ce qui s'est mal passé.
+Jusqu'à cette version, cette page et le README indiquaient 1,62 milliard de jetons gratuits par mois. C'était faux. Quatre pools en transportaient 93 %, et tous les quatre avaient changé chez le fournisseur tandis que notre catalogue restait le même. Le chiffre réel aujourd’hui est ~ 134 millions de jetons gratuits par mois. Le tableau place ce qui a changé chez chaque fournisseur à côté de ce qui s'est mal passé.
 
 | Ce qui a changé chez le prestataire (date, source)                                                                                                          | Qu'est-ce qu'on s'est trompé (quoi, depuis quand)                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Une ligne compte pour les chiffres libres lorsque tout cela est vrai :
 
 Ce que signifie chaque décompte public :
 
-- **Fournisseurs avec accès gratuit** (50 aujourd'hui : 47 avec une clé API, 2 sans clé, 1 via un compte outil) : fournisseurs avec au moins une ligne de catalogue qui donne un accès gratuit, selon la manière dont vous y accédez.
+- **Fournisseurs avec accès gratuit** (74 aujourd'hui : 71 avec une clé API, 2 sans clé, 1 via un compte outil) : fournisseurs avec au moins une ligne de catalogue qui donne un accès gratuit, selon la manière dont vous y accédez.
 - **Lignes du catalogue en accès libre** (214 aujourd'hui) : une ligne par fournisseur et par modèle.
 - **Pools avec un quota publié** (12 aujourd'hui) : les quotas partagés derrière le chiffre réel, chacun comptait une fois.
 - **Modèles gratuits distincts** (185 aujourd'hui) : les lignes regroupées par modèle ID.
@@ -85,9 +85,9 @@ Chaque décompte est catalogué, et non testé par appel : il indique ce que le
 
 Trois figures sont issues du même catalogue, audité le 23/11/2026 :
 
-- **Le chiffre réel, 111 ~ de jetons gratuits par mois.** Chaque quota partagé est compté une fois, donc cinq modèles derrière une allocation journalière représentent une allocation. C’est ce qu’un compte chez chaque fournisseur peut réellement utiliser. Les crédits d’inscription n’y ajoutent rien aujourd’hui.
-- **Le grand chiffre, ~ 11,7B additionné ligne par ligne** , offres terminées incluses. C'est ainsi que comptent les autres catalogues. La quasi-totalité appartient à l'histoire : 94,5 % proviennent d'offres qui n'existent plus. Le README marque ce chiffre d'un astérisque. Sa note de bas de page donne l'étiquette de la somme des lignes, le chiffre réel et un lien vers cette section.
-- **Le catalogue en direct, 650 millions ~ additionnés par ligne en direct** : la même somme ligne par ligne sans les offres terminées.
+- **Le chiffre réel, 134 ~ de jetons gratuits par mois.** Chaque quota partagé est compté une fois, donc cinq modèles derrière une allocation journalière représentent une allocation. C’est ce qu’un compte chez chaque fournisseur peut réellement utiliser. Les crédits d’inscription n’y ajoutent rien aujourd’hui.
+- **Le grand chiffre, ~ 11,8B additionné ligne par ligne** , offres terminées incluses. C'est ainsi que comptent les autres catalogues. La quasi-totalité appartient à l'histoire : 94,3 % proviennent d'offres qui n'existent plus. Le README marque ce chiffre d'un astérisque. Sa note de bas de page donne l'étiquette de la somme des lignes, le chiffre réel et un lien vers cette section.
+- **Le catalogue en direct, 677 millions ~ additionnés par ligne en direct** : la même somme ligne par ligne sans les offres terminées.
 
 La méthode ligne par ligne (`row-sum-v1`) suit quatre règles :
 
@@ -201,7 +201,7 @@ intentionnellement.
 ## Méthodologie et mises en garde
 
 - Les chiffres sont** estimations de la limite supérieure** à partir des limites de niveau gratuit documentées de chaque fournisseur, vérifiées pour la dernière fois** 2026-11-23** pour chaque ligne avec un quota. Les niveaux gratuits changent constamment — revérifiez avant de vous fier à un chiffre.
-- **De quoi une entrée se porte-t-elle réellement.** Aucune entrée ne comporte une cote de confiance par ligne, et le API ne sert aucun — traite chaque chiffre ci-dessus comme une estimation de la même qualité non déclarée. Deux faits sont différents, car ils sont sélectionnés manuellement plutôt que déduits : 89 entrées comportent un arrêt définitif documenté de manière indépendante (dont 39 lignes xKiro, qui partagent toutes une allocation journalière), et 41 entrées comportent une divulgation de formation rapide. `hardStopGuaranteed` n'est défini que lorsque les propres conditions du fournisseur indiquent que le dépassement de l'allocation gratuite refuse la demande plutôt que de commencer silencieusement à vous facturer, avec la source dans un commentaire à côté de l'entrée ; il n'est jamais défini par défaut sur `true` et une entrée que personne n'a vérifiée reste non définie. Ainsi, un indicateur d'arrêt définitif manquant signifie « non établi », et non « connu pour vous facturer ».** mode STRICT** (le garde de routage `freeAccessPolicy=strict` opt-in) ne fait confiance qu'aux entrées qui portent le drapeau ; tous les autres niveaux gratuits sont exclus en tant que `no-hard-stop` (voir `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Lorsque le garde filtre un pool, le journal visible par l'opérateur indique à la fois le nombre d'exclusions et son partage `no-hard-stop`.
+- **De quoi une entrée se porte-t-elle réellement.** Aucune entrée ne comporte une cote de confiance par ligne, et le API ne sert aucun — traite chaque chiffre ci-dessus comme une estimation de la même qualité non déclarée. Deux faits sont différents, car ils sont sélectionnés manuellement plutôt que déduits : 89 entrées comportent un arrêt définitif documenté de manière indépendante (dont 39 lignes xKiro, qui partagent toutes une allocation journalière), et 46 entrées comportent une divulgation de formation rapide. `hardStopGuaranteed` n'est défini que lorsque les propres conditions du fournisseur indiquent que le dépassement de l'allocation gratuite refuse la demande plutôt que de commencer silencieusement à vous facturer, avec la source dans un commentaire à côté de l'entrée ; il n'est jamais défini par défaut sur `true` et une entrée que personne n'a vérifiée reste non définie. Ainsi, un indicateur d'arrêt définitif manquant signifie « non établi », et non « connu pour vous facturer ».** mode STRICT** (le garde de routage `freeAccessPolicy=strict` opt-in) ne fait confiance qu'aux entrées qui portent le drapeau ; tous les autres niveaux gratuits sont exclus en tant que `no-hard-stop` (voir `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Lorsque le garde filtre un pool, le journal visible par l'opérateur indique à la fois le nombre d'exclusions et son partage `no-hard-stop`.
 - Jetons mensuels récurrents `estMonthlyFreeTokens` = uniquement.** Les crédits d'inscription uniques ne sont pas récurrents** et comptent pour 0. Les niveaux abandonnés sont également 0.
 - Plafond de jeton quotidien → `monthly = daily × 30`. Seul RPD a documenté → `RPD × ~800 output tokens × 30`. Seulement RPM/TPM (pas de plafond journalier) →** non plafonné** (voir ci-dessous).
 - **Accès gratuit, mais pas de plafond de jetons publié** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`) : ce sont rate/concurrency-limited. On les classe `recurring-uncapped` et** ne les résume jamais** — multipliant `RPM × 24/7 × 30d` produirait un plafond fantaisiste (l’inflation que nous rejetons). API de NVIDIA est destiné à un usage d'essai uniquement ; voir sa mise en garde ToS ci-dessous.
@@ -217,9 +217,9 @@ La plupart des chiffres de « jetons gratuits par mois » dans cet espace sont
 
 - **Chaque pool partagé est compté une fois.** Cinq modèles derrière une allocation représentent une allocation, pas cinq. La lecture ligne par ligne du même catalogue, et pourquoi nous l'imprimons, se trouve sur [Comment nous comptons](#how-we-count).
 - **Les plafonds quotidiens sont convertis, les taux ne le sont pas.** Un plafond tokens/day documenté devient `× 30`; un plafond requests/day documenté devient `RPD × ~800 tokens × 30`; un fournisseur qui publie uniquement des requêtes par minute a** Non** chiffre mensuel et est répertorié comme _non plafonné_, jamais additionné. Multiplier un taux limite par 24/7 c'est l'inflation que nous refusons.
-- **Les quotas derrière un contrôle d'identité régional sont présentés à part** (`+~7M behind regional identity verification`), car la plupart des lecteurs ne peuvent pas les utiliser.
+- **Les quotas derrière un contrôle d'identité régional sont présentés à part** (`+~12M behind regional identity verification`), car la plupart des lecteurs ne peuvent pas les utiliser.
 - **Les crédits d'inscription sont valables pour le premier mois uniquement** et rapporté comme un deuxième chiffre, jamais intégré au nombre stable.
-- **Ce que fait la vérification des documents.** `npm run check:docs-counts` (mode release) recalcule le chiffre réel, le chiffre du premier mois et les deux sommes ligne par ligne du catalogue, et échoue lorsque le README, cette page ou le Guide des niveaux gratuits impriment une valeur différente ou impriment le grand chiffre sans son étiquette et le vrai. La carte budgétaire est redessinée à partir des mêmes faits à la sortie.
+- **Ce que fait la vérification des documents.** `npm run check:docs-counts` (mode release) recalcule le chiffre réel, le chiffre du premier mois et les deux sommes ligne par ligne du catalogue, et échoue lorsque le README, cette page ou le Free Tiers Guide impriment une valeur différente ou impriment le grand chiffre sans son étiquette et le vrai. La carte budgétaire est redessinée à partir des mêmes faits à la sortie.
 
 ---
 
@@ -328,7 +328,7 @@ La plupart des chiffres de « jetons gratuits par mois » dans cet espace sont
 
 ---
 
-## Niveau gratuit par fournisseur (catalogue audité le 04/12/2026)
+## Niveau gratuit par fournisseur (catalogue audité le 07/12/2026)
 
 > Généré à partir du catalogue par modèle (`open-sse/config/freeModelCatalog.data.ts`) par l'actualisation dérivée. Pour changer une ligne, changez le catalogue ; les modifications ici sont écrasées. Les lignes avec un total mensuel public de jetons viennent en premier, le total le plus élevé en premier. Viennent ensuite les offres non plafonnées par crédit du premier mois le plus élevé, les offres récurrentes sans total mensuel public par le fournisseur ID, les offres de crédit récurrentes par le fournisseur ID, les crédits d'inscription par crédit du premier mois le plus élevé et les offres sans clé par le fournisseur ID. Des quantités égales sont commandées par le fournisseur ID, les crédits manquants étant les derniers. `uncapped*` signifie un accès gratuit récurrent sans plafond de jetons publié et ne contribue aucun jeton mensuel au total public. `not counted` signifie qu'une offre récurrente n'a pas de quota mensuel public positif dans le catalogue. `not counted` suivi de (`avoid`) marque les quotas récurrents exclus par leur verdict ToS. `behind a … check` signifie que chaque enregistrement gratuit du fournisseur est bloqué, la première porte applicable étant affichée. `—` signifie que le catalogue n'a pas de montant de jeton public pour cette cellule. Les fournisseurs dont l'offre est terminée sont dans [le niveau Supprimé/pas de gratuité](#removed--no-free-tier).
 
@@ -336,6 +336,7 @@ La plupart des chiffres de « jetons gratuits par mois » dans cet espace sont
 | ---------------- | -------------------- | ---------------------------------------- | ---------------------- | -------- | ------- |
 | `groq`           | récurrent            | ~ 24M (4 bouchons par modèle)            | —                      | prudence | 4       |
 | `cloudflare-ai`  | récurrent            | ~                                        | —                      | prudence | 6       |
+| `dreamprompting` | récurrent            | ~ 15M                                    | —                      | prudence | 1       |
 | `xkiro`          | récurrent            | ~ 15M                                    | —                      | prudence | 38      |
 | `plugsky`        | récurrent            | ~ 7,5M                                   | —                      | prudence | 2       |
 | `zylo-api`       | récurrent            | ~ 6M                                     | —                      | prudence | 10      |
@@ -343,11 +344,15 @@ La plupart des chiffres de « jetons gratuits par mois » dans cet espace sont
 | `routeway`       | récurrent            | ~ 4,8M                                   | —                      | prudence | 7       |
 | `gitlawb`        | récurrent            | ~ 3,6M                                   | —                      | d'accord | 1       |
 | `onomeo`         | récurrent            | ~ 3,5M                                   | —                      | prudence | 6       |
+| `jamaibase`      | récurrent            | ~ 3M                                     | —                      | ambiguë  | 1       |
 | `meldport`       | récurrent            | ~ 3M                                     | —                      | prudence | 6       |
 | `dgrid`          | récurrent            | ~ 2,4M                                   | —                      | prudence | 1       |
 | `naga-ac`        | récurrent            | ~ 2,4M                                   | —                      | prudence | 13      |
+| `bee-heossi`     | récurrent            | ~                                        | —                      | prudence | 1       |
 | `lucidity`       | récurrent            | ~ 1,9M                                   | —                      | prudence | 8       |
+| `synap`          | récurrent            | ~ 1,5M                                   | —                      | prudence | 1       |
 | `bazaarlink`     | récurrent            | ~ 1,4M                                   | —                      | prudence | 1       |
+| `inferbase`      | récurrent            | ~ 1,2M                                   | —                      | prudence | 1       |
 | `kenari`         | récurrent            | ~ 1,2M                                   | —                      | prudence | 15      |
 | `kiosapi`        | récurrent            | ~ 1,2M                                   | —                      | prudence | 3       |
 | `meganova-ai`    | récurrent            | ~ 1,2M                                   | —                      | prudence | 8       |
@@ -357,28 +362,48 @@ La plupart des chiffres de « jetons gratuits par mois » dans cet espace sont
 | `free-ai`        | récurrent            | ~ 800K                                   | —                      | d'accord | 10      |
 | `sambanova`      | récurrent            | ~ 480K                                   | —                      | prudence | 2       |
 | `morph`          | récurrent            | ~ 160K                                   | —                      | d'accord | 2       |
+| `rewind`         | récurrent            | 150K ~                                   | —                      | prudence | 1       |
+| `miapi`          | récurrent            | ~ 80K                                    | —                      | prudence | 1       |
+| `agy`            | non plafonné         | non plafonné\*                           | —                      | éviter   | 4       |
+| `aihubmix`       | non plafonné         | non plafonné\*                           | —                      | prudence | 1       |
+| `anyapi`         | non plafonné         | non plafonné\*                           | —                      | prudence | 3       |
+| `bigmodel`       | non plafonné         | derrière une vérification téléphonique   | —                      | prudence | 6       |
+| `empiriolabs`    | non plafonné         | non plafonné\*                           | —                      | prudence | 3       |
 | `gemini`         | non plafonné         | non plafonné\*                           | —                      | prudence | 4       |
 | `gizmo`          | non plafonné         | derrière un chèque de région             | —                      | prudence | 6       |
-| `glm`            | non plafonné         | non plafonné\*                           | —                      | d'accord | 2       |
 | `iflytek`        | non plafonné         | non plafonné\*                           | —                      | éviter   | 1       |
+| `infron`         | non plafonné         | non plafonné\*                           | —                      | prudence | 1       |
 | `kilo-gateway`   | non plafonné         | non plafonné\*                           | —                      | prudence | 4       |
+| `llm-kiwi`       | non plafonné         | non plafonné\*                           | —                      | prudence | 1       |
+| `mixlayer`       | non plafonné         | non plafonné\*                           | —                      | d'accord | 1       |
 | `nlpcloud`       | non plafonné         | non plafonné\*                           | —                      | éviter   | 1       |
 | `nvidia`         | non plafonné         | non plafonné\*                           | —                      | prudence | 1       |
+| `opper`          | non plafonné         | non plafonné\*                           | —                      | d'accord | 4       |
 | `sealion`        | non plafonné         | non plafonné\*                           | —                      | d'accord | 5       |
+| `siliconflow-cn` | non plafonné         | derrière un chèque KYC                   | —                      | prudence | 2       |
 | `sparkdesk`      | non plafonné         | non plafonné\*                           | —                      | prudence | 1       |
 | `tokenharbor`    | non plafonné         | non plafonné\*                           | —                      | prudence | 2       |
+| `typhoon`        | non plafonné         | non plafonné\*                           | —                      | prudence | 1       |
+| `zai`            | non plafonné         | non plafonné\*                           | —                      | prudence | 3       |
+| `zro`            | non plafonné         | non plafonné\*                           | —                      | d'accord | 1       |
 | `aion`           | récurrent            | derrière un chèque de carte              | —                      | d'accord | 6       |
+| `gigachat`       | récurrent            | derrière une vérification téléphonique   | —                      | prudence | 2       |
 | `kiro`           | récurrent            | non compté (`avoid`)                     | —                      | éviter   | 7       |
+| `logfare`        | récurrent            | derrière un chèque Discord               | —                      | prudence | 4       |
 | `modelscope`     | récurrent            | derrière un contrôle d'identité régional | —                      | prudence | 2       |
 | `nara`           | récurrent            | derrière un chèque Telegram              | —                      | prudence | 1       |
 | `navy`           | récurrent            | derrière un chèque Discord               | —                      | prudence | 5       |
 | `t3-web`         | récurrent            | non compté (`avoid`)                     | —                      | éviter   | 23      |
 | `bytez`          | crédit (rec.)        | —                                        | —                      | ambiguë  | 1       |
+| `dahl`           | crédit d'inscription | —                                        | 100M                   | prudence | 3       |
+| `regolo`         | crédit d'inscription | —                                        | 30M                    | d'accord | 1       |
 | `agentrouter`    | crédit d'inscription | —                                        | —                      | prudence | 1       |
 | `ai21`           | crédit d'inscription | —                                        | —                      | éviter   | 2       |
-| `baichuan`       | crédit d'inscription | —                                        | —                      | ambiguë  | 1       |
+| `alibaba`        | crédit d'inscription | —                                        | —                      | prudence | 2       |
+| `alibaba-cn`     | crédit d'inscription | —                                        | —                      | prudence | 3       |
 | `byteplus`       | crédit d'inscription | —                                        | —                      | prudence | 14      |
 | `cerebras`       | crédit d'inscription | —                                        | —                      | prudence | 1       |
+| `crazyrouter`    | crédit d'inscription | —                                        | —                      | prudence | 1       |
 | `doubao`         | crédit d'inscription | —                                        | —                      | ambiguë  | 3       |
 | `freemodel-dev`  | crédit d'inscription | —                                        | —                      | inconnu  | 4       |
 | `monsterapi`     | crédit d'inscription | —                                        | —                      | ambiguë  | 1       |
@@ -387,7 +412,6 @@ La plupart des chiffres de « jetons gratuits par mois » dans cet espace sont
 | `scaleway`       | crédit d'inscription | —                                        | —                      | d'accord | 3       |
 | `sensenova`      | crédit d'inscription | —                                        | —                      | prudence | 1       |
 | `vertex`         | crédit d'inscription | —                                        | —                      | prudence | 5       |
-| `agy`            | sans clé             | —                                        | —                      | éviter   | 3       |
 | `aihorde`        | sans clé             | —                                        | —                      | d'accord | 3       |
 | `duckduckgo-web` | sans clé             | —                                        | —                      | éviter   | 6       |
 | `muse-spark-web` | sans clé             | —                                        | —                      | éviter   | 3       |

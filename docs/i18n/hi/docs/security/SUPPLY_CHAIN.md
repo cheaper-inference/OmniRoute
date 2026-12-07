@@ -6,17 +6,17 @@
 
 OmniRoute npm + Docker कलाकृतियों को प्रकाशित किया। ये गेट उद्गम, इन्वेंट्री (SBOM) और CVE स्कैनिंग प्रदान करते हैं, सभी OSS, रिलीज़ वर्कफ़्लो में प्लग किए गए हैं।** सलाह-प्रथम** आसन — वे अब रिपोर्ट करते हैं, पहली हरी रिलीज़ के बाद ब्लॉकिंग को बढ़ावा देते हैं।
 
-| दरवाज़ा             | औजार                                                                                              | कहाँ                                        | ब्लॉक?                           | उत्पादन                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------- | -------------------------------------------------------- |
-| SLSA उद्गम (एनपीएम) | `npm --provenance` (OIDC)                                                                         | `npm-publish.yml`                           | केवल तभी जब प्रकाशन विफल हो जाए  | बैज एनपीएमजेएस/ `npm audit signatures`                   |
-| SBOM एनपीएम         | `@cyclonedx/cyclonedx-npm`                                                                        | `npm-publish.yml`                           | केवल अगर पीढ़ी विफल हो जाती है   | एसेट + आर्टिफैक्ट जारी करें                              |
-| SBOM छवि            | `anchore/sbom-action` (सिफ्ट)                                                                     | `docker-publish.yml` (विलय)                 | परामर्शी                         | CycloneDX विरूपण साक्ष्य                                 |
-| SBOM छवि सत्यापन    | BuildKit `docker/build-push-action` के माध्यम से (`sbom: generator=…`, पिन किया हुआ सिफ्ट स्कैनर) | `docker-publish.yml` (बिल्ड, सभी 4 वेरिएंट) | केवल अगर निर्माण विफल हो जाता है | SPDX SBOM रजिस्ट्री में छवि अनुक्रमणिका से जुड़ा हुआ है  |
-| उद्गम छवि सत्यापन   | BuildKit `docker/build-push-action` के माध्यम से (`provenance: mode=max`)                         | `docker-publish.yml` (बिल्ड, सभी 4 वेरिएंट) | केवल अगर निर्माण विफल हो जाता है | SLSA उद्गम रजिस्ट्री में छवि अनुक्रमणिका से जुड़ा हुआ है |
-| ट्रिवी CVE (SARIF)  | `aquasecurity/trivy-action`                                                                       | `docker-publish.yml` (विलय)                 | परामर्शी                         | SARIF (HIGH+CRITICAL) → सुरक्षा टैब                      |
-| ट्रिवी CRITICAL गेट | `aquasecurity/trivy-action`                                                                       | `docker-publish.yml` (विलय)                 | **अवरुद्ध**                      | ठीक करने योग्य CRITICAL पर `exit-code: '1'`              |
-| ओएसवी vulnCount     | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                    | `ci.yml` (`quality-extended`)               | **अवरुद्ध**                      | रैचेट्स `metrics.vulnCount` (दिशा: नीचे)                 |
-| OpenSSF स्कोरकार्ड  | `ossf/scorecard-action`                                                                           | `scorecard.yml` (क्रोन)                     | परामर्शी                         | SARIF → सुरक्षा + बैज                                    |
+| दरवाज़ा             | औजार                                                                                              | कहाँ                                        | ब्लॉक?                           | उत्पादन                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------- | ------------------------------------------------------- |
+| SLSA उद्गम (एनपीएम) | `npm --provenance` (OIDC)                                                                         | `npm-publish.yml`                           | केवल तभी जब प्रकाशन विफल हो जाए  | बैज एनपीएमजेएस/ `npm audit signatures`                  |
+| SBOM एनपीएम         | `@cyclonedx/cyclonedx-npm`                                                                        | `npm-publish.yml`                           | केवल अगर पीढ़ी विफल हो जाती है   | एसेट + आर्टिफैक्ट जारी करें                             |
+| SBOM छवि            | `anchore/sbom-action` (सिफ्ट)                                                                     | `docker-publish.yml` (विलय)                 | परामर्शी                         | CycloneDX वर्कफ़्लो रन आर्टिफैक्ट                       |
+| SBOM छवि सत्यापन    | BuildKit `docker/build-push-action` के माध्यम से (`sbom: generator=…`, पिन किया हुआ सिफ्ट स्कैनर) | `docker-publish.yml` (बिल्ड, सभी 4 वेरिएंट) | केवल अगर निर्माण विफल हो जाता है | SPDX SBOM रजिस्ट्री में छवि अनुक्रमणिका से जुड़ा हुआ है |
+| उद्गम छवि सत्यापन   | BuildKit `docker/build-push-action` के माध्यम से (`provenance: mode=max`)                         | `docker-publish.yml` (बिल्ड, सभी 4 वेरिएंट) | केवल अगर निर्माण विफल हो जाता है | SLSA उद्गम रजिस्ट्री में छवि सूचकांक से जुड़ा हुआ है    |
+| ट्रिवी CVE (SARIF)  | `aquasecurity/trivy-action`                                                                       | `docker-publish.yml` (विलय)                 | परामर्शी                         | SARIF (HIGH+CRITICAL) → सुरक्षा टैब                     |
+| ट्रिवी CRITICAL गेट | `aquasecurity/trivy-action`                                                                       | `docker-publish.yml` (विलय)                 | **अवरुद्ध**                      | ठीक करने योग्य CRITICAL पर `exit-code: '1'`             |
+| ओएसवी vulnCount     | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                                    | `ci.yml` (`quality-extended`)               | **अवरुद्ध**                      | रैचेट्स `metrics.vulnCount` (दिशा: नीचे)                |
+| OpenSSF स्कोरकार्ड  | `ossf/scorecard-action`                                                                           | `scorecard.yml` (क्रोन)                     | परामर्शी                         | SARIF → सुरक्षा + बैज                                   |
 
 `audit:deps` और `check:vuln-ratchet` दोनों `config/quality/dependency-audit-exceptions.json` (केवल विकास पथ, सूचीबद्ध और गैर-महत्वपूर्ण सलाह) में समीक्षा की गई, समाप्त होने वाली प्रविष्टि द्वारा कवर की गई सलाह को छोड़ देते हैं। `docs/architecture/QUALITY_GATES.md` → "निर्भरता सलाहकार अपवाद" देखें।
 
@@ -24,7 +24,7 @@ OmniRoute npm + Docker कलाकृतियों को प्रकाश�
 
 ## छवि सत्यापन का सत्यापन
 
-सत्यापित SPDX SBOM अंतिम छवि चरण को कवर करता है, जो BuildKit डिफ़ॉल्ट है। `merge` कार्य अभी भी `main` के अलावा अन्य संस्करणों के लिए वर्कफ़्लो रन आर्टिफैक्ट के रूप में एक पूरक CycloneDX SBOM प्रकाशित करने के लिए `anchore/sbom-action` उपयोग करता है।
+सत्यापित SPDX SBOM अंतिम छवि चरण को कवर करता है, जो BuildKit डिफ़ॉल्ट है। `merge` कार्य अभी भी `main` के अलावा अन्य संस्करणों के लिए वर्कफ़्लो रन आर्टिफैक्ट के रूप में एक पूरक CycloneDX SBOM प्रकाशित करने के लिए `anchore/sbom-action` उपयोग करता है। यह GitHub रिलीज़ से जुड़ा नहीं है: कार्य में केवल `contents: read` है, इसलिए कार्रवाई का रिलीज़ अपलोड बंद है।
 
 `<version>` एक प्रकाशित संस्करण से बदलें जिसमें सत्यापन शामिल हो और इन आदेशों को चलाएँ।
 

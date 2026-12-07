@@ -170,96 +170,116 @@ Radar 項目の直後に **Radar Admin ↗** を任意で追加します。意�
 
 ## セキュリティモデル
 
-### 正確なバイト列に対する Ed25519 署名
+### 正確なバイトに対する Ed25519 署名
 
-フィードのペイロードは Ed25519 で署名されます。`verifyFeedBytes()`
-（`src/lib/radar/verify.ts`）は、ネットワーク経由で受信した**正確なレスポンスバイト列**
-に対して署名を検証します。検証前にペイロードが再シリアライズされることはないため、
-バイト単位の再エンコードによって署名チェックが意図せず無効化されたり、回避されたりすることはありません。
-検証に失敗した場合（`invalid_signature`）、ペイロードが解析またはキャッシュされる前に同期を中止します。
+フィード ペイロードは Ed25519 で署名されます。 `verifyFeedBytes()` (`src/lib/radar/verify.ts`) は、**正確な応答バイト数**—ネットワーク経由で受信された場合、ペイロードは検証前に再シリアル化されることはありません。そのため、バイトごとの再エンコードでは、サイレントに署名チェックを無効にしたりバイパスしたりすることはできません。検証失敗 (`invalid_signature`) により、ペイロードが解析またはキャッシュされる前に同期が中止されます。
 
-### ピン留めされた公開鍵 + ローテーション
+### ピン留めされた公開キー+ローテーション
 
-検証に使用する公開鍵は `src/lib/radar/pinnedKeys.ts`
-（`PINNED_FEED_PUBLIC_KEYS`）にピン留めされています。現在署名に使用している鍵が先頭に置かれ、
-オフライン用の予備鍵もその後ろにすでにピン留めされているため、ローテーションがクライアントのリリースを待つことはありません。
-いずれかのピン留めされた鍵が署名を受け入れれば、フィードは検証に成功します。ローテーション時には、
-新しい署名鍵を先頭に移動し、キャッシュ済みのすべてのフィードが再署名されるまで古い鍵を残します。
-`RADAR_FEED_PUBKEY` は配列全体を置き換えるため、フォークが予備鍵を引き継ぐことはありません。
+検証用公開鍵は`src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) に固定されます。今日署名したキーが最初に来て、その後にオフラインの予約キーがすでに固定されているため、ローテーションはクライアントのリリースを待ちません。フィードは、ピン留めされたキーがその署名を受け入れるかどうかを検証します。ローテーションでは、新しい署名キーが先頭に移動し、キャッシュされたすべてのフィードが再署名されるまで古い署名キーが残ります。 `RADAR_FEED_PUBKEY`配列全体を置き換えるので、フォークは予約キーを継承しません。
 
-### フォークに対応した環境変数による上書き
+### フォークに適した環境オーバーライド
 
-2 つの環境変数を使用すると、フォークやセルフホスト環境で、クライアントの接続先をデフォルトの
-OmniRoute サービスではなく独自のフィードに指定できます — 詳細は以下の
-[フィードをセルフホストする方法](#how-to-self-host-a-feed)を参照してください。
+2 つの環境変数を使用すると、フォークとセルフホスティングがデフォルトのOmniRouteサービスではなく独自のフィードでクライアントをポイントできるようになります—以下の[フィードをセルフホストする方法を](#how-to-self-host-a-feed)参照してください。
 
-| Var                 | Purpose                                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | フィードのベース URL を上書きします（デフォルトは `https://radar.omniroute.online`）。                   |
-| `RADAR_FEED_PUBKEY` | ピン留めされた公開鍵（base64-DER SPKI または PEM）を上書きし、組み込み配列をこの単一の鍵に置き換えます。 |
+| ヴァール            | 目的                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | フィードベースURL (デフォルトは`https://radar.omniroute.online`) をオーバーライドします。                      |
+| `RADAR_FEED_PUBKEY` | 固定された公開キー (base64-DER SPKIまたはPEM) をオーバーライドし、組み込み配列をこの単一のキーに置き換えます。 |
 
-### バージョン下限
+### バージョンフロア
 
-`syncRadar()` は、ダウンロードしたフィードの `version` が、現在キャッシュされているバージョンより
-厳密に新しくない場合（`compareVersions()`、ドット区切りの `YYYY.MM.DD.n` 比較）に拒否します —
-`{ status: "stale" }`。これにより、侵害された、または設定を誤ったフィードエンドポイントが、
-異なる鍵で署名された古いペイロードにクライアントをロールバックさせることを防ぎます。
+`syncRadar()`ダウンロードされたカタログの署名付き`version`キャッシュされたバージョンと比較します。 `compareVersions()` 、 `YYYY.MM.DD.n`数値コンポーネントを一度に 1 つずつ読み取ります。より高いバージョンではキャッシュが置き換えられます。古いバージョンまたは同等のバージョンは`{ status: "stale" }`を返し、キャッシュされたペイロードは残ります。これにより、フィード エンドポイントが侵害されたり構成が間違ったりしても、クライアントが古いペイロードにロールバックされることがなくなります。同じ層で提供される同等のバージョンでも`fetchedAt`が更新されます。
 
-### 2 つの日付と、両方を保持する理由
+2 つの互換性ケースでは、フロアまたはフロアの下のキャッシュが置き換えられます。
 
-キャッシュされたフィードには 2 つの異なる日付が含まれており、両者を混同しないことが、
-両方を保持する理由そのものです。
+- `community`として機能するカタログは、バージョンが古い場合でも、キャッシュされた`live`カタログを置き換えます。
+- スキーマ v2 カタログは、同じバージョンと提供層を持つキャッシュされたスキーマ v1 カタログを置き換えます。
 
-| Field         | Comes from             | Answers                                          |
+### 2 つの日付と両方が保持される理由
+
+キャッシュされたフィードには 2 つの異なる日付が含まれており、両方を保持することが重要なのは、これらを混同することです。
+
+| 分野          | 由来                   | 答え                                             |
 | ------------- | ---------------------- | ------------------------------------------------ |
-| `generatedAt` | 署名済みフィード本文   | **データ**がどれほど古いか                       |
-| `fetchedAt`   | このインストールの時計 | このインストールが最後にキャッシュを確認した時刻 |
+| `generatedAt` | 署名されたフィード本文 | 何歳ですか**データ**は                           |
+| `fetchedAt`   | このインストールの時計 | このインストールが最後にキャッシュを確認したとき |
 
-数分前に取得したフィードでも数週間前の数値を含むことがあるため、`fetchedAt` だけでは、
-オペレーターはオーバーレイがその基盤となっているベースラインより新しいかどうかを判断できません。
-両方の値は `radar_feed_cache` に永続化され、`getRadarCatalog().meta` に返され、
-`GET /api/radar/status` で個別に報告されます。`generated_at` 列が存在する前にキャッシュされた行
-（マイグレーション 163）は `null` として読み戻されます — 取得時刻を借用するのではなく、
-不明な値は不明のまま保持されます。`radar_referrals_cache` では、マイグレーション 142 以降、
-独自の `generated_at` が保持されています。
+数分前に取得されたフィードには数週間前の数値が含まれている可能性があるため、 `fetchedAt`だけではオーバーレイがベースラインより新しいかどうかをオペレーターに伝えることができません。どちらも`radar_feed_cache`に保持され、 `getRadarCatalog().meta`によって返され、 `GET /api/radar/status`によって個別に報告されます。 `generated_at`列が存在する前にキャッシュされた行 (移行 163) は、フェッチ時間を借用するのではなく、 `null` —不明として読み戻され、不明のままになります。 `radar_referrals_cache` 、移行 142 以降、独自の`generated_at`を保持しています。
 
-上記のバージョン下限は、どちらの日付でもなく `version` を比較します。
+上記のバージョンフロアは、どちらかの日付ではなく、 `version`比較します。
 
-ダッシュボードには `Last fetched` が表示されます。offers キャッシュと Intel キャッシュには
-`fetchedAt` のみが保存されるため、`GET /api/radar/status` におけるそれらのエントリでは
-`generatedAt` が省略されます。
+ダッシュボードには`Last fetched`が表示されます。オファーと Intel キャッシュには`fetchedAt`のみが保存されるため、 `GET /api/radar/status`内のエントリでは`generatedAt`省略されます。
 
-### スキーマ検証
+### スキーマの検証
 
-ダウンロードしたバイト列は、署名検証の**後に** `RadarFeedSchema`
-（`src/lib/radar/feedSchema.ts` の Zod スキーマ）に対して解析および検証されます。
-スキーマが一致しない場合は `{ status: "invalid_schema" }` を返し、キャッシュは変更されません。
-キャッシュされたペイロードは、読み取りのたびに（`getRadarCatalog()`）防御的に再検証されます —
-破損したキャッシュ行や手動で編集されたキャッシュ行は、提供されずにベースラインへフォールバックします。
+ダウンロードされたバイトは解析され、 `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`、 Zodスキーマ) に対して検証されます。**後**署名の検証。スキーマの不一致により`{ status: "invalid_schema" }`が返され、キャッシュはそのまま残されます。キャッシュされたペイロードは、破損または手動で編集されたキャッシュ行が提供されずにベースラインに戻るたびに、読み取り (`getRadarCatalog()`) —ごとに防御的に再検証されます。
 
-### レスポンスサイズ上限（10 MB）
+### 応答サイズの上限 (10 MB)
 
-`syncRadar()` はフィードのレスポンス本文に **10 MB のハード上限**を適用します — 署名済みフィードは
-KB 規模の JSON ドキュメントであるため、この上限を超えるものは、正規のカタログではなく、
-設定を誤った、または悪意のある `RADAR_FEED_URL`（あるいは不正なデータを提供する上流サーバー）を示します。
-適用は 2 層で行われます。
+`syncRadar()`は、** 10 MBハードキャップ**フィード応答本文—では、署名されたフィードは KB スケールのJSONドキュメントであるため、これを超えるものは、正当なカタログではなく、誤って設定された、または敵対的な`RADAR_FEED_URL` (またはアップストリーム サービング ガベージ) を指します。施行は 2 層構造になっています。
 
-1. `Content-Length` の事前チェックにより、ヘッダーが上限超過の値をすでに示している場合は、本文全体の読み取りをスキップします。
-2. 読み取り中の累計値チェックにより、`Content-Length` が存在しない場合や実際のサイズを過少申告している場合でも上限を適用します — ヘッダーが単独で信頼されることはありません。読み取ったチャンクを連結することで、その後の Ed25519 署名チェックに必要な正確なバイト列を保持します。
+1. `Content-Length`プリフライト チェックは、ヘッダーがすでに上限を超える値を宣言している場合、本文の読み取りを完全にスキップします。
+2. 本文の読み取り中の累計チェックでは、 `Content-Length`が存在しないか、ヘッダー自体が信頼されることがない実際のサイズの—過小評価されている場合でも、上限が適用されます。蓄積されたチャンクを連結すると、後の Ed25519 署名チェックに必要な正確なバイトが保存されます。
 
-上限を超えた場合は `{ status: "too_large" }` を返し、キャッシュは変更されません。
-これは他のすべての同期失敗（`invalid_signature`、`invalid_schema`、`stale`）と同じ非破壊的なパターンに従います。
+上限を超えると`{ status: "too_large" }`が返され、キャッシュは変更されず、他のすべての同期失敗 (`invalid_signature`、 `invalid_schema`、 `stale`) と同じ非破壊パターンに従います。
 
-## ティア: `community` と `live`
+---
 
-カタログスキーマは `community` と `live` を受け付けます。古いフィードでは、引き続き
-`community` スナップショットが提供される場合があります。スターの強制が有効な場合、
-live フィードへのリクエストには有効なパスが必要です。サービスが有効なパスがないために
-リクエストを拒否すると、同期は `star_required` を返し、既存のキャッシュを保持する場合があります。
+## ホスティングとフィード契約
 
-### OmniRoute が提供されたティアを読み取る方法
+公式 Radar ホストは静的サイトです。署名されたJSONファイルを公開し、その内容についてリクエストごとに決定することはありません。 OmniRoute 、フィードを解析またはキャッシュする前に、正確な応答バイトに対して Ed25519 署名を検証します。 [「セキュリティ モデル」](#security-model)を参照してください。
 
-`syncRadar()` は、レスポンスヘッダー `x-omniroute-feed-tier` から `community` または `live` を受け付けます。ヘッダーがないか無効な場合は、署名付き本文の `tier` フィールドを使用します。OmniRoute は解決された値をキャッシュし、ダッシュボードに表示します。
+フィードホストはこれらのリクエストに応答します。必要なのはカタログのみです。
+
+| リクエスト                  | OmniRoute読み方                                                      |
+| --------------------------- | -------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | サイン入りのフリーモデルカタログ。                                   |
+| `GET /v1/referrals/latest`  | 署名された紹介リンクのフィード。                                     |
+| `GET /v1/promotions/latest` | 署名されたプロモーション フィード。                                  |
+| `GET /v1/offers/latest`     | 署名されたレガシーはフィードを提供します。                           |
+| `GET /v1/intel/latest`      | 署名されたインテル フィード。                                        |
+| `GET /health`               | `starGate`のスターゲートのステータス。この応答は署名されていません。 |
+
+コントラクトでは 3 つのヘッダーを使用します。
+
+| ヘッダ                       | 方向         | 契約                                                                                                                    |
+| ---------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | 応答         | すべての署名済みフィードの正確な本文バイトの Base64 Ed25519 署名。                                                      |
+| `x-omniroute-feed-tier`      | 応答         | 互換性ラベル。 [「階層」](#tiers-community-and-live)を参照してください。                                                |
+| `x-omniroute-radar-schema`   | カタログ請求 | OmniRoute `2`を送信します。公式ホストは、スキーマ v2 ファイルの有無にかかわらず、同じスキーマ v2 ファイルを提供します。 |
+
+### バージョンと出版ペース
+
+公式発行者は、 UTC発行分からカタログ`version`を取得します。形式は`YYYY.MM.DD.n`で、 `n`は 100 に午前 0 時からの経過分を加えたものですUTC。それ以降の分にはより高いバージョンが提供されるため、カタログ データが変更されていなくても、各パブリケーションは[バージョン フロア](#version-floor)を通過します。公式ホストは少なくとも 1 日に 1 回公開します。
+
+オプトイン後、 OmniRouteキャッシュの古さを 1 時間ごとにチェックします。 24 時間後にカタログ、レガシー オファー、インテルが再度ダウンロードされます。紹介とプロモーションには 6 時間の猶予期間があります。
+
+### 追加カタログフィールド
+
+`totals.rowSum`、 `totals.socialGatedTokensPerMonth`および`priceReference`はカタログへのオプションの追加です。そのうちの 1 つが検証に失敗した場合、クライアントはそれが存在しないものとして扱い、引き続きフィードを受け入れます。 `priceReference`は、2 つの正の数`yearlyUsd`と`lifetimeUsd`、および`YYYY-MM-DD`形式の`checkedAt`日付を持つオブジェクトです。
+
+### ゲートのある列
+
+公式発行者は、 `gates`と`rate_only`の`budget.kind`をリストするカタログ行を提供しますが、これには月次割り当てはありません。ゲート クォータがわかっている場合、行はオプションの`gatedPoolId`を使用して、それを`gatedTokensPerMonth`に個別に保持します。 OmniRoute 、行に`new-accounts-only`以外のゲートがある場合にのみその量を使用します。
+
+---
+
+## 階層: `community`および`live`
+
+静的ホストは、フィードごとに 1 つの署名付きファイルを公開します。フィードを取得できるすべてのクライアントは、同じコンテンツを受け取ります。層は互換性ラベルです。ホストはカタログと紹介を含む`community`送信し、プロモーション、レガシー オファー、およびインテルを含む`live`送信します。カタログ スキーマは引き続き両方の値を受け入れます。
+
+スター強制がアクティブな場合、スターゲート フィードへのリクエストには有効なパスが必要です。有効なパスがないためにサービスがリクエストを拒否した場合、同期は`star_required`返し、既存のキャッシュを保持できます。
+
+### OmniRoute提供層を読み取る方法
+
+提供される層は、 `x-omniroute-feed-tier`応答ヘッダーから取得されます。公式ホストでは、署名されたカタログ本文には`live`と表示され、ヘッダーには`community`と表示されます。 OmniRouteヘッダーを信頼します。
+
+カタログと紹介の場合、 `parseServedTierHeader()` `community`または`live`を受け入れます。ヘッダーが欠落しているか無効な場合、カタログ リーダーは署名付き本文の`tier`フィールドを使用し、紹介リーダーは`community`使用します。 OmniRoute解決された値をキャッシュし、ダッシュボードに表示します。
+
+プロモーションではヘッダーに`live`が必要で、その他の値の場合は`wrong_tier`を返します。レガシー オファーとインテルはヘッダーを読み取りません。署名付きフィードを受け入れると、 `live`が保存されます。
+
+---
 
 ## Star unlock
 
@@ -579,24 +599,22 @@ Radar エントリの `kind` が `fixo`、`isDefault` が true、
 
 ---
 
-## フィードをセルフホストする方法
+## フィードを自己ホストする方法
 
-カタログを完全に管理したいフォークまたはセルフホスターは、クライアントコードに触れることなく独自のフィードサービスを実行できます。
+カタログを完全に制御したいフォークまたはセルフホスターは、クライアント コードに触れることなく独自のフィードを公開できます。パスごとに応答ヘッダーを設定する静的ホストであれば、どの静的ホストでもサービスを提供できます。
 
-1. `GET /v1/catalog/latest` エンドポイントを提供し、`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) を満たす JSON 本文を返します。トップレベルには `feed:
-"omniroute-radar"`、`schemaVersion: 2`、`version`、`tier`、`providers`、`models`、
-   `quirks`、`totals` を含めます。`x-omniroute-radar-schema: 2` を尊重してください。移行互換サーバーでは、このヘッダーを付けていないリクエストに対して、別途署名された v1 アーティファクトをデフォルトで返す必要があります。
-2. Ed25519 鍵ペアでレスポンスの正確なバイト列に署名し、base64 形式の署名を `x-omniroute-feed-signature` レスポンスヘッダーで返します。
-3. `RADAR_FEED_URL` を新しいベース URL に、`RADAR_FEED_PUBKEY` を対応する公開鍵（base64-DER SPKI または PEM）に設定します — [環境変数リファレンス](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)を参照してください。
-4. Radar 画面を有効にした状態で、`POST /api/radar/settings` (`{ optIn: true }`) を使用してオプトインします。
+1. `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) と`schemaVersion: 2`を満たすJSONカタログを構築します。新しい各スナップショットに、以前のものよりも高い`version`与えます。 [「バージョンフロア」](#version-floor)を参照してください。
+2. Ed25519 キー ペアを使用して、正確なファイル バイトに署名します。 `x-omniroute-feed-signature`応答ヘッダーに Base64 署名を含むファイルを`GET /v1/catalog/latest`で提供します。 OmniRoute署名に一致しない本文を拒否するため、ファイルとその署名を一緒に公開します。 `x-omniroute-feed-tier`も`community`に設定します。このヘッダーがない場合、 OmniRoute署名付き本文の`tier`フィールドを使用します。 OmniRouteカタログ要求とともに`x-omniroute-radar-schema: 2`送信しますが、静的ホストはそれを無視できます。
+3. `RADAR_FEED_URL`新しいベースURLに設定し、 `RADAR_FEED_PUBKEY`一致する公開キー (base64-DER SPKIまたはPEM) に設定します—[環境変数リファレンスを](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)参照してください。
+4. レーダー画面を有効にして、 `POST /api/radar/settings` (`{ optIn: true }`) 経由でオプトインします。
 
-他のコード変更は必要ありません — `verifyFeedBytes()` が自動的にオーバーライドを取得し（`src/lib/radar/pinnedKeys.ts` の `getFeedPublicKeys()`）、バージョン比較、スキーマ検証、マージルールはセルフホストされたフィードにも同じように適用されます。
+他のコード変更は必要ありません— `verifyFeedBytes()`オーバーライドを自動的に取得し ( `src/lib/radar/pinnedKeys.ts`の`getFeedPublicKeys()` )、バージョン比較、スキーマ検証、マージ ルールは自己ホスト型フィードに同様に適用されます。
 
-紹介リンク（上記の[紹介リンク（無料クレジット）](#referral-links-free-credits)を参照）は、別個のオプションアーティファクトです。`/v1/catalog/latest` のみを提供するフォークでも完全に動作します — `/v1/referrals/latest` からの `404` に対して `syncRadarReferrals()` は `{ status: "error" }` にフォールバックし、キャッシュは単に空のままになります。そのため、`GET /api/radar/referrals` はページの残りの部分を失敗させることなく、`{ fixed: [], campaigns: [], tier: null }` を返し続けます。紹介リンクも提供するには、`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) を満たす `GET /v1/referrals/latest` を提供し、カタログフィードと同じ Ed25519 鍵ペアで署名してください。
+Referral links (see [Referral links (free credits)](#referral-links-free-credits) above) are a separate, optional artifact: a fork that only serves `/v1/catalog/latest` still works fully — `syncRadarReferrals()` degrades to `{ status: "error" }` on a `404` from `/v1/referrals/latest` and the cache simply stays empty, so `GET /api/radar/referrals` keeps returning `{ fixed: [], campaigns: [], tier: null }` instead of failing the rest of the page. To also offer referral links, serve `GET /v1/referrals/latest` satisfying `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) and sign it with the same Ed25519 key pair as the catalog feed.
 
-プロモーションでは、オプションの `GET /v1/promotions/latest` アーティファクトを使用します。`src/lib/radar/promotionsSchema.ts` の `parseRadarPromotionsFeed()` が受け入れる形式を提供してください。`x-omniroute-feed-tier` レスポンスヘッダーを `live` に設定し、同じ鍵で正確なバイト列に署名します。
+プロモーションでは、オプションの`GET /v1/promotions/latest`アーティファクトを使用します。 `parseRadarPromotionsFeed()`によって受け入れられた形状を`src/lib/radar/promotionsSchema.ts`で提供します。 `x-omniroute-feed-tier`応答ヘッダーを`live`に設定し、同じキーで正確なバイトに署名します。
 
-Intel も同様にオプションです。セルフホスターは `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) を使用して `GET /v1/intel/latest` を提供し、共有 Ed25519 鍵で正確なバイト列に署名できます。このエンドポイントからの `404` は、ローカルの Intel キャッシュを消去します。
+Intelも同様にオプションです。セルフホスターは、 `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) を使用して`GET /v1/intel/latest`提供し、共有 Ed25519 キーを使用して正確なバイトに署名できます。このエンドポイントからの`404` 、ローカル Intel キャッシュをクリアします。
 
 ---
 

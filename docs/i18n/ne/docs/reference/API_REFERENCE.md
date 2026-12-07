@@ -1861,10 +1861,10 @@ GET /api/telemetry/summary
 ## बजेट
 
 ```bash
-# सबै API key हरूको बजेट स्थिति प्राप्त गर्नुहोस्
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# बजेट सेट वा अपडेट गर्नुहोस्
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1878,7 +1878,9 @@ Content-Type: application/json
 }
 ```
 
-> **स्किमा टिप्पणीहरू** (`setBudgetSchema`): `apiKeyId` आवश्यक छ; `dailyLimitUsd`, `weeklyLimitUsd`, वा `monthlyLimitUsd` मध्ये कम्तीमा एउटा शून्यभन्दा ठूलो हुनुपर्छ। वैकल्पिक field हरू: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। पुरानो `{keyId, limit, period}` संरचनाले `400 Bad Request` फर्काउँछ।
+> **स्कीमा नोटहरू** (`setBudgetSchema`): `apiKeyId` आवश्यक छ; `dailyLimitUsd`, `weeklyLimitUsd`, वा `monthlyLimitUsd` मध्ये कम्तिमा एउटा शून्य भन्दा ठुलो हुनुपर्छ। वैकल्पिक क्षेत्रहरू: `warningThreshold` (0-1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। लेगेसी `{keyId, limit, period}` आकारले `400 Bad Request` फर्काउँछ।
+
+> शून्य भन्दा माथिको प्रत्येक सीमा आफ्नै अवधिमा लागू हुन्छ (दिन, हप्ता सोमबारदेखि, क्यालेन्डर महिना; UTC, `resetTime` द्वारा सारियो)। `resetInterval` सारांश र चेतावनी रिपोर्टको अवधि चयन गर्दछ। एउटा पुरानो नियम अझै पनि शीर्षमा लागू हुन्छ: जब `resetInterval` `weekly` वा `monthly` हुन्छ र त्यो अवधिको सीमा शून्य हुन्छ, `dailyLimitUsd` सम्पूर्ण अवधिको खर्च विरुद्ध पनि जाँच गरिन्छ। अस्वीकार गरिएको अनुरोधको `Retry-After` भनेको अस्वीकार गर्ने सीमाको रिसेट हो; धेरैले गर्दा, पछिल्लो।
 
 ## टोकन सीमाहरू
 

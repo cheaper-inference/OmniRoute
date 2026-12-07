@@ -6,7 +6,7 @@
 
 > **Tiesos šaltinis:** `electron/` darbo vieta
 
-OmniRoute pristato kelių platformų darbalaukio programą (Windows / macOS / Linux), sukurtą**Electron 41** +** elektronų statytojas 26.10** . Staliniams kompiuteriams skirta programa sukuria atskirą Next.js serverį kaip antrinį procesą, nukreipia į jį `BrowserWindow` ir prideda sistemos dėklą, automatinį naujinimo priemonę, IPC tiltą ir nulinės konfigūracijos slaptą įkrovos juostą.
+OmniRoute pristato kelių platformų darbalaukio programą (Windows / macOS / Linux), sukurtą**Electron 45** +** elektronų statytojas 26.18** . Staliniams kompiuteriams skirta programa sukuria atskirą Next.js serverį kaip antrinį procesą, nukreipia į jį `BrowserWindow` ir prideda sistemos dėklą, automatinį naujinimo priemonę, IPC tiltą ir nulinės konfigūracijos slaptą įkrovos juostą.
 
 ## Architektūra
 
@@ -35,11 +35,11 @@ Patvirtinta iš `electron/package.json`:
 
 | Paketas              | Versija                                                              |
 | -------------------- | -------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                            |
-| `electron-builder`   | `^26.15.3`                                                           |
-| `electron-updater`   | `^6.8.9`                                                             |
-| `better-sqlite3`     | root `^13.0.2` (mazgas API iš anksto sukuria — be Electron atkūrimo) |
-| Programos versija    | `3.8.0`                                                              |
+| `electron`           | `^45.2.2`                                                            |
+| `electron-builder`   | `^26.18.0`                                                           |
+| `electron-updater`   | `^6.8.11`                                                            |
+| `better-sqlite3`     | root `^13.0.3` (mazgas API iš anksto sukuria — be Electron atkūrimo) |
+| Programėlės versija  | `3.8.56`                                                             |
 | Programos ID         | `online.omniroute.desktop`                                           |
 | Produkto pavadinimas | `OmniRoute`                                                          |
 
@@ -225,7 +225,7 @@ Naudoja `electron-updater` su GitHub teikėju (`cheaper-inference/OmniRoute`).
 
 Paleiskite `npm ci --ignore-scripts` į `electron/`. Darbalaukio užrakinimo faile nėra patvirtintų diegimo kabliukų. Išleidimo darbo eiga naudoja tą patį pagrindinį diegimą be scenarijaus, skirtą bendrinamam savarankiškam ir atskiram vykdytojui, tada prieš supakuojant hidratuoja pasirenkamus platformos elementus.
 
-`prepare:bundle` reikalingas pakopinis `better-sqlite3` paketas ir mazgo API išankstinė kūrimo priegloba. Jei norite pakuoti kryžminį paketą, nustatykite `ELECTRON_TARGET_PLATFORM` ir `ELECTRON_TARGET_ARCHS` kad jie atitiktų diegimo programos tikslus. Linux leidimas naudoja `linux` ir `x64,arm64` abiem glibc prebuildams patikrinti.
+`prepare:bundle` reikalingas pakopinis `better-sqlite3` paketas ir mazgo API išankstinė kūrimo priegloba. Jei norite pakuoti kryžminį paketą, nustatykite `ELECTRON_TARGET_PLATFORM` ir `ELECTRON_TARGET_ARCHS` kad jie atitiktų diegimo programos tikslus. Linux leidimas naudoja `linux` ir `x64,arm64`, kad patikrintų abi glibc išankstines versijas.
 
 ### Sukurkite taikinius
 
@@ -236,6 +236,26 @@ Paleiskite `npm ci --ignore-scripts` į `electron/`. Darbalaukio užrakinimo fai
 | Linux   | AppImage + DEB (x64 + arm64)                |
 
 NSIS nustatymai: `oneClick: false`, leidžia vartotojui pasirinkti diegimo katalogą, sukuria darbalaukio ir pradžios meniu nuorodas.
+
+### Microsoft Store leidimas
+
+Sukurkite x64 MSIX ant Windows. Rezervavę programą Partnerių centre, iš išsamios programos tapatybės informacijos nukopijuokite paketo tapatybės pavadinimą, išskirtinį leidėjo pavadinimą ir leidėjo rodomą pavadinimą. Įdiegę šakninę ir Electron priklausomybę, paleiskite šias komandas iš repo šaknies PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Parduotuvės kūrimas sujungia atskirą paketą ir įrašo `.msix` į `.build/electron-store/`. Parduotuvė pasirašo pateiktą pakuotę, kai nebuvo pateiktas pasirašymo sertifikatas. Pakeitę programos piktogramą naudodami `node scripts/build/generate-appx-tiles.mjs`, iš naujo sugeneruokite plytelių vaizdus.
+
+Parduotuvės paketai įgalina šį leidimą automatiškai. Norėdami naudoti parduotuvės apribojimus įprastoje darbalaukio versijoje, prieš paleisdami Electron pagrindinio proceso aplinkoje nustatykite `OMNIROUTE_STORE_EDITION=1` arba `true`. Pagrindinis procesas nustato įterptojo serverio leidimą. Šiai vėliavai naudokite `.env` arba `server.env` tik tada, kai veikia vienas serveris.
+
+„Store“ leidimas išjungia darbalaukio automatinį paleidimą, MITM ir eismo perėmimo valdiklius, valdomą „cloudflared“ tunelį (dvejetainį atsisiuntimą ir paleidimą) ir Tailscale diegimo programą. ngrok ir Tailscale klientas, kuris jau įdiegtas, lieka pasiekiami. Jis blokuoja visas užklausas įterptųjų paslaugų tvarkytojams pagal `/api/services`, praleidžia įterptosios paslaugos automatinį paleidimą ir pažymi, kad jų saugomi modeliai nepasiekiami. Jis taip pat blokuoja mutacijas pagal `/api/local` (vietinių paslaugų paleidimo priemonės), `/api/vnc-session` ir `/api/system/version`.
+
+Microsoft Store“ pristato programų naujinius. Prietaisų skydelis praleidžia leidimų paieškas ir paslepia atnaujinimo reklamjuostę bei atsisiuntimo nuorodą. [Microsoft parduotuvės politika](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Dūmų bandymo supakuota konstrukcija
 

@@ -182,79 +182,116 @@ Gumamit ng HTTPS tunnel/tailnet URL na walang credential. Tinatanggap lamang ang
 
 ## Modelo ng seguridad
 
-### Ed25519 signature sa eksaktong mga byte
+### Ed25519 na lagda sa mga eksaktong byte
 
-Ang feed payload ay nilagdaan gamit ang Ed25519. Ang `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) ay nagbe-verify ng signature sa **eksaktong mga byte ng response**
-na natanggap mula sa wire — hindi kailanman muling sine-serialize ang payload bago ang verification, kaya
-ang re-encoding na byte-for-byte ay hindi maaaring tahimik na magpawalang-bisa o makalampas sa signature check.
-Ang failure sa verification (`invalid_signature`) ay nag-a-abort sa sync bago pa man ma-parse o ma-cache ang payload.
+Ang feed payload ay nilagdaan gamit ang Ed25519. bini-verify ng `verifyFeedBytes()` (`src/lib/radar/verify.ts`) ang lagda sa ibabaw ng** eksaktong tugon byte** natanggap sa wire — ang payload ay hindi kailanman muling na-serialize bago ang pag-verify, kaya ang isang byte-for-byte na muling pag-encode ay hindi maaaring tahimik na mapawalang-bisa o ma-bypass ang signature check. Ang pagkabigo sa pag-verify (`invalid_signature`) ay nag-aabort sa pag-sync bago ma-parse o ma-cache ang payload.
 
-### Naka-pin na public key + rotation
+### Naka-pin na pampublikong key + rotation
 
-Ang mga pampublikong key na ginagamit sa pag-verify ay naka-pin sa `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Nauuna ang key na lumalagda ngayon, at may offline reserve key
-na naka-pin na kaagad pagkatapos nito, kaya hindi kailangang maghintay ang rotation sa client release. Nagve-verify ang feed kapag tinanggap ng alinmang naka-pin na key ang signature nito. Sa rotation, inililipat sa unahan ang bagong signing key at nananatili ang luma hanggang sa muling malagdaan ang bawat naka-cache na feed. Pinapalitan ng `RADAR_FEED_PUBKEY` ang buong array, kaya hindi minamana ng isang fork ang reserve key.
+Ang pag-verify ng mga pampublikong key ay naka-pin sa `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Nauuna ang susi na pinipirmahan ngayon, at naka-pin na ang isang offline na reserbang key pagkatapos nito, kaya ang pag-ikot ay hindi naghihintay ng paglabas ng kliyente. Ang isang feed ay nagbe-verify kapag ang anumang naka-pin na key ay tumatanggap ng lagda nito. Sa pag-ikot, ang bagong signing key ay lilipat sa harap at ang luma ay mananatili hanggang sa bawat naka-cache na feed ay muling nilagdaan. Pinapalitan `RADAR_FEED_PUBKEY` ang buong hanay, kaya hindi namamana ng tinidor ang susi ng reserba.
 
-### Mga env override na angkop sa mga fork
+### Ino-override ang fork-friendly na env
 
-Dalawang env var ang nagpapahintulot sa mga fork at self-hoster na ituro ang client sa sarili nilang feed sa halip na sa
-default na OmniRoute service — tingnan ang
-[Paraan ng pag-self-host ng feed](#how-to-self-host-a-feed) sa ibaba:
+Hinahayaan ng dalawang env vars ang mga fork at self-hoster na ituro ang kliyente sa kanilang sariling feed sa halip na ang default OmniRoute service — tingnan [ang Paano mag-self-host ng feed](#how-to-self-host-a-feed) sa ibaba:
 
-| Baryabol            | Layunin                                                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Ino-override ang base URL ng feed (default na `https://radar.omniroute.online`).                                             |
-| `RADAR_FEED_PUBKEY` | Ino-override ang naka-pin na public key (base64-DER SPKI o PEM), at pinapalitan ang built-in array ng nag-iisang key na ito. |
+| Var                 | Layunin                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | Ino-override ang feed base URL (default `https://radar.omniroute.online`).                                                     |
+| `RADAR_FEED_PUBKEY` | Ino-override ang naka-pin na pampublikong key (base64-DER SPKI o PEM), pinapalitan ang built-in na array ng solong key na ito. |
 
-### Pinakamababang bersyon
+### Bersyon palapag
 
-Tinatanggihan ng `syncRadar()` ang isang na-download na feed na ang `version` ay hindi mahigpit na mas bago kaysa sa
-kasalukuyang naka-cache na bersyon (`compareVersions()`, dotted na `YYYY.MM.DD.n` comparison) —
-`{ status: "stale" }`. Pinipigilan nito ang isang nakompromiso o maling na-configure na feed endpoint na ibalik ang client sa mas luma at naiibang nilagdaang payload.
+Inihahambing `syncRadar()` ang nilagdaang `version` ng isang na-download na catalog sa naka-cache na bersyon. Binabasa `compareVersions()` `YYYY.MM.DD.n` ng isang numeric na bahagi sa isang pagkakataon. Pinapalitan ng mas mataas na bersyon ang cache. Ang isang mas luma o katumbas na bersyon ay nagbabalik `{ status: "stale" }` at mananatili ang naka-cache na kargamento. Pinipigilan nito ang isang nakompromiso o na-misconfigure na feed endpoint mula sa pag-roll ng isang kliyente pabalik sa isang mas lumang payload. Nagre-renew pa rin ng `fetchedAt` ang isang pantay na bersyon na inihatid na may parehong tier.
 
-### Dalawang petsa, at kung bakit parehong pinananatili
+Pinapalitan ng dalawang kaso ng compatibility ang cache sa o sa ibaba ng sahig:
 
-Ang isang naka-cache na feed ay naglalaman ng dalawang magkaibang petsa, at ang pagkalito sa mga ito ang mismong dahilan kung bakit parehong pinananatili:
+- Pinapalitan ng catalog na nagsilbing `community` ang naka-cache `live` catalog, kahit na mas luma ang bersyon nito.
+- Pinapalitan ng isang schema v2 catalog ang isang naka-cache na schema v1 catalog na may parehong bersyon at naihatid na tier.
 
-| Field         | Nagmumula sa               | Sinasagot                                            |
-| ------------- | -------------------------- | ---------------------------------------------------- |
-| `generatedAt` | katawan ng nilagdaang feed | gaano na katanda ang **datos**                       |
-| `fetchedAt`   | orasan ng install na ito   | kailan huling kinumpirma ng install na ito ang cache |
+### Dalawang petsa, at kung bakit pareho iningatan
 
-Ang isang feed na kinuha ilang minuto pa lamang ang nakalipas ay maaaring maglaman ng mga bilang na ilang linggo na ang tanda, kaya hindi sapat ang `fetchedAt` lamang para sabihin sa operator kung mas sariwa ang overlay kaysa sa baseline na pinapatungan nito. Parehong sine-save sa `radar_feed_cache`, ibinabalik ng `getRadarCatalog().meta`, at hiwalay na iniuulat ng `GET /api/radar/status`. Ang isang row na na-cache bago pa umiral ang `generated_at` column (migration 163) ay ibinabalik bilang `null` — nananatiling unknown ang hindi alam sa halip na hiramin ang fetch time. Pinanatili ng `radar_referrals_cache` ang sarili nitong `generated_at` mula pa noong migration 142.
+Ang isang naka-cache na feed ay nagdadala ng dalawang natatanging petsa, at ang nakakalito sa kanila ay ang buong punto ng pagpapanatiling pareho:
 
-Inihahambing ng bersyon floor sa itaas ang `version`, hindi ang alinman sa dalawang petsa.
+| Patlang       | Nanggaling sa                | Mga sagot                                                   |
+| ------------- | ---------------------------- | ----------------------------------------------------------- |
+| `generatedAt` | ang nilagdaang feed body     | ilang taon ang** datos** ay                                 |
+| `fetchedAt`   | orasan ng pag-install na ito | kapag ang huling pag-install na ito ay nakumpirma ang cache |
 
-Ipinapakita ng dashboard ang `Last fetched`. `fetchedAt` lamang ang iniimbak ng offers at Intel caches, kaya inaalis ng mga entry ng mga ito sa `GET /api/radar/status` ang `generatedAt`.
+Ang isang feed na kinunan ilang minuto na ang nakalipas ay maaaring magdala ng mga linggong gulang na mga numero, kaya `fetchedAt` lamang ay hindi makapagsasabi sa isang operator kung ang overlay ay mas bago kaysa sa baseline na kinalalagyan nito. Parehong pinananatili sa `radar_feed_cache`, ibinalik ng `getRadarCatalog().meta`, at iniulat nang hiwalay ng `GET /api/radar/status`. Ang isang row na naka-cache bago umiral ang `generated_at` column (migration 163) ay bumabasa pabalik habang `null` — unknown ay nananatiling hindi alam sa halip na humiram ng oras ng pagkuha. `radar_referrals_cache` ay nagpapanatili ng sarili nitong `generated_at` mula noong migration 142.
 
-### Pag-validate ng schema
+Ang bersyon sa itaas ay naghahambing ng `version`, hindi alinman sa petsa.
 
-Ang mga na-download na byte ay hina-parse at vini-validate laban sa `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, isang Zod schema) **pagkatapos** ng signature verification. Ang hindi pagtutugma ng schema ay nagbabalik ng `{ status: "invalid_schema" }` at hindi ginagalaw ang cache. Ang naka-cache na payload ay muling dini-defensively validate sa bawat pagbasa
-(`getRadarCatalog()`) — ang isang sirâ o mano-manong na-edit na cache row ay bumabalik sa baseline sa halip na ihatid.
+Ipinapakita ng dashboard ang `Last fetched`. Ang mga alok at Intel cache ay nag-iimbak lamang ng `fetchedAt`, kaya ang kanilang mga entry sa `GET /api/radar/status` ay tinanggal `generatedAt`.
 
-### Limitasyon sa laki ng response (10 MB)
+### Pagpapatunay ng schema
 
-Nagpapatupad ang `syncRadar()` ng **10 MB na mahigpit na limitasyon** sa katawan ng feed response — ang nilagdaang feed ay isang JSON document na nasa KB scale, kaya ang anumang lampas dito ay nagpapahiwatig ng maling na-configure o mapaminsalang `RADAR_FEED_URL` (o upstream na naghahatid ng walang-saysay na data), hindi ng lehitimong catalog.
-Dalawang layer ang pagpapatupad:
+Ang mga na-download na byte ay na-parse at napatunayan laban sa `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, isang Zod schema)** pagkatapos** pagpapatunay ng lagda. Ang isang schema mismatch ay nagbabalik `{ status: "invalid_schema" }` at ang cache ay naiwang hindi nagalaw. Ang naka-cache na payload ay defensively muling pinapatunayan sa bawat read (`getRadarCatalog()`) — isang sira o hand-edited na cache row ay bumabalik sa baseline sa halip na ihatid.
 
-1. Isang `Content-Length` preflight check ang tuluyang lumalaktaw sa pagbasa ng katawan kapag ipinapahayag na kaagad ng header ang halagang lampas sa limitasyon.
-2. Isang running-total check habang binabasa ang katawan ang nagpapatupad ng limitasyon kahit wala ang `Content-Length` o minamaliit nito ang aktuwal na laki — hindi kailanman pinagkakatiwalaan ang header nang mag-isa. Pinananatili ng pag-concatenate ng mga naipong chunk ang eksaktong mga byte na kailangan para sa Ed25519 signature check pagkatapos nito.
+### Cap ng laki ng tugon (10 MB)
 
-Ang paglampas sa limitasyon ay nagbabalik ng `{ status: "too_large" }` at hindi ginagalaw ang cache,
-alinsunod sa parehong non-destructive pattern ng lahat ng iba pang failure sa sync
-(`invalid_signature`, `invalid_schema`, `stale`).
+ipinapatupad ni `syncRadar()` a** 10 MB hard cap** sa katawan ng pagtugon sa feed — ang nilagdaang feed ay isang KB-scale JSON na dokumento, kaya ang anumang lampas dito ay tumuturo sa isang maling pagkaka-configure o pagalit na `RADAR_FEED_URL` (o isang upstream na naghahain ng basura), hindi isang lehitimong catalog. Ang pagpapatupad ay dalawang-layered:
+
+1. Ang isang `Content-Length` preflight check ay lumalaktaw sa pagbabasa ng kabuuan kapag ang header ay nagdeklara na ng isang halaga sa ibabaw ng cap.
+2. Ang isang running-total check habang binabasa ang body ay nagpapatupad ng cap kahit na wala ang `Content-Length` o pinaliit ang tunay na laki — ang header ay hindi kailanman pinagkakatiwalaan sa sarili nitong. Ang pagsasama-sama ng mga naipon na chunks ay nagpapanatili ng eksaktong mga byte na kailangan para sa Ed25519 signature check pagkatapos.
+
+Ang paglampas sa cap ay nagbabalik `{ status: "too_large" }` at iniiwan ang cache na hindi nagalaw, na sumusunod sa parehong hindi mapanirang pattern tulad ng bawat iba pang pagkabigo sa pag-sync (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Kontrata sa pagho-host at feed
+
+Ang opisyal na host ng Radar ay isang static na site. Naglalathala ito ng mga nilagdaang JSON file at walang desisyon sa bawat kahilingan tungkol sa kanilang nilalaman. Bine-verify OmniRoute ang lagda ng Ed25519 sa mga eksaktong byte ng tugon bago ito mag-parse o mag-cache ng feed. Tingnan [ang modelo ng Seguridad](#security-model).
+
+Sinasagot ng feed host ang mga kahilingang ito. Catalog lang ang kailangan.
+
+| Kahilingan                  | Ang nababasa OmniRoute                                                        |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Ang nilagdaang free-model catalog.                                            |
+| `GET /v1/referrals/latest`  | Ang nilagdaang mga link ng referral na feed.                                  |
+| `GET /v1/promotions/latest` | Ang nilagdaang feed ng mga promosyon.                                         |
+| `GET /v1/offers/latest`     | Nag-aalok ng feed ang nilagdaang legacy.                                      |
+| `GET /v1/intel/latest`      | Ang nilagdaang Intel feed.                                                    |
+| `GET /health`               | Ang katayuan ng star gate sa `starGate`. Ang tugon na ito ay hindi nilagdaan. |
+
+Gumagamit ang kontrata ng tatlong header.
+
+| Header                       | Direksyon              | Kontrata                                                                                                        |
+| ---------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Tugon                  | Base64 Ed25519 na lagda ng eksaktong body byte, sa bawat nilagdaang feed.                                       |
+| `x-omniroute-feed-tier`      | Tugon                  | Label ng pagiging tugma. Tingnan [ang Mga Tier](#tiers-community-and-live).                                     |
+| `x-omniroute-radar-schema`   | Kahilingan sa katalogo | Nagpapadala OmniRoute `2`. Ang opisyal na host ay naghahatid ng parehong schema v2 file na mayroon o wala nito. |
+
+### Mga bersyon at ritmo ng publikasyon
+
+Kinukuha ng opisyal na publisher ang catalog `version` mula sa UTC minuto ng publikasyon. Ang format ay `YYYY.MM.DD.n`, kung saan `n` ay 100 kasama ang mga minutong lumipas mula noong hatinggabi UTC. Ang susunod na minuto ay nagbibigay ng mas mataas na bersyon, kaya ang bawat publikasyon ay pumasa sa [bersyon na palapag](#version-floor) kahit na ang data ng catalog ay hindi nagbago. Ang opisyal na host ay naglalathala ng hindi bababa sa isang beses sa isang araw.
+
+Pagkatapos mag-opt-in, tinitingnan OmniRoute ang edad ng mga cache nito bawat oras. Dina-download nito ang catalog, mga legacy na alok at Intel muli pagkatapos ng 24 na oras. Ang mga referral at promosyon ay may anim na oras na palugit.
+
+### Additive catalog fields
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` at `priceReference` ay mga opsyonal na karagdagan sa catalog. Kung ang isa sa kanila ay nabigo sa pagpapatunay, ituturing ito ng kliyente bilang wala at tinatanggap pa rin ang feed. `priceReference` ay isang bagay na may dalawang positibong numero, `yearlyUsd` at `lifetimeUsd`, at isang `checkedAt` na petsa sa `YYYY-MM-DD` na format.
+
+### Mga row na may gate
+
+Nagbibigay ang opisyal na publisher ng row ng catalog na naglilista `gates` a `budget.kind` ng `rate_only`, na walang buwanang alokasyon. Kapag nalaman ang gated quota, hiwalay na dinadala ito ng row sa `gatedTokensPerMonth`, na may opsyonal na `gatedPoolId`. Ginagamit lang OmniRoute ang halagang iyon kapag ang row ay may gate maliban sa `new-accounts-only`.
 
 ---
 
 ## Mga Tier: `community` at `live`
 
-Tinatanggap ng catalog schema ang `community` at `live`. Maaari pa ring maghatid ang mga lumang feed ng snapshot na `community`. Kapag aktibo ang pagpapatupad ng star, nangangailangan ng wastong pass ang isang kahilingan sa live feed. Kung tatanggihan ng serbisyo ang kahilingan dahil walang wastong pass, maaaring magbalik ang sync ng `star_required` at panatilihin ang kasalukuyang cache.
+Ang static na host ay nagpa-publish ng isang nilagdaang file sa bawat feed. Ang bawat kliyente na maaaring kumuha ng feed ay tumatanggap ng parehong nilalaman. Ang tier ay isang label ng compatibility. Nagpapadala ang host ng `community` kasama ang catalog at mga referral, at `live` na may mga promosyon, legacy na alok at Intel. Tinatanggap pa rin ng schema ng catalog ang parehong mga halaga.
 
-### Paano binabasa ng OmniRoute ang inihahatid na tier
+Sa aktibong pagpapatupad ng bituin, ang isang kahilingan sa isang star-gated na feed ay nangangailangan ng isang wastong pass. Kung tatanggihan ng serbisyo ang kahilingan para sa kawalan ng wastong pass, maaaring ibalik ng sync `star_required` at panatilihin ang kasalukuyang cache.
 
-Tumatanggap ang `syncRadar()` ng `community` o `live` mula sa response header na `x-omniroute-feed-tier`. Kung nawawala o hindi wasto ang header, ginagamit nito ang field na `tier` ng nilagdaang body. Iina-cache ng OmniRoute ang naresolbang value at ipinapakita ito sa dashboard.
+### Paano binabasa OmniRoute ang inihain na tier
+
+Ang inihain na tier ay mula sa `x-omniroute-feed-tier` response header. Sa opisyal na host, ang naka-sign na catalog body ay nagsasabing `live` at ang header ay nagsasabing `community`. pinagkakatiwalaan ng OmniRoute ang header.
+
+Para sa catalog at mga referral, tumatanggap ang `parseServedTierHeader()` `community` o `live`. Kung nawawala o di-wasto ang header, ginagamit ng catalog reader ang `tier` field ng nilagdaang katawan at gumagamit ng `community` ang referral reader. Ini-cache ng OmniRoute ang nalutas na halaga at ipinapakita ito sa dashboard.
+
+Ang mga promosyon ay nangangailangan `live` sa header at ibalik `wrong_tier` para sa anumang iba pang halaga. Mga legacy na alok at hindi binabasa ng Intel ang header. Nag-iimbak sila `live` kapag tinanggap nila ang nilagdaang feed.
+
+---
 
 ## Pag-unlock ng Star
 
@@ -662,42 +699,20 @@ Bine-validate ng `ProviderSchema` ang opsyonal na field na `referral` sa mga con
 
 ## Paano mag-self-host ng feed
 
-Ang isang fork o self-hoster na gustong magkaroon ng ganap na kontrol sa catalog ay maaaring magpatakbo ng sarili nitong feed
-service nang hindi binabago ang client code:
+Ang isang fork o self-hoster na gustong ganap na kontrolin ang catalog ay maaaring mag-publish ng sarili nilang feed nang hindi hinahawakan ang client code. Ang anumang static na host na nagtatakda ng mga header ng tugon sa bawat landas ay maaaring maghatid nito.
 
-1. Maghatid ng endpoint na `GET /v1/catalog/latest` na nagbabalik ng JSON body na nakatutugon sa
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — top-level na `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, at `totals`. Ipatupad ang `x-omniroute-radar-schema: 2`; ang isang transition-compatible na server
-   ay dapat mag-default sa mga request na wala nito sa isang hiwalay na nilagdaang v1 artifact.
-2. Lagdaan ang eksaktong response bytes gamit ang isang Ed25519 key pair at ibalik ang base64
-   signature sa response header na `x-omniroute-feed-signature`.
-3. Itakda ang `RADAR_FEED_URL` sa bagong base URL at ang `RADAR_FEED_PUBKEY` sa tumutugmang
-   public key (base64-DER SPKI o PEM) — tingnan ang
-   [sanggunian ng mga env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Kapag naka-enable ang mga Radar screen, mag-opt in sa pamamagitan ng `POST /api/radar/settings` (`{ optIn: true }`).
+1. Bumuo ng JSON catalog na nakakatugon sa `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) sa `schemaVersion: 2`. Bigyan ang bawat bagong snapshot ng mas mataas na `version` kaysa sa dati. Tingnan [ang Bersyon floor](#version-floor).
+2. Lagdaan ang eksaktong file byte gamit ang Ed25519 key pair. Ihatid ang file sa `GET /v1/catalog/latest` gamit ang base64 signature sa `x-omniroute-feed-signature` response header. I-publish ang file at ang lagda nito nang magkasama, dahil tinatanggihan OmniRoute ang isang katawan na hindi tumutugma sa lagda nito. Itakda din `x-omniroute-feed-tier` sa `community`. Kung wala ang header na iyon, ginagamit OmniRoute ang field na `tier` ng nilagdaang katawan. Nagpapadala ang OmniRoute `x-omniroute-radar-schema: 2` kasama ang kahilingan sa catalog, at maaaring balewalain ito ng isang static na host.
+3. Itakda `RADAR_FEED_URL` sa bagong base URL at `RADAR_FEED_PUBKEY` sa katugmang pampublikong key (base64-DER SPKI o PEM) — tingnan ang [env var reference](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Kapag pinagana ang mga screen ng Radar, mag-opt in sa pamamagitan ng `POST /api/radar/settings` (`{ optIn: true }`).
 
-Walang ibang pagbabago sa code ang kailangan — awtomatikong ginagamit ng `verifyFeedBytes()` ang override
-(`getFeedPublicKeys()` sa `src/lib/radar/pinnedKeys.ts`), at pareho ang inilalapat na paghahambing ng bersyon, validation ng schema, at mga panuntunan sa pagsasama sa isang self-hosted na feed.
+Walang ibang mga pagbabago sa code ang kinakailangan — `verifyFeedBytes()` ay awtomatikong kukuha ng override (`getFeedPublicKeys()` sa `src/lib/radar/pinnedKeys.ts`), at ang paghahambing ng bersyon, pagpapatunay ng schema, at ang mga panuntunan sa pagsasama ay magkaparehong nalalapat sa isang self-host na feed.
 
-Ang mga referral link (tingnan ang [Referral links (libreng credit)](#referral-links-free-credits)
-sa itaas) ay isang hiwalay at opsyonal na artifact: ganap pa ring gumagana ang isang fork na nagha-hatid lamang ng `/v1/catalog/latest`
-— nagde-degrade ang `syncRadarReferrals()` sa `{ status: "error" }` kapag nakatanggap ng `404`
-mula sa `/v1/referrals/latest` at nananatiling walang laman ang cache, kaya
-patuloy na ibinabalik ng `GET /api/radar/referrals` ang `{ fixed: [], campaigns: [], tier: null }`
-sa halip na mabigo ang natitirang bahagi ng page. Para makapag-alok din ng mga referral link, maghatid
-ng `GET /v1/referrals/latest` na nakatutugon sa `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) at lagdaan ito gamit ang parehong Ed25519 key pair gaya ng sa
-catalog feed.
+Ang mga link ng referral (tingnan [ang Mga link sa referral (mga libreng kredito)](#referral-links-free-credits) sa itaas) ay isang hiwalay, opsyonal na artifact: ang isang tinidor na nagsisilbi lamang `/v1/catalog/latest` ay gumagana pa rin nang ganap — `syncRadarReferrals()` ay bumababa sa `{ status: "error" }` sa isang `404` mula sa `/v1/referrals/latest` at ang cache ay nananatiling walang laman, kaya `GET /api/radar/referrals` ay patuloy na nagbabalik `{ fixed: [], campaigns: [], tier: null }` sa halip na mabigo ang natitirang bahagi ng pahina. Upang mag-alok din ng mga referral na link, maghatid ng `GET /v1/referrals/latest` satisfying `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) at lagdaan ito gamit ang parehong Ed25519 key pair bilang feed ng catalog.
 
-Ginagamit ng mga promotion ang opsyonal na `GET /v1/promotions/latest` artifact. Maghatid ng shape na
-tinatanggap ng `parseRadarPromotionsFeed()` sa `src/lib/radar/promotionsSchema.ts`.
-Itakda ang response header na `x-omniroute-feed-tier` sa `live` at lagdaan ang eksaktong bytes
-gamit ang parehong key.
+Ginagamit ng mga promosyon ang opsyonal `GET /v1/promotions/latest` artifact. Ihain ang hugis na tinanggap ng `parseRadarPromotionsFeed()` sa `src/lib/radar/promotionsSchema.ts`. Itakda ang `x-omniroute-feed-tier` response header sa `live` at lagdaan ang eksaktong byte gamit ang parehong key.
 
-Opsyonal din ang Intel sa parehong paraan. Maaaring maghatid ang isang self-hoster ng `GET /v1/intel/latest` gamit ang
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) at lagdaan ang eksaktong bytes gamit ang
-pinagsasaluhang Ed25519 key. Binubura ng `404` mula sa endpoint na ito ang lokal na Intel cache.
+Opsyonal ang Intel sa parehong paraan. Ang isang self-hoster ay maaaring maghatid `GET /v1/intel/latest` gamit ang `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) at lagdaan ang eksaktong byte gamit ang nakabahaging Ed25519 key. Ang isang `404` mula sa endpoint na ito ay nag-clear sa lokal na Intel cache.
 
 ---
 

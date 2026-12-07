@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — സൗജന്യ AI ഗേറ്റ്വേ
+
+**~ 11.8B\* സൗജന്യ ടോക്കണുകൾ ഒരു മാസം. 431 ദാതാക്കൾ, 74 സൗജന്യ ആക്സസ്. 300 വ്യത്യസ്ത സൗജന്യ മോഡലുകൾ. ഒരു OpenAI-അനുയോജ്യമായ അവസാന പോയിൻ്റ്.**
+
+OmniRoute ഡസൻ കണക്കിന് AI ദാതാക്കളുടെ സൗജന്യ നിരകൾ ഒരൊറ്റ `/v1` API പിന്നിൽ സ്ഥാപിക്കുന്നു, ഒപ്പം നിങ്ങളുടെ പണമടച്ചുള്ള കീകളും ഏതെങ്കിലും ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യമായ എൻഡ്പോയിൻ്റും. ഇത് ഓരോ അഭ്യർത്ഥനയ്ക്കും ഒരു റൂട്ട് തിരഞ്ഞെടുക്കുകയും അതിൻ്റെ പരിധിയിൽ എത്തുമ്പോൾ അടുത്ത ദാതാവിലേക്ക് മാറുകയും ചെയ്യും. ഇത് എല്ലാ ക്വാട്ടയും ട്രാക്ക് ചെയ്യുന്നു, അതിനാൽ അവശേഷിക്കുന്നത് എന്താണെന്ന് നിങ്ങൾക്കറിയാം, കൂടാതെ പ്രോംപ്റ്റ് കംപ്രഷൻ ഓരോ ക്വാട്ടയെയും കൂടുതൽ നേരം നിലനിർത്തുന്നു. നിങ്ങളുടെ മെഷീനിൽ കീകൾ എൻക്രിപ്റ്റ് ചെയ്തിരിക്കുന്നു. എല്ലാം സ്വതന്ത്രവും ഓപ്പൺ സോഴ്സുമാണ്.
+
+[![npm പതിപ്പ്](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker ഹബ്](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![ഏറ്റവും പുതിയ റിലീസ്](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![നക്ഷത്രങ്ങൾ](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![ലൈസൻസ്: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** ഇന്നത്തെ സൗജന്യ കാറ്റലോഗിൽ സൗജന്യ ആക്സസ് ഉള്ള 343 കാറ്റലോഗ് വരികളും പ്രസിദ്ധീകരിച്ച ക്വാട്ടയുള്ള 33 പൂളുകളുമുണ്ട്.
+
+<sub>\* കാറ്റലോഗിലെ എല്ലാ വരികളുടെയും ആകെത്തുക, അവസാനിച്ച ഓഫറുകൾ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്, ഫ്രീ-ടയർ കാറ്റലോഗുകൾ കണക്കാക്കുന്ന രീതി. പങ്കിട്ട ഓരോ ക്വാട്ടയും ഒരിക്കൽ കണക്കാക്കിയാൽ, ഒരു ദാതാവിന് ഒരു അക്കൗണ്ട് ഇന്ന് പ്രതിമാസം ~ 134M എത്തുന്നു. [നമ്മൾ എങ്ങനെയാണ് → കണക്കാക്കുന്നത്](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**[ഡീഗോ സൗസ](https://github.com/diegosouzapw) സൃഷ്ടിച്ചത്**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute ഡാഷ്ബോർഡ്" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — സൗജന്യ AI ഗേറ്റ്വേ
-
-**[Diego Souza](https://github.com/diegosouzapw) സൃഷ്ടിച്ചത്**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — കോഡിംഗ് ഒരിക്കലും നിർത്തരുത്. ഓരോ AI ടൂളും → 412 പ്രൊവൈഡർമാർ — 130+-ൽ സൗജന്യ ഓഫർ — ഒരൊറ്റ എൻഡ്പോയിന്റിലൂടെ. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity എന്നിവയെ auto-fallback സഹിതം സൗജന്യ Claude / GPT / Gemini-യിലേക്ക്. RTK + Caveman stacked compression 15–95% ടോക്കണുകൾ (~89% ശരാശരി) ലാഭിക്കുന്നു — പരിധികൾ ഒരിക്കലും എത്തില്ല. 412 AI പ്രൊവൈഡർമാർ · 130+-ൽ സൗജന്യ ഓഫർ · 22 റൂട്ടിംഗ് തന്ത്രങ്ങൾ · ആരംഭിക്കാൻ $0. ഓരോ കാറ്റലോഗ് വരിയും കൂട്ടിച്ചേർത്താൽ മാസം ഏകദേശം ~11.7B സൗജന്യ ടോക്കണുകൾ, അവസാനിച്ച ഓഫറുകൾ ഉൾപ്പെടെ; പങ്കിട്ട ഓരോ ക്വോട്ടയും ഒരിക്കൽ മാത്രം എണ്ണിയാൽ മാസം ~111M."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## മൂന്നാംകക്ഷി സൗജന്യ ടയറുകളിലുടനീളം മാസം ~11.7B\* സൗജന്യ ടോക്കണുകൾ
+## ~ 11.8B\* സൗജന്യ ടോക്കണുകൾ / മാസം മുഴുവൻ മൂന്നാം കക്ഷി സൗജന്യ നിരകൾ
 
 </div>
 
-> **ഇവിടെയുള്ളതെല്ലാം സൗജന്യമാണ്. പേവാൾ ഇല്ല.**<br/>
-> ★ [ഇഷ്ടപ്പെട്ടോ? GitHub-ൽ ഞങ്ങൾക്ക് സ്റ്റാർ നൽകൂ](https://github.com/cheaper-inference/OmniRoute)
+> **ഇവിടെ എല്ലാം സൗജന്യമാണ്. പേവാൾ ഇല്ല.**<br/> ★ [ഇഷ്ടപ്പെട്ടോ? GitHub യിൽ ഞങ്ങളെ നക്ഷത്രചിഹ്നം നൽകുക](https://github.com/cheaper-inference/OmniRoute)
 
-മറ്റ് കാറ്റലോഗുകൾ ലൈവ് ഡാറ്റയിലേക്കുള്ള ആക്സസിന് വർഷത്തിൽ US$ 19 മുതൽ ലൈഫ്ടൈം ആക്സസിന് US$ 49 വരെ ഈടാക്കുന്നു. ഇവിടെ എല്ലാം സൗജന്യമാണ്. <sub>വിലകൾ പരിശോധിച്ചത് 2026-11-18.</sub>
+മറ്റ് കാറ്റലോഗുകൾ തത്സമയ ഡാറ്റയിലേക്കുള്ള ആജീവനാന്ത ആക്സസ്സിന് പ്രതിവർഷം US$ 19 മുതൽ US$ 49 വരെ ഈടാക്കുന്നു. ഇവിടെ എല്ലാം സൗജന്യമാണ്. <sub> വിലകൾ 2026-11-18-ന് പരിശോധിച്ചു.</sub>
 
-> **നിങ്ങളുടെ സ്വന്തം പ്രൊവൈഡർ അക്കൗണ്ടുകൾ കൊണ്ടുവരൂ.** ഇവ മൂന്നാംകക്ഷി സൗജന്യ ടയറുകളാണ്, OmniRoute നൽകുന്ന ടോക്കൺ ഗ്രാന്റല്ല. സൈൻ അപ്പ് ചെയ്യുക, പ്രൊവൈഡർ ആവശ്യപ്പെടുന്നിടത്ത് ക്രെഡൻഷ്യലുകൾ നേടുക, നിങ്ങൾക്ക് ഉപയോഗിക്കാനാകുന്നവ കണക്റ്റ് ചെയ്യുക. ഓരോ പ്രൊവൈഡറും സ്വന്തം പരിധികളും ലഭ്യതയും നിബന്ധനകളും നിശ്ചയിക്കുന്നു.
+> **നിങ്ങളുടെ സ്വന്തം ദാതാവിൻ്റെ അക്കൗണ്ടുകൾ കൊണ്ടുവരിക.** ഇവ മൂന്നാം കക്ഷി ഫ്രീ ടയറുകളാണ്, OmniRoute യിൽ നിന്നുള്ള ടോക്കൺ ഗ്രാൻ്റല്ല. സൈൻ അപ്പ് ചെയ്യുക, ഒരു ദാതാവ് ആവശ്യപ്പെടുന്ന ക്രെഡൻഷ്യലുകൾ നേടുക, നിങ്ങൾക്ക് ഉപയോഗിക്കാനാകുന്നവ ബന്ധിപ്പിക്കുക. ഓരോ ദാതാവും അതിൻ്റേതായ പരിധികളും ലഭ്യതയും നിബന്ധനകളും സജ്ജമാക്കുന്നു.
 >
-> സൗജന്യ ടയറുകൾ കൈകൊണ്ട് കൂട്ടിച്ചേർക്കുന്നത് ഡസൻകണക്കിന് SDK-കളും ഡസൻകണക്കിന് നിരക്ക് പരിധികളും നിങ്ങൾക്ക് ഇനി എത്ര ബാക്കിയുണ്ടെന്ന് വ്യക്തമല്ലാത്ത അവസ്ഥയും സൃഷ്ടിക്കുന്നു. OmniRoute സൗജന്യ ആക്സസുള്ള 296 കാറ്റലോഗ് വരികൾ സൂക്ഷിക്കുകയും, പ്രസിദ്ധീകരിച്ച ക്വോട്ടയുള്ള 26 പൂളുകളിൽ നിന്ന് യഥാർത്ഥ കണക്ക് നിർണയിക്കുകയും ചെയ്യുന്നു; ഓരോ പങ്കിട്ട പൂളും ഒരിക്കൽ മാത്രമാണ് എണ്ണുന്നത്. പ്രാദേശിക ഐഡന്റിറ്റി പരിശോധനയ്ക്ക് ശേഷം മാത്രം തുറക്കുന്ന ക്വോട്ടകൾ (ഇന്ന് ModelScope) വേർതിരിച്ച് കാണിക്കുന്നു, പ്രാദേശിക ഐഡന്റിറ്റി സ്ഥിരീകരണത്തിന് പിന്നിൽ +~7M, അവ യഥാർത്ഥ കണക്കിൽ ഒരിക്കലും ചേർക്കില്ല. ബാക്കിയുള്ളത് ഡാഷ്ബോർഡിൽ (`/dashboard/free-tiers`) കാണാം.
+> സ്വതന്ത്ര ശ്രേണികൾ കൈകൊണ്ട് അടുക്കുക എന്നതിനർത്ഥം ഡസൻ കണക്കിന് SDKs, ഡസൻ കണക്കിന് നിരക്ക് പരിധികൾ കൂടാതെ നിങ്ങൾക്ക് എന്താണ് അവശേഷിക്കുന്നതെന്ന് വ്യക്തമായ ധാരണയില്ല. OmniRoute സൗജന്യ ആക്സസ് ഉള്ള 343 കാറ്റലോഗ് വരികൾ സൂക്ഷിക്കുന്നു, കൂടാതെ 33 പൂളുകളിൽ നിന്ന് ഒരു പ്രസിദ്ധീകരിച്ച ക്വാട്ട ഉപയോഗിച്ച് യഥാർത്ഥ കണക്ക് കണക്കാക്കുന്നു, ഓരോ പങ്കിട്ട പൂളും ഒരിക്കൽ കണക്കാക്കുന്നു. പ്രാദേശിക ഐഡൻ്റിറ്റി പരിശോധനയ്ക്ക് ശേഷം മാത്രം തുറക്കുന്ന ക്വാട്ടകൾ (ഇന്ന്, ModelScope) വേർതിരിച്ച് കാണിക്കുന്നു, പ്രാദേശിക ഐഡൻ്റിറ്റി സ്ഥിരീകരണത്തിന് പിന്നിൽ +~ 12M, യഥാർത്ഥ കണക്കിലേക്ക് ഒരിക്കലും ചേർക്കില്ല. അവശേഷിക്കുന്നത് ഡാഷ്ബോർഡിൽ (`/dashboard/free-tiers`) കാണിക്കുന്നു.
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute സൗജന്യ-ടയർ ബജറ്റ് കാർഡ്. ഓരോ കാറ്റലോഗ് വരിയും കൂട്ടിച്ചേർത്താൽ മാസം ~11.7B സൗജന്യ ടോക്കണുകൾ, അവസാനിച്ച ഓഫറുകൾ ഉൾപ്പെടെ; ഓരോ പങ്കിട്ട ക്വോട്ടയും ഒരിക്കൽ മാത്രം എണ്ണിയാൽ മാസം ~111M. പ്രസിദ്ധീകരിച്ച ക്വോട്ടയുള്ള 26 പൂളുകളും ഒരൊറ്റ എൻഡ്പോയിന്റിന് പിന്നിൽ സൗജന്യ ആക്സസുള്ള 296 കാറ്റലോഗ് വരികളും, കാറ്റലോഗ് ഓഡിറ്റ് ചെയ്തത് 2026-12-04. യഥാർത്ഥ കണക്ക് എവിടെ നിന്നാണ് വരുന്നതെന്ന് ബാർ കാണിക്കുന്നു, ഓരോ പൂളിനും ഓരോ സെഗ്മെന്റ്. സൈൻഅപ്പ് ക്രെഡിറ്റുകളും ടോക്കൺ പരിധിയില്ലാത്ത സൗജന്യ പ്രൊവൈഡർമാരും വേർതിരിച്ച് പട്ടികപ്പെടുത്തിയിരിക്കുന്നു, അവ ഒരിക്കലും ഇതിൽ ചേർക്കില്ല. /dashboard/free-tiers-ൽ തത്സമയമായി ഉപയോഗിച്ചതും ശേഷിക്കുന്നതുമായ ടോക്കണുകൾ."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* കാറ്റലോഗിലെ എല്ലാ വരികളുടെയും ആകെ തുക, അവസാനിച്ച ഓഫറുകൾ ഉൾപ്പെടെ, സൗജന്യ-ടയർ കാറ്റലോഗുകൾ എണ്ണുന്ന രീതിയിൽ. ഓരോ പങ്കിട്ട ക്വോട്ടയും ഒരിക്കൽ മാത്രം എണ്ണിയാൽ, ഒരു പ്രൊവൈഡറിന് ഒരു അക്കൗണ്ട് ഉപയോഗിച്ച് ഇന്ന് മാസം ഏകദേശം ~111M ലഭിക്കും. [ഞങ്ങൾ എങ്ങനെ എണ്ണുന്നു →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* കാറ്റലോഗിലെ എല്ലാ വരികളുടെയും ആകെത്തുക, അവസാനിച്ച ഓഫറുകൾ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്, ഫ്രീ-ടയർ കാറ്റലോഗുകൾ കണക്കാക്കുന്ന രീതി. പങ്കിട്ട ഓരോ ക്വാട്ടയും ഒരിക്കൽ കണക്കാക്കിയാൽ, ഒരു ദാതാവിന് ഒരു അക്കൗണ്ട് ഇന്ന് പ്രതിമാസം ~ 134M എത്തുന്നു. [നമ്മൾ എങ്ങനെയാണ് → കണക്കാക്കുന്നത്](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> ലൈവ് `/dashboard/free-tiers` പേജിന്റെ ആനിമേറ്റഡ് സംഗ്രഹം. ഓരോ കണക്കും എങ്ങനെ എണ്ണുന്നു: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> തത്സമയ `/dashboard/free-tiers` പേജിൻ്റെ ആനിമേറ്റഡ് സംഗ്രഹം. ഓരോ കണക്കും എങ്ങനെ കണക്കാക്കുന്നു:** [docs/reference/FREE_TIERS.md#എങ്ങനെ-ഞങ്ങൾ-എണ്ണം](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>കാറ്റലോഗ് അവസാനമായി ഓഡിറ്റ് ചെയ്തത് 2026-12-04. കണക്കുകൾ ഇരുവശത്തേക്കും മാറാം. ഒരു പ്രൊവൈഡർ സൗജന്യ ടയർ അവസാനിപ്പിച്ചാൽ യഥാർത്ഥ എണ്ണം കുറയും. പുതിയത് വന്നാൽ അത് ഉയരും. കാറ്റലോഗ് കണക്കാക്കുന്ന വിവരങ്ങളാണ് ഞങ്ങൾ പ്രസിദ്ധീകരിക്കുന്നത്, മേലോട്ടു വട്ടമിട്ട ഏറ്റവും മികച്ച സാധ്യതയല്ല.</sub>
+> <sub> കാറ്റലോഗ് അവസാനമായി ഓഡിറ്റ് ചെയ്തത് 2026-12-07 നാണ്. കണക്കുകൾ രണ്ട് വഴിക്കും നീങ്ങുന്നു. ഒരു ദാതാവ് ഒരു ഫ്രീ ടയർ അവസാനിപ്പിക്കുകയും യഥാർത്ഥ സംഖ്യ കുറയുകയും ചെയ്യുന്നു. പുതിയൊരെണ്ണം ഇറങ്ങുന്നു, അത് കയറുന്നു. കാറ്റലോഗ് കണക്കാക്കുന്നത് ഞങ്ങൾ പ്രസിദ്ധീകരിക്കുന്നു, ഒരിക്കലും ഒരു മികച്ച കേസല്ല.</sub>
 
 <br/>
 
 <div align="center">
 
-### കമ്മ്യൂണിറ്റിയിൽ ചേരൂ
+### കമ്മ്യൂണിറ്റിയിൽ ചേരുക
 
-**👋 മെയിന്റെയ്നറെ പിന്തുടരൂ — പുതിയ പ്രൊവൈഡർമാരും റിലീസുകളും ടിപ്പുകളും ആദ്യം നേടൂ:**
+**👋 പരിപാലകനെ പിന്തുടരുക — ആദ്യം പുതിയ ദാതാക്കളെയും റിലീസുകളും നുറുങ്ങുകളും നേടുക:**
 
-[![LinkedIn-ൽ Diego-യെ പിന്തുടരൂ](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![GitHub-ൽ @diegosouzapw-യെ പിന്തുടരൂ](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![ LinkedIn യിൽ ഡീഗോയെ പിന്തുടരുക](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![ GitHub ൽ @diegosouzapw പിന്തുടരുക](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![വെബ്സൈറ്റ്](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)https://discord.gg/U47eFqAXCn[Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)https://t.me/omnirouteOficial[WhatsApp](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4[WhatsApp](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4[](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)https://omniroute.online
 
-**ചോദ്യങ്ങൾ, പ്രൊവൈഡർ ടിപ്പുകൾ, റോഡ്മാപ്പ് & പിന്തുണ → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 ഔദ്യോഗിക ചാനൽ](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [പോർട്ടൽ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**ചോദ്യങ്ങൾ, ദാതാക്കളുടെ നുറുങ്ങുകൾ, റോഡ്മാപ്പ് & പിന്തുണ → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 ഔദ്യോഗിക ചാനൽ](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [പോർട്ടൽ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![നക്ഷത്രങ്ങൾ](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![നക്ഷത്രങ്ങൾ](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![സ്റ്റാർ ചരിത്ര റാങ്ക്](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub റാങ്ക്](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![ഓപ്പൺ-സോഴ്സ് LLM ഗേറ്റ്വേകൾ](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![നക്ഷത്ര ചരിത്ര റാങ്ക്](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub റാങ്ക്](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![ഓപ്പൺ സോഴ്സ് LLM ഗേറ്റ്വേകൾ](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="GitHub സ്റ്റാറുകളുടെ അടിസ്ഥാനത്തിൽ മുൻനിരയിലുള്ള അഞ്ച് ഓപ്പൺ-സോഴ്സ് LLM ഗേറ്റ്വേകൾ; അവയിൽ OmniRoute-ന്റെ പേര് മാത്രമാണ് നൽകിയിരിക്കുന്നത്. GitHub API-യിൽ നിന്നുള്ള ഡാറ്റ ഉപയോഗിച്ച് ദിവസേന പുതുക്കുന്നു."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,40 +219,40 @@ v3.8.55 മുതൽ v3.8.59 വരെയുള്ള പ്രൊവൈഡർ, 
 
 <a id="first-run"></a>
 
-## ഇൻസ്റ്റാൾ ചെയ്ത്, ഒരു പ്രൊവൈഡറുമായി കണക്റ്റ് ചെയ്ത്, ഒരു എൻഡ്പോയിന്റിലൂടെ റൂട്ട് ചെയ്യുക
+## ഇൻസ്റ്റാൾ ചെയ്യുക, ഒരു ദാതാവിനെ ബന്ധിപ്പിക്കുക, തുടർന്ന് ഒരു അവസാന പോയിൻ്റിലൂടെ റൂട്ട് ചെയ്യുക
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute ഉപയോഗിക്കുന്നതിനുള്ള നാല് ഘട്ടങ്ങൾ. npm install -g omniroute ഉപയോഗിച്ച് ഇൻസ്റ്റാൾ ചെയ്യുക, omniroute പ്രവർത്തിപ്പിക്കുക, ഡാഷ്ബോർഡിൽ ഒരു പ്രൊവൈഡറുമായി കണക്റ്റ് ചെയ്ത് ഒരു API കീ സൃഷ്ടിക്കുക, തുടർന്ന് model auto ഉപയോഗിച്ച് http://localhost:20128/v1 വിളിക്കുക."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# ഒരു പ്രൊവൈഡറുമായി കണക്റ്റ് ചെയ്ത ശേഷം, ഡാഷ്ബോർഡ് → API കീകൾ എന്നതിൽ നിങ്ങളുടെ OmniRoute കീ സൃഷ്ടിക്കുക:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto`-യ്ക്ക് യോഗ്യമായ ഒരു റൂട്ട് ആവശ്യമാണ്. പുതിയ ഇൻസ്റ്റാളേഷനിൽ യോഗ്യമായ കീ ഇല്ലാത്ത ടാർഗറ്റുകൾ ഒന്നുമില്ലാതിരിക്കാം, കൂടാതെ ഒരു കീ ഇല്ലാത്ത പ്രൊവൈഡർ മൂന്നാം കക്ഷി ക്ലയന്റുകളെ നിരസിച്ചേക്കാം. Kiro ഉൾപ്പെടെയുള്ള `tos: avoid` എന്ന് അടയാളപ്പെടുത്തിയ പ്രൊവൈഡറുകൾ ഡിഫോൾട്ടായി ഓട്ടോമാറ്റിക് റൂട്ടിംഗിൽ നിന്ന് ഒഴിവാക്കപ്പെടുന്നു; ഒരു അക്കൗണ്ട് കണക്റ്റ് ചെയ്യുന്നത് ആ ക്രമീകരണത്തെ മറികടക്കില്ല. ഒരു പ്രൊവൈഡർ തിരഞ്ഞെടുക്കുന്നതിന് മുമ്പ് [ഫ്രീ ടിയേഴ്സ് ഗൈഡ്](docs/getting-started/FREE-TIERS-GUIDE.md) കാണുക.</sub>
+<sub>`auto` യോഗ്യമായ ഒരു റൂട്ട് ആവശ്യമാണ്. ഒരു പുതിയ ഇൻസ്റ്റാളേഷന് യോഗ്യതയുള്ള കീലെസ് ടാർഗെറ്റുകൾ ഉണ്ടാകില്ല, കൂടാതെ ഒരു കീലെസ്സ് ദാതാവ് മൂന്നാം കക്ഷി ക്ലയൻ്റുകളെ നിരസിച്ചേക്കാം. `tos: avoid` എന്ന് അടയാളപ്പെടുത്തിയ ദാതാക്കളെ, Kiro ഉൾപ്പെടെ, സ്വയമേവയുള്ള റൂട്ടിംഗിൽ നിന്ന് ഒഴിവാക്കിയിരിക്കുന്നു; ഒരു അക്കൗണ്ട് ബന്ധിപ്പിക്കുന്നത് ആ ക്രമീകരണത്തെ മറികടക്കുന്നില്ല. ഒരു ദാതാവിനെ തിരഞ്ഞെടുക്കുന്നതിന് മുമ്പ് [ഫ്രീ ടയർ ഗൈഡ്](docs/getting-started/FREE-TIERS-GUIDE.md) കാണുക.</sub>
 
-<sub>**Python, Node.js, PHP, cURL** എന്നിവയ്ക്കുള്ള കോപ്പി-പേസ്റ്റ് ക്വിക്ക്സ്റ്റാർട്ട് സ്ക്രിപ്റ്റുകൾ: [`examples/quickstart/`](examples/quickstart/). ഘട്ടംഘട്ടമായുള്ള പതിപ്പ്: [ക്വിക്ക് സ്റ്റാർട്ട്](#quick-start).</sub>
-
-<br/>
+<sub>ഇതിനായുള്ള ക്വിക്ക്സ്റ്റാർട്ട് സ്ക്രിപ്റ്റുകൾ പകർത്തി ഒട്ടിക്കുക** പൈത്തൺ, Node.js, PHP, cURL** : [`examples/quickstart/`](examples/quickstart/). ഘട്ടം ഘട്ടമായുള്ള പതിപ്പ്: [ദ്രുത ആരംഭം](#quick-start).</sub>
 
 <br/>
 
-# വാഗ്ദാനം
+<br/>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="വാഗ്ദാനം — ഒരു എൻഡ്പോയിന്റും 412 പ്രൊവൈഡർമാരും. മറ്റൊരു ആരോഗ്യകരമായ ടാർഗറ്റ് ലഭ്യമായിരിക്കുമ്പോൾ ഓട്ടോമാറ്റിക് ഫാൾബാക്ക് റൂട്ടിംഗ് തുടരുന്നു. ആറ് തൂണുകൾ: 412 പ്രൊവൈഡർമാരിലുടനീളമുള്ള പ്രതിരോധശേഷിയുള്ള ഫാൾബാക്ക് · യോഗ്യമായ വർക്ക്ലോഡുകളിൽ പരമാവധി 95% ടോക്കൺ ലാഭം · സൗജന്യ ഓഫറുള്ള 130-ലധികം പ്രൊവൈഡർമാരും സൗജന്യമായി എക്കാലവും ലഭ്യമായ 40 ആവർത്തന/കീ ഇല്ലാത്ത പ്രൊവൈഡർമാരുമായി $0 മുതൽ ആരംഭിക്കുക · ഒരു കോൺഫിഗ് വഴി 39 CLI/agent ഇന്റഗ്രേഷനുകൾ · /v1-ൽ OpenAI, Claude, Gemini, Responses API എന്നിവയുമായുള്ള അനുയോജ്യത · സർക്യൂട്ട് ബ്രേക്കറുകൾ, TLS സ്റ്റെൽത്ത്, MCP 110 ടൂളുകൾ, A2A, മെമ്മറി, ഗാർഡ്റെയിലുകൾ, ഇവാലുവേഷനുകൾ, കൂടാതെ 9,500-ലധികം ട്രാക്ക് ചെയ്ത ടെസ്റ്റ് ഫയലുകളിലായി 65,000-ലധികം സ്റ്റാറ്റിക് ടെസ്റ്റ് ഡിക്ലറേഷനുകൾ ഉൾപ്പെടെയുള്ള പ്രൊഡക്ഷൻ നിയന്ത്രണങ്ങൾ."/>
+# വാഗ്ദത്തം
+
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
 # എന്തുകൊണ്ട് OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="എന്തുകൊണ്ട് OmniRoute — 10 ഡാഷ്ബോർഡുകളും പ്രവർത്തനരഹിതമായ API കീകളും അപ്രതീക്ഷിത ബില്ലുകളും കൈകാര്യം ചെയ്യുന്നത് അവസാനിപ്പിക്കുക. ദിവസേന നേരിടുന്ന പത്ത് പ്രശ്നങ്ങളും പരിഹാരങ്ങളും: ഉപയോഗിക്കാതെ കാലഹരണപ്പെടുന്ന ക്വോട്ട → സബ്സ്ക്രിപ്ഷനുകൾ പരമാവധി പ്രയോജനപ്പെടുത്തുക; കോഡിംഗ് മധ്യേ റേറ്റ് പരിധികൾ → 4-തല ഓട്ടോ-ഫാൾബാക്ക് (സബ്സ്ക്രിപ്ഷൻ → API → വിലകുറഞ്ഞത് → സൗജന്യം); ടൂൾ ഔട്ട്പുട്ടുകൾ ടോക്കണുകൾ ചെലവഴിക്കുന്നത് → RTK + Caveman കംപ്രഷൻ (15–95%); ചെലവേറിയ API-കൾ → കുറഞ്ഞ ഇൻപുട്ട്-ടോക്കൺ വിലകൾ ആദ്യം പരീക്ഷിക്കുന്ന ചെലവ്-ഓപ്റ്റിമൈസ്ഡ് റൂട്ടിംഗ്; ഓരോ ടൂളിനും സ്വന്തം സജ്ജീകരണം → ഒരു എൻഡ്പോയിന്റ്, ഒരു ഡാഷ്ബോർഡ്; AI തടയപ്പെടുന്നത് → 3-തല പ്രോക്സി + TLS സ്റ്റെൽത്ത്; പ്രവർത്തനരഹിതമായ കീകൾ → 3-തല പ്രതിരോധശേഷി (സർക്യൂട്ട് ബ്രേക്കറുകൾ, കീ കൂൾഡൗൺ, മോഡൽ ലോക്കൗട്ട്); ഒരു സബ്സ്ക്രിപ്ഷൻ പങ്കിടുന്ന ടീം → ന്യായമായ പങ്കുവെപ്പ് ക്വോട്ടകളുള്ള കീ പൂളുകൾ; മറ്റൊരാളുടെ ക്ലൗഡിലൂടെ പ്രോംപ്റ്റുകൾ കടന്നുപോകുന്നത് → AES-256-GCM എൻക്രിപ്റ്റ് ചെയ്ത കീകളോടെയുള്ള ലോക്കൽ-ഫസ്റ്റ് സമീപനം; ചെലവ് ദൃശ്യതയില്ലായ്മ → ലൈവ് അനലിറ്റിക്സ് (ഉപയോഗം, ക്വോട്ട, ലാഭം, p95 ലാറ്റൻസി)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute റിക്വസ്റ്റ് ഫ്ലോ: നിങ്ങളുടെ IDE അല്ലെങ്കിൽ CLI (Claude Code, Cursor, Cline…) ഒരു ലോക്കൽ എൻഡ്പോയിന്റിനെ (http://localhost:20128/v1) വിളിക്കുന്നു; OmniRoute Smart Router (RTK + Caveman കംപ്രഷൻ, 22 റൂട്ടിംഗ് തന്ത്രങ്ങൾ, സർക്യൂട്ട് ബ്രേക്കറുകൾ, TLS സ്റ്റെൽത്ത്, MCP, A2A, ഗാർഡ്റെയിലുകൾ) യോഗ്യമായ ആരോഗ്യകരമായ ഒരു ടാർഗറ്റ് നിലനിൽക്കുന്നിടത്തോളം 4 പ്രൊവൈഡർ ടിയറുകളിലുടനീളം ഫാൾബാക്ക് ചെയ്യാം — ടിയർ 1 സബ്സ്ക്രിപ്ഷൻ, ടിയർ 2 API കീ, ടിയർ 3 വിലകുറഞ്ഞത്, ടിയർ 4 സൗജന്യം."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ CLI 22 തന്ത്രങ്ങളിൽ 15 എണ്ണം സ്വീക�
 
 <br/>
 
-## OmniRoute-നെ വ്യത്യസ്തമാക്കുന്നത്
+## എന്താണ് OmniRoute വേർതിരിക്കുന്നത്
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute-നെ വ്യത്യസ്തമാക്കുന്ന കാര്യങ്ങൾ — 13 കഴിവുകളിലായി 9router, OpenRouter, CLIProxyAPI, LiteLLM എന്നിവയുമായി താരതമ്യം ചെയ്യുന്ന തീയതിയോടുകൂടിയ ഫീച്ചർ സ്നാപ്ഷോട്ട്. OmniRoute: 412 പ്രൊവൈഡർമാർ, സൗജന്യ ഓഫർ നൽകുന്ന 130-ലധികം പ്രൊവൈഡർമാർ, 22 റൂട്ടിംഗ് തന്ത്രങ്ങൾ, 13-എഞ്ചിൻ ടോക്കൺ കംപ്രഷൻ, 110 ടൂളുകളുള്ള ബിൽറ്റ്-ഇൻ MCP സെർവർ, A2A ഏജന്റ് പ്രോട്ടോക്കോൾ, സ്ഥിരമായ മെമ്മറി, ഗാർഡ്റെയിലുകൾ, ക്ലൗഡ് ഏജന്റുകൾ, TLS ഫിംഗർപ്രിന്റ് സ്റ്റെൽത്ത്, Desktop/Termux/PWA, 67 i18n UI ലോക്കേലുകൾ. OmniRoute MIT ലൈസൻസിലുള്ളതും സ്വയം ഹോസ്റ്റ് ചെയ്യാവുന്നതുമാണ്. മത്സരികളിലെ കഴിവുകളും എണ്ണങ്ങളും മാറാം; ലിങ്ക് ചെയ്ത മെത്തഡോളജി കാണുക."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 9router, OpenRouter, CLIProxyAPI, LiteLLM എന്നിവയുമായുള്ള പൂർണ്ണ മെത്തഡോളജിയും ഓരോ ഫീച്ചറിന്റെയും വിശദാംശങ്ങളും → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 ഫുൾ മെത്തഡോളജി &amp; per-feature details vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai, Zoo Code എന്നിവ കാറ്റലോഗിലോ CLI മ�
 
 <a id="ai-providers"></a>
 
-## 412 AI ദാതാക്കൾ, 50 എണ്ണം സൗജന്യ ആക്സസോടെ
+## 431 AI ദാതാക്കൾ, 74 സൗജന്യ ആക്സസ്സ്
 
-ഓരോ സംഖ്യയും വ്യത്യസ്തമായ ഒന്നാണ് കണക്കാക്കുന്നത്. അവയിൽ ഒന്നും മറ്റൊന്നിനോട് കൂട്ടിച്ചേർത്തിട്ടില്ല.
+ഓരോ സംഖ്യയും വ്യത്യസ്തമായ എന്തെങ്കിലും കണക്കാക്കുന്നു. അവയൊന്നും മറ്റൊന്നിലേക്ക് ചേർത്തിട്ടില്ല.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="ഓരോ സംഖ്യയും കണക്കാക്കുന്നത് എന്താണെന്ന്. 412 രജിസ്റ്റർ ചെയ്ത ദാതാക്കൾ. 130+-ന് സൗജന്യ ഓഫർ അടയാളപ്പെടുത്തിയിട്ടുണ്ട്. സൗജന്യ ആക്സസുള്ള 50 എണ്ണം: API കീ ഉള്ള 47 എണ്ണം, കീ ഇല്ലാത്ത 2 എണ്ണം, ഒരു ടൂൾ അക്കൗണ്ട് വഴി 1 എണ്ണം, വെബ് ചാറ്റ് വഴി 0 എണ്ണം. സൗജന്യ ആക്സസുള്ള 296 കാറ്റലോഗ് വരികൾ, 262 വ്യത്യസ്ത സൗജന്യ മോഡലുകൾ, ആവർത്തിച്ചോ കീയില്ലാതെയോ പ്രവർത്തിക്കുന്ന 40 ദാതാക്കൾ, പ്രസിദ്ധീകരിച്ച ക്വോട്ടയുള്ള 26 പൂളുകൾ. ഓരോ കാറ്റലോഗ് വരിയും കൂട്ടിക്കണക്കാക്കുമ്പോൾ, അവസാനിച്ച ഓഫറുകൾ ഉൾപ്പെടെ, മാസത്തിൽ ~11.7B സൗജന്യ ടോക്കണുകൾ; പങ്കിട്ട ഓരോ ക്വോട്ടയും ഒരിക്കൽ മാത്രം കണക്കാക്കുമ്പോൾ മാസത്തിൽ ~111M."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>ചാറ്റ് കാറ്റലോഗ്: 255 ദാതാക്കളിൽ നിന്നുള്ള സ്റ്റാറ്റിക് മോഡൽ ലിസ്റ്റുകൾ, 3,335 ദാതാവ്/മോഡൽ ജോഡികൾ, 1,614 വ്യത്യസ്ത റോ മോഡൽ ID-കൾ.</sub>
+<sub>ചാറ്റ് കാറ്റലോഗ്: 255 ദാതാക്കളിൽ നിന്നുള്ള സ്റ്റാറ്റിക് മോഡൽ ലിസ്റ്റുകൾ, 3,335 provider/model ജോഡികൾ, 1,614 വ്യത്യസ്ത റോ മോഡൽ IDs.</sub>
 
-### എല്ലാ പ്രധാന ലാബുകളും — ഒരൊറ്റ എൻഡ്പോയിന്റിലൂടെ
+### എല്ലാ പ്രധാന ലാബ് — ഒരു അവസാന പോയിൻ്റിലൂടെ
 
 <div align="center">
 
@@ -718,14 +727,14 @@ deyin.ai, Zoo Code എന്നിവ കാറ്റലോഗിലോ CLI മ�
   </tr>
   <tr>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" alt="Qwen"/><br/><sub>Qwen</sub><br/><sub>                           </sub></td>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Meta Llama</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>മെറ്റാ Llama</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/groq.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/groq.svg" width="40" alt="Groq"/></picture><br/><sub>Groq</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nvidia-color.svg" width="40" alt="NVIDIA"/><br/><sub>NVIDIA</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/minimax-color.svg" width="40" alt="MiniMax"/><br/><sub>MiniMax</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>ആശയക്കുഴപ്പം</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ deyin.ai, Zoo Code എന്നിവ കാറ്റലോഗിലോ CLI മ�
   </tr>
 </table>
 
-<sub>രജിസ്റ്റർ ചെയ്ത 412 ദാതാക്കളിൽ 18 എണ്ണം പ്രദർശിപ്പിച്ചിരിക്കുന്നു. അവയെല്ലാം [ദാതാക്കളുടെ റഫറൻസിൽ](docs/reference/PROVIDER_REFERENCE.md) കാണുക.</sub>
+<sub>രജിസ്റ്റർ ചെയ്ത 431 ദാതാക്കളിൽ 18 എണ്ണം കാണിച്ചിരിക്കുന്നു. അവയെല്ലാം [ദാതാവിൻ്റെ റഫറൻസിൽ](docs/reference/PROVIDER_REFERENCE.md) കാണുക.</sub>
 
 </div>
 
 ### എല്ലാ ദിവസവും അല്ലെങ്കിൽ മാസവും സൗജന്യം
 
-ഈ ദാതാക്കൾ ആവർത്തിച്ചോ കീയില്ലാതെയോ സൗജന്യ ആക്സസ് നൽകുന്നു.
+ഈ ദാതാക്കൾ ആവർത്തിച്ചുള്ള അല്ലെങ്കിൽ കീലെസ്സ് സൗജന്യ ആക്സസ് വാഗ്ദാനം ചെയ്യുന്നു.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>ആവർത്തനാത്മകം<br/>Kilo Auto Free, Tencent Hy3<br/>12 സൗജന്യ മോഡലുകൾ, പ്രസിദ്ധീകരിച്ച ടോക്കൺ പരിധിയില്ല</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>ആവർത്തനാത്മകം<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>പ്രതിദിനം ഏകദേശം 200 അഭ്യർത്ഥനകൾ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>ആവർത്തനാത്മകം<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>പ്രസിദ്ധീകരിച്ച ടോക്കൺ പരിധിയില്ല</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ആവർത്തനാത്മകം<br/>ERNIE 4.0 8K<br/>പ്രസിദ്ധീകരിച്ച ടോക്കൺ പരിധിയില്ല</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>കീ ആവശ്യമില്ല<br/>24 മോഡലുകൾ, കീ ഇല്ല<br/>അജ്ഞാത ആക്സസ് പരമാവധി ശ്രമത്തിന്റെ അടിസ്ഥാനത്തിൽ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>പ്രതിദിനം<br/>9 മോഡലുകൾ<br/>പ്രതിദിനം 10K Neurons</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>കിലോ ഗേറ്റ്വേ</b><br/><sub>ആവർത്തിക്കുന്നു<br/>കിലോ ഓട്ടോ ഫ്രീ, Tencent Hy3<br/>12 സൗജന്യ മോഡലുകൾ, പ്രസിദ്ധീകരിച്ച ടോക്കൺ ക്യാപ് ഇല്ല</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>അഭ്യർത്ഥന</b><br/><sub>ആവർത്തിക്കുന്നു<br/>GPT-OSS 120B, നെമോട്രോൺ 3 നാനോ 30B<br/>ഏകദേശം 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>ആവർത്തിക്കുന്നു<br/>GLM-4.7-ഫ്ലാഷ്, GLM-4.5-ഫ്ലാഷ്<br/>പ്രസിദ്ധീകരിച്ച ടോക്കൺ ക്യാപ് ഇല്ല</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ആവർത്തിക്കുന്നു<br/>ERNIE 4.0 8K<br/>പ്രസിദ്ധീകരിച്ച ടോക്കൺ ക്യാപ് ഇല്ല</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>പരാഗണങ്ങൾ</b><br/><sub>കീലെസ്സ്<br/>24 മോഡലുകൾ, കീ ഇല്ല<br/>അജ്ഞാതമായ പ്രവേശനം മികച്ച ശ്രമമാണ്</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare തൊഴിലാളികൾ AI</b><br/><sub>ദിവസേന<br/>9 മോഡലുകൾ<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>ആവർത്തനാത്മകം<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>ഏകദേശം 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>പ്രതിദിനം<br/><code>:free</code> മോഡലുകൾ<br/>ഒറ്റത്തവണ $10 ചേർത്താൽ പരിധി പ്രതിദിനം 1,000 അഭ്യർത്ഥനകളായി ഉയരും</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>ആവർത്തനാത്മകം<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>റേറ്റ്-പരിമിതം, പ്രസിദ്ധീകരിച്ച ടോക്കൺ പരിധിയില്ല</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>പ്രതിദിനം<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ഓരോ മോഡലിനും പ്രതിദിന പരിധി</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>പ്രതിമാസം<br/>Command A കുടുംബം<br/>പ്രതിമാസം ഏകദേശം 800K ടോക്കണുകൾ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>പ്രതിമാസം<br/>morph-v3-large, morph-v3-fast<br/>പ്രതിമാസം 200 അഭ്യർത്ഥനകൾ</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>ആവർത്തിക്കുന്നു<br/>ജെമ്മ 4 31 ബി, നെമോട്രോൺ 3.5 സൂപ്പർ<br/>ഏകദേശം 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>ദിവസേന<br/><code>:free</code> മോഡലുകൾ<br/>ഒറ്റത്തവണ $10 ടോപ്പ്-അപ്പ് പരിധി 1,000 requests/day ആയി ഉയർത്തുന്നു</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>ആവർത്തിക്കുന്നു<br/>Gemini 2.5 ഫ്ലാഷ്, Gemini 3 ഫ്ലാഷ് പ്രിവ്യൂ<br/>നിരക്ക് പരിമിതമാണ്, പ്രസിദ്ധീകരിച്ച ടോക്കൺ ക്യാപ് ഇല്ല</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>ദിവസേന<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ഓരോ മോഡലിനും പ്രതിദിന ക്യാപ്</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>പ്രതിമാസ<br/>ഒരു കുടുംബത്തെ കമാൻഡ് ചെയ്യുക<br/>ഏകദേശം 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>മോർഫ്</b><br/><sub>പ്രതിമാസ<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
 ### ട്രയൽ, സൈൻഅപ്പ് ക്രെഡിറ്റുകൾ
 
-ഈ ട്രയലുകളും സൈൻഅപ്പ് ക്രെഡിറ്റുകളും ഒരുതവണ മാത്രം ലഭിക്കുന്ന ഓഫറുകളാണ്; അവ തീരുകയോ കാലഹരണപ്പെടുകയോ ചെയ്യും.
+ഈ ട്രയലുകളും സൈൻഅപ്പ് ക്രെഡിറ്റുകളും അവസാനിക്കുകയോ കാലഹരണപ്പെടുകയോ ചെയ്യുന്ന ഒറ്റത്തവണ ഓഫറുകളാണ്.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ഒറ്റത്തവണ $5 ക്രെഡിറ്റ്, 30 ദിവസത്തേക്ക് സാധുവാണ്. കാർഡ് ആവശ്യമാണ്.</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ഒറ്റത്തവണ $5 ക്രെഡിറ്റ്, സാധുത 30 ദിവസം. കാർഡ് ആവശ്യമാണ്.</sub></td>
     <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>9 മോഡലുകളിൽ സൈൻഅപ്പ് ക്രെഡിറ്റുകൾ</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow പട്ടികപ്പെടുത്തിയ $0 മോഡലുകൾ<br/>$1 ക്രെഡിറ്റ്, കൂടാതെ ഐഡന്റിറ്റി സ്ഥിരീകരണത്തിന് ശേഷം $0 മോഡലുകൾ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>സൈൻഅപ്പിൽ 5M ടോക്കണുകൾ, കാർഡ് ആവശ്യമില്ല</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 തുടക്ക ക്രെഡിറ്റ്</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 ട്രയൽ ക്രെഡിറ്റ്</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow ലിസ്റ്റ് ചെയ്ത $0 മോഡലുകൾ<br/>$1 ക്രെഡിറ്റ്, കൂടാതെ ഐഡൻ്റിറ്റി പരിശോധിച്ചുറപ്പിച്ചതിന് ശേഷം $0 മോഡലുകളും</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 പ്രോ, V4 ഫ്ലാഷ്<br/>സൈൻ അപ്പ് ചെയ്യുമ്പോൾ 5M ടോക്കണുകൾ, കാർഡില്ല</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 സ്റ്റാർട്ടർ ക്രെഡിറ്റ്</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>ഹൈപ്പർബോളിക്</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 ട്രയൽ ക്രെഡിറ്റ്</sub></td>
   </tr>
 </table>
 
-പ്രൊവൈഡർ പരിധികളും യോഗ്യതയും മാറാം; ഒരു ക്വോട്ടയെ ആശ്രയിക്കുന്നതിന് മുമ്പ് പ്രൊവൈഡറെ പരിശോധിക്കുക. പൂർണ്ണ കാറ്റലോഗ് → [പ്രൊവൈഡർ റഫറൻസ്](docs/reference/PROVIDER_REFERENCE.md) · പരിധികൾ, പൂളുകൾ, ബജറ്റ് കണക്കുകൂട്ടൽ → [സൗജന്യ ടിയറുകൾ](docs/reference/FREE_TIERS.md) · തത്സമയ ഉപയോഗം → <code>/dashboard/free-tiers</code>
+ദാതാവിൻ്റെ പരിധികളും യോഗ്യതാ മാറ്റവും; നിങ്ങൾ ഒരു ക്വാട്ടയെ ആശ്രയിക്കുന്നതിന് മുമ്പ് ദാതാവിനെ പരിശോധിക്കുക. പൂർണ്ണ കാറ്റലോഗ് → [പ്രൊവൈഡർ റഫറൻസ്](docs/reference/PROVIDER_REFERENCE.md) · പരിധികൾ, പൂളുകൾ, ബജറ്റ് കണക്ക് → [സൗജന്യ നിരകൾ](docs/reference/FREE_TIERS.md) · തത്സമയ ഉപയോഗം → <code>/dashboard/free-tiers</code>
 
-## OmniRoute പ്രവർത്തിക്കുന്ന ഇടങ്ങൾ
+## OmniRoute എവിടെയാണ് പ്രവർത്തിക്കുന്നത്
 
-> ഒരു സെർവർ, നിരവധി ഇടങ്ങൾ: ആഗോള npm ഇൻസ്റ്റാൾ, ഒരു കണ്ടെയ്നർ, ഒരു ഡെസ്ക്ടോപ്പ് ആപ്പ്, macOS മെനു ബാർ അല്ലെങ്കിൽ ഒരു Android ഫോൺ. തുടർന്ന് ക്ലയന്റുകൾ ബ്രൗസർ, VS Code അല്ലെങ്കിൽ OpenCode എന്നിവയിൽ നിന്ന് അതിലേക്ക് കണക്റ്റ് ചെയ്യുന്നു.
+> ഒരു സെർവർ, നിരവധി വീടുകൾ: ഒരു ആഗോള npm ഇൻസ്റ്റാൾ, ഒരു കണ്ടെയ്നർ, ഒരു ഡെസ്ക്ടോപ്പ് ആപ്പ്, macOS മെനു ബാർ അല്ലെങ്കിൽ ഒരു Android ഫോൺ. ക്ലയൻ്റുകൾ ബ്രൗസറിൽ നിന്നോ VS കോഡിൽ നിന്നോ OpenCode നിന്നോ ഇതിലേക്ക് കണക്റ്റ് ചെയ്യുന്നു.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="പ്രതിമാസ npm ഡൗൺലോഡുകൾ"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute, cheaperinference/omniroute എന്നിവയുടെ സംയുക്ത Docker pull-ുകൾ"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub റിലീസ് ആസറ്റ് ഡൗൺലോഡുകൾ"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Open VSX-ലെ OmniCopilot പതിപ്പ്"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG ഡൗൺലോഡുകൾ"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### സെർവർ പ്രവർത്തിപ്പിക്കുക
 
 <table>
-  <tr><th align="left">പ്ലാറ്റ്ഫോം</th><th align="left">ഇൻസ്റ്റാൾ</th><th align="left">കുറിപ്പുകൾ</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS, Linux എന്നിവ. Node.js <code>&gt;=22.22.2 &lt;23</code> അല്ലെങ്കിൽ <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code>, <code>linux/arm64</code> എന്നിവ. പഴയ ഇമേജുകളും <code>next</code> ചാനലും <code>diegosouzapw/omniroute</code>-ൽ തുടരും</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> അല്ലെങ്കിൽ Quadlet</td><td align="left"><a href="contrib/podman/README.md"><code>contrib/podman</code></a>-ൽ തയ്യാറായ യൂണിറ്റുകൾ</td></tr>
-  <tr><td align="left" nowrap><b>Headless സെർവർ / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API മാത്രം, ഡാഷ്ബോർഡ് ഓഫാണ്. സുരക്ഷ ശക്തിപ്പെടുത്തിയ Compose ബണ്ടിൽ <a href="contrib/vps/README.md"><code>contrib/vps</code></a>-ൽ</td></tr>
-  <tr><td align="left" nowrap><b>ഡെസ്ക്ടോപ്പ് ആപ്പ് (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases-ൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യുക</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel, Apple Silicon), Linux <code>.AppImage</code>, <code>.deb</code> (x64, arm64)</td></tr>
-  <tr><td align="left" nowrap><b>CLI-യിൽ നിന്നുള്ള സിസ്റ്റം ട്രേ</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows, ഗ്രാഫിക്കൽ Linux എന്നിവ. ട്രേ മെനുവിലൂടെ ഡാഷ്ബോർഡും ലോഗുകളും തുറക്കാം, ഓട്ടോ-സ്റ്റാർട്ട് ടോഗിൾ ചെയ്യാം, സെർവർ നിർത്താം</td></tr>
-  <tr><td align="left" nowrap><b>macOS മെനു ബാർ (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">കമ്മ്യൂണിറ്റി ആപ്പ്. സെർവറിനെ നിരീക്ഷിക്കുകയും സ്വയമേവ അപ്ഡേറ്റ് ചെയ്യുകയും ചെയ്യുന്നു. Apple Silicon, macOS 13+. <a href="#omniroutetray">വിശദാംശങ്ങൾ താഴെ</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">റൂട്ട് ആവശ്യമില്ല. Node 22.x അല്ലെങ്കിൽ 24.x+ കൂടാതെ നേറ്റീവ് മോഡ്യൂളുകൾക്കായുള്ള ബിൽഡ് ടൂളുകളും ആവശ്യമാണ്. പ്രവർത്തനം തുടരാൻ ബാറ്ററി ഒപ്റ്റിമൈസേഷൻ പ്രവർത്തനരഹിതമാക്കുക</td></tr>
-  <tr><td align="left" nowrap><b>സോഴ്സിൽ നിന്ന്</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">ഇതിൽ മാറ്റങ്ങൾ വരുത്തുകയും സംഭാവന ചെയ്യുകയും ചെയ്യുക</td></tr>
+  <tr><th align="left">പ്ലാറ്റ്ഫോം</th><th align="left">ഇൻസ്റ്റാൾ ചെയ്യുക</th><th align="left">കുറിപ്പുകൾ</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS, Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> അല്ലെങ്കിൽ <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code>, <code>linux/arm64</code>. മുമ്പത്തെ ചിത്രങ്ങളും <code>next</code> ചാനലും <code>diegosouzapw/omniroute</code> ൽ തുടരും</td></tr>
+  <tr><td align="left" nowrap><b>പോഡ്മാൻ</b></td><td align="left" nowrap><code>podman compose</code> അല്ലെങ്കിൽ ക്വാഡ്ലെറ്റ്</td><td align="left">റെഡിമെയ്ഡ് യൂണിറ്റുകൾ <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>തലയില്ലാത്ത സെർവർ / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API മാത്രം, ഡാഷ്ബോർഡ് ഓഫാണ്. കഠിനമാക്കിയ കമ്പോസ് ബണ്ടിൽ <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>ഡെസ്ക്ടോപ്പ് ആപ്പ് (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">റിലീസുകളിൽ നിന്ന് ഡൗൺലോഡ് ചെയ്യുക</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (ഇൻ്റലും ആപ്പിൾ സിലിക്കണും), Linux <code>.AppImage</code>, <code>.deb</code> (x64, arm64)</td></tr>
+  <tr><td align="left" nowrap><b>CLI യിൽ നിന്നുള്ള സിസ്റ്റം ട്രേ</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows, ഗ്രാഫിക്കൽ Linux. ട്രേ മെനു ഡാഷ്ബോർഡ് തുറന്ന് ലോഗ് ചെയ്യുന്നു, ഓട്ടോ-സ്റ്റാർട്ട് ടോഗിൾ ചെയ്യുന്നു, സെർവർ നിർത്തുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>macOS മെനു ബാർ (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">കമ്മ്യൂണിറ്റി ആപ്പ്. സെർവറിൻ്റെ മേൽനോട്ടം വഹിക്കുകയും സ്വയമേവ അപ്ഡേറ്റ് ചെയ്യുകയും ചെയ്യുന്നു. ആപ്പിൾ സിലിക്കൺ, macOS 13 +. <a href="#omniroutetray">വിശദാംശങ്ങൾ താഴെ</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">റൂട്ട് ഇല്ല. നോഡ് 22.x അല്ലെങ്കിൽ 24.x + ആവശ്യമാണ് കൂടാതെ നേറ്റീവ് മൊഡ്യൂളുകൾക്കുള്ള ബിൽഡ് ടൂളുകളും ആവശ്യമാണ്. അത് പ്രവർത്തിപ്പിക്കാൻ ബാറ്ററി ഒപ്റ്റിമൈസേഷൻ പ്രവർത്തനരഹിതമാക്കുക</td></tr>
+  <tr><td align="left" nowrap><b>ഉറവിടത്തിൽ നിന്ന്</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">അത് ഹാക്ക് ചെയ്ത് സംഭാവന ചെയ്യുക</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js ആണ് പിന്തുണയ്ക്കുന്ന റൺടൈം.** മികച്ച ശ്രമാടിസ്ഥാനത്തിലുള്ള അനുയോജ്യതാ പാത `bun install -g omniroute`-നെ `bun:sqlite`-ൽ ആരംഭിക്കാൻ അനുവദിക്കുന്നു, എന്നാൽ അതേ പിന്തുണാ ഉറപ്പ് നൽകുന്നില്ല.
+> **Node.js പിന്തുണയ്ക്കുന്ന റൺടൈമാണ്.** ഒരു മികച്ച-പ്രയത്ന അനുയോജ്യത പാത്ത്, അതേ പിന്തുണ ഗ്യാരണ്ടി കൂടാതെ, `bun:sqlite` ൽ `bun install -g omniroute` ആരംഭിക്കാൻ അനുവദിക്കുന്നു.
 
-### പ്രവർത്തിക്കുന്ന സെർവറിലേക്ക് കണക്റ്റ് ചെയ്യുക
+### പ്രവർത്തിക്കുന്ന ഒരു സെർവറിലേക്ക് കണക്റ്റുചെയ്യുക
 
 <table>
-  <tr><th align="left">ക്ലയന്റ്</th><th align="left">എങ്ങനെ</th><th align="left">കുറിപ്പുകൾ</th></tr>
-  <tr><td align="left" nowrap><b>ബ്രൗസർ / PWA</b></td><td align="left" nowrap">ഡാഷ്ബോർഡ് തുറക്കുക → "ഹോം സ്ക്രീനിലേക്ക് ചേർക്കുക" / "ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക"</td><td align="left">Android, iOS, ഡെസ്ക്ടോപ്പ് Chrome/Edge എന്നിവ. ഫുൾസ്ക്രീനിൽ പ്രവർത്തിക്കുകയും സ്റ്റാറ്റിക് ആസറ്റുകൾ കാഷെ ചെയ്യുകയും ചെയ്യുന്നു; റൂട്ടിംഗിനായി സെർവർ ലഭ്യമായിരിക്കണം</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> എക്സ്റ്റൻഷൻ ഇൻസ്റ്റാൾ ചെയ്യുക</td><td align="left">നേറ്റീവ് Copilot Chat പിക്കറിൽ OmniRoute മോഡലുകൾ. <a href="#omnicopilot">വിശദാംശങ്ങൾ താഴെ</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> അല്ലെങ്കിൽ <code>@omniroute/opencode-provider</code></td><td align="left">നിങ്ങളുടെ ഗേറ്റ്വേയ്ക്കായുള്ള OpenCode പ്രൊവൈഡർ കോൺഫിഗറേഷൻ എഴുതുന്നു</td></tr>
+  <tr><th align="left">ക്ലയൻ്റ്</th><th align="left">എങ്ങനെ</th><th align="left">കുറിപ്പുകൾ</th></tr>
+  <tr><td align="left" nowrap><b>ബ്രൗസർ / PWA</b></td><td align="left" nowrap>ഡാഷ്ബോർഡ് → തുറക്കുക "ഹോം സ്ക്രീനിലേക്ക് ചേർക്കുക" / "ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക"</td><td align="left">Android, iOS, desktop Chrome/Edge. എന്നിവ പൂർണ്ണസ്ക്രീനിൽ പ്രവർത്തിക്കുകയും സ്റ്റാറ്റിക് അസറ്റുകൾ കാഷെ ചെയ്യുകയും ചെയ്യുന്നു; റൂട്ടിംഗിനായി സെർവർ എത്തിച്ചേരാവുന്നതായിരിക്കണം</td></tr>
+  <tr><td align="left" nowrap><b>VS കോഡ് Copilot ചാറ്റ്</b></td><td align="left" nowrap>ഇൻസ്റ്റാൾ ചെയ്യുക <b>OmniCopilot</b> വിപുലീകരണം</td><td align="left">നേറ്റീവ് Copilot ചാറ്റ് പിക്കറിലെOmniRoute മോഡലുകൾ. <a href="#omnicopilot">വിശദാംശങ്ങൾ താഴെ</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> അല്ലെങ്കിൽ <code>@omniroute/opencode-provider</code></td><td align="left">നിങ്ങളുടെ ഗേറ്റ്വേയ്ക്കായി OpenCode പ്രൊവൈഡർ കോൺഫിഗറേഷൻ എഴുതുന്നു</td></tr>
 </table>
 
-### വിതരണത്തിന്റെ സംക്ഷിപ്ത ചിത്രം
+### വിതരണ സ്നാപ്പ്ഷോട്ട്
 
-2026-12-04-ന് ശേഖരിച്ചത്.
+2026-12-06-ന് ശേഖരിച്ചത്.
 
-| അളവ്                                   |      എണ്ണം | പരിധി                                                                                                                      |
-| -------------------------------------- | ---------: | -------------------------------------------------------------------------------------------------------------------------- |
-| കഴിഞ്ഞ 30 ദിവസത്തെ npm ഡൗൺലോഡുകൾ       |   312,000+ | `omniroute`, ശേഖരണ തീയതിക്ക് മുമ്പുള്ള 30 ദിവസം                                                                            |
-| രണ്ട് ഇമേജുകളുടെയും Docker പുൾകൾ       | 2,284,000+ | `diegosouzapw/omniroute`, `cheaperinference/omniroute`, 2026 ഫെബ്രുവരി മുതൽ                                                |
-| എല്ലാ GitHub റിലീസ് അസറ്റ് ഡൗൺലോഡുകളും |   668,000+ | ഇൻസ്റ്റാളറുകൾ കൂടാതെ അപ്ഡേറ്റ് മാനിഫെസ്റ്റുകൾ, സോഴ്സ് ആർക്കൈവുകൾ, SBOM-കൾ, ഐച്ഛിക പാക്കുകൾ                                 |
-| ആദ്യ പ്രസിദ്ധീകരണം മുതൽ npm ഡൗൺലോഡുകൾ  | 1,450,000+ | `omniroute`, 2026 ഫെബ്രുവരി 14 – നവംബർ 15                                                                                  |
-| ചരിത്രപരമായ Docker ഇമേജ് പുൾകൾ         |  2,167,893 | `diegosouzapw/omniroute`, 2026 ഫെബ്രുവരി – നവംബർ 29                                                                        |
-| സ്ഥാപനത്തിന്റെ Docker ഇമേജ് പുൾകൾ      |      7,906 | `cheaperinference/omniroute`, ഔദ്യോഗിക ഇമേജ്, 2026 നവംബർ 16 – 29                                                           |
-| ഡെസ്ക്ടോപ്പ് ഇൻസ്റ്റാളർ ഡൗൺലോഡുകൾ      |   201,000+ | `.exe`, `.dmg`, `.AppImage` അല്ലെങ്കിൽ `.deb`-ൽ അവസാനിക്കുന്ന റിലീസ് അസറ്റുകൾ, 283 റിലീസുകൾ, 2026 നവംബർ 16 വരെയുള്ള കണക്ക് |
-| OmniCopilot, VS Code Marketplace       |    54,400+ | Marketplace `install` കണക്ക്, 2026 ഡിസംബർ 2 വരെയുള്ള കണക്ക്                                                                |
-| OmniCopilot, Open VSX                  |    23,800+ | Open VSX `downloadCount`, 2026 ഡിസംബർ 2 വരെയുള്ള കണക്ക്                                                                    |
-| OmniRouteTray DMG ഡൗൺലോഡുകൾ            |     1,600+ | എല്ലാ `zoispag/omniroute-tray` റിലീസുകളും, 2026 നവംബർ 16 വരെയുള്ള കണക്ക്                                                   |
+| അളക്കുക                                    |     എണ്ണുക | വ്യാപ്തി                                                                                                                      |
+| ------------------------------------------ | ---------: | ----------------------------------------------------------------------------------------------------------------------------- |
+| npm ഡൗൺലോഡുകൾ, കഴിഞ്ഞ 30 ദിവസം             |   300,000+ | `omniroute`, ശേഖരണ തീയതിക്ക് 30 ദിവസം മുമ്പ്                                                                                  |
+| Docker വലിക്കുന്നു, രണ്ട് ചിത്രങ്ങളും      | 2,320,000+ | 2026 ഫെബ്രുവരി മുതൽ `diegosouzapw/omniroute`, `cheaperinference/omniroute`                                                    |
+| എല്ലാ GitHub റിലീസ് അസറ്റ് ഡൗൺലോഡുകളും     |   677,000+ | ഇൻസ്റ്റാളറുകൾ പ്ലസ് അപ്ഡേറ്റ് മാനിഫെസ്റ്റുകൾ, ഉറവിട ആർക്കൈവുകൾ, SBOMs, ഓപ്ഷണൽ പാക്കുകൾ                                        |
+| ആദ്യം പ്രസിദ്ധീകരിച്ചത് മുതൽ npm ഡൗൺലോഡുകൾ | 1,450,000+ | `omniroute`, 14 ഫെബ്രുവരി - 15 നവംബർ 2026                                                                                     |
+| Docker പുൾസ്, ചരിത്ര ചിത്രം                |  2,167,893 | `diegosouzapw/omniroute`, ഫെബ്രുവരി - 29 നവംബർ 2026                                                                           |
+| Docker പുൾസ്, ഓർഗനൈസേഷൻ ചിത്രം             |      7,906 | `cheaperinference/omniroute`, ഔദ്യോഗിക ചിത്രം, 16-29 നവംബർ 2026                                                               |
+| ഡെസ്ക്ടോപ്പ് ഇൻസ്റ്റാളർ ഡൗൺലോഡുകൾ          |   201,000+ | `.exe`, `.dmg`, `.AppImage` അല്ലെങ്കിൽ `.deb` എന്നിവയിൽ അവസാനിക്കുന്ന അസറ്റുകൾ റിലീസ് ചെയ്യുക, 2026 നവംബർ 16 വരെ 283 റിലീസുകൾ |
+| OmniCopilot, VS കോഡ് മാർക്കറ്റ്പ്ലേസ്      |    54,400+ | 2 ഡിസംബർ 2026 ലെ മാർക്കറ്റ്പ്ലേസ് `install` സ്ഥിതിവിവരക്കണക്ക്                                                                |
+| OmniCopilot, VSX തുറക്കുക                  |    23,800+ | 2026 ഡിസംബർ 2 മുതൽ VSX `downloadCount` തുറക്കുക                                                                               |
+| OmniRouteTray DMG ഡൗൺലോഡുകൾ                |     1,600+ | 2026 നവംബർ 16 വരെയുള്ള എല്ലാ `zoispag/omniroute-tray` റിലീസുകളും                                                              |
 
-<sub>ശേഖരകൻ ആദ്യ മൂന്ന് വരികൾ ദിവസേന അപ്ഡേറ്റ് ചെയ്യുന്നു; ശേഷിക്കുന്ന ഓരോ വരിയും അതിന്റെ Scope സെല്ലിൽ നൽകിയിരിക്കുന്ന തീയതിയുള്ള മാനുവൽ സർവേയാണ്. ഡൗൺലോഡുകൾ, ഇൻസ്റ്റാളുകൾ, പുൾകൾ എന്നിവ അതുല്യ ഉപയോക്താക്കളെ സൂചിപ്പിക്കുന്നതല്ല; ഓരോ വരിയും അതിന്റേതായ പരിധി നിലനിർത്തുന്നതിനാൽ വരികൾ കൂട്ടിച്ചേർക്കരുത്. ഉറവിടങ്ങൾ: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. മുകളിലെ ബാഡ്ജുകൾ തത്സമയം അപ്ഡേറ്റ് ചെയ്യും.</sub>
+<sub>കളക്ടർ ആദ്യ മൂന്ന് വരികൾ ദിവസവും അപ്ഡേറ്റ് ചെയ്യുന്നു, ശേഷിക്കുന്ന ഓരോ വരിയും അതിൻ്റെ സ്കോപ്പ് സെല്ലിലെ ഒരു മാനുവൽ സർവേയാണ്. ഡൗൺലോഡുകൾ, ഇൻസ്റ്റാൾ ചെയ്യലുകൾ, വലിച്ചിടലുകൾ എന്നിവ അദ്വിതീയ ഉപയോക്താക്കളല്ല, ഓരോ വരിയും അതിൻ്റേതായ സ്കോപ്പ് നിലനിർത്തുന്നു, അതിനാൽ വരികൾ ഒരുമിച്ച് ചേർക്കില്ല. ഉറവിടങ്ങൾ: npm ഡൗൺലോഡുകൾ API, Docker Hub API, GitHub റിലീസുകൾ API, വിഷ്വൽ സ്റ്റുഡിയോ മാർക്കറ്റ് പ്ലേസ് ഗാലറി API, VSX API തുറക്കുക. മുകളിലുള്ള ബാഡ്ജുകൾ തത്സമയം അപ്ഡേറ്റ് ചെയ്യുന്നു.</sub>
 
-<sub>ഗൈഡുകൾ: [Docker](docs/guides/DOCKER_GUIDE.md) · [ഹെഡ്ലെസ് മോഡ്](docs/guides/HEADLESS.md) · [ഡെസ്ക്ടോപ്പ്](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [മെനു-ബാർ ട്രേ](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>ഗൈഡുകൾ: [Docker](docs/guides/DOCKER_GUIDE.md) · [തലയില്ലാത്ത മോഡ്](docs/guides/HEADLESS.md) · [ഡെസ്ക്ടോപ്പ്](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [മെനു-ബാർ ട്രേ](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: VS Code-ന്റെ നേറ്റീവ് Copilot Chat-നുള്ളിൽ OmniRoute
+### OmniCopilot: OmniRoute VS കോഡിൻ്റെ നേറ്റീവ് Copilot ചാറ്റിനുള്ളിൽ
 
-> പുതിയ സൈഡ്ബാറോ പുതിയ ചാറ്റ് UI-യോ ഇല്ല. നിങ്ങളുടെ OmniRoute നൽകുന്ന ഓരോ ചാറ്റ് മോഡലും നിങ്ങൾ ഇതിനകം ഉപയോഗിക്കുന്ന **Copilot Chat മോഡൽ പിക്കറിൽ** പ്രത്യക്ഷപ്പെടും; കൂടാതെ Copilot-ന്റെ ഏജന്റ് മോഡ്, ടൂൾ കോളിംഗ്, MCP സെർവറുകൾ, കസ്റ്റം നിർദ്ദേശങ്ങൾ എന്നിവ നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന മോഡലിൽ തുടർന്നും പ്രവർത്തിക്കും.
+> പുതിയ സൈഡ്ബാറും പുതിയ ചാറ്റ് UI ഇല്ല. നിങ്ങളുടെ OmniRoute നൽകുന്ന എല്ലാ ചാറ്റ് മോഡലും ഇതിൽ ദൃശ്യമാകും** നിങ്ങൾ ഇതിനകം ഉപയോഗിക്കുന്ന Copilot ചാറ്റ് മോഡൽ പിക്കർ** , കൂടാതെ Copilot ൻ്റെ ഏജൻ്റ് മോഡ്, ടൂൾ കോളിംഗ്, MCP സെർവറുകൾ, ഇഷ്ടാനുസൃത നിർദ്ദേശങ്ങൾ എന്നിവ നിങ്ങൾ തിരഞ്ഞെടുക്കുന്ന മോഡലിൽ പ്രവർത്തിക്കുന്നു.
 
-**OmniCopilot** ഇൻസ്റ്റാൾ ചെയ്യുക, നിങ്ങളുടെ OmniRoute സെർവർ ആരംഭിക്കുക (എക്സ്റ്റൻഷന്റെ ഡിഫോൾട്ട് `http://localhost:20128` ആണ്), തുടർന്ന് Copilot Chat → മോഡൽ പിക്കർ → **Manage Models…** → **OmniRoute** തുറന്ന് നിങ്ങൾക്ക് ആവശ്യമുള്ള മോഡലുകൾ ടിക്ക് ചെയ്യുക. എഡിറ്ററിൽ നിങ്ങൾക്ക് **Extensions** വ്യൂ തുറന്ന്, **"OmniRoute"** തിരഞ്ഞ് **Install** ക്ലിക്ക് ചെയ്യാനും കഴിയും.
+ഇൻസ്റ്റാൾ ചെയ്യുക**OmniCopilot** , നിങ്ങളുടെ OmniRoute സെർവർ ആരംഭിക്കുക (ഡിഫോൾട്ട് `http://localhost:20128` ലേക്ക് ), തുടർന്ന് Copilot ചാറ്റ് → മോഡൽ പിക്കർ → തുറക്കുക** മോഡലുകൾ നിയന്ത്രിക്കുക...** →**OmniRoute** നിങ്ങൾക്ക് ആവശ്യമുള്ള മോഡലുകൾ ടിക്ക് ചെയ്യുക. എഡിറ്ററിൽ നിങ്ങൾക്ക് തുറക്കാനും കഴിയും** വിപുലീകരണങ്ങൾ** കാണുക, തിരയുക** "OmniRoute"** ക്ലിക്ക് ചെയ്യുക** ഇൻസ്റ്റാൾ ചെയ്യുക** .
 
 <table>
-  <tr><th align="left">സ്റ്റോർ</th><th align="left">ഇൻസ്റ്റാൾ</th><th align="left">എഡിറ്ററുകൾ</th><th align="right">സ്നാപ്ഷോട്ട്, 2026 ഡിസംബർ 2</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable, Insiders</td><td align="right">54,400+ ഇൻസ്റ്റാളുകൾ</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ ഡൗൺലോഡുകൾ</td></tr>
+  <tr><th align="left">സ്റ്റോർ</th><th align="left">ഇൻസ്റ്റാൾ ചെയ്യുക</th><th align="left">എഡിറ്റർമാർ</th><th align="right">സ്നാപ്പ്ഷോട്ട്, 2 ഡിസംബർ 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS കോഡ് മാർക്കറ്റ്പ്ലേസ്</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">digosouzapw.omnicopilot</a></td><td align="left">VS കോഡ് സ്ഥിരതയുള്ളതും ഇൻസൈഡറുകളും</td><td align="right">54,400 + ഇൻസ്റ്റാൾ ചെയ്യുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>VSX രജിസ്ട്രി തുറക്കുക</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, കോഡ്-സെർവർ, Gitpod, Antigravity, Kiro</td><td align="right">23,800 + ഡൗൺലോഡുകൾ</td></tr>
 </table>
 
-<sub>രണ്ട് സ്റ്റോറുകളിലുമുള്ള നിലവിലെ റിലീസ്: <b>1.5.3</b> (2026 നവംബർ 29-ന് പ്രസിദ്ധീകരിച്ചത്). Marketplace ഇൻസ്റ്റാളുകളും Open VSX ഡൗൺലോഡുകളും വ്യത്യസ്ത മെട്രിക്കുകളാണ്; അവ കൂട്ടിച്ചേർക്കരുത്. മോഡലുകൾ പ്രത്യക്ഷപ്പെടുന്നതിനായി ഒരു ഫോർക്ക് VS Code-ന്റെ chat-provider API നടപ്പിലാക്കണം.</sub>
+<sub>രണ്ട് സ്റ്റോറുകളിലെയും നിലവിലെ റിലീസ്: <b>1.5.3</b> (2026 നവംബർ 29-ന് പ്രസിദ്ധീകരിച്ചത്). മാർക്കറ്റ്പ്ലേസ് ഇൻസ്റ്റാളുകളും ഓപ്പൺ VSX ഡൗൺലോഡുകളും വ്യത്യസ്ത അളവുകളാണ്, അവ ഒരുമിച്ച് ചേർക്കില്ല. മോഡലുകൾ ദൃശ്യമാകുന്നതിന് ഫോർക്ക് VS കോഡിൻ്റെ ചാറ്റ് പ്രൊവൈഡർ API നടപ്പിലാക്കണം.</sub>
 
 <table>
-  <tr><th align="left">ശേഷി</th><th align="left">ലഭിക്കുന്നത്</th></tr>
-  <tr><td align="left" nowrap><b>Agent മോഡും tool calling-ഉം</b></td><td align="left">VS Code-ന്റെ നേറ്റീവ് language-model provider API-ൽ പ്രവർത്തിക്കുന്നതിനാൽ Copilot-ന്റെ agent മോഡ്, tools, MCP servers, instructions എന്നിവ മാറ്റമില്ലാതെ പ്രവർത്തിക്കുന്നു. 64 അക്ഷരങ്ങളിൽ കൂടുതലുള്ള MCP tool പേരുകൾ wire-ൽ ചുരുക്കുകയും പിന്നീട് പുനഃസ്ഥാപിക്കുകയും ചെയ്യുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Vision</b></td><td align="left">OmniRoute catalog-ൽ vision-capable ആയി അടയാളപ്പെടുത്തിയ മോഡലുകൾ ചാറ്റിലെ image attachments സ്വീകരിക്കുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Streaming reasoning</b></td><td align="left">Thinking models stream ചെയ്യുമ്പോൾ ഉത്തരത്തിന് മുകളിലായി അവയുടെ reasoning കാണിക്കുന്നു. VS Code 1.120+ ൽ, ഒരു <b>Thinking effort</b> മെനു <code>reasoning_effort</code> അയയ്ക്കുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Picker-ൽ വിലകളും combos-ഉം</b></td><td align="left">ഓരോ മോഡലും അതിന്റെ വിലയും context window-ഉം കാണിക്കുന്നു. OmniRoute combos മോഡലുകളായി, അവയുടെ strategy-യും steps-ഉം സഹിതം പ്രത്യക്ഷപ്പെടുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Connection-ഉം usage-ഉം</b></td><td align="left">Status-bar dot, daily-limit ശതമാനം, നിങ്ങളുടെ key-യുടെ ചെലവും provider quotas-ഉം കാണിക്കുന്ന Activity Bar panel (OmniRoute server v3.8.50 അല്ലെങ്കിൽ അതിന് ശേഷമുള്ള പതിപ്പിൽ പ്രവർത്തിക്കണം)</td></tr>
-  <tr><td align="left" nowrap><b>Keys സുരക്ഷിതമായി സൂക്ഷിക്കുന്നു</b></td><td align="left">VS Code SecretStorage-ൽ (OS keychain) സൂക്ഷിക്കുന്ന API key, അത് സംരക്ഷിച്ച server-ുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. ഓരോ workspace-നും പ്രത്യേകം key നൽകുന്നത് ഐച്ഛികമാണ്</td></tr>
-  <tr><td align="left" nowrap><b>Coding CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode എന്നിവയ്ക്കും മറ്റും OmniRoute profiles എഴുതുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>ഒരു tab-ലെ dashboard</b></td><td align="left"><code>DASHBOARD_ALLOW_EMBED=vscode</code> ഉപയോഗിച്ച് server build ചെയ്തിട്ടുണ്ടെങ്കിൽ OmniRoute dashboard editor tab-ൽ തുറക്കുന്നു; അല്ലാത്തപക്ഷം browser ഉപയോഗിക്കുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>42 ഭാഷകൾ</b></td><td align="left">Extension UI നിങ്ങളുടെ VS Code display language പിന്തുടരുന്നു</td></tr>
+  <tr><th align="left">കഴിവ്</th><th align="left">നിങ്ങൾക്ക് എന്ത് ലഭിക്കും</th></tr>
+  <tr><td align="left" nowrap><b>ഏജൻ്റ് മോഡും ടൂൾ കോളിംഗും</b></td><td align="left">VS കോഡിൻ്റെ മാതൃഭാഷ-മോഡൽ പ്രൊവൈഡർ API യിൽ പ്രവർത്തിക്കുന്നു, അതിനാൽ Copilot യുടെ ഏജൻ്റ് മോഡ്, ഉപകരണങ്ങൾ, MCP സെർവറുകൾ, നിർദ്ദേശങ്ങൾ എന്നിവ മാറ്റമില്ലാതെ പ്രവർത്തിക്കുന്നു. 64 അക്ഷരങ്ങളിൽ കൂടുതലുള്ള MCP ടൂൾ പേരുകൾ വയറിൽ ചുരുക്കി പുനഃസ്ഥാപിക്കുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>ദർശനം</b></td><td align="left">OmniRoute കാറ്റലോഗിൽ ദർശന ശേഷിയുള്ളതായി ഫ്ലാഗുചെയ്ത മോഡലുകൾ ചാറ്റിൽ ഇമേജ് അറ്റാച്ച്മെൻ്റുകൾ സ്വീകരിക്കുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>സ്ട്രീമിംഗ് ന്യായവാദം</b></td><td align="left">ചിന്താ മാതൃകകൾ ഉത്തരം സ്ട്രീം ചെയ്യുമ്പോൾ അതിന് മുകളിൽ അവരുടെ യുക്തി കാണിക്കുന്നു. VS കോഡ് 1.120 + ൽ, a <b>ചിന്താശ്രമം</b> മെനു <code>reasoning_effort</code> അയയ്ക്കുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>പിക്കറിലെ വിലകളും കോമ്പോകളും</b></td><td align="left">ഓരോ മോഡലും അതിൻ്റെ വിലയും സന്ദർഭ വിൻഡോയും കാണിക്കുന്നു. OmniRoute കോമ്പോകൾ അവയുടെ തന്ത്രവും ഘട്ടങ്ങളും ഉപയോഗിച്ച് മോഡലുകളായി ദൃശ്യമാകുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>കണക്ഷനും ഉപയോഗവും</b></td><td align="left">സ്റ്റാറ്റസ്-ബാർ ഡോട്ട്, പ്രതിദിന-പരിധി ശതമാനം, നിങ്ങളുടെ കീയുടെ ചിലവുകളും പ്രൊവൈഡർ ക്വാട്ടകളും ഉള്ള ഒരു പ്രവർത്തന ബാർ പാനലും (v3.8.50 അല്ലെങ്കിൽ അതിനുശേഷമുള്ളതിൽ ഒരു OmniRoute സെർവർ ആവശ്യമാണ്)</td></tr>
+  <tr><td align="left" nowrap><b>കീകൾ സുരക്ഷിതമായി സൂക്ഷിച്ചിരിക്കുന്നു</b></td><td align="left">VS കോഡിലെAPI കീ SecretStorage (OS കീചെയിൻ), അത് സംരക്ഷിച്ച സെർവറുമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. ഓരോ വർക്ക്സ്പെയ്സിനും ഓപ്ഷണൽ കീ</td></tr>
+  <tr><td align="left" nowrap><b>കോഡിംഗ് CLIs</b></td><td align="left">Codex CLI, Claude കോഡ്, Cline, തുടരുക, Cursor, Aider, OpenCode എന്നിവയ്ക്കും മറ്റും OmniRoute പ്രൊഫൈലുകൾ <code>OmniRoute: Configure Coding CLI</code> എഴുതുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>ഒരു ടാബിൽ ഡാഷ്ബോർഡ്</b></td><td align="left">സെർവർ <code>DASHBOARD_ALLOW_EMBED=vscode</code> ഉപയോഗിച്ച് നിർമ്മിക്കുമ്പോൾ ഒരു എഡിറ്റർ ടാബിൽ OmniRoute ഡാഷ്ബോർഡ് തുറക്കുന്നു; അല്ലെങ്കിൽ അത് വീണ്ടും ബ്രൗസറിലേക്ക് വീഴും</td></tr>
+  <tr><td align="left" nowrap><b>42 ഭാഷകൾ</b></td><td align="left">UI എന്ന വിപുലീകരണം നിങ്ങളുടെ VS കോഡ് പ്രദർശന ഭാഷയെ പിന്തുടരുന്നു</td></tr>
 </table>
 
 > [!NOTE]
-> **ആവശ്യകതകൾ.** OmniCopilot-ന് **VS Code 1.104+** ആവശ്യമാണ്. **VS Code 1.122** മുതൽ provider models ഉപയോഗിക്കാൻ GitHub sign-in-ഓ Copilot plan-ഓ ആവശ്യമില്ല; പഴയ പതിപ്പുകളിൽ signed-in Copilot plan കൂടി ആവശ്യമാണ്. Inline completions-ഉം embeddings-based features-ഉം provider API-യ്ക്ക് പുറത്താണ്, അവയ്ക്ക് ഇപ്പോഴും GitHub Copilot ആവശ്യമാണ്. Copilot Business/Enterprise-ൽ admins-ന് third-party model providers പ്രവർത്തനരഹിതമാക്കാം. Upstream usage ഓരോ provider-ന്റെയും സ്വന്തം pricing-ഉം quotas-ഉം അനുസരിച്ചായിരിക്കും.
+> **ആവശ്യകതകൾ.** OmniCopilot ആവശ്യമാണ്**VS കോഡ് 1.104 +** . നിന്ന്**VS കോഡ് 1.122** , ദാതാവിൻ്റെ മോഡലുകൾ ഒരു GitHub സൈൻ-ഇൻ അല്ലെങ്കിൽ Copilot പ്ലാൻ ഇല്ലാതെ പ്രവർത്തിക്കുന്നു; പഴയ പതിപ്പുകൾക്കും സൈൻ ഇൻ ചെയ്ത Copilot പ്ലാൻ ആവശ്യമാണ്. ഇൻലൈൻ പൂർത്തീകരണങ്ങളും ഉൾച്ചേർക്കൽ അധിഷ്ഠിത സവിശേഷതകളും ദാതാവിൻ്റെ API പുറത്താണ്, ഇപ്പോഴും GitHub Copilot ആവശ്യമാണ്. Copilot Business/Enterprise ൽ, അഡ്മിനുകൾക്ക് മൂന്നാം കക്ഷി മോഡൽ ദാതാക്കളെ പ്രവർത്തനരഹിതമാക്കാൻ കഴിയും. അപ്സ്ട്രീം ഉപയോഗം ഓരോ ദാതാവിൻ്റെയും സ്വന്തം വിലയും ക്വാട്ടയും പിന്തുടരുന്നു.
 
-<sub>Source, issues, releases: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Setup, picker counts, dashboard tab, troubleshooting എന്നിവയ്ക്കായി: [VS Code Copilot Chat guide](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>ഉറവിടം, ലക്കങ്ങൾ, റിലീസുകൾ: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). സജ്ജീകരണം, പിക്കർ എണ്ണം, ഡാഷ്ബോർഡ് ടാബ്, ട്രബിൾഷൂട്ടിംഗ്: [VS കോഡ് Copilot ചാറ്റ് ഗൈഡ്](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: macOS menu bar-ലെ OmniRoute
+### OmniRouteTray: macOS മെനു ബാറിൽ OmniRoute
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** menu bar-ൽ നിന്ന് `omniroute serve` പ്രവർത്തിച്ചുകൊണ്ടിരിക്കാൻ സഹായിക്കുന്നു: ഇത് server ആരംഭിക്കുകയും reboot-ുകൾക്കിടയിലും അത് പ്രവർത്തനക്ഷമമായി നിലനിർത്തുകയും terminal തുറന്നുവെക്കാതെ തന്നെ in place അപ്ഡേറ്റ് ചെയ്യുകയും ചെയ്യുന്നു. [Tauri v2](https://v2.tauri.app/) ഉപയോഗിച്ച് നിർമ്മിച്ച ഇത് സ്വന്തമായി signed Node 24 runtime-ഉം app-owned OmniRoute install-ഉം ഉൾക്കൊള്ളുന്നു, കൂടാതെ നിങ്ങളുടെ നിലവിലുള്ള `~/.omniroute/` config-ഉം database-ഉം പങ്കിടുന്നു.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** മെനു ബാറിൽ നിന്ന് `omniroute serve` പ്രവർത്തിക്കുന്നു: ഇത് സെർവർ ആരംഭിക്കുന്നു, റീബൂട്ടുകളിൽ ഉടനീളം സജീവമാക്കി നിലനിർത്തുന്നു, ടെർമിനലൊന്നും തുറന്നിട്ടില്ല. [Tauri v2](https://v2.tauri.app/) ഉപയോഗിച്ച് നിർമ്മിച്ചത്, ഇത് സ്വന്തമായി ഒപ്പിട്ട നോഡ് 24 റൺടൈമും ആപ്പ് ഉടമസ്ഥതയിലുള്ള OmniRoute ഇൻസ്റ്റാളും ഷിപ്പുചെയ്യുന്നു, കൂടാതെ നിങ്ങളുടെ നിലവിലുള്ള `~/.omniroute/` കോൺഫിഗും ഡാറ്റാബേസും പങ്കിടുന്നു.
 
 <table>
-  <tr><th align="left">സവിശേഷത</th><th align="left">ഇത് ചെയ്യുന്നത്</th></tr>
-  <tr><td align="left" nowrap><b>Server supervision</b></td><td align="left"><code>omniroute serve</code> ആരംഭിക്കുകയോ ഇതിനകം പ്രവർത്തിക്കുന്ന instance ഏറ്റെടുക്കുകയോ ചെയ്യുന്നു; ഒറ്റ ക്ലിക്കിൽ restart</td></tr>
-  <tr><td align="left" nowrap><b>Gateway health</b></td><td align="left">Active providers, p95 latency, prompt-cache rate, open circuit breakers എന്നിവ ഒരൊറ്റ status line-ൽ കാണിക്കുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Quotas</b></td><td align="left">Provider quota bars-ഉം reset countdowns സഹിതമുള്ള Claude session/weekly limits-ഉം % left അല്ലെങ്കിൽ % used ആയി കാണിക്കുന്നു; ആവശ്യമില്ലാത്ത accounts മറയ്ക്കാം</td></tr>
-  <tr><td align="left" nowrap><b>Cost and trend</b></td><td align="left">Today, Yesterday, 1D, 7D അല്ലെങ്കിൽ 30D കാലയളവിലെ ചെലവ് dollars-ലോ tokens-ലോ, കൂടാതെ 30-ദിവസത്തെ usage sparkline-ഉം കാണിക്കുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Auto-update</b></td><td align="left">പുതിയ OmniRoute releases in place ഇൻസ്റ്റാൾ ചെയ്യുന്നു: staged install, atomic swap, പരാജയപ്പെട്ടാൽ rollback. പുതിയ tray release ലഭ്യമാണെന്നും അറിയിക്കുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Doctor, logs, dashboard</b></td><td align="left">ഒറ്റ ക്ലിക്കിൽ diagnostics, server logs, port link-ൽ നിന്ന് dashboard എന്നിവ ലഭ്യമാക്കുന്നു</td></tr>
-  <tr><td align="left" nowrap><b>Tray-only, start at login</b></td><td align="left">dock icon ഇല്ല; full-screen apps ഉൾപ്പെടെ active space പിന്തുടരുന്നു; login സമയത്ത് launch ചെയ്യുന്നത് ഐച്ഛികമാണ്</td></tr>
+  <tr><th align="left">ഫീച്ചർ</th><th align="left">അത് എന്ത് ചെയ്യുന്നു</th></tr>
+  <tr><td align="left" nowrap><b>സെർവർ മേൽനോട്ടം</b></td><td align="left"><code>omniroute serve</code> ഉണ്ടാക്കുന്നു അല്ലെങ്കിൽ ഇതിനകം പ്രവർത്തിക്കുന്ന ഒരു ഉദാഹരണം സ്വീകരിക്കുന്നു; ഒറ്റ ക്ലിക്ക് പുനരാരംഭിക്കുക</td></tr>
+  <tr><td align="left" nowrap><b>ഗേറ്റ്വേ ആരോഗ്യം</b></td><td align="left">സജീവ ദാതാക്കൾ, p95 ലേറ്റൻസി, പ്രോംപ്റ്റ്-കാഷെ നിരക്ക്, ഒരു സ്റ്റാറ്റസ് ലൈനിൽ ഓപ്പൺ സർക്യൂട്ട് ബ്രേക്കറുകൾ</td></tr>
+  <tr><td align="left" nowrap><b>ക്വാട്ടകൾ</b></td><td align="left">റീസെറ്റ് കൗണ്ട്ഡൗണുകളുള്ള പ്രൊവൈഡർ ക്വാട്ട ബാറുകളും Claude session/weekly പരിധികളും, % ഇടത് അല്ലെങ്കിൽ % ഉപയോഗിച്ചതായി കാണിച്ചിരിക്കുന്നു; നിങ്ങൾക്ക് ആവശ്യമില്ലാത്ത അക്കൗണ്ടുകൾ മറയ്ക്കുക</td></tr>
+  <tr><td align="left" nowrap><b>ചെലവും പ്രവണതയും</b></td><td align="left">ഇന്ന്, ഇന്നലെ, 1D, 7D അല്ലെങ്കിൽ 30D, ഡോളറിലോ ടോക്കണുകളിലോ ചെലവഴിക്കുക, കൂടാതെ 30 ദിവസത്തെ ഉപയോഗ സ്പാർക്ക്ലൈനും</td></tr>
+  <tr><td align="left" nowrap><b>സ്വയമേവ അപ്ഡേറ്റ്</b></td><td align="left">സ്ഥലത്ത് പുതിയ OmniRoute റിലീസുകൾ ഇൻസ്റ്റാൾ ചെയ്യുന്നു: ഘട്ടം ഘട്ടമായുള്ള ഇൻസ്റ്റാളേഷൻ, ആറ്റോമിക് സ്വാപ്പ്, പരാജയത്തിൽ റോൾബാക്ക്. ഒരു പുതിയ ട്രേ റിലീസും ഫ്ലാഗ് ചെയ്യുന്നു</td></tr>
+  <tr><td align="left" nowrap><b>ഡോക്ടർ, ലോഗുകൾ, ഡാഷ്ബോർഡ്</b></td><td align="left">ഒറ്റ-ക്ലിക്ക് ഡയഗ്നോസ്റ്റിക്സ്, സെർവർ ലോഗുകൾ, പോർട്ട് ലിങ്കിൽ നിന്നുള്ള ഡാഷ്ബോർഡ്</td></tr>
+  <tr><td align="left" nowrap><b>ട്രേ-മാത്രം, ലോഗിൻ ചെയ്യുമ്പോൾ ആരംഭിക്കുക</b></td><td align="left">ഡോക്ക് ഐക്കൺ ഇല്ല; സജീവമായ ഇടം പിന്തുടരുന്നു, പൂർണ്ണ സ്ക്രീൻ അപ്ലിക്കേഷനുകൾ ഉൾപ്പെടുന്നു; ലോഗിൻ ചെയ്യുമ്പോൾ ഓപ്ഷണൽ ലോഞ്ച്</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura അല്ലെങ്കിൽ അതിന് ശേഷമുള്ള പതിപ്പ്. ഏറ്റവും പുതിയ release <b>v0.1.22</b>; 16 November 2026 വരെയുള്ള releases-ൽ <b>1,600+ DMG downloads</b>. Download വേണമെങ്കിൽ <a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a>-ൽ നിന്ന് <code>.dmg</code> നേടുക; build ad-hoc signed ആയതിനാൽ ഒരിക്കൽ <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> പ്രവർത്തിപ്പിക്കുക (Homebrew ഇത് നിങ്ങൾക്കായി ചെയ്യുന്നു).<br/><a href="https://github.com/zoispag">@zoispag</a> (MIT) ഒരുക്കിയ community project ആണിത്; ഔദ്യോഗിക OmniRoute release അല്ല.</sub>
+<sub>Apple സിലിക്കൺ, macOS 13 Ventura അല്ലെങ്കിൽ പുതിയത്. ഏറ്റവും പുതിയ റിലീസ് <b>v0.1.22</b>; <b>1,600 + DMG ഡൗൺലോഡുകൾ</b> 2026 നവംബർ 16 വരെയുള്ള റിലീസുകളിലുടനീളം. ഒരു ഡൗൺലോഡ് തിരഞ്ഞെടുക്കണോ? നിന്ന് <code>.dmg</code> നേടുക <a href="https://github.com/zoispag/omniroute-tray/releases">റിലീസുകൾ</a>; ബിൽഡ് അഡ്-ഹോക്ക് സൈൻ ചെയ്തതാണ്, അതിനാൽ <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> ഒരിക്കൽ പ്രവർത്തിപ്പിക്കുക (ഹോംബ്രു നിങ്ങൾക്കായി ഇത് ചെയ്യുന്നു).<br/>ഒരു കമ്മ്യൂണിറ്റി പ്രൊജക്റ്റ് <a href="https://github.com/zoispag">@zoispag</a> (MIT), ഒരു ഔദ്യോഗിക OmniRoute റിലീസ് അല്ല.</sub>
 
 <br/>
 
@@ -1297,74 +1306,74 @@ port-ൽ ഒരേ process ആണ് നൽകുന്നത്, അതിന�
 
 ## വീഡിയോ ഗൈഡുകൾ
 
-കമ്മ്യൂണിറ്റി ക്രിയേറ്റർമാർ OmniRoute-നെക്കുറിച്ച് ആയിരക്കണക്കിന് വീഡിയോകൾ പ്രസിദ്ധീകരിച്ചിട്ടുണ്ട്. നിങ്ങളുടെ ആവശ്യത്തിന് അനുയോജ്യമായ പട്ടിക ഉപയോഗിക്കുക.
+കമ്മ്യൂണിറ്റി സ്രഷ്ടാക്കൾ OmniRoute കുറിച്ച് ആയിരക്കണക്കിന് വീഡിയോകൾ പ്രസിദ്ധീകരിച്ചു. നിങ്ങൾക്ക് ആവശ്യമുള്ളതുമായി പൊരുത്തപ്പെടുന്ന ലിസ്റ്റ് ഉപയോഗിക്കുക.
 
-### ആരെങ്കിലും ഇത് സജ്ജീകരിക്കുന്നത് കാണണമെങ്കിൽ
+### ആരെങ്കിലും അത് സജ്ജീകരിക്കുന്നത് കാണണമെങ്കിൽ
 
-സമീപകാല വാക്ക്ത്രൂകൾ. ഓരോ ലിങ്കും 2026-11-16-ന് YouTube-ന്റെ oEmbed endpoint-നുസരിച്ച് പരിശോധിച്ചു.
+സമീപകാല നടപ്പാതകൾ. ഓരോ ലിങ്കും 2026-11-16-ന് YouTube യുടെ oEmbed എൻഡ്പോയിൻ്റിനെതിരെ പരിശോധിച്ചു.
 
 <table>
   <tr>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>അബി · 2026-10-23</sub></td>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| ക്രിയേറ്റർ                                                        | ഇതിൽ ഉൾപ്പെടുന്നത്                                                                           | പ്രസിദ്ധീകരിച്ചത് | സ്നാപ്പ്ഷോട്ട് സമയത്തെ കാഴ്ചകൾ |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------- | -----------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code-നായി സൗജന്യ LLM API-കൾ ഉപയോഗിച്ച് OmniRoute ഇൻസ്റ്റാൾ ചെയ്ത് കോൺഫിഗർ ചെയ്യുന്നത് | 2026-11-04        |                         55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT, Gemini എന്നിവ OmniRoute-ലേക്ക് കണക്റ്റ് ചെയ്യുന്നത്                             | 2026-10-23        |                          1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | OmniRoute വഴി Hermes Agent പ്രവർത്തിപ്പിക്കുന്നത് (അറബിയിൽ)                                  | 2026-11-05        |                         12,711 |
+| സൃഷ്ടാവ്                                                          | അത് എന്താണ് ഉൾക്കൊള്ളുന്നത്                                                                          | പ്രസിദ്ധീകരിച്ചു | സ്നാപ്പ്ഷോട്ടിലെ കാഴ്ചകൾ |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -----------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude കോഡിനായി സൗജന്യ LLM APIs ഉപയോഗിച്ച് OmniRoute ഇൻസ്റ്റാൾ ചെയ്യുകയും കോൺഫിഗർ ചെയ്യുകയും ചെയ്യുക | 2026-11-04       |                   55,951 |
+| [അബി](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT, Gemini OmniRoute ലേക്ക് ബന്ധിപ്പിക്കുക                                                  | 2026-10-23       |                    1,873 |
+| [മൊസ്തഫ-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)        | OmniRoute വഴി ഹെർമിസ് ഏജൻ്റ് പ്രവർത്തിപ്പിക്കുക (അറബിയിൽ)                                            | 2026-11-05       |                   12,711 |
 
-### ഏറ്റവും കൂടുതൽ കണ്ട വീഡിയോകൾ വേണമെങ്കിൽ
+### നിങ്ങൾക്ക് ഏറ്റവും കൂടുതൽ കണ്ട വീഡിയോകൾ വേണമെങ്കിൽ
 
 <table>
   <tr>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · ഉമൈർ ആലം ചൗധരി</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · വൈഭവ് സിസ്റ്റി</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · നിക്ക് ഓട്ടോമേറ്റ്സ്</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> സ്രഷ്ടാവ്                                   | പ്ലാറ്റ്ഫോം    | പ്രസിദ്ധീകരിച്ചത് | അറിയപ്പെടുന്ന കാഴ്ചകൾ |
-| --: | -------------------------------------------------------------------------------- | -------------- | ----------------- | --------------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18        |             3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05        |             1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21        |             1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26        |               785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02        |               692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06        |               685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29        |               620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09        |               610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22        |               547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18        |               426,596 |
+|   # | <img width="2000" height="0" alt=""> സ്രഷ്ടാവ്                                 | പ്ലാറ്റ്ഫോം       | പ്രസിദ്ധീകരിച്ചു | അറിയപ്പെടുന്ന കാഴ്ചകൾ |
+| --: | ------------------------------------------------------------------------------ | ----------------- | ---------------- | --------------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                     | ഇൻസ്റ്റാഗ്രാം     | 2026-07-18       |             3,042,474 |
+|   2 | [നാപ്പിയർ7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                       | ഇൻസ്റ്റാഗ്രാം     | 2026-08-05       |             1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                | YouTube           | 2026-08-21       |             1,073,166 |
+|   4 | [ഉമൈർ ആലം ചൗധരി](https://www.youtube.com/watch?v=l3WLKr56gQQ)                  | YouTube           | 2026-07-26       |               785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                    | ഇൻസ്റ്റാഗ്രാം     | 2026-07-02       |               692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)   | TikTok            | 2026-08-06       |               685,788 |
+|   7 | [മൈൽശ്രീവേസൈ](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok            | 2026-07-29       |               620,400 |
+|   8 | [നിക്കോതെടെക്](https://www.tiktok.com/@nikothetech/video/7671890769665477918)  | TikTok            | 2026-08-09       |               610,803 |
+|   9 | [വൈഭവ് സിസ്റ്റി](https://www.youtube.com/watch?v=QucgvbO5gsM)                  | YouTube           | 2026-07-22       |               547,609 |
+|  10 | [നിക്ക് ഓട്ടോമേറ്റ്സ്](https://www.youtube.com/shorts/fZIBK_4fKq8)             | YouTube ഷോർട്ട്സ് | 2026-07-18       |               426,596 |
 
-സ്രഷ്ടാക്കളുടെ തലക്കെട്ടുകളും ക്യാപ്ഷനുകളും അവരുടേതുതന്നെയാണ്. ചിലത് OmniRoute ഉറപ്പുനൽകുന്നതിനേക്കാൾ കൂടുതലാണ് വാഗ്ദാനം ചെയ്യുന്നത്; നിങ്ങൾക്ക് യഥാർത്ഥത്തിൽ ലഭിക്കുന്നത് പ്രൊവൈഡർമാരുടെ ക്വാട്ടകളും നിബന്ധനകളും തീരുമാനിക്കും.
+സ്രഷ്ടാവിൻ്റെ തലക്കെട്ടുകളും അടിക്കുറിപ്പുകളും അവരുടേതാണ്. ചിലർ OmniRoute ഗ്യാരണ്ടികളേക്കാൾ കൂടുതൽ വാഗ്ദാനം ചെയ്യുന്നു; ദാതാവിൻ്റെ ക്വാട്ടകളും നിബന്ധനകളും നിങ്ങൾക്ക് യഥാർത്ഥത്തിൽ എന്താണ് ലഭിക്കേണ്ടതെന്ന് തീരുമാനിക്കുന്നു.
 
-### നിങ്ങൾക്ക് കണക്കുകൾ വേണമെങ്കിൽ
+### നിങ്ങൾക്ക് നമ്പറുകൾ വേണമെങ്കിൽ
 
 | <img width="2000" height="0" alt=""> പ്ലാറ്റ്ഫോം |  വീഡിയോകൾ | അറിയപ്പെടുന്ന കാഴ്ചകൾ |
 | ------------------------------------------------ | --------: | --------------------: |
-| YouTube                                          |     2,221 |            15,629,909 |
-| Instagram                                        |       613 |            17,481,636 |
-| TikTok                                           |       687 |            11,554,438 |
-| **ആകെ**                                          | **3,521** |        **44,665,983** |
+| YouTube                                          |     2,241 |            15,777,751 |
+| ഇൻസ്റ്റാഗ്രാം                                    |       620 |            17,429,503 |
+| TikTok                                           |       695 |            11,867,295 |
+| **ആകെ**                                          | **3,556** |        **45,074,549** |
 
-2026-12-04-ലെ സ്നാപ്ഷോട്ട്: **3,521 സവിശേഷ വീഡിയോകൾ** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 അറിയപ്പെടുന്ന കാഴ്ചകൾ**, **2,129 ചാനലുകളും പ്രൊഫൈലുകളും**. കാനോണിക്കൽ URL പ്രകാരം ഡ്യൂപ്ലിക്കേറ്റുകൾ ലയിപ്പിച്ച്, ഏറ്റവും ഉയർന്ന എണ്ണം നിലനിർത്തുന്നു; ഇതുവരെ കാഴ്ചകളുടെ എണ്ണം ലഭ്യമല്ലാത്ത വീഡിയോകൾ എണ്ണത്തിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല. ശേഖരണ സമയങ്ങൾ പ്ലാറ്റ്ഫോം അനുസരിച്ച് വ്യത്യാസപ്പെടുന്നു.
+2026-12-06-ലെ സ്നാപ്പ്ഷോട്ട്:** 3,556 അദ്വിതീയ വീഡിയോകൾ** (YouTube 2,241 · TikTok 695 · Instagram 620),** 45,074,549 അറിയപ്പെടുന്ന കാഴ്ചകൾ** ,** 2,155 ചാനലുകളും പ്രൊഫൈലുകളും** . ഡ്യൂപ്ലിക്കേറ്റുകൾ കാനോനിക്കൽ URL മുഖേന ലയിപ്പിച്ചിരിക്കുന്നു, ഉയർന്ന എണ്ണം നിലനിർത്തുന്നു; ഇതുവരെ കാഴ്ചകളുടെ എണ്ണം ഇല്ലാത്ത വീഡിയോകൾ കണക്കാക്കില്ല. പ്ലാറ്റ്ഫോം അനുസരിച്ച് ശേഖരണ സമയം വ്യത്യാസപ്പെടുന്നു.
 
-### നിങ്ങൾ ഒരു വീഡിയോ നിർമ്മിച്ചെങ്കിൽ
+### നിങ്ങൾ ഒരു വീഡിയോ ചെയ്താൽ
 
-**OmniRoute-നെക്കുറിച്ച് ഒരു വീഡിയോ നിർമ്മിച്ചോ?** ലിങ്കിനൊപ്പം ഒരു [ഇഷ്യൂ](https://github.com/cheaper-inference/OmniRoute/issues/new) അല്ലെങ്കിൽ [ചർച്ച](https://github.com/cheaper-inference/OmniRoute/discussions) തുറക്കൂ; ഞങ്ങൾ അത് ഇവിടെ ചേർക്കാം.
+**OmniRoute കുറിച്ച് ഒരു വീഡിയോ ഉണ്ടാക്കിയിട്ടുണ്ടോ?** ലിങ്ക് ഉപയോഗിച്ച് ഒരു [പ്രശ്നമോ](https://github.com/cheaper-inference/OmniRoute/issues/new) [ചർച്ചയോ](https://github.com/cheaper-inference/OmniRoute/discussions) തുറക്കുക, ഞങ്ങൾ അത് ഇവിടെ ചേർക്കും.
 
 <br/>
 
@@ -1374,22 +1383,22 @@ port-ൽ ഒരേ process ആണ് നൽകുന്നത്, അതിന�
 
 # കമ്മ്യൂണിറ്റിയും സഹായവും
 
-> എല്ലാം ഒരിടത്ത് — പരിപാലകനെ പിന്തുടരുക, കമ്മ്യൂണിറ്റിയുമായി സംവദിക്കുക, അല്ലെങ്കിൽ ഒരു ഇഷ്യൂ തുറക്കുക.
+> ഒരിടത്ത് എല്ലാം — പരിപാലകനെ പിന്തുടരുക, കമ്മ്യൂണിറ്റിയുമായി ചാറ്റ് ചെയ്യുക അല്ലെങ്കിൽ ഒരു പ്രശ്നം തുറക്കുക.
 
-| ചാനൽ                                                      | എവിടെ / എങ്ങനെ                                                                                                                         |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — പരിപാലകനെ പിന്തുടരുക                    | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                              |
-| 🐙 **GitHub** — റിലീസുകൾക്കും ടിപ്പുകൾക്കുമായി പിന്തുടരുക | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                       |
-| 💬 **Discord**                                            | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                                 |
-| ✈️ **Telegram**                                           | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                                 |
-| 🟢 **WhatsApp — 🌍 ആഗോള**                                 | [ഗ്രൂപ്പിൽ ചേരുക](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                     |
-| 🟢 **WhatsApp — 🇧🇷 ബ്രസീൽ**                               | [ഗ്രൂപ്പിൽ ചേരുക](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                     |
-| 🌍 **വെബ്സൈറ്റ്**                                         | [omniroute.online](https://omniroute.online)                                                                                           |
-| 🌍 **🌍StHub OmniRoute കമ്മ്യൂണിറ്റി (സൗജന്യം)**          | [sthub പോർട്ടൽ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                                 |
-| 📦 **സോഴ്സ് കോഡ്**                                        | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                               |
-| 🐛 **ഒരു ബഗ് റിപ്പോർട്ട് ചെയ്യുക**                        | [ഒരു ഇഷ്യൂ തുറക്കുക](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` ഔട്ട്പുട്ട് അറ്റാച്ച് ചെയ്യുക      |
-| 🤝 **സംഭാവന ചെയ്യുക**                                     | [CONTRIBUTING.md](CONTRIBUTING.md) · [ബ്രാഞ്ചിംഗും റിലീസ് മോഡലും](docs/ops/BRANCHING_MODEL.md) · ഒരു `good first issue` തിരഞ്ഞെടുക്കുക |
-| 💚 **പ്രോജക്റ്റിനെ പിന്തുണയ്ക്കുക**                       | [പിന്തുണയ്ക്കാനുള്ള മാർഗങ്ങൾ ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                     |
+| ചാനൽ                                                       | എവിടെ / എങ്ങനെ                                                                                                                        |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — പരിപാലിക്കുന്നയാളെ പിന്തുടരുക             | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                             |
+| 🐙**GitHub** റിലീസുകൾക്കും നുറുങ്ങുകൾക്കുമായി — പിന്തുടരുക | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                      |
+| 💬 **Discord**                                             | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                                |
+| ✈️ **Telegram**                                            | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                                |
+| 🟢**WhatsApp — 🌍 ഗ്ലോബൽ**                                 | [ഗ്രൂപ്പിൽ ചേരുക](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                    |
+| 🟢**WhatsApp — 🇧🇷 ബ്രസീൽ**                                 | [ഗ്രൂപ്പില്ല](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                        |
+| 🌍** വെബ്സൈറ്റ്**                                          | [omniroute.online](https://omniroute.online)                                                                                          |
+| 🌍**🌍StHub OmniRoute കമ്മ്യൂണിറ്റി (സൌജന്യ)**             | [പോർട്ടൽ അപൂർണ്ണം](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                             |
+| 📦** ഉറവിട കോഡ്**                                          | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                              |
+| 🐛** ഒരു ബഗ് റിപ്പോർട്ട് ചെയ്യുക**                         | [ഒരു പ്രശ്നം തുറക്കുക](https://github.com/cheaper-inference/OmniRoute/issues) — അറ്റാച്ച് `npm run system-info` ഔട്ട്പുട്ട്           |
+| 🤝** സംഭാവന ചെയ്യുക**                                      | [CONTRIBUTING.md](CONTRIBUTING.md) · [ബ്രാഞ്ചിംഗ് & റിലീസ് മോഡൽ](docs/ops/BRANCHING_MODEL.md) · ഒരു `good first issue` തിരഞ്ഞെടുക്കുക |
+| 💚** പദ്ധതിയെ പിന്തുണയ്ക്കുക**                             | [Ways to support ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                                |
 
 </div>
 
@@ -1425,372 +1434,372 @@ port-ൽ ഒരേ process ആണ് നൽകുന്നത്, അതിന�
 
 <br/>
 
-## ഡോക്യുമെന്റേഷൻ
+## ഡോക്യുമെൻ്റേഷൻ
 
-വിവർത്തനങ്ങൾക്ക് പുറത്തുള്ള [`docs/`](docs/) ഡയറക്ടറിയിലെ എല്ലാ Markdown ഫയലുകളും, കൂടാതെ റിപ്പോസിറ്ററിയിലെ മറ്റ് ഇടങ്ങളിലുള്ള ഡോക്യുമെന്റുകളും (contributing guide, changelog, package READMEs, OpenAPI ഫയൽ) താഴെ ലിങ്ക് ചെയ്തിരിക്കുന്നു. തിരയാനാകുന്ന ഇൻഡക്സ് [`docs/README.md`](docs/README.md) ആണ്. 66 ഭാഷകളിലേക്കുള്ള വിവർത്തനങ്ങൾ [`docs/i18n/`](docs/i18n/README.md)-ൽ ലഭ്യമാണ്.
+വിവർത്തനങ്ങൾക്ക് പുറത്തുള്ള [`docs/`](docs/) യിലെ എല്ലാ മാർക്ക്ഡൗൺ ഫയലുകളും, കൂടാതെ റിപ്പോസിറ്ററിയിൽ മറ്റെവിടെയെങ്കിലും ഉള്ള പ്രമാണങ്ങളും (സഹായിക്കുന്ന ഗൈഡ്, ചേഞ്ച്ലോഗ്, പാക്കേജ് READMEs, OpenAPI ഫയൽ) ചുവടെ ലിങ്ക് ചെയ്തിരിക്കുന്നു. തിരയാനാകുന്ന സൂചിക [`docs/README.md`](docs/README.md) ആണ്. 66 ഭാഷകളിലേക്കുള്ള വിവർത്തനങ്ങൾ [`docs/i18n/`](docs/i18n/README.md) യിലാണ്.
 
-| നിങ്ങൾ…                                                                                   | <img width="2000" height="0" alt=""> ആദ്യം വായിക്കുക        | തുടർന്ന് ബ്രൗസ് ചെയ്യുക                |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------- |
-| OmniRoute-ൽ പുതുമുഖമാണെങ്കിൽ                                                              | [ഡോക്യുമെന്റേഷൻ ഇൻഡക്സ്](docs/README.md)                    | [13 ഡോക്യുമെന്റുകൾ](#docs-start)       |
-| ഒരു സെർവർ വിന്യസിക്കുകയോ പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുകയാണെങ്കിൽ                            | [Docker ഗൈഡ്](docs/guides/DOCKER_GUIDE.md)                  | [24 ഡോക്യുമെന്റുകൾ](#docs-deploy)      |
-| അഭ്യർത്ഥനകൾ എങ്ങനെ റൂട്ട് ചെയ്യണമെന്ന് നിയന്ത്രിക്കാൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ               | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)             | [20 ഡോക്യുമെന്റുകൾ](#docs-routing)     |
-| ചെലവും ക്വോട്ടയും ട്രാക്ക് ചെയ്യാൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ                                  | [ചെലവും Spend ട്രാക്കിംഗും](docs/guides/COST_TRACKING.md)   | [10 ഡോക്യുമെന്റുകൾ](#docs-usage)       |
-| ഒരു പ്രത്യേക പ്രൊവൈഡറുമായി ബന്ധിപ്പിക്കുകയാണെങ്കിൽ                                        | [പ്രൊവൈഡർ റഫറൻസ്](docs/reference/PROVIDER_REFERENCE.md)     | [33 ഡോക്യുമെന്റുകൾ](#docs-providers)   |
-| ടോക്കണുകൾ സംരക്ഷിക്കുകയോ കോൺടെക്സ്റ്റ് ചേർക്കുകയോ ചെയ്യാൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ           | [Compression ഗൈഡ്](docs/compression/COMPRESSION_GUIDE.md)   | [11 ഡോക്യുമെന്റുകൾ](#docs-compression) |
-| ഒരു coding tool അല്ലെങ്കിൽ omniroute CLI ഉപയോഗിക്കുന്നുവെങ്കിൽ                            | [CLI ഇന്റഗ്രേഷനുകൾ](docs/guides/CLI-INTEGRATIONS.md)        | [17 ഡോക്യുമെന്റുകൾ](#docs-cli)         |
-| API അടിസ്ഥാനമാക്കി നിർമ്മിക്കുകയാണെങ്കിൽ                                                  | [API റഫറൻസ്](docs/reference/API_REFERENCE.md)               | [17 ഡോക്യുമെന്റുകൾ](#docs-api)         |
-| OmniRoute വിപുലീകരിക്കുകയോ അതിന്റെ ട്രാഫിക് നിരീക്ഷിക്കുകയോ ചെയ്യാൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ | [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md) | [16 ഡോക്യുമെന്റുകൾ](#docs-extend)      |
-| പ്രോക്സികൾ വഴി upstream ട്രാഫിക് റൂട്ട് ചെയ്യുകയാണെങ്കിൽ                                  | [Proxy ഗൈഡ്](docs/ops/PROXY_GUIDE.md)                       | [6 ഡോക്യുമെന്റുകൾ](#docs-network)      |
-| സുരക്ഷ അവലോകനം ചെയ്യുകയാണെങ്കിൽ                                                           | [സുരക്ഷാ നയം](SECURITY.md)                                  | [17 ഡോക്യുമെന്റുകൾ](#docs-security)    |
-| കോഡ് മനസ്സിലാക്കാൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ                                                  | [ആർക്കിടെക്ചർ](docs/architecture/ARCHITECTURE.md)           | [10 ഡോക്യുമെന്റുകൾ](#docs-internals)   |
-| സംഭാവന ചെയ്യാൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ                                                      | [സംഭാവന ചെയ്യൽ](CONTRIBUTING.md)                            | [25 ഡോക്യുമെന്റുകൾ](#docs-project)     |
-| asset കുറിപ്പുകൾക്കായി തിരയുകയാണെങ്കിൽ                                                    | [Flag icons](docs/assets/flags/README.md)                   | [1 ഡോക്യുമെന്റ്](#docs-records)        |
+| നിങ്ങൾ എങ്കിൽ…                                                                 | <img width="2000" height="0" alt=""> ആദ്യം വായിക്കുക             | എന്നിട്ട് ബ്രൗസ് ചെയ്യുക      |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ----------------------------- |
+| OmniRoute യിൽ പുതിയവരാണ്                                                       | [ഡോക്യുമെൻ്റേഷൻ സൂചിക](docs/README.md)                           | [13 രേഖകൾ](#docs-start)       |
+| ഒരു സെർവർ വിന്യസിക്കുകയോ പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുന്നു                       | [Docker ഗൈഡ്](docs/guides/DOCKER_GUIDE.md)                       | [24 രേഖകൾ](#docs-deploy)      |
+| അഭ്യർത്ഥനകൾ എങ്ങനെ റൂട്ട് ചെയ്യപ്പെടുന്നു എന്നത് നിയന്ത്രിക്കാൻ ആഗ്രഹിക്കുന്നു | [ഓട്ടോ-കോംബോ എഞ്ചിൻ](docs/routing/AUTO-COMBO.md)                 | [20 രേഖകൾ](#docs-routing)     |
+| ചെലവും ക്വാട്ടയും ട്രാക്ക് ചെയ്യാൻ ആഗ്രഹിക്കുന്നു                              | [ചെലവും ചെലവും ട്രാക്കിംഗ്](docs/guides/COST_TRACKING.md)        | [10 രേഖകൾ](#docs-usage)       |
+| ഒരു നിർദ്ദിഷ്ട ദാതാവിനെ ബന്ധിപ്പിക്കുന്നു                                      | [ദാതാവിൻ്റെ റഫറൻസ്](docs/reference/PROVIDER_REFERENCE.md)        | [33 രേഖകൾ](#docs-providers)   |
+| ടോക്കണുകൾ സംരക്ഷിക്കാനോ സന്ദർഭം ചേർക്കാനോ ആഗ്രഹിക്കുന്നു                       | [കംപ്രഷൻ ഗൈഡ്](docs/compression/COMPRESSION_GUIDE.md)            | [11 രേഖകൾ](#docs-compression) |
+| ഒരു കോഡിംഗ് ടൂൾ അല്ലെങ്കിൽ omniroute CLI ഉപയോഗിക്കുക                           | [CLI സംയോജനങ്ങൾ](docs/guides/CLI-INTEGRATIONS.md)                | [17 രേഖകൾ](#docs-cli)         |
+| API യ്ക്ക് എതിരായി പണിയുന്നു                                                   | [API റഫറൻസ്](docs/reference/API_REFERENCE.md)                    | [17 രേഖകൾ](#docs-api)         |
+| OmniRoute നീട്ടാനോ അതിൻ്റെ ട്രാഫിക് കാണാനോ ആഗ്രഹിക്കുന്നു                      | [പ്ലഗിൻ മാർക്കറ്റ്പ്ലേസ്](docs/frameworks/PLUGIN_MARKETPLACE.md) | [16 രേഖകൾ](#docs-extend)      |
+| പ്രോക്സികൾ വഴി അപ്സ്ട്രീം ട്രാഫിക്ക് റൂട്ട് ചെയ്യുക                            | [പ്രോക്സി ഗൈഡ്](docs/ops/PROXY_GUIDE.md)                         | [6 രേഖകൾ](#docs-network)      |
+| സുരക്ഷ അവലോകനം ചെയ്യുന്നു                                                      | [സുരക്ഷാ നയം](SECURITY.md)                                       | [17 രേഖകൾ](#docs-security)    |
+| കോഡ് മനസ്സിലാക്കാൻ ആഗ്രഹിക്കുന്നു                                              | [വാസ്തുവിദ്യ](docs/architecture/ARCHITECTURE.md)                 | [10 രേഖകൾ](#docs-internals)   |
+| സംഭാവന നൽകാൻ ആഗ്രഹിക്കുന്നു                                                    | [സംഭാവന ചെയ്യുന്നു](CONTRIBUTING.md)                             | [25 രേഖകൾ](#docs-project)     |
+| അസറ്റ് നോട്ടുകൾക്കായി തിരയുന്നു                                                | [പതാക ഐക്കണുകൾ](docs/assets/flags/README.md)                     | [1 പ്രമാണം](#docs-records)    |
 
 <a id="docs-start"></a>
 
-### നിങ്ങൾ OmniRoute-ൽ പുതുമുഖമാണെങ്കിൽ
+### നിങ്ങൾ OmniRoute യിൽ പുതിയ ആളാണെങ്കിൽ
 
-ഇൻസ്റ്റാൾ ചെയ്യുക, ആദ്യത്തെ പ്രൊവൈഡറുമായി ബന്ധിപ്പിക്കുക, ഡാഷ്ബോർഡ് മനസ്സിലാക്കുക. വിഷയം: **ആരംഭിക്കൽ**.
+ഇൻസ്റ്റാൾ ചെയ്യുക, ആദ്യ ദാതാവിനെ ബന്ധിപ്പിച്ച് ഡാഷ്ബോർഡ് പഠിക്കുക. വിഷയം:** ആമുഖം** .
 
-| ഡോക്യുമെന്റ്                                                     | <img width="2000" height="0" alt=""> ഇത് എന്തിന് ഉത്തരം നൽകുന്നു                                              | ഫയൽ                                        |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [ഡോക്യുമെന്റേഷൻ ഇൻഡക്സ്](docs/README.md)                         | ഉദ്ദേശ്യപ്രകാരം ക്രമീകരിച്ച മുഴുവൻ ഡോക്യുമെന്റേഷൻ സെറ്റിന്റെയും നാവിഗേറ്റ് ചെയ്യാവുന്ന ഇൻഡക്സ്                | `docs/README.md`                           |
-| [Quick Start ഗൈഡ്](docs/getting-started/QUICK-START.md)          | ഇൻസ്റ്റാൾ ചെയ്യുക, യോഗ്യമായ ഒരു പ്രൊവൈഡറുമായി ബന്ധിപ്പിക്കുക, നിങ്ങളുടെ IDE OmniRoute-ലേക്ക് പോയിന്റ് ചെയ്യുക | `docs/getting-started/QUICK-START.md`      |
-| [Providers ഗൈഡ്](docs/getting-started/PROVIDERS-GUIDE.md)        | ഒരു പ്രൊവൈഡർ എന്താണ്, AI മോഡലുകളെ OmniRoute-ലേക്ക് എങ്ങനെ ബന്ധിപ്പിക്കാം                                      | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Free Tiers ഗൈഡ്](docs/getting-started/FREE-TIERS-GUIDE.md)      | പ്രൊവൈഡറുടെ സൗജന്യ ആക്സസ് എങ്ങനെ പ്രവർത്തിക്കുന്നു, അത് ഉത്തരവാദിത്തത്തോടെ എങ്ങനെ സംയോജിപ്പിക്കാം             | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo ഗൈഡ്](docs/getting-started/AUTO-COMBO-GUIDE.md)      | ഓരോ അഭ്യർത്ഥനയ്ക്കും OmniRoute മോഡൽ തിരഞ്ഞെടുക്കാൻ അനുവദിക്കുന്നതിന്റെ തുടക്കക്കാർക്കുള്ള പരിചയം              | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Web Cookie Providers](docs/getting-started/WEB-COOKIE-GUIDE.md) | API key-യ്ക്ക് പകരം നിലവിലുള്ള ബ്രൗസർ സെഷൻ ഉപയോഗിച്ച് ഒരു AI സേവനം ഉപയോഗിക്കുക                                | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Self-Host ഗൈഡ്](docs/getting-started/SELF_HOST_GUIDE.md)        | Docker Compose ഉപയോഗിച്ചുള്ള അഞ്ച് മിനിറ്റ് self-hosted വിന്യാസം                                              | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [User ഗൈഡ്](docs/guides/USER_GUIDE.md)                           | പ്രൊവൈഡറുകൾ, combos, CLI ഇന്റഗ്രേഷൻ, വിന്യാസം                                                                 | `docs/guides/USER_GUIDE.md`                |
-| [Setup ഗൈഡ്](docs/guides/SETUP_GUIDE.md)                         | എല്ലാ ഇൻസ്റ്റാൾ രീതികളും, CLI ടൂൾ കോൺഫിഗറേഷനും, MCP/A2A സജ്ജീകരണവും, timeout ട്യൂണിംഗും                       | `docs/guides/SETUP_GUIDE.md`               |
-| [Features Gallery](docs/guides/FEATURES.md)                      | എല്ലാ ഡാഷ്ബോർഡ് വിഭാഗങ്ങളുടെയും ദൃശ്യ പര്യടനം                                                                 | `docs/guides/FEATURES.md`                  |
-| [Tiers](docs/guides/TIERS.md)                                    | റൂട്ടിംഗിനായി പ്രൊവൈഡർമാരെ മൂന്ന് സാമ്പത്തിക ടയറുകളായി എങ്ങനെ ഗ്രൂപ്പ് ചെയ്യുന്നു                             | `docs/guides/TIERS.md`                     |
-| [Troubleshooting](docs/guides/TROUBLESHOOTING.md)                | ഇൻസ്റ്റാൾ മുന്നറിയിപ്പുകൾ ഉൾപ്പെടെയുള്ള സാധാരണ പ്രശ്നങ്ങളും അവയ്ക്കുള്ള പരിഹാരങ്ങളും                          | `docs/guides/TROUBLESHOOTING.md`           |
-| [Uninstall ഗൈഡ്](docs/guides/UNINSTALL.md)                       | എല്ലാ ഇൻസ്റ്റാൾ രീതികൾക്കും ശുദ്ധമായ നീക്കം                                                                   | `docs/guides/UNINSTALL.md`                 |
+| പ്രമാണം                                                          | <img width="2000" height="0" alt=""> എന്താണ് ഉത്തരം നൽകുന്നത്                                        | ഫയൽ                                        |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [ഡോക്യുമെൻ്റേഷൻ സൂചിക](docs/README.md)                           | മുഴുവൻ ഡോക്യുമെൻ്റേഷൻ സെറ്റിൻ്റെയും നാവിഗബിൾ സൂചിക, ഉദ്ദേശ്യമനുസരിച്ച് ഗ്രൂപ്പുചെയ്തു                | `docs/README.md`                           |
+| [ദ്രുത ആരംഭ ഗൈഡ്](docs/getting-started/QUICK-START.md)           | ഇൻസ്റ്റാൾ ചെയ്യുക, യോഗ്യതയുള്ള ഒരു ദാതാവിനെ ബന്ധിപ്പിച്ച് നിങ്ങളുടെ IDE OmniRoute ൽ പോയിൻ്റ് ചെയ്യുക | `docs/getting-started/QUICK-START.md`      |
+| [ദാതാക്കളുടെ ഗൈഡ്](docs/getting-started/PROVIDERS-GUIDE.md)      | എന്താണ് ദാതാവ്, AI മോഡലുകളെ OmniRoute ലേക്ക് എങ്ങനെ ബന്ധിപ്പിക്കാം                                   | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [സൗജന്യ ടയർ ഗൈഡ്](docs/getting-started/FREE-TIERS-GUIDE.md)      | പ്രൊവൈഡർ ഫ്രീ ആക്സസ് എങ്ങനെ പ്രവർത്തിക്കുന്നു, അത് എങ്ങനെ ഉത്തരവാദിത്തത്തോടെ സംയോജിപ്പിക്കാം         | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [ഓട്ടോ-കോംബോ ഗൈഡ്](docs/getting-started/AUTO-COMBO-GUIDE.md)     | ഓരോ അഭ്യർത്ഥനയിലും മോഡൽ തിരഞ്ഞെടുക്കാൻ OmniRoute അനുവദിക്കുന്നതിനുള്ള തുടക്കക്കാരൻ്റെ ആമുഖം          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [വെബ് കുക്കി ദാതാക്കൾ](docs/getting-started/WEB-COOKIE-GUIDE.md) | ഒരു API കീക്ക് പകരം നിങ്ങളുടെ നിലവിലുള്ള ബ്രൗസർ സെഷനിലൂടെ ഒരു AI സേവനം ഉപയോഗിക്കുക                   | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [സ്വയം-ഹോസ്റ്റ് ഗൈഡ്](docs/getting-started/SELF_HOST_GUIDE.md)   | Docker കമ്പോസിനൊപ്പം അഞ്ച് മിനിറ്റ് സ്വയം ഹോസ്റ്റ് ചെയ്ത വിന്യാസം                                    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [ഉപയോക്തൃ ഗൈഡ്](docs/guides/USER_GUIDE.md)                       | ദാതാക്കൾ, കോമ്പോകൾ, CLI സംയോജനവും വിന്യാസവും                                                         | `docs/guides/USER_GUIDE.md`                |
+| [സജ്ജീകരണ ഗൈഡ്](docs/guides/SETUP_GUIDE.md)                      | എല്ലാ ഇൻസ്റ്റാളേഷൻ രീതിയും CLI ടൂൾ കോൺഫിഗറേഷനും MCP/A2A സജ്ജീകരണവും ടൈംഔട്ട് ട്യൂണിംഗും              | `docs/guides/SETUP_GUIDE.md`               |
+| [സവിശേഷതകൾ ഗാലറി](docs/guides/FEATURES.md)                       | എല്ലാ ഡാഷ്ബോർഡ് വിഭാഗത്തിൻ്റെയും വിഷ്വൽ ടൂർ                                                          | `docs/guides/FEATURES.md`                  |
+| [നിരകൾ](docs/guides/TIERS.md)                                    | റൂട്ടിംഗിനായി ദാതാക്കളെ എങ്ങനെയാണ് മൂന്ന് സാമ്പത്തിക ശ്രേണികളായി തരം തിരിച്ചിരിക്കുന്നത്             | `docs/guides/TIERS.md`                     |
+| [ട്രബിൾഷൂട്ടിംഗ്](docs/guides/TROUBLESHOOTING.md)                | ഇൻസ്റ്റാൾ മുന്നറിയിപ്പുകൾ ഉൾപ്പെടെയുള്ള പൊതുവായ പ്രശ്നങ്ങളും അവയുടെ പരിഹാരങ്ങളും                     | `docs/guides/TROUBLESHOOTING.md`           |
+| [ഗൈഡ് അൺഇൻസ്റ്റാൾ ചെയ്യുക](docs/guides/UNINSTALL.md)             | ഓരോ ഇൻസ്റ്റാളേഷൻ രീതിക്കും ക്ലീൻ നീക്കംചെയ്യൽ                                                        | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### നിങ്ങൾ ഒരു സെർവർ വിന്യസിക്കുകയോ പ്രവർത്തിപ്പിക്കുകയോ ചെയ്യുകയാണെങ്കിൽ
+### നിങ്ങൾ ഒരു സെർവർ വിന്യസിക്കുകയോ പ്രവർത്തിപ്പിക്കുകയോ ആണെങ്കിൽ
 
-ലാപ്ടോപ്പ്, VPS, കണ്ടെയ്നർ പ്ലാറ്റ്ഫോം അല്ലെങ്കിൽ ഫോൺ എന്നിവയിൽ OmniRoute പ്രവർത്തിപ്പിച്ച് കോൺഫിഗർ ചെയ്യുക. വിഷയം: **ഇൻസ്റ്റാൾ ചെയ്യൽ, വിന്യസിക്കൽ, കോൺഫിഗർ ചെയ്യൽ**.
+ഒരു ലാപ്ടോപ്പ്, VPS, കണ്ടെയ്നർ പ്ലാറ്റ്ഫോമിലോ ഫോണിലോ OmniRoute പ്രവർത്തിപ്പിച്ച് അത് കോൺഫിഗർ ചെയ്യുക. വിഷയം:** ഇൻസ്റ്റാൾ ചെയ്യുക, വിന്യസിക്കുക, കോൺഫിഗർ ചെയ്യുക** .
 
-| <img width="2000" height="0" alt=""> ഡോക്യുമെന്റ്                     | ഇത് നൽകുന്ന വിവരം                                                                             | ഫയൽ                                       |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Docker ഗൈഡ്](docs/guides/DOCKER_GUIDE.md)                            | Docker പ്രവർത്തനം, Compose പ്രൊഫൈലുകൾ, Caddy HTTPS, ടണലുകൾ, ഇമേജ് ടാഗുകൾ                      | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman ഗൈഡ്](contrib/podman/README.md)                               | Podman compose, Quadlet systemd സംയോജനം, SELinux കുറിപ്പുകൾ                                   | `contrib/podman/README.md`                |
-| [Headless Linux VPS ബണ്ടിൽ](contrib/vps/README.md)                    | ഡെസ്ക്ടോപ്പ് ഇല്ലാതെ Linux VPS-ൽ പ്രസിദ്ധീകരിച്ച സെർവർ ഇമേജ് പ്രവർത്തിപ്പിക്കൽ                | `contrib/vps/README.md`                   |
-| [Windows സഹായകങ്ങൾ](contrib/windows/README.md)                        | Windows source checkout-ൽ നിന്ന് OmniRoute പ്രവർത്തിപ്പിക്കാനുള്ള double-click സ്ക്രിപ്റ്റുകൾ | `contrib/windows/README.md`               |
-| [VM വിന്യാസം](docs/ops/VM_DEPLOYMENT_GUIDE.md)                        | VM + nginx + Cloudflare വിന്യാസം, തുടക്കം മുതൽ അവസാനം വരെ                                     | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io വിന്യാസം](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                | സ്ഥിരമായ സ്റ്റോറേജോടെ Fly.io-ലേക്ക് വിന്യസിക്കൽ                                               | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes വിന്യാസം](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)        | k3s, k8s എന്നിവയ്ക്കുള്ള Kustomize overlays, കൂടാതെ ഒരു Helm chart                            | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless മോഡ്](docs/guides/HEADLESS.md)                              | ഡാഷ്ബോർഡ് ഇല്ലാതെ `/v1/*` proxy മാത്രം പ്രവർത്തിപ്പിക്കൽ                                      | `docs/guides/HEADLESS.md`                 |
-| [Electron ഡെസ്ക്ടോപ്പ് ഗൈഡ്](docs/guides/ELECTRON_GUIDE.md)           | Windows, macOS, Linux എന്നിവയ്ക്കുള്ള ഡെസ്ക്ടോപ്പ് ആപ്പ്                                      | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron ആപ്പ് സോഴ്സ്](electron/README.md)                           | ഡെസ്ക്ടോപ്പ് wrapper എങ്ങനെ നിർമ്മിക്കുകയും പാക്കേജ് ചെയ്യുകയും ചെയ്യുന്നു                    | `electron/README.md`                      |
-| [Termux ഗൈഡ്](docs/guides/TERMUX_GUIDE.md)                            | Android-ൽ OmniRoute ഒരു headless സെർവറായി പ്രവർത്തിപ്പിക്കൽ                                   | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA ഗൈഡ്](docs/guides/PWA_GUIDE.md)                                  | ഡാഷ്ബോർഡ് ഒരു Progressive Web App ആയി ഇൻസ്റ്റാൾ ചെയ്യൽ                                        | `docs/guides/PWA_GUIDE.md`                |
-| [Local Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | ഹോസ്റ്റിൽ Ollama പ്രവർത്തിക്കുമ്പോൾ Docker-ൽ OmniRoute പ്രവർത്തിപ്പിക്കൽ                      | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | ഒരു പ്രാദേശിക provider ആയി Docker Model Runner ഉപയോഗിക്കൽ                                     | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Browser-login container](docker/vnc-browser/README.md)               | സംവേദനാത്മക വെബ് ലോഗിൻ ആവശ്യമായ providers-കൾക്കുള്ള ഒറ്റപ്പെട്ട ബ്രൗസർ                        | `docker/vnc-browser/README.md`            |
-| [Remote Mode](docs/guides/REMOTE-MODE.md)                             | scoped tokens ഉപയോഗിച്ച് ലാപ്ടോപ്പ് CLI-ൽ നിന്ന് ഒരു remote OmniRoute നിയന്ത്രിക്കൽ           | `docs/guides/REMOTE-MODE.md`              |
-| [Tunnels ഗൈഡ്](docs/ops/TUNNELS_GUIDE.md)                             | ടണലുകൾ വഴി പ്രാദേശിക സെർവർ പൊതുവായി ലഭ്യമാക്കൽ                                                | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis Production Configuration](docs/ops/REDIS_PRODUCTION_CONFIG.md) | caches, affinity, multi-instance സജ്ജീകരണങ്ങൾക്കുള്ള ഐച്ഛിക Redis                             | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Database ഗൈഡ്](docs/ops/DATABASE_GUIDE.md)                           | Schema, migrations, database പ്രവർത്തനങ്ങൾ                                                    | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                          | startup സമയത്ത് SQLite driver എങ്ങനെ പരിഹരിക്കപ്പെടുന്നു                                      | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Environment Variables](docs/reference/ENVIRONMENT.md)                | എല്ലാ `.env` variables-കളും അവയുടെ default-ുകളും                                              | `docs/reference/ENVIRONMENT.md`           |
-| [Feature Flags](docs/reference/FEATURE_FLAGS.md)                      | Runtime toggles-ുകളും അവ മാറ്റുന്ന വിധവും                                                     | `docs/reference/FEATURE_FLAGS.md`         |
-| [Management Authentication](docs/guides/MANAGEMENT-AUTH.md)           | management routes-കൾക്ക് അനുമതി നൽകാൻ കഴിയുന്ന നാല് credential കുടുംബങ്ങൾ                     | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n ഗൈഡ്](docs/guides/I18N.md)                                      | 67-ഭാഷാ പിന്തുണ, translation workflow, RTL                                                    | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> പ്രമാണം                      | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                                                     | ഫയൽ                                       |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker ഗൈഡ്](docs/guides/DOCKER_GUIDE.md)                        | Docker റൺ, പ്രൊഫൈലുകൾ രചിക്കുക, Caddy HTTPS, ടണലുകൾ, ഇമേജ് ടാഗുകൾ                                             | `docs/guides/DOCKER_GUIDE.md`             |
+| [പോഡ്മാൻ ഗൈഡ്](contrib/podman/README.md)                          | പോഡ്മാൻ കമ്പോസ്, ക്വാഡ്ലെറ്റ് സിസ്റ്റംഡ് ഇൻ്റഗ്രേഷൻ, SELinux കുറിപ്പുകൾ                                       | `contrib/podman/README.md`                |
+| [തലയില്ലാത്ത Linux VPS ബണ്ടിൽ](contrib/vps/README.md)             | പ്രസിദ്ധീകരിച്ച സെർവർ ഇമേജ് ഡെസ്ക്ടോപ്പ് ഇല്ലാതെ ഒരു Linux VPS ൽ പ്രവർത്തിപ്പിക്കുക                           | `contrib/vps/README.md`                   |
+| [Windows സഹായികൾ](contrib/windows/README.md)                      | ഒരു Windows ഉറവിട ചെക്ക്ഔട്ടിൽ നിന്ന് OmniRoute പ്രവർത്തിപ്പിക്കുന്നതിന് സ്ക്രിപ്റ്റുകൾ ഡബിൾ ക്ലിക്ക് ചെയ്യുക | `contrib/windows/README.md`               |
+| [VM വിന്യാസം](docs/ops/VM_DEPLOYMENT_GUIDE.md)                    | VM + nginx + Cloudflare വിന്യാസം, അവസാനം മുതൽ അവസാനം വരെ                                                      | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io വിന്യാസം](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | സ്ഥിരമായ സംഭരണത്തോടെ Fly.io-ലേക്ക് വിന്യസിക്കുക                                                               | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [കുബെർനെറ്റസ് വിന്യാസം](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | k3s, k8s എന്നിവയ്ക്കായി ഓവർലേകൾ ഇഷ്ടാനുസൃതമാക്കുക, കൂടാതെ ഒരു ഹെൽം ചാർട്ടും                                   | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [തലയില്ലാത്ത മോഡ്](docs/guides/HEADLESS.md)                       | ഡാഷ്ബോർഡ് ഇല്ലാതെ `/v1/*` പ്രോക്സി മാത്രം പ്രവർത്തിപ്പിക്കുക                                                  | `docs/guides/HEADLESS.md`                 |
+| [Electron ഡെസ്ക്ടോപ്പ് ഗൈഡ്](docs/guides/ELECTRON_GUIDE.md)       | Windows, macOS, Linux എന്നിവയ്ക്കുള്ള ഡെസ്ക്ടോപ്പ് അപ്ലിക്കേഷൻ                                                | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron ആപ്പ് ഉറവിടം](electron/README.md)                       | ഡെസ്ക്ടോപ്പ് റാപ്പർ എങ്ങനെ നിർമ്മിക്കുകയും പാക്കേജുചെയ്യുകയും ചെയ്യുന്നു                                      | `electron/README.md`                      |
+| [ടെർമക്സ് ഗൈഡ്](docs/guides/TERMUX_GUIDE.md)                      | ആൻഡ്രോയിഡിൽ തലയില്ലാത്ത സെർവറായി OmniRoute പ്രവർത്തിപ്പിക്കുക                                                 | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA ഗൈഡ്](docs/guides/PWA_GUIDE.md)                              | ഒരു പ്രോഗ്രസീവ് വെബ് ആപ്പായി ഡാഷ്ബോർഡ് ഇൻസ്റ്റാൾ ചെയ്യുക                                                      | `docs/guides/PWA_GUIDE.md`                |
+| [പ്രാദേശിക Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)   | ഹോസ്റ്റിൽ Ollama പ്രവർത്തിക്കുമ്പോൾ Docker ൽ OmniRoute                                                        | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker മോഡൽ റണ്ണർ](docs/guides/DOCKER_MODEL_RUNNER.md)           | ഒരു പ്രാദേശിക ദാതാവായി Docker മോഡൽ റണ്ണർ ഉപയോഗിക്കുക                                                          | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [ബ്രൗസർ-ലോഗിൻ കണ്ടെയ്നർ](docker/vnc-browser/README.md)            | ഒരു ഇൻ്ററാക്ടീവ് വെബ് ലോഗിൻ ആവശ്യമുള്ള ദാതാക്കൾക്കായി ഒറ്റപ്പെട്ട ബ്രൗസർ                                      | `docker/vnc-browser/README.md`            |
+| [റിമോട്ട് മോഡ്](docs/guides/REMOTE-MODE.md)                       | സ്കോപ്ഡ് ടോക്കണുകൾ ഉപയോഗിച്ച് നിങ്ങളുടെ ലാപ്ടോപ്പ് CLI ൽ നിന്ന് റിമോട്ട് OmniRoute ഡ്രൈവ് ചെയ്യുക             | `docs/guides/REMOTE-MODE.md`              |
+| [ടണൽ ഗൈഡ്](docs/ops/TUNNELS_GUIDE.md)                             | ടണലുകളിലൂടെ പ്രാദേശിക സെർവറിനെ പരസ്യമായി വെളിപ്പെടുത്തുക                                                      | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis പ്രൊഡക്ഷൻ കോൺഫിഗറേഷൻ](docs/ops/REDIS_PRODUCTION_CONFIG.md) | കാഷെകൾ, അഫിനിറ്റി, മൾട്ടി-ഇൻസ്റ്റൻസ് സജ്ജീകരണങ്ങൾ എന്നിവയ്ക്കായുള്ള ഓപ്ഷണൽ Redis                              | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [ഡാറ്റാബേസ് ഗൈഡ്](docs/ops/DATABASE_GUIDE.md)                     | സ്കീമ, മൈഗ്രേഷൻ, ഡാറ്റാബേസ് പ്രവർത്തനങ്ങൾ                                                                     | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite പ്രവർത്തനസമയം](docs/ops/SQLITE_RUNTIME.md)                | സ്റ്റാർട്ടപ്പിൽ SQLite ഡ്രൈവർ എങ്ങനെ പരിഹരിക്കപ്പെടും                                                         | `docs/ops/SQLITE_RUNTIME.md`              |
+| [പരിസ്ഥിതി വേരിയബിളുകൾ](docs/reference/ENVIRONMENT.md)            | എല്ലാ `.env` വേരിയബിളും അതിൻ്റെ ഡിഫോൾട്ടും                                                                    | `docs/reference/ENVIRONMENT.md`           |
+| [ഫീച്ചർ ഫ്ലാഗുകൾ](docs/reference/FEATURE_FLAGS.md)                | റൺടൈം ടോഗിളുകളും അവ എങ്ങനെ മാറ്റാം                                                                            | `docs/reference/FEATURE_FLAGS.md`         |
+| [മാനേജ്മെൻ്റ് ആധികാരികത](docs/guides/MANAGEMENT-AUTH.md)          | മാനേജ്മെൻ്റ് റൂട്ടുകൾക്ക് അംഗീകാരം നൽകാൻ കഴിയുന്ന നാല് ക്രെഡൻഷ്യൽ കുടുംബങ്ങൾ                                  | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n ഗൈഡ്](docs/guides/I18N.md)                                  | 67-ഭാഷാ പിന്തുണ, വിവർത്തന വർക്ക്ഫ്ലോ, RTL                                                                     | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### അഭ്യർത്ഥനകൾ എങ്ങനെ route ചെയ്യപ്പെടണമെന്ന് നിയന്ത്രിക്കണമെങ്കിൽ
+### അഭ്യർത്ഥനകൾ എങ്ങനെയാണ് വഴിതിരിച്ചുവിടുന്നതെന്ന് നിങ്ങൾക്ക് നിയന്ത്രിക്കണമെങ്കിൽ
 
-Combos, strategies, fallbacks, മൂന്ന് resilience mechanisms എന്നിവ. വിഷയം: **Routing, combos, resilience**.
+കോമ്പോസ്, സ്ട്രാറ്റജികൾ, ഫാൾബാക്കുകൾ, മൂന്ന് പ്രതിരോധ സംവിധാനങ്ങൾ. വിഷയം:** റൂട്ടിംഗ്, കോമ്പോസ്, റെസിലൻസ്** .
 
-| <img width="2000" height="0" alt=""> രേഖ                                            | ഇത് നൽകുന്ന ഉത്തരം                                                                             | ഫയൽ                                             |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [ഓട്ടോ-കോംബോ എഞ്ചിൻ](docs/routing/AUTO-COMBO.md)                                    | സ്കോറിംഗ് ഘടകങ്ങൾ, തന്ത്രങ്ങൾ, മോഡ് പാക്കുകൾ, സ്വയം-പരിഹാരം                                    | `docs/routing/AUTO-COMBO.md`                    |
-| [സബ്സ്ക്രിപ്ഷൻ-ആദ്യ റൂട്ടിംഗ്](docs/routing/SUBSCRIPTION_LADDER.md)                 | പണമടച്ചവയ്ക്ക് മുമ്പ് പ്ലാനിൽ ഉൾപ്പെട്ട കണക്ഷനുകൾക്ക് മുൻഗണന നൽകുക                             | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                | പരിശോധിച്ച് സൗജന്യമാണെന്ന് ഉറപ്പാക്കാനാകാത്ത ഏതൊരു ലക്ഷ്യവും നിരസിക്കുക                        | `docs/routing/STRICT_ZERO_COST.md`              |
-| [ക്വോട്ട പങ്കിടൽ എഞ്ചിൻ](docs/routing/QUOTA_SHARE.md)                               | പങ്കിട്ട അക്കൗണ്ടിന്റെ സമയാധിഷ്ഠിത ക്വോട്ട കീകൾക്കിടയിൽ വിഭജിക്കുക                             | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-കീ കണക്ഷൻ മുൻഗണന](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)               | ഓരോ പ്രോജക്റ്റിനെയും ഫാൾബാക്കോടുകൂടി അതിന്റേതായ പ്രാഥമിക അക്കൗണ്ടിലേക്ക് റൂട്ട് ചെയ്യുക        | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [മോഡൽ എക്സ്പോഷർ അനുവദിക്കുക/നിരസിക്കുക പട്ടിക](docs/routing/MODEL_EXPOSURE_LIST.md) | `/v1/models` പരസ്യപ്പെടുത്തുന്ന മോഡലുകൾ തിരഞ്ഞെടുത്ത് നിയന്ത്രിക്കുക                           | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [മോഡൽ ഇന്റലിജൻസ്](docs/routing/MODEL_INTELLIGENCE.md)                               | റൂട്ടിംഗ് ഉപയോഗിക്കുന്ന ജനക്കൂട്ടത്തിൽ നിന്നുള്ള ELO ഗുണനിലവാര സൂചന                            | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [റീസണിംഗ് റൂട്ടിംഗ്](docs/routing/REASONING_ROUTING.md)                             | റീസണിംഗ് ആവശ്യകത അനുസരിച്ച് റൂട്ട് ചെയ്യുന്ന നിയമങ്ങൾ                                          | `docs/routing/REASONING_ROUTING.md`             |
-| [റീസണിംഗ് റീപ്ലേ](docs/routing/REASONING_REPLAY.md)                                 | തുടർന്നുള്ള ടേണുകളിൽ ആവശ്യപ്പെടുന്ന പ്രൊവൈഡർമാർക്ക് റീസണിംഗ് ഉള്ളടക്കം വീണ്ടും പ്ലേ ചെയ്യുക    | `docs/routing/REASONING_REPLAY.md`              |
-| [നിർണ്ണായക റൂട്ടിംഗ്](docs/routing/DETERMINISTIC_ROUTING.md)                        | സ്വയം-ഹോസ്റ്റുചെയ്ത എൻട്രിക്കായുള്ള നിർണ്ണായക തന്ത്രങ്ങൾ                                       | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [സ്വയം-ഹോസ്റ്റുചെയ്ത OpenAI എൻട്രി](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)       | `/v1/chat/completions` നിങ്ങളുടെ സ്വന്തം OpenAI-അനുസൃത സെർവറുകളിലേക്ക് റൂട്ട് ചെയ്യുക          | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [സാധുവായ ശൂന്യ ടേണുകൾ](docs/routing/EMPTY_TURNS.md)                                 | ദൃശ്യമായ ടെക്സ്റ്റില്ലാത്ത അസിസ്റ്റന്റ് ടേണുകൾ എങ്ങനെ സംരക്ഷിക്കപ്പെടുന്നു                     | `docs/routing/EMPTY_TURNS.md`                   |
-| [കയോസ് മോഡ്](docs/guides/CHAOS-MODE.md)                                             | ഒരു ടാസ്ക് ഒരേസമയം നിരവധി പ്രൊവൈഡർമാർക്ക് അയയ്ക്കുക                                            | `docs/guides/CHAOS-MODE.md`                     |
-| [തിങ്കിംഗ് ബജറ്റ്](docs/guides/THINKING_BUDGET.md)                                  | പ്രൊവൈഡർമാരിലേക്കുള്ള വഴിയിൽ ക്ലയന്റിന്റെ തിങ്കിംഗ്, റീസണിംഗ് പരാമീറ്ററുകൾ പുനഃരചിക്കുക        | `docs/guides/THINKING_BUDGET.md`                |
-| [റെസിലിയൻസ് ഗൈഡ്](docs/architecture/RESILIENCE_GUIDE.md)                            | സർക്യൂട്ട് ബ്രേക്കർ, കണക്ഷൻ കൂൾഡൗൺ, മോഡൽ ലോക്കൗട്ട്                                            | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [അഡാപ്റ്റീവ് റൂട്ടിംഗ്](docs/architecture/ADAPTIVE_ROUTING.md)                      | റൂട്ടിംഗ് ഇവന്റുകൾ, ഗുണനിലവാര പ്രതികരണം, വിശദീകരണക്ഷമത                                         | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [അഡ്മിഷൻ ലെയിനുകൾ](docs/architecture/admission-lanes.md)                            | രണ്ട് ലെയിൻ സംവിധാനങ്ങൾ, ഓരോന്നിനെയും നിയന്ത്രിക്കുന്നത്, അവ എവിടെയാണ് റിപ്പോർട്ട് ചെയ്യുന്നത് | `docs/architecture/admission-lanes.md`          |
-| [റൂട്ടിംഗ് നയം](docs/OMNIROUTE_ROUTING_POLICY.md)                                   | അലോക്കേഷൻ, ആരോഗ്യസ്ഥിതി, ക്വോട്ട, ലാറ്റൻസി നിയമങ്ങൾ പ്രയോഗിക്കുന്ന ക്രമം                       | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [പ്രൊവൈഡർ ഫെയിൽഓവർ](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                            | റിട്രൈ തീരുമാനങ്ങൾക്ക് മുമ്പ് പരാജയങ്ങളെ എങ്ങനെ വർഗീകരിക്കുന്നു                                | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [അലോക്കേഷൻ ഹാൻഡ്ഓഫ്](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                          | അലോക്കേഷനും പ്രൊവൈഡർ ക്വോട്ടയും തമ്മിലുള്ള വ്യത്യാസം                                           | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> പ്രമാണം                                   | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                                  | ഫയൽ                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [ഓട്ടോ-കോംബോ എഞ്ചിൻ](docs/routing/AUTO-COMBO.md)                               | സ്കോറിംഗ് ഘടകങ്ങൾ, തന്ത്രങ്ങൾ, മോഡ് പാക്കുകൾ, സ്വയം സുഖപ്പെടുത്തൽ                          | `docs/routing/AUTO-COMBO.md`                    |
+| [സബ്സ്ക്രിപ്ഷൻ-ആദ്യ റൂട്ടിംഗ്](docs/routing/SUBSCRIPTION_LADDER.md)            | പണമടച്ചവയ്ക്ക് മുമ്പ് പ്ലാൻ-ഉൾപ്പെടുത്തിയ കണക്ഷനുകൾ തിരഞ്ഞെടുക്കുക                         | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | സ്ഥിരീകരിക്കാൻ കഴിയുന്ന തരത്തിൽ സൗജന്യമല്ലാത്ത ഏതൊരു ലക്ഷ്യവും നിരസിക്കുക                  | `docs/routing/STRICT_ZERO_COST.md`              |
+| [ക്വാട്ട പങ്കിടൽ എഞ്ചിൻ](docs/routing/QUOTA_SHARE.md)                          | കീകളിലുടനീളം പങ്കിട്ട അക്കൗണ്ടിൻ്റെ സമയാധിഷ്ഠിത ക്വാട്ട വിഭജിക്കുക                         | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-കീ കണക്ഷൻ മുൻഗണന](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)          | ഫാൾബാക്ക് ഉപയോഗിച്ച് ഓരോ പ്രോജക്റ്റും അതിൻ്റേതായ പ്രാഥമിക അക്കൗണ്ടിലേക്ക് റൂട്ട് ചെയ്യുക   | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [മോഡൽ എക്സ്പോഷർ allow/deny ലിസ്റ്റ്](docs/routing/MODEL_EXPOSURE_LIST.md)      | ഏത് മോഡലുകളാണ് `/v1/models` പരസ്യം ചെയ്യുന്നതെന്ന് ക്യൂറേറ്റ് ചെയ്യുക                      | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [മോഡൽ ഇൻ്റലിജൻസ്](docs/routing/MODEL_INTELLIGENCE.md)                          | റൂട്ടിംഗ് ഉപയോഗിക്കുന്ന ക്രൗഡ്-സോഴ്സ് ELO നിലവാര സിഗ്നൽ                                    | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [റീസണിംഗ് റൂട്ടിംഗ്](docs/routing/REASONING_ROUTING.md)                        | ആവശ്യങ്ങളെ ന്യായീകരിച്ചുകൊണ്ട് ആ വഴി ഭരിക്കുന്നു                                           | `docs/routing/REASONING_ROUTING.md`             |
+| [റീസണിംഗ് റീപ്ലേ](docs/routing/REASONING_REPLAY.md)                            | ഫോളോ-അപ്പ് ടേണുകളിൽ അത് ആവശ്യമുള്ള ദാതാക്കൾക്ക് ന്യായവാദ ഉള്ളടക്കം വീണ്ടും പ്ലേ ചെയ്യുക    | `docs/routing/REASONING_REPLAY.md`              |
+| [ഡിറ്റർമിനിസ്റ്റിക് റൂട്ടിംഗ്](docs/routing/DETERMINISTIC_ROUTING.md)          | സ്വയം-ഹോസ്റ്റ് ചെയ്ത പ്രവേശനത്തിനുള്ള നിർണ്ണായക തന്ത്രങ്ങൾ                                 | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [സ്വയം ഹോസ്റ്റ് ചെയ്ത OpenAI എൻട്രി](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | നിങ്ങളുടെ സ്വന്തം OpenAI-അനുയോജ്യമായ സെർവറുകളിലേക്ക് `/v1/chat/completions` റൂട്ട് ചെയ്യുക | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [സാധുവായ ശൂന്യമായ തിരിവുകൾ](docs/routing/EMPTY_TURNS.md)                       | ദൃശ്യമായ ടെക്സ്റ്റ് ഇല്ലാതെ അസിസ്റ്റൻ്റ് തിരിയുന്നത് എങ്ങനെ സംരക്ഷിക്കപ്പെടുന്നു           | `docs/routing/EMPTY_TURNS.md`                   |
+| [ചാവോസ് മോഡ്](docs/guides/CHAOS-MODE.md)                                       | ഒരേസമയം നിരവധി ദാതാക്കൾക്ക് ഒരു ടാസ്ക് അയയ്ക്കുക                                           | `docs/guides/CHAOS-MODE.md`                     |
+| [ചിന്തിക്കുന്ന ബജറ്റ്](docs/guides/THINKING_BUDGET.md)                         | ദാതാക്കളിലേക്കുള്ള വഴിയിൽ ക്ലയൻ്റ് ചിന്തകളും ന്യായവാദ പാരാമീറ്ററുകളും മാറ്റിയെഴുതുക        | `docs/guides/THINKING_BUDGET.md`                |
+| [റെസിലൻസ് ഗൈഡ്](docs/architecture/RESILIENCE_GUIDE.md)                         | സർക്യൂട്ട് ബ്രേക്കർ, കണക്ഷൻ കൂൾഡൗൺ, മോഡൽ ലോക്കൗട്ട്                                        | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [അഡാപ്റ്റീവ് റൂട്ടിംഗ്](docs/architecture/ADAPTIVE_ROUTING.md)                 | റൂട്ടിംഗ് ഇവൻ്റുകൾ, ഗുണമേന്മയുള്ള ഫീഡ്ബാക്ക്, വിശദീകരണം                                    | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [പ്രവേശന പാതകൾ](docs/architecture/admission-lanes.md)                          | രണ്ട് ലെയ്ൻ സംവിധാനങ്ങൾ, ഓരോന്നിനും ഏതൊക്കെ ഗേറ്റുകൾ, എവിടെയാണ് റിപ്പോർട്ട് ചെയ്യുന്നത്    | `docs/architecture/admission-lanes.md`          |
+| [റൂട്ടിംഗ് നയം](docs/OMNIROUTE_ROUTING_POLICY.md)                              | വിഹിതം, ആരോഗ്യം, ക്വാട്ട, ലേറ്റൻസി നിയമങ്ങൾ ബാധകമാകുന്ന ക്രമം                              | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [ദാതാവിൻ്റെ പരാജയം](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | വീണ്ടും ശ്രമിക്കുന്നതിന് മുമ്പ് പരാജയങ്ങളെ തരംതിരിച്ചിരിക്കുന്നത് എങ്ങനെ                   | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [അലോക്കേഷൻ ഹാൻഡ്ഓഫ്](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | അലോക്കേഷൻ വേഴ്സ് പ്രൊവൈഡർ ക്വാട്ട                                                          | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### നിങ്ങൾക്ക് ചെലവും ക്വോട്ടയും ട്രാക്ക് ചെയ്യണമെങ്കിൽ
+### ചെലവും ക്വാട്ടയും ട്രാക്ക് ചെയ്യണമെങ്കിൽ
 
-ചെലവ് കണക്കാക്കൽ, ക്വോട്ട ട്രാക്കിംഗ്, ടീം ബജറ്റുകൾ, സൗജന്യ-ടയർ ഡാറ്റ. വിഷയം: **ഉപയോഗം, ക്വോട്ട, ചെലവ്**.
+ചെലവ് കണക്കാക്കൽ, ക്വാട്ട ട്രാക്കിംഗ്, ടീം ബജറ്റുകൾ, ഫ്രീ-ടയർ ഡാറ്റ എന്നിവ. വിഷയം:** ഉപയോഗം, ക്വാട്ട, ചെലവ്** .
 
-| <img width="2000" height="0" alt=""> പ്രമാണം                                   | ഇത് ഉത്തരം നൽകുന്നത്                                                                   | ഫയൽ                                        |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [ചെലവും ചെലവിടൽ ട്രാക്കിംഗും](docs/guides/COST_TRACKING.md)                    | അഭ്യർത്ഥനയുടെ ചെലവ് എങ്ങനെ കണക്കാക്കുന്നു, രേഖപ്പെടുത്തുന്നു, റിപ്പോർട്ട് ചെയ്യുന്നു   | `docs/guides/COST_TRACKING.md`             |
-| [ഉപയോഗം, ക്വോട്ടയും ചെലവിടലും](docs/guides/USAGE_QUOTA_GUIDE.md)               | ഉപയോഗ അനലിറ്റിക്സ്, ക്വോട്ട കാർഡുകൾ, ഓരോ കീയ്ക്കുമുള്ള പരിധികൾ                         | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [ടീം ചെലവ് കേന്ദ്രങ്ങൾ](docs/guides/TEAM_COST_CENTERS.md)                      | പങ്കിട്ട ബജറ്റുകളോടെ കീകളെ ഒരു ബില്ലിംഗ് ഉടമയുടെ കീഴിൽ ഗ്രൂപ്പുചെയ്യുന്നത്             | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [കീ ടെംപ്ലേറ്റുകൾ](docs/guides/KEY-TEMPLATES.md)                               | പുനരുപയോഗിക്കാവുന്ന, രഹസ്യരഹിതമായ API കീ ക്രമീകരണങ്ങളുടെ സ്നാപ്ഷോട്ടുകൾ                | `docs/guides/KEY-TEMPLATES.md`             |
-| [കാഷ് ചെയ്ത ഇൻപുട്ട് റിപ്പോർട്ടിംഗ്](docs/ops/CACHED_INPUT_REPORTING.md)       | കാഷിൽ നിന്ന് വായിച്ച ടോക്കണുകൾ അനലിറ്റിക്സിൽ എങ്ങനെ കാണിക്കുന്നു                       | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [ക്വോട്ട ടെലിമെട്രി](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | പ്രൊവൈഡർ ക്വോട്ട ടെലിമെട്രിയും അക്കൗണ്ടിംഗും തമ്മിലുള്ള വ്യത്യാസം                      | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [സൗജന്യ ടിയറുകളും സൗജന്യ-ടോക്കൺ ബജറ്റും](docs/reference/FREE_TIERS.md)         | പ്രസിദ്ധീകരിച്ച ക്വോട്ടയുള്ള 26 പൂളുകളും സൗജന്യ ആക്സസുള്ള 296 കാറ്റലോഗ് വരികളും        | `docs/reference/FREE_TIERS.md`             |
-| [സൗജന്യ പ്രൊവൈഡർ റാങ്കിംഗുകൾ](docs/guides/FREE_PROVIDER_RANKINGS.md)           | സൗജന്യ പ്രൊവൈഡർമാർക്കായുള്ള Arena ELO റാങ്കിംഗുകളും യഥാർത്ഥ ട്രാഫിക്കിലെ വിശ്വാസ്യതയും | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [മോണിറ്ററിംഗും ഒബ്സർവബിലിറ്റിയും](docs/ops/MONITORING_GUIDE.md)                | ഹെൽത്ത് എൻഡ്പോയിന്റുകൾ, മെട്രിക്കുകൾ, ലോഗുകൾ                                           | `docs/ops/MONITORING_GUIDE.md`             |
-| [മോണിറ്ററിംഗും ചെലവുകളും — നാവിഗേഷൻ](docs/architecture/MONITORING_SECTIONS.md) | മോണിറ്ററിംഗ്, ചെലവ് പേജുകളുടെ ഘടന                                                      | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> പ്രമാണം                             | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                                | ഫയൽ                                        |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [ചെലവും ചെലവും ട്രാക്കിംഗ്](docs/guides/COST_TRACKING.md)                | അഭ്യർത്ഥന ചെലവ് എങ്ങനെ കണക്കാക്കുകയും രേഖപ്പെടുത്തുകയും റിപ്പോർട്ടുചെയ്യുകയും ചെയ്യുന്നു | `docs/guides/COST_TRACKING.md`             |
+| [ഉപയോഗം, ക്വാട്ട & ചെലവ്](docs/guides/USAGE_QUOTA_GUIDE.md)              | ഉപയോഗ അനലിറ്റിക്സ്, ക്വാട്ട കാർഡുകൾ, ഓരോ കീ പരിധികളും                                    | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [ടീം ചെലവ് കേന്ദ്രങ്ങൾ](docs/guides/TEAM_COST_CENTERS.md)                | ഒരു ബില്ലിംഗ് ഉടമയ്ക്ക് കീഴിലുള്ള ഗ്രൂപ്പ് കീകൾ പങ്കിട്ട ബജറ്റുകൾ                        | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [പ്രധാന ടെംപ്ലേറ്റുകൾ](docs/guides/KEY-TEMPLATES.md)                     | API കീ ക്രമീകരണങ്ങളുടെ പുനരുപയോഗിക്കാവുന്ന, രഹസ്യരഹിത സ്നാപ്പ്ഷോട്ടുകൾ                   | `docs/guides/KEY-TEMPLATES.md`             |
+| [കാഷെ ചെയ്ത ഇൻപുട്ട് റിപ്പോർട്ടിംഗ്](docs/ops/CACHED_INPUT_REPORTING.md) | കാഷെ-റീഡ് ടോക്കണുകൾ എങ്ങനെയാണ് അനലിറ്റിക്സിൽ കാണിക്കുന്നത്                               | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [ക്വാട്ട ടെലിമെട്രി](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                  | പ്രൊവൈഡർ ക്വാട്ട ടെലിമെട്രിയും അക്കൗണ്ടിംഗും                                             | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [സൗജന്യ നിരകളും സൗജന്യ ടോക്കൺ ബജറ്റും](docs/reference/FREE_TIERS.md)     | പ്രസിദ്ധീകരിച്ച ക്വാട്ടയുള്ള 33 പൂളുകളും സൗജന്യ ആക്സസ് ഉള്ള 343 കാറ്റലോഗ് വരികളും        | `docs/reference/FREE_TIERS.md`             |
+| [സൗജന്യ ദാതാക്കളുടെ റാങ്കിംഗുകൾ](docs/guides/FREE_PROVIDER_RANKINGS.md)  | Arena ELO റാങ്കിംഗും സൗജന്യ ദാതാക്കൾക്കുള്ള യഥാർത്ഥ ട്രാഫിക് വിശ്വാസ്യതയും               | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [നിരീക്ഷണവും നിരീക്ഷണവും](docs/ops/MONITORING_GUIDE.md)                  | ആരോഗ്യ എൻഡ് പോയിൻ്റുകൾ, മെട്രിക്സ്, ലോഗുകൾ                                               | `docs/ops/MONITORING_GUIDE.md`             |
+| [നിരീക്ഷണവും ചെലവ് നാവിഗേഷനും](docs/architecture/MONITORING_SECTIONS.md) | മോണിറ്ററിംഗ്, ചെലവ് പേജുകളുടെ ഘടന                                                        | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### നിങ്ങൾ ഒരു നിർദ്ദിഷ്ട പ്രൊവൈഡറുമായി ബന്ധിപ്പിക്കുകയാണെങ്കിൽ
+### നിങ്ങൾ ഒരു നിർദ്ദിഷ്ട ദാതാവിനെ ബന്ധിപ്പിക്കുകയാണെങ്കിൽ
 
-പ്രത്യേക സജ്ജീകരണം ആവശ്യമായ പ്രൊവൈഡർമാർക്കുള്ള പ്രൊവൈഡർ കാറ്റലോഗും ഗൈഡുകളും. വിഷയം: **പ്രൊവൈഡർമാർ**.
+പ്രത്യേക സജ്ജീകരണമുള്ള ദാതാക്കൾക്കുള്ള പ്രൊവൈഡർ കാറ്റലോഗും ഗൈഡുകളും. വിഷയം:** ദാതാക്കൾ** .
 
-| <img width="2000" height="0" alt=""> ഡോക്യുമെന്റ്                                        | ഇത് നൽകുന്ന ഉത്തരം                                                                   | ഫയൽ                                                |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                               | രജിസ്റ്റർ ചെയ്ത എല്ലാ പ്രൊവൈഡർമാരുടെയും ജനറേറ്റുചെയ്ത കാറ്റലോഗ്                      | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [നീക്കംചെയ്ത പ്രൊവൈഡർമാർ](docs/reference/REMOVED_PROVIDERS.md)                           | അവരുടെ ഓപ്പറേറ്ററുടെ അഭ്യർത്ഥനപ്രകാരം നീക്കംചെയ്ത പ്രൊവൈഡർമാർ                        | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)                   | JSON-സുരക്ഷിതമായ പ്രൊവൈഡർ ശേഷി മാനിഫെസ്റ്റ്                                          | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                     | Claude Code അക്കൗണ്ട് വഴി Claude മോഡലുകൾ സെർവ് ചെയ്യുക                               | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code സജ്ജീകരണ ടോക്കൺ](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)                 | ഒരു `claude setup-token` ടോക്കൺ ഉപയോഗിച്ച് കണക്റ്റ് ചെയ്യുക                          | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                               | ഓതന്റിക്കേറ്റ് ചെയ്ത claude.ai സെഷൻ വഴി OpenAI-ഫോർമാറ്റിലുള്ള അഭ്യർത്ഥനകൾ            | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                     | ChatGPT Web വഴി Codex Responses ടേണുകൾ ബ്രിഡ്ജ് ചെയ്യുക                              | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web സ്ഥിരമായ CDP പ്രൊഫൈൽ](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)            | സ്ഥിരമായ Chrome DevTools പ്രൊഫൈൽ വീണ്ടും ഉപയോഗിക്കുക                                 | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server പ്രൊവൈഡർ](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                    | OmniRoute വഴി OpenAI Codex ഉപയോഗിക്കുന്ന രണ്ട് മാർഗങ്ങൾ                              | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                       | പരീക്ഷണാടിസ്ഥാനത്തിലുള്ള Copilot പ്രൊവൈഡറും അതിന്റെ നയപരമായ പരിമിതികളും              | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                  | Microsoft 365 Copilot വഴി OpenAI-ഫോർമാറ്റിലുള്ള അഭ്യർത്ഥനകൾ                          | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API കീയും CLI-യും](docs/providers/CURSOR-API-KEY-AND-CLI.md)                     | ഒരു IDE സെഷനില്ലാതെ Cursor-നെ OmniRoute-ന് പിന്നിൽ പ്രവർത്തിപ്പിക്കുക                | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Docker-ലെ Cursor](docs/providers/CURSOR-DOCKER.md)                                      | OmniRoute ഒരു കണ്ടെയ്നറിൽ പ്രവർത്തിക്കുമ്പോഴുള്ള Cursor പ്രൊവൈഡർ സജ്ജീകരണം           | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor ഇമേജ് ജനറേഷൻ](docs/providers/CURSOR_IMAGE.md)                                    | `/v1/images/generations`-ൽ Cursor പ്ലാൻ ചിത്രങ്ങൾ                                    | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Docker-ലെ Zed](docs/providers/ZED-DOCKER.md)                                            | OmniRoute ഒരു കണ്ടെയ്നറിൽ പ്രവർത്തിക്കുമ്പോഴുള്ള Zed അക്കൗണ്ട് ഇറക്കുമതി             | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity ഓൺബോർഡിംഗ്](docs/guides/ANTIGRAVITY-ONBOARDING.md)                          | Google One AI (Antigravity) അക്കൗണ്ടുകൾ കണക്റ്റ് ചെയ്യുക                             | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro സജ്ജീകരണം](docs/guides/KIRO_SETUP.md)                                              | Kiro (AWS-ഹോസ്റ്റുചെയ്ത കോഡിംഗ് അസിസ്റ്റന്റ്) അക്കൗണ്ടുകൾ ചേർക്കുക                   | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                             | AgentRouter Anthropic-അനുസൃതമായ റിലേ സജ്ജീകരിക്കുക                                   | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba, Qwen കുടുംബങ്ങൾ](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)             | Alibaba, Qwen പ്രൊവൈഡർ കുടുംബങ്ങൾ എങ്ങനെ വിഭജിച്ചിരിക്കുന്നു                         | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                       | ChatPlayground-ന്റെ Azure, LMSYS, Perplexity എൻഡ്പോയിന്റുകൾ വഴി റൂട്ട് ചെയ്യുക       | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                             | ബാഹ്യമായി ഹോസ്റ്റ് ചെയ്ത OpenAI-അനുസൃത ഗേറ്റ്വേ                                      | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                           | മാനേജ് ചെയ്ത MiniMax സബ്സ്ക്രിപ്ഷൻ ഗേറ്റ്വേ വഴി ചാറ്റ് റൂട്ട് ചെയ്യുക                | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate, Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                            | Free-LLM ഡയറക്ടറിയിൽ നിന്ന് ചേർത്ത ചാറ്റ് പ്രൊവൈഡർമാർ                                | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth മീഡിയ](docs/providers/grok-cli-media.md)                               | Grok Build കണക്ഷൻ വഴി ചിത്രങ്ങൾ, വീഡിയോ, സംഭാഷണം                                     | `docs/providers/grok-cli-media.md`                 |
-| [Grok ഇമേജ് ജനറേഷൻ](docs/guides/GROK_IMAGES.md)                                          | `/v1/images/generations`-ൽ Grok ചിത്രങ്ങൾ                                            | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode ഇമേജ് ഇൻപുട്ട്](docs/ops/ZCODE_IMAGES.md)                                         | ZCode എക്സിക്യൂട്ടറിനായുള്ള നേറ്റീവ് ഇമേജ് ബ്ലോക്കുകൾ                                | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                       | OmniRoute-ന്റെ Anthropic endpoint വഴി യഥാർത്ഥ Claude Code runtime പ്രവർത്തിപ്പിക്കുക | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                                       | ഓപ്റ്റ്-ഇൻ fal multimodal model APIs                                                 | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                                  | OpenAI format പിന്തുണയ്ക്കാത്ത JSON endpoints ബന്ധിപ്പിക്കുക                         | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [CSV അല്ലെങ്കിൽ JSON-ൽ നിന്ന് providers ഇംപോർട്ട് ചെയ്യുക](docs/providers/CSV-IMPORT.md) | ഒരു ഫയലിൽ നിന്ന് നിരവധി API-key connections സൃഷ്ടിക്കുക                              | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)                  | web-provider sessions സമന്വയത്തിൽ നിലനിർത്തുക                                        | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                          | session cookies സമന്വയിപ്പിക്കുന്ന Chrome extension-വും loopback bridge-വും          | `contrib/session-sync/README.md`                   |
-| [ഒരു custom model സാധൂകരിക്കുക](docs/guides/MODEL-VALIDATION.md)                         | ഒരു model ചേർക്കുന്നതിന് മുമ്പ് `omniroute models test-add` ഉപയോഗിക്കുക              | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> പ്രമാണം                                             | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                               | ഫയൽ                                                |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [ദാതാവിൻ്റെ റഫറൻസ്](docs/reference/PROVIDER_REFERENCE.md)                                | രജിസ്റ്റർ ചെയ്ത എല്ലാ ദാതാവിൻ്റെയും കാറ്റലോഗ് സൃഷ്ടിച്ചു                                | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [ദാതാക്കളെ നീക്കം ചെയ്തു](docs/reference/REMOVED_PROVIDERS.md)                           | അവരുടെ ഓപ്പറേറ്ററുടെ അഭ്യർത്ഥന പ്രകാരം ദാതാക്കൾ നീക്കം ചെയ്തു                           | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [ദാതാവിൻ്റെ പ്ലഗിൻ മാനിഫെസ്റ്റ്](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)             | JSON-സേഫ് പ്രൊവൈഡർ ശേഷി മാനിഫെസ്റ്റ്                                                    | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude കോഡ് (OAuth)](docs/providers/CLAUDE_CODE.md)                                     | ഒരു Claude കോഡ് അക്കൗണ്ട് വഴി Claude മോഡലുകൾ സേവിക്കുക                                  | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude കോഡ് സജ്ജീകരണ ടോക്കൺ](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)                 | ഒരു `claude setup-token` ടോക്കൺ ഉപയോഗിച്ച് ബന്ധിപ്പിക്കുക                               | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude വെബ്](docs/providers/CLAUDE_WEB.md)                                              | ഒരു ആധികാരികതയുള്ള claude.ai സെഷനിലൂടെ OpenAI- ഫോർമാറ്റ് അഭ്യർത്ഥനകൾ                    | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT വെബ് (Codex)](docs/providers/CHATGPT_WEB.md)                                    | ബ്രിഡ്ജ് Codex പ്രതികരണങ്ങൾ ChatGPT വെബ് വഴി മാറുന്നു                                   | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT വെബ് സ്ഥിരമായ CDP പ്രൊഫൈൽ](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)           | സ്ഥിരമായ ഒരു Chrome DevTools പ്രൊഫൈൽ വീണ്ടും ഉപയോഗിക്കുക                                | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex ആപ്പ്-സെർവർ ദാതാവ്](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                     | OmniRoute വഴി OpenAI Codex ഉപയോഗിക്കുന്നതിനുള്ള രണ്ട് വഴികൾ                             | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                       | പരീക്ഷണാത്മക Copilot ദാതാവും അതിൻ്റെ നയ മുന്നറിയിപ്പുകളും                               | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                  | Microsoft 365 Copilot വഴിയുള്ള OpenAI- ഫോർമാറ്റ് അഭ്യർത്ഥനകൾ                            | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API കീയും CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                         | ഒരു IDE സെഷൻ ഇല്ലാതെ OmniRoute പിന്നിൽ Cursor ഇടുക                                      | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor ൽ Docker](docs/providers/CURSOR-DOCKER.md)                                       | OmniRoute ഒരു കണ്ടെയ്നറിൽ പ്രവർത്തിക്കുമ്പോൾ Cursor പ്രൊവൈഡർ സജ്ജീകരണം                  | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor ഇമേജ് ജനറേഷൻ](docs/providers/CURSOR_IMAGE.md)                                    | `/v1/images/generations` ലെCursor പ്ലാൻ ചിത്രങ്ങൾ                                       | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed ൽ Docker](docs/providers/ZED-DOCKER.md)                                             | OmniRoute ഒരു കണ്ടെയ്നറിൽ പ്രവർത്തിക്കുമ്പോൾ Zed അക്കൗണ്ട് ഇറക്കുമതി ചെയ്യുക            | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity ഓൺബോർഡിംഗ്](docs/guides/ANTIGRAVITY-ONBOARDING.md)                          | Google One AI (Antigravity) അക്കൗണ്ടുകൾ ബന്ധിപ്പിക്കുക                                  | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro സജ്ജീകരണം](docs/guides/KIRO_SETUP.md)                                              | Kiro (AWS-ഹോസ്റ്റഡ് കോഡിംഗ് അസിസ്റ്റൻ്റ്) അക്കൗണ്ടുകൾ ചേർക്കുക                          | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                             | AgentRouter ആന്ത്രോപിക്-അനുയോജ്യമായ റിലേ സജ്ജീകരിക്കുക                                  | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba, Qwen കുടുംബങ്ങൾ](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)             | Alibaba, Qwen ദാതാക്കളുടെ കുടുംബങ്ങൾ എങ്ങനെ വിഭജിക്കപ്പെട്ടിരിക്കുന്നു                  | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                       | ChatPlayground's Azure, LMSYS, Perplexity എൻഡ്പോയിൻ്റുകളിലൂടെയുള്ള റൂട്ട്               | `docs/providers/CHATPLAYGROUND.md`                 |
+| [ഡെമോൺ റൂട്ട്](docs/providers/DEMON_ROUTE.md)                                            | ബാഹ്യമായി ഹോസ്റ്റ് ചെയ്ത OpenAI-അനുയോജ്യമായ ഗേറ്റ്വേ                                    | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax കോഡ്](docs/providers/MINIMAX_CODE.md)                                           | നിയന്ത്രിത MiniMax സബ്സ്ക്രിപ്ഷൻ ഗേറ്റ്വേയിലൂടെ റൂട്ട് ചാറ്റ് ചെയ്യുക                   | `docs/providers/MINIMAX_CODE.md`                   |
+| [പകർപ്പും സെറിബ്രിയവും](docs/providers/REPLICATE-CEREBRIUM.md)                           | ഫ്രീ-എൽഎൽഎം ഡയറക്ടറിയിൽ നിന്ന് ചാറ്റ് ദാതാക്കളെ ചേർത്തു                                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok OAuth മീഡിയ നിർമ്മിക്കുക](docs/providers/grok-cli-media.md)                        | ഒരു Grok ബിൽഡ് കണക്ഷനിലൂടെ ചിത്രങ്ങൾ, വീഡിയോ, സംഭാഷണം                                   | `docs/providers/grok-cli-media.md`                 |
+| [Grok ഇമേജ് ജനറേഷൻ](docs/guides/GROK_IMAGES.md)                                          | `/v1/images/generations` യിലെGrok ചിത്രങ്ങൾ                                             | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode ഇമേജ് ഇൻപുട്ട്](docs/ops/ZCODE_IMAGES.md)                                         | ZCode എക്സിക്യൂട്ടറിനുള്ള നേറ്റീവ് ഇമേജ് ബ്ലോക്കുകൾ                                     | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude പാലം](docs/DEVIN_CLAUDE_BRIDGE.md)                                         | OmniRoute ൻ്റെ Anthropic എൻഡ് പോയിൻ്റിലൂടെ യഥാർത്ഥ Claude കോഡ് റൺടൈം പ്രവർത്തിപ്പിക്കുക | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [ഫാൽ നേറ്റീവ് APIs](docs/integrations/FAL_NATIVE.md)                                     | ഓപ്റ്റ്-ഇൻ ഫാൾ മൾട്ടിമോഡൽ മോഡൽ APIs                                                     | `docs/integrations/FAL_NATIVE.md`                  |
+| [ഇഷ്ടാനുസൃത JSON API നോഡുകൾ](docs/guides/CUSTOM_JSON_API.md)                             | OpenAI ഫോർമാറ്റ് സംസാരിക്കാത്ത JSON എൻഡ് പോയിൻ്റുകൾ ബന്ധിപ്പിക്കുക                      | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [CSV അല്ലെങ്കിൽ JSON ൽ നിന്ന് ദാതാക്കളെ ഇറക്കുമതി ചെയ്യുക](docs/providers/CSV-IMPORT.md) | ഒരു ഫയലിൽ നിന്ന് നിരവധി API-കീ കണക്ഷനുകൾ സൃഷ്ടിക്കുക                                    | `docs/providers/CSV-IMPORT.md`                     |
+| [ബ്രൗസർ സെഷൻ സമന്വയ വിപുലീകരണം](docs/guides/SESSION-SYNC-EXTENSION.md)                   | വെബ് പ്രൊവൈഡർ സെഷനുകൾ സമന്വയത്തിൽ സൂക്ഷിക്കുക                                           | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [സെഷൻ സമന്വയ വിപുലീകരണ ഉറവിടം](contrib/session-sync/README.md)                           | സെഷൻ കുക്കികളെ സമന്വയിപ്പിക്കുന്ന Chrome വിപുലീകരണവും ലൂപ്പ്ബാക്ക് ബ്രിഡ്ജും            | `contrib/session-sync/README.md`                   |
+| [ഒരു ഇഷ്ടാനുസൃത മോഡൽ സാധൂകരിക്കുക](docs/guides/MODEL-VALIDATION.md)                      | ഒരു മോഡൽ ചേർക്കുന്നതിന് മുമ്പ്`omniroute models test-add`                               | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### ടോക്കണുകൾ ലാഭിക്കാനോ context ചേർക്കാനോ നിങ്ങൾ ആഗ്രഹിക്കുന്നുവെങ്കിൽ
+### നിങ്ങൾക്ക് ടോക്കണുകൾ സംരക്ഷിക്കാനോ സന്ദർഭം ചേർക്കാനോ താൽപ്പര്യമുണ്ടെങ്കിൽ
 
-Prompt compression engines, context sources, persistent memory എന്നിവ. വിഷയം: **Compression, context and memory**.
+പ്രോംപ്റ്റ് കംപ്രഷൻ എഞ്ചിനുകൾ, സന്ദർഭ ഉറവിടങ്ങൾ, സ്ഥിരമായ മെമ്മറി. വിഷയം:** കംപ്രഷൻ, സന്ദർഭം, മെമ്മറി** .
 
-| <img width="2000" height="0" alt=""> Document                                | ഇത് എന്തിന് ഉത്തരം നൽകുന്നു                                            | File                                             |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Modes, triggers, proactive compression pipeline എന്നിവ                 | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Engine contracts, stacked pipelines, dashboard/API/MCP surfaces എന്നിവ | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Command-output compression, filters, raw-output recovery എന്നിവ        | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Caveman, RTK എന്നിവയ്ക്കുള്ള JSON rule-pack schemas                    | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Language detection, Caveman rule-pack authoring എന്നിവ                 | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | Pipeline-ലേക്ക് നിങ്ങളുടെ സ്വന്തം engine അല്ലെങ്കിൽ step ചേർക്കുക      | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Anthropic-ന് delegated ചെയ്ത Claude-only context management            | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | FTS5, vectors എന്നിവയോടുകൂടിയ persistent conversational memory         | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | അംഗീകരിച്ച ഒരു directory-യിലെ text files context ആയി ലഭ്യമാക്കുക       | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | ഒരു Notion workspace context source ആയി ഉപയോഗിക്കുക                    | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | ഒരു Obsidian vault context source ആയി ഉപയോഗിക്കുക                      | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> പ്രമാണം                                  | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                     | ഫയൽ                                              |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| [കംപ്രഷൻ ഗൈഡ്](docs/compression/COMPRESSION_GUIDE.md)                         | മോഡുകൾ, ട്രിഗറുകൾ, സജീവമായ കംപ്രഷൻ പൈപ്പ്ലൈൻ                                  | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [കംപ്രഷൻ എഞ്ചിനുകൾ](docs/compression/COMPRESSION_ENGINES.md)                  | എഞ്ചിൻ കരാറുകൾ, അടുക്കിയിരിക്കുന്ന പൈപ്പ് ലൈനുകൾ, dashboard/API/MCP പ്രതലങ്ങൾ | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK കംപ്രഷൻ](docs/compression/RTK_COMPRESSION.md)                            | കമാൻഡ്-ഔട്ട്പുട്ട് കംപ്രഷൻ, ഫിൽട്ടറുകൾ, റോ-ഔട്ട്പുട്ട് വീണ്ടെടുക്കൽ           | `docs/compression/RTK_COMPRESSION.md`            |
+| [കംപ്രഷൻ നിയമങ്ങളുടെ ഫോർമാറ്റ്](docs/compression/COMPRESSION_RULES_FORMAT.md) | കേവ്മാൻ, RTK എന്നിവയ്ക്കായുള്ള JSON റൂൾ-പാക്ക് സ്കീമകൾ                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [കംപ്രഷൻ ഭാഷാ പായ്ക്കുകൾ](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)     | ഭാഷ കണ്ടെത്തലും കേവ്മാൻ റൂൾ-പാക്ക് എഴുത്തും                                   | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [കംപ്രഷൻ വിപുലീകരിക്കുന്നു](docs/compression/EXTENDING_COMPRESSION.md)        | പൈപ്പ് ലൈനിലേക്ക് നിങ്ങളുടെ സ്വന്തം എഞ്ചിൻ അല്ലെങ്കിൽ സ്റ്റെപ്പ് ചേർക്കുക     | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [നിയുക്ത സന്ദർഭ എഡിറ്റിംഗ്](docs/compression/CONTEXT_EDITING.md)              | ക്ലോഡ്-ഒൺലി കോൺടെക്സ്റ്റ് മാനേജ്മെൻ്റ് Anthropic ലേക്ക് നിയോഗിക്കപ്പെട്ടു     | `docs/compression/CONTEXT_EDITING.md`            |
+| [മെമ്മറി](docs/frameworks/MEMORY.md)                                          | FTS5, വെക്ടറുകൾ എന്നിവയ്ക്കൊപ്പം സ്ഥിരമായ സംഭാഷണ മെമ്മറി                      | `docs/frameworks/MEMORY.md`                      |
+| [പ്രാദേശിക കോർപ്പസ് സന്ദർഭം](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)         | ടെക്സ്റ്റ് ഫയലുകളുടെ ഒരു അംഗീകൃത ഡയറക്ടറി സന്ദർഭമായി തുറന്നുകാട്ടുക           | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion സന്ദർഭം](docs/frameworks/NOTION_CONTEXT.md)                           | ഒരു സന്ദർഭ ഉറവിടമായി ഒരു Notion വർക്ക്സ്പെയ്സ് ഉപയോഗിക്കുക                    | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian സന്ദർഭം](docs/frameworks/OBSIDIAN_CONTEXT.md)                       | ഒരു സന്ദർഭ ഉറവിടമായി ഒരു Obsidian നിലവറ ഉപയോഗിക്കുക                           | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### നിങ്ങൾ ഒരു coding tool അല്ലെങ്കിൽ omniroute CLI ഉപയോഗിക്കുന്നുവെങ്കിൽ
+### നിങ്ങൾ ഒരു കോഡിംഗ് ടൂൾ അല്ലെങ്കിൽ omniroute CLI ഉപയോഗിക്കുകയാണെങ്കിൽ
 
-Coding CLIs-യും editors-ഉം configure ചെയ്യുക, കൂടാതെ `omniroute` command ഉപയോഗിക്കുക. വിഷയം: **CLI tools and coding agents**.
+കോഡിംഗ് CLIs, എഡിറ്ററുകൾ എന്നിവ ക്രമീകരിക്കുക, കൂടാതെ `omniroute` കമാൻഡ് ഉപയോഗിക്കുക. വിഷയം:**CLI ടൂളുകളും കോഡിംഗ് ഏജൻ്റുമാരും** .
 
-| <img width="2000" height="0" alt=""> ഡോക്യുമെന്റ്                        | ഇത് എന്തിന് ഉത്തരം നൽകുന്നു                                                             | ഫയൽ                                           |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | പിന്തുണയ്ക്കുന്ന ഓരോ ടൂളിനുമുള്ള `setup-*`, `configure`, `run`                          | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | കോഡിംഗ് CLI-കൾക്കും എഡിറ്റർമാർക്കുമുള്ള ഓരോ ടൂളിന്റെയും സജ്ജീകരണ കുറിപ്പുകൾ             | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Claude Code-നെ പ്രാദേശികമോ റിമോട്ട് ആയതോ ആയ OmniRoute-ലേക്ക് ചൂണ്ടിക്കാണിക്കൽ           | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | OmniRoute-നെ ബാക്ക്എൻഡായി ഉപയോഗിച്ച് Codex CLI ഉപയോഗിക്കൽ                               | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | OpenCode OmniRoute-ന്റെ കാറ്റലോഗ് എങ്ങനെ വായിക്കുന്നു                                   | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | `@omniroute/opencode-plugin-v2` ഇൻസ്റ്റാൾ ചെയ്യുകയും കോൺഫിഗർ ചെയ്യുകയും ചെയ്യുന്നത്     | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | OpenCode v2 പ്ലഗിനിനുള്ള പാക്കേജ് README                                                | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | OpenCode v1 പ്ലഗിനിനുള്ള പാക്കേജ് README                                                | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider package](@omniroute/opencode-provider/README.md)      | OpenCode-നുള്ള ലെഗസി കോൺഫിഗറേഷൻ ജനറേറ്റർ                                                | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | OpenCode സംഭാഷണ ഐഡികൾ ഓരോ ടേണിലും എങ്ങനെ നിലനിർത്തുന്നു                                 | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | VS Code-ന്റെ നേറ്റീവ് Copilot Chat പിക്കറിൽ OmniRoute മോഡലുകൾ                           | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | CLI-യ്ക്കായുള്ള കോപ്പി-മാത്രം ഡാഷ്ബോർഡ് സഹായി                                           | `docs/guides/CLI-COMPANION.md`                |
-| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | CLI-ൽ നിന്ന് കാറ്റലോഗ് വായിക്കുകയും മാനുവൽ മോഡൽ മെറ്റാഡാറ്റ കൈകാര്യം ചെയ്യുകയും ചെയ്യുക | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | CLI ഐഡികൾ, ലോഞ്ച്, കോൺഫിഗറേഷൻ എന്നിവയ്ക്കുള്ള പങ്കിട്ട മാനിഫെസ്റ്റ്                     | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | ഇൻസ്റ്റാൾ ചെയ്ത കോഡിംഗ് CLI-കൾക്കായുള്ള വേർതിരിച്ച ഹാർണസ്                               | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | കോൺഫിഗറേഷൻ പ്രിവ്യൂകൾക്കും എഴുത്തുകൾക്കും എങ്ങനെ അനുമതി നൽകുന്നു                        | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | പ്രാദേശിക മാനേജ്മെന്റ് API-യിലേക്ക് CLI കമാൻഡുകൾ എങ്ങനെ ഓതന്റിക്കേറ്റ് ചെയ്യുന്നു       | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> പ്രമാണം                            | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                      | ഫയൽ                                           |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| [CLI സംയോജനങ്ങൾ](docs/guides/CLI-INTEGRATIONS.md)                       | പിന്തുണയ്ക്കുന്ന ഓരോ ടൂളിനും`setup-*`, `configure`, `run`                      | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI ടൂൾസ് റഫറൻസ്](docs/reference/CLI-TOOLS.md)                         | CLIs, എഡിറ്റർമാർ എന്നിവ കോഡിംഗ് ചെയ്യുന്നതിനുള്ള ഓരോ ടൂൾ സജ്ജീകരണ കുറിപ്പുകൾ   | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude കോഡ് കോൺഫിഗറേഷൻ](docs/guides/CLAUDE-CODE-CONFIGURATION.md)      | ഒരു ലോക്കൽ അല്ലെങ്കിൽ റിമോട്ട് OmniRoute ൽ Claude കോഡ് പോയിൻ്റ് ചെയ്യുക        | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI കോൺഫിഗറേഷൻ](docs/guides/CODEX-CLI-CONFIGURATION.md)          | Codex CLI അതിൻ്റെ ബാക്കെൻഡായി OmniRoute ഉപയോഗിച്ച് ഉപയോഗിക്കുക                 | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode സംയോജനം](docs/frameworks/OPENCODE.md)                         | OpenCode എങ്ങനെയാണ് OmniRoute ൻ്റെ കാറ്റലോഗ് വായിക്കുന്നത്                     | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 പ്ലഗിൻ](docs/guides/OPENCODE-V2-PLUGIN.md)                 | `@omniroute/opencode-plugin-v2` ഇൻസ്റ്റാൾ ചെയ്ത് കോൺഫിഗർ ചെയ്യുക               | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 പാക്കേജ്](@omniroute/opencode-plugin-v2/README.md)  | OpenCode v2 പ്ലഗിനിനായുള്ള പാക്കേജ് README                                     | `@omniroute/opencode-plugin-v2/README.md`     |
+| [ഓപ്പൺകോഡ്-പ്ലഗിൻ പാക്കേജ്](@omniroute/opencode-plugin/README.md)       | OpenCode v1 പ്ലഗിനിനായുള്ള പാക്കേജ് README                                     | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider പാക്കേജ്](@omniroute/opencode-provider/README.md)    | OpenCode യ്ക്കുള്ള ലെഗസി കോൺഫിഗറേഷൻ ജനറേറ്റർ                                   | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode സെഷൻ ഐഡൻ്റിറ്റി](docs/reference/OPENCODE-SESSION-IDENTITY.md) | OpenCode സംഭാഷണ ഐഡികൾ എങ്ങനെ തിരിവുകളിൽ സൂക്ഷിക്കുന്നു                         | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS കോഡ് Copilot ചാറ്റ് (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | VS കോഡിൻ്റെ നേറ്റീവ് Copilot ചാറ്റ് പിക്കറിലെOmniRoute മോഡലുകൾ                 | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI കമ്പാനിയൻ](docs/guides/CLI-COMPANION.md)                           | CLI യ്ക്കുള്ള കോപ്പി-മാത്രം ഡാഷ്ബോർഡ് കമ്പാനിയൻ                                | `docs/guides/CLI-COMPANION.md`                |
+| [CLI മോഡൽ കാറ്റലോഗ്](docs/guides/CLI-MANUAL-MODELS.md)                  | കാറ്റലോഗ് വായിച്ച് CLI യിൽ നിന്ന് മാനുവൽ മോഡൽ മെറ്റാഡാറ്റ മാനേജ് ചെയ്യുക       | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI ലോഞ്ച് കരാറുകൾ](docs/guides/CLI-LAUNCH-CONTRACTS.md)               | CLI ഐഡികൾ, ലോഞ്ച്, കോൺഫിഗറേഷൻ എന്നിവയ്ക്കായി പങ്കിട്ട മാനിഫെസ്റ്റ്             | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI പുക പരിശോധനകൾ](docs/guides/CLI-SMOKE-TESTS.md)                     | ഇൻസ്റ്റാൾ ചെയ്ത CLIs കോഡിംഗിനുള്ള ഒറ്റപ്പെട്ട ഹാർനെസ്                          | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI കോൺഫിഗറേഷൻ പ്രിവ്യൂകൾ](docs/security/CLI-CONFIGURATION.md)         | എങ്ങനെ കോൺഫിഗറേഷൻ പ്രിവ്യൂകൾക്കും എഴുത്തുകൾക്കും അംഗീകാരം നൽകുന്നു             | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI മെഷീൻ-ഐഡി ടോക്കൺ](docs/security/CLI_TOKEN.md)                      | CLI കമാൻഡുകൾ എങ്ങനെയാണ് പ്രാദേശിക മാനേജ്മെൻ്റ് API ലേക്ക് പ്രാമാണീകരിക്കുന്നത് | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### നിങ്ങൾ API-യെ അടിസ്ഥാനമാക്കി നിർമ്മിക്കുകയാണെങ്കിൽ
+### നിങ്ങൾ API എതിരെയാണ് നിർമ്മിക്കുന്നതെങ്കിൽ
 
-HTTP API, OpenAPI, MCP, A2A, ACP, ക്ലൗഡ് ഏജന്റുകൾ. വിഷയം: **API-കളും ഏജന്റ് പ്രോട്ടോക്കോളുകളും**.
+HTTP API, OpenAPI, MCP, A2A, ACP, ക്ലൗഡ് ഏജൻ്റുകൾ. വിഷയം:**APIs, ഏജൻ്റ് പ്രോട്ടോക്കോളുകൾ** .
 
-| <img width="2000" height="0" alt=""> ഡോക്യുമെന്റ്                          | ഇത് എന്തിന് ഉത്തരം നൽകുന്നു                                                         | ഫയൽ                                        |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------ |
-| [API റഫറൻസ്](docs/reference/API_REFERENCE.md)                              | പൊതുവായ `/v1` ഇന്റർഫേസും ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകളും | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI സ്പെക്](docs/openapi.yaml)                                        | മെഷീൻ-വായിക്കാവുന്ന OpenAPI 3.1 സ്പെസിഫിക്കേഷൻ                                      | `docs/openapi.yaml`                        |
-| [OpenAI അനുയോജ്യത](docs/reference/OPENAI_COMPATIBILITY.md)                 | `/v1`-ലെ OpenAI മാതൃകയിലുള്ള ക്ലയന്റ് API                                           | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings റൺബുക്ക്](docs/reference/EMBEDDINGS.md)                        | `POST /v1/embeddings`-നുള്ള ഓപ്പറേറ്റർ കുറിപ്പുകൾ                                   | `docs/reference/EMBEDDINGS.md`             |
-| [ദ്രുതാരംഭ കോഡ് ഉദാഹരണങ്ങൾ](examples/quickstart/README.md)                 | പകർത്തി ഒട്ടിക്കാവുന്ന Python, Node.js, PHP, cURL സ്ക്രിപ്റ്റുകൾ                    | `examples/quickstart/README.md`            |
-| [Relay ബാക്കെൻഡ് തന്ത്രം](docs/reference/RELAY_BACKEND_STRATEGY.md)        | `/api/v1/relay/chat/completions`-നുള്ള മൂന്ന് relay മോഡുകൾ                          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay ട്രബിൾഷൂട്ടിംഗ്](docs/reference/RELAY_TROUBLESHOOTING.md)           | Vercel, Deno, Cloudflare relay പ്രശ്നങ്ങൾ                                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server ഗൈഡ്](docs/frameworks/MCP-SERVER.md)                           | ഇൻസ്റ്റലേഷൻ, ട്രാൻസ്പോർട്ടുകൾ, 110 ടൂളുകളുടെ റഫറൻസ്                                 | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                         | 110 MCP ടൂളുകൾ, IDE കോൺഫിഗറേഷനുകൾ, Python/TS/Go ക്ലയന്റുകൾ                          | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                      | ഡോക്യുമെന്റിൽ നിന്ന് Markdown ആക്കുന്ന MCP Server സംയോജനം                           | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [സംയോജനങ്ങളുടെ സൂചിക](docs/integrations/README.md)                         | OmniRoute-മായി സംയോജിക്കുന്ന ബാഹ്യ സേവനങ്ങളും ടൂളുകളും                              | `docs/integrations/README.md`              |
-| [A2A Server ഗൈഡ്](docs/frameworks/A2A-SERVER.md)                           | ഏജന്റ് കാർഡ്, ടാസ്ക്കുകൾ, കഴിവുകൾ, സ്ട്രീമിംഗ്                                      | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                                 | JSON-RPC 2.0 പ്രോട്ടോക്കോൾ, കഴിവുകൾ, ടാസ്ക് മാനേജ്മെന്റ്                            | `src/lib/a2a/README.md`                    |
-| [Agent പ്രോട്ടോക്കോളുകളുടെ ഗൈഡ്](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP അല്ലെങ്കിൽ ക്ലൗഡ് ഏജന്റുകൾ എപ്പോൾ ഉപയോഗിക്കണം                              | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                              | Agent Client Protocol രജിസ്ട്രിയും CLI ലോഞ്ചറുകളും                                  | `docs/frameworks/ACP.md`                   |
-| [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                             | Codex Cloud, Cursor, Devin, Jules എന്നിവയെ ഏകോപിപ്പിക്കുക                           | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                              | IDE ഏജന്റ് HTTPS ട്രാഫിക്കിനെ OmniRoute വഴി വീണ്ടും റൂട്ടുചെയ്യുക                   | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> പ്രമാണം                             | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                       | ഫയൽ                                        |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| [API റഫറൻസ്](docs/reference/API_REFERENCE.md)                            | പൊതു `/v1` ഉപരിതലവും ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന മാനേജ്മെൻ്റ് എൻഡ്പോയിൻ്റുകളും | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI സ്പെസിഫിക്കേഷൻ](docs/openapi.yaml)                              | മെഷീൻ-റീഡബിൾ OpenAPI 3.1 സ്പെസിഫിക്കേഷൻ                                         | `docs/openapi.yaml`                        |
+| [OpenAI അനുയോജ്യത](docs/reference/OPENAI_COMPATIBILITY.md)               | `/v1` ൽ OpenAI-ആകൃതിയിലുള്ള ക്ലയൻ്റ് API                                        | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [ഉൾച്ചേർക്കൽ റൺബുക്ക്](docs/reference/EMBEDDINGS.md)                     | `POST /v1/embeddings` ഓപ്പറേറ്റർ കുറിപ്പുകൾ                                     | `docs/reference/EMBEDDINGS.md`             |
+| [ക്വിക്ക്സ്റ്റാർട്ട് കോഡ് ഉദാഹരണങ്ങൾ](examples/quickstart/README.md)     | പൈത്തൺ, Node.js, PHP, cURL സ്ക്രിപ്റ്റുകൾ പകർത്തി ഒട്ടിക്കുക                    | `examples/quickstart/README.md`            |
+| [റിലേ ബാക്കെൻഡ് സ്ട്രാറ്റജി](docs/reference/RELAY_BACKEND_STRATEGY.md)   | `/api/v1/relay/chat/completions` യ്ക്കുള്ള മൂന്ന് റിലേ മോഡുകൾ                   | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [റിലേ ട്രബിൾഷൂട്ടിംഗ്](docs/reference/RELAY_TROUBLESHOOTING.md)          | Vercel, Deno, Cloudflare റിലേ പ്രശ്നങ്ങൾ                                        | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP സെർവർ ഗൈഡ്](docs/frameworks/MCP-SERVER.md)                          | ഇൻസ്റ്റാളേഷൻ, ട്രാൻസ്പോർട്ടുകൾ, 110-ടൂൾ റഫറൻസ്                                  | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP സെർവർ README](open-sse/mcp-server/README.md)                        | 110 MCP ടൂളുകൾ, IDE കോൺഫിഗറുകൾ, Python/TS/Go ക്ലയൻ്റുകൾ                         | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                    | ഡോക്യുമെൻ്റ്-ടു-മാർക്ക്ഡൗൺ MCP സെർവർ ഏകീകരണം                                    | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [സംയോജന സൂചിക](docs/integrations/README.md)                              | OmniRoute യുമായി സംയോജിപ്പിക്കുന്ന ബാഹ്യ സേവനങ്ങളും ഉപകരണങ്ങളും                 | `docs/integrations/README.md`              |
+| [A2A സെർവർ ഗൈഡ്](docs/frameworks/A2A-SERVER.md)                          | ഏജൻ്റ് കാർഡ്, ടാസ്ക്കുകൾ, കഴിവുകൾ, സ്ട്രീമിംഗ്                                  | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A സെർവർ README](src/lib/a2a/README.md)                                | JSON-RPC 2.0 പ്രോട്ടോക്കോൾ, കഴിവുകൾ, ടാസ്ക് മാനേജ്മെൻ്റ്                        | `src/lib/a2a/README.md`                    |
+| [ഏജൻ്റ് പ്രോട്ടോക്കോളുകൾ ഗൈഡ്](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP അല്ലെങ്കിൽ ക്ലൗഡ് ഏജൻ്റുകൾ എപ്പോൾ ഉപയോഗിക്കണം                          | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                            | ഏജൻ്റ് ക്ലയൻ്റ് പ്രോട്ടോക്കോൾ രജിസ്ട്രിയും CLI ലോഞ്ചറുകളും                      | `docs/frameworks/ACP.md`                   |
+| [ക്ലൗഡ് ഏജൻ്റുകൾ](docs/frameworks/CLOUD_AGENT.md)                        | Codex ക്ലൗഡ്, Cursor, Devin, Jules എന്നിവ ഓർക്കസ്ട്രേറ്റ് ചെയ്യുക               | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                            | IDE ഏജൻ്റ് HTTPS ട്രാഫിക് OmniRoute വഴി തിരിച്ചുവിടുക                           | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### OmniRoute വിപുലീകരിക്കാനോ അതിന്റെ ട്രാഫിക് നിരീക്ഷിക്കാനോ നിങ്ങൾ ആഗ്രഹിക്കുന്നുവെങ്കിൽ
+### നിങ്ങൾക്ക് OmniRoute നീട്ടാനോ അതിൻ്റെ ട്രാഫിക് കാണാനോ താൽപ്പര്യമുണ്ടെങ്കിൽ
 
-പ്ലഗിനുകൾ, കഴിവുകൾ, ഉൾച്ചേർത്ത സേവനങ്ങൾ, വെബ്ഹുക്കുകൾ, എക്സ്പോർട്ടുകൾ, സ്റ്റുഡിയോകൾ. വിഷയം: **വിപുലീകരിക്കുകയും നിരീക്ഷിക്കുകയും ചെയ്യുക**.
+പ്ലഗിനുകൾ, കഴിവുകൾ, ഉൾച്ചേർത്ത സേവനങ്ങൾ, വെബ്ഹൂക്കുകൾ, കയറ്റുമതി, സ്റ്റുഡിയോകൾ. വിഷയം:** നീട്ടി നിരീക്ഷിക്കുക** .
 
-| <img width="2000" height="0" alt=""> പ്രമാണം                     | ഇത് എന്തിന് ഉത്തരം നൽകുന്നു                                                   | ഫയൽ                                      |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
-| [പ്ലഗിൻ മാർക്കറ്റ്പ്ലേസ്](docs/frameworks/PLUGIN_MARKETPLACE.md) | സ്വയംപര്യാപ്തമായ സെർവർ പ്ലഗിനുകളും അവ ഇൻസ്റ്റാൾ ചെയ്യുന്നതെങ്ങനെ എന്നതും      | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI പ്ലഗിൻ സിസ്റ്റം](docs/frameworks/PLUGINS.md)                | `omniroute-cmd-*` പ്ലഗിനുകൾ ഉപയോഗിച്ച് `omniroute` CLI വിപുലീകരിക്കുക         | `docs/frameworks/PLUGINS.md`             |
-| [പ്ലഗിൻ SDK](docs/frameworks/PLUGIN_SDK.md)                      | പ്ലഗിൻ API റഫറൻസ്                                                             | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse പ്ലഗിൻ ഉദാഹരണം](examples/plugins/langfuse/README.md)   | റൂട്ട് ചെയ്യുന്ന ഓരോ completion-നും Langfuse traces പുറപ്പെടുവിക്കുക          | `examples/plugins/langfuse/README.md`    |
-| [Skills ഫ്രെയിംവർക്ക്](docs/frameworks/SKILLS.md)                | മോഡലുകൾക്കും ഓപ്പറേറ്റർമാർക്കുമുള്ള പുനരുപയോഗിക്കാവുന്ന കഴിവുകൾ               | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills കാറ്റലോഗ്](docs/frameworks/AGENT-SKILLS.md)        | OmniRoute ഉപയോഗിക്കാൻ ഏജന്റുമാരെ പഠിപ്പിക്കുന്ന SKILL.md ഫയലുകൾ               | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)        | OmniRoute ഇൻസ്റ്റാൾ ചെയ്യുകയും മേൽനോട്ടം വഹിക്കുകയും ചെയ്യുന്ന സൈഡ്കാർ ടൂളുകൾ | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [റൂട്ടർ ബാക്കെൻഡുകൾ](docs/architecture/ROUTER_BACKENDS.md)       | native, Bifrost, CLIProxy എന്നിവയുൾപ്പെടെയുള്ള മറ്റ് ബാക്കെൻഡുകൾക്കുള്ള കരാർ  | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                          | പ്ലാറ്റ്ഫോം ഇവന്റുകളിലെ HTTP webhooks                                         | `docs/frameworks/WEBHOOKS.md`            |
-| [Log Export](docs/frameworks/LOG-EXPORT.md)                      | കോൾ ലോഗുകൾ analytics stores-ലേക്ക് തുടർച്ചയായി export ചെയ്യുക                 | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                | റൂട്ടിംഗും മോഡൽ ഗുണനിലവാരവും ബെഞ്ച്മാർക്ക് ചെയ്യുക                            | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)        | LLM-aware HTTPS ട്രാഫിക് ഡീബഗർ                                                | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)        | ഡാഷ്ബോർഡ് പ്ലേഗ്രൗണ്ട്                                                        | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)    | ഒരു സ്റ്റുഡിയോയിൽ വെബ് തിരയലും fetch providers-ഉം                             | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                | opt-in signed free-model catalog overlay                                      | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                  | പ്രാദേശിക XP, streaks, leaderboards                                           | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> പ്രമാണം                      | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                     | ഫയൽ                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
+| [പ്ലഗിൻ മാർക്കറ്റ്പ്ലേസ്](docs/frameworks/PLUGIN_MARKETPLACE.md)  | സ്വയം ഉൾക്കൊള്ളുന്ന സെർവർ പ്ലഗിന്നുകളും അവ എങ്ങനെ ഇൻസ്റ്റാൾ ചെയ്യാം           | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI പ്ലഗിൻ സിസ്റ്റം](docs/frameworks/PLUGINS.md)                 | `omniroute-cmd-*` പ്ലഗിനുകൾ ഉപയോഗിച്ച് `omniroute` CLI വിപുലീകരിക്കുക         | `docs/frameworks/PLUGINS.md`             |
+| [പ്ലഗിൻ SDK](docs/frameworks/PLUGIN_SDK.md)                       | പ്ലഗിൻ API റഫറൻസ്                                                             | `docs/frameworks/PLUGIN_SDK.md`          |
+| [ലാംഗ്ഫ്യൂസ് പ്ലഗിൻ ഉദാഹരണം](examples/plugins/langfuse/README.md) | റൂട്ട് ചെയ്ത ഓരോ പൂർത്തീകരണത്തിനും ലാങ്ഫ്യൂസ് ട്രെയ്സുകൾ എമിറ്റ് ചെയ്യുക      | `examples/plugins/langfuse/README.md`    |
+| [നൈപുണ്യ ചട്ടക്കൂട്](docs/frameworks/SKILLS.md)                   | മോഡലുകൾക്കും ഓപ്പറേറ്റർമാർക്കും വീണ്ടും ഉപയോഗിക്കാവുന്ന കഴിവുകൾ               | `docs/frameworks/SKILLS.md`              |
+| [ഏജൻ്റ് സ്കിൽ കാറ്റലോഗ്](docs/frameworks/AGENT-SKILLS.md)         | OmniRoute ഉപയോഗിക്കാൻ ഏജൻ്റുമാരെ പഠിപ്പിക്കുന്ന SKILL.md ഫയലുകൾ               | `docs/frameworks/AGENT-SKILLS.md`        |
+| [ഉൾച്ചേർത്ത സേവനങ്ങൾ](docs/frameworks/EMBEDDED-SERVICES.md)       | OmniRoute ഇൻസ്റ്റാൾ ചെയ്യുകയും മേൽനോട്ടം വഹിക്കുകയും ചെയ്യുന്ന സൈഡ്കാർ ടൂളുകൾ | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [റൂട്ടർ ബാക്കെൻഡുകൾ](docs/architecture/ROUTER_BACKENDS.md)        | നേറ്റീവ്, ബിഫ്രോസ്റ്റ്, CLIProxy, മറ്റ് ബാക്ക്എൻഡുകൾ എന്നിവയ്ക്കുള്ള കരാർ     | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [വെബ്ബുക്കുകൾ](docs/frameworks/WEBHOOKS.md)                       | പ്ലാറ്റ്ഫോം ഇവൻ്റുകളിൽ HTTP webhooks                                          | `docs/frameworks/WEBHOOKS.md`            |
+| [ലോഗ് കയറ്റുമതി](docs/frameworks/LOG-EXPORT.md)                   | അനലിറ്റിക്സ് സ്റ്റോറുകളിലേക്ക് കോൾ ലോഗുകളുടെ തുടർച്ചയായ കയറ്റുമതി             | `docs/frameworks/LOG-EXPORT.md`          |
+| [എവൽസ്](docs/frameworks/EVALS.md)                                 | ബെഞ്ച്മാർക്ക് റൂട്ടിംഗും മോഡൽ ഗുണനിലവാരവും                                    | `docs/frameworks/EVALS.md`               |
+| [ട്രാഫിക് ഇൻസ്പെക്ടർ](docs/frameworks/TRAFFIC_INSPECTOR.md)       | LLM-അറിയുന്ന HTTPS ട്രാഫിക് ഡീബഗ്ഗർ                                           | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [കളിസ്ഥലം സ്റ്റുഡിയോ](docs/frameworks/PLAYGROUND_STUDIO.md)       | ഡാഷ്ബോർഡ് കളിസ്ഥലം                                                            | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [തിരയൽ ടൂൾസ് സ്റ്റുഡിയോ](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | ഒരു സ്റ്റുഡിയോയിൽ വെബ് തിരയലും ദാതാക്കളെ ലഭ്യമാക്കലും                         | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [റഡാർ](docs/frameworks/RADAR.md)                                  | സൈൻ ചെയ്ത സൗജന്യ മോഡൽ കാറ്റലോഗ് ഓവർലേ ഓപ്റ്റ്-ഇൻ ചെയ്യുക                      | `docs/frameworks/RADAR.md`               |
+| [ഗാമിഫിക്കേഷൻ](docs/frameworks/GAMIFICATION.md)                   | പ്രാദേശിക XP, സ്ട്രീക്കുകൾ, ലീഡർബോർഡുകൾ                                       | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### നിങ്ങൾ upstream ട്രാഫിക് proxies വഴി റൂട്ട് ചെയ്യുകയാണെങ്കിൽ
+### നിങ്ങൾ പ്രോക്സികൾ വഴി അപ്സ്ട്രീം ട്രാഫിക്ക് റൂട്ട് ചെയ്യുകയാണെങ്കിൽ
 
-ഔട്ട്ബൗണ്ട് proxies, proxy pools, egress controls. വിഷയം: **Proxies and network**.
+ഔട്ട്ബൗണ്ട് പ്രോക്സികൾ, പ്രോക്സി പൂളുകൾ, എക്ഗ്രസ് നിയന്ത്രണങ്ങൾ. വിഷയം:** പ്രോക്സികളും നെറ്റ്വർക്കും** .
 
-| <img width="2000" height="0" alt=""> പ്രമാണം                        | ഇത് എന്തിന് ഉത്തരം നൽകുന്നു                                      | ഫയൽ                                  |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
-| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                              | upstream ട്രാഫിക്കിനുള്ള HTTP, HTTPS, SOCKS5 proxies             | `docs/ops/PROXY_GUIDE.md`            |
-| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | പേരിട്ടിരിക്കുന്ന നിരവധി proxies ഒരേസമയം പേസ്റ്റ് ചെയ്യുക        | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | ഓരോ proxy-യുടെയും upload, download payload കൗണ്ടറുകൾ             | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | ഒരു subscription-ൽ നിന്ന് പ്രാദേശിക core config ജനറേറ്റ് ചെയ്യുക | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | തിരഞ്ഞെടുത്ത free proxy pool-ഉം അതിന്റെ API-യും                  | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | ഓരോ proxy-ക്കും IPv4 അല്ലെങ്കിൽ IPv6 നിർബന്ധമാക്കുക              | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> പ്രമാണം                              | അത് എന്ത് ഉത്തരം നൽകുന്നു                                        | ഫയൽ                                  |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
+| [പ്രോക്സി ഗൈഡ്](docs/ops/PROXY_GUIDE.md)                                  | അപ്സ്ട്രീം ട്രാഫിക്കിനായിHTTP, HTTPS, SOCKS5 പ്രോക്സികൾ          | `docs/ops/PROXY_GUIDE.md`            |
+| [ബൾക്ക് പ്രോക്സി ഇറക്കുമതി എന്ന് പേരിട്ടു](docs/ops/PROXY_BULK_IMPORT.md) | ഒരേസമയം നിരവധി പേരുള്ള പ്രോക്സികൾ ഒട്ടിക്കുക                     | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [പ്രോക്സി പേലോഡ് ട്രാഫിക്](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)             | ഓരോ പ്രോക്സിയും അപ്ലോഡ് ചെയ്ത് പേലോഡ് കൗണ്ടറുകൾ ഡൗൺലോഡ് ചെയ്യുക  | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [പ്രാദേശിക പ്രോക്സി കോർ കോൺഫിഗറേഷൻ](docs/routing/PROXY_CORE_CONFIG.md)    | ഒരു സബ്സ്ക്രിപ്ഷനിൽ നിന്ന് ഒരു ലോക്കൽ കോർ കോൺഫിഗറേഷൻ സൃഷ്ടിക്കുക | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [സൗജന്യ പ്രോക്സികൾ API](docs/reference/FREE_PROXIES_API.md)               | ക്യൂറേറ്റഡ് ഫ്രീ പ്രോക്സി പൂളും അതിൻ്റെ API                      | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP കുടുംബ നയം](docs/security/EGRESS_POLICY.md)                    | ഓരോ പ്രോക്സിയിലും IPv4 അല്ലെങ്കിൽ IPv6 നിർബന്ധിക്കുക             | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### നിങ്ങൾ സുരക്ഷാ അവലോകനം നടത്തുകയാണെങ്കിൽ
+### നിങ്ങൾ സുരക്ഷ അവലോകനം ചെയ്യുകയാണെങ്കിൽ
 
-Authentication, guardrails, hardening, supply chain എന്നിവ. വിഷയം: **Security and compliance**.
+പ്രാമാണീകരണം, ഗാർഡ്റെയിലുകൾ, കാഠിന്യം, വിതരണ ശൃംഖല. വിഷയം:** സുരക്ഷയും അനുസരണവും** .
 
-| <img width="2000" height="0" alt=""> പ്രമാണം                      | ഇത് എന്തിനാണ് ഉത്തരം നൽകുന്നത്                                         | ഫയൽ                                       |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------- |
-| [സുരക്ഷാ നയം](SECURITY.md)                                        | ദുർബലതകൾ റിപ്പോർട്ട് ചെയ്യുന്നതും പിന്തുണയ്ക്കുന്ന പതിപ്പുകളും         | `SECURITY.md`                             |
-| [ഗാർഡ്റെയിലുകൾ](docs/security/GUARDRAILS.md)                      | PII, പ്രോംപ്റ്റ് ഇൻജെക്ഷൻ, മോഡാലിറ്റി ഗാർഡ്റെയിലുകൾ                    | `docs/security/GUARDRAILS.md`             |
-| [Inference auth posture](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` ഉം inference endpoint-ുകളും എങ്ങനെ നിയന്ത്രിക്കപ്പെടുന്നു | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Authorization Guide](docs/architecture/AUTHZ_GUIDE.md)           | റൂട്ട്-അവബോധമുള്ള, പരാജയത്തിൽ അടച്ചുപൂട്ടുന്ന authorization pipeline   | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Route guard tiers](docs/security/ROUTE_GUARD_TIERS.md)           | മാനേജ്മെന്റ് റൂട്ടുകൾക്കായുള്ള മൂന്ന് സംരക്ഷണ നിരകൾ                    | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                        | client API-യ്ക്കായുള്ള Microsoft Entra ID ടോക്കണുകൾ                    | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                     | ഏത് browser origin-ുകൾക്ക് പ്രതികരണങ്ങൾ വായിക്കാനാകും                  | `docs/security/CORS.md`                   |
-| [Compliance & Audit](docs/security/COMPLIANCE.md)                 | ഭരണപരവും provider-ുമായി ബന്ധപ്പെട്ട പ്രവർത്തനങ്ങൾക്കായുള്ള audit രേഖകൾ | `docs/security/COMPLIANCE.md`             |
-| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                   | TLS, header fingerprint എന്നിവ കൈകാര്യം ചെയ്യുന്നത്                    | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)       | proxy ക്രമീകരണങ്ങൾ അവഗണിക്കുന്ന CLI-കൾക്കായുള്ള സുതാര്യമായ capture     | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Ban detection](docs/security/BAN_DETECTION.md)                   | upstream പിശകുകളിൽ നിന്ന് അക്കൗണ്ട് ban-ുകൾ കണ്ടെത്തുന്നത്             | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)               | agentrouter upstream-ലെ keyword-അടിസ്ഥാനമാക്കിയ content filter         | `docs/security/AGENTROUTER_WAF.md`        |
-| [Error sanitization](docs/security/ERROR_SANITIZATION.md)         | stack trace-ുകൾ പ്രതികരണങ്ങളിൽ നിന്ന് പുറത്തുവെക്കുന്നത്               | `docs/security/ERROR_SANITIZATION.md`     |
-| [Public credentials](docs/security/PUBLIC_CREDS.md)               | public upstream OAuth മൂല്യങ്ങൾ എങ്ങനെ ഉൾച്ചേർക്കപ്പെടുന്നു            | `docs/security/PUBLIC_CREDS.md`           |
-| [Supply chain](docs/security/SUPPLY_CHAIN.md)                     | npm, Docker എന്നിവയ്ക്കായുള്ള provenance, integrity gates              | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev findings](docs/security/SOCKET_DEV_FINDINGS.md)       | supply-chain കണ്ടെത്തലുകൾക്കായുള്ള maintainer attestation              | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS security baseline](docs/security/LTS_SECURITY_BASELINE.md)   | v3.9.x LTS ശ്രേണിക്കായുള്ള സുരക്ഷാ തയ്യാറെടുപ്പ്                       | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> പ്രമാണം                             | അത് എന്ത് ഉത്തരം നൽകുന്നു                                                 | ഫയൽ                                       |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------- |
+| [സുരക്ഷാ നയം](SECURITY.md)                                               | ദുർബലതാ റിപ്പോർട്ടിംഗും പിന്തുണയ്ക്കുന്ന പതിപ്പുകളും                      | `SECURITY.md`                             |
+| [ഗാർഡ്രെയിലുകൾ](docs/security/GUARDRAILS.md)                             | PII, പ്രോംപ്റ്റ്-ഇഞ്ചക്ഷൻ, മോഡാലിറ്റി ഗാർഡ്റെയിലുകൾ                       | `docs/security/GUARDRAILS.md`             |
+| [അനുമാനത്തിൻ്റെ ആധികാരിക ഭാവം](docs/security/INFERENCE_AUTH_POSTURE.md)  | `/v1/models`, അനുമാന എൻഡ്പോയിൻ്റുകൾ എന്നിവ എങ്ങനെ ഗേറ്റ് ചെയ്യപ്പെടുന്നു  | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [അംഗീകാര ഗൈഡ്](docs/architecture/AUTHZ_GUIDE.md)                         | റൂട്ട്-അറിയൽ, പരാജയം-അടച്ച അംഗീകാര പൈപ്പ്ലൈൻ                              | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [റൂട്ട് ഗാർഡ് നിരകൾ](docs/security/ROUTE_GUARD_TIERS.md)                 | മാനേജ്മെൻ്റ് റൂട്ടുകൾക്കായുള്ള മൂന്ന് സംരക്ഷണ ശ്രേണികൾ                    | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [എൻട്രാ ID SSO](docs/security/ENTRA_SSO.md)                              | ക്ലയൻ്റ് API നുള്ള Microsoft Entra ID ടോക്കണുകൾ                           | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                            | ഏത് ബ്രൗസർ ഉത്ഭവമാണ് പ്രതികരണങ്ങൾ വായിക്കാൻ കഴിയുക                        | `docs/security/CORS.md`                   |
+| [പാലിക്കലും ഓഡിറ്റും](docs/security/COMPLIANCE.md)                       | അഡ്മിനിസ്ട്രേറ്റീവ്, പ്രൊവൈഡർ പ്രവർത്തനങ്ങൾക്കുള്ള ഓഡിറ്റ് റെക്കോർഡുകൾ    | `docs/security/COMPLIANCE.md`             |
+| [സ്റ്റെൽത്ത് ഗൈഡ്](docs/security/STEALTH_GUIDE.md)                       | TLS, ഹെഡർ ഫിംഗർപ്രിൻ്റ് കൈകാര്യം ചെയ്യൽ                                   | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY ഡീക്രിപ്റ്റ് ചെയ്യുക](docs/security/MITM-TPROXY-DECRYPT.md) | പ്രോക്സി ക്രമീകരണങ്ങൾ അവഗണിക്കുന്ന CLIs യ്ക്കുള്ള സുതാര്യമായ ക്യാപ്ചർ     | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [കണ്ടെത്തൽ നിരോധിക്കുക](docs/security/BAN_DETECTION.md)                  | അപ്സ്ട്രീം പിശകുകളിൽ നിന്ന് അക്കൗണ്ട് നിരോധനങ്ങൾ കണ്ടെത്തുക               | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                      | അപ്സ്ട്രീമിലെ ഏജൻ്റ്റൂട്ടറിലെ കീവേഡ് അടിസ്ഥാനമാക്കിയുള്ള ഉള്ളടക്ക ഫിൽട്ടർ | `docs/security/AGENTROUTER_WAF.md`        |
+| [അണുവിമുക്തമാക്കൽ പിശക്](docs/security/ERROR_SANITIZATION.md)            | പ്രതികരണങ്ങളിൽ നിന്ന് സ്റ്റാക്ക് ട്രെയ്സുകൾ സൂക്ഷിക്കുക                   | `docs/security/ERROR_SANITIZATION.md`     |
+| [പൊതു യോഗ്യതാപത്രങ്ങൾ](docs/security/PUBLIC_CREDS.md)                    | പൊതു അപ്സ്ട്രീം OAuth മൂല്യങ്ങൾ എങ്ങനെയാണ് ഉൾച്ചേർത്തിരിക്കുന്നത്         | `docs/security/PUBLIC_CREDS.md`           |
+| [സപ്ലൈ ചെയിൻ](docs/security/SUPPLY_CHAIN.md)                             | npm, Docker എന്നിവയ്ക്കുള്ള പ്രോവൻസും ഇൻ്റഗ്രിറ്റി ഗേറ്റുകളും             | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev കണ്ടെത്തലുകൾ](docs/security/SOCKET_DEV_FINDINGS.md)          | വിതരണ ശൃംഖല കണ്ടെത്തലുകൾക്കായി മെയിൻറനർ സാക്ഷ്യപ്പെടുത്തൽ                 | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS സുരക്ഷാ അടിസ്ഥാനം](docs/security/LTS_SECURITY_BASELINE.md)          | v3.9.x LTS ലൈനിനുള്ള സുരക്ഷാ തയ്യാറെടുപ്പ്                                | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### നിങ്ങൾക്ക് code മനസ്സിലാക്കണമെങ്കിൽ
+### നിങ്ങൾക്ക് കോഡ് മനസിലാക്കണമെങ്കിൽ
 
-സിസ്റ്റം എങ്ങനെ നിർമ്മിച്ചിരിക്കുന്നു, അത് എങ്ങനെ മാറ്റാം എന്നിവ. വിഷയം: **Architecture and internals**.
+സിസ്റ്റം എങ്ങനെ സംയോജിപ്പിച്ചിരിക്കുന്നു, അത് എങ്ങനെ മാറ്റാം. വിഷയം:** വാസ്തുവിദ്യയും ആന്തരികവും** .
 
-| <img width="2000" height="0" alt=""> പ്രമാണം                                  | ഇത് എന്തിനാണ് ഉത്തരം നൽകുന്നത്                          | ഫയൽ                                                 |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
-| [Architecture](docs/architecture/ARCHITECTURE.md)                             | സിസ്റ്റം architecture, data flow, internals             | `docs/architecture/ARCHITECTURE.md`                 |
-| [Codebase Documentation](docs/architecture/CODEBASE_DOCUMENTATION.md)         | repository-ൽ നിലവിലുള്ളവയുടെ walkthrough                | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Repository Map](docs/architecture/REPOSITORY_MAP.md)                         | code-ന്റെ ഓരോ ഭാഗവും എവിടെയാണ് ഉള്ളത്                   | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse architecture](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | streaming engine workspace                              | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Modification scenarios](docs/architecture/MODIFICATION_SCENARIOS.md)         | സാധാരണ മാറ്റങ്ങൾക്കായുള്ള ഘട്ടംഘട്ടമായ recipes          | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Design System](docs/architecture/DESIGN_SYSTEM.md)                           | visual identity, vendored UI kit                        | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [Persistence boundary ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/`-ന് പിന്നിലെ pluggable persistence         | `docs/architecture/persistence-backend-boundary.md` |
-| [Cluster decisions](docs/architecture/cluster-decisions.md)                   | optional sidecar profiles-നുള്ള proposal                | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute vs alternatives](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | മറ്റ് open-source router-ുകളുമായുള്ള feature comparison | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagrams](docs/diagrams/README.md)                                           | Mermaid sources, exported SVG-കൾ                        | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> പ്രമാണം                                   | അത് എന്ത് ഉത്തരം നൽകുന്നു                                  | ഫയൽ                                                 |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------- | --------------------------------------------------- |
+| [വാസ്തുവിദ്യ](docs/architecture/ARCHITECTURE.md)                               | സിസ്റ്റം ആർക്കിടെക്ചർ, ഡാറ്റ ഫ്ലോ, ഇൻ്റേണലുകൾ              | `docs/architecture/ARCHITECTURE.md`                 |
+| [കോഡ്ബേസ് ഡോക്യുമെൻ്റേഷൻ](docs/architecture/CODEBASE_DOCUMENTATION.md)         | റിപ്പോസിറ്ററിയിൽ നിലനിൽക്കുന്നതിൻ്റെ വഴിത്തിരിവ്           | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [റിപ്പോസിറ്ററി മാപ്പ്](docs/architecture/REPOSITORY_MAP.md)                    | കോഡിൻ്റെ ഓരോ ഭാഗവും താമസിക്കുന്നിടത്ത്                     | `docs/architecture/REPOSITORY_MAP.md`               |
+| [open-sse വാസ്തുവിദ്യ](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)               | സ്ട്രീമിംഗ് എഞ്ചിൻ വർക്ക്സ്പേസ്                            | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [പരിഷ്ക്കരണ സാഹചര്യങ്ങൾ](docs/architecture/MODIFICATION_SCENARIOS.md)          | സാധാരണ മാറ്റങ്ങൾക്കുള്ള ഘട്ടം ഘട്ടമായുള്ള പാചകക്കുറിപ്പുകൾ | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [ഡിസൈൻ സിസ്റ്റം](docs/architecture/DESIGN_SYSTEM.md)                           | വിഷ്വൽ ഐഡൻ്റിറ്റിയും വെണ്ടർ ചെയ്ത UI കിറ്റും               | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [പെർസിസ്റ്റൻസ് ബൗണ്ടറി ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` പിന്നിൽ പ്ലഗ്ഗബിൾ പെർസിസ്റ്റൻസ്              | `docs/architecture/persistence-backend-boundary.md` |
+| [ക്ലസ്റ്റർ തീരുമാനങ്ങൾ](docs/architecture/cluster-decisions.md)                | ഓപ്ഷണൽ സൈഡ്കാർ പ്രൊഫൈലുകൾക്കുള്ള നിർദ്ദേശം                 | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs ഇതരമാർഗങ്ങൾ](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)       | മറ്റ് ഓപ്പൺ സോഴ്സ് റൂട്ടറുകളുമായുള്ള ഫീച്ചർ താരതമ്യം       | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [ഡയഗ്രമുകൾ](docs/diagrams/README.md)                                           | മെർമെയ്ഡ് ഉറവിടങ്ങളും കയറ്റുമതി ചെയ്ത SVGs                 | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### നിങ്ങൾക്ക് സംഭാവന ചെയ്യണമെങ്കിൽ
+### നിങ്ങൾ സംഭാവന ചെയ്യാൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ
 
-പ്രവർത്തനം project-ലേക്ക് എങ്ങനെ എത്തുന്നു, releases എങ്ങനെ തയ്യാറാക്കുന്നു എന്നിവ. വിഷയം: **Contributing, quality and releases**.
+പ്രൊജക്റ്റിലേക്ക് ജോലി എങ്ങനെ എത്തുന്നു, റിലീസുകൾ എങ്ങനെ വെട്ടിക്കുറയ്ക്കുന്നു. വിഷയം:** സംഭാവന, ഗുണനിലവാരം, റിലീസുകൾ** .
 
-| <img width="2000" height="0" alt=""> പ്രമാണം                            | ഇത് എന്തിന് ഉത്തരം നൽകുന്നു                                            | ഫയൽ                                              |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
-| [സംഭാവന ചെയ്യൽ](CONTRIBUTING.md)                                        | വികസന സജ്ജീകരണവും മാർഗ്ഗനിർദ്ദേശങ്ങളും                                 | `CONTRIBUTING.md`                                |
-| [പെരുമാറ്റച്ചട്ടം](CODE_OF_CONDUCT.md)                                  | സംഭാവക ഉടമ്പടി                                                         | `CODE_OF_CONDUCT.md`                             |
-| [മാറ്റങ്ങളുടെ രേഖ](CHANGELOG.md)                                        | ഓരോ പതിപ്പിന്റെയും റിലീസ് ചരിത്രം                                      | `CHANGELOG.md`                                   |
-| [റോഡ്മാപ്പ്](ROADMAP.md)                                                | v3.9.0 LTS വരെയും അതിനപ്പുറത്തേക്കുമുള്ള ആസൂത്രിത നാഴികക്കല്ലുകൾ       | `ROADMAP.md`                                     |
-| [ഡെവലപ്പർ പരിസ്ഥിതി](docs/DEVELOPER-ENVIRONMENT.md)                     | വികസനത്തിനിടയിലെ ലോക്കൽ `.env` പെരുമാറ്റവും രഹസ്യങ്ങളും                | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [സംഭാവനയുടെ സ്വർണ്ണപാത](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)           | ഒരു PR-നുള്ള ഏറ്റവും ചെറിയ വിശ്വസനീയമായ വികസന ചക്രം                    | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [ബ്രാഞ്ചിംഗും റിലീസ് മാതൃകയും](docs/ops/BRANCHING_MODEL.md)             | PR-കൾ ലക്ഷ്യമിടുന്ന സ്ഥലം, `main`യും ടാഗുകളും എന്താണ് അർത്ഥമാക്കുന്നത് | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree വേർതിരിക്കൽ](docs/ops/WORKTREE_ISOLATION.md)                  | ഓരോ ടാസ്കിനും ഓരോ worktreeയും ബ്രാഞ്ചും                                | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [കർശന നിയമങ്ങൾ](docs/ops/HARD_RULES_DETAIL.md)                          | പ്രോജക്റ്റിന്റെ കർശന നിയമങ്ങളുടെ പൂർണ്ണപാഠവും യുക്തിയും                | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main-നുള്ള ബ്രാഞ്ച് സംരക്ഷണം](docs/ops/BRANCH_PROTECTION_MAIN.md)      | ആവശ്യമായ സംരക്ഷണ ക്രമീകരണങ്ങൾ                                          | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                    | പ്രോജക്റ്റിന്റെ സ്വന്തം merge queue                                    | `docs/ops/OMNI_QUEUE.md`                         |
-| [Merge train runbook](docs/ops/MERGE_TRAIN.md)                          | Merge queueയും മാനുവൽ merge-train നടപടിക്രമവും                         | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay integration queue](docs/ops/RELAY_INTEGRATION_QUEUE.md)          | മുൻകൂട്ടി സംയോജിപ്പിച്ച ഇന്റഗ്രേഷനുകൾക്കുള്ള opt-in queue നിയമം        | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [ഗുണനിലവാര ഗേറ്റുകൾ](docs/architecture/QUALITY_GATES.md)                | എല്ലാ CI ഗുണനിലവാര ഗേറ്റുകളും                                          | `docs/architecture/QUALITY_GATES.md`             |
-| [ഗുണനിലവാര-ഗേറ്റ് പ്ലേബുക്ക്](docs/ops/QUALITY_GATE_PLAYBOOK.md)        | ഗേറ്റ് സിസ്റ്റത്തിനുള്ള വിലയിരുത്തലും പുനഃസൃഷ്ടി മാർഗ്ഗനിർദ്ദേശവും     | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [ഗുണനിലവാര തെളിവ് കരാർ](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | റിലീസ്-സ്വീകാര്യതാ റിപ്പോർട്ടിന്റെ പതിപ്പിട്ട ഫോർമാറ്റ്                | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [കവറേജ് പദ്ധതി](docs/ops/COVERAGE_PLAN.md)                              | ടെസ്റ്റ് കവറേജ് തന്ത്രം                                                | `docs/ops/COVERAGE_PLAN.md`                      |
-| [ബിൽഡ് മുന്നറിയിപ്പുകൾ](docs/ops/BUILD_WARNINGS.md)                     | പ്രതീക്ഷിക്കാവുന്ന ബിൽഡ് മുന്നറിയിപ്പുകളും Bun ട്രബിൾഷൂട്ടിംഗും        | `docs/ops/BUILD_WARNINGS.md`                     |
-| [റിലീസ് ചെക്ക്ലിസ്റ്റ്](docs/ops/RELEASE_CHECKLIST.md)                  | റിലീസിന് മുമ്പുള്ള സാധൂകരണ ഘട്ടങ്ങൾ                                    | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                              | queueയും റിലീസ് ബ്രാഞ്ചും green ആയി നിലനിർത്തുക                        | `docs/ops/RELEASE_GREEN.md`                      |
-| [റിലീസ് തന്ത്രം](docs/ops/RELEASE_STRATEGY.md)                          | LTS റെയിൽ, ചാനലുകൾ, ലേബലുകൾ                                            | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                          | v3.8.59-ന്റെ അവസാനം maintainer-ന്റെ തീരുമാന ചെക്ക്ലിസ്റ്റ്             | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [പ്രകടന അടിസ്ഥാനരേഖ](docs/ops/PERF_BASELINE.md)                         | LTS റെയിലിനായുള്ള പുനരുത്പാദിപ്പിക്കാവുന്ന പ്രകടന അടിസ്ഥാനരേഖ          | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologation suite](docs/ops/HOMOLOGATION.md)                          | യഥാർത്ഥ പരിസ്ഥിതിയിലെ E2E സാധൂകരണം                                     | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner box പ്രവർത്തനങ്ങൾ](docs/ops/RUNNER_BOX.md)                      | സ്വയം ഹോസ്റ്റ് ചെയ്ത CI runner പ്രവർത്തനങ്ങൾ                           | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> പ്രമാണം                            | അത് എന്ത് ഉത്തരം നൽകുന്നു                                           | ഫയൽ                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------ |
+| [സംഭാവന ചെയ്യുന്നു](CONTRIBUTING.md)                                    | വികസന സജ്ജീകരണവും മാർഗ്ഗനിർദ്ദേശങ്ങളും                              | `CONTRIBUTING.md`                                |
+| [പെരുമാറ്റച്ചട്ടം](CODE_OF_CONDUCT.md)                                  | സംഭാവക ഉടമ്പടി                                                      | `CODE_OF_CONDUCT.md`                             |
+| [ചേഞ്ച്ലോഗ്](CHANGELOG.md)                                              | ഓരോ പതിപ്പിനും റിലീസ് ചരിത്രം                                       | `CHANGELOG.md`                                   |
+| [റോഡ്മാപ്പ്](ROADMAP.md)                                                | v3.9.0 LTS വരെയും അതിനുശേഷവും ആസൂത്രണം ചെയ്ത നാഴികക്കല്ലുകൾ         | `ROADMAP.md`                                     |
+| [ഡെവലപ്പർ പരിസ്ഥിതി](docs/DEVELOPER-ENVIRONMENT.md)                     | വികസന സമയത്ത് പ്രാദേശിക `.env` പെരുമാറ്റവും രഹസ്യങ്ങളും             | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [സംഭാവനയുടെ സുവർണ്ണ പാത](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)          | ഒരു PR യ്ക്കുള്ള ഏറ്റവും ചെറിയ വിശ്വസനീയമായ വികസന ലൂപ്പ്            | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [ബ്രാഞ്ചിംഗ് & റിലീസ് മോഡൽ](docs/ops/BRANCHING_MODEL.md)                | PRs ടാർഗെറ്റ് എവിടെ, `main`, ടാഗുകൾ എന്നിവ എന്താണ് അർത്ഥമാക്കുന്നത് | `docs/ops/BRANCHING_MODEL.md`                    |
+| [വർക്ക്ട്രീ ഒറ്റപ്പെടൽ](docs/ops/WORKTREE_ISOLATION.md)                 | ഓരോ ടാസ്ക്കിലും ഒരു വർക്ക്ട്രീയും ശാഖയും                            | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [കഠിനമായ നിയമങ്ങൾ](docs/ops/HARD_RULES_DETAIL.md)                       | പ്രോജക്റ്റിൻ്റെ കഠിനമായ നിയമങ്ങളുടെ പൂർണ്ണ വാചകവും യുക്തിയും        | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [പ്രധാന ശാഖകളുടെ സംരക്ഷണം](docs/ops/BRANCH_PROTECTION_MAIN.md)          | ആവശ്യമായ സംരക്ഷണ ക്രമീകരണങ്ങൾ                                       | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [ഓമ്നി ക്യൂ](docs/ops/OMNI_QUEUE.md)                                    | പദ്ധതിയുടെ സ്വന്തം ലയന ക്യൂ                                         | `docs/ops/OMNI_QUEUE.md`                         |
+| [ട്രെയിൻ റൺബുക്ക് ലയിപ്പിക്കുക](docs/ops/MERGE_TRAIN.md)                | ക്യൂവും മാനുവൽ മെർജ്-ട്രെയിൻ നടപടിക്രമവും ലയിപ്പിക്കുക              | `docs/ops/MERGE_TRAIN.md`                        |
+| [റിലേ ഇൻ്റഗ്രേഷൻ ക്യൂ](docs/ops/RELAY_INTEGRATION_QUEUE.md)             | മുൻകൂട്ടി തയ്യാറാക്കിയ സംയോജനങ്ങൾക്കായി ഓപ്റ്റ്-ഇൻ ക്യൂ റൂൾ         | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [ഗുണനിലവാരമുള്ള ഗേറ്റുകൾ](docs/architecture/QUALITY_GATES.md)           | ഓരോ CI നിലവാരമുള്ള ഗേറ്റും                                          | `docs/architecture/QUALITY_GATES.md`             |
+| [ക്വാളിറ്റി-ഗേറ്റ് പ്ലേബുക്ക്](docs/ops/QUALITY_GATE_PLAYBOOK.md)       | ഗേറ്റ് സിസ്റ്റത്തിനായുള്ള മൂല്യനിർണ്ണയവും അനുകരണ ഗൈഡും              | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [ഗുണനിലവാര തെളിവ് കരാർ](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | റിലീസ്-സ്വീകാര്യത റിപ്പോർട്ടിൻ്റെ പതിപ്പ് ഫോർമാറ്റ്                 | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [കവറേജ് പ്ലാൻ](docs/ops/COVERAGE_PLAN.md)                               | ടെസ്റ്റ് കവറേജ് തന്ത്രം                                             | `docs/ops/COVERAGE_PLAN.md`                      |
+| [മുന്നറിയിപ്പുകൾ നിർമ്മിക്കുക](docs/ops/BUILD_WARNINGS.md)              | പ്രതീക്ഷിക്കുന്ന ബിൽഡ് മുന്നറിയിപ്പുകളും Bun ട്രബിൾഷൂട്ടിംഗും       | `docs/ops/BUILD_WARNINGS.md`                     |
+| [ചെക്ക്ലിസ്റ്റ് റിലീസ് ചെയ്യുക](docs/ops/RELEASE_CHECKLIST.md)          | പ്രീ-റിലീസ് മൂല്യനിർണ്ണയ ഘട്ടങ്ങൾ                                   | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [റിലീസ്-പച്ച](docs/ops/RELEASE_GREEN.md)                                | ക്യൂ നിലനിർത്തുക, ശാഖ പച്ചയായി വിടുക                                | `docs/ops/RELEASE_GREEN.md`                      |
+| [റിലീസ് തന്ത്രം](docs/ops/RELEASE_STRATEGY.md)                          | LTS റെയിൽ, ചാനലുകൾ, ലേബലുകൾ                                         | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                          | v3.8.59 ൻ്റെ അവസാനം മെയിൻ്റനർമാരുടെ തീരുമാന ചെക്ക്ലിസ്റ്റ്          | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [പ്രകടനത്തിൻ്റെ അടിസ്ഥാനം](docs/ops/PERF_BASELINE.md)                   | LTS റെയിലിനുള്ള പുനരുൽപ്പാദിപ്പിക്കാവുന്ന പ്രകടന അടിസ്ഥാനം          | `docs/ops/PERF_BASELINE.md`                      |
+| [ഹോമോലോഗേഷൻ സ്യൂട്ട്](docs/ops/HOMOLOGATION.md)                         | യഥാർത്ഥ-പരിസ്ഥിതി E2E മൂല്യനിർണ്ണയം                                 | `docs/ops/HOMOLOGATION.md`                       |
+| [റണ്ണർ ബോക്സ് പ്രവർത്തനങ്ങൾ](docs/ops/RUNNER_BOX.md)                    | സ്വയം ഹോസ്റ്റ് ചെയ്ത CI റണ്ണർ പ്രവർത്തനങ്ങൾ                         | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### ആസറ്റ് കുറിപ്പുകളാണ് നിങ്ങൾ അന്വേഷിക്കുന്നതെങ്കിൽ
+### നിങ്ങൾ അസറ്റ് നോട്ടുകൾക്കായി തിരയുകയാണെങ്കിൽ
 
-`docs/`-ൽ സൂക്ഷിച്ചിരിക്കുന്ന ഇമേജ് ആസറ്റുകളെക്കുറിച്ചുള്ള കുറിപ്പുകൾ. വിഷയം: **പ്രവർത്തന രേഖകൾ**.
+`docs/` യിൽ സൂക്ഷിച്ചിരിക്കുന്ന ഇമേജ് അസറ്റുകളെക്കുറിച്ചുള്ള കുറിപ്പുകൾ. വിഷയം:** പ്രവർത്തന രേഖകൾ** .
 
-| പ്രമാണം                                        | <img width="2000" height="0" alt=""> ഇത് എന്തിന് ഉത്തരം നൽകുന്നു | ഫയൽ                           |
-| ---------------------------------------------- | ---------------------------------------------------------------- | ----------------------------- |
-| [ഫ്ലാഗ് ഐക്കണുകൾ](docs/assets/flags/README.md) | ഭാഷാ തിരഞ്ഞെടുപ്പിനായി ഉപയോഗിക്കുന്ന രാജ്യങ്ങളുടെ ഫ്ലാഗുകൾ       | `docs/assets/flags/README.md` |
+| പ്രമാണം                                      | <img width="2000" height="0" alt=""> എന്താണ് ഉത്തരം നൽകുന്നത് | ഫയൽ                           |
+| -------------------------------------------- | ------------------------------------------------------------- | ----------------------------- |
+| [പതാക ഐക്കണുകൾ](docs/assets/flags/README.md) | ഭാഷാ സെലക്ടർ ഉപയോഗിക്കുന്ന രാജ്യ പതാകകൾ                       | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1798,127 +1807,127 @@ Authentication, guardrails, hardening, supply chain എന്നിവ. വി�
 
 <div align="center">
 
-# പ്രധാന സംഭാവകർ
+# മുൻനിര സംഭാവകർ
 
-> OmniRoute ഒരു ആവേശഭരിതമായ ഓപ്പൺ-സോഴ്സ് സമൂഹമാണ് രൂപപ്പെടുത്തിയിരിക്കുന്നത്. പ്രോജക്റ്റിന്റെ ഗുണനിലവാരം, സ്ഥിരത, വ്യാപ്തി എന്നിവയിൽ നേരിട്ട് സ്വാധീനം ചെലുത്തുന്ന അസാധാരണ സംഭാവനകൾ ഈ വ്യക്തികൾ നൽകിയിട്ടുണ്ട്. **നന്ദി.**
+> വികാരാധീനമായ ഒരു ഓപ്പൺ സോഴ്സ് കമ്മ്യൂണിറ്റിയാണ്OmniRoute രൂപപ്പെടുത്തിയിരിക്കുന്നത്. ഈ വ്യക്തികൾ പ്രോജക്റ്റിൻ്റെ ഗുണനിലവാരം, സ്ഥിരത, എത്തിച്ചേരൽ എന്നിവയെ നേരിട്ട് സ്വാധീനിക്കുന്ന അസാധാരണമായ സംഭാവനകൾ നൽകിയിട്ടുണ്ട്.** നന്ദി.**
 
-### ലയിപ്പിച്ച pull request-ുകൾ പ്രകാരമുള്ള ബാഹ്യ സംഭാവകർ
+### ലയിപ്പിച്ച പുൾ അഭ്യർത്ഥനകൾ വഴിയുള്ള ബാഹ്യ സംഭാവനകൾ
 
 <table>
-  <tr><th align="center">റാങ്ക്</th><th align="left">സംഭാവകൻ</th><th align="center">ലയിപ്പിച്ച PR-ുകൾ</th><th align="right">~മാറ്റിയ വരികൾ</th></tr>
+  <tr><th align="center">റാങ്ക്</th><th align="left">സംഭാവകൻ</th><th align="center">ലയിപ്പിച്ച PRs</th><th align="right">~ വരികൾ മാറ്റി</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>പാക്കോകാർട്ടോൺസ്</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>സ്വയം</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>ഹെർജർസ</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>ഹാർട്ട്മാർക്ക്</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>ശാന്തത-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>ആർട്ടിക് സി</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>ചിരാഗ്127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub><code>release/v3.8.54</code>-ൽ 2026-11-16 15:55:12 UTC-ന് സെൻസസ് എടുത്തു; 2026-11-17 00:12 UTC-ന് ശേഷമുള്ള ലയനങ്ങൾക്കായി വീണ്ടും പരിശോധിച്ചു. പേജിനേറ്റ് ചെയ്ത GitHub GraphQL സെൻസസിൽ 10,685 ലയിപ്പിച്ച PR-ുകൾ ഉൾപ്പെടുന്നു: റിപ്പോസിറ്ററി ഉടമയുടേത് 4,399, Dependabot-ന്റേത് 249, മറ്റ് bot/app-കളുടേത് 6, കൂടാതെ <b>922 വ്യത്യസ്ത സംഭാവകരിൽ നിന്നുള്ള 6,031 ബാഹ്യ PR-ുകൾ</b>. “മാറ്റിയ വരികൾ” എന്നത് GitHub-ലെ കൂട്ടിച്ചേർക്കലുകളും നീക്കലുകളും ചേർത്തുള്ള എണ്ണമാണ്; ഈ പട്ടികയിൽ ഉൾപ്പെടുത്തിയിട്ടുള്ള ഓരോ PR-നും 2026-11-17-ന് ഇത് വായിച്ചെടുത്തതാണ്. ജനറേറ്റ് ചെയ്ത ഫയലുകൾ, lockfile-കൾ, catalog-ുകൾ, വിവർത്തനങ്ങൾ, ഡോക്യുമെന്റേഷൻ എന്നിവയും ഇതിൽ ഉൾപ്പെടുന്നു; ഇത് churn ആണ്, രചയിതാവ് എഴുതിയ LOC അല്ല. ഈ പട്ടികയിലെ 2,716 PR-ുകളിൽ 46 എണ്ണം GitHub diff-ുകളിൽ 500,000 വരികളിൽ കൂടുതലാണെന്ന് റിപ്പോർട്ട് ചെയ്യുന്നു (ഉദാഹരണത്തിന്, ഒരൊറ്റ provider കൂട്ടിച്ചേർക്കലായ #13399-ൽ 2,347 മാറ്റിയ ഫയലുകൾ പട്ടികപ്പെടുത്തിയിട്ടുണ്ട്); ഇത് മുകളിലെ ചില മൊത്തം കണക്കുകൾ വർധിപ്പിക്കുന്നു. തുല്യ റാങ്കുകൾ ഒരുമിച്ച് റാങ്ക് ചെയ്തിരിക്കുന്നു.</sub>
+<sub><code>release/v3.8.54</code> യിൽ 2026-11-16 15:55:12 UTC എടുത്ത സെൻസസ് പിന്നീട് ലയനത്തിനായി 2026-11-17 00:12 UTC ൽ വീണ്ടും പരിശോധിച്ചു. പേജ് ചെയ്ത GitHub GraphQL സെൻസസിൽ 10,685 ലയിപ്പിച്ച PRs അടങ്ങിയിരിക്കുന്നു: 4,399 റിപ്പോസിറ്ററി ഉടമ, 249 ഡിപെൻഡബോട്ട്, 6 മറ്റ് bots/apps, കൂടാതെ <b>922 വ്യത്യസ്ത സംഭാവകരിൽ നിന്ന് 6,031 ബാഹ്യ PRs</b>. "മാറ്റപ്പെട്ട വരികൾ" എന്നത് GitHub കൂട്ടിച്ചേർക്കലുകളുടെ + ഇല്ലാതാക്കലാണ്, ഈ പട്ടികയിൽ കണക്കാക്കിയിട്ടുള്ള ഓരോ PR നും 2026-11-17-ന് വായിച്ചു, കൂടാതെ ജനറേറ്റ് ചെയ്ത ഫയലുകൾ, ലോക്ക് ഫയലുകൾ, കാറ്റലോഗുകൾ, വിവർത്തനങ്ങൾ, ഡോക്യുമെൻ്റേഷൻ എന്നിവ ഉൾപ്പെടുന്നു; LOC രചിച്ചതല്ല, അത് ചങ്കൂറ്റമാണ്. ഈ പട്ടികയിലെ 2,716 PRs ൽ 46 എണ്ണം GitHub 500,000 വരികൾക്ക് മുകളിലാണ് (ഉദാഹരണത്തിന് #13399, ഒരൊറ്റ ദാതാവ് കൂട്ടിച്ചേർക്കൽ, 2,347 മാറ്റിയ ഫയലുകൾ ലിസ്റ്റുചെയ്യുന്നു), ഇത് മുകളിലുള്ള നിരവധി ടോട്ടലുകൾ വർദ്ധിപ്പിക്കുന്നു. ബന്ധങ്ങൾ ഒരുമിച്ച് റാങ്ക് ചെയ്തിരിക്കുന്നു.</sub>
 
-### GitHub ആട്രിബ്യൂട്ട് ചെയ്ത commits
+### GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>തലകറക്കം</b>
       </a><br/>
-      <sub>🥇 GitHub-ന് ആപാദിച്ച 429 കമ്മിറ്റുകൾ</sub>
+      <sub>🥇 429 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
-        <b>Minxi Hou</b>
+        <b>മിൻസി ഹൌ</b>
       </a><br/>
-      <sub>🥈 GitHub-ന് ആപാദിച്ച 345 കമ്മിറ്റുകൾ</sub>
+      <sub>🥈 345 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>പൈജോ</b>
       </a><br/>
-      <sub>🥉 GitHub-ന് ആപാദിച്ച 230 കമ്മിറ്റുകൾ</sub>
+      <sub>🥉 230 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>പാക്കോ കാർട്ടോൺസ്</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 222 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 222 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 202 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 202 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>ജാൻ ലിയോൺ</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 137 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 137 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>രവി തരുമ</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 128 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 128 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>മാർക്കസ് ഹാർട്ടുങ്</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 117 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 117 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>റാണ്ടി</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 108 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 108 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 75 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 75 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>ക്രിസ്</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 70 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 70 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>ശാന്തത</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 69 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 69 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
   </tr>
   <tr>
@@ -1927,49 +1936,49 @@ Authentication, guardrails, hardening, supply chain എന്നിവ. വി�
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 68 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 68 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
-        <b>Koosha Paridehpour</b>
+        <b>കൂഷ പരിദെഹ്പൂർ</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 68 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 68 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
         <b>zenobit</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 62 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 62 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
-        <b>Xiangzhe</b>
+        <b>സിയാങ്ഷെ</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 51 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 51 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>ലാൻസ് വുഡ്സൺ</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 49 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 49 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 GitHub-ന് ആപാദിച്ച 49 കമ്മിറ്റുകൾ</sub>
+      <sub>🏅 49 GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ</sub>
     </td>
   </tr>
 </table>
 
-<sub>2026-11-17 00:12:50 UTC-ൽ വീണ്ടും പരിശോധിച്ചത്: റിപ്പോസിറ്ററിയുടെ Contributors API റിപ്പോർട്ട് ചെയ്ത <code>release/v3.8.54</code> ഡീഫോൾട്ട് ബ്രാഞ്ചിനായുള്ള GitHub-ന് ആപാദിച്ച കമ്മിറ്റുകൾ. API 944 ഐഡന്റിറ്റികൾ (430 ഉപയോക്താക്കൾ, 2 ബോട്ടുകൾ, 512 അനാമികർ) തിരികെ നൽകി; ഈ പട്ടികയിൽ മെയിന്റെയ്നർ, ബോട്ടുകൾ, അനാമിക ഐഡന്റിറ്റികൾ എന്നിവ ഒഴിവാക്കിയിരിക്കുന്നു, കൂടാതെ മത്സരത്തിലെ സമനിലകൾ നിലനിർത്തിയിരിക്കുന്നു. മുകളിലുള്ള ലയിപ്പിച്ച PR റാങ്കിംഗിൽ നിന്നും താഴെയുള്ള Git-മെറ്റാഡാറ്റ സെൻസസിൽ നിന്നും ഇത് വ്യത്യസ്തമാണ്.</sub>
+<sub>2026-11-17 00:12:50 UTC ൽ വീണ്ടും പരിശോധിച്ചു: <code>release/v3.8.54</code> ഡിഫോൾട്ട് ബ്രാഞ്ചിനായി റിപ്പോസിറ്ററി Contributors API റിപ്പോർട്ട് ചെയ്ത GitHub-ആട്രിബ്യൂട്ട് ചെയ്ത കമ്മിറ്റുകൾ. API 944 ഐഡൻ്റിറ്റികൾ തിരികെ നൽകി (430 ഉപയോക്താക്കൾ, 2 ബോട്ടുകൾ, 512 അജ്ഞാതർ); ഈ പട്ടിക മെയിൻ്റനർ, ബോട്ടുകൾ, അജ്ഞാത ഐഡൻ്റിറ്റികൾ എന്നിവ ഒഴിവാക്കുകയും മത്സര ബന്ധങ്ങൾ നിലനിർത്തുകയും ചെയ്യുന്നു. മുകളിലുള്ള ലയിപ്പിച്ച പിആർ റാങ്കിംഗിൽ നിന്നും താഴെയുള്ള Git-മെറ്റാഡാറ്റ സെൻസസിൽ നിന്നും ഇത് വ്യത്യസ്തമാണ്.</sub>
 
-> 🙏 ഈ സംഭാവകരുടെ ഫീച്ചറുകളും ബഗ് പരിഹാരങ്ങളും ഇൻഫ്രാസ്ട്രക്ചർ മെച്ചപ്പെടുത്തലുകളും OmniRoute-നെ വിശ്വസനീയവും സമ്പന്നമായ ഫീച്ചറുകളുള്ളതുമാക്കുന്നതിലെ **അടിസ്ഥാന ഘടകങ്ങളാണ്**. ഓരോ പുൾ റിക്വസ്റ്റും, ഓരോ ടെസ്റ്റ് കേസും, ഓരോ i18n പരിഭാഷാ ഫയലും പ്രധാനമാണ്. അവരെപ്പോലുള്ള ആളുകളാണ് ഓപ്പൺ സോഴ്സ് നിർമ്മിക്കുന്നത്.
+> 🙏 ഈ സംഭാവകരുടെ സവിശേഷതകൾ, ബഗ് പരിഹാരങ്ങൾ, അടിസ്ഥാന സൗകര്യ മെച്ചപ്പെടുത്തലുകൾ എന്നിവ ഒരു** പ്രധാന ഭാഗം** OmniRoute വിശ്വസനീയവും സവിശേഷതകളാൽ സമ്പന്നവുമാക്കുന്നത്. ഓരോ പുൾ അഭ്യർത്ഥനയും ഓരോ ടെസ്റ്റ് കേസും ഓരോ i18n വിവർത്തന ഫയലും പ്രധാനമാണ്. ഓപ്പൺ സോഴ്സ് നിർമ്മിച്ചിരിക്കുന്നത് അവരെപ്പോലുള്ള ആളുകളാണ്.
 
 </div>
 
@@ -2273,9 +2282,9 @@ MIT ലൈസൻസ് - വിശദാംശങ്ങൾക്ക് [LICENSE]
 
 <div align="center">
 
-**[⬆ മുകളിലേക്ക് മടങ്ങുക](#omniroute--the-free-ai-gateway)** · ഓപ്പൺ-സോഴ്സ് AI സമൂഹത്തിനായി ❤️ സഹിതം നിർമ്മിച്ചത്.
+**[⬆ മുകളിലേക്ക് മടങ്ങുക](#omniroute--the-free-ai-gateway)** · ഓപ്പൺ സോഴ്സ് AI കമ്മ്യൂണിറ്റിക്കായി ❤️ ഉപയോഗിച്ച് നിർമ്മിച്ചത്.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> സൃഷ്ടിച്ചത് · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT ലൈസൻസ് · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>സൃഷ്ടിച്ചത് <a href="https://github.com/diegosouzapw">ഡീഗോ സൂസ</a> · OmniRoute v3.8.56 · നോഡ് ≥ 22.22.2 · MIT ലൈസൻസ് · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- സമൂഹത്തിന്റെ ചോദ്യോത്തരങ്ങൾക്കായി GitHub Discussions പ്രവർത്തനക്ഷമമാക്കി -->
+<!-- GitHub Discussions enabled for community Q&A -->

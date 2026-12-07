@@ -6,7 +6,7 @@
 
 > **Sandhedens kilde:** `electron/` arbejdsområde
 
-OmniRoute sender en desktop-app på tværs af platforme (Windows / macOS / Linux) bygget på**Electron 41** +** elektronbygger 26.10** . Desktop-appen afføder Next.js standalone-serveren som en underordnet proces, peger en `BrowserWindow` på den og tilføjer en systembakke, auto-updater, IPC -bro og nul-config hemmelig bootstrap.
+OmniRoute sender en desktop-app på tværs af platforme (Windows / macOS / Linux) bygget på**Electron 45** +** elektronbygger 26.18** . Desktop-appen afføder Next.js standalone-serveren som en underordnet proces, peger en `BrowserWindow` på den og tilføjer en systembakke, auto-updater, IPC bridge og nul-config hemmelig bootstrap.
 
 ## Arkitektur
 
@@ -33,15 +33,15 @@ OmniRoute sender en desktop-app på tværs af platforme (Windows / macOS / Linux
 
 Bekræftet fra `electron/package.json`:
 
-| Pakke              | Version                                                           |
-| ------------------ | ----------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                         |
-| `electron-builder` | `^26.15.3`                                                        |
-| `electron-updater` | `^6.8.9`                                                          |
-| `better-sqlite3`   | root `^13.0.2` (Node-API præbuilds — ingen Electron genopbygning) |
-| App version        | `3.8.0`                                                           |
-| App-id             | `online.omniroute.desktop`                                        |
-| Produktnavn        | `OmniRoute`                                                       |
+| Pakke              | Version                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| `electron`         | `^45.2.2`                                                          |
+| `electron-builder` | `^26.18.0`                                                         |
+| `electron-updater` | `^6.8.11`                                                          |
+| `better-sqlite3`   | root `^13.0.3` (Node-API præbuilder — ingen Electron genopbygning) |
+| App version        | `3.8.56`                                                           |
+| App-id             | `online.omniroute.desktop`                                         |
+| Produktnavn        | `OmniRoute`                                                        |
 
 ## Scripts (root `package.json`)
 
@@ -223,7 +223,7 @@ Bruger `electron-updater` med GitHub udbyderen (`cheaper-inference/OmniRoute`).
 
 ### Installer med livscyklusscripts deaktiveret
 
-Kør `npm ci --ignore-scripts` i `electron/`. Desktop-låsefilen har ingen godkendte installationskroge. Udgivelses-workflowet bruger den samme script-fri rodinstallation til den delte selvstændige og per-runner fallback, og hydrerer derefter platformsvalgmuligheder før pakning.
+Kør `npm ci --ignore-scripts` i `electron/`. Desktop-låsefilen har ingen godkendte installationskroge. Udgivelsesworkflowet bruger den samme scriptfrie rodinstallation til den delte standalone og per-runner fallback, og hydrerer derefter platformsvalgmuligheder før pakning.
 
 `prepare:bundle` kræver den trinvise `better-sqlite3` pakke og Node-API-forudbygningen til værten. For krydspakning skal du indstille `ELECTRON_TARGET_PLATFORM` og `ELECTRON_TARGET_ARCHS` til at matche installationsmålene. Linux udgivelsen bruger `linux` og `x64,arm64` til at kontrollere begge glibc-prebuilds.
 
@@ -236,6 +236,26 @@ Kør `npm ci --ignore-scripts` i `electron/`. Desktop-låsefilen har ingen godke
 | Linux   | AppImage + DEB (x64 + arm64)                |
 
 NSIS indstillinger: `oneClick: false`, lader brugeren vælge installationsmappen, opretter skrivebords- og startmenugenveje.
+
+### Microsoft Store udgave
+
+Byg x64 MSIX på Windows. Når du har reserveret appen i Partnercenter, skal du kopiere pakkens identitetsnavn, udgiverens navn og udgiverens visningsnavn fra appens identitetsoplysninger. Med root- og Electron afhængighederne installeret, kør disse kommandoer fra reporoden i PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store build iscenesætter det selvstændige bundt og skriver `.msix` til `.build/electron-store/`. Butikken underskriver den indsendte pakke, når der ikke blev leveret et signeringscertifikat. Gendan flisebillederne efter at have ændret app-ikonet med `node scripts/build/generate-appx-tiles.mjs`.
+
+Store pakker aktiverer denne udgave automatisk. For at udøve butiksbegrænsninger i en almindelig desktop-build skal du indstille `OMNIROUTE_STORE_EDITION=1` eller `true` i Electron -hovedprocesmiljøet før lancering. Hovedprocessen indstiller udgaven for dens indlejrede server. Brug kun `.env` eller `server.env` for dette flag, når serveren kører alene.
+
+Store-udgaven deaktiverer desktop autostart, MITM og trafik aflytning kontroller, den administrerede cloudflared tunnel (binær download og start) og Tailscale installationsprogrammet. ngrok og en Tailscale klient, der allerede er installeret, forbliver tilgængelig. Den blokerer alle anmodninger til indlejrede servicehandlere under `/api/services`, springer autostart af indlejret service over og markerer deres lagrede modeller som utilgængelige. Det blokerer også mutationer under `/api/local` (lokale servicestartere), `/api/vnc-session` og `/api/system/version`.
+
+Microsoft Store leverer appopdateringer. Dashboardet springer udgivelsesopslag over og skjuler dets opdateringsbanner og downloadlink. [Microsoft butikspolitikker](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Røgtestning pakket bygning
 

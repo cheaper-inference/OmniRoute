@@ -178,116 +178,116 @@ manzillari xavfsiz tarzda rad etiladi, natijada navigatsiya faol bo‘lmaydi.
 
 ## Xavfsizlik modeli
 
-### Aniq baytlar ustidagi Ed25519 imzosi
+### Ed25519 imzosi aniq baytlar orqali
 
-Feed foydali yuklamasi Ed25519 yordamida imzolanadi. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) simzoni tarmoq orqali olingan **aniq javob baytlari**
-ustida tekshiradi — tekshirishdan oldin foydali yuklama qayta seriyalashtirilmaydi, shu sababli
-baytma-bayt qayta kodlash imzo tekshiruvini sezilmasdan bekor qila olmaydi yoki chetlab
-o‘ta olmaydi. Tekshiruv muvaffaqiyatsiz bo‘lsa (`invalid_signature`), sinxronlash foydali
-yuklama tahlil qilinishi yoki keshlanishidan oldin to‘xtatiladi.
+Tasmaning foydali yuki Ed25519 bilan imzolangan. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) ustidagi imzoni tekshiradi** aniq javob baytlari** — tel orqali qabul qilinganda, foydali yuk tekshirishdan oldin hech qachon qayta seriyalashtirilmaydi, shuning uchun bayt uchun baytni qayta kodlash ovozsiz ravishda bekor qila olmaydi yoki imzo tekshiruvini chetlab o'tolmaydi. Tasdiqlashda xatolik (`invalid_signature`) foydali yukni tahlil qilish yoki keshlashdan oldin sinxronlashni bekor qiladi.
 
-### Biriktirilgan ochiq kalit + aylantirish
+### Qattiqlangan ochiq kalit + aylanishi
 
-Tekshiruvchi ochiq kalitlar `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`) faylida biriktirilgan. Bugun imzolaydigan kalit birinchi turadi,
-oflayn zaxira kalit esa uning ortidan allaqachon biriktirilgan, shuning uchun kalitni
-almashtirish mijozning yangi versiyasi chiqishini kutmaydi. Feed biriktirilgan kalitlardan
-istalgan biri uning imzosini qabul qilsa, tekshiruvdan o‘tadi. Almashtirish vaqtida yangi
-imzolovchi kalit oldinga ko‘chiriladi, eski kalit esa barcha keshlangan feedlar qayta
-imzolanguncha saqlanadi. `RADAR_FEED_PUBKEY` butun massivni almashtiradi, shuning uchun
-fork zaxira kalitni meros qilib olmaydi.
+Tekshiruvchi ochiq kalitlar `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) da mahkamlangan. Bugun imzolaydigan kalit birinchi o'rinda turadi va undan keyin oflayn zaxira kalit allaqachon mahkamlangan, shuning uchun aylanish mijozning chiqarilishini kutmaydi. Har qanday mahkamlangan kalit imzoni qabul qilganda tasma tasdiqlanadi. Aylanish vaqtida yangi imzolash kaliti old tomonga o'tadi va har bir keshlangan tasma qayta imzolanmaguncha eskisi qoladi. `RADAR_FEED_PUBKEY` butun massivni almashtiradi, shuning uchun vilka zaxira kalitni meros qilib olmaydi.
 
-### Forklar uchun qulay muhit o‘zgarishlari
+### Vilkalar uchun qulay env bekor qiladi
 
-Ikkita muhit o‘zgaruvchisi forklar va o‘z serverini ishlatuvchilarga mijozni standart
-OmniRoute xizmatining o‘rniga o‘z feediga yo‘naltirish imkonini beradi — quyidagi
-[Feedni o‘z serveringizda joylashtirish](#how-to-self-host-a-feed) bo‘limiga qarang:
+Ikkita env varianti vilkalar va oʻz-oʻzini xostinglarga mijozni standart OmniRoute xizmati oʻrniga oʻz tasmasiga yoʻnaltirish imkonini beradi — quyida [tasmani qanday oʻz-oʻziga xost qilish boʻlimiga](#how-to-self-host-a-feed) qarang:
 
-| O‘zgaruvchi         | Maqsadi                                                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Feed bazaviy URL manzilini almashtiradi (standart qiymat `https://radar.omniroute.online`).                            |
-| `RADAR_FEED_PUBKEY` | Biriktirilgan ochiq kalitni almashtiradi (base64-DER SPKI yoki PEM); ichki massiv o‘rniga shu bitta kalit ishlatiladi. |
+| Var                 | Maqsad                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | URL tasma bazasini bekor qiladi (birlamchi `https://radar.omniroute.online`).                                                  |
+| `RADAR_FEED_PUBKEY` | Oʻrnatilgan massivni ushbu yagona kalit bilan almashtirib, mahkamlangan ochiq kalitni (base64-DER SPKI yoki PEM) bekor qiladi. |
 
-### Versiyaning quyi chegarasi
+### Versiya qavat
 
-`syncRadar()` yuklab olingan feedning `version` qiymati joriy keshlangan versiyadan qat’iy
-ravishda yangi bo‘lmasa, uni rad etadi (`compareVersions()`, nuqtalar bilan ajratilgan
-`YYYY.MM.DD.n` taqqoslash) — `{ status: "stale" }`. Bu buzilgan yoki noto‘g‘ri
-sozlangan feed endpointi mijozni boshqacha imzolangan, eskiroq foydali yuklamaga qaytarishining
-oldini oladi.
+`syncRadar()` yuklab olingan katalogning imzolangan `version` keshlangan versiya bilan solishtiradi. `compareVersions()` `YYYY.MM.DD.n` bir vaqtning o'zida bitta raqamli komponentni o'qiydi. Yuqori versiya keshni almashtiradi. Eski yoki teng versiya `{ status: "stale" }` qaytaradi va keshlangan foydali yuk qoladi. Bu buzilgan yoki noto‘g‘ri sozlangan tasma so‘nggi nuqtasini mijozni eski foydali yukga qaytarishdan saqlaydi. Xuddi shu darajadagi xizmat ko'rsatadigan teng versiya hali ham `fetchedAt` yangilaydi.
 
-### Ikki sana va nima uchun ikkalasi ham saqlanadi
+Ikkita moslik holati keshni polda yoki pastda almashtiradi:
 
-Keshlangan feed ikkita alohida sanani o‘z ichiga oladi va ularni adashtirmaslik ikkalasini
-ham saqlashning asosiy sababidir:
+- `community` sifatida xizmat qiladigan katalog keshlangan `live` katalogini, hatto uning versiyasi eski bo'lsa ham almashtiradi.
+- Sxema v2 katalogi keshlangan sxema v1 katalogini bir xil versiya va xizmat ko'rsatish darajasi bilan almashtiradi.
 
-| Maydon        | Qayerdan olinadi       | Javob beradi                                              |
-| ------------- | ---------------------- | --------------------------------------------------------- |
-| `generatedAt` | imzolangan feed tanasi | **ma’lumotlar** qanchalik eski ekaniga                    |
-| `fetchedAt`   | ushbu o‘rnatish soati  | ushbu o‘rnatish keshni oxirgi marta qachon tasdiqlaganiga |
+### Ikkita sana va nima uchun ikkalasi ham saqlanadi
 
-Bir necha daqiqa oldin olingan feed bir necha haftalik ko‘rsatkichlarni o‘z ichiga olishi
-mumkin, shuning uchun faqat `fetchedAt` qiymati operatorga qatlam o‘zi tayanayotgan bazaviy
-ma’lumotlardan yangiroq ekanini ayta olmaydi. Ikkala qiymat ham
-`radar_feed_cache` jadvalida saqlanadi, `getRadarCatalog().meta` orqali qaytariladi va
-`GET /api/radar/status` tomonidan alohida xabar qilinadi. `generated_at` ustuni mavjud
-bo‘lishidan oldin keshlangan qator (163-migratsiyadan oldingi) qayta o‘qilganda `null`
-qiymatini beradi — noma’lum qiymat yuklab olish vaqtini olib, noto‘g‘ri to‘ldirilmaydi.
-`radar_referrals_cache` esa 142-migratsiyadan beri o‘zining `generated_at` qiymatini
-saqlab keladi.
+Keshlangan tasma ikkita aniq sanani o'z ichiga oladi va ularni chalkashtirib yuborish ikkalasini ham saqlashning butun nuqtasidir:
 
-Yuqoridagi versiyaning quyi chegarasi ikkala sanadan birortasini emas, `version` qiymatini
-taqqoslaydi.
+| Maydon        | dan keladi              | Javoblar                                        |
+| ------------- | ----------------------- | ----------------------------------------------- |
+| `generatedAt` | imzolangan tasma organi | necha yoshda** ma'lumotlar** hisoblanadi        |
+| `fetchedAt`   | bu o'rnatish soati      | bu o'rnatish keshni oxirgi marta tasdiqlaganida |
 
-Boshqaruv panelida `Last fetched` ko‘rsatiladi. Offers va Intel keshlari faqat
-`fetchedAt` qiymatini saqlaydi, shuning uchun ularning `GET /api/radar/status` dagi
-yozuvlarida `generatedAt` bo‘lmaydi.
+Bir necha daqiqa oldin olingan tasma bir necha haftalik raqamlarni ko'rsatishi mumkin, shuning uchun `fetchedAt` o'zi operatorga ustki qatlam o'rnatilgan asosiy chiziqdan yangiroq ekanligini ayta olmaydi. Ikkalasi ham `radar_feed_cache` da saqlanadi , `getRadarCatalog().meta` tomonidan qaytariladi va `GET /api/radar/status` tomonidan alohida xabar qilinadi. `generated_at` ustuni mavjud bo'lgunga qadar keshlangan satr (migratsiya 163) `null` — noma'lumligi sababli o'qish vaqtini olishdan ko'ra noma'lum bo'lib qoladi. `radar_referrals_cache` 142 migratsiyadan beri o'z `generated_at` saqlab qoldi.
+
+Yuqoridagi versiya qavati ikkala sanani emas, balki `version` taqqoslaydi.
+
+Boshqaruv panelida `Last fetched` ko'rsatilgan. Takliflar va Intel keshlarida faqat `fetchedAt` saqlanadi, shuning uchun ularning `GET /api/radar/status` yozuvlari `generatedAt` qoldirilmaydi.
 
 ### Sxemani tekshirish
 
-Yuklab olingan baytlar imzo tekshirilganidan **keyin** `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod sxemasi) bilan tahlil qilinadi va tekshiriladi. Sxema
-mos kelmasa, `{ status: "invalid_schema" }` qaytariladi va kesh o‘zgartirilmaydi.
-Keshlangan foydali yuklama har safar o‘qilganda (`getRadarCatalog()`) himoya maqsadida
-qayta tekshiriladi — buzilgan yoki qo‘lda tahrirlangan kesh qatori taqdim etilmaydi,
-uning o‘rniga bazaviy qiymat ishlatiladi.
+Yuklab olingan baytlar tahlil qilinadi va `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod sxemasi) ga nisbatan tasdiqlanadi.** keyin** imzoni tekshirish. Sxema nomuvofiqligi `{ status: "invalid_schema" }` qaytaradi va keshga tegmasdan qoladi. Keshlangan foydali yuk har bir o'qishda (`getRadarCatalog()`) qayta tekshiriladi — buzilgan yoki qo'lda tahrirlangan kesh qatori xizmat ko'rsatishdan ko'ra asosiy chiziqqa tushadi.
 
 ### Javob hajmi chegarasi (10 MB)
 
-`syncRadar()` feed javob tanasi uchun **10 MB qat’iy chegara**ni qo‘llaydi — imzolangan
-feed KB hajmidagi JSON hujjatidir, shuning uchun bu chegaradan oshadigan har qanday narsa
-noto‘g‘ri sozlangan yoki zararli `RADAR_FEED_URL` ga (yoki keraksiz ma’lumot yuborayotgan
-yuqori oqim xizmatiga) ishora qiladi, qonuniy katalogga emas. Chegara ikki qatlamda
-qo‘llanadi:
+`syncRadar()` majburlaydi a** 10 MB qattiq qopqoq** tasma javob tanasi — da imzolangan tasma KB oʻlchamli JSON hujjatidir, shuning uchun undan oʻtgan har qanday narsa qonuniy katalog emas, notoʻgʻri sozlangan yoki dushman `RADAR_FEED_URL` (yoki yuqori oqimga xizmat koʻrsatuvchi axlat)ga ishora qiladi. Amalga oshirish ikki bosqichli:
 
-1. `Content-Length` dastlabki tekshiruvi sarlavha qiymati chegara oshganini allaqachon
-   bildirsa, tanani butunlay o‘qib chiqishni o‘tkazib yuboradi.
-2. O‘qish vaqtida ishlaydigan jami hisoblagich tekshiruvi `Content-Length` mavjud
-   bo‘lmaganda yoki haqiqiy hajmni kam ko‘rsatganda ham chegarani qo‘llaydi — sarlavhaga
-   hech qachon yolg‘iz o‘zi ishonilmaydi. Yig‘ilgan bo‘laklarni birlashtirish keyinchalik
-   Ed25519 imzosini tekshirish uchun kerak bo‘ladigan aniq baytlarni saqlab qoladi.
+1. Agar sarlavha allaqachon qopqoq ustidagi qiymatni e'lon qilgan bo'lsa, `Content-Length` parvozdan oldingi tekshiruvi tanani to'liq o'qishni o'tkazib yuboradi.
+2. Tanani o'qiyotganda bajariladigan jami tekshirish, hatto `Content-Length` bo'lmasa yoki — haqiqiy hajmini kamaytirsa ham, sarlavhaga hech qachon ishonib bo'lmaydi. Yig'ilgan qismlarni birlashtirish Ed25519 imzo tekshiruvi uchun zarur bo'lgan aniq baytlarni saqlab qoladi.
 
-Chegaradan oshish `{ status: "too_large" }` ni qaytaradi va keshni o‘zgartirmaydi;
-bu boshqa barcha sinxronlash xatolaridagi (`invalid_signature`, `invalid_schema`, `stale`)
-kabi buzmaydigan naqshga amal qiladi.
+Qopqoqdan oshib ketish `{ status: "too_large" }` qaytaradi va boshqa sinxronlash xatosi (`invalid_signature`, `invalid_schema`, `stale`) kabi buzilmaydigan naqshga rioya qilgan holda keshga tegmasdan qoladi.
 
 ---
 
-## Tiers: `community` va `live`
+## Xosting va ozuqa shartnomasi
 
-Katalog sxemasi `community` va `live` qiymatlarini qabul qiladi. Eski feed'lar hanuz
-`community` snapshot'ini taqdim etishi mumkin. Yulduzcha majburiyati faol bo‘lganda,
-live feed'ga yuborilgan so‘rov uchun yaroqli pass kerak bo‘ladi. Agar xizmat yaroqli
-pass mavjud emasligi sababli so‘rovni rad etsa, sync `star_required` qiymatini
-qaytarishi va mavjud keshni saqlab qolishi mumkin.
+Radarning rasmiy xosti statik saytdir. U imzolangan JSON fayllarini nashr etadi va ularning mazmuni bo'yicha har bir so'rov bo'yicha qaror qabul qilmaydi. OmniRoute tasmani tahlil qilish yoki keshlashdan oldin Ed25519 imzosini aniq javob baytlari ustidan tekshiradi. [Xavfsizlik modeliga](#security-model) qarang.
 
-### OmniRoute taqdim etilgan tier'ni qanday o‘qiydi
+Tasma xosti bu so‘rovlarga javob beradi. Faqat katalog talab qilinadi.
 
-`syncRadar()` `x-omniroute-feed-tier` javob sarlavhasidan `community` yoki `live`
-qiymatini qabul qiladi. Agar sarlavha mavjud bo‘lmasa yoki yaroqsiz bo‘lsa, u
-imzolangan body'ning `tier` maydonidan foydalanadi. OmniRoute aniqlangan qiymatni
-keshlaydi va uni dashboard'da ko‘rsatadi.
+| So'rov                      | OmniRoute nima o'qiydi                                     |
+| --------------------------- | ---------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Imzolangan bepul model katalogi.                           |
+| `GET /v1/referrals/latest`  | Imzolangan havolalar tasmasi.                              |
+| `GET /v1/promotions/latest` | Imzolangan reklama tasmasi.                                |
+| `GET /v1/offers/latest`     | Imzolangan meros tasmani taklif qiladi.                    |
+| `GET /v1/intel/latest`      | Imzolangan Intel tasmasi.                                  |
+| `GET /health`               | `starGate` yulduz darvozasi holati. Bu javob imzolanmagan. |
+
+Shartnoma uchta sarlavhadan foydalanadi.
+
+| Sarlavha                     | Yo'nalish       | Shartnoma                                                                                 |
+| ---------------------------- | --------------- | ----------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Javob           | Har bir imzolangan tasmada aniq tana baytlarining Base64 Ed25519 imzosi.                  |
+| `x-omniroute-feed-tier`      | Javob           | Moslik belgisi. [Tiersga](#tiers-community-and-live) qarang.                              |
+| `x-omniroute-radar-schema`   | Katalog so'rovi | OmniRoute `2` yuboradi. Rasmiy xost bir xil sxema v2 fayli bilan yoki usiz xizmat qiladi. |
+
+### Versiyalar va nashr kadansi
+
+Rasmiy nashriyot `version` katalogini nashr etilgan UTC daqiqadan oladi. Format `YYYY.MM.DD.n` bo'lib, bu erda `n` 100 va yarim tundan beri o'tgan daqiqalar UTC. Keyingi daqiqa yuqoriroq versiyani beradi, shuning uchun har bir nashr katalog ma'lumotlari o'zgarmagan bo'lsa ham [versiya qavatidan](#version-floor) o'tadi. Rasmiy mezbon kuniga kamida bir marta nashr etadi.
+
+Ro'yxatdan o'tgandan so'ng, OmniRoute har soatda keshlarining yoshini tekshiradi. U 24 soatdan keyin katalogni, eski takliflarni va Intelni yana yuklab oladi. Yo'nalishlar va reklama aktsiyalari olti soatlik oynaga ega.
+
+### Qo'shimcha katalog maydonlari
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` va `priceReference` katalogga ixtiyoriy qo‘shimchalardir. Agar ulardan biri tasdiqlanmasa, mijoz uni yo'q deb hisoblaydi va tasmani qabul qiladi. `priceReference` ikkita musbat sonli, `yearlyUsd` va `lifetimeUsd` va `YYYY-MM-DD` formatidagi `checkedAt` sanasi bo‘lgan obyektdir.
+
+### Darvozali qatorlar
+
+Rasmiy nashriyot `gates` a `budget.kind` ning `rate_only` ro'yxatini ko'rsatadigan katalog qatorini beradi, bu esa oylik ajratilmaydi. Eshik kvota ma'lum bo'lsa, qator uni ixtiyoriy `gatedPoolId` bilan `gatedTokensPerMonth` da alohida olib yuradi. OmniRoute bu miqdorni faqat qatorda `new-accounts-only` dan boshqa darvozaga ega bo'lganda ishlatadi.
+
+---
+
+## Darajalar: `community` va `live`
+
+Statik xost har bir tasma uchun bitta imzolangan faylni nashr etadi. Tasmani oladigan har bir mijoz bir xil tarkibni oladi. Darajali moslik belgisidir. Xost `community` katalog va tavsiyalar bilan, `live` promosyonlar, eski takliflar va Intel bilan yuboradi. Katalog sxemasi har ikkala qiymatni ham qabul qiladi.
+
+Yulduzli tadqiq faol boʻlsa, yulduzchali tasmaga soʻrov uchun haqiqiy ruxsatnoma kerak boʻladi. Agar xizmat so'rovni to'g'ri yo'qligi sababli rad etsa, sinxronlash `star_required` qaytarishi va mavjud keshni saqlab qolishi mumkin.
+
+### OmniRoute xizmat ko'rsatuvchi darajani qanday o'qiydi
+
+Xizmat ko'rsatilgan daraja `x-omniroute-feed-tier` javob sarlavhasidan keladi. Rasmiy xostda imzolangan katalog tanasi `live` va sarlavhada `community` deb yoziladi. OmniRoute sarlavhaga ishonadi.
+
+Katalog va tavsiyalar uchun `parseServedTierHeader()` `community` yoki `live` qabul qiladi. Agar sarlavha etishmayotgan yoki noto'g'ri bo'lsa, katalog o'quvchi imzolangan asosiy `tier` maydonidan foydalanadi va yo'naltiruvchi o'quvchi `community` foydalanadi. OmniRoute hal qilingan qiymatni keshlaydi va uni asboblar panelida ko'rsatadi.
+
+Aktsiyalar sarlavhada `live` talab qiladi va boshqa har qanday qiymat uchun `wrong_tier` qaytaradi. Eski takliflar va Intel sarlavhani o'qimaydi. Imzolangan tasmani qabul qilgandan keyin ular `live` saqlaydi.
+
+---
 
 ## Yulduzni ochish
 
@@ -711,24 +711,22 @@ Eski homiy havolalari katalog URL manzilidan foydalanadi.
 
 ---
 
-## Feedni qanday qilib mustaqil joylashtirish
+## Tasmani o'z-o'zidan qanday joylashtirish kerak
 
-Katalog ustidan toʻliq nazoratni xohlaydigan fork yoki mustaqil joylashtiruvchi mijoz kodiga tegmasdan oʻz feed xizmatini ishga tushirishi mumkin:
+Katalog ustidan to'liq nazoratni xohlaydigan vilka yoki o'z-o'zini xost mijoz kodiga tegmasdan o'z tasmasini nashr qilishi mumkin. Har bir yo'lda javob sarlavhalarini o'rnatadigan har qanday statik xost unga xizmat qilishi mumkin.
 
-1. `GET /v1/catalog/latest` endpointini taqdim eting; u `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) talablariga javob beradigan JSON tanasini qaytarsin — yuqori darajadagi `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` va `totals`. `x-omniroute-radar-schema: 2` sarlavhasiga rioya qiling; oʻtish davriga mos server bu sarlavhasiz soʻrovlar uchun alohida imzolangan v1 artefaktiga murojaat qilishi kerak.
-2. Aniq javob baytlarini Ed25519 kalit jufti bilan imzolang va base64 imzoni `x-omniroute-feed-signature` javob sarlavhasida qaytaring.
-3. `RADAR_FEED_URL` ni yangi asosiy URL manziliga, `RADAR_FEED_PUBKEY` ni esa mos ochiq kalitga (base64-DER SPKI yoki PEM) oʻrnating — [muhit oʻzgaruvchilari maʼlumotnomasi](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)ga qarang.
-4. Radar ekranlari yoqilgan holda, `POST /api/radar/settings` (`{ optIn: true }`) orqali ulaning.
+1. `schemaVersion: 2` bilan `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) ni qondiradigan JSON katalogini yarating. Har bir yangi suratga oldingisidan yuqoriroq `version` bering. [Versiya qavatiga](#version-floor) qarang.
+2. Ed25519 kalit juftligi bilan aniq fayl baytlarini imzolang. Faylni `GET /v1/catalog/latest` da `x-omniroute-feed-signature` javob sarlavhasida base64 imzosi bilan xizmat qiling. Faylni va uning imzosini birgalikda nashr qiling, chunki OmniRoute uning imzosiga mos kelmaydigan jismni rad etadi. `x-omniroute-feed-tier` ham `community` ga o'rnating. Ushbu sarlavhasiz OmniRoute imzolangan tananing `tier` maydonidan foydalanadi. OmniRoute katalog so'rovi bilan `x-omniroute-radar-schema: 2` yuboradi va statik xost uni e'tiborsiz qoldirishi mumkin.
+3. `RADAR_FEED_URL` yangi URL bazasiga va `RADAR_FEED_PUBKEY` mos keladigan umumiy kalitga (base64-DER SPKI yoki PEM) — [env var mos yozuviga](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting) qarang.
+4. Radar ekranlari yoqilgan bo'lsa, `POST /api/radar/settings` (`{ optIn: true }`) orqali ro'yxatdan o'ting.
 
-Boshqa kod oʻzgarishlari talab qilinmaydi — `verifyFeedBytes()` almashtirishni avtomatik aniqlaydi (`src/lib/radar/pinnedKeys.ts` ichidagi `getFeedPublicKeys()`), versiyalarni taqqoslash, sxemani tekshirish va birlashtirish qoidalari esa mustaqil joylashtirilgan feed uchun ham aynan bir xil qoʻllanadi.
+Hech qanday boshqa kodni o'zgartirish talab qilinmaydi — `verifyFeedBytes()` avtomatik ravishda bekor qilishni tanlaydi ( `src/lib/radar/pinnedKeys.ts` ichida `getFeedPublicKeys()` ) va versiyani taqqoslash, sxemani tekshirish va birlashtirish qoidalari o'z-o'zidan joylashtirilgan tasma uchun xuddi shunday qo'llaniladi.
 
-Referral havolalari (yuqoridagi [Referral havolalari (bepul kreditlar)](#referral-links-free-credits)ga qarang) alohida, ixtiyoriy artefaktdir: faqat `/v1/catalog/latest` ni taqdim etadigan fork ham toʻliq ishlaydi — `/v1/referrals/latest` dan `404` qaytganda `syncRadarReferrals()` `{ status: "error" }` holatiga oʻtadi va kesh shunchaki boʻsh qoladi. Shu sababli `GET /api/radar/referrals` sahifaning qolgan qismi ishlashiga xalaqit bermasdan `{ fixed: [], campaigns: [], tier: null }` ni qaytarishda davom etadi. Referral havolalarini ham taklif qilish uchun `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) talablariga javob beradigan `GET /v1/referrals/latest` endpointini taqdim eting va uni katalog feedidagi kabi Ed25519 kalit jufti bilan imzolang.
+Yoʻnaltiruvchi havolalar (yuqoridagi [Yoʻnaltiruvchi havolalar (bepul kreditlar)](#referral-links-free-credits) ga qarang) alohida, ixtiyoriy artefaktdir: faqat `/v1/catalog/latest` uchun xizmat qiluvchi vilka baribir toʻliq ishlaydi — `syncRadarReferrals()` `/v1/referrals/latest` dan `404` da `{ status: "error" }` ga pasayadi va kesh shunchaki boʻsh qoladi, shuning uchun `GET /api/radar/referrals` sahifani ishdan chiqarish oʻrniga qolgan `{ fixed: [], campaigns: [], tier: null }` qaytarishda davom etadi. Yoʻnaltiruvchi havolalarni ham taklif qilish uchun `GET /v1/referrals/latest` qoniqarli `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) ga xizmat qiling va uni katalog tasmasi bilan bir xil Ed25519 kalit juftligi bilan imzolang.
 
-Promotions ixtiyoriy `GET /v1/promotions/latest` artefaktidan foydalanadi. `src/lib/radar/promotionsSchema.ts` ichidagi `parseRadarPromotionsFeed()` qabul qiladigan shaklni taqdim eting. `x-omniroute-feed-tier` javob sarlavhasini `live` qiymatiga oʻrnating va aniq baytlarni oʻsha kalit bilan imzolang.
+Aksiyalarda ixtiyoriy `GET /v1/promotions/latest` artefaktidan foydalaniladi. `src/lib/radar/promotionsSchema.ts` da `parseRadarPromotionsFeed()` tomonidan qabul qilingan shaklga xizmat qiling. `x-omniroute-feed-tier` javob sarlavhasini `live` ga o'rnating va xuddi shu kalit bilan aniq baytlarni imzolang.
 
-Intel ham xuddi shu tarzda ixtiyoriydir. Mustaqil joylashtiruvchi `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) dan foydalanib, `GET /v1/intel/latest` endpointini taqdim etishi va aniq baytlarni umumiy Ed25519 kaliti bilan imzolashi mumkin. Bu endpointdan qaytgan `404` mahalliy Intel keshini tozalaydi.
+Intel xuddi shu tarzda ixtiyoriy. O'z-o'zini xost `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) yordamida `GET /v1/intel/latest` xizmat qilishi va umumiy Ed25519 kaliti bilan aniq baytlarni imzolashi mumkin. Ushbu oxirgi nuqtadan `404` mahalliy Intel keshini tozalaydi.
 
 ---
 

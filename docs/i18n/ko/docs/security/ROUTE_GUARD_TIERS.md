@@ -6,7 +6,9 @@
 
 ## 개요
 
-모든 OmniRoute 관리 API 경로는 세 가지 보호 계층 중 하나로 분류됩니다. 분류는 정적이며 `src/server/authz/routeGuard.ts`에 정의되어 있고, 다른 모든 인증 분기가 실행되기 전에 평가됩니다.
+모든 OmniRoute 관리 API 경로는 세 가지 보호 계층 중 하나로 분류됩니다. 분류는 정적이며 `src/server/authz/routeGuard.ts` 에 정의되어 있으며 다른 인증 분기가 실행되기 전에 평가됩니다.
+
+Microsoft Store 에디션에서는 관리 정책이 `LOCAL_ONLY` 먼저 적용한 다음 제한된 경로에 대해 `403 STORE_EDITION_DISABLED` 반환합니다. 상태 및 모델 읽기를 포함하여 `/api/services` 아래에 내장된 서비스 핸들러의 모든 메서드를 차단합니다. 또한 제한된 MITM, 트래픽 검사, 터널 바이너리 및 버전 관리자 작업과 함께 `/api/local` (로컬 서비스 실행 프로그램), `/api/vnc-session` 및 `/api/system/version` (대시보드 업데이트)의 변형을 차단합니다. 인증 파이프라인은 CORS 프리플라이트에 직접 응답합니다.
 
 ## 계층
 

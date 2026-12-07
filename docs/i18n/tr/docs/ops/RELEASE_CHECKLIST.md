@@ -59,9 +59,17 @@ Npm-publish iş akışı artık doğrudan yayınlamıyor: paketlenmiş tarball'�
 
 **Docker Hub `latest` (her kararlı SemVer yayını için gereklidir):** `docker-publish` iş akışı etiketlemelidir** ikisi birden** `X.Y.Z` ve `should-promote-latest.sh` bunun en yüksek kararlı SemVer olduğunu kabul ettiğinde, `:latest` ile** aynı özet** . İşten sonra: Hub `latest` özeti yeni SemVer özetine eşittir ve `last_updated` taşınır. Sürüm notları yalnızca git'te bulunan düzeltmelerden bahsederken `:latest` eski bir yapıda bırakmayın. Hızlı başlangıçlar oluşturmak için `:latest` kullanın; GitOps `X.Y.Z` sabitlemeye devam etmelidir. [Docker sürüm kanallarına](../guides/DOCKER_GUIDE.md#release-channels) ve #10317 bakın.
 
-**Docker Hub organizasyon deposu (`cheaperinference/omniroute`):** Docker Hub, bir depoyu ad alanları arasında taşıyamaz; dolayısıyla `diegosouzapw/omniroute` çekme geçmişini ve her sürümü saklar ve `docker-publish` `mirror-org-dockerhub` işi, yayımlanan her sürümü (ve yükseltildiğinde `:latest` ) `ghcr.io/cheaper-inference/omniroute` kuruluş deposuna kopyalar. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` sırlarına ihtiyacı var; onlar olmadan iş "Docker Hub org aynası atlandı" uyarısıyla yeşil kalır ve diğer kayıtlar normal şekilde yayınlanır. Yayımlanmış bir sürümü daha sonra orada yayınlamak için şunu çalıştırın:** Eylemler → Docker görüntüsünü Docker Hub org → Run iş akışına yansıtın** `version=X.Y.Z` ile (ve en yüksek kararlı sürüm için `promote_latest` ): mevcut görüntüleri kopyalar, yeniden oluşturma gerekmez. Bu havuzun Docker Hub'a genel bakışı elle ayarlanır: onu düzenleyen API, Organizasyon Erişim Belirteçlerini reddeder.
+**Docker Hub organizasyon deposu (`cheaperinference/omniroute`):** Docker Hub, bir depoyu ad alanları arasında taşıyamaz; dolayısıyla `diegosouzapw/omniroute` çekme geçmişini ve her sürümü saklar ve `docker-publish` `mirror-org-dockerhub` işi, yayımlanan her sürümü (ve yükseltildiğinde `:latest` ) `ghcr.io/cheaper-inference/omniroute` kuruluş deposuna kopyalar. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` sırlarına ihtiyacı var; onlar olmadan iş "Docker Hub org aynası atlandı" uyarısıyla yeşil kalır ve diğer kayıtlar normal şekilde yayınlanır. Yayımlanmış bir sürümü daha sonra orada yayınlamak için şunu çalıştırın:** Eylemler → Docker görüntüsünü Docker Hub org → Run iş akışına yansıtın** `version=X.Y.Z` ile (ve en yüksek kararlı sürüm için `promote_latest` ): mevcut görüntüleri kopyalar, yeniden oluşturma gerekmez. Bu havuzun Docker Hub'a genel bakışı elle ayarlanır: onu düzenleyen API, Organizasyon Erişim Belirteçlerini reddeder. Yayınlama iş akışının `diegosouzapw/omniroute` gönderdiği dosyanın aynısı olan `deploy/dockerhub/README.md` içeriğini yapıştırın.
 
 Aynı iş akışı, 30.06.2027 tarihine kadar her sürümü eski GHCR paketi `ghcr.io/diegosouzapw/omniroute` kopyalar, böylece buna sabitlenmiş yüklemeler güncellenmeye devam eder; dizini " `ghcr.io/cheaper-inference/omniroute` taşındı" açıklamasını taşır. `GHCR_LEGACY_TOKEN` sırrına ( `diegosouzapw` `write:packages` ile klasik bir kişisel erişim belirteci) ihtiyacı vardır; o olmadan bu iş "Eski GHCR aynası atlandı" uyarısıyla atlanır.
+
+### Dondurulmuş sürüm için aday resmi
+
+`docker-publish` varsayılan dal olmayı bıraktığında yayın dalına yapılan gönderimleri atlar. Etiketlemeden önce manuel olarak çalıştırın**Docker aday görseli** `ref` dondurulmuş sürüm dalına veya tam taahhüt SHA ayarlıyken. İş akışı görüntüyü oluşturur, oturum açma bilgilerini ve geçiş anahtarlarını duman testinden geçirir ve varsayılan olarak görüntüyü yayınlamadan 3 günlük çalıştırma yapısı olarak saklar.
+
+### DigitalOcean Pazaryeri görseli
+
+Kararlı bir sürümden sonra [DigitalOcean Marketplace görüntü iş akışını](../../.github/workflows/digitalocean-marketplace.yml) yayın sürümüyle birlikte manuel olarak gönderin. Yalnızca `cheaperinference/omniroute:latest` o sürümün etiketiyle aynı özete sahip olduğunda devam eder. Varsayılan `submit=false` anlık görüntü oluşturmanın ve HTTPS duman testinin provasını yapar. `submit=true` test edilen anlık görüntüyü incelenmek üzere DigitalOcean gönderecek şekilde ayarlayın. Kimlik bilgileri ve manuel oluşturma talimatları için [görüntü kitine](../../deploy/digitalocean/README.md) bakın.
 
 ## Hotfix Hızlı Hattı (`hotfix` etiketi)
 
@@ -93,7 +101,7 @@ E2E matrisini herhangi bir etiket olmadan otomatik olarak atlar.
 - [ ] Bu sürüm için tüm açık Linear/issue öğeleri kapatıldı veya bir sonraki aşamaya aktarıldı
 - [ ] `release/vX.Y.0` şubesinde CI yeşili
 - [ ] Kodda `TODO(release)` işaretçisi yok: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker temel görüntüsü güncel (şu anda `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` temel görüntüsü güncel (şu anda `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Sürüm ve Değişiklik Günlüğü
 

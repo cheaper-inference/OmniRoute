@@ -6,7 +6,7 @@
 
 > **ប្រភពនៃការពិត៖** កន្លែងធ្វើការ `electron/`
 
-OmniRoute បញ្ជូនកម្មវិធីផ្ទៃតុឆ្លងវេទិកា (Windows / macOS / Linux) បង្កើតឡើងនៅលើ**Electron ៤១** +** អ្នកបង្កើតអេឡិចត្រុង 26.10** . កម្មវិធីកុំព្យូទ័របង្កើតម៉ាស៊ីនមេ Next.js standalone ជាដំណើរការកុមារ ចង្អុល `BrowserWindow` ទៅកាន់វា ហើយបន្ថែមថាសប្រព័ន្ធ កម្មវិធីអាប់ដេតស្វ័យប្រវត្តិ ស្ពាន IPC និងសូន្យកំណត់រចនាសម្ព័ន្ធ bootstrap សម្ងាត់។
+OmniRoute បញ្ជូនកម្មវិធីផ្ទៃតុឆ្លងវេទិកា (Windows / macOS / Linux) បង្កើតឡើងនៅលើ**Electron ៤៥** +** អ្នកបង្កើតអេឡិចត្រុង 26.18** . កម្មវិធីកុំព្យូទ័របង្កើតម៉ាស៊ីនមេ Next.js standalone ជាដំណើរការកុមារ ចង្អុល `BrowserWindow` ទៅកាន់វា ហើយបន្ថែមថាសប្រព័ន្ធ កម្មវិធីអាប់ដេតស្វ័យប្រវត្តិ ស្ពាន IPC និងសូន្យកំណត់រចនាសម្ព័ន្ធ bootstrap សម្ងាត់។
 
 ## ស្ថាបត្យកម្ម
 
@@ -35,11 +35,11 @@ OmniRoute បញ្ជូនកម្មវិធីផ្ទៃតុឆ្ល�
 
 | កញ្ចប់             | កំណែ                                                      |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| កំណែកម្មវិធី       | `3.8.0`                                                   |
+| `electron`         | `^45.2.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| កំណែកម្មវិធី       | `3.8.56`                                                  |
 | លេខសម្គាល់កម្មវិធី | `online.omniroute.desktop`                                |
 | ឈ្មោះផលិតផល        | `OmniRoute`                                               |
 
@@ -219,7 +219,7 @@ spawn(process.execPath, [serverScript], {
 
 1. `npm run build` → Next.js ឯករាជ្យក្នុង `.next/standalone`។
 2. `prepare-electron-standalone.mjs` → ឡើងវិញជាដំណាក់កាលចូលទៅក្នុង `.next/electron-standalone` ហើយសរសេរឡើងវិញនូវផ្លូវដាច់ខាតនៅខាងក្នុង `server.js` + `required-server-files.json` ដូច្នេះបណ្តុំអាចផ្លាស់ប្តូរទីតាំងបាន។
-3. `electron-builder` កញ្ចប់ `main.js`, `preload.js`, `node_modules` និង `extraResources: { ../.next/electron-standalone → app }`។
+3. កញ្ចប់`electron-builder` `main.js`, `preload.js`, `node_modules`, និង `extraResources: { ../.next/electron-standalone → app }`។
 
 ### ដំឡើងដោយបិទស្គ្រីបវដ្តជីវិត
 
@@ -236,6 +236,26 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)       |
 
 ការកំណត់NSIS ៖ `oneClick: false` អនុញ្ញាតឱ្យអ្នកប្រើជ្រើសរើសថតដំឡើង បង្កើតផ្លូវកាត់ Desktop និង Start-Menu ។
+
+### Microsoft Store edition
+
+បង្កើត x64 MSIX លើ Windows។ បន្ទាប់ពីបានកក់កម្មវិធីនៅក្នុងមជ្ឈមណ្ឌលដៃគូ សូមចម្លងឈ្មោះអត្តសញ្ញាណកញ្ចប់ ឈ្មោះអ្នកបោះពុម្ពផ្សាយ និងឈ្មោះបង្ហាញអ្នកបោះពុម្ពផ្សាយពីព័ត៌មានលម្អិតអំពីអត្តសញ្ញាណរបស់កម្មវិធី។ ជាមួយនឹងការដំឡើងភាពអាស្រ័យជា root និង Electron ដំណើរការពាក្យបញ្ជាទាំងនេះពី repo root ក្នុង PowerShell។
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store build ដំណាក់កាលនៃបណ្តុំដាច់ដោយឡែក ហើយសរសេរ `.msix` ទៅ `.build/electron-store/`។ ហាងចុះហត្ថលេខាលើកញ្ចប់ដែលបានដាក់ស្នើ នៅពេលដែលមិនមានវិញ្ញាបនបត្រចុះហត្ថលេខាត្រូវបានផ្គត់ផ្គង់។ បង្កើតរូបភាពក្រឡាឡើងវិញបន្ទាប់ពីផ្លាស់ប្តូររូបតំណាងកម្មវិធីជាមួយ `node scripts/build/generate-appx-tiles.mjs`។
+
+កញ្ចប់រក្សាទុកបើកការបោះពុម្ពនេះដោយស្វ័យប្រវត្តិ។ ដើម្បីអនុវត្តការរឹតបន្តឹង Store នៅក្នុងការបង្កើតផ្ទៃតុធម្មតា កំណត់ `OMNIROUTE_STORE_EDITION=1` ឬ `true` នៅក្នុងបរិយាកាសដំណើរការចម្បង Electron មុនពេលចាប់ផ្តើម។ ដំណើរការចម្បងកំណត់ការបោះពុម្ពសម្រាប់ម៉ាស៊ីនមេដែលបានបង្កប់របស់វា។ ប្រើ `.env` ឬ `server.env` សម្រាប់ទង់នេះតែនៅពេលដំណើរការម៉ាស៊ីនមេដោយខ្លួនឯងប៉ុណ្ណោះ។
+
+កំណែ Store បិទដំណើរការ autostart ផ្ទៃតុ MITM និងការគ្រប់គ្រងការស្ទាក់ចាប់ចរាចរណ៍ ផ្លូវរូងក្រោមដីពពកដែលបានគ្រប់គ្រង (ការទាញយក និងបើកដំណើរការប្រព័ន្ធគោលពីរ) និងកម្មវិធីដំឡើង Tailscale ។ ngrok និងម៉ាស៊ីនភ្ញៀវ Tailscale ដែលត្រូវបានដំឡើងរួចហើយ នៅតែមាន។ វារារាំងរាល់សំណើទៅកាន់អ្នកដោះស្រាយសេវាកម្មដែលបានបង្កប់នៅក្រោម `/api/services` រំលងសេវាដែលបានបង្កប់ដោយស្វ័យប្រវត្តិ ហើយសម្គាល់ម៉ូដែលដែលបានរក្សាទុករបស់ពួកគេមិនអាចប្រើបាន។ វាក៏រារាំងការផ្លាស់ប្តូរនៅក្រោម `/api/local` (កម្មវិធីបើកដំណើរការសេវាមូលដ្ឋាន) `/api/vnc-session` និង `/api/system/version`។
+
+ហាង Microsoft ផ្តល់ការអាប់ដេតកម្មវិធី។ ផ្ទាំងគ្រប់គ្រងរំលងការចេញផ្សាយការស្វែងរក និងលាក់បដាបច្ចុប្បន្នភាពរបស់វា និងតំណទាញយក។ [Microsoft គោលការណ៍ហាង](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## ការធ្វើតេស្តផ្សែង កញ្ចប់សាងសង់
 

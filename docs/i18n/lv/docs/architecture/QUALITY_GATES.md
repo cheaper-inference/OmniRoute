@@ -714,93 +714,52 @@ Veiktspējas bāzlīnijas (heap, TTFB, būvēšanas laiks) tiek reģistrētas, n
 
 ---
 
-## Ātruma fāze (2026-08-30 → v4.0 LTS): katra bāzlīnija atvieglota par 20%
+## Ātruma fāze (2026-08-30 → v4.0 LTS): katra bāzes līnija ir samazināta par 20%
 
-Īpašnieka lēmums (2026-08-30): līdz v4.0 modularizācijai piegādes ātrums ir svarīgāks
-par parāda robežas noturēšanu. Katra **skaitliskā** ratcheta bāzlīnija tika atvieglota par 20% vienā
-auditējamā piegājienā, un fāze ir deklarēta failā `config/quality/quality-baseline.json`:
+Īpašnieka lēmums (2026-08-30): līdz v4.0 modularizācijai piegādes ātrumam ir lielāka nozīme nekā parāda līnijas turēšanai. Katru** ciparu** sprūdrata bāzes līnija tika atslābināta par 20% vienā pārbaudāmā piegājienā, un fāze ir norādīta `config/quality/quality-baseline.json`:
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| Kas mainīts                                                                                                                                                                                                                                                                | Kur                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `metrics.*.value` — skaitļi, kur mazāka vērtība ir labāka, reizināti ar 1.2, procentuālās vērtības, kur lielāka vērtība ir labāka, dalītas ar 1.2 (pārklājuma minimums 60 saglabāts, `eslintErrors` paliek 0, `eslintWarnings` no 0 → 20% no iesaldētā apspiešanas skaita) | `quality-baseline.json` (`_relax_velocity_2026_08_30` piezīmē uzskaitītas visas iepriekšējās → jaunās vērtības) |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                                                                                           | `complexity-baseline.json`, `duplication-baseline.json`                                                         |
-| `cap`, `testCap`, katra `frozen[*]` / `testFrozen[*]` rindu ierobežojums ×1.2                                                                                                                                                                                              | `file-size-baseline.json`                                                                                       |
-| skaits katram failam / katram TS kodam ×1.2                                                                                                                                                                                                                                | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json`          |
-| `THRESHOLD` 36 → 30                                                                                                                                                                                                                                                        | `scripts/check/check-openapi-coverage.mjs`                                                                      |
-| `--require-tighten` kļūst par informatīvu pārbaudi, kamēr `_policy.requireTighten === false`                                                                                                                                                                               | `scripts/quality/check-quality-ratchet.mjs`                                                                     |
-| nakts `bank-ratchet-shrinks` tiek apturēts (tas uzkrātu izmērīto samazinājumu un atceltu iegūto rezervi)                                                                                                                                                                   | `.github/workflows/nightly-release-green.yml`                                                                   |
+| Kas mainījās                                                                                                                                                                                             | Kur                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` — zemāks ir labāks skaits × 1,2, augstāks ir labāks procenti ÷ 1,2 (saglabāts pārklājuma līmenis 60, `eslintErrors` paliek 0, `eslintWarnings` 0 → 20% no iesaldētā slāpēšanas skaita) | `quality-baseline.json` (`_relax_velocity_2026_08_30` piezīmju saraksts katru pirms → pēc)             |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                         | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`, `testCap`, katrs `frozen[*]` / `testFrozen[*]` līnijas vāciņš × 1.2                                                                                                                               | `file-size-baseline.json`                                                                              |
+| skaits failam/TS kodam × 1.2                                                                                                                                                                             | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                                                                                      | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten` kļūst par konsultatīvu, savukārt `_policy.requireTighten === false`                                                                                                                  | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| ikvakara `bank-ratchet-shrinks` pauzes (tas palielinātu izmērīto saraušanos un atsauktu augstumu)                                                                                                        | `.github/workflows/nightly-release-green.yml`                                                          |
 
-Atļauju saraksti (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`,
-…) **nav** budžeti, un tie netika mainīti. Izpildes/neizpildes politikas vārti (noslēpumi, SQL noteikumi,
-dokumentācijas/vides līgums, i18n paritāte, vienību testi) nav mainīti — sarkans tests joprojām ir sarkans tests.
+Atļauju saraksti (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`, …) ir** nē** budžeti un netika aiztikti. Pass/fail politikas vārti (noslēpumi, SQL noteikumi, docs/env līgums, i18n paritāte, vienību testi) ir nemainīgi — sarkanais tests joprojām ir sarkanais tests.
 
-**Rīki**
+**Instrumenti**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — vienreizēja
-  atvieglošana (`scripts/quality/relax-baselines.mjs`); atsakās darboties otrreiz ar tādu pašu piezīmi.
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —
-  izmēra katru skaitlisko vārtu tā, kā to dara CI, un izvada atlikušo rezervi katram vārtam
-  (`scripts/quality/baseline-headroom.mjs`). Nakts `baseline-headroom` darbs publicē
-  tabulu darbplūsmas izpildes kopsavilkumā un augšupielādē tā JSON/Markdown pārskatu kā
-  `baseline-headroom-<run_id>`, saglabājot to 90 dienas. Brīdinājuma un kritiskās rindas identificē
-  vārtus, kas atrodas 10% robežās no sava ierobežojuma vai to jau pārsniedz. Pārskatiet šos pārskatus
-  kā agrīnu brīdinājumu par budžetu izlietošanu; pārbaudiet pārkāpjošo vārtu `_rebaseline_*` piezīmes.
-  Darbs vairs neizveido un neatjaunina pastāvīgu problēmu; #12149 saglabā agrāko pārskatu vēsturi.
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — viena šāviena relaksācija (`scripts/quality/relax-baselines.mjs`); atsakās skriet divreiz ar vienu un to pašu noti.
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — mēra katru ciparu vārti tā, kā to dara CI, un izdrukā atlikušo attālumu katram vārtam (`scripts/quality/baseline-headroom.mjs`). Ikvakara `baseline-headroom` darbs publicē tabulu darbplūsmas izpildes kopsavilkumā un augšupielādē savu JSON/Markdown pārskatu kā `baseline-headroom-<run_id>`, kas tiek saglabāts 90 dienas. Brīdinājuma un kritiskās rindas identificē vārtus, kas atrodas 10% robežās no to ierobežojuma vai jau pārsniedz to. Pārskatiet šos pārskatus kā agrīnu brīdinājumu par iztērēto budžetu; pārbaudiet pārkāpēja vārtu `_rebaseline_*` piezīmes. Darbs vairs nerada vai neatjaunina pastāvīgu problēmu; #12149 saglabā iepriekšējo ziņojumu vēsturi.
 
-**Jaunā koda režīms (Clean-as-You-Code) — kopš 2026-08-30, tikai PR ātrā ceļa režīmā**
+**Jaunā koda režīms (Clean-as-You-Code) — kopš 2026-08-30, tikai PR ātrais ceļš**
 
-`pull_request` notikumos `quality.yml` nodod `--base-ref <PR base SHA>` komandām
-`check:file-size`, `check:complexity-ratchets` un `check:dead-code`. Komandām `check:complexity-ratchets` un
-`check:dead-code` vārti salīdzina HEAD ar merge-base, **ierobežojot salīdzinājumu ar PR skartajiem failiem**
-(`scripts/check/newCodeMode.mjs`: merge-base tiek materializēts pagaidu
-`git worktree`, ESLint/knip tiek palaisti tur un HEAD, bet katra faila skaits tiek salīdzināts):
+`pull_request` notikumos `quality.yml` nodod `--base-ref <PR base SHA>` uz `check:file-size`, `check:complexity-ratchets` un `check:dead-code`. Attiecībā uz `check:complexity-ratchets` un `check:dead-code` vārti salīdzina HEAD ar sapludināšanas bāzi** tikai failiem, kuriem PR pieskārās** (`scripts/check/newCodeMode.mjs`: sapludināšanas bāze tiek materializēta izmetamā `git worktree`, ESLint/knip tiek palaists tur un HEAD, faila skaits ir atšķirīgs):
 
-- **bloķējošs** — PR pievienoja ciklomātiskā/kognitīvā sarežģītuma pārkāpumus vai mirušus eksportus failos, kurus tas mainīja
-  (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` žurnālā);
-- **informatīvs** — kopējais rezultāts pret iesaldēto bāzlīniju. Mantotā novirze nevainīgu PR nekad nepadara sarkanu; novirze tiek atkārtoti iesaldēta laidiena saskaņošanas laikā un uzraudzīta ar rezervju darbu.
+- **bloķēšana** — PR pievienoja cyclomatic/cognitive pārkāpumus vai nedzīvus eksportus failos, kurus tas mainīja (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` žurnālā);
+- **padomdevēja** — globālā kopsumma salīdzinājumā ar iesaldēto bāzes līniju. Iedzimta novirze nekad neapdzen nevainīgu PR; dreifs tiek atkārtoti iesaldēts izlaišanas saskaņošanas laikā, un to novēro slodzes darbs.
 
-`check:file-size` izmanto bāzes atsauci atbilstoši saviem noteikumiem (`scripts/check/check-file-size.mjs`, #8522):
-tas pārbauda katru avota un testa failu kokā, nolasa katra faila rindu skaitu PR bāzē
-ar `git show` un neizdodas tikai tad, ja fails pārsniedz lielāko no sava bāzlīnijas griestiem
-(`frozen` / `testFrozen` vai `cap` / `testCap` failam, kas neatrodas bāzlīnijā) un tā bāzes izmēra. Fails,
-kuram bāzē jau bija novirze, tādējādi nekad nepadara nevainīgu PR sarkanu.
+`check:file-size` izmanto pamata atsauci pēc saviem noteikumiem (`scripts/check/check-file-size.mjs`, #8522): tas pārbauda katru avotu un testa failu kokā, nolasa katra rindiņu skaitu PR bāzē ar `git show` un failā tiek nesekmīgi tikai tad, ja tas pārsniedz lielāko no bāzes līnijas griestiem (`frozen` / `testFrozen`, vai tā faila bāzes lielums `cap` / `testCap`. Tāpēc fails, kas jau ir dreifēts uz pamatnes, nekad neizraisa nevainīgu PR.
 
-`check:boundary:ratchet` piemēro to pašu noteikumu savam vienīgajam skaitlim
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR notikumu gadījumā gan
-`quality.yml` ātrie vārti, gan `ci.yml` lintēšanas uzdevums nodod PR bāzes SHA, bāzes komits
-tiek izmērīts no `git archive` eksporta, un PR neizdodas tikai tad, ja tā
-`open-sse → src` malu skaits pārsniedz lielāko no `metrics.boundaryOpenSseToSrc` un bāzes skaita.
-Par bāzes novirzi virs ierobežojuma tiek ziņots (`base drift herdado`), taču nevainīgs PR tādēļ
-nekad netiek atzīmēts kā neveiksmīgs; `push → main` saglabā absolūto ierobežojumu, bet
-neatrisināms bāzes SHA ar brīdinājumu atkāpjas uz to.
+`check:boundary:ratchet` piemēro to pašu noteikumu savam vienam skaitlim (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR notikumos gan `quality.yml` ātrie vārti, gan `ci.yml` lint darbs iztur PR bāzes SHA, bāzes saistību mēra no `git archive` eksporta, un PR neizdodas tikai tad, ja tā `open-sse → src` malu skaits pārsniedz `metrics.boundaryOpenSseToSrc` skaitu. Tiek ziņots par bāzes novirzi virs griestiem (`base drift herdado`), bet tas nekad nesarkan nevainīgi PR; push → main saglabā absolūtos griestus, un neatrisināms pamats SHA atkrīt uz tiem ar brīdinājumu. Relatīvās kļūmes gadījumā vārti pirms sprieduma uzskaita līdz desmit importēšanas malām, kas nav iekļautas bāzē, kā `[boundary] new edge: <from> → <to>` un ziņo, cik daudz tas ir izlaists. Programmā GitHub Actions katra uzskaitītā mala rada arī kļūdas anotāciju, kas ir saistīta ar importējamo failu, ja tās ceļš iekļaujas 200 rakstzīmju displeja ierobežojumā un nesatur mantoto `##[` darbplūsmas komandu marķieri.
 
-Omni-queue kandidāts (push uz `omni-queue/**`, skatiet [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md))
-saņem tādu pašu apstrādi kā pull request: abas darbplūsmas nodod kandidāta bāzi
-(`needs.changes.outputs.candidateBase`) kā `--base-ref`, un arī `check:ts7-diagnostics-ratchet`
-tiek palaists pret to. Diviem jaunā koda vārtiem salīdzināšanas bāze ir tieši šis SHA, nevis
-augstākā sapludināšanas komita pirmais vecāks, tādēļ tiek novērtēts katrs pakešu pull request.
+Vispārīgās rindas kandidāts (nospiežot uz `omni-queue/**`, skatiet [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ) tiek apstrādāts tāpat kā izvilkšanas pieprasījums: abas darbplūsmas šķērso kandidātu bāzi (`needs.changes.outputs.candidateBase`) kā `--base-ref`, un arī `check:ts7-diagnostics-ratchet` darbojas pret to. Diviem jaunā koda vārtiem salīdzināšanas bāze ir pati SHA, nevis augstākās sapludināšanas darbības pirmais vecākais, tāpēc tiek izvērtēts katrs partijas vilkšanas pieprasījums.
 
-`workflow_dispatch` palaišanām, release-green sweep un nakts headroom uzdevumam nav PR bāzes,
-un tie saglabā absolūto (globālo) salīdzinājumu. Pārklājums, dublēšanās un tipa pārklājums pagaidām
-paliek globāli (to rīki nevar pietiekami lēti izveidot katra faila diff) — kandidātiem piemērojama
-tāda pati apstrāde.
+`workflow_dispatch` darbojas, atbrīvošanas zaļā slaucīšana un nakts augstuma darbs nav PR bāzes un saglabā absolūtu (globālu) salīdzinājumu. Aptvērums, dublēšanās un tipa pārklājums pagaidām ir globāls (viņu rīki nerada lētu atšķirību katrā failā) — kandidāti vienai un tai pašai attieksmei.
 
-**Fāzes noslēgšana pie v4.0 (LTS = stingrāks nekā iepriekš, nevis “atgriešanās pie normas”)**
+**Fāzes aizvēršana pie v4.0 (LTS = ciešāk nekā iepriekš, nevis "atgriešanās normālā stāvoklī")**
 
-1. Tīrajā `release/v4.0.0` gala stāvoklī: `npm run quality:headroom --json`, lai saglabātu ierakstu, pēc tam
-   `npm run quality:ratchet -- --update`, `check:file-size --update`,
-   `check:complexity-ratchets --update`, `check:dead-code --update`, kā arī katra tipa pārbaudes vārtu
-   `--update` — katra bāzlīnija tiek samazināta līdz izmērītajai vērtībai.
-2. Izdzēsiet `_policy` no `quality-baseline.json` (no jauna aktivizē `--require-tighten` un nakts
-   uzkrāšanu), atjaunojiet `THRESHOLD = 36` (vai lielāku) failā `check-openapi-coverage.mjs`.
-3. Pastipriniet ierobežojumus, pārsniedzot izmērīto tur, kur modularizācija ir devusi rezultātu:
-   faila izmēra `cap` atkal iestatiet uz 1000 (vai 800), pārklājuma minimumus palieliniet par 5,
-   bet modularizētajām pakotnēm neeksportēto elementu skaitu iestatiet uz 0.
+1. Tīrā `release/v4.0.0` padoms: `npm run quality:headroom --json` ierakstam, pēc tam `npm run quality:ratchet -- --update`, `check:file-size --update`, `check:complexity-ratchets --update`, `check:dead-code --update`, katra tipa pārbaudes vārtu `--update` — katra bāzes līnija samazinās līdz izmērītajai vērtībai.
+2. Dzēst `_policy` no `quality-baseline.json` (re-arms `--require-tighten` un nakts banku darbību), atjauno `THRESHOLD = 36` (vai augstāku) mapē `check-openapi-coverage.mjs`.
+3. Pievelciet vairāk, kur modularizācija atmaksājās: faila lielums `cap` atpakaļ līdz 1000 (vai 800), pārklājuma grīdas + 5, tukšais eksports 0 modularizētajām pakotnēm.
 
 ## Ratchet bāzlīnija (`quality-baseline.json`)
 

@@ -6,9 +6,9 @@
 
 ## Pregled
 
-Vse poti upravljalnega API-ja OmniRoute so razvrščene v eno od treh ravni
-zaščite. Razvrstitev je statična, določena v `src/server/authz/routeGuard.ts`,
-in se preveri, preden se izvede katera koli druga veja preverjanja pristnosti.
+Vse poti upravljanja OmniRoute API so razvrščene v eno od treh stopenj zaščite. Klasifikacija je statična, definirana v `src/server/authz/routeGuard.ts` in ovrednotena, preden se zažene katera koli druga veja avtorizacije.
+
+V izdaji trgovine Microsoft pravilnik upravljanja najprej uporabi `LOCAL_ONLY`, nato vrne `403 STORE_EDITION_DISABLED` za omejene poti. Blokira vsako metodo pri vdelanih obdelovalcih storitev pod `/api/services`, vključno z branjem stanja in modela. Blokira tudi mutacije pod `/api/local` (zaganjalniki lokalnih storitev), `/api/vnc-session` in `/api/system/version` (posodobitve nadzorne plošče), skupaj z omejenimi operacijami MITM, inšpekcijo prometa, binarno datoteko tunela in upravitelja različic. Avtorizacijski cevovod neposredno odgovarja CORS pred tiskom.
 
 ## Stopnje
 

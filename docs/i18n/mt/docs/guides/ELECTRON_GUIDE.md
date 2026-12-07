@@ -6,7 +6,7 @@
 
 > **Sors tal-verità:** `electron/` workspace
 
-OmniRoute jibgħat app tad-desktop fuq pjattaformi (Windows / macOS / Linux) mibnija fuq**Electron 41** +** il-bennej tal-elettroni 26.10** . L-app tad-desktop ibid is-server Next.js waħdu bħala proċess tifel, tipponta `BrowserWindow` lejha, u żżid trej tas-sistema, auto-updater, IPC bridge, u bootstrap sigriet zero-config.
+OmniRoute jibgħat app tad-desktop fuq pjattaformi (Windows / macOS / Linux) mibnija fuq**Electron 45** +** il-bennej tal-elettroni 26.18** . L-app tad-desktop ibid is-server Next.js waħdu bħala proċess tifel, tipponta `BrowserWindow` lejha, u żżid trej tas-sistema, auto-updater, IPC bridge, u bootstrap sigriet zero-config.
 
 ## Arkitettura
 
@@ -35,11 +35,11 @@ Ikkonfermat minn `electron/package.json`:
 
 | Pakkett            | Verżjoni                                                  |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| Verżjoni tal-app   | `3.8.0`                                                   |
+| `electron`         | `^45.2.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| Verżjoni tal-app   | `3.8.56`                                                  |
 | App id             | `online.omniroute.desktop`                                |
 | Isem tal-prodott   | `OmniRoute`                                               |
 
@@ -231,11 +231,31 @@ Mexxi `npm ci --ignore-scripts` in `electron/`. Il-lockfile tad-desktop m'għand
 
 | OS      | Miri                                      |
 | ------- | ----------------------------------------- |
-| Windows | installatur NSIS + portabbli (x64)        |
+| Windows | NSIS installer + portabbli (x64)          |
 | macOS   | DMG (Intel + arm64, drag-to-Applications) |
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS settings: `oneClick: false`, iħalli lill-utent jagħżel id-direttorju tal-installazzjoni, joħloq shortcuts tad-Desktop u tal-Menu tal-Ibda.
+
+### Microsoft Store edition
+
+Ibni x64 MSIX fuq Windows. Wara li tirriserva l-app fiċ-Ċentru tal-Imsieħba, ikkopja l-isem tal-identità tal-pakkett, l-isem distint tal-pubblikatur u l-isem tal-wiri tal-pubblikatur mid-dettalji tal-identità tal-app. Bid-dipendenzi root u Electron installati, mexxi dawn il-kmandi mill-għerq repo PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+L-Aħżen jibni l-istadji tal-pakkett waħdu u jikteb iż- `.msix` għal `.build/electron-store/`. Il-Maħżen jiffirma l-pakkett sottomess meta ma ġie fornut l-ebda ċertifikat tal-iffirmar. Iġġenera mill-ġdid l-immaġini tal-madum wara li tbiddel l-ikona tal-app `node scripts/build/generate-appx-tiles.mjs`.
+
+Il-pakketti tal-maħżen jippermettu din l-edizzjoni awtomatikament. Biex teżerċita r-restrizzjonijiet tal-Aħżen f'bini ta' desktop regolari, issettja `OMNIROUTE_STORE_EDITION=1` jew `true` fl-ambjent tal-proċess prinċipali Electron qabel it-tnedija. Il-proċess ewlieni jistabbilixxi l-edizzjoni għas-server inkorporat tiegħu. Uża `.env` jew `server.env` għal din il-bandiera biss meta tħaddem is-server waħdu.
+
+L-edizzjoni Store tiddiżattiva l-autostart tad-desktop, MITM u l-kontrolli tal-interċettazzjoni tat-traffiku, il-mina cloudflared amministrata (tniżżil u tnedija binarja), u l-installatur Tailscale. ngrok u klijent Tailscale li huwa diġà installat jibqgħu disponibbli. Jimblokka t-talbiet kollha lill-handlers tas-servizz inkorporat taħt `/api/services`, taqbeż l-awtostart tas-servizz inkorporat, u jimmarka l-mudelli maħżuna tagħhom bħala mhux disponibbli. Jimblokka wkoll mutazzjonijiet taħt `/api/local` (lanċjar tas-servizz lokali), `/api/vnc-session`, u `/api/system/version`.
+
+L-Aħżen Microsoft jagħti aġġornamenti tal-app. Id-daxxbord taqbeż il-lokki tar-rilaxx u jaħbi l-banner tal-aġġornament u l-link tat-tniżżil tiegħu. [Microsoft Policies tal-Aħżen](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Ittestjar tad-duħħan Ippakkjat Ibni
 

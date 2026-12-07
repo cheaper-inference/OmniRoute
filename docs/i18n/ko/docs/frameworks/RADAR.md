@@ -160,107 +160,114 @@ Radar 동기화는 프롬프트, 응답, 대화, 제공자 자격 증명, 모델
 
 ### 정확한 바이트에 대한 Ed25519 서명
 
-피드 페이로드는 Ed25519로 서명됩니다. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`)는 네트워크를 통해 수신한 **정확한 응답 바이트**에 대해
-서명을 검증합니다. 검증 전에 페이로드를 다시 직렬화하지 않으므로, 바이트 단위의
-재인코딩으로 서명 검사가 조용히 무효화되거나 우회될 수 없습니다.
-검증 실패(`invalid_signature`) 시 페이로드가 파싱되거나 캐시되기 전에 동기화가
-중단됩니다.
+피드 페이로드는 Ed25519로 서명됩니다. `verifyFeedBytes()` (`src/lib/radar/verify.ts`)는** 정확한 응답 바이트** 유선 — 통해 수신된 페이로드는 확인 전에 결코 다시 직렬화되지 않으므로 바이트 단위로 다시 인코딩하면 서명 확인을 자동으로 무효화하거나 우회할 수 없습니다. 확인 실패(`invalid_signature`)는 페이로드가 구문 분석되거나 캐시되기 전에 동기화를 중단합니다.
 
-### 고정된 공개 키 + 로테이션
+### 고정된 공개 키 + 순환
 
-검증에 사용하는 공개 키는 `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`)에 고정되어 있습니다. 현재 서명에 사용하는 키가
-앞에 오고, 오프라인 예비 키가 이미 그 뒤에 고정되어 있으므로 로테이션을 위해
-클라이언트 릴리스를 기다릴 필요가 없습니다. 고정된 키 중 하나라도 서명을
-승인하면 피드가 검증됩니다. 로테이션 시 새 서명 키가 앞으로 이동하고 기존 키는
-캐시된 모든 피드가 다시 서명될 때까지 유지됩니다. `RADAR_FEED_PUBKEY`는 전체
-배열을 대체하므로, 포크가 예비 키를 상속하지 않습니다.
+확인 공개 키는 `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`)에 고정되어 있습니다. 오늘 서명하는 키가 먼저 오고 오프라인 예약 키가 그 뒤에 이미 고정되어 있으므로 순환은 클라이언트 릴리스를 기다리지 않습니다. 피드는 고정된 키가 서명을 수락하는지 확인합니다. 순환 시 새 서명 키는 앞으로 이동하고 캐시된 모든 피드가 다시 서명될 때까지 이전 서명 키는 그대로 유지됩니다. `RADAR_FEED_PUBKEY` 전체 배열을 대체하므로 포크는 예약 키를 상속하지 않습니다.
 
-### 포크를 지원하는 환경 변수 오버라이드
+### 포크 친화적 환경 재정의
 
-두 환경 변수를 사용하면 포크 및 자체 호스팅 사용자가 클라이언트가 기본
-OmniRoute 서비스 대신 자체 피드를 가리키도록 할 수 있습니다. 자세한 내용은
-아래의 [피드 자체 호스팅 방법](#how-to-self-host-a-feed)을 참조하세요.
+두 개의 env var를 사용하면 포크와 셀프 호스팅 업체가 기본 OmniRoute 서비스 — 대신 자체 피드에서 클라이언트를 가리킬 수 있습니다. 아래 [피드를 셀프 호스팅하는 방법을](#how-to-self-host-a-feed) 참조하세요.
 
-| Var                 | Purpose                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | 피드 기본 URL을 재정의합니다(기본값 `https://radar.omniroute.online`).                           |
-| `RADAR_FEED_PUBKEY` | 고정된 공개 키(base64-DER SPKI 또는 PEM)를 재정의하며, 기본 제공 배열을 이 단일 키로 대체합니다. |
+| 바르                | 목적                                                                                     |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | 피드 베이스 URL (기본값 `https://radar.omniroute.online`)를 재정의합니다.                |
+| `RADAR_FEED_PUBKEY` | 고정된 공개 키(base64-DER SPKI 또는 PEM)를 재정의하여 내장 배열을 이 단일 키로 바꿉니다. |
 
-### 버전 하한
+### 버전 층
 
-`syncRadar()`는 다운로드한 피드의 `version`이 현재 캐시된 버전보다 엄격하게
-최신 버전이 아닌 경우(`compareVersions()`, 점으로 구분된 `YYYY.MM.DD.n` 비교)
-거부하며 — `{ status: "stale" }`를 반환합니다. 이를 통해 손상되었거나 잘못
-구성된 피드 엔드포인트가 클라이언트를 이전의, 다른 키로 서명된 페이로드로
-되돌리는 것을 방지합니다.
+`syncRadar()` 다운로드한 카탈로그의 서명된 `version` 캐시된 버전과 비교합니다. `compareVersions()` `YYYY.MM.DD.n` 한 번에 하나의 숫자 구성 요소로 읽습니다. 더 높은 버전이 캐시를 대체합니다. 이전 버전이나 동등한 버전은 `{ status: "stale" }` 반환하고 캐시된 페이로드는 그대로 유지됩니다. 이는 손상되거나 잘못 구성된 피드 엔드포인트가 클라이언트를 이전 페이로드로 롤백하는 것을 방지합니다. 동일한 계층으로 제공되는 동일한 버전은 여전히 `fetchedAt` 갱신합니다.
 
-### 두 날짜와 둘 다 유지하는 이유
+두 가지 호환 사례가 바닥이나 그 아래에 있는 캐시를 교체합니다.
 
-캐시된 피드에는 서로 다른 두 날짜가 포함되며, 두 날짜를 혼동하지 않도록 둘 다
-유지하는 것이 핵심입니다.
+- `community` 로 제공되는 카탈로그는 버전이 이전인 경우에도 캐시된 `live` 카탈로그를 대체합니다.
+- 스키마 v2 카탈로그는 캐시된 스키마 v1 카탈로그를 동일한 버전 및 제공 계층으로 대체합니다.
 
-| Field         | Comes from          | Answers                                    |
-| ------------- | ------------------- | ------------------------------------------ |
-| `generatedAt` | 서명된 피드 본문    | **데이터**가 얼마나 오래되었는가           |
-| `fetchedAt`   | 이 설치 환경의 시계 | 이 설치 환경이 마지막으로 캐시를 확인한 때 |
+### 두 개의 날짜와 둘 다 유지되는 이유
 
-몇 분 전에 가져온 피드에도 몇 주 전의 수치가 포함될 수 있으므로,
-`fetchedAt`만으로는 오버레이가 그 위에 놓인 기준선보다 최신인지 운영자가 알 수
-없습니다. 두 값 모두 `radar_feed_cache`에 저장되고,
-`getRadarCatalog().meta`에서 반환되며, `GET /api/radar/status`에서 별도로
-보고됩니다. `generated_at` 열이 존재하기 전에 캐시된 행(마이그레이션 163)은
-다시 읽을 때 `null`이 됩니다. 알 수 없는 값을 가져온 시간으로 대체하지 않고
-계속 알 수 없는 상태로 유지합니다. `radar_referrals_cache`는 마이그레이션
-142부터 자체 `generated_at`을 유지해 왔습니다.
+캐시된 피드는 두 개의 서로 다른 날짜를 전달하며 이를 혼동하는 것은 두 가지를 모두 유지하는 요점입니다.
 
-위의 버전 하한은 두 날짜 중 어느 것도 아닌 `version`을 비교합니다.
+| 필드          | 에서 온다        | 답변                                  |
+| ------------- | ---------------- | ------------------------------------- |
+| `generatedAt` | 서명된 피드 본문 | 몇 살이야?** 데이터** ~이다           |
+| `fetchedAt`   | 이 설치의 시계   | 이 설치가 마지막으로 캐시를 확인한 때 |
 
-대시보드에는 `Last fetched`가 표시됩니다. offers 및 Intel 캐시는
-`fetchedAt`만 저장하므로, `GET /api/radar/status`의 해당 항목에는
-`generatedAt`이 포함되지 않습니다.
+몇 분 전에 가져온 피드에는 몇 주가 지난 수치가 포함될 수 있으므로 `fetchedAt` 만으로는 오버레이가 현재 위치의 기준선보다 최신인지 여부를 운영자에게 알릴 수 없습니다. 둘 다 `radar_feed_cache` 에 유지되고, `getRadarCatalog().meta` 에 의해 반환되며, `GET /api/radar/status` 에 의해 별도로 보고됩니다. `generated_at` 열이 존재하기 전에 캐시된 행(마이그레이션 163)은 가져오기 시간을 빌리는 대신 `null` — 알 수 없음이 알 수 없는 상태로 유지되므로 다시 읽습니다. `radar_referrals_cache` 마이그레이션 142 이후 자체 `generated_at` 유지했습니다.
+
+위 버전은 날짜가 아닌 `version` 비교합니다.
+
+대시보드에 `Last fetched` 표시됩니다. 제안 및 인텔 캐시는 `fetchedAt` 만 저장하므로 `GET /api/radar/status` 의 항목은 `generatedAt` 생략합니다.
 
 ### 스키마 검증
 
-다운로드한 바이트는 서명 검증 **후에** `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod 스키마)에 따라 파싱 및 검증됩니다. 스키마가
-일치하지 않으면 `{ status: "invalid_schema" }`가 반환되고 캐시는 변경되지
-않습니다. 캐시된 페이로드는 읽을 때마다(`getRadarCatalog()`) 방어적으로 다시
-검증됩니다. 손상되었거나 수동으로 편집된 캐시 행은 제공되지 않고 기준선으로
-대체됩니다.
+다운로드된 바이트는 `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod 스키마)에 대해 구문 분석되고 검증됩니다.** ~ 후에** 서명 확인. 스키마 불일치로 인해 `{ status: "invalid_schema" }` 반환되고 캐시는 그대로 유지됩니다. 캐시된 페이로드는 읽기(`getRadarCatalog()`)마다 다시 방어적으로 재검증됩니다. — 손상되거나 직접 편집된 캐시 행은 제공되지 않고 기준선으로 돌아갑니다.
 
-### 응답 크기 제한(10 MB)
+### 응답 크기 한도(10 MB)
 
-`syncRadar()`는 피드 응답 본문에 **10 MB 하드 제한**을 적용합니다. 서명된
-피드는 KB 규모의 JSON 문서이므로 이 크기를 초과하는 경우 정당한 카탈로그가
-아니라 잘못 구성되었거나 악의적인 `RADAR_FEED_URL`(또는 쓰레기 데이터를
-제공하는 업스트림)을 가리킵니다. 적용 방식은 두 계층으로 구성됩니다.
+`syncRadar()`** 10 MB 하드캡** 피드 응답 본문 — 에서 서명된 피드는 KB 규모의 JSON 문서이므로 이 문서를 지나면 합법적인 카탈로그가 아닌 잘못 구성되거나 적대적인 `RADAR_FEED_URL` (또는 업스트림 제공 쓰레기)를 가리킵니다. 집행은 두 가지 계층으로 구성됩니다.
 
-1. `Content-Length` 사전 확인은 헤더에 이미 제한 초과 값이 선언된 경우 본문을
-   전혀 읽지 않도록 건너뜁니다.
-2. 본문을 읽는 동안 실행 중인 총량을 확인하여 `Content-Length`가 없거나 실제
-   크기를 축소해 표시하더라도 제한을 적용합니다. 헤더만 단독으로 신뢰하지
-   않습니다. 누적된 청크를 결합하면 이후 Ed25519 서명 검사에 필요한 정확한
-   바이트가 보존됩니다.
+1. 헤더가 이미 한도를 초과하는 값을 선언하면 `Content-Length` 실행 전 검사는 본문 읽기를 완전히 건너뜁니다.
+2. 본문을 읽는 동안 누계 검사를 수행하면 `Content-Length` 없거나 헤더 자체로는 절대 신뢰할 수 없는 실제 크기 — 과소평가하는 경우에도 캡이 적용됩니다. 누적된 청크를 연결하면 이후 Ed25519 서명 확인에 필요한 정확한 바이트가 보존됩니다.
 
-제한을 초과하면 `{ status: "too_large" }`가 반환되고 캐시는 변경되지
-않습니다. 이는 다른 모든 동기화 실패(`invalid_signature`, `invalid_schema`,
-`stale`)와 동일한 비파괴적 패턴을 따릅니다.
+한도를 초과하면 다른 모든 동기화 실패(`invalid_signature`, `invalid_schema`, `stale`)와 동일한 비파괴 패턴에 따라 `{ status: "too_large" }` 반환되고 캐시는 그대로 유지됩니다.
 
 ---
 
-## 티어: `community` 및 `live`
+## 호스팅 및 피드 계약
 
-카탈로그 스키마는 `community` 및 `live`를 허용합니다. 이전 피드는 여전히
-`community` 스냅샷을 제공할 수 있습니다. 별표 적용이 활성화된 경우 라이브 피드에
-대한 요청에는 유효한 패스가 필요합니다. 서비스가 유효한 패스가 없어 요청을 거부하면
-동기화에서 `star_required`를 반환하고 기존 캐시를 유지할 수 있습니다.
+공식 Radar 호스트는 정적 사이트입니다. 서명된 JSON 파일을 게시하고 해당 콘텐츠에 대해 요청별로 결정을 내리지 않습니다. OmniRoute 피드를 구문 분석하거나 캐시하기 전에 정확한 응답 바이트에 대해 Ed25519 서명을 확인합니다. [보안 모델을](#security-model) 참조하세요.
 
-### OmniRoute가 제공된 티어를 읽는 방법
+피드 호스트는 이러한 요청에 응답합니다. 카탈로그만 필요합니다.
 
-`syncRadar()`는 `x-omniroute-feed-tier` 응답 헤더에서 `community` 또는 `live`를 허용합니다. 헤더가 없거나 유효하지 않으면 서명된 본문의
-`tier` 필드를 사용합니다. OmniRoute는 확인된 값을 캐시하고 대시보드에 표시합니다.
+| 요구                        | OmniRoute 읽는 내용                                            |
+| --------------------------- | -------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | 서명된 자유 모델 카탈로그입니다.                               |
+| `GET /v1/referrals/latest`  | 서명된 추천 링크 피드.                                         |
+| `GET /v1/promotions/latest` | 서명된 프로모션 피드입니다.                                    |
+| `GET /v1/offers/latest`     | 서명된 레거시는 피드를 제공합니다.                             |
+| `GET /v1/intel/latest`      | 서명된 인텔 피드.                                              |
+| `GET /health`               | `starGate` 의 스타 게이트 상태. 이 응답은 서명되지 않았습니다. |
+
+계약은 세 개의 헤더를 사용합니다.
+
+| 헤더                         | 방향          | 계약                                                                                       |
+| ---------------------------- | ------------- | ------------------------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | 응답          | 서명된 모든 피드에 있는 정확한 본문 바이트의 Base64 Ed25519 서명입니다.                    |
+| `x-omniroute-feed-tier`      | 응답          | 호환성 레이블. [계층을](#tiers-community-and-live) 참조하세요.                             |
+| `x-omniroute-radar-schema`   | 카탈로그 요청 | OmniRoute `2` 보냅니다. 공식 호스트는 파일이 있든 없든 동일한 스키마 v2 파일을 제공합니다. |
+
+### 버전 및 출판 주기
+
+공식 출판사는 UTC 출판 분으로부터 `version` 카탈로그를 파생시킵니다. 형식은 `YYYY.MM.DD.n` 입니다. 여기서 `n` 는 100에 UTC 자정 이후 경과된 분을 더한 값입니다. 나중에는 더 높은 버전이 제공되므로 카탈로그 데이터가 변경되지 않은 경우에도 각 출판물이 [버전 층을](#version-floor) 전달합니다. 공식 호스트는 하루에 한 번 이상 게시합니다.
+
+옵트인 후 OmniRoute 매시간 캐시의 수명을 확인합니다. 24시간 후에 카탈로그, 기존 제품 및 Intel을 다시 다운로드합니다. 추천 및 프로모션의 유효 기간은 6시간입니다.
+
+### 추가 카탈로그 필드
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` 및 `priceReference` 카탈로그에 선택적으로 추가됩니다. 그 중 하나가 유효성 검사에 실패하면 클라이언트는 이를 없는 것으로 간주하고 여전히 피드를 수락합니다. `priceReference` 는 두 개의 양수 `yearlyUsd` 및 `lifetimeUsd` 와 `YYYY-MM-DD` 형식의 `checkedAt` 날짜를 포함하는 객체입니다.
+
+### 게이트가 있는 행
+
+공식 게시자는 월별 할당이 없는 `gates` a `budget.kind` of `rate_only` 를 나열하는 카탈로그 행을 제공합니다. 제한 할당량을 알고 있는 경우 행은 이를 `gatedTokensPerMonth` 에 별도로 전달하며 선택 사항인 `gatedPoolId` 포함합니다. OmniRoute 행에 `new-accounts-only` 이외의 게이트가 있는 경우에만 해당 양을 사용합니다.
+
+---
+
+## 계층: `community` 및 `live`
+
+정적 호스트는 피드당 하나의 서명된 파일을 게시합니다. 피드를 가져올 수 있는 모든 클라이언트는 동일한 콘텐츠를 받습니다. 계층은 호환성 레이블입니다. 호스트는 카탈로그 및 추천과 함께 `community` 보내고 프로모션, 레거시 제안 및 Intel과 함께 `live` 보냅니다. 카탈로그 스키마는 여전히 두 값을 모두 허용합니다.
+
+별표 시행이 활성화된 경우 스타 게이트 피드에 대한 요청에는 유효한 패스가 필요합니다. 서비스가 유효한 패스가 부족하여 요청을 거부하는 경우 sync는 `star_required` 반환하고 기존 캐시를 유지할 수 있습니다.
+
+### OmniRoute 서비스 계층을 읽는 방법
+
+제공되는 계층은 `x-omniroute-feed-tier` 응답 헤더에서 나옵니다. 공식 호스트에서 서명된 카탈로그 본문은 `live` 이고 헤더는 `community` 입니다. OmniRoute 헤더를 신뢰합니다.
+
+카탈로그 및 추천의 경우 `parseServedTierHeader()` `community` 또는 `live` 허용합니다. 헤더가 없거나 유효하지 않은 경우 카탈로그 리더는 서명된 본문의 `tier` 필드를 사용하고 참조 리더는 `community` 사용합니다. OmniRoute 확인된 값을 캐시하고 대시보드에 표시합니다.
+
+프로모션에는 헤더에 `live` 필요하며 다른 값에 대해서는 `wrong_tier` 반환합니다. 레거시 제품과 인텔은 헤더를 읽지 않습니다. 서명된 피드를 수락하면 `live` 저장합니다.
+
+---
 
 ## 별 잠금 해제
 
@@ -640,25 +647,22 @@ Radar 항목의 kind가 `fixo`이고, `isDefault`가 true이며,
 
 ---
 
-## 피드를 셀프 호스팅하는 방법
+## 피드를 자체 호스팅하는 방법
 
-카탈로그를 완전히 제어하려는 포크 또는 셀프 호스팅 운영자는 클라이언트 코드를 변경하지 않고 자체 피드 서비스를 실행할 수 있습니다.
+카탈로그를 완전히 제어하려는 포크 또는 자체 호스팅 업체는 클라이언트 코드를 건드리지 않고도 자체 피드를 게시할 수 있습니다. 경로당 응답 헤더를 설정하는 모든 정적 호스트가 이를 제공할 수 있습니다.
 
-1. `GET /v1/catalog/latest` 엔드포인트를 제공하고, 다음을 포함하는 JSON 본문을 반환하여 `RadarFeedSchema`(`src/lib/radar/feedSchema.ts`)를 충족하도록 합니다 — 최상위 수준에 `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, `totals`가 있어야 합니다. `x-omniroute-radar-schema: 2`를 준수합니다. 전환과 호환되는 서버는 해당 헤더가 없는 요청에 대해 별도로 서명된 v1 아티팩트를 기본값으로 반환해야 합니다.
-2. Ed25519 키 쌍으로 정확한 응답 바이트에 서명하고, base64 서명을 `x-omniroute-feed-signature` 응답 헤더로 반환합니다.
-3. `RADAR_FEED_URL`을 새 기본 URL로 설정하고 `RADAR_FEED_PUBKEY`를 해당 공개 키(base64-DER SPKI 또는 PEM)로 설정합니다 — [환경 변수 참조](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)를 참조하세요.
-4. Radar 화면을 활성화한 상태에서 `POST /api/radar/settings`(`{ optIn: true }`)를 통해 옵트인합니다.
+1. `schemaVersion: 2` 사용하여 `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`)를 만족하는 JSON 카탈로그를 구축합니다. 각각의 새로운 스냅샷에 이전 스냅샷보다 더 높은 `version` 부여하세요. [버전 바닥 을](#version-floor) 참조하십시오.
+2. Ed25519 키 쌍을 사용하여 정확한 파일 바이트에 서명합니다. `x-omniroute-feed-signature` 응답 헤더에 base64 서명을 사용하여 `GET /v1/catalog/latest` 에 파일을 제공합니다. OmniRoute 서명과 일치하지 않는 본문을 거부하므로 파일과 서명을 함께 게시합니다. `x-omniroute-feed-tier` 도 `community` 로 설정합니다. 해당 헤더가 없으면 OmniRoute 서명된 본문의 `tier` 필드를 사용합니다. OmniRoute 카탈로그 요청과 함께 `x-omniroute-radar-schema: 2` 보내고 정적 호스트는 이를 무시할 수 있습니다.
+3. `RADAR_FEED_URL` 새로운 기본 URL 로 설정하고 `RADAR_FEED_PUBKEY` 일치하는 공개 키(base64-DER SPKI 또는 PEM)로 설정합니다. — [env var 참조를](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting) 참조하세요.
+4. 레이더 화면이 활성화된 상태에서 `POST /api/radar/settings` (`{ optIn: true }`)를 통해 선택하세요.
 
-그 외의 코드 변경은 필요하지 않습니다 — `verifyFeedBytes()`가 오버라이드를 자동으로 적용하며(`src/lib/radar/pinnedKeys.ts`의 `getFeedPublicKeys()`), 버전 비교, 스키마 검증 및 병합 규칙은 셀프 호스팅 피드에도 동일하게 적용됩니다.
+다른 코드 변경은 필요하지 않습니다. — `verifyFeedBytes()` 자동으로 재정의를 선택하고( `src/lib/radar/pinnedKeys.ts` 의 `getFeedPublicKeys()` ) 버전 비교, 스키마 유효성 검사 및 병합 규칙은 자체 호스팅 피드에 동일하게 적용됩니다.
 
-추천 링크([추천 링크(무료 크레딧)](#referral-links-free-credits)
-위에서 언급)는 별도의 선택적 아티팩트입니다. `/v1/catalog/latest`만 제공하는 포크도 완전히 작동합니다 — `/v1/referrals/latest`에서 `404`가 반환되면 `syncRadarReferrals()`가 `{ status: "error" }`로 처리되고 캐시는 단순히 비어 있는 상태로 유지되므로, 나머지 페이지에 오류가 발생하는 대신 `GET /api/radar/referrals`는 계속 `{ fixed: [], campaigns: [], tier: null }`을 반환합니다. 추천 링크도 제공하려면 `RadarReferralsFeedSchema`(`src/lib/radar/referralsFeedSchema.ts`)를 충족하는 `GET /v1/referrals/latest`를 제공하고, 카탈로그 피드와 동일한 Ed25519 키 쌍으로 서명합니다.
+추천 링크(위의 [추천 링크(무료 크레딧)](#referral-links-free-credits) 참조)는 별도의 선택적 아티팩트입니다. `/v1/catalog/latest` 만 제공하는 포크는 여전히 완벽하게 작동합니다 — `syncRadarReferrals()` `/v1/referrals/latest` 의 `404` 에서 `{ status: "error" }` 로 저하되고 캐시는 단순히 비어 있으므로 `GET /api/radar/referrals` 페이지의 나머지 부분을 실패시키는 대신 계속 `{ fixed: [], campaigns: [], tier: null }` 반환합니다. 추천 링크도 제공하려면 `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`)를 충족하는 `GET /v1/referrals/latest` 제공하고 카탈로그 피드와 동일한 Ed25519 키 쌍으로 서명하세요.
 
-프로모션은 선택적 `GET /v1/promotions/latest` 아티팩트를 사용합니다. `src/lib/radar/promotionsSchema.ts`의 `parseRadarPromotionsFeed()`가 허용하는 형태를 제공합니다. `x-omniroute-feed-tier` 응답 헤더를 `live`로 설정하고 동일한 키로 정확한 바이트에 서명합니다.
+프로모션에서는 선택적 `GET /v1/promotions/latest` 아티팩트를 사용합니다. `src/lib/radar/promotionsSchema.ts` 에서 `parseRadarPromotionsFeed()` 허용하는 모양을 제공합니다. `x-omniroute-feed-tier` 응답 헤더를 `live` 로 설정하고 동일한 키로 정확한 바이트에 서명합니다.
 
-Intel도 같은 방식으로 선택 사항입니다. 셀프 호스팅 운영자는 `RadarIntelFeedSchema`(`src/lib/radar/intelFeedSchema.ts`)를 사용하여 `GET /v1/intel/latest`를 제공하고 공유 Ed25519 키로 정확한 바이트에 서명할 수 있습니다. 이 엔드포인트에서 `404`가 반환되면 로컬 Intel 캐시가 삭제됩니다.
+인텔도 같은 방식으로 선택 사항입니다. 자체 호스팅 업체는 `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`)를 사용하여 `GET /v1/intel/latest` 제공하고 공유 Ed25519 키로 정확한 바이트에 서명할 수 있습니다. 이 끝점의 `404` 로컬 Intel 캐시를 지웁니다.
 
 ---
 

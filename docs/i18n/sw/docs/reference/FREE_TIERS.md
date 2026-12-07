@@ -14,15 +14,15 @@ Takwimu hizi zinaelezea akaunti tofauti za watu wengine na masharti ya ustahiki 
 
 **Iliangaliwa 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) inatoa mkopo wa ofa wa $5 wa mara moja unaohitaji njia ya kulipa, ambayo muda wake unaisha baada ya siku 30. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) inachapisha viwango vya project/model/tier ; inabaki nje ya kichwa cha habari cha kila mwezi kilichohesabiwa.
 
-| Kipimo                                            | Ishara / mwezi         | Maana                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ruzuku ya mara kwa mara iliyoandikwa (tulivu)** | **~ 111M**             | Kiwango cha bure** mabwawa** (orodha ya kila modeli), kila bwawa la pamoja limehesabiwa** mara moja** . Chanzo cha moja kwa moja nyuma ya `/api/free-tier/summary` na ukurasa wa Bajeti ya Kiwango Huria wa dashibodi.** Tumia nambari hii.**                                                              |
-| **+ mwezi wa kwanza na mikopo ya kujisajili**     | **~ 111M**             | Salio + za kujisajili mara moja, zinazotolewa kwa kila akaunti.** Mwezi wa kwanza tu** — haijirudii.** Leo ni sawa na takwimu thabiti:** hakuna salio la kujisajili katika katalogi iliyo na kiasi cha tokeni ya umma, kwa hivyo hakuna kinachoongezwa.                                                    |
-| **+ bure kabisa, hakuna kofia iliyochapishwa**    | _isiyoweza kuhesabiwa_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — ufikiaji halisi unaorudiwa, rate/concurrency-limited,** hakuna kofia ya ishara ya kuhesabu** . Zilizoorodheshwa, hazijajumlishwa (kuzihesabu kwa `RPM×24/7` ni mfumuko wa bei tunaokataa).                          |
-| **+ amana-kufungua kuongeza**                     | **+~ 24M**             | Mara moja** $10** OpenRouter top-up inainua bwawa lake lisilolipishwa kutoka 50 → 1000 req/day. Imeripotiwa kando ili isiwahi kuongeza idadi thabiti.                                                                                                                                                      |
-| **+ nyuma ya ukaguzi wa utambulisho wa kikanda**  | **+~ 7m**              | `modelscope` (Alibaba Cloud binding + bara-China uthibitishaji wa jina halisi). Kiasi halisi kinachojirudia, kilichofichuliwa kama `gatedRecurringTokens` / `gatedProviders` na kwenye dashibodi. Haijawahi kufupishwa katika kichwa cha habari: +~ 7M nyuma ya uthibitishaji wa kitambulisho cha kikanda. |
+| Kipimo                                            | Ishara / mwezi         | Maana                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ruzuku ya mara kwa mara iliyoandikwa (tulivu)** | **~ 134M**             | Kiwango cha bure** mabwawa** (orodha ya kila modeli), kila bwawa la pamoja limehesabiwa** mara moja** . Chanzo cha moja kwa moja nyuma ya `/api/free-tier/summary` na ukurasa wa Bajeti ya Kiwango Huria wa dashibodi.** Tumia nambari hii.**                                                               |
+| **+ mwezi wa kwanza na mikopo ya kujisajili**     | **~ 264M**             | Salio + za kujisajili mara moja, zinazotolewa kwa kila akaunti.** Mwezi wa kwanza tu** — haijirudii.** Leo ni sawa na takwimu thabiti:** hakuna salio la kujisajili katika katalogi iliyo na kiasi cha tokeni ya umma, kwa hivyo hakuna kinachoongezwa.                                                     |
+| **+ bure kabisa, hakuna kofia iliyochapishwa**    | _isiyoweza kuhesabiwa_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — ufikiaji halisi unaorudiwa, rate/concurrency-limited,** hakuna kofia ya ishara ya kuhesabu** . Zilizoorodheshwa, hazijajumlishwa (kuzihesabu kwa `RPM×24/7` ni mfumuko wa bei tunaokataa).                           |
+| **+ amana-kufungua kuongeza**                     | **+~ 24M**             | Mara moja** $10** OpenRouter top-up inainua bwawa lake lisilolipishwa kutoka 50 → 1000 req/day. Imeripotiwa kando ili isiwahi kuongeza idadi thabiti.                                                                                                                                                       |
+| **+ nyuma ya ukaguzi wa utambulisho wa kikanda**  | **+~ 12M**             | `modelscope` (Alibaba Cloud binding + bara-China uthibitishaji wa jina halisi). Kiasi halisi kinachojirudia, kilichofichuliwa kama `gatedRecurringTokens` / `gatedProviders` na kwenye dashibodi. Haijawahi kufupishwa katika kichwa cha habari: +~ 12M nyuma ya uthibitishaji wa kitambulisho cha kikanda. |
 
-**Kichwa cha uaminifu:** _Katalogi za OmniRoute**~ 111M ishara za bure** mwezi ambao unaweza kutumia, kutoka kwa mabwawa 26 yaliyo na nafasi iliyochapishwa, pamoja na mkia mrefu wa watoa huduma bila malipo kabisa. RTK + Mfinyazo wa Caveman (akiba ya tokeni 15-95%) huzidisha hilo._
+**Kichwa cha uaminifu:** _Katalogi za OmniRoute**~ 134M ishara za bure** mwezi ambao unaweza kutumia, kutoka kwa bwawa 33 zilizo na nafasi iliyochapishwa, pamoja na mkia mrefu wa watoa huduma wasio na kikomo, wasio na kofia kabisa. RTK + Mfinyazo wa Caveman (akiba ya tokeni 15-95%) huzidisha hilo._
 
 > _Maelezo ya kihistoria. Takwimu zilizo hapa chini zinaelezea orodha ya wakati huo; sio nambari za leo._
 >
@@ -44,7 +44,7 @@ Kubwa zaidi** kumbukumbu** wachangiaji wa takwimu halisi leo: `groq` 24M (kofia 
 
 ## Marekebisho, Novemba 2026
 
-Hadi toleo hili, ukurasa huu na README walisema tokeni za bure bilioni 1.62 kwa mwezi. Hilo lilikuwa kosa. Mabwawa manne yalibeba 93% yake, na zote nne zilikuwa zimebadilika kwa mtoa huduma huku katalogi yetu ikisalia sawa. Takwimu halisi leo ni tokeni za bure za ~ 111M kwa mwezi. Jedwali linaweka kilichobadilika kwa kila mtoa huduma karibu na tulichokosea.
+Hadi toleo hili, ukurasa huu na README walisema tokeni za bure bilioni 1.62 kwa mwezi. Hilo lilikuwa kosa. Mabwawa manne yalibeba 93% yake, na zote nne zilikuwa zimebadilika kwa mtoa huduma huku katalogi yetu ikisalia sawa. Takwimu halisi leo ni tokeni za bure za ~ 134M kwa mwezi. Jedwali linaweka kilichobadilika kwa kila mtoa huduma karibu na tulichokosea.
 
 | Ni nini kilibadilika kwa mtoa huduma (tarehe, chanzo)                                                                         | Tumekosea nini (nini, tangu lini)                                                                                |
 | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Safu mlalo huhesabiwa kuelekea tarakimu zisizolipishwa wakati yote haya yanashik
 
 Nini maana ya kila hesabu ya umma:
 
-- **Watoa huduma walio na ufikiaji wa bure** (50 leo: 47 na ufunguo API, 2 bila ufunguo, 1 kupitia akaunti ya zana): watoa huduma walio na angalau safu mlalo ya katalogi inayotoa ufikiaji bila malipo, kulingana na jinsi unavyoifikia.
+- **Watoa huduma walio na ufikiaji wa bure** (74 leo: 71 na ufunguo API, 2 bila ufunguo, 1 kupitia akaunti ya zana): watoa huduma walio na angalau safu mlalo ya katalogi inayotoa ufikiaji bila malipo, kulingana na jinsi unavyoifikia.
 - **Safu mlalo za katalogi zilizo na ufikiaji bila malipo** (214 leo): safu mlalo moja kwa kila mtoaji na modeli.
 - **Mabwawa yaliyo na mgawo uliochapishwa** (12 leo): nafasi zilizoshirikiwa nyuma ya takwimu halisi, kila moja imehesabiwa mara moja.
 - **Mifano tofauti za bure** (185 leo): safu mlalo zilizopangwa kwa mtindo ID.
@@ -85,9 +85,9 @@ Kila hesabu imeorodheshwa, haijajaribiwa kwa kila simu: inasema orodha hiyo inao
 
 Takwimu tatu zinatoka kwa katalogi sawa, iliyokaguliwa mnamo 2026-11-23:
 
-- **Takwimu halisi, ~ 111M tokeni za bure kwa mwezi.** Kila sehemu iliyoshirikiwa huhesabiwa mara moja, kwa hivyo miundo mitano nyuma ya posho moja ya kila siku ni posho moja. Hivi ndivyo akaunti moja katika kila mtoa huduma inaweza kutumia. Salio za kujisajili haziongezi chochote kwake leo.
-- **Umbo kubwa, ~ 11.7B muhtasari wa safu kwa safu** , ofa zilizomalizika zimejumuishwa. Hivi ndivyo katalogi zingine zinavyohesabu. Takriban yote ni historia: 94.4% kutoka kwa matoleo ambayo hayapo tena. README inaashiria takwimu hii na nyota. Tanbihi yake inatoa lebo ya jumla ya safu mlalo, takwimu halisi na kiungo cha sehemu hii.
-- **Katalogi ya moja kwa moja, ~ 650M muhtasari kwa kila safu ya moja kwa moja** : jumla ya safu mlalo kwa safu bila matoleo yaliyokamilika.
+- **Takwimu halisi, ~ 134M tokeni za bure kwa mwezi.** Kila sehemu iliyoshirikiwa huhesabiwa mara moja, kwa hivyo miundo mitano nyuma ya posho moja ya kila siku ni posho moja. Hivi ndivyo akaunti moja katika kila mtoa huduma inaweza kutumia. Salio za kujisajili haziongezi chochote kwake leo.
+- **Umbo kubwa, ~ 11.8B muhtasari wa safu kwa safu** , ofa zilizomalizika zimejumuishwa. Hivi ndivyo katalogi zingine zinavyohesabu. Takriban yote ni historia: 94.3% kutoka kwa matoleo ambayo hayapo tena. README inaashiria takwimu hii na nyota. Tanbihi yake inatoa lebo ya jumla ya safu mlalo, takwimu halisi na kiungo cha sehemu hii.
+- **Katalogi ya moja kwa moja, ~ 677M muhtasari kwa kila safu ya moja kwa moja** : jumla ya safu mlalo kwa safu bila matoleo yaliyokamilika.
 
 Njia ya safu kwa safu (`row-sum-v1`) inafuata sheria nne:
 
@@ -201,13 +201,13 @@ makusudi.
 ## Mbinu na tahadhari
 
 - Nambari ni** makadirio ya hali ya juu** kutoka kwa vikomo vya viwango vya bure vya kila mtoa huduma, vilivyoangaliwa mara ya mwisho** 2026-11-23** kwa kila safu iliyo na kiasi. Viwango vya bure hubadilika kila mara — thibitisha tena kabla ya kutegemea takwimu.
-- **Ni kiingilio gani kinathibitisha.** Hakuna ingizo linalobeba ukadiriaji wa uaminifu kwa kila safu, na API haitumii — yoyote inayochukulia kila takwimu iliyo hapo juu kama makadirio ya ubora sawa, ambao haujatajwa. Mambo mawili ni tofauti, kwa sababu yameratibiwa kwa mkono badala ya kukisiwa: Maingizo 89 yana sehemu ngumu iliyo na kumbukumbu inayojitegemea (39 kati yao safu mlalo xKiro, ambazo zote hushiriki posho moja ya kila siku), na maingizo 41 yana ufichuzi wa mafunzo ya haraka. `hardStopGuaranteed` huwekwa tu wakati masharti ya mtoa huduma mwenyewe yanasema kwamba kuzidi posho ya bure kunakataa ombi badala ya kuanza kukutoza kimya kimya, na chanzo kwenye maoni karibu na ingizo; haijawahi kuwa chaguomsingi `true`, na ingizo ambalo hakuna mtu ameithibitisha halijawekwa. Kwa hivyo bendera inayokosekana ina maana "haijaanzishwa", haijulikani "kukutoza".** hali ya STRICT** (kinzi cha uelekezaji `freeAccessPolicy=strict` ) huamini tu maingizo yanayobeba bendera; kila daraja lingine huru limetengwa kama `no-hard-stop` (tazama `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Wakati mlinzi anachuja dimbwi, logi inayoonekana na mwendeshaji huripoti hesabu ya kutengwa na sehemu yake ya `no-hard-stop`.
+- **Ni kiingilio gani kinathibitisha.** Hakuna ingizo linalobeba ukadiriaji wa uaminifu kwa kila safu, na API haitumii — yoyote inayochukulia kila takwimu iliyo hapo juu kama makadirio ya ubora sawa, ambao haujatajwa. Mambo mawili ni tofauti, kwa sababu yameratibiwa kwa mkono badala ya kukisiwa: Maingizo 89 yana sehemu ngumu iliyo na kumbukumbu inayojitegemea (39 kati yake safu mlalo xKiro, ambazo zote hushiriki posho moja ya kila siku), na maingizo 46 yana ufichuzi wa mafunzo ya haraka. `hardStopGuaranteed` huwekwa tu wakati masharti ya mtoa huduma mwenyewe yanasema kwamba kuzidi posho ya bure kunakataa ombi badala ya kuanza kukutoza kimya kimya, na chanzo kwenye maoni karibu na ingizo; haijawahi kuwa chaguomsingi `true`, na ingizo ambalo hakuna mtu ameithibitisha halijawekwa. Kwa hivyo bendera inayokosekana ina maana "haijaanzishwa", haijulikani "kukutoza".** hali ya STRICT** (kinzi cha uelekezaji `freeAccessPolicy=strict` ) huamini tu maingizo yanayobeba bendera; kila daraja lingine huru limetengwa kama `no-hard-stop` (tazama `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Wakati mlinzi anachuja dimbwi, logi inayoonekana na mwendeshaji huripoti hesabu ya kutengwa na sehemu yake ya `no-hard-stop`.
 - `estMonthlyFreeTokens` = tokeni zinazorudiwa za kila mwezi pekee.** Salio za kujisajili mara moja hazijirudii** na kuhesabu kama 0. Viwango vilivyosimamishwa pia ni 0.
 - Kikomo cha tokeni ya kila siku → `monthly = daily × 30`. Ni RPD pekee iliyoandikwa → `RPD × ~800 output tokens × 30`. RPM/TPM pekee (hakuna kofia ya kila siku) →** haijafungwa** (tazama hapa chini).
 - **Ufikiaji bila malipo, lakini hakuna kifuniko cha tokeni kilichochapishwa** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): hizi ni rate/concurrency-limited. Tunaziainisha `recurring-uncapped` na** usiwahi kuzijumlisha** — kuzidisha `RPM × 24/7 × 30d` kunaweza kutoa dari ya ajabu (mfumko wa bei tunaokataa). NVIDIA's API ni matumizi ya majaribio tu; tazama pango lake ToS hapa chini.
 - **Kukuza-kufungua kwa amana:** nyongeza ndogo ya mara moja ambayo huongeza nafasi ya bure kabisa (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Imeripotiwa kama takwimu tofauti, iliyohifadhiwa nje ya kichwa cha habari thabiti.
 - **Viwango vilivyo na milango ya kustahiki** (`eligibilityGate: "regional-identity"`): kiasi halisi kinachojirudia ambacho hufunguliwa tu baada ya ukaguzi wa utambulisho wa eneo (uthibitishaji wa jina halisi la China bara leo). Imehesabiwa kwa kanuni sawa ya pool-dedupe katika takwimu tofauti (`gatedRecurringTokens`), kamwe katika kichwa cha habari thabiti. Utawala (`freeType`) haujabadilika, kwa hivyo uelekezaji haujabadilika.
-- **Madarasa ya ushahidi.** Sheria: nambari katika katalogi inataja chanzo chake katika maoni ya `// evidence:` karibu na ingizo — `public-page` (ukurasa wa mtoa huduma ambao mtu yeyote anaweza kusoma), `api-public` (mwisho ambao haujaidhinishwa wa mtoaji, kwa mfano, mwisho wa mipango ya NaraRouter kwenye router.bynara.id), au `console-verified <date> por <who>` (takwimu inaonekana tu ndani ya rekodi ya akaunti, rekodi ya ukurasa inapoona na kuweka maoni kwa umma); Jimbo leo: vitalu vitano vilivyokaguliwa tena mnamo 2026-09-02 vinabeba (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); maingizo yaliyotangulia ukaguzi wa upya wa 2026-09-02 hurithi utafiti wa awali hadi yatakapoguswa; yoyote** mpya au kubadilishwa** nambari bila maoni ya ushahidi ni mdudu. Leo ni `mistral` pekee ndio imethibitishwa-console.
+- **Madarasa ya ushahidi.** Sheria: nambari katika katalogi inataja chanzo chake katika maoni ya `// evidence:` karibu na ingizo — `public-page` (ukurasa wa mtoa huduma ambao mtu yeyote anaweza kusoma), `api-public` (mwisho ambao haujaidhinishwa wa mtoa huduma, kwa mfano, mwisho wa mipango ya NaraRouter kwenye router.bynara.id), au `console-verified <date> por <who>` (takwimu inaonekana tu ndani ya rekodi ya ukurasa, rekodi ya ukurasa inapoona na kuweka maoni kwa umma). Jimbo leo: vitalu vitano vilivyokaguliwa tena mnamo 2026-09-02 vinabeba (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); maingizo yaliyotangulia ukaguzi wa upya wa 2026-09-02 hurithi utafiti wa awali hadi yatakapoguswa; yoyote** mpya au kubadilishwa** nambari bila maoni ya ushahidi ni mdudu. Leo ni `mistral` pekee ndiyo imethibitishwa-console.
 
 ---
 
@@ -217,7 +217,7 @@ Takwimu nyingi za "tokeni za bure kwa mwezi" katika nafasi hii ni jumla ya lebo 
 
 - **Kila bwawa lililoshirikiwa linahesabiwa mara moja.** Modeli tano nyuma ya posho moja ni posho moja, sio tano. Usomaji wa safu mlalo wa katalogi sawa, na kwa nini tunaichapisha, uko kwenye [Jinsi tunavyohesabu](#how-we-count).
 - **Vikomo vya kila siku vinabadilishwa, viwango haviko.** Kofia tokens/day iliyoandikwa inakuwa `× 30`; kofia requests/day iliyoandikwa inakuwa `RPD × ~800 tokens × 30`; mtoa huduma anayechapisha maombi kwa kila dakika pekee** hapana** takwimu ya mwezi na imeorodheshwa kama _uncapped_, haijawahi kujumlishwa. Kuzidisha kiwango cha juu kwa 24/7 ni mfumuko wa bei tunaokataa.
-- **Nafasi zilizo nyuma ya ukaguzi wa utambulisho wa eneo zinaonyeshwa kando** (`+~7M behind regional identity verification`), kwa sababu wasomaji wengi hawawezi kuzitumia.
+- **Nafasi zilizo nyuma ya ukaguzi wa utambulisho wa eneo zinaonyeshwa kando** (`+~12M behind regional identity verification`), kwa sababu wasomaji wengi hawawezi kuzitumia.
 - **Salio la kujisajili ni la mwezi wa kwanza pekee** na kuripotiwa kama takwimu ya pili, haijawahi kuunganishwa katika nambari thabiti.
 - **Nini ukaguzi wa hati hufanya.** `npm run check:docs-counts` (hali ya kutoa) hukusanya tena takwimu halisi, takwimu ya mwezi wa kwanza na hesabu mbili za safu kwa safu kutoka kwenye katalogi, na inashindikana wakati README, ukurasa huu au Mwongozo wa Tiers Huru huchapisha thamani tofauti au kuchapisha takwimu kubwa bila lebo yake na ile halisi. Kadi ya bajeti imechorwa upya kutoka kwa ukweli sawa wakati wa kutolewa.
 
@@ -328,7 +328,7 @@ Takwimu nyingi za "tokeni za bure kwa mwezi" katika nafasi hii ni jumla ya lebo 
 
 ---
 
-## Kiwango cha bure cha mtoa huduma kwa kila (orodha iliyokaguliwa 2026-12-04)
+## Kiwango cha bure cha mtoa huduma kwa kila (orodha iliyokaguliwa 2026-12-07)
 
 > Imetolewa kutoka kwa orodha ya kila modeli (`open-sse/config/freeModelCatalog.data.ts`) kwa onyesha upya inayotokana. Ili kubadilisha safu, badilisha orodha; Mabadiliko hapa yamefutwa. Safu mlalo zilizo na tokeni ya kila mwezi ya umma huja kwanza, jumla ya juu zaidi kwanza. Kisha uje ofa ambazo hazijafikiwa za mkopo wa juu zaidi wa mwezi wa kwanza, ofa zinazorudiwa bila jumla ya kila mwezi ya umma na mtoa huduma ID, ofa za mikopo zinazojirudia kutoka kwa mtoa huduma ID, mikopo ya kujisajili kwa mkopo wa juu zaidi wa mwezi wa kwanza, na ofa zisizo muhimu kutoka kwa mtoa huduma ID. Kiasi sawa huagizwa na mtoa huduma ID, na mikopo inayokosekana mwisho. `uncapped*` inamaanisha ufikiaji wa mara kwa mara bila kikomo cha tokeni kilichochapishwa na haichangii tokeni za kila mwezi kwa jumla ya umma. `not counted` inamaanisha ofa inayojirudia haina kiasi chanya cha kila mwezi cha umma katika katalogi. `not counted` ikifuatiwa na (`avoid`) alama za upendeleo zinazorudiwa bila kujumuishwa na uamuzi wao ToS. `behind a … check` inamaanisha kila rekodi isiyolipishwa ya mtoa huduma imewekwa lango, huku lango la kwanza linalotumika limeonyeshwa. `—` inamaanisha kuwa katalogi haina kiasi cha tokeni ya umma kwa kisanduku hicho. Watoa huduma ambao ofa yao iliisha wako katika [Kuondolewa / hakuna kiwango cha bure](#removed--no-free-tier).
 
@@ -336,6 +336,7 @@ Takwimu nyingi za "tokeni za bure kwa mwezi" katika nafasi hii ni jumla ya lebo 
 | ---------------- | ---------------- | ------------------------------------------ | ------------------------ | ----------- | ------ |
 | `groq`           | inayojirudia     | ~ 24M (kofia 4 kwa kila mfano)             | —                        | tahadhari   | 4      |
 | `cloudflare-ai`  | inayojirudia     | ~ 23M                                      | —                        | tahadhari   | 6      |
+| `dreamprompting` | inayojirudia     | ~ 15M                                      | —                        | tahadhari   | 1      |
 | `xkiro`          | inayojirudia     | ~ 15M                                      | —                        | tahadhari   | 38     |
 | `plugsky`        | inayojirudia     | ~ 7.5M                                     | —                        | tahadhari   | 2      |
 | `zylo-api`       | inayojirudia     | ~ 6M                                       | —                        | tahadhari   | 10     |
@@ -343,11 +344,15 @@ Takwimu nyingi za "tokeni za bure kwa mwezi" katika nafasi hii ni jumla ya lebo 
 | `routeway`       | inayojirudia     | ~ 4.8M                                     | —                        | tahadhari   | 7      |
 | `gitlawb`        | inayojirudia     | ~ 3.6M                                     | —                        | sawa        | 1      |
 | `onomeo`         | inayojirudia     | ~ 3.5M                                     | —                        | tahadhari   | 6      |
+| `jamaibase`      | inayojirudia     | ~ 3M                                       | —                        | utata       | 1      |
 | `meldport`       | inayojirudia     | ~ 3M                                       | —                        | tahadhari   | 6      |
 | `dgrid`          | inayojirudia     | ~ 2.4M                                     | —                        | tahadhari   | 1      |
 | `naga-ac`        | inayojirudia     | ~ 2.4M                                     | —                        | tahadhari   | 13     |
+| `bee-heossi`     | inayojirudia     | ~ 2M                                       | —                        | tahadhari   | 1      |
 | `lucidity`       | inayojirudia     | ~ 1.9M                                     | —                        | tahadhari   | 8      |
+| `synap`          | inayojirudia     | ~ 1.5M                                     | —                        | tahadhari   | 1      |
 | `bazaarlink`     | inayojirudia     | ~ 1.4M                                     | —                        | tahadhari   | 1      |
+| `inferbase`      | inayojirudia     | ~ 1.2M                                     | —                        | tahadhari   | 1      |
 | `kenari`         | inayojirudia     | ~ 1.2M                                     | —                        | tahadhari   | 15     |
 | `kiosapi`        | inayojirudia     | ~ 1.2M                                     | —                        | tahadhari   | 3      |
 | `meganova-ai`    | inayojirudia     | ~ 1.2M                                     | —                        | tahadhari   | 8      |
@@ -357,28 +362,48 @@ Takwimu nyingi za "tokeni za bure kwa mwezi" katika nafasi hii ni jumla ya lebo 
 | `free-ai`        | inayojirudia     | ~                                          | —                        | sawa        | 10     |
 | `sambanova`      | inayojirudia     | ~ 480K                                     | —                        | tahadhari   | 2      |
 | `morph`          | inayojirudia     | ~ 160K                                     | —                        | sawa        | 2      |
+| `rewind`         | inayojirudia     | ~ 150K                                     | —                        | tahadhari   | 1      |
+| `miapi`          | inayojirudia     | ~ 80k                                      | —                        | tahadhari   | 1      |
+| `agy`            | haijafungwa      | haijafungwa\*                              | —                        | kuepuka     | 4      |
+| `aihubmix`       | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 1      |
+| `anyapi`         | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 3      |
+| `bigmodel`       | haijafungwa      | nyuma ya ukaguzi wa simu                   | —                        | tahadhari   | 6      |
+| `empiriolabs`    | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 3      |
 | `gemini`         | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 4      |
 | `gizmo`          | haijafungwa      | nyuma ya ukaguzi wa mkoa                   | —                        | tahadhari   | 6      |
-| `glm`            | haijafungwa      | haijafungwa\*                              | —                        | sawa        | 2      |
 | `iflytek`        | haijafungwa      | haijafungwa\*                              | —                        | kuepuka     | 1      |
+| `infron`         | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 1      |
 | `kilo-gateway`   | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 4      |
+| `llm-kiwi`       | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 1      |
+| `mixlayer`       | haijafungwa      | haijafungwa\*                              | —                        | sawa        | 1      |
 | `nlpcloud`       | haijafungwa      | haijafungwa\*                              | —                        | kuepuka     | 1      |
 | `nvidia`         | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 1      |
+| `opper`          | haijafungwa      | haijafungwa\*                              | —                        | sawa        | 4      |
 | `sealion`        | haijafungwa      | haijafungwa\*                              | —                        | sawa        | 5      |
+| `siliconflow-cn` | haijafungwa      | nyuma ya kuangalia KYC                     | —                        | tahadhari   | 2      |
 | `sparkdesk`      | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 1      |
 | `tokenharbor`    | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 2      |
+| `typhoon`        | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 1      |
+| `zai`            | haijafungwa      | haijafungwa\*                              | —                        | tahadhari   | 3      |
+| `zro`            | haijafungwa      | haijafungwa\*                              | —                        | sawa        | 1      |
 | `aion`           | inayojirudia     | nyuma ya ukaguzi wa kadi                   | —                        | sawa        | 6      |
+| `gigachat`       | inayojirudia     | nyuma ya ukaguzi wa simu                   | —                        | tahadhari   | 2      |
 | `kiro`           | inayojirudia     | haijahesabiwa (`avoid`)                    | —                        | kuepuka     | 7      |
+| `logfare`        | inayojirudia     | nyuma ya kuangalia Discord                 | —                        | tahadhari   | 4      |
 | `modelscope`     | inayojirudia     | nyuma ya ukaguzi wa utambulisho wa kikanda | —                        | tahadhari   | 2      |
 | `nara`           | inayojirudia     | nyuma ya kuangalia Telegram                | —                        | tahadhari   | 1      |
 | `navy`           | inayojirudia     | nyuma ya kuangalia Discord                 | —                        | tahadhari   | 5      |
 | `t3-web`         | inayojirudia     | haijahesabiwa (`avoid`)                    | —                        | kuepuka     | 23     |
 | `bytez`          | mkopo (rec.)     | —                                          | —                        | utata       | 1      |
+| `dahl`           | mkopo wa usajili | —                                          | 100M                     | tahadhari   | 3      |
+| `regolo`         | mkopo wa usajili | —                                          | 30M                      | sawa        | 1      |
 | `agentrouter`    | mkopo wa usajili | —                                          | —                        | tahadhari   | 1      |
 | `ai21`           | mkopo wa usajili | —                                          | —                        | kuepuka     | 2      |
-| `baichuan`       | mkopo wa usajili | —                                          | —                        | utata       | 1      |
+| `alibaba`        | mkopo wa usajili | —                                          | —                        | tahadhari   | 2      |
+| `alibaba-cn`     | mkopo wa usajili | —                                          | —                        | tahadhari   | 3      |
 | `byteplus`       | mkopo wa usajili | —                                          | —                        | tahadhari   | 14     |
 | `cerebras`       | mkopo wa usajili | —                                          | —                        | tahadhari   | 1      |
+| `crazyrouter`    | mkopo wa usajili | —                                          | —                        | tahadhari   | 1      |
 | `doubao`         | mkopo wa usajili | —                                          | —                        | utata       | 3      |
 | `freemodel-dev`  | mkopo wa usajili | —                                          | —                        | haijulikani | 4      |
 | `monsterapi`     | mkopo wa usajili | —                                          | —                        | utata       | 1      |
@@ -387,7 +412,6 @@ Takwimu nyingi za "tokeni za bure kwa mwezi" katika nafasi hii ni jumla ya lebo 
 | `scaleway`       | mkopo wa usajili | —                                          | —                        | sawa        | 3      |
 | `sensenova`      | mkopo wa usajili | —                                          | —                        | tahadhari   | 1      |
 | `vertex`         | mkopo wa usajili | —                                          | —                        | tahadhari   | 5      |
-| `agy`            | bila ufunguo     | —                                          | —                        | kuepuka     | 3      |
 | `aihorde`        | bila ufunguo     | —                                          | —                        | sawa        | 3      |
 | `duckduckgo-web` | bila ufunguo     | —                                          | —                        | kuepuka     | 6      |
 | `muse-spark-web` | bila ufunguo     | —                                          | —                        | kuepuka     | 3      |

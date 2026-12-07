@@ -6,7 +6,9 @@
 
 ## Ülevaade
 
-Kõik OmniRoute'i haldus-API marsruudid liigitatakse ühte kolmest kaitsetasemest. Liigitus on staatiline, määratletud failis `src/server/authz/routeGuard.ts`, ning seda hinnatakse enne mis tahes muu autentimisharu käivitamist.
+Kõik OmniRoute halduse API marsruudid on liigitatud ühte kolmest kaitsetasemest. Klassifikatsioon on staatiline, defineeritud `src/server/authz/routeGuard.ts` ja seda hinnatakse enne mis tahes muu autentimisharu käitamist.
+
+Microsoft Store'i väljaandes rakendab halduspoliitika esmalt `LOCAL_ONLY`, seejärel tagastab piiratud marsruutidele `403 STORE_EDITION_DISABLED`. See blokeerib `/api/services` all olevad manustatud teenusekäsitlejate kõik meetodid, sealhulgas oleku ja mudeli lugemised. Samuti blokeerib see mutatsioonid `/api/local` (kohalike teenuste käivitajad), `/api/vnc-session` ja `/api/system/version` (armatuurlaua värskendused) all, lisaks piiratud MITM, liiklusjärelevalve, tunneli binaar- ja versioonihalduri toimingud. Autoriseerimiskonveier vastab otse CORS eellendudele.
 
 ## Tasemed
 

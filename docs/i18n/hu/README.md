@@ -6,45 +6,62 @@
 
 <div align="center">
 
+# OmniRoute — Az ingyenes AI átjáró
+
+**~ 11.8B\* ingyenes token havonta. 431 szolgáltató, 74 ingyenes hozzáféréssel. 300 különálló ingyenes modell. Egy OpenAI-kompatibilis végpont.**
+
+OmniRoute több tucat AI szolgáltató ingyenes szintjeit egyetlen `/v1` API mögé helyezi, a fizetős kulcsokkal és bármely egyéni OpenAI-kompatibilis végponttal együtt. Minden kéréshez kiválaszt egy útvonalat, és a következő szolgáltatóhoz lép, amikor az eléri a korlátot. Nyomon követi az összes kvótát, így tudja, mi van még hátra, az azonnali tömörítés pedig tovább tart minden kvótát. A kulcsok titkosítva vannak a gépen. Mindez ingyenes és nyílt forráskódú.
+
+[![npm verzió](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![Legújabb kiadás](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![Licenc: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · az ingyenes katalógus ma 343 katalógussort tartalmaz ingyenes hozzáféréssel és 33 készletet közzétett kvótával
+
+<sub>\* A katalógus minden sorának összege, a befejezett ajánlatokkal együtt, ahogy az ingyenes katalógusok számítanak. Minden megosztott kvótát egyszer számolva ma szolgáltatónként egy fiók eléri a havi 134 millió ~. [Hogyan számoljuk →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Készítette: [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute irányítópult" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — Az ingyenes AI-átjáró
-
-**Készítette: [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Soha ne hagyd abba a kódolást. Minden AI-eszköz → 412 szolgáltató — közülük több mint 130 ingyenes ajánlattal — egyetlen végponton keresztül. A Claude Code, a Codex, a Cursor, a Cline, a Copilot és az Antigravity INGYENES Claude-dal / GPT-vel / Geminivel, automatikus tartalékra váltással. Az RTK + Caveman egymásra épülő tömörítése 15–95%-kal kevesebb tokent használ (~89% átlagosan) — soha nem éred el a korlátokat. 412 AI-szolgáltató · több mint 130 ingyenes ajánlattal · 22 útválasztási stratégia · 0 dollártól indul. Havonta ~11,7 milliárd ingyenes token az összes katalógussor összesítésével, a lejárt ajánlatokat is beleértve; ~111 millió havonta, ha minden megosztott kvótát csak egyszer számolunk."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11,7 milliárd* ingyenes token / hónap külső szolgáltatók ingyenes csomagjaiban
+## ~ 11.8B\* ingyenes tokenek / hónap a harmadik féltől származó ingyenes szinteken keresztül
 
 </div>
 
-> **Itt minden ingyenes. Nincs fizetőfal.**<br/>
-> ★ [Tetszik? Adj nekünk csillagot a GitHubon](https://github.com/cheaper-inference/OmniRoute)
+> **Itt minden ingyenes. Nincs fizetőfal.**<br/> ★ [Tetszik? Sztár minket a GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-Más katalógusok évi 19 amerikai dollártól akár 49 dollárig terjedő összeget kérnek az élő adatokhoz való hozzáférésért. Itt minden ingyenes. <sub>Az árak ellenőrizve: 2026-11-18.</sub>
+Más katalógusok US 19 dollártól évi US 49 dollárig számolnak az élő adatokhoz való élethosszig tartó hozzáférésért. Itt minden ingyenes. <sub> Az árak 2026-11-18-án ellenőrizve.</sub>
 
-> **Használd a saját szolgáltatói fiókjaidat.** Ezek külső szolgáltatók ingyenes csomagjai, nem az OmniRoute által biztosított tokenkeret. Regisztrálj, szerezd be a hitelesítő adatokat, ahol a szolgáltató kéri, majd csatlakoztasd azokat, amelyeket használni tudsz. Minden szolgáltató maga határozza meg a korlátait, az elérhetőséget és a feltételeket.
+> **Hozd el a saját szolgáltatói fiókodat.** Ezek harmadik féltől származó ingyenes szintek, nem a OmniRoute jelképes támogatása. Regisztráljon, szerezzen be hitelesítő adatokat, ahol a szolgáltató kéri őket, és csatlakoztassa a használhatókat. Minden szolgáltató meghatározza a saját korlátait, elérhetőségét és feltételeit.
 >
-> Az ingyenes csomagok kézi összeállítása több tucat SDK-t és több tucat sebességkorlátot jelent, miközben nem tudod pontosan, mennyi maradt még. Az OmniRoute 296 ingyenes hozzáférést biztosító katalógussort tart nyilván, és a tényleges értéket 26, közzétett kvótával rendelkező készletből számítja ki, minden megosztott készletet csak egyszer számolva. Azok a kvóták, amelyek csak regionális személyazonosság-ellenőrzés után válnak elérhetővé (jelenleg a ModelScope), külön jelennek meg: +~7 millió a regionális személyazonosság-ellenőrzés mögött, és soha nem kerülnek bele a tényleges értékbe. A fennmaradó érték az irányítópulton jelenik meg (`/dashboard/free-tiers`).
+> A szabad szintek kézzel történő egymásra halmozása több tucat SDKs, több tucat sebességkorlátot jelent, és nincs egyértelmű elképzelése arról, hogy mi maradt. OmniRoute 343 katalógussort tart meg szabad hozzáféréssel, és 33, közzétett kvótával rendelkező készletből számítja ki a valós adatokat, minden megosztott készletet egyszer számítanak. Azok a kvóták, amelyek csak egy regionális identitás-ellenőrzés után nyílnak meg (ma, ModelScope), külön jelennek meg, +~ 12 millióval a regionális személyazonosság-ellenőrzés mögött, és soha nem adják hozzá a valós számhoz. Ami megmaradt, az megjelenik a műszerfalon (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Az OmniRoute ingyenes csomagjainak költségkeret-kártyája. Havonta ~11,7 milliárd ingyenes token az összes katalógussor összesítésével, a lejárt ajánlatokat is beleértve; ~111 millió havonta, ha minden megosztott kvótát csak egyszer számolunk. 26 közzétett kvótával rendelkező készlet és 296 ingyenes hozzáférést biztosító katalógussor egyetlen végpont mögött, a katalógus ellenőrzésének dátuma: 2026-12-04. A sáv azt mutatja, honnan származik a tényleges érték, készletenként egy szegmenssel. A regisztrációs jóváírások és a tokenkorlát nélküli ingyenes szolgáltatók külön szerepelnek, és soha nem kerülnek bele. Az aktuálisan felhasznált és fennmaradó tokenek élőben láthatók a /dashboard/free-tiers oldalon."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>* A katalógus minden sorának összege, a lejárt ajánlatokat is beleértve, ahogyan az ingyenes csomagokat tartalmazó katalógusok számolnak. Minden megosztott kvótát csak egyszer számolva egy szolgáltatónál egy fiókkal jelenleg körülbelül ~111 millió token érhető el havonta. [Hogyan számolunk →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* A katalógus minden sorának összege, a befejezett ajánlatokkal együtt, ahogy az ingyenes katalógusok számítanak. Minden megosztott kvótát egyszer számolva ma szolgáltatónként egy fiók eléri a havi 134 millió ~. [Hogyan számoljuk →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Az élő `/dashboard/free-tiers` oldal animált összefoglalója. Az egyes értékek kiszámításának módja: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> Animált összefoglaló az élő `/dashboard/free-tiers` oldalról. Hogyan történik az egyes számok számolása:** [docs/reference/FREE_TIERS.md#hogyan-számolunk](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>A katalógus legutóbbi ellenőrzése: 2026-12-04. Az értékek mindkét irányban változhatnak. Ha egy szolgáltató megszüntet egy ingyenes csomagot, a tényleges szám csökken. Ha megjelenik egy új, akkor nő. Azt tesszük közzé, amit a katalógus kiszámít, soha nem egy felfelé kerekített legjobb esetet.</sub>
+> <sub> katalógus legutóbbi ellenőrzése: 2026-12-07. A figurák mindkét irányban mozognak. A szolgáltató befejez egy ingyenes szintet, és a valós szám csökken. Leszáll egy új, és felmászik. Azt publikáljuk, amit a katalógus kiszámol, soha nem kerekített legjobb esetet.</sub>
 
 <br/>
 
@@ -52,27 +69,19 @@ Más katalógusok évi 19 amerikai dollártól akár 49 dollárig terjedő össz
 
 ### Csatlakozz a közösséghez
 
-**👋 Kövesd a karbantartót — elsőként értesülhetsz az új szolgáltatókról, kiadásokról és tippekről:**
+**👋 Kövesse a karbantartót — először szerezzen be új szolgáltatókat, kiadásokat és tippeket:**
 
-[![Diego követése a LinkedInen](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![@diegosouzapw követése a GitHubon](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Kövesd Diegot a LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![Kövesd @diegosouzapw-t a GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Webhely](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Webhely](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**Kérdések, szolgáltatói tippek, ütemterv és támogatás → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Globális](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Hivatalos csatorna](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portál](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Kérdések, szolgáltatói tippek, útiterv és támogatás → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Hivatalos csatorna](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [portál](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Csillagok](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Csillagok](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Csillagtörténeti rangsor](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub-rangsor](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![Nyílt forráskódú LLM-átjárók](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Star History Rank](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub rank](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![Nyílt forráskódú LLM átjárók](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Az OmniRoute csillagrangsora: az öt legjobb nyílt forráskódú LLM-átjáró GitHub-csillagok alapján, amelyek közül csak az OmniRoute van megnevezve. Naponta frissítve a GitHub API-jából."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ A README minden szakasza aszerint csoportosítva, hogy mit szeretnél elvégezni
 
 <a id="first-run"></a>
 
-## Telepítsen, csatlakoztasson egy szolgáltatót, majd irányítsa a forgalmat egyetlen végponton keresztül
+## Telepítse, csatlakoztasson egy szolgáltatót, majd irányítson át egy végponton
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Az OmniRoute használatának négy lépése. Telepítse az npm install -g omniroute paranccsal, futtassa az omniroute parancsot, csatlakoztasson egy szolgáltatót, és hozzon létre API-kulcsot az irányítópulton, majd hívja meg a http://localhost:20128/v1 végpontot az auto modellel."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# Szolgáltató csatlakoztatása után hozza létre OmniRoute-kulcsát az Irányítópult → API-kulcsok menüpontban:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>Az `auto` használatához megfelelő útvonal szükséges. Egy friss telepítésnél előfordulhat, hogy nincs megfelelő kulcs nélküli cél, és egy kulcs nélküli szolgáltató elutasíthatja a külső klienseket. A `tos: avoid` jelöléssel ellátott szolgáltatók, köztük a Kiro, alapértelmezés szerint ki vannak zárva az automatikus útválasztásból; egy fiók csatlakoztatása nem írja felül ezt a beállítást. Szolgáltató választása előtt tekintse meg az [Ingyenes csomagok útmutatóját](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
+<sub>`auto` megfelelő útvonalra van szüksége. Egy új telepítésnek nem lehetnek jogosult kulcs nélküli célpontjai, és a kulcs nélküli szolgáltató elutasíthatja a harmadik féltől származó ügyfeleket. `tos: avoid` jelű szolgáltatók, beleértve Kiro, alapértelmezés szerint ki vannak zárva az automatikus útválasztásból; fiók összekapcsolása nem írja felül ezt a beállítást. A szolgáltató kiválasztása előtt tekintse meg a [Free Tiers Guide-ot](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
 
-<sub>Másolható, gyorsindító szkriptek **Python, Node.js, PHP és cURL** nyelvekhez: [`examples/quickstart/`](examples/quickstart/). Lépésről lépésre: [Gyors kezdés](#quick-start).</sub>
+<sub>Gyorsindítási szkriptek másolása-beillesztése a következőhöz:** Python, Node.js, PHP és cURL** : [`examples/quickstart/`](examples/quickstart/). Lépésről lépésre haladó verzió: [Gyorsindítás](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Az ígéret
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Az ígéret — Egy végpont és 412 szolgáltató. Az automatikus tartalék útvonalválasztás fenntartja az útválasztást, amíg elérhető egy másik egészséges cél. Hat pillér: ellenálló tartalék útválasztás 412 szolgáltatón keresztül · akár 95%-os tokenmegtakarítás a megfelelő munkaterheléseknél · $0 induláskor, több mint 130 ingyenes ajánlatot kínáló szolgáltatóval és 40 rendszeres/kulcs nélküli, örökre ingyenes szolgáltatóval · 39 CLI-/ügynök-integráció egyetlen konfiguráción keresztül · OpenAI-, Claude-, Gemini- és Responses API-kompatibilitás a /v1 alatt · éles környezethez készült vezérlők, többek között áramkörmegszakítók, TLS-rejtés, MCP 110 eszköz, A2A, memória, korlátozások, kiértékelések, valamint több mint 65 000 statikus tesztdeklaráció több mint 9500 nyomon követett tesztfájlban."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# Miért az OmniRoute?
+# Miért OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Miért az OmniRoute — ne kelljen 10 irányítópulttal, lejárt API-kulcsokkal és váratlan számlákkal zsonglőrködnie. Tíz mindennapos probléma és a megoldások: fel nem használt kvóta lejárata → előfizetések maximalizálása; kódolás közben elért sebességkorlátok → négyszintű automatikus tartalék útválasztás (Előfizetés → API → Olcsó → Ingyenes); a tokeneket felemésztő eszközkimenetek → RTK + Caveman tömörítés (15–95%); drága API-k → költségoptimalizált útválasztás, amely először az alacsonyabb bemeneti tokenárakat próbálja ki; minden eszközhöz külön beállítás szükséges → egy végpont, egy irányítópult; letiltott AI → háromszintű proxy + TLS-rejtés; lejárt kulcsok → háromrétegű ellenálló képesség (áramkörmegszakítók, kulcsok lehűtése, modellek kizárása); egy előfizetés megosztása a csapattal → kulcskészletek méltányos kvótamegosztással; a kérések továbbítása valaki más felhőjén keresztül → helyi elsődlegesség AES-256-GCM-mel titkosított kulcsokkal; nincs rálátás a költségekre → élő analitika (használat, kvóta, megtakarítás, p95-késleltetés)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Az OmniRoute kérésfolyamata: az IDE vagy CLI (Claude Code, Cursor, Cline…) egyetlen helyi végpontot (http://localhost:20128/v1) hív; az OmniRoute intelligens útválasztója (RTK + Caveman tömörítés, 22 útválasztási stratégia, áramkörmegszakítók, TLS-rejtés, MCP, A2A, korlátozások) 4 szolgáltatói szint között tud tartalék útvonalra váltani, amíg elérhető egy megfelelő és egészséges cél — 1. szint: Előfizetés, 2. szint: API-kulcs, 3. szint: Olcsó és 4. szint: Ingyenes."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ A letiltott, lejárt és felhasználható keret nélküli kapcsolatok termináli
 
 <br/>
 
-## Mi különbözteti meg az OmniRoute-ot
+## Mi különbözteti meg OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Mi különbözteti meg az OmniRoute-ot — egy dátummal ellátott funkciópillanatkép a 9router, az OpenRouter, a CLIProxyAPI és a LiteLLM összehasonlításával 13 képesség mentén. OmniRoute: 412 szolgáltató, több mint 130 ingyenes ajánlatot kínáló szolgáltató, 22 útválasztási stratégia, 13 motoros tokenkompresszió, beépített MCP-szerver 110 eszközzel, A2A-ügynökprotokoll, perzisztens memória, védelmi korlátok, felhőalapú ügynökök, TLS-ujjlenyomat-észlelhetőség, Desktop/Termux/PWA és 67 i18n felhasználói felületnyelv. Az OmniRoute MIT-licencű és saját tárhelyen üzemeltethető. A versenytársak képességei és számai változhatnak; lásd a hivatkozott módszertant."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 Teljes módszertan és funkciónkénti részletek a 9router, az OpenRouter, a CLIProxyAPI és a LiteLLM összehasonlításával → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Teljes módszertan &amp; funkciónkénti részlet vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ A deyin.ai és a Zoo Code nem szerepelnek a katalógusban vagy a CLI-manifesztbe
 
 <a id="ai-providers"></a>
 
-## 412 AI-szolgáltató, 50 ingyenes hozzáféréssel
+## 431 AI szolgáltató, 74 ingyenes hozzáféréssel
 
-Minden szám mást számlál. Egyik sem adódik hozzá a másikhoz.
+Minden szám mást jelent. Egyikük sincs hozzáadva a másikhoz.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Az egyes számok által számlált értékek. 412 regisztrált szolgáltató. 130+ ingyenes ajánlattal megjelölve. 50 ingyenes hozzáféréssel: 47 API-kulccsal, 2 kulcs nélkül, 1 egy eszközfiókon keresztül, 0 pedig webes chaten keresztül. 296 katalógussor ingyenes hozzáféréssel, 262 különálló ingyenes modell, 40 ismétlődő vagy kulcs nélküli szolgáltató és 26 közzétett kvótával rendelkező készlet. ~11,7B ingyenes token havonta, a katalógus minden sorát összeadva, a lezárult ajánlatokat is beleértve; ~111M havonta, minden megosztott kvótát csak egyszer számolva."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Chatkatalógus: statikus modell-listák 255 szolgáltatótól, 3 335 szolgáltató/modell-pár, 1 614 különálló nyers modellazonosító.</sub>
+<sub>Chat katalógus: statikus modelllisták 255 szolgáltatótól, 3335 provider/model pár, 1614 különálló nyers IDs modell.</sub>
 
-### Minden jelentős labor — egyetlen végponton keresztül
+### Minden nagyobb labor egy végponton keresztül —
 
 <div align="center">
 
@@ -725,7 +734,7 @@ Minden szám mást számlál. Egyik sem adódik hozzá a másikhoz.
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Zavar</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ Minden szám mást számlál. Egyik sem adódik hozzá a másikhoz.
   </tr>
 </table>
 
-<sub>A 412 regisztrált szolgáltatóból 18 látható. Tekintse meg mindet a [szolgáltatói referenciában](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>431 regisztrált szolgáltató közül 18 látható. Tekintse meg mindegyiket a [Szolgáltatói hivatkozásban](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
-### Ingyenes minden nap vagy hónapban
+### Ingyenes minden nap vagy hónap
 
 Ezek a szolgáltatók ismétlődő vagy kulcs nélküli ingyenes hozzáférést kínálnak.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Ismétlődő<br/>Kilo Auto Free, Tencent Hy3<br/>12 ingyenes modell, nincs közzétett tokenkorlát</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Ismétlődő<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Naponta körülbelül 200 kérés</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Ismétlődő<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Nincs közzétett tokenkorlát</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Ismétlődő<br/>ERNIE 4.0 8K<br/>Nincs közzétett tokenkorlát</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Kulcs nélkül<br/>24 modell, nincs szükség kulcsra<br/>Az anonim hozzáférés nem garantált</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Naponta<br/>9 modell<br/>10K Neuron/nap</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Visszatérő<br/>Kilo Auto Free, Tencent Hy3<br/>12 ingyenes modell, nincs közzétett token sapka</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Kérelem</b><br/><sub>Visszatérő<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Körülbelül 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Visszatérő<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Nincs közzétett token cap</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Visszatérő<br/>ERNIE 4.0 8K<br/>Nincs közzétett token cap</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Beporzások</b><br/><sub>Kulcs nélküli<br/>24 modell, kulcs nélkül<br/>Az anonim hozzáférés a legjobb erőfeszítés</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Dolgozók AI</b><br/><sub>Napi<br/>9 modell<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Ismétlődő<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Körülbelül 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Naponta<br/><code>:free</code> modellek<br/>Egyszeri $10 feltöltéssel a korlát napi 1 000 kérésre emelkedik</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Ismétlődő<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Sebességkorlátozott, nincs közzétett tokenkorlát</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Naponta<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Napi korlát modellenként</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Havonta<br/>Command A család<br/>Körülbelül 800K token/hó</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Havonta<br/>morph-v3-large, morph-v3-fast<br/>200 kérés/hó</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Visszatérő<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Körülbelül 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Napi<br/><code>:free</code> modellek<br/>Egyszeri 10 dolláros feltöltés 1000 requests/day-ra emeli a felső határt</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Visszatérő<br/>Gemini 2.5 Flash, Gemini 3 Flash előnézet<br/>Korlátozott arány, nincs közzétett tokenkorlát</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Napi<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Napi sapka modellenként</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Havi<br/>Parancsoljon egy családot<br/>Körülbelül 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Havi<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### Próbaidőszakok és regisztrációs jóváírások
+### Próba- és regisztrációs kreditek
 
-Ezek a próbaidőszakok és regisztrációs jóváírások egyszeri ajánlatok, amelyek elfogynak vagy lejárnak.
+Ezek a próbaverziók és a regisztrációs jóváírások egyszeri ajánlatok, amelyek lejárnak vagy lejárnak.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Egyszeri $5 jóváírás, 30 napig érvényes. Kártya szükséges.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Regisztrációs jóváírás 9 modellen</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>A SiliconFlow által felsorolt $0-s modellek<br/>$1 jóváírás, valamint $0-s modellek személyazonosság-ellenőrzés után</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M token regisztrációkor, nincs szükség kártyára</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 kezdőjóváírás</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 értékű próba-jóváírás</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Egyszeri 5 USD-s jóváírás, 30 napig érvényes. Kártya szükséges.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Regisztrációs kredit 9 modellen</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>0 dolláros modellek SiliconFlow által felsorolva<br/>1 USD jóváírás, plusz 0 USD modellek a személyazonosság ellenőrzése után</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5 millió token regisztrációkor, kártya nélkül</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>1 USD kezdő jóváírás</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hiperbolikus</b><br/><sub>QwQ 32B, DeepSeek R1<br/>1–5 USD próbajóváírás</sub></td>
   </tr>
 </table>
 
-A szolgáltatói korlátok és a jogosultsági feltételek változhatnak; kvóta használatára való támaszkodás előtt ellenőrizd a szolgáltatót. Teljes katalógus → [Szolgáltatói referencia](docs/reference/PROVIDER_REFERENCE.md) · Korlátok, készletek és a költségkeret számítása → [Ingyenes csomagok](docs/reference/FREE_TIERS.md) · Élő használat → <code>/dashboard/free-tiers</code>
+A szolgáltatói korlátok és a jogosultság változása; ellenőrizze a szolgáltatót, mielőtt kvótára hagyatkozna. Teljes katalógus → [Szolgáltatói hivatkozás](docs/reference/PROVIDER_REFERENCE.md) · Korlátok, készletek és a költségvetés matematikai → [ingyenes szintek](docs/reference/FREE_TIERS.md) · Élő használat → <code>/dashboard/free-tiers</code>
 
-## Ahol az OmniRoute fut
+## Ahol OmniRoute fut
 
-> Egy szerver, sokféle otthon: globális npm-telepítés, konténer, asztali alkalmazás, a macOS menüsora vagy egy Android-telefon. Az ügyfelek ezután a böngészőből, a VS Code-ból vagy az OpenCode-ból csatlakozhatnak hozzá.
+> Egy szerver, sok otthon: egy globális npm-telepítés, egy tároló, egy asztali alkalmazás, a macOS menüsor vagy egy Android telefon. Az ügyfelek ezután a böngészőből, VS Code-ból vagy OpenCode csatlakoznak hozzá.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm-letöltések havonta"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="A diegosouzapw/omniroute és a cheaperinference/omniroute együttes Docker-letöltései"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub-kiadási csomagok letöltései"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Az OmniCopilot verziója az Open VSX-en"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG-letöltések"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
-### A szerver futtatása
+### Futtassa a szervert
 
 <table>
   <tr><th align="left">Platform</th><th align="left">Telepítés</th><th align="left">Megjegyzések</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS és Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> vagy <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> és <code>linux/arm64</code>. A korábbi lemezképek és a <code>next</code> csatorna továbbra is a <code>diegosouzapw/omniroute</code> alatt érhetők el</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> vagy Quadlet</td><td align="left">Előre elkészített egységek itt: <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Headless szerver / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Csak API, irányítópult nélkül. Megerősített Compose-csomag itt: <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Asztali alkalmazás (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Letöltés a Releases oldalról</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel és Apple Silicon), Linux <code>.AppImage</code> és <code>.deb</code> (x64 és arm64)</td></tr>
-  <tr><td align="left" nowrap><b>Rendszertálca a CLI-ból</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows és grafikus Linux. A tálcamenü megnyitja az irányítópultot és a naplókat, be- és kikapcsolja az automatikus indítást, valamint leállítja a szervert</td></tr>
-  <tr><td align="left" nowrap><b>macOS menüsor (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Közösségi alkalmazás. Felügyeli és automatikusan frissíti a szervert. Apple Silicon, macOS 13+. <a href="#omniroutetray">Részletek alább</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Root nélkül. Node 22.x vagy 24.x+ és natív modulokhoz szükséges buildeszközök kellenek. A folyamatos futtatáshoz tiltsa le az akkumulátor-optimalizálást</td></tr>
-  <tr><td align="left" nowrap><b>Forrásból</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Fejlessze és járuljon hozzá</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> és <code>linux/arm64</code>. A korábbi képek és a <code>next</code> csatorna <code>diegosouzapw/omniroute</code> marad</td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> vagy Quadlet</td><td align="left">Kész egységek be <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Fej nélküli szerver / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">csak API, műszerfal kikapcsolva. Edzett Compose köteg be <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Asztali alkalmazás (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Letöltés a kiadásokból</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel és Apple Silicon), Linux <code>.AppImage</code> és <code>.deb</code> (x64 és arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Rendszertálca a CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows és grafikus Linux. A tálca menü megnyitja az irányítópultot és naplókat, be- és kikapcsolja az automatikus indítást, leállítja a szervert</td></tr>
+  <tr><td align="left" nowrap><b>macOS menüsor (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">közösségi alkalmazás. Felügyeli és automatikusan frissíti a szervert. Apple Silicon, macOS 13 +. <a href="#omniroutetray">Részletek alább</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Nincs gyökér. Szüksége van Node 22.x vagy 24.x +, és a natív modulokhoz való építési eszközökre. Kapcsolja ki az akkumulátoroptimalizálást, hogy továbbra is működjön</td></tr>
+  <tr><td align="left" nowrap><b>A forrásból</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Csapkodj rá és járulj hozzá</td></tr>
 </table>
 
 > [!NOTE]
-> **A Node.js a támogatott futtatókörnyezet.** Egy legjobb szándék szerinti kompatibilitási út lehetővé teszi, hogy a `bun install -g omniroute` elinduljon a `bun:sqlite` használatával, ugyanakkora támogatási garancia nélkül.
+> **Node.js a támogatott futási idő.** A legjobb kompatibilitási útvonal lehetővé teszi, hogy `bun install -g omniroute` elinduljon `bun:sqlite`-n, ugyanazon támogatási garancia nélkül.
 
-### Csatlakozás futó szerverhez
+### Csatlakozzon egy futó szerverhez
 
 <table>
   <tr><th align="left">Ügyfél</th><th align="left">Hogyan</th><th align="left">Megjegyzések</th></tr>
-  <tr><td align="left" nowrap><b>Böngésző / PWA</b></td><td align="left" nowrap>Nyissa meg az irányítópultot → „Hozzáadás a kezdőképernyőhöz” / „Alkalmazás telepítése”</td><td align="left">Android, iOS és asztali Chrome/Edge. Teljes képernyőn fut, és gyorsítótárazza a statikus eszközöket; az útválasztáshoz a szervernek elérhetőnek kell maradnia</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Telepítse az <b>OmniCopilot</b> bővítményt</td><td align="left">Az OmniRoute modelljei a natív Copilot Chat-választóban jelennek meg. <a href="#omnicopilot">Részletek alább</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> vagy <code>@omniroute/opencode-provider</code></td><td align="left">Beírja az átjáró OpenCode-szolgáltatói konfigurációját</td></tr>
+  <tr><td align="left" nowrap><b>Böngésző / PWA</b></td><td align="left" nowrap>Nyissa meg az → „Hozzáadás a kezdőképernyőhöz” / „Alkalmazás telepítése”</td><td align="left">Android, iOS és asztali Chrome/Edge. Teljes képernyőn fut, és gyorsítótárazza a statikus eszközöket; a szervernek elérhetőnek kell maradnia az útválasztáshoz</td></tr>
+  <tr><td align="left" nowrap><b>VS kód Copilot chat</b></td><td align="left" nowrap>Telepítse a <b>OmniCopilot</b> kiterjesztés</td><td align="left">OmniRoute modellek a natív Copilot Chat választóban. <a href="#omnicopilot">Részletek alább</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> vagy <code>@omniroute/opencode-provider</code></td><td align="left">Megírja az átjáró OpenCode szolgáltató konfigurációját</td></tr>
 </table>
 
-### Terjesztési pillanatkép
+### Eloszlási pillanatkép
 
-Összegyűjtve: 2026-12-04.
+Gyűjtve: 2026-12-06.
 
-| Mérés                                         |  Darabszám | Hatókör                                                                                                         |
-| --------------------------------------------- | ---------: | --------------------------------------------------------------------------------------------------------------- |
-| npm-letöltések az elmúlt 30 napban            |   312 000+ | `omniroute`, az adatgyűjtés dátumát megelőző 30 nap                                                             |
-| Docker-letöltések, mindkét image              | 2 284 000+ | `diegosouzapw/omniroute` és `cheaperinference/omniroute`, 2026 februárja óta                                    |
-| A GitHub-kiadások összes eszközfájl-letöltése |   668 000+ | Telepítők, valamint frissítési jegyzékek, forrásarchívumok, SBOM-ok és opcionális csomagok                      |
-| npm-letöltések az első közzététel óta         | 1 450 000+ | `omniroute`, 2026. február 14. – november 15.                                                                   |
-| Docker-letöltések, korábbi image              |  2 167 893 | `diegosouzapw/omniroute`, 2026. február – november 29.                                                          |
-| Docker-letöltések, szervezeti image           |      7 906 | `cheaperinference/omniroute`, a hivatalos image, 2026. november 16–29.                                          |
-| Asztali telepítők letöltései                  |   201 000+ | `.exe`, `.dmg`, `.AppImage` vagy `.deb` végződésű kiadási eszközfájlok, 283 kiadás, 2026. november 16-i állapot |
-| OmniCopilot, VS Code Marketplace              |    54 400+ | Marketplace `install` statisztika, 2026. december 2-i állapot                                                   |
-| OmniCopilot, Open VSX                         |    23 800+ | Open VSX `downloadCount`, 2026. december 2-i állapot                                                            |
-| OmniRouteTray DMG-letöltések                  |     1 600+ | Az összes `zoispag/omniroute-tray`-kiadás, 2026. november 16-i állapot                                          |
+| Intézkedés                              |       Gróf | Hatály                                                                                               |
+| --------------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------- |
+| npm letöltések, az elmúlt 30 napban     |   300,000+ | `omniroute`, az átvétel dátuma előtti 30 nappal                                                      |
+| Docker húz, mindkét kép                 | 2,320,000+ | `diegosouzapw/omniroute` és `cheaperinference/omniroute`, 2026 februárja óta                         |
+| Az összes GitHub kiadású eszközletöltés |   677,000+ | Telepítők, frissítési jegyzékek, forrásarchívumok, SBOMs és opcionális csomagok                      |
+| npm letöltések az első közzététel óta   | 1,450,000+ | `omniroute`, 2026. február 14. – november 15                                                         |
+| Docker húz, történelmi kép              |  2,167,893 | `diegosouzapw/omniroute`, 2026. február – november 29                                                |
+| Docker húz, szervezeti arculat          |      7,906 | `cheaperinference/omniroute`, a hivatalos kép, 2026. november 16-29                                  |
+| Asztali telepítő letöltések             |   201,000+ | `.exe`, `.dmg`, `.AppImage` vagy `.deb` végződésű kiadási eszközök, 283 kiadás, 2026. november 16-án |
+| OmniCopilot, VS Code Marketplace        |    54,400+ | Marketplace `install` statisztika, 2026. december 2-án                                               |
+| OmniCopilot, Nyissa meg a VSX           |    23,800+ | Nyitva VSX `downloadCount`, 2026. december 2-tól                                                     |
+| OmniRouteTray DMG letöltések            |     1,600+ | Az összes `zoispag/omniroute-tray` kiadás 2026. november 16-án                                       |
 
-<sub>Az adatgyűjtő naponta frissíti az első három sort, a többi sor pedig a Hatókör cellájában megadott dátumú manuális felmérés. A letöltések, telepítések és lekérések nem egyedi felhasználókat jelentenek, és minden sornak saját hatóköre van, ezért a sorok nem adhatók össze. Források: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. A fenti jelvények élőben frissülnek.</sub>
+<sub>A gyűjtő naponta frissíti az első három sort, és minden fennmaradó sor egy manuális felmérés, amelynek dátuma a Hatókör cellában. A letöltések, telepítések és lehívások nem egyedi felhasználók, és minden sor megőrzi a saját hatókörét, így a sorok nem kerülnek összeadásra. Források: npm letöltések API, Docker Hub API, GitHub Kiadások API, Visual Studio Marketplace galéria API, Open VSX API. A fenti jelvények élőben frissülnek.</sub>
 
-<sub>Útmutatók: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mód](docs/guides/HEADLESS.md) · [Asztali](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menüsori tálca](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Útmutatók: [Docker](docs/guides/DOCKER_GUIDE.md) · [Fej nélküli mód](docs/guides/HEADLESS.md) · [Asztali](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menüsáv tálca](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: az OmniRoute a VS Code natív Copilot Chatjében
+### OmniCopilot: OmniRoute VS kód natív Copilot chatjében
 
-> Nincs új oldalsáv és nincs új csevegési felület. Minden csevegési modell, amelyet az OmniRoute kiszolgál, megjelenik a **már használt Copilot Chat modellválasztójában**, a Copilot ügynökmódja, eszközhívása, MCP-kiszolgálói és egyéni utasításai pedig továbbra is működnek a kiválasztott modellen.
+> Nincs új oldalsáv és nincs új chat UI. Minden chat-modell, amelyet OmniRoute szolgál, megjelenik a**Copilot Chat modellválasztó, amelyet már használ** , és Copilot ügynöki módja, eszközhívása, MCP szerverei és egyéni utasításai továbbra is a kiválasztott modellen dolgoznak.
 
-Telepítsd az **OmniCopilot**ot, indítsd el az OmniRoute-kiszolgálót (a bővítmény alapértelmezés szerint a `http://localhost:20128` címet használja), majd nyisd meg a Copilot Chatet → modellválasztó → **Modellek kezelése…** → **OmniRoute**, és jelöld be a kívánt modelleket. A szerkesztőben megnyithatod a **Bővítmények** nézetet is, rákereshetsz az **„OmniRoute”** kifejezésre, majd a **Telepítés** gombra kattinthatsz.
+Telepítés**OmniCopilot** , indítsa el OmniRoute szervert (a kiterjesztés alapértelmezése a `http://localhost:20128`), majd nyissa meg Copilot Chat → modellválasztót →** Modellek kezelése…** →**OmniRoute** és jelölje be a kívánt modelleket. A szerkesztőben is megnyithatja a** Kiterjesztések** megtekintés, keresés** "OmniRoute"** és kattintson** Telepítés** .
 
 <table>
-  <tr><th align="left">Áruház</th><th align="left">Telepítés</th><th align="left">Szerkesztők</th><th align="right">Állapotfelvétel, 2026. december 2.</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stabil és Insiders</td><td align="right">54 400+ telepítés</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23 800+ letöltés</td></tr>
+  <tr><th align="left">Bolt</th><th align="left">Telepítés</th><th align="left">Szerkesztők</th><th align="right">Pillanatkép, 2026. december 2</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stabil és bennfentesek</td><td align="right">54 400 + telepítés</td></tr>
+  <tr><td align="left" nowrap><b>Nyissa meg VSX Registry-t</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, kódszerver, Gitpod, Antigravity, Kiro</td><td align="right">23 800 + letöltés</td></tr>
 </table>
 
-<sub>Jelenlegi kiadás mindkét áruházban: <b>1.5.3</b> (közzétéve: 2026. november 29.). A Marketplace-telepítések és az Open VSX-letöltések különböző mérőszámok, ezért nem adhatók össze. Ahhoz, hogy a modellek megjelenjenek, egy fork implementációjának tartalmaznia kell a VS Code csevegésszolgáltatói API-ját.</sub>
+<sub>Aktuális kiadás mindkét üzletben: <b>1.5.3</b> (közzétéve: 2026. november 29.). A Marketplace-telepítések és a nyílt VSX letöltések különböző mutatók, és nincsenek összeadva. Ahhoz, hogy a modellek megjelenjenek, a forknak implementálnia kell VS Code chat-szolgáltatóját, API.</sub>
 
 <table>
-  <tr><th align="left">Képesség</th><th align="left">Amit kap</th></tr>
-  <tr><td align="left" nowrap><b>Ügynökmód és eszközhívás</b></td><td align="left">A VS Code natív nyelvimodell-szolgáltatói API-ján fut, így a Copilot ügynökmódja, eszközei, MCP-szerverei és utasításai változtatás nélkül működnek. A 64 karakternél hosszabb MCP-eszköznevek a hálózaton rövidítve lesznek, majd visszaállnak</td></tr>
-  <tr><td align="left" nowrap><b>Látás</b></td><td align="left">Az OmniRoute-katalógusban látásra képesként megjelölt modellek elfogadják a képmellékleteket a csevegésben</td></tr>
-  <tr><td align="left" nowrap><b>Folyamatos gondolkodás-megjelenítés</b></td><td align="left">A gondolkodó modellek a válasz fölött jelenítik meg a gondolkodásukat annak folyamatos érkezése közben. A VS Code 1.120+ verziójától egy <b>Gondolkodási erőfeszítés</b> menü küldi a <code>reasoning_effort</code> értéket</td></tr>
-  <tr><td align="left" nowrap><b>Árak és kombinációk a választóban</b></td><td align="left">Minden modellnél megjelenik az ára és a kontextusablaka. Az OmniRoute-kombinációk modellként jelennek meg, a stratégiájukkal és lépéseikkel együtt</td></tr>
-  <tr><td align="left" nowrap><b>Kapcsolat és használat</b></td><td align="left">Állapotsori pont, a napi limit százalékos értéke és egy Tevékenységsáv-panel a kulcsod költésével és a szolgáltatói kvótákkal (ehhez v3.8.50-es vagy újabb OmniRoute-szerver szükséges)</td></tr>
-  <tr><td align="left" nowrap><b>A kulcsok biztonságban maradnak</b></td><td align="left">API-kulcs a VS Code SecretStorage-ban (az operációs rendszer kulcstartójában), ahhoz a szerverhez kötve, amelyhez mentetted. Munkaterületenként opcionális kulcs</td></tr>
-  <tr><td align="left" nowrap><b>Kódolási CLI-k</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> OmniRoute-profilokat ír a Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode és más eszközök számára</td></tr>
-  <tr><td align="left" nowrap><b>Vezérlőpult egy lapon</b></td><td align="left">Az OmniRoute vezérlőpultját egy szerkesztőlapon nyitja meg, ha a szerver a <code>DASHBOARD_ALLOW_EMBED=vscode</code> beállítással készült; ellenkező esetben a böngészőre vált</td></tr>
-  <tr><td align="left" nowrap><b>42 nyelv</b></td><td align="left">A bővítmény felülete követi a VS Code megjelenítési nyelvét</td></tr>
+  <tr><th align="left">Képesség</th><th align="left">Amit kapsz</th></tr>
+  <tr><td align="left" nowrap><b>Ügynök mód és eszközhívás</b></td><td align="left">VS Code API anyanyelvi modellszolgáltatóján fut, így Copilot ügynöki módja, eszközei, MCP kiszolgálói és utasításai változatlanul működnek. A 64 karakternél hosszabb MCP eszköznevek lerövidülnek a vezetéken, és visszaállnak</td></tr>
+  <tr><td align="left" nowrap><b>Látomás</b></td><td align="left">A OmniRoute katalógusban látásképesként megjelölt modellek elfogadják a képmellékleteket a chaten</td></tr>
+  <tr><td align="left" nowrap><b>Streaming érvelés</b></td><td align="left">A gondolkodó modellek a válasz fölött mutatják meg érvelésüket, ahogy az áramlik. VS Code 1.120 + esetén a <b>Gondolkodási erőfeszítés</b> menü <code>reasoning_effort</code> küld</td></tr>
+  <tr><td align="left" nowrap><b>Árak és kombók a válogatóban</b></td><td align="left">Minden modell megmutatja az árát és a kontextus ablakát. OmniRoute kombók modellként jelennek meg, stratégiájukkal és lépéseikkel együtt</td></tr>
+  <tr><td align="left" nowrap><b>Csatlakozás és használat</b></td><td align="left">Állapotsor pont, napi limit százaléka és egy Tevékenységsáv panel a kulcs költésével és a szolgáltatói kvótákkal ( OmniRoute szerverre van szükség v3.8.50 vagy újabb verzión)</td></tr>
+  <tr><td align="left" nowrap><b>A kulcsok biztonságban voltak</b></td><td align="left">API kulcs VS -ben SecretStorage kód (OS kulcstartó), ahhoz a szerverhez kötve, amelyre mentve lett. Opcionális kulcs munkaterületenként</td></tr>
+  <tr><td align="left" nowrap><b>CLIs kódolás</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> OmniRoute profilokat ír a Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode stb.</td></tr>
+  <tr><td align="left" nowrap><b>Irányítópult egy lapon</b></td><td align="left">Megnyitja a OmniRoute irányítópultját egy szerkesztő lapon, amikor a kiszolgálót <code>DASHBOARD_ALLOW_EMBED=vscode</code>-vel építették; ellenkező esetben visszaesik a böngészőbe</td></tr>
+  <tr><td align="left" nowrap><b>42 nyelven</b></td><td align="left">A UI kiterjesztés követi a VS kód megjelenítési nyelvét</td></tr>
 </table>
 
 > [!NOTE]
-> **Követelmények.** Az OmniCopilot használatához **VS Code 1.104+** szükséges. A **VS Code 1.122** verziójától a szolgáltatói modellek GitHub-bejelentkezés vagy Copilot-csomag nélkül is működnek; a régebbi verziókhoz bejelentkezett Copilot-csomag is szükséges. A beágyazott kiegészítések és a beágyazásokon alapuló funkciók a szolgáltatói API-n kívül maradnak, és továbbra is GitHub Copilotot igényelnek. Copilot Business/Enterprise használata esetén a rendszergazdák letilthatják a külső modell-szolgáltatókat. A feljebb található szolgáltatások használata az egyes szolgáltatók saját árait és kvótáit követi.
+> **Követelmények.** OmniCopilot igényeinek**VS kód 1.104 +** . Tól**VS kód 1.122** , a szolgáltatói modellek GitHub bejelentkezés vagy Copilot terv nélkül működnek; a régebbi verziókhoz is szükség van egy bejelentkezett Copilot tervre. A soron belüli kiegészítések és a beágyazáson alapuló szolgáltatások kívül maradnak a API szolgáltatón, és továbbra is szükségük van GitHub Copilot. Copilot Business/Enterprise oldalon az adminisztrátorok letilthatják a harmadik féltől származó modellszolgáltatókat. Az upstream használat az egyes szolgáltatók saját árait és kvótáit követi.
 
-<sub>Forrás, hibák és kiadások: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Beállítás, választóbeli darabszámok, vezérlőpultlap és hibaelhárítás: [VS Code Copilot Chat útmutató](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>Forrás, kiadások és kiadások: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Beállítás, válogatók száma, irányítópult lap és hibaelhárítás: [VS Code Copilot Chat útmutató](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: OmniRoute a macOS menüsorában
+### OmniRouteTray: OmniRoute a macOS menüsorban
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** a menüsorból futtatja folyamatosan az `omniroute serve` parancsot: elindítja a szervert, újraindítások után is életben tartja, és helyben frissíti, így nem kell nyitva hagyni a terminált. A [Tauri v2](https://v2.tauri.app/) használatával készült, saját, aláírt Node 24 futtatókörnyezetet és az alkalmazás által kezelt OmniRoute-telepítést tartalmaz, továbbá megosztja a meglévő `~/.omniroute/` konfigurációdat és adatbázisodat.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** `omniroute serve` a menüsorból futja: elindítja a szervert, életben tartja az újraindítások során, és frissíti a helyén, anélkül, hogy terminál maradna nyitva. [A Tauri v2-](https://v2.tauri.app/) vel készült, saját aláírt Node 24 futtatókörnyezetét és egy alkalmazás tulajdonában lévő OmniRoute telepítést szállítja, valamint megosztja a meglévő `~/.omniroute/` konfigurációt és adatbázist.
 
 <table>
-  <tr><th align="left">Funkció</th><th align="left">Működése</th></tr>
-  <tr><td align="left" nowrap><b>Szerverfelügyelet</b></td><td align="left">Elindítja az <code>omniroute serve</code> parancsot, vagy átvesz egy már futó példányt; újraindítás egyetlen kattintással</td></tr>
-  <tr><td align="left" nowrap><b>Átjáró állapota</b></td><td align="left">Aktív szolgáltatók, p95 késleltetés, prompt-gyorsítótár aránya és nyitott áramköri megszakítók egyetlen állapotsorban</td></tr>
-  <tr><td align="left" nowrap><b>Kvóták</b></td><td align="left">Szolgáltatói kvótajelzők, valamint Claude-munkamenet-/heti limitek visszaállítási visszaszámlálókkal, hátralévő vagy felhasznált százalékként megjelenítve; a szükségtelen fiókok elrejthetők</td></tr>
-  <tr><td align="left" nowrap><b>Költség és trend</b></td><td align="left">A mai, tegnapi, 1, 7 vagy 30 napos költés dollárban vagy tokenekben, valamint egy 30 napos használati trenddiagram</td></tr>
-  <tr><td align="left" nowrap><b>Automatikus frissítés</b></td><td align="left">Az új OmniRoute-kiadásokat helyben telepíti: előkészített telepítés, atomi csere, hiba esetén visszaállítás. Az újabb tray-kiadásokat is jelzi</td></tr>
-  <tr><td align="left" nowrap><b>Diagnosztika, naplók, vezérlőpult</b></td><td align="left">Diagnosztika egyetlen kattintással, szervernaplók és a vezérlőpult a port hivatkozásáról</td></tr>
-  <tr><td align="left" nowrap><b>Csak a tálcán, indítás bejelentkezéskor</b></td><td align="left">Nincs dokkikon; követi az aktív munkaterületet, beleértve a teljes képernyős alkalmazásokat is; opcionális indítás bejelentkezéskor</td></tr>
+  <tr><th align="left">Funkció</th><th align="left">Mit csinál</th></tr>
+  <tr><td align="left" nowrap><b>Szerver felügyelet</b></td><td align="left">Megjelenik <code>omniroute serve</code>, vagy átvesz egy már futó példányt; újraindítás egy kattintással</td></tr>
+  <tr><td align="left" nowrap><b>Átjáró egészsége</b></td><td align="left">Aktív szolgáltatók, p95 késleltetés, gyorsítótár gyorsítótár sebessége és megszakítók egy állapotsorban</td></tr>
+  <tr><td align="left" nowrap><b>Kvóták</b></td><td align="left">Szolgáltatói kvótasávok és Claude session/weekly korlátok visszaszámlálással, % maradt vagy % felhasználva; elrejtheti azokat a fiókokat, amelyekre nincs szüksége</td></tr>
+  <tr><td align="left" nowrap><b>Költség és trend</b></td><td align="left">Költsön ma, tegnap, 1D, 7D vagy 30D, dollárban vagy tokenben, plusz egy 30 napos használati sparkline</td></tr>
+  <tr><td align="left" nowrap><b>Automatikus frissítés</b></td><td align="left">Helyre telepíti az új OmniRoute kiadásokat: szakaszos telepítés, atomcsere, visszaállítás hiba esetén. Megjelöl egy újabb tálcakibocsátást is</td></tr>
+  <tr><td align="left" nowrap><b>Orvos, naplók, műszerfal</b></td><td align="left">Egy kattintással elérhető a diagnosztika, a szervernaplók és az irányítópult a porthivatkozásról</td></tr>
+  <tr><td align="left" nowrap><b>Csak tálca, kezdje a bejelentkezéskor</b></td><td align="left">Nincs dokkoló ikon; követi az aktív teret, beleértve a teljes képernyős alkalmazásokat is; opcionális indítás bejelentkezéskor</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura vagy újabb. Legújabb kiadás: <b>v0.1.22</b>; a kiadások között összesen <b>1,600+ DMG-letöltés</b> történt 2026. november 16-ig. Inkább letöltenéd? Szerezd be a <code>.dmg</code> fájlt a <a href="https://github.com/zoispag/omniroute-tray/releases">Kiadások</a> oldaláról; a build ad hoc módon aláírt, ezért egyszer futtasd a <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> parancsot (a Homebrew ezt elvégzi helyetted).<br/>Közösségi projekt, készítője: <a href="https://github.com/zoispag">@zoispag</a> (MIT), nem hivatalos OmniRoute-kiadás.</sub>
+<sub>Apple Silicon, macOS 13 Ventura vagy újabb. Legújabb kiadás <b>v0.1.22</b>; <b>1600 + DMG letöltés</b> 2026. november 16-i kiadások között. Inkább letöltöd? Szerezd meg a <code>.dmg</code> <a href="https://github.com/zoispag/omniroute-tray/releases">Kiadások</a>; a build ad-hoc aláírt, ezért futtasd le egyszer <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> (a Homebrew ezt megteszi helyetted).<br/>Egy közösségi projekt <a href="https://github.com/zoispag">@zoispag</a> (MIT), nem hivatalos OmniRoute kiadás.</sub>
 
 <br/>
 
@@ -1298,11 +1307,11 @@ folyamat szolgálja ki egyetlen porton, ezért jelenleg nincs külön, csak CLI-
 
 ## Videós útmutatók
 
-A közösség alkotói több ezer videót tettek közzé az OmniRoute-ról. Használja az igényeinek megfelelő listát.
+A közösségi alkotók több ezer videót tettek közzé OmniRoute. Használja azt a listát, amelyik megfelel annak, amire szüksége van.
 
-### Ha szeretné megnézni, hogyan állítja be valaki
+### Ha meg akarod nézni, hogy valaki beállítja
 
-Legújabb bemutatók. Minden hivatkozást ellenőriztünk a YouTube oEmbed-végpontján 2026-11-16-án.
+Legutóbbi áttekintések. Minden hivatkozást ellenőriztek YouTubeoEmbed végpontjával 2026-11-16-án.
 
 <table>
   <tr>
@@ -1312,13 +1321,13 @@ Legújabb bemutatók. Minden hivatkozást ellenőriztünk a YouTube oEmbed-végp
   </tr>
 </table>
 
-| Alkotó                                                            | Tartalom                                                                         | Közzétéve  | Megtekintések a pillanatfelvételkor |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- | ----------------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Az OmniRoute telepítése és konfigurálása ingyenes LLM API-kkal a Claude Code-hoz | 2026-11-04 |                              55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | A Claude, a GPT és a Gemini csatlakoztatása az OmniRoute-hoz                     | 2026-10-23 |                               1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | A Hermes Agent futtatása az OmniRoute-on keresztül (arabul)                      | 2026-11-05 |                              12,711 |
+| Teremtő                                                           | Mit takar                                                                   | Közzétett  | Megtekintések pillanatfelvételnél |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------- | --------------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Telepítse és konfigurálja OmniRoute az ingyenes LLM APIs -vel Claude kódhoz | 2026-11-04 |                            55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Csatlakoztassa Claude, GPT és Gemini OmniRoute                              | 2026-10-23 |                             1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | A Hermes Agent futtatása OmniRoute keresztül (arabul)                       | 2026-11-05 |                            12,711 |
 
-### Ha a legtöbbet nézett videókat szeretné látni
+### Ha szeretnéd a legnézettebb videókat
 
 <table>
   <tr>
@@ -1333,39 +1342,39 @@ Legújabb bemutatók. Minden hivatkozást ellenőriztünk a YouTube oEmbed-végp
     <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick automatizál</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> Alkotó                                      | Platform       | Közzétéve  | Ismert megtekintések |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | -------------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |            3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |            1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |            1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |              785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |              692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |              685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |              620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |              610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |              547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |              426,596 |
+|   # | <img width="2000" height="0" alt=""> Teremtő                                     | Platform            | Közzétett  | Ismert nézetek |
+| --: | -------------------------------------------------------------------------------- | ------------------- | ---------- | -------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram           | 2026-07-18 |      3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram           | 2026-08-05 |      1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube             | 2026-08-21 |      1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube             | 2026-07-26 |        785,126 |
+|   5 | [a nyitott verem](https://www.instagram.com/reel/DaSs65mMrHk/)                   | Instagram           | 2026-07-02 |        692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok              | 2026-08-06 |        685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok              | 2026-07-29 |        620,400 |
+|   8 | [nikotech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)        | TikTok              | 2026-08-09 |        610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube             | 2026-07-22 |        547,609 |
+|  10 | [Nick automatizálja](https://www.youtube.com/shorts/fZIBK_4fKq8)                 | YouTube rövidnadrág | 2026-07-18 |        426,596 |
 
-Az alkotói címek és feliratok a szerzők sajátjai. Néhányuk többet ígér annál, mint amit az OmniRoute garantál; azt, hogy ténylegesen mit kapsz, a szolgáltatói kvóták és feltételek határozzák meg.
+Az alkotói címek és feliratok saját maguk. Vannak, akik többet ígérnek, mint OmniRoute garanciákat; a szolgáltatói kvóták és feltételek határozzák meg, hogy valójában mit kap.
 
-### Ha szeretnéd látni a számokat
+### Ha akarod a számokat
 
-| <img width="2000" height="0" alt=""> Platform |    Videók | Ismert megtekintések |
-| --------------------------------------------- | --------: | -------------------: |
-| YouTube                                       |     2,221 |           15,629,909 |
-| Instagram                                     |       613 |           17,481,636 |
-| TikTok                                        |       687 |           11,554,438 |
-| **Összesen**                                  | **3,521** |       **44,665,983** |
+| <img width="2000" height="0" alt=""> platform |    Videók | Ismert nézetek |
+| --------------------------------------------- | --------: | -------------: |
+| YouTube                                       |     2,241 |     15,777,751 |
+| Instagram                                     |       620 |     17,429,503 |
+| TikTok                                        |       695 |     11,867,295 |
+| **Teljes**                                    | **3,556** | **45,074,549** |
 
-A 2026-12-04-i állapot: **3,521 egyedi videó** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 ismert megtekintés**, **2,129 csatorna és profil**. A duplikátumokat kanonikus URL alapján egyesítjük, és a legmagasabb számlálót tartjuk meg; a még megtekintésszámmal nem rendelkező videók nem kerülnek beszámításra. A gyűjtési időpontok platformonként eltérnek.
+Pillanatkép 2026-12-06:** 3556 egyedi videó** (YouTube 2241 · TikTok 695 · Instagram 620),** 45 074 549 ismert megtekintés** ,** 2155 csatorna és profil** . A másolatokat a kanonikus URL egyesíti, megtartva a legmagasabb számot; azok a videók, amelyeknek még nincs megtekintési száma, nem számítanak bele. A gyűjtési idők platformonként változnak.
 
-### Ha készítettél egy videót
+### Ha csináltál videót
 
-**Készítettél egy videót az OmniRoute-ról?** Nyiss egy [issue-t](https://github.com/cheaper-inference/OmniRoute/issues/new) vagy egy [vitát](https://github.com/cheaper-inference/OmniRoute/discussions) a hivatkozással, és hozzáadjuk itt.
+**Készítettél videót a OmniRoute ról?** Nyisson meg egy [kérdést](https://github.com/cheaper-inference/OmniRoute/issues/new) vagy egy [vitát](https://github.com/cheaper-inference/OmniRoute/discussions) a linkkel, és mi hozzáadjuk ide.
 
 <br/>
 
@@ -1375,22 +1384,22 @@ A 2026-12-04-i állapot: **3,521 egyedi videó** (YouTube 2,221 · TikTok 687 ·
 
 # Közösség és segítség
 
-> Minden egy helyen — kövesd a karbantartót, beszélgess a közösséggel, vagy nyiss egy issue-t.
+> Minden egy helyen — kövesse a karbantartót, csevegjen a közösséggel, vagy nyissa meg a problémát.
 
-| Csatorna                                          | Hol / hogyan                                                                                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — kövesd a karbantartót           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                          |
-| 🐙 **GitHub** — kövesd a kiadásokért és tippekért | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                   |
-| 💬 **Discord**                                    | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                             |
-| ✈️ **Telegram**                                   | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                             |
-| 🟢 **WhatsApp — 🌍 Globális**                     | [csatlakozz a csoporthoz](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                         |
-| 🟢 **WhatsApp — 🇧🇷 Brazília**                     | [lépj be a csoportba](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                             |
-| 🌍 **Webhely**                                    | [omniroute.online](https://omniroute.online)                                                                                       |
-| 🌍 **🌍StHub OmniRoute Community (ingyenes)**     | [sthHub-portál](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                             |
-| 📦 **Forráskód**                                  | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                           |
-| 🐛 **Hiba bejelentése**                           | [nyiss egy issue-t](https://github.com/cheaper-inference/OmniRoute/issues) — csatold a `npm run system-info` kimenetét             |
-| 🤝 **Közreműködés**                               | [CONTRIBUTING.md](CONTRIBUTING.md) · [Elágazási és kiadási modell](docs/ops/BRANCHING_MODEL.md) · válassz egy `good first issue`-t |
-| 💚 **A projekt támogatása**                       | [Támogatási lehetőségek ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                      |
+| Csatorna                                        | Hol/hogyan                                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — kövesse a karbantartót         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                        |
+| 🐙**GitHub** — kövesse a kiadásokat és tippeket | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                 |
+| 💬 **Discord**                                  | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                           |
+| ✈️ **Telegram**                                 | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                           |
+| 🟢**WhatsApp — 🌍 Globális**                    | [csatlakozz a csoporthoz](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                       |
+| 🟢**WhatsApp — 🇧🇷 Brasil**                      | [entrar no grupo](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                               |
+| 🌍** Weboldal**                                 | [omniroute.online](https://omniroute.online)                                                                                     |
+| 🌍**🌍StHub OmniRoute közösség (ingyenes)**     | [portál csok](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                             |
+| 📦** Forráskód**                                | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                         |
+| 🐛** Hiba bejelentése**                         | [probléma megnyitása](https://github.com/cheaper-inference/OmniRoute/issues) — csatolja `npm run system-info` kimenetet          |
+| 🤝** Hozzájárul**                               | [CONTRIBUTING.md](CONTRIBUTING.md) · [Elágazás és kiadás modell](docs/ops/BRANCHING_MODEL.md) · Válasszon egy `good first issue` |
+| 💚** Támogassa a projektet**                    | [Ways to support ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                           |
 
 </div>
 
@@ -1428,370 +1437,370 @@ Amire az OmniRoute épül, a [`package.json`](package.json) szerint, a `release/
 
 ## Dokumentáció
 
-Az [`docs/`](docs/) könyvtárban található minden, a fordításokon kívüli Markdown-fájl, valamint a repository máshol található dokumentumai (közreműködési útmutató, változásnapló, csomag-README-fájlok és az OpenAPI-fájl) az alábbiakban vannak hivatkozva. A kereshető index a [`docs/README.md`](docs/README.md). A 66 nyelvre készült fordítások a [`docs/i18n/`](docs/i18n/README.md) könyvtárban találhatók.
+A fordításokon kívül minden Markdown-fájl [`docs/`](docs/) -ban megtalálható az alábbiakban, valamint az adattárban máshol található dokumentumok (közreműködési útmutató, változásnapló, READMEs csomag, OpenAPI fájl). A kereshető index a [`docs/README.md`](docs/README.md). A 66 nyelvre készült fordítások [`docs/i18n/`](docs/i18n/README.md) nyelven vannak.
 
-| Ha Ön…                                                                   | <img width="2000" height="0" alt=""> Ezt olvassa el először     | Ezután böngéssze                   |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------- | ---------------------------------- |
-| új az OmniRoute használatában                                            | [Dokumentációs index](docs/README.md)                           | [13 dokumentum](#docs-start)       |
-| szervert telepít vagy üzemeltet                                          | [Docker útmutató](docs/guides/DOCKER_GUIDE.md)                  | [24 dokumentum](#docs-deploy)      |
-| szabályozni szeretné, hogyan legyenek átirányítva a kérések              | [Auto-Combo motor](docs/routing/AUTO-COMBO.md)                  | [20 dokumentum](#docs-routing)     |
-| nyomon szeretné követni a költségeket és a kvótát                        | [Költség- és kiadáskövetés](docs/guides/COST_TRACKING.md)       | [10 dokumentum](#docs-usage)       |
-| egy adott szolgáltatóhoz szeretne csatlakozni                            | [Szolgáltatói referencia](docs/reference/PROVIDER_REFERENCE.md) | [33 dokumentum](#docs-providers)   |
-| tokeneket szeretne megtakarítani vagy kontextust hozzáadni               | [Tömörítési útmutató](docs/compression/COMPRESSION_GUIDE.md)    | [11 dokumentum](#docs-compression) |
-| kódolási eszközt vagy az omniroute CLI-t használja                       | [CLI-integrációk](docs/guides/CLI-INTEGRATIONS.md)              | [17 dokumentum](#docs-cli)         |
-| az API-ra épít                                                           | [API-referencia](docs/reference/API_REFERENCE.md)               | [17 dokumentum](#docs-api)         |
-| ki szeretné bővíteni az OmniRoute-ot, vagy figyelni szeretné a forgalmát | [Bővítmény piactér](docs/frameworks/PLUGIN_MARKETPLACE.md)      | [16 dokumentum](#docs-extend)      |
-| proxykon keresztül irányítja a felfelé irányuló forgalmat                | [Proxy útmutató](docs/ops/PROXY_GUIDE.md)                       | [6 dokumentum](#docs-network)      |
-| a biztonságot vizsgálja                                                  | [Biztonsági szabályzat](SECURITY.md)                            | [17 dokumentum](#docs-security)    |
-| meg szeretné érteni a kódot                                              | [Architektúra](docs/architecture/ARCHITECTURE.md)               | [10 dokumentum](#docs-internals)   |
-| közreműködni szeretne                                                    | [Közreműködés](CONTRIBUTING.md)                                 | [25 dokumentum](#docs-project)     |
-| eszközjegyzeteket keres                                                  | [Zászlóikonok](docs/assets/flags/README.md)                     | [1 dokumentum](#docs-records)      |
+| Ha Ön…                                                         | <img width="2000" height="0" alt=""> Először olvassa el         | Ezután böngésszen                  |
+| -------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
+| újak a OmniRoute                                               | [Dokumentációs index](docs/README.md)                           | [13 dokumentum](#docs-start)       |
+| kiszolgálót telepítenek vagy üzemeltetnek                      | [Docker útmutató](docs/guides/DOCKER_GUIDE.md)                  | [24 dokumentum](#docs-deploy)      |
+| szeretné szabályozni a kérések továbbítását                    | [Automatikus kombinált motor](docs/routing/AUTO-COMBO.md)       | [20 dokumentum](#docs-routing)     |
+| nyomon szeretné követni a költést és a kvótát                  | [Költség- és ráfordításkövetés](docs/guides/COST_TRACKING.md)   | [10 dokumentum](#docs-usage)       |
+| egy adott szolgáltatóhoz kapcsolnak                            | [Szolgáltatói hivatkozás](docs/reference/PROVIDER_REFERENCE.md) | [33 dokumentum](#docs-providers)   |
+| tokeneket szeretne menteni, vagy kontextust szeretne hozzáadni | [Tömörítési útmutató](docs/compression/COMPRESSION_GUIDE.md)    | [11 dokumentum](#docs-compression) |
+| használjon kódolóeszközt vagy az omniroute CLI                 | [CLI integrációk](docs/guides/CLI-INTEGRATIONS.md)              | [17 dokumentum](#docs-cli)         |
+| a API ellen építkeznek                                         | [API Referencia](docs/reference/API_REFERENCE.md)               | [17 dokumentum](#docs-api)         |
+| szeretné kiterjeszteni OmniRoute, vagy figyelni a forgalmát    | [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)     | [16 dokumentum](#docs-extend)      |
+| a felfelé irányuló forgalmat proxykon keresztül irányítja      | [Proxy útmutató](docs/ops/PROXY_GUIDE.md)                       | [6 dokumentum](#docs-network)      |
+| felülvizsgálják a biztonságot                                  | [Biztonsági politika](SECURITY.md)                              | [17 dokumentum](#docs-security)    |
+| szeretné megérteni a kódot                                     | [Építészet](docs/architecture/ARCHITECTURE.md)                  | [10 dokumentum](#docs-internals)   |
+| szeretnének hozzájárulni                                       | [Hozzájárulás](CONTRIBUTING.md)                                 | [25 dokumentum](#docs-project)     |
+| vagyonjegyeket keresnek                                        | [Zászló ikonok](docs/assets/flags/README.md)                    | [1 dokumentum](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### Ha új az OmniRoute használatában
+### Ha új vagy OmniRoute
 
-Telepítse, csatlakoztassa az első szolgáltatóját, és ismerje meg az irányítópultot. Téma: **Első lépések**.
+Telepítse, csatlakoztassa az első szolgáltatót, és tanulja meg az irányítópultot. Téma:** Kezdő lépések** .
 
-| Dokumentum                                                                         | <img width="2000" height="0" alt=""> Mire ad választ                                                 | Fájl                                       |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Dokumentációs index](docs/README.md)                                              | A teljes dokumentációs készlet szándék szerint csoportosított, bejárható indexe                      | `docs/README.md`                           |
-| [Gyors üzembe helyezési útmutató](docs/getting-started/QUICK-START.md)             | Telepítse, csatlakoztasson egy jogosult szolgáltatót, és irányítsa IDE-jét az OmniRoute-ra           | `docs/getting-started/QUICK-START.md`      |
-| [Szolgáltatói útmutató](docs/getting-started/PROVIDERS-GUIDE.md)                   | Mi az a szolgáltató, és hogyan csatlakoztathat AI-modelleket az OmniRoute-hoz                        | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Ingyenes csomagok útmutatója](docs/getting-started/FREE-TIERS-GUIDE.md)           | Hogyan működik a szolgáltatók ingyenes hozzáférése, és hogyan kombinálható felelősen                 | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo útmutató](docs/getting-started/AUTO-COMBO-GUIDE.md)                    | Bevezetés kezdőknek abba, hogyan hagyhatja, hogy az OmniRoute kérésenként válassza ki a modellt      | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Webes cookie-kat használó szolgáltatók](docs/getting-started/WEB-COOKIE-GUIDE.md) | AI-szolgáltatás használata meglévő böngésző-munkamenetén keresztül API-kulcs helyett                 | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Saját üzemeltetés útmutatója](docs/getting-started/SELF_HOST_GUIDE.md)            | Ötperces, saját üzemeltetésű telepítés Docker Compose használatával                                  | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Felhasználói útmutató](docs/guides/USER_GUIDE.md)                                 | Szolgáltatók, kombinációk, CLI-integráció és telepítés                                               | `docs/guides/USER_GUIDE.md`                |
-| [Beállítási útmutató](docs/guides/SETUP_GUIDE.md)                                  | Minden telepítési mód, CLI-eszköz konfigurálása, MCP/A2A beállítása és az időkorlátok finomhangolása | `docs/guides/SETUP_GUIDE.md`               |
-| [Funkciók galériája](docs/guides/FEATURES.md)                                      | Az irányítópult minden szakaszának vizuális bemutatása                                               | `docs/guides/FEATURES.md`                  |
-| [Csomagok](docs/guides/TIERS.md)                                                   | Hogyan csoportosítja a rendszer a szolgáltatókat három gazdasági szintbe az útválasztáshoz           | `docs/guides/TIERS.md`                     |
-| [Hibaelhárítás](docs/guides/TROUBLESHOOTING.md)                                    | Gyakori problémák és megoldásaik, beleértve a telepítési figyelmeztetéseket                          | `docs/guides/TROUBLESHOOTING.md`           |
-| [Eltávolítási útmutató](docs/guides/UNINSTALL.md)                                  | Minden telepítési mód tiszta eltávolítása                                                            | `docs/guides/UNINSTALL.md`                 |
+| Dokumentum                                                                  | <img width="2000" height="0" alt=""> Mit válaszol                                          | Fájl                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Dokumentációs index](docs/README.md)                                       | A teljes dokumentációs készlet navigálható indexe, szándék szerint csoportosítva           | `docs/README.md`                           |
+| [Gyors üzembe helyezési útmutató](docs/getting-started/QUICK-START.md)      | Telepítse, csatlakoztasson egy jogosult szolgáltatót, és irányítsa IDE t OmniRoute re      | `docs/getting-started/QUICK-START.md`      |
+| [Szolgáltatói útmutató](docs/getting-started/PROVIDERS-GUIDE.md)            | Mi az a szolgáltató, és hogyan lehet AI modelleket csatlakoztatni OmniRoute hez            | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Ingyenes szintek útmutató](docs/getting-started/FREE-TIERS-GUIDE.md)       | Hogyan működik a szolgáltató ingyenes hozzáférése, és hogyan kombinálhatja azt felelősen   | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Automatikus kombinálás útmutató](docs/getting-started/AUTO-COMBO-GUIDE.md) | Kezdő bevezető OmniRoute számára, hogy kérésenként válassza ki a modellt                   | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Webes cookie-szolgáltatók](docs/getting-started/WEB-COOKIE-GUIDE.md)       | Használjon AI szolgáltatást a meglévő böngészőmunkamenetén keresztül a API kulcs helyett   | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Self-Host Guide](docs/getting-started/SELF_HOST_GUIDE.md)                  | Öt perces önkiszolgáló üzembe helyezés Docker Compose segítségével                         | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Felhasználói kézikönyv](docs/guides/USER_GUIDE.md)                         | Szolgáltatók, kombók, CLI integráció és telepítés                                          | `docs/guides/USER_GUIDE.md`                |
+| [Beállítási útmutató](docs/guides/SETUP_GUIDE.md)                           | Minden telepítési mód, CLI eszköz konfiguráció, MCP/A2A beállítás és időtúllépés hangolása | `docs/guides/SETUP_GUIDE.md`               |
+| [Jellemzők Galéria](docs/guides/FEATURES.md)                                | Vizuális bemutató az összes műszerfali részről                                             | `docs/guides/FEATURES.md`                  |
+| [Szintek](docs/guides/TIERS.md)                                             | Hogyan csoportosítják a szolgáltatókat három gazdasági rétegbe az útválasztáshoz           | `docs/guides/TIERS.md`                     |
+| [Hibaelhárítás](docs/guides/TROUBLESHOOTING.md)                             | Gyakori problémák és javításaik, beleértve a telepítési figyelmeztetéseket                 | `docs/guides/TROUBLESHOOTING.md`           |
+| [Eltávolítási útmutató](docs/guides/UNINSTALL.md)                           | Tiszta eltávolítás minden telepítési módhoz                                                | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### Ha szervert telepít vagy üzemeltet
+### Ha kiszolgálót telepít vagy üzemeltet
 
-Futtassa az OmniRoute-ot laptopon, VPS-en, konténerplatformon vagy telefonon, és konfigurálja. Téma: **Telepítés, üzembe helyezés és konfigurálás**.
+Futtassa OmniRoute laptopon, VPS, konténerplatformon vagy telefonon, és konfigurálja. Téma:** Telepítés, üzembe helyezés és konfigurálás** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                             | Amire választ ad                                                                 | Fájl                                      |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Docker-útmutató](docs/guides/DOCKER_GUIDE.md)                              | Docker-futtatás, Compose-profilok, Caddy HTTPS, tunnelingek és image-címkék      | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman-útmutató](contrib/podman/README.md)                                 | Podman Compose és Quadlet systemd-integráció, SELinux-megjegyzések               | `contrib/podman/README.md`                |
-| [Headless Linux VPS-csomag](contrib/vps/README.md)                          | A közzétett szerverimage futtatása Linux VPS-en asztali környezet nélkül         | `contrib/vps/README.md`                   |
-| [Windows-segédeszközök](contrib/windows/README.md)                          | Duplán kattintható szkriptek az OmniRoute Windows-forráskódból való futtatásához | `contrib/windows/README.md`               |
-| [VM-telepítés](docs/ops/VM_DEPLOYMENT_GUIDE.md)                             | VM + nginx + Cloudflare telepítés, az elejétől a végéig                          | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io-telepítés](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                     | Telepítés Fly.io-ra tartós tárolással                                            | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes-telepítés](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)             | Kustomize-rétegek k3s-hez és k8s-hez, valamint Helm-chart                        | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless mód](docs/guides/HEADLESS.md)                                     | Csak a `/v1/*` proxyt futtatja az irányítópult nélkül                            | `docs/guides/HEADLESS.md`                 |
-| [Electron asztali útmutató](docs/guides/ELECTRON_GUIDE.md)                  | Asztali alkalmazás Windows, macOS és Linux rendszerhez                           | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron-alkalmazás forráskódja](electron/README.md)                       | Az asztali wrapper összeállítása és csomagolása                                  | `electron/README.md`                      |
-| [Termux-útmutató](docs/guides/TERMUX_GUIDE.md)                              | Az OmniRoute headless szerverként való futtatása Androidon                       | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA-útmutató](docs/guides/PWA_GUIDE.md)                                    | Az irányítópult telepítése Progressive Web Appként                               | `docs/guides/PWA_GUIDE.md`                |
-| [Helyi Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)                 | OmniRoute Dockerben, a gazdagépen futó Ollamával                                 | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                   | A Docker Model Runner használata helyi szolgáltatóként                           | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Böngészőbejelentkezési konténer](docker/vnc-browser/README.md)             | Elkülönített böngésző az interaktív webes bejelentkezést igénylő szolgáltatókhoz | `docker/vnc-browser/README.md`            |
-| [Távoli mód](docs/guides/REMOTE-MODE.md)                                    | Távoli OmniRoute vezérlése laptopról, CLI-ből korlátozott hatókörű tokenekkel    | `docs/guides/REMOTE-MODE.md`              |
-| [Tunneling-útmutató](docs/ops/TUNNELS_GUIDE.md)                             | A helyi szerver nyilvános elérhetővé tétele tunnelingeken keresztül              | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis éles környezeti konfigurációja](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Opcionális Redis gyorsítótárakhoz, affinitáshoz és többpéldányos beállításokhoz  | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Adatbázis-útmutató](docs/ops/DATABASE_GUIDE.md)                            | Séma, migrációk és adatbázis-műveletek                                           | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite-futási környezet](docs/ops/SQLITE_RUNTIME.md)                       | Az SQLite-illesztőprogram feloldása indításkor                                   | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Környezeti változók](docs/reference/ENVIRONMENT.md)                        | Minden `.env`-változó és az alapértelmezett értéke                               | `docs/reference/ENVIRONMENT.md`           |
-| [Funkciókapcsolók](docs/reference/FEATURE_FLAGS.md)                         | Futásidejű kapcsolók és módosításuk módja                                        | `docs/reference/FEATURE_FLAGS.md`         |
-| [Kezelési hitelesítés](docs/guides/MANAGEMENT-AUTH.md)                      | A kezelési útvonalak engedélyezésére használható négy hitelesítőadat-család      | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n-útmutató](docs/guides/I18N.md)                                        | 67 nyelv támogatása, fordítási munkafolyamat és RTL                              | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> dokumentum                    | Mit válaszol                                                                                           | Fájl                                      |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Docker útmutató](docs/guides/DOCKER_GUIDE.md)                     | Docker run, Profilok összeállítása, Caddy HTTPS, alagutak és képcímkék                                 | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman útmutató](contrib/podman/README.md)                        | Podman Compose és Quadlet rendszerintegráció, SELinux megjegyzi                                        | `contrib/podman/README.md`                |
+| [Fej nélküli Linux VPS köteg](contrib/vps/README.md)               | Futtassa a közzétett szerverképet egy Linux VPS -n az asztal nélkül                                    | `contrib/vps/README.md`                   |
+| [Windows segítők](contrib/windows/README.md)                       | Kattintson duplán a szkriptekre OmniRoute futtatásához a Windows forráspénztárból                      | `contrib/windows/README.md`               |
+| [VM telepítése](docs/ops/VM_DEPLOYMENT_GUIDE.md)                   | VM + nginx + Cloudflare telepítés, a végétől a végéig                                                  | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io telepítés](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | Telepítse a Fly.io webhelyre állandó tárolással                                                        | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes telepítés](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)    | Kustomize átfedések k3s és k8s, plusz Helm diagram                                                     | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Fej nélküli mód](docs/guides/HEADLESS.md)                         | Csak a `/v1/*` proxyt futtassa az irányítópult nélkül                                                  | `docs/guides/HEADLESS.md`                 |
+| [Electron Desktop Guide](docs/guides/ELECTRON_GUIDE.md)            | Asztali alkalmazás Windows, macOS és Linux számára                                                     | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron alkalmazás forrása](electron/README.md)                  | Az asztali borító felépítése és csomagolása                                                            | `electron/README.md`                      |
+| [Termux útmutató](docs/guides/TERMUX_GUIDE.md)                     | Futtassa OmniRoute fej nélküli szerverként Androidon                                                   | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA útmutató](docs/guides/PWA_GUIDE.md)                           | Telepítse az irányítópultot progresszív webalkalmazásként                                              | `docs/guides/PWA_GUIDE.md`                |
+| [Helyi Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | OmniRoute a Docker miközben Ollama fut a gazdagépen                                                    | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)          | Használja Docker Model Runnert helyi szolgáltatóként                                                   | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Böngészőbejelentkezési tároló](docker/vnc-browser/README.md)      | Elszigetelt böngésző azoknak a szolgáltatóknak, akiknek interaktív webes bejelentkezésre van szükségük | `docker/vnc-browser/README.md`            |
+| [Távoli mód](docs/guides/REMOTE-MODE.md)                           | Vezessen egy távoli OmniRoute a laptop CLI hatókörű tokenekkel                                         | `docs/guides/REMOTE-MODE.md`              |
+| [Alagutak útmutató](docs/ops/TUNNELS_GUIDE.md)                     | Tegye nyilvánosan a helyi szervert alagutakon keresztül                                                | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis gyártási konfiguráció](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Opcionális Redis gyorsítótárak, affinitás és többpéldányos beállításokhoz                              | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Adatbázis útmutató](docs/ops/DATABASE_GUIDE.md)                   | Séma, migráció és adatbázis-műveletek                                                                  | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                       | Hogyan oldható meg a SQLite illesztőprogram indításkor                                                 | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Környezeti változók](docs/reference/ENVIRONMENT.md)               | Minden `.env` változó és az alapértelmezett                                                            | `docs/reference/ENVIRONMENT.md`           |
+| [Jellemző zászlók](docs/reference/FEATURE_FLAGS.md)                | Futásidejű kapcsolók és azok megváltoztatása                                                           | `docs/reference/FEATURE_FLAGS.md`         |
+| [Menedzsment hitelesítés](docs/guides/MANAGEMENT-AUTH.md)          | A négy hitelesítő adatcsalád, amely engedélyezheti a kezelési útvonalakat                              | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n útmutató](docs/guides/I18N.md)                               | 67 nyelvű támogatás, fordítási munkafolyamat és RTL                                                    | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### Ha szabályozni szeretné, hogyan legyenek átirányítva a kérések
+### Ha szabályozni szeretné a kérések továbbítását
 
-Kombinációk, stratégiák, tartalékmegoldások és a három reziliencia-mechanizmus. Téma: **Útválasztás, kombinációk és reziliencia**.
+Kombók, stratégiák, visszaesések és a három rugalmassági mechanizmus. Téma:** Útválasztás, kombók és rugalmasság** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                | Mire ad választ                                                                                 | Fájl                                            |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                | Pontozási tényezők, stratégiák, módcsomagok és öngyógyítás                                      | `docs/routing/AUTO-COMBO.md`                    |
-| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)              | A csomagban foglalt kapcsolatokat részesíti előnyben a fizetősekkel szemben                     | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | Elutasít minden olyan célt, amelyről nem igazolható, hogy ingyenes                              | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                            | Egy megosztott fiók időalapú kvótájának felosztása a kulcsok között                             | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-key connection preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Minden projektet a saját elsődleges fiókjához irányít tartalék lehetőséggel                     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)          | A `/v1/models` által hirdetett modellek kiválogatása                                            | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                       | Az útválasztás által használt, közösségi ELO-minőségi jel                                       | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                         | A következtetési igények alapján irányító szabályok                                             | `docs/routing/REASONING_ROUTING.md`             |
-| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                           | A következtetési tartalom újrajátszása az azt követő körökben ezt igénylő szolgáltatóknak       | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministic routing](docs/routing/DETERMINISTIC_ROUTING.md)                 | Determinisztikus stratégiák a saját üzemeltetésű belépési ponthoz                               | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Self-hosted OpenAI entry](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | A `/v1/chat/completions` végpont irányítása saját, OpenAI-kompatibilis szerverekhez             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Valid empty turns](docs/routing/EMPTY_TURNS.md)                               | A látható szöveg nélküli asszisztensi körök megőrzésének módja                                  | `docs/routing/EMPTY_TURNS.md`                   |
-| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                        | Egy feladat egyidejű elküldése több szolgáltatónak                                              | `docs/guides/CHAOS-MODE.md`                     |
-| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                              | Az ügyfél gondolkodási és következtetési paramétereinek átírása a szolgáltatók felé vezető úton | `docs/guides/THINKING_BUDGET.md`                |
-| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                      | Áramkör-megszakító, kapcsolat-lehűtés és modelltiltás                                           | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                      | Útválasztási események, minőségi visszajelzés és megmagyarázhatóság                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Admission lanes](docs/architecture/admission-lanes.md)                        | A két sávos rendszer, az egyes sávokat szabályozó korlátok és a jelentési helyük                | `docs/architecture/admission-lanes.md`          |
-| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                             | Az allokációs, állapot-, kvóta- és késleltetési szabályok alkalmazási sorrendje                 | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | A hibák osztályozása az újrapróbálási döntések előtt                                            | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | Az allokáció és a szolgáltatói kvóta közötti különbség                                          | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> dokumentum                                     | Mit válaszol                                                                                       | Fájl                                            |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Automatikus kombinált motor](docs/routing/AUTO-COMBO.md)                           | Pontozási tényezők, stratégiák, módcsomagok és öngyógyítás                                         | `docs/routing/AUTO-COMBO.md`                    |
+| [Előfizetés első útválasztás](docs/routing/SUBSCRIPTION_LADDER.md)                  | Részesítse előnyben a csomagban foglalt kapcsolatokat a fizetősek előtt                            | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                | Minden olyan célpontot elutasítani, amely nem igazolhatóan ingyenes                                | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Kvótamegosztó motor](docs/routing/QUOTA_SHARE.md)                                  | Ossza meg egy megosztott fiók időalapú kvótáját kulcsok között                                     | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-kulcs csatlakozási preferencia](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Minden projektet a saját elsődleges fiókjába irányítson vissza tartalékkal                         | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Modell expozíció allow/deny lista](docs/routing/MODEL_EXPOSURE_LIST.md)            | Válassza ki, hogy `/v1/models` mely modelleket hirdeti                                             | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Modell Intelligencia](docs/routing/MODEL_INTELLIGENCE.md)                          | Tömegből származó ELO minőségű jel, amelyet az útválasztás használ                                 | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Indoklási útválasztás](docs/routing/REASONING_ROUTING.md)                          | A szükségletek érvelésének megfelelően szabályozza                                                 | `docs/routing/REASONING_ROUTING.md`             |
+| [Érvelés visszajátszása](docs/routing/REASONING_REPLAY.md)                          | Játsszon újra érvelési tartalmat azoknak a szolgáltatóknak, akik ezt igénylik a következő körökben | `docs/routing/REASONING_REPLAY.md`              |
+| [Determinisztikus útválasztás](docs/routing/DETERMINISTIC_ROUTING.md)               | Determinisztikus stratégiák a saját hosztolt bejegyzéshez                                          | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Saját házigazda OpenAI bejegyzés](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)        | Irányítsa `/v1/chat/completions` saját OpenAI-kompatibilis szervereire                             | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Érvényes üres kanyarok](docs/routing/EMPTY_TURNS.md)                               | Hogyan őrzik meg az asszisztens fordulatait látható szöveg nélkül                                  | `docs/routing/EMPTY_TURNS.md`                   |
+| [Káosz mód](docs/guides/CHAOS-MODE.md)                                              | Egy feladat elküldése több szolgáltatónak egyszerre                                                | `docs/guides/CHAOS-MODE.md`                     |
+| [Gondolkodó költségvetés](docs/guides/THINKING_BUDGET.md)                           | Írja át az ügyfél gondolkodási és érvelési paramétereit a szolgáltatók felé vezető úton            | `docs/guides/THINKING_BUDGET.md`                |
+| [Rugalmassági útmutató](docs/architecture/RESILIENCE_GUIDE.md)                      | Megszakító, csatlakozási hűtés és modellzár                                                        | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptív útválasztás](docs/architecture/ADAPTIVE_ROUTING.md)                        | Események útvonaltervezése, minőségi visszajelzés és magyarázhatóság                               | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Belépő sávok](docs/architecture/admission-lanes.md)                                | A két sávos rendszer, milyen kapuk és hol jelentenek                                               | `docs/architecture/admission-lanes.md`          |
+| [Útválasztási szabályzat](docs/OMNIROUTE_ROUTING_POLICY.md)                         | Az elosztási, állapot-, kvóta- és késleltetési szabályok érvényességének sorrendje                 | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Szolgáltató feladatátvétele](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                  | Hogyan osztályozzák a hibákat az újrapróbálkozási döntések előtt                                   | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Allokációs átadás](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                           | Elosztás a szolgáltatói kvótával szemben                                                           | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### Ha nyomon szeretnéd követni a költségeket és a kvótát
+### Ha nyomon szeretné követni a költést és a kvótát
 
-Költségbecslés, kvótakövetés, csapatköltségvetések és az ingyenes csomaggal kapcsolatos adatok. Tárgy: **Használat, kvóta és költség**.
+Költségbecslés, kvótakövetés, csapatköltségvetések és szabadszintű adatok. Téma:** Felhasználás, kvóta és költség** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                          | Mire ad választ                                                                             | Fájl                                       |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Költség- és kiadáskövetés](docs/guides/COST_TRACKING.md)                                | Hogyan történik a kérések költségének becslése, rögzítése és jelentése                      | `docs/guides/COST_TRACKING.md`             |
-| [Használat, kvóta és kiadások](docs/guides/USAGE_QUOTA_GUIDE.md)                         | Használati elemzések, kvótakártyák és kulcsonkénti korlátok                                 | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Csapatok költségközpontjai](docs/guides/TEAM_COST_CENTERS.md)                           | Kulcsok csoportosítása egy számlázási tulajdonos alá megosztott keretekkel                  | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Kulcssablonok](docs/guides/KEY-TEMPLATES.md)                                            | Újrafelhasználható, titkoktól mentes pillanatképek az API-kulcsok beállításairól            | `docs/guides/KEY-TEMPLATES.md`             |
-| [Gyorsítótárazott bemenet jelentése](docs/ops/CACHED_INPUT_REPORTING.md)                 | Hogyan jelennek meg a gyorsítótárból olvasott tokenek az elemzésekben                       | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Kvótatelemetria](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                                     | A szolgáltatói kvótatelemetria és az elszámolás összehasonlítása                            | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Ingyenes csomagok és ingyenestoken-keret](docs/reference/FREE_TIERS.md)                 | 26 közzétett kvótával rendelkező készlet és 296 ingyenes hozzáférést biztosító katalógussor | `docs/reference/FREE_TIERS.md`             |
-| [Ingyenes szolgáltatók rangsora](docs/guides/FREE_PROVIDER_RANKINGS.md)                  | Arena ELO-rangsorok és az ingyenes szolgáltatók valós forgalom melletti megbízhatósága      | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Monitorozás és megfigyelhetőség](docs/ops/MONITORING_GUIDE.md)                          | Állapotvégpontok, metrikák és naplók                                                        | `docs/ops/MONITORING_GUIDE.md`             |
-| [A monitorozási és költségoldalak navigációja](docs/architecture/MONITORING_SECTIONS.md) | A monitorozási és költségoldalak struktúrája                                                | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> dokumentum                                 | Mit válaszol                                                                          | Fájl                                       |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Költség- és ráfordításkövetés](docs/guides/COST_TRACKING.md)                   | Hogyan történik a kérelem költségének becslése, rögzítése és jelentése                | `docs/guides/COST_TRACKING.md`             |
+| [Használat, kvóta és ráfordítás](docs/guides/USAGE_QUOTA_GUIDE.md)              | Használati elemzés, kvótakártyák és kulcsonkénti korlátok                             | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Csapatköltséghelyek](docs/guides/TEAM_COST_CENTERS.md)                         | Csoportosítsa a kulcsokat egy számlázási tulajdonos alá, megosztott költségkeretekkel | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Kulcssablonok](docs/guides/KEY-TEMPLATES.md)                                   | Újrafelhasználható, titokmentes pillanatképek API kulcs beállításairól                | `docs/guides/KEY-TEMPLATES.md`             |
+| [Gyorsítótárazott beviteli jelentés](docs/ops/CACHED_INPUT_REPORTING.md)        | Hogyan jelennek meg a gyorsítótár-olvasási tokenek az elemzésben                      | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kvóta telemetria](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Szolgáltatói kvóta telemetria versus könyvelés                                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Ingyenes szintek és ingyenes token költségvetés](docs/reference/FREE_TIERS.md) | 33 pool publikált kvótával és 343 katalógussor ingyenes hozzáféréssel                 | `docs/reference/FREE_TIERS.md`             |
+| [Ingyenes szolgáltatói rangsor](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Arena ELO rangsor és valós forgalom megbízhatóság ingyenes szolgáltatók számára       | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Megfigyelés és megfigyelhetőség](docs/ops/MONITORING_GUIDE.md)                 | Egészségügyi végpontok, metrikák és naplók                                            | `docs/ops/MONITORING_GUIDE.md`             |
+| [Monitoring és költségek navigáció](docs/architecture/MONITORING_SECTIONS.md)   | A monitoring és költségoldalak felépítése                                             | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
 ### Ha egy adott szolgáltatóhoz csatlakozik
 
-A szolgáltatói katalógus, valamint útmutatók a speciális beállítást igénylő szolgáltatókhoz. Tárgy: **Szolgáltatók**.
+Szolgáltatói katalógus és útmutatók speciális beállításokkal rendelkező szolgáltatók számára. Téma:** Szolgáltatók** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                 | Mire ad választ                                                                             | Fájl                                               |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                      | Minden regisztrált provider generált katalógusa                                             | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Eltávolított providerek](docs/reference/REMOVED_PROVIDERS.md)                  | Az üzemeltetőjük kérésére eltávolított providerek                                           | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | JSON-kompatibilis provider-képességjegyzék                                                  | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude-modellek kiszolgálása Claude Code-fiókon keresztül                                   | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | Csatlakozás `claude setup-token` tokennel                                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | OpenAI-formátumú kérések hitelesített claude.ai-munkameneten keresztül                      | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | Codex Responses-fordulók közvetítése a ChatGPT Weben keresztül                              | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web persistent CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Tartós Chrome DevTools-profil újbóli használata                                             | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | Az OpenAI Codex OmniRoute-on keresztüli használatának két módja                             | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | Kísérleti Copilot-provider és a szabályzatából fakadó korlátozások                          | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | OpenAI-formátumú kérések Microsoft 365 Copiloton keresztül                                  | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | A Cursor használata OmniRoute mögött IDE-munkamenet nélkül                                  | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                             | Cursor-provider beállítása, amikor az OmniRoute konténerben fut                             | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                       | Cursor-csomaghoz tartozó képek a `/v1/images/generations` végponton                         | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                   | Zed-fiók importálása, amikor az OmniRoute konténerben fut                                   | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity)-fiókok csatlakoztatása                                          | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                         | Kiro- (AWS által üzemeltetett kódolási asszisztens-)fiókok hozzáadása                       | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | Az AgentRouter Anthropic-kompatibilis relay beállítása                                      | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Az Alibaba- és Qwen-providercsaládok felosztásának módja                                    | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | Átirányítás a ChatPlayground Azure-, LMSYS- és Perplexity-végpontjain                       | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | Külső üzemeltetésű, OpenAI-kompatibilis átjáró                                              | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | Csevegés átirányítása a felügyelt MiniMax-előfizetési átjárón keresztül                     | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate and Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | A Free-LLM-katalógusból hozzáadott csevegési providerek                                     | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                      | Képek, videó és beszéd egy Grok Build-kapcsolaton keresztül                                 | `docs/providers/grok-cli-media.md`                 |
-| [Grok image generation](docs/guides/GROK_IMAGES.md)                             | Grok-képek a `/v1/images/generations` végponton                                             | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode image input](docs/ops/ZCODE_IMAGES.md)                                   | Natív képelemek a ZCode-végrehajtó számára                                                  | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | A valódi Claude Code futtatókörnyezet futtatása az OmniRoute Anthropic-végpontján keresztül | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal natív API-k](docs/integrations/FAL_NATIVE.md)                              | Opcionálisan engedélyezhető fal multimodális modell-API-k                                   | `docs/integrations/FAL_NATIVE.md`                  |
-| [Egyéni JSON API-csomópontok](docs/guides/CUSTOM_JSON_API.md)                   | Olyan JSON-végpontok csatlakoztatása, amelyek nem az OpenAI formátumát használják           | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Szolgáltatók importálása CSV-ből vagy JSON-ból](docs/providers/CSV-IMPORT.md)  | Több API-kulcsos kapcsolat létrehozása egyetlen fájlból                                     | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync-bővítmény](docs/guides/SESSION-SYNC-EXTENSION.md)         | A webes szolgáltatói munkamenetek szinkronban tartása                                       | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [A Session Sync-bővítmény forrása](contrib/session-sync/README.md)              | Chrome-bővítmény és loopback-híd, amely szinkronizálja a munkamenet cookie-jait             | `contrib/session-sync/README.md`                   |
-| [Egyéni modell ellenőrzése](docs/guides/MODEL-VALIDATION.md)                    | `omniroute models test-add` egy modell hozzáadása előtt                                     | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> dokumentum                                     | Mit válaszol                                                                             | Fájl                                               |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Szolgáltatói hivatkozás](docs/reference/PROVIDER_REFERENCE.md)                     | Generált katalógus minden regisztrált szolgáltatóról                                     | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Eltávolított szolgáltatók](docs/reference/REMOVED_PROVIDERS.md)                    | A szolgáltatók üzemeltetőjük kérésére eltávolították                                     | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Szolgáltatói beépülő modulok jegyzéke](docs/reference/PROVIDER_PLUGIN_MANIFEST.md) | JSON-biztonságos szolgáltatói képességjegyzék                                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude kód (OAuth)](docs/providers/CLAUDE_CODE.md)                                 | A Claude modellek kiszolgálása Claude Code fiókon keresztül                              | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude kód beállítási token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | Csatlakozás `claude setup-token` tokennel                                                | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                          | OpenAI-formátumú kérések hitelesített claude.ai munkameneten keresztül                   | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT web (Codex)](docs/providers/CHATGPT_WEB.md)                                | A Bridge Codex Responses ChatGPT weben keresztül történik                                | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web állandó CDP profil](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)         | Használjon újra egy állandó Chrome DevTools profilt                                      | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server szolgáltató](docs/guides/CODEX-APP-SERVER-PROVIDER.md)            | OpenAI Codex használatának két módja OmniRoute között                                    | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                  | Kísérleti Copilot szolgáltató és a szabályzattal kapcsolatos figyelmeztetések            | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                             | OpenAI-formátumú kérések Microsoft 365 Copilot n keresztül                               | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API kulcs és CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                 | Tedd Cursor OmniRoute mögé IDE munkamenet nélkül                                         | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor a Docker](docs/providers/CURSOR-DOCKER.md)                                  | Cursor szolgáltató beállítása, amikor OmniRoute tárolóban fut                            | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor képgenerálás](docs/providers/CURSOR_IMAGE.md)                               | Cursor terv képek a `/v1/images/generations`                                             | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed a Docker](docs/providers/ZED-DOCKER.md)                                        | Zed fiók importálása, amikor OmniRoute egy tárolóban fut                                 | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity beépítés](docs/guides/ANTIGRAVITY-ONBOARDING.md)                       | Csatlakoztassa Google One AI (Antigravity) fiókokat                                      | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro beállítás](docs/guides/KIRO_SETUP.md)                                         | Adjon hozzá Kiro (AWS által hosztolt kódolási asszisztens) fiókokat                      | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                        | Állítsa be a AgentRouter Anthropic kompatibilis relét                                    | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba és Qwen családok](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)        | Hogyan oszlik fel a Alibaba és Qwen szolgáltató család                                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                  | Útvonal ChatPlayground Azure, LMSYS és Perplexity végpontjain keresztül                  | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                        | Külső üzemeltetésű OpenAI-kompatibilis átjáró                                            | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax kód](docs/providers/MINIMAX_CODE.md)                                       | A csevegés irányítása a felügyelt MiniMax -előfizetési átjárón keresztül                 | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replicate és Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                     | Chat-szolgáltatók hozzáadva a Free-LLM könyvtárból                                       | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok OAuth média készítése](docs/providers/grok-cli-media.md)                      | Képek, videók és beszéd a Grok Build kapcsolaton keresztül                               | `docs/providers/grok-cli-media.md`                 |
+| [Grok képgenerálás](docs/guides/GROK_IMAGES.md)                                     | Grok képek a `/v1/images/generations`                                                    | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode képbemenet](docs/ops/ZCODE_IMAGES.md)                                        | Natív képblokkok a ZCode végrehajtóhoz                                                   | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude híd](docs/DEVIN_CLAUDE_BRIDGE.md)                                     | Futtassa a valódi Claude kód futtatókörnyezetét OmniRouteAnthropic végpontján keresztül  | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal natív APIs](docs/integrations/FAL_NATIVE.md)                                   | Opt-in fal multimodális APIs modell                                                      | `docs/integrations/FAL_NATIVE.md`                  |
+| [Egyedi JSON API csomópontok](docs/guides/CUSTOM_JSON_API.md)                       | Csatlakoztasson JSON végpontokat, amelyek nem beszélik a OpenAI formátumot               | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import szolgáltatók CSV vagy JSON](docs/providers/CSV-IMPORT.md)                   | Hozzon létre sok API-kulcs kapcsolatot egy fájlból                                       | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync bővítmény](docs/guides/SESSION-SYNC-EXTENSION.md)             | Tartsa szinkronban a webszolgáltató munkameneteit                                        | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync bővítményforrás](contrib/session-sync/README.md)                      | Chrome-bővítmény és visszacsatolási híd, amelyek szinkronizálják a munkamenet-cookie-kat | `contrib/session-sync/README.md`                   |
+| [Egyéni modell érvényesítése](docs/guides/MODEL-VALIDATION.md)                      | `omniroute models test-add` modell hozzáadása előtt                                      | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Ha tokeneket szeretne megtakarítani vagy kontextust szeretne hozzáadni
+### Ha tokeneket szeretne menteni vagy kontextust szeretne hozzáadni
 
-Prompttömörítő motorok, kontextusforrások és tartós memória. Téma: **Tömörítés, kontextus és memória**.
+Gyors tömörítési motorok, környezeti források és állandó memória. Téma:** Tömörítés, kontextus és memória** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                | Mire ad választ                                                                         | Fájl                                             |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Tömörítési útmutató](docs/compression/COMPRESSION_GUIDE.md)                   | Módok, aktiválók és a proaktív tömörítési folyamat                                      | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Tömörítőmotorok](docs/compression/COMPRESSION_ENGINES.md)                     | Motorok szerződései, egymásba ágyazott folyamatok és dashboard/API/MCP-felületek        | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK-tömörítés](docs/compression/RTK_COMPRESSION.md)                           | Parancskimenet tömörítése, szűrők és a nyers kimenet helyreállítása                     | `docs/compression/RTK_COMPRESSION.md`            |
-| [Tömörítési szabályok formátuma](docs/compression/COMPRESSION_RULES_FORMAT.md) | JSON-szabálycsomagok sémái a Caveman és az RTK számára                                  | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Tömörítési nyelvi csomagok](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)   | Nyelvfelismerés és Caveman-szabálycsomagok készítése                                    | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Tömörítés kiterjesztése](docs/compression/EXTENDING_COMPRESSION.md)           | Saját motor vagy lépés hozzáadása a folyamathoz                                         | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegált kontextusszerkesztés](docs/compression/CONTEXT_EDITING.md)           | Kizárólag Claude-ra vonatkozó kontextuskezelés delegálása az Anthropic számára          | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memória](docs/frameworks/MEMORY.md)                                           | Tartós társalgási memória FTS5-tel és vektorokkal                                       | `docs/frameworks/MEMORY.md`                      |
-| [Helyi korpuszkontextus](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Egy jóváhagyott szövegfájlokat tartalmazó könyvtár kontextusként való elérhetővé tétele | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion-kontextus](docs/frameworks/NOTION_CONTEXT.md)                          | Notion-munkaterület használata kontextusforrásként                                      | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian-kontextus](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Obsidian-tároló használata kontextusforrásként                                          | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> dokumentum                                | Mit válaszol                                                                     | Fájl                                             |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Tömörítési útmutató](docs/compression/COMPRESSION_GUIDE.md)                   | Üzemmódok, triggerek és a proaktív tömörítési folyamat                           | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Kompressziós motorok](docs/compression/COMPRESSION_ENGINES.md)                | Motorszerződések, egymásra helyezett csővezetékek és dashboard/API/MCP felületek | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK tömörítés](docs/compression/RTK_COMPRESSION.md)                           | Parancs-kimenet tömörítés, szűrők és nyers kimenet helyreállítás                 | `docs/compression/RTK_COMPRESSION.md`            |
+| [Tömörítési szabályok formátuma](docs/compression/COMPRESSION_RULES_FORMAT.md) | JSON szabálycsomag sémák a Caveman és RTK számára                                | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Tömörítési nyelvi csomagok](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)   | Nyelvfelismerés és Caveman szabálycsomag készítése                               | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [A tömörítés kiterjesztése](docs/compression/EXTENDING_COMPRESSION.md)         | Adja hozzá saját motorját vagy lépcsőjét a csővezetékhez                         | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Delegált kontextusszerkesztés](docs/compression/CONTEXT_EDITING.md)           | Csak Claude kontextuskezelés delegálva a Anthropic-hoz                           | `docs/compression/CONTEXT_EDITING.md`            |
+| [Memória](docs/frameworks/MEMORY.md)                                           | Állandó társalgási memória FTS5 és vektorokkal                                   | `docs/frameworks/MEMORY.md`                      |
+| [Helyi korpusz kontextus](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)             | A szövegfájlok egy jóváhagyott könyvtárát tegye kontextusként                    | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion összefüggésben](docs/frameworks/NOTION_CONTEXT.md)                     | Használjon Notion munkaterületet kontextusforrásként                             | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian összefüggésben](docs/frameworks/OBSIDIAN_CONTEXT.md)                 | Használjon Obsidian tárolót kontextusforrásként                                  | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### Ha kódolási eszközt vagy az omniroute CLI-t használja
+### Ha kódoló eszközt vagy az omniroute CLI használ
 
-Kódolási CLI-k és szerkesztők konfigurálása, valamint az `omniroute` parancs használata. Téma: **CLI-eszközök és kódolási ügynökök**.
+Konfigurálja CLIs kódolást és a szerkesztőket, és használja a `omniroute` parancsot. Téma:**CLI eszközök és kódoló szerek** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                               | Mire ad választ                                                            | Fájl                                          |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI-integrációk](docs/guides/CLI-INTEGRATIONS.md)                            | `setup-*`, `configure` és `run` minden támogatott eszközhöz                | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI-eszközök referenciája](docs/reference/CLI-TOOLS.md)                      | Eszközönkénti beállítási megjegyzések kódolási CLI-khez és szerkesztőkhöz  | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code konfigurációja](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | A Claude Code csatlakoztatása helyi vagy távoli OmniRoute-hoz              | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI konfigurációja](docs/guides/CODEX-CLI-CONFIGURATION.md)            | A Codex CLI használata az OmniRoute háttérszolgáltatásával                 | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode-integráció](docs/frameworks/OPENCODE.md)                            | Hogyan olvassa be az OpenCode az OmniRoute katalógusát                     | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2-bővítmény](docs/guides/OPENCODE-V2-PLUGIN.md)                    | A `@omniroute/opencode-plugin-v2` telepítése és konfigurálása              | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 csomag](@omniroute/opencode-plugin-v2/README.md)          | Csomag-README az OpenCode v2-bővítményhez                                  | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin csomag](@omniroute/opencode-plugin/README.md)                | Csomag-README az OpenCode v1-bővítményhez                                  | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider csomag](@omniroute/opencode-provider/README.md)            | Örökölt konfigurációgenerátor az OpenCode-hoz                              | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode-munkamenet identitása](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Hogyan maradnak meg az OpenCode-beszélgetések azonosítói a fordulók között | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)           | OmniRoute-modellek a VS Code natív Copilot Chat-választójában              | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI-kísérő](docs/guides/CLI-COMPANION.md)                                    | Csak másolásra szolgáló irányítópult-kísérő a CLI-hez                      | `docs/guides/CLI-COMPANION.md`                |
-| [CLI-modellkatalógus](docs/guides/CLI-MANUAL-MODELS.md)                       | A katalógus olvasása és a manuális modellmetaadatok kezelése a CLI-ből     | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI-indítási szerződések](docs/guides/CLI-LAUNCH-CONTRACTS.md)               | Közös jegyzék a CLI-azonosítókhoz, az indításhoz és a konfigurációhoz      | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI smoke-tesztek](docs/guides/CLI-SMOKE-TESTS.md)                           | Elkülönített tesztkörnyezet telepített kódolási CLI-khez                   | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI-konfigurációk előnézetei](docs/security/CLI-CONFIGURATION.md)            | Hogyan kapnak engedélyt a konfigurációk előnézetei és írásai               | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI-gépazonosító-token](docs/security/CLI_TOKEN.md)                          | Hogyan hitelesítik a CLI-parancsok a helyi felügyeleti API-t               | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> dokumentum                              | Mit válaszol                                                               | Fájl                                          |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI integrációk](docs/guides/CLI-INTEGRATIONS.md)                           | `setup-*`, `configure` és `run` minden támogatott eszközhöz                | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools hivatkozás](docs/reference/CLI-TOOLS.md)                          | Eszközönkénti beállítási megjegyzések CLIs kódolásához és a szerkesztőkhöz | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude kód konfiguráció](docs/guides/CLAUDE-CODE-CONFIGURATION.md)          | Mutasson Claude kódot egy helyi vagy távoli OmniRoute-re                   | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI konfiguráció](docs/guides/CODEX-CLI-CONFIGURATION.md)             | Használja a Codex CLI OmniRoute háttérként                                 | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integráció](docs/frameworks/OPENCODE.md)                           | Hogyan olvassa OpenCode OmniRoute katalógusát                              | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                      | Telepítse és konfigurálja `@omniroute/opencode-plugin-v2`                  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 csomag](@omniroute/opencode-plugin-v2/README.md)         | README csomag a OpenCode v2 beépülő modulhoz                               | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin csomag](@omniroute/opencode-plugin/README.md)               | A README csomag a OpenCode v1 beépülő modulhoz                             | `@omniroute/opencode-plugin/README.md`        |
+| [nyílt kód-szolgáltató csomag](@omniroute/opencode-provider/README.md)       | Legacy konfigurációs generátor OpenCode                                    | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode munkamenet-azonosság](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Hogyan történik OpenCode beszélgetési azonosítók megőrzése a körökben      | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS kód Copilot chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)           | OmniRoute modellek a VS Code natív Copilot csevegésválasztójában           | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Companion](docs/guides/CLI-COMPANION.md)                                | Csak másolható kísérő műszerfal a CLI hoz                                  | `docs/guides/CLI-COMPANION.md`                |
+| [CLI modell katalógus](docs/guides/CLI-MANUAL-MODELS.md)                     | Olvassa el a katalógust, és kezelje a kézi modell metaadatokat a CLI       | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI indítási szerződések](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Megosztott jegyzék CLI azonosítókhoz, az indításhoz és a konfigurációhoz   | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI füsttesztek](docs/guides/CLI-SMOKE-TESTS.md)                            | Elszigetelt kábelköteg a beépített CLIs kódoláshoz                         | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI konfigurációs előnézetek](docs/security/CLI-CONFIGURATION.md)           | A konfigurációs előnézetek és az írások engedélyezése                      | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI gépazonosító token](docs/security/CLI_TOKEN.md)                         | Hogyan hitelesítik CLI parancsokat a API helyi felügyelethez               | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### Ha az API-ra épít
+### Ha a API ellen építkezel
 
-HTTP API, OpenAPI, MCP, A2A, ACP és felhőügynökök. Téma: **API-k és ügynökprotokollok**.
+HTTP API, OpenAPI, MCP, A2A, ACP és felhőügynökök. Téma:**APIs és ügynök protokollok** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                 | Mire ad választ                                                        | Fájl                                       |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
-| [API-referencia](docs/reference/API_REFERENCE.md)                               | Nyilvános `/v1` felület és a leggyakrabban használt kezelési végpontok | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI-specifikáció](docs/openapi.yaml)                                       | Géppel olvasható OpenAPI 3.1 specifikáció                              | `docs/openapi.yaml`                        |
-| [OpenAI-kompatibilitás](docs/reference/OPENAI_COMPATIBILITY.md)                 | Az OpenAI-formájú kliens API a `/v1` alatt                             | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings üzemeltetési útmutató](docs/reference/EMBEDDINGS.md)                | Üzemeltetői megjegyzések a `POST /v1/embeddings` végponthoz            | `docs/reference/EMBEDDINGS.md`             |
-| [Gyorsindítási kódpéldák](examples/quickstart/README.md)                        | Másolható és beilleszthető Python-, Node.js-, PHP- és cURL-szkriptek   | `examples/quickstart/README.md`            |
-| [Relay-háttérszolgáltatási stratégia](docs/reference/RELAY_BACKEND_STRATEGY.md) | A `/api/v1/relay/chat/completions` három relay-üzemmódja               | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay-hibaelhárítás](docs/reference/RELAY_TROUBLESHOOTING.md)                  | Vercel-, Deno- és Cloudflare-relay-problémák                           | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server útmutató](docs/frameworks/MCP-SERVER.md)                            | Telepítés, átviteli módok és a 110 eszköz referenciája                 | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                              | 110 MCP-eszköz, IDE-konfigurációk, Python/TS/Go-kliensek               | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                           | Dokumentumból Markdownná alakító MCP-szerver integrációja              | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Integrációk indexe](docs/integrations/README.md)                               | Az OmniRoute-tal integrálható külső szolgáltatások és eszközök         | `docs/integrations/README.md`              |
-| [A2A Server útmutató](docs/frameworks/A2A-SERVER.md)                            | Ügynökkártya, feladatok, képességek és streamelés                      | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                                      | JSON-RPC 2.0 protokoll, képességek és feladatkezelés                   | `src/lib/a2a/README.md`                    |
-| [Ügynökprotokollok útmutatója](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)        | Mikor használja az A2A-, ACP- vagy felhőügynököket                     | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                                   | Agent Client Protocol-regisztráció és CLI-indítók                      | `docs/frameworks/ACP.md`                   |
-| [Felhőügynökök](docs/frameworks/CLOUD_AGENT.md)                                 | A Codex Cloud, Cursor, Devin és Jules összehangolása                   | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                   | IDE-ügynökök HTTPS-forgalmának átirányítása az OmniRoute-on keresztül  | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> dokumentum                            | Mit válaszol                                                              | Fájl                                       |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| [API Referencia](docs/reference/API_REFERENCE.md)                          | Nyilvános `/v1` felület és a leggyakrabban használt felügyeleti végpontok | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spec](docs/openapi.yaml)                                          | Géppel olvasható OpenAPI 3.1 specifikáció                                 | `docs/openapi.yaml`                        |
+| [OpenAI kompatibilitás](docs/reference/OPENAI_COMPATIBILITY.md)            | Az OpenAI-alakú kliens API at `/v1`                                       | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Beágyazások runbook](docs/reference/EMBEDDINGS.md)                        | Üzemeltetői megjegyzések `POST /v1/embeddings` hoz                        | `docs/reference/EMBEDDINGS.md`             |
+| [Példák a gyorsindítási kódra](examples/quickstart/README.md)              | Python, Node.js, PHP és cURL szkriptek másolása és beillesztése           | `examples/quickstart/README.md`            |
+| [Relay backend stratégia](docs/reference/RELAY_BACKEND_STRATEGY.md)        | A `/api/v1/relay/chat/completions` három relémódja                        | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Relé hibaelhárítás](docs/reference/RELAY_TROUBLESHOOTING.md)              | Vercel, Deno és Cloudflare relé problémák                                 | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP szerver útmutató](docs/frameworks/MCP-SERVER.md)                      | Telepítés, szállítás és a 110-es szerszám referencia                      | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Szerver README](open-sse/mcp-server/README.md)                        | 110 MCP eszköz, IDE konfiguráció, Python/TS/Go kliens                     | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                      | Document-to-Markdown MCP szerver integráció                               | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Integrációs index](docs/integrations/README.md)                           | OmniRoute val integrálható külső szolgáltatások és eszközök               | `docs/integrations/README.md`              |
+| [A2A szerver útmutató](docs/frameworks/A2A-SERVER.md)                      | Ügynökkártya, feladatok, készségek és streaming                           | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Szerver README](src/lib/a2a/README.md)                                | JSON-RPC 2.0 protokoll, készségek és feladatkezelés                       | `src/lib/a2a/README.md`                    |
+| [Ügynöki protokollok útmutatója](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Mikor érdemes A2A, ACP vagy felhő ügynököket használni                    | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                              | Agent Client Protocol nyilvántartás és CLI indítók                        | `docs/frameworks/ACP.md`                   |
+| [Felhőügynökök](docs/frameworks/CLOUD_AGENT.md)                            | Hangszerelje Codex Cloud, Cursor, Devin és Jules                          | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                              | IDE ügynök HTTPS forgalmának átirányítása OmniRoute keresztül             | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### Ha ki szeretné bővíteni az OmniRoute-ot, vagy figyelni szeretné a forgalmát
+### Ha OmniRoute akarsz bővíteni, vagy figyelni a forgalmát
 
-Beépülő modulok, képességek, beágyazott szolgáltatások, webhookok, exportok és stúdiók. Téma: **Bővítés és megfigyelés**.
+Beépülő modulok, készségek, beágyazott szolgáltatások, webhookok, exportok és stúdiók. Téma:** Bővítse és figyelje meg** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                    | Mire ad választ                                                      | Fájl                                     |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------- |
-| [Bővítménypiactér](docs/frameworks/PLUGIN_MARKETPLACE.md)          | Önálló szerverbővítmények és telepítésük                             | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI-bővítményrendszer](docs/frameworks/PLUGINS.md)                | Az `omniroute` CLI kibővítése `omniroute-cmd-*` bővítményekkel       | `docs/frameworks/PLUGINS.md`             |
-| [Bővítmény-SDK](docs/frameworks/PLUGIN_SDK.md)                     | Bővítmény-API-referencia                                             | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse-bővítménypélda](examples/plugins/langfuse/README.md)     | Langfuse-nyomkövetések kibocsátása minden átirányított completionhöz | `examples/plugins/langfuse/README.md`    |
-| [Skills-keretrendszer](docs/frameworks/SKILLS.md)                  | Újrahasznosítható képességek modellek és operátorok számára          | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills-katalógus](docs/frameworks/AGENT-SKILLS.md)          | Az ügynököket az OmniRoute használatára megtanító SKILL.md-fájlok    | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Beágyazott szolgáltatások](docs/frameworks/EMBEDDED-SERVICES.md)  | Az OmniRoute által telepített és felügyelt sidecar-eszközök          | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Útválasztó-háttérprogramok](docs/architecture/ROUTER_BACKENDS.md) | A natív, Bifrost, CLIProxy és egyéb háttérprogramok szerződése       | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhookok](docs/frameworks/WEBHOOKS.md)                           | HTTP-webhookok platformeseményekhez                                  | `docs/frameworks/WEBHOOKS.md`            |
-| [Naplóexportálás](docs/frameworks/LOG-EXPORT.md)                   | Hívásnaplók folyamatos exportálása analitikai tárolókba              | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                  | Az útválasztás és a modellminőség összehasonlító mérése              | `docs/frameworks/EVALS.md`               |
-| [Forgalomvizsgáló](docs/frameworks/TRAFFIC_INSPECTOR.md)           | LLM-tudatos HTTPS-forgalomhibakereső                                 | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)          | Az irányítópult játszótere                                           | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)      | Webes keresési és lekérési szolgáltatók egyetlen stúdióban           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                  | Opcionálisan bekapcsolható, aláírt, ingyenesmodell-katalógus-réteg   | `docs/frameworks/RADAR.md`               |
-| [Játékszerűsítés](docs/frameworks/GAMIFICATION.md)                 | Helyi XP, sorozatok és ranglisták                                    | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> dokumentum                     | Mit válaszol                                                              | Fájl                                     |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)         | Önálló kiszolgálóbővítmények és telepítésük                               | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI plugin rendszer](docs/frameworks/PLUGINS.md)                   | Bővítse ki a `omniroute` CLI `omniroute-cmd-*` bővítményekkel             | `docs/frameworks/PLUGINS.md`             |
+| [SDK beépülő modul](docs/frameworks/PLUGIN_SDK.md)                  | Plugin API hivatkozás                                                     | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Példa a Langfuse bővítményre](examples/plugins/langfuse/README.md) | Langfuse nyomok kibocsátása minden irányított befejezéshez                | `examples/plugins/langfuse/README.md`    |
+| [Skills Framework](docs/frameworks/SKILLS.md)                       | Újrafelhasználható lehetőségek modellek és kezelők számára                | `docs/frameworks/SKILLS.md`              |
+| [Ügynöki készségek katalógusa](docs/frameworks/AGENT-SKILLS.md)     | SKILL.md fájlok, amelyek megtanítják az ügynököket OmniRoute használatára | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Beágyazott szolgáltatások](docs/frameworks/EMBEDDED-SERVICES.md)   | Oldalkocsis szerszámok, amelyeket OmniRoute telepít és felügyel           | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Router háttérrendszerek](docs/architecture/ROUTER_BACKENDS.md)     | Szerződés natív, Bifrost, CLIProxy és egyéb háttérprogramokhoz            | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                             | HTTP webhookok platformeseményekről                                       | `docs/frameworks/WEBHOOKS.md`            |
+| [Napló exportálása](docs/frameworks/LOG-EXPORT.md)                  | A hívásnaplók folyamatos exportálása az analitikai üzletekbe              | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                   | Összehasonlító útválasztás és modellminőség                               | `docs/frameworks/EVALS.md`               |
+| [Közlekedési felügyelő](docs/frameworks/TRAFFIC_INSPECTOR.md)       | LLM-tudatos HTTPS forgalom hibakereső                                     | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Játszótéri stúdió](docs/frameworks/PLAYGROUND_STUDIO.md)           | A műszerfali játszótér                                                    | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)       | Internetes keresés és szolgáltatók lekérése egy stúdióban                 | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                   | Feliratkozás aláírt ingyenes modell katalógusfedvény                      | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                     | Helyi XP, sorozatok és ranglisták                                         | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Ha a kimenő forgalmat proxikon keresztül irányítja
+### Ha a felfelé irányuló forgalmat proxykon keresztül irányítja
 
-Kimenő proxik, proxikészletek és egress-szabályozás. Témakör: **Proxik és hálózat**.
+Kimenő proxy-k, proxykészletek és kilépési vezérlők. Téma:** Proxy-k és hálózat** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                           | Mire ad választ                                       | Fájl                                 |
-| ------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
-| [Proxyútmutató](docs/ops/PROXY_GUIDE.md)                                  | HTTP-, HTTPS- és SOCKS5-proxik a kimenő forgalomhoz   | `docs/ops/PROXY_GUIDE.md`            |
-| [Elnevezett proxik tömeges importálása](docs/ops/PROXY_BULK_IMPORT.md)    | Több elnevezett proxy egyidejű beillesztése           | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy-payload-forgalom](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)               | Proxynkénti feltöltési és letöltési payload-számlálók | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Helyi proxy-core konfigurációja](docs/routing/PROXY_CORE_CONFIG.md)      | Helyi core-konfiguráció létrehozása egy előfizetésből | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Ingyenes Proxies API](docs/reference/FREE_PROXIES_API.md)                | A válogatott ingyenes proxikészlet és API-ja          | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP-családra vonatkozó szabályzat](docs/security/EGRESS_POLICY.md) | IPv4 vagy IPv6 kényszerítése proxynként               | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> dokumentum                      | Mit válaszol                                                   | Fájl                                 |
+| -------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------ |
+| [Proxy útmutató](docs/ops/PROXY_GUIDE.md)                            | HTTP, HTTPS és SOCKS5 proxyk az upstream forgalomhoz           | `docs/ops/PROXY_GUIDE.md`            |
+| [Megnevezett tömeges proxyimportálás](docs/ops/PROXY_BULK_IMPORT.md) | Illesszen be egyszerre több megnevezett proxyt                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxy hasznos teherforgalom](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)     | Proxy-nkénti feltöltési és letöltési hasznos terhelésszámlálók | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Helyi proxy-mag konfiguráció](docs/routing/PROXY_CORE_CONFIG.md)    | Helyi alapkonfiguráció létrehozása előfizetésből               | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Ingyenes proxy API](docs/reference/FREE_PROXIES_API.md)             | A gondozott ingyenes proxy pool és API                         | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP családpolitika](docs/security/EGRESS_POLICY.md)           | IPv4 vagy IPv6 kényszerítése proxynként                        | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### Ha biztonsági felülvizsgálatot végez
+### Ha felülvizsgálja a biztonságot
 
-Hitelesítés, védelmi korlátok, megerősítés és ellátási lánc. Témakör: **Biztonság és megfelelőség**.
+Hitelesítés, védőkorlátok, edzés és ellátási lánc. Téma:** Biztonság és megfelelés** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                | Mire ad választ                                                        | Fájl                                      |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | ----------------------------------------- |
-| [Biztonsági szabályzat](SECURITY.md)                                           | Sérülékenységek jelentése és támogatott verziók                        | `SECURITY.md`                             |
-| [Védelmi korlátok](docs/security/GUARDRAILS.md)                                | PII-, promptinjekciós és modalitási védelmi korlátok                   | `docs/security/GUARDRAILS.md`             |
-| [Az inferencia hitelesítési helyzete](docs/security/INFERENCE_AUTH_POSTURE.md) | Az `/v1/models` és az inferenciavégpontok hozzáférés-szabályozása      | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Engedélyezési útmutató](docs/architecture/AUTHZ_GUIDE.md)                     | Útvonalfüggő, hibabiztos engedélyezési folyamat                        | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Útvonalvédelmi szintek](docs/security/ROUTE_GUARD_TIERS.md)                   | A kezelési útvonalak három védelmi szintje                             | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                     | Microsoft Entra ID-tokenek az ügyfél-API-hoz                           | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                  | Mely böngészőeredetek olvashatják a válaszokat                         | `docs/security/CORS.md`                   |
-| [Megfelelőség és audit](docs/security/COMPLIANCE.md)                           | Adminisztratív és szolgáltatói műveletek auditrekordjai                | `docs/security/COMPLIANCE.md`             |
-| [Lopakodási útmutató](docs/security/STEALTH_GUIDE.md)                          | A TLS- és fejlécujjlenyomatok kezelése                                 | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY visszafejtése](docs/security/MITM-TPROXY-DECRYPT.md)              | Átlátható rögzítés a proxybeállításokat figyelmen kívül hagyó CLI-khez | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Tiltásészlelés](docs/security/BAN_DETECTION.md)                               | Fióktiltások észlelése a felfelé irányuló hibákból                     | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                            | Az agentrouter upstream kulcsszóalapú tartalomszűrője                  | `docs/security/AGENTROUTER_WAF.md`        |
-| [Hibák megtisztítása](docs/security/ERROR_SANITIZATION.md)                     | A veremnyomok távoltartása a válaszoktól                               | `docs/security/ERROR_SANITIZATION.md`     |
-| [Nyilvános hitelesítő adatok](docs/security/PUBLIC_CREDS.md)                   | A nyilvános upstream OAuth-értékek beágyazása                          | `docs/security/PUBLIC_CREDS.md`           |
-| [Ellátási lánc](docs/security/SUPPLY_CHAIN.md)                                 | Eredet- és integritás-ellenőrzések az npm és a Docker számára          | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev megállapításai](docs/security/SOCKET_DEV_FINDINGS.md)              | A karbantartó igazolása az ellátásilánc-megállapításokhoz              | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS biztonsági alapvonal](docs/security/LTS_SECURITY_BASELINE.md)             | Biztonsági előkészületek a v3.9.x LTS-vonalhoz                         | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> dokumentum                          | Mit válaszol                                                              | Fájl                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------- |
+| [Biztonsági politika](SECURITY.md)                                       | Sebezhetőségi jelentés és támogatott verziók                              | `SECURITY.md`                             |
+| [Védőkorlátok](docs/security/GUARDRAILS.md)                              | PII, azonnali befecskendezés és modalitás védőkorlátok                    | `docs/security/GUARDRAILS.md`             |
+| [Következtetés auth testtartás](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` és a következtetési végpontok kapuzása                       | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Engedélyezési útmutató](docs/architecture/AUTHZ_GUIDE.md)               | Útvonaltudatos, sikertelenül lezárt engedélyezési folyamat                | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Útvonalőrségi szintek](docs/security/ROUTE_GUARD_TIERS.md)              | A kezelési útvonalak három védelmi szintje                                | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                               | Microsoft Entra ID tokenek a API ügyfélhez                                | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                            | Melyik böngészőforrás olvashatja a válaszokat                             | `docs/security/CORS.md`                   |
+| [Megfelelés és ellenőrzés](docs/security/COMPLIANCE.md)                  | Az adminisztratív és szolgáltatói tevékenységek auditálási feljegyzései   | `docs/security/COMPLIANCE.md`             |
+| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                          | TLS és fejléc ujjlenyomat kezelése                                        | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY visszafejteni](docs/security/MITM-TPROXY-DECRYPT.md)        | Átlátszó rögzítés CLIs amely figyelmen kívül hagyja a proxy beállításokat | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Felismerés tiltása](docs/security/BAN_DETECTION.md)                     | A fióktiltások észlelése az upstream hibákból                             | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                      | A kulcsszó alapú tartalomszűrő az ügynökrouter upstream-jén               | `docs/security/AGENTROUTER_WAF.md`        |
+| [Hiba a fertőtlenítésben](docs/security/ERROR_SANITIZATION.md)           | Tartsa távol a veremnyomokat a válaszoktól                                | `docs/security/ERROR_SANITIZATION.md`     |
+| [Nyilvános hitelesítő adatok](docs/security/PUBLIC_CREDS.md)             | A nyilvános upstream OAuth értékek beágyazása                             | `docs/security/PUBLIC_CREDS.md`           |
+| [Ellátási lánc](docs/security/SUPPLY_CHAIN.md)                           | Származási és integritási kapuk npm és Docker számára                     | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev megállapításai](docs/security/SOCKET_DEV_FINDINGS.md)        | Fenntartói tanúsítvány az ellátási lánc megállapításaihoz                 | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS biztonsági alapvonal](docs/security/LTS_SECURITY_BASELINE.md)       | Biztonsági előkészítés a v3.9.x LTS vonalhoz                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### Ha meg szeretnéd érteni a kódot
+### Ha meg akarod érteni a kódot
 
-A rendszer felépítése és módosításának módja. Téma: **Architektúra és belső működés**.
+A rendszer összeállítása és megváltoztatása. Téma:** Építészet és belső terek** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                  | Mire ad választ                                            | Fájl                                                |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
-| [Architektúra](docs/architecture/ARCHITECTURE.md)                                | A rendszer architektúrája, adatfolyamata és belső működése | `docs/architecture/ARCHITECTURE.md`                 |
-| [Kódbázis dokumentációja](docs/architecture/CODEBASE_DOCUMENTATION.md)           | A repositoryban található elemek bemutatása                | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Repositorytérkép](docs/architecture/REPOSITORY_MAP.md)                          | Hol található a kód egyes része                            | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse architektúra](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                | A streamelési motor munkaterülete                          | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Módosítási forgatókönyvek](docs/architecture/MODIFICATION_SCENARIOS.md)         | Lépésről lépésre követhető receptek gyakori módosításokhoz | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Tervezési rendszer](docs/architecture/DESIGN_SYSTEM.md)                         | Vizuális identitás és a szállított UI-készlet              | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [A perzisztenciahatár ADR-je](docs/architecture/persistence-backend-boundary.md) | Bővíthető perzisztencia a `src/lib/db/` mögött             | `docs/architecture/persistence-backend-boundary.md` |
-| [Fürttel kapcsolatos döntések](docs/architecture/cluster-decisions.md)           | Javaslat opcionális sidecar-profilokhoz                    | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute és alternatívái](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)        | Funkció-összehasonlítás más nyílt forráskódú routerekkel   | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagramok](docs/diagrams/README.md)                                             | Mermaid-források és exportált SVG-k                        | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> dokumentum                              | Mit válaszol                                                  | Fájl                                                |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
+| [Építészet](docs/architecture/ARCHITECTURE.md)                               | Rendszer architektúra, adatáramlás és belsők                  | `docs/architecture/ARCHITECTURE.md`                 |
+| [Kódbázis dokumentáció](docs/architecture/CODEBASE_DOCUMENTATION.md)         | Az adattárban található tartalom bemutatása                   | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Tárhelytérkép](docs/architecture/REPOSITORY_MAP.md)                         | Ahol a kód egyes részei élnek                                 | `docs/architecture/REPOSITORY_MAP.md`               |
+| [open-sse architektúra](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)            | A streaming motor munkaterülete                               | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Módosítási forgatókönyvek](docs/architecture/MODIFICATION_SCENARIOS.md)     | Lépésről lépésre receptek a gyakori változásokhoz             | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Tervező rendszer](docs/architecture/DESIGN_SYSTEM.md)                       | Vizuális identitás és a forgalmazott UI készlet               | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Perzisztencia határ ADR](docs/architecture/persistence-backend-boundary.md) | Csatlakoztatható kitartás `src/lib/db/` mögött                | `docs/architecture/persistence-backend-boundary.md` |
+| [Klaszter döntések](docs/architecture/cluster-decisions.md)                  | Javaslat opcionális oldalkocsi-profilokra                     | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs alternatívák](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)    | Funkciók összehasonlítása más nyílt forráskódú útválasztókkal | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagramok](docs/diagrams/README.md)                                         | Sellő források és exportált SVGs                              | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### Ha közreműködni szeretnél
+### Ha szeretnél hozzájárulni
 
-Hogyan kerülnek a módosítások a projektbe, és hogyan készülnek a kiadások. Téma: **Közreműködés, minőség és kiadások**.
+Hogyan kerül a munka a projektbe, és hogyan vágják le a kiadásokat. Téma:** Hozzájárulás, minőség és kiadások** .
 
-| <img width="2000" height="0" alt=""> Dokumentum                                    | Mire ad választ                                                                | Fájl                                             |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ |
-| [Közreműködés](CONTRIBUTING.md)                                                    | Fejlesztési környezet és irányelvek                                            | `CONTRIBUTING.md`                                |
-| [Magatartási kódex](CODE_OF_CONDUCT.md)                                            | Contributor Covenant                                                           | `CODE_OF_CONDUCT.md`                             |
-| [Változásnapló](CHANGELOG.md)                                                      | Kiadási előzmények verziónként                                                 | `CHANGELOG.md`                                   |
-| [Ütemterv](ROADMAP.md)                                                             | Tervezett mérföldkövek a v3.9.0 LTS-ig és azon túl                             | `ROADMAP.md`                                     |
-| [Fejlesztői környezet](docs/DEVELOPER-ENVIRONMENT.md)                              | A helyi `.env` működése és a titkos értékek fejlesztés közben                  | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [A közreműködés arany útja](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                  | A legkisebb megbízható fejlesztési ciklus egy PR-hoz                           | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Elágazási és kiadási modell](docs/ops/BRANCHING_MODEL.md)                         | Hová célozzanak a PR-ek, és mit jelentenek a `main` és a címkék                | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree-k izolálása](docs/ops/WORKTREE_ISOLATION.md)                             | Feladatonként egy worktree és egy ág                                           | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Szigorú szabályok](docs/ops/HARD_RULES_DETAIL.md)                                 | A projekt szigorú szabályainak teljes szövege és indoklása                     | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [A main ág védelme](docs/ops/BRANCH_PROTECTION_MAIN.md)                            | Szükséges védelmi beállítások                                                  | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                               | A projekt saját egyesítési várólistája                                         | `docs/ops/OMNI_QUEUE.md`                         |
-| [Merge train futtatási kézikönyv](docs/ops/MERGE_TRAIN.md)                         | Az egyesítési várólista és a kézi merge train eljárása                         | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay-integrációs várólista](docs/ops/RELAY_INTEGRATION_QUEUE.md)                 | Opcionálisan bekapcsolható várólistaszabály előre összeállított integrációkhoz | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Minőségi kapuk](docs/architecture/QUALITY_GATES.md)                               | Minden CI-minőségi kapu                                                        | `docs/architecture/QUALITY_GATES.md`             |
-| [Minőségi kapuk kézikönyve](docs/ops/QUALITY_GATE_PLAYBOOK.md)                     | Értékelési és reprodukciós útmutató a kapurendszerhez                          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Minőségi bizonyítékok szerződése](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | A kiadás elfogadási jelentésének verziózott formátuma                          | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Lefedettségi terv](docs/ops/COVERAGE_PLAN.md)                                     | Tesztlefedettségi stratégia                                                    | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Buildfigyelmeztetések](docs/ops/BUILD_WARNINGS.md)                                | Várható buildfigyelmeztetések és a Bun hibaelhárítása                          | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Kiadási ellenőrzőlista](docs/ops/RELEASE_CHECKLIST.md)                            | Kiadás előtti ellenőrzési lépések                                              | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                         | A várólista és a kiadási ág zölden tartása                                     | `docs/ops/RELEASE_GREEN.md`                      |
-| [Kiadási stratégia](docs/ops/RELEASE_STRATEGY.md)                                  | LTS-ág, csatornák és címkék                                                    | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                     | A karbantartó döntési ellenőrzőlistája a v3.8.59 végén                         | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Teljesítmény-alapérték](docs/ops/PERF_BASELINE.md)                                | Reprodukálható teljesítmény-alapérték az LTS-ág számára                        | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologizációs csomag](docs/ops/HOMOLOGATION.md)                                  | E2E-ellenőrzés valós környezetben                                              | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner-gép üzemeltetése](docs/ops/RUNNER_BOX.md)                                  | Saját üzemeltetésű CI-runner működtetése                                       | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> dokumentum                                | Mit válaszol                                                 | Fájl                                             |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------------ |
+| [Hozzájárulás](CONTRIBUTING.md)                                                | Fejlesztési beállítások és irányelvek                        | `CONTRIBUTING.md`                                |
+| [Magatartási kódex](CODE_OF_CONDUCT.md)                                        | Közreműködő Szövetség                                        | `CODE_OF_CONDUCT.md`                             |
+| [Változásnapló](CHANGELOG.md)                                                  | Verziónkénti megjelenési előzmények                          | `CHANGELOG.md`                                   |
+| [Útiterv](ROADMAP.md)                                                          | Tervezett mérföldkövek a v3.9.0 LTS ig és tovább             | `ROADMAP.md`                                     |
+| [Fejlesztői környezet](docs/DEVELOPER-ENVIRONMENT.md)                          | Helyi `.env` viselkedés és titkok a fejlesztés során         | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Hozzájárulás arany ösvény](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)              | A legkisebb megbízható fejlesztési hurok egy PR számára      | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Elágazás és kiadás modell](docs/ops/BRANCHING_MODEL.md)                       | Hol van PRs cél, és mit jelent `main` és a címkék            | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Munkafa elkülönítése](docs/ops/WORKTREE_ISOLATION.md)                         | Feladatonként egy munkafa és egy ág                          | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Kemény szabályok](docs/ops/HARD_RULES_DETAIL.md)                              | A projekt szigorú szabályainak teljes szövege és indoklása   | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Elágazásvédelem a fő számára](docs/ops/BRANCH_PROTECTION_MAIN.md)             | Szükséges védelmi beállítások                                | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni sor](docs/ops/OMNI_QUEUE.md)                                             | A projekt saját egyesítési sora                              | `docs/ops/OMNI_QUEUE.md`                         |
+| [Vonat runbook egyesítése](docs/ops/MERGE_TRAIN.md)                            | Egyesítési várólista és kézi összevonási-vonatolási eljárás  | `docs/ops/MERGE_TRAIN.md`                        |
+| [Továbbító integrációs sor](docs/ops/RELAY_INTEGRATION_QUEUE.md)               | Feliratkozási sor szabály előre összeállított integrációkhoz | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Minőségi kapuk](docs/architecture/QUALITY_GATES.md)                           | Minden CI minőségi kapu                                      | `docs/architecture/QUALITY_GATES.md`             |
+| [Minőségi kapu játékkönyv](docs/ops/QUALITY_GATE_PLAYBOOK.md)                  | Értékelési és replikációs útmutató a kapurendszerhez         | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Minőségbiztosítási szerződés](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Az átadás-átvételi jelentés változatos formátuma             | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Lefedettségi terv](docs/ops/COVERAGE_PLAN.md)                                 | Tesztlefedettségi stratégia                                  | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Figyelmeztetések létrehozása](docs/ops/BUILD_WARNINGS.md)                     | Várható összeállítási figyelmeztetések és Bun hibaelhárítás  | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Kiadási ellenőrzőlista](docs/ops/RELEASE_CHECKLIST.md)                        | Kiadás előtti érvényesítési lépések                          | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Zöld](docs/ops/RELEASE_GREEN.md)                                      | Tartsa meg a sort, és engedje el az ágat zölden              | `docs/ops/RELEASE_GREEN.md`                      |
+| [Kiadási stratégia](docs/ops/RELEASE_STRATEGY.md)                              | LTS sín, csatornák és címkék                                 | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                 | A karbantartó döntési ellenőrző listája a v3.8.59 végén      | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Teljesítmény alapértéke](docs/ops/PERF_BASELINE.md)                           | Reprodukálható alapteljesítmény a LTS sínhez                 | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologációs csomag](docs/ops/HOMOLOGATION.md)                                | Valódi környezeti E2E érvényesítés                           | `docs/ops/HOMOLOGATION.md`                       |
+| [Futódoboz műveletei](docs/ops/RUNNER_BOX.md)                                  | Önkiszolgáló CI futóműveletek                                | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Ha az eszközökkel kapcsolatos megjegyzéseket keresed
+### Ha eszközjegyeket keres
 
-A `docs/` könyvtárban tárolt képeszközökkel kapcsolatos megjegyzések. Tárgy: **Munkafeljegyzések**.
+Megjegyzések a `docs/` ban tárolt képelemekkel kapcsolatban. Téma:** Működési nyilvántartások** .
 
-| Dokumentum                                  | <img width="2000" height="0" alt=""> Mire ad választ | Fájl                          |
-| ------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
-| [Zászlóikonok](docs/assets/flags/README.md) | A nyelvválasztó által használt országzászlók         | `docs/assets/flags/README.md` |
+| Dokumentum                                   | <img width="2000" height="0" alt=""> Mit válaszol | Fájl                          |
+| -------------------------------------------- | ------------------------------------------------- | ----------------------------- |
+| [Zászló ikonok](docs/assets/flags/README.md) | A nyelvválasztó által használt országjelzők       | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1799,14 +1808,14 @@ A `docs/` könyvtárban tárolt képeszközökkel kapcsolatos megjegyzések. Tá
 
 <div align="center">
 
-# Legjelentősebb közreműködők
+# Kiemelt közreműködők
 
-> Az OmniRoute-ot egy szenvedélyes nyílt forráskódú közösség formálja. Ezek az emberek kivételes hozzájárulásokkal járultak hozzá, amelyek közvetlenül hatással vannak a projekt minőségére, stabilitására és elérésére. **Köszönjük.**
+> OmniRoute egy szenvedélyes nyílt forráskódú közösség alakítja. Ezek a személyek kivételes hozzájárulást tettek, amelyek közvetlenül befolyásolják a projekt minőségét, stabilitását és elérhetőségét.** Köszönöm.**
 
-### Külső közreműködők egyesített pull requestek alapján
+### Külső közreműködők egyesített lekérési kérelmekkel
 
 <table>
-  <tr><th align="center">Helyezés</th><th align="left">Közreműködő</th><th align="center">Egyesített PR-ek</th><th align="right">~Módosított sorok</th></tr>
+  <tr><th align="center">Rang</th><th align="left">Hozzájáruló</th><th align="center">Egyesített PRs</th><th align="right">~ Változott sorok</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
@@ -1819,7 +1828,7 @@ A `docs/` könyvtárban tárolt képeszközökkel kapcsolatos megjegyzések. Tá
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
   <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>derű-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
@@ -1829,53 +1838,53 @@ A `docs/` könyvtárban tárolt képeszközökkel kapcsolatos megjegyzések. Tá
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>A felmérés időpontja: 2026-11-16 15:55:12 UTC, a <code>release/v3.8.54</code> kiadáson; a későbbi egyesítések ellenőrzését 2026-11-17 00:12 UTC-kor végeztük el. A lapozott GitHub GraphQL-felmérés 10,685 egyesített PR-t tartalmaz: ezek közül 4,399-et a repository tulajdonosa, 249-et a Dependabot, 6-ot más botok/alkalmazások, valamint <b>6,031 külső PR-t 922 különböző közreműködő</b> készített. A „Módosított sorok” értéke a GitHub hozzáadásainak és törléseinek összege; ezt 2026-11-17-én olvastuk le a táblázatban szereplő minden PR esetében. Az érték tartalmazza a generált fájlokat, zárolási fájlokat, katalógusokat, fordításokat és dokumentációt is; ez a változások mennyiségét, nem pedig a szerző által írt LOC mennyiségét jelenti. A táblázatban szereplő 2,716 PR közül 46 esetében a GitHub 500,000 sornál több eltérést jelez (például a #13399 esetében, amely egyetlen szolgáltató hozzáadását tartalmazza, 2,347 módosított fájl szerepel), ami több fenti végösszeget is megnövel. A holtversenyben állók azonos helyezést kapnak.</sub>
+<sub>A népszámlálás 2026-11-16 15:55:12 UTC <code>release/v3.8.54</code> n, és a későbbi összevonások újraellenőrzése 2026-11-17 00:12 UTC kor. A lapszámozott GitHub GraphQL összeírás 10 685 egyesített PRs tartalmaz: 4399-et a tár tulajdonosa, 249-et a Dependabot, 6-ot más bots/apps től, és <b>6031 külső PRs 922 különböző közreműködőtől</b>. A „Módosított sorok” GitHub kiegészítések + törlései, 2026-11-17-től olvashatók minden, ebben a táblázatban szereplő PR, és tartalmazzák a generált fájlokat, zárfájlokat, katalógusokat, fordításokat és dokumentációt; ez churn, nem szerzői LOC. A táblázatban szereplő 2716 PRs közül 46 számol be GitHub különbségről 500 000 sor felett (például #13399, egyetlen szolgáltató kiegészítése, 2347 módosított fájlt sorol fel), ami több fenti összeget is megnövel. A döntetlenek egybe vannak sorolva.</sub>
 
-### GitHub által attribútált commitok
+### GitHub-hoz rendelt véglegesítések
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>Szédülés</b>
       </a><br/>
-      <sub>🥇 429 GitHub által attribuált commit</sub>
+      <sub>🥇 429 GitHub-hoz rendelt véglegesítések</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
         <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 345 GitHub által attribuált commit</sub>
+      <sub>🥈 345 GitHub-hoz rendelt véglegesítések</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 230 GitHub által attribuált commit</sub>
+      <sub>🥉 230 GitHub-hoz rendelt véglegesítések</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>Paco kartonok</b>
       </a><br/>
-      <sub>🏅 222 GitHub által attribuált commit</sub>
+      <sub>🏅 222 GitHub által tulajdonított véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 GitHub által attribuált commit</sub>
+      <sub>🏅 202 GitHub által tulajdonított véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 137 GitHub által attribuált commit</sub>
+      <sub>🏅 137 GitHub-hoz rendelt véglegesítés</sub>
     </td>
   </tr>
   <tr>
@@ -1884,42 +1893,42 @@ A `docs/` könyvtárban tárolt képeszközökkel kapcsolatos megjegyzések. Tá
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 128 GitHub által attribuált commit</sub>
+      <sub>🏅 128 GitHub-hoz rendelt véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 117 GitHub által attribuált commit</sub>
+      <sub>🏅 117 GitHub-hoz rendelt véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 108 GitHub által attribuált commit</sub>
+      <sub>🏅 108 GitHub-hoz rendelt véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 75 GitHub által attribuált commit</sub>
+      <sub>🏅 75 GitHub-hoz rendelt véglegesítések</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 70 GitHub által attribuált commit</sub>
+      <sub>🏅 70 GitHub-hoz rendelt véglegesítések</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>derű</b>
       </a><br/>
-      <sub>🏅 69 GitHub által attribuált commit</sub>
+      <sub>🏅 69 GitHub által tulajdonított véglegesítés</sub>
     </td>
   </tr>
   <tr>
@@ -1928,49 +1937,49 @@ A `docs/` könyvtárban tárolt képeszközökkel kapcsolatos megjegyzések. Tá
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 GitHub által attribuált commit</sub>
+      <sub>🏅 68 GitHub által tulajdonított véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 GitHub által attribuált commit</sub>
+      <sub>🏅 68 GitHub által tulajdonított véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
         <b>zenobit</b>
       </a><br/>
-      <sub>🏅 62 GitHub által attribuált commit</sub>
+      <sub>🏅 62 GitHub-hoz rendelt véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
         <b>Xiangzhe</b>
       </a><br/>
-      <sub>🏅 51 GitHub által attribuált commit</sub>
+      <sub>🏅 51 GitHub-hoz rendelt véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
         <b>Lance Woodson</b>
       </a><br/>
-      <sub>🏅 49 GitHub által attribuált commit</sub>
+      <sub>🏅 49 GitHub-hoz rendelt véglegesítés</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 49 GitHub által attribuált commit</sub>
+      <sub>🏅 49 GitHub-hoz rendelt véglegesítés</sub>
     </td>
   </tr>
 </table>
 
-<sub>Újraellenőrizve ekkor: 2026-11-17 00:12:50 UTC: a GitHub által attribuált commitok, amelyeket a repository Contributors API-ja jelentett a <code>release/v3.8.54</code> alapértelmezett ágához. Az API 944 identitást adott vissza (430 felhasználó, 2 bot, 512 névtelen); ez a táblázat kizárja a karbantartót, a botokat és a névtelen identitásokat, valamint megtartja a holtversenyeket. Ez különbözik mind a fenti egyesített PR-rangsorolástól, mind az alábbi Git-metaadat-összesítéstől.</sub>
+<sub>Újraellenőrizve: 2026-11-17 00:12:50 UTC: A API adattár által jelentett GitHub-hoz rendelt kötelezettségvállalások a <code>release/v3.8.54</code> alapértelmezett ágához. A API 944 identitást adott vissza (430 felhasználó, 2 bot, 512 névtelen); ez a táblázat kizárja a karbantartót, a botokat és az anonim identitásokat, és megtartja a versenykapcsolatokat. Ez különbözik a fenti egyesített PR-rangsortól és az alábbi Git-metaadat-összeírástól.</sub>
 
-> 🙏 Ezeknek a közreműködőknek a funkciói, hibajavításai és infrastruktúra-fejlesztései **alapvető részét képezik** annak, amitől az OmniRoute megbízható és sokoldalú. Minden pull request, minden teszteset és minden i18n-fordítási fájl számít. A nyílt forráskódot az ilyen emberek építik.
+> 🙏 Ezek a közreműködők szolgáltatásai, hibajavításai és infrastrukturális fejlesztései a** magrész** mi teszi OmniRoute megbízhatóvá és funkciókban gazdaggá. Minden lehívási kérelem, minden teszteset és minden i18n fordítási fájl számít. A nyílt forráskódot hozzájuk hasonló emberek építik.
 
 </div>
 
@@ -2266,17 +2275,17 @@ Az OmniRoute óriások vállán áll. Egy **[9router](https://github.com/decolua
   <tr><td nowrap><b><a href="https://github.com/steipete/CodexBar">CodexBar</a></b></td><td align="center">23,182</td><td>Azonosította a Grok Build kvótakezelési felületét; az OmniRoute ezt követően függetlenül ellenőrizte és javította az éles vezetékes formátumot.</td></tr>
 </table>
 
-## Licenc
+## Engedély
 
-MIT-licenc – a részletekért lásd a [LICENSE](LICENSE) fájlt.
+MIT Licenc – részletekért lásd [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
 
-**[⬆ Vissza a tetejére](#omniroute--the-free-ai-gateway)** · ❤️-vel készült a nyílt forráskódú AI-közösség számára.
+**[⬆ Vissza az elejére](#omniroute--the-free-ai-gateway)** · ❤️ -vel építve a nyílt forráskódú AI közösség számára.
 
-<sub>Készítette: <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-licenc · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Készítette <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · csomópont ≥ 22.22.2 · MIT licenc · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- A GitHub Discussions engedélyezve a közösségi kérdésekhez és válaszokhoz -->
+<!-- GitHub Discussions enabled for community Q&A -->

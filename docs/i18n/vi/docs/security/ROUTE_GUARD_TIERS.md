@@ -6,9 +6,9 @@
 
 ## Tổng quan
 
-Tất cả các route API quản lý OmniRoute được phân loại vào một trong ba
-tầng bảo vệ. Việc phân loại là tĩnh, được định nghĩa trong
-`src/server/authz/routeGuard.ts`, và được đánh giá trước khi bất kỳ nhánh xác thực nào khác chạy.
+Tất cả các tuyến API quản lý OmniRoute được phân loại thành một trong ba tầng bảo vệ. Phân loại là tĩnh, được xác định trong `src/server/authz/routeGuard.ts` và được đánh giá trước khi bất kỳ nhánh xác thực nào khác chạy.
+
+Trong phiên bản Microsoft Store, chính sách quản lý áp dụng `LOCAL_ONLY` trước, sau đó trả về `403 STORE_EDITION_DISABLED` cho các tuyến đường bị hạn chế. Nó chặn mọi phương thức tại các trình xử lý dịch vụ nhúng trong `/api/services`, bao gồm cả việc đọc trạng thái và mô hình. Nó cũng chặn các đột biến trong `/api/local` (trình khởi chạy dịch vụ cục bộ), `/api/vnc-session` và `/api/system/version` (cập nhật bảng điều khiển), cùng với các hoạt động MITM, kiểm tra lưu lượng, nhị phân đường hầm và trình quản lý phiên bản bị hạn chế. Đường dẫn ủy quyền trả lời trực tiếp các câu hỏi trước CORS.
 
 ## Các tầng
 
@@ -297,9 +297,7 @@ managementPolicy.evaluate(ctx)
      → allow (anonymous)
 ```
 
-Nhánh manage-scope ở Bước 1 là đường dẫn đã xác thực duy nhất có thể đáp ứng một
-route LOCAL_ONLY; chế độ lỗi của auth-backend trả về 503 (không phải 403) để DB
-hết hạn không âm thầm hạ cấp thành “từ chối”.
+Nhánh phạm vi quản lý của Bước 1 là đường dẫn được xác thực duy nhất có thể đáp ứng tuyến đường LOCAL_ONLY ; chế độ lỗi phụ trợ xác thực trả về 503 (không phải 403) nên DB đã hết hạn không âm thầm hạ cấp xuống "từ chối".
 
 ## Thêm route có khả năng spawn
 

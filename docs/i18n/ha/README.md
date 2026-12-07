@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — Ƙofar AI Kyauta
+
+**~ 11.8B\* Alamu kyauta a wata. 431 masu bayarwa, 74 tare da damar shiga kyauta. 300 musamman free model. Wuri ɗaya mai dacewa da OpenAI.**
+
+OmniRoute tana sanya matakan kyauta na masu samar da AI da yawa a bayan `/v1` API guda ɗaya, tare da maɓallan da aka biya ku da kowane madaidaicin madaidaicin OpenAI na al'ada. Yana ɗaukar hanya don kowane buƙatu kuma yana matsawa zuwa mai bayarwa na gaba lokacin da mutum ya sami iyakarsa. Yana bin kowace ƙididdiga, don haka ku san abin da ya rage, kuma saurin matsawa yana sa kowane adadin ya daɗe. An rufaffen maɓalli akan injin ku. Dukan sa kyauta ne kuma buɗaɗɗen tushe.
+
+[![npm version](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) [Latest release](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![ MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)https://github.com/cheaper-inference/OmniRoute/releases/latest(LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** Katalogin kyauta a yau yana da layuka 343 tare da damar shiga kyauta da wuraren tafki 33 tare da adadin da aka buga
+
+<sub>\* Jimlar kowane jeri a cikin kasidar, an haɗa da tayin da aka ƙare, hanyar ƙididdige kididdigar kididdigar kyauta. Ƙididdigar kowane adadin da aka raba sau ɗaya, asusu ɗaya ga kowane mai bayarwa ya kai kusan ~ 134M a wata a yau. [Yadda muke kirga →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**[Diego Souza](https://github.com/diegosouzapw) ne ya kirkiro**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Dashboard na OmniRoute" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — Ƙofar AI ta Kyauta
-
-**Diego Souza ne ya ƙirƙira shi [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Kada ka taɓa daina rubuta lamba. Kowace kayan aikin AI → masu samarwa 412 — sama da 130 masu tayin kyauta — ta hanyar ƙarshen hanya guda. Claude Code, Codex, Cursor, Cline, Copilot da Antigravity zuwa Claude / GPT / Gemini na KYauta tare da komawa ta atomatik. Matsi na RTK + Caveman da aka jera yana adana alamomi 15–95% (~89% a matsakaici) — ba za ka taɓa kai wa iyaka ba. Masu samar da AI 412 · sama da 130 masu tayin kyauta · dabarun routing 22 · $0 don farawa. Kusan alamomi biliyan 11.7 na kyauta a wata idan aka tara kowace layi ta kundin, har da tayin da suka ƙare; kusan miliyan 111 a wata idan aka ƙirga kowace ƙayyadadden adadin da aka raba sau ɗaya."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* Alamomi na Kyauta / Wata a Tsakanin Matakan Kyauta na Masu Samarwa na ɓangare na Uku
+## ~ 11.8B\* Alamu Kyauta / Watan Gabaɗaya Ƙungiyoyin Kyauta na Ƙungiyoyin Na Uku
 
 </div>
 
-> **Komai a nan kyauta ne. Babu paywall.**<br/>
-> ★ [Kana son sa? Yi mana tauraro a GitHub](https://github.com/cheaper-inference/OmniRoute)
+> **Komai a nan kyauta ne. Babu paywall.**<br/> ★ [Like it? Tauraro mu akan GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-Sauran kundin bayanai suna caji daga US$ 19 a shekara zuwa US$ 49 don samun damar bayanai kai tsaye na tsawon rai. A nan komai kyauta ne. <sub>An duba farashin a 2026-11-18.</sub>
+Sauran catalogs suna cajin daga US$ 19 a shekara zuwa US$ 49 don samun damar rayuwa ta rayuwa. Anan komai kyauta ne. <sub> Farashin da aka duba akan 2026-11-18.</sub>
 
-> **Kawo asusun masu samarwa naka.** Waɗannan matakan kyauta ne na ɓangare na uku, ba kyautar alamomi daga OmniRoute ba. Yi rajista, samo bayanan shiga inda mai samarwa ya nema, sannan ka haɗa waɗanda za ka iya amfani da su. Kowanne mai samarwa yana tsara iyakokinsa, samuwa da sharuɗɗansa.
+> **Kawo asusun mai bada naka.** Waɗannan matakan kyauta ne na ɓangare na uku, ba kyautar alama daga OmniRoute ba. Yi rajista, sami takaddun shaida inda mai bada sabis ya tambaye su, kuma haɗa waɗanda za ku iya amfani da su. Kowane mai bayarwa yana saita iyakoki, samuwa da sharuddan.
 >
-> Haɗa matakan kyauta da hannu yana nufin SDK da dama, iyakokin ƙimar amfani da dama, da rashin cikakken fahimtar abin da ya rage maka. OmniRoute yana riƙe da layukan kundin bayanai 296 masu damar kyauta kuma yana ƙididdige ainihin adadin daga tafkuna 26 masu ƙayyadadden adadi da aka wallafa, inda ake ƙirga kowanne tafkin da aka raba sau ɗaya. Ƙayyadaddun adadin da suke buɗewa ne kawai bayan tantancewar asalin yanki (a yau, ModelScope) ana nuna su dabam, +~7M bayan tantancewar asalin yanki, kuma ba a taɓa saka su cikin ainihin adadin ba. Abin da ya rage yana bayyana a dashboard (`/dashboard/free-tiers`).
+> Tsara matakan kyauta da hannu yana nufin ɗimbin SDKs, da yawa na iyakoki kuma babu fayyace ra'ayin abin da kuka bari. OmniRoute yana adana layuka 343 na kasida tare da damar shiga kyauta kuma yana ƙididdige ainihin adadi daga wuraren tafki 33 tare da adadin da aka buga, kowane tafkin da aka raba an ƙidaya sau ɗaya. Ƙididdigar da kawai ke buɗewa bayan bincike na ainihi na yanki (yau, ModelScope) ana nuna su daban, +~ 12M a bayan tabbatar da asalin yanki, kuma ba a ƙara zuwa ainihin adadi ba. Abin da ya rage yana nunawa akan dashboard (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Katin kasafin matakin kyauta na OmniRoute. Kusan alamomi biliyan 11.7 na kyauta a wata idan aka tara kowace layi ta kundin, har da tayin da suka ƙare; kusan miliyan 111 a wata idan aka ƙirga kowace ƙayyadadden adadin da aka raba sau ɗaya. Tafkuna 26 masu ƙayyadadden adadi da aka wallafa da layukan kundin 296 masu damar kyauta a bayan ƙarshen hanya guda, an duba kundin a 2026-12-04. Sandar tana nuna inda ainihin adadin ya fito, kashi guda ga kowanne tafki. Ana jera kuɗin rajista da masu samarwa kyauta ba tare da iyakar alamomi ba dabam kuma ba a taɓa saka su cikin adadin ba. Alamomin da aka yi amfani da su da waɗanda suka rage kai tsaye a /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Jimillar kowace layi a kundin, har da tayin da suka ƙare, yadda kundin matakan kyauta ke ƙirga. Idan aka ƙirga kowace ƙayyadadden adadin da aka raba sau ɗaya, asusu ɗaya ga kowane mai samarwa yana kaiwa kusan ~111M a wata a yau. [Yadda muke ƙirga →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Jimlar kowane jeri a cikin kasidar, an haɗa da tayin da aka ƙare, hanyar ƙididdige kididdigar kididdigar kyauta. Ƙididdigar kowane adadin da aka raba sau ɗaya, asusu ɗaya ga kowane mai bayarwa ya kai kusan ~ 134M a wata a yau. [Yadda muke kirga →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Taƙaitaccen bayani mai motsi na shafin kai tsaye `/dashboard/free-tiers`. Yadda ake ƙirga kowanne adadi: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> Takaitaccen ra'ayi na shafin `/dashboard/free-tiers` kai tsaye. Yadda ake kirga kowane adadi:** [docs/reference/FREE_TIERS.md#yadda-mu-ƙidaya](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>An duba kundin na ƙarshe a 2026-12-04. Adadin yana iya ƙaruwa ko raguwa. Mai samarwa ya ƙare da matakin kyauta, sai ainihin lambar ta ragu. Wani sabo ya bayyana, sai ta ƙaru. Muna wallafa abin da kundin ya ƙididdige, ba wani kyakkyawan yanayi da aka ƙara masa sama ba.</sub>
+> <sub> Catalog na ƙarshe an duba shi akan 2026-12-07. Ƙididdiga suna motsa hanyoyi biyu. Mai bayarwa yana ƙare matakin kyauta kuma ainihin lambar ta faɗi. Wata sabuwa ta sauka kuma ta hau. Muna buga abin da kasidar ke ƙididdigewa, ba mafi kyawun shari'ar da aka tattara ba.</sub>
 
 <br/>
 
 <div align="center">
 
-### Kasance cikin al'umma
+### Shiga cikin al'umma
 
-**👋 Bi mai kula da aikin — ka fara samun sababbin masu samarwa, fitarwa da shawarwari:**
+**👋 Bi mai kula — sami sababbin masu samarwa, sakewa & tukwici tukuna:**
 
-[![Bi Diego a LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Bi @diegosouzapw a GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Follow Diego on LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![Follow @diegosouzapw on GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Yanar gizo](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Website](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
 
-**Tambayoyi, shawarwarin masu samarwa, taswirar hanya da tallafi → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Duniya](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brazil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Tashar hukuma](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Tambayoyi, shawarwari masu bayarwa, taswirar hanya & goyan bayan → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Official Channel](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Taurari](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Matsayin Tarihin Taurari](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![Matsayin GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![Ƙofofin LLM na buɗaɗɗen tushe](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![ Star History Rank](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub rank](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![Open-source LLM gateways](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Matsayin taurarin OmniRoute: manyan ƙofofin LLM biyar na buɗaɗɗen tushe bisa ga taurarin GitHub, inda aka ambaci OmniRoute kaɗai. Ana sabuntawa kullum daga GitHub API."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,40 +219,40 @@ Kowane sashe na wannan README, an tsara shi bisa ga abin da kake son yi.
 
 <a id="first-run"></a>
 
-## Sanya, haɗa mai samarwa, sannan ka bi ta hanyar ƙarshen hanya guda
+## Shigar, haɗa mai ba da sabis, sannan hanya ta wurin ƙarshe ɗaya
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Matakai huɗu na amfani da OmniRoute. Sanya shi da npm install -g omniroute, gudanar da omniroute, haɗa mai samarwa sannan ƙirƙiri maɓallin API a dashboard, sannan kira http://localhost:20128/v1 tare da model auto."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# Bayan haɗa mai samarwa, ƙirƙiri maɓallin OmniRoute ɗinka a Dashboard → API Keys:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` yana buƙatar hanyar sadarwa da ta cancanta. Sabon shigarwa na iya kasancewa ba shi da wuraren manufa marasa maɓalli da suka cancanta, kuma mai samarwa marar maɓalli na iya ƙin karɓar abokan ciniki na ɓangare na uku. Masu samarwa da aka yi wa alama `tos: avoid`, har da Kiro, ana cire su daga turawa ta atomatik bisa tsohowar saitin; haɗa asusu ba ya sauya wannan saitin. Duba [Jagorar Matakan Kyauta](docs/getting-started/FREE-TIERS-GUIDE.md) kafin zaɓar mai samarwa.</sub>
+<sub>`auto` yana buƙatar hanyar da ta dace. Sabon shigarwa ba zai iya samun madaidaitan maƙasudin maɓalli ba, kuma mai bada maɓalli na iya ƙi abokan ciniki na ɓangare na uku. Masu ba da alamar `tos: avoid`, gami da Kiro, an cire su daga tuƙi ta atomatik ta tsohuwa; haɗa asusu baya ƙetare wannan saitin. Duba [Jagoran Tiers Kyauta](docs/getting-started/FREE-TIERS-GUIDE.md) kafin zabar mai bayarwa.</sub>
 
-<sub>Rubutun farawa mai sauri na kwafi-da-manna don **Python, Node.js, PHP da cURL**: [`examples/quickstart/`](examples/quickstart/). Sigar mataki-mataki: [Farawa Mai Sauri](#quick-start).</sub>
-
-<br/>
+<sub>Kwafi-manna rubutun saurin farawa don** Python, Node.js, PHP da cURL** ku: [`examples/quickstart/`](examples/quickstart/). Sigar mataki-mataki: [Saurin Farawa](#quick-start).</sub>
 
 <br/>
 
-# Alkawarin
+<br/>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Alkawarin — Hanya guda ta ƙarshe da masu samarwa 412. Komawa ta atomatik yana ci gaba da turawa muddin akwai wani wurin manufa mai lafiya. Ginshiƙai shida: komawa mai juriya a kan masu samarwa 412 · har zuwa 95% tanadin alamomi a ayyukan da suka cancanta · $0 don farawa tare da masu samarwa 130+ masu tayin kyauta da masu samarwa 40 masu kyauta har abada akai-akai/marasa maɓalli · haɗin CLI/agent 39 ta hanyar saitin guda · dacewa da OpenAI, Claude, Gemini da Responses API a /v1 · sarrafawar samarwa da ta haɗa da masu katse da'ira, ɓoye TLS, kayan aikin MCP 110, A2A, ƙwaƙwalwa, masu tsare iyaka, gwaje-gwaje da bayanan ayyana gwaji na tsaye sama da 65,000 a cikin fayilolin gwaji sama da 9,500 da ake bibiyarsu."/>
+# Alkawari
+
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# Me ya sa OmniRoute?
+# Me yasa OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Me ya sa OmniRoute — daina taɓa dashboards 10, maɓallan API da suka mutu da kuɗaɗen ban mamaki. Matsalolin yau da kullum guda goma da gyaransu: ƙarewar quota ba tare da amfani ba → amfani da subscriptions yadda ya kamata; iyakokin ƙima a tsakiyar rubuta lamba → komawa ta atomatik mai matakai 4 (Subscription → API → Cheap → Free); fitowar kayan aiki na cin alamomi → RTK + Caveman compression (15–95%); APIs masu tsada → turawa da aka inganta farashi wanda ke fara gwada ƙananan farashin alamomin shigarwa; kowane kayan aiki da saitinsa → hanya guda ta ƙarshe, dashboard guda; an toshe AI → proxy mai matakai 3 + ɓoye TLS; maɓallan da suka mutu → juriya mai matakai 3 (masu katse da'ira, sanyaya maɓalli, kulle samfurin); ƙungiya tana raba subscription guda → tarin maɓallai tare da adalcin rabon quota; saƙonnin umarni suna ratsa gajimaren wani → fifita na gida tare da maɓallan da aka ɓoye da AES-256-GCM; babu ganin yadda ake kashe kuɗi → nazari kai tsaye (amfani, quota, tanadi, jinkirin p95)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Gudun buƙatar OmniRoute: IDE ko CLI ɗinka (Claude Code, Cursor, Cline…) yana kiran hanyar ƙarshen gida guda (http://localhost:20128/v1); Smart Router na OmniRoute (matsawar RTK + Caveman, dabarun turawa 22, masu katse da'ira, ɓoye TLS, MCP, A2A, masu tsare iyaka) na iya komawa tsakanin matakan masu samarwa 4 muddin akwai wurin manufa mai lafiya da ya cancanta — Mataki na 1 Subscription, Mataki na 2 API Key, Mataki na 3 Cheap da Mataki na 4 Free."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Haɗin da aka hana, wanda wa’adinsa ya ƙare ko wanda ƙiredit ɗinsa ya ƙare
 
 <br/>
 
-## Abin da Ya Bambanta OmniRoute
+## Me Keba OmniRoute Banda
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Abin da ya bambanta OmniRoute — hoton fasali na wani takamaiman lokaci idan aka kwatanta da 9router, OpenRouter, CLIProxyAPI da LiteLLM a kan damar aiki 13. OmniRoute: masu samarwa 412, masu samarwa sama da 130 masu bayar da zaɓin kyauta, dabarun routing 22, injunan matse token 13, uwar garken MCP ginanniya mai kayan aiki 110, ƙa’idar wakilan A2A, ƙwaƙwalwar ajiya mai dorewa, matakan kariya, wakilan girgije, ɓoyayyen TLS fingerprint, Desktop/Termux/PWA da harsunan UI na i18n 67. OmniRoute yana da lasisin MIT kuma ana iya karɓar bakuncinsa da kansa. Damar aiki da adadin masu fafatawa na iya canzawa; duba hanyoyin da aka haɗa."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 Cikakkiyar hanya da cikakken bayani kan kowane fasali idan aka kwatanta da 9router, OpenRouter, CLIProxyAPI da LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 tsari &amp; cikakken bayani vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai da Zoo Code ba sa cikin kundin bayanai ko bayyanannen CLI. Sanya su a m
 
 <a id="ai-providers"></a>
 
-## Masu samar da AI 412, 50 masu samun dama kyauta
+## 431 AI Masu bayarwa, 74 Tare da Samun Kyauta
 
-Kowane lamba tana ƙirga wani abu daban. Babu ɗaya daga cikinsu da aka ƙara wa wata.
+Kowace lamba tana ƙirga wani abu daban. Babu ɗayansu da aka ƙara zuwa wani.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Abin da kowace lamba take ƙirgawa. Masu samarwa 412 da aka yi wa rajista. Fiye da 130 da aka yi wa alama da tayin kyauta. 50 masu samun dama kyauta: 47 masu da maɓallin API, 2 ba tare da maɓalli ba, 1 ta hanyar asusun kayan aiki, kuma 0 ta hanyar tattaunawar yanar gizo. Layukan kundin bayanai 296 masu samun dama kyauta, samfura kyauta daban-daban 262, masu samarwa 40 masu maimaituwa ko marasa maɓalli, da rukunai 26 masu adadin amfani da aka wallafa. Kimanin ~11.7B tokens kyauta a wata idan aka haɗa kowane layin kundin bayanai, har da tayin da aka ƙare; kimanin ~111M a wata idan aka ƙirga kowane adadin amfani da aka raba sau ɗaya."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Kundin Chat: jerin samfura tsayayyu daga masu samarwa 255, haɗin samarwa/samfuri 3,335, da ID na samfuran asali daban-daban 1,614.</sub>
+<sub>Kundin taɗi: lissafin ƙirar ƙira daga 255 na masu samarwa, 3,335 provider/model nau'i-nau'i, 1,614 takamaiman samfurin IDs.</sub>
 
-### Duk manyan dakunan gwaje-gwaje — ta hanyar endpoint guda
+### Kowane babban lab — ta wurin ƙarshe ɗaya
 
 <div align="center">
 
@@ -725,7 +734,7 @@ Kowane lamba tana ƙirga wani abu daban. Babu ɗaya daga cikinsu da aka ƙara wa
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Rikici</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ Kowane lamba tana ƙirga wani abu daban. Babu ɗaya daga cikinsu da aka ƙara wa
   </tr>
 </table>
 
-<sub>18 daga cikin masu samarwa 412 da aka yi wa rajista aka nuna. Duba dukkaninsu a cikin [Manazartar Masu Samarwa](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>An nuna 18 daga cikin 431 masu samarwa masu rijista. Dubi duka a cikin [Maganar Mai bayarwa](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
 ### Kyauta kowace rana ko wata
 
-Waɗannan masu samarwa suna ba da damar amfani kyauta mai maimaituwa ko marar maɓalli.
+Waɗannan masu samarwa suna ba da dama mai maimaitawa ko mara maɓalli kyauta.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Maimaituwa<br/>Kilo Auto Free, Tencent Hy3<br/>samfura 12 kyauta, babu iyakar token da aka wallafa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Maimaituwa<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Kusan buƙatu 200/rana</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Maimaituwa<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Babu iyakar token da aka wallafa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Maimaituwa<br/>ERNIE 4.0 8K<br/>Babu iyakar token da aka wallafa</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Ba tare da maɓalli ba<br/>samfura 24, babu maɓalli<br/>Samun dama ba tare da suna ba yana dogara da yiwuwar samuwa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Kullum<br/>samfura 9<br/>Neurons 10K/rana</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Maimaituwa<br/>Kilo Auto Free, Tencent Hy3<br/>Samfura masu kyauta 12, babu alamar alamar da aka buga</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>nema</b><br/><sub>Maimaituwa<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Kusan 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Maimaituwa<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Babu bugun alamar da aka buga</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Maimaituwa<br/>ERNIE 4.0 8k<br/>Babu bugun alamar da aka buga</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Mara Key<br/>24 model, babu maɓalli<br/>Samun damar da ba a sani ba shine mafi kyawun ƙoƙari</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Ma'aikata AI</b><br/><sub>Kullum<br/>9 samfuri<br/>10k Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Maimaituwa<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Kusan RPM 40</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kullum<br/>samfuran <code>:free</code><br/>Ƙarin kuɗi na lokaci ɗaya na $10 yana ɗaga iyakar zuwa buƙatu 1,000/rana</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Maimaituwa<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Yana da iyakar ƙima, babu iyakar token da aka wallafa</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kullum<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Iyakar yau da kullum ga kowane samfuri</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Kowane wata<br/>Iyalin Command A<br/>Kusan token 800K/wata</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Kowane wata<br/>morph-v3-large, morph-v3-fast<br/>buƙatu 200/wata</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Maimaituwa<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Kusan 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Kullum<br/><code>:free</code> model<br/>Haɓaka $10 na lokaci ɗaya yana ɗaga iyaka zuwa requests/day 1,000</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Maimaituwa<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Ƙimar-iyakantacce, babu bugun alamar alama</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Kullum<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Matsakaicin yau da kullun ga samfuri</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>kowane wata<br/>Umurni A iyali<br/>Kimanin 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>kowane wata<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### Kiredit na gwaji da rajista
+### Gwaji da ƙimar rajista
 
-Waɗannan gwaje-gwaje da kiredit na rajista tayin ne na lokaci ɗaya waɗanda suke ƙarewa ko su daina aiki.
+Waɗannan gwaje-gwajen da ƙididdiga masu rajista kyauta ne na lokaci ɗaya waɗanda ke ƙare ko ƙarewa.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kiredit na $5 na lokaci ɗaya, yana aiki na kwanaki 30. Ana buƙatar kati.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Kiredit na rajista a kan samfura 9</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Samfuran $0 da SiliconFlow ya jera<br/>Kiredit na $1, da kuma samfuran $0 bayan tabbatar da ainihi</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Token 5M yayin rajista, babu kati</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kiredit na farawa na $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kiredit na gwaji na $1–5</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kiredit $5 na lokaci ɗaya, kwanaki 30 mai aiki. Katin da ake buƙata.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Ƙididdigar rajista akan samfura 9</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Model $0 da SiliconFlow ta jera<br/>Kiredit $1, da ƙirar $0 bayan tabbatar da ainihi</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Alamu 5M akan rajista, babu kati</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 farkon kiredit</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1-5 kiredit na gwaji</sub></td>
   </tr>
 </table>
 
-Iyakoki da cancantar masu samarwa suna canzawa; bincika mai samarwar kafin ka dogara da kaso. Cikakken kundin → [Maganar Mai Samarwa](docs/reference/PROVIDER_REFERENCE.md) · Iyakoki, rukunai da lissafin kasafi → [Matakan Kyauta](docs/reference/FREE_TIERS.md) · Amfani kai tsaye → <code>/dashboard/free-tiers</code>
+Iyakokin mai bayarwa da canjin cancanta; duba mai bada kafin ka dogara da keɓaɓɓiyar keɓe. Cikakkun kasidar → [Magana Mai bayarwa](docs/reference/PROVIDER_REFERENCE.md) · Iyakoki, wuraren waha da lissafin kasafin kuɗi → [Tiers Kyauta](docs/reference/FREE_TIERS.md) · Amfani da kai tsaye → <code>/dashboard/free-tiers</code>
 
-## Inda OmniRoute Ke Gudana
+## Inda OmniRoute Gudu
 
-> Sabar guda, wurare da yawa: shigarwar npm ta duniya, akwati, manhajar tebur, sandar menu ta macOS ko wayar Android. Daga nan abokan ciniki su haɗa da shi daga burauza, VS Code ko OpenCode.
+> Sabar ɗaya, gidaje da yawa: shigarwa npm na duniya, akwati, aikace-aikacen tebur, mashaya menu macOS ko wayar Android. Abokan ciniki sannan suna haɗa su daga mashigin yanar gizo, lambar VS ko OpenCode.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="Zazzagewar npm a kowane wata"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Haɗaɗɗun sauke Docker na diegosouzapw/omniroute da cheaperinference/omniroute"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="Sauke kadarorin fitarwar GitHub"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Sigar OmniCopilot a Open VSX"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="Sauke DMG na OmniRouteTray"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
-### Gudanar da sabar
+### Gudanar da uwar garken
 
 <table>
-  <tr><th align="left">Dandali</th><th align="left">Shigarwa</th><th align="left">Bayanan kula</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS da Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> ko <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> da <code>linux/arm64</code>. Tsofaffin hotuna da tashar <code>next</code> suna nan a <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> ko Quadlet</td><td align="left">Raka'o'in da aka shirya suna cikin <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Sabar mara allo / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API kawai, an kashe dashboard. Ƙunshin Compose mai ƙarfafa tsaro yana cikin <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Manhajar tebur (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Sauke daga Fitarwa</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel da Apple Silicon), Linux <code>.AppImage</code> da <code>.deb</code> (x64 da arm64)</td></tr>
-  <tr><td align="left" nowrap><b>System tray daga CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows da Linux mai zane. Menu na tray yana buɗe dashboard da rajistoci, yana kunna ko kashe farawa ta atomatik, yana dakatar da sabar</td></tr>
-  <tr><td align="left" nowrap><b>Sandar menu ta macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Manhajar al'umma. Tana sa ido kan sabar kuma tana sabunta ta ta atomatik. Apple Silicon, macOS 13+. <a href="#omniroutetray">Cikakkun bayanai a ƙasa</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Ba ya buƙatar root. Yana buƙatar Node 22.x ko 24.x+ da kayan gini don modules na asali. Kashe inganta amfani da batir don ci gaba da gudanar da shi</td></tr>
-  <tr><td align="left" nowrap><b>Daga lambar tushe</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Yi gyare-gyare a cikinsa kuma ba da gudummawa</td></tr>
+  <tr><th align="left">Dandalin</th><th align="left">Shigar</th><th align="left">Bayanan kula</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS dan Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> or <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> dan <code>linux/arm64</code>. Hotunan farko da tashar <code>next</code> suna tsayawa akan <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> or Quadlet</td><td align="left">Shirye-shiryen da aka yi raka'a a ciki <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>uwar garken mara kai/ VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API kawai, kashe dashboard. Hardened Rubutun daure a ciki <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Desktop app (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Zazzagewa daga Sabuntawa</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel da Apple Silicon), Linux <code>.AppImage</code> da <code>.deb</code> (x64 da arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Tiren tsarin daga CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows and graphical Linux. Menu na tire yana buɗe dashboard da rajistan ayyukan, kunna farawa ta atomatik, yana dakatar da uwar garken</td></tr>
+  <tr><td align="left" nowrap><b>menu bar OmniRouteTraymacOS</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Al'umma app. Yana kulawa da sabunta sabar ta atomatik. Apple Silicon, macOS 13 +. <a href="#omniroutetray">Cikakken bayani a kasa</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Babu tushe. Yana buƙatar Node 22.x ko 24.x + da gina kayan aiki don ƙirar asali. Kashe haɓakar baturi don ci gaba da gudana</td></tr>
+  <tr><td align="left" nowrap><b>Daga tushe</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Hack akan shi kuma ku ba da gudummawa</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js shi ne runtime da ake tallafawa.** Hanyar dacewa ta ƙoƙarin mafi kyau tana ba da damar `bun install -g omniroute` ya fara a kan `bun:sqlite`, ba tare da tabbacin tallafi iri ɗaya ba.
+> **Node.js shine lokacin aiki mai goyan baya.** Hanyar dacewa mafi kyawun ƙoƙari na ba da damar `bun install -g omniroute` farawa akan `bun:sqlite`, ba tare da garantin goyan baya iri ɗaya ba.
 
-### Haɗa da sabar da ke gudana
+### Haɗa zuwa uwar garken da ke gudana
 
 <table>
-  <tr><th align="left">Abokin ciniki</th><th align="left">Yadda ake yi</th><th align="left">Bayanan kula</th></tr>
-  <tr><td align="left" nowrap><b>Burauza / PWA</b></td><td align="left" nowrap>Buɗe dashboard → "Ƙara zuwa Fuskar Gida" / "Sanya manhaja"</td><td align="left">Android, iOS da Chrome/Edge na tebur. Yana gudana a cikakken allo kuma yana adana kadarorin tsaye; dole ne sabar ta ci gaba da kasancewa mai isa don routing</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Sanya kari na <b>OmniCopilot</b></td><td align="left">Samfuran OmniRoute suna cikin mai zaɓen Copilot Chat na asali. <a href="#omnicopilot">Cikakkun bayanai a ƙasa</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> ko <code>@omniroute/opencode-provider</code></td><td align="left">Yana rubuta saitin mai samar da OpenCode don gateway ɗinka</td></tr>
+  <tr><th align="left">Abokin ciniki</th><th align="left">Yaya</th><th align="left">Bayanan kula</th></tr>
+  <tr><td align="left" nowrap><b>Browser / PWA</b></td><td align="left" nowrap>Bude dashboard → "Ƙara zuwa Fuskar allo" / "Shigar da app"</td><td align="left">Android, iOS da tebur Chrome/Edge. Yana gudanar da cikakken allo kuma yana adana kaddarorin da ba su dace ba; dole ne uwar garken ya kasance mai iya kaiwa ga hanya</td></tr>
+  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Shigar da <b>OmniCopilot</b> tsawo</td><td align="left">samfurin OmniRoute a cikin ɗan asalin Copilot Chat picker. <a href="#omnicopilot">Cikakken bayani a kasa</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> or <code>@omniroute/opencode-provider</code></td><td align="left">Yana rubuta saitin mai bada OpenCode don ƙofar ku</td></tr>
 </table>
 
-### Takaitaccen yanayin rarrabawa
+### Hoton rarrabawa
 
-An tattara a 2026-12-04.
+An tattara ranar 2026-12-06.
 
-| Ma'auni                                     |      Ƙirga | Iyakar bayanai                                                                                                |
-| ------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------- |
-| Zazzagewar npm, kwanaki 30 na ƙarshe        |   312,000+ | `omniroute`, kwanaki 30 kafin ranar tattarawa                                                                 |
-| Ja daga Docker, hotuna biyun                | 2,284,000+ | `diegosouzapw/omniroute` da `cheaperinference/omniroute`, tun daga Fabrairu 2026                              |
-| Duk zazzagewar kadarorin sakin GitHub       |   668,000+ | Masu sakawa da fayilolin bayyanawa na sabuntawa, rumbunan tushen lamba, SBOMs da fakitoci na zaɓi             |
-| Zazzagewar npm tun lokacin wallafa na farko | 1,450,000+ | `omniroute`, 14 ga Fabrairu – 15 ga Nuwamba 2026                                                              |
-| Ja daga Docker, hoton tarihi                |  2,167,893 | `diegosouzapw/omniroute`, Fabrairu – 29 ga Nuwamba 2026                                                       |
-| Ja daga Docker, hoton ƙungiya               |      7,906 | `cheaperinference/omniroute`, hoton hukuma, 16 – 29 ga Nuwamba 2026                                           |
-| Zazzagewar mai sakawar tebur                |   201,000+ | Kadarorin sakin da suka ƙare da `.exe`, `.dmg`, `.AppImage` ko `.deb`, sakin 283, har zuwa 16 ga Nuwamba 2026 |
-| OmniCopilot, Kasuwar VS Code                |    54,400+ | Ƙididdigar `install` ta kasuwa, har zuwa 2 ga Disamba 2026                                                    |
-| OmniCopilot, Open VSX                       |    23,800+ | `downloadCount` na Open VSX, har zuwa 2 ga Disamba 2026                                                       |
-| Zazzagewar DMG na OmniRouteTray             |     1,600+ | Duk sakin `zoispag/omniroute-tray`, har zuwa 16 ga Nuwamba 2026                                               |
+| Auna                                 |     Kidaya | Iyakar                                                                                                         |
+| ------------------------------------ | ---------: | -------------------------------------------------------------------------------------------------------------- |
+| npm zazzagewar, kwanaki 30 na ƙarshe |   300,000+ | `omniroute`, kwanaki 30 kafin ranar tattarawa                                                                  |
+| Docker ja, hotuna biyu               | 2,320,000+ | `diegosouzapw/omniroute` da `cheaperinference/omniroute`, tun Fabrairu 2026                                    |
+| Duk zazzagewar kadari GitHub         |   677,000+ | Masu sakawa tare da sabuntawa bayyanannu, wuraren adana bayanai, SBOMs da fakitin zaɓi                         |
+| npm zazzagewar tun farkon bugawa     | 1,450,000+ | `omniroute`, 14 Fabrairu - 15 Nuwamba 2026                                                                     |
+| Docker ja, hoton tarihi              |  2,167,893 | `diegosouzapw/omniroute`, Fabrairu - 29 Nuwamba 2026                                                           |
+| Docker ja, hoton kungiya             |      7,906 | `cheaperinference/omniroute`, Hoton hukuma, 16 – 29 Nuwamba 2026                                               |
+| Zazzagewar mai saka Desktop          |   201,000+ | Sakin kadarorin da ke ƙarewa a `.exe`, `.dmg`, `.AppImage` ko `.deb`, fitowar 283, har zuwa 16 ga Nuwamba 2026 |
+| OmniCopilot, VS Code Marketplace     |    54,400+ | Kididdigar kasuwar `install`, tun daga 2 Disamba 2026                                                          |
+| OmniCopilot, Bude VSX                |    23,800+ | Bude VSX `downloadCount`, har zuwa 2 Disamba 2026                                                              |
+| OmniRouteTray DMG downloads          |     1,600+ | Duk fitowar `zoispag/omniroute-tray`, tun daga 16 ga Nuwamba, 2026                                             |
 
-<sub>Mai tattara bayanai yana sabunta layuka uku na farko kowace rana, kuma kowane layi da ya rage bincike ne na hannu mai kwanan wata a cikin tantanin Iyakar bayanai. Zazzagewa, girkawa da ja ba masu amfani na musamman ba ne, kuma kowane layi yana da nasa iyaka, saboda haka ba a haɗa layukan wuri guda. Madogara: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Alamomin da ke sama suna sabuntawa kai tsaye.</sub>
+<sub>Mai tarawa yana sabunta layuka uku na farko a kullum, kuma kowane layin da ya rage shine binciken da aka yi kwanan watan a cikin tantanin halitta. Zazzagewa, shigarwa da ja ba masu amfani ne na musamman ba, kuma kowane jeri yana riƙe da ikonsa, don haka ba a haɗa layuka tare. Sources: npm zazzagewar API, Docker Hub API, GitHub Yana Sakin API, Kasuwar Kasuwar Kayayyakin Kayayyakin API, Buɗe VSX API. Alamomin da ke sama suna sabunta kai tsaye.</sub>
 
-<sub>Jagorori: [Docker](docs/guides/DOCKER_GUIDE.md) · [Yanayin mara kai](docs/guides/HEADLESS.md) · [Tebur](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tirayin sandar menu](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Jagora: [Docker](docs/guides/DOCKER_GUIDE.md) · [Yanayin mara kai](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Tire-tin menu](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: OmniRoute a cikin Copilot Chat na asali na VS Code
+### OmniCopilot: OmniRoute a cikin VS Code ta asalin Copilot Chat
 
-> Babu sabon gefen gefe kuma babu sabuwar manhajar hira. Kowane samfurin hira da OmniRoute ɗinku ke bayarwa yana bayyana a cikin **mai zaɓar samfurin Copilot Chat da kuka riga kuke amfani da shi**, kuma yanayin wakilin Copilot, kiran kayan aiki, sabar MCP da umarnin al'ada suna ci gaba da aiki a kan samfurin da kuka zaɓa.
+> Babu sabon labarun gefe kuma babu sabon hira UI. Kowane samfurin taɗi OmniRoute ɗin ku yana bayyana a cikin**Copilot Chat model picker da kuka riga amfani** , da yanayin wakilin Copilot, kiran kayan aiki, sabar MCP da umarnin al'ada suna ci gaba da aiki akan ƙirar da kuka zaɓa.
 
-Sanya **OmniCopilot**, fara sabar OmniRoute ɗinku (tsawo yana amfani da `http://localhost:20128` a tsohuwa), sannan ku buɗe Copilot Chat → mai zaɓar samfurin → **Sarrafa Samfura…** → **OmniRoute** kuma ku yi wa samfuran da kuke so alama. A cikin editan kuma za ku iya buɗe ganin **Tsawowa**, ku nemo **"OmniRoute"** sannan ku danna **Sanya**.
+Shigar**OmniCopilot** , fara uwar garken OmniRoute ɗinku (waɗanda aka tsawaita zuwa `http://localhost:20128`), sannan buɗe Copilot Chat → samfurin picker →** Sarrafa Samfura…** →**OmniRoute** kuma buga samfuran da kuke so. A cikin editan kuma kuna iya buɗewa** kari** duba, bincika** "OmniRoute"** kuma danna** Shigar** .
 
 <table>
-  <tr><th align="left">Shago</th><th align="left">Sanyawa</th><th align="left">Editoci</th><th align="right">Hoton bayanai, 2 ga Disamba 2026</th></tr>
-  <tr><td align="left" nowrap><b>Kasuwar VS Code</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable da Insiders</td><td align="right">sanyawa 54,400+</td></tr>
-  <tr><td align="left" nowrap><b>Rijistar Open VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">zazzagewa 23,800+</td></tr>
+  <tr><th align="left">Store</th><th align="left">Shigar</th><th align="left">Editoci</th><th align="right">Hoto, 2 Dec, 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code barga da Insiders</td><td align="right">54,400 + shigarwa</td></tr>
+  <tr><td align="left" nowrap><b>Bude VSX rajista</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800 zazzagewar +</td></tr>
 </table>
 
-<sub>Sakin yanzu a shagunan biyun: <b>1.5.3</b> (an wallafa shi a ranar 29 ga Nuwamba 2026). Sanyawa a kasuwa da zazzagewa daga Open VSX ma'aunai ne daban, kuma ba a haɗa su wuri guda. Dole ne wani fork ya aiwatar da API na mai samar da hira na VS Code domin samfuran su bayyana.</sub>
+<sub>Sakin na yanzu akan shagunan biyu: <b>1.5.3</b> (an buga a ranar 29 ga Nuwamba 2026). Shigar da wuraren kasuwa da zazzagewar VSX daban-daban ma'auni ne kuma ba a haɗa su tare. Dole ne cokali mai yatsa ya aiwatar da VS Code's chat-proviable API don samfuran su bayyana.</sub>
 
 <table>
-  <tr><th align="left">Ƙwarewa</th><th align="left">Abin da za ku samu</th></tr>
-  <tr><td align="left" nowrap><b>Yanayin wakili da kiran kayan aiki</b></td><td align="left">Yana aiki da API na asalin mai samar da samfuran harshe na VS Code, don haka yanayin wakili na Copilot, kayan aiki, sabar MCP da umarni suna aiki ba tare da canji ba. Ana rage sunayen kayan aikin MCP masu haruffa sama da 64 yayin aikawa, sannan a dawo da su</td></tr>
-  <tr><td align="left" nowrap><b>Gani</b></td><td align="left">Samfuran da aka yi wa alama cewa suna da ikon gani a kundin OmniRoute suna karɓar haɗe-haɗen hotuna a cikin hira</td></tr>
-  <tr><td align="left" nowrap><b>Tunani mai gudana</b></td><td align="left">Samfuran tunani suna nuna tunaninsu a sama da amsar yayin da take gudana. A kan VS Code 1.120+, menu na <b>Ƙoƙarin tunani</b> yana aika <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>Farashi da haɗe-haɗe a cikin mai zaɓe</b></td><td align="left">Kowane samfurin yana nuna farashinsa da girman mahallin. Haɗe-haɗen OmniRoute suna bayyana a matsayin samfura, tare da dabararsu da matakansu</td></tr>
-  <tr><td align="left" nowrap><b>Haɗi da amfani</b></td><td align="left">Alamar ɗigo a sandar matsayi, kaso na iyakar yau da kullum da wani kwamiti na Activity Bar mai nuna kuɗin da aka kashe daga maɓallinku da keɓaɓɓun iyakokin masu samarwa (yana buƙatar sabar OmniRoute mai v3.8.50 ko daga baya)</td></tr>
-  <tr><td align="left" nowrap><b>Adana maɓallai cikin tsaro</b></td><td align="left">API key a cikin VS Code SecretStorage (ma'ajiyar maɓallan tsarin aiki), wanda aka danganta da sabar da aka adana shi dominta. Zaɓin maɓalli ga kowane workspace</td></tr>
-  <tr><td align="left" nowrap><b>CLI na shirye-shirye</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> yana rubuta bayanan OmniRoute don Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode da ƙari</td></tr>
-  <tr><td align="left" nowrap><b>Dashboard a cikin shafi</b></td><td align="left">Yana buɗe dashboard na OmniRoute a cikin shafin editan idan an gina sabar da <code>DASHBOARD_ALLOW_EMBED=vscode</code>; in ba haka ba yana komawa zuwa burauza</td></tr>
-  <tr><td align="left" nowrap><b>Harsuna 42</b></td><td align="left">Fuskar mai amfani ta extension tana bin harshen nunawa na VS Code</td></tr>
+  <tr><th align="left">Iyawa</th><th align="left">Abin da kuke samu</th></tr>
+  <tr><td align="left" nowrap><b>Yanayin wakili da kiran kayan aiki</b></td><td align="left">Yana aiki a kan mai ba da samfurin yare na asalin VS Code API, don haka yanayin wakilin Copilot, kayan aiki, sabar MCP da umarni suna aiki ba canzawa. MCP kayan aiki sunaye sama da haruffa 64 an gajarta akan waya kuma an dawo dasu</td></tr>
+  <tr><td align="left" nowrap><b>hangen nesa</b></td><td align="left">Samfuran da aka yiwa alama a matsayin masu iya hangen nesa a cikin kundin OmniRoute suna karɓar haɗe-haɗen hoto a cikin taɗi</td></tr>
+  <tr><td align="left" nowrap><b>Dalilin yawo</b></td><td align="left">Samfuran tunani suna nuna tunaninsu sama da amsar yayin da yake gudana. A kan VS Code 1.120 +, a <b>Ƙoƙarin tunani</b> menu aika <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Farashin da combos a cikin mai zabar</b></td><td align="left">Kowane samfurin yana nuna farashin sa da taga mahallin sa. combos OmniRoute suna bayyana azaman samfuri, tare da dabarunsu da matakai</td></tr>
+  <tr><td align="left" nowrap><b>Haɗi da amfani</b></td><td align="left">Dot-bar-masha, kaso-iyakan yau da kullun da panel Bar Ayyuka tare da kashe makullin ku da adadin masu bada sabis (yana buƙatar sabar OmniRoute akan v3.8.50 ko kuma daga baya)</td></tr>
+  <tr><td align="left" nowrap><b>An kiyaye maɓallan lafiya</b></td><td align="left">maɓallin API a cikin lambar VS SecretStorage (OS keychain), an ɗaure da uwar garken da aka ajiye don. Maɓalli na zaɓi kowane filin aiki</td></tr>
+  <tr><td align="left" nowrap><b>Coding CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> yana rubuta bayanan OmniRoute don Codex CLI, Claude Code, Cline, Ci gaba, Cursor, Aider, OpenCode da ƙari.</td></tr>
+  <tr><td align="left" nowrap><b>Dashboard a cikin tab</b></td><td align="left">Yana buɗe dashboard ɗin OmniRoute a cikin shafin edita lokacin da aka gina uwar garken tare da <code>DASHBOARD_ALLOW_EMBED=vscode</code>; in ba haka ba sai ya koma kan burauzar</td></tr>
+  <tr><td align="left" nowrap><b>42 harsuna</b></td><td align="left">Tsawaita UI yana bin yaren nunin lambar VS ɗin ku</td></tr>
 </table>
 
 > [!NOTE]
-> **Abubuwan da ake buƙata.** OmniCopilot yana buƙatar **VS Code 1.104+**. Daga **VS Code 1.122**, samfuran masu samarwa suna aiki ba tare da shiga GitHub ko tsarin Copilot ba; tsofaffin sigogin kuma suna buƙatar tsarin Copilot da aka shiga. Cikawa a layi da fasalolin da suka dogara da embeddings suna nan a wajen API na masu samarwa kuma har yanzu suna buƙatar GitHub Copilot. A kan Copilot Business/Enterprise, masu gudanarwa na iya kashe masu samar da samfuran ɓangare na uku. Amfani daga masu samarwa yana bin farashi da iyakokin kowane mai samarwa.
+> **Abubuwan bukatu.** OmniCopilot bukata** lambar VS 1.104 +** . Daga**VS Code 1.122** , Samfuran masu bayarwa suna aiki ba tare da sa hannun GitHub ko shirin Copilot ; tsofaffin nau'ikan kuma suna buƙatar shirin Copilot mai shiga. Cikakkun layukan layi da fasalulluka na tushen abubuwan sun tsaya a wajen mai bada API kuma har yanzu suna buƙatar GitHub Copilot. A kan Copilot Business/Enterprise, admins na iya kashe masu samar da samfur na ɓangare na uku. Amfani na sama yana biye da farashin kowane mai badawa da ƙimarsa.
 
-<sub>Tushen, batutuwa da fitowar sabbin sigogi: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Saitawa, ƙididdigar mai zaɓe, shafin dashboard da warware matsaloli: [Jagorar VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>Tushen, batutuwa da sakewa: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Saita, kirga masu zaɓe, shafin dashboard da gyara matsala: [VS Code Copilot jagorar Taɗi](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: OmniRoute a sandar menu ta macOS
+### OmniRouteTray: OmniRoute a cikin mashaya menu macOS
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** yana ci gaba da tafiyar da `omniroute serve` daga sandar menu: yana fara sabar, yana kiyaye ta tana aiki bayan sake kunna kwamfuta kuma yana sabunta ta a wurinta, ba tare da barin tasha a buɗe ba. An gina shi da [Tauri v2](https://v2.tauri.app/), yana zuwa da nasa Node 24 runtime da aka sa hannu da kuma shigarwar OmniRoute mallakar manhajar, sannan yana raba saitinka da rumbun bayananka na `~/.omniroute/` da suke wanzu.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** yana sa `omniroute serve` yana gudana daga mashigin menu: yana fara uwar garken, yana raya shi a duk faɗin sake yi da sabunta shi a wurin, ba tare da buɗe tasha ba. An gina shi tare da [Tauri v2](https://v2.tauri.app/), yana jigilar sa hannun sa hannu na Node 24 lokacin runtime da shigar OmniRoute mallakar app, kuma yana raba tsarin tsarin `~/.omniroute/` ɗinku da bayanan bayanai.
 
 <table>
-  <tr><th align="left">Siffa</th><th align="left">Abin da take yi</th></tr>
-  <tr><td align="left" nowrap><b>Kula da sabar</b></td><td align="left">Yana ƙaddamar da <code>omniroute serve</code> ko ya karɓi wani instans da ke aiki tuni; sake farawa da dannawa ɗaya</td></tr>
-  <tr><td align="left" nowrap><b>Lafiyar gateway</b></td><td align="left">Masu samarwa masu aiki, jinkirin p95, ƙimar ma'ajiyar prompt da circuit breakers da aka buɗe a cikin layin matsayi guda</td></tr>
-  <tr><td align="left" nowrap><b>Keɓaɓɓun iyakoki</b></td><td align="left">Sandunan iyakar masu samarwa da iyakokin zaman/mako na Claude tare da ƙidayar lokacin sake saiti, ana nuna su a matsayin % da ya rage ko % da aka yi amfani da shi; ɓoye asusun da ba ku buƙata</td></tr>
-  <tr><td align="left" nowrap><b>Kuɗi da yanayin canji</b></td><td align="left">Kuɗin da aka kashe a Yau, Jiya, kwana 1, kwana 7 ko kwana 30, a dala ko tokens, tare da ƙaramin jadawalin amfani na kwanaki 30</td></tr>
-  <tr><td align="left" nowrap><b>Sabuntawa ta atomatik</b></td><td align="left">Yana shigar da sabbin fitowar OmniRoute a wurinsu: shigarwa a matakai, musayar atomatik, komawa baya idan an samu kuskure. Haka kuma yana nuna sabuwar fitowar tray</td></tr>
-  <tr><td align="left" nowrap><b>Doctor, rajistocin aiki, dashboard</b></td><td align="left">Binciken gano matsala da dannawa ɗaya, rajistocin sabar, da dashboard daga mahaɗin tashar</td></tr>
-  <tr><td align="left" nowrap><b>Tray kawai, farawa yayin shiga</b></td><td align="left">Babu alamar dock; yana bin sararin aiki mai aiki, har da manhajojin cikakken allo; zaɓin ƙaddamarwa yayin shiga</td></tr>
+  <tr><th align="left">Siffar</th><th align="left">Abin da yake yi</th></tr>
+  <tr><td align="left" nowrap><b>Kulawar uwar garke</b></td><td align="left">Ya bazu <code>omniroute serve</code> ko ɗaukar misali da ya riga ya gudana; danna sau ɗaya sake farawa</td></tr>
+  <tr><td align="left" nowrap><b>Lafiyar Gateway</b></td><td align="left">Masu ba da aiki, rashin jinkirin p95, saurin cache da buɗaɗɗen da'ira a layin matsayi ɗaya</td></tr>
+  <tr><td align="left" nowrap><b>Ƙidaya</b></td><td align="left">Sanduna keɓaɓɓun masu bayarwa da iyakoki Claude session/weekly tare da sake saita kirgawa, wanda aka nuna kamar % hagu ko % amfani; ɓoye asusun da ba ku buƙata</td></tr>
+  <tr><td align="left" nowrap><b>Farashin da Trend</b></td><td align="left">Ku ciyar don Yau, Jiya, 1D, 7D ko 30D, a cikin daloli ko alamu, da layin amfani na kwanaki 30</td></tr>
+  <tr><td align="left" nowrap><b>Sabuntawa ta atomatik</b></td><td align="left">Yana shigar da sabbin abubuwan fitar da OmniRoute a wurin: shigarwar tsari, musanyar atomatik, juyawa akan gazawar. Tutar sabon tire shima</td></tr>
+  <tr><td align="left" nowrap><b>Doctor, logs, dashboard</b></td><td align="left">Danna-dama-daya, rajistan ayyukan sabar, da dashboard daga tashar tashar jiragen ruwa</td></tr>
+  <tr><td align="left" nowrap><b>Tire-kawai, fara a login</b></td><td align="left">Babu ikon doki; yana biye da sarari mai aiki, kayan aikin cikakken allo sun haɗa; ƙaddamar da zaɓi na zaɓi a login</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura ko daga baya. Sabuwar fitowa <b>v0.1.22</b>; <b>saukarwar DMG sama da 1,600</b> a duk fitowar tun daga 16 Nuwamba 2026. Kun fi son saukewa? Samu <code>.dmg</code> daga <a href="https://github.com/zoispag/omniroute-tray/releases">Fitowar sabbin sigogi</a>; an sanya wa ginin hannu sa hannu na ad-hoc, don haka ku gudanar da <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> sau ɗaya (Homebrew yana yi muku hakan).<br/>Aikin al'umma ne daga <a href="https://github.com/zoispag">@zoispag</a> (MIT), ba fitowar OmniRoute ta hukuma ba.</sub>
+<sub>Apple Silicon, macOS 13 Ventura ko sabo. Sabbin fitarwa <b>v0.1.22</b>; <b>1,600 zazzagewar + DMG</b> fadin abubuwan da aka fitar har zuwa 16 ga Nuwamba 2026. An fi son saukewa? Samu <code>.dmg</code> daga <a href="https://github.com/zoispag/omniroute-tray/releases">Fitowa</a>; an sanya hannu akan ginin, don haka gudanar da <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> sau ɗaya (Homebrew yayi muku wannan).<br/>Aikin al'umma ta hanyar <a href="https://github.com/zoispag">@zoispag</a> (MIT), ba sakin OmniRoute na hukuma ba.</sub>
 
 <br/>
 
@@ -1297,29 +1306,29 @@ tsari guda a tashar guda, saboda haka babu wani kunshin CLI-kawai na daban a yan
 
 # OmniRoute a Aiki
 
-## Jagororin Bidiyo
+## Jagoran Bidiyo
 
-Masu ƙirƙirar abun ciki daga al'umma sun wallafa dubban bidiyoyi game da OmniRoute. Yi amfani da jerin da ya dace da abin da kake buƙata.
+Masu ƙirƙirar al'umma sun buga dubban bidiyoyi game da OmniRoute. Yi amfani da lissafin da ya yi daidai da abin da kuke buƙata.
 
-### Idan kana son kallon yadda ake saita shi
+### Idan kana son kallon wani ya saita shi
 
-Sabbin jagororin mataki-mataki. An duba kowace hanyar haɗi ta hanyar YouTube's oEmbed endpoint a ranar 2026-11-16.
+Tafiya na baya-bayan nan. An duba kowace hanyar haɗin gwiwa tare da ƙarshen YouTube's oEmbed akan 2026-11-16.
 
 <table>
   <tr>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abin · 2026-10-23</sub></td>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| Mai ƙirƙira                                                       | Abin da yake bayani a kai                                           | An wallafa | Kallon bidiyo a lokacin ɗaukar bayanai |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------- | ---------- | -------------------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Sanya da tsara OmniRoute tare da APIs na LLM kyauta don Claude Code | 2026-11-04 |                                 55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Haɗa Claude, GPT da Gemini zuwa OmniRoute                           | 2026-10-23 |                                  1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Gudanar da Hermes Agent ta hanyar OmniRoute (da Larabci)            | 2026-11-05 |                                 12,711 |
+| Mahalicci                                                         | Abin da ya rufe                                                       | Buga       | Ra'ayoyi a hoto |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------- | ---------- | --------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Shigar kuma saita OmniRoute tare da APIs LLM kyauta don lambar Claude | 2026-11-04 |          55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Haɗa Claude, GPT da Gemini zuwa OmniRoute                             | 2026-10-23 |           1,873 |
+| [Mustapha-Yau](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Gudu Hamisu Agent ta hanyar OmniRoute (a cikin Larabci)               | 2026-11-05 |          12,711 |
 
-### Idan kana son bidiyoyin da aka fi kallo
+### Idan kuna son bidiyoyin da aka fi kallo
 
 <table>
   <tr>
@@ -1327,46 +1336,46 @@ Sabbin jagororin mataki-mataki. An duba kowace hanyar haɗi ta hanyar YouTube's 
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
-    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · budewa</sub></td>
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesi</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> Mai ƙirƙira                                 | Dandali        | An wallafa | Sanannun kallo |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | -------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |      3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |      1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |      1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |        785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |        692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |        685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |        620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |        610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |        547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |        426,596 |
+|   # | <img width="2000" height="0" alt=""> Mahalicci                                   | Dandalin       | Buga       | Ra'ayoyin da aka sani |
+| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | --------------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |             3,042,474 |
+|   2 | [nufi 7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                            | Instagram      | 2026-08-05 |             1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |             1,073,166 |
+|   4 | [Umar Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)                | YouTube        | 2026-07-26 |               785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |               692,419 |
+|   6 | [migu.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)      | TikTok         | 2026-08-06 |               685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |               620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |               610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |               547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |               426,596 |
 
-Masu ƙirƙirar bidiyon ne suka tsara sunayen bidiyonsu da bayanan da suka rubuta. Wasu suna yin alkawarin abin da ya fi abin da OmniRoute ke tabbatarwa; ƙayyadaddun amfani da sharuɗɗan masu samar da sabis ne ke yanke abin da za ku samu a zahiri.
+Lakabin mahalicci da taken taken nasu ne. Wasu alƙawura fiye da lamunin OmniRoute ; Ƙididdigar masu bada sabis da sharuddan yanke shawarar abin da kuke samu a zahiri.
 
 ### Idan kuna son lambobin
 
-| <img width="2000" height="0" alt=""> Dandali |  Bidiyoyi | Sanannun kallo |
-| -------------------------------------------- | --------: | -------------: |
-| YouTube                                      |     2,221 |     15,629,909 |
-| Instagram                                    |       613 |     17,481,636 |
-| TikTok                                       |       687 |     11,554,438 |
-| **Jimla**                                    | **3,521** | **44,665,983** |
+| <img width="2000" height="0" alt=""> Platform |    Bidiyo | Ra'ayoyin da aka sani |
+| --------------------------------------------- | --------: | --------------------: |
+| YouTube                                       |     2,241 |            15,777,751 |
+| Instagram                                     |       620 |            17,429,503 |
+| TikTok                                        |       695 |            11,867,295 |
+| **Jimlar**                                    | **3,556** |        **45,074,549** |
 
-Bayanan da aka ɗauka a 2026-12-04: **bidiyoyi 3,521 na musamman** (YouTube 2,221 · TikTok 687 · Instagram 613), **sanannun kallo 44,665,983**, **tashoshi da bayanan martaba 2,129**. Ana haɗa kwafi ta URL na asali, tare da adana mafi girman ƙidaya; ba a ƙirga bidiyoyin da ba su da ƙidayar kallo tukuna. Lokutan tattarawa sun bambanta daga dandali zuwa dandali.
+Hoton 2026-12-06:** Bidiyo na musamman 3,556** (YouTube 2,241 · TikTok 695 · Instagram 620),** 45,074,549 sanannun ra'ayoyi** ,** 2,155 tashoshi da bayanan martaba** . Ana haɗa kwafi ta hanyar canonical URL, kiyaye ƙididdiga mafi girma; bidiyon ba tare da ƙidayar gani ba tukuna ba a ƙidaya su ba. Lokutan tattarawa sun bambanta da dandamali.
 
 ### Idan kun yi bidiyo
 
-**Kun yi bidiyo game da OmniRoute?** Ku buɗe [batun](https://github.com/cheaper-inference/OmniRoute/issues/new) ko [tattaunawa](https://github.com/cheaper-inference/OmniRoute/discussions) tare da hanyar haɗin, kuma za mu ƙara shi a nan.
+**Anyi bidiyo akan OmniRoute?** Bude [batu](https://github.com/cheaper-inference/OmniRoute/issues/new) ko [tattaunawa](https://github.com/cheaper-inference/OmniRoute/discussions) tare da mahaɗin kuma za mu ƙara shi a nan.
 
 <br/>
 
@@ -1374,24 +1383,24 @@ Bayanan da aka ɗauka a 2026-12-04: **bidiyoyi 3,521 na musamman** (YouTube 2,22
 
 <div align="center">
 
-# Al'umma da Taimako
+# Al'umma & Taimako
 
-> Komai a wuri guda — ku bi mai kula da aikin, ku tattauna da al'umma, ko ku buɗe batun.
+> Duk abin da ke wuri guda — bi mai kula da shi, tattaunawa da jama'a, ko buɗe wani batu.
 
-| Tashar                                            | Inda / yadda                                                                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 💼 **LinkedIn** — ku bi mai kula da aikin         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                          |
-| 🐙 **GitHub** — ku bi don sabuntawa da shawarwari | [@diegosouzapw](https://github.com/diegosouzapw)                                                                   |
-| 💬 **Discord**                                    | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                             |
-| ✈️ **Telegram**                                   | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                             |
-| 🟢 **WhatsApp — 🌍 Na duniya**                    | [ku shiga ƙungiyar](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                               |
-| 🟢 **WhatsApp — 🇧🇷 Brasil**                       | [ku shiga ƙungiyar](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                               |
-| 🌍 **Gidan yanar gizo**                           | [omniroute.online](https://omniroute.online)                                                                       |
-| 🌍 **🌍StHub OmniRoute Community (kyauta)**       | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)              |
-| 📦 **Lambar tushe**                               | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                           |
-| 🐛 **Ba da rahoton matsala**                      | [buɗe batun](https://github.com/cheaper-inference/OmniRoute/issues) — haɗa fitowar `npm run system-info`           |
-| 🤝 **Ba da gudummawa**                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [Tsarin Rassa da Saki](docs/ops/BRANCHING_MODEL.md) · zaɓi `good first issue` |
-| 💚 **Tallafa wa aikin**                           | [Hanyoyin tallafawa ↑](#-support-omniroute) · [Masu tallafa wa GitHub](https://github.com/sponsors/diegosouzapw)   |
+| Tashoshi                                   | Inda / yadda                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — bi mai kula               | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                           |
+| 🐙**GitHub** — bi don sakewa & tukwici     | [@diegosouzapw](https://github.com/diegosouzapw)                                                                    |
+| 💬 **Discord**                             | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                              |
+| ✈️ **Telegram**                            | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                              |
+| 🟢**WhatsApp — 🌍 Duniya**                 | [shiga group](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                      |
+| 🟢**WhatsApp — 🇧🇷 Brazil**                 | [shiga babu grupo](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                 |
+| 🌍** Yanar Gizo**                          | [omniroute.online](https://omniroute.online)                                                                        |
+| 🌍**🌍StHub OmniRoute Community (kyauta)** | [tashar portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)              |
+| 📦** Lambar tushe**                        | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                            |
+| 🐛** Bayar da rahoto**                     | [bude fitowar](https://github.com/cheaper-inference/OmniRoute/issues) — haɗe fitarwar `npm run system-info`         |
+| 🤝** Taimakawa**                           | [CONTRIBUTING.md](CONTRIBUTING.md) · [Reshe & Samfurin Saki](docs/ops/BRANCHING_MODEL.md) · zaɓi `good first issue` |
+| 💚** Goyi bayan aikin**                    | [Hanyoyin tallafawa ↑](#-support-omniroute) · [GitHub Masu Tallafawa](https://github.com/sponsors/diegosouzapw)     |
 
 </div>
 
@@ -1427,372 +1436,372 @@ Abubuwan da aka gina OmniRoute da su, kamar yadda aka bayyana a cikin [`package.
 
 <br/>
 
-## Takardun Bayani
+## Takaddun bayanai
 
-An haɗa kowace fayil ɗin Markdown da ke cikin [`docs/`](docs/) a ƙasa, ban da fassarar harsuna, tare da takardun da ke wasu wurare a ma'ajiyar (jagorar bayar da gudummawa, tarihin canje-canje, README na fakiti, da fayil ɗin OpenAPI). Fihirisar da ake iya nema ita ce [`docs/README.md`](docs/README.md). Ana samun fassarori zuwa harsuna 66 a cikin [`docs/i18n/`](docs/i18n/README.md).
+Kowane fayil Markdown a [`docs/`](docs/) a wajen fassarori an haɗa shi a ƙasa, tare da takaddun da ke zaune a wani wuri a cikin ma'ajiyar (jagorancin ba da gudummawa, canji, fakitin READMEs, fayil ɗin OpenAPI ). Fihirisar da ake nema shine [`docs/README.md`](docs/README.md). Fassara zuwa harsuna 66 suna cikin [`docs/i18n/`](docs/i18n/README.md).
 
-| Idan kai…                                              | <img width="2000" height="0" alt=""> Ka fara karantawa        | Sannan ka duba                  |
-| ------------------------------------------------------ | ------------------------------------------------------------- | ------------------------------- |
-| sabon mai amfani da OmniRoute ne                       | [Fihirisar takardu](docs/README.md)                           | [takardu 13](#docs-start)       |
-| kana tura ko gudanar da sabar                          | [Jagorar Docker](docs/guides/DOCKER_GUIDE.md)                 | [takardu 24](#docs-deploy)      |
-| kana son sarrafa yadda ake karkatar da buƙatu          | [Injin Auto-Combo](docs/routing/AUTO-COMBO.md)                | [takardu 20](#docs-routing)     |
-| kana son bibiyar kashe kuɗi da adadin amfani           | [Bibiyar Kuɗi da Kashewa](docs/guides/COST_TRACKING.md)       | [takardu 10](#docs-usage)       |
-| kana haɗawa da wani takamaiman mai bayarwa             | [Manhajar Mai Bayarwa](docs/reference/PROVIDER_REFERENCE.md)  | [takardu 33](#docs-providers)   |
-| kana son adana alamu ko ƙara mahallin bayani           | [Jagorar Matse Bayani](docs/compression/COMPRESSION_GUIDE.md) | [takardu 11](#docs-compression) |
-| kana amfani da kayan aikin coding ko `omniroute` CLI   | [Haɗin CLI](docs/guides/CLI-INTEGRATIONS.md)                  | [takardu 17](#docs-cli)         |
-| kana gina manhaja bisa API                             | [Manhajar API](docs/reference/API_REFERENCE.md)               | [takardu 17](#docs-api)         |
-| kana son faɗaɗa OmniRoute ko sa ido kan zirga-zirgarsa | [Kasuwar Plugins](docs/frameworks/PLUGIN_MARKETPLACE.md)      | [takardu 16](#docs-extend)      |
-| kana karkatar da zirga-zirgar upstream ta proxies      | [Jagorar Proxy](docs/ops/PROXY_GUIDE.md)                      | [takardu 6](#docs-network)      |
-| kana duba tsaro                                        | [Manufar Tsaro](SECURITY.md)                                  | [takardu 17](#docs-security)    |
-| kana son fahimtar lambar shirin                        | [Tsarin Gini](docs/architecture/ARCHITECTURE.md)              | [takardu 10](#docs-internals)   |
-| kana son bayar da gudummawa                            | [Bayar da Gudummawa](CONTRIBUTING.md)                         | [takardu 25](#docs-project)     |
-| kana neman bayanan kadarori                            | [Alamomin tuta](docs/assets/flags/README.md)                  | [takarda 1](#docs-records)      |
+| Idan kun…                                             | <img width="2000" height="0" alt=""> Karanta farko            | Sannan kayi lilo                |
+| ----------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| sababbi ne ga OmniRoute                               | [Fihirisar Takardu](docs/README.md)                           | [takardu 13](#docs-start)       |
+| suna turawa ko sarrafa sabar                          | [Docker Guide](docs/guides/DOCKER_GUIDE.md)                   | [24 takardu](#docs-deploy)      |
+| suna son sarrafa yadda ake fatattakar buƙatun         | [Injin Combo Auto](docs/routing/AUTO-COMBO.md)                | [20 takardu](#docs-routing)     |
+| suna son bin diddigin kashe kuɗi da adadin kuɗi       | [Kudin & Kashe Bibiya](docs/guides/COST_TRACKING.md)          | [takardu 10](#docs-usage)       |
+| suna haɗa takamaiman mai bada sabis                   | [Maganar Mai bayarwa](docs/reference/PROVIDER_REFERENCE.md)   | [33 takardu](#docs-providers)   |
+| so a ajiye alamomi ko ƙara mahallin mahallin          | [Jagorar matsawa](docs/compression/COMPRESSION_GUIDE.md)      | [takardu 11](#docs-compression) |
+| yi amfani da kayan aiki na coding ko omniroute CLI    | [CLI Haɗin kai](docs/guides/CLI-INTEGRATIONS.md)              | [takardu 17](#docs-cli)         |
+| suna gini da API                                      | [API Reference](docs/reference/API_REFERENCE.md)              | [takardu 17](#docs-api)         |
+| suna son tsawaita OmniRoute ko kallon zirga-zirgar sa | [Wurin Kasuwar Filogi](docs/frameworks/PLUGIN_MARKETPLACE.md) | [takardu 16](#docs-extend)      |
+| hanyar zirga-zirgar ababen hawa ta hanyar wakilai     | [Jagoran wakili](docs/ops/PROXY_GUIDE.md)                     | [6 takardu](#docs-network)      |
+| suna nazarin tsaro                                    | [Manufar Tsaro](SECURITY.md)                                  | [takardu 17](#docs-security)    |
+| son fahimtar lambar                                   | [Gine-gine](docs/architecture/ARCHITECTURE.md)                | [takardu 10](#docs-internals)   |
+| so ba da gudummawa                                    | [Gudunmawa](CONTRIBUTING.md)                                  | [25 takardu](#docs-project)     |
+| suna neman bayanan kadari                             | [Gumakan tuta](docs/assets/flags/README.md)                   | [1 takarda](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### Idan kai sabon mai amfani da OmniRoute ne
+### Idan kun kasance sabon zuwa OmniRoute
 
-Shigarwa, haɗa mai bayarwa na farko, da koyon dashboard. Maudu'i: **Fara amfani**.
+Shigar, haɗa mai bada na farko kuma koyi dashboard. Maudu'i:** Farawa** .
 
-| Takarda                                                                      | <img width="2000" height="0" alt=""> Abin da take amsawa                                | Fayil                                      |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Fihirisar takardu](docs/README.md)                                          | Fihirisar da ake iya kewayawa ta dukkan tarin takardu, an rarraba su bisa manufa        | `docs/README.md`                           |
-| [Jagorar Fara Sauri](docs/getting-started/QUICK-START.md)                    | Shigarwa, haɗa mai bayarwa da ya cancanta, da nuna IDE ɗinka zuwa OmniRoute             | `docs/getting-started/QUICK-START.md`      |
-| [Jagorar Masu Bayarwa](docs/getting-started/PROVIDERS-GUIDE.md)              | Menene mai bayarwa da yadda ake haɗa samfurin AI da OmniRoute                           | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Jagorar Matakan Kyauta](docs/getting-started/FREE-TIERS-GUIDE.md)           | Yadda damar amfani kyauta ta mai bayarwa ke aiki da yadda ake haɗa ta cikin alhaki      | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Jagorar Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)               | Gabatarwa ga masu farawa kan barin OmniRoute ya zaɓi samfurin ga kowace buƙata          | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Masu Bayarwa ta Kukin Yanar Gizo](docs/getting-started/WEB-COOKIE-GUIDE.md) | Yi amfani da sabis na AI ta zaman burauzarka na yanzu maimakon maɓallin API             | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Jagorar Self-Host](docs/getting-started/SELF_HOST_GUIDE.md)                 | Tura tsarin da kanka cikin mintuna biyar ta amfani da Docker Compose                    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Jagorar Mai Amfani](docs/guides/USER_GUIDE.md)                              | Masu bayarwa, combos, haɗin CLI da turawa                                               | `docs/guides/USER_GUIDE.md`                |
-| [Jagorar Saita](docs/guides/SETUP_GUIDE.md)                                  | Kowace hanyar shigarwa, daidaita kayan aikin CLI, saitin MCP/A2A da gyaran lokacin jira | `docs/guides/SETUP_GUIDE.md`               |
-| [Hoton Fasaloli](docs/guides/FEATURES.md)                                    | Yawon gani na kowane sashe na dashboard                                                 | `docs/guides/FEATURES.md`                  |
-| [Matakai](docs/guides/TIERS.md)                                              | Yadda ake rarraba masu bayarwa zuwa matakan tattalin arziki guda uku don routing        | `docs/guides/TIERS.md`                     |
-| [Magance Matsaloli](docs/guides/TROUBLESHOOTING.md)                          | Matsalolin gama-gari da hanyoyin gyara su, har da gargaɗin shigarwa                     | `docs/guides/TROUBLESHOOTING.md`           |
-| [Jagorar Cirewa](docs/guides/UNINSTALL.md)                                   | Cirewa mai tsafta ga kowace hanyar shigarwa                                             | `docs/guides/UNINSTALL.md`                 |
+| Takardu                                                                      | <img width="2000" height="0" alt=""> Me yake amsawa                                  | Fayil                                      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Fihirisar Takardu](docs/README.md)                                          | Fihirisar kewayawa na duk saitin takaddun, an haɗa su da niyya                       | `docs/README.md`                           |
+| [Jagorar farawa mai sauri](docs/getting-started/QUICK-START.md)              | Shigar, haɗa mai bayar da cancanta kuma ka nuna IDE ɗinka a OmniRoute                | `docs/getting-started/QUICK-START.md`      |
+| [Jagoran Masu bayarwa](docs/getting-started/PROVIDERS-GUIDE.md)              | Menene mai bayarwa da kuma yadda ake haɗa samfuran AI zuwa OmniRoute                 | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Jagoran Tiers Kyauta](docs/getting-started/FREE-TIERS-GUIDE.md)             | Yadda mai ba da damar samun kyauta ke aiki da yadda ake haɗa shi cikin alhaki        | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Jagorar Haɗin Kai](docs/getting-started/AUTO-COMBO-GUIDE.md)                | Gabatarwar mafari don barin OmniRoute ya zaɓi samfurin kowane buƙata                 | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Masu Bayar da Kuki na Yanar Gizo](docs/getting-started/WEB-COOKIE-GUIDE.md) | Yi amfani da sabis AI ta wurin zaman mazuginku na yanzu maimakon maɓallin API        | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Jagorar Mai Gudanar da Kai](docs/getting-started/SELF_HOST_GUIDE.md)        | Aiwatar da kai na mintuna biyar tare da Docker Compose                               | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Jagorar Mai Amfani](docs/guides/USER_GUIDE.md)                              | Masu bayarwa, combos, haɗin CLI da turawa                                            | `docs/guides/USER_GUIDE.md`                |
+| [Jagorar Saita](docs/guides/SETUP_GUIDE.md)                                  | Kowace hanyar shigarwa, tsarin kayan aikin CLI, saitin MCP/A2A da daidaitawar lokaci | `docs/guides/SETUP_GUIDE.md`               |
+| [Fasali Gallery](docs/guides/FEATURES.md)                                    | Yawon shakatawa na gani na kowane sashin dashboard                                   | `docs/guides/FEATURES.md`                  |
+| [Tiers](docs/guides/TIERS.md)                                                | Yadda aka haɗa masu samarwa zuwa matakan tattalin arziki guda uku don tuƙi           | `docs/guides/TIERS.md`                     |
+| [Shirya matsala](docs/guides/TROUBLESHOOTING.md)                             | Matsalolin gama gari da gyaran su, gami da shigar da faɗakarwa                       | `docs/guides/TROUBLESHOOTING.md`           |
+| [Cire Jagora](docs/guides/UNINSTALL.md)                                      | Tsaftace cirewa don kowace hanyar shigarwa                                           | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### Idan kana tura ko gudanar da sabar
+### Idan kana turawa ko sarrafa sabar
 
-Gudanar da OmniRoute a kan kwamfutar tafi-da-gidanka, VPS, dandalin kwantena ko waya, sannan a tsara shi. Maudu'i: **Sakawa, tura da tsara**
+Gudun OmniRoute akan kwamfutar tafi-da-gidanka, VPS, dandalin kwantena ko waya, kuma saita shi. Maudu'i:** Shigar, turawa da daidaitawa** .
 
-| <img width="2000" height="0" alt=""> Takarda                    | Abin da take amsawa                                                                                  | Fayil                                     |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Jagorar Docker](docs/guides/DOCKER_GUIDE.md)                   | Gudanar da Docker, bayanan martaba na Compose, HTTPS na Caddy, tunnels da tags na image              | `docs/guides/DOCKER_GUIDE.md`             |
-| [Jagorar Podman](contrib/podman/README.md)                      | Podman compose da haɗin Quadlet da systemd, bayanan SELinux                                          | `contrib/podman/README.md`                |
-| [Kunshin Headless Linux VPS](contrib/vps/README.md)             | Gudanar da image ɗin uwar garken da aka wallafa a kan Linux VPS ba tare da manhajar tebur ba         | `contrib/vps/README.md`                   |
-| [Masu taimakon Windows](contrib/windows/README.md)              | Rubutun da ake gudanarwa da dannawa sau biyu don gudanar da OmniRoute daga kwafin tushen Windows     | `contrib/windows/README.md`               |
-| [Tura zuwa VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | Tura VM + nginx + Cloudflare, daga farko zuwa ƙarshe                                                 | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Tura zuwa Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | Tura zuwa Fly.io tare da ma'ajiyar da ba ta gushewa                                                  | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Tura zuwa Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | Rufi na Kustomize don k3s da k8s, tare da chart na Helm                                              | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Yanayin Headless](docs/guides/HEADLESS.md)                     | Gudanar da wakilin `/v1/*` kawai ba tare da dashboard ba                                             | `docs/guides/HEADLESS.md`                 |
-| [Jagorar tebur ta Electron](docs/guides/ELECTRON_GUIDE.md)      | Manhajar tebur don Windows, macOS da Linux                                                           | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Tushen manhajar Electron](electron/README.md)                  | Yadda ake gina da haɗa kunshin rufin tebur                                                           | `electron/README.md`                      |
-| [Jagorar Termux](docs/guides/TERMUX_GUIDE.md)                   | Gudanar da OmniRoute a matsayin uwar garken headless a kan Android                                   | `docs/guides/TERMUX_GUIDE.md`             |
-| [Jagorar PWA](docs/guides/PWA_GUIDE.md)                         | Saka dashboard a matsayin Progressive Web App                                                        | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama na gida + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)   | OmniRoute a cikin Docker tare da Ollama da ke gudana a kan host                                      | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)       | Amfani da Docker Model Runner a matsayin mai samarwa na gida                                         | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Kwantena mai shiga ta browser](docker/vnc-browser/README.md)   | Keɓaɓɓen browser don masu samarwa da ke buƙatar shiga yanar gizo ta hulɗa                            | `docker/vnc-browser/README.md`            |
-| [Yanayin Nesa](docs/guides/REMOTE-MODE.md)                      | Sarrafa OmniRoute na nesa daga CLI na kwamfutar tafi-da-gidanka tare da tokens masu iyakantaccen iko | `docs/guides/REMOTE-MODE.md`              |
-| [Jagorar Tunnels](docs/ops/TUNNELS_GUIDE.md)                    | Bayyana uwar garken gida ga jama'a ta hanyar tunnels                                                 | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Tsarin Redis na Samarwa](docs/ops/REDIS_PRODUCTION_CONFIG.md)  | Redis na zaɓi don caches, affinity da saitunan misalai masu yawa                                     | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Jagorar Database](docs/ops/DATABASE_GUIDE.md)                  | Tsari, migrations da ayyukan database                                                                | `docs/ops/DATABASE_GUIDE.md`              |
-| [Lokacin Gudanarwa na SQLite](docs/ops/SQLITE_RUNTIME.md)       | Yadda ake warware driver na SQLite a lokacin farawa                                                  | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Masu canjin Muhalli](docs/reference/ENVIRONMENT.md)            | Kowane canjin `.env` da tsohuwar ƙimarsa                                                             | `docs/reference/ENVIRONMENT.md`           |
-| [Tutocin Fasali](docs/reference/FEATURE_FLAGS.md)               | Sauye-sauyen lokacin gudana da yadda ake canza su                                                    | `docs/reference/FEATURE_FLAGS.md`         |
-| [Tabbatar da Ikon Gudanarwa](docs/guides/MANAGEMENT-AUTH.md)    | Iyalai huɗu na bayanan tantancewa da za su iya ba da izinin hanyoyin gudanarwa                       | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Jagorar i18n](docs/guides/I18N.md)                             | Tallafin harsuna 67, tsarin aikin fassara da RTL                                                     | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt="">                         | Me yake amsawa                                                                             | Fayil                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Docker Guide](docs/guides/DOCKER_GUIDE.md)                  | Docker run, Rubuta bayanan martaba, Caddy HTTPS, tunnels da alamun hoto                    | `docs/guides/DOCKER_GUIDE.md`             |
+| [Jagoran Podman](contrib/podman/README.md)                   | Podman shirya da Haɗin tsarin Quadlet, SELinux kula                                        | `contrib/podman/README.md`                |
+| [Kunshin Linux VPS mara kai](contrib/vps/README.md)          | Guda hoton uwar garken da aka buga akan Linux VPS ba tare da tebur ba                      | `contrib/vps/README.md`                   |
+| [Windows mataimaka](contrib/windows/README.md)               | Danna rubutun sau biyu don gudanar da OmniRoute daga wurin biya tushen Windows             | `contrib/windows/README.md`               |
+| [VM turawa](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | VM + nginx + Cloudflare turawa, ƙarshe zuwa ƙarshe                                         | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Aiwatar da Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)     | Aika zuwa Fly.io tare da ma'ajiya mai tsayi                                                | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Shigar Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | Kustomize overlays don k3s da k8s, da taswirar Helm                                        | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Yanayin mara kai](docs/guides/HEADLESS.md)                  | Gudu kawai wakilin `/v1/*` ba tare da dashboard ba                                         | `docs/guides/HEADLESS.md`                 |
+| [Electron Desktop Guide](docs/guides/ELECTRON_GUIDE.md)      | Desktop app don Windows, macOS da Linux                                                    | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron app source](electron/README.md)                    | Yadda aka gina abin rufe tebur da kuma kunshe shi                                          | `electron/README.md`                      |
+| [Jagorar Termux](docs/guides/TERMUX_GUIDE.md)                | Gudun OmniRoute azaman uwar garken mara kai akan Android                                   | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA Guide](docs/guides/PWA_GUIDE.md)                        | Shigar da dashboard azaman App na Yanar Gizo mai Ci gaba                                   | `docs/guides/PWA_GUIDE.md`                |
+| [Local Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)  | OmniRoute a cikin Docker tare da Ollama yana gudana akan mai gida                          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)    | Yi amfani da Docker Model Runner azaman mai bayarwa na gida                                | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Akwatin shigar mai lilo](docker/vnc-browser/README.md)      | Keɓe mai lilo don masu samarwa waɗanda ke buƙatar shiga yanar gizo mai mu'amala            | `docker/vnc-browser/README.md`            |
+| [Yanayin Nisa](docs/guides/REMOTE-MODE.md)                   | Fitar da OmniRoute mai nisa daga kwamfutar tafi-da-gidanka CLI tare da takaitattun alamomi | `docs/guides/REMOTE-MODE.md`              |
+| [Jagoran Tunnels](docs/ops/TUNNELS_GUIDE.md)                 | Fitar da uwar garken gida a bainar jama'a ta hanyar tunnels                                | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Tsarin Samar da Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis na zaɓi don caches, alaƙa da saitin abubuwa da yawa                                  | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Jagorar Database](docs/ops/DATABASE_GUIDE.md)               | Tsarin tsari, ƙaura da ayyukan bayanai                                                     | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                 | Yadda ake warware direban SQLite a farawa                                                  | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Canje-canjen Muhalli](docs/reference/ENVIRONMENT.md)        | Kowane `.env` m da tsoho                                                                   | `docs/reference/ENVIRONMENT.md`           |
+| [Tutoci masu fasali](docs/reference/FEATURE_FLAGS.md)        | Canje-canjen lokacin aiki da yadda ake canza su                                            | `docs/reference/FEATURE_FLAGS.md`         |
+| [Tabbatar da Gudanarwa](docs/guides/MANAGEMENT-AUTH.md)      | Iyalai guda huɗu waɗanda zasu iya ba da izinin hanyoyin gudanarwa                          | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n Jagora](docs/guides/I18N.md)                           | Tallafin harshe 67, aikin fassara da RTL                                                   | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### Idan kana son sarrafa yadda ake karkatar da buƙatu
+### Idan kuna son sarrafa yadda ake fatattakar buƙatun
 
-Haɗe-haɗe, dabaru, madadansu da hanyoyin juriya guda uku. Maudu'i: **Karkatarwa, haɗe-haɗe da juriya**.
+Combos, dabaru, koma baya da hanyoyin juriya guda uku. Maudu'i:** Hanyar hanya, combos da juriya** .
 
-| <img width="2000" height="0" alt=""> Takarda                                         | Abin da take amsawa                                                                     | Fayil                                           |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Injin Auto-Combo](docs/routing/AUTO-COMBO.md)                                       | Abubuwan ƙididdiga, dabaru, fakitin yanayi da gyaran kai                                | `docs/routing/AUTO-COMBO.md`                    |
-| [Kewayawa bisa biyan kuɗi](docs/routing/SUBSCRIPTION_LADDER.md)                      | Fifita hanyoyin haɗin da shirin ya ƙunsa kafin waɗanda ake biya                         | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                 | Ƙin duk wata manufa da ba a tabbatar da cewa kyauta ce ba                               | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Injin raba ƙayyadaddun amfani](docs/routing/QUOTA_SHARE.md)                         | Raba ƙayyadaddun amfani na asusu na lokaci tsakanin maɓallai                            | `docs/routing/QUOTA_SHARE.md`                   |
-| [Fifita haɗin API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)                | Kewaya kowane aiki zuwa babban asusunsa tare da madadin                                 | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Jerin izini/ƙin izini na bayyana samfurai](docs/routing/MODEL_EXPOSURE_LIST.md)     | Zaɓar samfurai da `/v1/models` ke tallatawa                                             | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Basirar Samfuri](docs/routing/MODEL_INTELLIGENCE.md)                                | Ma'aunin inganci na ELO daga taron masu amfani da ake amfani da shi wajen kewayawa      | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Kewayawar tunani](docs/routing/REASONING_ROUTING.md)                                | Dokokin da ke kewayawa bisa buƙatun tunani                                              | `docs/routing/REASONING_ROUTING.md`             |
-| [Sake kunna tunani](docs/routing/REASONING_REPLAY.md)                                | Sake tura bayanan tunani ga masu samarwa da ke buƙatarsa a ci gaba da juyawa            | `docs/routing/REASONING_REPLAY.md`              |
-| [Kewayawa mai ƙayyadadden sakamako](docs/routing/DETERMINISTIC_ROUTING.md)           | Dabarun kewayawa masu ƙayyadadden sakamako don shigarwar da ake gudanarwa da kai        | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Shigarwar OpenAI da ake gudanarwa da kai](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Kewaya `/v1/chat/completions` zuwa sabar OpenAI masu dacewa da kake da su               | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Juyawar da ba ta da komai mai inganci](docs/routing/EMPTY_TURNS.md)                 | Yadda ake adana juyawar mataimaki ba tare da rubutun da ake iya gani ba                 | `docs/routing/EMPTY_TURNS.md`                   |
-| [Yanayin Chaos](docs/guides/CHAOS-MODE.md)                                           | Aika aiki ɗaya zuwa masu samarwa da yawa a lokaci guda                                  | `docs/guides/CHAOS-MODE.md`                     |
-| [Kasafin tunani](docs/guides/THINKING_BUDGET.md)                                     | Sake rubuta sigogin tunani da dalilai na abokin ciniki yayin aikawa ga masu samarwa     | `docs/guides/THINKING_BUDGET.md`                |
-| [Jagorar juriya](docs/architecture/RESILIENCE_GUIDE.md)                              | Mai katse da'ira, sanyaya haɗi da kulle samfurai                                        | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Kewayawa mai daidaitawa](docs/architecture/ADAPTIVE_ROUTING.md)                     | Abubuwan da ke faruwa yayin kewayawa, ra'ayoyin inganci da bayyana dalilai              | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Layukan karɓa](docs/architecture/admission-lanes.md)                                | Tsarukan layi guda biyu, abin da ke tantance kowannensu da inda suke bayar da rahoto    | `docs/architecture/admission-lanes.md`          |
-| [Manufar kewayawa](docs/OMNIROUTE_ROUTING_POLICY.md)                                 | Tsarin da ake bi wajen aiwatar da dokokin warewa, lafiya, ƙayyadaddun amfani da jinkiri | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Sauyawar mai samarwa](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                          | Yadda ake rarrabe gazawa kafin yanke shawarar sake gwadawa                              | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Mika warewa](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                                  | Bambanci tsakanin warewa da ƙayyadaddun amfani na mai samarwa                           | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt="">                                       | Me yake amsawa                                                                       | Fayil                                           |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [Injin Combo Auto](docs/routing/AUTO-COMBO.md)                             | Abubuwan ƙira, dabaru, fakitin yanayi da warkar da kai                               | `docs/routing/AUTO-COMBO.md`                    |
+| [Biyan kuɗi-Tsarin hanya ta farko](docs/routing/SUBSCRIPTION_LADDER.md)    | Fi son haɗin da ya haɗa da shirin kafin waɗanda aka biya                             | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                       | Ƙin kowane manufa wanda ba shi da tabbas kyauta                                      | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Injin Rarraba Ƙidaya](docs/routing/QUOTA_SHARE.md)                        | Raba keɓaɓɓen keɓaɓɓen asusun ajiyar lokaci a cikin maɓallai                         | `docs/routing/QUOTA_SHARE.md`                   |
+| [Zaɓin haɗin maɓallin API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)  | Mayar da kowane aikin zuwa asusunsa na farko tare da koma baya                       | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Jerin fallasa samfurin allow/deny](docs/routing/MODEL_EXPOSURE_LIST.md)   | Zaɓi samfuran `/v1/models` tallata                                                   | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                   | Siginar ingancin ELO mai tarin jama'a da aka yi amfani da shi ta hanyar tuƙi         | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Hanyar Hanyar Hanya](docs/routing/REASONING_ROUTING.md)                   | Yana aiwatar da wannan hanyar ta hanyar buƙatun tunani                               | `docs/routing/REASONING_ROUTING.md`             |
+| [Maimaita Mahimmanci](docs/routing/REASONING_REPLAY.md)                    | Maimaita abun ciki na tunani ga masu samarwa waɗanda ke buƙatar sa a kan bibiya      | `docs/routing/REASONING_REPLAY.md`              |
+| [Ƙaddamar da hanya](docs/routing/DETERMINISTIC_ROUTING.md)                 | Dabarun ƙayyadaddun ƙayyadaddun ƙayyadaddun ƙayyadaddun shigar da kai                | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Shigar OpenAI mai ɗaukar nauyi](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Hanyar `/v1/chat/completions` zuwa sabobin OpenAI masu jituwa                        | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Madaidaicin juyi mara kyau](docs/routing/EMPTY_TURNS.md)                  | Yadda mataimaki ke juyawa ba tare da rubutu mai gani ba ana kiyaye shi               | `docs/routing/EMPTY_TURNS.md`                   |
+| [Yanayin Hargitsi](docs/guides/CHAOS-MODE.md)                              | Aika ɗawainiya ɗaya ga masu samarwa da yawa lokaci guda                              | `docs/guides/CHAOS-MODE.md`                     |
+| [Budget Tunani](docs/guides/THINKING_BUDGET.md)                            | Sake rubuta ma'aunin tunani da tunani na abokin ciniki akan hanyar zuwa masu samarwa | `docs/guides/THINKING_BUDGET.md`                |
+| [Jagoran Juriya](docs/architecture/RESILIENCE_GUIDE.md)                    | Mai watsewar kewayawa, sanyin haɗi da kulle samfurin                                 | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaftar Hanyar Hanya](docs/architecture/ADAPTIVE_ROUTING.md)              | Abubuwan da ke gudana, ra'ayi mai inganci da iya bayyanawa                           | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Hanyoyin shiga](docs/architecture/admission-lanes.md)                     | Tsarin hanyoyi guda biyu, menene kofofin kowanne da kuma inda suke ba da rahoto      | `docs/architecture/admission-lanes.md`          |
+| [Hanyar Hanyar Hanya](docs/OMNIROUTE_ROUTING_POLICY.md)                    | Oda a cikin abin da rabo, kiwon lafiya, keɓaɓɓu da ƙa'idodin latency aiki            | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Kasawar mai bayarwa](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                 | Yadda ake rarraba gazawar kafin sake gwada yanke shawara                             | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Hannun Rarrabawa](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                   | Rabawa da keɓancewar mai bayarwa                                                     | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### Idan kana son bibiyar kashe kuɗi da ƙayyadaddun amfani
+### Idan kuna son bin diddigin kashe kuɗi da adadin kuɗi
 
-Ƙiyasin kuɗi, bibiyar ƙayyadaddun amfani, kasafin kuɗin ƙungiya da bayanan matakin kyauta. Maudu'i: **Amfani, ƙayyadaddun amfani da kuɗi**.
+Ƙimar farashi, bin diddigin ƙididdiga, kasafin kuɗi na ƙungiyar da bayanan matakin kyauta. Maudu'i:** Amfani, ƙididdiga da farashi** .
 
-| <img width="2000" height="0" alt=""> Takarda                                    | Abin da take amsawa                                                                         | Fayil                                      |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Bibiya Kuɗin Kuɗi da Kashewa](docs/guides/COST_TRACKING.md)                    | Yadda ake ƙiyasta, adanawa da bayar da rahoton kuɗin buƙata                                 | `docs/guides/COST_TRACKING.md`             |
-| [Amfani, Ƙayyadadden Ƙima da Kashewa](docs/guides/USAGE_QUOTA_GUIDE.md)         | Nazarin amfani, katunan ƙayyadadden ƙima da iyakokin kowane maɓalli                         | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Cibiyoyin Kuɗin Ƙungiya](docs/guides/TEAM_COST_CENTERS.md)                     | Tara maɓallai ƙarƙashin mai biyan kuɗi guda tare da kasafin kuɗi na bai ɗaya                | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Samfuran Maɓalli](docs/guides/KEY-TEMPLATES.md)                                | Hotunan saitunan maɓallin API da za a sake amfani da su, marasa sirri                       | `docs/guides/KEY-TEMPLATES.md`             |
-| [Rahoton shigarwar da aka adana](docs/ops/CACHED_INPUT_REPORTING.md)            | Yadda ake nuna alamun token na karatun ma’ajiya a nazari                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Telemetry na Ƙayyadadden Ƙimar Mai Samarwa](docs/OMNIROUTE_QUOTA_TELEMETRY.md) | Telemetry na ƙayyadadden ƙimar mai samarwa idan aka kwatanta da lissafin kuɗi               | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Matakan Kyauta da Kasafin Token Kyauta](docs/reference/FREE_TIERS.md)          | Rukuni 26 masu ƙayyadadden ƙima da aka wallafa da layukan kundin 296 masu samun dama kyauta | `docs/reference/FREE_TIERS.md`             |
-| [Matsayi na Masu Samarwa Kyauta](docs/guides/FREE_PROVIDER_RANKINGS.md)         | Matsayin Arena ELO da amincin zirga-zirgar gaske ga masu samarwa kyauta                     | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Sa Ido da Ganewa](docs/ops/MONITORING_GUIDE.md)                                | Ƙarshen wuraren lafiya, ma’aunai da rajistan ayyuka                                         | `docs/ops/MONITORING_GUIDE.md`             |
-| [Kewayawa na Sa Ido da Kuɗi](docs/architecture/MONITORING_SECTIONS.md)          | Tsarin shafukan sa ido da kuɗi                                                              | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt="">                                      | Me yake amsawa                                                                           | Fayil                                      |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Kudin & Kashe Bibiya](docs/guides/COST_TRACKING.md)                      | Yadda ake ƙididdige ƙimar buƙatun, rubutawa da rahoto                                    | `docs/guides/COST_TRACKING.md`             |
+| [Amfani, Ƙidaya & Kashewa](docs/guides/USAGE_QUOTA_GUIDE.md)              | Nazarin amfani, katunan ƙididdiga da iyakan kowane maɓalli                               | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Cibiyoyin Kuɗi na Ƙungiya](docs/guides/TEAM_COST_CENTERS.md)             | Maɓallan rukuni a ƙarƙashin mai lissafin kuɗi ɗaya tare da kasafin kuɗi na raba          | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Samfuran Maɓalli](docs/guides/KEY-TEMPLATES.md)                          | Za'a iya sake amfani da su, hotuna marasa sirri na saitunan maɓallin API                 | `docs/guides/KEY-TEMPLATES.md`             |
+| [Rahoton shigar da cache](docs/ops/CACHED_INPUT_REPORTING.md)             | Yadda ake nuna alamun karatun cache a cikin nazari                                       | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Quota Telemetry](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                      | Ƙididdigar ƙididdiga na mai bayarwa tare da lissafin kuɗi                                | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Tiers Kyauta & Kasafin Kudin Token Kyauta](docs/reference/FREE_TIERS.md) | Wuraren ruwa guda 33 tare da adadin da aka buga da layuka 343 tare da damar shiga kyauta | `docs/reference/FREE_TIERS.md`             |
+| [Matsayin Masu Ba da Kyauta](docs/guides/FREE_PROVIDER_RANKINGS.md)       | Matsayin Arena ELO da amincin zirga-zirgar ababen hawa don masu samarwa kyauta           | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Kulawa & Kulawa](docs/ops/MONITORING_GUIDE.md)                           | Matsalolin lafiya, ma'auni da rajistan ayyukan                                           | `docs/ops/MONITORING_GUIDE.md`             |
+| [Sa ido & Kewayawa farashin](docs/architecture/MONITORING_SECTIONS.md)    | Tsarin shafukan sa ido da farashi                                                        | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### Idan kana haɗa takamaiman mai samarwa
+### Idan kana haɗa takamaiman mai bada sabis
 
-Kundin masu samarwa tare da jagorori ga masu samarwa masu buƙatar saiti na musamman. Maudu’i: **Masu Samarwa**.
+Kas ɗin mai bayarwa da jagorori don masu samarwa tare da saiti na musamman. Maudu'i:** Masu bayarwa** .
 
-| <img width="2000" height="0" alt=""> Takarda                                                | Abin da take bayyanawa                                                             | Fayil                                              |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Bayanan Mai Bayarwa](docs/reference/PROVIDER_REFERENCE.md)                                 | Kundin da aka samar na kowane mai bayarwa da aka yi rajista                        | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Masu bayarwa da aka cire](docs/reference/REMOVED_PROVIDERS.md)                             | Masu bayarwa da aka cire bisa buƙatar masu gudanar da su                           | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Bayanin Bayarwar Plugin](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)                       | Bayanin damar mai bayarwa mai dacewa da JSON                                       | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                        | Samar da samfuran Claude ta asusun Claude Code                                     | `docs/providers/CLAUDE_CODE.md`                    |
-| [Alamar saitin Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)                      | Haɗa da alamar `claude setup-token`                                                | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                                  | Buƙatun tsarin OpenAI ta zaman claude.ai da aka tabbatar da sahihancinsa           | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                        | Isar da zagayen Codex Responses ta ChatGPT Web                                     | `docs/providers/CHATGPT_WEB.md`                    |
-| [Bayanin martabar CDP mai dorewa na ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Sake amfani da bayanin martabar Chrome DevTools mai dorewa                         | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Mai bayarwar Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                   | Hanyoyi biyu na amfani da OpenAI Codex ta OmniRoute                                | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                          | Mai bayarwar Copilot na gwaji da ƙuntatawar manufofinsa                            | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                     | Buƙatun tsarin OpenAI ta Microsoft 365 Copilot                                     | `docs/providers/COPILOT-M365.md`                   |
-| [Maɓallin API da CLI na Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)                   | Sanya Cursor a bayan OmniRoute ba tare da zaman IDE ba                             | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor a Docker](docs/providers/CURSOR-DOCKER.md)                                          | Saitin mai bayarwar Cursor lokacin da OmniRoute ke aiki a cikin akwati             | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Samar da hotuna a Cursor](docs/providers/CURSOR_IMAGE.md)                                  | Hotunan shirin Cursor a `/v1/images/generations`                                   | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed a Docker](docs/providers/ZED-DOCKER.md)                                                | Shigo da asusun Zed lokacin da OmniRoute ke aiki a cikin akwati                    | `docs/providers/ZED-DOCKER.md`                     |
-| [Fara amfani da Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                         | Haɗa asusun Google One AI (Antigravity)                                            | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Saitin Kiro](docs/guides/KIRO_SETUP.md)                                                    | Ƙara asusun Kiro (mataimakin shirye-shirye da AWS ke ɗaukar nauyi)                 | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                                | Kafa relay na AgentRouter mai dacewa da Anthropic                                  | `docs/providers/AGENTROUTER.md`                    |
-| [Rukunin Alibaba da Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)                 | Yadda aka raba rukunin masu bayarwa na Alibaba da Qwen                             | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                          | Bi ta wuraren ƙarshe na Azure, LMSYS da Perplexity na ChatPlayground               | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                                | Ƙofar sadarwa mai dacewa da OpenAI wadda ake ɗaukar nauyinta a waje                | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                              | Bi da tattaunawa ta ƙofar biyan kuɗin MiniMax da ake sarrafawa                     | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate da Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                             | Masu bayar da tattaunawa da aka ƙara daga kundin Free-LLM                          | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Kafofin watsa labarai na Grok Build OAuth](docs/providers/grok-cli-media.md)               | Hotuna, bidiyo da magana ta haɗin Grok Build                                       | `docs/providers/grok-cli-media.md`                 |
-| [Samar da hotunan Grok](docs/guides/GROK_IMAGES.md)                                         | Hotunan Grok a `/v1/images/generations`                                            | `docs/guides/GROK_IMAGES.md`                       |
-| [Shigar da hoto na ZCode](docs/ops/ZCODE_IMAGES.md)                                         | Tubalan hotuna na asali don mai aiwatar da ZCode                                   | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                          | Gudanar da ainihin runtime na Claude Code ta hanyar ƙarshen Anthropic na OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                                          | APIs na samfuran fal multimodal na zaɓi                                            | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                                     | Haɗa ƙarshen JSON waɗanda ba sa amfani da tsarin OpenAI                            | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)                           | Ƙirƙiri haɗin API-key da yawa daga fayil guda                                      | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)                     | Ci gaba da daidaita zaman masu samar da sabis na yanar gizo                        | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                             | Ƙarin Chrome da gada ta loopback da ke daidaita kukis ɗin zaman                    | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                                  | `omniroute models test-add` kafin ƙara samfuri                                     | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt="">                                       | Me yake amsawa                                                                        | Fayil                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Maganar Mai bayarwa](docs/reference/PROVIDER_REFERENCE.md)                | Katalogin da aka ƙirƙira na kowane mai bada rajista                                   | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [An cire masu samarwa](docs/reference/REMOVED_PROVIDERS.md)                | An cire masu samarwa bisa buƙatar ma'aikacin su                                       | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Bayyanar Plugin mai bayarwa](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)  | Bayanin iyawar mai bada amintaccen JSON                                               | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                       | Ku bauta wa samfuran Claude ta hanyar asusun lambar Claude                            | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude Code saitin alama](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)      | Haɗa tare da alamar `claude setup-token`                                              | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                 | BudeAI-tsarin buƙatun ta hanyar ingantaccen zaman claude.ai                           | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT gizo (Codex)](docs/providers/CHATGPT_WEB.md)                      | Gadar Codex Amsoshin suna juya ta hanyar yanar gizo ChatGPT                           | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Gizo naci CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Sake amfani da bayanin martaba DevTools na Chrome mai tsayi                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server mai kawowa](docs/guides/CODEX-APP-SERVER-PROVIDER.md)    | Hanyoyi biyu don amfani da OpenAI Codex ta hanyar OmniRoute                           | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                         | Mai ba da gwajin Copilot da fa'idodin manufofin sa                                    | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                    | Buɗe buƙatun tsarin AI ta hanyar Microsoft 365 Copilot                                | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)         | Sanya Cursor a bayan OmniRoute ba tare da zaman IDE ba                                | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                        | saitin mai bada Cursor lokacin da OmniRoute ke gudana a cikin akwati                  | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor image tsara](docs/providers/CURSOR_IMAGE.md)                       | Cursor shirin hotuna akan `/v1/images/generations`                                    | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed in Docker](docs/providers/ZED-DOCKER.md)                              | shigo da asusun Zed lokacin da OmniRoute ke gudana a cikin akwati                     | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                       | Haɗa asusun Google One AI (Antigravity).                                              | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [saitin Kiro](docs/guides/KIRO_SETUP.md)                                   | Ƙara Kiro (AWS-wanda ya karɓi mataimaki na coding) asusun                             | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                               | Saita relay mai dacewa da AgentRouter Anthropic                                       | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba da Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)        | Yadda aka raba iyalai masu bada Alibaba da Qwen                                       | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                         | Hanya ta hanyar ChatPlayground's Azure, LMSYS da ruɗani                               | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Hanyar Aljani](docs/providers/DEMON_ROUTE.md)                             | Ƙofar OpenAI mai dacewa da waje                                                       | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                             | Hanyar taɗi ta hanyar ƙofofin biyan kuɗin MiniMax da aka sarrafa                      | `docs/providers/MINIMAX_CODE.md`                   |
+| [Kwafi da Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Masu ba da taɗi da aka ƙara daga kundin jagorar Free-LLM                              | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Gina kafofin watsa labarai OAuth](docs/providers/grok-cli-media.md)  | Hotuna, bidiyo da magana ta hanyar haɗin ginin Grok                                   | `docs/providers/grok-cli-media.md`                 |
+| [Grok image tsara](docs/guides/GROK_IMAGES.md)                             | `/v1/images/generations` a kan Grok                                                   | `docs/guides/GROK_IMAGES.md`                       |
+| [shigar da hoton ZCode](docs/ops/ZCODE_IMAGES.md)                          | Hoto na asali don mai aiwatar da ZCode                                                | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                         | Gudun lokacin aiki na lambar Claude na ainihi ta hanyar ƙarshen OmniRoute's Anthropic | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal na asali APIs](docs/integrations/FAL_NATIVE.md)                       | Opt-in fal multimodal model APIs                                                      | `docs/integrations/FAL_NATIVE.md`                  |
+| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                    | Haɗa wuraren ƙarshen JSON waɗanda basa magana da tsarin OpenAI                        | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Shigo masu kawowa daga CSV ko JSON](docs/providers/CSV-IMPORT.md)         | Ƙirƙirar haɗin maɓallan API da yawa daga fayil ɗaya                                   | `docs/providers/CSV-IMPORT.md`                     |
+| [Tsawaita Daidaita Zama Mai Rawaya](docs/guides/SESSION-SYNC-EXTENSION.md) | Rike zaman masu ba da yanar gizo cikin aiki tare                                      | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Madogarar tsawaita Sync Zama](contrib/session-sync/README.md)             | Tsawaita Chrome da gadar madauki wanda ke daidaita kukis ɗin zaman                    | `contrib/session-sync/README.md`                   |
+| [Tabbatar da samfurin al'ada](docs/guides/MODEL-VALIDATION.md)             | `omniroute models test-add` kafin ƙara samfurin                                       | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Idan kana son adana tokens ko ƙara mahallin bayani
+### Idan kuna son adana alamun ko ƙara mahallin mahallin
 
-Injinan matsa prompt, tushen mahallin bayani da ƙwaƙwalwar dindindin. Maudu’i: **Matsawa, mahallin bayani da ƙwaƙwalwa**.
+Injunan matsawa da sauri, tushen mahallin da ƙwaƙwalwar ajiya mai tsayi. Maudu'i:** Matsi, mahallin da ƙwaƙwalwar ajiya** .
 
-| <img width="2000" height="0" alt=""> Takarda                                 | Abin da take amsawa                                                                                        | Fayil                                            |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Yanaye, abubuwan kunnawa da tsarin matsawa na gaba                                                         | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Yarjejeniyoyin injuna, tsarin matakai da aka jera da saman dashboard/API/MCP                               | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Matsawar fitarwar umarni, matattara da dawo da ɗanyen fitarwa                                              | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Tsare-tsaren fakitin dokokin JSON na Caveman da RTK                                                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Gano harshe da rubuta fakitin dokokin Caveman                                                              | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | Ƙara injinka ko matakinka zuwa tsarin matakai                                                              | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Gudanar da mahallin bayani na Claude kaɗai da aka wakilta ga Anthropic                                     | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | Ƙwaƙwalwar tattaunawa mai ɗorewa tare da FTS5 da vectors                                                   | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | Bayyana kundin adireshi guda da aka amince da shi mai ɗauke da fayilolin rubutu a matsayin mahallin bayani | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Yi amfani da wurin aiki na Notion a matsayin tushen mahallin bayani                                        | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Yi amfani da vault na Obsidian a matsayin tushen mahallin bayani                                           | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt="">                                   | Me yake amsawa                                                                  | Fayil                                            |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [Jagorar matsawa](docs/compression/COMPRESSION_GUIDE.md)               | Hanyoyi, abubuwan jan hankali da bututun matsawa                                | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Injin matsawa](docs/compression/COMPRESSION_ENGINES.md)               | Kwangilar injina, rufaffiyar bututun mai da saman dashboard/API/MCP             | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK matsawa](docs/compression/RTK_COMPRESSION.md)                     | Matsawar umarni-fitarwa, tacewa da dawo da ɗanyen fitarwa                       | `docs/compression/RTK_COMPRESSION.md`            |
+| [Tsarin Dokokin Matsi](docs/compression/COMPRESSION_RULES_FORMAT.md)   | JSON tsarin fakitin tsarin mulki na Caveman da RTK                              | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Fakitin Harshe Matsi](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Gano harshe da mawallafin fakitin dokokin Caveman                               | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Tsawaita Matsi](docs/compression/EXTENDING_COMPRESSION.md)            | Ƙara injin ku ko mataki zuwa bututun                                            | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Gyara Ma'anar Ma'anar Wakilci](docs/compression/CONTEXT_EDITING.md)   | Gudanar da mahallin Claude-kawai wanda aka wakilta zuwa Anthropic               | `docs/compression/CONTEXT_EDITING.md`            |
+| [Ƙwaƙwalwar ajiya](docs/frameworks/MEMORY.md)                          | Ƙwaƙwalwar ƙwaƙwalwa na tattaunawa tare da FTS5 da vectors                      | `docs/frameworks/MEMORY.md`                      |
+| [Halin Corpus na gida](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)        | Fitar da kundin adireshi ɗaya da aka amince da fayilolin rubutu azaman mahallin | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [mahallin Notion](docs/frameworks/NOTION_CONTEXT.md)                   | Yi amfani da filin aiki Notion azaman tushen mahallin                           | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [mahallin Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)               | Yi amfani da vault Obsidian azaman tushen mahallin                              | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### Idan kana amfani da kayan aikin coding ko CLI na omniroute
+### Idan kuna amfani da kayan aikin coding ko omniroute CLI
 
-Saita CLI na coding da editoci, sannan yi amfani da umarnin `omniroute`. Maudu’i: **Kayan aikin CLI da wakilan coding**.
+Sanya lambar CLIs da masu gyara, kuma yi amfani da umarnin `omniroute`. Maudu'i:** kayan aikin CLI da wakilai masu coding** .
 
-| <img width="2000" height="0" alt=""> Takarda                          | Abin da take amsawa                                                        | Fayil                                         |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| [Haɗin CLI](docs/guides/CLI-INTEGRATIONS.md)                          | `setup-*`, `configure` da `run` ga kowanne kayan aiki da ake tallafawa     | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Nassin kayan aikin CLI](docs/reference/CLI-TOOLS.md)                 | Bayanan saitin kowane kayan aiki na CLI da editoci                         | `docs/reference/CLI-TOOLS.md`                 |
-| [Tsarin Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | Nuna wa Claude Code OmniRoute na gida ko na nesa                           | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Tsarin Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)            | Yi amfani da Codex CLI tare da OmniRoute a matsayin uwar garken bayansa    | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Haɗin OpenCode](docs/frameworks/OPENCODE.md)                         | Yadda OpenCode ke karanta kundin OmniRoute                                 | `docs/frameworks/OPENCODE.md`                 |
-| [plugin na OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)            | Shigar da daidaita `@omniroute/opencode-plugin-v2`                         | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [kunshin opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md) | README na kunshin plugin na OpenCode v2                                    | `@omniroute/opencode-plugin-v2/README.md`     |
-| [kunshin opencode-plugin](@omniroute/opencode-plugin/README.md)       | README na kunshin plugin na OpenCode v1                                    | `@omniroute/opencode-plugin/README.md`        |
-| [kunshin opencode-provider](@omniroute/opencode-provider/README.md)   | Tsohon janareta na saitin OpenCode                                         | `@omniroute/opencode-provider/README.md`      |
-| [Asalin zaman OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md)  | Yadda ake riƙe ID na tattaunawar OpenCode a tsakanin juyawa                | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | Samfuran OmniRoute a cikin zaɓin Copilot Chat na asali na VS Code          | `docs/guides/VSCODE-COPILOT.md`               |
-| [Abokin CLI](docs/guides/CLI-COMPANION.md)                            | Abokin dashboard na CLI mai aikin kwafi kawai                              | `docs/guides/CLI-COMPANION.md`                |
-| [Kundin samfuran CLI](docs/guides/CLI-MANUAL-MODELS.md)               | Karanta kundin kuma sarrafa bayanan samfura na hannu daga CLI              | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Yarjejeniyoyin ƙaddamar da CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md) | Bayyananniyar manhaja ta gama-gari don ID na CLI, ƙaddamarwa da daidaitawa | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Gwaje-gwajen smoke na CLI](docs/guides/CLI-SMOKE-TESTS.md)           | Keɓaɓɓen harness don CLI na coding da aka shigar                           | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Dubawar saitin CLI](docs/security/CLI-CONFIGURATION.md)              | Yadda ake ba da izinin duba da rubuta saituna                              | `docs/security/CLI-CONFIGURATION.md`          |
-| [Alamar machine-ID ta CLI](docs/security/CLI_TOKEN.md)                | Yadda umarnin CLI ke tabbatar da sahihancinsu ga API na sarrafa na gida    | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt="">                                      | Me yake amsawa                                                         | Fayil                                         |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI Haɗin kai](docs/guides/CLI-INTEGRATIONS.md)                          | `setup-*`, `configure` da `run` ga kowane kayan aiki da aka goyan baya | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                        | Bayanan saitin kowane-kayan aiki don yin coding CLIs da masu gyara     | `docs/reference/CLI-TOOLS.md`                 |
+| [Tsarin Code Claude](docs/guides/CLAUDE-CODE-CONFIGURATION.md)            | Nuna lambar Claude a OmniRoute na gida ko na nesa                      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                       | Yi amfani da Codex CLI tare da OmniRoute a matsayin bayansa            | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [haɗawa OpenCode](docs/frameworks/OPENCODE.md)                            | Yadda OpenCode ke karanta kasida ta OmniRoute                          | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                   | Shigar kuma saita `@omniroute/opencode-plugin-v2`                      | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [kunshin opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)     | Kunshin README don plugin ɗin OpenCode v2                              | `@omniroute/opencode-plugin-v2/README.md`     |
+| [kunshin bude code-plugin](@omniroute/opencode-plugin/README.md)          | Kunshin README don plugin ɗin OpenCode v1                              | `@omniroute/opencode-plugin/README.md`        |
+| [kunshin mai ba da lambar buɗewa](@omniroute/opencode-provider/README.md) | Legacy saitin janareta don OpenCode                                    | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode zaman ainihi](docs/reference/OPENCODE-SESSION-IDENTITY.md)      | Yadda OpenCode ajiye ids na zance a juyi                               | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)       | samfurin OmniRoute a cikin VS Code na asalin Copilot Chat picker       | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Sahabi](docs/guides/CLI-COMPANION.md)                                | Abokin dashboard ɗin kwafi kawai don CLI                               | `docs/guides/CLI-COMPANION.md`                |
+| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                     | Karanta kas ɗin kuma sarrafa metadata samfurin na hannu daga CLI       | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI kaddamar kwangila](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Bayanin da aka raba don ids CLI, ƙaddamarwa da daidaitawa              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [gwajin hayaki CLI](docs/guides/CLI-SMOKE-TESTS.md)                       | Keɓaɓɓen kayan doki don shigar da lambar CLIs                          | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI sanyi samfoti](docs/security/CLI-CONFIGURATION.md)                   | Yadda aka ba da izinin saita samfoti da rubutu                         | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI machine-ID alama](docs/security/CLI_TOKEN.md)                        | Yadda CLI ke ba da umarnin tabbatarwa zuwa ga gudanarwar gida API      | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### Idan kuna gina abu bisa API
+### Idan kuna gini a kan API
 
-HTTP API, OpenAPI, MCP, A2A, ACP da wakilan girgije. Maudu'i: **APIs da ƙa'idojin wakilai**.
+HTTP API, OpenAPI, MCP, A2A, ACP da girgije agents. Maudu'i:**APIs da ka'idojin wakili** .
 
-| <img width="2000" height="0" alt=""> Takarda                          | Abin da take amsawa                                             | Fayil                                      |
-| --------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------ |
-| [Nassin API](docs/reference/API_REFERENCE.md)                         | Fannin `/v1` na jama'a da fitattun wuraren sarrafa abubuwa      | `docs/reference/API_REFERENCE.md`          |
-| [Bayanin OpenAPI](docs/openapi.yaml)                                  | Bayanin OpenAPI 3.1 da na'ura za ta iya karantawa               | `docs/openapi.yaml`                        |
-| [Daidaituwar OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)          | API ɗin abokin ciniki mai kama da OpenAI a `/v1`                | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Littafin gudanar da Embeddings](docs/reference/EMBEDDINGS.md)        | Bayanan mai gudanarwa game da `POST /v1/embeddings`             | `docs/reference/EMBEDDINGS.md`             |
-| [Misalan lambar farawa cikin sauri](examples/quickstart/README.md)    | Rubutun Python, Node.js, PHP da cURL da za a kwafa a manna      | `examples/quickstart/README.md`            |
-| [Dabarar bangaren relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Hanyoyin relay guda uku na `/api/v1/relay/chat/completions`     | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Magance matsalolin relay](docs/reference/RELAY_TROUBLESHOOTING.md)   | Matsalolin relay na Vercel, Deno da Cloudflare                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Jagorar Sabar MCP](docs/frameworks/MCP-SERVER.md)                    | Shigarwa, hanyoyin sadarwa da bayanin kayan aiki 110            | `docs/frameworks/MCP-SERVER.md`            |
-| [README na Sabar MCP](open-sse/mcp-server/README.md)                  | Kayan aikin MCP 110, saitunan IDE, abokan cinikin Python/TS/Go  | `open-sse/mcp-server/README.md`            |
-| [MCP na MarkItDown](docs/integrations/MARKITDOWN_MCP.md)              | Haɗa sabar MCP don mayar da takardu zuwa Markdown               | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Fihirisar haɗe-haɗe](docs/integrations/README.md)                    | Sabis na waje da kayan aikin da ke haɗuwa da OmniRoute          | `docs/integrations/README.md`              |
-| [Jagorar Sabar A2A](docs/frameworks/A2A-SERVER.md)                    | Katin wakili, ayyuka, ƙwarewa da watsa bayanai                  | `docs/frameworks/A2A-SERVER.md`            |
-| [README na Sabar A2A](src/lib/a2a/README.md)                          | Ka'idar JSON-RPC 2.0, ƙwarewa da sarrafa ayyuka                 | `src/lib/a2a/README.md`                    |
-| [Jagorar Ka'idojin Wakilai](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Lokacin amfani da A2A, ACP ko wakilan gajimare                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                         | Rijistar Agent Client Protocol da masu ƙaddamar da CLI          | `docs/frameworks/ACP.md`                   |
-| [Wakilan Gajimare](docs/frameworks/CLOUD_AGENT.md)                    | Tsara Codex Cloud, Cursor, Devin da Jules                       | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                         | Sake karkatar da zirga-zirgar HTTPS na wakilin IDE ta OmniRoute | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt="">                                  | Me yake amsawa                                                                  | Fayil                                      |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| [API Reference](docs/reference/API_REFERENCE.md)                      | Filayen `/v1` na jama'a da mafi yawan abubuwan gudanarwa da aka fi amfani da su | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spec](docs/openapi.yaml)                                     | OpenAPI 3.1 ƙayyadaddun bayanai da za a iya karantawa na inji                   | `docs/openapi.yaml`                        |
+| [dacewa OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)               | Abokin ciniki mai siffa ta OpenAI `/v1` API                                     | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Rubutun runbook](docs/reference/EMBEDDINGS.md)                       | Bayanan mai aiki don `POST /v1/embeddings`                                      | `docs/reference/EMBEDDINGS.md`             |
+| [Misalan lambar Quickstart](examples/quickstart/README.md)            | Kwafi-manna rubutun Python, Node.js, PHP da rubutun cURL                        | `examples/quickstart/README.md`            |
+| [Relay dabarun baya](docs/reference/RELAY_BACKEND_STRATEGY.md)        | Hanyoyi na relay guda uku don `/api/v1/relay/chat/completions`                  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Sake gyara matsala](docs/reference/RELAY_TROUBLESHOOTING.md)         | Vercel, Deno da Cloudflare al'amurran da suka shafi relay                       | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP Jagora](docs/frameworks/MCP-SERVER.md)                           | Shigarwa, jigilar kaya da ma'anar kayan aiki 110                                | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP garke README](open-sse/mcp-server/README.md)                     | 110 MCP kayan aikin, IDE configs, Python/TS/Go abokan ciniki                    | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                 | Haɗin sabar MCP daftarin aiki-zuwa-Markdown                                     | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Indexididdigar haɗin kai](docs/integrations/README.md)               | Ayyuka na waje da kayan aikin da ke haɗawa da OmniRoute                         | `docs/integrations/README.md`              |
+| [A2A Jagora](docs/frameworks/A2A-SERVER.md)                           | Katin wakili, ayyuka, ƙwarewa da yawo                                           | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A garke README](src/lib/a2a/README.md)                             | JSON-RPC 2.0 yarjejeniya, ƙwarewa da sarrafa ɗawainiya                          | `src/lib/a2a/README.md`                    |
+| [Jagorar Ka'idojin Wakilci](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | Lokacin amfani da A2A, ACP ko abubuwan girgije                                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                         | Wakilin Abokin Ciniki Protocol rajista da masu ƙaddamar da CLI                  | `docs/frameworks/ACP.md`                   |
+| [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                        | Orchestrate Codex Cloud, Cursor, Devin da Jules                                 | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                         | Maida hanyar IDE wakilin HTTPS zirga-zirga ta hanyar OmniRoute                  | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### Idan kana son faɗaɗa OmniRoute ko sa ido kan zirga-zirgarsa
+### Idan kuna son tsawaita OmniRoute ko kallon zirga-zirgar sa
 
-Plugins, ƙwarewa, sabis da aka saka, webhooks, fitar da bayanai da studios. Maudu'i: **Faɗaɗa da sa ido**.
+Plugins, ƙwarewa, ayyukan da aka haɗa, mahaɗar gidan yanar gizo, fitarwa da situdiyo. Maudu'i:** Tsawa da lura** .
 
-| <img width="2000" height="0" alt=""> Takarda                      | Abin da take amsawa                                                     | Fayil                                    |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
-| [Kasuwar Plugins](docs/frameworks/PLUGIN_MARKETPLACE.md)          | Plugins na sabar masu cin gashin kansu da yadda ake girka su            | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Tsarin Plugin na CLI](docs/frameworks/PLUGINS.md)                | Faɗaɗa `omniroute` CLI da plugins na `omniroute-cmd-*`                  | `docs/frameworks/PLUGINS.md`             |
-| [SDK na Plugin](docs/frameworks/PLUGIN_SDK.md)                    | Bayanin API na Plugin                                                   | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Misalin plugin na Langfuse](examples/plugins/langfuse/README.md) | Fitar da alamun Langfuse ga kowane completion da aka tura               | `examples/plugins/langfuse/README.md`    |
-| [Tsarin Skills](docs/frameworks/SKILLS.md)                        | Ƙwarewa masu sake amfani ga samfura da masu aiki                        | `docs/frameworks/SKILLS.md`              |
-| [Kundin Agent Skills](docs/frameworks/AGENT-SKILLS.md)            | Fayilolin SKILL.md da ke koya wa agents yadda ake amfani da OmniRoute   | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Sabis ɗin da aka saka](docs/frameworks/EMBEDDED-SERVICES.md)     | Kayan aikin sidecar da OmniRoute ke girkawa kuma ke kula da su          | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Bayan-fagen Router](docs/architecture/ROUTER_BACKENDS.md)        | Yarjejeniyar native, Bifrost, CLIProxy da sauran bayan-fage             | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                           | Webhooks na HTTP kan abubuwan da ke faruwa a dandamali                  | `docs/frameworks/WEBHOOKS.md`            |
-| [Fitar da Log](docs/frameworks/LOG-EXPORT.md)                     | Ci gaba da fitar da log na kira zuwa ma’adanar nazari                   | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                 | Auna routing da ingancin samfura                                        | `docs/frameworks/EVALS.md`               |
-| [Mai duba zirga-zirga](docs/frameworks/TRAFFIC_INSPECTOR.md)      | Mai gyara zirga-zirgar HTTPS mai fahimtar LLM                           | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)         | Playground na dashboard                                                 | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)     | Masu samar da binciken yanar gizo da debo bayanai a studio guda         | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                 | Kundin samfura na kyauta da aka sa hannu, wanda ake kunna shi bisa zaɓi | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                   | XP na gida, jerin ci gaba da allunan jagorori                           | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt="">                                                     | Me yake amsawa                                                       | Fayil                                    |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------- |
+| [Wurin Kasuwar Filogi](docs/frameworks/PLUGIN_MARKETPLACE.md)                            | Plugin sabar uwar garken da ke ƙunshe da kai da yadda ake girka su   | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI Plugin System](docs/frameworks/PLUGINS.md)                                          | Ƙara `omniroute` CLI tare da plugins `omniroute-cmd-*`               | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                                              | Plugin API reference                                                 | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse plugin misali](examples/plugins/langfuse/README.md)                            | Alamun Emit Langfuse na kowane gamawar da aka yi                     | `examples/plugins/langfuse/README.md`    |
+| [Tsarin Fasaha](docs/frameworks/SKILLS.md)                                               | Damar sake amfani da samfuri da masu aiki                            | `docs/frameworks/SKILLS.md`              |
+| [Katalojin Ƙwararrun Wakilai](docs/frameworks/AGENT-SKILLS.md)                           | fayilolin SKILL.md waɗanda ke koya wa wakilai amfani da OmniRoute    | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Sabis na Ƙungiya](docs/frameworks/EMBEDDED-SERVICES.md)                                 | Sidecar kayan aikin da OmniRoute ke girkawa da kulawa                | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [na'ura mai ba da hanya tsakanin hanyoyin sadarwa](docs/architecture/ROUTER_BACKENDS.md) | Kwangila don 'yan ƙasa, Bifrost, CLIProxy da sauran masu goyon baya  | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                                                  | HTTP webhooks akan abubuwan dandali                                  | `docs/frameworks/WEBHOOKS.md`            |
+| [Log Export](docs/frameworks/LOG-EXPORT.md)                                              | Ci gaba da fitarwa na rajistan ayyukan kira zuwa shagunan nazari     | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                                        | Tuntuɓi ma'auni da ingancin samfurin                                 | `docs/frameworks/EVALS.md`               |
+| [Inspector Traffic](docs/frameworks/TRAFFIC_INSPECTOR.md)                                | LLM-sani HTTPS debugger                                              | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Studio filin wasa](docs/frameworks/PLAYGROUND_STUDIO.md)                                | Filin wasan dashboard                                                | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Kayayyakin Bincike Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)                      | Neman yanar gizo da debo masu samarwa a cikin ɗakin studio guda ɗaya | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                                        | Ficewa shiga sa hannu na samfurin katalogin kyauta                   | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                                          | XP na gida, ɗigon ruwa da allunan jagora                             | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Idan kuna tura zirga-zirgar upstream ta hanyar proxies
+### Idan kun bi hanyar zirga-zirga ta sama ta hanyar wakilai
 
-Proxies na fita, tarin proxies da sarrafa egress. Maudu’i: **Proxies da hanyar sadarwa**.
+Wakilai masu fita waje, wuraren wakillan wakili da sarrafa egress. Maudu'i:** Proxies da cibiyar sadarwa** .
 
-| <img width="2000" height="0" alt=""> Takarda                        | Abin da take amsawa                                         | Fayil                                |
-| ------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------ |
-| [Jagorar Proxy](docs/ops/PROXY_GUIDE.md)                            | Proxies na HTTP, HTTPS da SOCKS5 don zirga-zirgar upstream  | `docs/ops/PROXY_GUIDE.md`            |
-| [Shigo da proxies masu suna da yawa](docs/ops/PROXY_BULK_IMPORT.md) | Manna proxies masu suna da yawa lokaci guda                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Zirga-zirgar payload ta proxy](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)  | Ƙididdigar payload da aka loda da aka sauke ga kowane proxy | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Tsarin proxy-core na gida](docs/routing/PROXY_CORE_CONFIG.md)      | Samar da tsarin core na gida daga subscription              | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API na Free Proxies](docs/reference/FREE_PROXIES_API.md)           | Tarin free proxies da aka zaɓa da API ɗinsa                 | `docs/reference/FREE_PROXIES_API.md` |
-| [Manufar dangin IP na Egress](docs/security/EGRESS_POLICY.md)       | Tilasta IPv4 ko IPv6 ga kowane proxy                        | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt="">                                   | Me yake amsawa                                        | Fayil                                |
+| ---------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
+| [Jagoran wakili](docs/ops/PROXY_GUIDE.md)                              | HTTP, HTTPS da SOCKS5 proxies don zirga-zirga na sama | `docs/ops/PROXY_GUIDE.md`            |
+| [Mai suna babban wakili shigo](docs/ops/PROXY_BULK_IMPORT.md)          | Manna wakilai masu suna da yawa lokaci guda           | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [zirga-zirgar biyan kuɗi na wakili](docs/ops/PROXY_PAYLOAD_TRAFFIC.md) | Per-proxy loda da zazzage ƙididdiga masu ɗaukar nauyi | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Tsarin wakili na gida](docs/routing/PROXY_CORE_CONFIG.md)             | Ƙirƙirar saitin asali na gida daga biyan kuɗi         | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Proxies API](docs/reference/FREE_PROXIES_API.md)                      | Wurin wanki na wakili na kyauta da API                | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP manufofin iyali](docs/security/EGRESS_POLICY.md)            | Tilasta IPv4 ko IPv6 kowane wakili                    | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### Idan kuna nazarin tsaro
+### Idan kuna duba tsaro
 
-Tabbatar da sahihanci, matakan kariya, ƙarfafa tsaro da sarkar samarwa. Maudu’i: **Tsaro da bin ƙa’idoji**.
+Tabbatarwa, hanyoyin tsaro, tauri da sarkar samarwa. Maudu'i:** Tsaro da yarda** .
 
-| <img width="2000" height="0" alt=""> Takarda                              | Abin da take amsawa                                                    | Fayil                                     |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------- |
-| [Manufar Tsaro](SECURITY.md)                                              | Rahoton raunin tsaro da sigogin da ake tallafawa                       | `SECURITY.md`                             |
-| [Guardrails](docs/security/GUARDRAILS.md)                                 | PII, allon kariya daga prompt-injection da modality                    | `docs/security/GUARDRAILS.md`             |
-| [Matsayin tantancewar Inference](docs/security/INFERENCE_AUTH_POSTURE.md) | Yadda ake tsare `/v1/models` da wuraren ƙarshen inference              | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Jagorar Izini](docs/architecture/AUTHZ_GUIDE.md)                         | Bututun izini mai sane da hanya, wanda ke ƙi idan an samu gazawa       | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Matakan tsaron hanya](docs/security/ROUTE_GUARD_TIERS.md)                | Matakan kariya uku na hanyoyin gudanarwa                               | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                | Alamomin Microsoft Entra ID na API ɗin abokin ciniki                   | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                             | Waɗanne asalin browser ne za su iya karanta amsoshi                    | `docs/security/CORS.md`                   |
-| [Bin ƙa'ida da Binciken Audit](docs/security/COMPLIANCE.md)               | Bayanan audit na ayyukan gudanarwa da na masu samarwa                  | `docs/security/COMPLIANCE.md`             |
-| [Jagorar Stealth](docs/security/STEALTH_GUIDE.md)                         | Sarrafa sawun TLS da headers                                           | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)               | Ɗaukar zirga-zirga a bayyane ga CLIs da ke yin watsi da saitunan proxy | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Gano dakatarwa](docs/security/BAN_DETECTION.md)                          | Gano dakatar da asusu daga kurakuran upstream                          | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                       | Matatar abun ciki bisa kalmomin maɓalli a kan upstream na agentrouter  | `docs/security/AGENTROUTER_WAF.md`        |
-| [Tsabtace kurakurai](docs/security/ERROR_SANITIZATION.md)                 | Hana stack traces fitowa a cikin amsoshi                               | `docs/security/ERROR_SANITIZATION.md`     |
-| [Bayanan shaidar jama'a](docs/security/PUBLIC_CREDS.md)                   | Yadda ake saka ƙimomin OAuth na upstream na jama'a                     | `docs/security/PUBLIC_CREDS.md`           |
-| [Sarkar samarwa](docs/security/SUPPLY_CHAIN.md)                           | Tushen asali da ƙofofin tabbatar da mutunci na npm da Docker           | `docs/security/SUPPLY_CHAIN.md`           |
-| [Binciken Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)               | Shaidar mai kula da aikin game da binciken sarkar samarwa              | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Tushen tsaron LTS](docs/security/LTS_SECURITY_BASELINE.md)               | Shirye-shiryen tsaro na layin LTS na v3.9.x                            | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt="">                              | Me yake amsawa                                                       | Fayil                                     |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| [Manufar Tsaro](SECURITY.md)                                      | Rahoton raunin rauni da nau'ikan tallafi                             | `SECURITY.md`                             |
+| [Hanyar gadi](docs/security/GUARDRAILS.md)                        | PII, allura da gaggawa da hanyoyin tsaro                             | `docs/security/GUARDRAILS.md`             |
+| [Inference auth matsayi](docs/security/INFERENCE_AUTH_POSTURE.md) | Yadda aka gated `/v1/models` da inference endpoints                  | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Jagorar izini](docs/architecture/AUTHZ_GUIDE.md)                 | Hannun hanya, bututun izini da ya gaza rufe                          | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Matakan gadin hanya](docs/security/ROUTE_GUARD_TIERS.md)         | Matakan kariya guda uku don hanyoyin gudanarwa                       | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                        | Microsoft Entra ID alamun abokin ciniki API                          | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                     | Wanne tushen burauza zai iya karanta martani                         | `docs/security/CORS.md`                   |
+| [Biyayya & Audit](docs/security/COMPLIANCE.md)                    | Bayanan bincike don ayyukan gudanarwa da na samarwa                  | `docs/security/COMPLIANCE.md`             |
+| [Jagorar Stealth](docs/security/STEALTH_GUIDE.md)                 | TLS da sarrafa sawun yatsa                                           | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)       | Madaidaicin kama don CLIs wanda yayi watsi da saitunan wakili        | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Ban ganowa](docs/security/BAN_DETECTION.md)                      | Gano haramcin asusu daga kurakurai masu tasowa                       | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)               | Maɓallin abun ciki na tushen maɓalli yana tacewa akan wakili na sama | `docs/security/AGENTROUTER_WAF.md`        |
+| [Kuskuren tsaftacewa](docs/security/ERROR_SANITIZATION.md)        | Ka kiyaye tari daga martani                                          | `docs/security/ERROR_SANITIZATION.md`     |
+| [Bayanan jama'a](docs/security/PUBLIC_CREDS.md)                   | Yadda jama'a ke sama da kimar OAuth                                  | `docs/security/PUBLIC_CREDS.md`           |
+| [Sarkar kaya](docs/security/SUPPLY_CHAIN.md)                      | Ƙofar fa'ida da mutunci ga npm da Docker                             | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev binciken](docs/security/SOCKET_DEV_FINDINGS.md)       | Shaida mai kulawa don binciken sarkar samarwa                        | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS security baseline](docs/security/LTS_SECURITY_BASELINE.md)   | Shirye-shiryen tsaro don layin LTS v3.9.x                            | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### Idan kana son fahimtar lambar
+### Idan kuna son fahimtar lambar
 
-Yadda aka tsara tsarin da yadda ake canza shi. Maudu'i: **Gine-ginen tsari da abubuwan ciki**.
+Yadda ake haɗa tsarin tare da yadda ake canza shi. Maudu'i:** Architecture da na ciki** .
 
-| <img width="2000" height="0" alt=""> Takarda                               | Abin da take amsawa                                        | Fayil                                               |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
-| [Gine-ginen tsari](docs/architecture/ARCHITECTURE.md)                      | Gine-ginen tsarin, kwararar bayanai da abubuwan ciki       | `docs/architecture/ARCHITECTURE.md`                 |
-| [Takardun lambar](docs/architecture/CODEBASE_DOCUMENTATION.md)             | Bayanin mataki-mataki na abin da ke cikin ma'ajiyar lambar | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Taswirar ma'ajiyar lambar](docs/architecture/REPOSITORY_MAP.md)           | Inda kowane ɓangare na lambar yake                         | `docs/architecture/REPOSITORY_MAP.md`               |
-| [Gine-ginen open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)            | Wurin aikin injin watsa bayanai                            | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Yanayin gyare-gyare](docs/architecture/MODIFICATION_SCENARIOS.md)         | Girke-girken mataki-mataki na sauye-sauyen da aka saba yi  | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Tsarin ƙira](docs/architecture/DESIGN_SYSTEM.md)                          | Siffar gani da kayan aikin UI da aka haɗa                  | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [ADR na iyakar adanawa](docs/architecture/persistence-backend-boundary.md) | Adanawa mai sauƙin saka wa a bayan `src/lib/db/`           | `docs/architecture/persistence-backend-boundary.md` |
-| [Shawarwarin cluster](docs/architecture/cluster-decisions.md)              | Shawara kan bayanan martaba na sidecar na zaɓi             | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute da madadinsa](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | Kwatanta fasali da sauran routers na buɗaɗɗen tushe        | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Zane-zane](docs/diagrams/README.md)                                       | Tushen Mermaid da SVGs da aka fitar                        | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt="">                                   | Me yake amsawa                                                 | Fayil                                               |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------- |
+| [Gine-gine](docs/architecture/ARCHITECTURE.md)                         | Tsarin gine-gine, kwararar bayanai da na ciki                  | `docs/architecture/ARCHITECTURE.md`                 |
+| [Takardun Codebase](docs/architecture/CODEBASE_DOCUMENTATION.md)       | Tafiya na abin da ke cikin ma'ajiyar                           | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Taswirar Ma'ajiya](docs/architecture/REPOSITORY_MAP.md)               | Inda kowane bangare na lambar ke rayuwa                        | `docs/architecture/REPOSITORY_MAP.md`               |
+| [bude-sse gine](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)              | Wurin aikin injin yawo                                         | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Yanayin gyarawa](docs/architecture/MODIFICATION_SCENARIOS.md)         | Girke-girke na mataki-mataki don sauye-sauye na kowa           | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Tsarin Zane](docs/architecture/DESIGN_SYSTEM.md)                      | Gane na gani da kayan UI mai siyarwa                           | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Iyakar dagewa ADR](docs/architecture/persistence-backend-boundary.md) | Dagewa mai toshewa a bayan `src/lib/db/`                       | `docs/architecture/persistence-backend-boundary.md` |
+| [Shawarar tari](docs/architecture/cluster-decisions.md)                | Shawarwari don bayanan bayanan mota na zaɓi na zaɓi            | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs madadin](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)   | Siffar kwatankwacinta tare da sauran buɗaɗɗen hanyoyin sadarwa | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [zane-zane](docs/diagrams/README.md)                                   | Tushen Mermaid da fitar da SVGs                                | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### Idan kana son ba da gudummawa
+### Idan kuna son ba da gudummawa
 
-Yadda aiki ke shiga aikin da yadda ake shirya fitar da sabbin sigogi. Maudu'i: **Ba da gudummawa, inganci da fitar da sigogi**.
+Yadda aiki ke shiga cikin aikin da yadda ake yanke sakin. Maudu'i:** Gudunmawa, inganci da sakewa** .
 
-| <img width="2000" height="0" alt=""> Takarda                                   | Abin da take amsawa                                       | Fayil                                            |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------ |
-| [Gudummawa](CONTRIBUTING.md)                                                   | Saita yanayin haɓakawa da ƙa’idoji                        | `CONTRIBUTING.md`                                |
-| [Ƙa’idar ɗabi’a](CODE_OF_CONDUCT.md)                                           | Yarjejeniyar masu ba da gudummawa                         | `CODE_OF_CONDUCT.md`                             |
-| [Tarihin canje-canje](CHANGELOG.md)                                            | Tarihin fitarwa na kowane sigar                           | `CHANGELOG.md`                                   |
-| [Taswirar hanya](ROADMAP.md)                                                   | Matakan da aka tsara har zuwa v3.9.0 LTS da bayan haka    | `ROADMAP.md`                                     |
-| [Yanayin mai haɓakawa](docs/DEVELOPER-ENVIRONMENT.md)                          | Halayen `.env` na cikin gida da sirrika yayin haɓakawa    | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Hanyar zinariya ta bayar da gudummawa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)  | Ƙaramar madaukiyar haɓakawa mai dogaro don PR             | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Tsarin rassan da fitarwa](docs/ops/BRANCHING_MODEL.md)                        | Inda PRs ke nufi da ma’anar `main` da tags                | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Ware worktree](docs/ops/WORKTREE_ISOLATION.md)                                | Worktree da reshe guda ɗaya ga kowane aiki                | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Ƙa’idoji masu tsauri](docs/ops/HARD_RULES_DETAIL.md)                          | Cikakken rubutu da dalilin ƙa’idojin aikin masu tsauri    | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Kare reshen main](docs/ops/BRANCH_PROTECTION_MAIN.md)                         | Saitunan kariya da ake buƙata                             | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                           | Layin haɗawa na aikin da kansa                            | `docs/ops/OMNI_QUEUE.md`                         |
-| [Jagorar gudanar da merge train](docs/ops/MERGE_TRAIN.md)                      | Layin haɗawa da tsarin merge-train na hannu               | `docs/ops/MERGE_TRAIN.md`                        |
-| [Layin haɗa Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)                        | Ƙa’idar layi ta zaɓi don haɗe-haɗen da aka riga aka tsara | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Ƙofofin inganci](docs/architecture/QUALITY_GATES.md)                          | Kowace ƙofar ingancin CI                                  | `docs/architecture/QUALITY_GATES.md`             |
-| [Littafin aiki na ƙofar inganci](docs/ops/QUALITY_GATE_PLAYBOOK.md)            | Jagorar tantancewa da maimaita tsarin ƙofofin             | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Yarjejeniyar shaidar inganci](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Tsarin rahoton amincewa da fitarwa mai sigogi             | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Tsarin ɗaukar bayanan gwaji](docs/ops/COVERAGE_PLAN.md)                       | Dabarar ɗaukar bayanan gwaji                              | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Gargadin gini](docs/ops/BUILD_WARNINGS.md)                                    | Gargadin gini da ake tsammani da warware matsalolin Bun   | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Jerin tantance fitarwa](docs/ops/RELEASE_CHECKLIST.md)                        | Matakan tabbatarwa kafin fitarwa                          | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Fitarwa mai kore](docs/ops/RELEASE_GREEN.md)                                  | Kiyaye layi da reshen fitarwa suna cikin yanayi mai kore  | `docs/ops/RELEASE_GREEN.md`                      |
-| [Dabarar fitarwa](docs/ops/RELEASE_STRATEGY.md)                                | Layin LTS, tashoshi da alamomi                            | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS AMINCEWA/ƘIN AMINCEWA](docs/ops/LTS_GO_NO_GO.md)                    | Jerin tantance shawarar mai kula a ƙarshen v3.8.59        | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Ma’aunin aikin asali](docs/ops/PERF_BASELINE.md)                              | Ma’aunin aikin asali mai sake samarwa don layin LTS       | `docs/ops/PERF_BASELINE.md`                      |
-| [Tsarin homologation](docs/ops/HOMOLOGATION.md)                                | Tabbatarwar E2E a ainihin muhalli                         | `docs/ops/HOMOLOGATION.md`                       |
-| [Ayyukan akwatin runner](docs/ops/RUNNER_BOX.md)                               | Ayyukan runner na CI da ake karɓar bakuncinsa da kansa    | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt="">                                           | Me yake amsawa                                          | Fayil                                            |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------ |
+| [Gudunmawa](CONTRIBUTING.md)                                                   | Saitin haɓakawa da jagororin                            | `CONTRIBUTING.md`                                |
+| [Code of Conduct](CODE_OF_CONDUCT.md)                                          | Alkawari mai Ba da gudummawa                            | `CODE_OF_CONDUCT.md`                             |
+| [Canji](CHANGELOG.md)                                                          | Tarihin sakin kowane nau'i                              | `CHANGELOG.md`                                   |
+| [Taswirar hanya](ROADMAP.md)                                                   | Matakan da aka tsara har zuwa v3.9.0 LTS da kuma bayan  | `ROADMAP.md`                                     |
+| [Mahalli mai haɓakawa](docs/DEVELOPER-ENVIRONMENT.md)                          | Halin `.env` na gida da sirri yayin ci gaba             | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Gudunmawar tafarki na zinari](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)           | Mafi ƙanƙancin abin dogara ga madauki na ci gaba don PR | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Samfuran Reshe & Saki](docs/ops/BRANCHING_MODEL.md)                           | Inda PRs manufa da abin da `main` da tags suke nufi     | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Warewa itacen aiki](docs/ops/WORKTREE_ISOLATION.md)                           | Bishiyar aiki ɗaya da reshe kowane ɗawainiya            | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Dokoki masu wuya](docs/ops/HARD_RULES_DETAIL.md)                              | Cikakken rubutu da dalili na ƙaƙƙarfan ƙa'idodin aikin  | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Kariyar reshe don babba](docs/ops/BRANCH_PROTECTION_MAIN.md)                  | Saitunan kariya da ake buƙata                           | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                           | Jerin gwanon na aikin                                   | `docs/ops/OMNI_QUEUE.md`                         |
+| [Haɗa littafin gudu](docs/ops/MERGE_TRAIN.md)                                  | Haɗa jerin gwano da tsarin haɗin jirgin da hannu        | `docs/ops/MERGE_TRAIN.md`                        |
+| [Relay hadewa jerin gwano](docs/ops/RELAY_INTEGRATION_QUEUE.md)                | Dokar ficewar shiga don haɗin kai da aka riga aka tsara | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Kyakkyawan Gates](docs/architecture/QUALITY_GATES.md)                         | Duk kofa mai inganci CI                                 | `docs/architecture/QUALITY_GATES.md`             |
+| [Littafin wasa mai inganci](docs/ops/QUALITY_GATE_PLAYBOOK.md)                 | Jagoran kimantawa da kwafi don tsarin ƙofar             | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kwangilar shaida mai inganci](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Siffar sigar rahoton karbuwar sakin                     | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Shirin Rufewa](docs/ops/COVERAGE_PLAN.md)                                     | Gwaji dabarun ɗaukar hoto                               | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Gina gargadi](docs/ops/BUILD_WARNINGS.md)                                     | Gargadin gini da ake tsammani da warware matsalar Bun   | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Jerin abubuwan dubawa](docs/ops/RELEASE_CHECKLIST.md)                         | Matakan tabbatarwa kafin-saki                           | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Saki-Green](docs/ops/RELEASE_GREEN.md)                                        | Ci gaba da jerin gwano kuma a saki reshe kore           | `docs/ops/RELEASE_GREEN.md`                      |
+| [Dabarun saki](docs/ops/RELEASE_STRATEGY.md)                                   | LTS dogo, tashoshi da lakabi                            | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                 | Jerin shawarwarin mai kiyayewa a ƙarshen v3.8.59        | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Tushen ayyuka](docs/ops/PERF_BASELINE.md)                                     | Tushen aikin da za'a iya maimaitawa don layin dogo LTS  | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologation suite](docs/ops/HOMOLOGATION.md)                                 | Ingantaccen muhalli E2E                                 | `docs/ops/HOMOLOGATION.md`                       |
+| [Ayyukan akwatin Runner](docs/ops/RUNNER_BOX.md)                               | Ayyukan gudu na CI mai ɗaukar nauyin kai                | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Idan kuna neman bayanan kadarori
+### Idan kana neman bayanan kadari
 
-Bayanan game da kadarorin hotuna da ake adanawa a `docs/`. Maudu’i: **Rubuce-rubucen aiki**.
+Bayanan kula game da kadarorin hoton da aka ajiye a cikin `docs/`. Maudu'i:** Rubutun aiki** .
 
-| Takarda                                        | <img width="2000" height="0" alt=""> Abin da take amsawa | Fayil                         |
-| ---------------------------------------------- | -------------------------------------------------------- | ----------------------------- |
-| [Alamomin tutoci](docs/assets/flags/README.md) | Tutocin ƙasashe da mai zaɓen harshe ke amfani da su      | `docs/assets/flags/README.md` |
+| Takardu                                     | <img width="2000" height="0" alt=""> Me yake amsawa | Fayil                         |
+| ------------------------------------------- | --------------------------------------------------- | ----------------------------- |
+| [Gumakan tuta](docs/assets/flags/README.md) | Tutocin ƙasar da mai zaɓin harshe ke amfani da shi  | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,39 +1809,39 @@ Bayanan game da kadarorin hotuna da ake adanawa a `docs/`. Maudu’i: **Rubuce-r
 
 <div align="center">
 
-# Manyan masu bayar da gudummawa
+# Manyan Masu Taimakawa
 
-> OmniRoute al’umma ce mai kishin buɗaɗɗen tushe da ta tsara aikin. Waɗannan mutane sun bayar da gudummawa ta musamman wadda ta shafi inganci, daidaito, da yaɗuwar aikin kai tsaye. **Mun gode.**
+> OmniRoute tana da siffa ta hanyar buɗaɗɗen tushen al'umma. Waɗannan mutane sun ba da gudummawa na musamman waɗanda ke tasiri kai tsaye ga inganci, kwanciyar hankali, da isar da aikin.** Na gode.**
 
-### Masu ba da gudummawa na waje bisa ga buƙatun ja da aka haɗa
+### Masu ba da gudummawa na waje ta hanyar buƙatun ja da aka haɗa
 
 <table>
-  <tr><th align="center">Matsayi</th><th align="left">Mai ba da gudummawa</th><th align="center">Buƙatun ja da aka haɗa</th><th align="right">~Layukan da aka canza</th></tr>
+  <tr><th align="center">Daraja</th><th align="left">Mai ba da gudummawa</th><th align="center">Ya hade PRs</th><th align="right">~ Canza layi</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
-  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
+  <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>yayi 77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
   <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
   <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
-  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiyaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>nutsuwa-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artcc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>zafi 127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>An gudanar da ƙidayar a 2026-11-16 15:55:12 UTC a kan <code>release/v3.8.54</code>, sannan aka sake dubawa don abubuwan haɗawa na baya a 2026-11-17 00:12 UTC. Ƙidayar GitHub GraphQL mai shafuka ta ƙunshi buƙatun ja da aka haɗa 10,685: 4,399 daga mai mallakar ma’ajiyar, 249 daga Dependabot, 6 daga wasu bots/apps, da <b>buƙatun ja na waje 6,031 daga masu ba da gudummawa 922 daban-daban</b>. “Layukan da aka canza” su ne abubuwan da GitHub ya ƙara + ya goge, waɗanda aka karanta a 2026-11-17 ga kowace buƙatar ja da aka ƙirga a wannan tebur, kuma sun haɗa da fayilolin da aka samar ta atomatik, lockfiles, kundin bayanai, fassarori da takardun bayani; wannan sauye-sauye ne, ba LOC da marubuci ya ƙirƙira ba. Buƙatun ja 46 daga cikin 2,716 da ke cikin wannan tebur sun nuna bambance-bambancen GitHub da suka haura layuka 500,000 (misali #13399, ƙarin provider guda ɗaya, yana jera fayiloli 2,347 da aka canza), wanda ya kumbura jimilloli da dama a sama. An jera masu daidaiton matsayi tare.</sub>
+<sub>Ƙididdigar da aka ɗauka 2026-11-16 15:55:12 UTC a kan <code>release/v3.8.54</code> kuma an sake duba don haɗin gwiwa a 2026-11-17 00:12 UTC. Ƙididdiga GitHub GraphQL da aka buga ya ƙunshi 10,685 haɗe PRs: 4,399 ta mai wurin ajiya, 249 ta Dependabot, 6 ta wasu bots/apps, da <b>6,031 PRs na waje daga masu ba da gudummawa daban-daban 922</b>. "Layukan da aka canja" shine GitHub + sharewa, karantawa a kan 2026-11-17 ga kowane PR da aka ƙidaya a cikin wannan tebur, kuma ya haɗa da fayilolin da aka ƙirƙira, makullai, kasida, fassarori da takaddun shaida; yana churn, ba marubucin LOC ba. 46 na 2,716 PRs a cikin wannan rahoton rahoton GitHub ya bambanta sama da layin 500,000 (misali #13399, ƙari guda ɗaya na mai bayarwa, ya lissafa fayiloli 2,347 da aka canza), wanda ke haɓaka jimloli da yawa a sama. An jera alaƙa tare.</sub>
 
-### Commit da GitHub ya danganta ga masu amfani
+### GitHub da aka dangana
 
 <table>
   <tr>
@@ -1841,42 +1850,42 @@ Bayanan game da kadarorin hotuna da ake adanawa a `docs/`. Maudu’i: **Rubuce-r
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
         <b>Dizzle</b>
       </a><br/>
-      <sub>🥇 429 gudummawar da aka danganta da GitHub</sub>
+      <sub>🥇 429 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
         <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 345 gudummawar da aka danganta da GitHub</sub>
+      <sub>🥈 345 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 230 gudummawar da aka danganta da GitHub</sub>
+      <sub>🥉 230 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
         <b>Paco Cartones</b>
       </a><br/>
-      <sub>🏅 222 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 222 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 202 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 137 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 137 GitHub-wanda aka danganta aikata</sub>
     </td>
   </tr>
   <tr>
@@ -1885,42 +1894,42 @@ Bayanan game da kadarorin hotuna da ake adanawa a `docs/`. Maudu’i: **Rubuce-r
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 128 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 128 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 117 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 117 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 108 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 108 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 75 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 75 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
         <b>Chris</b>
       </a><br/>
-      <sub>🏅 70 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 70 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>nutsuwa</b>
       </a><br/>
-      <sub>🏅 69 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 69 GitHub-wanda aka danganta aikata</sub>
     </td>
   </tr>
   <tr>
@@ -1929,49 +1938,49 @@ Bayanan game da kadarorin hotuna da ake adanawa a `docs/`. Maudu’i: **Rubuce-r
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 68 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 68 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
         <b>zenobit</b>
       </a><br/>
-      <sub>🏅 62 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 62 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
         <b>Xiangzhe</b>
       </a><br/>
-      <sub>🏅 51 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 51 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
         <b>Lance Woodson</b>
       </a><br/>
-      <sub>🏅 49 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 49 GitHub-wanda aka danganta aikata</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 49 gudummawar da aka danganta da GitHub</sub>
+      <sub>🏅 49 GitHub-wanda aka danganta aikata</sub>
     </td>
   </tr>
 </table>
 
-<sub>An sake bincika a 2026-11-17 00:12:50 UTC: gudummawar da aka danganta da GitHub waɗanda API ɗin Contributors na ma’ajiyar ya bayar don reshen tsoho na <code>release/v3.8.54</code>. API ɗin ya dawo da sunaye 944 (masu amfani 430, bots 2, da waɗanda ba a san su ba 512); wannan teburin ya cire mai kula da aikin, bots da kuma waɗanda ba a san su ba, sannan ya riƙe masu matsayi iri ɗaya. Ya bambanta da duka jerin matsayi na PRs da aka haɗa da ke sama da kuma ƙidayar bayanan Git da ke ƙasa.</sub>
+<sub>An sake duba shi a 2026-11-17 00:12:50 UTC: GitHub-angananta aikatawa sun ruwaito ta hanyar ma'ajin masu ba da gudummawa API don reshe na asali na <code>release/v3.8.54</code>. API ya mayar da bayanan 944 (masu amfani da 430, bots 2, 512 wanda ba a sani ba); wannan tebur ɗin ya keɓance mai kula da, bots da bayanan da ba a san su ba kuma yana riƙe alaƙar gasa. Ya bambanta da duka haɗin-PR na sama da ƙididdigar Git-metadata da ke ƙasa.</sub>
 
-> 🙏 Siffofi, gyaran kurakurai, da inganta ababen more rayuwa na waɗannan masu ba da gudummawa **ginshiƙi ne na abin da ke sa OmniRoute ya kasance abin dogaro kuma mai wadatar siffofi**. Kowace buƙatar haɗawa, kowane yanayin gwaji, da kowace fayil ɗin fassarar i18n suna da muhimmanci. Buɗaɗɗen tushe yana samuwa ne ta hannun mutane irinsu su.
+> 🙏 Waɗannan fasalulluka na masu ba da gudummawa, gyare-gyaren kwaro, da haɓaka abubuwan more rayuwa sune a** core part** na abin da ya sa OmniRoute ya zama abin dogaro kuma mai siffa. Kowane buƙatun ja, kowane shari'ar gwaji, da kowane fayil ɗin fassarar i18n yana da mahimmanci. Mutane irin su ne suka gina tushen buɗe ido.
 
 </div>
 
@@ -2269,15 +2278,15 @@ OmniRoute yana tsaye ne a kan kafadun manya. Ya fara ne a matsayin fork na **[9r
 
 ## Lasisi
 
-Lasisi na MIT - duba [LICENSE](LICENSE) don ƙarin bayani.
+lasisin MIT - duba [LICENSE](LICENSE) don cikakkun bayanai.
 
 ---
 
 <div align="center">
 
-**[⬆ Koma saman shafi](#omniroute--the-free-ai-gateway)** · An gina shi da ❤️ domin al'ummar AI mai buɗaɗɗen tushe.
+**[⬆ Back to top](#omniroute--the-free-ai-gateway)** · Gina tare da ❤️ don buɗe tushen AI al'umma.
 
-<sub>Diego Souza ne ya ƙirƙira shi ta <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lasisi na MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Wanda ya kirkira <a href="https://github.com/diegosouzapw">Diego Suza</a> · OmniRoute v3.8.56 · Node ≥ 22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- An kunna GitHub Discussions don tambayoyi da amsoshi na al'umma -->
+<!-- GitHub Discussions enabled for community Q&A -->

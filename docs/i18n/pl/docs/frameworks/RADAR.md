@@ -182,102 +182,116 @@ a nawigacja pozostaje nieaktywna.
 
 ## Model bezpieczeństwa
 
-### Podpis Ed25519 na podstawie dokładnych bajtów
+### Podpis Ed25519 na dokładnych bajtach
 
-Ładunek danych feedu jest podpisany za pomocą Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) weryfikuje podpis na podstawie **dokładnych bajtów odpowiedzi**
-odebranych przez sieć — ładunek nigdy nie jest ponownie serializowany przed weryfikacją, więc
-ponowne kodowanie bajt po bajcie nie może po cichu unieważnić ani obejść sprawdzania podpisu.
-Niepowodzenie weryfikacji (`invalid_signature`) przerywa synchronizację, zanim ładunek zostanie
-w ogóle przeanalizowany lub zapisany w pamięci podręcznej.
+Ładunek kanału jest podpisany za pomocą Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) weryfikuje podpis nad plikiem** dokładne bajty odpowiedzi** otrzymany za pośrednictwem drutu — ładunek nigdy nie jest ponownie serializowany przed weryfikacją, więc ponowne kodowanie bajt po bajcie nie może po cichu unieważnić ani ominąć sprawdzania podpisu. Błąd weryfikacji (`invalid_signature`) przerywa synchronizację, zanim ładunek zostanie kiedykolwiek przeanalizowany lub zapisany w pamięci podręcznej.
 
-### Przypięty klucz publiczny + rotacja
+### Przypięta rotacja klucza publicznego +
 
-Weryfikujące klucze publiczne są przypięte w `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Klucz, którym podpisywane są dane obecnie, znajduje się na
-pierwszym miejscu, a zapasowy klucz offline jest już przypięty za nim, więc rotacja nie wymaga
-czekania na wydanie nowej wersji klienta. Feed przechodzi weryfikację, gdy dowolny przypięty
-klucz zaakceptuje jego podpis. Podczas rotacji nowy klucz podpisujący jest przenoszony na
-początek, a stary pozostaje na liście do czasu ponownego podpisania wszystkich zapisanych
-feedów. `RADAR_FEED_PUBKEY` zastępuje całą tablicę, więc fork nie dziedziczy klucza zapasowego.
+Weryfikujące klucze publiczne są przypięte w `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Klucz, który podpisuje się dzisiaj, jest pierwszy, a klucz rezerwowy offline jest już przypięty po nim, więc rotacja nie czeka na wydanie klienta. Kanał sprawdza, czy dowolny przypięty klucz akceptuje swój podpis. Podczas rotacji nowy klucz podpisywania przesuwa się na przód, a stary pozostaje, dopóki każdy kanał buforowany nie zostanie ponownie podpisany. `RADAR_FEED_PUBKEY` zastępuje całą tablicę, więc fork nie dziedziczy klucza rezerwowego.
 
-### Nadpisywanie zmiennych środowiskowych przyjazne forkom
+### Zastąpienia env przyjazne dla wideł
 
-Dwie zmienne środowiskowe pozwalają forkom i użytkownikom samodzielnie utrzymującym usługę
-wskazać własny feed zamiast domyślnej usługi OmniRoute — zobacz
-[Jak samodzielnie hostować feed](#how-to-self-host-a-feed) poniżej:
+Dwie env vary pozwalają forkom i self-hosterom wskazywać klientowi jego własny kanał zamiast domyślnej usługi OmniRoute — Zobacz [Jak samodzielnie hostować kanał](#how-to-self-host-a-feed) poniżej:
 
-| Zmienna             | Przeznaczenie                                                                                                    |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Zastępuje bazowy URL feedu (domyślnie `https://radar.omniroute.online`).                                         |
-| `RADAR_FEED_PUBKEY` | Zastępuje przypięty klucz publiczny (base64-DER SPKI lub PEM), zastępując wbudowaną tablicę pojedynczym kluczem. |
+| Var                 | Zamiar                                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Zastępuje bazę danych URL (domyślnie `https://radar.omniroute.online`).                                              |
+| `RADAR_FEED_PUBKEY` | Zastępuje przypięty klucz publiczny (base64-DER SPKI lub PEM), zastępując wbudowaną tablicę tym pojedynczym kluczem. |
 
-### Minimalna wersja
+### Wersja podłogowa
 
-`syncRadar()` odrzuca pobrany feed, którego `version` nie jest ściśle nowsza niż aktualnie
-zapisana w pamięci podręcznej wersja (`compareVersions()`, porównanie kropkowanych wartości
-`YYYY.MM.DD.n`) — `{ status: "stale" }`. Zapobiega to cofaniu klienta przez przejęty lub
-błędnie skonfigurowany endpoint feedu do starszego, inaczej podpisanego ładunku.
+`syncRadar()` porównuje podpisany `version` pobranego katalogu z wersją z pamięci podręcznej. `compareVersions()` odczytuje `YYYY.MM.DD.n` jeden składnik numeryczny na raz. Wyższa wersja zastępuje pamięć podręczną. Starsza lub równa wersja zwraca `{ status: "stale" }`, a buforowany ładunek pozostaje. Dzięki temu przejęty lub źle skonfigurowany punkt końcowy źródła danych nie przywróci klienta do starszego ładunku. Równa wersja obsługiwana na tym samym poziomie nadal odnawia `fetchedAt`.
 
-### Dwie daty i powód przechowywania obu
+Dwa przypadki kompatybilności zastępują pamięć podręczną na podłodze lub pod nią:
 
-Zapisany w pamięci podręcznej feed zawiera dwie odrębne daty, a pomylenie ich jest właśnie
-powodem przechowywania obu:
+- Katalog obsługiwany jako `community` zastępuje buforowany katalog `live`, nawet jeśli jego wersja jest starsza.
+- Katalog schematu v2 zastępuje buforowany katalog schematu v1 tą samą wersją i obsługiwaną warstwą.
 
-| Pole          | Pochodzi z              | Odpowiada na pytanie                            |
-| ------------- | ----------------------- | ----------------------------------------------- |
-| `generatedAt` | podpisanego ciała feedu | jak stare są **dane**                           |
-| `fetchedAt`   | zegara tej instalacji   | kiedy ta instalacja ostatnio potwierdziła cache |
+### Dwie daty i dlaczego obie są dotrzymywane
 
-Feed pobrany kilka minut temu może zawierać dane sprzed kilku tygodni, więc samo `fetchedAt`
-nie pozwala operatorowi stwierdzić, czy nakładka jest świeższa niż warstwa bazowa, na której
-się opiera. Obie wartości są przechowywane w `radar_feed_cache`, zwracane przez
-`getRadarCatalog().meta` i raportowane osobno przez `GET /api/radar/status`. Wiersz zapisany
-przed utworzeniem kolumny `generated_at` (migracja 163) jest odczytywany jako `null` —
-nieznana wartość pozostaje nieznana, zamiast przejmować czas pobrania. `radar_referrals_cache`
-przechowuje własną wartość `generated_at` od migracji 142.
+Kanał w pamięci podręcznej zawiera dwie różne daty, a mylenie ich polega na przechowywaniu obu:
 
-Opisana powyżej minimalna wersja porównuje `version`, a nie żadną z dat.
+| Pole          | Pochodzi z              | Odpowiedzi                                                 |
+| ------------- | ----------------------- | ---------------------------------------------------------- |
+| `generatedAt` | podpisany organ paszowy | ile lat** dane** Jest                                      |
+| `fetchedAt`   | zegar tej instalacji    | kiedy ta instalacja ostatnio potwierdziła pamięć podręczną |
 
-Panel pokazuje `Last fetched`. Pamięci podręczne ofert i Intel przechowują wyłącznie
-`fetchedAt`, dlatego ich wpisy w `GET /api/radar/status` pomijają `generatedAt`.
+Kanał pobrany kilka minut temu może zawierać dane sprzed kilku tygodni, więc samo `fetchedAt` nie jest w stanie powiedzieć operatorowi, czy nakładka jest świeższa niż linia bazowa, na której się znajduje. Obydwa są zachowywane w `radar_feed_cache`, zwracane przez `getRadarCatalog().meta` i oddzielnie raportowane przez `GET /api/radar/status`. Wiersz zapisany w pamięci podręcznej, zanim istniała kolumna `generated_at` (migracja 163), odczytuje z powrotem, ponieważ `null` — nieznany pozostaje nieznany, zamiast pożyczać czas pobierania. `radar_referrals_cache` zachował własne `generated_at` od czasu migracji 142.
+
+Powyższa wersja porównuje `version`, a nie żadną datę.
+
+Na desce rozdzielczej widać `Last fetched`. Oferty i pamięci podręczne Intela przechowują tylko `fetchedAt`, więc ich wpisy w `GET /api/radar/status` pomijają `generatedAt`.
 
 ### Walidacja schematu
 
-Pobrane bajty są analizowane i walidowane względem `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schemat Zod) **po** weryfikacji podpisu. Niezgodność ze
-schematem zwraca `{ status: "invalid_schema" }`, a pamięć podręczna pozostaje
-niezmieniona. Zapisany w pamięci podręcznej ładunek jest dodatkowo ponownie walidowany przy
-każdym odczycie (`getRadarCatalog()`) — uszkodzony lub ręcznie zmodyfikowany wiersz pamięci
-podręcznej powoduje powrót do warstwy bazowej zamiast jego udostępnienia.
+Pobrane bajty są analizowane i sprawdzane względem `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, schemat Zod )** Po** weryfikacja podpisu. Niezgodność schematu zwraca `{ status: "invalid_schema" }`, a pamięć podręczna pozostaje nienaruszona. Ładunek w pamięci podręcznej jest ponownie sprawdzany defensywnie przy każdym odczycie (`getRadarCatalog()`). — uszkodzony lub ręcznie edytowany wiersz pamięci podręcznej wraca do wartości bazowej, zamiast być obsługiwany.
 
-### Limit rozmiaru odpowiedzi (10 MB)
+### Limit wielkości odpowiedzi (10 MB)
 
-`syncRadar()` wymusza **twardy limit 10 MB** na treść odpowiedzi feedu — podpisany
-feed jest dokumentem JSON o rozmiarze rzędu KB, więc wszystko powyżej tego limitu wskazuje na
-błędnie skonfigurowany lub wrogi `RADAR_FEED_URL` (albo serwer nadrzędny wysyłający
-śmieci), a nie na prawidłowy katalog. Egzekwowanie limitu odbywa się na dwóch poziomach:
+`syncRadar()` wymusza a** Twardy limit 10 MB** w treści odpowiedzi na kanał — podpisany kanał jest dokumentem JSON w skali KB, więc wszystko poza tym wskazuje na źle skonfigurowane lub wrogie `RADAR_FEED_URL` (lub śmieci obsługujące serwer nadrzędny), a nie legalny katalog. Egzekucja ma charakter dwupoziomowy:
 
-1. Wstępne sprawdzenie `Content-Length` pomija całkowite odczytywanie treści, gdy nagłówek
-   już deklaruje wartość przekraczającą limit.
-2. Sprawdzanie bieżącej sumy podczas odczytu treści egzekwuje limit nawet wtedy, gdy
-   `Content-Length` nie występuje lub zaniża rzeczywisty rozmiar — sam nagłówek nigdy nie jest
-   traktowany jako wiarygodny. Połączenie zgromadzonych fragmentów zachowuje dokładne
-   bajty potrzebne później do sprawdzenia podpisu Ed25519.
+1. Kontrola wstępna `Content-Length` całkowicie pomija czytanie treści, gdy nagłówek już deklaruje wartość przekraczającą limit.
+2. Bieżąca kontrola sumy podczas czytania treści wymusza ograniczenie nawet wtedy, gdy `Content-Length` jest nieobecne lub zaniża rzeczywisty rozmiar — nagłówkowi nigdy nie ufa się samodzielnie. Łączenie zgromadzonych fragmentów pozwala zachować dokładnie te bajty potrzebne do późniejszego sprawdzenia podpisu Ed25519.
 
-Przekroczenie limitu zwraca `{ status: "too_large" }` i pozostawia pamięć podręczną
-niezmienioną, zgodnie z tym samym niedestrukcyjnym wzorcem co każda inna awaria synchronizacji
-(`invalid_signature`, `invalid_schema`, `stale`).
+Przekroczenie limitu zwraca `{ status: "too_large" }` i pozostawia pamięć podręczną nietkniętą, zgodnie z tym samym nieniszczącym wzorcem, co każdy inny błąd synchronizacji (`invalid_signature`, `invalid_schema`, `stale`).
 
-## Warstwy: `community` i `live`
+---
 
-Schemat katalogu akceptuje wartości `community` i `live`. Starsze źródła danych nadal mogą udostępniać migawkę `community`. Gdy egzekwowanie gwiazdek jest aktywne, żądanie do źródła live wymaga prawidłowego przepustki. Jeśli usługa odrzuci żądanie z powodu braku prawidłowej przepustki, synchronizacja może zwrócić `star_required` i zachować istniejącą pamięć podręczną.
+## Umowa hostingowa i paszowa
 
-### Jak OmniRoute odczytuje udostępnianą warstwę
+Oficjalny host Radaru jest witryną statyczną. Publikuje podpisane pliki JSON i nie podejmuje decyzji o ich zawartości na żądanie. OmniRoute weryfikuje podpis Ed25519 na podstawie dokładnych bajtów odpowiedzi, zanim przeanalizuje lub buforuje kanał. Zobacz [Model zabezpieczeń](#security-model).
 
-`syncRadar()` akceptuje `community` lub `live` z nagłówka odpowiedzi
-`x-omniroute-feed-tier`. Jeśli nagłówka brakuje lub jest nieprawidłowy, używa pola
-`tier` w podpisanym ciele. OmniRoute buforuje ustaloną wartość i wyświetla ją w panelu.
+Host kanału odpowiada na te prośby. Wymagany jest jedynie katalog.
+
+| Wniosek                     | Co czyta OmniRoute                                              |
+| --------------------------- | --------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Podpisany katalog darmowych modeli.                             |
+| `GET /v1/referrals/latest`  | Podpisany kanał linków polecających.                            |
+| `GET /v1/promotions/latest` | Podpisany kanał promocyjny.                                     |
+| `GET /v1/offers/latest`     | Podpisane dziedzictwo oferuje paszę.                            |
+| `GET /v1/intel/latest`      | Podpisany kanał Intel.                                          |
+| `GET /health`               | Status Star Gate w `starGate`. Ta odpowiedź nie jest podpisana. |
+
+W umowie zastosowano trzy nagłówki.
+
+| Chodnikowiec                 | Kierunek            | Umowa                                                                                         |
+| ---------------------------- | ------------------- | --------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Odpowiedź           | Podpis Base64 Ed25519 dokładnych bajtów treści w każdym podpisanym kanale.                    |
+| `x-omniroute-feed-tier`      | Odpowiedź           | Etykieta zgodności. Zobacz [Poziomy](#tiers-community-and-live).                              |
+| `x-omniroute-radar-schema`   | Zapytanie o katalog | OmniRoute wysyła `2`. Oficjalny host udostępnia ten sam plik schematu v2 z nim lub bez niego. |
+
+### Wersje i częstotliwość publikacji
+
+Oficjalny wydawca wyprowadza katalog `version` z minuty publikacji UTC. Format to `YYYY.MM.DD.n`, gdzie `n` to 100 plus minuty, które upłynęły od północy UTC. Późniejsza minuta daje wyższą wersję, więc każda publikacja przechodzi [dolną granicę wersji,](#version-floor) nawet jeśli dane katalogowe nie uległy zmianie. Oficjalny gospodarz publikuje co najmniej raz dziennie.
+
+Po wyrażeniu zgody OmniRoute co godzinę sprawdza wiek swoich pamięci podręcznych. Pobiera katalog, starsze oferty i informacje Intel ponownie po 24 godzinach. Polecenia i promocje mają sześciogodzinne okno.
+
+### Dodatkowe pola katalogu
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` i `priceReference` są opcjonalnymi dodatkami do katalogu. Jeśli któryś z nich nie przejdzie weryfikacji, klient traktuje go jako nieobecny i nadal akceptuje kanał. `priceReference` to obiekt zawierający dwie liczby dodatnie, `yearlyUsd` i `lifetimeUsd` oraz datę `checkedAt` w formacie `YYYY-MM-DD`.
+
+### Rzędy z bramkami
+
+Oficjalny wydawca podaje wiersz katalogu zawierający listę `gates` i `budget.kind` `rate_only`, która nie wiąże się z miesięcznym przydziałem. Gdy znany jest limit bramkowany, wiersz zawiera go oddzielnie w `gatedTokensPerMonth`, z opcjonalnym `gatedPoolId`. OmniRoute używa tej wartości tylko wtedy, gdy wiersz ma bramkę inną niż `new-accounts-only`.
+
+---
+
+## Poziomy: `community` i `live`
+
+Host statyczny publikuje jeden podpisany plik na każdy kanał. Każdy klient, który może pobrać kanał, otrzymuje tę samą treść. Warstwa jest etykietą zgodności. Host wysyła `community` z katalogiem i poleceniami oraz `live` z promocjami, starszymi ofertami i firmą Intel. Schemat katalogu nadal akceptuje obie wartości.
+
+Gdy aktywna jest funkcja wymuszania gwiazdek, żądanie przesłania kanału gwiazdowego wymaga ważnej przepustki. Jeśli usługa odrzuci żądanie z powodu braku ważnego hasła, synchronizacja może zwrócić `star_required` i zachować istniejącą pamięć podręczną.
+
+### Jak OmniRoute odczytuje obsługiwany poziom
+
+Obsługiwana warstwa pochodzi z nagłówka odpowiedzi `x-omniroute-feed-tier`. Na oficjalnym hoście podpisana treść katalogu mówi `live`, a nagłówek mówi `community`. OmniRoute ufa nagłówkowi.
+
+W przypadku katalogu i poleceń `parseServedTierHeader()` akceptuje `community` lub `live`. Jeżeli nagłówka brakuje lub jest on nieprawidłowy, czytnik katalogu używa pola `tier` podpisanej treści, a czytnik poleceń używa `community`. OmniRoute buforuje rozwiązaną wartość i wyświetla ją na pulpicie nawigacyjnym.
+
+Promocje wymagają `live` w nagłówku i zwracają `wrong_tier` dla dowolnej innej wartości. Starsze oferty i Intel nie czytają nagłówka. Przechowują `live` po zaakceptowaniu podpisanego kanału.
+
+---
 
 ## Odblokowanie gwiazdki
 
@@ -719,44 +733,20 @@ Starsze linki sponsora używają URL-a z katalogu.
 
 ## Jak samodzielnie hostować kanał
 
-Fork lub operator własnego hostingu, który chce mieć pełną kontrolę nad katalogiem, może uruchomić własną usługę kanału bez modyfikowania kodu klienta:
+Fork lub self-hoster, który chce mieć pełną kontrolę nad katalogiem, może publikować własny kanał bez dotykania kodu klienta. Może go obsłużyć dowolny host statyczny, który ustawia nagłówki odpowiedzi na ścieżkę.
 
-1. Udostępnij endpoint `GET /v1/catalog/latest` zwracający treść JSON zgodną z
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — najwyższy poziom musi zawierać `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` i `totals`. Obsługuj `x-omniroute-radar-schema: 2`; serwer zgodny przejściowo
-   powinien domyślnie zwracać dla żądań bez tego nagłówka osobny, podpisany artefakt v1.
-2. Podpisz dokładne bajty odpowiedzi za pomocą pary kluczy Ed25519 i zwróć podpis
-   zakodowany w base64 w nagłówku odpowiedzi `x-omniroute-feed-signature`.
-3. Ustaw `RADAR_FEED_URL` na nowy bazowy adres URL, a `RADAR_FEED_PUBKEY` na odpowiadający
-   mu klucz publiczny (base64-DER SPKI lub PEM) — zobacz
-   [dokumentację zmiennych środowiskowych](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Po włączeniu ekranów Radar wyraź zgodę za pomocą `POST /api/radar/settings` (`{ optIn: true }`).
+1. Zbuduj katalog JSON, który spełnia `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) za pomocą `schemaVersion: 2`. Nadaj każdej nowej migawce wyższe `version` niż poprzednie. Zobacz [Wersja podłogowa](#version-floor).
+2. Podpisz dokładne bajty pliku za pomocą pary kluczy Ed25519. Podaj plik w `GET /v1/catalog/latest` z podpisem base64 w nagłówku odpowiedzi `x-omniroute-feed-signature`. Opublikuj plik i jego podpis razem, ponieważ OmniRoute odrzuca treść, która nie pasuje do jego podpisu. Ustaw także `x-omniroute-feed-tier` na `community`. Bez tego nagłówka OmniRoute używa pola `tier` podpisanej treści. OmniRoute wysyła `x-omniroute-radar-schema: 2` z żądaniem katalogu, a host statyczny może je zignorować.
+3. Ustaw `RADAR_FEED_URL` na nową bazę URL i `RADAR_FEED_PUBKEY` na pasujący klucz publiczny (base64-DER SPKI lub PEM). — zobacz [opis env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Po włączeniu ekranów radarowych zarejestruj się za pośrednictwem `POST /api/radar/settings` (`{ optIn: true }`).
 
-Nie są wymagane żadne inne zmiany w kodzie — `verifyFeedBytes()` automatycznie wykrywa
-nadpisanie (`getFeedPublicKeys()` w `src/lib/radar/pinnedKeys.ts`), a porównywanie wersji,
-walidacja schematu i reguły scalania działają identycznie w przypadku samodzielnie hostowanego
-kanału.
+Żadne inne zmiany w kodzie nie są wymagane. — `verifyFeedBytes()` automatycznie przejmuje zastąpienie (`getFeedPublicKeys()` w `src/lib/radar/pinnedKeys.ts`), a porównywanie wersji, sprawdzanie poprawności schematu i zasady scalania mają zastosowanie identycznie do kanału hostowanego samodzielnie.
 
-Linki polecające (zobacz [Linki polecające (darmowe kredyty)](#referral-links-free-credits)
-powyżej) są osobnym, opcjonalnym artefaktem: fork, który udostępnia wyłącznie
-`/v1/catalog/latest`, nadal działa w pełni — `syncRadarReferrals()` przechodzi do stanu
-`{ status: "error" }` po otrzymaniu `404` z `/v1/referrals/latest`, a pamięć podręczna
-pozostaje po prostu pusta, więc `GET /api/radar/referrals` nadal zwraca
-`{ fixed: [], campaigns: [], tier: null }` zamiast powodować błąd pozostałej części strony. Aby
-również oferować linki polecające, udostępnij `GET /v1/referrals/latest` zgodny ze schematem
-`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) i podpisz go tą samą parą
-kluczy Ed25519 co kanał katalogu.
+Linki polecające (patrz [Linki polecające (darmowe kredyty)](#referral-links-free-credits) powyżej) są oddzielnym, opcjonalnym artefaktem: fork, który obsługuje tylko `/v1/catalog/latest` nadal działa w pełni — `syncRadarReferrals()` ulega degradacji do `{ status: "error" }` na `404` z `/v1/referrals/latest`, a pamięć podręczna po prostu pozostaje pusta, więc `GET /api/radar/referrals` zwraca `{ fixed: [], campaigns: [], tier: null }` zamiast zawieść resztę strony. Aby również oferować linki polecające, podaj `GET /v1/referrals/latest` satysfakcjonujące `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) i podpisz tę samą parę kluczy Ed25519, co kanał katalogu.
 
-Promocje korzystają z opcjonalnego artefaktu `GET /v1/promotions/latest`. Udostępnij strukturę
-akceptowaną przez `parseRadarPromotionsFeed()` w `src/lib/radar/promotionsSchema.ts`.
-Ustaw nagłówek odpowiedzi `x-omniroute-feed-tier` na `live` i podpisz dokładne bajty
-tym samym kluczem.
+W promocjach używany jest opcjonalny artefakt `GET /v1/promotions/latest`. Podawaj kształt zaakceptowany przez `parseRadarPromotionsFeed()` w `src/lib/radar/promotionsSchema.ts`. Ustaw nagłówek odpowiedzi `x-omniroute-feed-tier` na `live` i podpisz dokładnie te bajty tym samym kluczem.
 
-Intel jest opcjonalny w ten sam sposób. Operator własnego hostingu może udostępnić
-`GET /v1/intel/latest` przy użyciu `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`)
-i podpisać dokładne bajty współdzielonym kluczem Ed25519. Odpowiedź `404` z tego endpointu
-czyści lokalną pamięć podręczną Intel.
+Intel jest opcjonalny w ten sam sposób. Self-hoster może obsługiwać `GET /v1/intel/latest` za pomocą `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) i podpisywać dokładne bajty wspólnym kluczem Ed25519. `404` z tego punktu końcowego czyści lokalną pamięć podręczną Intel.
 
 ---
 

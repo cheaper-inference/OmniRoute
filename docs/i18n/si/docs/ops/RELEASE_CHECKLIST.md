@@ -34,83 +34,44 @@ npm run test:e2e           # විකල්පයකි, නමුත් නි
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (v3.8.51 සිට පෙරනිමිය) — ඉල්ලීම මත staged, fallback ලෙස direct
+## npm විශ්වාසනීය ප්‍රකාශනය (v3.8.51 සිට පෙරනිමිය) — ඉල්ලීම මත වේදිකාගත කරන ලදී, ආපසු හැරීමක් ලෙස සෘජුව
 
-`npm-publish.yml` පෙරනිමියෙන් **npm Trusted Publishing (OIDC)** හරහා publish කරයි:
-`stage-npm` job එක (github-hosted) එම ධාවනය සඳහා GitHub හි id-token එක කෙටි කාලීන npm
-credential එකකට හුවමාරු කරයි — repository secrets තුළ දිගුකාලීන npm token එකක් නැත,
-2FA prompt එකක් නැත, provenance සම්බන්ධ කර ඇත.
-2FA මඟහරින tokens දැන් ඉවත් කරමින් පවතින බැවින්, npm sanctions මඟහැරීමට ඇති bypass එක මෙයයි;
-WS1.3 guarantee එක පවත්වා ගනිමින් (කාන්දු වූ token එකකට තනිව publish කළ නොහැක — token එකක් නැත),
-v3.8.48 දක්වා project එක සතුව තිබූ සම්පූර්ණ ස්වයංක්රීය ප්රවාහය මෙය නැවත ලබා දෙයි.
+`npm-publish.yml` මගින් ප්‍රකාශයට පත් කරයි** npm විශ්වාසනීය ප්‍රකාශනය (OIDC)** පෙරනිමියෙන්: `stage-npm` job (github-hosted) එම ධාවනය සඳහා කෙටි කාලීන npm අක්තපත්‍රයක් සඳහා GitHub හි id-ටෝකනය හුවමාරු කරයි — ගබඩා රහස් තුළ දිගුකාලීන npm ටෝකනයක් නොමැත, 2FA ප්‍රමාදයක් නැත, ප්‍රොවිනොන්ස් අමුණා ඇත. දැන් 2FA මඟහරින ටෝකන විශ්‍රාම යන නිසා බයිපාස් npm සම්බාධක එයයි; එය WS1.3 සහතිකය තබා ගනිමින් ව්‍යාපෘතියේ v3.8.48 දක්වා තිබූ සම්පූර්ණ ස්වයංක්‍රීය ප්‍රවාහය ප්‍රතිසාධනය කරයි (කාන්දු වූ ටෝකනයක් පමණක් ප්‍රකාශනය කළ නොහැක — ටෝකනයක් නොමැත).
 
-**එක් වරක් සිදු කළ යුතු setup එක (owner):** npmjs.com → package `omniroute` → Settings →
-_Trusted Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none). මෙය පවතින තුරු ස්වයංක්රීය පියවර `ENEEDAUTH` සමඟ අසාර්ථක වේ:
-`publish_mode=staged` (පහත) හෝ `direct` සමඟ නැවත dispatch කරන්න.
+**එක් වරක් පිහිටුවීම (හිමිකරු):** npmjs.com → පැකේජය `omniroute` → සැකසුම් → _Trusted Publisher_ → GitHub: හිමිකරු `diegosouzapw`, repo `OmniRoute`, වැඩ ප්‍රවාහ `npm-publish.yml` (පරිසරය: කිසිවක් නැත). එය පවතින තුරු, ස්වයංක්‍රීය පියවර `ENEEDAUTH` සමඟ අසාර්ථක වේ: `publish_mode=staged` (පහළ) හෝ `direct` සමඟ නැවත යැවීම.
 
-Candidate ref එක මත `dry_run=true` සමඟ `npm-publish.yml` dispatch කර එය publish නොකර
-එහි tarball සහ install matrix validate කරන්න. Run summary එකේ SHA-256 වාර්තා වේ.
+එහි tarball වලංගු කිරීමට සහ ප්‍රකාශනයකින් තොරව matrix ස්ථාපනය කිරීමට `dry_run=true` සමඟ අපේක්ෂක ref වෙත `npm-publish.yml` යවන්න. ධාවන සාරාංශය SHA-256 වාර්තා කරයි.
 
-### Staged publishing (ඉල්ලීම මත — `publish_mode=staged`)
+### වේදිකාගත ප්‍රකාශනය (ඉල්ලීම මත — `publish_mode=staged`)
 
-npm-publish workflow එක තවදුරටත් සෘජුව publish නොකරයි: එය packed tarball එක
-(`check:pack-boot`) boot කර, පසුව `npm stage publish` ධාවනය කරයි — නිශ්චිත bytes
-registry එකේ තැන්පත් කරනු ලැබේ, **owner අනුමත කරන තුරු install කළ නොහැක**. Human 2FA gate එක
-proof එකට පෙර නොව, පසුව සිදු වන ලෙස මාරු කර ඇත.
+npm-publish කාර්ය ප්‍රවාහය තවදුරටත් සෘජුව ප්‍රකාශයට පත් නොකරයි: එය ඇසුරුම් කළ තාරබෝල (`check:pack-boot`) ආරම්භ කර පසුව `npm stage publish` — ධාවනය කරයි, රෙජිස්ට්‍රියේ නවතා ඇති නියම බයිට්,** ස්ථාපනය කළ නොහැක** අයිතිකරු අනුමත කරන තුරු. මානව 2FA ද්වාරය සාක්ෂිය AFTER වෙත මාරු විය, ඊට පෙර නොවේ.
 
-**Workflow එක green වූ පසු Owner flow එක:**
+**වැඩ ප්‍රවාහය කොළ පාටට ගිය පසු හිමිකරු ප්‍රවාහය:**
 
-1. `npm stage list omniroute` — stage id එක සොයා ගන්න (එය workflow summary එකෙහිද මුද්රණය වේ).
-2. Staged bytes verify කරන්න (නිර්දේශිතයි): `npm stage download <id>` ධාවනය කර, පසුව
-   downloaded tarball එක temp prefix එකකට install කර boot කරන්න (`npm run check:pack-boot`
-   CI තුළ එම pack→install→boot verdict එක ස්වයංක්රීය කරයි).
-3. `npm stage approve <id>` — 2FA prompt එකම publish එක වේ. `npm stage reject <id>` මඟින් එය ඉවතලන්න.
-4. Post-publish net: v3.8.49 plan හි WS1.4 වන post-publish verifier එක public registry එකෙන්
-   published version එක clean container එකක install කර boot කරයි.
+1. `npm stage list omniroute` — අදියර හැඳුනුම්පත සොයා ගන්න (වැඩ ප්‍රවාහ සාරාංශයේ ද මුද්‍රණය කර ඇත).
+2. වේදිකාගත බයිට් සත්‍යාපනය කරන්න (නිර්දේශිතයි): `npm stage download <id>`, ඉන්පසු බාගත කළ ටාබෝලය තාවකාලික උපසර්ගයකට ස්ථාපනය කර එය ආරම්භ කරන්න (`npm run check:pack-boot` එම ඇසුරුම ස්වයංක්‍රීය කරයි→ ස්ථාපනය → ඇරඹුම් තීන්දුව CI හි ).
+3. `npm stage approve <id>` — 2FA විමසුම IS ප්‍රකාශනය කරන්න. `npm stage reject <id>` ඉවත දමයි.
+4. Post-publish net: post-publish verifier (WS1.4 of the v3.8.49 plan) public registry වෙතින් ප්‍රකාශිත අනුවාදය පිරිසිදු භාජනයක ස්ථාපනය කර එය ආරම්භ කරයි.
 
-**හදිසි fallback:** `publish_mode=direct` සමඟ `workflow_dispatch` භාවිත කිරීමෙන්
-legacy immediate `npm publish` නැවත සක්රීය වේ (staging මඟින්ම ගැටලු ඇති වූ විට පමණක් භාවිත කරන්න;
-හේතුව වාර්තා කරන්න).
+**හදිසි පසුබැසීම:** `publish_mode=direct` සමඟ `workflow_dispatch` උරුමය ක්ෂණික `npm publish` ප්‍රතිසාධනය කරයි (වේදිකාගත කිරීම වැරදි ලෙස හැසිරෙන්නේ නම් පමණක් භාවිතා කරන්න; ඇයි වාර්තා කරන්න).
 
-**එක් වරක් සිදු කළ යුතු hardening එක (owner, npmjs.com):** `omniroute` සඳහා
-Trusted Publisher එක stage-only mode එකෙන් configure කරන්න. එවිට කාන්දු වූ දිගුකාලීන token එකකට
-කිසිදු ස්ථානයකින් සෘජුව `npm publish` කළ නොහැක — CI හට stage කිරීම පමණක් කළ හැකි අතර,
-release කරන්නේ ownerගේ 2FA මඟින් පමණි.
+**එක් වරක් දැඩි කිරීම (හිමිකරු, npmjs.com):** `omniroute` සඳහා විශ්වාසදායි ප්‍රකාශකයා අදියර-පමණක් ආකාරයෙන් වින්‍යාස කරන්න, එවිට කාන්දු වූ දිගුකාලීන ටෝකනයකට ඕනෑම තැනක සිට කෙලින්ම `npm publish` කළ නොහැක — CI වේදිකාව පමණක් කළ හැකිය; හිමිකරුගේ 2FA නිකුතු පමණි.
 
-**Broken-artifact playbook (වෙනසක් නැත):** පෙරනිමි ක්ෂණික ප්රතිචාරය ලෙස
-`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` භාවිත කරන්න (මිනිත්තු කිහිපයක් තුළ,
-නැවත හැරවිය හැක); `npm unpublish` භාවිත කළ යුත්තේ 72h/no-dependents window එක තුළ පමණක් වන අතර,
-පළමු පියවර ලෙස කිසිවිටෙක භාවිත නොකරන්න. Docker: version tag එකක් කිසිවිටෙක නැවත ලියන්න එපා —
-rollback කිරීම යනු `latest` අවසන් වරට හොඳ digest එක වෙත නැවත යොමු කිරීමයි.
+**කැඩුණු-කෞතුක භාණ්ඩ ක්රීඩා පොත (වෙනස් නොවී):** පෙරනිමි reflex ලෙස `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (විනාඩි, ආපසු හැරවිය හැකි); `npm unpublish` 72h/no-dependents කවුළුව තුළ පමණක් වන අතර කිසි විටෙකත් පළමු පියවර ලෙස නොවේ. Docker: කිසි විටක අනුවාද ටැගය නැවත ලියන්න එපා — rollback යනු `latest` අවසාන හොඳ සාරාංශයට නැවත යොමු කරයි.
 
-**Docker Hub `latest` (සෑම stable SemVer publish එකකදීම අනිවාර්යයි):** `docker-publish`
-workflow එක `X.Y.Z` සහ, `should-promote-latest.sh` අනුව මෙය ඉහළම stable SemVer එක නම්,
-එම digest එකම සහිත `:latest` ද tag කළ යුතුය. Job එකෙන් පසු: Hub `latest` digest එක නව
-SemVer digest එකට සමාන විය යුතු අතර `last_updated` ද වෙනස් වී තිබිය යුතුය. Git හි පමණක්
-පවතින fixes ගැන release notes සඳහන් කරන අතරතුර `:latest` පැරණි build එකක තබා නොගන්න.
-Compose quickstarts `:latest` භාවිත කරයි; GitOps විසින් `X.Y.Z` pin කිරීම දිගටම කළ යුතුය.
-[Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) සහ #10317 බලන්න.
+**Docker Hub `latest` (සෑම ස්ථාවර SemVer ප්‍රකාශනයකම අවශ්‍ය වේ):** `docker-publish` කාර්ය ප්‍රවාහය ටැග් කළ යුතුය** දෙකම** `X.Y.Z` සහ, `should-promote-latest.sh` එකඟ වන විට මෙය ඉහළම ස්ථායී SemVer වේ , `:latest` සමඟ** එකම ජීර්ණය** . කාර්යයෙන් පසුව: Hub `latest` digest නව SemVer digest හා `last_updated` ගෙන යන ලද සමාන වේ. නිකුතු සටහන් git මත පමණක් පවතින නිවැරදි කිරීම් ගැන කතා කරන අතර `:latest` පැරණි ගොඩනැගීමක් මත තබන්න එපා. ඉක්මන් ආරම්භයන් `:latest` භාවිතා කරන්න; GitOps `X.Y.Z` pin කරමින් සිටිය යුතුය. [Docker නිකුතු නාලිකා](../guides/DOCKER_GUIDE.md#release-channels) සහ #10317 බලන්න.
 
-**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub හට
-repository එකක් namespaces අතර මාරු කළ නොහැකි බැවින්, `diegosouzapw/omniroute` එහි pull history
-සහ සෑම release එකක්ම තබා ගනී. `docker-publish` හි `mirror-org-dockerhub` job එක සෑම
-released version එකක්ම (සහ promote කළ විට `:latest` ද) `ghcr.io/cheaper-inference/omniroute`
-සිට organization repository වෙත copy කරයි. එයට `DOCKERHUB_ORG_USERNAME` /
-`DOCKERHUB_ORG_TOKEN` secrets අවශ්ය වේ; ඒවා නොමැති විට job එක "Docker Hub org
-mirror skipped" warning එකක් සමඟ green තත්ත්වයේ පවතින අතර අනෙකුත් registries සාමාන්ය ලෙස
-publish වේ. පසුව එහි released version එකක් publish කිරීමට, **Actions → Mirror Docker image to the Docker Hub org → Run
-workflow** ධාවනය කර `version=X.Y.Z` ලබා දෙන්න (සහ ඉහළම stable version එක සඳහා
-`promote_latest` ලබා දෙන්න): එය rebuild කිරීමකින් තොරව පවතින images copy කරයි. එම repository හි
-Docker Hub overview එක අතින් සකසා ඇත: Organization Access Tokens සංස්කරණය කරන API එක එය ප්රතික්ෂේප කරයි.
+**Docker Hub සංවිධාන ගබඩාව (`cheaperinference/omniroute`):** Docker Hub හට නාම අවකාශ අතර ගබඩාවක් ගෙන යා නොහැක, එබැවින් `diegosouzapw/omniroute` එහි ඇදීමේ ඉතිහාසය සහ සෑම නිකුතුවක්ම තබා ගනී, සහ `docker-publish` හි `mirror-org-dockerhub` කාර්යය නිකුත් කරන ලද සෑම අනුවාදයක්ම (සහ `:latest` උසස් කරන විට) `ghcr.io/cheaper-inference/omniroute` සිට ආයතන ගබඩාවට පිටපත් කරයි. එයට `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` රහස් අවශ්‍ය වේ; ඔවුන් නොමැතිව කාර්යය "Docker Hub org කණ්නාඩි මඟ හැරිය" අනතුරු ඇඟවීමක් සමඟ කොළ පැහැයෙන් පවතින අතර අනෙකුත් රෙජිස්ට්‍රි සාමාන්‍යයෙන් ප්‍රකාශයට පත් කරයි. පසුව නිකුත් කළ අනුවාදයක් එහි පළ කිරීමට, ධාවනය කරන්න** ක්‍රියා → Mirror Docker රූපය Docker Hub org → වෙත ලබා දීම කාර්ය ප්‍රවාහය ධාවනය කරන්න** `version=X.Y.Z` සමඟ (සහ ඉහළම ස්ථායී අනුවාදය සඳහා `promote_latest` ): එය පවතින රූප පිටපත් කරයි, නැවත ගොඩනැගීමක් නැත. එම ගබඩාවේ Docker Hub දළ විශ්ලේෂණය අතින් සකසා ඇත: එය සංස්කරණය කරන API ආයතන ප්‍රවේශ ටෝකන ප්‍රතික්ෂේප කරයි. `deploy/dockerhub/README.md` හි අන්තර්ගතය අලවන්න, ප්‍රකාශන කාර්ය ප්‍රවාහය `diegosouzapw/omniroute` වෙත යවන එකම ගොනුව.
 
-එම workflow එක සෑම release එකක්ම legacy GHCR package
-`ghcr.io/diegosouzapw/omniroute` වෙතද 2027-06-30 දක්වා copy කරයි. එබැවින් එය වෙත තවමත්
-pin කර ඇති installs update වීම දිගටම සිදු වේ; එහි index එකෙහි
-"moved to `ghcr.io/cheaper-inference/omniroute`" යන description එක ඇත. එයට
-`GHCR_LEGACY_TOKEN` secret එක අවශ්ය වේ (`diegosouzapw` සතු `write:packages` සහිත
-classic personal access token එකක්); එය නොමැති විට එම job එක "Legacy GHCR mirror skipped"
-warning එකක් සමඟ skip වේ.
+එම කාර්ය ප්‍රවාහය 2027-06-30 දක්වා සෑම නිකුතුවක්ම ලෙගසි GHCR පැකේජය `ghcr.io/diegosouzapw/omniroute` වෙත පිටපත් කරයි, එබැවින් තවමත් එයට අමුණා ඇති ස්ථාපනයන් යාවත්කාලීන වෙමින් පවතී; එහි දර්ශකය " `ghcr.io/cheaper-inference/omniroute` වෙත ගෙන ගිය" විස්තරයක් දරයි. එයට `GHCR_LEGACY_TOKEN` රහස අවශ්‍ය වේ ( `write:packages` සමඟ `diegosouzapw` හි සම්භාව්‍ය පුද්ගලික ප්‍රවේශ ටෝකනයක් ); එය නොමැතිව "Legacy GHCR කණ්නාඩි මඟ හැරිය" අනතුරු ඇඟවීමක් සමඟ රැකියාව මඟ හැරේ.
+
+### ශීත කළ නිකුතුවක් සඳහා අපේක්ෂක රූපය
+
+`docker-publish` skips එය පෙරනිමි ශාඛාව වීම නැවැත්වූ පසු මුදා හැරීමේ ශාඛාවකට තල්ලු කරයි. ටැග් කිරීමට පෙර, අතින් ධාවනය කරන්න**Docker අපේක්ෂක රූපය** `ref` සමඟ ශීත කළ මුදා හැරීමේ ශාඛාව හෝ සම්පූර්ණ කැපවීම SHA වෙත සකසා ඇත. කාර්ය ප්‍රවාහය රූපය ගොඩනඟයි, දුම්-පරීක්ෂණ පිවිසුම් සහ මුරපද, සහ පෙරනිමියෙන් රූපය ප්‍රකාශනය නොකර දින 3ක ධාවන කෞතුක වස්තුවක් ලෙස තබා ගනී.
+
+### DigitalOcean Marketplace රූපය
+
+ස්ථාවර නිකුතුවකින් පසුව, නිකුතු අනුවාදය සමඟින් [DigitalOcean Marketplace රූප කාර්ය ප්‍රවාහය](../../.github/workflows/digitalocean-marketplace.yml) හස්තීයව යවන්න. එය ක්‍රියාත්මක වන්නේ `cheaperinference/omniroute:latest` හි එම අනුවාදයේ ටැගයට සමාන ඩජස්ට් එකක් ඇති විට පමණි. පෙරනිමි `submit=false` ස්නැප්ෂොට් ගොඩනැගීම සහ HTTPS දුම් පරීක්ෂණය පෙරහුරු කරයි. පරීක්‍ෂා කළ ස්නැප්ෂොට් සමාලෝචනය සඳහා DigitalOcean වෙත යැවීමට `submit=true` සකසන්න. අක්තපත්‍ර සහ අතින් සාදන උපදෙස් සඳහා [රූප කට්ටලය](../../deploy/digitalocean/README.md) බලන්න.
 
 ## Hotfix වේගවත් මාර්ගය (ලේබලය `hotfix`)
 
@@ -131,210 +92,207 @@ green තත්ත්වයට පැමිණීමයි.
 Tests-only diffs (`tests/` යටතේ ඇති සියලුම files, `tests/e2e/` යටතේ කිසිවක් නොමැත) කිසිදු ලේබලයක් නොමැතිව E2E
 matrix එක ස්වයංක්රීයව මඟහරියි.
 
-## සවිස්තරාත්මක පිරික්සුම් ලැයිස්තුව
+## සවිස්තර පිරික්සුම් ලැයිස්තුව
 
-### Release-යට පෙර
+### පූර්ව නිකුතුව
 
-- [ ] මෙම release එක ඉලක්ක කර ඇති සියලුම PRs `release/vX.Y.0` වෙත merge කර ඇත
-- [ ] මෙම version එකට අදාළ සියලුම විවෘත Linear/issue අයිතම වසා ඇත හෝ මීළඟ milestone වෙත යොමු කර ඇත
-- [ ] `release/vX.Y.0` branch එකේ CI green වේ
-- [ ] code තුළ `TODO(release)` markers නොමැත: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker base image යාවත්කාලීන කර ඇත (දැනට `node:24.15.0-trixie-slim`)
+- [ ] මෙම නිකුතුව ඉලක්ක කරගත් සියලුම PRs `release/vX.Y.0` වෙත ඒකාබද්ධ කෙරේ
+- [ ] මෙම අනුවාදය සඳහා සියලු විවෘත Linear/issue අයිතම වසා හෝ ඊළඟ සන්ධිස්ථානයට තල්ලු කර ඇත
+- [ ] `release/vX.Y.0` ශාඛාව මත CI කොළ
+- [ ] කේතයෙහි `TODO(release)` සලකුණු නොමැත: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker `runtime-os` පාදක රූපය යාවත්කාලීනයි (දැනට `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
-### Version සහ Changelog
+### අනුවාදය සහ චේන්ජ්ලොග්
 
-- [ ] `/version-bump-cc <patch|minor|major>` ධාවනය කරන්න (Claude Code skill)
-  - `package.json`, `electron/package.json` bump කරයි
-  - අවසන් tag එකෙන් පසු ඇති git commits මඟින් `CHANGELOG.md` නැවත ජනනය කරයි
-  - README.md badges යාවත්කාලීන කරයි
-- [ ] `CHANGELOG.md` අතින් සමාලෝචනය කර, අවශ්ය නම් commit messages පිරිසිදු කරන්න
-- [ ] `CHANGELOG.md` හි නවතම semver section එක `package.json` version එකට සමාන බව තහවුරු කරන්න
-- [ ] ඉදිරි වැඩ සඳහා `## [Unreleased]` පළමු changelog section එක ලෙස තබා ගන්න
-- [ ] `docs/openapi.yaml` → `info.version` `package.json` version එකට සමාන විය යුතුය
+- [ ] `/version-bump-cc <patch|minor|major>` ධාවනය කරන්න (Claude කේත කුසලතාව)
+  - ගැටිති `package.json`, `electron/package.json`
+  - අවසන් ටැගයේ සිට git commits වලින් `CHANGELOG.md` නැවත උත්පාදනය කරයි
+  - README.md ලාංඡන යාවත්කාලීන කරයි
+- [ ] CHANGELOG.md අතින් සමාලෝචනය කර අවශ්‍ය නම් කැපවීම් පණිවිඩ පිරිසිදු කරන්න
+- [ ] `CHANGELOG.md` හි නවතම semver කොටස `package.json` අනුවාදයට සමාන බව සහතික කර ගන්න
+- [ ] ඉදිරියට එන වැඩ සඳහා පළමු changelog කොටස ලෙස `## [Unreleased]` තබා ගන්න
+- [ ] `docs/openapi.yaml` → `info.version` යාවත්කාලීන කිරීම `package.json` අනුවාදයට සමාන විය යුතුය
 
-### Code Quality
+### කේතයේ ගුණාත්මකභාවය
 
-- [ ] `npm run lint` — errors 0 (warnings පෙර සිට පැවති ඒවා වේ)
-- [ ] `npm run typecheck:core` — පිරිසිදුයි
-- [ ] `npm run typecheck:noimplicit:core` — පිරිසිදුයි (strict)
-- [ ] `npm run check:cycles:ratchet` — frozen `metrics.cycles` ceiling තුළ පවතී (bare `check:cycles` ඕනෑම cycle එකකදී 1 exit code එකක් ලබා දෙයි, #15281)
-- [ ] `npm run check:any-budget:t11` — budget තුළ පවතී
-- [ ] `npm run check:route-validation:t06` — පිරිසිදුයි
-- [ ] `npm run check:node-runtime` — සහාය දක්වන runtime floor එක සපුරා ඇත (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` හි `SUPPORTED_NODE_RANGE` අනුව; `package.json` හි `engines` සමඟ aligned)
+- [ ] `npm run lint` — 0 දෝෂ (අනතුරු ඇඟවීම් කලින් පවතී)
+- [ ] `npm run typecheck:core` — පිරිසිදු
+- [ ] `npm run typecheck:noimplicit:core` — පිරිසිදු (දැඩි)
+- [ ] ශීත කළ `metrics.cycles` සිවිලිම තුළ `npm run check:cycles:ratchet` — (ඕනෑම චක්‍රයක් මත හිස් `check:cycles` 1 පිටවීම, #15281)
+- [ ] අයවැය තුළ `npm run check:any-budget:t11` —
+- [ ] `npm run check:route-validation:t06` — පිරිසිදු
+- [ ] `npm run check:node-runtime` — සහය දක්වන ධාවන කාල තට්ටුව හමු විය (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` හි `SUPPORTED_NODE_RANGE` එකකට; `package.json` `engines` සමඟ පෙළගැසී ඇත)
 
-### Testing
+### පරීක්ෂා කිරීම
 
-- [ ] `npm run test:unit` — සාර්ථකයි
-- [ ] `npm run test:vitest` — සාර්ථකයි (MCP server, autoCombo, cache)
-- [ ] `npm run test:coverage` — gate 60/60/60/60 සපුරා ඇත (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — සාර්ථකයි (වෙනස්කම් DB / handlers වලට බලපාන්නේ නම්)
-- [ ] `npm run test:combo:matrix` — සාර්ථකයි (combo strategy matrix: public routing strategies 22කම selection decisions deterministic ලෙස සනාථ කරයි; combo routing, strategy resolution හෝ fallback logic වෙනස් කරන විට ධාවනය කරන්න)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **විකල්ප/අතින්** (gated real-upstream smoke; VPS `root@192.168.0.15` වෙතින් read-only DB snapshot එකක් ලබා ගනී; සැබෑ providers වෙත requests යවයි, credits වැය වේ; කිසිවිටෙක CI තුළ ධාවනය නොවේ; gate නොමැති විට පිරිසිදුව skip වේ)
-- [ ] `npm run test:combo:live:vps` — **විකල්ප/අතින්** (Phase-3 VPS live smoke: plain Node ESM හරහා live `.15` server වෙත HTTP scenarios 7ක්; `ssh root@192.168.0.15` අවශ්ය වේ; `__live_test__*` combos පමණක් සාදා මකා දමයි; සැබෑ providers වෙත requests යවයි; කිසිවිටෙක CI තුළ ධාවනය නොවේ)
-- [ ] `npm run test:e2e` — සාර්ථකයි (UI වෙනස්කම්)
-- [ ] `npm run test:protocols:e2e` — සාර්ථකයි (MCP/A2A වෙනස්කම්)
-- [ ] `npm run test:ecosystem` — සාර්ථකයි
+- [ ] `npm run test:unit` — සමත්
+- [ ] `npm run test:vitest` — pass (MCP server, autoCombo, cache)
+- [ ] `npm run test:coverage` — ගේට්ටුව 60/60/60/60 තෘප්තිමත් (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass (වෙනස්කම් DB / හසුරුවන්න ස්පර්ශ කළහොත්)
+- [ ] `npm run test:combo:matrix` — pass (combo මූලෝපාය අනුකෘතිය: පොදු මාර්ගගත කිරීමේ උපාය මාර්ග 22 තේරීම් තීරණ තීරණාත්මකව ඔප්පු කරයි; Combo routing, උපාය විභේදනය, හෝ පසුබැසීමේ තර්කනය ස්පර්ශ කරන විට ධාවනය කරන්න)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (ගේටඩ් රියල්-උප්ස්ට්‍රීම් දුම; VPS `root@192.168.0.15` වෙතින් කියවීමට-පමණක් DB ස්නැප්ෂොට් එකක් මූලාශ්‍ර කරයි; සැබෑ සපයන්නන්ට පහර දෙයි, බැර කිරීම්; කිසි විටෙකත් CI හි ධාවනය නොවේ; ගේට්ටුව නොමැතිව පිරිසිදුව මඟ හැරේ)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS සජීවී දුම: සාමාන්‍ය නෝඩ් ESM හරහා සජීවී `.15` සේවාදායකයට එරෙහිව HTTP අවස්ථා 7 ක්; `ssh root@192.168.0.15` අවශ්‍යයි; creates/deletes පමණක් `__live_test__*` සංයෝජන; සැබෑ සපයන්නන්ට පහර දෙයි; කිසි විටෙකත් CI හි ධාවනය නොවේ)
+- [ ] `npm run test:e2e` — pass (UI වෙනස්කම්)
+- [ ] `npm run test:protocols:e2e` — pass (MCP/A2A වෙනස්කම්)
+- [ ] `npm run test:ecosystem` — සමත්
 
-### Hooks (Husky මඟින් වලංගු කරන ලදී)
+### කොකු (හස්කි වලංගු)
 
-Husky hooks `.husky/` තුළ පවතින අතර git operations මත ස්වයංක්රීයව ධාවනය වේ.
+හස්කි කොකු `.husky/` හි ජීවත් වන අතර git මෙහෙයුම් මත ස්වයංක්‍රීයව ක්‍රියාත්මක වේ.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** වේගවත් deterministic gates — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13 සක්රිය කරන ලදී). `test:unit` හිතාමතාම ඉවත් කර ඇත (මන්දගාමීයි; CI `test-unit` job එකෙන් ආවරණය වේ).
-  - release branches push කිරීමට පෙර `npm run test:unit` අතින් ධාවනය කරන්න.
+- **පූර්ව කැපවීම:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **පෙර තල්ලු:** වේගවත් නිර්ණායක ගේට්ටු — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (සක්‍රිය 2026-06-13). හිතාමතාම `test:unit` බැහැර කරයි (මන්දගාමී; CI `test-unit` රැකියාවෙන් ආවරණය වේ).
+  - මුදා හැරීමේ ශාඛා තල්ලු කිරීමට පෙර `npm run test:unit` අතින් ධාවනය කරන්න.
 
-Hook එකක් අසමත් වුවහොත්: `--no-verify` භාවිතයෙන් මඟ නොහරින්න; යටින් ඇති ගැටලුව නිවැරදි කරන්න.
+කොක්කක් අසමත් වුවහොත්: යටින් පවතින ගැටළුව විසඳන්න, `--no-verify` සමඟ මඟ නොහරින්න.
 
-### Conventional Commits
+### සාම්ප්‍රදායික බැඳීම්
 
-Release-යට සම්බන්ධ සියලුම commits `type(scope): subject` ආකෘතිය අනුගමනය කළ යුතුය.
+සියලුම මුදා හැරීමට බැඳී ඇති බැඳීම් `type(scope): subject` ආකෘතිය අනුගමනය කළ යුතුය.
 
-**වලංගු types:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**වලංගු වර්ග:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**වලංගු scopes:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**වලංගු විෂය පථයන්:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `skills`, `cloud-agent`, `guardrails` `memory` `compression` `translator` `auto-combo`, `resilience`, `providers`, `executors` `authz` `domain`
 
-Breaking changes: `BREAKING CHANGE:` footer එකක් හෝ scope එකට පසු `!` එක් කරන්න (උදාහරණයක් ලෙස `feat(api)!: drop /v0`).
+බිඳෙන වෙනස්කම්: විෂය පථයට පසුව `BREAKING CHANGE:` පාදකය හෝ `!` එක් කරන්න (උදා `feat(api)!: drop /v0`).
 
-### Documentation
+### ලේඛනගත කිරීම
 
-- [ ] `npm run check:docs-sync` සාර්ථක වේ (pre-commit මඟින් ස්වයංක්රීයව ධාවනය වේ)
-- [ ] `npm run check:docs-all` සාර්ථක වේ. එහි උපදේශාත්මක `check:deprecated-versions` මඟින් OmniRoute වෙත පැහැදිලිව ආරෝපණය කර ඇති අනුවාද (3.6.x සහ ඊට පෙර) සලකුණු කරන අතර දින නොසලකා හරියි.
-- [ ] `npm run check:env-doc-sync` 0 තත්ත්වයෙන් අවසන් වේ — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env ගිවිසුම අඛණ්ඩව පවතී
-- [ ] `npm run check:doc-links` 0 තත්ත්වයෙන් අවසන් වේ — ප්රතිව්යුහගත කිරීමෙන් පසු අභ්යන්තර markdown යොමු බිඳී නැත
-- [ ] `docs/architecture/ARCHITECTURE.md` storage/runtime drift සඳහා සමාලෝචනය කර ඇත
-- [ ] `docs/guides/TROUBLESHOOTING.md` env var සහ මෙහෙයුම් drift සඳහා සමාලෝචනය කර ඇත
-- [ ] `.env.example` වෙනස් කර ඇත්නම්: `docs/reference/ENVIRONMENT.md` යාවත්කාලීන කර ඇත
-- [ ] නව විශේෂාංගයට UI එකක් තිබේ නම්: `docs/guides/USER_GUIDE.md` හි එය සඳහන් කර ඇත
-- [ ] නව විශේෂාංගයට API එකක් තිබේ නම්: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` යාවත්කාලීන කර ඇත
-- [ ] නව විශේෂාංගය module එකක් නම්: කැපවූ `docs/<MODULE>.md` ගොනුවක් පවතී
-- [ ] breaking change එකක් නම්: `docs/guides/TROUBLESHOOTING.md` හි migration සටහනක් ඇත
+- [ ] `npm run check:docs-sync` සමත් (පූර්ව කැපවීමෙන් ස්වයංක්‍රීයව ධාවනය)
+- [ ] `npm run check:docs-all` සමත් වේ. එහි උපදේශන `check:deprecated-versions` OmniRoute (3.6.x සහ ඊට පෙර) වෙත පැහැදිලිවම ආරෝපණය කරන ලද අනුවාද සලකුණු කරන අතර දින නොසලකා හරියි.
+- [ ] `npm run check:env-doc-sync` පිටවීම 0 — කේතය ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env කොන්ත්‍රාත්තුව නොවෙනස්ව පවතී
+- [ ] `npm run check:doc-links` ප්‍රතිව්‍යුහගත කිරීමෙන් පසු 0 — වලින් පිටවන අභ්‍යන්තර සලකුණු සටහන් නොමැත
+- [ ] `docs/architecture/ARCHITECTURE.md` storage/runtime ප්ලාවිතය සඳහා සමාලෝචනය කරන ලදී
+- [ ] `docs/guides/TROUBLESHOOTING.md` env var සහ මෙහෙයුම් ප්ලාවිතය සඳහා සමාලෝචනය කරන ලදී
+- [ ] `.env.example` වෙනස් වී ඇත්නම්: `docs/reference/ENVIRONMENT.md` යාවත්කාලීන කර ඇත
+- [ ] නව විශේෂාංගයේ UI තිබේ නම් : `docs/guides/USER_GUIDE.md` එය සඳහන් කරයි
+- [ ] නව විශේෂාංගයේ API තිබේ නම් : `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` යාවත්කාලීන කර ඇත
+- [ ] නව විශේෂාංගය මොඩියුලයක් නම්: කැප වූ `docs/<MODULE>.md` පවතී
+- [ ] වෙනස් කිරීම කඩන්නේ නම්: `docs/guides/TROUBLESHOOTING.md` සංක්‍රමණ සටහනක් ඇත
 
 ### i18n
 
-- [ ] `npm run i18n:check` 0 තත්ත්වයෙන් අවසන් වේ — පරිවර්තන තත්ත්වය (`.i18n-state.json`) මූලාශ්ර docs සමඟ සමකාලීන වේ (strict mode තුළ drift වූ sources නොමැත; අවසන් මොහොතේ doc touch-ups සඳහා warn-mode උපදේශය පිළිගත හැකි නමුත් tagging කිරීමට පෙර එය 0 විය යුතුය)
-- [ ] `npm run i18n:check-ui-coverage` 0 තත්ත්වයෙන් අවසන් වේ — සෑම UI locale එකක්ම 80% coverage floor මට්ටමේ හෝ ඊට ඉහළින් පවතී
-- [ ] `npm run i18n:sync-ui:dry` මඟින් ඉලක්කගත locales 66ම හරහා missing keys 0ක් වාර්තා කරයි (`en` source හැර සෑම locale එකක්ම)
-- [ ] source English docs වෙනස් කර ඇත්නම්, tagging කිරීමට පෙර `npm run i18n:run` ධාවනය කරන්න (`.env` තුළ `OMNIROUTE_TRANSLATION_API_KEY` අවශ්ය වේ)
-- [ ] සුළු පරිවර්තන දායකත්වයන් ඊළඟ release එක දක්වා කල් දැමිය හැක (CHANGELOG තුළ සටහන් කරන්න)
+- [ ] `npm run i18n:check` 0 — පරිවර්තන තත්වයෙන් (`.i18n-state.json`) පිටවෙයි මූලාශ්‍ර ලේඛන සමඟ සමමුහුර්ත කිරීම (දැඩි ආකාරයෙන් ප්ලාවිත මූලාශ්‍ර නොමැත; අනතුරු ඇඟවීමේ මාදිලියේ උපදේශනය අවසාන මොහොතේ ලේඛන ස්පර්ශ කිරීම් සඳහා පිළිගත හැකි නමුත් ටැග් කිරීමට පෙර 0 විය යුතුය)
+- [ ] `npm run i18n:check-ui-coverage` 0 — සෑම UI පෙදෙසකින්ම 80% ආවරණ තට්ටුවෙන් හෝ ඊට ඉහළින් පිටවෙයි
+- [ ] `npm run i18n:sync-ui:dry` ඉලක්කගත ස්ථාන 66 පුරාවටම නැතිවූ යතුරු 0ක් වාර්තා කරයි ( `en` මූලාශ්‍රය හැර සෑම පෙදෙසක්ම)
+- [ ] මූලාශ්‍ර ඉංග්‍රීසි ලේඛන වෙනස් වී ඇත්නම්, ටැග් කිරීමට පෙර `npm run i18n:run` ධාවනය කරන්න ( `.env` හි `OMNIROUTE_TRANSLATION_API_KEY` අවශ්‍යයි)
+- [ ] පරිවර්තන දායකත්වය සුළු නම් ( CHANGELOG හි ධාවන පථය) නම් ඊළඟ නිකුතුවට කල් දැමිය හැක.
 
-### Database Migrations
+### දත්ත සමුදා සංක්‍රමණය
 
 - [ ] `src/lib/db/migrations/` හි නව ගොනු තිබේ නම්:
-  - [ ] සෑම migration එකක්ම idempotent වේ (`CREATE TABLE IF NOT EXISTS`, ආදිය)
-  - [ ] Migrations transactions තුළ wrap කර ඇත
-  - [ ] නිවැරදිව අංකනය කර ඇත (අනුක්රමයේ හිස්තැන් නොමැත)
-- [ ] නැවුම් ස්ථාපනයකදී පරීක්ෂා කරන්න: `~/.omniroute/omniroute.db` මකා `npm run dev` ධාවනය කරන්න
-- [ ] පවතින ස්ථාපනයකදී පරීක්ෂා කරන්න: DB backup කර, migration ධාවනය කර, schema සත්යාපනය කරන්න
-- [ ] migration එක tables නැවත ලියන්නේ නම් WAL ගොනු (`-wal`, `-shm`) නිවැරදිව හසුරුවයි
+  - [ ] සෑම සංක්‍රමණයක්ම දුර්වලයි (`CREATE TABLE IF NOT EXISTS`, ආදිය)
+  - [ ] ගණුදෙණු වලින් ඔතා ඇති සංක්‍රමණ
+  - [ ] නිවැරදිව අංකනය කර ඇත (අනුපිළිවෙලෙහි හිඩැස් නොමැත)
+- [ ] නැවුම් ස්ථාපනය පරීක්ෂා කරන්න: `~/.omniroute/omniroute.db` මකා `npm run dev` ධාවනය කරන්න
+- [ ] පවතින ස්ථාපනය පරීක්ෂා කරන්න: උපස්ථ DB, සංක්‍රමණය ධාවනය කරන්න, යෝජනා ක්‍රමය සත්‍යාපනය කරන්න
+- [ ] සංක්‍රමණය වගු නැවත ලියන්නේ නම්WAL ගොනු (`-wal`, `-shm`) නිවැරදිව හසුරුවනු ලැබේ
 
-### Provider Catalog (Zod-validated)
+### සපයන්නාගේ නාමාවලිය (Zod වලංගු)
 
-- [ ] `src/shared/constants/providers.ts` Zod schema එක load වන අවස්ථාවේදී වලංගු වේ
-  - [ ] සියලු providers සඳහා අවශ්ය fields (`id`, `label`, `kind`, ආදිය) ඇත
-  - [ ] නව free providers සඳහා `freeNote` ලබා දී ඇත
-  - [ ] OAuth providers සඳහා `src/lib/oauth/constants/oauth.ts` තුළ `oauthConfig` ලියාපදිංචි කර ඇත
-- [ ] නව provider එකක් එක් කළේ නම්: `open-sse/executors/` තුළ අනුරූප executor එක ඇත
-- [ ] OpenAI නොවන format එකක් නම්: `open-sse/translator/` තුළ translator එක ඇත
-- [ ] Models `open-sse/config/providerRegistry.ts` තුළ ලියාපදිංචි කර ඇත
-- [ ] Provider classification සහ routing ආවරණය කරන unit tests `tests/unit/` තුළ ඇත
+- [ ] `src/shared/constants/providers.ts` Zod යෝජනා ක්‍රමය පැටවීමේ වේලාවේදී වලංගු වේ
+  - [ ] සියලුම සැපයුම්කරුවන්ට අවශ්‍ය ක්ෂේත්‍ර ඇත (`id`, `label`, `kind`, ආදිය.)
+  - [ ] `freeNote` නව නොමිලේ සපයන්නන් සඳහා ලබා දී ඇත
+  - [ ] OAuth සපයන්නන් `src/lib/oauth/constants/oauth.ts` හි `oauthConfig` ලියාපදිංචි කර ඇත
+- [ ] නව සැපයුම්කරු එකතු කර ඇත්නම්: `open-sse/executors/` හි අනුරූප විධායකය
+- [ ] OpenAI ආකෘතිය නොවන නම්: `open-sse/translator/` හි පරිවර්තකය
+- [ ] `open-sse/config/providerRegistry.ts` හි ලියාපදිංචි වූ ආකෘති
+- [ ] `tests/unit/` ආවරණ සැපයුම්කරු වර්ගීකරණය සහ මාර්ගගත කිරීමේ ඒකක පරීක්ෂණ
 
-### Desktop (Electron)
+### වැඩතලය (Electron)
 
-`electron/` වෙනස් කර ඇත්නම්:
+`electron/` වෙනස් වී ඇත්නම්:
 
-- [ ] `npm run electron:smoke:packaged` සාර්ථක වේ
-- [ ] අවම වශයෙන් `:win`, `:mac`, `:linux` අතරින් එකක් සඳහා builds පරීක්ෂා කර ඇත
-- [ ] Code signing certs කල් ඉකුත් වී නැත (signing සිදු කරන්නේ නම්)
-- [ ] `electron/package.json` version එක root `package.json` සමඟ ගැළපේ
-- [ ] `stable` වෙත release කරන්නේ නම් auto-update channel pointer යාවත්කාලීන කර ඇත
+- [ ] `npm run electron:smoke:packaged` සමත් වේ
+- [ ] අවම වශයෙන් `:win`, `:mac`, `:linux` වලින් එකක් සඳහා පරීක්‍ෂා කර ඇත
+- [ ] කේත අත්සන් කිරීමේ සහතික කල් ඉකුත් වී නැත (අත්සන් කරන්නේ නම්)
+- [ ] `electron/package.json` අනුවාදය root `package.json` සමඟ ගැලපේ
+- [ ] `stable` වෙත නිකුත් කරන්නේ නම් ස්වයංක්‍රීය යාවත්කාලීන නාලිකා දර්ශකය යාවත්කාලීන වේ
 
-### Build Layout
+### පිරිසැලසුම සාදන්න
 
-Repository එක වෙනස් output directories තුනක් භාවිත කරයි — කිසිවිටෙක ඒවා එකිනෙක සමඟ පටලවා නොගන්න:
+ගබඩාව — වෙනස් නිමැවුම් නාමාවලි තුනක් භාවිතා කරයි, ඒවා කිසි විටෙකත් මිශ්‍ර නොකරයි:
 
-| Directory | Purpose                                                      | Tracked?        |
-| --------- | ------------------------------------------------------------ | --------------- |
-| `src/`    | Application source (TypeScript / TSX)                        | Yes             |
-| `.build/` | Build intermediates — `next build` output (`distDir`)        | No (gitignored) |
-| `dist/`   | Shippable npm bundle — `assembleStandalone` මඟින් එකලස් කරයි | No (gitignored) |
+| නාමාවලිය  | අරමුණ                                                              | ලුහුබැඳ ගියාද?       |
+| --------- | ------------------------------------------------------------------ | -------------------- |
+| `src/`    | යෙදුම් මූලාශ්රය (TypeScript / TSX)                                 | ඔව්                  |
+| `.build/` | අතරමැදි — `next build` ප්‍රතිදානය (`distDir`) සාදන්න               | නැත (නොසලකා හරින ලද) |
+| `dist/`   | නැව්ගත කළ හැකි npm බණ්ඩලය — `assembleStandalone` මගින් එකලස් කර ඇත | නැත (නොසලකා හරින ලද) |
 
-> **Operator සටහන:** remote VPS image directory එක තවමත් `/usr/lib/node_modules/omniroute/app/` වේ.
-> වෙනස් වී ඇත්තේ **in-repo** build output එක පමණි (`app/` → `dist/`). Deploy skills මඟින්
-> `dist/` හි අන්තර්ගතය remote `app/` directory එකට rsync කරයි — VPS path වෙනස්කම් අවශ්ය නොවේ.
+> **ක්රියාකරු සටහන:** දුරස්ථ VPS රූප නාමාවලිය `/usr/lib/node_modules/omniroute/app/` ලෙස පවතී. පමණක්** in-repo** ගොඩනැගීමේ ප්‍රතිදානය ගෙන යන ලදී (`app/` → `dist/`). නිපුණතා rsync `dist/` අන්තර්ගතයන් දුරස්ථ `app/` dir — වෙත යෙදවීම VPS මාර්ගය වෙනස් කිරීම අවශ්‍ය නොවේ.
 
-**Single-build flow:**
+**තනි ගොඩනැගීමේ ප්‍රවාහය:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (පිරිසිදු කිරීම)
-  └─ next build → .build/next/   (අතරමැදි ප්රතිදාන)
-  └─ assembleStandalone          (standalone + static + public + natives → dist/ වෙත පිටපත් කරයි)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Deploy සඳහා `npm run build` ධාවනය කර පසුව වෙනම `npm run build:cli` ධාවනය නොකරන්න — එකම විධානයකින් clean rebuild + sentinel සිදු කරන `npm run build:release` භාවිත කරන්න.
+NOT ධාවනය `npm run build` කරන්න, ඉන්පසු — භාවිතා කිරීම සඳහා වෙනම `npm run build:cli` එකක් යොදන්න `npm run build:release` එය එක් විධානයකින් + සෙන්ටිනල් නැවත ගොඩනැගීම සිදු කරයි.
 
-### Artifact Validation
+### කෞතුක භාණ්ඩ වලංගුකරණය
 
 - [ ] `npm run build:release` සාර්ථක වන අතර `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` පිරිසිදු වේ — `app.__qa_backup`, `scripts/scratch`, `package-lock.json` හෝ වෙනත් local residue නොමැත
-- [ ] build කිරීමෙන් පසු `dist/server.js` පවතී
-- [ ] විකල්ප local packaged-runtime smoke: `npm run dev:candidate -- build` කිරීමෙන් පසු `npm run dev:candidate -- validate` ධාවනය කිරීමෙන්, හුදකලා `DATA_DIR` එකක් මත packed tarball boot කර `/api/health` + `/v1/models` පරීක්ෂා කරයි ([Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) බලන්න)
+- [ ] `npm run check:pack-artifact` පිරිසිදු — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, හෝ වෙනත් දේශීය අපද්‍රව්‍ය
+- [ ] ගොඩනැගීමෙන් පසුව `dist/server.js` පවතී
+- [ ] විකල්ප දේශීය ඇසුරුම් කරන ලද ධාවන කාල දුම: `npm run dev:candidate -- validate` පසු `npm run dev:candidate -- build` හුදකලා `DATA_DIR` මත අසුරන ලද තාරබෝල බූට් කර `/api/health` + `/v1/models` පරීක්ෂා කරයි ( [දායකත්ව රන් මාවත](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) බලන්න)
 
-### Tagging & Release
+### ටැග් කිරීම සහ මුදා හැරීම
 
-- [ ] `/generate-release-cc` (Claude Code skill) ධාවනය කරන්න:
-  - `vX.Y.Z` tag එක සාදයි
-  - tag සහ branch push කරයි
-  - changelog body සමඟ GitHub Release එකක් විවෘත කරයි
-  - Electron installers attach කරයි (build කර ඇත්නම්)
-- [ ] නැතහොත් අතින්:
+- [ ] `/generate-release-cc` ධාවනය කරන්න (Claude කේත කුසලතාව):
+  - ටැග් `vX.Y.Z` නිර්මාණය කරයි
+  - ටැගය සහ ශාඛාව තල්ලු කරයි
+  - චේන්ජ්ලොග් බොඩි සමඟ GitHub නිකුතුව විවෘත කරයි
+  - Electron ස්ථාපකයන් අමුණන්න (ඉදි කර ඇත්නම්)
+- [ ] හෝ අතින්:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Deploy
+### යොදවන්න
 
-Deploy skills මඟින් සැහැල්ලු rsync flow එක භාවිත කරයි — `npm pack` නැත, `npm i -g` නැත:
+නිපුණතා යෙදවීම සැහැල්ලු rsync ප්‍රවාහය — no `npm pack`, no `npm i -g` භාවිතා කරන්න:
 
-- [ ] ඉලක්කයට ගැළපෙන deploy skill භාවිත කරන්න:
+- [ ] ඉලක්කයට ගැලපෙන යෙදවීමේ කුසලතාව භාවිතා කරන්න:
   - `/deploy-vps-local-cc` — දේශීය VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — දෙකම
-- [ ] Deploy කිරීමට පෙර, `dist/BUILD_SHA` == `git rev-parse --short HEAD` බව තහවුරු කරන්න
-- [ ] `node_modules` සැබෑවට පවතින ස්ථානයක build ධාවනය කළ යුතුය (ප්රධාන checkout හෝ `npm ci` ධාවනය කළ worktree — symlink කළ worktree එකක් නොවේ)
-- [ ] Deploy කළ instance එක smoke test කරන්න:
-  - `/dashboard/health` විවෘත කර → version string එක release එකට ගැළපෙන බව පරීක්ෂා කරන්න
-  - දන්නා provider එකකට `/v1/chat/completions` request එකක් ධාවනය කරන්න
-  - `/api/monitoring/health` මඟින් circuit breakers `CLOSED` ලෙස ලබා දෙන බව තහවුරු කරන්න
-  - MCP transports ප්රතිචාර දක්වන බව තහවුරු කරන්න (`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] යෙදවීමට පෙර, `dist/BUILD_SHA` == `git rev-parse --short HEAD` තහවුරු කරන්න
+- [ ] ගොඩනැගීම `node_modules` සත්‍ය වන තැන ධාවනය විය යුතුය (ප්‍රධාන පිටවීම හෝ `npm ci`'d worktree — NOT a symlinked worktree)
+- [ ] දුම් පරීක්ෂාව යොදවා ඇති අවස්ථාව:
+  - `/dashboard/health` → චෙක් අනුවාද තන්තු ගැලපීම් නිකුතුව විවෘත කරන්න
+  - දන්නා සැපයුම්කරුවෙකුට එරෙහිව `/v1/chat/completions` ඉල්ලීමක් ක්‍රියාත්මක කරන්න
+  - `/api/monitoring/health` ආපසු `CLOSED` පරිපථ කඩනයන් සත්‍යාපනය කරන්න
+  - MCP ප්‍රවාහන ප්‍රතිචාර තහවුරු කරන්න (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Release පසු
+### පසු මුදා හැරීම
 
-- [ ] `/capture-release-evidences-cc` (Claude Code skill) ධාවනය කරන්න
-  - නව විශේෂාංගවල WebP screenshots/recordings capture කරයි
-  - Release notes / blog post වෙත අමුණයි
-- [ ] Release announcement එක සමඟ GitHub Discussions / Discord යාවත්කාලීන කරන්න
-- [ ] ඊළඟ version එක සඳහා milestone එකක් විවෘත කරන්න
-- [ ] තීරණාත්මක නම්: discussion එක pin කරන්න හෝ යෙදුම තුළ banner එකක් සඳහා `news.json` හි පළ කරන්න
+- [ ] `/capture-release-evidences-cc` ධාවනය කරන්න (Claude කේත කුසලතාව)
+  - නව විශේෂාංග WebP screenshots/recordings ග්‍රහණය කරයි
+  - සටහන් / බ්ලොග් සටහන නිකුත් කිරීමට අමුණන්න
+- [ ] නිකුතු නිවේදනය සමඟ GitHub සාකච්ඡා / Discord යාවත්කාලීන කරන්න
+- [ ] ඊළඟ අනුවාදය සඳහා සන්ධිස්ථානය විවෘත කරන්න
+- [ ] විවේචනාත්මක නම්: ඇප්-තුළ බැනරය සඳහා සාකච්ජාව හෝ `news.json` හි පළ කරන්න
 
-### Radar පොදු-දියත් කිරීමේ gate
+### රේඩාර් මහජන දියත් කිරීමේ දොරටුව
 
-Radar announcement එක `active: false` සමඟ හිතාමතාම commit කර ඇත. Activation යනු පහත සෑම අයිතමයකටම සාක්ෂි සපයා අවසන් කළ පසු සිදු කරන වෙනම
-වෙනසකි:
+රේඩාර් නිවේදනය හිතාමතාම `active: false` සමඟ කැපවී ඇත. පහත දැක්වෙන සෑම අයිතමයක්ම සාක්ෂි දැරීමෙන් පසුව සක්‍රිය කිරීම වෙනම වෙනස් කිරීමකි:
 
-- [ ] සියලු stacked Radar PR merge කර ඇති අතර release-tip CI හරිත තත්ත්වයේ පවතී
-- [ ] Deploy කර Radar screens පෙරනිමියෙන් දෘශ්යමාන බවත්, opt-in කරන තුරු feed sync අක්රියව පවතින බවත් තහවුරු කරන්න
-- [ ] නම් කර ඇති Radar host එකේ `GET /planos`, `/termos`, `/privacidade`, සහ `/reembolso` සඳහා smoke test කරන්න
-- [ ] Private service එක තුළ operator identity/contact/address සහ owner-approved legal review වාර්තා කරන්න
-- [ ] Test mode පමණක් භාවිත කර Stripe Checkout සහ signed webhook පරීක්ෂා කරන්න
-- [ ] අනුමත sender/domain එක භාවිත කර encrypted transactional-email delivery එකක් පරීක්ෂා කරන්න
-- [ ] Backup restore එකක් සහ budget-capped research run එකක් අධීක්ෂණය යටතේ සාර්ථකව සිදු කළ බව ඔප්පු කරන්න
-- [ ] Donation evidence පිළිගැනීමට පෙර BRL/PIX review policy අනුමත කරන්න
-- [ ] ඉහත gates සම්පූර්ණ වූ පසුව පමණක් public Checkout සක්රීය කර, නව `news.json` ID එක activate කරන්න
-- [ ] Home banner එක localized copy භාවිත කරන බවත්, පැරණි ID එකක් dismiss කළ පසු නව ID එකක් නැවත දිස්වන බවත් තහවුරු කරන්න
+- [ ] ගොඩගැසී ඇති සියලුම රේඩාර් PRs ඒකාබද්ධ කර ඇති අතර මුදා හැරීමේ ඉඟිය CI කොළ පාටයි
+- [ ] රේඩාර් තිර පෙරනිමියෙන් පෙනෙන බව යොදවා තහවුරු කරන්න
+- [ ] නම් කරන ලද රේඩාර් ධාරකය මත `GET /planos`, `/termos`, `/privacidade`, සහ `/reembolso` දුම් දමන්න
+- [ ] වාර්තා ක්‍රියාකරු identity/contact/address සහ පුද්ගලික සේවයේ හිමිකරු විසින් අනුමත කරන ලද නීති සමාලෝචනය
+- [ ] Exercise Stripe Checkout සහ අත්සන් කරන ලද webhook පරීක්‍ෂණ ආකාරයෙන් පමණි
+- [ ] අනුමත sender/domain සමඟ එක් සංකේතාත්මක ගනුදෙනු-ඊමේල් බෙදාහැරීමක් අභ්‍යාස කරන්න
+- [ ] උපස්ථ ප්‍රතිසාධනය සහ එක් අධීක්ෂණය කරන ලද, අයවැය ආවරණය කළ පර්යේෂණ ධාවනය ඔප්පු කරන්න
+- [ ] පරිත්‍යාග සාක්ෂි පිළිගැනීමට පෙර BRL/PIX සමාලෝචන ප්‍රතිපත්තිය අනුමත කරන්න
+- [ ] පෙර දොරටු වලින් පසුව පමණක් පොදු පිටවීම සබල කරන්න, පසුව නව `news.json` ID සක්‍රිය කරන්න
+- [ ] මුල් පිටුව බැනරය දේශීයකරණය කරන ලද පිටපතක් භාවිතා කරන බව තහවුරු කරන්න සහ පැරණි ID ඉවත දැමූ පසු නව ID නැවත දිස් වේ
 
 ## Embedded Services smoke (v3.8.4+)
 

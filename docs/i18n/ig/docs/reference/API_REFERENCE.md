@@ -1809,13 +1809,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Mmefu Ego
+## mmefu ego
 
 ```bash
-# Nweta ọnọdụ mmefu ego maka igodo API niile
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Tọọ ma ọ bụ melite mmefu ego
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1829,7 +1829,9 @@ Content-Type: application/json
 }
 ```
 
-> **Ihe ndị metụtara schema** (`setBudgetSchema`): `apiKeyId` bụ ihe a chọrọ; opekata mpe otu n’ime `dailyLimitUsd`, `weeklyLimitUsd`, ma ọ bụ `monthlyLimitUsd` ga-abụrịrị karịa efu. Ubi nhọrọ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ụdị legacy `{keyId, limit, period}` na-eweghachite `400 Bad Request`.
+> **ndetu atụmatụ** (`setBudgetSchema`): a chọrọ `apiKeyId` ; opekata mpe otu n'ime `dailyLimitUsd`, `weeklyLimitUsd`, ma ọ bụ `monthlyLimitUsd` ga-abụrịrị ihe karịrị efu. Mpaghara nhọrọ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ụdị `{keyId, limit, period}` nke nketa na-alaghachi `400 Bad Request`.
+
+> A na-amanye oke ọ bụla n'elu efu karịa oge nke ya (ụbọchị, izu na-amalite Mọnde, ọnwa kalenda; UTC, nke `resetTime` gbanwere). `resetInterval` na-ahọrọ oge nchịkọta na akụkọ ịdọ aka ná ntị na ya. Otu iwu ochie ka na-emetụta n'elu: mgbe `resetInterval` bụ `weekly` ma ọ bụ `monthly` na njedebe oge ahụ bụ efu, a na-enyocha `dailyLimitUsd` megide mmefu oge niile. Arịrịọ `Retry-After` jụrụ bụ ntọgharị oke nke jụrụ ya; mgbe ọtụtụ na-eme, ndị ọhụrụ.
 
 ## Oke Token
 

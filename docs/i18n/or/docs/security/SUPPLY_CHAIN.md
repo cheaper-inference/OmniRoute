@@ -10,7 +10,7 @@ OmniRoute npm + Docker କଳାକୃତି ପ୍ରକାଶ କରେ। ଏ
 | ------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------- | ---------------------------------------------------------------- |
 | SLSA ପ୍ରମାଣ (npm)              | `npm --provenance` (OIDC)                                                                     | `npm-publish.yml`                              | କେବଳ ପ୍ରକାଶନ ବିଫଳ ହେଲେ।          | ବ୍ୟାଜ୍ npmjs / `npm audit signatures`                            |
 | SBOM npm                       | `@cyclonedx/cyclonedx-npm`                                                                    | `npm-publish.yml`                              | କେବଳ ପି generation ଼ି ବିଫଳ ହେଲେ। | ସମ୍ପତ୍ତି + କଳାକୃତି ମୁକ୍ତ କରନ୍ତୁ।                                 |
-| SBOM ପ୍ରତିଛବି।                 | `anchore/sbom-action` (syft)                                                                  | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | CycloneDX କଳାକୃତି।                                               |
+| SBOM ପ୍ରତିଛବି।                 | `anchore/sbom-action` (syft)                                                                  | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | CycloneDX ୱାର୍କଫ୍ଲୋ ଚଲାଇବା କଳାକୃତି।                              |
 | SBOM ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର।      | `docker/build-push-action` ମାଧ୍ୟମରେBuildKit (`sbom: generator=…`, ପିନ୍ ହୋଇଥିବା ସିଫ୍ଟ ସ୍କାନର୍) | `docker-publish.yml` (ନିର୍ମାଣ, ସମସ୍ତ 4 ପ୍ରକାର) | କେବଳ ନିର୍ମାଣ ବିଫଳ ହେଲେ।          | SPDX SBOM ରେଜିଷ୍ଟ୍ରିରେ ଇମେଜ୍ ଇଣ୍ଡେକ୍ସ ସହିତ ସଂଲଗ୍ନ ହୋଇଛି।         |
 | ପ୍ରୋଭାନ୍ସ ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର। | `docker/build-push-action` (`provenance: mode=max`) ମାଧ୍ୟମରେBuildKit                          | `docker-publish.yml` (ନିର୍ମାଣ, ସମସ୍ତ 4 ପ୍ରକାର) | କେବଳ ନିର୍ମାଣ ବିଫଳ ହେଲେ।          | ରେଜିଷ୍ଟ୍ରିରେ ଇମେଜ୍ ଇଣ୍ଡେକ୍ସ ସହିତ ସଂଲଗ୍ନ ହୋଇଥିବାSLSA ପ୍ରୋଭେନ୍ସନ୍। |
 | ଟ୍ରାଇଭି CVE (SARIF)            | `aquasecurity/trivy-action`                                                                   | `docker-publish.yml` (ମିଶ୍ରଣ)                  | ପରାମର୍ଶଦାତା                      | SARIF (HIGH+CRITICAL) → ସୁରକ୍ଷା ଟ୍ୟାବ୍।                          |
@@ -24,7 +24,7 @@ OmniRoute npm + Docker କଳାକୃତି ପ୍ରକାଶ କରେ। ଏ
 
 ## ପ୍ରତିଛବି ପ୍ରମାଣପତ୍ର ଯାଞ୍ଚ କରୁଛି।
 
-ପ୍ରମାଣିତ SPDX SBOM ଅନ୍ତିମ ପ୍ରତିଛବି ପର୍ଯ୍ୟାୟକୁ ଆବୃତ କରିଥାଏ, ଯାହାକି BuildKit ଡିଫଲ୍ଟ ଅଟେ। `merge` କାର୍ଯ୍ୟ ଏପର୍ଯ୍ୟନ୍ତ `anchore/sbom-action` ବ୍ୟବହାର କରିଥାଏ ଯାହାକି `main` ବ୍ୟତୀତ ଅନ୍ୟ ସଂସ୍କରଣଗୁଡ଼ିକ ପାଇଁ ଏକ ୱାର୍କଫ୍ଲୋ ରନ୍ ଆର୍ଟିଫାକ୍ଟ ଭାବରେ ଏକ ସପ୍ଲିମେଣ୍ଟାରୀ CycloneDX SBOM ପ୍ରକାଶ କରିଥାଏ।
+ପ୍ରମାଣିତ SPDX SBOM ଅନ୍ତିମ ପ୍ରତିଛବି ପର୍ଯ୍ୟାୟକୁ ଆବୃତ କରେ, ଯାହାକି BuildKit ଡିଫଲ୍ଟ ଅଟେ। `merge` କାର୍ଯ୍ୟଟି `main` ବ୍ୟତୀତ ଅନ୍ୟ ସଂସ୍କରଣଗୁଡ଼ିକ ପାଇଁ ଏକ ୱାର୍କଫ୍ଲୋ ରନ୍ ଆର୍ଟିଫାକ୍ଟ ଭାବରେ ଏକ ସପ୍ଲିମେଣ୍ଟାରୀ CycloneDX SBOM ପ୍ରକାଶ କରିବାକୁ `anchore/sbom-action` ବ୍ୟବହାର କରିଥାଏ। ଏହା GitHub ରିଲିଜ୍ ସହିତ ସଂଲଗ୍ନ ହୋଇନାହିଁ: ଚାକିରିରେ କେବଳ `contents: read` ଅଛି, ତେଣୁ ଆକ୍ସନ୍ ରିଲିଜ୍ ଅପଲୋଡ୍ ବନ୍ଦ ଅଛି।
 
 `<version>` ଏକ ପ୍ରକାଶିତ ସଂସ୍କରଣ ସହିତ ବଦଳାନ୍ତୁ ଯେଉଁଥିରେ ପ୍ରମାଣପତ୍ର ଅନ୍ତର୍ଭୁକ୍ତ ଏବଂ ଏହି ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକୁ ଚଲାନ୍ତୁ।
 
@@ -33,7 +33,7 @@ docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> -
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
 ```
 
-ସମାନ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ `-web`, `-bun`, ଏବଂ `-web-bun` ଟ୍ୟାଗ୍ ସଫିକ୍ସ ସହିତ ଏବଂ Docker ହବରେ `diegosouzapw/omniroute` ପ୍ରତିଛବି ସହିତ କାମ କରେ।
+ସମାନ ନିର୍ଦ୍ଦେଶଗୁଡ଼ିକ `-web`, `-bun`, ଏବଂ `-web-bun` ଟ୍ୟାଗ୍ ସଫିକ୍ସ ଏବଂ Docker ହବରେ `diegosouzapw/omniroute` ପ୍ରତିଛବି ସହିତ କାମ କରେ।
 
 ## ⚠️ CVE ଭେରିଆନ୍ସ (osv/Trivy ଗେଟ୍ ବ୍ଲକ୍ କରୁଛି)
 

@@ -14,15 +14,15 @@ Tieto čísla popisujú samostatné účty tretích strán a podmienky oprávnen
 
 **Skontrolované 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) ponúka jednorazový propagačný kredit 5 USD vyžadujúci spôsob platby, ktorého platnosť vyprší po 30 dňoch. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) zverejňuje limity sadzieb project/model/tier ; zostáva mimo kvantifikovaného mesačného titulku.
 
-| Metrické                                      | Tokeny / mesiac       | Význam                                                                                                                                                                                                                                                                      |
-| --------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Zdokumentovaný opakujúci sa grant (stály)** | **~ 111 miliónov**    | Voľná úroveň** bazény** (katalóg podľa modelu), počíta sa každý zdieľaný fond** raz** . Živý zdroj za `/api/free-tier/summary` a stránka Free-Tier Budget na informačnom paneli.** Použite toto číslo.**                                                                    |
-| **+ prvý mesiac s registračnými kreditmi**    | **~ 111 miliónov**    | Stabilné + jednorazové registračné kredity, deduplikované na účet.** Len prvý mesiac** — sa neopakuje.** Dnes sa rovná ustálenej hodnote:** žiadny registračný kredit v katalógu nemá verejnú symbolickú sumu, takže sa nepridáva.                                          |
-| **+ trvalo zadarmo, bez zverejneného stropu** | _nekvantifikovateľné_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — skutočný opakujúci sa prístup, rate/concurrency-limited,** žiadny token cap na započítanie** . Uvedené, nikdy nesčítané (započítanie ich v `RPM×24/7` je inflácia, ktorú odmietame). |
-| **+ zvýšenie vkladu a odomknutia**            | **+~ 24 miliónov**    | Jednorazový** 10 dolárov** doplnenie OpenRouter zvyšuje svoj bezplatný fond z 50 → 1 000 req/day. Hlásené samostatne, takže nikdy nezvýši stabilné číslo.                                                                                                                   |
-| **+ za regionálnou kontrolou totožnosti**     | **+~ 7M**             | `modelscope` (Alibaba Cloudová väzba + pevnina-Čína overenie skutočného mena). Skutočná opakujúca sa kvóta zobrazená ako `gatedRecurringTokens` / `gatedProviders` a na prístrojovej doske. Nikdy nie je zhrnuté do nadpisu: +~ 7M za overením regionálnej identity.        |
+| Metrické                                      | Tokeny / mesiac       | Význam                                                                                                                                                                                                                                                                       |
+| --------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zdokumentovaný opakujúci sa grant (stály)** | **~ 134 miliónov**    | Voľná úroveň** bazény** (katalóg podľa modelu), počíta sa každý zdieľaný fond** raz** . Živý zdroj za `/api/free-tier/summary` a stránka Free-Tier Budget na informačnom paneli.** Použite toto číslo.**                                                                     |
+| **+ prvý mesiac s registračnými kreditmi**    | **~ 264 miliónov**    | Stabilné + jednorazové registračné kredity, deduplikované na účet.** Len prvý mesiac** — sa neopakuje.** Dnes sa rovná ustálenej hodnote:** žiadny registračný kredit v katalógu nemá verejnú symbolickú sumu, takže sa nepridáva.                                           |
+| **+ trvalo zadarmo, bez zverejneného stropu** | _nekvantifikovateľné_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — skutočný opakujúci sa prístup, rate/concurrency-limited,** žiadny token cap na započítanie** . Uvedené, nikdy nesčítané (započítanie ich v `RPM×24/7` je inflácia, ktorú odmietame).  |
+| **+ zvýšenie vkladu a odomknutia**            | **+~ 24 miliónov**    | Jednorazový** 10 dolárov** doplnenie OpenRouter zvyšuje svoj bezplatný fond z 50 → 1 000 req/day. Hlásené samostatne, takže nikdy nezvýši stabilné číslo.                                                                                                                    |
+| **+ za regionálnou kontrolou totožnosti**     | **+~ 12M**            | `modelscope` (Alibaba Cloudová väzba + pevnina-Čína overenie skutočného mena). Skutočná opakujúca sa kvóta zobrazená ako `gatedRecurringTokens` / `gatedProviders` a na prístrojovej doske. Nikdy nie je zhrnuté v nadpise: 12 miliónov +~ za overením regionálnej identity. |
 
-**Úprimný nadpis:** _Katalógy OmniRoute**~ 111 miliónov bezplatných tokenov** mesiac, ktorý môžete skutočne využiť, z 26 fondov so zverejnenou kvótou, plus dlhý chvost trvalo bezplatných poskytovateľov bez obmedzenia. RTK + kompresia Caveman (úspora tokenov 15–95 %) to ešte viac rozširuje._
+**Úprimný nadpis:** _Katalógy OmniRoute**~ 134 miliónov bezplatných tokenov** mesiac, ktorý môžete skutočne využiť, z 33 fondov so zverejnenou kvótou, plus dlhý chvost trvalo bezplatných poskytovateľov bez obmedzenia. RTK + kompresia Caveman (úspora tokenov 15–95 %) to ešte viac rozširuje._
 
 > _Historické poznámky. Nasledujúce obrázky popisujú vtedajší katalóg; nie sú to dnešné čísla._
 >
@@ -44,7 +44,7 @@ Najväčší** zdokumentované** prispievatelia k dnešnej skutočnej hodnote: `
 
 ## Oprava, november 2026
 
-Do tohto vydania táto stránka a README uvádzali 1,62 miliardy bezplatných tokenov mesačne. To bolo nesprávne. Štyri fondy obsahovali 93 % a všetky štyri sa zmenili u poskytovateľa, zatiaľ čo náš katalóg zostal rovnaký. Skutočné číslo je dnes 111 miliónov ~ bezplatných tokenov mesačne. Tabuľka uvádza, čo sa zmenilo u jednotlivých poskytovateľov, vedľa toho, čo sme urobili zle.
+Do tohto vydania táto stránka a README uvádzali 1,62 miliardy bezplatných tokenov mesačne. To bolo nesprávne. Štyri fondy obsahovali 93 % a všetky štyri sa zmenili u poskytovateľa, zatiaľ čo náš katalóg zostal rovnaký. Skutočné číslo je dnes 134 miliónov ~ bezplatných tokenov mesačne. Tabuľka uvádza, čo sa zmenilo u jednotlivých poskytovateľov, vedľa toho, čo sme urobili zle.
 
 | Čo sa zmenilo u poskytovateľa (dátum, zdroj)                                                                                              | Čo sme sa pomýlili (čo, odkedy)                                                                              |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -73,7 +73,7 @@ Riadok sa započítava do voľných figúrok, ak toto všetko platí:
 
 Čo znamená každý verejný počet:
 
-- **Poskytovatelia s voľným prístupom** (dnes 50: 47 s kľúčom API, 2 bez kľúča, 1 cez účet nástroja): poskytovatelia s aspoň jedným riadkom katalógu, ktorý poskytuje bezplatný prístup podľa toho, ako sa k nemu dostanete.
+- **Poskytovatelia s voľným prístupom** (dnes 74: 71 s kľúčom API, 2 bez kľúča, 1 cez účet nástroja): poskytovatelia s aspoň jedným riadkom katalógu, ktorý poskytuje bezplatný prístup podľa toho, ako sa k nemu dostanete.
 - **Katalógové riadky s voľným prístupom** (dnes 214): jeden riadok na poskytovateľa a model.
 - **Bazény so zverejnenou kvótou** (dnes 12): zdieľané kvóty za skutočným číslom, každá sa počíta raz.
 - **Výrazné bezplatné modely** (dnes 185): riadky zoskupené podľa modelu ID.
@@ -85,9 +85,9 @@ Každý počet je katalogizovaný, nie je testovaný na hovor: hovorí to, čo u
 
 Tri čísla pochádzajú z rovnakého katalógu, auditovaného dňa 23.11.2026:
 
-- **Skutočná hodnota, ~ 111 miliónov bezplatných tokenov mesačne.** Každá zdieľaná kvóta sa počíta raz, takže päť modelov za jednou dennou dávkou je jedna dávka. To je to, čo môže skutočne použiť jeden účet u každého poskytovateľa. Registračné kredity k tomu dnes nič nepridávajú.
-- **Veľké číslo, ~ 11,7B sčítané riadok po riadku** , vrátane ukončených ponúk. Takto sa počítajú ostatné katalógy. Takmer všetko je história: 94,5 % z ponúk, ktoré už neexistujú. README označuje toto číslo hviezdičkou. V poznámke pod čiarou sa uvádza označenie súčtu riadkov, skutočné číslo a odkaz na túto časť.
-- **Živý katalóg, ~ 650 miliónov súčet za živý riadok** : rovnaká suma za riadkom bez ukončených ponúk.
+- **Skutočná hodnota, ~ 134 miliónov bezplatných tokenov mesačne.** Každá zdieľaná kvóta sa počíta raz, takže päť modelov za jednou dennou dávkou je jedna dávka. To je to, čo môže skutočne použiť jeden účet u každého poskytovateľa. Registračné kredity k tomu dnes nič nepridávajú.
+- **Veľký údaj, ~ 11,8B sčítané riadok po riadku** , vrátane ukončených ponúk. Takto sa počítajú ostatné katalógy. Takmer všetko je história: 94,3 % z ponúk, ktoré už neexistujú. README označuje toto číslo hviezdičkou. V poznámke pod čiarou sa uvádza označenie súčtu riadkov, skutočné číslo a odkaz na túto časť.
+- **Živý katalóg, ~ 677 miliónov súčet za aktívny riadok** : rovnaká suma za riadkom bez ukončených ponúk.
 
 Metóda riadka po riadku (`row-sum-v1`) sa riadi štyrmi pravidlami:
 
@@ -203,7 +203,7 @@ z iného, vznikol by náhľad, ktorý by nezodpovedal tomu, čo sa stane po klik
 ## Metodika a upozornenia
 
 - Čísla sú** horné odhady** z dokumentovaných limitov voľnej úrovne každého poskytovateľa, naposledy skontrolované** 2026-11-23** pre každý riadok s kvótou. Voľné úrovne sa neustále menia, — znova overujte predtým, ako sa spoľahnete na postavu.
-- **Za čo vlastne vstup ručí.** Žiadna položka má hodnotenie spoľahlivosti na riadok a API neslúži žiadne — považuje každý údaj vyššie za odhad rovnakej, neuvedenej kvality. Dve skutočnosti sú rozdielne, pretože sú kurátorované ručne, a nie odvodzované: 89 záznamov má nezávisle zdokumentovanú pevnú zastávku (39 z nich riadky xKiro, ktoré majú všetky spoločné jeden denný príspevok) a 41 záznamov nesie informácie o rýchlom školení. `hardStopGuaranteed` sa nastaví iba vtedy, keď sa vo vlastných podmienkach poskytovateľa uvádza, že prekročenie bezplatnej kvóty odmietne požiadavku, namiesto toho, aby vám v tichosti začalo účtovať, so zdrojom v komentári vedľa položky; nikdy nie je predvolená hodnota `true` a položka, ktorú nikto neoveril, zostáva nenastavená. Chýbajúci príznak zastavenia znamená „nezavedený“, nie „známe, že vám to fakturuje“.** režim STRICT** (prihlásený strážca smerovania `freeAccessPolicy=strict` ) dôveruje iba záznamom, ktoré nesú príznak; každá ďalšia voľná úroveň je vylúčená ako `no-hard-stop` (pozri `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Keď strážca filtruje fond, operátorom viditeľný protokol hlási počet vylúčení aj jeho podiel `no-hard-stop`.
+- **Za čo vlastne vstup ručí.** Žiadna položka má hodnotenie spoľahlivosti na riadok a API neslúži žiadne — považuje každý údaj vyššie za odhad rovnakej, neuvedenej kvality. Dve skutočnosti sú rozdielne, pretože sú kurátorované ručne, a nie odvodzované: 89 záznamov má nezávisle zdokumentovanú pevnú zastávku (39 z nich riadky xKiro, ktoré všetky zdieľajú jeden denný príspevok) a 46 záznamov nesie rýchle školenie. `hardStopGuaranteed` sa nastaví iba vtedy, keď sa vo vlastných podmienkach poskytovateľa uvádza, že prekročenie bezplatnej kvóty odmietne požiadavku, namiesto toho, aby vám v tichosti začalo účtovať, so zdrojom v komentári vedľa položky; nikdy nie je predvolená hodnota `true` a položka, ktorú nikto neoveril, zostáva nenastavená. Chýbajúci príznak zastavenia znamená „nezavedený“, nie „známe, že vám to fakturuje“.** režim STRICT** (prihlásený strážca smerovania `freeAccessPolicy=strict` ) dôveruje iba záznamom, ktoré nesú príznak; každá ďalšia voľná úroveň je vylúčená ako `no-hard-stop` (pozri `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Keď strážca filtruje fond, operátorom viditeľný protokol hlási počet vylúčení aj jeho podiel `no-hard-stop`.
 - len opakujúce sa mesačné tokeny `estMonthlyFreeTokens` =.** Jednorazové prihlasovacie kredity sa neopakujú** a počítať ako 0. Prerušené úrovne sú tiež 0.
 - Denný token cap → `monthly = daily × 30`. Iba RPD zdokumentované → `RPD × ~800 output tokens × 30`. Iba RPM/TPM (bez denného limitu) →** bez uzáveru** (pozri nižšie).
 - **Voľný prístup, ale bez zverejneného limitu tokenov** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): toto sú rate/concurrency-limited. Klasifikujeme ich `recurring-uncapped` a** nikdy ich nesčítajte** — vynásobením `RPM × 24/7 × 30d` by vznikol fantastický strop (inflácia, ktorú odmietame). NVIDIAAPI je len na skúšobné použitie; pozri jeho upozornenie ToS nižšie.
@@ -219,9 +219,9 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 
 - **Každý zdieľaný bazén sa počíta raz.** Päť modelov za jednou dávkou je jedna dávka, nie päť. Čítanie toho istého katalógu po riadkoch a dôvod, prečo ho tlačíme, nájdete na stránke [Ako počítame](#how-we-count).
 - **Denné limity sú prevedené, sadzby nie.** Zdokumentovaná čiapočka tokens/day sa stáva `× 30`; zdokumentovaná čiapočka requests/day sa stáva `RPD × ~800 tokens × 30`; poskytovateľ, ktorý zverejňuje iba žiadosti za minútu** č** mesačný údaj a je uvedený ako _uncapped_, nikdy nie súčet. Vynásobenie limitu sadzby 24/7 je inflácia, ktorú odmietame.
-- **Kvóty za kontrolou regionálnej identity sú zobrazené oddelene** (`+~7M behind regional identity verification`), pretože väčšina čitateľov ich nevie použiť.
+- **Kvóty za kontrolou regionálnej identity sú zobrazené oddelene** (`+~12M behind regional identity verification`), pretože väčšina čitateľov ich nevie použiť.
 - **Registračné kredity sú len za prvý mesiac** a uvádzané ako druhé číslo, ktoré sa nikdy nezmiešalo do ustáleného čísla.
-- **Čo robí kontrola dokumentov.** `npm run check:docs-counts` (režim vydania) prepočítava skutočnú hodnotu, číslo za prvý mesiac a dva súčty riadok po riadku z katalógu a zlyhá, keď README, táto stránka alebo sprievodca Free Tiers Guide vytlačí inú hodnotu alebo vytlačí veľkú hodnotu bez jej označenia a skutočného čísla. Karta rozpočtu je pri vydaní prekreslená z rovnakých faktov.
+- **Čo robí kontrola dokumentov.** `npm run check:docs-counts` (režim vydania) prepočítava skutočnú hodnotu, číslo za prvý mesiac a dva súčty riadok po riadku z katalógu a zlyhá, keď README, táto stránka alebo sprievodca Free Tiers Guide vytlačí inú hodnotu alebo vytlačí veľkú hodnotu bez jej štítka a skutočného čísla. Karta rozpočtu je pri vydaní prekreslená z rovnakých faktov.
 
 ---
 
@@ -330,7 +330,7 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 
 ---
 
-## Bezplatná úroveň podľa jednotlivých poskytovateľov (katalóg bol auditovaný 2026-12-04)
+## Bezplatná úroveň podľa jednotlivých poskytovateľov (katalóg auditovaný 2026-12-07)
 
 > Vygenerované z katalógu jednotlivých modelov (`open-sse/config/freeModelCatalog.data.ts`) odvodeným obnovením. Ak chcete zmeniť riadok, zmeňte katalóg; úpravy tu sú prepísané. Na prvom mieste sú riadky s verejným mesačným súčtom tokenov, ako prvé sú najvyššie celkové. Potom prídu neobmedzené ponuky podľa najvyššieho kreditu za prvý mesiac, opakujúce sa ponuky bez verejného mesačného súčtu od poskytovateľa ID, ponuky s opakovaným kreditom od poskytovateľa ID, registračné kredity podľa najvyššieho kreditu za prvý mesiac a ponuky bez kľúča od poskytovateľa ID. Poskytovateľ ID objednáva rovnaké sumy, pričom chýbajúce kredity sú posledné. `uncapped*` znamená opakujúci sa bezplatný prístup bez zverejneného limitu tokenov a neprispieva žiadnymi mesačnými tokenmi do celkovej sumy pre verejnosť. `not counted` znamená, že opakujúca sa ponuka nemá v katalógu kladnú verejnú mesačnú kvótu. `not counted` za ktorým nasleduje (`avoid`) označuje opakujúce sa kvóty vylúčené z ich verdiktu ToS. `behind a … check` znamená, že každý voľný záznam pre poskytovateľa je uzavretý, pričom je zobrazená prvá použiteľná brána. `—` znamená, že katalóg nemá pre danú bunku žiadnu verejnú sumu. Poskytovatelia, ktorých ponuka skončila, sú na [úrovni Odstránené/žiadne bezplatné](#removed--no-free-tier).
 
@@ -338,6 +338,7 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 | ---------------- | ------------------ | ----------------------------------- | --------------------- | ------------- | ------- |
 | `groq`           | opakujúce sa       | ~ 24M (4 čiapky na model)           | —                     | opatrnosť     | 4       |
 | `cloudflare-ai`  | opakujúce sa       | ~ 23 miliónov                       | —                     | opatrnosť     | 6       |
+| `dreamprompting` | opakujúce sa       | ~ 15 miliónov                       | —                     | opatrnosť     | 1       |
 | `xkiro`          | opakujúce sa       | ~ 15 miliónov                       | —                     | opatrnosť     | 38      |
 | `plugsky`        | opakujúce sa       | ~ 7,5 milióna                       | —                     | opatrnosť     | 2       |
 | `zylo-api`       | opakujúce sa       | ~ 6M                                | —                     | opatrnosť     | 10      |
@@ -345,11 +346,15 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 | `routeway`       | opakujúce sa       | ~ 4,8 milióna                       | —                     | opatrnosť     | 7       |
 | `gitlawb`        | opakujúce sa       | ~ 3,6 milióna                       | —                     | ok            | 1       |
 | `onomeo`         | opakujúce sa       | ~ 3,5 milióna                       | —                     | opatrnosť     | 6       |
+| `jamaibase`      | opakujúce sa       | ~ 3M                                | —                     | nejednoznačný | 1       |
 | `meldport`       | opakujúce sa       | ~ 3M                                | —                     | opatrnosť     | 6       |
 | `dgrid`          | opakujúce sa       | ~ 2,4 milióna                       | —                     | opatrnosť     | 1       |
 | `naga-ac`        | opakujúce sa       | ~ 2,4 milióna                       | —                     | opatrnosť     | 13      |
+| `bee-heossi`     | opakujúce sa       | ~ 2M                                | —                     | opatrnosť     | 1       |
 | `lucidity`       | opakujúce sa       | ~ 1,9 milióna                       | —                     | opatrnosť     | 8       |
+| `synap`          | opakujúce sa       | ~ 1,5 milióna                       | —                     | opatrnosť     | 1       |
 | `bazaarlink`     | opakujúce sa       | ~ 1,4 milióna                       | —                     | opatrnosť     | 1       |
+| `inferbase`      | opakujúce sa       | ~ 1,2 milióna                       | —                     | opatrnosť     | 1       |
 | `kenari`         | opakujúce sa       | ~ 1,2 milióna                       | —                     | opatrnosť     | 15      |
 | `kiosapi`        | opakujúce sa       | ~ 1,2 milióna                       | —                     | opatrnosť     | 3       |
 | `meganova-ai`    | opakujúce sa       | ~ 1,2 milióna                       | —                     | opatrnosť     | 8       |
@@ -359,28 +364,48 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 | `free-ai`        | opakujúce sa       | ~ 800 tis                           | —                     | ok            | 10      |
 | `sambanova`      | opakujúce sa       | ~ 480 tis                           | —                     | opatrnosť     | 2       |
 | `morph`          | opakujúce sa       | ~ 160 tis                           | —                     | ok            | 2       |
+| `rewind`         | opakujúce sa       | ~ 150 tis                           | —                     | opatrnosť     | 1       |
+| `miapi`          | opakujúce sa       | ~ 80 tis                            | —                     | opatrnosť     | 1       |
+| `agy`            | bez uzáveru        | bez uzáveru\*                       | —                     | vyhnúť sa     | 4       |
+| `aihubmix`       | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 1       |
+| `anyapi`         | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 3       |
+| `bigmodel`       | bez uzáveru        | za telefonickou kontrolou           | —                     | opatrnosť     | 6       |
+| `empiriolabs`    | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 3       |
 | `gemini`         | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 4       |
 | `gizmo`          | bez uzáveru        | za krajskou kontrolou               | —                     | opatrnosť     | 6       |
-| `glm`            | bez uzáveru        | bez uzáveru\*                       | —                     | ok            | 2       |
 | `iflytek`        | bez uzáveru        | bez uzáveru\*                       | —                     | vyhnúť sa     | 1       |
+| `infron`         | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 1       |
 | `kilo-gateway`   | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 4       |
+| `llm-kiwi`       | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 1       |
+| `mixlayer`       | bez uzáveru        | bez uzáveru\*                       | —                     | ok            | 1       |
 | `nlpcloud`       | bez uzáveru        | bez uzáveru\*                       | —                     | vyhnúť sa     | 1       |
 | `nvidia`         | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 1       |
+| `opper`          | bez uzáveru        | bez uzáveru\*                       | —                     | ok            | 4       |
 | `sealion`        | bez uzáveru        | bez uzáveru\*                       | —                     | ok            | 5       |
+| `siliconflow-cn` | bez uzáveru        | za kontrolou KYC                    | —                     | opatrnosť     | 2       |
 | `sparkdesk`      | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 1       |
 | `tokenharbor`    | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 2       |
+| `typhoon`        | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 1       |
+| `zai`            | bez uzáveru        | bez uzáveru\*                       | —                     | opatrnosť     | 3       |
+| `zro`            | bez uzáveru        | bez uzáveru\*                       | —                     | ok            | 1       |
 | `aion`           | opakujúce sa       | za kontrolou karty                  | —                     | ok            | 6       |
+| `gigachat`       | opakujúce sa       | za telefonickou kontrolou           | —                     | opatrnosť     | 2       |
 | `kiro`           | opakujúce sa       | nepočítané (`avoid`)                | —                     | vyhnúť sa     | 7       |
+| `logfare`        | opakujúce sa       | za kontrolou Discord                | —                     | opatrnosť     | 4       |
 | `modelscope`     | opakujúce sa       | za regionálnou kontrolou totožnosti | —                     | opatrnosť     | 2       |
 | `nara`           | opakujúce sa       | za kontrolou Telegram               | —                     | opatrnosť     | 1       |
 | `navy`           | opakujúce sa       | za kontrolou Discord                | —                     | opatrnosť     | 5       |
 | `t3-web`         | opakujúce sa       | nepočítané (`avoid`)                | —                     | vyhnúť sa     | 23      |
 | `bytez`          | kredit (rec.)      | —                                   | —                     | nejednoznačný | 1       |
+| `dahl`           | registračný kredit | —                                   | 100 mil               | opatrnosť     | 3       |
+| `regolo`         | registračný kredit | —                                   | 30 mil                | ok            | 1       |
 | `agentrouter`    | registračný kredit | —                                   | —                     | opatrnosť     | 1       |
 | `ai21`           | registračný kredit | —                                   | —                     | vyhnúť sa     | 2       |
-| `baichuan`       | registračný kredit | —                                   | —                     | nejednoznačný | 1       |
+| `alibaba`        | registračný kredit | —                                   | —                     | opatrnosť     | 2       |
+| `alibaba-cn`     | registračný kredit | —                                   | —                     | opatrnosť     | 3       |
 | `byteplus`       | registračný kredit | —                                   | —                     | opatrnosť     | 14      |
 | `cerebras`       | registračný kredit | —                                   | —                     | opatrnosť     | 1       |
+| `crazyrouter`    | registračný kredit | —                                   | —                     | opatrnosť     | 1       |
 | `doubao`         | registračný kredit | —                                   | —                     | nejednoznačný | 3       |
 | `freemodel-dev`  | registračný kredit | —                                   | —                     | neznámy       | 4       |
 | `monsterapi`     | registračný kredit | —                                   | —                     | nejednoznačný | 1       |
@@ -389,7 +414,6 @@ Väčšina čísel „bezplatných tokenov za mesiac“ v tomto priestore sú s�
 | `scaleway`       | registračný kredit | —                                   | —                     | ok            | 3       |
 | `sensenova`      | registračný kredit | —                                   | —                     | opatrnosť     | 1       |
 | `vertex`         | registračný kredit | —                                   | —                     | opatrnosť     | 5       |
-| `agy`            | bezkľúčový         | —                                   | —                     | vyhnúť sa     | 3       |
 | `aihorde`        | bezkľúčový         | —                                   | —                     | ok            | 3       |
 | `duckduckgo-web` | bezkľúčový         | —                                   | —                     | vyhnúť sa     | 6       |
 | `muse-spark-web` | bezkľúčový         | —                                   | —                     | vyhnúť sa     | 3       |

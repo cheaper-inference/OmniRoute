@@ -11,7 +11,7 @@ Obiektywne porównanie funkcji z popularnymi routerami AI typu open source.
 | Funkcja                                                      |                OmniRoute 3.8                 |      LiteLLM 1.x       |  OpenRouter (SaaS)  |     Świstoklik      |
 | ------------------------------------------------------------ | :------------------------------------------: | :--------------------: | :-----------------: | :-----------------: |
 | **Dostawcy**                                                 |                   **329**                    |          ~100          |         ~50         |         ~30         |
-| **Dostawcy z bezpłatnym dostępem**                           |         **50 z bezpłatnym dostępem**         |          n/a           |      przejście      |         n/a         |
+| **Dostawcy z bezpłatnym dostępem**                           |         **74 z bezpłatnym dostępem**         |          n/a           |      przejście      |         n/a         |
 | **Samoobsługowy**                                            |                      ✅                      |           ✅           |         ❌          |     ⚠ zapłacono     |
 | **wpisy do katalogu OAuth**                                  |                    **23**                    |       częściowy        |         ❌          |         ❌          |
 | **Kombinacje automatycznego powrotu**                        |               **22 strategie**               | oparte na priorytetach | oparte na poziomach |       ważony        |
@@ -38,7 +38,7 @@ Obiektywne porównanie funkcji z popularnymi routerami AI typu open source.
 
 ## Kiedy wybrać OmniRoute
 
-- Jesteś gospodarzem i chcesz** maksymalny zasięg dostawcy** (423 dostawców, 50 z bezpłatnym dostępem)
+- Jesteś gospodarzem i chcesz** maksymalny zasięg dostawcy** (431 dostawców, 74 z bezpłatnym dostępem)
 - Potrzebujesz** wbudowany serwer MCP** (narzędzia LLM, pamięć, umiejętności eksponowane jako narzędzia)
 - Potrzebujesz** protokół A2A** dla przepływów pracy między agentami
 - Chcesz** ukrywanie odcisków palców** (JA3/JA4), aby uniknąć wykrycia przez nadrzędny CAPTCHAs

@@ -4,9 +4,11 @@
 
 ---
 
-## İcmal
+## Ümumi baxış
 
-Bütün OmniRoute idarəetmə API marşrutları üç qoruma səviyyəsindən birinə aid edilir. Təsnifat statikdir, `src/server/authz/routeGuard.ts` faylında müəyyən edilir və hər hansı digər auth budağı işləmədən əvvəl qiymətləndirilir.
+Bütün OmniRoute idarəetmə API marşrutları üç qorunma səviyyəsindən birinə təsnif edilir. Təsnifat statikdir, `src/server/authz/routeGuard.ts` də müəyyən edilir və hər hansı digər auth şöbəsi işləməzdən əvvəl qiymətləndirilir.
+
+Microsoft Store nəşrində idarəetmə siyasəti əvvəlcə `LOCAL_ONLY` tətbiq edir, sonra məhdudlaşdırılmış marşrutlar üçün `403 STORE_EDITION_DISABLED` qaytarır. O, status və model oxunuşları da daxil olmaqla, `/api/services` altında quraşdırılmış xidmət işləyicilərində hər metodu bloklayır. O, həmçinin məhdudlaşdırılmış MITM, trafik yoxlaması, tunel binar və versiya meneceri əməliyyatları ilə yanaşı, `/api/local` (yerli xidmət işəsalma qurğuları), `/api/vnc-session` və `/api/system/version` (kontrol paneli yeniləmələri) altında mutasiyaları bloklayır. Avtorizasiya boru kəməri birbaşa CORS preflights cavab verir.
 
 ## Səviyyələr
 
@@ -197,7 +199,7 @@ müəyyən etmir.
 Bütün digər idarəetmə marşrutları. `requireLogin=false` konfiqurasiya edilmədikcə autentifikasiya
 tələb olunur. CLI tokenləri bu marşrutlarda autentifikasiya edə bilər (loopback + etibarlı HMAC).
 
-## Qiymətləndirmə ardıcıllığı
+## Qiymətləndirmə əmri
 
 ```
 managementPolicy.evaluate(ctx)
@@ -220,7 +222,7 @@ managementPolicy.evaluate(ctx)
      → allow (anonymous)
 ```
 
-1-ci addımın manage-scope budağı `LOCAL_ONLY` marşrutunu təmin edə bilən yeganə autentifikasiya olunmuş yoldur; auth-backend xətası 503 qaytarır (403 deyil), beləliklə müddəti bitmiş verilənlər bazası səssizcə “rədd et” vəziyyətinə keçmir.
+Addım 1-in idarə-skop bölməsi LOCAL_ONLY marşrutunu təmin edə bilən yeganə təsdiqlənmiş yoldur; auth-backend uğursuzluq rejimi 503 (403 deyil) qaytarır, beləliklə, vaxtı keçmiş DB səssizcə "inkar et" səviyyəsinə enməz.
 
 ## Yeni spawn imkanlı marşrutun əlavə edilməsi
 

@@ -161,107 +161,116 @@ Használjon hitelesítő adatok nélküli HTTPS-alagút- vagy tailnet-URL-t. A s
 
 ## Biztonsági modell
 
-### Ed25519-aláírás a pontos bájtok felett
+### Ed25519 aláírás pontos bájtok felett
 
-A feed hasznos adatai Ed25519-dal vannak aláírva. A `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) a vezetéken fogadott **pontos válasz bájtjai** felett
-ellenőrzi az aláírást — a hasznos adatokat az ellenőrzés előtt soha nem szerializálja újra, így
-a bájtonkénti újrakódolás nem érvénytelenítheti vagy kerülheti meg észrevétlenül az
-aláírás-ellenőrzést. Az ellenőrzés sikertelensége (`invalid_signature`) megszakítja a szinkronizálást,
-mielőtt a hasznos adatokat feldolgozná vagy gyorsítótárazná.
+A takarmány hasznos terhe az Ed25519-cel van aláírva. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) ellenőrzi az aláírást a** pontos válasz bájtok** — vezetéken keresztül fogadva a hasznos adatot soha nem sorosítják újra az ellenőrzés előtt, így a bájtonkénti újrakódolás nem érvénytelenítheti vagy megkerülheti az aláírás-ellenőrzést. Ellenőrzési hiba (`invalid_signature`) megszakítja a szinkronizálást, mielőtt a hasznos adatot elemzik vagy gyorsítótárazza.
 
-### Rögzített nyilvános kulcs + rotáció
+### Rögzített nyilvános kulcs + elforgatása
 
-Az ellenőrzéshez használt nyilvános kulcsok a következő helyen vannak rögzítve: `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). A jelenleg aláíró kulcs áll elöl, és egy offline tartalékkulcs
-már mögötte rögzítve van, így a rotáció nem vár klienskiadásra. Egy feed akkor
-ellenőrizhető, ha bármelyik rögzített kulcs elfogadja az aláírását. Rotációkor az új aláíró kulcs
-kerül előre, a régi pedig addig marad, amíg minden gyorsítótárazott feedet újra nem írtak alá.
-A `RADAR_FEED_PUBKEY` a teljes tömböt lecseréli, így egy fork nem örökli a tartalékkulcsot.
+Az ellenőrző nyilvános kulcsok `src/lib/radar/pinnedKeys.ts` ban (`PINNED_FEED_PUBLIC_KEYS`) vannak rögzítve. A ma aláírt kulcs az első, az offline tartalékkulcs pedig már rögzítve van utána, így a forgatás nem várja meg a kliens kiadását. A hírcsatorna ellenőrzi, hogy a rögzített kulcs elfogadja-e az aláírását. Forgatáskor az új aláíró kulcs elölre kerül, a régi pedig addig marad, amíg minden gyorsítótárazott hírfolyamot újra alá nem írnak. `RADAR_FEED_PUBKEY` lecseréli a teljes tömböt, így a fork nem örökli a tartalék kulcsot.
 
-### Forkbarát környezeti változó-felülbírálások
+### Villabarát env felülírja
 
-Két környezeti változóval a forkok és az önálló üzemeltetők a kliens alapértelmezett OmniRoute-szolgáltatás
-helyett a saját feedjükre irányíthatják a klienst — lásd alább:
-[How to self-host a feed](#how-to-self-host-a-feed):
+Két env var lehetővé teszi, hogy a forkok és az önkiszolgálók a saját hírcsatornájukra irányítsák az ügyfelet az alapértelmezett OmniRoute szolgáltatás helyett. — lásd az alábbi [, Hogyan lehet saját hírfolyamot tárolni](#how-to-self-host-a-feed) :
 
-| Változó             | Cél                                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Felülbírálja a feed alap-URL-jét (alapértelmezés: `https://radar.omniroute.online`).                                      |
-| `RADAR_FEED_PUBKEY` | Felülbírálja a rögzített nyilvános kulcsot (base64-DER SPKI vagy PEM), és a beépített tömböt erre az egy kulcsra cseréli. |
+| Var                 | Cél                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Felülbírálja a URL takarmánybázist (alapértelmezett `https://radar.omniroute.online`).                                                |
+| `RADAR_FEED_PUBKEY` | Felülbírálja a rögzített nyilvános kulcsot (base64-DER SPKI vagy PEM), és a beépített tömböt ezzel az egyetlen kulccsal helyettesíti. |
 
-### Verzió alsó korlátja
+### Verzió padló
 
-A `syncRadar()` elutasítja a letöltött feedet, ha annak `version` értéke nem szigorúan újabb az
-aktuálisan gyorsítótárazott verziónál (`compareVersions()`, pontokkal tagolt `YYYY.MM.DD.n` összehasonlítás) —
-`{ status: "stale" }`. Ez megakadályozza, hogy egy kompromittált vagy hibásan konfigurált feedvégpont
-egy régebbi, eltérő módon aláírt hasznos adatra állítsa vissza a klienst.
+`syncRadar()` összehasonlítja a letöltött katalógus aláírt `version` a gyorsítótárazott verzióval. `compareVersions()` egyszerre egy numerikus komponenst olvas be `YYYY.MM.DD.n`. Egy magasabb verzió váltja fel a gyorsítótárat. Egy régebbi vagy azzal egyenértékű verzió `{ status: "stale" }` ad vissza, és a gyorsítótárazott hasznos adat megmarad. Ez megakadályozza, hogy egy feltört vagy rosszul konfigurált hírcsatorna-végpont visszaállítsa az ügyfelet egy régebbi hasznos adatra. Az azonos szinttel kiszolgált egyenlő változat továbbra is megújítja `fetchedAt`.
 
-### Két dátum, és miért marad meg mindkettő
+Két kompatibilitási eset cseréli ki a gyorsítótárat az emeleten vagy az alatt:
 
-A gyorsítótárazott feed két különböző dátumot tartalmaz, és összekeverésük éppen az oka annak,
-hogy mindkettőt megőrizzük:
+- A `community` ként szolgáló katalógus felváltja a gyorsítótárazott `live` katalógust, még akkor is, ha annak régebbi verziója.
+- A séma v2 katalógusa lecseréli a gyorsítótárazott séma v1 katalógust ugyanazzal a verzióval és kiszolgálási szinttel.
 
-| Mező          | Innen származik       | Mire ad választ                                              |
-| ------------- | --------------------- | ------------------------------------------------------------ |
-| `generatedAt` | az aláírt feed törzse | milyen régi az **adat**                                      |
-| `fetchedAt`   | a telepítés órája     | mikor erősítette meg utoljára ez a telepítés a gyorsítótárat |
+### Két dátum, és miért tartják mindkettőt
 
-A néhány perce lekért feed hetek óta érvényes adatokat is tartalmazhat, ezért a
-`fetchedAt` önmagában nem árulja el az üzemeltetőnek, hogy a ráhelyezett overlay frissebb-e, mint
-az alap, amelyen nyugszik. Mindkettő megmarad a `radar_feed_cache` táblában, a
-`getRadarCatalog().meta` visszaadja őket, a `GET /api/radar/status` pedig külön-külön jelenti őket.
-Egy olyan sor, amelyet a `generated_at` oszlop létezése előtt (a 163-as migrációban)
-gyorsítótáraztak, `null` értékként olvasódik vissza — az ismeretlen marad ismeretlen, nem
-veszi kölcsön a lekérés idejét. A `radar_referrals_cache` a 142-es migráció óta saját `generated_at`
-mezőt tart fenn.
+A gyorsítótárazott hírcsatornák két különböző dátumot tartalmaznak, és ezek összekeverése a lényeg, hogy mindkettőt megtartsuk:
 
-A fent leírt verzió-alsókorlát a `version` értéket hasonlítja össze, nem egyik dátumot sem.
+| Mező          | innen származik               | Válaszok                                                     |
+| ------------- | ----------------------------- | ------------------------------------------------------------ |
+| `generatedAt` | az aláírt takarmánytörzs      | hány éves a** adat** van                                     |
+| `fetchedAt`   | ennek a telepítésnek az órája | amikor ez a telepítés utoljára megerősítette a gyorsítótárat |
 
-A vezérlőpult a `Last fetched` értéket jeleníti meg. Az ajánlatok és az Intel gyorsítótárai csak a
-`fetchedAt` értéket tárolják, ezért a `GET /api/radar/status` válaszában szereplő bejegyzéseikből
-hiányzik a `generatedAt`.
+A percekkel ezelőtt letöltött hírfolyam hetek óta régi figurákat tartalmazhat, így `fetchedAt` önmagában nem tudja megmondani a kezelőnek, hogy a fedvény frissebb-e, mint az alapvonal, amelyen ül. Mindkettő megmarad `radar_feed_cache`-ben, `getRadarCatalog().meta` visszaadja, és `GET /api/radar/status` külön jelenti. A `generated_at` oszlop létezése előtt gyorsítótárazott sor (163-as migráció) visszaolvasásra kerül, mivel `null` — unknown ismeretlen marad, nem pedig kölcsönkéri a lekérés idejét. `radar_referrals_cache` megtartja saját `generated_at` a 142-es migráció óta.
 
-### Sémavalidáció
+A fenti verzió szintje összehasonlítja `version`, nem pedig a dátumokat.
 
-A letöltött bájtokat a rendszer az aláírás ellenőrzése **után** elemzi és validálja a
-`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, egy Zod-séma) alapján. A séma eltérése
-`{ status: "invalid_schema" }` eredményt ad, és a gyorsítótár érintetlen marad. A gyorsítótárazott
-hasznos adatokat minden olvasáskor (`getRadarCatalog()`) védekező módon újra validálja a rendszer —
-egy sérült vagy kézzel szerkesztett gyorsítótár-sor esetén az alapértékre áll vissza ahelyett, hogy
-kiszolgálná azt.
+A műszerfalon `Last fetched` látható. Az ajánlatok és az Intel gyorsítótárak csak `fetchedAt` tárolják, így `GET /api/radar/status` ben lévő bejegyzéseik kihagyják `generatedAt`.
 
-### Válaszméret-korlát (10 MB)
+### Sémaellenőrzés
 
-A `syncRadar()` **10 MB-os kemény korlátot** érvényesít a feed válasz törzsére — az aláírt
-feed egy KB méretű JSON-dokumentum, ezért minden, ami ezt meghaladja, hibásan konfigurált vagy
-rosszindulatú `RADAR_FEED_URL`-re (vagy hulladékot kiszolgáló upstreamre) utal, nem pedig
-legitim katalógusra. Az érvényesítés két rétegű:
+A letöltött bájtokat elemzi és ellenőrzi `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod séma) ellen.** után** aláírás ellenőrzése. A séma eltérése `{ status: "invalid_schema" }` adja vissza, és a gyorsítótár érintetlenül marad. A gyorsítótárazott hasznos adatot védekezésképpen újra érvényesíti minden olvasáskor (`getRadarCatalog()`) — egy sérült vagy kézzel szerkesztett gyorsítótársor visszaesik az alapvonalra, ahelyett, hogy kiszolgálnák.
 
-1. A `Content-Length` előzetes ellenőrzése teljesen kihagyja a törzs olvasását, ha
-   a fejléc már a korlátnál nagyobb értéket jelez.
-2. Az olvasás közbeni folyamatos összegző ellenőrzés akkor is érvényesíti a korlátot, ha
-   a `Content-Length` hiányzik, vagy a tényleges méretnél kisebb értéket ad meg — a fejlécet
-   soha nem bízza a rendszer önmagában. Az összegyűjtött részek összefűzése megőrzi az
-   Ed25519-aláírás későbbi ellenőrzéséhez szükséges pontos bájtokat.
+### Válaszméret felső határa (10 MB)
 
-A korlát túllépése `{ status: "too_large" }` eredményt ad, és érintetlenül hagyja a gyorsítótárat,
-ugyanazt a nem romboló mintát követve, mint minden más szinkronizálási hiba
-(`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` kikényszeríti a** 10 MB kemény sapka** a — hírfolyam választörzsben az aláírt hírfolyam egy KB méretű JSON dokumentum, tehát bármi, ami ezen túl van, rosszul konfigurált vagy ellenséges `RADAR_FEED_URL` (vagy egy upstream kiszolgáló hulladékra) mutat, nem pedig egy legitim katalógusra. A végrehajtás kétszintű:
+
+1. A `Content-Length` repülés előtti ellenőrzése teljesen kihagyja a törzs olvasását, ha a fejléc már deklarál egy értéket a felső határ felett.
+2. A törzs olvasása közben végzett futó-összeg ellenőrzés még akkor is érvényesíti a sapkát, ha `Content-Length` hiányzik, vagy alábecsüli a — valós méretet, és a fejlécben önmagában soha nem lehet megbízni. A felhalmozott darabok összefűzése megőrzi az Ed25519 aláírás-ellenőrzéséhez szükséges pontos bájtokat.
+
+A felső határ túllépése visszaadja `{ status: "too_large" }`, és érintetlenül hagyja a gyorsítótárat, ugyanazt a roncsolásmentes mintát követve, mint minden más szinkronizálási hiba (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Rétegek: `community` és `live`
+## Tárhely- és takarmányszerződés
 
-A katalógusséma elfogadja a `community` és a `live` értéket. A régebbi feedek továbbra is kiszolgálhatnak egy
-`community` pillanatképet. Ha a csillag-ellenőrzés aktív, a live feedhez intézett kéréshez érvényes pass szükséges. Ha a szolgáltatás érvényes pass hiánya miatt elutasítja a kérést,
-a szinkronizálás `star_required` értéket adhat vissza, és megtarthatja a meglévő gyorsítótárat.
+A hivatalos Radar gazdagép egy statikus oldal. Aláírt JSON fájlokat tesz közzé, és nem hoz kérésenkénti döntést a tartalmukról. OmniRoute a pontos válaszbájtokon ellenőrzi az Ed25519 aláírást, mielőtt elemzi vagy gyorsítótárazza a hírfolyamot. Lásd: [Biztonsági modell](#security-model).
 
-### Így olvassa be az OmniRoute a kiszolgált réteget
+Egy hírcsatorna-gazda válaszol ezekre a kérésekre. Csak a katalógus szükséges.
 
-A `syncRadar()` a `community` vagy `live` értéket az
-`x-omniroute-feed-tier` válaszfejlécből fogadja el. Ha a fejléc hiányzik vagy érvénytelen, az aláírt törzs
-`tier` mezőjét használja. Az OmniRoute gyorsítótárazza a feloldott értéket, és megjeleníti az irányítópulton.
+| Kér                         | Amit OmniRoute olvas                                            |
+| --------------------------- | --------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Az aláírt ingyenes minta katalógus.                             |
+| `GET /v1/referrals/latest`  | Az aláírt hivatkozási linkek hírcsatornája.                     |
+| `GET /v1/promotions/latest` | Az aláírt promóciós hírcsatorna.                                |
+| `GET /v1/offers/latest`     | Az aláírt örökölt hírfolyamot kínál.                            |
+| `GET /v1/intel/latest`      | Az aláírt Intel feed.                                           |
+| `GET /health`               | A csillagkapu állapota a `starGate`. Ez a válasz nincs aláírva. |
+
+A szerződés három fejlécet használ.
+
+| Fejléc                       | Irány           | Szerződés                                                                                         |
+| ---------------------------- | --------------- | ------------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Válasz          | A pontos törzsbájtok Base64 Ed25519 aláírása minden aláírt hírfolyamon.                           |
+| `x-omniroute-feed-tier`      | Válasz          | Kompatibilitási címke. Lásd [Szintek](#tiers-community-and-live).                                 |
+| `x-omniroute-radar-schema`   | Katalógus kérés | OmniRoute `2` küld. A hivatalos gazdagép ugyanazt a séma v2 fájlt szolgálja ki vele vagy anélkül. |
+
+### Verziók és publikálási ütem
+
+A hivatalos kiadó a `version` katalógust a megjelenés UTC percéből származtatja. A formátum `YYYY.MM.DD.n`, ahol `n` 100 plusz az éjfél óta eltelt percek száma UTC. Egy későbbi perc magasabb verziót ad, így minden kiadvány akkor is átmegy a [verziószinten](#version-floor), ha a katalógusadatok nem változtak. A hivatalos házigazda naponta legalább egyszer publikál.
+
+A feliratkozás után OmniRoute óránként ellenőrzi gyorsítótárainak korát. 24 óra elteltével újra letölti a katalógust, a régi ajánlatokat és az Intelt. Az ajánlások és promóciók hatórás ablakkal rendelkeznek.
+
+### Additív katalógusmezők
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` és `priceReference` opcionális kiegészítései a katalógusnak. Ha valamelyikük ellenőrzése sikertelen, az ügyfél hiányzóként kezeli, és továbbra is elfogadja a hírfolyamot. `priceReference` egy objektum két pozitív számmal, `yearlyUsd` és `lifetimeUsd`, valamint egy `checkedAt` dátummal `YYYY-MM-DD` formátumban.
+
+### Sorok kapukkal
+
+A hivatalos kiadó egy katalógussort ad, amelyben `gates` és a `rate_only` `budget.kind` szerepel, amely nem jár havi kiosztással. Ha ismert a zárt kvóta, a sor külön hordozza `gatedTokensPerMonth`-ben, egy opcionális `gatedPoolId`-vel. OmniRoute csak akkor használja ezt az összeget, ha a sorban `new-accounts-only` től eltérő kapu van.
+
+---
+
+## Szintek: `community` és `live`
+
+A statikus gazdagép hírcsatornánként egy aláírt fájlt tesz közzé. Minden kliens, aki képes hírfolyamot lekérni, ugyanazt a tartalmat kapja. A szint egy kompatibilitási címke. A gazdagép `community` küld a katalógussal és ajánlásokkal, `live` pedig promóciókkal, örökölt ajánlatokkal és Intellel. A katalógusséma továbbra is mindkét értéket elfogadja.
+
+Ha a csillagok betartatása aktív, a csillagkapukkal ellátott hírfolyam kéréséhez érvényes belépő szükséges. Ha a szolgáltatás érvényes engedély hiánya miatt elutasítja a kérést, a szinkronizálás visszaadhatja `star_required`, és megtarthatja a meglévő gyorsítótárat.
+
+### Hogyan olvassa OmniRoute a kiszolgálási szintet
+
+A kiszolgált szint a `x-omniroute-feed-tier` válaszfejlécből származik. A hivatalos gazdagépen az aláírt katalógus törzsében `live`, a fejlécben pedig `community` szerepel. OmniRoute megbízik a fejlécben.
+
+A katalógus és az ajánlások esetében `parseServedTierHeader()` elfogadja `community` vagy `live`. Ha a fejléc hiányzik vagy érvénytelen, a katalógusolvasó az aláírt törzs `tier` mezőjét, a hivatkozásolvasó pedig `community` használja. OmniRoute gyorsítótárazza a feloldott értéket, és megjeleníti az irányítópulton.
+
+A promóciók megkövetelik `live` a fejlécben, és `wrong_tier` minden más értékhez vissza kell adni. A régi ajánlatok és az Intel nem olvassa be a fejlécet. `live` tárolják, miután elfogadják az aláírt hírfolyamot.
+
+---
 
 ## Csillag feloldása
 
@@ -747,31 +756,22 @@ A `ProviderSchema` ellenőrzi a szolgáltatói konstansok opcionális `referral`
 
 ---
 
-## Saját feed üzemeltetése
+## Hírcsatorna önálló tárolása
 
-Az a fork vagy saját üzemeltető, amely teljes ellenőrzést szeretne a katalógus felett, klienskód módosítása nélkül futtathatja a saját feed
-szolgáltatását:
+A katalógus felett teljes irányítást kívánó fork vagy self-hoster közzéteheti saját hírfolyamát anélkül, hogy hozzáérne az ügyfélkódhoz. Bármely statikus gazdagép, amely elérési útvonalonként állítja be a válaszfejléceket, ki tudja szolgálni.
 
-1. Tegyen elérhetővé egy `GET /v1/catalog/latest` végpontot, amely olyan JSON-törzset ad vissza, amely megfelel a
-   `RadarFeedSchema` sémának (`src/lib/radar/feedSchema.ts`) — legfelső szinten a következő mezőkkel: `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` és `totals`. Kezelje az `x-omniroute-radar-schema: 2` fejlécet; egy átmenetileg kompatibilis szervernek az ezt nem tartalmazó kéréseket alapértelmezés szerint egy külön aláírt v1-artifactumra kell irányítania.
-2. Írja alá a válasz pontos bájtjait egy Ed25519-kulcspárral, és adja vissza a base64 kódolású
-   aláírást az `x-omniroute-feed-signature` válaszfejlécben.
-3. Állítsa a `RADAR_FEED_URL` változót az új alap URL-re, a `RADAR_FEED_PUBKEY` változót pedig a hozzá tartozó nyilvános kulcsra (base64-DER SPKI vagy PEM) — lásd a
-   [környezeti változók referenciáját](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. A Radar képernyőinek engedélyezése után iratkozzon fel a `POST /api/radar/settings` (`{ optIn: true }`) végponttal.
+1. Hozzon létre egy JSON katalógust, amely kielégíti `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) `schemaVersion: 2` vel. Adjon minden új pillanatképnek nagyobb `version` mint az előzőnek. Lásd [az emeleti verziót](#version-floor).
+2. Írja alá a pontos fájl bájtokat egy Ed25519 kulcspárral. A `GET /v1/catalog/latest` lévő fájl kiszolgálása a base64 aláírással a `x-omniroute-feed-signature` válaszfejlécében. Tegye közzé a fájlt és az aláírását együtt, mert OmniRoute elutasítja azt a törzset, amely nem egyezik az aláírásával. Állítsa be a `x-omniroute-feed-tier` t is `community`. E fejléc nélkül OmniRoute az aláírt törzs `tier` mezőjét használja. OmniRoute elküldi `x-omniroute-radar-schema: 2` a katalóguskéréssel, és egy statikus gazdagép figyelmen kívül hagyhatja azt.
+3. Állítsa be `RADAR_FEED_URL` az új alap URL re és `RADAR_FEED_PUBKEY` a megfelelő nyilvános kulcsra (base64-DER SPKI vagy PEM). — lásd az [env var hivatkozást](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Ha a radarképernyők engedélyezve vannak, iratkozzon fel `POST /api/radar/settings` (`{ optIn: true }`) segítségével.
 
-Nincs szükség más kódmódosításra — a `verifyFeedBytes()` automatikusan felveszi a felülbírálást
-(`getFeedPublicKeys()` a `src/lib/radar/pinnedKeys.ts` fájlban), a verzió-összehasonlítás, a sémavalidáció és az egyesítési szabályok pedig ugyanúgy érvényesek a saját üzemeltetésű feedre is.
+Nincs szükség más kódmódosításra, — `verifyFeedBytes()` automatikusan felveszi a felülírást (`getFeedPublicKeys()` `src/lib/radar/pinnedKeys.ts`-ben), és a verzió-összehasonlítás, a sémaellenőrzés és az egyesítési szabályok ugyanúgy vonatkoznak a saját hosztolt hírcsatornákra.
 
-A hivatkozási linkek (lásd fent: [Hivatkozási linkek (ingyenes kreditek)](#referral-links-free-credits)) különálló, opcionális artifactumot alkotnak: egy olyan fork, amely csak a `/v1/catalog/latest` végpontot szolgálja ki, továbbra is teljes értékűen működik — a `syncRadarReferrals()` `{ status: "error" }` értékre vált, ha a `/v1/referrals/latest` végpont `404` választ ad, a gyorsítótár pedig egyszerűen üres marad, így a `GET /api/radar/referrals` továbbra is `{ fixed: [], campaigns: [], tier: null }` értéket ad vissza az oldal többi részének meghibásodása helyett. Ha hivatkozási linkeket is szeretne biztosítani, tegye elérhetővé a `GET /v1/referrals/latest` végpontot, amely megfelel a `RadarReferralsFeedSchema` sémának
-(`src/lib/radar/referralsFeedSchema.ts`), és írja alá ugyanazzal az Ed25519-kulcspárral, mint a katalógusfeedet.
+Az ajánlóhivatkozások (lásd fent [Hivatkozási linkek (ingyenes kreditek)](#referral-links-free-credits) ) egy különálló, opcionális műtermék: a csak `/v1/catalog/latest` kiszolgáló fork továbbra is teljesen működik — A `syncRadarReferrals()` `{ status: "error" }` -re bomlik a `/v1/referrals/latest` ből származó `404`, és a gyorsítótár egyszerűen üres marad, így `GET /api/radar/referrals` folyamatosan `{ fixed: [], campaigns: [], tier: null }` ad vissza az oldal meghibásodása helyett. Ha hivatkozó linkeket is szeretne kínálni, adja meg `GET /v1/referrals/latest` kielégítő `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`), és írja alá ugyanazzal az Ed25519 kulcspárral, mint a katalógus hírfolyamában.
 
-A promóciók az opcionális `GET /v1/promotions/latest` artifactumot használják. Adja vissza a `parseRadarPromotionsFeed()` által elfogadott struktúrát a `src/lib/radar/promotionsSchema.ts` fájlban leírtak szerint.
-Állítsa az `x-omniroute-feed-tier` válaszfejléc értékét `live` értékre, és írja alá a pontos bájtokat ugyanazzal a kulccsal.
+A promóciók az opcionális `GET /v1/promotions/latest` műterméket használják. A `parseRadarPromotionsFeed()` által elfogadott alakzat kiszolgálása `src/lib/radar/promotionsSchema.ts`-ben. Állítsa a `x-omniroute-feed-tier` válaszfejlécet `live` -re, és írja alá a pontos bájtokat ugyanazzal a kulccsal.
 
-Az Intel ugyanilyen módon opcionális. A saját üzemeltető a `RadarIntelFeedSchema` használatával (`src/lib/radar/intelFeedSchema.ts`) kiszolgálhatja a `GET /v1/intel/latest` végpontot, és aláírhatja a pontos bájtokat a megosztott Ed25519-kulccsal. Az ettől a végponttól érkező `404` válasz törli a helyi Intel-gyorsítótárat.
+Az Intel ugyanúgy opcionális. Az önkiszolgáló `GET /v1/intel/latest` `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) használatával tudja kiszolgálni, és a pontos bájtokat aláírhatja a megosztott Ed25519 kulccsal. Egy `404` ebből a végpontból törli a helyi Intel gyorsítótárat.
 
 ---
 

@@ -10,7 +10,7 @@ OmniRoute npm + Docker 아티팩트를 게시합니다. 이러한 게이트는 �
 | ------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------ | --------------------------------------------- |
 | SLSA 출처(npm)           | `npm --provenance` (OIDC)                                                          | `npm-publish.yml`                            | 게시에 실패한 경우에만   | 배지 npmjs / `npm audit signatures`           |
 | SBOM npm                 | `@cyclonedx/cyclonedx-npm`                                                         | `npm-publish.yml`                            | 세대가 실패하는 경우에만 | 자산 + 아티팩트 릴리스                        |
-| SBOM 이미지              | `anchore/sbom-action` (시프트)                                                     | `docker-publish.yml` (병합)                  | 자문                     | CycloneDX 아티팩트                            |
+| SBOM 이미지              | `anchore/sbom-action` (시프트)                                                     | `docker-publish.yml` (병합)                  | 자문                     | CycloneDX 워크플로 실행 아티팩트              |
 | SBOM 이미지 증명         | `docker/build-push-action` 통한 BuildKit (`sbom: generator=…`, 고정된 syft 스캐너) | `docker-publish.yml` (빌드, 4가지 변형 모두) | 빌드가 실패한 경우에만   | 레지스트리의 이미지 인덱스에 연결된 SPDX SBOM |
 | 출처 이미지 증명         | `docker/build-push-action` 를 통한 BuildKit (`provenance: mode=max`)               | `docker-publish.yml` (빌드, 4가지 변형 모두) | 빌드가 실패한 경우에만   | 레지스트리의 이미지 인덱스에 첨부된 SLSA 출처 |
 | 트라이비 CVE (SARIF)     | `aquasecurity/trivy-action`                                                        | `docker-publish.yml` (병합)                  | 자문                     | SARIF (HIGH+CRITICAL) → 보안 탭               |
@@ -22,9 +22,9 @@ OmniRoute npm + Docker 아티팩트를 게시합니다. 이러한 게이트는 �
 
 CVE 래칫이 사용하는 이미지** 두 단계** `docker-publish.yml` 에서: SARIF 단계(`HIGH,CRITICAL`, `exit-code: 0`)는 차단 없이 보안 탭에 HIGH+CRITICAL 표시를 유지합니다. _CRITICAL Gate_ 단계(`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`)가 CRITICAL CVE 에서 릴리스에 실패합니다.** 수정 사항이 있는 경우** . `ignore-unfixed` 업스트림 패치 없이 기본 이미지 CVE 의 릴리스를 차단하는 것을 방지합니다.
 
-## 이미지 증명 확인 중
+## 이미지 증명 확인
 
-증명된 SPDX SBOM 는 BuildKit 기본값인 최종 이미지 단계를 다룹니다. `merge` 작업은 여전히 `anchore/sbom-action` 사용하여 `main` 이외의 버전에 대한 워크플로 실행 아티팩트로 보완적인 CycloneDX SBOM 게시합니다.
+증명된 SPDX SBOM 는 BuildKit 기본값인 최종 이미지 단계를 다룹니다. `merge` 작업은 여전히 `anchore/sbom-action` 사용하여 `main` 이외의 버전에 대한 워크플로 실행 아티팩트로 보완적인 CycloneDX SBOM 게시합니다. 이는 GitHub 릴리스에 첨부되지 않습니다. 작업에 `contents: read` 만 있으므로 작업의 릴리스 업로드가 꺼집니다.
 
 `<version>` 증명이 포함된 게시된 버전으로 바꾸고 다음 명령을 실행하세요.
 

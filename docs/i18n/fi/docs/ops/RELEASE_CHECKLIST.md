@@ -42,7 +42,7 @@ Lähetä `npm-publish.yml` ehdokasviitteeseen `dry_run=true` :llä vahvistaakses
 
 ### Vaiheittainen julkaisu (pyynnöstä — `publish_mode=staged`)
 
-npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarballin (`check:pack-boot`) ja suorittaa sitten `npm stage publish` — -toiminnon tarkat tavut, jotka on pysäköity rekisteriin,** ei asennettavissa** kunnes omistaja hyväksyy. Ihmisen 2FA-portti siirtyi AFTER todistetta, ei ennen sitä.
+npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarballin (`check:pack-boot`) ja suorittaa sitten `npm stage publish` — -toiminnon tarkat tavut, jotka on pysäköity rekisteriin,** ei asennettavissa** kunnes omistaja hyväksyy. Ihmisen 2FA-portti siirtyi AFTER todistusta, ei ennen sitä.
 
 **Omistajan kulku sen jälkeen, kun työnkulku muuttuu vihreäksi:**
 
@@ -51,7 +51,7 @@ npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarb
 3. `npm stage approve <id>` — 2FA-kehote IS julkaise. `npm stage reject <id>` heittää pois.
 4. Post-publish -verkko: julkaisun jälkeinen todentaja (v3.8.49-suunnitelman WS1.4) asentaa julkaistun version julkisesta rekisteristä puhtaaseen säiliöön ja käynnistää sen.
 
-**Hätävaraus:** `workflow_dispatch` ja `publish_mode=direct` palauttavat vanhan välittömän `npm publish` (käytä vain, jos itse lavastus toimii väärin; kirjoita miksi).
+**Hätävaraus:** `workflow_dispatch` `publish_mode=direct` kanssa palauttaa vanhan välittömän `npm publish` (käytä vain, jos itse lavastus toimii väärin; kirjaa miksi).
 
 **Kertakovettuminen (omistaja, npmjs.com):** määritä Trusted Publisher `omniroute` :lle vain vaiheessa -tilassa, jotta vuotanut pitkäikäinen tunnus ei voi `npm publish` suoraan mistä tahansa, missä — CI voi vain näyttää; vain omistajan 2FA-julkaisut.
 
@@ -59,9 +59,17 @@ npm-publish-työnkulku ei enää julkaise suoraan: se käynnistää pakatun tarb
 
 **Docker Hub `latest` (pakollinen jokaisessa vakaassa SemVer julkaisussa):** `docker-publish` työnkulussa on oltava tunniste** molemmat** `X.Y.Z` ja kun `should-promote-latest.sh` on samaa mieltä, tämä on korkein vakaa SemVer, `:latest`** sama tiivistelmä** . Työn jälkeen: Hub `latest` digest on yhtä suuri kuin uusi SemVer digest ja `last_updated` siirretty. Älä jätä `:latest` ää vanhempaan koontiversioon, kun julkaisutiedot puhuvat vain gitissä olevista korjauksista. Luo pikakäynnistykset käytä `:latest`; GitOps pitäisi jatkaa `X.Y.Z` kiinnittämistä. Katso [Docker -vapautuskanavat](../guides/DOCKER_GUIDE.md#release-channels) ja #10317.
 
-**Docker Hub -organisaation tietovarasto (`cheaperinference/omniroute`):** Docker Hub ei voi siirtää arkistoa nimiavaruuksien välillä, joten `diegosouzapw/omniroute` säilyttää vetohistoriansa ja jokaisen julkaisun, ja `docker-publish` :n `mirror-org-dockerhub` -työ kopioi jokaisen julkaistun version (ja `:latest` ylennyksen yhteydessä) `ghcr.io/cheaper-inference/omniroute` :sta organisaation arkistoon. Se tarvitsee `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` salaisuudet; ilman niitä työ pysyy vihreänä "Docker Hub org -peili ohitettu" -varoituksen kanssa ja muut rekisterit julkaistaan normaalisti. Jos haluat julkaista julkaistun version siellä myöhemmin, suorita** Toiminnot → Peilaa Docker -kuva Docker Hubiin org → Suorita työnkulku** `version=X.Y.Z` llä (ja `promote_latest` korkeimmalle vakaalle versiolle): se kopioi olemassa olevat kuvat, ei uudelleenrakentamista. Tämän arkiston Docker Hub -yleiskatsaus on asetettu käsin: sitä muokkaava API hylkää organisaation käyttöoikeudet.
+**Docker Hub -organisaation tietovarasto (`cheaperinference/omniroute`):** Docker Hub ei voi siirtää arkistoa nimiavaruuksien välillä, joten `diegosouzapw/omniroute` säilyttää vetohistoriansa ja jokaisen julkaisun, ja `docker-publish` :n `mirror-org-dockerhub` -työ kopioi jokaisen julkaistun version (ja `:latest` ylennyksen yhteydessä) `ghcr.io/cheaper-inference/omniroute` :sta organisaation arkistoon. Se tarvitsee `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` salaisuudet; ilman niitä työ pysyy vihreänä "Docker Hub org -peili ohitettu" -varoituksen kanssa ja muut rekisterit julkaistaan normaalisti. Jos haluat julkaista julkaistun version siellä myöhemmin, suorita** Toiminnot → Peilaa Docker -kuva Docker Hubiin org → Suorita työnkulku** `version=X.Y.Z` llä (ja `promote_latest` korkeimmalle vakaalle versiolle): se kopioi olemassa olevat kuvat, ei uudelleenrakentamista. Tämän arkiston Docker Hub -yleiskatsaus on asetettu käsin: sitä muokkaava API hylkää organisaation käyttöoikeudet. Liitä `deploy/dockerhub/README.md`:n sisältö, sama tiedosto, jonka julkaisutyönkulku lähettää `diegosouzapw/omniroute`:lle.
 
 Sama työnkulku kopioi myös jokaisen julkaisun vanhaan GHCR pakettiin `ghcr.io/diegosouzapw/omniroute` 30.6.2027 asti, joten siihen edelleen kiinnitetyt asennukset päivittyvät jatkuvasti. sen hakemistossa on "siirretty `ghcr.io/cheaper-inference/omniroute`" -kuvaus. Se tarvitsee `GHCR_LEGACY_TOKEN` salaisuuden (perinteinen henkilökohtainen `diegosouzapw` -pääsytunnus, jossa on `write:packages`); ilman sitä työ ohitetaan "Vanha GHCR peili ohitettu" -varoituksen kanssa.
+
+### Ehdokaskuva jäädytettyyn julkaisuun
+
+`docker-publish` ohittaa työnnät vapautushaaraan, kun se lakkaa olemasta oletushaara. Suorita manuaalisesti ennen merkitsemistä**Docker ehdokaskuva** jossa `ref` on asetettu jäädytettyyn julkaisuhaaran tai täyden vahvistuksen SHA. Työnkulku rakentaa kuvan, savutestaa sisäänkirjautumisen ja salasanat ja pitää kuvan oletusarvoisesti kolmen päivän ajettavana artefaktina julkaisematta sitä.
+
+### DigitalOcean Marketplace -kuva
+
+Vakaan julkaisun jälkeen lähetä manuaalisesti [DigitalOcean Marketplace -kuvatyönkulku](../../.github/workflows/digitalocean-marketplace.yml) julkaisuversion kanssa. Se etenee vain, kun `cheaperinference/omniroute:latest` on sama tiivistelmä kuin kyseisen version tagilla. Oletusarvoinen `submit=false` harjoittelee tilannekuvan rakennetta ja HTTPS -savustestiä. Aseta `submit=true` lähettämään testattu tilannekuva DigitalOcean lle tarkistettavaksi. Katso [kuvasarjasta](../../deploy/digitalocean/README.md) valtuustiedot ja manuaaliset rakennusohjeet.
 
 ## Hotfix-pikakaista (tunniste `hotfix`)
 
@@ -93,7 +101,7 @@ automaattisesti ilman tunnistetta.
 - [ ] Kaikki tämän version avoimet Linear/issue tuotteet suljetaan tai siirretään seuraavaan virstanpylvääseen
 - [ ] CI vihreä `release/vX.Y.0` haarassa
 - [ ] Ei `TODO(release)` -merkkejä koodissa: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker peruskuva ajan tasalla (tällä hetkellä `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` peruskuva ajan tasalla (tällä hetkellä `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Versio ja muutosloki
 
@@ -129,7 +137,7 @@ automaattisesti ilman tunnistetta.
 - [ ] `npm run test:protocols:e2e` — pass (MCP/A2A muutokset)
 - [ ] `npm run test:ecosystem` — pass
 
-### Koukut (Husky validoitu)
+### Koukut (husky validoitu)
 
 Husky-koukut elävät `.husky/` ja toimivat automaattisesti git-toiminnoissa.
 
@@ -200,11 +208,11 @@ Jos `electron/` muuttui:
 - [ ] Rakenne on testattu vähintään yhdelle seuraavista: `:win`, `:mac`, `:linux`
 - [ ] Koodin allekirjoitussertifikaatit eivät ole vanhentuneet (jos allekirjoitetaan)
 - [ ] `electron/package.json` versio vastaa juuri `package.json`
-- [ ] Automaattisen päivityksen kanavan osoitin päivitetään, jos se vapautetaan `stable`
+- [ ] Automaattisen päivityksen kanavaosoitin päivitetään, jos vapautetaan `stable`
 
 ### Rakenna asettelu
 
-Arkisto käyttää kolmea erillistä tulostushakemistoa — koskaan sekoita niitä:
+Arkisto käyttää kolmea erillistä tuloshakemistoa — koskaan sekoita niitä:
 
 | Hakemisto | Tarkoitus                                                      | Seurattu?             |
 | --------- | -------------------------------------------------------------- | --------------------- |
@@ -231,7 +239,7 @@ Suorita NOT `npm run build` ja sen jälkeen erillinen `npm run build:cli` — k�
 - [ ] `npm run build:release` onnistuu ja `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — ei `app.__qa_backup`, `scripts/scratch`, `package-lock.json` tai muita paikallisia jäämiä
 - [ ] `dist/server.js` on olemassa rakentamisen jälkeen
-- [ ] Valinnainen paikallinen paketoitu ajonaikainen savu: `npm run dev:candidate -- validate` sen jälkeen, kun `npm run dev:candidate -- build` käynnistää pakatun tarballin eristetylle `DATA_DIR` lle ja tarkistaa `/api/health` + `/v1/models` (katso [Kultainen polku](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ).
+- [ ] Valinnainen paikallinen pakattu ajonaikainen savu: `npm run dev:candidate -- validate` jälkeen `npm run dev:candidate -- build` käynnistää pakatun tarballin eristetylle `DATA_DIR` lle ja tarkistaa `/api/health` + `/v1/models` (katso [Kultainen polku](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ).
 
 ### Merkintä ja julkaisu
 

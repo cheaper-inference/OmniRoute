@@ -59,9 +59,17 @@ Töövoog npm-publish ei avalda enam otse: see käivitab pakitud tarballi (`chec
 
 **Docker Hub `latest` (nõutav iga stabiilse SemVer avaldamise korral):** `docker-publish` töövoog peab märgistama** mõlemad** `X.Y.Z` ja kui `should-promote-latest.sh` nõustub, on see kõrgeim stabiilne SemVer, `:latest` koos** sama kokkuvõte** . Pärast tööd: jaoturi `latest` kokkuvõte võrdub uue SemVer kokkuvõttega ja `last_updated` teisaldamine. Ärge jätke `:latest` vanemale järgule, kui väljalaskemärkmed räägivad parandustest, mis eksisteerivad ainult gitis. Koostamise kiirkäivituste kasutamine `:latest`; GitOps peaks jätkama `X.Y.Z` kinnitamist. Vaadake [Docker vabastuskanaleid](../guides/DOCKER_GUIDE.md#release-channels) ja #10317.
 
-**Docker Hubi organisatsiooni hoidla (`cheaperinference/omniroute`):** Docker Hub ei saa hoidlat nimeruumide vahel teisaldada, seega säilitab `diegosouzapw/omniroute` oma tõmbamisajaloo ja iga väljalaske ning `mirror-org-dockerhub` töö `docker-publish` kopeerib iga välja antud versiooni (ja `:latest` kui seda edendatakse) `ghcr.io/cheaper-inference/omniroute` -st organisatsiooni hoidlasse. See vajab `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` saladusi; ilma nendeta jääb töö roheliseks koos hoiatusega "Docker Hub org peegel jäeti vahele" ja teised registrid avaldavad tavapäraselt. Välja antud versiooni seal hiljem avaldamiseks käivitage** Toimingud → Peegelda Docker kujutis Docker Hubi org-i → Käivitage töövoog** `version=X.Y.Z` (ja `promote_latest` kõrgeima stabiilse versiooni jaoks): see kopeerib olemasolevad pildid, ilma ümberehituseta. Selle hoidla Docker Hubi ülevaade on käsitsi määratud: seda redigeeriv API lükkab tagasi organisatsiooni juurdepääsulubad.
+**Docker Hubi organisatsiooni hoidla (`cheaperinference/omniroute`):** Docker Hub ei saa hoidlat nimeruumide vahel teisaldada, seega säilitab `diegosouzapw/omniroute` oma tõmbamisajaloo ja iga väljalaske ning `mirror-org-dockerhub` töö `docker-publish` kopeerib iga välja antud versiooni (ja `:latest` kui seda edendatakse) `ghcr.io/cheaper-inference/omniroute` -st organisatsiooni hoidlasse. See vajab `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` saladusi; ilma nendeta jääb töö roheliseks koos hoiatusega "Docker Hub org peegel jäeti vahele" ja teised registrid avaldavad tavapäraselt. Välja antud versiooni seal hiljem avaldamiseks käivitage** Toimingud → Peegelda Docker kujutis Docker Hubi org-i → Käivitage töövoog** `version=X.Y.Z` (ja `promote_latest` kõrgeima stabiilse versiooni jaoks): see kopeerib olemasolevad pildid, ilma ümberehituseta. Selle hoidla Docker Hubi ülevaade on käsitsi määratud: seda redigeeriv API lükkab tagasi organisatsiooni juurdepääsulubad. Kleepige faili `deploy/dockerhub/README.md` sisu, sama fail, mille avaldamise töövoog saadab `diegosouzapw/omniroute`.
 
 Sama töövoog kopeerib ka kõik väljaanded GHCR pärandpaketti `ghcr.io/diegosouzapw/omniroute` kuni 2027-06-30, nii et selle külge kinnitatud installid värskendatakse pidevalt; selle indeks kannab kirjeldust "teisaldatud `ghcr.io/cheaper-inference/omniroute` sse". See vajab `GHCR_LEGACY_TOKEN` saladust (klassikaline `diegosouzapw` isiklik juurdepääsuluba koos `write:packages`); ilma selleta jääb töö vahele hoiatusega "Pärandi GHCR peegel jäeti vahele".
+
+### Külmutatud väljaande kandidaatpilt
+
+`docker-publish` jätab tõuked vabastusharule, kui see ei ole enam vaikeharu. Enne märgistamist käivitage käsitsi**Docker kandidaadi pilt** kui `ref` on seatud külmutatud vabastamise harule või täielikule kinnitamisele SHA. Töövoog loob pildi, testib sisselogimist ja paroolisid ning hoiab pilti vaikimisi 3-päevase käitamise artefaktina ilma seda avaldamata.
+
+### DigitalOcean Marketplace'i pilt
+
+Pärast stabiilset väljalaset saatke [DigitalOcean Marketplace'i pildi töövoog](../../.github/workflows/digitalocean-marketplace.yml) koos väljalaskeversiooniga käsitsi. See toimib ainult siis, kui `cheaperinference/omniroute:latest` on sama kokkuvõte kui selle versiooni sildil. Vaikimisi `submit=false` harjutab hetktõmmise ehitust ja HTTPS suitsutesti. Määrake `submit=true` testitud hetktõmmise saatmiseks DigitalOcean ile ülevaatamiseks. Mandaate ja käsitsi koostamise juhiseid vaadake [pildikomplektist](../../deploy/digitalocean/README.md).
 
 ## Kiirparanduse kiirrada (silt `hotfix`)
 
@@ -93,7 +101,7 @@ maatriksi automaatselt vahele ilma ühegi sildita.
 - [ ] Kõik selle versiooni avatud Linear/issue üksused suletakse või lükatakse järgmise verstapostini
 - [ ] CI roheline `release/vX.Y.0` oksal
 - [ ] Koodis pole `TODO(release)` markereid: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker põhipilt ajakohane (praegu `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` põhipilt ajakohane (praegu `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Versioon ja muudatuste logi
 
@@ -284,7 +292,7 @@ Radari teade on `active: false` tahtlikult toime pandud. Aktiveerimine on eraldi
 - [ ] Kasutage üht krüpteeritud tehingu-meiliedastust heakskiidetud sender/domain ga
 - [ ] Tõestage varukoopia taastamine ja üks järelevalvega piiratud eelarvega uurimistöö
 - [ ] Enne annetustõendite vastuvõtmist kinnitage BRL/PIX ülevaatuseeskirjad
-- [ ] Lubage avalik kassa ainult pärast eelnevaid väravaid, seejärel aktiveerige uus `news.json` ID
+- [ ] Lubage avalik kassa alles pärast eelnevaid väravaid, seejärel aktiveerige uus `news.json` ID
 - [ ] Veenduge, et kodubänner kasutaks lokaliseeritud koopiat ja uus ID ilmub uuesti pärast vanema ID loobumist
 
 ## Manustatud teenuste suitsutest (v3.8.4+)

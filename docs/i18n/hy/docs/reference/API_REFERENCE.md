@@ -1878,10 +1878,10 @@ GET /api/telemetry/summary
 ## Բյուջե
 
 ```bash
-# Ստանալ բյուջեի կարգավիճակը բոլոր API բանալիների համար
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Սահմանել կամ թարմացնել բյուջեն
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1895,7 +1895,9 @@ Content-Type: application/json
 }
 ```
 
-> **Սխեմայի նշումներ** (`setBudgetSchema`). `apiKeyId`-ը պարտադիր է. `dailyLimitUsd`, `weeklyLimitUsd` կամ `monthlyLimitUsd` դաշտերից առնվազն մեկը պետք է զրոյից մեծ լինի։ Ընտրովի դաշտեր՝ `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)։ Հին `{keyId, limit, period}` ձևաչափը վերադարձնում է `400 Bad Request`։
+> **Սխեմայի նշումներ** (`setBudgetSchema`): `apiKeyId` պարտադիր է; `dailyLimitUsd`, `weeklyLimitUsd` կամ `monthlyLimitUsd` առնվազն մեկը պետք է զրոյից մեծ լինի: Ընտրովի դաշտեր՝ `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`): Ժառանգական `{keyId, limit, period}` ձևը վերադարձնում է `400 Bad Request`:
+
+> Զրոյից բարձր յուրաքանչյուր սահմանաչափ ուժի մեջ է մտնում իր ժամանակաշրջանի ընթացքում (օր, շաբաթ սկսած երկուշաբթիից, օրացուցային ամիս; UTC, տեղափոխված `resetTime` ով): `resetInterval` ընտրում է այն ժամանակաշրջանը, որի մասին ամփոփումն ու նախազգուշացման հաշվետվությունը: Մեկ ավելի հին կանոն դեռևս կիրառվում է վերևում. երբ `resetInterval` `weekly` կամ `monthly` է, և այդ ժամանակահատվածի սահմանաչափը զրո է, `dailyLimitUsd` նույնպես ստուգվում է ամբողջ ժամանակաշրջանի ծախսերի համեմատ: Մերժված հարցման `Retry-After` այն մերժող սահմանաչափի վերականգնումն է. երբ մի քանիսն անում են, վերջինը:
 
 ## Տոկենների սահմանաչափեր
 

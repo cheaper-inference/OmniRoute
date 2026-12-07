@@ -10,7 +10,7 @@ OmniRoute zverejňuje artefakty npm + Docker. Tieto brány poskytujú provenienc
 | -------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
 | pôvod SLSA (npm)           | `npm --provenance` (OIDC)                                                            | `npm-publish.yml`                                 | iba v prípade, že zverejnenie zlyhá | odznak npmjs / `npm audit signatures`             |
 | SBOM npm                   | `@cyclonedx/cyclonedx-npm`                                                           | `npm-publish.yml`                                 | iba ak zlyhá generácia              | Uvoľnite artefakt + aktíva                        |
-| obrázok SBOM               | `anchore/sbom-action` (syft)                                                         | `docker-publish.yml` (zlúčiť)                     | poradenské                          | CycloneDX artefakt                                |
+| obrázok SBOM               | `anchore/sbom-action` (syft)                                                         | `docker-publish.yml` (zlúčiť)                     | poradenské                          | CycloneDX workflow run artefakt                   |
 | SBOM obrazová atestácia    | BuildKit cez `docker/build-push-action` (`sbom: generator=…`, pripojený skener syft) | `docker-publish.yml` (zostava, všetky 4 varianty) | iba ak zlyhá zostavenie             | SPDX SBOM pripojený k indexu obrázkov v registri  |
 | Osvedčenie o pôvode obrazu | BuildKit cez `docker/build-push-action` (`provenance: mode=max`)                     | `docker-publish.yml` (zostava, všetky 4 varianty) | iba ak zlyhá zostavenie             | pôvod SLSA pripojený k indexu obrázkov v registri |
 | Trivy CVE (SARIF)          | `aquasecurity/trivy-action`                                                          | `docker-publish.yml` (zlúčiť)                     | poradenské                          | SARIF (HIGH+CRITICAL) → karta Zabezpečenie        |
@@ -20,11 +20,11 @@ OmniRoute zverejňuje artefakty npm + Docker. Tieto brány poskytujú provenienc
 
 `audit:deps` aj `check:vuln-ratchet` preskakujú upozornenia, na ktoré sa vzťahuje skontrolovaný záznam v `config/quality/dependency-audit-exceptions.json` s vypršanou platnosťou (cesty iba pre vývojárov, iba uvedené a nekritické upozornenia). Pozrite si `docs/architecture/QUALITY_GATES.md` → "Výnimky pre poradenstvo v oblasti závislosti".
 
-Obrázok používa račňa CVE** dva kroky** v `docker-publish.yml`: krok SARIF (`HIGH,CRITICAL`, `exit-code: 0`) udržiava HIGH+CRITICAL viditeľné na karte Zabezpečenie bez blokovania; krok _CRITICAL brány_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) zlyhá pri uvoľnení na CRITICAL CVE** s dostupnou opravou** . `ignore-unfixed` zabraňuje zablokovaniu vydania základného obrazu CVE bez upstream opravy.
+Obrázok používa račňa CVE** dva kroky** v `docker-publish.yml`: krok SARIF (`HIGH,CRITICAL`, `exit-code: 0`) udržiava HIGH+CRITICAL viditeľné na karte Zabezpečenie bez blokovania; krok _CRITICAL brány_ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) zlyhá pri uvoľnení na CRITICAL CVE** s možnosťou opravy** . `ignore-unfixed` zabraňuje zablokovaniu vydania základného obrazu CVE bez upstream opravy.
 
 ## Overovanie obrazových atestácií
 
-Overené SPDX SBOM pokrýva konečnú fázu obrazu, čo je predvolená hodnota BuildKit. Úloha `merge` stále používa `anchore/sbom-action` na publikovanie doplnkového CycloneDX SBOM ako artefaktu spustenia pracovného toku pre verzie iné ako `main`.
+Overené SPDX SBOM pokrýva konečnú fázu obrazu, čo je predvolená hodnota BuildKit. Úloha `merge` stále používa `anchore/sbom-action` na publikovanie doplnkového CycloneDX SBOM ako artefaktu spustenia pracovného toku pre verzie iné ako `main`. Nie je pripojená k GitHub Release: úloha má iba `contents: read`, takže nahrávanie vydania akcie je vypnuté.
 
 Nahraďte `<version>` publikovanou verziou, ktorá obsahuje atestácie, a spustite tieto príkazy.
 

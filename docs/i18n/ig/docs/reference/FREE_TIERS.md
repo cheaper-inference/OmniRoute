@@ -14,15 +14,15 @@
 
 **Atụlela 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) na-enye kredit nkwado $5 otu oge chọrọ usoro ịkwụ ụgwọ, na-agwụ mgbe ụbọchị 30 gachara. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) na-ebipụta oke ọnụego project/model/tier ; ọ na-adị n'èzí akụkọ akụkọ kwa ọnwa.
 
-| Metric                                               | Token / ọnwa      | Pụtara                                                                                                                                                                                                                                                                       |
-| ---------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Enyemaka ugboro ugboro edekọtara (ọ kwụ ọtọ)**     | **~ 111M**        | Ọkwa efu** ọdọ mmiri** (katalọgụ kwa ụdị), ọdọ mmiri ọ bụla ekekọrịtara ọnụ** otu ugboro** . Isi iyi dị n'azụ `/api/free-tier/summary` na ibe Budget Free-Tier dashboard.** Jiri nọmba a.**                                                                                  |
-| **+ ọnwa mbụ nwere kredit ndebanye aha**             | **~ 111M**        | Kredit ndebanye aha + kwụ ọtọ, ewepụrụ kwa akaụntụ.** Naanị ọnwa mbụ** — anaghị agaghachi.** Taa, ọ hà nhata n'ọnụọgụgụ na-akwụ ọtọ:** Enweghị kredit ndebanye aha na katalọgụ nwere ego akara ọha, yabụ enweghị nke etinyere.                                               |
-| **+ efu na-adịgide adịgide, enweghị okpu ebipụtara** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — n'ezie na-enweta ugboro ugboro, rate/concurrency-limited,** enweghị okpu akara iji gụọ** . Edepụtara, ọ dịghị mgbe a chịkọtara (ịgụ ha na `RPM×24/7` bụ onu oriri anyị jụrụ).         |
-| **+ nkwụnye ego-mkpọghe nkwalite**                   | **+~ 24M**        | Otu oge** $10** OpenRouter top-up na-ebuli ọdọ mmiri ya n'efu site na 50 → 1000 req/day. Kwuru iche iche ka ọ ghara ịgbanye ọnụ ọgụgụ kwụ ọtọ.                                                                                                                               |
-| **+ n'azụ nlele njirimara mpaghara**                 | **+~ 7M**         | `modelscope` (njikọ Alibaba igwe ojii + mainland-China nkwenye ezigbo aha). Oke oke na-emegharị ugboro ugboro, ekpughere dị ka `gatedRecurringTokens` / `gatedProviders` yana na dashboard. Ọ dịghị mgbe a chịkọtara n'ime isi okwu: +~ 7M n'azụ nkwenye njirimara mpaghara. |
+| Metric                                               | Token / ọnwa      | Pụtara                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Enyemaka ugboro ugboro edekọtara (ọ kwụ ọtọ)**     | **~ 134M**        | Ọkwa efu** ọdọ mmiri** (katalọgụ kwa ụdị), ọdọ mmiri ọ bụla ekekọrịtara ọnụ** otu ugboro** . Isi iyi dị n'azụ `/api/free-tier/summary` na ibe Budget Free-Tier dashboard.** Jiri nọmba a.**                                                                                   |
+| **+ ọnwa mbụ nwere kredit ndebanye aha**             | **~ 264M**        | Kredit ndebanye aha + kwụ ọtọ, ewepụrụ kwa akaụntụ.** Naanị ọnwa mbụ** — anaghị agaghachi.** Taa, ọ hà nhata n'ọnụọgụgụ na-akwụ ọtọ:** Enweghị kredit ndebanye aha na katalọgụ nwere ego akara ọha, yabụ enweghị nke etinyere.                                                |
+| **+ efu na-adịgide adịgide, enweghị okpu ebipụtara** | _un-quantifiable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — n'ezie na-enweta ugboro ugboro, rate/concurrency-limited,** enweghị okpu akara iji gụọ** . Edepụtara, ọ dịghị mgbe a chịkọtara (ịgụ ha na `RPM×24/7` bụ onu oriri anyị jụrụ).          |
+| **+ nkwụnye ego-mkpọghe nkwalite**                   | **+~ 24M**        | Otu oge** $10** OpenRouter top-up na-ebuli ọdọ mmiri ya n'efu site na 50 → 1000 req/day. Kwuru iche iche ka ọ ghara ịgbanye ọnụ ọgụgụ kwụ ọtọ.                                                                                                                                |
+| **+ n'azụ nlele njirimara mpaghara**                 | **+~ 12M**        | `modelscope` (njikọ Alibaba igwe ojii + mainland-China nkwenye ezigbo aha). Oke oke na-emegharị ugboro ugboro, ekpughere dị ka `gatedRecurringTokens` / `gatedProviders` yana na dashboard. Ọ dịghị mgbe a chịkọtara n'ime isi okwu: +~ 12M n'azụ nkwenye njirimara mpaghara. |
 
-**Akụkọ eziokwu:** _OmniRoute katalọgụ**~ 111M token efu** otu ọnwa nke ị nwere ike iji, site na ọdọ mmiri 26 nwere oke ebipụta, gbakwunyere ogologo ọdụ nke ndị na-enweghị okpu na-adịgide adịgide, enweghị okpu. RTK + Caveman mkpakọ (15-95% ego ego) na-agbatịkwu nke ahụ.
+**Akụkọ eziokwu:** _OmniRoute katalọgụ**~ 134M token efu** otu ọnwa nke ị nwere ike iji n'ezie, site na ọdọ mmiri 33 nwere oke ebipụta, gbakwunyere ogologo ọdụ nke ndị na-enweghị okpu na-adịgide adịgide, enweghị okpu. RTK + Caveman mkpakọ (15-95% ego ego) na-agbatịkwu nke ahụ.
 
 > _Ihe ndekọ akụkọ ihe mere eme. Ọnụ ọgụgụ dị n'okpuru na-akọwa katalọgụ n'oge ahụ; ha abụghị ọnụọgụgụ taa._
 >
@@ -32,7 +32,7 @@
 >
 > **Emelitere na 2026-08-26 ka ọ kwụsịrị Weebụ Felo:** Ewepụ Felo Web mgbe provenance/licensing nke GPL nwetara na-anọgide na HOLD; isi iyi ahụ kwuru igodo ọdọ mmiri 38 n'oge ahụ.
 >
-> **Emegharịrị nyochagharị na 2026-09-02 megide ibe nke ndị na-eweta ya** (isi mmalite: okwu `// evidence:` n'akụkụ ntinye ọ bụla emegharịgharịrị na `open-sse/config/freeModelCatalog.data.ts`): `gemini` na `ollama-cloud` anaghịzi ebipụta akara ngosi (Google wepụrụ tebụl n'efu na 2025-12-23; Atụmatụ efu Ollama bụ "kredit ojiji mmalite") ma depụtara ugbu a dị ka** enweghị mkpuchi** , anaghị achịkọta (− 80M); `groq` bu ise** kwa-nlereanya** Okpu 200K-TPD (6M nke ọ bụla, + 15M) nwere IDs ezumike nká atọ dara; `nara` bụ otu ịwụ 7M/day (+ 60M, 210M). `mistral`'s 1B ka a na-ahụ naanị na njikwa akaụntụ — hụ _Evidence classes_ under Methodology.
+> **Emegharịrị nyocha na 2026-09-02 megide ibe nke ndị na-eweta ya** (isi mmalite: okwu `// evidence:` n'akụkụ ntinye ọ bụla emegharịgharịrị na `open-sse/config/freeModelCatalog.data.ts`): `gemini` na `ollama-cloud` anaghịzi ebipụta akara ngosi (Google wepụrụ tebụl n'efu na 2025-12-23; Atụmatụ efu Ollama bụ "kredit ojiji mmalite") ma depụtara ugbu a dị ka** enweghị mkpuchi** , anaghị achịkọta (− 80M); `groq` bu ise** kwa-nlereanya** Okpu 200K-TPD (6M ọ bụla, + 15M) nwere IDs ezumike nká atọ dara; `nara` bụ otu ịwụ 7M/day (+ 60M, 210M). `mistral`'s 1B ka a na-ahụ naanị na njikwa akaụntụ — hụ _Evidence classes_ under Methodology.
 >
 > **Emelitere na 2026-11-09 (#19334):** ewepụrụ `ollama-cloud` na katalọgụ efu ka Ollama kwụsịrị ọkwa ya n'efu wee gbanwee ụdị igwe ojii niile ka ị kwụọ ụgwọ-ka ị na-aga.
 >
@@ -44,7 +44,7 @@ Kachasị ukwuu** edeputara** ndị na-enye aka na ọnụ ọgụgụ dị ad�
 
 ## Mmezi, Nọvemba 2026
 
-Ruo mgbe a tọhapụrụ a, ibe a na README kwuru 1.62 ijeri free token kwa ọnwa. Nke ahụ adịghị mma. Ọdọ mmiri anọ bu 93% n'ime ya, ma ihe anọ ahụ agbanweela na onye na-eweta ya ebe katalọgụ anyị dị otu. Ọnụ ọgụgụ n'ezie taa bụ ~ 111M n'efu token kwa ọnwa. Tebụl ahụ na-etinye ihe gbanwere na onye ọ bụla na-eweta na-esote ihe anyị nwetara na-ezighị ezi.
+Ruo mgbe a tọhapụrụ a, ibe a na README kwuru 1.62 ijeri free token kwa ọnwa. Nke ahụ adịghị mma. Ọdọ mmiri anọ bu 93% n'ime ya, ma ihe anọ ahụ agbanweela na onye na-eweta ya ebe katalọgụ anyị dị otu. Ọnụ ọgụgụ n'ezie taa bụ ~ 134M n'efu token kwa ọnwa. Tebụl ahụ na-etinye ihe gbanwere na onye ọ bụla na-eweta na-esote ihe anyị nwetara na-ezighị ezi.
 
 | Kedu ihe gbanwere na onye na-eweta ya (ụbọchị, isi mmalite)                                                             | Ihe anyị mejọrọ (gịnị, kemgbe mgbe)                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Ahịrị na-adabere na ọnụ ọgụgụ efu mgbe ihe a niile nwere:
 
 Ihe ọnụ ọgụgụ ọha ọ bụla pụtara:
 
-- **Ndị na-enye ohere n'efu** (50 taa: 47 nwere igodo API, 2 na-enweghị igodo, 1 site na akaụntụ ngwaọrụ): ndị na-enye opekata mpe otu ahịrị katalọgụ na-enye ohere n'efu, site na otu i si enweta ya.
+- **Ndị na-enye ohere n'efu** (74 taa: 71 nwere igodo API, 2 na-enweghị igodo, 1 site na akaụntụ ngwaọrụ): ndị na-enye opekata mpe otu ahịrị katalọgụ na-enye ohere n'efu, site na otu i si enweta ya.
 - **Ahịrị katalọgụ nwere ohere efu** (214 taa): otu ahịrị maka onye na-eweta na ụdị.
 - **Ọdọ mmiri ndị nwere oke ebipụtara** (12 taa): oke oke n'azụ ọnụ ọgụgụ dị adị, nke ọ bụla gụrụ otu ugboro.
 - **Ụdị n'efu pụrụ iche** (185 taa): ahịrị ndị ahụ chịkọtara site na ụdị ID.
@@ -85,9 +85,9 @@ A na-edekọ ọnụ ọgụgụ ọ bụla, anaghị anwale ya n'otu oku: ọ n
 
 Ọnụọgụ atọ si n'otu katalọgụ, nyochara na 2026-11-23:
 
-- **Ọnụ ọgụgụ n'ezie, ~ 111M free tokens otu ọnwa.** A na-agụta oke nkekọrịta ọ bụla otu ugboro, yabụ ụdị ise n'azụ otu ego kwa ụbọchị bụ otu ego. Nke a bụ ihe otu akaụntụ na onye ọ bụla na-eweta nwere ike iji n'ezie. Ekele ndebanye agbakwunyere ihe ọ bụla na ya taa.
-- **Ọnụ ọgụgụ buru ibu, ~ 11.7B gbakọtara n'usoro n'usoro** , kwụsịrị onyinye gụnyere. Nke a bụ otú katalọgụ ndị ọzọ si agụta. Ihe fọrọ nke nta ka ọ bụrụ ihe niile bụ akụkọ ihe mere eme: 94.4% sitere na onyinye na-adịkwaghị adị. README na-eji akara nrịba ama akara ọnụ ọgụgụ a. Ihe odide ala ala ala ya na-enye akara nchikota ahịrị, ezigbo ọnụ ọgụgụ na njikọ na ngalaba a.
-- **Katalọgụ dị ndụ, ~ 650M chịkọtara kwa ahịrị dị ndụ** : otu ahịrị-na-akara nchikota na-enweghị ndị kwụsịrị enye.
+- **Ọnụ ọgụgụ n'ezie, ~ 134M free tokens otu ọnwa.** A na-agụta oke nkekọrịta ọ bụla otu ugboro, yabụ ụdị ise n'azụ otu ego kwa ụbọchị bụ otu ego. Nke a bụ ihe otu akaụntụ na onye ọ bụla na-eweta nwere ike iji n'ezie. Ekele ndebanye agbakwunyere ihe ọ bụla na ya taa.
+- **Ọnụ ọgụgụ buru ibu, ~ 11.8B gbakọtara n'usoro n'usoro** , kwụsịrị onyinye gụnyere. Nke a bụ otú katalọgụ ndị ọzọ si agụta. Ihe fọrọ nke nta ka ọ bụrụ ihe niile bụ akụkọ ihe mere eme: 94.3% sitere na onyinye na-adịkwaghị adị. README ahụ ji akara nrịba ama akara ọnụ ọgụgụ a. Ihe odide ala ala ala ya na-enye akara nchikota ahịrị, ezigbo ọnụ ọgụgụ na njikọ na ngalaba a.
+- **Katalọgụ dị ndụ, ~ 677M chịkọtara maka ahịrị dị ndụ** : otu ahịrị-na-akara nchikota na-enweghị ndị kwụsịrị enye.
 
 Usoro ahịrị n'usoro (`row-sum-v1`) na-eso iwu anọ:
 
@@ -188,8 +188,8 @@ n'ebumnuche.
 
 ## Usoro & caveats
 
-- Ọnụọgụgụ dị** atụmatụ dị elu** site na oke ọkwa ọkwa efu edekọtara onye ọ bụla, enyochara ya** 2026-11-23** maka ahịrị ọ bụla nwere oke. Tiers efu na-agbanwe mgbe niile — re-veryify tupu ịdabere na ọnụ ọgụgụ.
-- **Kedu ihe ntinye na-akwụ ụgwọ maka ya.** Ọ dịghị ntinye na-ebu ọkwa ntụkwasị obi n'otu n'otu, na API na-eje ozi ọ dịghị — na-emeso ọnụ ọgụgụ ọ bụla dị n'elu dị ka atụmatụ nke otu àgwà na-akọwaghị. Eziokwu abụọ dị iche, n'ihi na a na-eji aka chịkọta ha kama ịkọpụta ya: Ndenye 89 na-ebu nkwụsị siri ike edepụtaghị onwe ya (39 n'ime ha ahịrị xKiro, nke niile na-eketa otu ego kwa ụbọchị), na ntinye 41 na-ebu nkwupụta ọzụzụ ngwa ngwa. a na-ahazi `hardStopGuaranteed` naanị mgbe usoro nke onye na-eweta ya kwuru na ịfefe ikike n'efu jụrụ arịrịọ ahụ kama iji nwayọ malite ịgba gị ụgwọ, yana isi iyi dị na nkwupụta n'akụkụ ntinye; a naghị edobe ya na `true`, na ntinye onweghị onye kwadoro na ọ ga-edobeghi ya. Ya mere ọkọlọtọ nkwụsi ike na-efu efu pụtara "Edobebeghị", ọ bụghị "amaghi na ọ ga-akwụ gị ụgwọ".** ọnọdụ STRICT** (onye na-eche nche `freeAccessPolicy=strict` na-apụ apụ) na-atụkwasị obi naanị ndenye na-ebu ọkọlọtọ; ewepụrụ ọkwa ọ bụla n'efu ka `no-hard-stop` (lee `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Mgbe onye nche na-enyocha ọdọ mmiri, ndekọ onye ọrụ na-ahụ anya na-akọ ma ọnụọgụ mwepu yana oke `no-hard-stop` ya.
+- Ọnụọgụgụ dị** atụmatụ dị elu** site na oke ọkwa ọkwa efu edekọtara onye ọ bụla, enyochara ya ikpeazụ** 2026-11-23** maka ahịrị ọ bụla nwere oke. Tiers efu na-agbanwe mgbe niile — re-veryify tupu ịdabere na ọnụ ọgụgụ.
+- **Kedu ihe ntinye na-akwụ ụgwọ maka ya.** Ọ dịghị ntinye na-ebu ọkwa ntụkwasị obi n'otu n'otu, na API na-eje ozi ọ dịghị — na-emeso ọnụ ọgụgụ ọ bụla dị n'elu dị ka atụmatụ nke otu àgwà na-akọwaghị. Eziokwu abụọ dị iche, n'ihi na a na-eji aka chịkọta ha kama ịkọwapụta ya: Ndenye 89 na-ebu nkwụsị siri ike edepụtaghị onwe ya (39 n'ime ha ahịrị xKiro, nke niile na-eketa otu ego kwa ụbọchị), na ntinye 46 na-ebu nkwupụta ọzụzụ ngwa ngwa. a na-ahazi `hardStopGuaranteed` naanị mgbe usoro nke onye na-eweta ya kwuru na ịfefe ikike n'efu jụrụ arịrịọ ahụ kama iji nwayọ malite ịgba gị ụgwọ, yana isi iyi dị na nkwupụta n'akụkụ ntinye; a naghị edobe ya na `true`, na ntinye onweghị onye kwadoro na ọ ga-edobeghi ya. Ya mere ọkọlọtọ nkwụsi ike na-efu efu pụtara "Edobebeghị", ọ bụghị "amaghi na ọ ga-akwụ gị ụgwọ".** ọnọdụ STRICT** (onye na-eche nche `freeAccessPolicy=strict` na-apụ apụ) na-atụkwasị obi naanị ndenye na-ebu ọkọlọtọ; ewepụrụ ọkwa ọ bụla n'efu ka `no-hard-stop` (lee `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Mgbe onye nche na-enyocha ọdọ mmiri, ndekọ onye ọrụ na-ahụ anya na-akọ ma ọnụọgụ mwepu yana oke `no-hard-stop` ya.
 - `estMonthlyFreeTokens` = na-emegharị kwa ọnwa naanị.** Erite uru na ndebanye aha otu oge anaghị agaghachi** wee gụọ dị ka 0. Tiers kwụsịrị bụkwa 0.
 - Kwa ụbọchị akara ngosi → `monthly = daily × 30`. Naanị RPD edepụtara → `RPD × ~800 output tokens × 30`. Naanị RPM/TPM (enweghị okpu kwa ụbọchị) →** enweghị mkpuchi** (hụ okpuru).
 - **Nweta efu, mana enweghị okpu akara ebipụtara** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): ndị a bụ rate/concurrency-limited. Anyị na-ekewa ha `recurring-uncapped` na** anaghị achịkọta ha** — na-amụba `RPM × 24/7 × 30d` ga-emepụta uko ụlọ fantasy (ọnụahịa anyị jụrụ). NVIDIA's API bụ naanị iji nwale; lee ya ToS caveat n'okpuru.
@@ -205,7 +205,7 @@ n'ebumnuche.
 
 - **A na-agụ ọdọ mmiri ọ bụla nkekọrịtara otu ugboro.** Ụdị ise n'azụ otu ego bụ otu ego, ọ bụghị ise. Ọgụgụ n'ahịrị n'ahịrị nke otu katalọgụ, na ihe mere anyị ji ebi ya, dị na [Otu anyị si agụta](#how-we-count).
 - **A na-agbanwe okpu kwa ụbọchị, ọ bụghị ọnụego.** Okpu tokens/day edekọtara na-aghọ `× 30`; okpu requests/day edebere na-aghọ `RPD × ~800 tokens × 30`; onye na-eweta na-ebipụta naanị arịrịọ-kwa nkeji nwere** mba** Ọnụọgụgụ kwa ọnwa ma depụta ya dị ka _uncapped_, anaghị achịkọta ya. Ịba ụba ọnụego site na 24/7 bụ mmụba anyị jụrụ.
-- **E gosipụtara oke n'azụ nlele njirimara mpaghara iche** (`+~7M behind regional identity verification`), n'ihi na ọtụtụ ndị na-agụ akwụkwọ enweghị ike iji ha.
+- **E gosipụtara oke n'azụ nlele njirimara mpaghara iche** (`+~12M behind regional identity verification`), n'ihi na ọtụtụ ndị na-agụ akwụkwọ enweghị ike iji ha.
 - **Erite nbanye bụ naanị ọnwa mbụ** ma kọwapụta dị ka ọnụ ọgụgụ nke abụọ, ejikọtaghị ọnụ na ọnụ ọgụgụ kwụ ọtọ.
 - **Ihe nlele doc na-eme.** `npm run check:docs-counts` (ụdị ntọhapụ) na-atụgharị ọnụ ọgụgụ dị adị, ọnụọgụ nke ọnwa mbụ na ọnụọgụ abụọ n'usoro site na katalọgụ ahụ, ma daa mgbe README, ibe a ma ọ bụ Ntuziaka Free Tiers na-ebipụta uru dị iche ma ọ bụ bipụta nnukwu ọnụ ọgụgụ na-enweghị akara ya na nke dị adị. A na-eweputa kaadị mmefu ego site na otu eziokwu ahụ na ntọhapụ.
 
@@ -316,7 +316,7 @@ n'ebumnuche.
 
 ---
 
-## Ọkwa efu nke onye na-eweta ihe (katalọgụ nyochara 2026-12-04)
+## Ọkwa efu nke onye na-eweta ihe (katalọgụ nyochara 2026-12-07)
 
 > Emepụtara site na katalọgụ ụdị ọ bụla (`open-sse/config/freeModelCatalog.data.ts`) site na ume ọhụrụ ewepụtara. Ka ịgbanwee ahịrị, gbanwee katalọgụ; edegharịa ndezi ebe a. Ahịrị nwere ngụkọta akara ngosi ọha kwa ọnwa na-abịa nke mbụ, mkpokọta kachasị elu na mbụ. Mgbe ahụ, bịa na-enye ndị na-adịghị akwụ ụgwọ site na kredit ọnwa mbụ kachasị elu, na-enyeghachi ugboro ugboro na-enweghị mkpokọta ọha kwa ọnwa site n'aka onye na-eweta ID, na-enye kredit ugboro ugboro site n'aka onye na-eweta ID, kredit ntinye aha site na kredit ọnwa mbụ kachasị elu, na onyinye enweghị isi site na onye na-eweta ID. Onye na-eweta ID na-enye iwu nha nha anya, yana kredit efu efu ikpeazụ. `uncapped*` pụtara ohere n'efu ugboro ugboro na-enweghị okpu akara ebipụtara na ọ naghị enye aka ọ bụla akara ngosi kwa ọnwa na mkpokọta ọha. `not counted` pụtara onyinye na-eme ugboro ugboro enweghị oke ọha kwa ọnwa na katalọgụ. `not counted` sochiri ya (`avoid`) akara oke ngụgharị na-ewepụrụ site na mkpebi ToS ha. `behind a … check` pụtara ndekọ ọ bụla n'efu maka onye na-eweta ya bụ nke gated, na-egosi ọnụ ụzọ mbụ ọdabara. `—` pụtara na katalọgụ enweghị ego akara ọha maka cell ahụ. Ndị na-enye onyinye kwụsịrị na [ewepụrụ / enweghị ọkwa efu](#removed--no-free-tier).
 
@@ -324,6 +324,7 @@ n'ebumnuche.
 | ---------------- | --------------- | ------------------------------ | ------------------- | ------------------ | --- |
 | `groq`           | ugboro ugboro   | ~ 24M (okpu 4 kwa ụdị)         | —                   | ịkpachara anya     | 4   |
 | `cloudflare-ai`  | ugboro ugboro   | ~ 23M                          | —                   | ịkpachara anya     | 6   |
+| `dreamprompting` | ugboro ugboro   | ~ 15M                          | —                   | ịkpachara anya     | 1   |
 | `xkiro`          | ugboro ugboro   | ~ 15M                          | —                   | ịkpachara anya     | 38  |
 | `plugsky`        | ugboro ugboro   | ~ 7.5M                         | —                   | ịkpachara anya     | 2   |
 | `zylo-api`       | ugboro ugboro   | ~ 6M                           | —                   | ịkpachara anya     | 10  |
@@ -331,11 +332,15 @@ n'ebumnuche.
 | `routeway`       | ugboro ugboro   | ~ 4.8M                         | —                   | ịkpachara anya     | 7   |
 | `gitlawb`        | ugboro ugboro   | ~ 3.6M                         | —                   | Ọ dị mma           | 1   |
 | `onomeo`         | ugboro ugboro   | ~ 3.5M                         | —                   | ịkpachara anya     | 6   |
+| `jamaibase`      | ugboro ugboro   | ~ 3M                           | —                   | ihe mgbagwoju anya | 1   |
 | `meldport`       | ugboro ugboro   | ~ 3M                           | —                   | ịkpachara anya     | 6   |
 | `dgrid`          | ugboro ugboro   | ~ 2.4M                         | —                   | ịkpachara anya     | 1   |
 | `naga-ac`        | ugboro ugboro   | ~ 2.4M                         | —                   | ịkpachara anya     | 13  |
+| `bee-heossi`     | ugboro ugboro   | ~ 2M                           | —                   | ịkpachara anya     | 1   |
 | `lucidity`       | ugboro ugboro   | ~ 1.9M                         | —                   | ịkpachara anya     | 8   |
+| `synap`          | ugboro ugboro   | ~ 1.5M                         | —                   | ịkpachara anya     | 1   |
 | `bazaarlink`     | ugboro ugboro   | ~ 1.4M                         | —                   | ịkpachara anya     | 1   |
+| `inferbase`      | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 1   |
 | `kenari`         | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 15  |
 | `kiosapi`        | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 3   |
 | `meganova-ai`    | ugboro ugboro   | ~ 1.2M                         | —                   | ịkpachara anya     | 8   |
@@ -345,28 +350,48 @@ n'ebumnuche.
 | `free-ai`        | ugboro ugboro   | ~ 800k                         | —                   | Ọ dị mma           | 10  |
 | `sambanova`      | ugboro ugboro   | ~ 480K                         | —                   | ịkpachara anya     | 2   |
 | `morph`          | ugboro ugboro   | ~ 160k                         | —                   | Ọ dị mma           | 2   |
+| `rewind`         | ugboro ugboro   | ~ 150K                         | —                   | ịkpachara anya     | 1   |
+| `miapi`          | ugboro ugboro   | ~ 80k                          | —                   | ịkpachara anya     | 1   |
+| `agy`            | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | zere               | 4   |
+| `aihubmix`       | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 1   |
+| `anyapi`         | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 3   |
+| `bigmodel`       | enweghị mkpuchi | n'azụ nlele ekwentị            | —                   | ịkpachara anya     | 6   |
+| `empiriolabs`    | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 3   |
 | `gemini`         | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 4   |
 | `gizmo`          | enweghị mkpuchi | n'azụ nlele mpaghara           | —                   | ịkpachara anya     | 6   |
-| `glm`            | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | Ọ dị mma           | 2   |
 | `iflytek`        | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | zere               | 1   |
+| `infron`         | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 1   |
 | `kilo-gateway`   | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 4   |
+| `llm-kiwi`       | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 1   |
+| `mixlayer`       | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | Ọ dị mma           | 1   |
 | `nlpcloud`       | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | zere               | 1   |
 | `nvidia`         | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 1   |
+| `opper`          | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | Ọ dị mma           | 4   |
 | `sealion`        | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | Ọ dị mma           | 5   |
+| `siliconflow-cn` | enweghị mkpuchi | n'azụ nlele KYC                | —                   | ịkpachara anya     | 2   |
 | `sparkdesk`      | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 1   |
 | `tokenharbor`    | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 2   |
+| `typhoon`        | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 1   |
+| `zai`            | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | ịkpachara anya     | 3   |
+| `zro`            | enweghị mkpuchi | enweghị mkpuchi \*             | —                   | Ọ dị mma           | 1   |
 | `aion`           | ugboro ugboro   | n'azụ nlele kaadị              | —                   | Ọ dị mma           | 6   |
+| `gigachat`       | ugboro ugboro   | n'azụ nlele ekwentị            | —                   | ịkpachara anya     | 2   |
 | `kiro`           | ugboro ugboro   | agụtaghị (`avoid`)             | —                   | zere               | 7   |
+| `logfare`        | ugboro ugboro   | n'azụ nlele Discord            | —                   | ịkpachara anya     | 4   |
 | `modelscope`     | ugboro ugboro   | n'azụ nlele njirimara mpaghara | —                   | ịkpachara anya     | 2   |
 | `nara`           | ugboro ugboro   | n'azụ nlele Telegram           | —                   | ịkpachara anya     | 1   |
 | `navy`           | ugboro ugboro   | n'azụ nlele Discord            | —                   | ịkpachara anya     | 5   |
 | `t3-web`         | ugboro ugboro   | agụtaghị (`avoid`)             | —                   | zere               | 23  |
 | `bytez`          | kredit (ndekọ)  | —                              | —                   | ihe mgbagwoju anya | 1   |
+| `dahl`           | kredit ndebanye | —                              | 100M                | ịkpachara anya     | 3   |
+| `regolo`         | kredit ndebanye | —                              | 30M                 | Ọ dị mma           | 1   |
 | `agentrouter`    | kredit ndebanye | —                              | —                   | ịkpachara anya     | 1   |
 | `ai21`           | kredit ndebanye | —                              | —                   | zere               | 2   |
-| `baichuan`       | kredit ndebanye | —                              | —                   | ihe mgbagwoju anya | 1   |
+| `alibaba`        | kredit ndebanye | —                              | —                   | ịkpachara anya     | 2   |
+| `alibaba-cn`     | kredit ndebanye | —                              | —                   | ịkpachara anya     | 3   |
 | `byteplus`       | kredit ndebanye | —                              | —                   | ịkpachara anya     | 14  |
 | `cerebras`       | kredit ndebanye | —                              | —                   | ịkpachara anya     | 1   |
+| `crazyrouter`    | kredit ndebanye | —                              | —                   | ịkpachara anya     | 1   |
 | `doubao`         | kredit ndebanye | —                              | —                   | ihe mgbagwoju anya | 3   |
 | `freemodel-dev`  | kredit ndebanye | —                              | —                   | amaghị             | 4   |
 | `monsterapi`     | kredit ndebanye | —                              | —                   | ihe mgbagwoju anya | 1   |
@@ -375,7 +400,6 @@ n'ebumnuche.
 | `scaleway`       | kredit ndebanye | —                              | —                   | Ọ dị mma           | 3   |
 | `sensenova`      | kredit ndebanye | —                              | —                   | ịkpachara anya     | 1   |
 | `vertex`         | kredit ndebanye | —                              | —                   | ịkpachara anya     | 5   |
-| `agy`            | enweghị igodo   | —                              | —                   | zere               | 3   |
 | `aihorde`        | enweghị igodo   | —                              | —                   | Ọ dị mma           | 3   |
 | `duckduckgo-web` | enweghị igodo   | —                              | —                   | zere               | 6   |
 | `muse-spark-web` | enweghị igodo   | —                              | —                   | zere               | 3   |

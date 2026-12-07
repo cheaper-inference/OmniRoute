@@ -1883,10 +1883,10 @@ GET /api/telemetry/summary
 ## Buget
 
 ```bash
-# Obține starea bugetului pentru toate cheile API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Setează sau actualizează un buget
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1900,7 +1900,9 @@ Content-Type: application/json
 }
 ```
 
-> **Note despre schemă** (`setBudgetSchema`): `apiKeyId` este obligatoriu; cel puțin unul dintre `dailyLimitUsd`, `weeklyLimitUsd` sau `monthlyLimitUsd` trebuie să fie mai mare decât zero. Câmpuri opționale: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Forma moștenită `{keyId, limit, period}` returnează `400 Bad Request`.
+> **Note de schemă** (`setBudgetSchema`): `apiKeyId` este necesar; cel puțin unul dintre `dailyLimitUsd`, `weeklyLimitUsd` sau `monthlyLimitUsd` trebuie să fie mai mare decât zero. Câmpuri opționale: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Forma `{keyId, limit, period}` moștenită returnează `400 Bad Request`.
+
+> Fiecare limită peste zero este aplicată pe perioada proprie (zi, săptămână începând de luni, lună calendaristică; UTC, deplasat cu `resetTime`). `resetInterval` selectează perioada pe care raportează rezumatul și avertismentul. O regulă mai veche încă se aplică în partea de sus: când `resetInterval` este `weekly` sau `monthly` și limita acelei perioade este zero, `dailyLimitUsd` este, de asemenea, verificat față de cheltuielile întregii perioade. `Retry-After` unei cereri refuzate este resetarea limitei care o refuză; când mai mulți o fac, cel mai recent.
 
 ## Limite de tokenuri
 

@@ -1906,13 +1906,13 @@ GET /api/telemetry/summary
 
 ---
 
-## תקציב
+## תַקצִיב
 
 ```bash
-# קבלת מצב התקציב עבור כל מפתחות ה-API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# הגדרה או עדכון של תקציב
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1926,7 +1926,9 @@ Content-Type: application/json
 }
 ```
 
-> **הערות על הסכמה** (`setBudgetSchema`): `apiKeyId` הוא שדה חובה; לפחות אחד מבין `dailyLimitUsd`, `weeklyLimitUsd` או `monthlyLimitUsd` חייב להיות גדול מאפס. שדות אופציונליים: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). המבנה הישן `{keyId, limit, period}` מחזיר `400 Bad Request`.
+> **הערות סכמה** (`setBudgetSchema`): נדרש `apiKeyId` ; לפחות אחד מ- `dailyLimitUsd`, `weeklyLimitUsd` או `monthlyLimitUsd` חייב להיות גדול מאפס. שדות אופציונליים: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). צורת `{keyId, limit, period}` מדור קודם מחזירה `400 Bad Request`.
+
+> כל מגבלה מעל אפס נאכפת על פני תקופה משלה (יום, שבוע החל מיום שני, חודש קלנדרי; UTC, הוסט לפי `resetTime`). `resetInterval` בוחר את התקופה שעליה הסיכום ודוח האזהרה. כלל ישן יותר עדיין תקף למעלה: כאשר `resetInterval` הוא `weekly` או `monthly` והמגבלה של התקופה הזו היא אפס, `dailyLimitUsd` נבדקת גם מול ההוצאה של כל התקופה. `Retry-After` של בקשה שנדחתה הוא איפוס המגבלה שמסרבת לה; כאשר כמה עושים זאת, האחרון.
 
 ## מגבלות טוקנים
 

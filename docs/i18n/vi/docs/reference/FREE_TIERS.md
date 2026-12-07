@@ -16,13 +16,13 @@ Những số liệu này mô tả các tài khoản bên thứ ba riêng biệt 
 
 | Số liệu                                                  | Token / tháng               | Nghĩa                                                                                                                                                                                                                                                                                       |
 | -------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tài liệu trợ cấp định kỳ (ổn định)**                   | **~ 111M**                  | Bậc miễn phí** hồ bơi** (danh mục theo từng mô hình), mỗi nhóm dùng chung được tính** một lần** . Nguồn trực tiếp đằng sau `/api/free-tier/summary` và trang Ngân sách bậc miễn phí của trang tổng quan.** Sử dụng số này.**                                                                |
-| **+ tháng đầu tiên với tín dụng đăng ký**                | **~ 111M**                  | Tín dụng đăng ký một lần + ổn định, được khấu trừ cho mỗi tài khoản.** Chỉ tháng đầu tiên** — không tái diễn.** Ngày nay nó bằng với con số ổn định:** không có khoản tín dụng đăng ký nào trong danh mục có số lượng mã thông báo công khai nên không có khoản tín dụng nào được thêm vào. |
+| **Tài liệu trợ cấp định kỳ (ổn định)**                   | **~ 134M**                  | Bậc miễn phí** hồ bơi** (danh mục theo từng mô hình), mỗi nhóm dùng chung được tính** một lần** . Nguồn trực tiếp đằng sau `/api/free-tier/summary` và trang Ngân sách bậc miễn phí của trang tổng quan.** Sử dụng số này.**                                                                |
+| **+ tháng đầu tiên với tín dụng đăng ký**                | **~ 264M**                  | Tín dụng đăng ký một lần + ổn định, được khấu trừ cho mỗi tài khoản.** Chỉ tháng đầu tiên** — không tái diễn.** Ngày nay nó bằng với con số ổn định:** không có khoản tín dụng đăng ký nào trong danh mục có số lượng mã thông báo công khai nên không có khoản tín dụng nào được thêm vào. |
 | **+ miễn phí vĩnh viễn, không có giới hạn được công bố** | _không thể định lượng được_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — truy cập định kỳ thực, rate/concurrency-limited,** không có giới hạn mã thông báo để tính** . Được liệt kê, không bao giờ tính tổng (đếm chúng ở `RPM×24/7` là lạm phát mà chúng tôi bác bỏ).        |
 | **tăng cường mở khóa tiền gửi +**                        | **+~ 24M**                  | Một lần** $10** nạp tiền OpenRouter tăng số tiền miễn phí từ 50 → 1000 req/day. Được báo cáo riêng để không bao giờ tăng số lượng ổn định.                                                                                                                                                  |
-| **+ đằng sau việc kiểm tra danh tính khu vực**           | **+~ 7M**                   | `modelscope` (Alibaba Cloud ràng buộc xác minh tên thật + đại lục-Trung Quốc). Hạn ngạch định kỳ thực, được hiển thị dưới dạng `gatedRecurringTokens` / `gatedProviders` và trên bảng điều khiển. Chưa bao giờ tóm gọn vào dòng tiêu đề: +~ 7M đằng sau việc xác minh danh tính khu vực.    |
+| **+ đằng sau việc kiểm tra danh tính khu vực**           | **+~ 12M**                  | `modelscope` (Alibaba Cloud ràng buộc xác minh tên thật + đại lục-Trung Quốc). Hạn ngạch định kỳ thực, được hiển thị dưới dạng `gatedRecurringTokens` / `gatedProviders` và trên bảng điều khiển. Chưa bao giờ tóm gọn vào tiêu đề: +~ 12M đằng sau việc xác minh danh tính khu vực.        |
 
-**Tiêu đề trung thực:** _Danh mục OmniRoute**~ 111 triệu token miễn phí** một tháng mà bạn thực sự có thể sử dụng, từ 26 nhóm có hạn ngạch được công bố, cộng với một loạt nhà cung cấp miễn phí vĩnh viễn, không giới hạn. Tính năng nén RTK + Caveman (tiết kiệm 15–95% mã thông báo) còn kéo dài hơn nữa._
+**Tiêu đề trung thực:** _Danh mục OmniRoute**~ 134M token miễn phí** một tháng mà bạn thực sự có thể sử dụng, từ 33 nhóm có hạn ngạch được công bố, cộng với một loạt nhà cung cấp miễn phí vĩnh viễn, không giới hạn. Tính năng nén RTK + Caveman (tiết kiệm 15–95% mã thông báo) còn kéo dài hơn nữa._
 
 > _Ghi chú lịch sử. Những hình ảnh dưới đây mô tả danh mục vào thời điểm đó; chúng không phải là con số của ngày hôm nay._
 >
@@ -44,7 +44,7 @@ lớn nhất** tài liệu** những người đóng góp vào con số thực h
 
 ## Sửa chữa, tháng 11 năm 2026
 
-Cho đến khi phát hành, trang này và README cho biết có 1,62 tỷ token miễn phí mỗi tháng. Điều đó đã sai. Bốn nhóm chứa 93% trong số đó và cả bốn nhóm đã thay đổi tại nhà cung cấp trong khi danh mục của chúng tôi vẫn giữ nguyên. Con số thực tế ngày hôm nay là 111 ~ token miễn phí mỗi tháng. Bảng này đặt những gì đã thay đổi ở mỗi nhà cung cấp bên cạnh những gì chúng tôi đã sai.
+Cho đến khi phát hành, trang này và README cho biết có 1,62 tỷ token miễn phí mỗi tháng. Điều đó đã sai. Bốn nhóm chứa 93% trong số đó và cả bốn nhóm đã thay đổi tại nhà cung cấp trong khi danh mục của chúng tôi vẫn giữ nguyên. Con số thực tế ngày hôm nay là 134 ~ token miễn phí mỗi tháng. Bảng này đặt những gì đã thay đổi ở mỗi nhà cung cấp bên cạnh những gì chúng tôi đã sai.
 
 | Điều gì đã thay đổi ở nhà cung cấp (ngày, nguồn)                                                                                 | Chúng ta đã sai cái gì (cái gì, kể từ khi nào)                                                                                      |
 | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Một hàng được tính vào số liệu miễn phí khi tất cả những �
 
 Ý nghĩa của mỗi lần đếm công khai:
 
-- **Nhà cung cấp có quyền truy cập miễn phí** (50 hôm nay: 47 có khóa API, 2 không có khóa, 1 thông qua tài khoản công cụ): nhà cung cấp có ít nhất một hàng danh mục cho phép truy cập miễn phí, tùy theo cách bạn tiếp cận nó.
+- **Nhà cung cấp có quyền truy cập miễn phí** (74 hôm nay: 71 có khóa API, 2 không có khóa, 1 thông qua tài khoản công cụ): nhà cung cấp có ít nhất một hàng danh mục cho phép truy cập miễn phí, tùy theo cách bạn tiếp cận nó.
 - **Hàng danh mục có quyền truy cập miễn phí** (214 hôm nay): một hàng cho mỗi nhà cung cấp và mô hình.
 - **Nhóm có hạn ngạch được công bố** (12 hôm nay): hạn ngạch được chia sau số thực, mỗi hạn ngạch được tính một lần.
 - **Mô hình miễn phí khác biệt** (185 hôm nay): các hàng được nhóm theo mô hình ID.
@@ -85,9 +85,9 @@ Mọi số lượng đều được lập danh mục, không được kiểm tra
 
 Ba số liệu đến từ cùng một danh mục, được kiểm toán vào ngày 23-11-2026:
 
-- **Con số thực, ~ 111 triệu token miễn phí mỗi tháng.** Mỗi hạn ngạch chia sẻ được tính một lần, vì vậy năm mô hình có một khoản trợ cấp hàng ngày là một khoản trợ cấp. Đây là những gì một tài khoản tại mỗi nhà cung cấp thực sự có thể sử dụng. Tín dụng đăng ký không thêm gì vào nó ngày hôm nay.
-- **Con số lớn, ~ 11,7B tổng hợp từng hàng** , bao gồm các ưu đãi đã kết thúc. Đây là cách tính các danh mục khác. Hầu như tất cả đều là lịch sử: 94,5% từ các ưu đãi không còn tồn tại. README đánh dấu con số này bằng dấu hoa thị. Chú thích cuối trang của nó cung cấp nhãn tổng hàng, số thực và liên kết đến phần này.
-- **Danh mục trực tiếp, ~ 650M được tổng hợp trên mỗi hàng trực tiếp** : cùng một số tiền theo từng hàng mà không có phiếu mua hàng đã kết thúc.
+- **Con số thực, ~ 134 triệu token miễn phí mỗi tháng.** Mỗi hạn ngạch chia sẻ được tính một lần, vì vậy năm mô hình có một khoản trợ cấp hàng ngày là một khoản trợ cấp. Đây là những gì một tài khoản tại mỗi nhà cung cấp thực sự có thể sử dụng. Tín dụng đăng ký không thêm gì vào nó ngày hôm nay.
+- **Con số lớn, ~ 11,8B tổng hợp từng hàng** , bao gồm các ưu đãi đã kết thúc. Đây là cách tính các danh mục khác. Hầu như tất cả đều là lịch sử: 94,3% từ các ưu đãi không còn tồn tại. README đánh dấu con số này bằng dấu hoa thị. Chú thích cuối trang của nó cung cấp nhãn tổng hàng, số thực và liên kết đến phần này.
+- **Danh mục trực tiếp, ~ 677M được tổng hợp trên mỗi hàng trực tiếp** : cùng một số tiền theo từng hàng mà không có phiếu mua hàng đã kết thúc.
 
 Phương pháp từng hàng (`row-sum-v1`) tuân theo bốn quy tắc:
 
@@ -189,7 +189,7 @@ có chủ đích.
 ## Phương pháp & lưu ý
 
 - Các số là** ước tính giới hạn trên** từ các giới hạn bậc miễn phí được ghi lại của mỗi nhà cung cấp, được kiểm tra lần cuối vào** 23-11-2026** cho mỗi hàng có hạn ngạch. Bậc miễn phí thay đổi liên tục — xác minh lại trước khi dựa vào một con số.
-- **Thật là một mục thực sự chứng minh cho.** Không có mục nào mang xếp hạng độ tin cậy trên mỗi hàng và API không phục vụ — nào coi mọi con số ở trên là ước tính có cùng chất lượng, không nêu rõ. Hai sự kiện khác nhau, bởi vì chúng được sắp xếp bằng tay chứ không phải được suy luận: 89 mục nhập có điểm dừng cứng được ghi chép độc lập (39 trong số đó là các hàng xKiro, tất cả đều có chung một khoản trợ cấp hàng ngày) và 41 mục nhập có tiết lộ đào tạo kịp thời. `hardStopGuaranteed` chỉ được đặt khi các điều khoản riêng của nhà cung cấp nói rằng việc vượt quá mức cho phép miễn phí sẽ từ chối yêu cầu thay vì âm thầm bắt đầu lập hóa đơn cho bạn, với nguồn trong nhận xét bên cạnh mục nhập; nó không bao giờ được đặt mặc định là `true` và mục nhập chưa có ai xác minh vẫn không được đặt. Vì vậy, thiếu cờ dừng cứng có nghĩa là "không được thiết lập", không phải "đã biết gửi hóa đơn cho bạn".** chế độ STRICT** (bộ bảo vệ định tuyến `freeAccessPolicy=strict` chọn tham gia) chỉ tin cậy các mục mang cờ; mọi bậc miễn phí khác đều bị loại trừ dưới dạng `no-hard-stop` (xem `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Khi bộ bảo vệ lọc một nhóm, nhật ký mà người vận hành có thể nhìn thấy sẽ báo cáo cả số lượng loại trừ và phần chia sẻ `no-hard-stop` của nó.
+- **Thật là một mục thực sự chứng minh cho.** Không có mục nào mang xếp hạng độ tin cậy trên mỗi hàng và API không phục vụ — nào coi mọi con số ở trên là ước tính có cùng chất lượng, không nêu rõ. Hai sự kiện khác nhau, bởi vì chúng được sắp xếp bằng tay chứ không phải được suy luận: 89 mục nhập có điểm dừng cứng được ghi chép độc lập (39 trong số đó là các hàng xKiro, tất cả đều có chung một khoản trợ cấp hàng ngày) và 46 mục nhập có tiết lộ đào tạo kịp thời. `hardStopGuaranteed` chỉ được đặt khi các điều khoản riêng của nhà cung cấp nói rằng việc vượt quá mức cho phép miễn phí sẽ từ chối yêu cầu thay vì âm thầm bắt đầu lập hóa đơn cho bạn, với nguồn trong nhận xét bên cạnh mục nhập; nó không bao giờ được đặt mặc định là `true` và mục nhập chưa có ai xác minh vẫn không được đặt. Vì vậy, thiếu cờ dừng cứng có nghĩa là "không được thiết lập", không phải "đã biết gửi hóa đơn cho bạn".** chế độ STRICT** (bộ bảo vệ định tuyến `freeAccessPolicy=strict` chọn tham gia) chỉ tin cậy các mục mang cờ; mọi bậc miễn phí khác đều bị loại trừ dưới dạng `no-hard-stop` (xem `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Khi bộ bảo vệ lọc một nhóm, nhật ký mà người vận hành có thể nhìn thấy sẽ báo cáo cả số lượng loại trừ và phần chia sẻ `no-hard-stop` của nó.
 - `estMonthlyFreeTokens` = chỉ có mã thông báo định kỳ hàng tháng.** Tín dụng đăng ký một lần không tái diễn** và được tính là 0. Các bậc không tiếp tục cũng là 0.
 - Giới hạn mã thông báo hàng ngày → `monthly = daily × 30`. Chỉ RPD ghi lại → `RPD × ~800 output tokens × 30`. Chỉ RPM/TPM (không có giới hạn hàng ngày) →** chưa mở nắp** (xem bên dưới).
 - **Truy cập miễn phí, nhưng không có giới hạn mã thông báo được công bố** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): đây là rate/concurrency-limited. Chúng tôi phân loại chúng là `recurring-uncapped` và** không bao giờ tính tổng chúng** — nhân `RPM × 24/7 × 30d` sẽ tạo ra một mức trần tưởng tượng (lạm phát mà chúng ta bác bỏ). NVIDIA's API chỉ dùng thử; xem cảnh báo ToS của nó bên dưới.
@@ -205,7 +205,7 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 
 - **Mỗi nhóm chia sẻ được tính một lần.** Năm mô hình đằng sau một khoản trợ cấp là một khoản trợ cấp chứ không phải năm. Việc đọc từng hàng của cùng một danh mục và lý do chúng tôi in nó nằm trong [Cách chúng tôi đếm](#how-we-count).
 - **Mũ hàng ngày được chuyển đổi, tỷ lệ thì không.** Giới hạn tokens/day được ghi lại sẽ trở thành `× 30`; giới hạn requests/day được ghi lại sẽ trở thành `RPD × ~800 tokens × 30`; một nhà cung cấp chỉ xuất bản các yêu cầu mỗi phút có** KHÔNG** con số hàng tháng và được liệt kê dưới dạng _uncapped_, không bao giờ được tính tổng. Nhân giới hạn lãi suất với 24/7 là mức lạm phát mà chúng ta từ chối.
-- **Hạn ngạch đằng sau việc kiểm tra danh tính khu vực được hiển thị riêng biệt** (`+~7M behind regional identity verification`), vì hầu hết người đọc không thể sử dụng chúng.
+- **Hạn ngạch đằng sau việc kiểm tra danh tính khu vực được hiển thị riêng biệt** (`+~12M behind regional identity verification`), vì hầu hết người đọc không thể sử dụng chúng.
 - **Tín dụng đăng ký chỉ dành cho tháng đầu tiên** và được báo cáo là con số thứ hai, không bao giờ trộn lẫn vào con số ổn định.
 - **Việc kiểm tra tài liệu làm gì.** `npm run check:docs-counts` (chế độ phát hành) tính toán lại số thực, số liệu của tháng đầu tiên và tổng hai hàng theo hàng từ danh mục và không thành công khi README, trang này hoặc Hướng dẫn về bậc miễn phí in một giá trị khác hoặc in số lớn không có nhãn và số thực. Thẻ ngân sách được rút lại từ các dữ kiện tương tự khi phát hành.
 
@@ -316,14 +316,15 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 
 ---
 
-## Cấp miễn phí cho mỗi nhà cung cấp (danh mục được kiểm tra 2026-12-04)
+## Cấp miễn phí cho mỗi nhà cung cấp (danh mục được kiểm tra 2026-12-07)
 
-> Được tạo từ danh mục trên mỗi mô hình (`open-sse/config/freeModelCatalog.data.ts`) bằng cách làm mới dẫn xuất. Để thay đổi một hàng, hãy thay đổi danh mục; các chỉnh sửa ở đây bị ghi đè. Các hàng có tổng số mã thông báo công khai hàng tháng sẽ được xếp trước, tổng số cao nhất sẽ được xếp trước. Sau đó là các ưu đãi chưa giới hạn theo tín dụng tháng đầu tiên cao nhất, các ưu đãi định kỳ không có tổng cộng hàng tháng công khai của nhà cung cấp ID, các ưu đãi tín dụng định kỳ của nhà cung cấp ID, các khoản tín dụng đăng ký theo tín dụng tháng đầu tiên cao nhất và các ưu đãi không cần chìa khóa của nhà cung cấp ID. Số tiền bằng nhau được nhà cung cấp ID yêu cầu, với số tiền còn thiếu cuối cùng. `uncapped*` có nghĩa là quyền truy cập miễn phí định kỳ mà không có giới hạn mã thông báo được công bố và không đóng góp mã thông báo hàng tháng vào tổng số tiền công khai. `not counted` có nghĩa là ưu đãi định kỳ không có hạn ngạch công khai hàng tháng trong danh mục. `not counted` theo sau là (`avoid`) đánh dấu hạn ngạch định kỳ bị loại trừ bởi phán quyết ToS của họ. `behind a … check` có nghĩa là mọi bản ghi miễn phí dành cho nhà cung cấp đều được kiểm soát, với cổng áp dụng đầu tiên được hiển thị. `—` có nghĩa là danh mục không có số lượng mã thông báo công khai cho ô đó. Các nhà cung cấp có ưu đãi đã kết thúc nằm ở [cấp độ Đã xóa / không có cấp miễn phí](#removed--no-free-tier).
+> Được tạo từ danh mục trên mỗi mô hình (`open-sse/config/freeModelCatalog.data.ts`) bằng cách làm mới dẫn xuất. Để thay đổi một hàng, hãy thay đổi danh mục; các chỉnh sửa ở đây bị ghi đè. Các hàng có tổng số mã thông báo công khai hàng tháng sẽ được xếp trước, tổng số cao nhất sẽ được xếp trước. Sau đó là các ưu đãi chưa giới hạn theo tín dụng tháng đầu tiên cao nhất, các ưu đãi định kỳ không có tổng cộng hàng tháng công khai của nhà cung cấp ID, các ưu đãi tín dụng định kỳ của nhà cung cấp ID, các khoản tín dụng đăng ký theo tín dụng tháng đầu tiên cao nhất và các ưu đãi không cần chìa khóa của nhà cung cấp ID. Số tiền bằng nhau được nhà cung cấp ID yêu cầu, với số tiền còn thiếu cuối cùng. `uncapped*` có nghĩa là quyền truy cập miễn phí định kỳ mà không có giới hạn mã thông báo được công bố và không đóng góp mã thông báo hàng tháng vào tổng số công khai. `not counted` có nghĩa là ưu đãi định kỳ không có hạn ngạch công khai hàng tháng trong danh mục. `not counted` theo sau là (`avoid`) đánh dấu hạn ngạch định kỳ bị loại trừ bởi phán quyết ToS của họ. `behind a … check` có nghĩa là mọi bản ghi miễn phí dành cho nhà cung cấp đều được kiểm soát, với cổng áp dụng đầu tiên được hiển thị. `—` có nghĩa là danh mục không có số lượng mã thông báo công khai cho ô đó. Các nhà cung cấp có ưu đãi đã kết thúc nằm ở [cấp độ Đã xóa / không có cấp miễn phí](#removed--no-free-tier).
 
 | nhà cung cấp     | Loại miễn phí       | tokens/mo                                | Tín dụng tháng đầu tiên | ToS        | Người mẫu |
 | ---------------- | ------------------- | ---------------------------------------- | ----------------------- | ---------- | --------- |
 | `groq`           | định kỳ             | ~ 24M (4 mũ cho mỗi mẫu)                 | —                       | thận trọng | 4         |
 | `cloudflare-ai`  | định kỳ             | ~ 23M                                    | —                       | thận trọng | 6         |
+| `dreamprompting` | định kỳ             | ~ 15M                                    | —                       | thận trọng | 1         |
 | `xkiro`          | định kỳ             | ~ 15M                                    | —                       | thận trọng | 38        |
 | `plugsky`        | định kỳ             | ~ 7,5M                                   | —                       | thận trọng | 2         |
 | `zylo-api`       | định kỳ             | ~ 6M                                     | —                       | thận trọng | 10        |
@@ -331,11 +332,15 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 | `routeway`       | định kỳ             | ~ 4.8M                                   | —                       | thận trọng | 7         |
 | `gitlawb`        | định kỳ             | ~ 3.6M                                   | —                       | Được rồi   | 1         |
 | `onomeo`         | định kỳ             | ~ 3.5M                                   | —                       | thận trọng | 6         |
+| `jamaibase`      | định kỳ             | ~ 3M                                     | —                       | mơ hồ      | 1         |
 | `meldport`       | định kỳ             | ~ 3M                                     | —                       | thận trọng | 6         |
 | `dgrid`          | định kỳ             | ~ 2.4M                                   | —                       | thận trọng | 1         |
 | `naga-ac`        | định kỳ             | ~ 2.4M                                   | —                       | thận trọng | 13        |
+| `bee-heossi`     | định kỳ             | ~ 2M                                     | —                       | thận trọng | 1         |
 | `lucidity`       | định kỳ             | ~ 1.9M                                   | —                       | thận trọng | 8         |
+| `synap`          | định kỳ             | ~ 1,5M                                   | —                       | thận trọng | 1         |
 | `bazaarlink`     | định kỳ             | ~ 1.4M                                   | —                       | thận trọng | 1         |
+| `inferbase`      | định kỳ             | ~ 1,2M                                   | —                       | thận trọng | 1         |
 | `kenari`         | định kỳ             | ~ 1,2M                                   | —                       | thận trọng | 15        |
 | `kiosapi`        | định kỳ             | ~ 1,2M                                   | —                       | thận trọng | 3         |
 | `meganova-ai`    | định kỳ             | ~ 1,2M                                   | —                       | thận trọng | 8         |
@@ -345,28 +350,48 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 | `free-ai`        | định kỳ             | ~ 800K                                   | —                       | Được rồi   | 10        |
 | `sambanova`      | định kỳ             | ~ 480K                                   | —                       | thận trọng | 2         |
 | `morph`          | định kỳ             | ~ 160K                                   | —                       | Được rồi   | 2         |
+| `rewind`         | định kỳ             | ~ 150K                                   | —                       | thận trọng | 1         |
+| `miapi`          | định kỳ             | ~ 80K                                    | —                       | thận trọng | 1         |
+| `agy`            | chưa mở nắp         | chưa được khai thác\*                    | —                       | tránh xa   | 4         |
+| `aihubmix`       | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 1         |
+| `anyapi`         | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 3         |
+| `bigmodel`       | chưa mở nắp         | đằng sau việc kiểm tra điện thoại        | —                       | thận trọng | 6         |
+| `empiriolabs`    | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 3         |
 | `gemini`         | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 4         |
 | `gizmo`          | chưa mở nắp         | đằng sau việc kiểm tra khu vực           | —                       | thận trọng | 6         |
-| `glm`            | chưa mở nắp         | chưa được khai thác\*                    | —                       | Được rồi   | 2         |
 | `iflytek`        | chưa mở nắp         | chưa được khai thác\*                    | —                       | tránh xa   | 1         |
+| `infron`         | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 1         |
 | `kilo-gateway`   | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 4         |
+| `llm-kiwi`       | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 1         |
+| `mixlayer`       | chưa mở nắp         | chưa được khai thác\*                    | —                       | Được rồi   | 1         |
 | `nlpcloud`       | chưa mở nắp         | chưa được khai thác\*                    | —                       | tránh xa   | 1         |
 | `nvidia`         | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 1         |
+| `opper`          | chưa mở nắp         | chưa được khai thác\*                    | —                       | Được rồi   | 4         |
 | `sealion`        | chưa mở nắp         | chưa được khai thác\*                    | —                       | Được rồi   | 5         |
+| `siliconflow-cn` | chưa mở nắp         | đằng sau một tấm séc KYC                 | —                       | thận trọng | 2         |
 | `sparkdesk`      | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 1         |
 | `tokenharbor`    | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 2         |
+| `typhoon`        | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 1         |
+| `zai`            | chưa mở nắp         | chưa được khai thác\*                    | —                       | thận trọng | 3         |
+| `zro`            | chưa mở nắp         | chưa được khai thác\*                    | —                       | Được rồi   | 1         |
 | `aion`           | định kỳ             | đằng sau việc kiểm tra thẻ               | —                       | Được rồi   | 6         |
+| `gigachat`       | định kỳ             | đằng sau việc kiểm tra điện thoại        | —                       | thận trọng | 2         |
 | `kiro`           | định kỳ             | không được tính (`avoid`)                | —                       | tránh xa   | 7         |
+| `logfare`        | định kỳ             | đằng sau một tấm séc Discord             | —                       | thận trọng | 4         |
 | `modelscope`     | định kỳ             | đằng sau việc kiểm tra danh tính khu vực | —                       | thận trọng | 2         |
 | `nara`           | định kỳ             | đằng sau một tấm séc Telegram            | —                       | thận trọng | 1         |
 | `navy`           | định kỳ             | đằng sau một tấm séc Discord             | —                       | thận trọng | 5         |
 | `t3-web`         | định kỳ             | không được tính (`avoid`)                | —                       | tránh xa   | 23        |
 | `bytez`          | tín dụng (rec.)     | —                                        | —                       | mơ hồ      | 1         |
+| `dahl`           | tín dụng đăng ký    | —                                        | 100M                    | thận trọng | 3         |
+| `regolo`         | tín dụng đăng ký    | —                                        | 30M                     | Được rồi   | 1         |
 | `agentrouter`    | tín dụng đăng ký    | —                                        | —                       | thận trọng | 1         |
 | `ai21`           | tín dụng đăng ký    | —                                        | —                       | tránh xa   | 2         |
-| `baichuan`       | tín dụng đăng ký    | —                                        | —                       | mơ hồ      | 1         |
+| `alibaba`        | tín dụng đăng ký    | —                                        | —                       | thận trọng | 2         |
+| `alibaba-cn`     | tín dụng đăng ký    | —                                        | —                       | thận trọng | 3         |
 | `byteplus`       | tín dụng đăng ký    | —                                        | —                       | thận trọng | 14        |
 | `cerebras`       | tín dụng đăng ký    | —                                        | —                       | thận trọng | 1         |
+| `crazyrouter`    | tín dụng đăng ký    | —                                        | —                       | thận trọng | 1         |
 | `doubao`         | tín dụng đăng ký    | —                                        | —                       | mơ hồ      | 3         |
 | `freemodel-dev`  | tín dụng đăng ký    | —                                        | —                       | không rõ   | 4         |
 | `monsterapi`     | tín dụng đăng ký    | —                                        | —                       | mơ hồ      | 1         |
@@ -375,7 +400,6 @@ Hầu hết số liệu "mã thông báo miễn phí mỗi tháng" trong không 
 | `scaleway`       | tín dụng đăng ký    | —                                        | —                       | Được rồi   | 3         |
 | `sensenova`      | tín dụng đăng ký    | —                                        | —                       | thận trọng | 1         |
 | `vertex`         | tín dụng đăng ký    | —                                        | —                       | thận trọng | 5         |
-| `agy`            | không cần chìa khóa | —                                        | —                       | tránh xa   | 3         |
 | `aihorde`        | không cần chìa khóa | —                                        | —                       | Được rồi   | 3         |
 | `duckduckgo-web` | không cần chìa khóa | —                                        | —                       | tránh xa   | 6         |
 | `muse-spark-web` | không cần chìa khóa | —                                        | —                       | tránh xa   | 3         |

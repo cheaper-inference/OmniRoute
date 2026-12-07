@@ -590,13 +590,13 @@ BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 在`pull_request`事件中， `quality.yml`将`--base-ref <PR base SHA>`传递给`check:file-size`、 `check:complexity-ratchets`和`check:dead-code`。对于`check:complexity-ratchets`和`check:dead-code`门将HEAD与合并基进行比较**仅限于PR触及的文件**（`scripts/check/newCodeMode.mjs`：合并基础在一次性`git worktree`中具体化， ESLint/knip在那里运行，并且在HEAD上，每个文件的计数有所不同）：
 
 - **阻塞**— PR在其更改的文件中添加了cyclomatic/cognitive违规或死导出（日志中的`complexityNewCode=`、 `cognitiveComplexityNewCode=`、 `deadExportsNewCode=` ）；
-- **咨询**—全局总数与冻结基线。继承的漂移永远不会红一个无辜的PR；漂移在发布协调时被重新冻结，并由净空作业监视。
+- **咨询**—全局总数与冻结基线。继承的漂移永远不会红一个无辜的PR;漂移在发布协调时被重新冻结，并由净空作业监视。
 
 `check:file-size`根据自己的条件使用基准引用（`scripts/check/check-file-size.mjs`、 #8522）：它检查树中的每个源文件和测试文件，使用`git show`读取PR基准处的每个文件的行计数，并且仅当文件增长超过其基准上限（`frozen` / `testFrozen`，或`cap` / `testCap`对于基准线之外的文件）及其基准大小的较大者时，该文件才会失败。因此，已经在基地漂流的文件永远不会红了无辜的PR。
 
-`check:boundary:ratchet`相同的规则应用于其单个数字 (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)：在PR事件中， `quality.yml`快速门和`ci.yml` lint 作业都会传递PR基础SHA，基础提交是从`git archive`导出测量的，并且PR仅当其`open-sse → src`边缘计数超过`metrics.boundaryOpenSseToSrc`和基础计数中的较大者时才会失败。报告了上限以上的基础漂移（`base drift herdado`），但从未红过无辜的PR； Push → main 保持绝对上限，无法解析的基础SHA会回退到它并发出警告。
+`check:boundary:ratchet`相同的规则应用于其单个数字 (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)：在PR事件中， `quality.yml`快速门和`ci.yml` lint 作业都会传递PR基础SHA，基础提交是从`git archive`导出测量的，并且PR仅当其`open-sse → src`边缘计数超过`metrics.boundaryOpenSseToSrc`和基础计数中的较大者时才会失败。报告了上限以上的基础漂移（`base drift herdado`），但从未红过无辜的PR； Push → main 保持绝对上限，无法解析的基础SHA会回退到它并发出警告。在相对失败的情况下，门会在判决之前列出最多 10 个在基础中作为`[boundary] new edge: <from> → <to>`缺失的导入边，并报告它遗漏了多少条。在GitHub操作中，每个列出的边还会生成一个错误注释，当其路径符合 200 个字符的显示限制且不包含旧版`##[`工作流命令标记时，该注释会链接到导入文件。
 
-全队列候选者（推送到`omni-queue/**`，请参阅[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ）获得与拉取请求相同的处理：两个工作流程都将候选者基础（`needs.changes.outputs.candidateBase`）作为`--base-ref`传递，并且`check:ts7-diagnostics-ratchet`也针对它运行。对于两个新代码门，比较基础是SHA本身，而不是顶部合并提交的第一个父级，因此批处理的每个拉取请求都会被判断。
+全队列候选者（推送到`omni-queue/**`，请参阅[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ）与拉取请求的处理方式相同：两个工作流程都将候选者基础 (`needs.changes.outputs.candidateBase`) 作为`--base-ref`传递，并且`check:ts7-diagnostics-ratchet`也针对它运行。对于两个新代码门，比较基础是SHA本身，而不是顶部合并提交的第一个父级，因此批处理的每个拉取请求都会被判断。
 
 `workflow_dispatch`运行、release-green 扫描和 nightly headroom 作业没有PR基础并保持绝对（全局）比较。目前，覆盖率、重复和类型覆盖率保持全局（他们的工具不会廉价地生成每个文件的差异） —候选者进行相同的处理。
 

@@ -429,6 +429,39 @@ const SCOPED_NON_CONTRACT_ENV_REFS = new Map([
     path.join("scripts", "ci", "run-tests-with-retry.mjs"),
     new Set(["OMNI_TEST_RETRY", "OMNI_TEST_RETRY_BUDGET_SECONDS"]),
   ],
+  // The fork's manual validation workflows pass these values to their helper scripts.
+  [
+    path.join("scripts", "ci", "image-validation.mjs"),
+    new Set([
+      "CANDIDATE_SHA",
+      "IMAGE_NPM_CLI",
+      "IMAGE_VALIDATION_LANE",
+      "IMAGE_VALIDATION_ROOT",
+      "VALIDATION_WORKFLOW_SHA",
+    ]),
+  ],
+  [
+    path.join("scripts", "ci", "image-validation-process.mjs"),
+    new Set(["IMAGE_WINDOWS_JOB_NAME", "IMAGE_WINDOWS_JOB_SOURCE"]),
+  ],
+  [
+    path.join("scripts", "ci", "image-windows-gate.mjs"),
+    new Set([
+      "CANDIDATE_SHA",
+      "IMAGE_VALIDATION_LANE",
+      "IMAGE_VALIDATION_ROOT",
+      "VALIDATION_WORKFLOW_SHA",
+    ]),
+  ],
+  [
+    path.join("scripts", "ci", "sol-validation.mjs"),
+    new Set([
+      "CANDIDATE_SHA",
+      "IMAGE_VALIDATION_LANE",
+      "IMAGE_VALIDATION_ROOT",
+      "VALIDATION_WORKFLOW_SHA",
+    ]),
+  ],
   // R1 uses a repository Actions variable and a read-only runner token.
   [
     path.join("scripts", "release", "derived-refresh-autoland.mjs"),

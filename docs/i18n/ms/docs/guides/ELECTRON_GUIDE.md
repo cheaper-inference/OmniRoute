@@ -6,7 +6,7 @@
 
 > **Sumber kebenaran:** ruang kerja `electron/`
 
-OmniRoute menghantar apl desktop merentas platform (Windows / macOS / Linux) yang dibina pada**Electron 41** +** pembina elektron 26.10** . Apl desktop menghasilkan pelayan kendiri Next.js sebagai proses anak, menunjuk `BrowserWindow` padanya dan menambah dulang sistem, pengemas kini automatik, jambatan IPC dan tali but rahsia konfigurasi sifar.
+OmniRoute menghantar apl desktop merentas platform (Windows / macOS / Linux) yang dibina pada**Electron 45** +** pembina elektron 26.18** . Apl desktop menghasilkan pelayan kendiri Next.js sebagai proses anak, menunjuk `BrowserWindow` padanya dan menambah dulang sistem, pengemas kini automatik, jambatan IPC dan tali but rahsia konfigurasi sifar.
 
 ## Seni bina
 
@@ -35,11 +35,11 @@ Disahkan daripada `electron/package.json`:
 
 | Pakej              | Versi                                                          |
 | ------------------ | -------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                      |
-| `electron-builder` | `^26.15.3`                                                     |
-| `electron-updater` | `^6.8.9`                                                       |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prabina — tiada Electron bina semula) |
-| Versi apl          | `3.8.0`                                                        |
+| `electron`         | `^45.2.2`                                                      |
+| `electron-builder` | `^26.18.0`                                                     |
+| `electron-updater` | `^6.8.11`                                                      |
+| `better-sqlite3`   | `^13.0.3` akar (Node-API prabina — tiada Electron bina semula) |
+| Versi apl          | `3.8.56`                                                       |
 | id apl             | `online.omniroute.desktop`                                     |
 | Nama produk        | `OmniRoute`                                                    |
 
@@ -229,13 +229,33 @@ Jalankan `npm ci --ignore-scripts` dalam `electron/`. Fail kunci desktop tidak m
 
 ### Bina sasaran
 
-| OS      | Sasaran                                |
-| ------- | -------------------------------------- |
-| Windows | pemasang NSIS + mudah alih (x64)       |
-| macOS   | DMG (Intel + arm64, seret ke Aplikasi) |
-| Linux   | AppImage + DEB (x64 + lengan64)        |
+| OS      | Sasaran                                   |
+| ------- | ----------------------------------------- |
+| Windows | pemasang NSIS + mudah alih (x64)          |
+| macOS   | DMG (Intel + arm64, drag-to-Applications) |
+| Linux   | AppImage + DEB (x64 + lengan64)           |
 
-tetapan NSIS : `oneClick: false`, membenarkan pengguna memilih direktori pemasangan, mencipta pintasan Desktop dan Menu Mula.
+NSIS settings: `oneClick: false`, membenarkan pengguna memilih direktori pemasangan, mencipta pintasan Desktop dan Start-Menu.
+
+### Microsoft edisi Kedai
+
+Bina MSIX x64 pada Windows. Selepas menempah apl di Pusat Rakan Kongsi, salin nama identiti pakej, nama terkenal penerbit dan nama paparan penerbit daripada butiran identiti apl. Dengan kebergantungan root dan Electron dipasang, jalankan arahan ini dari akar repo dalam PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Binaan Kedai memperingkatkan berkas kendiri dan menulis `.msix` kepada `.build/electron-store/`. Kedai menandatangani pakej yang diserahkan apabila tiada sijil tandatangan dibekalkan. Jana semula imej jubin selepas menukar ikon apl dengan `node scripts/build/generate-appx-tiles.mjs`.
+
+Pakej kedai mendayakan edisi ini secara automatik. Untuk melaksanakan sekatan Simpan dalam binaan desktop biasa, tetapkan `OMNIROUTE_STORE_EDITION=1` atau `true` dalam persekitaran proses utama Electron sebelum pelancaran. Proses utama menetapkan edisi untuk pelayan terbenamnya. Gunakan `.env` atau `server.env` untuk bendera ini hanya apabila menjalankan pelayan sendiri.
+
+Edisi Store melumpuhkan autostart desktop, MITM dan kawalan pintasan trafik, terowong cloudflared terurus (muat turun dan pelancaran binari) dan pemasang Tailscale. ngrok dan klien Tailscale yang telah dipasang kekal tersedia. Ia menyekat semua permintaan kepada pengendali perkhidmatan terbenam di bawah `/api/services`, melangkau perkhidmatan autostart terbenam dan menandakan model tersimpannya tidak tersedia. Ia juga menyekat mutasi di bawah `/api/local` (pelancar perkhidmatan tempatan), `/api/vnc-session`, dan `/api/system/version`.
+
+Kedai Microsoft menyampaikan kemas kini apl. Papan pemuka melangkau carian keluaran dan menyembunyikan sepanduk kemas kini dan pautan muat turunnya. [Microsoft Dasar kedai](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Binaan Berbungkus Ujian Asap
 

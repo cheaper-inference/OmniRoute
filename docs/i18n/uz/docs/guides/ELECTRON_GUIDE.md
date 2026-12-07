@@ -6,7 +6,7 @@
 
 > **Haqiqat manbai:** `electron/` ish maydoni
 
-OmniRoute oʻzaro platformali ish stoli ilovasini (Windows / macOS / Linux) joʻnatadi.**Electron 41** +** elektron quruvchi 26.10** . Ish stoli ilovasi Next.js mustaqil serverini bola jarayon sifatida yaratadi, unga `BrowserWindow` ko'rsatadi va tizim tepsisi, avtomatik yangilash, IPC ko'prigi va nol konfiguratsiyali maxfiy yuklash blokini qo'shadi.
+OmniRoute oʻzaro platformali ish stoli ilovasini (Windows / macOS / Linux) joʻnatadi.**Electron 45** +** elektron quruvchi 26.18** . Ish stoli ilovasi Next.js mustaqil serverini bola jarayon sifatida yaratadi, unga `BrowserWindow` ko'rsatadi va tizim tepsisi, avtomatik yangilash, IPC ko'prigi va nol konfiguratsiyali maxfiy yuklash blokini qo'shadi.
 
 ## Arxitektura
 
@@ -35,11 +35,11 @@ OmniRoute oʻzaro platformali ish stoli ilovasini (Windows / macOS / Linux) joʻ
 
 | Paket                | Versiya                                                                 |
 | -------------------- | ----------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                               |
-| `electron-builder`   | `^26.15.3`                                                              |
-| `electron-updater`   | `^6.8.9`                                                                |
-| `better-sqlite3`     | root `^13.0.2` (tugun-API — oldindan quradi, Electron qayta qurilmaydi) |
-| Ilova versiyasi      | `3.8.0`                                                                 |
+| `electron`           | `^45.2.2`                                                               |
+| `electron-builder`   | `^26.18.0`                                                              |
+| `electron-updater`   | `^6.8.11`                                                               |
+| `better-sqlite3`     | root `^13.0.3` (tugun-API — oldindan quradi, Electron qayta qurilmaydi) |
+| Ilova versiyasi      | `3.8.56`                                                                |
 | Ilova identifikatori | `online.omniroute.desktop`                                              |
 | Mahsulot nomi        | `OmniRoute`                                                             |
 
@@ -236,6 +236,26 @@ GitHub provayderi (`cheaper-inference/OmniRoute`) bilan `electron-updater` foyda
 | Linux   | AppImage + DEB (x64 + arm64)            |
 
 NSIS sozlamalari: `oneClick: false`, foydalanuvchiga o'rnatish katalogini tanlash imkonini beradi, Ish stoli va Boshlash menyusi yorliqlarini yaratadi.
+
+### Microsoft Store nashri
+
+Windows da x64 MSIX ni yarating. Ilovani Hamkorlar markazida zahiraga qoʻygandan soʻng, ilova identifikatori maʼlumotlaridan paket identifikatori nomini, noshirning taniqli nomini va nashriyotning koʻrsatiladigan nomini nusxalang. Ildiz va Electron bog'liqliklari o'rnatilgan bo'lsa, ushbu buyruqlarni PowerShell da repo rootdan ishga tushiring.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Do'kon qurilishi mustaqil to'plamni bosqichma-bosqich amalga oshiradi va `.msix` ni `.build/electron-store/` ga yozadi. Imzo sertifikati berilmagan bo'lsa, do'kon yuborilgan paketni imzolaydi. Ilova belgisini `node scripts/build/generate-appx-tiles.mjs` bilan o'zgartirgandan so'ng, plitka tasvirlarini qayta tiklang.
+
+Doʻkon paketlari ushbu nashrni avtomatik ravishda yoqadi. Oddiy ish stoli qurilmasida saqlash cheklovlarini qo'llash uchun ishga tushirishdan oldin Electron asosiy jarayon muhitida `OMNIROUTE_STORE_EDITION=1` yoki `true` ni o'rnating. Asosiy jarayon o'rnatilgan server uchun nashrni o'rnatadi. Bu bayroq uchun `.env` yoki `server.env` faqat serverni o'zi ishga tushirganda foydalaning.
+
+Do'kon nashri ish stolida avtomatik ishga tushirish, MITM va trafikni ushlab turish boshqaruvlarini, boshqariladigan bulutli tunnelni (ikkilik yuklash va ishga tushirish) va Tailscale o'rnatuvchisini o'chirib qo'yadi. ngrok va allaqachon o'rnatilgan Tailscale mijozi mavjud bo'lib qoladi. U `/api/services` ostida o'rnatilgan xizmat ko'rsatuvchilarga barcha so'rovlarni bloklaydi, o'rnatilgan xizmatni avtomatik ishga tushirishni o'tkazib yuboradi va ularning saqlangan modellarini mavjud emas deb belgilaydi. Shuningdek, u `/api/local` (mahalliy xizmatni ishga tushiruvchilar), `/api/vnc-session` va `/api/system/version` ostidagi mutatsiyalarni bloklaydi.
+
+Microsoft Store ilova yangilanishlarini yetkazib beradi. Boshqaruv paneli nashrlarni qidirishni o'tkazib yuboradi va yangilanish bannerini va yuklab olish havolasini yashiradi. [Microsoft do'kon qoidalari](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Tutun sinovi uchun qadoqlangan qurilish
 

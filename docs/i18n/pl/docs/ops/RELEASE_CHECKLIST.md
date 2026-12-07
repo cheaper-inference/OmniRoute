@@ -38,7 +38,7 @@ npm run test:e2e           # opcjonalne, ale zalecane
 
 **Jednorazowa konfiguracja (właściciel):** npmjs.com → pakiet `omniroute` → Ustawienia → _Zaufany wydawca_ → GitHub: właściciel `diegosouzapw`, repo `OmniRoute`, przepływ pracy `npm-publish.yml` (środowisko: brak). Dopóki to nie nastąpi, automatyczny krok kończy się niepowodzeniem w przypadku `ENEEDAUTH`: ponowne wysłanie za pomocą `publish_mode=staged` (poniżej) lub `direct`.
 
-Wyślij `npm-publish.yml` na kandydującego refa za pomocą `dry_run=true`, aby sprawdzić poprawność jego archiwum tar i zainstalować matrix bez publikowania. Podsumowanie przebiegu rejestruje SHA-256.
+Wyślij `npm-publish.yml` na kandydującego refa za pomocą `dry_run=true`, aby sprawdzić poprawność jego archiwum i zainstalować matrix bez publikowania. Podsumowanie przebiegu rejestruje SHA-256.
 
 ### Publikacja etapowa (na życzenie — `publish_mode=staged`)
 
@@ -55,13 +55,21 @@ Przepływ pracy npm-publish nie publikuje już bezpośrednio: uruchamia spakowan
 
 **Jednorazowe hartowanie (właściciel, npmjs.com):** skonfiguruj Zaufanego wydawcę dla `omniroute` w trybie tylko etapowym, tak aby wyciekający, długotrwały token nie mógł `npm publish` bezpośrednio z dowolnego miejsca, w którym — CI może tylko działać; tylko wydania 2FA właściciela.
 
-**Podręcznik z uszkodzonymi artefaktami (bez zmian):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` jako odruch domyślny (minuty, odwracalne); `npm unpublish` tylko w oknie 72h/no-dependents i nigdy jako pierwszy ruch. Docker: nigdy nie przepisuj znacznika wersji. Wycofanie zmian — powoduje przekierowanie `latest` do ostatniego dobrego skrótu.
+**Podręcznik z uszkodzonymi artefaktami (bez zmian):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` jako odruch domyślny (minuty, odwracalne); `npm unpublish` tylko w oknie 72h/no-dependents i nigdy jako pierwszy ruch. Docker: nigdy nie przepisuj znacznika wersji. Wycofanie — powoduje przekierowanie `latest` do ostatniego dobrego skrótu.
 
-**Docker Hub `latest` (wymagane przy każdej stabilnej publikacji SemVer ):** przepływ pracy `docker-publish` musi zostać oznaczony** Zarówno** `X.Y.Z` i, gdy `should-promote-latest.sh` się zgadza, jest to najwyższa stabilna SemVer, `:latest` z** to samo podsumowanie** . Po zadaniu: Hub `latest` Digest jest równy nowemu podsumowaniu SemVer i przeniesieniu `last_updated`. Nie zostawiaj `:latest` na starszej kompilacji, podczas gdy informacje o wydaniu mówią o poprawkach, które istnieją tylko w git. Tworzenie przewodników Szybki Start użyj `:latest`; GitOps powinien nadal przypinać `X.Y.Z`. Zobacz [kanały wydania Docker](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
+**Docker Hub `latest` (wymagane przy każdej stabilnej publikacji SemVer ):** przepływ pracy `docker-publish` musi zostać oznaczony** Zarówno** `X.Y.Z` i, gdy `should-promote-latest.sh` się zgadza, jest to najwyższa stabilna SemVer, `:latest` z** to samo podsumowanie** . Po zadaniu: Hub `latest` Digest jest równy nowemu podsumowaniu SemVer i przeniesieniu `last_updated`. Nie zostawiaj `:latest` w starszej kompilacji, podczas gdy informacje o wydaniu mówią o poprawkach, które istnieją tylko w git. Tworzenie przewodników Szybki Start użyj `:latest`; GitOps powinien nadal przypinać `X.Y.Z`. Zobacz [kanały wydania Docker](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
 
-**Repozytorium organizacji Docker Hub (`cheaperinference/omniroute`):** Docker Hub nie może przenosić repozytorium pomiędzy przestrzeniami nazw, więc `diegosouzapw/omniroute` przechowuje historię ściągania i każde wydanie, a zadanie `mirror-org-dockerhub` `docker-publish` kopiuje każdą wydaną wersję (i `:latest` gdy jest promowana) z `ghcr.io/cheaper-inference/omniroute` do repozytorium organizacji. Potrzebuje sekretów `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zadanie pozostaje zielone z ostrzeżeniem „pominięcie kopii lustrzanej org Docker Hub”, a inne rejestry są publikowane normalnie. Aby później opublikować tam wydaną wersję, uruchom** Akcje → Odbij obraz Docker do przepływu pracy Docker Hub org → Uruchom** z `version=X.Y.Z` (i `promote_latest` dla najwyższej stabilnej wersji): kopiuje istniejące obrazy, bez przebudowy. Przegląd centrum Docker tego repozytorium jest ustawiany ręcznie: API, który go edytuje, odrzuca tokeny dostępu organizacji.
+**Repozytorium organizacji Docker Hub (`cheaperinference/omniroute`):** Docker Hub nie może przenosić repozytorium pomiędzy przestrzeniami nazw, więc `diegosouzapw/omniroute` przechowuje swoją historię ściągania i każde wydanie, a zadanie `mirror-org-dockerhub` `docker-publish` kopiuje każdą wydaną wersję (i `:latest` gdy jest promowana) z `ghcr.io/cheaper-inference/omniroute` do repozytorium organizacji. Potrzebuje sekretów `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zadanie pozostaje zielone z ostrzeżeniem „Docker Hub org Mirror pominięto”, a inne rejestry są publikowane normalnie. Aby później opublikować tam wydaną wersję, uruchom** Akcje → Odbij obraz Docker do przepływu pracy Docker Hub org → Uruchom** z `version=X.Y.Z` (i `promote_latest` dla najwyższej stabilnej wersji): kopiuje istniejące obrazy, bez przebudowy. Przegląd centrum Docker tego repozytorium jest ustawiany ręcznie: API, który go edytuje, odrzuca tokeny dostępu organizacji. Wklej zawartość `deploy/dockerhub/README.md`, tego samego pliku, który przepływ pracy publikowania wysyła do `diegosouzapw/omniroute`.
 
 Ten sam przepływ pracy kopiuje również każdą wersję do starszego pakietu GHCR `ghcr.io/diegosouzapw/omniroute` do 30.06.2027 r., więc instalacje nadal do niego przypięte są aktualizowane; jego indeks zawiera opis „przeniesiony do `ghcr.io/cheaper-inference/omniroute`”. Potrzebuje sekretu `GHCR_LEGACY_TOKEN` (klasyczny osobisty token dostępu `diegosouzapw` z `write:packages`); bez tego zadanie zostanie pominięte i wyświetli się ostrzeżenie „Pominięto starszą wersję lustrzaną GHCR ”.
+
+### Obraz kandydata do zamrożonego wydania
+
+`docker-publish` pomija wypychanie do gałęzi wydania, gdy przestaje ona być gałęzią domyślną. Przed oznaczeniem uruchom ręcznie** obraz kandydata Docker** z `ref` ustawionym na gałąź zamrożonego wydania lub pełnym zatwierdzeniem SHA. Przepływ pracy tworzy obraz, testuje login i hasła oraz domyślnie przechowuje obraz jako artefakt uruchamiany przez 3 dni bez jego publikowania.
+
+### Obraz DigitalOcean Marketplace
+
+Po wydaniu stabilnym ręcznie wyślij [przepływ pracy obrazu DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) z wersją wydania. Dzieje się tak tylko wtedy, gdy `cheaperinference/omniroute:latest` ma ten sam skrót, co tag tej wersji. Domyślny `submit=false` ćwiczy kompilację migawki i test dymu HTTPS. Ustaw `submit=true`, aby wysyłał testowaną migawkę do DigitalOcean w celu sprawdzenia. Zobacz [zestaw obrazów](../../deploy/digitalocean/README.md), aby uzyskać dane uwierzytelniające i instrukcje ręcznego tworzenia.
 
 ## Szybka ścieżka poprawek awaryjnych (etykieta `hotfix`)
 
@@ -93,7 +101,7 @@ E2E, bez żadnej etykiety.
 - [ ] Wszystkie otwarte elementy Linear/issue dla tej wersji są zamknięte lub przesunięte do następnego kamienia milowego
 - [ ] CI green na gałęzi `release/vX.Y.0`
 - [ ] Brak znaczników `TODO(release)` w kodzie: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] aktualny obraz bazowy Docker (obecnie `node:24.15.0-trixie-slim`)
+- [ ] aktualny obraz bazowy Docker `runtime-os` (obecnie `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Wersja i dziennik zmian
 
@@ -123,7 +131,7 @@ E2E, bez żadnej etykiety.
 - [ ] `npm run test:coverage` — brama 60/60/60/60 usatysfakcjonowana (statements/lines/functions/branches)
 - [ ] `npm run test:integration` — pass (jeśli zmiany dotyczą DB / handlerów)
 - [ ] `npm run test:combo:matrix` — pass (macierz strategii kombinowanej: w sposób deterministyczny potwierdza decyzje dotyczące wyboru wszystkich 22 strategii routingu publicznego; uruchamiane po dotknięciu routingu kombinowanego, rozwiązania strategii lub logiki awaryjnej)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (bramkowany dym z prawdziwego źródła; pobiera migawkę DB tylko do odczytu z VPS `root@192.168.0.15`; uderza w prawdziwych dostawców, kosztuje kredyty; nigdy nie działa w CI; przeskakuje czysto bez bramy)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (bramkowany dym z prawdziwego źródła; pozyskuje migawkę DB tylko do odczytu z VPS `root@192.168.0.15`; uderza w prawdziwych dostawców, kosztuje kredyty; nigdy nie działa w CI; przeskakuje czysto bez bramy)
 - [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 scenariuszy HTTP przeciwko żywemu serwerowi `.15` przez zwykły węzeł ESM; wymaga `ssh root@192.168.0.15`; creates/deletes tylko kombinacje `__live_test__*` ; uderza prawdziwych dostawców; nigdy nie działa w CI)
 - [ ] `npm run test:e2e` — pass (zmiany UI )
 - [ ] `npm run test:protocols:e2e` — pass (zmiany MCP/A2A )
@@ -152,8 +160,8 @@ Najważniejsze zmiany: dodaj stopkę `BREAKING CHANGE:` lub `!` po zakresie (np.
 ### Dokumentacja
 
 - [ ] `npm run check:docs-sync` przechodzi (automatycznie uruchamiane przed zatwierdzeniem)
-- [ ] `npm run check:docs-all` przechodzi. Jego doradcze `check:deprecated-versions` oznacza wersje wyraźnie przypisane do OmniRoute (3.6.x i wcześniejsze) i ignoruje daty.
-- [ ] `npm run check:env-doc-sync` wychodzi 0 — kod ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env kontrakt jest nienaruszony
+- [ ] `npm run check:docs-all` przechodzi. Jego doradczy `check:deprecated-versions` oznacza wersje wyraźnie przypisane do OmniRoute (3.6.x i starsze) i ignoruje daty.
+- [ ] `npm run check:env-doc-sync` wychodzi 0 — kod ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env umowa jest nienaruszona
 - [ ] `npm run check:doc-links` wychodzi 0 — brak zepsutych wewnętrznych odniesień do przecen po restrukturyzacji
 - [ ] `docs/architecture/ARCHITECTURE.md` sprawdzone pod kątem storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` sprawdzono pod kątem env var i dryftu operacyjnego
@@ -169,7 +177,7 @@ Najważniejsze zmiany: dodaj stopkę `BREAKING CHANGE:` lub `!` po zakresie (np.
 - [ ] `npm run i18n:check-ui-coverage` wychodzi z 0 — w każdej lokalizacji UI na poziomie lub powyżej poziomu pokrycia 80%.
 - [ ] `npm run i18n:sync-ui:dry` zgłasza 0 brakujących kluczy we wszystkich 66 docelowych lokalizacjach (każde ustawienia regionalne z wyjątkiem źródła `en` )
 - [ ] Jeśli dokumenty źródłowe w języku angielskim uległy zmianie, uruchom `npm run i18n:run` (wymaga `OMNIROUTE_TRANSLATION_API_KEY` w `.env`) przed oznaczeniem
-- [ ] Wkład w tłumaczenia może zostać przełożony na następne wydanie, jeśli jest niewielki (utwór w CHANGELOG)
+- [ ] Wkłady w tłumaczenia można przełożyć na następne wydanie, jeśli są mniejsze (utwór w CHANGELOG)
 
 ### Migracje baz danych
 
@@ -231,7 +239,7 @@ Wykonaj NOT uruchom `npm run build` a następnie oddzielny `npm run build:cli`, 
 - [ ] `npm run build:release` się powiedzie i `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` lub inne lokalne pozostałości
 - [ ] `dist/server.js` istnieje po kompilacji
-- [ ] Opcjonalne lokalne dymienie środowiska uruchomieniowego: `npm run dev:candidate -- validate` po tym, `npm run dev:candidate -- build` uruchamia spakowane archiwum tar na izolowanym `DATA_DIR` i sprawdza `/api/health` + `/v1/models` (patrz [Wkład Złota Ścieżka](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Opcjonalne lokalne dymienie środowiska wykonawczego: `npm run dev:candidate -- validate` po tym, `npm run dev:candidate -- build` uruchamia spakowane archiwum tar na izolowanym `DATA_DIR` i sprawdza `/api/health` + `/v1/models` (zobacz [Złotą ścieżkę wkładu](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Tagowanie i zwalnianie
 

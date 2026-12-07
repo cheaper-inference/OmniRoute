@@ -1766,10 +1766,10 @@ GET /api/telemetry/summary
 ## 予算
 
 ```bash
-# すべての API キーの予算ステータスを取得
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# 予算を設定または更新
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1783,7 +1783,9 @@ Content-Type: application/json
 }
 ```
 
-> **スキーマに関する注意** (`setBudgetSchema`): `apiKeyId` は必須です。`dailyLimitUsd`、`weeklyLimitUsd`、`monthlyLimitUsd` のいずれか少なくとも 1 つは 0 より大きい値である必要があります。オプションのフィールド: `warningThreshold` (0–1)、`resetInterval` (`daily` | `weekly` | `monthly`)、`resetTime` (`HH:MM`)。従来の `{keyId, limit, period}` 形式では `400 Bad Request` が返されます。
+> **スキーマノート**(`setBudgetSchema`): `apiKeyId`は必須です。 `dailyLimitUsd`、 `weeklyLimitUsd`、または`monthlyLimitUsd`の少なくとも 1 つはゼロより大きくなければなりません。オプションのフィールド: `warningThreshold` (0–1)、 `resetInterval` (`daily` | `weekly` | `monthly`)、 `resetTime` (`HH:MM`)。従来の`{keyId, limit, period}`シェイプは`400 Bad Request`を返します。
+
+> ゼロを超える各制限は、独自の期間 (日、月曜から始まる週、暦月; UTC、によってシフト `resetTime`). `resetInterval` サマリーと警告レポートの対象期間を選択します。 1 つの古いルールが依然として最上位に適用されます。 `resetInterval` は `weekly` または `monthly` そしてその期間の制限はゼロです、 `dailyLimitUsd` 全期間の支出に対してもチェックされます。拒否されたリクエストの `Retry-After` それを拒否する制限のリセットです。複数の場合は最新のものになります。
 
 ## トークン制限
 

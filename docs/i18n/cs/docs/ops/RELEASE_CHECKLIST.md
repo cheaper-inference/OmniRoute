@@ -57,11 +57,19 @@ Pracovní postup npm-publish již nepublikuje přímo: zavede zabalený tarball 
 
 **Příručka rozbitého artefaktu (beze změny):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` jako výchozí reflex (minuty, reverzibilní); `npm unpublish` pouze uvnitř okna 72h/no-dependents a nikdy jako první tah. Docker: nikdy nepřepisujte značku verze — rollback je přesměrování `latest` na poslední dobrý výtah.
 
-**Docker Hub `latest` (vyžadováno při každém stabilním publikování SemVer ):** pracovní postup `docker-publish` musí označit** obě** `X.Y.Z` a když `should-promote-latest.sh` souhlasí, jedná se o nejvyšší stabilní SemVer, `:latest` s** stejný digest** . Po úloze: Hub `latest` digest se rovná novému SemVer digest a `last_updated` se přesunul. Nenechávejte `:latest` na starším sestavení, dokud poznámky k vydání hovoří o opravách, které existují pouze na Gitu. Rychlé skládání použijte `:latest`; GitOps by měl nadále připínat `X.Y.Z`. Viz [kanály vydání Docker](../guides/DOCKER_GUIDE.md#release-channels) a #10317.
+**Docker Hub `latest` (vyžadováno při každém stabilním publikování SemVer ):** pracovní postup `docker-publish` musí označit** obě** `X.Y.Z` a když `should-promote-latest.sh` souhlasí, jedná se o nejvyšší stabilní SemVer, `:latest` s** stejný digest** . Po úloze: Hub `latest` digest se rovná novému SemVer digest a `last_updated` se přesunul. Nenechávejte `:latest` na starším sestavení, dokud poznámky k vydání hovoří o opravách, které existují pouze na Gitu. Rychlé spouštění použijte `:latest`; GitOps by měl nadále připínat `X.Y.Z`. Viz [kanály vydání Docker](../guides/DOCKER_GUIDE.md#release-channels) a #10317.
 
-**Úložiště organizace Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemůže přesouvat úložiště mezi jmennými prostory, takže `diegosouzapw/omniroute` uchovává svou historii stahování a každé vydání a úloha `mirror-org-dockerhub` `docker-publish` zkopíruje každou vydanou verzi (a `:latest` při povýšení) ze `ghcr.io/cheaper-inference/omniroute` do úložiště organizace. Potřebuje tajemství `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zůstane úloha zelená s varováním „Docker Hub org mirror skipped“ a ostatní registry se normálně publikují. Chcete-li tam později publikovat vydanou verzi, spusťte** Akce → Zrcadlení obrazu Docker do Docker Hub org → Spusťte pracovní postup** s `version=X.Y.Z` (a `promote_latest` pro nejvyšší stabilní verzi): zkopíruje stávající obrazy, bez přestavby. Přehled Docker centra tohoto úložiště je nastaven ručně: API, které jej upravuje, odmítá přístupové tokeny organizace.
+**Úložiště organizace Docker Hub (`cheaperinference/omniroute`):** Docker Hub nemůže přesouvat úložiště mezi jmennými prostory, takže `diegosouzapw/omniroute` uchovává svou historii stahování a každé vydání a úloha `mirror-org-dockerhub` `docker-publish` zkopíruje každou vydanou verzi (a `:latest` při povýšení) ze `ghcr.io/cheaper-inference/omniroute` do úložiště organizace. Potřebuje tajemství `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez nich zůstane úloha zelená s varováním „Docker Hub org mirror skipped“ a ostatní registry se normálně publikují. Chcete-li tam později publikovat vydanou verzi, spusťte** Akce → Zrcadlení obrazu Docker do Docker Hub org → Spusťte pracovní postup** s `version=X.Y.Z` (a `promote_latest` pro nejvyšší stabilní verzi): zkopíruje stávající obrazy, bez přestavby. Přehled Docker centra tohoto úložiště je nastaven ručně: API, které jej upravuje, odmítá přístupové tokeny organizace. Vložte obsah `deploy/dockerhub/README.md`, stejného souboru, který pracovní postup publikování odešle do `diegosouzapw/omniroute`.
 
-Stejný pracovní postup také zkopíruje každé vydání do staršího balíčku GHCR `ghcr.io/diegosouzapw/omniroute` až do 30. 6. 2027, takže instalace, které jsou k němu stále připojené, se neustále aktualizují; jeho index nese popis "přesunuto do `ghcr.io/cheaper-inference/omniroute`". Potřebuje tajemství `GHCR_LEGACY_TOKEN` (klasický osobní přístupový token `diegosouzapw` s `write:packages`); bez ní tato úloha přeskakuje s varováním „Přeskočení zrcadla staršího GHCR “.
+Stejný pracovní postup také zkopíruje každé vydání do staršího balíčku GHCR `ghcr.io/diegosouzapw/omniroute` až do 30. 6. 2027, takže instalace, které jsou k němu stále připojené, se neustále aktualizují; jeho index nese popis "přesunuto do `ghcr.io/cheaper-inference/omniroute`". Potřebuje tajemství `GHCR_LEGACY_TOKEN` (klasický osobní přístupový token `diegosouzapw` s `write:packages`); bez něj tato úloha přeskakuje s varováním „Přeskočení zrcadla staršího GHCR “.
+
+### Obrázek kandidáta na zmrazené vydání
+
+`docker-publish` přeskočí push do release větve, jakmile přestane být výchozí větví. Před značkováním spusťte ručně** obrázek kandidáta Docker** s `ref` nastaveným na větev zmrazeného vydání nebo úplné potvrzení SHA. Pracovní postup vytvoří obraz, otestuje přihlášení a přístupové klíče kouřem a ve výchozím nastavení zachová obraz jako artefakt po dobu 3 dnů, aniž by jej publikoval.
+
+### Obrázek DigitalOcean Marketplace
+
+Po stabilním vydání ručně odešlete [pracovní postup obrázků DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) s verzí vydání. Pokračuje pouze v případě, že `cheaperinference/omniroute:latest` má stejný výtah jako značka této verze. Výchozí `submit=false` zkouší sestavení snímku a kouřový test HTTPS. Nastavením `submit=true` odešlete testovaný snímek do DigitalOcean ke kontrole. Pověření a pokyny k ručnímu sestavení naleznete v [obrazové sadě](../../deploy/digitalocean/README.md).
 
 ## Zrychlený režim pro opravy (štítek `hotfix`)
 
@@ -93,7 +101,7 @@ automaticky, bez jakéhokoli štítku.
 - [ ] Všechny otevřené položky Linear/issue pro tuto verzi jsou uzavřeny nebo posunuty k dalšímu milníku
 - [ ] CI zelená na větvi `release/vX.Y.0`
 - [ ] V kódu nejsou žádné značky `TODO(release)` : `grep -r "TODO(release)" src/ open-sse/`
-- [ ] základní obrázek Docker aktuální (aktuálně `node:24.15.0-trixie-slim`)
+- [ ] Základní obrázek Docker `runtime-os` aktuální (aktuálně `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Verze a seznam změn
 
@@ -153,7 +161,7 @@ Přerušení změn: přidejte zápatí `BREAKING CHANGE:` nebo `!` za rozsah (na
 
 - [ ] průkazy `npm run check:docs-sync` (automatické spuštění před potvrzením)
 - [ ] `npm run check:docs-all` projde. Jeho poradní `check:deprecated-versions` označuje verze výslovně přiřazené k OmniRoute (3.6.xa starší) a ignoruje data.
-- [ ] `npm run check:env-doc-sync` ukončí 0 — kód ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env smlouva je nedotčena
+- [ ] `npm run check:env-doc-sync` ukončí 0 kód — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env smlouva je nedotčena
 - [ ] `npm run check:doc-links` končí 0 — po restrukturalizaci žádné nefunkční interní markdown reference
 - [ ] `docs/architecture/ARCHITECTURE.md` recenzován na storage/runtime drift
 - [ ] `docs/guides/TROUBLESHOOTING.md` recenzován pro env var a provozní drift
@@ -231,7 +239,7 @@ Proveďte NOT spuštění `npm run build` následované samostatným `npm run bu
 - [ ] `npm run build:release` uspěje a `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` nebo jiné místní zbytky
 - [ ] `dist/server.js` existuje po sestavení
-- [ ] Volitelný místní zabalený běhový kouř: `npm run dev:candidate -- validate` poté, co `npm run dev:candidate -- build` nabootuje zabalený tarball na izolovaném `DATA_DIR` a zkontroluje `/api/health` + `/v1/models` (viz [Příspěvek Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Volitelný místní zabalený běhový kouř: `npm run dev:candidate -- validate` poté, co `npm run dev:candidate -- build` nabootuje zabalený tarball na izolovaném `DATA_DIR` a zkontroluje `/api/health` + `/v1/models` (viz [Příspěvek Zlatá cesta](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Označování a uvolnění
 

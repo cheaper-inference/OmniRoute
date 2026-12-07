@@ -187,108 +187,116 @@ Utilisez une URL de tunnel HTTPS ou de tailnet sans identifiants. Le HTTP simple
 
 ## Modèle de sécurité
 
-### Signature Ed25519 sur les octets exacts
+### Signature Ed25519 sur des octets exacts
 
-La charge utile du flux est signée avec Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) vérifie la signature sur les **octets exacts de la réponse**
-reçus sur le réseau — la charge utile n'est jamais sérialisée à nouveau avant la
-vérification, de sorte qu'un réencodage octet par octet ne peut pas invalider ou
-contourner silencieusement la vérification de signature.
-L'échec de la vérification (`invalid_signature`) interrompt la synchronisation avant
-que la charge utile ne soit analysée ou mise en cache.
+La charge utile du flux est signée avec Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) vérifie la signature sur le** octets de réponse exacte** reçue par fil — la charge utile n'est jamais resérialisée avant vérification, donc un réencodage octet par octet ne peut pas invalider ou contourner silencieusement la vérification de signature. L'échec de la vérification (`invalid_signature`) abandonne la synchronisation avant que la charge utile ne soit analysée ou mise en cache.
 
-### Clé publique épinglée + rotation
+### Rotation + de la clé publique épinglée
 
-Les clés publiques de vérification sont épinglées dans `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). La clé qui signe aujourd'hui est placée en premier, et une clé
-de secours hors ligne est déjà épinglée après elle, de sorte qu'une rotation n'attende
-pas la publication d'une nouvelle version du client. Un flux est vérifié lorsqu'une
-clé épinglée accepte sa signature. Lors d'une rotation, la nouvelle clé de signature
-passe en tête et l'ancienne y reste jusqu'à ce que tous les flux mis en cache aient été
-signés à nouveau. `RADAR_FEED_PUBKEY` remplace l'intégralité du tableau : un fork
-n'hérite donc pas de la clé de secours.
+Les clés publiques de vérification sont épinglées dans `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). La clé qui signe aujourd'hui vient en premier, et une clé de réserve hors ligne est déjà épinglée après elle, donc une rotation n'attend pas la version du client. Un flux vérifie quand une clé épinglée accepte sa signature. Lors de la rotation, la nouvelle clé de signature se déplace vers l'avant et l'ancienne reste jusqu'à ce que chaque flux mis en cache soit re-signé. `RADAR_FEED_PUBKEY` remplace l'ensemble du tableau, donc un fork n'hérite pas de la clé de réserve.
 
-### Remplacements d'environnement adaptés aux forks
+### Remplacements d'environnement compatibles avec Fork
 
-Deux variables d'environnement permettent aux forks et aux hébergeurs indépendants de
-pointer le client vers leur propre flux au lieu du service OmniRoute par défaut — voir
-[Comment auto-héberger un flux](#how-to-self-host-a-feed) ci-dessous :
+Deux variables d'environnement permettent aux forks et aux auto-hébergeurs de pointer le client vers leur propre flux au lieu du service OmniRoute par défaut. — voir [Comment auto-héberger un flux](#how-to-self-host-a-feed) ci-dessous :
 
-| Variable            | Objectif                                                                                                        |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Remplace l'URL de base du flux (par défaut `https://radar.omniroute.online`).                                   |
-| `RADAR_FEED_PUBKEY` | Remplace la clé publique épinglée (base64-DER SPKI ou PEM), en substituant au tableau intégré cette clé unique. |
+| Var                 | But                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | Remplace la base de flux URL (par défaut `https://radar.omniroute.online`).                                        |
+| `RADAR_FEED_PUBKEY` | Remplace la clé publique épinglée (base64-DER SPKI ou PEM), en remplaçant le tableau intégré par cette clé unique. |
 
-### Seuil de version
+### Version étage
 
-`syncRadar()` rejette un flux téléchargé dont la `version` n'est pas strictement plus
-récente que la version actuellement mise en cache (`compareVersions()`, comparaison
-au format `YYYY.MM.DD.n` séparé par des points) — `{ status: "stale" }`. Cela empêche
-un point de terminaison de flux compromis ou mal configuré de faire revenir un client
-à une charge utile plus ancienne, signée différemment.
+`syncRadar()` compare le `version` signé d'un catalogue téléchargé avec la version mise en cache. `compareVersions()` lit `YYYY.MM.DD.n` un composant numérique à la fois. Une version supérieure remplace le cache. Une version antérieure ou égale renvoie `{ status: "stale" }` et la charge utile mise en cache reste. Cela empêche un point de terminaison de flux compromis ou mal configuré de restaurer un client vers une charge utile plus ancienne. Une version égale servie avec le même niveau renouvelle toujours `fetchedAt`.
 
-### Deux dates, et pourquoi elles sont conservées toutes les deux
+Deux cas de compatibilité remplacent le cache au niveau ou en dessous du sol :
 
-Un flux mis en cache contient deux dates distinctes, et éviter de les confondre est
-précisément la raison pour laquelle elles sont toutes les deux conservées :
+- Un catalogue servi en tant que `community` remplace un catalogue `live` en cache, même lorsque sa version est plus ancienne.
+- Un catalogue de schéma v2 remplace un catalogue de schéma v1 mis en cache par la même version et le même niveau servi.
 
-| Champ         | Provient de                     | Répond à la question                                               |
+### Deux dates, et pourquoi les deux sont conservées
+
+Un flux mis en cache comporte deux dates distinctes, et les confondre est tout l’intérêt de conserver les deux :
+
+| Champ         | Vient de                        | Réponses                                                           |
 | ------------- | ------------------------------- | ------------------------------------------------------------------ |
-| `generatedAt` | le corps du flux signé          | quel est l'âge des **données**                                     |
-| `fetchedAt`   | l'horloge de cette installation | quand cette installation a confirmé le cache pour la dernière fois |
+| `generatedAt` | le corps du flux signé          | quel âge a le** données** est                                      |
+| `fetchedAt`   | l'horloge de cette installation | quand cette installation a confirmé pour la dernière fois le cache |
 
-Un flux récupéré il y a quelques minutes peut contenir des chiffres vieux de plusieurs
-semaines ; `fetchedAt` seul ne peut donc pas indiquer à un opérateur si la surcouche est
-plus récente que la base sur laquelle elle repose. Les deux valeurs sont persistées dans
-`radar_feed_cache`, renvoyées par `getRadarCatalog().meta` et signalées séparément par
-`GET /api/radar/status`. Une ligne mise en cache avant l'existence de la colonne
-`generated_at` (migration 163) est relue avec la valeur `null` — l'inconnu reste inconnu
-plutôt que d'emprunter l'heure de récupération. `radar_referrals_cache` conserve sa
-propre valeur `generated_at` depuis la migration 142.
+Un flux récupéré il y a quelques minutes peut contenir des chiffres vieux de plusieurs semaines, donc `fetchedAt` ne peut pas à lui seul dire à un opérateur si la superposition est plus récente que la ligne de base sur laquelle elle repose. Les deux sont conservés dans `radar_feed_cache`, renvoyés par `getRadarCatalog().meta` et signalés séparément par `GET /api/radar/status`. Une ligne mise en cache avant l'existence de la colonne `generated_at` (migration 163) est relue car `null` — inconnu reste inconnu plutôt que d'emprunter l'heure de récupération. `radar_referrals_cache` a conservé son propre `generated_at` depuis la migration 142.
 
-Le seuil de version ci-dessus compare `version`, et non l'une ou l'autre date.
+La version ci-dessus compare `version`, pas aucune des deux dates.
 
-Le tableau de bord affiche `Last fetched`. Les caches des offres et d'Intel stockent
-uniquement `fetchedAt` ; leurs entrées dans `GET /api/radar/status` omettent
-`generatedAt`.
+Le tableau de bord affiche `Last fetched`. Les offres et les caches Intel stockent uniquement `fetchedAt`, donc leurs entrées dans `GET /api/radar/status` omettent `generatedAt`.
 
 ### Validation du schéma
 
-Les octets téléchargés sont analysés et validés par rapport à `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, un schéma Zod) **après** la vérification de la signature.
-Une incohérence de schéma renvoie `{ status: "invalid_schema" }` et le cache reste
-inchangé. La charge utile mise en cache est à nouveau validée de manière défensive à
-chaque lecture (`getRadarCatalog()`) — une ligne de cache corrompue ou modifiée
-manuellement revient à la base au lieu d'être fournie.
+Les octets téléchargés sont analysés et validés par rapport à `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, un schéma Zod )** après** vérification de signature. Une incompatibilité de schéma renvoie `{ status: "invalid_schema" }` et le cache reste intact. La charge utile mise en cache est à nouveau validée de manière défensive à chaque lecture (`getRadarCatalog()`) — une ligne de cache corrompue ou modifiée manuellement retombe à la ligne de base plutôt que d'être servie.
 
-### Limite de taille de la réponse (10 Mo)
+### Capuchon de taille de réponse (10 MB)
 
-`syncRadar()` applique une **limite stricte de 10 Mo** au corps de la réponse du flux —
-le flux signé est un document JSON de l'ordre de quelques Ko ; toute taille supérieure
-indique donc un `RADAR_FEED_URL` mal configuré ou hostile (ou un serveur en amont qui
-fournit des données inutiles), et non un catalogue légitime.
-L'application de cette limite s'effectue en deux étapes :
+`syncRadar()` applique un** 10 bouchons durs MB** sur le corps de réponse du flux — le flux signé est un document JSON à l'échelle de la Ko, donc tout ce qui dépasse cela indique un `RADAR_FEED_URL` mal configuré ou hostile (ou un déchet de service en amont), et non un catalogue légitime. L'application est à deux niveaux :
 
-1. Un contrôle préalable de `Content-Length` évite entièrement la lecture du corps lorsque
-   l'en-tête déclare déjà une valeur supérieure à la limite.
-2. Un contrôle du total cumulé pendant la lecture du corps applique la limite même lorsque
-   `Content-Length` est absent ou sous-estime la taille réelle — l'en-tête n'est jamais
-   considéré comme fiable à lui seul. La concaténation des blocs accumulés préserve les
-   octets exacts nécessaires à la vérification de la signature Ed25519 qui suit.
+1. Une vérification en amont `Content-Length` ignore entièrement la lecture du corps lorsque l'en-tête déclare déjà une valeur sur le plafond.
+2. Une vérification totale lors de la lecture du corps applique le plafond même lorsque `Content-Length` est absent ou sous-estime la taille réelle — l'en-tête n'est jamais fiable en lui-même. La concaténation des morceaux accumulés préserve les octets exacts nécessaires à la vérification ultérieure de la signature Ed25519.
 
-Le dépassement de la limite renvoie `{ status: "too_large" }` et laisse le cache
-inchangé, selon le même principe non destructif que pour tout autre échec de
-synchronisation (`invalid_signature`, `invalid_schema`, `stale`).
+Le dépassement du plafond renvoie `{ status: "too_large" }` et laisse le cache intact, en suivant le même modèle non destructif que tout autre échec de synchronisation (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Niveaux : `community` et `live`
+## Contrat d'hébergement et de flux
 
-Le schéma du catalogue accepte `community` et `live`. Les anciens flux peuvent toujours fournir un instantané `community`. Lorsque l'application des étoiles est active, une requête vers le flux live nécessite un pass valide. Si le service rejette la requête parce qu'aucun pass valide n'est fourni, la synchronisation peut renvoyer `star_required` et conserver le cache existant.
+L'hébergeur officiel de Radar est un site statique. Il publie les fichiers JSON signés et ne prend aucune décision par demande concernant leur contenu. OmniRoute vérifie la signature Ed25519 sur les octets de réponse exacts avant d'analyser ou de mettre en cache un flux. Voir [Modèle de sécurité](#security-model).
 
-### Comment OmniRoute lit le niveau fourni
+Un hébergeur de flux répond à ces demandes. Seul le catalogue est requis.
 
-`syncRadar()` accepte `community` ou `live` depuis l'en-tête de réponse `x-omniroute-feed-tier`. Si l'en-tête est absent ou non valide, il utilise le champ `tier` du corps signé. OmniRoute met en cache la valeur résolue et l'affiche dans le tableau de bord.
+| Demande                     | Ce que lit OmniRoute                                                               |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Le catalogue de modèles libres signé.                                              |
+| `GET /v1/referrals/latest`  | Le flux de liens de parrainage signés.                                             |
+| `GET /v1/promotions/latest` | Le flux de promotions signées.                                                     |
+| `GET /v1/offers/latest`     | Le flux d’offres héritées signées.                                                 |
+| `GET /v1/intel/latest`      | Le flux Intel signé.                                                               |
+| `GET /health`               | Le statut de la porte des étoiles dans `starGate`. Cette réponse n'est pas signée. |
+
+Le contrat utilise trois en-têtes.
+
+| En-tête                      | Direction            | Contracter                                                                                |
+| ---------------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Réponse              | Signature Base64 Ed25519 des octets de corps exacts, sur chaque flux signé.               |
+| `x-omniroute-feed-tier`      | Réponse              | Etiquette de compatibilité. Voir [Niveaux](#tiers-community-and-live).                    |
+| `x-omniroute-radar-schema`   | Demande de catalogue | OmniRoute envoie `2`. L'hôte officiel sert le même fichier de schéma v2 avec ou sans lui. |
+
+### Versions et cadence de publication
+
+L'éditeur officiel dérive le catalogue `version` à partir de la minute de publication UTC. Le format est `YYYY.MM.DD.n`, où `n` vaut 100 plus les minutes écoulées depuis minuit UTC. Une minute plus tardive donne une version supérieure, de sorte que chaque publication passe le [niveau de version](#version-floor) même lorsque les données du catalogue n'ont pas changé. L'hébergeur officiel publie au moins une fois par jour.
+
+Après l'inscription, OmniRoute vérifie l'âge de ses caches toutes les heures. Il télécharge à nouveau le catalogue, les offres existantes et Intel après 24 heures. Les références et les promotions ont une fenêtre de six heures.
+
+### Champs de catalogue additifs
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` et `priceReference` sont des ajouts facultatifs au catalogue. Si l'un d'entre eux échoue à la validation, le client le considère comme absent et accepte quand même le flux. `priceReference` est un objet avec deux nombres positifs, `yearlyUsd` et `lifetimeUsd`, et une date `checkedAt` au format `YYYY-MM-DD`.
+
+### Rangées avec portes
+
+L'éditeur officiel donne une ligne de catalogue qui répertorie `gates` un `budget.kind` de `rate_only`, qui ne comporte aucune allocation mensuelle. Lorsque le quota bloqué est connu, la ligne le porte séparément dans `gatedTokensPerMonth`, avec un `gatedPoolId` facultatif. OmniRoute utilise ce montant uniquement lorsque la ligne a une porte autre que `new-accounts-only`.
+
+---
+
+## Niveaux : `community` et `live`
+
+L'hôte statique publie un fichier signé par flux. Chaque client pouvant récupérer un flux reçoit le même contenu. Le niveau est une étiquette de compatibilité. L'hébergeur envoie `community` avec le catalogue et les références, et `live` avec les promotions, les offres héritées et Intel. Le schéma du catalogue accepte toujours les deux valeurs.
+
+Lorsque l'application des étoiles est active, une demande adressée à un flux étoilé nécessite un laissez-passer valide. Si le service rejette la demande faute de laissez-passer valide, la synchronisation peut renvoyer `star_required` et conserver le cache existant.
+
+### Comment OmniRoute lit le niveau servi
+
+Le niveau servi provient de l'en-tête de réponse `x-omniroute-feed-tier`. Sur l'hôte officiel, le corps du catalogue signé indique `live` et l'en-tête indique `community`. OmniRoute fait confiance à l'en-tête.
+
+Pour le catalogue et les référencements, `parseServedTierHeader()` accepte `community` ou `live`. Si l'en-tête est manquant ou invalide, le lecteur de catalogue utilise le champ `tier` du corps signé et le lecteur de références utilise `community`. OmniRoute met en cache la valeur résolue et l'affiche dans le tableau de bord.
+
+Les promotions nécessitent `live` dans l'en-tête et renvoient `wrong_tier` pour toute autre valeur. Les offres héritées et Intel ne lisent pas l'en-tête. Ils stockent `live` une fois qu'ils acceptent le flux signé.
+
+---
 
 ## Déverrouillage avec une étoile
 
@@ -738,45 +746,20 @@ d’aucun parrainage par défaut. Les liens de sponsors hérités utilisent l’
 
 ## Comment auto-héberger un flux
 
-Un fork ou un auto-hébergeur qui souhaite avoir le contrôle total du catalogue peut exécuter son propre
-service de flux sans modifier le code client :
+Un fork ou un auto-hébergeur qui souhaite avoir un contrôle total sur le catalogue peut publier son propre flux sans toucher au code client. Tout hôte statique qui définit des en-têtes de réponse par chemin peut le servir.
 
-1. Servir un endpoint `GET /v1/catalog/latest` renvoyant un corps JSON qui satisfait
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — au niveau supérieur, `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` et `totals`. Respecter `x-omniroute-radar-schema: 2` ; un serveur compatible avec la
-   transition doit utiliser par défaut, pour les requêtes qui ne contiennent pas cet en-tête, un
-   artefact v1 signé séparément.
-2. Signer les octets exacts de la réponse avec une paire de clés Ed25519 et renvoyer la
-   signature en base64 dans l’en-tête de réponse `x-omniroute-feed-signature`.
-3. Définir `RADAR_FEED_URL` sur la nouvelle URL de base et `RADAR_FEED_PUBKEY` sur la clé
-   publique correspondante (base64-DER SPKI ou PEM) — voir la
-   [référence des variables d’environnement](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Lorsque les écrans Radar sont activés, s’inscrire via `POST /api/radar/settings` (`{ optIn: true }`).
+1. Créez un catalogue JSON qui satisfait `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) avec `schemaVersion: 2`. Donnez à chaque nouvel instantané un `version` plus élevé que le précédent. Voir [Version étage](#version-floor).
+2. Signez les octets exacts du fichier avec une paire de clés Ed25519. Servez le fichier sur `GET /v1/catalog/latest` avec la signature base64 dans l'en-tête de réponse `x-omniroute-feed-signature`. Publiez le fichier et sa signature ensemble, car OmniRoute rejette un corps qui ne correspond pas à sa signature. Définissez également `x-omniroute-feed-tier` sur `community`. Sans cet en-tête, OmniRoute utilise le champ `tier` du corps signé. OmniRoute envoie `x-omniroute-radar-schema: 2` avec la demande de catalogue, et un hôte statique peut l'ignorer.
+3. Définissez `RADAR_FEED_URL` sur la nouvelle base URL et `RADAR_FEED_PUBKEY` sur la clé publique correspondante (base64-DER SPKI ou PEM) — consultez la [référence env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Avec les écrans Radar activés, inscrivez-vous via `POST /api/radar/settings` (`{ optIn: true }`).
 
-Aucune autre modification du code n’est nécessaire — `verifyFeedBytes()` récupère automatiquement la
-surcharge (`getFeedPublicKeys()` dans `src/lib/radar/pinnedKeys.ts`), et la comparaison des versions,
-la validation du schéma et les règles de fusion s’appliquent de manière identique à un flux
-auto-hébergé.
+Aucune autre modification de code n'est requise — `verifyFeedBytes()` récupère automatiquement le remplacement (`getFeedPublicKeys()` dans `src/lib/radar/pinnedKeys.ts`), et la comparaison des versions, la validation du schéma et les règles de fusion s'appliquent de la même manière à un flux auto-hébergé.
 
-Les liens de parrainage (voir [Liens de parrainage (crédits gratuits)](#referral-links-free-credits)
-ci-dessus) constituent un artefact distinct et facultatif : un fork qui ne sert que
-`/v1/catalog/latest` continue de fonctionner pleinement — `syncRadarReferrals()` passe à l’état
-`{ status: "error" }` lorsqu’il reçoit une `404` de `/v1/referrals/latest`, et le cache reste
-simplement vide ; ainsi, `GET /api/radar/referrals` continue de renvoyer `{ fixed: [], campaigns: [], tier: null }`
-au lieu de faire échouer le reste de la page. Pour proposer également des liens de parrainage, servir
-`GET /v1/referrals/latest` en respectant `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) et le signer avec la même paire de clés Ed25519 que
-le flux du catalogue.
+Les liens de parrainage (voir [Liens de parrainage (crédits gratuits)](#referral-links-free-credits) ci-dessus) sont un artefact distinct et facultatif : un fork qui ne sert que `/v1/catalog/latest` fonctionne toujours pleinement — `syncRadarReferrals()` se dégrade en `{ status: "error" }` sur un `404` de `/v1/referrals/latest` et le cache reste simplement vide, donc `GET /api/radar/referrals` continue de renvoyer `{ fixed: [], campaigns: [], tier: null }` au lieu d'échouer le reste de la page. Pour proposer également des liens de parrainage, servez `GET /v1/referrals/latest` satisfaisant `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) et signez-le avec la même paire de clés Ed25519 que le flux du catalogue.
 
-Les promotions utilisent l’artefact facultatif `GET /v1/promotions/latest`. Servir la structure
-acceptée par `parseRadarPromotionsFeed()` dans `src/lib/radar/promotionsSchema.ts`.
-Définir l’en-tête de réponse `x-omniroute-feed-tier` sur `live` et signer les octets exacts
-avec la même clé.
+Les promotions utilisent l'artefact `GET /v1/promotions/latest` facultatif. Servez la forme acceptée par `parseRadarPromotionsFeed()` dans `src/lib/radar/promotionsSchema.ts`. Définissez l'en-tête de réponse `x-omniroute-feed-tier` sur `live` et signez les octets exacts avec la même clé.
 
-Intel est facultatif de la même manière. Un auto-hébergeur peut servir `GET /v1/intel/latest` en utilisant
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) et signer les octets exacts avec
-la clé Ed25519 partagée. Une `404` provenant de cet endpoint vide le cache Intel local.
+Intel est facultatif de la même manière. Un auto-hébergeur peut servir `GET /v1/intel/latest` en utilisant `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) et signer les octets exacts avec la clé Ed25519 partagée. Un `404` de ce point de terminaison efface le cache Intel local.
 
 ---
 

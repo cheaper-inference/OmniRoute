@@ -147,84 +147,116 @@ Radar 同步绝不会发送提示词、响应、对话、提供者凭据、模�
 
 ## 安全模型
 
-### 对精确字节进行 Ed25519 签名
+### Ed25519 精确字节签名
 
-Feed payload 使用 Ed25519 进行签名。`verifyFeedBytes()`
-（`src/lib/radar/verify.ts`）会针对通过网络接收的**精确响应字节**
-验证签名——在验证之前不会重新序列化 payload，因此，逐字节重新编码不会在不知不觉中使签名检查失效或绕过签名检查。
-验证失败（`invalid_signature`）会在 payload 被解析或缓存之前中止同步。
+Feed 有效负载使用 Ed25519 进行签名。 `verifyFeedBytes()` (`src/lib/radar/verify.ts`) 验证签名**确切的响应字节**通过线路—接收到的有效负载在验证之前永远不会重新序列化，因此逐字节重新编码不能默默地使或绕过签名检查。验证失败 (`invalid_signature`) 会在解析或缓存有效负载之前中止同步。
 
-### 固定公钥 + 轮换
+### 固定公钥+轮换
 
-用于验证的公钥固定在 `src/lib/radar/pinnedKeys.ts`
-（`PINNED_FEED_PUBLIC_KEYS`）中。当前用于签名的密钥位于首位，离线备用密钥已紧随其后固定，因此密钥轮换无需等待客户端发布新版本。
-当任意一个固定密钥接受其签名时，feed 即验证通过。轮换时，新的签名密钥移到最前面，旧密钥会一直保留，直到所有缓存的 feed 都已重新签名。
-`RADAR_FEED_PUBKEY` 会替换整个数组，因此 fork 不会继承备用密钥。
+验证公钥固定在`src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) 中。今天签名的密钥首先出现，并且离线保留密钥已固定在其后，因此轮换不会等待客户端释放。提要会验证任何固定密钥何时接受其签名。在轮换时，新的签名密钥移到前面，旧的签名密钥保留下来，直到每个缓存的提要都重新签名。 `RADAR_FEED_PUBKEY`替换整个数组，因此分叉不会继承保留密钥。
 
-### 对 fork 友好的环境变量覆盖
+### Fork 友好的环境覆盖
 
-两个环境变量允许 fork 和自托管用户将客户端指向自己的 feed，而不是默认的 OmniRoute 服务——详见下文的
-[如何自托管 feed](#how-to-self-host-a-feed)：
+两个环境变量让 fork 和自托管服务将客户端指向自己的 feed，而不是默认的OmniRoute服务—请参阅下面的[如何自托管 feed](#how-to-self-host-a-feed) ：
 
-| 变量                | 用途                                                                     |
-| ------------------- | ------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | 覆盖 feed 基础 URL（默认值为 `https://radar.omniroute.online`）。        |
-| `RADAR_FEED_PUBKEY` | 覆盖固定公钥（base64-DER SPKI 或 PEM），使用这个单独的密钥替换内置数组。 |
+| 瓦尔                | 目的                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | 覆盖 feed 基础URL （默认`https://radar.omniroute.online`）。       |
+| `RADAR_FEED_PUBKEY` | 覆盖固定的公钥（base64-DER SPKI或PEM），用此单个密钥替换内置数组。 |
 
-### 版本下限
+### 版底
 
-`syncRadar()` 会拒绝下载的 `version` 不严格新于当前缓存版本的 feed（`compareVersions()`，点分隔的
-`YYYY.MM.DD.n` 比较）——返回 `{ status: "stale" }`。这可以防止遭到入侵或配置错误的 feed 端点将客户端回滚到较旧且签名不同的 payload。
+`syncRadar()`将下载目录的签名`version`与缓存版本进行比较。 `compareVersions()`一次读取`YYYY.MM.DD.n`一个数字分量。更高版本取代了缓存。旧版本或同等版本返回`{ status: "stale" }`并保留缓存的有效负载。这可以防止受损或配置错误的提要端点将客户端回滚到较旧的有效负载。具有相同层级的同等版本仍会更新`fetchedAt`。
 
-### 两个日期，以及为何要同时保留
+两种兼容情况替换底层或底层的缓存：
 
-缓存的 feed 包含两个不同的日期，区分它们正是同时保留二者的意义所在：
+- 充当`community`目录会替换缓存的`live`目录，即使其版本较旧。
+- 架构 v2 目录将替换具有相同版本和服务层的缓存架构 v1 目录。
 
-| 字段          | 来源               | 回答的问题               |
-| ------------- | ------------------ | ------------------------ |
-| `generatedAt` | 已签名的 feed body | **数据**有多旧           |
-| `fetchedAt`   | 此安装的时钟       | 此安装上次确认缓存的时间 |
+### 两个日期，以及为什么保留这两个日期
 
-几分钟前获取的 feed 可能包含数周前的统计数据，因此仅凭 `fetchedAt` 无法告知操作员 overlay 是否比其所基于的 baseline 更新。
-二者都会持久化在 `radar_feed_cache` 中，由 `getRadarCatalog().meta` 返回，并由 `GET /api/radar/status` 分别报告。
-在 `generated_at` 列存在之前缓存的行（迁移 163）读回时为 `null`——未知状态应保持未知，而不是借用获取时间。
-自迁移 142 起，`radar_referrals_cache` 一直保留其自己的 `generated_at`。
+缓存的提要带有两个不同的日期，混淆它们是保留两者的全部目的：
 
-上面的版本下限比较的是 `version`，而不是任一日期。
+| 场地          | 来自           | 答案                     |
+| ------------- | -------------- | ------------------------ |
+| `generatedAt` | 签名的提要正文 | 几岁了**数据**是         |
+| `fetchedAt`   | 此安装的时钟   | 此安装上次确认缓存的时间 |
 
-仪表板会显示 `Last fetched`。Offers 和 Intel 缓存仅存储 `fetchedAt`，因此它们在 `GET /api/radar/status` 中的条目会省略 `generatedAt`。
+几分钟前获取的提要可以携带几周前的数据，因此`fetchedAt`无法单独告诉操作员覆盖层是否比其所在的基线更新。两者都保存在`radar_feed_cache`中，由`getRadarCatalog().meta`返回，并由`GET /api/radar/status`单独报告。在`generated_at`列存在之前缓存的行（迁移 163）会读回，因为`null` —未知保持未知，而不是借用获取时间。 `radar_referrals_cache`自迁移 142 以来一直保留自己的`generated_at` 。
 
-### 架构验证
+上面的版本比较的是`version`，而不是任何一个日期。
 
-下载的字节会在签名验证**之后**，根据 `RadarFeedSchema`
-（`src/lib/radar/feedSchema.ts`，一个 Zod 架构）进行解析和验证。架构不匹配时返回 `{ status: "invalid_schema" }`，且缓存保持不变。
-每次读取时（`getRadarCatalog()`）还会再次对缓存的 payload 进行防御性重新验证——损坏或手动编辑的缓存行会回退到 baseline，而不会被提供出去。
+仪表板显示`Last fetched`。 Offers 和 Intel 缓存仅存储`fetchedAt`，因此它们在`GET /api/radar/status`中的条目省略了`generatedAt`。
 
-### 响应大小上限（10 MB）
+### 模式验证
 
-`syncRadar()` 对 feed 响应 body 强制执行 **10 MB 硬上限**——已签名的 feed 是 KB 级别的 JSON 文档，因此超过此大小通常说明
-`RADAR_FEED_URL` 配置错误或存在恶意行为（或者上游正在提供垃圾数据），而不是合法的目录。
-执行分为两层：
+下载的字节根据`RadarFeedSchema` （`src/lib/radar/feedSchema.ts`， Zod模式）进行解析和验证**后**签名验证。模式不匹配返回`{ status: "invalid_schema" }`并且缓存保持不变。每次读取 (`getRadarCatalog()`) —时，缓存的有效负载都会再次进行防御性重新验证，损坏或手动编辑的缓存行会回退到基线而不是被提供服务。
 
-1. `Content-Length` 预检会在该标头已声明的值超过上限时完全跳过 body 的读取。
-2. 读取 body 时进行累计总量检查，即使 `Content-Length` 缺失或低估实际大小，也能强制执行上限——绝不会单独信任该标头。
-   将累积的分块连接起来，可以保留之后 Ed25519 签名检查所需的精确字节。
+### 响应大小上限 (10 MB)
 
-超过上限时返回 `{ status: "too_large" }`，并保持缓存不变，遵循与其他所有同步失败（`invalid_signature`、`invalid_schema`、`stale`）相同的非破坏性模式。
+`syncRadar()`强制执行**10 MB硬顶**在 feed 响应主体—上，签名的 feed 是一个 KB 级的JSON文档，因此超过此范围的任何内容都指向配置错误或恶意的`RADAR_FEED_URL` （或上游服务垃圾），而不是合法的目录。执法分为两层：
+
+1. 当标头已经声明超过上限的值时， `Content-Length`预检检查会完全跳过读取正文。
+2. 即使`Content-Length`不存在或低估了—实际大小，读取正文时的运行总计检查也会强制执行上限，而头本身永远不会受到信任。连接累积的块可以保留之后 Ed25519 签名检查所需的确切字节。
+
+超过上限将返回`{ status: "too_large" }`并保持缓存不变，遵循与其他所有同步失败（`invalid_signature`、 `invalid_schema`、 `stale`）相同的非破坏性模式。
 
 ---
 
-## 层级：`community` 和 `live`
+## 托管和饲料合同
 
-目录架构接受 `community` 和 `live`。较旧的源仍可以提供
-`community` 快照。启用星标强制后，对实时源的请求需要有效通行证。如果服务因缺少有效通行证而拒绝请求，
-同步可以返回 `star_required` 并保留现有缓存。
+官方 Radar 主机是一个静态站点。它发布签名的JSON文件，并且不会根据每个请求决定其内容。 OmniRoute在解析或缓存提要之前，会根据确切的响应字节验证 Ed25519 签名。请参阅[安全模型](#security-model)。
 
-### OmniRoute 如何读取所提供的层级
+Feed 主机会回答这些请求。只需要目录。
 
-`syncRadar()` 从 `x-omniroute-feed-tier`
-响应标头中接受 `community` 或 `live`。如果标头缺失或无效，则使用签名正文的
-`tier` 字段。OmniRoute 会缓存解析后的值，并将其显示在仪表板中。
+| 要求                        | OmniRoute读什么                        |
+| --------------------------- | -------------------------------------- |
+| `GET /v1/catalog/latest`    | 签署的自由模型目录。                   |
+| `GET /v1/referrals/latest`  | 签名的推荐链接源。                     |
+| `GET /v1/promotions/latest` | 已签署的促销信息。                     |
+| `GET /v1/offers/latest`     | 已签名的遗产提供提要。                 |
+| `GET /v1/intel/latest`      | 已签名的英特尔源。                     |
+| `GET /health`               | `starGate`中的星门状态。此回复未签名。 |
+
+该合约使用三个标头。
+
+| 标头                         | 方向     | 合同                                                                 |
+| ---------------------------- | -------- | -------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | 回复     | 每个签名的 feed 上的确切正文字节的 Base64 Ed25519 签名。             |
+| `x-omniroute-feed-tier`      | 回复     | 兼容性标签。请参阅[层级](#tiers-community-and-live)。                |
+| `x-omniroute-radar-schema`   | 索取目录 | OmniRoute发送`2`。无论有或没有，官方主机都会提供相同的架构 v2 文件。 |
+
+### 版本和发布节奏
+
+官方出版商根据UTC的出版分钟得出目录`version` 。格式为`YYYY.MM.DD.n`，其中`n`是 100 加上自午夜UTC以来经过的分钟数。稍后的一分钟会给出更高的版本，因此即使目录数据没有更改，每个出版物也会通过[版本下限](#version-floor)。官方主办方每天至少发布一次。
+
+选择加入后， OmniRoute每小时检查其缓存的寿命。 24 小时后，它会再次下载目录、旧优惠和英特尔。推荐和促销有六个小时的窗口。
+
+### 添加剂目录字段
+
+`totals.rowSum`、 `totals.socialGatedTokensPerMonth`和`priceReference`是目录中的可选添加项。如果其中之一未通过验证，客户端会将其视为不存在并仍接受提要。 `priceReference`是一个具有两个正数`yearlyUsd`和`lifetimeUsd`以及`YYYY-MM-DD`格式的`checkedAt`日期的对象。
+
+### 有门的行
+
+官方发布者给出了一个目录行，其中列出了`rate_only`的`gates`和`budget.kind` ，其中没有每月分配。当门控配额已知时，该行在`gatedTokensPerMonth`中单独携带它，并带有可选的`gatedPoolId`。 OmniRoute仅当该行具有`new-accounts-only`以外的门时才使用该数量。
+
+---
+
+## 等级： `community`和`live`
+
+静态主机为每个提要发布一个签名文件。每个可以获取提要的客户端都会收到相同的内容。该层是兼容性标签。主机发送包含目录和推荐的`community` ，以及包含促销、旧优惠和 Intel 的`live` 。目录架构仍然接受这两个值。
+
+当星型强制执行处于活动状态时，对星型门控源的请求需要有效的通行证。如果服务因缺少有效通行证而拒绝请求，sync 可以返回`star_required`并保留现有缓存。
+
+### OmniRoute如何读取服务层
+
+服务层来自`x-omniroute-feed-tier`响应标头。在官方主机上，签名的目录主体为`live` ，标头为`community`。 OmniRoute信任标头。
+
+对于目录和引用， `parseServedTierHeader()`接受`community`或`live`。如果标头丢失或无效，目录读取器将使用签名正文的`tier`字段，引用读取器将使用`community`。 OmniRoute缓存解析的值并将其显示在仪表板中。
+
+促销要求标头中包含`live` ，并为任何其他值返回`wrong_tier` 。传统报价和英特尔不读取标头。一旦他们接受签名的 feed，他们就会存储`live` 。
+
+---
 
 ## 星标解锁
 
@@ -591,48 +623,22 @@ Radar 按自身计划从独立的 `GET /v1/referrals/latest` feed 同步推荐�
 
 ---
 
-## 如何自行托管 feed
+## 如何自行托管 Feed
 
-希望完全控制目录的 fork 或自托管方，可以运行自己的 feed
-服务，而无需修改客户端代码：
+想要完全控制目录的分叉或自托管者可以发布自己的提要，而无需接触客户端代码。任何为每个路径设置响应标头的静态主机都可以为其提供服务。
 
-1. 提供一个 `GET /v1/catalog/latest` 端点，返回满足
-   `RadarFeedSchema`（`src/lib/radar/feedSchema.ts`）的 JSON 正文 — 顶层包含 `feed:
-"omniroute-radar"`、`schemaVersion: 2`、`version`、`tier`、`providers`、`models`、
-   `quirks` 和 `totals`。遵循 `x-omniroute-radar-schema: 2`；兼容过渡期的服务器
-   对于未携带该标头的请求，应默认返回一个单独签名的 v1 构件。
-2. 使用 Ed25519 密钥对对精确的响应字节进行签名，并在
-   `x-omniroute-feed-signature` 响应标头中返回 base64
-   签名。
-3. 将 `RADAR_FEED_URL` 设置为新的基础 URL，并将 `RADAR_FEED_PUBKEY` 设置为匹配的
-   公钥（base64-DER SPKI 或 PEM）— 参见
-   [环境变量参考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
-4. 启用 Radar 界面后，通过 `POST /api/radar/settings`（`{ optIn: true }`）选择加入。
+1. 构建满足`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) 和`schemaVersion: 2` JSON目录。为每个新快照指定比之前更高的`version` 。请参阅[版本地板](#version-floor)。
+2. 使用 Ed25519 密钥对对确切的文件字节进行签名。使用`x-omniroute-feed-signature`响应标头中的 base64 签名在`GET /v1/catalog/latest`上提供文件。将文件及其签名一起发布，因为OmniRoute拒绝与其签名不匹配的正文。将`x-omniroute-feed-tier`也设置为`community` 。如果没有该标头， OmniRoute将使用签名正文的`tier`字段。 OmniRoute发送`x-omniroute-radar-schema: 2`和目录请求，静态主机可以忽略它。
+3. 将`RADAR_FEED_URL`设置为新的基础URL ，将`RADAR_FEED_PUBKEY`设置为匹配的公钥（base64-DER SPKI或PEM） —请参阅[环境变量参考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
+4. 启用雷达屏幕后，通过`POST /api/radar/settings` (`{ optIn: true }`) 选择加入。
 
-无需进行其他代码更改 — `verifyFeedBytes()` 会自动获取该覆盖配置
-（`src/lib/radar/pinnedKeys.ts` 中的 `getFeedPublicKeys()`），版本比较、
-schema 验证和合并规则与自托管 feed 完全相同。
+无需更改其他代码— `verifyFeedBytes()`自动选择覆盖（ `src/lib/radar/pinnedKeys.ts`中的`getFeedPublicKeys()` ），并且版本比较、架构验证和合并规则同样适用于自托管提要。
 
-Referral 链接（参见上面的
-[Referral 链接（免费额度）](#referral-links-free-credits)）是一个单独的可选构件：只提供
-`/v1/catalog/latest` 的 fork 仍可完整运行 — 当
-`/v1/referrals/latest` 返回 `404` 时，`syncRadarReferrals()` 会降级为
-`{ status: "error" }`，缓存也会保持为空，因此
-`GET /api/radar/referrals` 会继续返回 `{ fixed: [], campaigns: [], tier: null }`，
-而不会导致页面的其他部分失败。若还要提供 Referral 链接，请提供满足
-`RadarReferralsFeedSchema`
-（`src/lib/radar/referralsFeedSchema.ts`）的
-`GET /v1/referrals/latest`，并使用与目录 feed 相同的 Ed25519 密钥对进行签名。
+推荐链接（请参阅上面的[推荐链接（免费积分）](#referral-links-free-credits) ）是一个单独的可选工件：仅服务`/v1/catalog/latest`分叉仍然可以完全工作— `syncRadarReferrals()`在`404`上从`/v1/referrals/latest`降级为`{ status: "error" }` ，并且缓存只是保持为空，因此`GET /api/radar/referrals`不断返回`{ fixed: [], campaigns: [], tier: null }`而不是使页面的其余部分失败。要同时提供推荐链接，请提供满足`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) 的`GET /v1/referrals/latest`并使用与目录提要相同的 Ed25519 密钥对对其进行签名。
 
-推广内容使用可选的 `GET /v1/promotions/latest` 构件。提供符合
-`src/lib/radar/promotionsSchema.ts` 中 `parseRadarPromotionsFeed()` 接受的结构。
-将 `x-omniroute-feed-tier` 响应标头设置为 `live`，并使用相同的密钥对对精确字节
-进行签名。
+促销使用可选的`GET /v1/promotions/latest`工件。在`src/lib/radar/promotionsSchema.ts`中提供`parseRadarPromotionsFeed()`接受的形状。将`x-omniroute-feed-tier`响应标头设置为`live`并使用相同的密钥对确切的字节进行签名。
 
-Intel 同样是可选的。自托管方可以使用
-`RadarIntelFeedSchema`（`src/lib/radar/intelFeedSchema.ts`）提供
-`GET /v1/intel/latest`，并使用共享的 Ed25519 密钥对精确字节进行签名。该端点返回
-`404` 时会清除本地 Intel 缓存。
+英特尔以同样的方式是可选的。自托管者可以使用`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) 提供`GET /v1/intel/latest`服务，并使用共享的 Ed25519 密钥对确切的字节进行签名。来自此端点的`404`会清除本地 Intel 缓存。
 
 ---
 

@@ -173,102 +173,116 @@ một chuyển tiếp SSH vòng lặp cục bộ như `http://127.0.0.1:9351`; c
 
 ## Mô hình bảo mật
 
-### Chữ ký Ed25519 trên các byte chính xác
+### Chữ ký Ed25519 trên byte chính xác
 
-Payload của feed được ký bằng Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) xác minh chữ ký trên **chính xác các byte của phản hồi**
-nhận được qua mạng — payload không bao giờ được tuần tự hóa lại trước khi xác minh, vì vậy việc
-mã hóa lại từng byte một không thể âm thầm làm mất hiệu lực hoặc vượt qua bước kiểm tra chữ ký.
-Xác minh thất bại (`invalid_signature`) sẽ hủy quá trình đồng bộ trước khi payload được
-phân tích cú pháp hoặc lưu vào bộ nhớ đệm.
+Tải trọng nguồn cấp dữ liệu được ký với Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) xác minh chữ ký trên** byte phản hồi chính xác** nhận được qua dây — tải trọng không bao giờ được tuần tự hóa lại trước khi xác minh, do đó, việc mã hóa lại từng byte không thể âm thầm vô hiệu hóa hoặc bỏ qua việc kiểm tra chữ ký. Lỗi xác minh (`invalid_signature`) hủy bỏ đồng bộ hóa trước khi tải trọng được phân tích cú pháp hoặc lưu vào bộ đệm.
 
-### Khóa công khai được ghim + xoay vòng
+### Xoay + khóa công khai được ghim
 
-Các khóa công khai dùng để xác minh được ghim trong `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Khóa đang ký hiện nay được đặt ở đầu, và một khóa dự phòng
-ngoại tuyến đã được ghim ngay sau đó, vì vậy việc xoay vòng không cần chờ bản phát hành
-client. Feed được xác minh khi bất kỳ khóa nào đã ghim chấp nhận chữ ký của feed đó. Khi
-xoay vòng, khóa ký mới được chuyển lên đầu và khóa cũ vẫn được giữ lại cho đến khi mọi feed
-được lưu trong bộ nhớ đệm đã được ký lại. `RADAR_FEED_PUBKEY` thay thế toàn bộ mảng,
-vì vậy một fork sẽ không kế thừa khóa dự phòng.
+Khóa công khai xác minh được ghim vào `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Khóa ký ngày hôm nay sẽ xuất hiện trước và khóa dự trữ ngoại tuyến đã được ghim sau khóa đó, do đó, việc xoay vòng không chờ bản phát hành ứng dụng khách. Nguồn cấp dữ liệu sẽ xác minh khi nào bất kỳ khóa được ghim nào chấp nhận chữ ký của nó. Khi xoay, khóa ký mới sẽ di chuyển lên phía trước và khóa ký cũ vẫn giữ nguyên cho đến khi mọi nguồn cấp dữ liệu được lưu trong bộ nhớ đệm đều được ký lại. `RADAR_FEED_PUBKEY` thay thế toàn bộ mảng, do đó, một ngã ba không kế thừa khóa dự trữ.
 
 ### Ghi đè env thân thiện với fork
 
-Hai biến env cho phép các fork và bên tự lưu trữ trỏ client đến feed riêng của họ thay vì
-dịch vụ OmniRoute mặc định — xem
-[Cách tự lưu trữ feed](#how-to-self-host-a-feed) bên dưới:
+Hai vars env cho phép các nhánh và người tự lưu trữ hướng khách hàng đến nguồn cấp dữ liệu của riêng họ thay vì dịch vụ OmniRoute mặc định — hãy xem [Cách tự lưu trữ nguồn cấp dữ liệu](#how-to-self-host-a-feed) bên dưới:
 
-| Biến                | Mục đích                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Ghi đè URL cơ sở của feed (mặc định là `https://radar.omniroute.online`).                                      |
-| `RADAR_FEED_PUBKEY` | Ghi đè khóa công khai được ghim (base64-DER SPKI hoặc PEM), thay thế mảng tích hợp sẵn bằng một khóa duy nhất. |
+| Var                 | Mục đích                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Ghi đè cơ sở nguồn cấp dữ liệu URL ( `https://radar.omniroute.online` mặc định).                  |
+| `RADAR_FEED_PUBKEY` | Ghi đè khóa chung được ghim (base64-DER SPKI hoặc PEM), thay thế mảng tích hợp bằng khóa đơn này. |
 
-### Ngưỡng phiên bản
+### Phiên bản sàn
 
-`syncRadar()` từ chối feed đã tải xuống nếu `version` không mới hơn строго so với phiên bản
-hiện đang được lưu trong bộ nhớ đệm (`compareVersions()`, phép so sánh dạng `YYYY.MM.DD.n`
-phân tách bằng dấu chấm) — `{ status: "stale" }`. Điều này ngăn một endpoint feed bị xâm
-phạm hoặc cấu hình sai đưa client quay lại payload cũ hơn với chữ ký khác.
+`syncRadar()` so sánh `version` đã ký của danh mục đã tải xuống với phiên bản được lưu trong bộ nhớ đệm. `compareVersions()` đọc `YYYY.MM.DD.n` một thành phần số tại một thời điểm. Phiên bản cao hơn sẽ thay thế bộ đệm. Phiên bản cũ hơn hoặc tương đương trả về `{ status: "stale" }` và tải trọng được lưu trong bộ nhớ đệm vẫn giữ nguyên. Điều đó giúp điểm cuối của nguồn cấp dữ liệu bị xâm phạm hoặc bị định cấu hình sai không thể đưa máy khách quay lại tải trọng cũ hơn. Một phiên bản tương đương được cung cấp cùng cấp vẫn được gia hạn `fetchedAt`.
 
-### Hai ngày tháng và lý do giữ cả hai
+Hai trường hợp tương thích thay thế bộ nhớ đệm tại hoặc dưới sàn:
 
-Feed được lưu trong bộ nhớ đệm chứa hai ngày tháng riêng biệt, và việc nhầm lẫn chúng chính là
-lý do cần giữ cả hai:
+- Một danh mục được dùng dưới dạng `community` sẽ thay thế danh mục `live` được lưu trong bộ nhớ đệm, ngay cả khi phiên bản của nó cũ hơn.
+- Danh mục lược đồ v2 thay thế danh mục lược đồ v1 được lưu trong bộ nhớ đệm bằng cùng một phiên bản và cấp được cung cấp.
 
-| Trường        | Lấy từ                      | Trả lời cho câu hỏi                                  |
-| ------------- | --------------------------- | ---------------------------------------------------- |
-| `generatedAt` | nội dung feed đã ký         | **dữ liệu** cũ đến mức nào                           |
-| `fetchedAt`   | đồng hồ của bản cài đặt này | bản cài đặt này xác nhận bộ nhớ đệm lần cuối khi nào |
+### Hai ngày tháng và tại sao cả hai đều được giữ lại
 
-Một feed được tải xuống vài phút trước có thể chứa các số liệu đã cũ vài tuần, vì vậy chỉ
-`fetchedAt` không thể cho người vận hành biết liệu lớp phủ có mới hơn baseline mà nó dựa
-trên hay không. Cả hai đều được lưu trong `radar_feed_cache`, được trả về bởi
-`getRadarCatalog().meta`, và được báo cáo riêng trong `GET /api/radar/status`. Một bản ghi
-được lưu trong bộ nhớ đệm trước khi cột `generated_at` tồn tại (migration 163) sẽ được đọc
-lại dưới dạng `null` — trạng thái không xác định vẫn là không xác định thay vì mượn thời
-điểm tải xuống. `radar_referrals_cache` đã có `generated_at` riêng kể từ migration 142.
+Nguồn cấp dữ liệu được lưu trong bộ nhớ đệm chứa hai ngày riêng biệt và việc gây nhầm lẫn giữa chúng là mục đích của việc giữ cả hai:
 
-Ngưỡng phiên bản ở trên so sánh `version`, không phải ngày nào trong hai ngày này.
+| Cánh đồng     | đến từ                           | Câu trả lời                                            |
+| ------------- | -------------------------------- | ------------------------------------------------------ |
+| `generatedAt` | nội dung nguồn cấp dữ liệu đã ký | bao nhiêu tuổi** dữ liệu** là                          |
+| `fetchedAt`   | đồng hồ của cài đặt này          | thời điểm lần cài đặt này xác nhận bộ nhớ đệm lần cuối |
 
-Bảng điều khiển hiển thị `Last fetched`. Bộ nhớ đệm offers và Intel chỉ lưu `fetchedAt`, vì
-vậy các mục tương ứng trong `GET /api/radar/status` không có `generatedAt`.
+Nguồn cấp dữ liệu được tìm nạp vài phút trước có thể mang các số liệu cách đây vài tuần, vì vậy chỉ riêng `fetchedAt` không thể cho người vận hành biết liệu lớp phủ có mới hơn đường cơ sở mà nó nằm trên đó hay không. Cả hai đều được duy trì trong `radar_feed_cache`, được trả về bởi `getRadarCatalog().meta` và được báo cáo riêng bởi `GET /api/radar/status`. Một hàng được lưu trong bộ nhớ đệm trước khi cột `generated_at` tồn tại (di chuyển 163) sẽ đọc lại dưới dạng `null` — không xác định vẫn chưa xác định thay vì mượn thời gian tìm nạp. `radar_referrals_cache` đã giữ `generated_at` của riêng mình kể từ khi di chuyển 142.
 
-### Xác thực schema
+Tầng phiên bản trên so sánh `version`, không phải ngày nào.
 
-Các byte đã tải xuống được phân tích cú pháp và xác thực dựa trên
-`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, một schema Zod) **sau khi** xác minh
-chữ ký. Schema không khớp sẽ trả về `{ status: "invalid_schema" }` và bộ nhớ đệm được
-giữ nguyên. Payload đã lưu trong bộ nhớ đệm được xác thực lại một cách phòng vệ trong mỗi
-lần đọc (`getRadarCatalog()`) — một hàng trong bộ nhớ đệm bị hỏng hoặc được chỉnh sửa
-thủ công sẽ quay về baseline thay vì được cung cấp.
+Bảng điều khiển hiển thị `Last fetched`. Các ưu đãi và bộ nhớ đệm Intel chỉ lưu trữ `fetchedAt`, vì vậy các mục nhập của chúng trong `GET /api/radar/status` bỏ qua `generatedAt`.
+
+### Xác thực lược đồ
+
+Các byte đã tải xuống được phân tích cú pháp và xác thực dựa trên `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, một lược đồ Zod )** sau đó** xác thực chữ ký. Lược đồ không khớp sẽ trả về `{ status: "invalid_schema" }` và bộ nhớ đệm không bị ảnh hưởng. Tải trọng được lưu trong bộ nhớ đệm sẽ được xác thực lại một cách phòng thủ sau mỗi lần đọc (`getRadarCatalog()`) — một hàng bộ nhớ đệm bị hỏng hoặc được chỉnh sửa bằng tay sẽ quay trở lại đường cơ sở thay vì được cung cấp.
 
 ### Giới hạn kích thước phản hồi (10 MB)
 
-`syncRadar()` áp dụng **giới hạn cứng 10 MB** cho phần thân phản hồi của feed — feed đã ký
-là một tài liệu JSON có kích thước cỡ KB, vì vậy mọi nội dung vượt quá giới hạn này cho thấy
-`RADAR_FEED_URL` bị cấu hình sai hoặc có chủ đích gây hại (hoặc upstream đang cung cấp dữ
-liệu rác), chứ không phải một catalog hợp lệ. Việc thực thi giới hạn gồm hai lớp:
+`syncRadar()` thực thi một** nắp cứng 10 MB** trên nội dung phản hồi nguồn cấp dữ liệu — nguồn cấp dữ liệu đã ký là tài liệu JSON quy mô KB, vì vậy mọi thứ vượt quá điểm này đều chỉ ra `RADAR_FEED_URL` bị định cấu hình sai hoặc thù địch (hoặc rác phân phát ngược dòng), không phải là danh mục hợp pháp. Việc thực thi có hai lớp:
 
-1. Kiểm tra trước `Content-Length` sẽ bỏ qua hoàn toàn việc đọc phần thân khi header đã khai báo
-   giá trị vượt quá giới hạn.
-2. Kiểm tra tổng đang chạy trong khi đọc phần thân thực thi giới hạn ngay cả khi
-   `Content-Length` không tồn tại hoặc khai báo thấp hơn kích thước thực — không bao giờ tin
-   cậy header đó một mình. Việc nối các chunk đã tích lũy sẽ bảo toàn chính xác các byte cần
-   thiết cho bước kiểm tra chữ ký Ed25519 sau đó.
+1. Kiểm tra trước chuyến bay `Content-Length` bỏ qua việc đọc toàn bộ nội dung khi tiêu đề đã khai báo giá trị vượt quá giới hạn.
+2. Kiểm tra tổng số lần chạy trong khi đọc nội dung sẽ thực thi giới hạn ngay cả khi `Content-Length` vắng mặt hoặc đánh giá thấp — kích thước thực, tiêu đề không bao giờ được tin cậy. Việc ghép các khối tích lũy sẽ bảo toàn số byte chính xác cần thiết cho việc kiểm tra chữ ký Ed25519 sau đó.
 
-Vượt quá giới hạn sẽ trả về `{ status: "too_large" }` và giữ nguyên bộ nhớ đệm, tuân theo
-cùng một mẫu không phá hủy như mọi lỗi đồng bộ khác
-(`invalid_signature`, `invalid_schema`, `stale`).
+Vượt quá giới hạn sẽ trả về `{ status: "too_large" }` và giữ nguyên bộ đệm, theo cùng một kiểu không phá hủy như mọi lỗi đồng bộ hóa khác (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Các cấp: `community` và `live`
+## Hợp đồng lưu trữ và nguồn cấp dữ liệu
 
-Lược đồ danh mục chấp nhận `community` và `live`. Các nguồn cấp dữ liệu cũ hơn vẫn có thể cung cấp một ảnh chụp `community`. Khi cơ chế thực thi star đang hoạt động, yêu cầu đến nguồn cấp dữ liệu live cần có pass hợp lệ. Nếu dịch vụ từ chối yêu cầu vì thiếu pass hợp lệ, quá trình đồng bộ có thể trả về `star_required` và giữ nguyên bộ nhớ đệm hiện tại.
+Máy chủ Radar chính thức là một trang web tĩnh. Nó xuất bản các tệp JSON đã ký và không đưa ra quyết định theo yêu cầu về nội dung của chúng. OmniRoute xác minh chữ ký Ed25519 trên các byte phản hồi chính xác trước khi phân tích cú pháp hoặc lưu trữ nguồn cấp dữ liệu vào bộ nhớ đệm. Xem [Mô hình bảo mật](#security-model).
 
-### Cách OmniRoute đọc cấp được cung cấp
+Máy chủ nguồn cấp dữ liệu trả lời các yêu cầu này. Chỉ cần có danh mục.
 
-`syncRadar()` chấp nhận `community` hoặc `live` từ tiêu đề phản hồi `x-omniroute-feed-tier`. Nếu tiêu đề bị thiếu hoặc không hợp lệ, nó sử dụng trường `tier` trong phần nội dung đã ký. OmniRoute lưu giá trị đã xác định vào bộ nhớ đệm và hiển thị giá trị đó trên bảng điều khiển.
+| Lời yêu cầu                 | OmniRoute đọc gì                                                  |
+| --------------------------- | ----------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Danh mục mô hình miễn phí đã ký.                                  |
+| `GET /v1/referrals/latest`  | Nguồn cấp dữ liệu liên kết giới thiệu đã ký.                      |
+| `GET /v1/promotions/latest` | Nguồn cấp dữ liệu khuyến mãi đã ký.                               |
+| `GET /v1/offers/latest`     | Di sản đã ký cung cấp nguồn cấp dữ liệu.                          |
+| `GET /v1/intel/latest`      | Nguồn cấp dữ liệu Intel đã ký.                                    |
+| `GET /health`               | Trạng thái cổng sao trong `starGate`. Phản hồi này không được ký. |
+
+Hợp đồng sử dụng ba tiêu đề.
+
+| tiêu đề                      | Phương hướng     | Hợp đồng                                                                                   |
+| ---------------------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | Phản ứng         | Chữ ký Base64 Ed25519 của byte nội dung chính xác trên mỗi nguồn cấp dữ liệu đã ký.        |
+| `x-omniroute-feed-tier`      | Phản ứng         | Nhãn tương thích Xem [Bậc](#tiers-community-and-live).                                     |
+| `x-omniroute-radar-schema`   | Yêu cầu danh mục | OmniRoute gửi `2`. Máy chủ chính thức phục vụ cùng một tệp lược đồ v2 có hoặc không có nó. |
+
+### Phiên bản và nhịp độ xuất bản
+
+Nhà xuất bản chính thức lấy danh mục `version` từ phút xuất bản UTC. Định dạng là `YYYY.MM.DD.n`, trong đó `n` là 100 cộng với số phút đã trôi qua kể từ nửa đêm UTC. Một phút sau sẽ mang lại phiên bản cao hơn, vì vậy mỗi ấn phẩm đều vượt qua [sàn phiên bản](#version-floor) ngay cả khi dữ liệu danh mục không thay đổi. Máy chủ chính thức xuất bản ít nhất một lần một ngày.
+
+Sau khi chọn tham gia, OmniRoute sẽ kiểm tra tuổi của bộ nhớ đệm mỗi giờ. Nó tải xuống danh mục, các ưu đãi cũ và Intel lại sau 24 giờ. Giới thiệu và khuyến mãi có thời hạn sáu giờ.
+
+### Các trường danh mục phụ gia
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` và `priceReference` là những phần bổ sung tùy chọn cho danh mục. Nếu một trong số chúng không được xác thực, khách hàng sẽ coi nó như vắng mặt và vẫn chấp nhận nguồn cấp dữ liệu. `priceReference` là một đối tượng có hai số dương `yearlyUsd` và `lifetimeUsd` và ngày `checkedAt` ở định dạng `YYYY-MM-DD`.
+
+### Hàng có cổng
+
+Nhà xuất bản chính thức cung cấp một hàng danh mục liệt kê `gates` a `budget.kind` của `rate_only`, không có phân bổ hàng tháng. Khi đã biết hạn ngạch kiểm soát, hàng sẽ mang nó riêng biệt trong `gatedTokensPerMonth`, với `gatedPoolId` tùy chọn. OmniRoute chỉ sử dụng số tiền đó khi hàng có cổng khác `new-accounts-only`.
+
+---
+
+## Các bậc: `community` và `live`
+
+Máy chủ tĩnh xuất bản một tệp đã ký cho mỗi nguồn cấp dữ liệu. Mọi khách hàng có thể tìm nạp nguồn cấp dữ liệu đều nhận được cùng một nội dung. Cấp này là nhãn tương thích. Máy chủ gửi `community` kèm theo danh mục và giới thiệu, đồng thời `live` kèm theo các chương trình khuyến mãi, ưu đãi kế thừa và Intel. Lược đồ danh mục vẫn chấp nhận cả hai giá trị.
+
+Khi thực thi theo dấu sao đang hoạt động, yêu cầu đối với nguồn cấp dữ liệu có gắn dấu sao cần có thẻ hợp lệ. Nếu dịch vụ từ chối yêu cầu do thiếu thẻ hợp lệ, đồng bộ hóa có thể trả về `star_required` và giữ lại bộ đệm hiện có.
+
+### Cách OmniRoute đọc tầng được phục vụ
+
+Cấp được phục vụ đến từ tiêu đề phản hồi `x-omniroute-feed-tier`. Trên máy chủ chính thức, nội dung danh mục đã ký cho biết `live` và tiêu đề cho biết `community`. OmniRoute tin tưởng vào tiêu đề.
+
+Đối với danh mục và giới thiệu, `parseServedTierHeader()` chấp nhận `community` hoặc `live`. Nếu tiêu đề bị thiếu hoặc không hợp lệ, trình đọc danh mục sẽ sử dụng trường `tier` của phần nội dung đã ký và trình đọc giới thiệu sẽ sử dụng `community`. OmniRoute lưu trữ giá trị đã phân giải và hiển thị nó trong trang tổng quan.
+
+Quảng cáo yêu cầu `live` trong tiêu đề và trả về `wrong_tier` cho bất kỳ giá trị nào khác. Ưu đãi kế thừa và Intel không đọc tiêu đề. Họ lưu trữ `live` sau khi họ chấp nhận nguồn cấp dữ liệu đã ký.
+
+---
 
 ## Mở khóa bằng sao
 
@@ -706,48 +720,22 @@ Các liên kết nhà tài trợ cũ sử dụng URL trong danh mục.
 - `userBenefitKey` là khóa trong thông báo giao diện tiếng Anh hoặc `null`.
 - `termsUrl` là URL HTTPS bắt buộc cho điều khoản chương trình.
 
-## Cách tự lưu trữ một feed
+## Cách tự lưu trữ nguồn cấp dữ liệu
 
-Một fork hoặc bên tự lưu trữ muốn toàn quyền kiểm soát danh mục có thể chạy dịch vụ
-feed riêng mà không cần chạm vào mã client:
+Một nhánh hoặc người tự lưu trữ muốn có toàn quyền kiểm soát danh mục có thể xuất bản nguồn cấp dữ liệu của riêng họ mà không cần chạm vào mã máy khách. Bất kỳ máy chủ tĩnh nào đặt tiêu đề phản hồi cho mỗi đường dẫn đều có thể phục vụ nó.
 
-1. Cung cấp endpoint `GET /v1/catalog/latest` trả về phần thân JSON đáp ứng
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — cấp cao nhất gồm `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` và `totals`. Tuân thủ `x-omniroute-radar-schema: 2`; máy chủ tương thích
-   chuyển tiếp nên mặc định các request không có nó về một artifact v1 được ký riêng.
-2. Ký chính xác các byte phản hồi bằng một cặp khóa Ed25519 và trả về chữ ký
-   được mã hóa base64 trong header phản hồi `x-omniroute-feed-signature`.
-3. Đặt `RADAR_FEED_URL` thành base URL mới và `RADAR_FEED_PUBKEY` thành khóa công khai
-   tương ứng (base64-DER SPKI hoặc PEM) — xem
-   [tài liệu tham chiếu biến môi trường](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Khi các màn hình Radar đã được bật, đăng ký tham gia qua
-   `POST /api/radar/settings` (`{ optIn: true }`).
+1. Xây dựng một danh mục JSON thỏa mãn `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) với `schemaVersion: 2`. Cung cấp cho mỗi ảnh chụp nhanh mới một `version` cao hơn ảnh chụp nhanh trước đó. Xem [Phiên bản sàn](#version-floor).
+2. Ký các byte tệp chính xác bằng cặp khóa Ed25519. Phục vụ tệp tại `GET /v1/catalog/latest` với chữ ký base64 trong tiêu đề phản hồi `x-omniroute-feed-signature`. Xuất bản tệp và chữ ký của nó cùng nhau, vì OmniRoute từ chối phần nội dung không khớp với chữ ký của nó. Đặt `x-omniroute-feed-tier` thành `community`. Nếu không có tiêu đề đó, OmniRoute sẽ sử dụng trường `tier` của nội dung đã ký. OmniRoute gửi `x-omniroute-radar-schema: 2` cùng với yêu cầu danh mục và máy chủ tĩnh có thể bỏ qua nó.
+3. Đặt `RADAR_FEED_URL` thành cơ sở mới URL và `RADAR_FEED_PUBKEY` thành khóa chung phù hợp (base64-DER SPKI hoặc PEM) — xem [tham chiếu env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Khi màn hình Radar được bật, hãy chọn tham gia qua `POST /api/radar/settings` (`{ optIn: true }`).
 
-Không cần thay đổi mã nào khác — `verifyFeedBytes()` tự động nhận cấu hình ghi đè
-(`getFeedPublicKeys()` trong `src/lib/radar/pinnedKeys.ts`), đồng thời việc so sánh
-phiên bản, xác thực schema và các quy tắc hợp nhất được áp dụng giống hệt cho feed
-tự lưu trữ.
+Không cần thay đổi mã nào khác — `verifyFeedBytes()` tự động chọn ghi đè (`getFeedPublicKeys()` trong `src/lib/radar/pinnedKeys.ts`) và so sánh phiên bản, xác thực lược đồ và quy tắc hợp nhất áp dụng giống hệt cho nguồn cấp dữ liệu tự lưu trữ.
 
-Các liên kết giới thiệu (xem [Liên kết giới thiệu (tín dụng miễn phí)](#referral-links-free-credits)
-ở trên) là một artifact riêng, tùy chọn: một fork chỉ cung cấp `/v1/catalog/latest`
-vẫn hoạt động đầy đủ — `syncRadarReferrals()` chuyển sang `{ status: "error" }` khi nhận
-`404` từ `/v1/referrals/latest` và bộ nhớ đệm đơn giản là vẫn trống, vì vậy
-`GET /api/radar/referrals` tiếp tục trả về `{ fixed: [], campaigns: [], tier: null }`
-thay vì làm hỏng phần còn lại của trang. Để cung cấp thêm các liên kết giới thiệu, hãy
-cung cấp `GET /v1/referrals/latest` đáp ứng `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) và ký bằng cùng một cặp khóa Ed25519 như
-catalog feed.
+Các liên kết giới thiệu (xem [Liên kết giới thiệu (tín dụng miễn phí)](#referral-links-free-credits) ở trên) là một tạo phẩm riêng biệt, tùy chọn: một nhánh chỉ phục vụ `/v1/catalog/latest` vẫn hoạt động hoàn toàn — `syncRadarReferrals()` chuyển thành `{ status: "error" }` trên `404` từ `/v1/referrals/latest` và bộ đệm chỉ trống, vì vậy `GET /api/radar/referrals` tiếp tục trả về `{ fixed: [], campaigns: [], tier: null }` thay vì làm hỏng phần còn lại của trang. Để cung cấp các liên kết giới thiệu, hãy cung cấp `GET /v1/referrals/latest` thỏa mãn `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) và ký tên bằng cặp khóa Ed25519 giống như nguồn cấp dữ liệu danh mục.
 
-Các chương trình khuyến mãi sử dụng artifact tùy chọn `GET /v1/promotions/latest`. Cung cấp
-cấu trúc được `parseRadarPromotionsFeed()` trong `src/lib/radar/promotionsSchema.ts`
-chấp nhận. Đặt header phản hồi `x-omniroute-feed-tier` thành `live` và ký chính xác các
-byte bằng cùng một khóa.
+Chương trình khuyến mãi sử dụng tạo phẩm `GET /v1/promotions/latest` tùy chọn. Phục vụ hình dạng được `parseRadarPromotionsFeed()` chấp nhận trong `src/lib/radar/promotionsSchema.ts`. Đặt tiêu đề phản hồi `x-omniroute-feed-tier` thành `live` và ký các byte chính xác bằng cùng một khóa.
 
-Intel cũng là tùy chọn theo cách tương tự. Bên tự lưu trữ có thể cung cấp
-`GET /v1/intel/latest` bằng `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`)
-và ký chính xác các byte bằng khóa Ed25519 dùng chung. Phản hồi `404` từ endpoint này
-sẽ xóa bộ nhớ đệm Intel cục bộ.
+Intel là tùy chọn theo cách tương tự. Người tự lưu trữ có thể phục vụ `GET /v1/intel/latest` bằng cách sử dụng `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) và ký các byte chính xác bằng khóa Ed25519 được chia sẻ. Một `404` từ điểm cuối này sẽ xóa bộ đệm Intel cục bộ.
 
 ---
 

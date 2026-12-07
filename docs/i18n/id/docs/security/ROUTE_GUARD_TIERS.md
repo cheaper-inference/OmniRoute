@@ -4,11 +4,11 @@
 
 ---
 
-## Ikhtisar
+## Ringkasan
 
-Semua rute API pengelolaan OmniRoute diklasifikasikan ke dalam salah satu dari tiga
-tingkat perlindungan. Klasifikasi bersifat statis, ditentukan dalam `src/server/authz/routeGuard.ts`,
-dan dievaluasi sebelum cabang autentikasi lainnya dijalankan.
+Semua rute API manajemen OmniRoute diklasifikasikan ke dalam salah satu dari tiga tingkat perlindungan. Klasifikasi bersifat statis, ditentukan dalam `src/server/authz/routeGuard.ts`, dan dievaluasi sebelum cabang autentikasi lainnya dijalankan.
+
+Dalam edisi Microsoft Store, kebijakan manajemen menerapkan `LOCAL_ONLY` terlebih dahulu, lalu mengembalikan `403 STORE_EDITION_DISABLED` untuk rute yang dibatasi. Ini memblokir setiap metode pada penangan layanan tertanam di bawah `/api/services`, termasuk status dan pembacaan model. Ini juga memblokir mutasi pada `/api/local` (peluncur layanan lokal), `/api/vnc-session`, dan `/api/system/version` (pembaruan dasbor), di samping operasi MITM, inspeksi lalu lintas, biner terowongan, dan manajer versi yang dibatasi. Saluran otorisasi menjawab preflight CORS secara langsung.
 
 ## Tingkatan
 

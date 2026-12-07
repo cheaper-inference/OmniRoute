@@ -6,7 +6,9 @@
 
 ## Yleiskatsaus
 
-Kaikki OmniRouten hallinta-API:n reitit luokitellaan johonkin kolmesta suojaustasosta. Luokitus on staattinen, se määritellään tiedostossa `src/server/authz/routeGuard.ts`, ja se arvioidaan ennen minkään muun todennushaaran suorittamista.
+Kaikki OmniRoute management API -reitit on luokiteltu johonkin kolmesta suojaustasosta. Luokitus on staattinen, määritetty `src/server/authz/routeGuard.ts` ssä ja arvioitu ennen muiden todennushaaran suorittamista.
+
+Microsoft Store -versiossa hallintakäytäntö soveltaa ensin `LOCAL_ONLY` ja palauttaa sitten `403 STORE_EDITION_DISABLED` rajoitetuille reiteille. Se estää kaikki menetelmät sulautetuissa palvelunkäsittelijöissä `/api/services` alla, mukaan lukien tilan ja mallin lukemat. Se myös estää mutaatiot `/api/local` (paikalliset palvelunkäynnistimet), `/api/vnc-session` ja `/api/system/version` (dashboard-päivitykset) alla sekä rajoitetun MITM, liikennetarkastuksen, tunnelin binaaritoiminnot ja versionhallintatoiminnot. Valtuutusputki vastaa suoraan CORS preflights -tarkastuksiin.
 
 ## Tasot
 

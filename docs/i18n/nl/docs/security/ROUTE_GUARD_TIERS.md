@@ -6,10 +6,9 @@
 
 ## Overzicht
 
-Alle OmniRoute-beheer-API-routes zijn ingedeeld in een van drie
-beveiligingsniveaus. De classificatie is statisch, vastgelegd in
-`src/server/authz/routeGuard.ts`, en wordt geëvalueerd voordat enige andere
-authenticatievertakking wordt uitgevoerd.
+Alle OmniRoute -beheer- API routes zijn geclassificeerd in een van de drie beschermingsniveaus. Classificatie is statisch, gedefinieerd in `src/server/authz/routeGuard.ts` en geëvalueerd voordat een andere auth-vertakking wordt uitgevoerd.
+
+In de Microsoft Store-editie past het beheerbeleid eerst `LOCAL_ONLY` toe en retourneert vervolgens `403 STORE_EDITION_DISABLED` voor beperkte routes. Het blokkeert elke methode bij ingebedde servicehandlers onder `/api/services`, inclusief status- en modellezingen. Het blokkeert ook mutaties onder `/api/local` (lokale servicestarters), `/api/vnc-session` en `/api/system/version` (dashboardupdates), naast beperkte MITM, verkeersinspectie-, tunnelbinaire en versiebeheerbewerkingen. De autorisatiepijplijn beantwoordt CORS -preflights rechtstreeks.
 
 ## Niveaus
 

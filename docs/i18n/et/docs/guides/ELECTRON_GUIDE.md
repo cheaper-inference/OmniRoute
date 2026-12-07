@@ -6,7 +6,7 @@
 
 > **Tõe allikas:** `electron/` tööruum
 
-OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux), mis on ehitatud**Electron 41** +** elektronehitaja 26.10** . Töölauarakendus loob Next.js eraldiseisva serveri alamprotsessina, osutab sellele `BrowserWindow` ja lisab süsteemisalve, automaatse värskendaja, IPC silla ja nullkonfiguratsiooniga salajase alglaadimise.
+OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux), mis on ehitatud**Electron 45** +** elektronehitaja 26.18** . Töölauarakendus loob Next.js eraldiseisva serveri alamprotsessina, osutab sellele `BrowserWindow` ja lisab süsteemisalve, automaatse värskendaja, IPC silla ja nullkonfiguratsiooniga salajase alglaadimise.
 
 ## Arhitektuur
 
@@ -35,11 +35,11 @@ OmniRoute tarnib platvormideülese töölauarakenduse (Windows / macOS / Linux),
 
 | pakett             | Versioon                                                             |
 | ------------------ | -------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                            |
-| `electron-builder` | `^26.15.3`                                                           |
-| `electron-updater` | `^6.8.9`                                                             |
-| `better-sqlite3`   | juur `^13.0.2` (Node-API eelehitab — ilma Electron ümberehitamiseta) |
-| Rakenduse versioon | `3.8.0`                                                              |
+| `electron`         | `^45.2.2`                                                            |
+| `electron-builder` | `^26.18.0`                                                           |
+| `electron-updater` | `^6.8.11`                                                            |
+| `better-sqlite3`   | juur `^13.0.3` (Node-API eelehitab — ilma Electron ümberehitamiseta) |
+| Rakenduse versioon | `3.8.56`                                                             |
 | Rakenduse ID       | `online.omniroute.desktop`                                           |
 | Toote nimi         | `OmniRoute`                                                          |
 
@@ -229,13 +229,33 @@ Käivitage `npm ci --ignore-scripts` `electron/`. Töölaua lukustusfailil pole 
 
 ### Ehitage sihtmärke
 
-| OS      | Sihtmärgid                                     |
-| ------- | ---------------------------------------------- |
-| Windows | NSIS installer + portable (x64)                |
-| macOS   | DMG (Intel + arm64, rakendustesse lohistamine) |
-| Linux   | AppImage + DEB (x64 + arm64)                   |
+| OS      | Sihtmärgid                                 |
+| ------- | ------------------------------------------ |
+| Windows | NSIS installer + portable (x64)            |
+| macOS   | DMG (Intel + arm64, lohista rakendustesse) |
+| Linux   | AppImage + DEB (x64 + arm64)               |
 
 NSIS sätted: `oneClick: false`, võimaldab kasutajal valida installikataloogi, loob töölaua ja Start-menüü otseteed.
+
+### Microsoft Store'i väljaanne
+
+Ehitage x64 MSIX Windows. Pärast rakenduse broneerimist partnerkeskuses kopeerige rakenduse identiteedi üksikasjadest paketi identiteedi nimi, väljaandja eristav nimi ja väljaandja kuvatav nimi. Kui juur- ja Electron sõltuvused on installitud, käivitage need käsud PowerShell repo juurtest.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store build etapil eraldiseisva paketi ja kirjutab `.msix` `.build/electron-store/`. Kauplus allkirjastab esitatud paki, kui allkirjastamissertifikaati ei esitatud. Pärast rakenduse ikooni muutmist `node scripts/build/generate-appx-tiles.mjs`-ga taasgenereerige paanipildid.
+
+Poepaketid lubavad selle väljaande automaatselt. Poepiirangute kasutamiseks tavalises töölauajärgus määrake enne käivitamist Electron põhiprotsessikeskkonnas `OMNIROUTE_STORE_EDITION=1` või `true`. Põhiprotsess määrab väljaande oma manustatud serveri jaoks. Kasutage selle lipu jaoks `.env` või `server.env` ainult siis, kui server töötab iseseisvalt.
+
+Store'i väljaanne keelab töölaua automaatse käivituse, MITM ja liikluse pealtkuulamise juhtnupud, hallatava pilvepõletiku tunneli (binaarne allalaadimine ja käivitamine) ja Tailscale -installeri. ngrok ja Tailscale klient, mis on juba installitud, jäävad kättesaadavaks. See blokeerib kõik päringud manustatud teenusekäsitlejatele jaotises `/api/services`, jätab manustatud teenuse automaatse käivituse vahele ja märgib nende salvestatud mudelid kättesaamatuks. Samuti blokeerib see mutatsioonid `/api/local` (kohalike teenuste käivitajad), `/api/vnc-session` ja `/api/system/version` all.
+
+Microsoft pood pakub rakenduste värskendusi. Armatuurlaud jätab väljalaskeotsingud vahele ning peidab oma värskendusbänneri ja allalaadimislingi. [Microsoft poe eeskirjad](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Suitsutestimise pakitud komplekt
 

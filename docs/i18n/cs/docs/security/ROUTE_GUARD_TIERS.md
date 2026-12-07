@@ -6,9 +6,9 @@
 
 ## Přehled
 
-Všechny trasy API pro správu OmniRoute jsou zařazeny do jedné ze tří úrovní
-ochrany. Klasifikace je statická, je definována v `src/server/authz/routeGuard.ts`
-a vyhodnocuje se před spuštěním jakékoli jiné větve ověřování.
+Všechny cesty OmniRoute managementu API jsou klasifikovány do jedné ze tří úrovní ochrany. Klasifikace je statická, definovaná v `src/server/authz/routeGuard.ts` a vyhodnocena před spuštěním jakékoli jiné větve auth.
+
+V edici Microsoft Store zásada správy nejprve použije `LOCAL_ONLY` a poté vrátí `403 STORE_EDITION_DISABLED` pro omezené trasy. Blokuje každou metodu v obslužných rutinách vestavěných služeb pod `/api/services`, včetně čtení stavu a modelu. Blokuje také mutace pod `/api/local` (spouštěče místních služeb), `/api/vnc-session` a `/api/system/version` (aktualizace řídicího panelu), spolu s omezeným MITM, kontrolou provozu, binárním tunelem a operacemi správce verzí. Autorizační kanál odpovídá přímo na předlety CORS.
 
 ## Úrovně
 

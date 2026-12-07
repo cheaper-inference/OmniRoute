@@ -59,9 +59,17 @@ Quy trình công việc npm-publish không còn xuất bản trực tiếp nữa
 
 **Docker Hub `latest` (bắt buộc trên mỗi lần xuất bản SemVer ổn định):** quy trình làm việc `docker-publish` phải gắn thẻ** cả hai** `X.Y.Z` và khi `should-promote-latest.sh` đồng ý thì đây là SemVer ổn định cao nhất, `:latest` với** cùng một thông báo** . Sau công việc: Thông báo Hub `latest` bằng thông báo SemVer mới và `last_updated` đã được di chuyển. Đừng để `:latest` trên bản dựng cũ hơn trong khi ghi chú phát hành nói về các bản sửa lỗi chỉ tồn tại trên git. Soạn khởi động nhanh sử dụng `:latest`; GitOps nên tiếp tục ghim `X.Y.Z`. Xem [các kênh phát hành Docker](../guides/DOCKER_GUIDE.md#release-channels) và #10317.
 
-**Kho lưu trữ tổ chức Docker Hub (`cheaperinference/omniroute`):** Docker Hub không thể di chuyển kho lưu trữ giữa các không gian tên, vì vậy `diegosouzapw/omniroute` giữ lịch sử kéo và mọi bản phát hành, đồng thời công việc `mirror-org-dockerhub` của `docker-publish` sao chép từng phiên bản đã phát hành (và `:latest` khi được quảng bá) từ `ghcr.io/cheaper-inference/omniroute` sang kho lưu trữ của tổ chức. Nó cần các bí mật `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; không có chúng, công việc vẫn xanh với cảnh báo "Docker Hub org mirror bị bỏ qua" và các cơ quan đăng ký khác xuất bản bình thường. Để xuất bản phiên bản đã phát hành sau đó, hãy chạy** Hành động → Phản chiếu hình ảnh Docker tới Docker Hub org → Quy trình chạy** với `version=X.Y.Z` (và `promote_latest` cho phiên bản ổn định cao nhất): nó sao chép các hình ảnh hiện có, không xây dựng lại. Tổng quan về Docker Hub của kho lưu trữ đó được thiết lập bằng tay: API chỉnh sửa nó sẽ từ chối Mã thông báo truy cập của tổ chức.
+**Kho lưu trữ tổ chức Docker Hub (`cheaperinference/omniroute`):** Docker Hub không thể di chuyển kho lưu trữ giữa các không gian tên, vì vậy `diegosouzapw/omniroute` giữ lịch sử kéo và mọi bản phát hành, đồng thời công việc `mirror-org-dockerhub` của `docker-publish` sao chép từng phiên bản đã phát hành (và `:latest` khi được quảng bá) từ `ghcr.io/cheaper-inference/omniroute` sang kho lưu trữ của tổ chức. Nó cần những bí mật `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; không có chúng, công việc vẫn xanh với cảnh báo "Docker Hub org mirror bị bỏ qua" và các cơ quan đăng ký khác xuất bản bình thường. Để xuất bản phiên bản đã phát hành sau đó, hãy chạy** Hành động → Phản chiếu hình ảnh Docker tới Docker Hub org → Run quy trình làm việc** với `version=X.Y.Z` (và `promote_latest` cho phiên bản ổn định cao nhất): nó sao chép các hình ảnh hiện có, không xây dựng lại. Tổng quan về Docker Hub của kho lưu trữ đó được thiết lập bằng tay: API chỉnh sửa nó sẽ từ chối Mã thông báo truy cập của tổ chức. Dán nội dung của `deploy/dockerhub/README.md`, cùng một tệp mà quy trình xuất bản gửi tới `diegosouzapw/omniroute`.
 
 Quy trình làm việc tương tự cũng sao chép mọi bản phát hành vào gói GHCR cũ `ghcr.io/diegosouzapw/omniroute` cho đến ngày 30 tháng 6 năm 2027, do đó, các lượt cài đặt vẫn được ghim vào gói đó sẽ tiếp tục cập nhật; chỉ mục của nó mang mô tả "đã chuyển đến `ghcr.io/cheaper-inference/omniroute`". Nó cần bí mật `GHCR_LEGACY_TOKEN` (mã thông báo truy cập cá nhân cổ điển của `diegosouzapw` với `write:packages`); không có nó thì công việc đó sẽ bị bỏ qua với cảnh báo "Đã bỏ qua gương GHCR kế thừa".
+
+### Hình ảnh ứng cử viên cho đợt phát hành đông lạnh
+
+`docker-publish` bỏ qua việc đẩy tới nhánh phát hành khi nó không còn là nhánh mặc định. Trước khi gắn thẻ, hãy chạy thủ công** hình ảnh ứng cử viên Docker** với `ref` được đặt thành nhánh phát hành cố định hoặc cam kết đầy đủ SHA. Quy trình làm việc xây dựng hình ảnh, kiểm tra thông tin đăng nhập và mật mã, đồng thời theo mặc định, giữ hình ảnh dưới dạng tạo phẩm chạy trong 3 ngày mà không xuất bản nó.
+
+### hình ảnh thị trường DigitalOcean
+
+Sau khi phát hành ổn định, hãy gửi [quy trình làm việc hình ảnh DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) theo cách thủ công với phiên bản phát hành. Nó chỉ tiếp tục khi `cheaperinference/omniroute:latest` có cùng thông báo với thẻ của phiên bản đó. `submit=false` mặc định thực hiện quá trình xây dựng ảnh chụp nhanh và kiểm tra khói HTTPS. Đặt `submit=true` để gửi ảnh chụp nhanh đã kiểm tra tới DigitalOcean để xem xét. Xem [bộ hình ảnh](../../deploy/digitalocean/README.md) để biết thông tin đăng nhập và hướng dẫn xây dựng thủ công.
 
 ## Luồng Nhanh Hotfix (nhãn `hotfix`)
 
@@ -93,7 +101,7 @@ mà không cần bất kỳ nhãn nào.
 - [ ] Tất cả các mục Linear/issue đang mở cho phiên bản này đều bị đóng hoặc đẩy sang cột mốc tiếp theo
 - [ ] CI xanh trên nhánh `release/vX.Y.0`
 - [ ] Không có điểm đánh dấu `TODO(release)` trong mã: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] hình ảnh cơ sở Docker được cập nhật (hiện tại `node:24.15.0-trixie-slim`)
+- [ ] hình ảnh cơ sở Docker `runtime-os` được cập nhật (hiện tại `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Phiên bản & Nhật ký thay đổi
 
@@ -165,7 +173,7 @@ Những thay đổi mang tính đột phá: thêm chân trang `BREAKING CHANGE:`
 
 ### i18n
 
-- [ ] `npm run i18n:check` thoát khỏi trạng thái dịch 0 — (`.i18n-state.json`) đồng bộ với tài liệu nguồn (không có nguồn nào bị trôi ở chế độ nghiêm ngặt; tư vấn về chế độ cảnh báo có thể được chấp nhận đối với các lần chỉnh sửa tài liệu vào phút cuối, nhưng phải bằng 0 trước khi gắn thẻ)
+- [ ] `npm run i18n:check` thoát khỏi trạng thái dịch 0 — (`.i18n-state.json`) đồng bộ với tài liệu nguồn (không có nguồn nào bị trôi trong chế độ nghiêm ngặt; tư vấn về chế độ cảnh báo có thể được chấp nhận đối với các lần chỉnh sửa tài liệu vào phút cuối, nhưng phải bằng 0 trước khi gắn thẻ)
 - [ ] `npm run i18n:check-ui-coverage` thoát 0 — mỗi địa điểm UI bằng hoặc cao hơn mức sàn bao phủ 80%
 - [ ] `npm run i18n:sync-ui:dry` báo cáo 0 khóa bị thiếu trên tất cả 66 ngôn ngữ đích (mọi ngôn ngữ ngoại trừ nguồn `en` )
 - [ ] Nếu tài liệu tiếng Anh nguồn thay đổi, hãy chạy `npm run i18n:run` (yêu cầu `OMNIROUTE_TRANSLATION_API_KEY` trong `.env`) trước khi gắn thẻ

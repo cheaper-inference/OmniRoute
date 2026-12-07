@@ -189,106 +189,116 @@ misdannede URL'er og eksterne HTTP-destinationer afvises sikkert, og navigatione
 
 ## Sikkerhedsmodel
 
-### Ed25519-signatur over nøjagtige bytes
+### Ed25519 signatur over nøjagtige bytes
 
-Feed-payloaden er signeret med Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) verificerer signaturen over de **nøjagtige response-bytes**,
-der modtages over forbindelsen — payloaden serialiseres aldrig igen før verificeringen, så
-en byte-for-byte-omkodning kan ikke ubemærket ugyldiggøre eller omgå signaturkontrollen.
-Verificeringsfejl (`invalid_signature`) afbryder synkroniseringen, før payloaden overhovedet
-fortolkes eller cachelagres.
+Feednyttelasten er signeret med Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) verificerer signaturen over** nøjagtige svarbytes** modtaget over ledningen — bliver nyttelasten aldrig gen-serialiseret før verifikation, så en byte-for-byte-omkodning kan ikke ugyldigt ugyldiggøre eller omgå signaturkontrollen. Bekræftelsesfejl (`invalid_signature`) afbryder synkroniseringen, før nyttelasten nogensinde parses eller cachelagres.
 
-### Fastlåst offentlig nøgle + rotation
+### Fastgjort offentlig nøgle + rotation
 
-De offentlige nøgler, der bruges til verificering, er fastlåst i `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Den nøgle, der signerer i dag, står først, og en offline-reservenøgle
-er allerede fastlåst efter den, så en rotation ikke afventer en klientudgivelse. En feed
-verificeres, når en vilkårlig fastlåst nøgle accepterer dens signatur. Ved rotation flyttes den
-nye signeringsnøgle forrest, og den gamle bliver stående, indtil alle cachelagrede feeds er
-blevet signeret igen. `RADAR_FEED_PUBKEY` erstatter hele arrayet, så en fork ikke arver
-reservenøglen.
+De offentlige bekræftende nøgler er fastgjort i `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Nøglen, der signerer i dag, kommer først, og en offline reservenøgle er allerede fastgjort efter den, så en rotation venter ikke på en klientfrigivelse. Et feed verificerer, når en fastgjort nøgle accepterer sin signatur. Ved rotation flyttes den nye signeringsnøgle til fronten, og den gamle forbliver, indtil hvert cachelagret feed er blevet gensigneret. `RADAR_FEED_PUBKEY` erstatter hele arrayet, så en gaffel arver ikke reservenøglen.
 
-### Miljøvariabler til forks
+### Gaffelvenlige env-tilsidesættelser
 
-To miljøvariabler gør det muligt for forks og self-hostere at pege klienten på deres egen feed
-i stedet for OmniRoutes standardtjeneste — se
-[Sådan hoster du selv en feed](#how-to-self-host-a-feed) nedenfor:
+To env vars lader gafler og selvhostere pege klienten på deres eget feed i stedet for standard OmniRoute tjenesten — se [Sådan hoster du selv et feed](#how-to-self-host-a-feed) nedenfor:
 
-| Variabel            | Formål                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Tilsidesætter feedens basis-URL (standard `https://radar.omniroute.online`).                                                    |
-| `RADAR_FEED_PUBKEY` | Tilsidesætter den fastlåste offentlige nøgle (base64-DER SPKI eller PEM) og erstatter det indbyggede array med denne ene nøgle. |
+| Var                 | Formål                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Tilsidesætter feedbasen URL (standard `https://radar.omniroute.online`).                                                              |
+| `RADAR_FEED_PUBKEY` | Tilsidesætter den fastgjorte offentlige nøgle (base64-DER SPKI eller PEM), og erstatter det indbyggede array med denne enkelte nøgle. |
 
-### Versionsgrænse
+### Version gulv
 
-`syncRadar()` afviser en downloadet feed, hvis dens `version` ikke er strengt nyere end den
-aktuelt cachelagrede version (`compareVersions()`, punktsepareret `YYYY.MM.DD.n`-sammenligning) —
-`{ status: "stale" }`. Dette forhindrer, at et kompromitteret eller fejlkonfigureret feed-endpoint
-ruller en klient tilbage til en ældre payload med en anden signatur.
+`syncRadar()` sammenligner den signerede `version` i et downloadet katalog med den cachelagrede version. `compareVersions()` læser `YYYY.MM.DD.n` én numerisk komponent ad gangen. En højere version erstatter cachen. En ældre eller tilsvarende version returnerer `{ status: "stale" }`, og den cachelagrede nyttelast forbliver. Det forhindrer et kompromitteret eller forkert konfigureret feedslutpunkt i at rulle en klient tilbage til en ældre nyttelast. En lige version serveret med samme niveau fornyer stadig `fetchedAt`.
 
-### To datoer, og hvorfor begge bevares
+To kompatibilitetstilfælde erstatter cachen ved eller under gulvet:
 
-En cachelagret feed indeholder to forskellige datoer, og det er netop grunden til, at begge
-bevares, at de ikke må forveksles:
+- Et katalog tjent som `community` erstatter et cachelagret `live` katalog, selv når dets version er ældre.
+- Et skema v2-katalog erstatter et cachelagret skema v1-katalog med samme version og serverede niveau.
 
-| Felt          | Kommer fra              | Besvarer                                            |
-| ------------- | ----------------------- | --------------------------------------------------- |
-| `generatedAt` | den signerede feed-body | hvor gamle **dataene** er                           |
-| `fetchedAt`   | denne installations ur  | hvornår denne installation senest bekræftede cachen |
+### To datoer, og hvorfor begge holdes
 
-En feed, der blev hentet for få minutter siden, kan indeholde tal, der er flere uger gamle, så
-`fetchedAt` alene kan ikke fortælle en operatør, om overlayet er nyere end den baseline, det
-ligger oven på. Begge gemmes i `radar_feed_cache`, returneres af
-`getRadarCatalog().meta` og rapporteres separat af `GET /api/radar/status`. En række, der blev
-cachelagret, før kolonnen `generated_at` eksisterede (migration 163), læses tilbage som `null` —
-ukendt forbliver ukendt i stedet for at låne hentetidspunktet. `radar_referrals_cache` har haft
-sin egen `generated_at` siden migration 142.
+Et cachelagret feed har to forskellige datoer, og at forveksle dem er hele pointen med at beholde begge:
 
-Versionsgrænsen ovenfor sammenligner `version`, ikke nogen af datoerne.
+| Felt          | Kommer fra                | Svar                                          |
+| ------------- | ------------------------- | --------------------------------------------- |
+| `generatedAt` | det signerede foderlegeme | hvor gammel** data** er                       |
+| `fetchedAt`   | denne installations ur    | da denne installation sidst bekræftede cachen |
 
-Dashboardet viser `Last fetched`. Tilbuds- og Intel-cacherne gemmer kun `fetchedAt`, så deres
-poster i `GET /api/radar/status` udelader `generatedAt`.
+Et feed hentet for minutter siden kan indeholde uger gamle figurer, så `fetchedAt` alene kan ikke fortælle en operatør, om overlejringen er friskere end den baseline, den sidder på. Begge er persisteret i `radar_feed_cache`, returneret af `getRadarCatalog().meta` og rapporteret separat af `GET /api/radar/status`. En række, der blev gemt i cachen, før `generated_at` kolonnen eksisterede (migrering 163), læses tilbage, som `null` — unknown forbliver ukendt i stedet for at låne hentetidspunktet. `radar_referrals_cache` har beholdt sin egen `generated_at` siden migration 142.
 
-### Validering af skema
+Versionsgulvet ovenfor sammenligner `version`, ikke nogen af datoen.
 
-De downloadede bytes fortolkes og valideres mod `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, et Zod-skema) **efter** signaturverificeringen. Et skemamismatch
-returnerer `{ status: "invalid_schema" }`, og cachen forbliver uændret. Den cachelagrede payload
-valideres defensivt igen ved hver læsning (`getRadarCatalog()`) — en beskadiget eller manuelt
-redigeret cacherække falder tilbage til baselinen i stedet for at blive leveret.
+Dashboardet viser `Last fetched`. Tilbuddene og Intel-caches gemmer kun `fetchedAt`, så deres indtastninger i `GET /api/radar/status` udelader `generatedAt`.
 
-### Grænse for responsstørrelse (10 MB)
+### Skema validering
 
-`syncRadar()` håndhæver en **hård grænse på 10 MB** for feed-responsens body — den signerede
-feed er et JSON-dokument i KB-størrelse, så alt over dette peger på en fejlkonfigureret eller
-ondsindet `RADAR_FEED_URL` (eller en upstream-tjeneste, der leverer skrald), ikke på et legitimt
-katalog. Håndhævelsen sker i to lag:
+De downloadede bytes parses og valideres mod `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, et Zod -skema)** efter** signaturbekræftelse. Et skemamismatch returnerer `{ status: "invalid_schema" }`, og cachen forbliver uberørt. Den cachelagrede nyttelast valideres defensivt igen ved hver læst (`getRadarCatalog()`) — en korrupt eller håndredigeret cacherække falder tilbage til basislinjen i stedet for at blive serveret.
 
-1. En `Content-Length`-forudgående kontrol springer helt over læsningen af bodyen, når
-   headeren allerede angiver en værdi over grænsen.
-2. En løbende total kontrol under læsningen af bodyen håndhæver grænsen, selv når
-   `Content-Length` mangler eller angiver en lavere størrelse end den reelle — headeren stoles
-   aldrig på alene. Sammenkædning af de akkumulerede chunks bevarer de nøjagtige bytes, der
-   efterfølgende kræves til Ed25519-signaturkontrollen.
+### Svarstørrelsesgrænse (10 MB)
 
-Overskridelse af grænsen returnerer `{ status: "too_large" }` og lader cachen være uændret,
-efter samme ikke-destruktive mønster som alle andre synkroniseringsfejl
-(`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` håndhæver en** 10 MB hård kasket** på feed-svar-legemet — er det signerede feed et JSON dokument i KB-skala, så alt forbi dette peger på en forkert konfigureret eller fjendtlig `RADAR_FEED_URL` (eller en opstrøms servering af skrald), ikke et legitimt katalog. Håndhævelsen er to-lags:
+
+1. Et `Content-Length` preflight-tjek springer helt over at læse brødteksten, når headeren allerede erklærer en værdi over hætten.
+2. En løbende kontrol, mens du læser brødteksten, håndhæver hætten, selv når `Content-Length` er fraværende eller undervurderer den rigtige størrelse — headeren er aldrig tillid til alene. Sammenkædning af de akkumulerede bidder bevarer de nøjagtige bytes, der er nødvendige for Ed25519-signaturkontrollen efterfølgende.
+
+Overskridelse af grænsen returnerer `{ status: "too_large" }` og efterlader cachen urørt, efter det samme ikke-destruktive mønster som enhver anden synkroniseringsfejl (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Hosting og foderkontrakt
+
+Den officielle Radar-vært er et statisk websted. Den udgiver signerede JSON filer og tager ingen beslutning pr. anmodning om deres indhold. OmniRoute verificerer Ed25519-signaturen over de nøjagtige svarbytes, før den parser eller cacher et feed. Se [Sikkerhedsmodel](#security-model).
+
+En feed-vært besvarer disse anmodninger. Kun kataloget er påkrævet.
+
+| Anmodning                   | Hvad OmniRoute læser                                                 |
+| --------------------------- | -------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Det signerede katalog med gratis modeller.                           |
+| `GET /v1/referrals/latest`  | Det signerede henvisningslink-feed.                                  |
+| `GET /v1/promotions/latest` | Det underskrevne kampagnefeed.                                       |
+| `GET /v1/offers/latest`     | Den underskrevne arv tilbyder feed.                                  |
+| `GET /v1/intel/latest`      | Det signerede Intel-feed.                                            |
+| `GET /health`               | Stjerneportens status i `starGate`. Dette svar er ikke underskrevet. |
+
+Kontrakten bruger tre overskrifter.
+
+| Overskrift                   | Retning          | Kontrakt                                                                                      |
+| ---------------------------- | ---------------- | --------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Svar             | Base64 Ed25519 signatur af de nøjagtige body-bytes, på hvert signeret feed.                   |
+| `x-omniroute-feed-tier`      | Svar             | Kompatibilitetsmærke. Se [niveauer](#tiers-community-and-live).                               |
+| `x-omniroute-radar-schema`   | Kataloganmodning | OmniRoute sender `2`. Den officielle vært serverer den samme skema v2-fil med eller uden den. |
+
+### Versioner og udgivelseskadence
+
+Den officielle udgiver udleder kataloget `version` fra UTC minuttet efter offentliggørelsen. Formatet er `YYYY.MM.DD.n`, hvor `n` er 100 plus minutter, der er forløbet siden midnat UTC. Et senere minut giver en højere version, så hver publikation passerer [versionsgulvet,](#version-floor) selv når katalogdataene ikke ændrede sig. Den officielle vært udgiver mindst én gang om dagen.
+
+Efter opt-in tjekker OmniRoute alderen på sine caches hver time. Den downloader kataloget, ældre tilbud og Intel igen efter 24 timer. Henvisninger og kampagner har et tidsrum på seks timer.
+
+### Additive katalogfelter
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` og `priceReference` er valgfri tilføjelser til kataloget. Hvis en af dem mislykkes med valideringen, behandler klienten den som fraværende og accepterer stadig feedet. `priceReference` er et objekt med to positive tal, `yearlyUsd` og `lifetimeUsd`, og en `checkedAt` dato i `YYYY-MM-DD` format.
+
+### Rækker med låger
+
+Den officielle udgiver giver en katalogrække, der viser `gates` en `budget.kind` af `rate_only`, som ikke har nogen månedlig tildeling. Når den lukkede kvote er kendt, bærer rækken den separat i `gatedTokensPerMonth`, med en valgfri `gatedPoolId`. OmniRoute bruger kun dette beløb, når rækken har en anden gate end `new-accounts-only`.
 
 ---
 
 ## Niveauer: `community` og `live`
 
-Katalogskemaet accepterer `community` og `live`. Ældre feeds kan stadig levere et
-`community`-snapshot. Når stjernehåndhævelse er aktiv, kræver en anmodning til live-feedet
-et gyldigt pass. Hvis tjenesten afviser anmodningen på grund af manglende gyldigt pass,
-kan synkronisering returnere `star_required` og bevare den eksisterende cache.
+Den statiske vært udgiver én signeret fil pr. feed. Hver klient, der kan hente et feed, modtager det samme indhold. Laget er et kompatibilitetsmærke. Værten sender `community` med kataloget og henvisninger, og `live` med kampagner, ældre tilbud og Intel. Katalogskemaet accepterer stadig begge værdier.
 
-### Sådan læser OmniRoute det leverede niveau
+Når stjernehåndhævelse er aktiv, skal en anmodning til et stjernestyret feed have et gyldigt pass. Hvis tjenesten afviser anmodningen på grund af mangel på et gyldigt pas, kan sync returnere `star_required` og beholde den eksisterende cache.
 
-`syncRadar()` accepterer `community` eller `live` fra svarheaderen
-`x-omniroute-feed-tier`. Hvis headeren mangler eller er ugyldig, bruger den det signerede
-bodyfelts `tier`. OmniRoute cacher den fastlagte værdi og viser den i dashboardet.
+### Hvordan OmniRoute læser den serverede tier
+
+Det serverede niveau kommer fra `x-omniroute-feed-tier` -svar-headeren. På den officielle vært siger den underskrevne katalogtekst `live`, og overskriften siger `community`. OmniRoute stoler på headeren.
+
+For kataloget og henvisningerne accepterer `parseServedTierHeader()` `community` eller `live`. Hvis overskriften mangler eller er ugyldig, bruger kataloglæseren den signerede krops `tier` felt, og henvisningslæseren bruger `community`. OmniRoute cacherer den løste værdi og viser den i dashboardet.
+
+Kampagner kræver `live` i overskriften og returnerer `wrong_tier` for enhver anden værdi. Ældre tilbud og Intel læser ikke overskriften. De gemmer `live` når de accepterer det signerede feed.
+
+---
 
 ## Stjerneoplåsning
 
@@ -722,47 +732,22 @@ samtykke, en tom cache og en udbyder uden en standardhenvisning.
 
 ---
 
-## Sådan hoster du et feed selv
+## Sådan hoster du selv et feed
 
-En fork eller selvhoster, der ønsker fuld kontrol over kataloget, kan køre sin egen feedtjeneste
-uden at ændre klientkoden:
+En fork eller selv-hoster, der ønsker fuld kontrol over kataloget, kan udgive deres eget feed uden at røre klientkoden. Enhver statisk vært, der angiver svaroverskrifter pr. sti, kan betjene den.
 
-1. Servér et `GET /v1/catalog/latest`-endpoint, der returnerer en JSON-body, som opfylder
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — med topniveau-felterne `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` og `totals`. Overhold `x-omniroute-radar-schema: 2`; en
-   overgangskompatibel server bør som standard sende anmodninger uden denne header til et
-   separat signeret v1-artefakt.
-2. Signér de nøjagtige response-bytes med et Ed25519-nøglepar, og returnér den base64-
-   kodede signatur i response-headeren `x-omniroute-feed-signature`.
-3. Sæt `RADAR_FEED_URL` til den nye base-URL og `RADAR_FEED_PUBKEY` til den tilsvarende
-   offentlige nøgle (base64-DER SPKI eller PEM) — se
-   [referencen til miljøvariabler](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Når Radar-skærmbillederne er aktiveret, kan du tilmelde dig via
-   `POST /api/radar/settings` (`{ optIn: true }`).
+1. Byg et JSON katalog, der opfylder `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) med `schemaVersion: 2`. Giv hvert nyt snapshot en højere `version` end det før. Se [Version floor](#version-floor).
+2. Signer de nøjagtige filbytes med et Ed25519 nøglepar. Server filen på `GET /v1/catalog/latest` med base64-signaturen i `x-omniroute-feed-signature` -svarets header. Udgiv filen og dens signatur sammen, fordi OmniRoute afviser en tekst, der ikke matcher dens signatur. Indstil `x-omniroute-feed-tier` til `community` også. Uden den overskrift bruger OmniRoute `tier` feltet for den signerede krop. OmniRoute sender `x-omniroute-radar-schema: 2` med kataloganmodningen, og en statisk vært kan ignorere den.
+3. Indstil `RADAR_FEED_URL` til den nye base URL og `RADAR_FEED_PUBKEY` til den tilsvarende offentlige nøgle (base64-DER SPKI eller PEM) — se [env var-referencen](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Med radarskærmene aktiveret, tilmeld dig via `POST /api/radar/settings` (`{ optIn: true }`).
 
-Der kræves ingen andre kodeændringer — `verifyFeedBytes()` opfanger automatisk tilsidesættelsen
-(`getFeedPublicKeys()` i `src/lib/radar/pinnedKeys.ts`), og versionssammenligning,
-skemavalidering og flette-regler gælder identisk for et selvhostet feed.
+Der kræves ingen andre kodeændringer — `verifyFeedBytes()` opfanger tilsidesættelsen automatisk (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), og versionssammenligning, skemavalidering og flettereglerne gælder identisk for et selvhostet feed.
 
-Henvisningslinks (se [Henvisningslinks (gratis kreditter)](#referral-links-free-credits)
-ovenfor) er et separat, valgfrit artefakt: En fork, der kun leverer `/v1/catalog/latest`,
-fungerer stadig fuldt ud — `syncRadarReferrals()` nedgraderer til `{ status: "error" }` ved en `404`
-fra `/v1/referrals/latest`, og cachen forbliver ganske enkelt tom, så
-`GET /api/radar/referrals` fortsat returnerer `{ fixed: [], campaigns: [], tier: null }`
-i stedet for at få resten af siden til at fejle. Hvis du også vil tilbyde henvisningslinks, skal du levere
-`GET /v1/referrals/latest`, der opfylder `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`), og signere det med det samme Ed25519-nøglepar som
-katalog-feedet.
+Henvisningslinks (se [Henvisningslinks (gratis kreditter)](#referral-links-free-credits) ovenfor) er en separat, valgfri artefakt: en gaffel, der kun tjener `/v1/catalog/latest` fungerer stadig fuldt ud — `syncRadarReferrals()` degraderes til `{ status: "error" }` på en `404` fra `/v1/referrals/latest`, og cachen forbliver simpelthen tom, så `GET /api/radar/referrals` bliver ved med at returnere `{ fixed: [], campaigns: [], tier: null }` i stedet for at fejle resten af siden. For også at tilbyde henvisningslinks, server `GET /v1/referrals/latest` satisfying `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) og underskriv det med det samme Ed25519 nøglepar som katalogfeedet.
 
-Kampagner bruger det valgfri `GET /v1/promotions/latest`-artefakt. Servér den struktur, der
-accepteres af `parseRadarPromotionsFeed()` i `src/lib/radar/promotionsSchema.ts`.
-Sæt response-headeren `x-omniroute-feed-tier` til `live`, og signér de nøjagtige bytes
-med den samme nøgle.
+Kampagner bruger den valgfri `GET /v1/promotions/latest` artefakt. Server den form, der accepteres af `parseRadarPromotionsFeed()` i `src/lib/radar/promotionsSchema.ts`. Indstil `x-omniroute-feed-tier` svar-headeren til `live` og underskriv de nøjagtige bytes med den samme nøgle.
 
-Intel er valgfrit på samme måde. En selvhoster kan levere `GET /v1/intel/latest` ved hjælp af
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) og signere de nøjagtige bytes med
-den delte Ed25519-nøgle. En `404` fra dette endpoint rydder den lokale Intel-cache.
+Intel er valgfrit på samme måde. En selv-hoster kan betjene `GET /v1/intel/latest` ved hjælp af `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) og signere de nøjagtige bytes med den delte Ed25519-nøgle. En `404` fra dette slutpunkt rydder den lokale Intel-cache.
 
 ---
 

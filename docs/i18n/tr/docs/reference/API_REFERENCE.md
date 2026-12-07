@@ -1842,10 +1842,10 @@ GET /api/telemetry/summary
 ## Bütçe
 
 ```bash
-# Tüm API anahtarları için bütçe durumunu al
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Bütçe belirle veya güncelle
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1859,7 +1859,9 @@ Content-Type: application/json
 }
 ```
 
-> **Şema notları** (`setBudgetSchema`): `apiKeyId` gereklidir; `dailyLimitUsd`, `weeklyLimitUsd` veya `monthlyLimitUsd` alanlarından en az biri sıfırdan büyük olmalıdır. İsteğe bağlı alanlar: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Eski `{keyId, limit, period}` biçimi `400 Bad Request` döndürür.
+> **Şema notları** (`setBudgetSchema`): `apiKeyId` gereklidir; `dailyLimitUsd`, `weeklyLimitUsd` veya `monthlyLimitUsd` en az biri sıfırdan büyük olmalıdır. İsteğe bağlı alanlar: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Eski `{keyId, limit, period}` şekli `400 Bad Request` değerini döndürür.
+
+> Sıfırın üzerindeki her sınır, kendi dönemi boyunca uygulanır (gün, Pazartesi'den başlayan hafta, takvim ayı; UTC, `resetTime` ile kaydırılır). `resetInterval` özetin ve uyarı raporunun geçerli olduğu dönemi seçer. En üstte hâlâ daha eski bir kural geçerlidir: `resetInterval` `weekly` veya `monthly` olduğunda ve bu dönemin sınırı sıfır olduğunda, `dailyLimitUsd` ayrıca tüm dönemin harcamasına göre kontrol edilir. Reddedilen bir isteğin `Retry-After`, onu reddeden sınırın sıfırlanmasıdır; birkaçı bunu yaptığında, en sonuncusu.
 
 ## Token Limitleri
 

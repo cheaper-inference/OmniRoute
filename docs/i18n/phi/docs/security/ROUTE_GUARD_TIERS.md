@@ -6,9 +6,9 @@
 
 ## Pangkalahatang-ideya
 
-Ang lahat ng ruta ng API sa pamamahala ng OmniRoute ay inuuri sa isa sa tatlong antas ng
-proteksiyon. Hindi nagbabago ang pag-uuri, tinutukoy ito sa `src/server/authz/routeGuard.ts`,
-at sinusuri bago tumakbo ang anumang iba pang sangay ng awtentikasyon.
+Ang lahat ng mga ruta ng OmniRoute management API ay inuri sa isa sa tatlong mga tier ng proteksyon. Ang pag-uuri ay static, tinukoy sa `src/server/authz/routeGuard.ts`, at sinusuri bago tumakbo ang anumang iba pang sangay ng auth.
+
+Sa edisyon Microsoft Store, inilalapat muna ng patakaran sa pamamahala `LOCAL_ONLY`, pagkatapos ay ibinabalik `403 STORE_EDITION_DISABLED` para sa mga pinaghihigpitang ruta. Hinaharangan nito ang bawat pamamaraan sa mga naka-embed na tagapangasiwa ng serbisyo sa ilalim ng `/api/services`, kasama ang status at mga binasa ng modelo. Hinaharangan din nito ang mga mutasyon sa ilalim ng `/api/local` (lokal na mga launcher ng serbisyo), `/api/vnc-session`, at `/api/system/version` (mga update sa dashboard), kasama ng mga pinaghihigpitang MITM, inspeksyon ng trapiko, tunnel binary, at mga operasyon ng manager ng bersyon. Direktang sinasagot ng pipeline ng pahintulot CORS preflights.
 
 ## Mga tier
 

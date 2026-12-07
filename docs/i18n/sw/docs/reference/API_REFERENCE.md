@@ -1768,10 +1768,10 @@ GET /api/telemetry/summary
 ## Bajeti
 
 ```bash
-# Pata hali ya bajeti kwa funguo zote za API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Weka au sasisha bajeti
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1785,7 +1785,9 @@ Content-Type: application/json
 }
 ```
 
-> **Maelezo ya schema** (`setBudgetSchema`): `apiKeyId` inahitajika; angalau moja kati ya `dailyLimitUsd`, `weeklyLimitUsd`, au `monthlyLimitUsd` lazima iwe kubwa kuliko sufuri. Sehemu za hiari: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Muundo wa zamani wa `{keyId, limit, period}` hurejesha `400 Bad Request`.
+> **Vidokezo vya Schema** (`setBudgetSchema`): `apiKeyId` inahitajika; angalau moja ya `dailyLimitUsd`, `weeklyLimitUsd`, au `monthlyLimitUsd` lazima iwe kubwa kuliko sufuri. Sehemu za hiari: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Umbo la `{keyId, limit, period}` urithi hurejesha `400 Bad Request`.
+
+> Kila kikomo kilicho juu ya sufuri hutekelezwa kwa kipindi chake (siku, wiki kuanzia Jumatatu, mwezi wa kalenda; UTC, hubadilishwa na `resetTime`). `resetInterval` huchagua kipindi ambacho muhtasari na ripoti ya onyo. Sheria moja ya zamani bado inatumika juu: wakati `resetInterval` ni `weekly` au `monthly` na kikomo cha kipindi hicho ni sifuri, `dailyLimitUsd` pia inaangaliwa dhidi ya matumizi ya kipindi chote. `Retry-After` ya ombi lililokataliwa ni kuweka upya kikomo kinachokataa; wakati kadhaa kufanya, karibuni.
 
 ## Vikomo vya Tokeni
 

@@ -6,7 +6,7 @@
 
 > **事实来源：** `electron/`工作区
 
-OmniRoute提供了一个跨平台桌面应用程序 (Windows / macOS / Linux)**Electron 41** +**电子构建器 26.10** 。桌面应用程序将Next.js独立服务器作为子进程生成，将`BrowserWindow`指向它，并添加系统托盘、自动更新程序、 IPC桥和零配置秘密引导程序。
+OmniRoute提供了一个跨平台桌面应用程序 (Windows / macOS / Linux)**Electron 45** +**电子生成器 26.18** 。桌面应用程序将Next.js独立服务器作为子进程生成，将`BrowserWindow`指向它，并添加系统托盘、自动更新程序、 IPC桥和零配置秘密引导程序。
 
 ## 建筑学
 
@@ -35,11 +35,11 @@ OmniRoute提供了一个跨平台桌面应用程序 (Windows / macOS / Linux)**E
 
 | 包裹               | 版本                                              |
 | ------------------ | ------------------------------------------------- |
-| `electron`         | `^43.4.1`                                         |
-| `electron-builder` | `^26.15.3`                                        |
-| `electron-updater` | `^6.8.9`                                          |
-| `better-sqlite3`   | root `^13.0.2` （Node-API 预构建—无Electron重建） |
-| 应用程序版本       | `3.8.0`                                           |
+| `electron`         | `^45.2.2`                                         |
+| `electron-builder` | `^26.18.0`                                        |
+| `electron-updater` | `^6.8.11`                                         |
+| `better-sqlite3`   | root `^13.0.3` （Node-API 预构建—无Electron重建） |
+| 应用程序版本       | `3.8.56`                                          |
 | 应用程序编号       | `online.omniroute.desktop`                        |
 | 产品名称           | `OmniRoute`                                       |
 
@@ -236,6 +236,26 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB （x64 + arm64）      |
 
 NSIS设置： `oneClick: false`，让用户选择安装目录，创建桌面和开始菜单快捷方式。
+
+### Microsoft商店版
+
+在Windows上构建 x64 MSIX 。在合作伙伴中心预留应用程序后，从应用程序的身份详细信息中复制程序包身份名称、发布者可分辨名称和发布者显示名称。安装 root 和Electron依赖项后，从PowerShell中的存储库根运行这些命令。
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store 构建暂存独立包并将`.msix`写入`.build/electron-store/`。当未提供签名证书时，商店对提交的包进行签名。使用`node scripts/build/generate-appx-tiles.mjs`更改应用程序图标后重新生成图块图像。
+
+商店包自动启用此版本。要在常规桌面构建中行使存储限制，请在启动前在Electron主进程环境中设置`OMNIROUTE_STORE_EDITION=1`或`true` 。主进程为其嵌入式服务器设置版本。仅当服务器单独运行时，才使用`.env`或`server.env`作为此标志。
+
+商店版本禁用桌面自动启动、 MITM和流量拦截控制、托管 cloudflared 隧道（二进制下载和启动）以及Tailscale安装程序。已安装的ngrok和Tailscale客户端保持可用。它阻止对`/api/services`下的嵌入式服务处理程序的所有请求，跳过嵌入式服务自动启动，并将其存储的模型标记为不可用。它还阻止`/api/local` （本地服务启动器）、 `/api/vnc-session`和`/api/system/version`下的突变。
+
+Microsoft商店提供应用程序更新。仪表板跳过版本查找并隐藏其更新横幅和下载链接。 [Microsoft店铺政策](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## 烟雾测试打包构建
 

@@ -1865,13 +1865,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Belanjawan
+## Bajet
 
 ```bash
-# Dapatkan status belanjawan untuk semua kunci API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Tetapkan atau kemas kini belanjawan
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1885,7 +1885,9 @@ Content-Type: application/json
 }
 ```
 
-> **Nota skema** (`setBudgetSchema`): `apiKeyId` diperlukan; sekurang-kurangnya satu daripada `dailyLimitUsd`, `weeklyLimitUsd` atau `monthlyLimitUsd` mestilah lebih besar daripada sifar. Medan pilihan: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk legasi `{keyId, limit, period}` mengembalikan `400 Bad Request`.
+> **Nota skema** (`setBudgetSchema`): `apiKeyId` diperlukan; sekurang-kurangnya satu `dailyLimitUsd`, `weeklyLimitUsd`, atau `monthlyLimitUsd` mestilah lebih besar daripada sifar. Medan pilihan: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Bentuk `{keyId, limit, period}` warisan mengembalikan `400 Bad Request`.
+
+> Setiap had di atas sifar dikuatkuasakan dalam tempohnya sendiri (hari, minggu bermula Isnin, bulan kalendar; UTC, dianjak oleh `resetTime`). `resetInterval` memilih tempoh yang digunakan untuk ringkasan dan laporan amaran. Satu peraturan lama masih terpakai di atas: apabila `resetInterval` ialah `weekly` atau `monthly` dan had tempoh itu ialah sifar, `dailyLimitUsd` juga disemak terhadap perbelanjaan keseluruhan tempoh itu. `Retry-After` permintaan yang ditolak ialah penetapan semula had yang menolaknya; apabila beberapa melakukannya, yang terbaru.
 
 ## Had Token
 

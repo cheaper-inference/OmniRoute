@@ -4,9 +4,11 @@
 
 ---
 
-## Àkótán
+## Akopọ
 
-Gbogbo àwọn ipa-ọ̀nà API ìṣàkóso OmniRoute ni a pín sí ọ̀kan nínú àwọn ìpele ààbò mẹ́ta. Ìpínsọ̀rí náà jẹ́ àìyípadà, a ṣàlàyé rẹ̀ nínú `src/server/authz/routeGuard.ts`, a sì máa ṣe àyẹ̀wò rẹ̀ kí ẹ̀ka ìfàṣẹsí míì èyíkéyìí tó ṣiṣẹ́.
+Gbogbo awọn ọna iṣakoso OmniRoute API jẹ ipin si ọkan ninu awọn ipele aabo mẹta. Ipinsi jẹ aimi, asọye ni `src/server/authz/routeGuard.ts`, ati iṣiro ṣaaju eyikeyi ẹka auth miiran ti nṣiṣẹ.
+
+Ninu ẹda itaja Microsoft, eto imulo iṣakoso kan `LOCAL_ONLY` ni akọkọ, lẹhinna da pada `403 STORE_EDITION_DISABLED` fun awọn ipa-ọna ihamọ. O ṣe idiwọ gbogbo ọna ni awọn olutọju iṣẹ ti a fi sii labẹ `/api/services`, pẹlu ipo ati awọn kika awoṣe. O tun ṣe idiwọ awọn iyipada labẹ `/api/local` (awọn ifilọlẹ iṣẹ agbegbe), `/api/vnc-session`, ati `/api/system/version` (awọn imudojuiwọn dasibodu), lẹgbẹẹ MITM ihamọ, ayewo ijabọ, alakomeji oju eefin, ati awọn iṣẹ iṣakoso ẹya. Opopona aṣẹ-aṣẹ dahun awọn iṣaju CORS taara.
 
 ## Awọn ipele
 

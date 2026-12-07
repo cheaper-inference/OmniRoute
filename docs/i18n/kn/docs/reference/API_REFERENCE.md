@@ -1825,10 +1825,10 @@ GET /api/telemetry/summary
 ## ಬಜೆಟ್
 
 ```bash
-# ಎಲ್ಲಾ API ಕೀಗಳ ಬಜೆಟ್ ಸ್ಥಿತಿಯನ್ನು ಪಡೆಯಿರಿ
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ಬಜೆಟ್ ಹೊಂದಿಸಿ ಅಥವಾ ನವೀಕರಿಸಿ
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1842,7 +1842,9 @@ Content-Type: application/json
 }
 ```
 
-> **ಸ್ಕೀಮಾ ಟಿಪ್ಪಣಿಗಳು** (`setBudgetSchema`): `apiKeyId` ಅಗತ್ಯವಿದೆ; `dailyLimitUsd`, `weeklyLimitUsd`, ಅಥವಾ `monthlyLimitUsd` ಇವುಗಳಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದಾದರೂ ಶೂನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚಿರಬೇಕು. ಐಚ್ಛಿಕ ಕ್ಷೇತ್ರಗಳು: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). ಪರಂಪರೆಯ `{keyId, limit, period}` ಆಕಾರವು `400 Bad Request` ಅನ್ನು ಹಿಂತಿರುಗಿಸುತ್ತದೆ.
+> **ಸ್ಕೀಮಾ ಟಿಪ್ಪಣಿಗಳು** (`setBudgetSchema`): `apiKeyId` ಅಗತ್ಯವಿದೆ; `dailyLimitUsd`, `weeklyLimitUsd`, ಅಥವಾ `monthlyLimitUsd` ಗಳಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಸೊನ್ನೆಗಿಂತ ಹೆಚ್ಚಾಗಿರಬೇಕು. ಐಚ್ಛಿಕ ಕ್ಷೇತ್ರಗಳು: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). ಪರಂಪರೆಯ `{keyId, limit, period}` ಆಕಾರವು `400 Bad Request` ಹಿಂದಿರುಗಿಸುತ್ತದೆ.
+
+> ಸೊನ್ನೆಗಿಂತ ಮೇಲಿನ ಪ್ರತಿಯೊಂದು ಮಿತಿಯನ್ನು ತನ್ನದೇ ಆದ ಅವಧಿಯಲ್ಲಿ ಜಾರಿಗೊಳಿಸಲಾಗುತ್ತದೆ (ದಿನ, ವಾರದಿಂದ ಸೋಮವಾರದಿಂದ ವಾರ, ಕ್ಯಾಲೆಂಡರ್ ತಿಂಗಳು; UTC, `resetTime` ನಿಂದ ಬದಲಾಯಿಸಲಾಗಿದೆ ). `resetInterval` ಸಾರಾಂಶ ಮತ್ತು ಎಚ್ಚರಿಕೆಯ ವರದಿಯ ಅವಧಿಯನ್ನು ಆಯ್ಕೆ ಮಾಡುತ್ತದೆ. ಒಂದು ಹಳೆಯ ನಿಯಮವು ಇನ್ನೂ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಅನ್ವಯಿಸುತ್ತದೆ: `resetInterval` `weekly` ಅಥವಾ `monthly` ಆಗಿದ್ದರೆ ಮತ್ತು ಆ ಅವಧಿಯ ಮಿತಿಯು ಶೂನ್ಯವಾಗಿದ್ದರೆ, `dailyLimitUsd` ಸಂಪೂರ್ಣ ಅವಧಿಯ ವೆಚ್ಚದ ವಿರುದ್ಧ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ನಿರಾಕರಿಸಿದ ವಿನಂತಿಯ `Retry-After` ಅದನ್ನು ನಿರಾಕರಿಸುವ ಮಿತಿಯ ಮರುಹೊಂದಿಕೆಯಾಗಿದೆ; ಹಲವಾರು ಮಾಡಿದಾಗ, ಇತ್ತೀಚಿನದು.
 
 ## ಟೋಕನ್ ಮಿತಿಗಳು
 

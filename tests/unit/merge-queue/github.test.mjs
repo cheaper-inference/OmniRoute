@@ -24,7 +24,7 @@ const JOB_PAYLOADS = JSON.parse(
   readFileSync(new URL("./fixtures/workflow-jobs-api-check-run.json", import.meta.url), "utf8")
 );
 
-const TOKEN = "ghs_SuperSecretInstallationToken0123456789";
+const TOKEN = "mock-installation-authorization";
 
 async function setup(t, fakeOptions = {}, clientOptions = {}) {
   const fake = await startFakeGitHub({ token: TOKEN, ...fakeOptions });

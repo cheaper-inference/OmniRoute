@@ -178,78 +178,116 @@ Kredensialsız HTTPS tunnel/tailnet URL-i istifadə edin. Sadə HTTP yalnız `ht
 
 ## Təhlükəsizlik modeli
 
-### Dəqiq baytlar üzərində Ed25519 imzası
+### Ed25519 dəqiq bayt üzərində imza
 
-Feed faydalı yükü Ed25519 ilə imzalanır. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) şəbəkə üzərindən qəbul edilən **dəqiq cavab baytları**
-üzərində imzanı yoxlayır — yoxlamadan əvvəl faydalı yük yenidən seriyalaşdırılmır, buna görə bayt-bayt yenidən kodlaşdırma imza yoxlamasını səssizcə etibarsızlaşdıra və ya yan keçə bilməz.
-Yoxlamanın uğursuz olması (`invalid_signature`) faydalı yük heç vaxt təhlil edilmədən və ya keşlənmədən sinxronizasiyanı dayandırır.
+Yem yükü Ed25519 ilə imzalanıb. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) üzərindəki imzanı yoxlayır** dəqiq cavab baytları** — tel vasitəsilə qəbul edildikdə faydalı yük yoxlamadan əvvəl heç vaxt yenidən seriyalaşdırılmır, ona görə də bayt-bayt təkrar kodlaşdırma səssizcə etibarsız edə və ya imza yoxlamasını keçə bilməz. Doğrulama uğursuzluğu (`invalid_signature`) faydalı yük təhlil edilməzdən və ya keşlənmədən əvvəl sinxronizasiyanı dayandırır.
 
-### Sabitlənmiş açıq açar + rotasiya
+### Saxlanmış ictimai açar + fırlanması
 
-Yoxlamanı həyata keçirən açıq açarlar `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`) daxilində sabitlənib. Bu gün imzalayan açar birinci gəlir və oflayn ehtiyat açarı artıq onun ardınca sabitlənib, buna görə rotasiya müştəri buraxılışını gözləmir. Feed sabitlənmiş açarlardan hər hansı biri onun imzasını qəbul etdikdə yoxlamadan keçir. Rotasiya zamanı yeni imzalayan açar önə keçirilir, köhnə açar isə bütün keşlənmiş feed-lər yenidən imzalanana qədər saxlanılır. `RADAR_FEED_PUBKEY` bütün massivi əvəz edir, buna görə fork ehtiyat açarını miras almır.
+Doğrulayan açıq açarlar `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) bərkidilir. Bu gün işarələyən açar birincidir və oflayn ehtiyat açar artıq ondan sonra bərkidilir, ona görə də fırlanma müştərinin buraxılmasını gözləmir. Lent hər hansı bərkidilmiş açarın imzasını qəbul etdiyini yoxlayır. Fırlanma zamanı yeni imzalama açarı ön tərəfə keçir və köhnəsi hər keşlənmiş lent yenidən imzalanana qədər qalır. `RADAR_FEED_PUBKEY` bütün massivi əvəz edir, ona görə də çəngəl ehtiyat açarı miras qoymur.
 
-### Fork-lar üçün uyğun mühit dəyişənlərinin əvəzlənməsi
+### Çəngəl-dostu env ləğv edir
 
-İki mühit dəyişəni fork-lara və öz serverini idarə edənlərə müştərini standart OmniRoute xidməti əvəzinə öz feed-lərinə yönəltməyə imkan verir — aşağıda
-[Feed-i öz serverinizdə necə yerləşdirmək olar](#how-to-self-host-a-feed) bölməsinə baxın:
+İki env variantı çəngəllərə və öz-özünə sahiblərə müştərini standart OmniRoute xidməti — əvəzinə öz lentinə yönəltməyə imkan verir, baxın aşağıda [lenti öz-özünə necə yerləşdirmək olar](#how-to-self-host-a-feed) :
 
-| Dəyişən             | Təyinat                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Feed-in əsas URL-ni əvəz edir (standart `https://radar.omniroute.online`).                    |
-| `RADAR_FEED_PUBKEY` | Sabitlənmiş açarı əvəz edir (base64-DER SPKI or PEM), daxili massivi bu tək açarla əvəzləyir. |
+| Var                 | Məqsəd                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | Lent bazasını ləğv edir URL (defolt `https://radar.omniroute.online`).                                 |
+| `RADAR_FEED_PUBKEY` | Daxili massivi bu tək açarla əvəz edərək bərkidilmiş açıq açarı (base64-DER SPKI və ya PEM) əvəz edir. |
 
-### Versiya həddi
+### Versiya mərtəbə
 
-`syncRadar()` yüklənmiş feed-i yalnız onun `version` dəyəri hazırda keşlənmiş versiyadan ciddi şəkildə yeni olduqda qəbul edir (`compareVersions()`, nöqtələrlə ayrılmış `YYYY.MM.DD.n` müqayisəsi) —
-`{ status: "stale" }`. Bu, təhlükəsi pozulmuş və ya səhv konfiqurasiya edilmiş feed son nöqtəsinin müştərini daha köhnə, fərqli imzalanmış faydalı yükə qaytarmasının qarşısını alır.
+`syncRadar()` yüklənmiş kataloqun imzalanmış `version` keşlənmiş versiya ilə müqayisə edir. `compareVersions()` eyni anda `YYYY.MM.DD.n` bir ədədi komponenti oxuyur. Daha yüksək versiya keşi əvəz edir. Köhnə və ya bərabər versiya `{ status: "stale" }` qaytarır və keşlənmiş faydalı yük qalır. Bu, pozulmuş və ya yanlış konfiqurasiya edilmiş feed son nöqtəsini müştərini köhnə faydalı yükə qaytarmaqdan qoruyur. Eyni səviyyə ilə xidmət edilən bərabər versiya hələ də `fetchedAt` yeniləyir.
 
-### İki tarix və hər ikisinin niyə saxlanılması
+İki uyğunluq halı mərtəbədəki və ya altındakı önbelleği əvəz edir:
 
-Keşlənmiş feed iki fərqli tarix daşıyır və hər ikisinin saxlanılmasının əsas məqsədi də məhz onların qarışdırılmamasıdır:
+- `community` kimi xidmət edilən kataloq, hətta versiyası köhnə olsa belə, keşlənmiş `live` kataloqunu əvəz edir.
+- Sxem v2 kataloqu keşlənmiş sxem v1 kataloqunu eyni versiya və xidmət olunan səviyyə ilə əvəz edir.
 
-| Sahə          | Mənbə                   | Cavablandırdığı sual                                    |
-| ------------- | ----------------------- | ------------------------------------------------------- |
-| `generatedAt` | imzalanmış feed gövdəsi | **məlumatların** nə qədər köhnə olduğu                  |
-| `fetchedAt`   | bu quraşdırmanın saatı  | bu quraşdırmanın keşi sonuncu dəfə nə vaxt təsdiqlədiyi |
+### İki tarix və niyə hər ikisi saxlanılır
 
-Bir neçə dəqiqə əvvəl gətirilmiş feed həftələrlə köhnə göstəricilər daşıya bilər, buna görə təkcə `fetchedAt` operatora overlay-in onun əsaslandığı baseline-dan daha aktual olub-olmadığını deyə bilməz. Hər ikisi `radar_feed_cache` daxilində saxlanılır, `getRadarCatalog().meta` tərəfindən qaytarılır və `GET /api/radar/status` tərəfindən ayrıca bildirilir. `generated_at` sütunu mövcud olmamışdan əvvəl keşlənmiş sətir (miqrasiya 163) `null` kimi geri oxunur — naməlum dəyər fetch vaxtını mənimsəmək əvəzinə naməlum olaraq qalır. `radar_referrals_cache` isə miqrasiya 142-dən bəri öz `generated_at` dəyərini saxlayır.
+Keşlənmiş lent iki fərqli tarix daşıyır və onları qarışdırmaq hər ikisini saxlamağın bütün nöqtəsidir:
 
-Yuxarıdakı versiya həddi tarixlərdən heç birini deyil, `version` dəyərini müqayisə edir.
+| Sahə          | -dən gəlir             | Cavablar                                           |
+| ------------- | ---------------------- | -------------------------------------------------- |
+| `generatedAt` | imzalanmış yem orqanı  | neçə yaşı var** data** edir                        |
+| `fetchedAt`   | bu quraşdırmanın saatı | bu quraşdırma önbelleği sonuncu dəfə təsdiqlədikdə |
 
-İdarə paneli `Last fetched` göstəricisini göstərir. Təkliflər və Intel keşləri yalnız `fetchedAt` saxlayır, buna görə də onların `GET /api/radar/status` daxilindəki qeydlərində `generatedAt` olmur.
+Dəqiqələr əvvəl gətirilən lent həftəlik rəqəmləri daşıya bilər, ona görə də `fetchedAt` tək operatora üst qatın oturduğu əsas xəttdən daha təzə olub-olmadığını deyə bilməz. Hər ikisi `radar_feed_cache` də saxlanılır, `getRadarCatalog().meta` ilə qaytarılır və `GET /api/radar/status` ilə ayrıca bildirilir. `generated_at` sütunu mövcud olmamışdan əvvəl keşlənmiş cərgə (miqrasiya 163) geri oxunur, çünki `null` — naməlum olaraq götürülmə vaxtını götürmək əvəzinə naməlum qalır. `radar_referrals_cache` miqrasiya 142-dən bəri öz `generated_at` saxlamışdır.
 
-### Sxemin yoxlanılması
+Yuxarıdakı versiya mərtəbəsi hər iki tarixi deyil, `version` müqayisə edir.
 
-Yüklənmiş baytlar imza yoxlanıldıqdan **sonra** `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, Zod sxemi) ilə təhlil edilir və yoxlanılır. Sxem uyğunsuzluğu `{ status: "invalid_schema" }` qaytarır və keşə toxunulmur. Keşlənmiş faydalı yük hər oxunuşda (`getRadarCatalog()`) əlavə olaraq qoruyucu şəkildə yenidən yoxlanılır — korlanmış və ya əl ilə dəyişdirilmiş keş sətri təqdim edilmək əvəzinə baseline-a qayıdır.
+Tablosunda `Last fetched` göstərilir. Təkliflər və Intel keşləri yalnız `fetchedAt` saxlayır, ona görə də onların `GET /api/radar/status` -dəki qeydləri `generatedAt` buraxır.
 
-### Cavab ölçüsü limiti (10 MB)
+### Sxemanın təsdiqi
 
-`syncRadar()` feed cavab gövdəsinə **10 MB-lıq sərt limit** tətbiq edir — imzalanmış feed KB miqyaslı JSON sənədidir, buna görə bu həddi aşan istənilən məzmun legitim kataloqa deyil, səhv konfiqurasiya edilmiş və ya zərərli `RADAR_FEED_URL` ünvanına (və ya lazımsız məlumat təqdim edən upstream-ə) işarə edir.
-Tətbiqetmə iki səviyyəlidir:
+Yüklənmiş baytlar təhlil edilir və `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod sxemi) ilə təsdiqlənir.** sonra** imzanın yoxlanılması. Sxem uyğunsuzluğu `{ status: "invalid_schema" }` qaytarır və keş toxunulmaz qalır. Keşlənmiş faydalı yük hər oxunuşda (`getRadarCatalog()`) yenidən müdafiə üsulu ilə təsdiqlənir — pozulmuş və ya əl ilə redaktə edilmiş keş cərgəsinə xidmət göstərilməkdən daha çox bazaya düşür.
 
-1. `Content-Length` ilkin yoxlaması başlıqda həddi aşan dəyər elan edildikdə gövdənin oxunmasını tamamilə ötürür.
-2. Oxuma zamanı aparılan cari cəm yoxlaması `Content-Length` olmadıqda və ya real ölçünü olduğundan az göstərdikdə belə limiti tətbiq edir — başlığa heç vaxt təkbaşına etibar edilmir. Toplanmış hissələrin birləşdirilməsi sonrakı Ed25519 imza yoxlaması üçün lazım olan dəqiq baytları qoruyur.
+### Cavab ölçüsü həddi (10 MB)
 
-Həddin aşılması `{ status: "too_large" }` qaytarır və keşə toxunulmaz qalır; bu, bütün digər sinxronizasiya xətalarında (`invalid_signature`, `invalid_schema`, `stale`) tətbiq olunan dağıdıcı olmayan eyni nümunəyə uyğundur.
+`syncRadar()` məcbur edir a** 10 MB sərt qapaq** lentə cavab orqanında — imzalanmış lent KB miqyaslı JSON sənədidir, buna görə də bundan keçmiş hər şey qanuni kataloq deyil, səhv konfiqurasiya edilmiş və ya düşmən `RADAR_FEED_URL` (və ya yuxarıda xidmət göstərən zibil) olduğunu göstərir. İcra ikiqatlıdır:
+
+1. Uçuşdan əvvəl `Content-Length` yoxlanışı başlıq artıq qapaq üzərində bir dəyər elan etdikdə gövdəni tamamilə oxuyur.
+2. Bədəni oxuyarkən çalışan ümumi yoxlama, hətta `Content-Length` olmadıqda və ya real ölçüsü — dən aşağı göstərdikdə belə, başlığa heç vaxt etibar edilmir. Yığılmış parçaların birləşdirilməsi daha sonra Ed25519 imza yoxlaması üçün lazım olan dəqiq baytları qoruyur.
+
+Qapağı aşmaq `{ status: "too_large" }` qaytarır və bütün digər sinxronizasiya uğursuzluqları (`invalid_signature`, `invalid_schema`, `stale`) kimi eyni qeyri-dağıdıcı modelə əməl edərək keşi toxunulmaz qoyur.
+
+---
+
+## Hostinq və yem müqaviləsi
+
+Rəsmi Radar hostu statik saytdır. O, imzalanmış JSON fayllarını dərc edir və onların məzmunu ilə bağlı hər sorğu üçün qərar qəbul etmir. OmniRoute lenti təhlil etməzdən və ya keşləməzdən əvvəl Ed25519 imzasını dəqiq cavab baytları üzərində yoxlayır. [Təhlükəsizlik modelinə](#security-model) baxın.
+
+Lent aparıcısı bu sorğulara cavab verir. Yalnız kataloq tələb olunur.
+
+| Sorğu                       | OmniRoute nə oxuyur                                        |
+| --------------------------- | ---------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | İmzalanmış pulsuz model kataloqu.                          |
+| `GET /v1/referrals/latest`  | İmzalanmış istinad bağlantıları lenti.                     |
+| `GET /v1/promotions/latest` | İmzalanmış promosyonlar lenti.                             |
+| `GET /v1/offers/latest`     | İmzalanmış miras lent təklif edir.                         |
+| `GET /v1/intel/latest`      | İmzalanmış Intel lenti.                                    |
+| `GET /health`               | `starGate`-da ulduz qapısı statusu. Bu cavab imzalanmayıb. |
+
+Müqavilə üç başlıqdan istifadə edir.
+
+| Başlıq                       | İstiqamət       | Müqavilə                                                                                   |
+| ---------------------------- | --------------- | ------------------------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | Cavab           | Base64 Ed25519 hər imzalanmış lentdə dəqiq bədən baytlarının imzası.                       |
+| `x-omniroute-feed-tier`      | Cavab           | Uyğunluq etiketi. [Səviyyələrə](#tiers-community-and-live) baxın.                          |
+| `x-omniroute-radar-schema`   | Kataloq sorğusu | OmniRoute `2` göndərir. Rəsmi host eyni sxem v2 faylına onsuz və ya onsuz xidmət göstərir. |
+
+### Versiyalar və nəşr kadansı
+
+Rəsmi nəşriyyat `version` kataloqunu nəşrin UTC dəqiqəsindən götürür. Format `YYYY.MM.DD.n` dir, burada `n` 100 üstəgəl gecə yarısı UTC dən keçən dəqiqədir. Sonrakı dəqiqə daha yüksək versiyanı verir, buna görə də kataloq məlumatları dəyişməsə belə, hər nəşr [versiya mərtəbəsini](#version-floor) keçir. Rəsmi aparıcı gündə ən azı bir dəfə nəşr edir.
+
+Qeydiyyatdan keçdikdən sonra OmniRoute hər saat keşlərinin yaşını yoxlayır. 24 saatdan sonra kataloqu, köhnə təklifləri və Inteli yenidən yükləyir. Referalların və promosyonların altı saatlıq bir pəncərəsi var.
+
+### Əlavə kataloq sahələri
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` və `priceReference` kataloqa əlavələrdir. Onlardan biri doğrulamada uğursuz olarsa, müştəri onu yox hesab edir və yenə də lenti qəbul edir. `priceReference` iki müsbət ədədi, `yearlyUsd` və `lifetimeUsd` və `YYYY-MM-DD` formatında `checkedAt` tarixi olan obyektdir.
+
+### Qapıları olan sıralar
+
+Rəsmi nəşriyyatçı `gates` a `budget.kind` of `rate_only`-ni sadalayan kataloq cərgəsini verir, hansı ki, aylıq bölüşdürülmür. Qapalı kvota məlum olduqda, cərgə onu isteğe bağlı `gatedPoolId` ilə `gatedTokensPerMonth` də ayrıca daşıyır. OmniRoute bu məbləğdən yalnız cərgədə `new-accounts-only` dan başqa bir qapı olduqda istifadə edir.
 
 ---
 
 ## Səviyyələr: `community` və `live`
 
-Kataloq sxemi `community` və `live` dəyərlərini qəbul edir. Köhnə lentlər hələ də
-`community` snapshot-ını təqdim edə bilər. Ulduz tətbiqi aktiv olduqda, canlı lentə
-sorğu üçün etibarlı keçid tələb olunur. Xidmət etibarlı keçidin olmaması səbəbindən
-sorğunu rədd edərsə, sinxronizasiya `star_required` qaytara və mövcud keşdəki
-məlumatları saxlaya bilər.
+Statik host hər lent üçün bir imzalanmış fayl dərc edir. Lent gətirə bilən hər bir müştəri eyni məzmunu alır. Səviyyə uyğunluq etiketidir. Ev sahibi kataloq və referallarla `community`, promosyonlar, köhnə təkliflər və Intel ilə `live` göndərir. Kataloq sxemi hələ də hər iki dəyəri qəbul edir.
 
-### OmniRoute təqdim edilən səviyyəni necə oxuyur
+Ulduz qüvvəsi aktiv olduqda, ulduz qapılı lentə sorğu üçün etibarlı keçid lazımdır. Xidmət etibarlı keçidin olmaması ilə bağlı sorğunu rədd edərsə, sinxronizasiya `star_required` qaytara və mövcud keşi saxlaya bilər.
 
-`syncRadar()` cavab başlığındakı `x-omniroute-feed-tier` dəyərindən `community` və ya `live`
-qəbul edir. Başlıq çatışmırsa və ya etibarsızdırsa, imzalanmış gövdənin `tier` sahəsindən
-istifadə edir. OmniRoute həll edilmiş dəyəri keşləyir və onu idarə panelində göstərir.
+### OmniRoute xidmət səviyyəsini necə oxuyur
+
+Xidmət olunan səviyyə `x-omniroute-feed-tier` cavab başlığından gəlir. Rəsmi hostda, imzalanmış kataloq orqanı `live` və başlıqda `community` deyir. OmniRoute başlığa etibar edir.
+
+Kataloq və referallar üçün `parseServedTierHeader()` `community` və ya `live` qəbul edir. Başlıq çatışmırsa və ya etibarsızdırsa, kataloq oxuyucusu imzalanmış mətnin `tier` sahəsindən istifadə edir və istinadlar oxuyucusu `community` istifadə edir. OmniRoute həll edilmiş dəyəri önbelleğe alır və onu tablosunda göstərir.
+
+Promosyonlar başlıqda `live` tələb edir və hər hansı digər dəyər üçün `wrong_tier` qaytarır. Köhnə təkliflər və Intel başlığı oxumur. İmzalanmış lenti qəbul etdikdən sonra onlar `live` saxlayırlar.
+
+---
 
 ## Ulduzla kilidi açma
 
@@ -653,48 +691,22 @@ Köhnə sponsor keçidləri kataloq URL-indən istifadə edir.
 - `userBenefitKey` ingiliscə UI mesajlarında açardır və ya `null` dəyərinə malikdir.
 - `termsUrl` proqram şərtləri üçün tələb olunan HTTPS URL-idir.
 
-## Lentə öz hostinqinizi necə qurmaq olar
+## Lenti öz-özünə necə yerləşdirmək olar
 
-Kataloq üzərində tam nəzarət etmək istəyən fork və ya öz hostinqini quran şəxs müştəri koduna toxunmadan öz lent
-xidmətini işlədə bilər:
+Kataloqa tam nəzarət etmək istəyən çəngəl və ya avtosatıcı müştəri koduna toxunmadan öz lentini dərc edə bilər. Hər yola cavab başlıqlarını təyin edən istənilən statik host ona xidmət edə bilər.
 
-1. `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) tələblərinə cavab verən JSON gövdəsi qaytaran
-   `GET /v1/catalog/latest` endpoint-i təqdim edin — üst səviyyədə `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` və `totals` olmalıdır. `x-omniroute-radar-schema: 2` başlığını nəzərə alın; keçid dövrü ilə
-   uyğun server bu başlıq olmadan göndərilən sorğular üçün ayrıca imzalanmış v1 artefaktını
-   standart olaraq qaytarmalıdır.
-2. Dəqiq cavab baytlarını Ed25519 açar cütü ilə imzalayın və base64
-   imzasını `x-omniroute-feed-signature` cavab başlığında qaytarın.
-3. `RADAR_FEED_URL` dəyişənini yeni baza URL-inə, `RADAR_FEED_PUBKEY` dəyişənini isə uyğun
-   açıq açara (base64-DER SPKI və ya PEM) təyin edin — [mühit dəyişənləri üzrə arayışa](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)
-   baxın.
-4. Radar ekranları aktiv olduqda, `POST /api/radar/settings` (`{ optIn: true }`) vasitəsilə qoşulun.
+1. `schemaVersion: 2` ilə `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) təmin edən JSON kataloqu yaradın . Hər yeni şəkilə əvvəlkindən daha yüksək `version` verin. [Versiya mərtəbəsinə](#version-floor) baxın.
+2. Ed25519 açar cütü ilə dəqiq fayl baytlarını imzalayın. Faylı `GET /v1/catalog/latest` -da `x-omniroute-feed-signature` cavab başlığında base64 imzası ilə xidmət edin. Faylı və onun imzasını birlikdə dərc edin, çünki OmniRoute onun imzasına uyğun gəlməyən orqanı rədd edir. `x-omniroute-feed-tier` də `community` yə təyin edin. Bu başlıq olmadan OmniRoute imzalanmış gövdənin `tier` sahəsindən istifadə edir. OmniRoute kataloq sorğusu ilə `x-omniroute-radar-schema: 2` göndərir və statik host onu görməməzliyə vura bilər.
+3. `RADAR_FEED_URL` yeni URL bazasına və `RADAR_FEED_PUBKEY` uyğun açıq açara (base64-DER SPKI və ya PEM) təyin edin — [env var istinadına](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting) baxın.
+4. Radar ekranları aktiv olduqda, `POST /api/radar/settings` (`{ optIn: true }`) vasitəsilə daxil olun.
 
-Başqa kod dəyişiklikləri tələb olunmur — `verifyFeedBytes()` əvəzləməni avtomatik olaraq
-(`src/lib/radar/pinnedKeys.ts` daxilində `getFeedPublicKeys()`) nəzərə alır və versiya
-müqayisəsi, sxem yoxlaması və birləşdirmə qaydaları öz hostinqində yerləşdirilən lent üçün də eyni
-qaydada tətbiq olunur.
+Başqa heç bir kod dəyişikliyi tələb olunmur — `verifyFeedBytes()` ləğvetməni avtomatik seçir (`getFeedPublicKeys()` -də `src/lib/radar/pinnedKeys.ts`) və versiya müqayisəsi, sxemin yoxlanılması və birləşmə qaydaları eyni şəkildə öz-özünə yerləşdirilən lentə tətbiq edilir.
 
-İstinad linkləri (yuxarıdakı [İstinad linkləri (pulsuz kreditlər)](#referral-links-free-credits)
-bölməsinə baxın) ayrıca və ixtiyari artefaktdır: yalnız `/v1/catalog/latest`
-təqdim edən fork tam işləməyə davam edir — `/v1/referrals/latest` endpoint-indən `404`
-qaytarıldıqda `syncRadarReferrals()` funksiyası `{ status: "error" }` vəziyyətinə keçir və keş
-sadəcə boş qalır; buna görə `GET /api/radar/referrals` səhifənin qalan hissəsinin işləməsinə mane olmaq
-əvəzinə `{ fixed: [], campaigns: [], tier: null }` qaytarmağa davam edir. İstinad linklərini də
-təqdim etmək üçün `RadarReferralsFeedSchema` tələblərinə cavab verən
-(`src/lib/radar/referralsFeedSchema.ts`) `GET /v1/referrals/latest` endpoint-i təqdim edin və onu
-kataloq lenti ilə eyni Ed25519 açar cütü ilə imzalayın.
+İstinad keçidləri (yuxarıda [İstinad keçidlərinə (pulsuz kreditlər)](#referral-links-free-credits) baxın) ayrıca, isteğe bağlı artefaktdır: yalnız `/v1/catalog/latest` xidmət edən çəngəl hələ də tam olaraq işləyir — `syncRadarReferrals()` `/v1/referrals/latest` dən `404` də `{ status: "error" }` a enir və keş sadəcə boş qalır, buna görə də `GET /api/radar/referrals` səhifəni geri qaytarmaq əvəzinə `{ fixed: [], campaigns: [], tier: null }` qaytarmağa davam edir. İstinad bağlantıları da təklif etmək üçün `GET /v1/referrals/latest` təmin edən `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) xidmətini göstərin və onu kataloq lenti ilə eyni Ed25519 açar cütü ilə imzalayın.
 
-Promosiyalar üçün ixtiyari `GET /v1/promotions/latest` artefaktından istifadə olunur.
-`src/lib/radar/promotionsSchema.ts` daxilində `parseRadarPromotionsFeed()` tərəfindən qəbul edilən
-strukturu təqdim edin. `x-omniroute-feed-tier` cavab başlığını `live` olaraq təyin edin və dəqiq
-baytları eyni açarla imzalayın.
+Tanıtımlar isteğe bağlı `GET /v1/promotions/latest` artefaktından istifadə edir. `parseRadarPromotionsFeed()` tərəfindən `src/lib/radar/promotionsSchema.ts` də qəbul edilən formaya xidmət edin. `x-omniroute-feed-tier` cavab başlığını `live` olaraq təyin edin və eyni düymə ilə dəqiq baytları imzalayın.
 
-Intel də eyni şəkildə ixtiyaridir. Öz hostinqini quran şəxs
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) istifadə etməklə
-`GET /v1/intel/latest` endpoint-ini təqdim edə və dəqiq baytları ortaq Ed25519 açarı ilə imzalaya bilər. Bu endpoint-dən
-qaytarılan `404` yerli Intel keşini təmizləyir.
+Intel eyni şəkildə isteğe bağlıdır. Self-hoster `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) istifadə edərək `GET /v1/intel/latest` xidmət göstərə bilər və paylaşılan Ed25519 düyməsi ilə dəqiq baytları imzalaya bilər. Bu son nöqtədən bir `404` yerli Intel önbelleğini təmizləyir.
 
 ---
 

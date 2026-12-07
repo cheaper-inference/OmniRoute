@@ -59,9 +59,17 @@ O fluxo de trabalho npm-publish já não publica diretamente: inicializa o tarba
 
 **Docker Hub `latest` (obrigatório em cada publicação SemVer estável):** o fluxo de trabalho `docker-publish` deve marcar** ambos** `X.Y.Z` e, quando `should-promote-latest.sh` concorda, este é o SemVer estável mais elevado, `:latest` com o** mesmo resumo** . Após o trabalho: Hub `latest` digest é igual ao novo SemVer digest e `last_updated` movido. Não deixe `:latest` numa versão mais antiga enquanto as notas de lançamento falam de correções que só existem no git. Componha guias de início rápido utilizando `:latest`; GitOps deve continuar a fixar `X.Y.Z`. Consulte [os canais de lançamento Docker](../guides/DOCKER_GUIDE.md#release-channels) e #10317.
 
-**Repositório da organização Docker Hub (`cheaperinference/omniroute`):** Docker Hub não consegue mover um repositório entre namespaces, pelo que `diegosouzapw/omniroute` mantém o seu histórico de pull e cada lançamento, e o `mirror-org-dockerhub` job do `docker-publish` copia cada versão lançada (e `:latest` quando promovida) do `ghcr.io/cheaper-inference/omniroute` para o repositório da organização. Ele precisa dos segredos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sem eles, o trabalho permanece verde com um aviso "espelho Docker Hub org ignorado" e os outros registos são publicados normalmente. Para publicar uma versão lançada posteriormente, execute** Ações → Espelhar imagem Docker no Docker Hub org → Executar workflow** com `version=X.Y.Z` (e `promote_latest` para a versão estável mais elevada): copia as imagens existentes, sem reconstrução. A visão geral do Docker Hub deste repositório é definida manualmente: o API que o edita rejeita os tokens de acesso da organização.
+**Repositório da organização Docker Hub (`cheaperinference/omniroute`):** Docker Hub não consegue mover um repositório entre namespaces, pelo que `diegosouzapw/omniroute` mantém o seu histórico de pull e cada lançamento, e o `mirror-org-dockerhub` job do `docker-publish` copia cada versão lançada (e `:latest` quando promovida) do `ghcr.io/cheaper-inference/omniroute` para o repositório da organização. Ele precisa dos segredos `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; sem eles, o trabalho permanece verde com um aviso "espelho Docker Hub org ignorado" e os outros registos são publicados normalmente. Para publicar uma versão lançada posteriormente, execute** Ações → Espelhar imagem Docker no Docker Hub org → Executar workflow** com `version=X.Y.Z` (e `promote_latest` para a versão estável mais elevada): copia as imagens existentes, sem reconstrução. A visão geral do Docker Hub deste repositório é definida manualmente: o API que o edita rejeita os tokens de acesso da organização. Cole o conteúdo de `deploy/dockerhub/README.md`, o mesmo ficheiro que o workflow de publicação envia para `diegosouzapw/omniroute`.
 
 O mesmo fluxo de trabalho também copia cada versão para o pacote GHCR herdado `ghcr.io/diegosouzapw/omniroute` até 30/06/2027, pelo que as instalações ainda fixadas no mesmo continuam a ser atualizadas; o seu índice carrega uma descrição "movido para `ghcr.io/cheaper-inference/omniroute`". Ele precisa do `GHCR_LEGACY_TOKEN` secret (um token de acesso pessoal clássico do `diegosouzapw` com `write:packages`); sem ele, o trabalho é ignorado com um aviso "Espelho GHCR legado ignorado".
+
+### Imagem candidata para uma versão congelada
+
+`docker-publish` salta pushes para um branch de lançamento quando este deixa de ser o branch por defeito. Antes de marcar, execute manualmente** imagem candidata Docker** com `ref` definido como o branch de lançamento congelado ou o commit completo SHA. O fluxo de trabalho cria a imagem, testa o login e as chaves de acesso e, por predefinição, mantém a imagem como um artefacto de execução de 3 dias sem a publicar.
+
+### imagem do mercado DigitalOcean
+
+Após uma versão estável, envie manualmente o [fluxo de trabalho de imagem DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) com a versão de lançamento. Continua apenas quando `cheaperinference/omniroute:latest` tem o mesmo resumo da tag dessa versão. O `submit=false` standard ensaia a construção do snapshot e o teste de fumo HTTPS. Configure `submit=true` para enviar o instantâneo testado para o DigitalOcean para revisão. Consulte o [kit de imagens](../../deploy/digitalocean/README.md) para obter as credenciais e as instruções de construção manual.
 
 ## Via Rápida de Hotfix (etiqueta `hotfix`)
 
@@ -93,7 +101,7 @@ E2E, sem qualquer etiqueta.
 - [ ] Todos os itens Linear/issue abertos para esta versão são fechados ou empurrados para o marco seguinte
 - [ ] CI verde no ramo `release/vX.Y.0`
 - [ ] Sem marcador `TODO(release)` no código: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] imagem base Docker atualizada (atualmente `node:24.15.0-trixie-slim`)
+- [ ] imagem base Docker `runtime-os` atualizada (atualmente `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Versão e registo de alterações
 
@@ -204,7 +212,7 @@ Se `electron/` mudou:
 
 ### Layout de construção
 
-O repositório utiliza três diretórios de saída distintos — nunca os confunda:
+O repositório utiliza três diretórios de saída distintos — nunca os mistura:
 
 | Diretório | Finalidade                                                | Rastreado?        |
 | --------- | --------------------------------------------------------- | ----------------- |
@@ -279,7 +287,7 @@ O anúncio do Radar foi cometido intencionalmente com `active: false`. A ativaç
 - [ ] Todos os Radar PRs empilhados são fundidos e a dica de lançamento CI é verde
 - [ ] Implemente e confirme se os ecrãs do radar estão visíveis por defeito e a sincronização de feed permanece inativa até à ativação
 - [ ] Fume `GET /planos`, `/termos`, `/privacidade` e `/reembolso` no host Radar nomeado
-- [ ] Operador de registo identity/contact/address e revisão legal aprovada pelo proprietário no serviço privado
+- [ ] Operadora de registo identity/contact/address e revisão legal aprovada pelo proprietário no serviço privado
 - [ ] Exercite o Stripe Checkout e o webhook assinado apenas no modo de teste
 - [ ] Exercite uma entrega de e-mail transacional encriptado com o sender/domain aprovado
 - [ ] Comprove a restauração do backup e uma execução de pesquisa supervisionada e com orçamento limitado

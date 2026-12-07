@@ -1899,10 +1899,10 @@ GET /api/telemetry/summary
 ## Προϋπολογισμός
 
 ```bash
-# Λήψη της κατάστασης προϋπολογισμού για όλα τα κλειδιά API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Ορισμός ή ενημέρωση προϋπολογισμού
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1916,7 +1916,9 @@ Content-Type: application/json
 }
 ```
 
-> **Σημειώσεις σχήματος** (`setBudgetSchema`): Το `apiKeyId` είναι υποχρεωτικό· τουλάχιστον ένα από τα `dailyLimitUsd`, `weeklyLimitUsd` ή `monthlyLimitUsd` πρέπει να είναι μεγαλύτερο από μηδέν. Προαιρετικά πεδία: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Η παλαιότερη μορφή `{keyId, limit, period}` επιστρέφει `400 Bad Request`.
+> **Σχηματικές σημειώσεις** (`setBudgetSchema`): απαιτείται `apiKeyId`. τουλάχιστον ένα από τα `dailyLimitUsd`, `weeklyLimitUsd` ή `monthlyLimitUsd` πρέπει να είναι μεγαλύτερο από το μηδέν. Προαιρετικά πεδία: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Το σχήμα `{keyId, limit, period}` παλαιού τύπου επιστρέφει `400 Bad Request`.
+
+> Κάθε όριο πάνω από το μηδέν επιβάλλεται κατά τη διάρκεια της δικής του περιόδου (ημέρα, εβδομάδα από Δευτέρα, ημερολογιακός μήνας· UTC, μετατοπισμένη κατά `resetTime`). `resetInterval` επιλέγει την περίοδο στην οποία αναφέρεται η περίληψη και η προειδοποίηση. Ένας παλαιότερος κανόνας εξακολουθεί να ισχύει στην κορυφή: όταν `resetInterval` είναι `weekly` ή `monthly` και το όριο αυτής της περιόδου είναι μηδέν, `dailyLimitUsd` ελέγχεται επίσης έναντι της δαπάνης ολόκληρης της περιόδου. Το `Retry-After` ενός απορριφθέντος αιτήματος είναι η επαναφορά του ορίου που το απορρίπτει. όταν το κάνουν αρκετοί, το πιο πρόσφατο.
 
 ## Όρια Token
 

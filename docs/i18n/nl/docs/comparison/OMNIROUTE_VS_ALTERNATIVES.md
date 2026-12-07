@@ -11,7 +11,7 @@ Objectieve functievergelijking versus populaire open-source AI routers.
 | Functie                                                  |                 OmniRoute 3.8                  |       LiteLLM 1.x       |  OpenRouter (SaaS)  |  Portkey   |
 | -------------------------------------------------------- | :--------------------------------------------: | :---------------------: | :-----------------: | :--------: |
 | **Aanbieders**                                           |                    **329**                     |          ~100           |         ~50         |    ~30     |
-| **Aanbieders met gratis toegang**                        |           **50 met gratis toegang**            |           n/a           |      doorgang       |    n/a     |
+| **Aanbieders met gratis toegang**                        |           **74 met gratis toegang**            |           n/a           |      doorgang       |    n/a     |
 | **Zelf-hostbaar**                                        |                       ✅                       |           ✅            |         ❌          | ⚠ betaald  |
 | **OAuth -catalogusvermeldingen**                         |                     **23**                     |      gedeeltelijk       |         ❌          |     ❌     |
 | **Auto-fallback-combo's**                                |               **22 strategieën**               | op prioriteit gebaseerd | op niveau gebaseerd |  gewogen   |
@@ -38,7 +38,7 @@ Objectieve functievergelijking versus populaire open-source AI routers.
 
 ## Wanneer moet u voor OmniRoute kiezen?
 
-- Je host zelf en wilt** maximale providerdekking** (423 aanbieders, 50 met gratis toegang)
+- Je host zelf en wilt** maximale providerdekking** (431 aanbieders, 74 met gratis toegang)
 - Je hebt een nodig** ingebouwde MCP server** (LLM tools, geheugen, vaardigheden blootgesteld als tools)
 - Je hebt nodig**A2A -protocol** voor agent-tot-agent-workflows
 - Jij wilt** vingerafdruk stealth** (JA3/JA4) om detectie door stroomopwaartse CAPTCHAs te voorkomen

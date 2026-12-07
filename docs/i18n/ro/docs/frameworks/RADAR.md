@@ -169,102 +169,118 @@ Utilizați un URL de tunel HTTPS fără credențiale sau un URL tailnet. HTTP si
 
 ---
 
-## Modelul de securitate
+## Model de securitate
 
-### Semnătură Ed25519 peste octeții exacți
+### Semnătura Ed25519 pe octeți exacti
 
-Payload-ul feedului este semnat cu Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) verifică semnătura peste **octeții exacți ai răspunsului**
-primiți prin rețea — payload-ul nu este niciodată re-serializat înainte de verificare, astfel încât o
-re-encodare byte cu byte nu poate invalida sau ocoli în tăcere verificarea semnăturii.
-Eșecul verificării (`invalid_signature`) întrerupe sincronizarea înainte ca payload-ul să fie vreodată
-analizat sau memorat în cache.
+Sarcina utilă de feed este semnată cu Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) verifică semnătura peste** octeți de răspuns exact** primită prin cablu — sarcina utilă nu este niciodată re-serializată înainte de verificare, astfel încât o re-codificare octet pentru octet nu poate invalida sau ocoli verificarea semnăturii. Eșecul verificării (`invalid_signature`) anulează sincronizarea înainte ca sarcina utilă să fie analizată sau memorată în cache.
 
-### Cheie publică fixată + rotație
+### Rotirea + a cheii publice fixate
 
-Cheile publice de verificare sunt fixate în `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Cheia care semnează astăzi este prima, iar o cheie de rezervă offline
-este deja fixată după aceasta, astfel încât o rotație nu așteaptă o versiune nouă a clientului. Un feed este verificat atunci când
-oricare dintre cheile fixate îi acceptă semnătura. La rotație, noua cheie de semnare este mutată în față, iar
-cea veche rămâne până când fiecare feed din cache a fost semnat din nou. `RADAR_FEED_PUBKEY` înlocuiește întregul
-tablou, astfel încât un fork nu moștenește cheia de rezervă.
+Cheile publice de verificare sunt fixate în `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Cheia care semnează astăzi vine pe primul loc, iar o cheie de rezervă offline este deja fixată după ea, așa că o rotație nu așteaptă lansarea clientului. Un feed verifică când o cheie fixată acceptă semnătura acesteia. La rotație, noua cheie de semnare se mută în față, iar cea veche rămâne până când fiecare feed din cache a fost resemnat. `RADAR_FEED_PUBKEY` înlocuiește întreaga matrice, așa că o furcă nu moștenește cheia de rezervă.
 
-### Suprascrieri de mediu compatibile cu fork-urile
+### Anulări de mediu prietenos cu furculița
 
-Două variabile de mediu permit fork-urilor și utilizatorilor care își găzduiesc singuri serviciul să indice clientul către propriul feed în locul
-serviciului OmniRoute implicit — consultați
-[Cum să găzduiți singuri un feed](#cum-să-găzduiți-singuri-un-feed) mai jos:
+Două env vars lasă fork-urilor și self-hosters-ului să orienteze clientul către propriul lor feed în loc de serviciul OmniRoute implicit — vezi [Cum să auto-găzduiești un feed](#how-to-self-host-a-feed) de mai jos:
 
-| Variabilă           | Scop                                                                                                            |
+| Var                 | Scop                                                                                                            |
 | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Suprascrie URL-ul de bază al feedului (implicit `https://radar.omniroute.online`).                              |
-| `RADAR_FEED_PUBKEY` | Suprascrie cheia publică fixată (base64-DER SPKI sau PEM), înlocuind tabloul integrat cu această singură cheie. |
+| `RADAR_FEED_URL`    | Ignoră baza de alimentare URL (implicit `https://radar.omniroute.online`).                                      |
+| `RADAR_FEED_PUBKEY` | Ignoră cheia publică fixată (base64-DER SPKI sau PEM), înlocuind matricea încorporată cu această singură cheie. |
 
-### Limită minimă de versiune
+### Versiune podea
 
-`syncRadar()` respinge un feed descărcat a cărui `version` nu este strict mai nouă decât
-versiunea memorată în cache în prezent (`compareVersions()`, comparație cu puncte în format
-`YYYY.MM.DD.n`) — `{ status: "stale" }`. Acest lucru împiedică un endpoint de feed compromis sau configurat greșit să
-readucă un client la o versiune mai veche, semnată diferit, a payload-ului.
+`syncRadar()` compară `version` semnat al unui catalog descărcat cu versiunea stocată în cache. `compareVersions()` citește `YYYY.MM.DD.n` câte o componentă numerică la un moment dat. O versiune superioară înlocuiește memoria cache. O versiune mai veche sau egală returnează `{ status: "stale" }`, iar sarcina utilă din cache rămâne. Acest lucru împiedică un punct final de feed compromis sau configurat greșit să transfere un client înapoi la o sarcină utilă mai veche. O versiune egală servită cu același nivel încă reînnoiește `fetchedAt`.
+
+Două cazuri de compatibilitate înlocuiesc memoria cache la sau sub podea:
+
+- Un catalog servit ca `community` înlocuiește un catalog `live` stocat în cache, chiar și atunci când versiunea sa este mai veche.
+- Un catalog schema v2 înlocuiește un catalog schema v1 stocat în cache cu aceeași versiune și nivel de difuzare.
 
 ### Două date și de ce sunt păstrate ambele
 
-Un feed memorat în cache conține două date distincte, iar confundarea lor este exact motivul pentru care
-ambele sunt păstrate:
+Un feed stocat în cache conține două date distincte, iar confuzia este scopul principal al păstrării ambelor:
 
-| Câmp          | Provine din              | Răspunde la întrebarea                                  |
-| ------------- | ------------------------ | ------------------------------------------------------- |
-| `generatedAt` | corpul feedului semnat   | cât de vechi sunt **datele**                            |
-| `fetchedAt`   | ceasul acestei instalări | când a confirmat ultima dată această instalare cache-ul |
+| Domeniu       | Vine de la                  | Răspunsuri                                                   |
+| ------------- | --------------------------- | ------------------------------------------------------------ |
+| `generatedAt` | corpul de alimentare semnat | cati ani** date** este                                       |
+| `fetchedAt`   | ceasul acestei instalări    | când această instalare a confirmat ultima dată memoria cache |
 
-Un feed preluat cu câteva minute în urmă poate conține valori vechi de câteva săptămâni, astfel încât
-doar `fetchedAt` nu îi poate spune unui operator dacă overlay-ul este mai recent decât baza peste care este aplicat. Ambele sunt
-persistate în `radar_feed_cache`, returnate de `getRadarCatalog().meta` și raportate
-separat de `GET /api/radar/status`. Un rând memorat în cache înainte de existența coloanei `generated_at`
-(migrarea 163) este citit ca `null` — necunoscutul rămâne necunoscut, în loc să
-preia timpul preluării. `radar_referrals_cache` și-a păstrat propriul `generated_at` încă din
-migrarea 142.
+Un feed preluat cu câteva minute în urmă poate conține cifre vechi de câteva săptămâni, așa că `fetchedAt` singur nu poate spune unui operator dacă suprapunerea este mai proaspătă decât linia de bază pe care se află. Ambele sunt persistente în `radar_feed_cache`, returnate de `getRadarCatalog().meta` și raportate separat de `GET /api/radar/status`. Un rând stocat în cache înainte ca coloana `generated_at` să existe (migrarea 163) citește înapoi, deoarece `null` — unknown rămâne necunoscut, mai degrabă decât să împrumute timpul de preluare. `radar_referrals_cache` și-a păstrat propriul `generated_at` de la migrația 142.
 
-Limita minimă de versiune de mai sus compară `version`, nu niciuna dintre date.
+Etajul versiunii de mai sus compară `version`, nu nici data.
 
-Panoul de control afișează `Last fetched`. Cache-urile pentru oferte și Intel stochează doar
-`fetchedAt`, astfel încât intrările lor din `GET /api/radar/status` omit `generatedAt`.
+Tabloul de bord arată `Last fetched`. Ofertele și memoria cache Intel stochează doar `fetchedAt`, așa că intrările lor în `GET /api/radar/status` omit `generatedAt`.
 
 ### Validarea schemei
 
-Octeții descărcați sunt analizați și validați conform `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, o schemă Zod) **după** verificarea semnăturii. O nepotrivire a schemei returnează `{ status: "invalid_schema" }`, iar cache-ul este lăsat
-neschimbat. Payload-ul memorat în cache este revalidat defensiv la fiecare citire
-(`getRadarCatalog()`) — un rând de cache corupt sau editat manual revine la baza
-implicită, în loc să fie transmis.
+Octeții descărcați sunt analizați și validați față de `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, o schemă Zod )** după** verificarea semnăturii. O nepotrivire a schemei returnează `{ status: "invalid_schema" }` și memoria cache este lăsată neatinsă. Sarcina utilă din cache este din nou revalidată defensiv la fiecare citire (`getRadarCatalog()`) — un rând de cache corupt sau editat manual revine la linia de bază, mai degrabă decât să fie servit.
 
 ### Limită pentru dimensiunea răspunsului (10 MB)
 
-`syncRadar()` impune o **limită strictă de 10 MB** pentru corpul răspunsului feedului — feedul
-semnat este un document JSON de ordinul KB, astfel încât orice depășire indică un `RADAR_FEED_URL`
-configurat greșit sau ostil (sau un upstream care furnizează date inutile), nu un catalog legitim.
-Impunerea are două niveluri:
+`syncRadar()` impune a** 10 MB hard cap** pe corpul de răspuns al feedului — feedul semnat este un document JSON la scară KB, deci orice lucru care trece peste acest punct punctează un `RADAR_FEED_URL` configurat greșit sau ostil (sau un gunoi care servește în amonte), nu un catalog legitim. Executarea are două straturi:
 
-1. O verificare preliminară a `Content-Length` omite citirea completă a corpului atunci când
-   antetul declară deja o valoare peste limită.
-2. O verificare a totalului curent în timpul citirii corpului impune limita chiar și atunci când
-   `Content-Length` lipsește sau subestimează dimensiunea reală — antetul nu este niciodată
-   considerat de încredere de unul singur. Concatenarea fragmentelor acumulate păstrează octeții exacți
-   necesari ulterior pentru verificarea semnăturii Ed25519.
+1. O verificare preflight `Content-Length` omite citirea în întregime a corpului atunci când antetul declară deja o valoare peste limita.
+2. O verificare totală în timpul citirii corpului impune limita chiar și atunci când `Content-Length` este absent sau subestimează dimensiunea reală — antetul nu este niciodată de încredere singur. Concatenarea bucăților acumulate păstrează octeții exacti necesari pentru verificarea semnăturii Ed25519 ulterior.
 
-Depășirea limitei returnează `{ status: "too_large" }` și lasă cache-ul neschimbat,
-urmând același model nedistructiv ca orice alt eșec de sincronizare
-(`invalid_signature`, `invalid_schema`, `stale`).
+Depășirea limitei returnează `{ status: "too_large" }` și lasă cache-ul neatins, urmând același model nedistructiv ca orice alt eșec de sincronizare (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Contract de gazduire si feed
+
+Gazda oficială Radar este un site static. Publică fișiere JSON semnate și nu ia nicio decizie la cerere cu privire la conținutul acestora. OmniRoute verifică semnătura Ed25519 pe octeții exacti de răspuns înainte de a analiza sau pune în cache un flux. Consultați [Modelul de securitate](#security-model).
+
+O gazdă de feed răspunde la aceste solicitări. Este necesar doar catalogul.
+
+| Cerere                      | Ce citește OmniRoute                                                 |
+| --------------------------- | -------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Catalogul de model gratuit semnat.                                   |
+| `GET /v1/referrals/latest`  | Feedul de linkuri de recomandare semnat.                             |
+| `GET /v1/promotions/latest` | Fluxul de promoții semnat.                                           |
+| `GET /v1/offers/latest`     | Moștenirea semnată oferă feed.                                       |
+| `GET /v1/intel/latest`      | Feed-ul Intel semnat.                                                |
+| `GET /health`               | Statutul poarta stelară în `starGate`. Acest răspuns nu este semnat. |
+
+Contractul folosește trei anteturi.
+
+| Antet                        | Direcţie           | Contracta                                                                               |
+| ---------------------------- | ------------------ | --------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Răspuns            | Semnătura Base64 Ed25519 a octeților exacti ai corpului, pe fiecare feed semnat.        |
+| `x-omniroute-feed-tier`      | Răspuns            | Eticheta de compatibilitate. Vezi [niveluri](#tiers-community-and-live).                |
+| `x-omniroute-radar-schema`   | Solicitare catalog | OmniRoute trimite `2`. Gazda oficială servește același fișier schema v2 cu sau fără el. |
+
+### Versiuni și cadență de publicare
+
+Editorul oficial derivă catalogul `version` din minutul UTC de publicare. Formatul este `YYYY.MM.DD.n`, unde `n` este 100 plus minutele scurse de la miezul nopții UTC. Un minut mai târziu oferă o versiune mai mare, astfel încât fiecare publicație trece de [nivelul de versiune](#version-floor) chiar și atunci când datele din catalog nu s-au schimbat. Gazda oficială publică cel puțin o dată pe zi.
+
+După înscriere, OmniRoute verifică vârsta cache-urilor sale la fiecare oră. Descarcă catalogul, ofertele vechi și Intel din nou după 24 de ore. Recomandările și promoțiile au o fereastră de șase ore.
+
+### Câmpuri de catalog aditive
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` și `priceReference` sunt completări opționale la catalog. Dacă unul dintre ei nu reușește validarea, clientul îl tratează ca absent și totuși acceptă feedul. `priceReference` este un obiect cu două numere pozitive, `yearlyUsd` și `lifetimeUsd`, și o dată `checkedAt` în format `YYYY-MM-DD`.
+
+### Rânduri cu porți
+
+Editorul oficial oferă un rând de catalog care listează `gates` a `budget.kind` de `rate_only`, care nu are nicio alocare lunară. Când cota gated este cunoscută, rândul o poartă separat în `gatedTokensPerMonth`, cu un `gatedPoolId` opțional. OmniRoute folosește acea sumă numai atunci când rândul are o altă poartă decât `new-accounts-only`.
 
 ---
 
 ## Niveluri: `community` și `live`
 
-Schema catalogului acceptă `community` și `live`. Fluxurile mai vechi pot oferi în continuare un instantaneu `community`. Cu aplicarea stelelor activă, o solicitare către fluxul live necesită un permis valid. Dacă serviciul respinge solicitarea din cauza lipsei unui permis valid, sincronizarea poate returna `star_required` și poate păstra memoria cache existentă.
+Gazda statică publică un fișier semnat per feed. Fiecare client care poate prelua un feed primește același conținut. Nivelul este o etichetă de compatibilitate. Gazda trimite `community` cu catalogul și recomandări și `live` cu promoții, oferte vechi și Intel. Schema de catalog acceptă în continuare ambele valori.
 
-### Cum citește OmniRoute nivelul furnizat
+Cu aplicarea stea activă, o solicitare către un feed cu stele are nevoie de un permis valid. Dacă serviciul respinge cererea pentru lipsa unui permis valid, sincronizarea poate returna `star_required` și păstrează memoria cache existentă.
 
-`syncRadar()` acceptă `community` sau `live` din antetul de răspuns `x-omniroute-feed-tier`. Dacă antetul lipsește sau este nevalid, folosește câmpul `tier` din corpul semnat. OmniRoute memorează în cache valoarea rezolvată și o afișează în tabloul de bord.
+### Cum citește OmniRoute nivelul servit
+
+Nivelul servit provine din antetul de răspuns `x-omniroute-feed-tier`. Pe gazda oficială, corpul catalogului semnat spune `live`, iar antetul spune `community`. OmniRoute are încredere în antet.
+
+Pentru catalog și recomandări, `parseServedTierHeader()` acceptă `community` sau `live`. Dacă antetul lipsește sau este invalid, cititorul de catalog utilizează câmpul `tier` al corpului semnat, iar cititorul de referințe folosește `community`. OmniRoute memorează în cache valoarea rezolvată și o afișează în tabloul de bord.
+
+Promoțiile necesită `live` în antet și returnează `wrong_tier` pentru orice altă valoare. Ofertele vechi și Intel nu citesc antetul. Ei stochează `live` odată ce acceptă feedul semnat.
+
+---
 
 ## Deblocarea prin stea
 
@@ -698,46 +714,22 @@ Linkurile vechi ale sponsorilor utilizează URL-ul din catalog.
 
 ---
 
-## Cum să găzduiești un feed
+## Cum să găzduiești singur un feed
 
-O bifurcație sau un operator care își găzduiește singur serviciul și dorește control deplin asupra catalogului își poate rula propriul serviciu de feed fără a modifica codul clientului:
+Un furk sau self-hoster care dorește control deplin asupra catalogului își poate publica propriul feed fără a atinge codul clientului. Orice gazdă statică care setează anteturi de răspuns pe cale o poate servi.
 
-1. Furnizați un endpoint `GET /v1/catalog/latest` care returnează un corp JSON ce respectă
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — la nivel superior `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` și `totals`. Respectați `x-omniroute-radar-schema: 2`; un server compatibil cu
-   tranziția ar trebui să trateze implicit cererile fără acest antet ca solicitări pentru un
-   artefact v1 semnat separat.
-2. Semnați octeții exacți ai răspunsului cu o pereche de chei Ed25519 și returnați semnătura
-   codificată în base64 în antetul de răspuns `x-omniroute-feed-signature`.
-3. Setați `RADAR_FEED_URL` la noul URL de bază și `RADAR_FEED_PUBKEY` la cheia publică
-   corespunzătoare (base64-DER SPKI sau PEM) — consultați
-   [referința variabilelor de mediu](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Cu ecranele Radar activate, optați pentru participare prin `POST /api/radar/settings` (`{ optIn: true }`).
+1. Construiți un catalog JSON care să satisfacă `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) cu `schemaVersion: 2`. Dați fiecărui instantaneu nou un `version` mai mare decât cel de dinainte. A se vedea [etajul versiunii](#version-floor).
+2. Semnați octeții exacti de fișier cu o pereche de chei Ed25519. Serviți fișierul la `GET /v1/catalog/latest` cu semnătura base64 în antetul răspunsului `x-omniroute-feed-signature`. Publicați fișierul și semnătura acestuia împreună, deoarece OmniRoute respinge un corp care nu se potrivește cu semnătura sa. Setați și `x-omniroute-feed-tier` la `community`. Fără acel antet, OmniRoute utilizează câmpul `tier` al corpului semnat. OmniRoute trimite `x-omniroute-radar-schema: 2` cu cererea de catalog, iar o gazdă statică o poate ignora.
+3. Setați `RADAR_FEED_URL` la noua bază URL și `RADAR_FEED_PUBKEY` la cheia publică potrivită (base64-DER SPKI sau PEM) — vedeți [referința env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Cu ecranele radar activate, înscrieți-vă prin `POST /api/radar/settings` (`{ optIn: true }`).
 
-Nu sunt necesare alte modificări ale codului — `verifyFeedBytes()` preia automat suprascrierea
-(`getFeedPublicKeys()` din `src/lib/radar/pinnedKeys.ts`), iar compararea versiunilor,
-validarea schemei și regulile de îmbinare se aplică identic unui feed găzduit independent.
+Nu sunt necesare alte modificări de cod — `verifyFeedBytes()` preia automat anularea (`getFeedPublicKeys()` în `src/lib/radar/pinnedKeys.ts`), iar compararea versiunilor, validarea schemei și regulile de îmbinare se aplică în mod identic unui feed auto-găzduit.
 
-Linkurile de recomandare (consultați [Linkuri de recomandare (credite gratuite)](#referral-links-free-credits)
-de mai sus) sunt un artefact separat și opțional: o bifurcație care furnizează doar
-`/v1/catalog/latest` funcționează în continuare complet — `syncRadarReferrals()` revine la
-`{ status: "error" }` în cazul unui `404` de la `/v1/referrals/latest`, iar memoria cache rămâne
-pur și simplu goală, astfel încât `GET /api/radar/referrals` continuă să returneze
-`{ fixed: [], campaigns: [], tier: null }` în loc să eșueze restul paginii. Pentru a oferi și
-linkuri de recomandare, furnizați `GET /v1/referrals/latest` în conformitate cu
-`RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) și semnați-l cu aceeași pereche de chei Ed25519 ca
-feedul catalogului.
+Link-urile de recomandare (vezi [Link-uri de recomandare (credite gratuite)](#referral-links-free-credits) de mai sus) sunt un artefact separat, opțional: un furk care servește doar `/v1/catalog/latest` încă funcționează complet — `syncRadarReferrals()` se degradează la `{ status: "error" }` pe un `404` de la `/v1/referrals/latest` și memoria cache rămâne pur și simplu goală, așa că `GET /api/radar/referrals` continuă să revină `{ fixed: [], campaigns: [], tier: null }` în loc de restul paginii. Pentru a oferi, de asemenea, linkuri de recomandare, serviți `GET /v1/referrals/latest` satisfying `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) și semnați-l cu aceeași pereche de chei Ed25519 ca fluxul de catalog.
 
-Promoțiile utilizează artefactul opțional `GET /v1/promotions/latest`. Furnizați structura
-acceptată de `parseRadarPromotionsFeed()` din `src/lib/radar/promotionsSchema.ts`.
-Setați antetul de răspuns `x-omniroute-feed-tier` la `live` și semnați octeții exacți cu aceeași cheie.
+Promoțiile folosesc artefactul opțional `GET /v1/promotions/latest`. Serviți forma acceptată de `parseRadarPromotionsFeed()` în `src/lib/radar/promotionsSchema.ts`. Setați antetul răspunsului `x-omniroute-feed-tier` la `live` și semnați octeții exacti cu aceeași cheie.
 
-Intel este opțional în același mod. Un operator care își găzduiește singur serviciul poate furniza
-`GET /v1/intel/latest` utilizând `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) și
-poate semna octeții exacți cu cheia Ed25519 partajată. Un `404` de la acest endpoint golește
-memoria cache locală Intel.
+Intel este opțional în același mod. Un auto-găzduitor poate servi `GET /v1/intel/latest` folosind `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) și poate semna octeții exacti cu cheia partajată Ed25519. Un `404` de la acest punct final șterge memoria cache Intel locală.
 
 ---
 

@@ -6,7 +6,7 @@
 
 > **Foinse na fírinne:** `electron/` spás oibre
 
-cuireann OmniRoute feidhmchlár deisce tras-ardán ar fáil (Windows / macOS / Linux) tógtha ar**Electron** +** leictreon-thógálaí 26.10** . Scaipeann an aip deisce an freastalaí Next.js standalone mar phróiseas linbh, cuireann sé `BrowserWindow` in iúl air, agus cuireann sé tráidire córais, auto-updater, droichead IPC, agus bootstrap rúnda nialas-config leis.
+cuireann OmniRoute feidhmchlár deisce tras-ardán ar fáil (Windows / macOS / Linux) tógtha ar**Electron** +** leictreon-thógálaí 26.18** . Scaipeann an aip deisce an freastalaí Next.js standalone mar phróiseas linbh, cuireann sé `BrowserWindow` in iúl air, agus cuireann sé tráidire córais, auto-updater, droichead IPC, agus bootstrap rúnda nialas-config leis.
 
 ## Ailtireacht
 
@@ -35,11 +35,11 @@ Deimhnithe ó `electron/package.json`:
 
 | Pacáiste            | Leagan                                                      |
 | ------------------- | ----------------------------------------------------------- |
-| `electron`          | `^43.4.1`                                                   |
-| `electron-builder`  | `^26.15.3`                                                  |
-| `electron-updater`  | `^6.8.9`                                                    |
-| `better-sqlite3`    | root `^13.0.2` (réamhthógann Nód-API — no Electron rebuild) |
-| Leagan app          | `3.8.0`                                                     |
+| `electron`          | `^45.2.2`                                                   |
+| `electron-builder`  | `^26.18.0`                                                  |
+| `electron-updater`  | `^6.8.11`                                                   |
+| `better-sqlite3`    | root `^13.0.3` (réamhthógann Nód-API — no Electron rebuild) |
+| Leagan app          | `3.8.56`                                                    |
 | Aitheantas na haipe | `online.omniroute.desktop`                                  |
 | Ainm an táirge      | `OmniRoute`                                                 |
 
@@ -217,7 +217,7 @@ Socraigh trí `session.defaultSession.webRequest.onHeadersReceived`. Treoracha s
 
 ## Tógáil Píblíne
 
-1. `npm run build` → Next.js ina aonar i `.next/standalone`.
+1. `npm run build` → Next.js neamhspleách i `.next/standalone`.
 2. déanann `prepare-electron-standalone.mjs` → athchéimniú isteach i `.next/electron-standalone` agus athscríobhann sé cosáin iomlána taobh istigh `server.js` + `required-server-files.json` ionas gur féidir an beart a athlonnú.
 3. pacáistí `electron-builder` `main.js`, `preload.js`, `node_modules`, agus `extraResources: { ../.next/electron-standalone → app }`.
 
@@ -235,7 +235,27 @@ Rith `npm ci --ignore-scripts` i `electron/`. Níl aon crúcaí suiteála ceadai
 | macOS   | DMG (Intel + arm64, tarraing go Feidhmchláir) |
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
-socruithe NSIS : `oneClick: false`, ligeann don úsáideoir an t-eolaire suiteála a roghnú, cruthaíonn sé aicearraí Deisce agus Roghchláir Tosaigh.
+socruithe NSIS : `oneClick: false`, ligeann sé don úsáideoir an t-eolaire suiteála a roghnú, cruthaíonn sé aicearraí Deisce agus Roghchláir Tosaigh.
+
+### eagrán Microsoft store
+
+Tóg an x64 MSIX ar Windows. Tar éis an aip a chur in áirithe in Ionad Comhpháirtithe, cóipeáil ainm aitheantais an phacáiste, ainm idirdhealaithe an fhoilsitheora, agus ainm taispeána an fhoilsitheora ó shonraí aitheantais an aip. Agus na spleáchais fhréamh agus Electron suiteáilte, reáchtáil na horduithe seo ón bhfréamh repo i PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Céimníonn tógáil Store an beart aonair agus scríobhann sé an `.msix` go `.build/electron-store/`. Síníonn an Store an pacáiste a cuireadh isteach nuair nár soláthraíodh aon deimhniú sínithe. Athghin na híomhánna tíl tar éis íocón na haipe a athrú le `node scripts/build/generate-appx-tiles.mjs`.
+
+Cumasaíonn pacáistí stórais an t-eagrán seo go huathoibríoch. Chun srianta Store a fheidhmiú i dtógáil deisce rialta, socraigh `OMNIROUTE_STORE_EDITION=1` nó `true` i dtimpeallacht phríomhphróisis Electron roimh é a sheoladh. Socraíonn an príomhphróiseas an t-eagrán dá fhreastalaí leabaithe. Úsáid `.env` nó `server.env` don bhratach seo agus an freastalaí á rith leis féin amháin.
+
+Díchumasaíonn an t-eagrán Store autostart deisce, rialuithe MITM agus idircheapadh tráchta, an tollán scamallflared bainistithe (íoslódáil agus seoladh dénártha), agus an suiteálaí Tailscale. Fanann ngrok agus cliant Tailscale atá suiteáilte cheana féin ar fáil. Blocann sé gach iarratas chuig láimhseálaithe seirbhíse leabaithe faoi `/api/services`, scipeann sé tús le seirbhís leabaithe, agus marcálann sé nach bhfuil a gcuid samhlacha stóráilte ar fáil. Blocann sé sócháin freisin faoi `/api/local` (lainseálaithe seirbhíse áitiúla), `/api/vnc-session`, agus `/api/system/version`.
+
+Seachadann an Microsoft Store nuashonruithe app. Scipeann an painéal cuardaigh ar scaoileadh agus folaíonn sé a bhratach nuashonraithe agus an nasc íoslódála. [Polasaithe Microsoft Store](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Tógáil Pacáilte Tástáil Smoke
 

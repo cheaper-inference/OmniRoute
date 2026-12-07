@@ -1914,10 +1914,10 @@ GET /api/telemetry/summary
 ## Budžets
 
 ```bash
-# Iegūt visu API atslēgu budžeta statusu
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Iestatīt vai atjaunināt budžetu
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1931,7 +1931,9 @@ Content-Type: application/json
 }
 ```
 
-> **Shēmas piezīmes** (`setBudgetSchema`): `apiKeyId` ir obligāts; vismaz vienam no `dailyLimitUsd`, `weeklyLimitUsd` vai `monthlyLimitUsd` ir jābūt lielākam par nulli. Neobligātie lauki: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Mantotā forma `{keyId, limit, period}` atgriež `400 Bad Request`.
+> **Shēmas piezīmes** (`setBudgetSchema`): `apiKeyId` ir nepieciešams; vismaz vienam no `dailyLimitUsd`, `weeklyLimitUsd` vai `monthlyLimitUsd` ir jābūt lielākam par nulli. Neobligātie lauki: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Mantotā `{keyId, limit, period}` forma atgriež `400 Bad Request`.
+
+> Katrs ierobežojums, kas pārsniedz nulli, tiek piemērots savā laika posmā (diena, nedēļa, kas sākas pirmdienā, kalendārais mēnesis; UTC, nobīdīts par `resetTime`). `resetInterval` atlasa periodu, par kuru tiek rādīts kopsavilkums un brīdinājuma ziņojums. Joprojām ir spēkā viens vecāks noteikums: ja `resetInterval` ir `weekly` vai `monthly` un šī perioda ierobežojums ir nulle, `dailyLimitUsd` tiek pārbaudīts arī pret visa perioda tēriņiem. Noraidīta pieprasījuma `Retry-After` ir ierobežojuma atiestatīšana, kas to atsaka; kad to dara vairāki, tad jaunākais.
 
 ## Tokenu ierobežojumi
 

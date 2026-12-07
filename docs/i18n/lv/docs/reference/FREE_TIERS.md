@@ -14,15 +14,15 @@
 
 **Pārbaudīts 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) piedāvā vienreizēju reklāmas kredītu 5 ASV dolāru apmērā, kuram ir nepieciešams maksājuma veids un kura derīguma termiņš beidzas pēc 30 dienām. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) publicē project/model/tier ātruma ierobežojumus; tas paliek ārpus kvantitatīvā mēneša virsraksta.
 
-| Metrika                                          | Žetoni / mēnesī | Nozīme                                                                                                                                                                                                                                                                        |
-| ------------------------------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentēta periodiska dotācija (pastāvīga)**  | **~ 111M**      | Brīvais līmenis** baseini** (katram modeļu katalogam), tiek skaitīts katrs koplietotais kopums** vienreiz** . Tiešsaistes avots aiz `/api/free-tier/summary` un informācijas paneļa bezmaksas budžeta lapas.** Izmantojiet šo numuru.**                                       |
-| **+ pirmais mēnesis ar reģistrēšanās kredītiem** | **~ 111M**      | Pastāvīgi + vienreizējas reģistrēšanās kredīti, atskaitīti par katru kontu.** Tikai pirmajā mēnesī** — neatkārtojas.** Šodien tas ir vienāds ar stabilu skaitli:** nevienam reģistrēšanās kredītam katalogā nav publiska marķiera summa, tāpēc neviens netiek pievienots.     |
-| **+ pastāvīgi bez maksas, nav publicēts vāciņš** | _neizmērāms_    | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — reāla periodiska piekļuve, rate/concurrency-limited,** nav žetonu vāciņa, ko skaitīt** . Uzskaitīti, nekad nav summēti (to skaitīšana pie `RPM×24/7` ir inflācija, ko mēs noraidām).   |
-| **+ depozīta-atbloķēšanas palielinājums**        | **+~ 24M**      | Vienreizējs** 10 $** OpenRouter papildināšana paaugstina savu brīvo baseinu no 50 → 1000 req/day. Tiek ziņots atsevišķi, tāpēc tas nekad nepalielina nemainīgo skaitli.                                                                                                       |
-| **+ aiz reģionālās identitātes pārbaudes**       | **+~ 7M**       | `modelscope` (Alibaba Cloud saistošs + kontinentālās Ķīnas reālā vārda pārbaude). Reāla periodiska kvota, kas tiek rādīta kā `gatedRecurringTokens` / `gatedProviders` un informācijas panelī. Nekad nav apkopots virsrakstā: +~ 7M aiz reģionālās identitātes verifikācijas. |
+| Metrika                                          | Žetoni / mēnesī | Nozīme                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dokumentēta periodiska dotācija (pastāvīga)**  | **~ 134M**      | Brīvais līmenis** baseini** (katram modeļu katalogam), tiek skaitīts katrs koplietotais kopums** vienreiz** . Tiešsaistes avots aiz `/api/free-tier/summary` un informācijas paneļa bezmaksas budžeta lapas.** Izmantojiet šo numuru.**                                                       |
+| **+ pirmais mēnesis ar reģistrēšanās kredītiem** | **~ 264M**      | Pastāvīgi + vienreizējas reģistrēšanās kredīti, atskaitīti par katru kontu.** Tikai pirmajā mēnesī** — neatkārtojas.** Šodien tas ir vienāds ar stabilu skaitli:** nevienam reģistrēšanās kredītam katalogā nav publiska marķiera summa, tāpēc neviens netiek pievienots.                     |
+| **+ pastāvīgi bez maksas, nav publicēts vāciņš** | _neizmērāms_    | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — reāla periodiska piekļuve, rate/concurrency-limited,** nav žetonu vāciņa, ko skaitīt** . Uzskaitīti, nekad nav summēti (to skaitīšana pie `RPM×24/7` ir inflācija, ko mēs noraidām).                   |
+| **+ depozīta-atbloķēšanas palielinājums**        | **+~ 24M**      | Vienreizējs** 10 $** OpenRouter papildināšana paaugstina savu brīvo baseinu no 50 → 1000 req/day. Tiek ziņots atsevišķi, tāpēc tas nekad nepalielina nemainīgo skaitli.                                                                                                                       |
+| **+ aiz reģionālās identitātes pārbaudes**       | **+~ 12M**      | `modelscope` (Alibaba Cloud saistošs + kontinentālās Ķīnas reālā vārda pārbaude). Reāla periodiska kvota, kas tiek rādīta kā `gatedRecurringTokens` / `gatedProviders` un informācijas panelī. Nekad nav apkopots virsrakstā: +~ 12 miljoni atpaliek no reģionālās identitātes verifikācijas. |
 
-**Godīgs virsraksts:** _OmniRoute katalogi**~ 111M bezmaksas žetoni** Mēnesis, ko jūs faktiski varat izmantot, no 26 pūliem ar publicētu kvotu, kā arī ilgu pastāvīgi bezmaksas pakalpojumu sniedzēju bez ierobežojuma. RTK + Caveman saspiešana (15–95% marķiera ietaupījums) paplašina to vēl vairāk._
+**Godīgs virsraksts:** _OmniRoute katalogi**~ 134M bezmaksas žetoni** Mēnesis, ko jūs faktiski varat izmantot, no 33 pūliem ar publicētu kvotu, kā arī ilgu pastāvīgi bezmaksas pakalpojumu sniedzēju bez ierobežojuma. RTK + Caveman saspiešana (15–95% marķiera ietaupījums) paplašina to vēl vairāk._
 
 > _Vēstures piezīmes. Zemāk esošie skaitļi raksturo tā laika katalogu; tie nav šodienas skaitļi._
 >
@@ -32,7 +32,7 @@
 >
 > **Atjaunināts 2026-08-26 pēc Felo Web aiziešanas pensijā:** Felo Web tiek izslēgts, kamēr tā GPL atvasinātais provenance/licensing paliek HOLD; avots ziņoja par 38 baseina atslēgām tajā laikā.
 >
-> **Atkārtoti pārbaudīts 2026-09-02, salīdzinot ar pakalpojumu sniedzēju lapām** (avoti: `// evidence:` komentāri blakus katram atkārtoti pārbaudītajam ierakstam `open-sse/config/freeModelCatalog.data.ts`): `gemini` un `ollama-cloud` vairs nepublicē marķiera skaitli (Google noņēma katra modeļa bezmaksas tabulu 2025. gada 23. gada decembrī; Ollama bezmaksas plāns ir "sākuma lietošanas kredīti"), un tagad tie ir norādīti kā** bez vāciņa** , nekad nav summēts (− 80M); `groq` ir pieci** katram modelim** 200 K-TPD vāciņi (katrs 6 miljoni, + 15 miljoni) ar trim atlaistajiem IDs datoriem; `nara` ir viens 7M/day spainis (+ 60M, 210M). `mistral` 1B ir redzams tikai konta konsolē, — skatiet _Pierādījumu klases_ sadaļā Metodoloģija.
+> **Atkārtoti pārbaudīts 2026-09-02, salīdzinot ar pakalpojumu sniedzēju lapām** (avoti: `// evidence:` komentāri blakus katram atkārtoti pārbaudītajam ierakstam `open-sse/config/freeModelCatalog.data.ts`): `gemini` un `ollama-cloud` vairs nepublicē marķiera skaitli (Google noņēma katra modeļa bezmaksas tabulu 2025. gada 23. gada decembrī; Ollama bezmaksas plāns ir "sākuma lietošanas kredīti"), un tagad tie ir norādīti kā** bez vāciņa** , nekad nav summēts (− 80M); `groq` ir pieci** katram modelim** 200 K-TPD vāciņi (katrs 6 miljoni, + 15 miljoni) ar trim atlaistajiem IDs samazinājumiem; `nara` ir viens 7M/day spainis (+ 60M, 210M). `mistral`'s 1B ir redzams tikai konta konsolē, — skatiet _Pierādījumu klases_ sadaļā Metodoloģija.
 >
 > **Atjaunināts 2026-11-09 (#19334):** `ollama-cloud` tika noņemts no bezmaksas kataloga pēc tam, kad Ollama beidza savu bezmaksas līmeni un visus mākoņa modeļus pārcēla uz maksāšanas līdzdalību.
 >
@@ -44,7 +44,7 @@ Lielākais** dokumentēts** šodienas reālā skaitļa veicinātāji: `groq` 24M
 
 ## Labojums, 2026. gada novembris
 
-Līdz šim izlaišanai šajā lapā un README bija norādīti 1,62 miljardi bezmaksas marķieru mēnesī. Tas bija nepareizi. Četros baseinos bija 93% no tā, un visi četri bija mainījuši pakalpojumu sniedzēju, kamēr mūsu katalogs palika nemainīgs. Patiesais skaitlis šodien ir ~ 111 miljoni bezmaksas žetonu mēnesī. Tabulā ir norādīts, kas mainījās katrā pakalpojumu sniedzējā, blakus tam, ko mēs kļūdījāmies.
+Līdz šim izlaišanai šajā lapā un README bija norādīti 1,62 miljardi bezmaksas marķieru mēnesī. Tas bija nepareizi. Četros baseinos bija 93% no tā, un visi četri bija mainījuši pakalpojumu sniedzēju, kamēr mūsu katalogs palika nemainīgs. Patiesais skaitlis šodien ir ~ 134 miljoni bezmaksas žetonu mēnesī. Tabulā ir norādīts, kas mainījās katrā pakalpojumu sniedzējā, blakus tam, ko mēs kļūdījāmies.
 
 | Kas mainījies pie pakalpojumu sniedzēja (datums, avots)                                                                                          | Kas mums kļūdījās (kas, kopš kura laika)                                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
@@ -52,7 +52,7 @@ Līdz šim izlaišanai šajā lapā un README bija norādīti 1,62 miljardi bezm
 | Nara: Bezmaksas plānā nav norādīts neviens modelis (pakalpojumu sniedzēja `router.bynara.id/api/plans`, lasīt 2026.11.18.)                       | Mēs saskaitījām 210 miljonus žetonu mēnesī                                                                  |
 | xKiro: 500 000 marķieru dienā vienā kontā (xkiro.com, lasīt 2026.11.18.)                                                                         | Katalogā palika 30 modeļi IDs, kas vairs neeksistē                                                          |
 | LLM7: ierobežojumu lapa ir pazudusi, un neviena oficiāla lapa nepublicē bezmaksas kvotu (2026-11-23)                                             | Mēs saskaitījām 150 miljonus žetonu mēnesī bez datētiem pierādījumiem                                       |
-| Groq: viens modelis no bezmaksas baseina tika izbeigts (2026-09-14)                                                                              | Baseins saglabāja veco izmēru                                                                               |
+| Groq: viens modelis no bezmaksas baseina tika izbeigts (2026-09-14)                                                                              | Baseins saglabāja savu veco izmēru                                                                          |
 | AgentRouter: pakalpojumu sniedzējs katru dienu norāda 25 $ reģistrēšanās kredītu un vēl 50 $, lai reģistrētos uzaicinājumam (lasīt 2026. 11.23.) | Mēs uzskaitījām reģistrēšanās kredītu 200 $                                                                 |
 | Predibase: produkts beidzās                                                                                                                      | Mēs joprojām skaitījām tā reģistrācijas kredītu pirmajā mēnesī                                              |
 | (nav)                                                                                                                                            | 16 pakalpojumu sniedzēji saglabāja bezmaksas piedāvājuma karogu pēc piedāvājuma beigām                      |
@@ -73,7 +73,7 @@ Rinda tiek ieskaitīta brīvajos skaitļos, ja tas viss atbilst:
 
 Ko nozīmē katrs publiskais skaits:
 
-- **Pakalpojumu sniedzēji ar bezmaksas piekļuvi** (50 šodien: 47 ar API atslēgu, 2 bez atslēgas, 1, izmantojot rīka kontu): pakalpojumu sniedzēji ar vismaz vienu kataloga rindu, kas nodrošina bezmaksas piekļuvi atkarībā no tā, kā jūs to sasniedzat.
+- **Pakalpojumu sniedzēji ar bezmaksas piekļuvi** (74 šodien: 71 ar API atslēgu, 2 bez atslēgas, 1, izmantojot rīka kontu): pakalpojumu sniedzēji ar vismaz vienu kataloga rindu, kas nodrošina bezmaksas piekļuvi atkarībā no tā, kā jūs to sasniedzat.
 - **Kataloga rindas ar brīvu piekļuvi** (šodien 214): viena rinda katram pakalpojumu sniedzējam un modelim.
 - **Baseini ar publicētu kvotu** (šodien 12): dalītās kvotas aiz reālā skaitļa, katra tiek skaitīta vienreiz.
 - **Atšķirīgi bezmaksas modeļi** (šodien 185): rindas, kas sagrupētas pēc modeļa ID.
@@ -85,9 +85,9 @@ Katrs skaits tiek kataloģizēts, nevis pārbaudīts katram zvanam: tajā ir nor
 
 Trīs skaitļi nāk no tā paša kataloga, kas pārbaudīts 2026.11.23.:
 
-- **Patiesais skaitlis — ~ 111 miljoni bezmaksas žetonu mēnesī.** Katra dalītā kvota tiek skaitīta vienreiz, tāpēc pieci modeļi aiz vienas dienas naudas ir viena pabalsts. Tas ir tas, ko faktiski var izmantot viens konts pie katra pakalpojumu sniedzēja. Reģistrācijas kredīti šodien tam neko nepievieno.
-- **Lielais skaitlis, ~ 11.7B, summē rindu pēc rindas** , iekļauti beigušies piedāvājumi. Tas ir veids, kā tiek skaitīti citi katalogi. Gandrīz viss ir vēsture: 94,5% no piedāvājumiem, kas vairs nepastāv. README apzīmē šo skaitli ar zvaigznīti. Tās zemsvītras piezīmē ir norādīta rindas summas etiķete, reālais skaitlis un saite uz šo sadaļu.
-- **Tiešsaistes katalogs, ~ 650M, summējot katrā reāllaika rindā** : viena un tā pati rinda pēc rindas summa bez beigu piedāvājumiem.
+- **Reāls skaitlis, ~ 134 miljoni bezmaksas žetonu mēnesī.** Katra dalītā kvota tiek skaitīta vienreiz, tāpēc pieci modeļi aiz vienas dienas naudas ir viena pabalsts. Tas ir tas, ko faktiski var izmantot viens konts pie katra pakalpojumu sniedzēja. Reģistrācijas kredīti šodien tam neko nepievieno.
+- **Lielais skaitlis, ~ 11.8B, summēts pa rindu** , iekļauti beigušies piedāvājumi. Tas ir veids, kā tiek skaitīti citi katalogi. Gandrīz viss ir vēsture: 94,3% no piedāvājumiem, kas vairs nepastāv. README apzīmē šo skaitli ar zvaigznīti. Tās zemsvītras piezīmē ir norādīta rindas summas etiķete, reālais skaitlis un saite uz šo sadaļu.
+- **Tiešsaistes katalogs, ~ 677M, summēts katrā reāllaika rindā** : viena un tā pati rinda pēc rindas summa bez beigu piedāvājumiem.
 
 Metode pēc rindas (`row-sum-v1`) atbilst četriem noteikumiem:
 
@@ -96,7 +96,7 @@ Metode pēc rindas (`row-sum-v1`) atbilst četriem noteikumiem:
 3. Reģistrācijas kredīti, depozīta palielinājumi un izslēgtās rindas (`enabled: false`) ir izlaistas.
 4. Lielais skaitlis katras uzskaitītās rindas pēdējā kvotā pievieno pabeigto piedāvājumu virsgrāmatu (`open-sse/config/freeModelCatalog.retired.data.ts`). Tajā tiek ievadītas tikai tās rindas, kas ir pārtrauktas kopš `RETIRED_LEDGER_SINCE`, un katra rinda tiek izslēgta 12 mēnešus pēc tās beigām.
 
-Ja rindas pēc rindas skaitīšanas veids vairs nav izplatīts vai uzturētājs tā nolemj, lielais skaitlis atstāj katru lapu un paliek tikai īstais skaitlis.
+Ja skaitīšanas veids pa rindiņām vairs nav izplatīts vai uzturētājs tā nolemj, lielais skaitlis atstāj katru lapu un paliek tikai īstais skaitlis.
 
 ## Noņemts/nav brīva līmeņa
 
@@ -201,14 +201,14 @@ apzināti.
 
 ## Metodoloģija un brīdinājumi
 
-- Skaitļi ir** augšējās robežas aplēses** from each provider's documented free-tier limits, last checked on** 2026-11-23** katrai rindai ar kvotu. Free tiers change constantly — re-verify before relying on a figure.
-- **Par ko patiesībā garantē ieraksts.** No entry carries a per-row confidence rating, and the API serves none — treat every figure above as an estimate of the same, unstated quality. Divi fakti atšķiras, jo tie ir atlasīti manuāli, nevis secināti: 89 ieraksti ietver neatkarīgi dokumentētu stingru apturēšanu (39 no tiem xKiro rindas, kurām visām ir viena dienas nauda), un 41 ierakstam ir tūlītēja apmācības atklāšana. `hardStopGuaranteed` tiek iestatīts tikai tad, ja paša pakalpojumu sniedzēja noteikumos ir teikts, ka, pārsniedzot bezmaksas kvotu, pieprasījums tiek noraidīts, nevis klusībā sāk izrakstīt jums rēķinu, norādot avotu komentārā blakus ierakstam; it is never defaulted to `true`, and an entry nobody has verified stays unset. Tātad trūkstošais cietā apturēšanas karodziņš nozīmē "nav izveidots", nevis "zināms, ka jums jāmaksā".**STRICT režīms** (izvēles `freeAccessPolicy=strict` maršrutēšanas aizsargs) uzticas tikai tiem ierakstiem, kuriem ir karodziņš; every other free tier is excluded as `no-hard-stop` (see `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kad aizsargs filtrē kopu, operatora redzamajā žurnālā tiek ziņots gan par izslēgšanas skaitu, gan tā `no-hard-stop` daļu.
+- Skaitļi ir** augšējās robežas aplēses** no katra pakalpojumu sniedzēja dokumentētajiem brīvā līmeņa ierobežojumiem, pēdējoreiz pārbaudīts** 2026-11-23** katrai rindai ar kvotu. Bezmaksas līmeņi pastāvīgi mainās, pirms paļaušanās uz figūru — pārbaudiet.
+- **Par ko patiesībā garantē ieraksts.** Nevienam ierakstam nav norādīts katras rindas ticamības novērtējums, un API nesniedz nevienu — uzskata katru iepriekš minēto skaitli kā tādas pašas, nenoteiktas kvalitātes aprēķinu. Divi fakti atšķiras, jo tie ir atlasīti manuāli, nevis secināti: 89 ieraksti ietver neatkarīgi dokumentētu stingru apturēšanu (39 no tiem ir xKiro rindas, kurām visām ir viena dienas nauda), un 46 ieraksti ietver tūlītēju apmācību atklāšanu. `hardStopGuaranteed` tiek iestatīts tikai tad, ja paša pakalpojumu sniedzēja noteikumos ir teikts, ka, pārsniedzot bezmaksas kvotu, pieprasījums tiek noraidīts, nevis klusībā sāk izrakstīt jums rēķinu, norādot avotu komentārā blakus ierakstam; tas nekad nav iestatīts uz noklusējuma vērtību `true`, un ieraksts, kuru neviens nav pārbaudījis, paliek neiestatīts. Tātad trūkstošais cietā apturēšanas karodziņš nozīmē "nav izveidots", nevis "zināms, ka jums jāmaksā".**STRICT režīms** (izvēles `freeAccessPolicy=strict` maršrutēšanas aizsargs) uzticas tikai tiem ierakstiem, kuriem ir karodziņš; katrs otrais brīvais līmenis tiek izslēgts kā `no-hard-stop` (sk. `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kad aizsargs filtrē kopu, operatora redzamais žurnāls ziņo gan par izslēgšanas skaitu, gan tā `no-hard-stop` daļu.
 - `estMonthlyFreeTokens` = tikai periodiski ikmēneša marķieri.** Vienreizējie pierakstīšanās kredīti netiek atkārtoti** un skaitīt kā 0. Pārtrauktie līmeņi arī ir 0.
 - Ikdienas marķiera vāciņš → `monthly = daily × 30`. Tikai RPD dokumentēts → `RPD × ~800 output tokens × 30`. Tikai RPM/TPM (bez dienas ierobežojuma) →** bez vāciņa** (skatīt zemāk).
-- **Bezmaksas piekļuve, taču nav publicēta pilnvaru ierobežojuma** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): these are rate/concurrency-limited. We classify them `recurring-uncapped` and** nekad tos neapkopojiet** — multiplying `RPM × 24/7 × 30d` would produce a fantasy ceiling (the inflation we reject). NVIDIAAPI ir paredzēts tikai izmēģinājuma lietošanai; skatīt tās ToS brīdinājumu zemāk.
-- **Depozīta atbloķēšanas palielinājums:** a one-time small top-up that permanently raises a free quota (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Reported as a separate figure, kept out of the steady headline.
-- **Atbilstības noteiktas kvotas** (`eligibilityGate: "regional-identity"`): a real recurring quota that only opens after a region-bound identity check (mainland-China real-name verification today). Counted with the same pool-dedupe rule into a separate figure (`gatedRecurringTokens`), never into the steady headline. The regime (`freeType`) is unchanged, so routing is unchanged.
-- **Pierādījumu nodarbības.** Noteikums: skaitlis katalogā norāda tā avotu `// evidence:` komentārā blakus ierakstam — `public-page` (nodrošinātāja lapa, ko var lasīt ikviens), `api-public` (neautentificēts nodrošinātāja galapunkts, piemēram, NaraRouter publisko plānu galapunkts vietnē router.bynara.id) vai `console-verified <date> por <who>` (skaitlis ir redzams tikai tad, kad publiskajā lapā ir norādīts, kurš ieraksta un komentāra iekšpusē ir konti un vāciņš). pastāv). The state today: the five blocks re-audited on 2026-09-02 carry it (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); entries that predate the 2026-09-02 re-audit inherit the earlier research until they are touched; jebkura** jauns vai mainīts** numurs bez pierādījumu komentāra ir kļūda. Mūsdienās tikai `mistral` ir konsoles verificēts.
+- **Bezmaksas piekļuve, taču nav publicēta pilnvaru ierobežojuma** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): tie ir rate/concurrency-limited. Mēs tos klasificējam `recurring-uncapped` un** nekad tos neapkopojiet** — reizināšana `RPM × 24/7 × 30d` radītu fantāzijas griestus (inflāciju, kuru mēs noraidām). NVIDIAAPI ir paredzēts tikai izmēģinājuma lietošanai; skatīt tās ToS brīdinājumu zemāk.
+- **Depozīta atbloķēšanas palielinājums:** vienreizējs neliels papildinājums, kas neatgriezeniski palielina bezmaksas kvotu (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Tiek ziņots kā atsevišķs skaitlis, kas netiek rādīts vienmērīgā virsrakstā.
+- **Atbilstības noteiktas kvotas** (`eligibilityGate: "regional-identity"`): reāla atkārtota kvota, kas tiek atvērta tikai pēc reģionam piesaistītas identitātes pārbaudes (šodien kontinentālās Ķīnas reālā vārda pārbaude). Ieskaitīts ar vienu un to pašu pūles dedupe kārtulu atsevišķā attēlā (`gatedRecurringTokens`), nekad neieskaitīts vienmērīgā virsrakstā. Režīms (`freeType`) ir nemainīgs, tāpēc maršrutēšana nav mainīta.
+- **Pierādījumu nodarbības.** Noteikums: skaitlis katalogā norāda tā avotu `// evidence:` komentārā blakus ierakstam — `public-page` (nodrošinātāja lapa, ko var lasīt ikviens), `api-public` (neautentificēts nodrošinātāja galapunkts, piemēram, NaraRouter publisko plānu galapunkts vietnē router.bynara.id) vai `console-verified <date> por <who>` (skaitlis ir redzams tikai tad, kad publiskajā lapā ir norādīts, kurš ieraksta un komentāra iekšpusē ir konti un vāciņš). pastāv). Stāvoklis šodien: pieci bloki, kas atkārtoti auditēti 2026-09-02, to nes (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); ieraksti, kas veikti pirms 2026-09-02 atkārtotās revīzijas, pārmanto agrākos pētījumus, līdz tie tiek aizskarti; jebkura** jauns vai mainīts** numurs bez pierādījumu komentāra ir kļūda. Mūsdienās tikai `mistral` ir konsoles verificēts.
 
 ---
 
@@ -218,7 +218,7 @@ Lielākā daļa skaitļu "bezmaksas marķieri mēnesī" šajā vietā ir katra m
 
 - **Katrs koplietošanas baseins tiek ieskaitīts vienu reizi.** Pieci modeļi aiz viena pabalsta ir viens pabalsts, nevis pieci. Viena un tā paša kataloga rindu pa rindai un kāpēc mēs to drukājam, ir norādīts sadaļā [Kā mēs rēķinām](#how-we-count).
 - **Dienas limiti tiek konvertēti, likmes netiek konvertētas.** Dokumentēts tokens/day vāciņš kļūst `× 30`; dokumentēts requests/day vāciņš kļūst `RPD × ~800 tokens × 30`; pakalpojumu sniedzējs, kas publicē tikai pieprasījumus minūtē** nē** ikmēneša skaitlis un ir norādīts kā _bez ierobežojuma_, nekad nav summēts. Likmes limita reizināšana ar 24/7 ir inflācija, no kuras mēs atsakāmies.
-- **Kvotas aiz reģionālās identitātes pārbaudes ir parādītas atsevišķi** (`+~7M behind regional identity verification`), jo lielākā daļa lasītāju tos nevar izmantot.
+- **Kvotas aiz reģionālās identitātes pārbaudes ir parādītas atsevišķi** (`+~12M behind regional identity verification`), jo lielākā daļa lasītāju tos nevar izmantot.
 - **Reģistrācijas kredīti ir tikai pirmajā mēnesī** un uzrādīts kā otrs skaitlis, kas nekad nav sajaukts ar nemainīgu skaitli.
 - **Ko dara dokumentu pārbaude.** `npm run check:docs-counts` (izlaides režīms) pārrēķina reālo skaitli, pirmā mēneša skaitli un divu rindu summas no kataloga, un neizdodas, ja README, šī lapa vai bezmaksas līmeņu ceļvedis izdrukā citu vērtību vai izdrukā lielo skaitli bez etiķetes un reālo. Budžeta karte tiek pārzīmēta no tiem pašiem faktiem izlaišanas brīdī.
 
@@ -329,7 +329,7 @@ Lielākā daļa skaitļu "bezmaksas marķieri mēnesī" šajā vietā ir katra m
 
 ---
 
-## Katra nodrošinātāja bezmaksas līmenis (katalogs pārbaudīts 2026-12-04)
+## Katra nodrošinātāja bezmaksas līmenis (kataloga audits 2026. 12.07.)
 
 > Ģenerēts no katra modeļa kataloga (`open-sse/config/freeModelCatalog.data.ts`), izmantojot atvasināto atsvaidzināšanu. Lai mainītu rindu, mainiet katalogu; labojumi šeit tiek pārrakstīti. Rindas ar publisku ikmēneša pilnvaru kopsummu ir pirmajā vietā, pirmajā vietā ir lielākā kopsumma. Pēc tam nāk bez ierobežojumiem piedāvājumi ar visaugstāko pirmā mēneša kredītu, atkārtoti piedāvājumi bez publiskās mēneša kopsummas, ko sniedz pakalpojumu sniedzējs ID, atkārtoti kredītu piedāvājumi, ko sniedz pakalpojumu sniedzējs ID, reģistrēšanās kredīti ar augstāko pirmā mēneša kredītu un pakalpojumu sniedzēja ID bezatslēgas piedāvājumi. Vienādas summas pasūta pakalpojumu sniedzējs ID, trūkstošie kredīti ir pēdējie. `uncapped*` nozīmē atkārtotu bezmaksas piekļuvi bez publicēta marķiera ierobežojuma un neiemaksā ikmēneša marķierus publiskajā kopskaitā. `not counted` nozīmē, ka atkārtotam piedāvājumam katalogā nav pozitīvas publiskas mēneša kvotas. `not counted` kam seko (`avoid`) atzīmē atkārtotās kvotas, kas izslēgtas ar viņu ToS spriedumu. `behind a … check` nozīmē, ka katrs nodrošinātāja bezmaksas ieraksts ir ierobežots, un tiek parādīts pirmais attiecīgais vārti. `—` nozīmē, ka katalogā šai šūnai nav publiska marķiera apjoma. Pakalpojumu sniedzēji, kuru piedāvājums beidzās, atrodas [līmenī Noņemts/bez maksas](#removed--no-free-tier).
 
@@ -337,6 +337,7 @@ Lielākā daļa skaitļu "bezmaksas marķieri mēnesī" šajā vietā ir katra m
 | --------------------- | --------------------- | ------------------------------------ | ---------------------- | -------------- | ------ |
 | `groq`                | atkārtojas            | ~ 24M (4 vāciņi katram modelim)      | —                      | piesardzību    | 4      |
 | `cloudflare-ai`       | atkārtojas            | ~ 23M                                | —                      | piesardzību    | 6      |
+| `dreamprompting`      | atkārtojas            | ~ 15M                                | —                      | piesardzību    | 1      |
 | `xkiro`               | atkārtojas            | ~ 15M                                | —                      | piesardzību    | 38     |
 | `plugsky`             | atkārtojas            | ~ 7.5M                               | —                      | piesardzību    | 2      |
 | `zylo-api`            | atkārtojas            | ~ 6M                                 | —                      | piesardzību    | 10     |
@@ -344,11 +345,15 @@ Lielākā daļa skaitļu "bezmaksas marķieri mēnesī" šajā vietā ir katra m
 | `routeway`            | atkārtojas            | ~ 4.8M                               | —                      | piesardzību    | 7      |
 | `gitlawb`             | atkārtojas            | ~ 3.6M                               | —                      | labi           | 1      |
 | `onomeo`              | atkārtojas            | ~ 3.5M                               | —                      | piesardzību    | 6      |
+| `jamaibase`           | atkārtojas            | ~ 3M                                 | —                      | neviennozīmīgi | 1      |
 | `meldport`            | atkārtojas            | ~ 3M                                 | —                      | piesardzību    | 6      |
 | `dgrid`               | atkārtojas            | ~ 2.4M                               | —                      | piesardzību    | 1      |
 | `naga-ac`             | atkārtojas            | ~ 2.4M                               | —                      | piesardzību    | 13     |
+| `bee-heossi`          | atkārtojas            | ~ 2M                                 | —                      | piesardzību    | 1      |
 | `lucidity`            | atkārtojas            | ~ 1,9 M                              | —                      | piesardzību    | 8      |
+| `synap`               | atkārtojas            | ~ 1.5M                               | —                      | piesardzību    | 1      |
 | `bazaarlink`          | atkārtojas            | ~ 1.4M                               | —                      | piesardzību    | 1      |
+| `inferbase`           | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 1      |
 | `kenari`              | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 15     |
 | `kiosapi`             | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 3      |
 | `meganova-ai`         | atkārtojas            | ~ 1.2M                               | —                      | piesardzību    | 8      |
@@ -358,28 +363,48 @@ Lielākā daļa skaitļu "bezmaksas marķieri mēnesī" šajā vietā ir katra m
 | `free-ai`             | atkārtojas            | ~ 800K                               | —                      | labi           | 10     |
 | `sambanova`           | atkārtojas            | ~ 480K                               | —                      | piesardzību    | 2      |
 | `morph`               | atkārtojas            | ~ 160K                               | —                      | labi           | 2      |
+| `rewind`              | atkārtojas            | ~ 150K                               | —                      | piesardzību    | 1      |
+| `miapi`               | atkārtojas            | ~ 80K                                | —                      | piesardzību    | 1      |
+| `agy`                 | bez vāciņa            | bez vāciņa\*                         | —                      | izvairīties    | 4      |
+| `aihubmix`            | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `anyapi`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 3      |
+| `bigmodel`            | bez vāciņa            | aiz telefona pārbaudes               | —                      | piesardzību    | 6      |
+| `empiriolabs`         | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 3      |
 | `gemini`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 4      |
 | `gizmo`               | bez vāciņa            | aiz reģiona pārbaudes                | —                      | piesardzību    | 6      |
-| `glm`                 | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 2      |
 | `iflytek`             | bez vāciņa            | bez vāciņa\*                         | —                      | izvairīties    | 1      |
+| `infron`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
 | `kilo-gateway`        | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 4      |
+| `llm-kiwi`            | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `mixlayer`            | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 1      |
 | `nlpcloud`            | bez vāciņa            | bez vāciņa\*                         | —                      | izvairīties    | 1      |
 | `nvidia`              | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `opper`               | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 4      |
 | `sealion`             | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 5      |
+| `siliconflow-cn`      | bez vāciņa            | aiz KYC čeka                         | —                      | piesardzību    | 2      |
 | `sparkdesk`           | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
 | `tokenharbor`         | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 2      |
+| `typhoon`             | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 1      |
+| `zai`                 | bez vāciņa            | bez vāciņa\*                         | —                      | piesardzību    | 3      |
+| `zro`                 | bez vāciņa            | bez vāciņa\*                         | —                      | labi           | 1      |
 | `aion`                | atkārtojas            | aiz kartes pārbaudes                 | —                      | labi           | 6      |
+| `gigachat`            | atkārtojas            | aiz telefona pārbaudes               | —                      | piesardzību    | 2      |
 | `kiro`                | atkārtojas            | nav skaitīts (`avoid`)               | —                      | izvairīties    | 7      |
+| `logfare`             | atkārtojas            | aiz Discord čeka                     | —                      | piesardzību    | 4      |
 | `modelscope`          | atkārtojas            | aiz reģionālās identitātes pārbaudes | —                      | piesardzību    | 2      |
 | `nara`                | atkārtojas            | aiz Telegram čeka                    | —                      | piesardzību    | 1      |
 | `navy`                | atkārtojas            | aiz Discord čeka                     | —                      | piesardzību    | 5      |
 | `t3-web`              | atkārtojas            | nav skaitīts (`avoid`)               | —                      | izvairīties    | 23     |
 | `bytez`               | kredīts (rek.)        | —                                    | —                      | neviennozīmīgi | 1      |
+| `dahl`                | reģistrācijas kredīts | —                                    | 100 miljoni            | piesardzību    | 3      |
+| `regolo`              | reģistrācijas kredīts | —                                    | 30 miljoni             | labi           | 1      |
 | `agentrouter`         | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
 | `ai21`                | reģistrācijas kredīts | —                                    | —                      | izvairīties    | 2      |
-| `baichuan`            | reģistrācijas kredīts | —                                    | —                      | neviennozīmīgi | 1      |
+| `alibaba`             | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 2      |
+| `alibaba-cn`          | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 3      |
 | `byteplus`            | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 14     |
 | `cerebras`            | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
+| `crazyrouter`         | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
 | `doubao`              | reģistrācijas kredīts | —                                    | —                      | neviennozīmīgi | 3      |
 | `freemodel-dev`       | reģistrācijas kredīts | —                                    | —                      | nezināms       | 4      |
 | `monsterapi`          | reģistrācijas kredīts | —                                    | —                      | neviennozīmīgi | 1      |
@@ -388,7 +413,6 @@ Lielākā daļa skaitļu "bezmaksas marķieri mēnesī" šajā vietā ir katra m
 | `scaleway`            | reģistrācijas kredīts | —                                    | —                      | labi           | 3      |
 | `sensenova`           | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 1      |
 | `vertex`              | reģistrācijas kredīts | —                                    | —                      | piesardzību    | 5      |
-| `agy`                 | bez atslēgas          | —                                    | —                      | izvairīties    | 3      |
 | `aihorde`             | bez atslēgas          | —                                    | —                      | labi           | 3      |
 | `duckduckgo-web`      | bez atslēgas          | —                                    | —                      | izvairīties    | 6      |
 | `muse-spark-web`      | bez atslēgas          | —                                    | —                      | izvairīties    | 3      |

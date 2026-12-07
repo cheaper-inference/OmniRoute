@@ -1933,10 +1933,10 @@ GET /api/telemetry/summary
 ## بجٹ
 
 ```bash
-# تمام API کلیدوں کے لیے بجٹ کی حیثیت حاصل کریں
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# بجٹ مقرر یا اپ ڈیٹ کریں
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1950,7 +1950,9 @@ Content-Type: application/json
 }
 ```
 
-> **اسکیما نوٹس** (`setBudgetSchema`): `apiKeyId` درکار ہے؛ `dailyLimitUsd`، `weeklyLimitUsd`، یا `monthlyLimitUsd` میں سے کم از کم ایک کی قدر صفر سے زیادہ ہونی چاہیے۔ اختیاری فیلڈز: `warningThreshold` (0–1)، `resetInterval` (`daily` | `weekly` | `monthly`)، `resetTime` (`HH:MM`)۔ پرانی `{keyId, limit, period}` ساخت `400 Bad Request` واپس کرتی ہے۔
+> **سکیما نوٹ** (`setBudgetSchema`): `apiKeyId` کی ضرورت ہے؛ `dailyLimitUsd`، `weeklyLimitUsd`، یا `monthlyLimitUsd` میں سے کم از کم ایک صفر سے زیادہ ہونا چاہیے۔ اختیاری فیلڈز: `warningThreshold` (0–1)، `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)۔ لیگیسی `{keyId, limit, period}` شکل `400 Bad Request` لوٹاتی ہے۔
+
+> صفر سے اوپر کی ہر حد کو اس کی اپنی مدت میں نافذ کیا جاتا ہے (دن، ہفتہ پیر سے شروع ہونے والا، کیلنڈر کا مہینہ؛ UTC، `resetTime` کے ذریعے منتقل کیا جاتا ہے)۔ `resetInterval` اس مدت کا انتخاب کرتا ہے جس پر سمری اور وارننگ رپورٹ ہوتی ہے۔ ایک پرانا اصول اب بھی اوپر لاگو ہوتا ہے: جب `resetInterval` `weekly` یا `monthly` ہے اور اس مدت کی حد صفر ہے، `dailyLimitUsd` پوری مدت کے خرچ کے خلاف بھی چیک کیا جاتا ہے۔ مسترد شدہ درخواست کا `Retry-After` اس حد کو دوبارہ ترتیب دینا ہے جو اسے مسترد کرتی ہے۔ جب کئی کرتے ہیں، تازہ ترین۔
 
 ## ٹوکن کی حدود
 

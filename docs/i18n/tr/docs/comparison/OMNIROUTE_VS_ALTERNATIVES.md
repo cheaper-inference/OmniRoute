@@ -4,14 +4,14 @@
 
 ---
 
-Popüler açık kaynaklı AI yönlendiricileriyle objektif özellik karşılaştırması.
+Popüler açık kaynaklı AI yönlendiricileriyle nesnel özellik karşılaştırması.
 
 > **Metodoloji** : Halka açık repolar denetlendi 2026-Q2. Sürümler listelendiği gibidir. Düzeltmeleri PR — aracılığıyla gönderin, bunun doğru olmasını istiyoruz.
 
 | Özellik                                                   |                OmniRoute 3.8                 |  LiteLLM 1.x  | OpenRouter (SaaS) |  Anahtar  |
 | --------------------------------------------------------- | :------------------------------------------: | :-----------: | :---------------: | :-------: |
 | **Sağlayıcılar**                                          |                   **329**                    |     ~100      |        ~50        |    ~30    |
-| **Ücretsiz erişime sahip sağlayıcılar**                   |           **50 ücretsiz erişimle**           |      n/a      |       geçiş       |    n/a    |
+| **Ücretsiz erişime sahip sağlayıcılar**                   |           **74 ücretsiz erişimle**           |      n/a      |       geçiş       |    n/a    |
 | **Kendi kendine barındırılabilir**                        |                      ✅                      |      ✅       |        ❌         | ⚠ ödendi  |
 | **OAuth katalog girişleri**                               |                    **23**                    |     kısmi     |        ❌         |    ❌     |
 | **Otomatik geri dönüş kombinasyonları**                   |               **22 strateji**                | öncelik bazlı |   katman bazlı    | ağırlıklı |
@@ -38,7 +38,7 @@ Popüler açık kaynaklı AI yönlendiricileriyle objektif özellik karşılaşt
 
 ## OmniRoute ne zaman seçmelisiniz?
 
-- Kendini barındırıyorsun ve istiyorsun** maksimum sağlayıcı kapsamı** (423 sağlayıcı, 50'si ücretsiz erişimli)
+- Kendini barındırıyorsun ve istiyorsun** maksimum sağlayıcı kapsamı** (431 sağlayıcı, 74'ü ücretsiz erişime sahip)
 - ihtiyacın var** yerleşik MCP sunucusu** (LLM araçları, hafıza, araç olarak ortaya çıkan beceriler)
 - ihtiyacın var**A2A protokolü** temsilciden temsilciye iş akışları için
 - Sen istiyorsun** parmak izi gizliliği** (JA3/JA4) yukarı akışlı CAPTCHAs tarafından tespit edilmekten kaçınmak için

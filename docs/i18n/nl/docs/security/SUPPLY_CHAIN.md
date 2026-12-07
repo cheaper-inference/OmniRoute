@@ -10,7 +10,7 @@ OmniRoute publiceert npm + Docker -artefacten. Deze poorten bieden herkomst-, in
 | -------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------- | ----------------------------------------------------------- |
 | SLSA herkomst (npm)        | `npm --provenance` (OIDC)                                                               | `npm-publish.yml`                              | alleen als publiceren mislukt   | badge npmjs / `npm audit signatures`                        |
 | SBOM npm                   | `@cyclonedx/cyclonedx-npm`                                                              | `npm-publish.yml`                              | alleen als de generatie mislukt | Laat asset + artefact vrij                                  |
-| SBOM afbeelding            | `anchore/sbom-action` (syft)                                                            | `docker-publish.yml` (samenvoegen)             | adviserend                      | CycloneDX -artefact                                         |
+| SBOM afbeelding            | `anchore/sbom-action` (syft)                                                            | `docker-publish.yml` (samenvoegen)             | adviserend                      | CycloneDX workflowrun-artefact                              |
 | SBOM -afbeeldingsattest    | BuildKit via `docker/build-push-action` (`sbom: generator=…`, vastgezette syft-scanner) | `docker-publish.yml` (build, alle 4 varianten) | alleen als het bouwen mislukt   | SPDX SBOM gekoppeld aan de afbeeldingsindex in het register |
 | Herkomst afbeelding attest | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                        | `docker-publish.yml` (build, alle 4 varianten) | alleen als het bouwen mislukt   | SLSA herkomst gekoppeld aan de beeldindex in het register   |
 | Trivy CVE (SARIF)          | `aquasecurity/trivy-action`                                                             | `docker-publish.yml` (samenvoegen)             | adviserend                      | SARIF (HIGH+CRITICAL) → tabblad Beveiliging                 |
@@ -24,7 +24,7 @@ De afbeelding die CVE ratchet gebruikt** twee stappen** in `docker-publish.yml`:
 
 ## Beeldattesten verifiëren
 
-De geattesteerde SPDX SBOM omvat het laatste beeldstadium, wat de BuildKit standaard is. De `merge` taak gebruikt nog steeds `anchore/sbom-action` om een complementaire CycloneDX SBOM te publiceren als een werkstroomrunartefact voor andere versies dan `main`.
+De geattesteerde SPDX SBOM omvat het laatste beeldstadium, wat de BuildKit standaard is. De `merge` taak gebruikt nog steeds `anchore/sbom-action` om een complementaire CycloneDX SBOM te publiceren als een werkstroomrunartefact voor andere versies dan `main`. Het is niet gekoppeld aan de GitHub Release: de taak heeft alleen `contents: read`, dus het uploaden van de release van de actie is uitgeschakeld.
 
 Vervang `<version>` door een gepubliceerde versie die attesten bevat en voer deze opdrachten uit.
 

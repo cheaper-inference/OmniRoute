@@ -47,7 +47,7 @@ Tijek rada npm-publish više ne objavljuje izravno: pokreće zapakirani tarball 
 **Tijek vlasnika nakon što tijek rada postane zelen:**
 
 1. `npm stage list omniroute` — pronađite ID faze (također ispisan u sažetku tijeka rada).
-2. Provjerite stupnjevite bajtove (preporučuje se): `npm stage download <id>`, zatim instalirajte preuzetu arhivu u privremeni prefiks i pokrenite je (`npm run check:pack-boot` automatizira isti paket → instalirajte → presudu o pokretanju u CI).
+2. Provjerite stupnjevane bajtove (preporučuje se): `npm stage download <id>`, zatim instalirajte preuzetu arhivu u privremeni prefiks i pokrenite je (`npm run check:pack-boot` automatizira isti paket → instalirajte → presudu o pokretanju u CI).
 3. `npm stage approve <id>` — 2FA prompt IS objavljivanje. `npm stage reject <id>` odbacuje.
 4. Mreža nakon objave: verifikator nakon objave (WS1.4 plana v3.8.49) instalira objavljenu verziju iz javnog registra u čisti spremnik i pokreće je.
 
@@ -55,13 +55,21 @@ Tijek rada npm-publish više ne objavljuje izravno: pokreće zapakirani tarball 
 
 **Jednokratno kaljenje (vlasnik, npmjs.com):** konfigurirajte Trusted Publisher za `omniroute` u modu samo za pozornicu tako da dugotrajni token koji je procurio ne može `npm publish` izravno s bilo kojeg mjesta — CI može samo za pozornicu; samo vlasnikova 2FA izdanja.
 
-**Knjiga slomljenog artefakta (nepromijenjeno):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kao zadani refleks (minute, reverzibilan); `npm unpublish` samo unutar 72h/no-dependents prozora i nikad kao prvi potez. Docker: nikada ne prepisivati oznaku verzije — vraćanje je ponovno usmjeravanje `latest` na posljednji dobar sažetak.
+**Knjiga slomljenog artefakta (nepromijenjeno):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kao zadani refleks (minute, reverzibilan); `npm unpublish` samo unutar 72h/no-dependents prozora i nikada kao prvi potez. Docker: nikada ne prepisivati oznaku verzije — vraćanje je ponovno usmjeravanje `latest` na posljednji dobar sažetak.
 
 **Docker Hub `latest` (potrebno na svakoj stabilnoj SemVer objavi):** tijek rada `docker-publish` mora označiti** oba** `X.Y.Z` i, kada se `should-promote-latest.sh` složi ovo je najviši stabilni SemVer, `:latest` s** isti sažetak** . Nakon posla: Hub `latest` digest jednak je novom SemVer digestu i `last_updated` premješten. Ne ostavljajte `:latest` na starijoj verziji dok bilješke o izdanju govore o popravcima koji postoje samo na git-u. Sastavite brzi početak korištenja `:latest`; GitOps bi trebao nastaviti pričvršćivati `X.Y.Z`. Pogledajte [Docker kanale izdanja](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
 
-**repozitorij organizacije Docker Hub (`cheaperinference/omniroute`):** Docker Hub ne može premještati repozitorij između prostora imena, tako da `diegosouzapw/omniroute` čuva svoju povijest povlačenja i svako izdanje, a `mirror-org-dockerhub` posao `docker-publish` a kopira svaku izdanu verziju (i `:latest` kada je promaknut) iz `ghcr.io/cheaper-inference/omniroute` u repozitorij organizacije. Treba `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` tajne; bez njih posao ostaje zelen s upozorenjem "Docker Hub org mirror skipped" i ostali registri objavljuju normalno. Da biste tamo kasnije objavili izdanu verziju, pokrenite** Akcije → Zrcaljenje Docker slike na Docker Hub org → Run workflow** sa `version=X.Y.Z` (i `promote_latest` za najvišu stabilnu verziju): kopira postojeće slike, bez ponovne izgradnje. Pregled Docker čvorišta tog repozitorija postavljen je ručno: API koji ga uređuje odbija tokene za pristup organizaciji.
+**repozitorij organizacije Docker Hub (`cheaperinference/omniroute`):** Docker Hub ne može premještati repozitorij između prostora imena, tako da `diegosouzapw/omniroute` čuva svoju povijest povlačenja i svako izdanje, a `mirror-org-dockerhub` posao `docker-publish` a kopira svaku izdanu verziju (i `:latest` kada je promaknut) iz `ghcr.io/cheaper-inference/omniroute` u repozitorij organizacije. Treba `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` tajne; bez njih posao ostaje zelen s upozorenjem "Docker Hub org mirror skipped" i ostali registri objavljuju normalno. Da biste tamo kasnije objavili izdanu verziju, pokrenite** Akcije → Zrcaljenje Docker slike na Docker Hub org → Run workflow** sa `version=X.Y.Z` (i `promote_latest` za najvišu stabilnu verziju): kopira postojeće slike, bez ponovne izgradnje. Pregled Docker čvorišta tog repozitorija postavljen je ručno: API koji ga uređuje odbija tokene za pristup organizaciji. Zalijepite sadržaj `deploy/dockerhub/README.md`, iste datoteke koju tijek rada objave šalje `diegosouzapw/omniroute`.
 
 Isti tijek rada također kopira svako izdanje u naslijeđeni GHCR paket `ghcr.io/diegosouzapw/omniroute` do 2027-06-30, tako da se instalacije koje su još uvijek prikvačene na njega stalno ažuriraju; njegov indeks nosi opis "premješteno u `ghcr.io/cheaper-inference/omniroute`". Treba `GHCR_LEGACY_TOKEN` tajnu (klasični osobni pristupni token `diegosouzapw` sa `write:packages`); bez njega taj posao preskače s upozorenjem "Legacy GHCR mirror skipped".
+
+### Slika kandidata za smrznuto izdanje
+
+`docker-publish` preskače guranja u granu izdanja nakon što prestane biti zadana grana. Prije označavanja, ručno pokrenite** slika kandidata Docker** sa `ref` postavljenim na granu smrznutog izdanja ili potpuno uvrštavanje SHA. Tijek rada izrađuje sliku, testira prijavu i pristupne ključeve i prema zadanim postavkama čuva sliku kao trodnevni artefakt bez objavljivanja.
+
+### DigitalOcean Marketplace slika
+
+Nakon stabilnog izdanja, ručno pošaljite [tijek rada slike DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) s verzijom izdanja. Nastavlja se samo kada `cheaperinference/omniroute:latest` ima isti sažetak kao i oznaka te verzije. Zadani `submit=false` uvježbava izradu snimke i test dima HTTPS. Postavite `submit=true` da pošalje testiranu snimku DigitalOcean na pregled. Pogledajte [komplet slika](../../deploy/digitalocean/README.md) za vjerodajnice i upute za ručnu izgradnju.
 
 ## Ubrzana staza za hitne ispravke (oznaka `hotfix`)
 
@@ -93,7 +101,7 @@ matricu, bez ikakve oznake.
 - [ ] Sve otvorene Linear/issue stavke za ovu verziju su zatvorene ili gurnute na sljedeću prekretnicu
 - [ ] CI zeleno na `release/vX.Y.0` grani
 - [ ] Nema `TODO(release)` oznaka u kodu: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker osnovna slika ažurirana (trenutno `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` osnovna slika ažurirana (trenutno `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Verzija & Dnevnik promjena
 
@@ -231,7 +239,7 @@ Pokrenite NOT `npm run build` nakon čega slijedi zasebni `npm run build:cli` za
 - [ ] `npm run build:release` uspijeva i `dist/BUILD_SHA` == `git rev-parse --short HEAD`
 - [ ] `npm run check:pack-artifact` čisto — bez `app.__qa_backup`, `scripts/scratch`, `package-lock.json` ili drugih lokalnih ostataka
 - [ ] `dist/server.js` postoji nakon izgradnje
-- [ ] Izborni lokalni dim zapakirano vrijeme izvođenja: `npm run dev:candidate -- validate` nakon `npm run dev:candidate -- build` pokreće zapakirani tarball na izoliranom `DATA_DIR` i provjerava `/api/health` + `/v1/models` (pogledajte [Zlatni put doprinosa](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
+- [ ] Izborni lokalni dim za pakirano vrijeme izvođenja: `npm run dev:candidate -- validate` nakon `npm run dev:candidate -- build` pokreće zapakirani tarball na izoliranom `DATA_DIR` i provjerava `/api/health` + `/v1/models` (pogledajte [Zlatni put doprinosa](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
 ### Označavanje i otpuštanje
 
@@ -269,7 +277,7 @@ Implementirajte vještine koristite lagani rsync tijek — no `npm pack`, no `np
   - Snima WebP screenshots/recordings novih značajki
   - Prilaže se bilješkama o izdanju / postu na blogu
 - [ ] Ažurirajte GitHub rasprave / Discord s najavom izdanja
-- [ ] Otvorite prekretnicu za sljedeću verziju
+- [ ] Otvaranje prekretnice za sljedeću verziju
 - [ ] Ako je kritično: prikvačite raspravu ili objavite u `news.json` za banner unutar aplikacije
 
 ### Radarska javna lansirna vrata

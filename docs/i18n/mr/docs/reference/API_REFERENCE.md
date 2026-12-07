@@ -1865,10 +1865,10 @@ GET /api/telemetry/summary
 ## बजेट
 
 ```bash
-# सर्व API कीजसाठी बजेट स्थिती मिळवा
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# बजेट सेट करा किंवा अपडेट करा
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1882,7 +1882,9 @@ Content-Type: application/json
 }
 ```
 
-> **स्कीमा टीपा** (`setBudgetSchema`): `apiKeyId` आवश्यक आहे; `dailyLimitUsd`, `weeklyLimitUsd` किंवा `monthlyLimitUsd` यांपैकी किमान एक शून्यापेक्षा मोठे असणे आवश्यक आहे. पर्यायी फील्ड्स: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). जुन्या `{keyId, limit, period}` स्वरूपाच्या विनंतीवर `400 Bad Request` परत केला जातो.
+> **स्कीमा नोट्स** (`setBudgetSchema`): `apiKeyId` आवश्यक आहे; `dailyLimitUsd`, `weeklyLimitUsd`, किंवा `monthlyLimitUsd` पैकी किमान एक शून्यापेक्षा जास्त असणे आवश्यक आहे. पर्यायी फील्ड: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). लेगसी `{keyId, limit, period}` आकार `400 Bad Request` परत करतो.
+
+> शून्यावरील प्रत्येक मर्यादा स्वतःच्या कालावधीत लागू केली जाते (दिवस, सोमवारपासून सुरू होणारा आठवडा, कॅलेंडर महिना; UTC, `resetTime` द्वारे स्थलांतरित). `resetInterval` सारांश आणि चेतावणी अहवालाचा कालावधी निवडतो. एक जुना नियम अजूनही वर लागू होतो: जेव्हा `resetInterval` हा `weekly` किंवा `monthly` असतो आणि त्या कालावधीची मर्यादा शून्य असते, तेव्हा `dailyLimitUsd` संपूर्ण कालावधीच्या खर्चाशी देखील तपासणी केली जाते. नाकारलेल्या विनंतीचा `Retry-After` म्हणजे त्यास नकार देणारी मर्यादा रीसेट करणे; जेव्हा अनेक करतात, नवीनतम.
 
 ## टोकन मर्यादा
 

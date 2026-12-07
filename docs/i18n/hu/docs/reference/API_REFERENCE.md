@@ -1904,13 +1904,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Költségkeret
+## Költségvetés
 
 ```bash
-# Költségkeret állapotának lekérése az összes API-kulcshoz
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Költségkeret beállítása vagy frissítése
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1924,7 +1924,9 @@ Content-Type: application/json
 }
 ```
 
-> **Sémamegjegyzések** (`setBudgetSchema`): az `apiKeyId` kötelező; a `dailyLimitUsd`, `weeklyLimitUsd` vagy `monthlyLimitUsd` mezők közül legalább egyiknek nullánál nagyobbnak kell lennie. Opcionális mezők: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). A régi `{keyId, limit, period}` struktúra `400 Bad Request` választ ad.
+> **Sémajegyzetek** (`setBudgetSchema`): `apiKeyId` kötelező; `dailyLimitUsd`, `weeklyLimitUsd` vagy `monthlyLimitUsd` közül legalább az egyiknek nagyobbnak kell lennie nullánál. Nem kötelező mezők: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Az örökölt `{keyId, limit, period}` alakzat `400 Bad Request` ad vissza.
+
+> Minden nulla feletti határérték a saját időszakában érvényesül (nap, hétfőtől kezdődő hét, naptári hónap; UTC, `resetTime`-vel eltolva). `resetInterval` kiválasztja azt az időszakot, amelyre az összefoglaló és a figyelmeztető jelentés vonatkozik. Egy régebbi szabály még mindig érvényes: ha `resetInterval` `weekly` vagy `monthly`, és az adott időszak határa nulla, `dailyLimitUsd` rendszer a teljes időszak költésével is összeveti. Az elutasított kérés `Retry-After` értéke a visszautasító korlát visszaállítása; amikor többen megteszik, a legújabb.
 
 ## Tokenkorlátok
 

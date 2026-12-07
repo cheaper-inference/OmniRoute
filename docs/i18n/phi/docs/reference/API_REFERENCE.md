@@ -1895,10 +1895,10 @@ GET /api/telemetry/summary
 ## Badyet
 
 ```bash
-# Kunin ang status ng badyet para sa lahat ng API key
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Magtakda o mag-update ng badyet
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1912,7 +1912,9 @@ Content-Type: application/json
 }
 ```
 
-> **Mga tala sa schema** (`setBudgetSchema`): Kinakailangan ang `apiKeyId`; dapat na mas malaki sa zero ang kahit isa sa `dailyLimitUsd`, `weeklyLimitUsd`, o `monthlyLimitUsd`. Mga opsyonal na field: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ang legacy na anyong `{keyId, limit, period}` ay nagbabalik ng `400 Bad Request`.
+> **Mga tala ng schema** (`setBudgetSchema`): `apiKeyId` ay kinakailangan; hindi bababa sa isa sa `dailyLimitUsd`, `weeklyLimitUsd`, o `monthlyLimitUsd` ay dapat na mas malaki kaysa sa zero. Mga opsyonal na field: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ang legacy `{keyId, limit, period}` na hugis ay nagbabalik `400 Bad Request`.
+
+> Ang bawat limitasyon sa itaas ng zero ay ipinapatupad sa sarili nitong panahon (araw, linggo simula Lunes, buwan ng kalendaryo; UTC, inilipat ng `resetTime`). Pinipili ng `resetInterval` ang panahon kung saan ang buod at ang ulat ng babala. Nalalapat pa rin ang isang mas lumang panuntunan sa itaas: kapag `resetInterval` ay `weekly` o `monthly` at ang limitasyon ng panahong iyon ay zero, `dailyLimitUsd` ay sinusuri din laban sa paggastos ng buong panahon. Ang `Retry-After` ng tinanggihang kahilingan ay ang pag-reset ng limitasyon na tumatanggi dito; kapag ginawa ng ilan, ang pinakabago.
 
 ## Mga Limitasyon sa Token
 

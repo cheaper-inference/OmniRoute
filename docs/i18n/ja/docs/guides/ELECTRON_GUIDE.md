@@ -6,7 +6,7 @@
 
 > **真実の情報源:** `electron/`ワークスペース
 
-OmniRoute 、上に構築されたクロスプラットフォーム デスクトップ アプリ (Windows / macOS / Linux) を出荷します。**Electron 41** +**電子ビルダー 26.10** 。デスクトップ アプリは、 Next.jsスタンドアロン サーバーを子プロセスとして生成し、それに`BrowserWindow`を指定し、システム トレイ、自動アップデータ、 IPCブリッジ、およびゼロ構成のシークレット ブートストラップを追加します。
+OmniRoute 、上に構築されたクロスプラットフォーム デスクトップ アプリ (Windows / macOS / Linux) を出荷します。**Electron 45** +**電子ビルダー 26.18** 。デスクトップ アプリは、 Next.jsスタンドアロン サーバーを子プロセスとして生成し、それに`BrowserWindow`を指定し、システム トレイ、自動アップデータ、 IPCブリッジ、およびゼロ構成のシークレット ブートストラップを追加します。
 
 ## 建築
 
@@ -35,11 +35,11 @@ OmniRoute 、上に構築されたクロスプラットフォーム デスクト
 
 | パッケージ         | バージョン                                                                   |
 | ------------------ | ---------------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                                    |
-| `electron-builder` | `^26.15.3`                                                                   |
-| `electron-updater` | `^6.8.9`                                                                     |
-| `better-sqlite3`   | root `^13.0.2` (ノード API は—事前ビルドしますが、 Electron再構築されません) |
-| アプリのバージョン | `3.8.0`                                                                      |
+| `electron`         | `^45.2.2`                                                                    |
+| `electron-builder` | `^26.18.0`                                                                   |
+| `electron-updater` | `^6.8.11`                                                                    |
+| `better-sqlite3`   | root `^13.0.3` (ノード API は—事前ビルドしますが、 Electron再構築されません) |
+| アプリのバージョン | `3.8.56`                                                                     |
 | アプリID           | `online.omniroute.desktop`                                                   |
 | 製品名             | `OmniRoute`                                                                  |
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js`と`preload.js`はどちらも**CommonJS `.js`ファイル**、 TypeScriptはありません。レンダラー側の型指定は`electron/types.d.ts`にあります。
+`main.js`と`preload.js`はどちらも**CommonJS `.js`ファイル**、 TypeScriptはありません。レンダラ側の型指定は`electron/types.d.ts`にあります。
 
 ## IPCブリッジ (`preload.js`)
 
@@ -225,7 +225,7 @@ spawn(process.execPath, [serverScript], {
 
 `electron/`で`npm ci --ignore-scripts`実行します。デスクトップ ロックファイルには承認されたインストール フックがありません。リリース ワークフローでは、共有スタンドアロンとランナーごとのフォールバックに同じスクリプト不要のルート インストールを使用し、パッケージ化する前にプラットフォーム オプションをハイドレートします。
 
-`prepare:bundle`ステージングされた`better-sqlite3`パッケージとホスト用の Node-API プリビルドが必要です。クロスパッケージの場合は、 `ELECTRON_TARGET_PLATFORM`と`ELECTRON_TARGET_ARCHS`インストーラーのターゲットと一致するように設定します。 Linuxリリースでは、 `linux`と`x64,arm64`を使用して両方の glibc プリビルドをチェックします。
+`prepare:bundle`ステージングされた`better-sqlite3`パッケージとホスト用の Node-API プリビルドが必要です。クロスパッケージの場合は、インストーラーのターゲットと一致するように`ELECTRON_TARGET_PLATFORM`と`ELECTRON_TARGET_ARCHS`を設定します。 Linuxリリースでは、 `linux`と`x64,arm64`を使用して両方の glibc プリビルドをチェックします。
 
 ### ビルドターゲット
 
@@ -236,6 +236,26 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)                        |
 
 NSIS設定: `oneClick: false`、ユーザーがインストール ディレクトリを選択し、デスクトップとスタート メニューのショートカットを作成できるようにします。
+
+### Microsoftストア版
+
+Windows上に x64 MSIXをビルドします。パートナー センターでアプリを予約した後、アプリの ID の詳細からパッケージ ID 名、発行者の識別名、および発行者の表示名をコピーします。 root とElectron依存関係がインストールされている状態で、 PowerShellのリポジトリ ルートからこれらのコマンドを実行します。
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store ビルドはスタンドアロン バンドルをステージングし、 `.msix`を`.build/electron-store/`に書き込みます。署名証明書が提供されなかった場合、ストアは送信されたパッケージに署名します。 `node scripts/build/generate-appx-tiles.mjs`でアプリアイコンを変更した後、タイル画像を再生成します。
+
+ストア パッケージにより、このエディションは自動的に有効になります。通常のデスクトップ ビルドでストア制限を適用するには、起動前にElectronメイン プロセス環境で`OMNIROUTE_STORE_EDITION=1`または`true`を設定します。メインプロセスは、組み込みサーバーのエディションを設定します。サーバーを単独で実行する場合にのみ、このフラグに`.env`または`server.env`使用してください。
+
+Store エディションでは、デスクトップの自動起動、 MITMおよびトラフィック傍受制御、管理された Cloudflared トンネル (バイナリのダウンロードと起動)、およびTailscaleインストーラーが無効になります。 ngrokおよびすでにインストールされているTailscaleクライアントは引き続き使用できます。これは、 `/api/services`の下にある組み込みサービス ハンドラーへのすべてのリクエストをブロックし、組み込みサービスの自動起動をスキップし、格納されているモデルを使用不可としてマークします。また、 `/api/local` (ローカル サービス ランチャー)、 `/api/vnc-session`、および`/api/system/version`での突然変異もブロックします。
+
+Microsoftストアはアプリのアップデートを配信します。ダッシュボードはリリースの検索をスキップし、更新バナーとダウンロード リンクを非表示にします。 [Microsoftストアポリシー](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## 煙テストのパッケージ化されたビルド
 

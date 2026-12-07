@@ -34,49 +34,44 @@ npm run test:e2e           # မဖြစ်မနေမဟုတ်သော်
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (v3.8.51 မှစ၍ မူရင်း) — တောင်းဆိုမှ staged လုပ်ပြီး၊ fallback အဖြစ် direct အသုံးပြုသည်
+## npm Trusted Publishing (မူလ v3.8.51 ကတည်းက) — သည် တောင်းဆိုမှုတွင် လုပ်ဆောင်ခဲ့ပြီး၊ နောက်ပြန်အဖြစ် တိုက်ရိုက်
 
-`npm-publish.yml` သည် မူရင်းအားဖြင့် **npm Trusted Publishing (OIDC)** မှတစ်ဆင့် publish လုပ်သည်။ `stage-npm` job (github-hosted) သည် ထို run အတွက် အချိန်တိုအတွင်းသာ အသုံးပြုနိုင်သော npm credential ရရှိရန် GitHub ၏ id-token ကို လဲလှယ်အသုံးပြုသည် — repository secrets ထဲတွင် ရေရှည်အသုံးပြုနိုင်သော npm token မရှိခြင်း၊ 2FA prompt မလိုခြင်းနှင့် provenance ပူးတွဲပါရှိခြင်းတို့ ဖြစ်သည်။
-၎င်းသည် 2FA ကို ကျော်လွှားနိုင်သော token များကို အနားပေးတော့မည့်အခြေအနေတွင် npm sanctions ကို ရှောင်ရှားနိုင်သည့် နည်းလမ်းဖြစ်ပြီး၊ v3.8.48 အထိ project တွင် ရှိခဲ့သော အပြည့်အဝ အလိုအလျောက် flow ကို ပြန်လည်ရရှိစေကာ
-WS1.3 အာမခံချက်ကိုလည်း ထိန်းသိမ်းထားသည် (ပေါက်ကြားသွားသော token တစ်ခုတည်းဖြင့် publish လုပ်၍မရ — token မရှိသောကြောင့် ဖြစ်သည်)။
+`npm-publish.yml` publishes through **npm Trusted Publishing (OIDC)** by default: the `stage-npm` job (github-hosted) exchanges GitHub's id-token for a short-lived npm credential for that run — no long-lived npm token in the repository secrets, no 2FA prompt, provenance attached. That is the bypass npm sanctions now that tokens which skip 2FA are being retired; it restores the fully automatic flow the project had up to v3.8.48 while keeping the WS1.3 guarantee (a leaked token cannot publish alone — there is no token).
 
-**တစ်ကြိမ်သာ ပြုလုပ်ရမည့် setup (owner):** npmjs.com → package `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none)။ ထိုအရာ မရှိသေးသရွေ့ အလိုအလျောက်အဆင့်သည် `ENEEDAUTH` ဖြင့် fail ဖြစ်မည်။
-`publish_mode=staged` (အောက်တွင် ဖော်ပြထားသည်) သို့မဟုတ် `direct` ဖြင့် ပြန်လည် dispatch လုပ်ပါ။
+**တစ်ကြိမ်ထည့်သွင်းခြင်း (ပိုင်ရှင်)-** npmjs.com → package `omniroute` → ဆက်တင်များ → _Trusted Publisher_ → GitHub: ပိုင်ရှင် `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (ပတ်ဝန်းကျင်- မရှိ)။ ထိုသို့မဖြစ်မချင်း၊ အလိုအလျောက်အဆင့်သည် `ENEEDAUTH` ဖြင့် မအောင်မြင်ပါ- `publish_mode=staged` (အောက်တွင်) သို့မဟုတ် `direct` ဖြင့် ပြန်လည်ပေးပို့ပါ။
 
-မ publish လုပ်မီ ၎င်း၏ tarball နှင့် install matrix ကို စစ်ဆေးရန် candidate ref တွင် `dry_run=true` ဖြင့်
-`npm-publish.yml` ကို dispatch လုပ်ပါ။ Run summary တွင် SHA-256 ကို မှတ်တမ်းတင်ထားမည်။
+၎င်း၏ tarball ကိုအတည်ပြုပြီး မထုတ်ဝေဘဲ matrix ကိုထည့်သွင်းရန် ကိုယ်စားလှယ် ref ကို `dry_run=true` တွင် `npm-publish.yml` ပေးပို့ပါ။ run အနှစ်ချုပ်သည် SHA-256 ကို မှတ်တမ်းတင်သည်။
 
-### Staged publishing (တောင်းဆိုမှ — `publish_mode=staged`)
+### အဆင့်လိုက်ထုတ်ဝေခြင်း ( — `publish_mode=staged` တောင်းဆိုမှုအရ)
 
-npm-publish workflow သည် တိုက်ရိုက် publish မလုပ်တော့ပါ။ ၎င်းသည် packed tarball ကို
-(`check:pack-boot`) ဖြင့် စတင်စစ်ဆေးပြီးနောက် `npm stage publish` ကို run လုပ်သည် — အတိအကျတူညီသော bytes များကို registry တွင် သိမ်းဆည်းထားသော်လည်း **owner က အတည်မပြုမချင်း install လုပ်၍မရပါ**။ လူကိုယ်တိုင်ပြုလုပ်ရသော 2FA gate ကို proof ပြီးနောက်သို့ ရွှေ့ထားသည်။
+npm-publish workflow သည် တိုက်ရိုက်ထုတ်ဝေတော့မည်မဟုတ်ပါ- ၎င်းသည် ထုပ်ပိုးထားသော tarball (`check:pack-boot`) ကိုစတင်ပြီးနောက် `npm stage publish` — run ပြီး registry တွင်ရပ်ထားသည့်အတိအကျဘိုက်များ၊** မတပ်ဆင်နိုင်ပါ။** ပိုင်ရှင်က သဘောတူသည်အထိ။ လူသား 2FA တံခါးသည် ၎င်းမတိုင်မီမဟုတ်ဘဲ သက်သေပြချက် AFTER သို့ ပြောင်းသွားသည်။
 
-**Workflow အောင်မြင်ပြီးနောက် Owner လုပ်ဆောင်ရမည့် flow:**
+**အလုပ်အသွားအလာ စိမ်းသွားပြီးနောက် ပိုင်ရှင်စီးဆင်းမှု-**
 
-1. `npm stage list omniroute` — stage id ကို ရှာပါ (workflow summary တွင်လည်း ပုံနှိပ်ဖော်ပြထားသည်)။
-2. Staged bytes များကို စစ်ဆေးပါ (အကြံပြုသည်): `npm stage download <id>` ကို run လုပ်ပြီး၊ ထို့နောက် download လုပ်ထားသော tarball ကို temp prefix ထဲသို့ install လုပ်ကာ boot လုပ်ပါ (`npm run check:pack-boot` သည် CI တွင် အလားတူ pack→install→boot verdict ကို အလိုအလျောက်လုပ်ဆောင်ပေးသည်)။
-3. `npm stage approve <id>` — 2FA prompt သည် publish ကို အတည်ပြုခြင်းပင် ဖြစ်သည်။ `npm stage reject <id>` သည် staged အရာကို ဖျက်ပစ်သည်။
-4. Publish ပြီးနောက် net: post-publish verifier (v3.8.49 plan ၏ WS1.4) သည် public registry မှ publish လုပ်ထားသော version ကို clean container တစ်ခုတွင် install လုပ်ပြီး boot လုပ်သည်။
+1. `npm stage list omniroute` — အဆင့် id ကို ရှာပါ (အလုပ်အသွားအလာ အကျဉ်းချုပ်တွင်လည်း ရိုက်နှိပ်ထားသည်)။
+2. အဆင့်အလိုက် ဘိုက်များကို အတည်ပြုပါ (အကြံပြုထားသည်) - `npm stage download <id>`၊ ထို့နောက် ဒေါင်းလုဒ်လုပ်ထားသော tarball ကို temp prefix တွင် ထည့်သွင်းပြီး ၎င်းကို စတင်ပါ (`npm run check:pack-boot` တူညီသော pack →→ boot verdict တွင် CI တွင် အလိုအလျောက်လုပ်သည် ) ။
+3. `npm stage approve <id>` — 2FA အမှာစာ IS ထုတ်ဝေသည်။ `npm stage reject <id>` မှာလား။
+4. Post-publish net- ထုတ်ဝေပြီးသော အတည်ပြုစနစ် (v3.8.49 အစီအစဉ်၏WS1.4) သည် အများသူငှာ မှတ်ပုံတင်ခြင်းမှ ထုတ်ဝေထားသော ဗားရှင်းကို သန့်ရှင်းသော ကွန်တိန်နာတွင် ထည့်သွင်းပြီး ၎င်းကို စတင်ပါ။
 
-**အရေးပေါ် fallback:** `publish_mode=direct` ဖြင့် `workflow_dispatch` လုပ်ခြင်းသည် ယခင်အတိုင်း ချက်ချင်းလုပ်ဆောင်သော `npm publish` ကို ပြန်လည်အသုံးပြုစေသည် (staging ကိုယ်တိုင် ပြဿနာဖြစ်မှသာ အသုံးပြုပြီး အကြောင်းရင်းကို မှတ်တမ်းတင်ပါ)။
+**အရေးပေါ် ဆုတ်ယုတ်မှု-** `workflow_dispatch` နှင့် `publish_mode=direct` ချက်ခြင်း `npm publish` အမွေအနှစ်ကို ပြန်လည်ရယူသည် (သူ့ကိုယ်သူ မှားယွင်းစွာ လုပ်ဆောင်နေမှသာ အသုံးပြုပါ၊ အကြောင်းရင်းကို မှတ်တမ်းတင်ပါ)။
 
-**တစ်ကြိမ်သာ ပြုလုပ်ရမည့် hardening (owner, npmjs.com):** `omniroute` အတွက် Trusted Publisher ကို stage-only mode ဖြင့် configure လုပ်ပါ။ ထိုသို့လုပ်ခြင်းဖြင့် ပေါက်ကြားသွားသော ရေရှည်အသုံးပြုနိုင်သည့် token တစ်ခုသည် မည်သည့်နေရာမှမဆို `npm publish` ကို တိုက်ရိုက်လုပ်၍မရတော့ပါ — CI သည် stage လုပ်နိုင်ရုံသာရှိပြီး owner ၏ 2FA ကသာ release လုပ်နိုင်မည်ဖြစ်သည်။
+**One-time hardening (owner, npmjs.com):** configure the Trusted Publisher for `omniroute` in stage-only mode so a leaked long-lived token cannot `npm publish` directly from anywhere — CI can only stage; only the owner's 2FA releases.
 
-**ပျက်စီးနေသော artifact playbook (မပြောင်းလဲ):** ပုံမှန်အလိုအလျောက်တုံ့ပြန်မှုအဖြစ်
-`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` ကို အသုံးပြုပါ (မိနစ်ပိုင်းအတွင်း လုပ်ဆောင်နိုင်ပြီး ပြန်လည်ပြင်ဆင်နိုင်သည်)။ `npm unpublish` ကို 72h/no-dependents window အတွင်းတွင်သာ အသုံးပြုပြီး ပထမဆုံးလုပ်ဆောင်ချက်အဖြစ် မည်သည့်အခါမျှ မသုံးပါနှင့်။ Docker တွင် version tag ကို မည်သည့်အခါမျှ ပြန်မရေးပါနှင့် — rollback ဆိုသည်မှာ `latest` ကို နောက်ဆုံးအောင်မြင်သော digest သို့ ပြန်ညွှန်းခြင်းဖြစ်သည်။
+**ပျက်စီးနေသော-ရုပ်ပြစာအုပ် (မပြောင်းလဲ)-** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` သည် မူရင်းတုံ့ပြန်မှုအဖြစ် (မိနစ်များ၊ နောက်ပြန်လှည့်နိုင်သည်); `npm unpublish` 72h/no-dependents ဝင်းဒိုးအတွင်း၌သာဖြစ်ပြီး ပထမအရွေ့အဖြစ် ဘယ်တော့မှမဖြစ်ပါ။ Docker: ဗားရှင်းတဂ်ကို ဘယ်တော့မှ ပြန်မရေးဘဲ — rollback က `latest` ကို နောက်ဆုံးကောင်းတဲ့ အဆုံးအဖြတ်အဖြစ် ပြန်ညွှန်းပါတယ်။
 
-**Docker Hub `latest` (တည်ငြိမ်သော SemVer publish တိုင်းတွင် မဖြစ်မနေ):** `docker-publish`
-workflow သည် **`X.Y.Z`** ကို tag လုပ်ရမည်ဖြစ်ပြီး၊ `should-promote-latest.sh` က ၎င်းသည် အမြင့်ဆုံး stable SemVer ဖြစ်ကြောင်း သဘောတူသောအခါ `:latest` ကိုလည်း **တူညီသော digest** ဖြင့် tag လုပ်ရမည်။ Job ပြီးနောက် Hub `latest` digest သည် SemVer အသစ်၏ digest နှင့် တူညီရမည်ဖြစ်ပြီး `last_updated` လည်း ပြောင်းလဲရမည်။ Release notes တွင် git ပေါ်တွင်သာ ရှိသည့် fix များအကြောင်း ပြောနေစဉ် `:latest` ကို အဟောင်း build တစ်ခုတွင် မထားခဲ့ပါနှင့်။ Compose quickstarts သည် `:latest` ကို အသုံးပြုသည်။ GitOps သည် `X.Y.Z` ကို ဆက်လက် pin လုပ်ထားသင့်သည်။ [Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) နှင့် #10317 ကို ကြည့်ပါ။
+**Docker Hub `latest` (တည်ငြိမ်သော SemVer ထုတ်ဝေမှုတိုင်းတွင် လိုအပ်သည်-** `docker-publish` အလုပ်အသွားအလာကို tag ရပါမည်။** နှစ်ခုလုံး** `X.Y.Z` နှင့် `should-promote-latest.sh` သဘောတူသောအခါ ၎င်းသည် အမြင့်ဆုံးတည်ငြိမ်သော SemVer ဖြစ်သည်၊ `:latest` နှင့်** တူညီသောအညွှန်း** . အလုပ်ပြီးနောက်- Hub `latest` digest သည် SemVer digest အသစ်နှင့် `last_updated` ရွှေ့သည်။ ထုတ်လွှတ်မှုမှတ်စုများသည် git တွင်သာရှိသော ပြုပြင်မှုများအကြောင်း ပြောဆိုနေချိန်တွင် `:latest` အဟောင်းတည်ဆောက်မှုတွင် မထားခဲ့ပါနှင့်။ `:latest` အသုံးပြု၍ အမြန်စတင်ရေးပါ GitOps `X.Y.Z` ဆက်ထိုးနေသင့်သည်။ [Docker ထုတ်လွှင့်မှုချန်နယ်များ](../guides/DOCKER_GUIDE.md#release-channels) နှင့် #10317 ကိုကြည့်ပါ။
 
-**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub သည် repository တစ်ခုကို namespace များအကြား ရွှေ့၍မရသောကြောင့် `diegosouzapw/omniroute` သည် ၎င်း၏ pull history နှင့် release တိုင်းကို ဆက်လက်ထိန်းသိမ်းထားမည်ဖြစ်ပြီး `docker-publish` ၏ `mirror-org-dockerhub` job သည် release လုပ်ထားသော version တစ်ခုချင်းစီ (နှင့် promote လုပ်သောအခါ `:latest`) ကို `ghcr.io/cheaper-inference/omniroute` မှ organization repository သို့ ကူးယူပေးသည်။ ၎င်းအတွက် `DOCKERHUB_ORG_USERNAME` /
-`DOCKERHUB_ORG_TOKEN` secrets များ လိုအပ်သည်။ ၎င်းတို့မရှိပါက job သည် "Docker Hub org
-mirror skipped" warning ဖြင့် green အဖြစ် ဆက်လက်ပြီး အခြား registries များသို့ ပုံမှန် publish လုပ်မည်ဖြစ်သည်။ ထိုနေရာတွင် release လုပ်ထားသော version တစ်ခုကို နောက်ပိုင်း publish လုပ်ရန် **Actions → Mirror Docker image to the Docker Hub org → Run
-workflow** ကို run လုပ်ပြီး `version=X.Y.Z` (နှင့် အမြင့်ဆုံး stable version ဖြစ်ပါက `promote_latest`) ကို သတ်မှတ်ပါ။ ၎င်းသည် image များကို ပြန်လည် build မလုပ်ဘဲ ရှိပြီးသား images များကိုသာ ကူးယူသည်။ ထို repository ၏ Docker Hub overview ကို ကိုယ်တိုင်သတ်မှတ်ထားသည်။ အကြောင်းမှာ ၎င်းကို ပြင်ဆင်သည့် API သည် Organization Access Tokens များကို လက်မခံသောကြောင့် ဖြစ်သည်။
+**Docker Hub အဖွဲ့အစည်း သိုလှောင်ရာ (`cheaperinference/omniroute`):** Docker Hub သည် namespaces များကြားတွင် သိုလှောင်ရာနေရာကို ရွှေ့၍မရပါ၊ ထို့ကြောင့် `diegosouzapw/omniroute` ၎င်း၏ ဆွဲယူမှတ်တမ်းနှင့် ထုတ်ဝေမှုတိုင်းကို သိမ်းဆည်းထားပြီး `mirror-org-dockerhub` အလုပ်၏ `docker-publish` မိတ္တူများသည် ထုတ်ဝေသည့်ဗားရှင်းတိုင်း (နှင့် `:latest` ကို မြှင့်တင်သည့်အခါ) `ghcr.io/cheaper-inference/omniroute` မှ အဖွဲ့အစည်းသိုလှောင်ခန်းသို့ သိမ်းဆည်းထားသည်။ ၎င်းသည် `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` လျှို့ဝှက်ချက်များ လိုအပ်သည်။ ၎င်းတို့မပါဘဲ အလုပ်မှာ "Docker Hub org mirror skiped" သတိပေးချက်ဖြင့် စိမ်းလန်းနေပြီး အခြားသော registries များသည် ပုံမှန်အတိုင်း ထုတ်ဝေပါသည်။ နောက်ပိုင်းတွင် ထိုနေရာတွင် ထုတ်ဝေသည့်ဗားရှင်းကို ထုတ်ဝေရန်၊ လုပ်ဆောင်ပါ။** လုပ်ဆောင်ချက်များ → Mirror Docker ပုံကို Docker Hub org → တွင် လုပ်ဆောင်ရန် လုပ်ဆောင်မှု** အမြင့်ဆုံးတည်ငြိမ်သောဗားရှင်းအတွက် `version=X.Y.Z` (နှင့် `promote_latest` ) ဖြင့်- ၎င်းသည် ရှိပြီးသားပုံများကို မိတ္တူကူးသည်၊ ပြန်လည်တည်ဆောက်ခြင်းမပြုပါ။ ထိုသိုလှောင်မှု၏ Docker Hub ခြုံငုံသုံးသပ်ချက်ကို လက်ဖြင့်သတ်မှတ်ထားသည်- ၎င်းကိုတည်းဖြတ်သည့် API Organization Access Tokens ကို ငြင်းပယ်သည်။ `deploy/dockerhub/README.md`၏ အကြောင်းအရာများကို ထုတ်ဝေခြင်းလုပ်ငန်းအသွားအလာမှ `diegosouzapw/omniroute` သို့ပေးပို့သည့် တူညီသောဖိုင်ကို ကူးထည့်ပါ။
 
-ထို workflow သည် release တိုင်းကို legacy GHCR package
-`ghcr.io/diegosouzapw/omniroute` သို့လည်း 2027-06-30 အထိ ကူးယူပေးမည်ဖြစ်သောကြောင့် ၎င်းကို ဆက်လက် pin လုပ်ထားသည့် install များသည် update ရရှိနေမည်ဖြစ်သည်။ ၎င်း၏ index တွင် "moved to `ghcr.io/cheaper-inference/omniroute`" ဟူသော description ပါရှိသည်။ ၎င်းအတွက် `GHCR_LEGACY_TOKEN` secret လိုအပ်ပြီး (`diegosouzapw` ၏ `write:packages` ပါဝင်သော classic personal access token ဖြစ်ရမည်)။ ၎င်းမရှိပါက ထို job သည် "Legacy GHCR mirror skipped" warning ဖြင့် skip လုပ်မည်ဖြစ်သည်။
+တူညီသောလုပ်ငန်းအသွားအလာသည် 2027-06-30 အထိ ထုတ်ဝေမှုတိုင်းကို အမွေအနှစ် GHCR ပက်ကေ့ချ် `ghcr.io/diegosouzapw/omniroute` သို့ မိတ္တူကူးပေးသည်၊ ထို့ကြောင့် ၎င်းတွင် ချိတ်တွဲထားသည့် ထည့်သွင်းမှုများသည် ဆက်လက်မွမ်းမံနေဆဲဖြစ်သည်။ ၎င်း၏အညွှန်းမှာ "moved to `ghcr.io/cheaper-inference/omniroute`" ဖော်ပြချက်ပါရှိသည်။ ၎င်းသည် `GHCR_LEGACY_TOKEN` လျှို့ဝှက်ချက် ( `diegosouzapw` နှင့် `write:packages`၏ classic ကိုယ်ရေးကိုယ်တာဝင်ရောက်ခွင့် တိုကင်တစ်ခု လိုအပ်ပါသည်။ မရှိပါက "Legacy GHCR mirror skipped" သတိပေးချက်ဖြင့် အလုပ်က ကျော်သွားပါသည်။
+
+### အေးခဲထားသော ထုတ်ဝေမှုအတွက် ကိုယ်စားလှယ်လောင်းပုံ
+
+`docker-publish` မူရင်းအကိုင်းအခက်ဖြစ်ခြင်းရပ်တန့်သွားသည်နှင့် ထုတ်ဝေမှုဌာနခွဲတစ်ခုသို့ တွန်းသွားပါသည်။ တဂ်လုပ်ခြင်းမပြုမီ၊ ကိုယ်တိုင်လုပ်ဆောင်ပါ။**Docker ကိုယ်စားလှယ်လောင်းပုံ** `ref` ဖြင့် frozen release ဌာနခွဲ သို့မဟုတ် full commit SHA သို့ သတ်မှတ်ထားသည်။ အလုပ်အသွားအလာသည် ရုပ်ပုံ၊ မီးခိုးစမ်းသပ်မှုများ ဝင်ရောက်ခြင်းနှင့် သော့တံများကို တည်ဆောက်ပြီး ပုံသေအားဖြင့် ၎င်းကို ထုတ်ဝေခြင်းမပြုဘဲ ၃ ရက်ကြာ လုပ်ဆောင်သည့် ရှေးဟောင်းပစ္စည်းအဖြစ် ထားရှိမည်ဖြစ်သည်။
+
+### DigitalOcean Marketplace ပုံ
+
+တည်ငြိမ်သောထုတ်ဝေမှုပြီးနောက်၊ ထုတ်ဝေမှုဗားရှင်းနှင့်အတူ [DigitalOcean Marketplace ရုပ်ပုံလုပ်ငန်းအသွားအလာကို](../../.github/workflows/digitalocean-marketplace.yml) ကိုယ်တိုင်ပေးပို့ပါ။ `cheaperinference/omniroute:latest` ထိုဗားရှင်း၏ tag နှင့် တူညီသော အချေအတင်ရှိမှသာ ၎င်းသည် ဆက်လက်လုပ်ဆောင်ပါသည်။ မူရင်း `submit=false` snapshot build နှင့် HTTPS smoke test ကို အစမ်းလေ့ကျင့်သည်။ စမ်းသပ်ထားသော လျှပ်တစ်ပြက်ရိုက်ချက်ကို DigitalOcean သို့ ပေးပို့ရန် `submit=true` သတ်မှတ်ပါ။ အထောက်အထားများနှင့် လက်စွဲစာအုပ်တည်ဆောက်မှုလမ်းညွှန်များအတွက် [ပုံအစုံကို](../../deploy/digitalocean/README.md) ကြည့်ပါ။
 
 ## အရေးပေါ်ပြင်ဆင်မှု အမြန်လမ်းကြောင်း (label `hotfix`)
 
@@ -100,138 +95,136 @@ unit shard များ၊ integration၊ vitest၊ lint/typecheck၊ docs-sync�
 Test သီးသန့် diff များ (`tests/` အောက်ရှိ file အားလုံးဖြစ်ပြီး `tests/e2e/` အောက်တွင် တစ်ခုမျှမရှိခြင်း) သည် မည်သည့် label မလိုဘဲ E2E
 matrix ကို အလိုအလျောက် ကျော်သည်။
 
-## အသေးစိတ် စစ်ဆေးရန်စာရင်း
+## အသေးစိတ်စစ်ဆေးစာရင်း
 
-### ဖြန့်ချိမှုမတိုင်မီ
+### အကြိုလွှတ်
 
-- [ ] ဤဖြန့်ချိမှုအတွက် ရည်ရွယ်ထားသော PR အားလုံးကို `release/vX.Y.0` သို့ merge လုပ်ပြီးဖြစ်ရမည်
-- [ ] ဤဗားရှင်းအတွက် ဖွင့်ထားသော Linear/issue အကြောင်းအရာအားလုံးကို ပိတ်ထားပြီးဖြစ်ရမည် သို့မဟုတ် နောက် milestone သို့ ရွှေ့ထားရမည်
-- [ ] `release/vX.Y.0` branch တွင် CI အောင်မြင်နေရမည်
-- [ ] ကုဒ်အတွင်း `TODO(release)` အမှတ်အသားများ မရှိရပါ: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker base image သည် နောက်ဆုံးဗားရှင်းဖြစ်ရမည် (လက်ရှိ `node:24.15.0-trixie-slim`)
+- [ ] ဤထုတ်ဝေမှုအတွက် ပစ်မှတ်ထားသည့် PRs အားလုံးကို `release/vX.Y.0` သို့ ပေါင်းထားသည်။
+- [ ] ဤဗားရှင်းအတွက် ဖွင့်ထားသော Linear/issue ပစ္စည်းများအားလုံးကို ပိတ်ထားသည် သို့မဟုတ် နောက်မှတ်တိုင်သို့ တွန်းပို့ထားသည်။
+- [ ] `release/vX.Y.0` အကိုင်းအခက်ပေါ်တွင်CI အစိမ်းရောင်
+- [ ] ကုဒ်တွင် `TODO(release)` အမှတ်အသားများ မရှိပါ- `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker `runtime-os` အခြေခံပုံသည် နောက်ဆုံးပေါ် ပုံဖြစ်သည် (လက်ရှိ `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
-### ဗားရှင်းနှင့် Changelog
+### ဗားရှင်းနှင့် ပြောင်းလဲမှုမှတ်တမ်း
 
-- [ ] `/version-bump-cc <patch|minor|major>` (Claude Code skill) ကို လုပ်ဆောင်ပါ
-  - `package.json`, `electron/package.json` တို့၏ ဗားရှင်းများကို တိုးမြှင့်သည်
-  - နောက်ဆုံး tag မှစ၍ git commit များမှ `CHANGELOG.md` ကို ပြန်လည်ထုတ်လုပ်သည်
-  - README.md badges များကို အပ်ဒိတ်လုပ်သည်
-- [ ] `CHANGELOG.md` ကို ကိုယ်တိုင် ပြန်လည်သုံးသပ်ပြီး လိုအပ်ပါက commit message များကို ပြင်ဆင်ပါ
-- [ ] `CHANGELOG.md` ရှိ နောက်ဆုံး semver section သည် `package.json` ဗားရှင်းနှင့် တူညီကြောင်း သေချာစေပါ
-- [ ] လာမည့်လုပ်ဆောင်ချက်များအတွက် `## [Unreleased]` ကို changelog ၏ ပထမဆုံး section အဖြစ် ထားရှိပါ
-- [ ] `docs/openapi.yaml` → `info.version` သည် `package.json` ဗားရှင်းနှင့် တူညီရမည်
+- [ ] `/version-bump-cc <patch|minor|major>` (Claude ကုဒ်ကျွမ်းကျင်မှု) ကိုဖွင့်ပါ
+  - အဖုအထစ် `package.json`, `electron/package.json`
+  - နောက်ဆုံးတဂ်ကတည်းက git commits မှ `CHANGELOG.md` ပြန်ထုတ်သည်။
+  - README.md တံဆိပ်များကို အပ်ဒိတ်လုပ်ခြင်း။
+- [ ] CHANGELOG.md ကိုယ်တိုင်သုံးသပ်ပြီး လိုအပ်ပါက ကွန်မန့်မက်ဆေ့ချ်များကို ရှင်းလင်းပါ။
+- [ ] `CHANGELOG.md` ရှိ နောက်ဆုံး semver ကဏ္ဍသည် `package.json` ဗားရှင်းနှင့် တူညီကြောင်း သေချာပါစေ။
+- [ ] လာမည့်အလုပ်အတွက် `## [Unreleased]` ပထမဆုံး changelog အပိုင်းအဖြစ် ထားပါ။
+- [ ] အပ်ဒိတ် `docs/openapi.yaml` → `info.version` `package.json` ဗားရှင်းနှင့် ညီရပါမည်။
 
 ### ကုဒ်အရည်အသွေး
 
-- [ ] `npm run lint` — error 0 ခု (warning များသည် ယခင်ကတည်းက ရှိနေသောအရာများဖြစ်သည်)
-- [ ] `npm run typecheck:core` — ပြဿနာမရှိရ
-- [ ] `npm run typecheck:noimplicit:core` — ပြဿနာမရှိရ (strict)
-- [ ] `npm run check:cycles:ratchet` — သတ်မှတ်ထားသော `metrics.cycles` အမြင့်ဆုံးကန့်သတ်ချက်အတွင်း ရှိရမည် (cycle တစ်ခုခုရှိပါက သီးခြား `check:cycles` သည် 1 ဖြင့် အဆုံးသတ်သည်၊ #15281)
-- [ ] `npm run check:any-budget:t11` — သတ်မှတ်ထားသော budget အတွင်း ရှိရမည်
-- [ ] `npm run check:route-validation:t06` — ပြဿနာမရှိရ
-- [ ] `npm run check:node-runtime` — ထောက်ပံ့ထားသော runtime အနိမ့်ဆုံးလိုအပ်ချက် ပြည့်မီရမည် (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` ရှိ `SUPPORTED_NODE_RANGE` အတိုင်း၊ `package.json` ရှိ `engines` နှင့် ကိုက်ညီရမည်)
+- [ ] `npm run lint` — 0 အမှားများ (သတိပေးချက်များသည် နဂိုရှိပြီးသား)
+- [ ] `npm run typecheck:core` — သန့်
+- [ ] `npm run typecheck:noimplicit:core` — သန့်ရှင်းမှု (တင်းကျပ်)၊
+- [ ] အေးခဲနေသော `metrics.cycles` မျက်နှာကျက်အတွင်း`npm run check:cycles:ratchet` — ( `check:cycles` 1 ကို လွတ်ထွက်သွားသည်၊ #15281)
+- [ ] ဘတ်ဂျက်အတွင်း`npm run check:any-budget:t11` —
+- [ ] `npm run check:route-validation:t06` — သန့်
+- [ ] `npm run check:node-runtime` — ပံ့ပိုးထားသော runtime floor met (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; `package.json` `engines` နှင့် aligned )
 
-### စမ်းသပ်ခြင်း
+### စမ်းသပ်ခြင်း။
 
-- [ ] `npm run test:unit` — အောင်မြင်ရမည်
-- [ ] `npm run test:vitest` — အောင်မြင်ရမည် (MCP server, autoCombo, cache)
-- [ ] `npm run test:coverage` — 60/60/60/60 သတ်မှတ်ချက် ပြည့်မီရမည် (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — အောင်မြင်ရမည် (DB / handlers များကို ပြင်ဆင်ထားပါက)
-- [ ] `npm run test:combo:matrix` — အောင်မြင်ရမည် (combo strategy matrix: အများပြည်သူအသုံးပြုနိုင်သော routing strategy 22 ခုလုံး၏ ရွေးချယ်မှုဆုံးဖြတ်ချက်များကို deterministic နည်းဖြင့် သက်သေပြသည်; combo routing, strategy resolution သို့မဟုတ် fallback logic ကို ပြင်ဆင်ပါက လုပ်ဆောင်ပါ)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **ရွေးချယ်နိုင်သော/ကိုယ်တိုင်လုပ်ဆောင်ရန်** (gate ဖြင့် ထိန်းချုပ်ထားသော အမှန်တကယ် upstream smoke test; VPS `root@192.168.0.15` မှ read-only DB snapshot ကို ရယူသည်; အမှန်တကယ် provider များကို ချိတ်ဆက်ပြီး credits ကုန်ကျသည်; CI တွင် မည်သည့်အခါမျှ မလုပ်ဆောင်ပါ; gate မရှိပါက ပြဿနာမရှိဘဲ ကျော်သွားသည်)
-- [ ] `npm run test:combo:live:vps` — **ရွေးချယ်နိုင်သော/ကိုယ်တိုင်လုပ်ဆောင်ရန်** (Phase-3 VPS live smoke test: plain Node ESM မှတစ်ဆင့် live `.15` server ကို HTTP scenario 7 ခုဖြင့် စမ်းသပ်သည်; `ssh root@192.168.0.15` လိုအပ်သည်; `__live_test__*` combo များကိုသာ ဖန်တီး/ဖျက်သည်; အမှန်တကယ် provider များကို ချိတ်ဆက်သည်; CI တွင် မည်သည့်အခါမျှ မလုပ်ဆောင်ပါ)
-- [ ] `npm run test:e2e` — အောင်မြင်ရမည် (UI ပြောင်းလဲမှုများ)
-- [ ] `npm run test:protocols:e2e` — အောင်မြင်ရမည် (MCP/A2A ပြောင်းလဲမှုများ)
-- [ ] `npm run test:ecosystem` — အောင်မြင်ရမည်
+- [ ] `npm run test:unit` — ကျော်ဖြတ်
+- [ ] `npm run test:vitest` — pass (MCP server၊ autoCombo၊ cache)
+- [ ] `npm run test:coverage` — ဂိတ် 60/60/60/60 ကျေနပ်မှု (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass (ပြောင်းလဲပါက DB / handlers တို့ထိပါ)
+- [ ] `npm run test:combo:matrix` — pass (combo နည်းဗျူဟာ matrix- အများသူငှာ လမ်းပြနည်းဗျူဟာ 22 ခုစလုံး၏ ရွေးချယ်မှု ဆုံးဖြတ်ချက်များကို တိကျစွာ သက်သေပြသည်၊ ပေါင်းစပ်လမ်းကြောင်းလမ်းကြောင်း၊ ဗျူဟာပြတ်သားမှု သို့မဟုတ် နောက်ပြန်ဂျစ်ကို ထိသောအခါ လုပ်ဆောင်သည်)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (ရေစီးကြောင်းအတိုင်း မီးခိုးများကို ပိတ်ထားသည်၊ VPS `root@192.168.0.15` မှ ဖတ်သာမြင်သာသော DB လျှပ်တစ်ပြက်ဓာတ်ပုံကို ရင်းမြစ်သည်၊ အစစ်အမှန် ဝန်ဆောင်မှုပေးသူများ၊ ကုန်ကျစရိတ်ခရက်ဒစ်များထိသည်၊ CI တွင် ဘယ်တော့မှ မလည်ပတ်ပါ၊ ဂိတ်မပါဘဲ သန့်ရှင်းစွာ ကျော်သွားသည်)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS တိုက်ရိုက်မီးခိုး - ရိုးရိုး Node ESM မှတစ်ဆင့် တိုက်ရိုက် `.15` ဆာဗာကို ဆန့်ကျင်သည့် 7 HTTP မြင်ကွင်းများ ; `ssh root@192.168.0.15` လိုအပ်သည်၊ creates/deletes သာလျှင် `__live_test__*` combos ၊ အစစ်အမှန်ဝန်ဆောင်မှုပေးသူများကို ထိမှန်သည် ၊ CI တွင် ဘယ်သောအခါမှ မလည်ပတ်ပါ )
+- [ ] `npm run test:e2e` — pass (UI အပြောင်းအလဲများ)
+- [ ] `npm run test:protocols:e2e` — pass (MCP/A2A အပြောင်းအလဲများ)
+- [ ] `npm run test:ecosystem` — ကျော်ဖြတ်
 
-### Hooks (Husky အတည်ပြုထားသည်)
+### ချိတ်များ (Husky အတည်ပြုထားသည်)
 
-Husky hooks များသည် `.husky/` တွင် ရှိပြီး git လုပ်ဆောင်ချက်များအတွင်း အလိုအလျောက် လုပ်ဆောင်သည်။
+Husky ချိတ်များသည် `.husky/` တွင်နေထိုင်ပြီး git လုပ်ဆောင်ချက်များတွင် အလိုအလျောက်လုပ်ဆောင်သည်။
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** မြန်ဆန်ပြီး deterministic ဖြစ်သော gate များ — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13 တွင် အသက်သွင်းခဲ့သည်)။ `test:unit` ကို ရည်ရွယ်ချက်ရှိရှိ မထည့်ထားပါ (နှေးကွေးသောကြောင့် CI `test-unit` job က လုပ်ဆောင်သည်)။
-  - release branch များကို push မလုပ်မီ `npm run test:unit` ကို ကိုယ်တိုင် လုပ်ဆောင်ပါ။
+- **ကြိုတင်ကတိပြုခြင်း-** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **ကြိုတင်တွန်းအားပေးခြင်း-** အမြန်အဆုံးအဖြတ်ပေးသည့်ဂိတ်များ — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (အသက်သွင်းပြီး 2026-06-13)။ `test:unit` (နှေးကွေးသော၊ CI `test-unit` အလုပ်) ဖြင့် ရည်ရွယ်ချက်ရှိရှိ ဖယ်ထုတ်ထားသည်။
+  - အကိုင်းအခက်များကို မတွန်းမီ `npm run test:unit` ကိုယ်တိုင်လုပ်ဆောင်ပါ။
 
-Hook တစ်ခုခု မအောင်မြင်ပါက အခြေခံပြဿနာကို ဖြေရှင်းပါ၊ `--no-verify` ဖြင့် မကျော်ပါနှင့်။
+ချိတ်တစ်ခု အဆင်မပြေပါက- အရင်းခံပြဿနာကို ဖြေရှင်းပါ၊ `--no-verify` ကို မကျော်ဖြတ်ပါနှင့်။
 
-### Conventional Commits
+### သမားရိုးကျ ကော်မရှင်များ
 
-ဖြန့်ချိမှုနှင့်သက်ဆိုင်သော commit အားလုံးသည် `type(scope): subject` ပုံစံကို လိုက်နာရမည်။
+ကန့်သတ်ထားသော ကတိကဝတ်များအားလုံးကို `type(scope): subject` ဖော်မတ်အတိုင်း လိုက်နာရပါမည်။
 
-**ခွင့်ပြုထားသော type များ:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**တရားဝင်အမျိုးအစားများ-** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**ခွင့်ပြုထားသော scope များ:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**မှန်ကန်သော နယ်ပယ်များ-** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `domain` `authz` `translator`
 
-Breaking change များအတွက် `BREAKING CHANGE:` footer သို့မဟုတ် scope နောက်တွင် `!` ထည့်ပါ (ဥပမာ `feat(api)!: drop /v0`)။
+အပြောင်းအလဲများ- နယ်ပယ်ပြီးနောက် `BREAKING CHANGE:` အောက်ခြေမှတ်စု သို့မဟုတ် `!` ထည့်ပါ (ဥပမာ `feat(api)!: drop /v0`)။
 
-### စာရွက်စာတမ်း
+### စာတမ်းပြုစုခြင်း။
 
-- [ ] `npm run check:docs-sync` အောင်မြင်ရမည် (pre-commit က အလိုအလျောက် လုပ်ဆောင်သည်)
-- [ ] `npm run check:docs-all` အောင်မြင်ရမည်။ ၎င်း၏ အကြံပြုချက်ပေးသော `check:deprecated-versions` သည် OmniRoute နှင့် တိတိကျကျ ဆက်စပ်ဖော်ပြထားသော ဗားရှင်းများ (3.6.x နှင့် အစောပိုင်း) ကို အမှတ်ပြုပြီး ရက်စွဲများကို လျစ်လျူရှုသည်။
-- [ ] `npm run check:env-doc-sync` သည် 0 ဖြင့် အဆုံးသတ်ရမည် — code ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env contract သည် မှန်ကန်စွာ ကိုက်ညီနေရမည်
-- [ ] `npm run check:doc-links` သည် 0 ဖြင့် အဆုံးသတ်ရမည် — ဖွဲ့စည်းပုံပြန်လည်ပြင်ဆင်ပြီးနောက် ပျက်စီးနေသော အတွင်းပိုင်း markdown ရည်ညွှန်းချက်များ မရှိရ
-- [ ] သိုလှောင်မှု/runtime ကွာဟမှုများအတွက် `docs/architecture/ARCHITECTURE.md` ကို ပြန်လည်သုံးသပ်ပါ
-- [ ] env var နှင့် လုပ်ငန်းလည်ပတ်မှု ကွာဟမှုများအတွက် `docs/guides/TROUBLESHOOTING.md` ကို ပြန်လည်သုံးသပ်ပါ
-- [ ] `.env.example` ပြောင်းလဲထားပါက `docs/reference/ENVIRONMENT.md` ကို အပ်ဒိတ်လုပ်ပါ
-- [ ] feature အသစ်တွင် UI ပါရှိပါက `docs/guides/USER_GUIDE.md` တွင် ဖော်ပြပါ
-- [ ] feature အသစ်တွင် API ပါရှိပါက `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` ကို အပ်ဒိတ်လုပ်ပါ
-- [ ] feature အသစ်သည် module ဖြစ်ပါက သီးခြား `docs/<MODULE>.md` ဖိုင် ရှိရမည်
-- [ ] breaking change ဖြစ်ပါက `docs/guides/TROUBLESHOOTING.md` တွင် migration မှတ်ချက် ပါရှိရမည်
+- [ ] `npm run check:docs-sync` ဖြတ်သန်းမှုများ (ကြိုတင်ကတိကဝတ်ဖြင့် အလိုအလျောက်လုပ်ဆောင်သည်)
+- [ ] `npm run check:docs-all` ဖြတ်သန်းသည်။ ၎င်း၏ အကြံပေးချက် `check:deprecated-versions` အလံများသည် OmniRoute (3.6.x နှင့် အစောပိုင်း) နှင့် ရက်စွဲများကို လျစ်လျူရှုထားသည်။
+- [ ] `npm run check:env-doc-sync` ထွက်သည် 0 — ကုဒ် ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env စာချုပ်သည် နဂိုအတိုင်းဖြစ်သည်
+- [ ] `npm run check:doc-links` ပြန်လည်ဖွဲ့စည်းပြီးနောက် 0 — မှ ထွက်သည်
+- [ ] `docs/architecture/ARCHITECTURE.md` storage/runtime drift အတွက် ပြန်လည်သုံးသပ်ထားသည်။
+- [ ] `docs/guides/TROUBLESHOOTING.md` env var နှင့် operational drift အတွက် ပြန်လည်သုံးသပ်ထားသည်။
+- [ ] `.env.example` ပြောင်းလျှင် `docs/reference/ENVIRONMENT.md` အပ်ဒိတ်လုပ်ပါ။
+- [ ] အင်္ဂါရပ်အသစ်တွင် UI ရှိလျှင် `docs/guides/USER_GUIDE.md` ၎င်းကို ဖော်ပြသည်။
+- [ ] အင်္ဂါရပ်အသစ်တွင် API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` အပ်ဒိတ်လုပ်ပါ။
+- [ ] အင်္ဂါရပ်အသစ်သည် မော်ဂျူးတစ်ခုဖြစ်ပါက၊ သီးခြား `docs/<MODULE>.md` ရှိနေပြီဖြစ်သည်။
+- [ ] ပြောင်းလဲသွားပါက `docs/guides/TROUBLESHOOTING.md` migration note ရှိသည်။
 
 ### i18n
 
-- [ ] `npm run i18n:check` သည် 0 ဖြင့် အဆုံးသတ်ရမည် — ဘာသာပြန်အခြေအနေ (`.i18n-state.json`) သည် source docs များနှင့် ကိုက်ညီနေရမည် (strict mode တွင် source ကွာဟမှု မရှိရ; နောက်ဆုံးမိနစ် doc ပြင်ဆင်မှုများအတွက် warn-mode အကြံပြုချက်ကို လက်ခံနိုင်သော်လည်း tag မပြုလုပ်မီ 0 ဖြစ်ရမည်)
-- [ ] `npm run i18n:check-ui-coverage` သည် 0 ဖြင့် အဆုံးသတ်ရမည် — UI locale တစ်ခုချင်းစီသည် coverage အနိမ့်ဆုံး 80% သို့မဟုတ် ထို့ထက်မြင့်ရမည်
-- [ ] `npm run i18n:sync-ui:dry` သည် target locale 66 ခုလုံးတွင် ပျောက်ဆုံးနေသော key 0 ခုကို ဖော်ပြရမည် (`en` source မှလွဲ၍ locale အားလုံး)
-- [ ] source English docs များ ပြောင်းလဲထားပါက tag မပြုလုပ်မီ `npm run i18n:run` ကို လုပ်ဆောင်ပါ (`.env` တွင် `OMNIROUTE_TRANSLATION_API_KEY` လိုအပ်သည်)
-- [ ] minor ဖြစ်သော ဘာသာပြန်ပံ့ပိုးမှုများကို နောက်ထွက် release သို့ ရွှေ့ဆိုင်းနိုင်သည် (CHANGELOG တွင် မှတ်တမ်းတင်ထားပါ)
+- [ ] `npm run i18n:check` သည် 0 — ဘာသာပြန်ဆိုမှုအခြေအနေ (`.i18n-state.json`) ကို အရင်းအမြစ် docs နှင့် ထပ်တူပြု၍ (တင်းကျပ်သောမုဒ်တွင် လွင့်မျောနေသောရင်းမြစ်များမရှိပါ၊ သတိပေးမုဒ်အကြံပေးချက်သည် နောက်ဆုံးမိနစ် doc ထိတွေ့မှုများအတွက် လက်ခံနိုင်သော်လည်း တဂ်မတင်မီ 0 ဖြစ်သင့်သည်)
+- [ ] `npm run i18n:check-ui-coverage` 80% လွှမ်းခြုံမှုကြမ်းပြင်တွင် သို့မဟုတ် UI နေရာတိုင်းတွင် 0 — မှ ထွက်သည်။
+- [ ] `npm run i18n:sync-ui:dry` သည် ပစ်မှတ်နေရာ ၆၆ ခုလုံးတွင် ပျောက်ဆုံးနေသောသော့များ ( `en` အရင်းအမြစ်မှလွဲ၍ နေရာတိုင်း)
+- [ ] မူရင်းအင်္ဂလိပ်ဒေါ့စ်ကို ပြောင်းပါက တဂ်မတင်မီ `npm run i18n:run` ( `OMNIROUTE_TRANSLATION_API_KEY` in `.env` လိုအပ်သည်) ကိုဖွင့်ပါ။
+- [ ] အသေးအဖွဲ ( CHANGELOG တွင် ပုဒ်မပါ) ဘာသာပြန်ဆိုမှု ပံ့ပိုးမှုများကို နောက်ထုတ်ဝေမှုသို့ ရွှေ့ဆိုင်းနိုင်သည်။
 
-### ဒေတာဘေ့စ် Migration များ
+### ဒေတာဘေ့စ် ပြောင်းရွှေ့မှုများ
 
-- [ ] `src/lib/db/migrations/` တွင် ဖိုင်အသစ်များရှိပါက:
-  - [ ] Migration တစ်ခုချင်းစီသည် idempotent ဖြစ်ရမည် (`CREATE TABLE IF NOT EXISTS` စသည်)
-  - [ ] Migrations များကို transactions အတွင်း ထည့်သွင်းထားရမည်
-  - [ ] နံပါတ်များကို မှန်ကန်စွာ သတ်မှတ်ထားရမည် (sequence တွင် ကွက်လပ်မရှိရ)
-- [ ] အသစ်ထည့်သွင်းထားသောစနစ်တွင် စမ်းသပ်ရန်: `~/.omniroute/omniroute.db` ကိုဖျက်ပြီး `npm run dev` ကို run ပါ
-- [ ] ရှိပြီးသားစနစ်တွင် စမ်းသပ်ရန်: DB ကို backup ပြုလုပ်ပြီး migration ကို run ကာ schema ကိုစစ်ဆေးပါ
-- [ ] Migration က tables များကို ပြန်ရေးပါက WAL ဖိုင်များ (`-wal`, `-shm`) ကို မှန်ကန်စွာ ကိုင်တွယ်ထားရမည်
+- [ ] `src/lib/db/migrations/` တွင် ဖိုင်အသစ်များရှိပါက-
+  - [ ] ရွှေ့ပြောင်းမှုတစ်ခုစီသည် အရည်အချင်းမရှိပါ (`CREATE TABLE IF NOT EXISTS`, etc.)
+  - [ ] လွှဲပြောင်းမှုများတွင် အရောင်းအ၀ယ်များ ပါဝင်သည်။
+  - [ ] မှန်ကန်စွာ နံပါတ်တပ်ပါ (အစီအစဥ်တွင် ကွာဟမှုမရှိပါ)
+- [ ] အသစ်ထည့်သွင်းခြင်းတွင် စမ်းသပ်ပါ- `~/.omniroute/omniroute.db` ဖျက်ပြီး `npm run dev` ကိုဖွင့်ပါ။
+- [ ] လက်ရှိထည့်သွင်းမှုကို စမ်းသပ်ပါ- DB အရန်ကူးခြင်း၊ ရွှေ့ပြောင်းခြင်းကို လုပ်ဆောင်ပါ၊ ဇယားကို အတည်ပြုပါ။
+- [ ] WAL ဖိုင်များ (`-wal`, `-shm`) သည် ရွှေ့ပြောင်းခြင်းဇယားများကို ပြန်လည်ရေးသားပါက မှန်ကန်စွာကိုင်တွယ်သည်။
 
-### Provider Catalog (Zod ဖြင့် အတည်ပြုထားသည်)
+### ဝန်ဆောင်မှုပေးသူ ကတ်တလောက် (Zod-validated)
 
-- [ ] `src/shared/constants/providers.ts` ရှိ Zod schema သည် load time တွင် မှန်ကန်ရမည်
-  - [ ] Provider အားလုံးတွင် လိုအပ်သော fields (`id`, `label`, `kind` စသည်) ရှိရမည်
-  - [ ] Free provider အသစ်များအတွက် `freeNote` ထည့်ပေးထားရမည်
-  - [ ] OAuth provider များတွင် `src/lib/oauth/constants/oauth.ts` ၌ `oauthConfig` မှတ်ပုံတင်ထားရမည်
-- [ ] Provider အသစ်ထည့်ပါက `open-sse/executors/` တွင် သက်ဆိုင်ရာ executor ရှိရမည်
-- [ ] OpenAI မဟုတ်သော format ဖြစ်ပါက `open-sse/translator/` တွင် translator ရှိရမည်
-- [ ] Models များကို `open-sse/config/providerRegistry.ts` တွင် မှတ်ပုံတင်ထားရမည်
-- [ ] `tests/unit/` ရှိ unit tests များက provider classification နှင့် routing ကို လွှမ်းခြုံစစ်ဆေးရမည်
+- [ ] `src/shared/constants/providers.ts` Zod schema သည် load time တွင်မှန်ကန်သည်။
+  - [ ] ပံ့ပိုးပေးသူအားလုံးတွင် လိုအပ်သော အကွက်များ (`id`၊ `label`၊ `kind` စသည်ဖြင့် )
+  - [ ] `freeNote` အခမဲ့ပေးဆောင်သူအသစ်များအတွက်ပေးထားသည်။
+  - [ ] OAuth ဝန်ဆောင်မှုပေးသူများသည် `oauthConfig` တွင် `src/lib/oauth/constants/oauth.ts` တွင် စာရင်းသွင်းထားသည်။
+- [ ] ပံ့ပိုးသူအသစ်ထပ်ထည့်ပါက- `open-sse/executors/` တွင် သက်ဆိုင်သော executor
+- [ ] OpenAI ဖော်မတ်မဟုတ်ပါက `open-sse/translator/` တွင် ဘာသာပြန်သူ
+- [ ] `open-sse/config/providerRegistry.ts` တွင်မှတ်ပုံတင်ထားသောမော်ဒယ်များ
+- [ ] `tests/unit/` ကာဗာပံ့ပိုးပေးသူ အမျိုးအစားခွဲခြင်းနှင့် လမ်းကြောင်းသတ်မှတ်ခြင်းရှိ ယူနစ်စစ်ဆေးမှုများ
 
-### Desktop (Electron)
+### ဒက်စ်တော့ (Electron)
 
-`electron/` ပြောင်းလဲထားပါက:
+`electron/` ပြောင်းလဲသွားပါက-
 
-- [ ] `npm run electron:smoke:packaged` အောင်မြင်ရမည်
-- [ ] `:win`, `:mac`, `:linux` တို့အနက် အနည်းဆုံးတစ်ခုအတွက် build ကို စမ်းသပ်ရမည်
-- [ ] Code signing certs များ သက်တမ်းမကုန်သေးရ (signing ပြုလုပ်ပါက)
-- [ ] `electron/package.json` version သည် root `package.json` နှင့် ကိုက်ညီရမည်
-- [ ] Release ပြုလုပ်ပါက auto-update channel pointer ကို `stable` သို့ update လုပ်ထားရမည်
+- [ ] `npm run electron:smoke:packaged` ဖြတ်သန်းသည်။
+- [ ] `:win`, `:mac`, `:linux` အနည်းဆုံးတစ်ခုအတွက် စမ်းသပ်တည်ဆောက်ထားသည်။
+- [ ] ကုဒ်လက်မှတ်ထိုးခြင်းလက်မှတ်များသည် သက်တမ်းမကုန်သေးပါ (လက်မှတ်ထိုးလျှင်)
+- [ ] `electron/package.json` ဗားရှင်းသည် root `package.json` နှင့်ကိုက်ညီသည်။
+- [ ] `stable` ကို ထုတ်လိုက်လျှင် အလိုအလျောက် အပ်ဒိတ်လုပ်ထားသော ချန်နယ်ညွှန်ပြချက်ကို အပ်ဒိတ်လုပ်ပါ။
 
-### Build Layout
+### Layout တည်ဆောက်ပါ။
 
-Repository သည် output directory သုံးခုကို သီးခြားအသုံးပြုထားသည် — ၎င်းတို့ကို မရောထွေးပါနှင့်:
+repository သည် ကွဲပြားသော output directory သုံးခု — အသုံးပြု၍ ၎င်းတို့ကို ဘယ်တော့မှ မရောနှောပါ။
 
-| Directory | ရည်ရွယ်ချက်                                                    | Tracked?        |
-| --------- | -------------------------------------------------------------- | --------------- |
-| `src/`    | Application source (TypeScript / TSX)                          | Yes             |
-| `.build/` | Build intermediates — `next build` output (`distDir`)          | No (gitignored) |
-| `dist/`   | Shippable npm bundle — `assembleStandalone` ဖြင့် စုစည်းထားသည် | No (gitignored) |
+| အဘိဓာန်   | ရည်ရွယ်ချက်                                                           | ခြေရာခံမလား။ |
+| --------- | --------------------------------------------------------------------- | ------------ |
+| `src/`    | လျှောက်လွှာအရင်းအမြစ် (TypeScript / TSX)                              | ဟုတ်ကဲ့      |
+| `.build/` | အလယ်အလတ်များ — `next build` အထွက် (`distDir`) တည်ဆောက်ပါ              | မရှိပါ။      |
+| `dist/`   | ပို့ဆောင်နိုင်သော npm အတွဲ — `assembleStandalone` ဖြင့် စုစည်းထားသည်။ | မရှိပါ။      |
 
-> **Operator မှတ်ချက်:** remote VPS image directory သည် `/usr/lib/node_modules/omniroute/app/` အတိုင်းပင် ဖြစ်သည်။
-> In-repo build output သာ (`app/` → `dist/`) ပြောင်းလဲထားသည်။ Deploy skills များသည်
-> `dist/` ၏ contents များကို remote `app/` directory သို့ rsync ပြုလုပ်သည် — VPS path ပြောင်းလဲရန် မလိုအပ်ပါ။
+> **အော်ပရေတာမှတ်စု-** အဝေးထိန်း VPS ရုပ်ပုံလမ်းညွှန်သည် `/usr/lib/node_modules/omniroute/app/` ကျန်ရှိသည်။ သာ** in-repo** build output ကိုရွှေ့သည် (`app/` → `dist/`) ။ ကျွမ်းကျင်မှုများ rsync `dist/` အကြောင်းအရာများကို အဝေးထိန်း `app/` dir — တွင် VPS လမ်းကြောင်းပြောင်းလဲမှုများ လိုအပ်ပါသည်။
 
-**Single-build flow:**
+**တစ်ခုတည်းတည်ဆောက်မှု စီးဆင်းမှု-**
 
 ```
 npm run build:release
@@ -241,68 +234,68 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Deploy အတွက် `npm run build` ကို run ပြီးနောက် သီးခြား `npm run build:cli` ကို မ run ပါနှင့် — command တစ်ခုတည်းဖြင့် clean rebuild + sentinel ပြုလုပ်ပေးသော `npm run build:release` ကို အသုံးပြုပါ။
+NOT `npm run build` ဖြင့် run ပါ နောက်တွင် — ကို deploy အတွက် သီးခြား `npm run build:cli` ဖြင့် `npm run build:release` အသုံးပြု၍ command တစ်ခုတွင် clean rebuild + sentinel ကို လုပ်ဆောင်ပေးသည်။
 
 ### Artifact Validation
 
-- [ ] `npm run build:release` အောင်မြင်ရမည်၊ ထို့ပြင် `dist/BUILD_SHA` == `git rev-parse --short HEAD` ဖြစ်ရမည်
-- [ ] `npm run check:pack-artifact` သည် clean ဖြစ်ရမည် — `app.__qa_backup`, `scripts/scratch`, `package-lock.json` သို့မဟုတ် အခြား local residue များ မရှိရ
-- [ ] Build ပြီးနောက် `dist/server.js` ရှိရမည်
-- [ ] ရွေးချယ်နိုင်သော local packaged-runtime smoke: `npm run dev:candidate -- build` ပြီးနောက် `npm run dev:candidate -- validate` ကို run ပါ။ ၎င်းသည် သီးခြား `DATA_DIR` ပေါ်တွင် packed tarball ကို boot လုပ်ပြီး `/api/health` နှင့် `/v1/models` ကို စစ်ဆေးသည် ([Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ကိုကြည့်ပါ)
+- [ ] `npm run build:release` အောင်မြင်ပြီး `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` သန့်ရှင်းသော — no `app.__qa_backup`၊ `scripts/scratch`၊ `package-lock.json` သို့မဟုတ် အခြားဒေသခံအကြွင်းအကျန်များ
+- [ ] တည်ဆောက်ပြီးနောက်`dist/server.js` တည်ရှိသည်။
+- [ ] ရွေးချယ်နိုင်သော ဒေသန္တရထုပ်ပိုးထားသော-ပြေးချိန်မီးခိုး- `npm run dev:candidate -- build` သည် သီးခြား `DATA_DIR` တွင် ထုပ်ပိုးထားသော တာဘောကို စတင်ပြီးနောက် `npm run dev:candidate -- validate` သည် `/api/health` + `/v1/models` ( [ပံ့ပိုးကူညီမှုရွှေလမ်းကို](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) ကြည့်ပါ)
 
-### Tagging & Release
+### တဂ်ခြင်းနှင့် ဖြန့်ချိခြင်း။
 
-- [ ] `/generate-release-cc` (Claude Code skill) ကို run ပါ:
-  - `vX.Y.Z` tag ကို ဖန်တီးသည်
-  - tag နှင့် branch ကို push လုပ်သည်
-  - changelog body ပါသော GitHub Release ကို ဖန်တီးသည်
-  - Electron installers များကို attach လုပ်သည် (build ပြုလုပ်ထားပါက)
-- [ ] သို့မဟုတ် ကိုယ်တိုင်ပြုလုပ်ရန်:
+- [ ] `/generate-release-cc` (Claude ကုဒ်ကျွမ်းကျင်မှု) ကို run ။
+  - tag `vX.Y.Z` ဖန်တီးသည်။
+  - တက်ဂ်နှင့် အကိုင်းအခက်ကို တွန်းပို့သည်။
+  - changelog ကိုယ်ထည်ဖြင့် GitHub ဖြန့်ချိမှုကို ဖွင့်သည်။
+  - Electron installers များကို ပူးတွဲပါ (တည်ဆောက်ပါက)
+- [ ] သို့မဟုတ် ကိုယ်တိုင်-
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Deploy
+### ချထားပေးပါ။
 
-Deploy skills များသည် light rsync flow ကို အသုံးပြုသည် — `npm pack` မသုံးရ၊ `npm i -g` မသုံးရ:
+ကျွမ်းကျင်မှုများကို အသုံးချပြီး light rsync flow — no `npm pack`, no `npm i -g` ကိုအသုံးပြုပါ။
 
-- [ ] Target နှင့် ကိုက်ညီသော deploy skill ကို အသုံးပြုပါ:
-  - `/deploy-vps-local-cc` — local VPS (192.168.0.15)
+- [ ] ပစ်မှတ်နှင့်ကိုက်ညီသော စွမ်းရည်ကို အသုံးပြုပါ-
+  - `/deploy-vps-local-cc` — ပြည်တွင်း VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
-  - `/deploy-vps-both-cc` — နှစ်ခုလုံး
-- [ ] Deploy မပြုလုပ်မီ `dist/BUILD_SHA` == `git rev-parse --short HEAD` ဖြစ်ကြောင်း အတည်ပြုပါ
-- [ ] Build ကို `node_modules` အစစ်အမှန်ရှိသောနေရာတွင် run ရမည် (main checkout သို့မဟုတ် `npm ci` ပြုလုပ်ထားသော worktree — symlink လုပ်ထားသော worktree မဟုတ်ရ)
-- [ ] Deploy ပြုလုပ်ထားသော instance ကို smoke test ပြုလုပ်ပါ:
-  - `/dashboard/health` ကိုဖွင့်ပြီး version string သည် release နှင့် ကိုက်ညီကြောင်း စစ်ဆေးပါ
-  - သိရှိထားသော provider တစ်ခုကို အသုံးပြု၍ `/v1/chat/completions` request တစ်ခု run ပါ
-  - `/api/monitoring/health` က `CLOSED` circuit breakers များကို return ပြုကြောင်း စစ်ဆေးပါ
-  - MCP transports များ တုံ့ပြန်ကြောင်း အတည်ပြုပါ (`/mcp` HTTP၊ `/mcp-sse` SSE)
+  - `/deploy-vps-both-cc` — နှစ်မျိုးလုံး
+- [ ] အသုံးမပြုမီ `dist/BUILD_SHA` == `git rev-parse --short HEAD` ကို အတည်ပြုပါ။
+- [ ] Build သည် `node_modules` အစစ်အမှန်ဖြစ်သည့်နေရာတွင် အလုပ်လုပ်ရမည် (ပင်မငွေပေးချေမှု သို့မဟုတ် `npm ci`'d worktree — NOT a symlinked worktree)
+- [ ] မီးခိုးစမ်းသပ်မှု ဖြန့်ကျက်ထားသော ဥပမာ-
+  - `/dashboard/health` → check version string matches ကိုဖွင့်ပါ။
+  - လူသိများသော ဝန်ဆောင်မှုပေးသူထံ `/v1/chat/completions` တောင်းဆိုချက်ကို လုပ်ဆောင်ပါ။
+  - `/api/monitoring/health` `CLOSED` circuit breakers များကို ပြန်၍အတည်ပြုပါ။
+  - MCP ပို့ဆောင်မှုများ တုံ့ပြန်မှုကို အတည်ပြုပါ (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Post-release
+### လွှတ်လွန်ခြင်း။
 
-- [ ] `/capture-release-evidences-cc` (Claude Code skill) ကို run ပါ
-  - Feature အသစ်များ၏ WebP screenshots/recordings များကို capture လုပ်သည်
-  - Release notes / blog post သို့ attach လုပ်သည်
-- [ ] Release announcement ကို GitHub Discussions / Discord တွင် update လုပ်ပါ
-- [ ] နောက် version အတွက် milestone တစ်ခု ဖွင့်ပါ
-- [ ] အရေးကြီးပါက discussion ကို pin လုပ်ပါ သို့မဟုတ် in-app banner အတွက် `news.json` တွင် post လုပ်ပါ
+- [ ] `/capture-release-evidences-cc` (Claude ကုဒ်ကျွမ်းကျင်မှု) ကိုဖွင့်ပါ
+  - အင်္ဂါရပ်အသစ်များ၏ WebP screenshots/recordings ကိုဖမ်းယူသည်။
+  - မှတ်စုများ / ဘလော့ဂ်ပို့စ်ကို ထုတ်ပြန်ရန် ပူးတွဲပါ
+- [ ] ထုတ်ပြန်ကြေငြာချက်နှင့်အတူ GitHub Discussions / Discord ကို အပ်ဒိတ်လုပ်ပါ။
+- [ ] နောက်ဗားရှင်းအတွက် မှတ်တိုင်ကိုဖွင့်ပါ။
+- [ ] အရေးကြီးပါက- အက်ပ်အတွင်းနဖူးစည်းအတွက် ဆွေးနွေးမှုကို ပင်ထိုးပါ သို့မဟုတ် `news.json` တွင် ပို့စ်တင်ပါ။
 
-### Radar public-launch gate
+### ရေဒါအများပြည်သူ-လွှတ်တင်ရေးဂိတ်
 
-Radar announcement ကို `active: false` ဖြင့် ရည်ရွယ်ချက်ရှိရှိ commit လုပ်ထားသည်။ အောက်ပါအချက်တိုင်းအတွက် အထောက်အထားရရှိပြီးနောက် သီးခြားပြောင်းလဲမှုအဖြစ် activation ပြုလုပ်ရမည်:
+Radar ကြေငြာချက်ကို `active: false` ဖြင့် ရည်ရွယ်ချက်ရှိရှိ ကတိပြုပါသည်။ အောက်ပါအရာတိုင်းကို သက်သေပြပြီးနောက် အသက်သွင်းခြင်းသည် သီးခြားပြောင်းလဲမှုဖြစ်သည်-
 
-- [ ] Radar PR အဆင့်ဆင့်အားလုံး merge ဖြစ်ပြီး release-tip CI သည် အစိမ်းရောင်ဖြစ်ရမည်
-- [ ] Deploy ပြုလုပ်ပြီး Radar screens များကို default အနေဖြင့် မြင်ရကြောင်းနှင့် opt-in မပြုမချင်း feed sync သည် idle ဖြစ်နေကြောင်း အတည်ပြုပါ
-- [ ] သတ်မှတ်ထားသော Radar host တွင် `GET /planos`, `/termos`, `/privacidade`, နှင့် `/reembolso` ကို smoke test ပြုလုပ်ပါ
-- [ ] Operator identity/contact/address နှင့် owner-approved legal review ကို private service တွင် မှတ်တမ်းတင်ပါ
-- [ ] Stripe Checkout နှင့် signed webhook ကို test mode တစ်ခုတည်းတွင်သာ စမ်းသပ်ပါ
-- [ ] အတည်ပြုထားသော sender/domain ကို အသုံးပြု၍ encrypted transactional-email delivery တစ်ကြိမ်ကို စမ်းသပ်ပါ
-- [ ] Backup restore နှင့် supervision အောက်တွင် budget-capped research run တစ်ကြိမ်ကို သက်သေပြပါ
-- [ ] Donation evidence ကို လက်ခံမီ BRL/PIX review policy ကို အတည်ပြုပါ
-- [ ] အထက်ပါ gates များပြီးဆုံးပြီးမှ public Checkout ကို enable လုပ်ကာ `news.json` ID အသစ်ကို activate လုပ်ပါ
-- [ ] Home banner သည် localized copy ကို အသုံးပြုကြောင်းနှင့် ID အဟောင်းကို dismiss လုပ်ပြီးနောက် ID အသစ် ပြန်ပေါ်လာကြောင်း စစ်ဆေးပါ
+- [ ] ပေါင်းစည်းထားသော Radar PRs အားလုံးကို ပေါင်းစည်းထားပြီး ထွက်ရှိသည့်ထိပ်ဖျား CI သည် အစိမ်းရောင်ဖြစ်သည်။
+- [ ] ရေဒါဖန်သားပြင်များကို ပုံသေဖြင့်မြင်နိုင်သည်ကို အသုံးချပြီး အတည်ပြုပြီး ဖိဒ်စင့်ခ်လုပ်ခြင်းကို ရွေးချယ်မပြီးမချင်း ရပ်နားထားမည်
+- [ ] အမည်ရှိသော Radar host တွင် `GET /planos`, `/termos`, `/privacidade` နှင့် `/reembolso` မီးခိုးများ
+- [ ] သီးသန့်ဝန်ဆောင်မှုတွင် အော်ပရေတာ identity/contact/address နှင့် ပိုင်ရှင်ခွင့်ပြုထားသော တရားဝင်ပြန်လည်သုံးသပ်ချက်ကို မှတ်တမ်းတင်ပါ။
+- [ ] စမ်းသပ်မုဒ်တွင်သာ Stripe Checkout နှင့် လက်မှတ်ထိုးထားသော webhook ကို လေ့ကျင့်ပါ။
+- [ ] အတည်ပြုထားသော sender/domain ဖြင့် ကုဒ်ဝှက်ထားသော ငွေပေးငွေယူ-အီးမေးလ်ပေးပို့မှုတစ်ခုကို လေ့ကျင့်ပါ။
+- [ ] မိတ္တူပြန်လည်ရယူခြင်းနှင့် ကြီးကြပ်ထားသော ဘတ်ဂျက်ပါသော သုတေသနလုပ်ငန်းတစ်ခုအား သက်သေပြပါ။
+- [ ] လှူဒါန်းမှုအထောက်အထားများကို လက်မခံမီ BRL/PIX ပြန်လည်သုံးသပ်ခြင်းမူဝါဒကို အတည်ပြုပါ။
+- [ ] ရှေ့ဂိတ်များပြီးမှသာ အများသူငှာ Checkout ကိုဖွင့်ပါ၊ ထို့နောက် `news.json` ID အသစ်ကို စတင်ပါ။
+- [ ] မူလနဖူးစည်းသည် ဒေသန္တရမိတ္တူကို အသုံးပြုကြောင်း အတည်ပြုပြီး ID အဟောင်းကို ပယ်လိုက်ပြီးနောက် ID အသစ်တစ်ခု ပြန်ပေါ်လာသည်
 
 ## Embedded Services smoke (v3.8.4+)
 

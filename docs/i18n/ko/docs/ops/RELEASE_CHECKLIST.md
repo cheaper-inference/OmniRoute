@@ -34,86 +34,44 @@ npm run test:e2e           # 선택 사항이지만 권장
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (v3.8.51부터 기본값) — 요청 시 staged, 대체 수단으로 direct
+## npm Trusted Publishing(v3.8.51 이후 기본값) 요청 시 — 준비, 폴백으로 직접 설정
 
-`npm-publish.yml`은 기본적으로 **npm Trusted Publishing (OIDC)** 을 통해 게시합니다.
-`stage-npm` job(github-hosted)은 GitHub의 id-token을 해당 실행을 위한 단기 npm
-자격 증명으로 교환합니다. 따라서 저장소 secrets에 장기 npm token이나 2FA 프롬프트가
-필요하지 않으며 provenance가 첨부됩니다.
-이는 2FA를 건너뛰는 token이 폐기되는 현재 npm 제재에 대한 우회 수단입니다.
-token이 유출되어도 단독으로 게시할 수 없다는 WS1.3 보장을 유지하면서,
-v3.8.48까지 프로젝트가 사용하던 완전 자동화 흐름을 복원합니다.
+`npm-publish.yml` 다음을 통해 게시합니다.** npm 신뢰할 수 있는 게시(OIDC)** 기본적으로 `stage-npm` 작업(github 호스팅)은 GitHub 의 id-token을 해당 실행에 대한 단기 npm 자격 증명으로 교환합니다. — 저장소 비밀에 장기 npm 토큰이 없고 2FA 프롬프트가 없으며 출처가 첨부되어 있습니다. 이는 이제 2FA를 건너뛰는 토큰이 폐기됨에 따라 npm 제재를 우회하는 것입니다. 이는 WS1.3 보장을 유지하면서 프로젝트가 최대 v3.8.48까지 가졌던 완전 자동 흐름을 복원합니다(유출된 토큰은 — 토큰 없이 단독으로 게시할 수 없습니다).
 
-**일회성 설정(owner):** npmjs.com → package `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none). 이 설정이 존재하기 전에는 자동 단계가 `ENEEDAUTH`와 함께 실패합니다.
-`publish_mode=staged`(아래 참조) 또는 `direct`로 다시 dispatch하세요.
+**일회성 설정(소유자):** npmjs.com → 패키지 `omniroute` → 설정 → _Trusted Publisher_ → GitHub: 소유자 `diegosouzapw`, repo `OmniRoute`, 워크플로 `npm-publish.yml` (환경: 없음). 그것이 존재할 때까지 자동 단계는 `ENEEDAUTH` 로 실패합니다: `publish_mode=staged` (아래) 또는 `direct` 로 다시 디스패치합니다.
 
-게시하지 않고 tarball과 설치 matrix를 검증하려면 candidate ref에서 `dry_run=true`로
-`npm-publish.yml`을 dispatch하세요. 실행 summary에 SHA-256이 기록됩니다.
+`dry_run=true` 사용하여 후보 참조에 `npm-publish.yml` 파견하여 해당 tarball의 유효성을 검사하고 게시하지 않고 매트릭스를 설치합니다. 실행 요약은 SHA-256 를 기록합니다.
 
-### Staged publishing (요청 시 — `publish_mode=staged`)
+### 단계적 게시(요청 시 — `publish_mode=staged`)
 
-npm-publish workflow는 더 이상 직접 게시하지 않습니다. 먼저 packed tarball을
-부팅하고(`check:pack-boot`), 그다음 `npm stage publish`를 실행합니다. 정확한 bytes는
-registry에 보관되지만, **owner가 승인하기 전까지 설치할 수 없습니다.**
-human 2FA 게이트는 proof 이전이 아니라 이후로 이동했습니다.
+npm-publish 워크플로는 더 이상 직접 게시하지 않습니다. 압축된 tarball(`check:pack-boot`)을 부팅한 다음 `npm stage publish` — 실행합니다. 정확한 바이트는 레지스트리에 저장됩니다.** 설치할 수 없음** 주인이 승인할 때까지. 인간 2FA 게이트는 증거 이전이 아닌 AFTER 로 이동했습니다.
 
-**workflow가 green 상태가 된 후 owner의 흐름:**
+**워크플로가 녹색으로 전환된 후 소유자 흐름:**
 
-1. `npm stage list omniroute` — stage id를 찾습니다(workflow summary에도 출력됨).
-2. staged bytes를 검증합니다(권장): `npm stage download <id>`를 실행한 다음,
-   다운로드한 tarball을 임시 prefix에 설치하고 부팅합니다(`npm run check:pack-boot`는
-   CI에서 동일한 pack→install→boot verdict를 자동화합니다).
-3. `npm stage approve <id>` — 2FA 프롬프트가 곧 publish입니다. `npm stage reject <id>`는 폐기합니다.
-4. 게시 후 net: 게시 후 verifier(v3.8.49 계획의 WS1.4)는 public registry에서
-   게시된 버전을 clean container에 설치하고 부팅합니다.
+1. `npm stage list omniroute` — 단계 ID를 찾습니다(워크플로 요약에도 인쇄되어 있음).
+2. 준비된 바이트를 확인합니다(권장): `npm stage download <id>`. 그런 다음 다운로드한 tarball을 임시 접두사에 설치하고 부팅합니다(`npm run check:pack-boot` CI 에서 동일한 팩 → install → 부팅 판정을 자동화합니다).
+3. `npm stage approve <id>` — 2FA 프롬프트 IS 게시. `npm stage reject <id>` 폐기합니다.
+4. 사후 게시 넷: 사후 게시 검증자(v3.8.49 계획의 WS1.4)는 공개 레지스트리의 게시된 버전을 깨끗한 컨테이너에 설치하고 부팅합니다.
 
-**긴급 대체 수단:** `workflow_dispatch`에서 `publish_mode=direct`를 사용하면
-기존의 즉시 `npm publish`로 복원됩니다(스테이징 자체에 문제가 있는 경우에만 사용하고,
-그 이유를 기록하세요).
+**긴급 폴백:** `workflow_dispatch` 와 `publish_mode=direct` 는 레거시 즉각적인 `npm publish` 복원합니다(스테이징 자체가 오작동하는 경우에만 사용하고 이유를 기록하십시오).
 
-**일회성 강화(owner, npmjs.com):** `omniroute`의 Trusted Publisher를
-stage-only mode로 구성하여 유출된 장기 token으로 어디서든 `npm publish`를 직접
-실행할 수 없도록 하세요 — CI는 stage만 수행할 수 있고, owner의 2FA만 릴리스를
-실행합니다.
+**일회성 강화(소유자, npmjs.com):** 유출된 장기 토큰이 어디에서든 직접 `npm publish` 할 수 없도록 스테이지 전용 모드에서 `omniroute` 에 대해 신뢰할 수 있는 게시자를 구성합니다. — CI 스테이지만 할 수 있습니다. 소유자의 2FA 릴리스만 가능합니다.
 
-**손상된 artifact 대응 절차(변경 없음):** 기본 대응으로
-`npm deprecate omniroute@<bad> "<reason> — use <fixed>"`를 사용하세요
-(몇 분 내 처리 가능하며 되돌릴 수 있음). `npm unpublish`는 72시간 이내이고
-dependent가 없는 기간에만 사용하며, 첫 번째 조치로 사용하지 마세요. Docker에서는
-version tag를 절대 다시 작성하지 마세요 — rollback은 `latest`를 마지막으로 정상인
-digest로 다시 지정하는 것입니다.
+**손상된 아티팩트 플레이북(변경되지 않음):** 기본 반사로 `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (분, 가역성); `npm unpublish` 72h/no-dependents 창 내부에서만 가능하며 결코 첫 번째 이동으로 사용되지 않습니다. Docker: 버전 태그를 다시 작성하지 않습니다. — 롤백은 `latest` 마지막 양호한 다이제스트로 다시 지정합니다.
 
-**Docker Hub `latest`(모든 stable SemVer publish에서 필수):**
-`docker-publish` workflow는 **`X.Y.Z`와, `should-promote-latest.sh`가 이것이 가장
-높은 stable SemVer라고 판단하는 경우 `:latest`를 모두** 동일한 digest로 tag해야 합니다.
-job 후에는 Hub `latest` digest가 새 SemVer digest와 일치하고 `last_updated`가
-변경되어야 합니다. 릴리스 노트가 git에만 존재하는 수정 사항을 언급하는 동안
-`:latest`를 이전 build에 남겨두지 마세요. Compose quickstart는 `:latest`를 사용하고,
-GitOps는 계속 `X.Y.Z`를 pin해야 합니다. [Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) 및 #10317을 참고하세요.
+**Docker Hub `latest` (모든 안정적인 SemVer 게시에 필요함):** `docker-publish` 작업 흐름은 태그를 지정해야 합니다.** 둘 다** `X.Y.Z` 그리고 `should-promote-latest.sh` 동의하면 이것이 가장 안정적인 SemVer 이며 `:latest` 는** 동일한 다이제스트** . 작업 후: Hub `latest` 다이제스트는 새로운 SemVer 다이제스트와 동일하며 `last_updated` 이동되었습니다. 릴리스 노트에서 git에만 존재하는 수정 사항에 대해 설명하는 동안 `:latest` 이전 빌드에 두지 마십시오. Compose 빠른 시작에서는 `:latest` 사용합니다. GitOps `X.Y.Z` 계속 고정해야 합니다. [Docker 릴리스 채널](../guides/DOCKER_GUIDE.md#release-channels) 및 #10317 를 참조하세요.
 
-**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub는
-repository를 namespace 간에 이동할 수 없으므로 `diegosouzapw/omniroute`는 pull
-history와 모든 release를 유지합니다. `docker-publish`의 `mirror-org-dockerhub` job은
-각 released version(및 promoted된 경우 `:latest`)을
-`ghcr.io/cheaper-inference/omniroute`에서 organization repository로 복사합니다.
-이 작업에는 `DOCKERHUB_ORG_USERNAME` /
-`DOCKERHUB_ORG_TOKEN` secrets가 필요합니다. 이 secrets가 없으면 job은
-"Docker Hub org mirror skipped" warning과 함께 green 상태를 유지하며 다른 registry는
-정상적으로 publish됩니다. 나중에 released version을 게시하려면
-**Actions → Mirror Docker image to the Docker Hub org → Run workflow**를 실행하고
-`version=X.Y.Z`를 지정하세요(가장 높은 stable version인 경우 `promote_latest`도 지정).
-기존 images를 복사할 뿐 rebuild는 수행하지 않습니다. 해당 repository의 Docker Hub
-overview는 수동으로 설정합니다. 이를 수정하는 API가 Organization Access Token을
-거부하기 때문입니다.
+**Docker 허브 조직 저장소(`cheaperinference/omniroute`):** Docker Hub는 네임스페이스 간에 저장소를 이동할 수 없으므로 `diegosouzapw/omniroute` 풀 기록과 모든 릴리스를 유지하며 `docker-publish` 의 `mirror-org-dockerhub` 작업은 릴리스된 각 버전(및 승격된 경우 `:latest` )을 `ghcr.io/cheaper-inference/omniroute` 에서 조직 저장소로 복사합니다. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` 비밀이 필요합니다. 그것들이 없으면 작업은 "Docker Hub org 미러 건너뛰기" 경고와 함께 녹색으로 유지되고 다른 레지스트리는 정상적으로 게시됩니다. 나중에 릴리스된 버전을 게시하려면 다음을 실행하세요.** 작업 → Docker 이미지를 Docker Hub 조직으로 미러링 → 워크플로우 실행** `version=X.Y.Z` 사용(그리고 가장 안정적인 버전의 경우 `promote_latest` ): 재구축 없이 기존 이미지를 복사합니다. 해당 저장소의 Docker Hub 개요는 수동으로 설정됩니다. 이를 편집하는 API 는 조직 액세스 토큰을 거부합니다. 게시 워크플로가 `diegosouzapw/omniroute` 로 전송하는 것과 동일한 파일인 `deploy/dockerhub/README.md` 의 내용을 붙여넣습니다.
 
-동일한 workflow는 2027-06-30까지 모든 release를 legacy GHCR package
-`ghcr.io/diegosouzapw/omniroute`에도 복사합니다. 따라서 여기에 계속 pin된 설치도
-업데이트됩니다. 해당 index에는 "moved to `ghcr.io/cheaper-inference/omniroute`"라는
-description이 포함됩니다. 이 작업에는 `GHCR_LEGACY_TOKEN` secret이 필요합니다
-(`diegosouzapw`의 `write:packages` 권한이 있는 classic personal access token).
-이 token이 없으면 "Legacy GHCR mirror skipped" warning과 함께 해당 job이 skip됩니다.
+또한 동일한 워크플로는 2027년 6월 30일까지 모든 릴리스를 레거시 GHCR 패키지 `ghcr.io/diegosouzapw/omniroute` 에 복사하므로 고정된 설치는 계속 업데이트됩니다. 해당 인덱스에는 " `ghcr.io/cheaper-inference/omniroute` 로 이동됨" 설명이 포함되어 있습니다. `GHCR_LEGACY_TOKEN` 비밀( `write:packages` 가 포함된 `diegosouzapw` 의 고전적인 개인 액세스 토큰)이 필요합니다. 이것이 없으면 해당 작업은 "레거시 GHCR 미러 건너뛰기" 경고와 함께 건너뜁니다.
+
+### 동결된 릴리스의 후보 이미지
+
+`docker-publish` 기본 분기가 중지되면 릴리스 분기로의 푸시를 건너뜁니다. 태그를 지정하기 전에 수동으로 실행하세요.**Docker 후보 이미지** `ref` 고정 릴리스 브랜치로 설정하거나 전체 커밋 SHA 로 설정합니다. 워크플로는 이미지를 빌드하고 로그인 및 암호 키를 연기 테스트하며 기본적으로 이미지를 게시하지 않고 3일 실행 아티팩트로 유지합니다.
+
+### DigitalOcean 마켓플레이스 이미지
+
+안정적인 릴리스 후에는 릴리스 버전으로 [DigitalOcean Marketplace 이미지 워크플로를](../../.github/workflows/digitalocean-marketplace.yml) 수동으로 디스패치합니다. `cheaperinference/omniroute:latest` 해당 버전의 태그와 동일한 다이제스트가 있는 경우에만 진행됩니다. 기본 `submit=false` 스냅샷 빌드 및 HTTPS 스모크 테스트를 연습합니다. 검토를 위해 테스트된 스냅샷을 DigitalOcean 로 보내도록 `submit=true` 설정합니다. 자격 증명 및 수동 빌드 지침은 [이미지 키트를](../../deploy/digitalocean/README.md) 참조하세요.
 
 ## Hotfix 빠른 경로 (레이블 `hotfix`)
 
@@ -138,164 +96,162 @@ unit shards, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifac
 테스트 전용 diff(`tests/` 아래의 모든 파일이며 `tests/e2e/` 아래는 없음)는 레이블 없이
 자동으로 E2E 매트릭스를 건너뜁니다.
 
-## 상세 체크리스트
+## 세부 체크리스트
 
-### 릴리스 전
+### 시험판
 
-- [ ] 이 릴리스를 대상으로 한 모든 PR이 `release/vX.Y.0`에 병합됨
-- [ ] 이 버전에 대한 모든 미해결 Linear/issue 항목이 종료되었거나 다음 마일스톤으로 이동됨
-- [ ] `release/vX.Y.0` 브랜치의 CI가 통과함
-- [ ] 코드에 `TODO(release)` 마커가 없음: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker 기본 이미지가 최신 상태임 (현재 `node:24.15.0-trixie-slim`)
+- [ ] 이 릴리스를 대상으로 하는 모든 PRs `release/vX.Y.0` 로 병합됩니다.
+- [ ] 이 버전에 대해 열려 있는 모든 Linear/issue 항목이 닫히거나 다음 마일스톤으로 푸시됩니다.
+- [ ] `release/vX.Y.0` 지점의 CI 녹색
+- [ ] 코드에 `TODO(release)` 마커가 없습니다: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker `runtime-os` 기본 이미지가 최신 상태입니다(현재 `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`).
 
-### 버전 및 변경 로그
+### 버전 및 변경 내역
 
-- [ ] `/version-bump-cc <patch|minor|major>` 실행 (Claude Code skill)
-  - `package.json`, `electron/package.json`의 버전을 올림
-  - 마지막 태그 이후 git 커밋으로부터 `CHANGELOG.md`를 재생성함
-  - README.md 배지를 업데이트함
-- [ ] `CHANGELOG.md`를 수동으로 검토하고 필요한 경우 커밋 메시지를 정리함
-- [ ] `CHANGELOG.md`의 최신 semver 섹션이 `package.json` 버전과 일치함
-- [ ] 향후 작업을 위해 `## [Unreleased]`를 첫 번째 변경 로그 섹션으로 유지함
-- [ ] `docs/openapi.yaml` 업데이트 → `info.version`이 `package.json` 버전과 일치해야 함
+- [ ] `/version-bump-cc <patch|minor|major>` 실행(Claude 코드 스킬)
+  - 범프 `package.json`, `electron/package.json`
+  - 마지막 태그 이후 git 커밋에서 `CHANGELOG.md` 재생성합니다.
+  - README.md 배지 업데이트
+- [ ] CHANGELOG.md 수동으로 검토하고 필요한 경우 커밋 메시지를 정리합니다.
+- [ ] `CHANGELOG.md` 의 최신 semver 섹션이 `package.json` 버전과 동일한지 확인하세요.
+- [ ] `## [Unreleased]` 향후 작업의 첫 번째 변경 로그 섹션으로 유지
+- [ ] `docs/openapi.yaml` → `info.version` 업데이트는 `package.json` 버전과 동일해야 합니다.
 
 ### 코드 품질
 
-- [ ] `npm run lint` — 오류 0개 (경고는 기존 항목)
-- [ ] `npm run typecheck:core` — 문제 없음
-- [ ] `npm run typecheck:noimplicit:core` — 문제 없음 (strict)
-- [ ] `npm run check:cycles:ratchet` — 고정된 `metrics.cycles` 상한 이내 (`check:cycles`를 단독으로 실행하면 모든 사이클에서 1로 종료됨, #15281)
-- [ ] `npm run check:any-budget:t11` — 예산 이내
-- [ ] `npm run check:route-validation:t06` — 문제 없음
-- [ ] `npm run check:node-runtime` — 지원 런타임 하한 충족 (`src/shared/utils/nodeRuntimeSupport.ts`의 `SUPPORTED_NODE_RANGE`에 따라 `>=22.22.2 <23`, `>=24.0.0 <27`; `package.json`의 `engines`와 일치)
+- [ ] `npm run lint` — 0 오류(경고가 이미 존재함)
+- [ ] `npm run typecheck:core` — 청소
+- [ ] `npm run typecheck:noimplicit:core` — 정리(엄격)
+- [ ] 고정된 `metrics.cycles` 천장 내의 `npm run check:cycles:ratchet` — (베어 `check:cycles` 임의의 사이클, #15281 에서 1을 종료합니다)
+- [ ] 예산 내에서 `npm run check:any-budget:t11` —
+- [ ] `npm run check:route-validation:t06` — 청소
+- [ ] `npm run check:node-runtime` — 지원 런타임 층 충족(`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` 의 `SUPPORTED_NODE_RANGE` 당, `package.json` `engines` 와 정렬됨)
 
 ### 테스트
 
-- [ ] `npm run test:unit` — 통과
-- [ ] `npm run test:vitest` — 통과 (MCP 서버, autoCombo, 캐시)
-- [ ] `npm run test:coverage` — 60/60/60/60 게이트 충족 (문장/라인/함수/분기)
-- [ ] `npm run test:integration` — 통과 (변경 사항이 DB / 핸들러에 영향을 주는 경우)
-- [ ] `npm run test:combo:matrix` — 통과 (콤보 전략 매트릭스: 공개 라우팅 전략 22개의 선택 결정을 결정론적으로 검증함; 콤보 라우팅, 전략 해석 또는 폴백 로직을 변경할 때 실행)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **선택 사항/수동 실행** (게이트가 적용된 실제 업스트림 스모크 테스트; VPS `root@192.168.0.15`에서 읽기 전용 DB 스냅샷을 가져옴; 실제 공급자를 호출하고 크레딧을 사용함; CI에서는 실행되지 않음; 게이트 없이 정상적으로 건너뜀)
-- [ ] `npm run test:combo:live:vps` — **선택 사항/수동 실행** (Phase-3 VPS 라이브 스모크 테스트: 일반 Node ESM을 통해 라이브 `.15` 서버에 대해 7개의 HTTP 시나리오 실행; `ssh root@192.168.0.15` 필요; `__live_test__*` 콤보만 생성/삭제함; 실제 공급자를 호출함; CI에서는 실행되지 않음)
-- [ ] `npm run test:e2e` — 통과 (UI 변경)
-- [ ] `npm run test:protocols:e2e` — 통과 (MCP/A2A 변경)
-- [ ] `npm run test:ecosystem` — 통과
+- [ ] `npm run test:unit` — 패스
+- [ ] `npm run test:vitest` — 패스(MCP 서버, autoCombo, 캐시)
+- [ ] `npm run test:coverage` — 게이트 60/60/60/60 만족 (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — pass (변경 사항이 DB / 핸들러를 터치하는 경우)
+- [ ] `npm run test:combo:matrix` — pass(콤보 전략 매트릭스: 22개 공용 라우팅 전략의 선택 결정을 모두 결정론적으로 증명합니다. 콤보 라우팅, 전략 해결 또는 폴백 로직을 터치할 때 실행)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (게이트 실제 업스트림 연기; VPS `root@192.168.0.15` 에서 읽기 전용 DB 스냅샷 소스; 실제 제공자 조회, 크레딧 비용; CI 에서 실행되지 않음; 게이트 없이 깔끔하게 건너뛰기)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS 라이브 연기: 일반 노드 ESM 통해 라이브 `.15` 서버에 대한 7개의 HTTP 시나리오, `ssh root@192.168.0.15` 필요, creates/deletes `__live_test__*` 콤보만 필요, 실제 공급자에 도달, CI 에서는 실행되지 않음)
+- [ ] `npm run test:e2e` — 패스(UI 변경)
+- [ ] `npm run test:protocols:e2e` — 패스(MCP/A2A 변경)
+- [ ] `npm run test:ecosystem` — 패스
 
-### Hooks (Husky 검증)
+### 후크(허스키 검증됨)
 
-Husky 훅은 `.husky/`에 있으며 git 작업 시 자동으로 실행됩니다.
+Husky 후크는 `.husky/` 에 있으며 git 작업 시 자동으로 실행됩니다.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** 빠른 결정론적 게이트 — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13 활성화됨). 의도적으로 `test:unit`을 제외함 (느림; CI의 `test-unit` 작업에서 처리됨).
-  - 릴리스 브랜치를 푸시하기 전에 `npm run test:unit`을 수동으로 실행하세요.
+- **사전 커밋:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **사전 푸시:** 빠른 결정론적 게이트 — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026년 6월 13일에 활성화됨). 의도적으로 `test:unit` 제외합니다(느림, CI `test-unit` 작업으로 처리됨).
+  - 릴리스 브랜치를 푸시하기 전에 `npm run test:unit` 수동으로 실행하세요.
 
-훅이 실패하면 `--no-verify`로 우회하지 말고 근본 원인을 수정하세요.
+후크가 실패하는 경우: 근본적인 문제를 해결하고 `--no-verify` 로 우회하지 마세요.
 
-### Conventional Commits
+### 기존 커밋
 
-릴리스 대상인 모든 커밋은 `type(scope): subject` 형식을 따라야 합니다.
+모든 릴리스 바인딩 커밋은 `type(scope): subject` 형식을 따라야 합니다.
 
 **유효한 유형:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
 **유효한 범위:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
 
-호환성이 깨지는 변경: `BREAKING CHANGE:` 푸터를 추가하거나 scope 뒤에 `!`를 추가합니다 (예: `feat(api)!: drop /v0`).
+주요 변경 사항: 범위 뒤에 `BREAKING CHANGE:` 바닥글 또는 `!` 추가합니다(예: `feat(api)!: drop /v0`).
 
-### 문서
+### 선적 서류 비치
 
-- [ ] `npm run check:docs-sync` 통과 (pre-commit에서 자동 실행)
-- [ ] `npm run check:docs-all` 통과. 해당 advisory `check:deprecated-versions`는 OmniRoute에 명시적으로 귀속된 버전(3.6.x 이하)을 플래그하고 날짜는 무시합니다.
-- [ ] `npm run check:env-doc-sync`가 0으로 종료 — 코드 ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` 환경 변수 계약이 유지됨
-- [ ] `npm run check:doc-links`가 0으로 종료 — 구조 조정 후 손상된 내부 마크다운 참조가 없음
-- [ ] `docs/architecture/ARCHITECTURE.md`에서 스토리지/런타임 불일치 검토
-- [ ] `docs/guides/TROUBLESHOOTING.md`에서 환경 변수 및 운영 불일치 검토
-- [ ] `.env.example`이 변경된 경우: `docs/reference/ENVIRONMENT.md` 업데이트
-- [ ] 새 기능에 UI가 있는 경우: `docs/guides/USER_GUIDE.md`에 해당 기능 언급
-- [ ] 새 기능에 API가 있는 경우: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` 업데이트
-- [ ] 새 기능이 모듈인 경우: 전용 `docs/<MODULE>.md`가 존재
-- [ ] 호환성이 깨지는 변경인 경우: `docs/guides/TROUBLESHOOTING.md`에 마이그레이션 참고 사항 추가
+- [ ] `npm run check:docs-sync` 통과(사전 커밋으로 자동 실행)
+- [ ] `npm run check:docs-all` 패스. 해당 권고 `check:deprecated-versions` OmniRoute (3.6.x 및 이전)에 명시적으로 귀속된 버전에 플래그를 지정하고 날짜를 무시합니다.
+- [ ] `npm run check:env-doc-sync` 0을 종료합니다. — 코드 ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env 계약은 그대로 유지됩니다.
+- [ ] `npm run check:doc-links` 0을 종료합니다. — 구조 조정 후 깨진 내부 마크다운 참조가 없습니다.
+- [ ] storage/runtime 드리프트에 대해 검토된 `docs/architecture/ARCHITECTURE.md`
+- [ ] 환경 변수 및 운영 드리프트에 대해 `docs/guides/TROUBLESHOOTING.md` 검토되었습니다.
+- [ ] `.env.example` 변경된 경우: `docs/reference/ENVIRONMENT.md` 업데이트되었습니다.
+- [ ] 새로운 기능에 UI 있는 경우: `docs/guides/USER_GUIDE.md` 이를 언급합니다.
+- [ ] 새로운 기능에 API 있는 경우: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` 업데이트되었습니다.
+- [ ] 새로운 기능이 모듈인 경우: 전용 `docs/<MODULE>.md` 존재합니다.
+- [ ] 주요 변경 사항인 경우: `docs/guides/TROUBLESHOOTING.md` 에 마이그레이션 메모가 있습니다.
 
 ### i18n
 
-- [ ] `npm run i18n:check`가 0으로 종료 — 번역 상태(`.i18n-state.json`)가 원본 문서와 동기화됨 (strict 모드에서 드리프트된 원본이 없음; warn-mode advisory는 마지막 순간의 문서 수정에 허용되지만, 태그 생성 전에는 0이어야 함)
-- [ ] `npm run i18n:check-ui-coverage`가 0으로 종료 — 모든 UI 로케일이 80% 커버리지 하한 이상
-- [ ] `npm run i18n:sync-ui:dry`가 66개 대상 로케일 전체에서 누락된 키 0개를 보고 (원본인 `en`을 제외한 모든 로케일)
-- [ ] 원본 영어 문서가 변경된 경우, 태그 생성 전에 `npm run i18n:run` 실행 (`.env`에 `OMNIROUTE_TRANSLATION_API_KEY` 필요)
-- [ ] 번역 기여가 사소한 경우 다음 릴리스로 미룰 수 있음 (CHANGELOG에 기록)
+- [ ] `npm run i18n:check` 소스 문서와 동기화되어 0 — 번역 상태(`.i18n-state.json`)를 종료합니다(엄격 모드에서는 드리프트된 소스가 없습니다. 경고 모드 권고는 마지막 순간의 문서 수정에는 허용되지만 태그를 지정하기 전에는 0이어야 합니다).
+- [ ] `npm run i18n:check-ui-coverage` 80% 커버리지 층 이상에서 모든 UI 로케일마다 0 — 종료합니다.
+- [ ] `npm run i18n:sync-ui:dry` 66개 대상 로케일 전체( `en` 소스를 제외한 모든 로케일)에서 누락된 키가 0개라고 보고합니다.
+- [ ] 원본 영어 문서가 변경된 경우 태그를 지정하기 전에 `npm run i18n:run` ( `.env` 에서 `OMNIROUTE_TRANSLATION_API_KEY` 필요)를 실행하세요.
+- [ ] 사소한 경우 번역 기여를 다음 릴리스로 연기할 수 있습니다( CHANGELOG 에서 추적).
 
 ### 데이터베이스 마이그레이션
 
-- [ ] `src/lib/db/migrations/`에 새 파일이 있는 경우:
-  - [ ] 각 마이그레이션은 멱등성 보장 (`CREATE TABLE IF NOT EXISTS` 등)
-  - [ ] 마이그레이션이 트랜잭션으로 래핑됨
-  - [ ] 올바르게 번호가 지정됨 (시퀀스에 누락 없음)
-- [ ] 새로 설치한 환경에서 테스트: `~/.omniroute/omniroute.db`를 삭제하고 `npm run dev` 실행
-- [ ] 기존 설치 환경에서 테스트: DB를 백업하고 마이그레이션을 실행한 후 스키마 확인
-- [ ] 마이그레이션에서 테이블을 다시 작성하는 경우 WAL 파일(`-wal`, `-shm`)이 올바르게 처리됨
+- [ ] `src/lib/db/migrations/` 새 파일이 있는 경우:
+  - [ ] 각 마이그레이션은 멱등성을 갖습니다(`CREATE TABLE IF NOT EXISTS` 등).
+  - [ ] 트랜잭션으로 래핑된 마이그레이션
+  - [ ] 번호가 올바르게 지정됨(순서에 공백 없음)
+- [ ] 새로 설치 시 테스트: `~/.omniroute/omniroute.db` 삭제하고 `npm run dev` 실행합니다.
+- [ ] 기존 설치 테스트: DB 백업, 마이그레이션 실행, 스키마 확인
+- [ ] 마이그레이션이 테이블을 다시 쓰는 경우 WAL 파일(`-wal`, `-shm`)이 올바르게 처리됨
 
-### 프로바이더 카탈로그 (Zod 검증)
+### 공급자 카탈로그(Zod 검증)
 
-- [ ] `src/shared/constants/providers.ts` Zod 스키마가 로드 시 유효함
-  - [ ] 모든 프로바이더에 필수 필드(`id`, `label`, `kind` 등)가 있음
-  - [ ] 새 무료 프로바이더에 `freeNote`가 제공됨
-  - [ ] OAuth 프로바이더에 `src/lib/oauth/constants/oauth.ts`에 등록된 `oauthConfig`가 있음
-- [ ] 새 프로바이더를 추가한 경우: `open-sse/executors/`에 해당 executor가 있음
-- [ ] OpenAI 형식이 아닌 경우: `open-sse/translator/`에 translator가 있음
-- [ ] 모델이 `open-sse/config/providerRegistry.ts`에 등록됨
-- [ ] `tests/unit/`의 단위 테스트에서 프로바이더 분류 및 라우팅을 다룸
+- [ ] 로드 시 유효한 `src/shared/constants/providers.ts` Zod 스키마
+  - [ ] 모든 공급자에는 필수 필드(`id`, `label`, `kind` 등)가 있습니다.
+  - [ ] 새로운 무료 제공업체에 `freeNote` 제공
+  - [ ] OAuth 공급자는 `src/lib/oauth/constants/oauth.ts` 에 `oauthConfig` 등록했습니다.
+- [ ] 새로운 공급자가 추가된 경우: `open-sse/executors/` 의 해당 실행자
+- [ ] OpenAI 형식이 아닌 경우: `open-sse/translator/` 번역기
+- [ ] `open-sse/config/providerRegistry.ts` 에 등록된 모델
+- [ ] `tests/unit/` 커버 공급자 분류 및 라우팅의 단위 테스트
 
-### 데스크톱 (Electron)
+### 데스크탑(Electron)
 
-`electron/`이 변경된 경우:
+`electron/` 변경된 경우:
 
-- [ ] `npm run electron:smoke:packaged` 통과
-- [ ] `:win`, `:mac`, `:linux` 중 하나 이상에 대해 빌드 테스트
-- [ ] 코드 서명 인증서가 만료되지 않음 (서명하는 경우)
-- [ ] `electron/package.json` 버전이 루트 `package.json`과 일치
-- [ ] `stable`로 릴리스하는 경우 자동 업데이트 채널 포인터 업데이트
+- [ ] `npm run electron:smoke:packaged` 패스
+- [ ] `:win`, `:mac`, `:linux` 중 하나 이상에 대해 테스트된 빌드
+- [ ] 코드 서명 인증서가 만료되지 않음(서명하는 경우)
+- [ ] `electron/package.json` 버전이 루트 `package.json` 와 일치함
+- [ ] `stable` 로 출시되면 자동 업데이트 채널 포인터가 업데이트됩니다.
 
-### 빌드 레이아웃
+### 레이아웃 구축
 
-리포지토리는 서로 다른 세 개의 출력 디렉터리를 사용합니다 — 절대 혼동하지 마세요:
+저장소는 세 개의 서로 다른 출력 디렉토리를 사용합니다. — 절대 혼동하지 않습니다.
 
-| 디렉터리  | 용도                                               | 추적 여부           |
-| --------- | -------------------------------------------------- | ------------------- |
-| `src/`    | 애플리케이션 소스 (TypeScript / TSX)               | 예                  |
-| `.build/` | 빌드 중간 산출물 — `next build` 출력 (`distDir`)   | 아니요 (gitignored) |
-| `dist/`   | 배포 가능한 npm 번들 — `assembleStandalone`이 조립 | 아니요 (gitignored) |
+| 예배 규칙서 | 목적                                                  | 추적되었나요?  |
+| ----------- | ----------------------------------------------------- | -------------- |
+| `src/`      | 애플리케이션 소스(TypeScript / TSX)                   | 예             |
+| `.build/`   | 중간체 — `next build` 출력 빌드(`distDir`)            | 아니요(무시됨) |
+| `dist/`     | `assembleStandalone` 로 조립된 배송 가능한 npm 번들 — | 아니요(무시됨) |
 
-> **운영자 참고:** 원격 VPS 이미지 디렉터리는 계속 `/usr/lib/node_modules/omniroute/app/`입니다.
-> 변경된 것은 **리포지토리 내부** 빌드 출력뿐입니다 (`app/` → `dist/`). 배포 skill은
-> `dist/` 내용을 원격 `app/` 디렉터리로 rsync하므로 VPS 경로를 변경할 필요가 없습니다.
+> **운영자 참고사항:** 원격 VPS 이미지 디렉토리는 `/usr/lib/node_modules/omniroute/app/` 유지됩니다. 오직** 저장소 내** 빌드 출력이 이동되었습니다(`app/` → `dist/`). 배포 기술 rsync `dist/` 콘텐츠를 원격 `app/` dir — 로 VPS 경로 변경이 필요하지 않습니다.
 
 **단일 빌드 흐름:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (정리)
-  └─ next build → .build/next/   (중간 산출물)
-  └─ assembleStandalone          (standalone + static + public + natives를 dist/로 복사)
-  └─ dist/BUILD_SHA 작성         (HEAD 센티널)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-배포를 위해 `npm run build` 실행 후 별도로 `npm run build:cli`를 실행하지 마세요 — 한 번의 명령으로 정리된 재빌드와 센티널을 수행하는 `npm run build:release`를 사용하세요.
+NOT run `npm run build` 실행하고 — 배포를 위해 별도의 `npm run build:cli` 실행하세요. `npm run build:release` 는 하나의 명령으로 + sentinel을 완전히 재구축합니다.
 
-### 산출물 검증
+### 아티팩트 검증
 
-- [ ] `npm run build:release` 성공 및 `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact`가 깨끗함 — `app.__qa_backup`, `scripts/scratch`, `package-lock.json` 또는 기타 로컬 잔여물이 없음
-- [ ] 빌드 후 `dist/server.js`가 존재
-- [ ] 선택적 로컬 패키징 런타임 스모크: `npm run dev:candidate -- build` 실행 후 `npm run dev:candidate -- validate`를 실행하면 격리된 `DATA_DIR`에서 패키징된 tarball을 부팅하고 `/api/health` + `/v1/models`를 확인합니다 (자세한 내용은 [기여 골든 패스](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop))
+- [ ] `npm run build:release` 가 성공하고 `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json` 또는 기타 로컬 잔여물
+- [ ] `dist/server.js` 빌드 후에 존재합니다.
+- [ ] 선택적 로컬 패키지 런타임 연기: `npm run dev:candidate -- build` 이후 `npm run dev:candidate -- validate` 격리된 `DATA_DIR` 에서 압축된 타르볼을 부팅하고 `/api/health` + `/v1/models` 확인합니다( [기여 골든 경로](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) 참조).
 
-### 태그 생성 및 릴리스
+### 태그 지정 및 릴리스
 
-- [ ] `/generate-release-cc` 실행 (Claude Code skill):
-  - `vX.Y.Z` 태그 생성
-  - 태그와 브랜치 푸시
-  - 변경 로그 본문으로 GitHub Release 생성
-  - Electron 설치 프로그램 첨부 (빌드된 경우)
-- [ ] 또는 수동 실행:
+- [ ] `/generate-release-cc` 실행(Claude 코드 기술):
+  - `vX.Y.Z` 태그를 생성합니다.
+  - 태그 및 분기를 푸시합니다.
+  - 변경 로그 본문을 사용하여 GitHub 릴리스를 엽니다.
+  - Electron 설치 프로그램 첨부(빌드된 경우)
+- [ ] 또는 수동으로:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
@@ -304,43 +260,43 @@ npm run build:release
 
 ### 배포
 
-배포 skill은 가벼운 rsync 흐름을 사용합니다 — `npm pack`이나 `npm i -g`를 사용하지 않습니다:
+기술 배포는 가벼운 rsync 흐름 — no `npm pack`, no `npm i -g` 사용합니다.
 
-- [ ] 대상에 맞는 배포 스킬을 사용합니다:
+- [ ] 대상과 일치하는 배포 기술을 사용하십시오.
   - `/deploy-vps-local-cc` — 로컬 VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — 둘 다
-- [ ] 배포 전에 `dist/BUILD_SHA` == `git rev-parse --short HEAD`인지 확인합니다
-- [ ] `node_modules`가 실제로 존재하는 곳에서 빌드해야 합니다(메인 체크아웃 또는 `npm ci`가 실행된 worktree — 심볼릭 링크된 worktree는 사용하지 않음)
-- [ ] 배포된 인스턴스를 스모크 테스트합니다:
-  - `/dashboard/health` 열기 → 버전 문자열이 릴리스와 일치하는지 확인
-  - 알려진 공급자를 대상으로 `/v1/chat/completions` 요청 실행
-  - `/api/monitoring/health`가 `CLOSED` 회로 차단기를 반환하는지 확인
-  - MCP 전송이 응답하는지 확인(`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] 배포하기 전에 `dist/BUILD_SHA` == `git rev-parse --short HEAD` 확인하세요.
+- [ ] 빌드는 `node_modules` 실제인 곳에서 실행되어야 합니다(기본 체크아웃 또는 `npm ci`'d 작업 트리 — NOT 심볼릭 링크된 작업 트리).
+- [ ] 연기 테스트 배포 인스턴스:
+  - `/dashboard/health` → 확인 버전 문자열이 릴리스와 일치하는지 확인하세요.
+  - 알려진 공급자에 대해 `/v1/chat/completions` 요청 실행
+  - `/api/monitoring/health` `CLOSED` 회로 차단기를 반환하는지 확인하세요.
+  - MCP 전송 응답 확인(`/mcp` HTTP, `/mcp-sse` SSE)
 
-### 릴리스 후
+### 출시 후
 
-- [ ] `/capture-release-evidences-cc` 실행(Claude Code 스킬)
-  - 새 기능의 WebP 스크린샷/녹화 캡처
-  - 릴리스 노트 / 블로그 게시물에 첨부
-- [ ] 릴리스 공지를 GitHub Discussions / Discord에 게시
-- [ ] 다음 버전을 위한 마일스톤 생성
-- [ ] 중요 릴리스인 경우: 토론을 고정하거나 인앱 배너용 `news.json`에 게시
+- [ ] `/capture-release-evidences-cc` 실행(Claude 코드 스킬)
+  - 새로운 기능의 WebP screenshots/recordings 캡처
+  - 릴리스 노트/블로그 게시물에 첨부
+- [ ] 릴리스 발표로 GitHub 토론/ Discord 업데이트
+- [ ] 다음 버전의 공개 마일스톤
+- [ ] 중요한 경우: 토론을 고정하거나 인앱 배너용 `news.json` 에 게시하세요.
 
-### Radar 공개 출시 게이트
+### 레이더 공개 발사 게이트
 
-Radar 공지는 의도적으로 `active: false`로 커밋되어 있습니다. 다음 모든 항목이 입증된 후 별도의 변경을 통해 활성화합니다:
+Radar 발표는 의도적으로 `active: false` 사용하여 커밋됩니다. 활성화는 아래의 모든 항목이 입증된 후 별도의 변경입니다.
 
-- [ ] 누적된 모든 Radar PR이 병합되고 릴리스 기준 CI가 통과함
-- [ ] 배포 후 Radar 화면이 기본적으로 표시되고 피드 동기화가 옵트인 전까지 유휴 상태인지 확인
-- [ ] 지정된 Radar 호스트에서 `GET /planos`, `/termos`, `/privacidade`, `/reembolso`를 스모크 테스트
-- [ ] 운영자 신원/연락처/주소와 소유자가 승인한 법률 검토를 비공개 서비스에 기록
-- [ ] 테스트 모드에서만 Stripe Checkout 및 서명된 웹훅 실행
-- [ ] 승인된 발신자/도메인으로 암호화된 트랜잭션 이메일 전송 1건 실행
-- [ ] 백업 복원을 입증하고, 감독하에 예산이 제한된 연구 실행 1건 수행
-- [ ] 기부 증거를 수락하기 전에 BRL/PIX 검토 정책 승인
-- [ ] 앞선 게이트를 통과한 후에만 공개 Checkout을 활성화하고, 새 `news.json` ID 활성화
-- [ ] Home 배너가 현지화된 문구를 사용하는지 확인하고, 이전 ID를 해제한 후 새 ID가 다시 표시되는지 확인
+- [ ] 스택된 모든 Radar PRs 병합되고 릴리스 팁 CI 녹색입니다.
+- [ ] 기본적으로 레이더 화면이 표시되고 피드 동기화가 옵트인될 때까지 유휴 상태로 유지되는지 배포하고 확인합니다.
+- [ ] 명명된 Radar 호스트에서 `GET /planos`, `/termos`, `/privacidade` 및 `/reembolso` 연기
+- [ ] 개인 서비스에서 기록 운영자 identity/contact/address 및 소유자 승인 법적 검토
+- [ ] 테스트 모드에서만 Stripe Checkout 및 서명된 웹훅을 연습합니다.
+- [ ] 승인된 sender/domain 사용하여 암호화된 거래 이메일 전달을 실행하세요.
+- [ ] 백업 복원 및 예산 한도 내에서 감독된 연구 실행 1회 입증
+- [ ] 기부 증거를 수락하기 전에 BRL/PIX 검토 정책을 승인하세요.
+- [ ] 이전 게이트 이후에만 공개 결제를 활성화한 다음 새 `news.json` ID 활성화하세요.
+- [ ] 홈 배너가 현지화된 사본을 사용하고 이전 ID 닫힌 후 새 ID 다시 나타나는지 확인하십시오.
 
 ## 임베디드 서비스 스모크 테스트 (v3.8.4+)
 

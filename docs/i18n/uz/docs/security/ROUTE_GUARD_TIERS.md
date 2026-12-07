@@ -4,9 +4,11 @@
 
 ---
 
-## Umumiy ko‘rinish
+## Umumiy koʻrinish
 
-Barcha OmniRoute boshqaruv API marshrutlari uchta himoya darajasidan biriga tasniflanadi. Tasnif statik bo‘lib, `src/server/authz/routeGuard.ts` faylida belgilangan va boshqa autentifikatsiya tarmoqlaridan oldin tekshiriladi.
+Barcha OmniRoute boshqaruv API marshrutlari uchta himoya darajasidan biriga tasniflanadi. Tasniflash statik, `src/server/authz/routeGuard.ts` da aniqlanadi va boshqa autentifikatsiya boʻlimi ishga tushishidan oldin baholanadi.
+
+Microsoft Store nashrida boshqaruv siyosati avval `LOCAL_ONLY` qo‘llaydi, so‘ngra cheklangan marshrutlar uchun `403 STORE_EDITION_DISABLED` qaytaradi. `/api/services` ostida o'rnatilgan xizmat ko'rsatuvchilarda har bir usulni, shu jumladan holat va modelni o'qishni bloklaydi. Shuningdek, u `/api/local` (mahalliy xizmatni ishga tushiruvchilar), `/api/vnc-session` va `/api/system/version` (boshqaruv paneli yangilanishi) ostidagi mutatsiyalarni, shuningdek, cheklangan MITM, transport tekshiruvi, tunnel ikkilik va versiya menejeri operatsiyalarini bloklaydi. Avtorizatsiya quvuri CORS preflightsga bevosita javob beradi.
 
 ## Darajalar
 

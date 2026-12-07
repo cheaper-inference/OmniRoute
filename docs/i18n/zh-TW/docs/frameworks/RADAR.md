@@ -154,75 +154,118 @@ Radar 同步絕不會傳送提示、回應、對話、提供者憑證、模型�
 
 ---
 
-## 安全性模型
+## 安全模型
 
-### 對精確位元組進行 Ed25519 簽章
+### Ed25519 精確位元組簽名
 
-Feed payload 使用 Ed25519 簽署。`verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) 會針對透過網路接收的**精確回應位元組**
-驗證簽章 — payload 在驗證前絕不會重新序列化，因此逐位元組重新編碼不會在不知情的情況下使簽章檢查失效或繞過簽章檢查。
-驗證失敗（`invalid_signature`）會在 payload 進行剖析或快取前中止同步。
+Feed 有效負載使用 Ed25519 進行簽章。 `verifyFeedBytes()` (`src/lib/radar/verify.ts`) 驗證簽名**確切的回應位元組**通过线路—接收到的有效负载在验证之前永远不会重新序列化，因此逐字节重新编码不能默默地使或绕过签名检查。驗證失敗 (`invalid_signature`) 會在解析或快取有效負載之前中止同步。
 
-### 固定公開金鑰 + 輪替
+### 固定公鑰+輪換
 
-用於驗證的公開金鑰固定在 `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`) 中。今天用於簽署的金鑰位於最前面，離線備用金鑰已固定在其後，因此金鑰輪替不必等待用戶端發行新版本。Feed 只要有任何一個固定金鑰接受其簽章即可通過驗證。輪替時，新的簽署金鑰移至最前面，而舊金鑰會保留，直到所有快取的 feed 都重新簽署為止。`RADAR_FEED_PUBKEY` 會取代整個陣列，因此 fork 不會繼承備用金鑰。
+驗證公鑰固定在`src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) 中。今天簽署的金鑰首先出現，並且離線保留金鑰已固定在其後，因此輪換不會等待客戶端釋放。提要會驗證任何固定金鑰何時接受其簽章。在輪換時，新的簽章金鑰移到前面，舊的簽章金鑰保留下來，直到每個快取的提要都重新簽署。 `RADAR_FEED_PUBKEY`取代整個數組，因此分叉不會繼承保留密鑰。
 
-### 適合 Fork 的環境變數覆寫
+### Fork 友善的環境覆蓋
 
-兩個環境變數可讓 fork 與自行託管者將用戶端指向自己的 feed，而非預設的 OmniRoute 服務 — 請參閱下方的
-[如何自行託管 Feed](#how-to-self-host-a-feed)：
+Two env vars let forks and self-hosters point the client at their own feed instead of the default OmniRoute service — see [How to self-host a feed](#how-to-self-host-a-feed) below:
 
-| 變數                | 用途                                                                     |
-| ------------------- | ------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | 覆寫 feed 基礎 URL（預設為 `https://radar.omniroute.online`）。          |
-| `RADAR_FEED_PUBKEY` | 覆寫固定公開金鑰（base64-DER SPKI 或 PEM），以這個單一金鑰取代內建陣列。 |
+| 瓦爾                | 目的                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | 覆蓋 feed 基礎URL （預設`https://radar.omniroute.online`）。       |
+| `RADAR_FEED_PUBKEY` | 覆寫固定的公鑰（base64-DER SPKI或PEM），用此單一機密取代內建數組。 |
 
-### 版本下限
+### 版底
 
-`syncRadar()` 會拒絕下載的 feed，若其 `version` 並未嚴格新於目前快取的版本（`compareVersions()`，以點號分隔的 `YYYY.MM.DD.n` 比較） —
-`{ status: "stale" }`。如此可避免遭入侵或設定錯誤的 feed 端點，將用戶端回復至較舊且簽章不同的 payload。
+`syncRadar()`將下載目錄的簽章`version`與快取版本進行比較。 `compareVersions()`一次讀取`YYYY.MM.DD.n`一個數字分量。更高版本取代了快取。舊版本或同等版本傳回`{ status: "stale" }`並保留快取的有效負載。這可以防止受損或配置錯誤的提要端點將客戶端回滾到較舊的有效負載。具有相同層級的同等版本仍會更新`fetchedAt`。
 
-### 兩個日期，以及為何兩者都要保留
+兩種相容情況替換底層或底層的快取：
 
-快取的 feed 包含兩個不同的日期，而混淆兩者正是同時保留它們的原因：
+- 充當`community`目錄會取代快取的`live`目錄，即使其版本較舊。
+- 架構 v2 目錄將取代具有相同版本和服務層的快取架構 v1 目錄。
 
-| 欄位          | 來源               | 回答的問題               |
-| ------------- | ------------------ | ------------------------ |
-| `generatedAt` | 已簽署的 feed 內容 | **資料**有多舊           |
-| `fetchedAt`   | 此安裝的時鐘       | 此安裝上次確認快取的時間 |
+### Two dates, and why both are kept
 
-幾分鐘前擷取的 feed 可能包含數週前的數據，因此單獨依靠 `fetchedAt` 無法告訴操作人員 overlay 是否比其所依據的 baseline 更新。兩者都會持久化至 `radar_feed_cache`，由 `getRadarCatalog().meta` 回傳，並由 `GET /api/radar/status` 分別回報。在 `generated_at` 欄位存在之前快取的資料列（migration 163）讀回時會是 `null` — 未知狀態會維持未知，而不是借用擷取時間。`radar_referrals_cache` 自 migration 142 起便一直保留自己的 `generated_at`。
+快取的提要帶有兩個不同的日期，混淆它們是保留兩者的全部目的：
 
-上方的版本下限比較的是 `version`，而不是任一日期。
+| 場地          | 來自           | 答案                     |
+| ------------- | -------------- | ------------------------ |
+| `generatedAt` | 簽名的提要正文 | 幾歲了**數據**是         |
+| `fetchedAt`   | 此安裝的時鐘   | 此安裝上次確認快取的時間 |
 
-儀表板會顯示 `Last fetched`。Offers 與 Intel 快取只儲存 `fetchedAt`，因此它們在 `GET /api/radar/status` 中的項目會省略 `generatedAt`。
+幾分鐘前獲取的提要可以攜帶幾週前的數據，因此`fetchedAt`無法單獨告訴操作員覆蓋層是否比其所在的基線更新。兩者都保存在`radar_feed_cache`中，由`getRadarCatalog().meta`返回，並由`GET /api/radar/status`單獨報告。在`generated_at`列存在之前快取的行（遷移 163）會讀回，因為`null` —未知保持未知，而不是藉用獲取時間。 `radar_referrals_cache`自遷移 142 以來一直保留自己的`generated_at` 。
 
-### Schema 驗證
+上面的版本比較的是`version`，而不是任何一個日期。
 
-下載的位元組會在簽章驗證**之後**，依據 `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`，Zod schema) 進行剖析與驗證。Schema 不符時會回傳 `{ status: "invalid_schema" }`，且快取維持不變。每次讀取時（`getRadarCatalog()`）也會再次對快取的 payload 進行防禦性重新驗證 — 損毀或手動編輯過的快取資料列會回退至 baseline，而不會被提供。
+儀表板顯示`Last fetched`。 Offers 和 Intel 快取僅儲存`fetchedAt`，因此它們在`GET /api/radar/status`中的條目省略了`generatedAt`。
 
-### 回應大小上限（10 MB）
+### 模式驗證
 
-`syncRadar()` 對 feed 回應本文強制執行 **10 MB 硬性上限** — 已簽署的 feed 是 KB 規模的 JSON 文件，因此超過此大小表示 `RADAR_FEED_URL` 設定錯誤或具有惡意（或上游提供了垃圾內容），而不是合法的目錄。
-限制分為兩層：
+下載的位元組根據`RadarFeedSchema` （`src/lib/radar/feedSchema.ts`， Zod模式）進行解析和驗證**後**簽名驗證。模式不匹配返回`{ status: "invalid_schema" }`且快取保持不變。每次读取 (`getRadarCatalog()`) —时，缓存的有效负载都会再次进行防御性重新验证，损坏或手动编辑的缓存行会回退到基线而不是被提供服务。
 
-1. 當 `Content-Length` 標頭已宣告超過上限的值時，預先檢查會完全略過本文讀取。
-2. 讀取本文時的累計總量檢查會強制執行上限，即使缺少 `Content-Length` 或其低估了實際大小也一樣 — 絕不會單獨信任該標頭。串接累積的區塊可保留之後 Ed25519 簽章檢查所需的精確位元組。
+### 反應大小上限 (10 MB)
 
-超過上限時會回傳 `{ status: "too_large" }`，且快取維持不變，遵循與其他所有同步失敗（`invalid_signature`、`invalid_schema`、`stale`）相同的非破壞性模式。
+`syncRadar()`強制執行**10 MB硬頂**在 feed 响应主体—上，签名的 feed 是一个 KB 级的JSON文档，因此超过此范围的任何内容都指向配置错误或恶意的`RADAR_FEED_URL` （或上游服务垃圾），而不是合法的目录。執法分為兩層：
+
+1. 當標頭已經宣告超過上限的值時， `Content-Length`預檢檢查會完全跳過讀取正文。
+2. 即使`Content-Length`不存在或低估了—实际大小，读取正文时的运行总计检查也会强制执行上限，而头本身永远不会受到信任。連接累積的區塊可以保留之後 Ed25519 簽章檢查所需的確切位元組。
+
+超過上限將傳回`{ status: "too_large" }`並保持快取不變，遵循與其他所有同步失敗（`invalid_signature`、 `invalid_schema`、 `stale`）相同的非破壞性模式。
 
 ---
 
-## 層級：`community` 與 `live`
+## 託管和飼料合約
 
-目錄結構描述接受 `community` 與 `live`。較舊的資訊提供來源仍可提供
-`community` 快照。啟用星號強制驗證時，向即時資訊提供來源發出的請求需要有效的通行證。若服務因缺少有效通行證而拒絕請求，同步可能會回傳 `star_required`，並保留現有快取。
+官方 Radar 主機是一個靜態網站。它發布簽署的JSON文件，並且不會根據每個請求決定其內容。 OmniRoute在解析或快取提要之前，會根據確切的回應位元組驗證 Ed25519 簽章。請參閱[安全模型](#security-model)。
 
-### OmniRoute 如何讀取提供的層級
+Feed 主機會回答這些請求。只需要目錄。
 
-`syncRadar()` 會從 `x-omniroute-feed-tier` 回應標頭接受 `community` 或 `live`。若標頭缺失或無效，則會使用已簽署本文中的 `tier` 欄位。OmniRoute 會快取解析後的值，並在儀表板中顯示該值。
+| 要求                        | OmniRoute讀什麼                        |
+| --------------------------- | -------------------------------------- |
+| `GET /v1/catalog/latest`    | 簽署的自由模式目錄。                   |
+| `GET /v1/referrals/latest`  | 簽名的推薦連結來源。                   |
+| `GET /v1/promotions/latest` | 已簽署的促銷訊息。                     |
+| `GET /v1/offers/latest`     | 已簽署的遺產提供提要。                 |
+| `GET /v1/intel/latest`      | 已簽署的英特爾來源。                   |
+| `GET /health`               | `starGate`中的星門狀態。此回覆未簽名。 |
+
+該合約使用三個標頭。
+
+| 標頭                         | 方向     | 合約                                                                 |
+| ---------------------------- | -------- | -------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | 回覆     | 每個簽名的 feed 上的確切正文字節的 Base64 Ed25519 簽名。             |
+| `x-omniroute-feed-tier`      | 回覆     | 兼容性標籤。請參閱[層級](#tiers-community-and-live)。                |
+| `x-omniroute-radar-schema`   | 索取目錄 | OmniRoute發送`2`。無論有或沒有，官方主機都會提供相同的架構 v2 檔案。 |
+
+### 版本和發布節奏
+
+官方出版商根據UTC的出版分鐘得出目錄`version` 。格式為`YYYY.MM.DD.n`，其中`n`是 100 加上自午夜UTC以來經過的分鐘數。稍後的一分鐘會給出更高的版本，因此即使目錄資料沒有更改，每個出版物也會透過[版本下限](#version-floor)。官方主辦單位每天至少發布一次。
+
+選擇加入後， OmniRoute每小時檢查其快取的壽命。 24 小時後，它會再次下載目錄、舊優惠和英特爾。推薦和促銷有六個小時的窗口。
+
+### 添加劑目錄字段
+
+`totals.rowSum`、 `totals.socialGatedTokensPerMonth`和`priceReference`是目錄中的可選添加項目。如果其中一個未通過驗證，用戶端會將其視為不存在並仍接受提要。 `priceReference`是一個具有兩個正數`yearlyUsd`和`lifetimeUsd`以及`YYYY-MM-DD`格式的`checkedAt`日期的物件。
+
+### 有門的行
+
+官方發布者給出了一個目錄行，其中列出了`rate_only`的`gates`和`budget.kind` ，其中沒有每月分配。當門控配額已知時，該行在`gatedTokensPerMonth`中單獨攜帶它，並帶有可選的`gatedPoolId`。 OmniRoute僅當該行具有`new-accounts-only`以外的閘門時才使用該數量。
+
+---
+
+## 等級： `community`和`live`
+
+靜態主機為每個提要發布一個簽名檔。每個可以取得提要的用戶端都會收到相同的內容。該層是兼容性標籤。主機發送包含目錄和推薦的`community` ，以及包含促銷、舊優惠和 Intel 的`live` 。目錄架構仍然接受這兩個值。
+
+當星型強制執行處於活動狀態時，對星型門控源的請求需要有效的通行證。如果服務因缺少有效通行證而拒絕請求，sync 可以返回`star_required`並保留現有快取。
+
+### OmniRoute如何讀取服務層
+
+服務層來自`x-omniroute-feed-tier`回應標頭。在官方主機上，簽署的目錄主體為`live` ，標頭為`community`。 OmniRoute信任標頭。
+
+對於目錄和引用， `parseServedTierHeader()`接受`community`或`live`。如果標頭遺失或無效，目錄讀取器將使用簽名正文的`tier`字段，引用讀取器將使用`community`。 OmniRoute快取解析的值並將其顯示在儀表板中。
+
+促銷要求標頭中包含`live` ，並為任何其他值傳回`wrong_tier` 。傳統報價和英特爾不讀取標頭。一旦他們接受簽署的 feed，他們就會儲存`live` 。
+
+---
 
 ## Star 解鎖
 
@@ -612,42 +655,22 @@ community 與 live 推薦變體使用相同的決定性 `generatedAt`，因此�
 
 ---
 
-## 如何自行代管 feed
+## 如何自行託管 Feed
 
-想完全掌控型錄的分支版本或自行代管者，可以在不修改用戶端程式碼的情況下執行自己的 feed
-服務：
+想要完全控制目錄的分叉或自託管者可以發布自己的提要，而無需接觸客戶端程式碼。任何為每個路徑設定回應標頭的靜態主機都可以為其提供服務。
 
-1. 提供一個 `GET /v1/catalog/latest` 端點，回傳符合
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) 的 JSON 主體 — 頂層包含 `feed:
-"omniroute-radar"`、`schemaVersion: 2`、`version`、`tier`、`providers`、`models`、
-   `quirks` 和 `totals`。遵循 `x-omniroute-radar-schema: 2`；具備轉換相容性的伺服器
-   應將未帶有此標頭的請求預設導向個別簽署的 v1 成品。
-2. 使用 Ed25519 金鑰組簽署確切的回應位元組，並在 `x-omniroute-feed-signature` 回應標頭中
-   回傳 base64 簽章。
-3. 將 `RADAR_FEED_URL` 設為新的基底 URL，並將 `RADAR_FEED_PUBKEY` 設為相符的
-   公開金鑰（base64-DER SPKI 或 PEM）— 請參閱
-   [環境變數參考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
-4. 啟用 Radar 畫面後，透過 `POST /api/radar/settings` (`{ optIn: true }`) 選擇加入。
+1. 建構滿足`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) 和`schemaVersion: 2` JSON目錄。為每個新快照指定比之前更高的`version` 。請參閱[版本地板](#version-floor)。
+2. 使用 Ed25519 金鑰對對確切的文件位元組進行簽署。使用`x-omniroute-feed-signature`回應標頭中的 base64 簽章在`GET /v1/catalog/latest`上提供檔案。將文件及其簽名一起發布，因為OmniRoute拒絕與其簽名不匹配的正文。將`x-omniroute-feed-tier`也設定為`community` 。如果沒有該標頭， OmniRoute將使用簽名正文的`tier`欄位。 OmniRoute發送`x-omniroute-radar-schema: 2`和目錄請求，靜態主機可以忽略它。
+3. 將`RADAR_FEED_URL`設定為新的基礎URL ，將`RADAR_FEED_PUBKEY`設定為符合的公鑰（base64-DER SPKI或PEM） —請參閱[環境變數參考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
+4. 啟用雷達螢幕後，透過`POST /api/radar/settings` (`{ optIn: true }`) 選擇加入。
 
-不需要其他程式碼變更 — `verifyFeedBytes()` 會自動套用覆寫設定
-（`src/lib/radar/pinnedKeys.ts` 中的 `getFeedPublicKeys()`），而版本比較、
-結構描述驗證及合併規則會與自行代管的 feed 完全相同。
+無需更改其他程式碼— `verifyFeedBytes()`自動選擇覆蓋（ `src/lib/radar/pinnedKeys.ts`中的`getFeedPublicKeys()` ），且版本比較、架構驗證和合併規則同樣適用於自架提要。
 
-推薦連結（請參閱上方的[推薦連結（免費額度）](#referral-links-free-credits)）
-是獨立且選用的成品：僅提供 `/v1/catalog/latest` 的分支版本仍可完整運作 —
-從 `/v1/referrals/latest` 收到 `404` 時，`syncRadarReferrals()` 會降級為 `{ status: "error" }`，
-快取則會維持空白，因此 `GET /api/radar/referrals` 會持續回傳
-`{ fixed: [], campaigns: [], tier: null }`，而不會導致頁面的其餘部分失敗。若也要提供推薦連結，
-請提供符合 `RadarReferralsFeedSchema` 的 `GET /v1/referrals/latest`
-（`src/lib/radar/referralsFeedSchema.ts`），並使用與型錄 feed 相同的 Ed25519 金鑰組進行簽署。
+建議連結（請參閱上面的[建議連結（免費積分）](#referral-links-free-credits) ）是一個單獨的可選工件：僅服務`/v1/catalog/latest`分叉仍然可以完全工作— `syncRadarReferrals()`在`404`上從`/v1/referrals/latest`降級為`{ status: "error" }` ，並且快取只是保持為空，因此`GET /api/radar/referrals`不斷返回`{ fixed: [], campaigns: [], tier: null }`而不是使頁面的其餘部分失敗。要同時提供推薦連結，請提供滿足`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) 的`GET /v1/referrals/latest`並使用與目錄提要相同的 Ed25519 密鑰對對其進行簽名。
 
-促銷活動使用選用的 `GET /v1/promotions/latest` 成品。提供符合
-`src/lib/radar/promotionsSchema.ts` 中 `parseRadarPromotionsFeed()` 所接受的格式。
-將 `x-omniroute-feed-tier` 回應標頭設為 `live`，並使用相同的金鑰簽署確切的位元組。
+促銷使用可選的`GET /v1/promotions/latest`工件。在`src/lib/radar/promotionsSchema.ts`中提供`parseRadarPromotionsFeed()`接受的形狀。將`x-omniroute-feed-tier`回應標頭設為`live`並使用相同的金鑰對確切的位元組進行簽署。
 
-Intel 也以相同方式選用。自行代管者可以使用
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) 提供 `GET /v1/intel/latest`，
-並使用共用的 Ed25519 金鑰簽署確切的位元組。此端點回傳 `404` 時，會清除本機 Intel 快取。
+英特爾以同樣的方式是可選的。自託管者可以使用`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) 提供`GET /v1/intel/latest`服務，並使用共享的 Ed25519 金鑰對確切的位元組進行簽署。來自此端點的`404`會清除本機 Intel 快取。
 
 ---
 

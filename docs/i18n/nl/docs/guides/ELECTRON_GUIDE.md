@@ -6,7 +6,7 @@
 
 > **Bron van waarheid:** `electron/` werkruimte
 
-OmniRoute levert een platformonafhankelijke desktop-app (Windows / macOS / Linux) waarop is gebouwd**Electron 41** +** elektronenbouwer 26.10** . De desktop-app brengt de Next.js standalone server voort als een onderliggend proces, wijst er een `BrowserWindow` naar toe en voegt een systeemvak, auto-updater, IPC bridge en zero-config geheime bootstrap toe.
+OmniRoute levert een platformonafhankelijke desktop-app (Windows / macOS / Linux) waarop is gebouwd**Electron 45** +** elektronenbouwer 26.18** . De desktop-app brengt de Next.js standalone server voort als een onderliggend proces, wijst er een `BrowserWindow` naar toe en voegt een systeemvak, auto-updater, IPC bridge en zero-config geheime bootstrap toe.
 
 ## Architectuur
 
@@ -35,11 +35,11 @@ Bevestigd door `electron/package.json`:
 
 | Pakket             | Versie                                                      |
 | ------------------ | ----------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                   |
-| `electron-builder` | `^26.15.3`                                                  |
-| `electron-updater` | `^6.8.9`                                                    |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — geen Electron rebuild) |
-| App-versie         | `3.8.0`                                                     |
+| `electron`         | `^45.2.2`                                                   |
+| `electron-builder` | `^26.18.0`                                                  |
+| `electron-updater` | `^6.8.11`                                                   |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — geen Electron rebuild) |
+| App-versie         | `3.8.56`                                                    |
 | App-ID             | `online.omniroute.desktop`                                  |
 | Productnaam        | `OmniRoute`                                                 |
 
@@ -236,6 +236,26 @@ Voer `npm ci --ignore-scripts` uit in `electron/`. Het desktop-lockbestand heeft
 | Linux   | AppImage + DEB (x64 + arm64)                 |
 
 NSIS instellingen: `oneClick: false`, laat de gebruiker de installatiemap kiezen, maakt snelkoppelingen naar het bureaublad en het Startmenu.
+
+### Microsoft Store-editie
+
+Bouw de x64 MSIX op Windows. Nadat u de app in het Partnercentrum heeft gereserveerd, kopieert u de identiteitsnaam van het pakket, de DN-naam van de uitgever en de weergavenaam van de uitgever uit de identiteitsgegevens van de app. Met de root- en Electron afhankelijkheden geïnstalleerd, voert u deze opdrachten uit vanuit de repo root in PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+De Store-build faseert de zelfstandige bundel en schrijft de `.msix` naar `.build/electron-store/`. De Store ondertekent het ingediende pakket als er geen ondertekeningscertificaat is geleverd. Genereer de tegelafbeeldingen opnieuw nadat u het app-pictogram hebt gewijzigd met `node scripts/build/generate-appx-tiles.mjs`.
+
+Winkelpakketten schakelen deze editie automatisch in. Om Store-beperkingen uit te oefenen in een reguliere desktop-build, stelt `OMNIROUTE_STORE_EDITION=1` of `true` in de Electron -hoofdprocesomgeving in vóór de lancering. Het hoofdproces stelt de editie in voor de embedded server. Gebruik `.env` of `server.env` alleen voor deze vlag als de server zelfstandig draait.
+
+De Store-editie schakelt desktop autostart, MITM en verkeersonderscheppingscontroles, de beheerde cloudflared-tunnel (binair downloaden en starten) en het Tailscale installatieprogramma uit. ngrok en een Tailscale client die al is geïnstalleerd, blijven beschikbaar. Het blokkeert alle verzoeken aan ingebedde servicehandlers onder `/api/services`, slaat het automatisch starten van ingebedde services over en markeert hun opgeslagen modellen als niet beschikbaar. Het blokkeert ook mutaties onder `/api/local` (local service launchers), `/api/vnc-session` en `/api/system/version`.
+
+De Microsoft Store levert app-updates. Het dashboard slaat zoekopdrachten naar releases over en verbergt de updatebanner en downloadlink. [Microsoft Winkelbeleid](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Rooktest verpakte build
 

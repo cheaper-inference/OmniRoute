@@ -11,7 +11,7 @@ Objektiivne funktsioonide võrdlus populaarsete avatud lähtekoodiga AI ruuterit
 | Funktsioon                                           |                 OmniRoute 3.8                 |    LiteLLM 1.x    | OpenRouter (SaaS) |   Portkey    |
 | ---------------------------------------------------- | :-------------------------------------------: | :---------------: | :---------------: | :----------: |
 | **Pakkujad**                                         |                    **329**                    |       ~100        |        ~50        |     ~30      |
-| **Tasuta juurdepääsuga pakkujad**                    |          **50 tasuta juurdepääsuga**          |        n/a        |     läbimine      |     n/a      |
+| **Tasuta juurdepääsuga pakkujad**                    |          **74 tasuta juurdepääsuga**          |        n/a        |     läbimine      |     n/a      |
 | **Ise majutav**                                      |                      ✅                       |        ✅         |        ❌         |   ⚠ maksis   |
 | **OAuth kataloogikirjed**                            |                    **23**                     |      osaline      |        ❌         |      ❌      |
 | **Automaatsed tagavarakombinatsioonid**              |              **22 strateegiat**               | prioriteedipõhine |    astmepõhine    |   kaalutud   |
@@ -38,7 +38,7 @@ Objektiivne funktsioonide võrdlus populaarsete avatud lähtekoodiga AI ruuterit
 
 ## Millal valida OmniRoute
 
-- Sa ise võõrustad ja tahad** maksimaalne pakkuja katvus** (423 pakkujat, 50 tasuta juurdepääsuga)
+- Sa ise võõrustad ja tahad** maksimaalne pakkuja katvus** (431 pakkujat, 74 tasuta juurdepääsuga)
 - Teil on vaja a** sisseehitatud MCP server** (LLM tööriistad, mälu, tööriistadena eksponeeritud oskused)
 - Teil on vaja**A2A protokoll** agentidevaheliste töövoogude jaoks
 - Sa tahad** sõrmejälgede vargus** (JA3/JA4), et vältida ülesvoolu CAPTCHAs tuvastamist

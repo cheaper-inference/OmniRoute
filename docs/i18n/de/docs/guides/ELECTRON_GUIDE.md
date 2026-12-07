@@ -6,7 +6,7 @@
 
 > **Quelle der Wahrheit:** `electron/` Arbeitsbereich
 
-OmniRoute liefert eine plattformübergreifende Desktop-App (Windows / macOS / Linux), die darauf aufbaut**Electron 41** +** Elektronenbildner 26.10** . Die Desktop-App erzeugt den eigenständigen Next.js -Server als untergeordneten Prozess, richtet einen `BrowserWindow` darauf und fügt eine Taskleiste, einen automatischen Updater, IPC Brücke und einen geheimen Null-Konfigurations-Bootstrap hinzu.
+OmniRoute liefert eine plattformübergreifende Desktop-App (Windows / macOS / Linux), die darauf aufbaut**Electron 45** +** Elektronenbildner 26.18** . Die Desktop-App erzeugt den eigenständigen Next.js -Server als untergeordneten Prozess, richtet einen `BrowserWindow` darauf und fügt eine Taskleiste, einen automatischen Updater, IPC Brücke und einen geheimen Null-Konfigurations-Bootstrap hinzu.
 
 ## Architektur
 
@@ -33,15 +33,15 @@ OmniRoute liefert eine plattformübergreifende Desktop-App (Windows / macOS / Li
 
 Bestätigt von `electron/package.json`:
 
-| Paket              | Version                                                                  |
-| ------------------ | ------------------------------------------------------------------------ |
-| `electron`         | `^43.4.1`                                                                |
-| `electron-builder` | `^26.15.3`                                                               |
-| `electron-updater` | `^6.8.9`                                                                 |
-| `better-sqlite3`   | root `^13.0.2` (Node-API baut — vor, erstellt keinen Electron Neuaufbau) |
-| App-Version        | `3.8.0`                                                                  |
-| App-ID             | `online.omniroute.desktop`                                               |
-| Produktname        | `OmniRoute`                                                              |
+| Paket              | Version                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| `electron`         | `^45.2.2`                                                          |
+| `electron-builder` | `^26.18.0`                                                         |
+| `electron-updater` | `^6.8.11`                                                          |
+| `better-sqlite3`   | root `^13.0.3` (Node-API baut — vor, erstellt keinen Electron neu) |
+| App-Version        | `3.8.56`                                                           |
+| App-ID             | `online.omniroute.desktop`                                         |
+| Produktname        | `OmniRoute`                                                        |
 
 ## Skripte (root `package.json`)
 
@@ -236,6 +236,26 @@ Führen Sie `npm ci --ignore-scripts` in `electron/` aus. Die Desktop-Sperrdatei
 | Linux   | AppImage + DEB (x64 + arm64)                 |
 
 NSIS Einstellungen: `oneClick: false`, lässt den Benutzer das Installationsverzeichnis auswählen, erstellt Desktop- und Startmenü-Verknüpfungen.
+
+### Microsoft Store Edition
+
+Erstellen Sie den x64 MSIX auf Windows. Nachdem Sie die App im Partner Center reserviert haben, kopieren Sie den Paketidentitätsnamen, den Distinguished Name des Herausgebers und den Anzeigenamen des Herausgebers aus den Identitätsdetails der App. Wenn die Root- und Electron Abhängigkeiten installiert sind, führen Sie diese Befehle vom Repo-Root in PowerShell aus.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Der Store-Build stellt das Standalone-Bundle bereit und schreibt die `.msix` in `.build/electron-store/`. Der Store signiert das übermittelte Paket, wenn kein Signaturzertifikat bereitgestellt wurde. Generieren Sie die Kachelbilder neu, nachdem Sie das App-Symbol mit `node scripts/build/generate-appx-tiles.mjs` geändert haben.
+
+Store-Pakete aktivieren diese Edition automatisch. Um Store-Einschränkungen in einem regulären Desktop-Build anzuwenden, legen Sie vor dem Start `OMNIROUTE_STORE_EDITION=1` oder `true` in der Electron -Hauptprozessumgebung fest. Der Hauptprozess legt die Edition für seinen eingebetteten Server fest. Verwenden Sie `.env` oder `server.env` für dieses Flag nur, wenn der Server alleine ausgeführt wird.
+
+Die Store Edition deaktiviert den Desktop-Autostart, MITM und Traffic-Interception-Kontrollen, den verwalteten Cloudflared-Tunnel (binärer Download und Start) und das Tailscale Installationsprogramm. ngrok und ein bereits installierter Tailscale Client bleiben verfügbar. Es blockiert alle Anfragen an eingebettete Diensthandler unter `/api/services`, überspringt den Autostart eingebetteter Dienste und markiert ihre gespeicherten Modelle als nicht verfügbar. Es blockiert auch Mutationen unter `/api/local` (Local Service Launchers), `/api/vnc-session` und `/api/system/version`.
+
+Der Microsoft Store liefert App-Updates. Das Dashboard überspringt Release-Suchen und verbirgt das Update-Banner und den Download-Link. [Microsoft Store-Richtlinien](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Rauchtest-Paketbau
 

@@ -4,12 +4,11 @@
 
 ---
 
-## Gambaran Keseluruhan
+## Gambaran keseluruhan
 
-Semua laluan API pengurusan OmniRoute dikelaskan dalam salah satu daripada tiga
-peringkat perlindungan. Pengelasan ini bersifat statik, ditakrifkan dalam
-`src/server/authz/routeGuard.ts`, dan dinilai sebelum mana-mana cabang pengesahan
-lain dijalankan.
+Semua laluan API pengurusan OmniRoute dikelaskan kepada satu daripada tiga peringkat perlindungan. Pengelasan adalah statik, ditakrifkan dalam `src/server/authz/routeGuard.ts`, dan dinilai sebelum mana-mana cawangan auth lain dijalankan.
+
+Dalam edisi Kedai Microsoft, dasar pengurusan menggunakan `LOCAL_ONLY` dahulu, kemudian mengembalikan `403 STORE_EDITION_DISABLED` untuk laluan terhad. Ia menyekat setiap kaedah pada pengendali perkhidmatan terbenam di bawah `/api/services`, termasuk status dan bacaan model. Ia juga menyekat mutasi di bawah `/api/local` (pelancar perkhidmatan tempatan), `/api/vnc-session` dan `/api/system/version` (kemas kini papan pemuka), bersama MITM terhad, pemeriksaan trafik, binari terowong dan operasi pengurus versi. Saluran paip kebenaran menjawab prapenerbangan CORS secara langsung.
 
 ## peringkat
 

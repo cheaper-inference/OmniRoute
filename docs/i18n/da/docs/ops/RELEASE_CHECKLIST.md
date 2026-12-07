@@ -59,9 +59,17 @@ npm-publish workflowet udgiver ikke længere direkte: det starter den pakkede ta
 
 **Docker Hub `latest` (påkrævet ved hver stabil SemVer -udgivelse):** `docker-publish` -arbejdsgangen skal mærkes** begge** `X.Y.Z` og, når `should-promote-latest.sh` stemmer overens, er dette den højeste stabile SemVer, `:latest` med** samme fordøjelse** . Efter jobbet: Hub `latest` digest er lig med den nye SemVer digest og `last_updated` flyttet. Efterlad ikke `:latest` på en ældre build, mens release notes taler om rettelser, der kun findes på git. Komponér hurtigstarter brug `:latest`; GitOps skal blive ved med at fastgøre `X.Y.Z`. Se [Docker udgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels) og #10317.
 
-**Docker Hub organisations repository (`cheaperinference/omniroute`):** Docker Hub kan ikke flytte et lager mellem navneområder, så `diegosouzapw/omniroute` beholder sin pull-historik og hver udgivelse, og `mirror-org-dockerhub` -jobbet for `docker-publish` kopierer hver frigivet version (og `:latest` når den promoveres) fra `ghcr.io/cheaper-inference/omniroute` til organisationens lager. Den har brug for `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -hemmelighederne; uden dem forbliver jobbet grønt med en "Docker Hub org-spejl sprunget over" advarsel, og de andre registre udgiver normalt. Kør for at udgive en udgivet version der senere** Handlinger → Spejl Docker billedet til Docker Hub org → Kør workflow** med `version=X.Y.Z` (og `promote_latest` for den højeste stabile version): den kopierer de eksisterende billeder, ingen genopbygning. Dette lagers Docker Hub-oversigt er indstillet i hånden: de API, der redigerer det, afviser organisationsadgangstokens.
+**Docker Hub organisations repository (`cheaperinference/omniroute`):** Docker Hub kan ikke flytte et lager mellem navneområder, så `diegosouzapw/omniroute` beholder sin pull-historik og hver udgivelse, og `mirror-org-dockerhub` -jobbet for `docker-publish` kopierer hver frigivet version (og `:latest` når den promoveres) fra `ghcr.io/cheaper-inference/omniroute` til organisationens lager. Den har brug for `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -hemmelighederne; uden dem forbliver jobbet grønt med en "Docker Hub org-spejl sprunget over" advarsel, og de andre registre udgiver normalt. Kør for at udgive en udgivet version der senere** Handlinger → Spejl Docker billedet til Docker Hub org → Kør workflow** med `version=X.Y.Z` (og `promote_latest` for den højeste stabile version): den kopierer de eksisterende billeder, ingen genopbygning. Dette lagers Docker Hub-oversigt er indstillet i hånden: de API, der redigerer det, afviser organisationsadgangstokens. Indsæt indholdet af `deploy/dockerhub/README.md`, den samme fil som publicerings-workflowet sender til `diegosouzapw/omniroute`.
 
 Den samme arbejdsgang kopierer også hver udgivelse til den gamle GHCR pakke `ghcr.io/diegosouzapw/omniroute` indtil 2027-06-30, så installationer, der stadig er fastgjort til den, bliver ved med at opdatere; dens indeks bærer en "moved to `ghcr.io/cheaper-inference/omniroute`" beskrivelse. Den har brug for `GHCR_LEGACY_TOKEN` hemmeligheden (en klassisk personlig adgangstoken for `diegosouzapw` med `write:packages`); uden det springer jobbet over med en advarsel "Legacy GHCR mirror spred".
+
+### Kandidatbillede til en fastfrosset udgivelse
+
+`docker-publish` springer push til en udgivelsesgren, når den holder op med at være standardgrenen. Kør manuelt før tagging**Docker kandidatbillede** med `ref` indstillet til den frosne udgivelsesgren eller den fulde commit SHA. Workflowet bygger billedet, røgtester login og adgangsnøgler og beholder som standard billedet som en 3-dages kørselsartefakt uden at udgive det.
+
+### DigitalOcean Marketplace billede
+
+Efter en stabil udgivelse skal du manuelt sende [DigitalOcean Marketplace-billedarbejdsgangen](../../.github/workflows/digitalocean-marketplace.yml) med udgivelsesversionen. Det fortsætter kun, når `cheaperinference/omniroute:latest` har samme digest som den versions tag. Standard `submit=false` indøver snapshot build og HTTPS røgtest. Indstil `submit=true` til at sende det testede snapshot til DigitalOcean til gennemgang. Se [billedsættet](../../deploy/digitalocean/README.md) for legitimationsoplysninger og manuel byggevejledning.
 
 ## Hurtig hotfix-bane (label `hotfix`)
 
@@ -93,7 +101,7 @@ E2E-matrixen over uden nogen label.
 - [ ] Alle åbne Linear/issue elementer for denne version lukkes eller skubbes til næste milepæl
 - [ ] CI grøn på `release/vX.Y.0` gren
 - [ ] Ingen `TODO(release)` -markører i kode: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker basebillede opdateret (i øjeblikket `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` basisbillede opdateret (i øjeblikket `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Version & Changelog
 

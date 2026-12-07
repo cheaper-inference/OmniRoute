@@ -6,7 +6,9 @@
 
 ## Przegląd
 
-Wszystkie trasy interfejsu API zarządzania OmniRoute są klasyfikowane według jednego z trzech poziomów ochrony. Klasyfikacja jest statyczna, zdefiniowana w `src/server/authz/routeGuard.ts` i sprawdzana przed wykonaniem jakiejkolwiek innej gałęzi uwierzytelniania.
+Wszystkie trasy OmniRoute zarządzania API są klasyfikowane do jednego z trzech poziomów ochrony. Klasyfikacja jest statyczna, zdefiniowana w `src/server/authz/routeGuard.ts` i oceniana przed uruchomieniem jakiejkolwiek innej gałęzi uwierzytelniania.
+
+W wersji Microsoft Store polityka zarządzania najpierw stosuje `LOCAL_ONLY`, a następnie zwraca `403 STORE_EDITION_DISABLED` dla tras z ograniczeniami. Blokuje każdą metodę w wbudowanych procedurach obsługi usług w `/api/services`, w tym odczyty statusu i modelu. Blokuje także mutacje w `/api/local` (lokalne programy uruchamiające usługi), `/api/vnc-session` i `/api/system/version` (aktualizacje pulpitu nawigacyjnego), wraz z ograniczonymi MITM, inspekcją ruchu, binarnym tunelem i operacjami menedżera wersji. Potok autoryzacji odpowiada bezpośrednio na inspekcję wstępną CORS.
 
 ## Schody
 

@@ -798,9 +798,9 @@ tip 위에 PR이 변경한 내용을 의미하며, 이름 변경의 경우 양�
 - **블로킹** — PR 는 변경된 파일(로그의 `complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` )에 cyclomatic/cognitive 위반 또는 데드 내보내기를 추가했습니다.
 - **자문** — 전체 합계와 고정된 기준선 비교. 상속된 드리프트는 결코 무고한 PR 빨간색으로 만들지 않습니다. 릴리스 조정 시 드리프트가 다시 동결되고 헤드룸 작업에서 감시됩니다.
 
-`check:file-size` 자체 용어(`scripts/check/check-file-size.mjs`, #8522)에 따라 기본 참조를 사용합니다. 트리의 모든 소스 및 테스트 파일을 확인하고 `git show` 사용하여 PR 기본에서 각 줄 수를 읽으며 파일이 기본 한도(기준선 외부에 있는 파일의 경우 `frozen` / `testFrozen` 또는 `cap` / `testCap` )와 기본 크기를 초과하는 경우에만 파일이 실패합니다. 따라서 이미 베이스에 표류한 파일은 무고한 PR 레드화하지 않습니다.
+`check:file-size` 자체 용어(`scripts/check/check-file-size.mjs`, #8522)에 따라 기본 참조를 사용합니다. 트리의 모든 소스 및 테스트 파일을 확인하고, `git show` 사용하여 PR 기본에서 각 줄 수를 읽고, 파일이 기준 상한(기준선 외부 파일의 경우 `frozen` / `testFrozen` 또는 `cap` / `testCap` ) 및 기본 크기보다 큰 경우에만 실패합니다. 따라서 이미 베이스에 표류한 파일은 무고한 PR 레드화하지 않습니다.
 
-`check:boundary:ratchet` 단일 숫자(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)에 동일한 규칙을 적용합니다. PR 이벤트에서 `quality.yml` fast-gates와 `ci.yml` lint 작업은 모두 PR 베이스 SHA 를 전달하고 기본 커밋은 `git archive` 내보내기에서 측정되며 `open-sse → src` 에지 개수가 `metrics.boundaryOpenSseToSrc` 및 기본 개수보다 큰 경우에만 PR 실패합니다. 천장 위의 베이스 드리프트가 보고되지만(`base drift herdado`) 무고한 PR 은 빨간색으로 표시되지 않습니다. push → main은 절대 상한선을 유지하고, 확인할 수 없는 기본 SHA 경고와 함께 다시 그 상한선으로 돌아갑니다.
+`check:boundary:ratchet` 단일 숫자(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)에 동일한 규칙을 적용합니다. PR 이벤트에서 `quality.yml` fast-gates와 `ci.yml` lint 작업은 모두 PR 베이스 SHA 를 전달하고 기본 커밋은 `git archive` 내보내기에서 측정되며 `open-sse → src` 에지 개수가 `metrics.boundaryOpenSseToSrc` 및 기본 개수보다 큰 경우에만 PR 실패합니다. 천장 위의 베이스 드리프트가 보고되지만(`base drift herdado`) 무고한 PR 은 빨간색으로 표시되지 않습니다. push → main은 절대 상한선을 유지하고, 확인할 수 없는 기본 SHA 경고와 함께 다시 그 상한선으로 돌아갑니다. 상대적 실패 시 게이트는 판정 전에 베이스에 없는 최대 10개의 가져오기 에지를 `[boundary] new edge: <from> → <to>` 로 나열하고 생략된 수를 보고합니다. GitHub Actions에서 나열된 각 가장자리는 해당 경로가 200자 표시 제한 내에 있고 레거시 `##[` 작업 흐름 명령 마커가 없을 때 가져오기 파일에 연결된 오류 주석도 생성합니다.
 
 옴니 큐 후보( `omni-queue/**` 에 대한 푸시, [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) 참조)는 풀 요청과 동일한 처리를 받습니다. 두 워크플로 모두 후보 기반(`needs.changes.outputs.candidateBase`)을 `--base-ref` 로 전달하고 `check:ts7-diagnostics-ratchet` 도 이에 대해 실행됩니다. 두 개의 새로운 코드 게이트의 경우 비교 기준은 상위 병합 커밋의 첫 번째 상위가 아닌 SHA 자체이므로 배치의 모든 풀 요청이 판단됩니다.
 

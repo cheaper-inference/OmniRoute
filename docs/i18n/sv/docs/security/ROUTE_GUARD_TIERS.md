@@ -6,9 +6,9 @@
 
 ## Översikt
 
-Alla hanterings-API-rutter i OmniRoute klassificeras i en av tre skyddsnivåer.
-Klassificeringen är statisk, definieras i `src/server/authz/routeGuard.ts` och
-utvärderas innan någon annan autentiseringsgren körs.
+Alla OmniRoute management API -rutter klassificeras i en av tre skyddsnivåer. Klassificeringen är statisk, definieras i `src/server/authz/routeGuard.ts` och utvärderas innan någon annan autentiseringsgren körs.
+
+I Microsoft Store-utgåvan tillämpar hanteringspolicyn `LOCAL_ONLY` först, sedan returnerar `403 STORE_EDITION_DISABLED` för begränsade rutter. Den blockerar alla metoder hos inbäddade tjänsthanterare under `/api/services`, inklusive status och modellläsningar. Den blockerar också mutationer under `/api/local` (lokala tjänstestarter), `/api/vnc-session` och `/api/system/version` (dashboarduppdateringar), tillsammans med begränsad MITM, trafikinspektion, tunnelbinär och versionshanterare. Auktoriseringspipelinen svarar direkt CORS preflights.
 
 ## Nivåer
 

@@ -4,15 +4,15 @@
 
 ---
 
-OmniRoute veröffentlicht npm + Docker Artefakte. Diese Gates ermöglichen Provenienz-, Inventar- (SBOM) und CVE -Scanning, alles OSS, eingebunden in Release-Workflows.** Beratung zuerst** Haltung — die sie jetzt melden, nach der ersten grünen Veröffentlichung zum Blockieren hochstufen.
+OmniRoute veröffentlicht npm + Docker Artefakte. Diese Gates ermöglichen Provenienz-, Inventar- (SBOM) und CVE -Scanning, alle OSS, eingebunden in Release-Workflows.** Beratung zuerst** Haltung — die sie jetzt melden, nach der ersten grünen Veröffentlichung zum Blockieren hochstufen.
 
 | Tor                         | Werkzeug                                                                                  | Wo                                             | Blöcke?                                   | Ausgabe                                                   |
 | --------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------- | --------------------------------------------------------- |
-| SLSA Herkunft (NPM)         | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                              | Nur wenn die Veröffentlichung fehlschlägt | Abzeichen npmjs / `npm audit signatures`                  |
+| SLSA Herkunft (NPM)         | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                              | nur wenn die Veröffentlichung fehlschlägt | Abzeichen npmjs / `npm audit signatures`                  |
 | SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                              | nur wenn die Generierung fehlschlägt      | Geben Sie das Asset- + -Artefakt frei                     |
-| SBOM Bild                   | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (zusammenführen)          | beratend                                  | CycloneDX Artefakt                                        |
+| SBOM Bild                   | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (zusammenführen)          | beratend                                  | CycloneDX Workflow-Ausführungsartefakt                    |
 | SBOM -Bildbescheinigung     | BuildKit über `docker/build-push-action` (`sbom: generator=…`, angehefteter Syft-Scanner) | `docker-publish.yml` (Build, alle 4 Varianten) | nur wenn der Build fehlschlägt            | SPDX SBOM an den Bildindex in der Registrierung angehängt |
-| Bildnachweis der Provenienz | BuildKit über `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (Build, alle 4 Varianten) | nur wenn der Build fehlschlägt            | SLSA -Provenienz an den Bildindex im Register angehängt   |
+| Bildnachweis der Provenienz | BuildKit über `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (Build, alle 4 Varianten) | nur wenn der Build fehlschlägt            | SLSA Provenienz an den Bildindex im Register angehängt    |
 | Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (zusammenführen)          | beratend                                  | SARIF (HIGH+CRITICAL) → Registerkarte „Sicherheit“.       |
 | Trivy CRITICAL Tor          | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (zusammenführen)          | **Blockierung**                           | `exit-code: '1'` auf reparierbarem CRITICAL               |
 | osv vulnCount               | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                            | `ci.yml` (`quality-extended`)                  | **Blockierung**                           | Ratschen `metrics.vulnCount` (Richtung: unten)            |
@@ -24,7 +24,7 @@ Das Bild CVE Ratsche verwendet** zwei Schritte** in `docker-publish.yml`: Der SA
 
 ## Überprüfung von Bildbescheinigungen
 
-Das zertifizierte SPDX SBOM deckt die letzte Bildstufe ab, die die BuildKit Standardeinstellung darstellt. Der `merge` Job verwendet weiterhin `anchore/sbom-action`, um ein ergänzendes CycloneDX SBOM als Workflow-Ausführungsartefakt für andere Versionen als `main` zu veröffentlichen.
+Das zertifizierte SPDX SBOM deckt die letzte Bildstufe ab, die die BuildKit Standardeinstellung darstellt. Der `merge` Job verwendet weiterhin `anchore/sbom-action`, um ein ergänzendes CycloneDX SBOM als Workflow-Ausführungsartefakt für andere Versionen als `main` zu veröffentlichen. Es ist nicht an das GitHub Release angehängt: Der Job hat nur `contents: read`, daher ist der Release-Upload der Aktion deaktiviert.
 
 Ersetzen Sie `<version>` durch eine veröffentlichte Version, die Attestierungen enthält, und führen Sie diese Befehle aus.
 

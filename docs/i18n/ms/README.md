@@ -6,45 +6,62 @@
 
 <div align="center">
 
+# OmniRoute — Gerbang AI Percuma
+
+**~ 11.8B\* token percuma sebulan. 431 pembekal, 74 dengan akses percuma. 300 model percuma yang berbeza. Satu titik akhir yang serasi dengan OpenAI.**
+
+OmniRoute meletakkan peringkat percuma berpuluh-puluh penyedia AI di belakang satu `/v1` API, bersama-sama dengan kunci berbayar anda dan mana-mana titik akhir serasi OpenAI tersuai. Ia memilih laluan untuk setiap permintaan dan berpindah ke penyedia seterusnya apabila seseorang mencapai hadnya. Ia menjejaki setiap kuota, supaya anda tahu apa yang tinggal, dan pemampatan segera menjadikan setiap kuota bertahan lebih lama. Kunci disulitkan pada mesin anda. Semuanya adalah percuma dan sumber terbuka.
+
+[![Versi npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![ Hab Docker](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![Keluaran terkini](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Bintang](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![Lesen: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · katalog percuma hari ini mempunyai 343 baris katalog dengan akses percuma dan 33 kumpulan dengan kuota yang diterbitkan
+
+<sub>\* Jumlah setiap baris dalam katalog, tawaran tamat disertakan, cara pengiraan katalog peringkat bebas. Mengira setiap kuota dikongsi sekali, satu akaun bagi setiap pembekal mencecah kira-kira ~ 134J sebulan hari ini. [Bagaimana kita mengira →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Dicipta oleh [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="Papan Pemuka OmniRoute" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — Gerbang AI Percuma
-
-**Dicipta oleh [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Jangan berhenti menulis kod. Setiap alat AI → 412 penyedia — 130+ dengan tawaran percuma — melalui satu titik akhir. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ke Claude / GPT / Gemini PERCUMA dengan sandaran automatik. Pemampatan bertindan RTK + Caveman menjimatkan 15–95% token (purata ~89%) — jangan sekali-kali capai had. 412 penyedia AI · 130+ dengan tawaran percuma · 22 strategi penghalaan · $0 untuk bermula. ~11.7B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat; ~111M sebulan dengan mengira setiap kuota dikongsi sekali sahaja."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11.7B\* Token Percuma / Bulan Merentas Pelan Percuma Pihak Ketiga
+## ~ 11.8B\* Token / Bulan Percuma Merentas Peringkat Bebas Pihak Ketiga
 
 </div>
 
-> **Segala-galanya di sini percuma. Tiada paywall.**<br/>
-> ★ [Suka? Beri bintang kepada kami di GitHub](https://github.com/cheaper-inference/OmniRoute)
+> **Semuanya di sini adalah percuma. Tiada paywall.**<br/> ★ [Suka? Bintangi kami di GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-Katalog lain mengenakan bayaran daripada US$ 19 setahun hingga US$ 49 untuk akses seumur hidup kepada data langsung. Di sini semuanya percuma. <sub>Harga disemak pada 2026-11-18.</sub>
+Katalog lain mengenakan bayaran dari US$ 19 setahun kepada US$ 49 untuk akses seumur hidup kepada data langsung. Di sini semuanya percuma. <sub> Harga disemak pada 18-11-2026.</sub>
 
-> **Bawa akaun penyedia anda sendiri.** Ini ialah pelan percuma pihak ketiga, bukan pemberian token daripada OmniRoute. Daftar, dapatkan kelayakan apabila penyedia memintanya, dan sambungkan yang boleh anda gunakan. Setiap penyedia menetapkan had, ketersediaan dan syaratnya sendiri.
+> **Bawa akaun pembekal anda sendiri.** Ini adalah peringkat percuma pihak ketiga, bukan pemberian token daripada OmniRoute. Daftar, dapatkan bukti kelayakan yang diminta oleh pembekal dan sambungkan kelayakan yang boleh anda gunakan. Setiap pembekal menetapkan had, ketersediaan dan syaratnya sendiri.
 >
-> Menggabungkan pelan percuma secara manual bermakna berpuluh-puluh SDK, berpuluh-puluh had kadar dan tiada gambaran jelas tentang jumlah yang masih berbaki. OmniRoute mengekalkan 296 baris katalog dengan akses percuma dan mengira angka sebenar daripada 26 kumpulan dengan kuota yang diterbitkan, dengan setiap kumpulan dikongsi dikira sekali sahaja. Kuota yang hanya dibuka selepas semakan identiti serantau (hari ini, ModelScope) dipaparkan secara berasingan, +~7M di sebalik pengesahan identiti serantau, dan tidak pernah ditambah pada angka sebenar. Baki yang tersedia dipaparkan pada papan pemuka (`/dashboard/free-tiers`).
+> Menyusun peringkat percuma dengan tangan bermakna berpuluh-puluh SDKs, berpuluh-puluh had kadar dan tiada idea yang jelas tentang apa yang anda tinggalkan. OmniRoute menyimpan 343 baris katalog dengan akses percuma dan mengira angka sebenar daripada 33 kumpulan dengan kuota yang diterbitkan, setiap kumpulan kongsi dikira sekali. Kuota yang hanya dibuka selepas semakan identiti serantau (hari ini, ModelScope) ditunjukkan secara berasingan, +~ 12M di belakang pengesahan identiti serantau dan tidak pernah ditambahkan pada angka sebenar. Perkara yang tinggal dipaparkan pada papan pemuka (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="Kad bajet pelan percuma OmniRoute. ~11.7B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat; ~111M sebulan dengan mengira setiap kuota dikongsi sekali sahaja. 26 kumpulan dengan kuota yang diterbitkan dan 296 baris katalog dengan akses percuma melalui satu titik akhir, katalog diaudit pada 2026-12-04. Bar menunjukkan sumber angka sebenar, satu segmen bagi setiap kumpulan. Kredit pendaftaran dan penyedia percuma tanpa had token disenaraikan secara berasingan dan tidak pernah ditambah kepadanya. Token yang digunakan dan berbaki secara langsung di /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Jumlah setiap baris dalam katalog, termasuk tawaran yang telah tamat, seperti cara katalog pelan percuma membuat pengiraan. Dengan mengira setiap kuota dikongsi sekali sahaja, satu akaun bagi setiap penyedia mencapai kira-kira ~111M sebulan pada hari ini. [Cara kami mengira →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Jumlah setiap baris dalam katalog, tawaran tamat disertakan, cara pengiraan katalog peringkat bebas. Mengira setiap kuota dikongsi sekali, satu akaun bagi setiap pembekal mencecah kira-kira ~ 134J sebulan hari ini. [Bagaimana kita mengira →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Ringkasan beranimasi bagi halaman langsung `/dashboard/free-tiers`. Cara setiap angka dikira: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> Ringkasan animasi halaman `/dashboard/free-tiers` langsung. Cara setiap angka dikira:** [docs/reference/FREE_TIERS.md#bagaimana-kita-kira](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>Katalog kali terakhir diaudit pada 2026-12-04. Angka-angka ini boleh berubah ke kedua-dua arah. Penyedia menamatkan pelan percuma dan angka sebenar menurun. Penyedia baharu muncul dan angka meningkat. Kami menerbitkan pengiraan katalog, bukan senario terbaik yang dibundarkan ke atas.</sub>
+> Katalog <sub> diaudit terakhir pada 2026-12-07. Angka bergerak kedua-dua arah. Pembekal menamatkan peringkat percuma dan nombor sebenar menurun. Yang baru mendarat dan ia memanjat. Kami menerbitkan perkara yang dikira oleh katalog, bukan kes terbaik yang dibundarkan.</sub>
 
 <br/>
 
@@ -52,27 +69,19 @@ Katalog lain mengenakan bayaran daripada US$ 19 setahun hingga US$ 49 untuk akse
 
 ### Sertai komuniti
 
-**👋 Ikuti penyelenggara — dapatkan penyedia baharu, keluaran & petua terlebih dahulu:**
+**👋 Ikuti penyelenggara — dapatkan pembekal, keluaran & petua baharu dahulu:**
 
-[![Ikuti Diego di LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Ikuti @diegosouzapw di GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Ikuti Diego di LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![Ikuti @diegosouzapw di GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Laman web](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Laman web](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**Soalan, petua penyedia, pelan hala tuju & sokongan → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Saluran Rasmi](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Soalan, petua pembekal, peta jalan & sokongan → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Saluran Rasmi](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Bintang](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Bintang](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Kedudukan Sejarah Bintang](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![Kedudukan GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![Gerbang LLM sumber terbuka](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Kedudukan Sejarah Bintang](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![ kedudukan GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![Pintu masuk LLM sumber terbuka](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="Kedudukan bintang OmniRoute: lima gerbang LLM sumber terbuka teratas berdasarkan bintang GitHub, dengan hanya OmniRoute dinamakan. Dikemas kini setiap hari daripada API GitHub."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ Setiap bahagian README ini, dikumpulkan mengikut perkara yang ingin anda lakukan
 
 <a id="first-run"></a>
 
-## Pasang, sambungkan penyedia, kemudian halakan melalui satu titik akhir
+## Pasang, sambungkan pembekal, kemudian laluan melalui satu titik akhir
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Empat langkah untuk menggunakan OmniRoute. Pasang dengan npm install -g omniroute, jalankan omniroute, sambungkan penyedia dan cipta kunci API dalam papan pemuka, kemudian panggil http://localhost:20128/v1 dengan model auto."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# Selepas menyambungkan penyedia, cipta kunci OmniRoute anda dalam Papan Pemuka → Kunci API:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` memerlukan laluan yang layak. Pemasangan baharu mungkin tidak mempunyai sasaran tanpa kunci yang layak, dan penyedia tanpa kunci mungkin menolak klien pihak ketiga. Penyedia yang ditandai `tos: avoid`, termasuk Kiro, dikecualikan daripada penghalaan automatik secara lalai; menyambungkan akaun tidak akan mengatasi tetapan tersebut. Lihat [Panduan Peringkat Percuma](docs/getting-started/FREE-TIERS-GUIDE.md) sebelum memilih penyedia.</sub>
+<sub>`auto` memerlukan laluan yang layak. Pemasangan baharu tidak boleh mempunyai sasaran tanpa kunci yang layak, dan pembekal tanpa kunci boleh menolak pelanggan pihak ketiga. Pembekal bertanda `tos: avoid`, termasuk Kiro, dikecualikan daripada penghalaan automatik secara lalai; menyambungkan akaun tidak mengatasi tetapan itu. Lihat [Panduan Peringkat Percuma](docs/getting-started/FREE-TIERS-GUIDE.md) sebelum memilih pembekal.</sub>
 
-<sub>Skrip mula pantas yang boleh disalin dan ditampal untuk **Python, Node.js, PHP dan cURL**: [`examples/quickstart/`](examples/quickstart/). Versi langkah demi langkah: [Mula Pantas](#quick-start).</sub>
+<sub>Salin-tampal skrip mula pantas untuk** Python, Node.js, PHP dan cURL** : [`examples/quickstart/`](examples/quickstart/). Versi langkah demi langkah: [Mula Pantas](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Janji
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Janji — Satu titik akhir dan 412 penyedia. Sandaran automatik memastikan penghalaan terus berjalan selagi sasaran sihat yang lain tersedia. Enam tonggak: sandaran berdaya tahan merentas 412 penyedia · penjimatan token sehingga 95% untuk beban kerja yang layak · $0 untuk bermula dengan lebih 130 penyedia yang menawarkan akses percuma dan 40 penyedia percuma selama-lamanya secara berulang/tanpa kunci · 39 integrasi CLI/agen melalui satu konfigurasi · keserasian OpenAI, Claude, Gemini dan Responses API pada /v1 · kawalan produksi termasuk pemutus litar, penyamaran TLS, 110 alat MCP, A2A, memori, perlindungan, penilaian dan lebih 65,000 pengisytiharan ujian statik merentas lebih 9,500 fail ujian yang dijejaki."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# Mengapa OmniRoute?
+# Kenapa OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Mengapa OmniRoute — berhenti mengurus 10 papan pemuka, kunci API yang tidak berfungsi dan bil yang tidak dijangka. Sepuluh masalah harian berbanding penyelesaian: kuota luput tanpa digunakan → maksimumkan langganan; had kadar semasa pengekodan → sandaran automatik 4 peringkat (Langganan → API → Murah → Percuma); output alat membakar token → pemampatan RTK + Caveman (15–95%); API mahal → penghalaan dioptimumkan kos yang mencuba harga token input lebih rendah dahulu; setiap alat memerlukan persediaan sendiri → satu titik akhir, satu papan pemuka; AI disekat → proksi 3 peringkat + penyamaran TLS; kunci tidak berfungsi → daya tahan 3 lapisan (pemutus litar, tempoh bertenang kunci, sekatan model); pasukan berkongsi satu langganan → kumpulan kunci dengan kuota perkongsian adil; gesaan melalui awan orang lain → keutamaan tempatan dengan kunci yang disulitkan AES-256-GCM; tiada keterlihatan perbelanjaan → analitik langsung (penggunaan, kuota, penjimatan, kependaman p95)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="Aliran permintaan OmniRoute: IDE atau CLI anda (Claude Code, Cursor, Cline…) memanggil satu titik akhir tempatan (http://localhost:20128/v1); Penghala Pintar OmniRoute (pemampatan RTK + Caveman, 22 strategi penghalaan, pemutus litar, penyamaran TLS, MCP, A2A, perlindungan) boleh membuat sandaran merentas 4 peringkat penyedia selagi sasaran sihat yang layak masih tersedia — Peringkat 1 Langganan, Peringkat 2 Kunci API, Peringkat 3 Murah dan Peringkat 4 Percuma."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Sambungan yang diharamkan, tamat tempoh dan kehabisan kredit ialah keadaan termi
 
 <br/>
 
-## Perkara yang Membezakan OmniRoute
+## Apa yang membezakan OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Perkara yang membezakan OmniRoute — gambaran ciri bertarikh berbanding 9router, OpenRouter, CLIProxyAPI dan LiteLLM merentasi 13 keupayaan. OmniRoute: 412 penyedia, 130+ penyedia dengan tawaran percuma, 22 strategi penghalaan, pemampatan token 13 enjin, pelayan MCP terbina dalam dengan 110 alat, protokol ejen A2A, memori berterusan, kawalan perlindungan, ejen awan, penyamaran cap jari TLS, Desktop/Termux/PWA dan 67 lokal UI i18n. OmniRoute dilesenkan di bawah MIT dan boleh dihoskan sendiri. Keupayaan dan bilangan pesaing mungkin berubah; lihat metodologi yang dipautkan."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 Metodologi penuh &amp; perincian setiap ciri berbanding 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Metodologi penuh &amp; setiap ciri butiran vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai dan Zoo Code tidak terdapat dalam katalog atau manifes CLI. Konfigurasi
 
 <a id="ai-providers"></a>
 
-## 412 Penyedia AI, 50 Dengan Akses Percuma
+## 431 Pembekal AI, 74 Dengan Akses Percuma
 
-Setiap nombor mengira sesuatu yang berbeza. Tiada satu pun daripadanya ditambahkan kepada yang lain.
+Setiap nombor mengira sesuatu yang berbeza. Tiada satu pun daripada mereka ditambah kepada yang lain.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Perkara yang dikira oleh setiap nombor. 412 penyedia berdaftar. 130+ ditandai dengan tawaran percuma. 50 dengan akses percuma: 47 dengan kunci API, 2 tanpa kunci, 1 melalui akaun alat dan 0 melalui sembang web. 296 baris katalog dengan akses percuma, 262 model percuma yang berbeza, 40 penyedia berulang atau tanpa kunci, dan 26 kumpulan dengan kuota yang diterbitkan. ~11.7B token percuma sebulan dengan menjumlahkan setiap baris katalog, termasuk tawaran yang telah tamat; ~111M sebulan dengan mengira setiap kuota dikongsi sekali sahaja."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Katalog sembang: senarai model statik daripada 255 penyedia, 3,335 pasangan penyedia/model, 1,614 ID model mentah yang berbeza.</sub>
+<sub>Katalog sembang: senarai model statik daripada 255 pembekal, 3,335 pasangan provider/model, 1,614 model mentah yang berbeza IDs.</sub>
 
-### Setiap makmal utama — melalui satu titik akhir
+### Setiap — makmal utama melalui satu titik akhir
 
 <div align="center">
 
@@ -725,7 +734,7 @@ Setiap nombor mengira sesuatu yang berbeza. Tiada satu pun daripadanya ditambahk
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Kebingungan</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,107 +743,107 @@ Setiap nombor mengira sesuatu yang berbeza. Tiada satu pun daripadanya ditambahk
   </tr>
 </table>
 
-<sub>18 daripada 412 penyedia berdaftar dipaparkan. Lihat kesemuanya dalam [Rujukan Penyedia](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 daripada 431 pembekal berdaftar ditunjukkan. Lihat kesemuanya dalam [Rujukan Pembekal](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
 ### Percuma setiap hari atau bulan
 
-Penyedia ini menawarkan akses percuma berulang atau tanpa kunci.
+Pembekal ini menawarkan akses percuma berulang atau tanpa kunci.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Berulang<br/>Kilo Auto Free, Tencent Hy3<br/>12 model percuma, tiada had token yang diterbitkan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Berulang<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Kira-kira 200 permintaan/hari</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Berulang<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Tiada had token yang diterbitkan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Berulang<br/>ERNIE 4.0 8K<br/>Tiada had token yang diterbitkan</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Tanpa kunci<br/>24 model, tiada kunci<br/>Akses tanpa nama adalah berdasarkan usaha terbaik</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Harian<br/>9 model<br/>10K Neuron/hari</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Berulang<br/>Kilo Auto Free, Tencent Hy3<br/>12 model percuma, tiada had token diterbitkan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Berulang<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Lebih kurang 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Berulang<br/>GLM-4.7-Denyar, GLM-4.5-Denyar<br/>Tiada had token diterbitkan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Berulang<br/>ERNIE 4.0 8K<br/>Tiada had token diterbitkan</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>pendebungaan</b><br/><sub>Tanpa kunci<br/>24 model, tiada kunci<br/>Akses tanpa nama adalah usaha terbaik</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Pekerja AI</b><br/><sub>Setiap hari<br/>9 model<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
     <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Berulang<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Kira-kira 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Harian<br/>Model <code>:free</code><br/>Tambah nilai sekali sebanyak $10 meningkatkan had kepada 1,000 permintaan/hari</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Berulang<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Dihadkan mengikut kadar, tiada had token yang diterbitkan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Harian<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Had harian bagi setiap model</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Bulanan<br/>Keluarga Command A<br/>Kira-kira 800K token/bulan</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Bulanan<br/>morph-v3-large, morph-v3-fast<br/>200 permintaan/bulan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Setiap hari<br/>model <code>:free</code><br/>Tambah nilai $10 sekali sahaja menaikkan had kepada 1,000 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Berulang<br/>Gemini 2.5 Flash, Gemini 3 Flash Pratonton<br/>Terhad kadar, tiada had token diterbitkan</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Setiap hari<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Tudung harian bagi setiap model</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Bulanan<br/>Perintah A keluarga<br/>Kira-kira 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morf</b><br/><sub>Bulanan<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
 ### Kredit percubaan dan pendaftaran
 
-Percubaan dan kredit pendaftaran ini ialah tawaran sekali sahaja yang akan habis atau tamat tempoh.
+Percubaan dan kredit pendaftaran ini adalah tawaran sekali sahaja yang kehabisan atau tamat tempoh.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kredit $5 sekali sahaja, sah selama 30 hari. Kad diperlukan.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Kredit pendaftaran untuk 9 model</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>Model $0 yang disenaraikan oleh SiliconFlow<br/>Kredit $1, serta model $0 selepas pengesahan identiti</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M token semasa pendaftaran, tiada kad</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Kredit $5 sekali, sah 30 hari. Kad diperlukan.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Kredit pendaftaran pada 9 model</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0 model disenaraikan oleh SiliconFlow<br/>Kredit $1, ditambah model $0 selepas pengesahan identiti</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Token 5J semasa pendaftaran, tiada kad</sub></td>
     <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Kredit permulaan $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kredit percubaan $1–5</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hiperbola</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Kredit percubaan $1–5</sub></td>
   </tr>
 </table>
 
-Had dan kelayakan penyedia berubah; semak penyedia sebelum anda bergantung pada kuota. Katalog penuh → [Rujukan Penyedia](docs/reference/PROVIDER_REFERENCE.md) · Had, kumpulan dan pengiraan bajet → [Peringkat Percuma](docs/reference/FREE_TIERS.md) · Penggunaan langsung → <code>/dashboard/free-tiers</code>
+Had pembekal dan perubahan kelayakan; semak pembekal sebelum anda bergantung pada kuota. Katalog penuh → [Rujukan Pembekal](docs/reference/PROVIDER_REFERENCE.md) · Had, kumpulan dan matematik bajet → [Peringkat Percuma](docs/reference/FREE_TIERS.md) · Penggunaan langsung → <code>/dashboard/free-tiers</code>
 
-## Tempat OmniRoute Berjalan
+## Di mana OmniRoute Berlari
 
-> Satu pelayan, banyak tempat: pemasangan npm global, bekas, aplikasi desktop, bar menu macOS atau telefon Android. Klien kemudiannya bersambung kepadanya daripada pelayar, VS Code atau OpenCode.
+> Satu pelayan, banyak rumah: pemasangan npm global, bekas, apl desktop, bar menu macOS atau telefon Android. Pelanggan kemudian menyambung kepadanya daripada penyemak imbas, Kod VS atau OpenCode.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="muat turun npm setiap bulan"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="tarikan Docker bagi diegosouzapw/omniroute dan cheaperinference/omniroute digabungkan"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="muat turun aset keluaran GitHub"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="versi OmniCopilot di Open VSX"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="muat turun DMG OmniRouteTray"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### Jalankan pelayan
 
 <table>
-  <tr><th align="left">Platform</th><th align="left">Pemasangan</th><th align="left">Nota</th></tr>
+  <tr><th align="left">Platform</th><th align="left">Pasang</th><th align="left">Nota</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS dan Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> atau <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> dan <code>linux/arm64</code>. Imej terdahulu dan saluran <code>next</code> kekal pada <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> atau Quadlet</td><td align="left">Unit sedia guna dalam <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Pelayan tanpa kepala / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API sahaja, papan pemuka dimatikan. Himpunan Compose yang diperkukuh dalam <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Aplikasi desktop (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Muat turun daripada Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel dan Apple Silicon), Linux <code>.AppImage</code> dan <code>.deb</code> (x64 dan arm64)</td></tr>
-  <tr><td align="left" nowrap><b>Dulang sistem daripada CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows dan Linux bergrafik. Menu dulang membuka papan pemuka dan log, menogol mula automatik, serta menghentikan pelayan</td></tr>
-  <tr><td align="left" nowrap><b>Bar menu macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Aplikasi komuniti. Memantau dan mengemas kini pelayan secara automatik. Apple Silicon, macOS 13+. <a href="#omniroutetray">Butiran di bawah</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Tiada root diperlukan. Memerlukan Node 22.x atau 24.x+ serta alat binaan untuk modul natif. Nyahdayakan pengoptimuman bateri untuk memastikan ia terus berjalan</td></tr>
-  <tr><td align="left" nowrap><b>Daripada sumber</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Ubah suai dan sumbangkan kepadanya</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> dan <code>linux/arm64</code>. Imej terdahulu dan saluran <code>next</code> kekal di <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> atau Quadlet</td><td align="left">Unit siap pakai dalam <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Pelayan tanpa kepala / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API sahaja, papan pemuka dimatikan. Himpunan Karang Keras masuk <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Apl desktop (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Muat turun dari Keluaran</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel dan Apple Silicon), Linux <code>.AppImage</code> dan <code>.deb</code> (x64 dan arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Dulang sistem dari CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows dan Linux grafik . Menu dulang membuka papan pemuka dan log, menogol automula, menghentikan pelayan</td></tr>
+  <tr><td align="left" nowrap><b>bar menu macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Apl komuniti. Menyelia dan mengemas kini pelayan secara automatik. Apple Silicon, macOS 13 +. <a href="#omniroutetray">Butiran di bawah</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Tiada akar. Memerlukan Nod 22.x atau 24.x + dan membina alatan untuk modul asli. Lumpuhkan pengoptimuman bateri untuk memastikan ia berjalan</td></tr>
+  <tr><td align="left" nowrap><b>Dari sumber</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Menggodamnya dan menyumbang</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js ialah masa jalan yang disokong.** Laluan keserasian dengan usaha terbaik membolehkan `bun install -g omniroute` bermula pada `bun:sqlite`, tanpa jaminan sokongan yang sama.
+> **Node.js ialah masa jalan yang disokong.** Laluan keserasian usaha terbaik membolehkan `bun install -g omniroute` bermula pada `bun:sqlite`, tanpa jaminan sokongan yang sama.
 
 ### Sambung ke pelayan yang sedang berjalan
 
 <table>
-  <tr><th align="left">Klien</th><th align="left">Cara</th><th align="left">Nota</th></tr>
-  <tr><td align="left" nowrap><b>Pelayar / PWA</b></td><td align="left" nowrap>Buka papan pemuka → "Tambah ke Skrin Utama" / "Pasang aplikasi"</td><td align="left">Android, iOS dan Chrome/Edge desktop. Berjalan dalam skrin penuh dan mencache aset statik; pelayan mesti kekal boleh dicapai untuk penghalaan</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Pasang sambungan <b>OmniCopilot</b></td><td align="left">Model OmniRoute dalam pemilih Copilot Chat natif. <a href="#omnicopilot">Butiran di bawah</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> atau <code>@omniroute/opencode-provider</code></td><td align="left">Menulis konfigurasi pembekal OpenCode untuk get laluan anda</td></tr>
+  <tr><th align="left">Pelanggan</th><th align="left">Bagaimana</th><th align="left">Nota</th></tr>
+  <tr><td align="left" nowrap><b>Pelayar / PWA</b></td><td align="left" nowrap>Buka papan pemuka → "Tambah pada Skrin Utama" / "Pasang apl"</td><td align="left">Android, iOS dan Chrome/Edge. desktop Menjalankan skrin penuh dan menyimpan aset statik; pelayan mesti kekal boleh dihubungi untuk penghalaan</td></tr>
+  <tr><td align="left" nowrap><b>VS Kod Copilot Sembang</b></td><td align="left" nowrap>Pasangkan <b>OmniCopilot</b> sambungan</td><td align="left">model OmniRoute dalam pemilih Sembang Copilot asli. <a href="#omnicopilot">Butiran di bawah</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> atau <code>@omniroute/opencode-provider</code></td><td align="left">Menulis konfigurasi pembekal OpenCode untuk gerbang anda</td></tr>
 </table>
 
-### Gambaran keseluruhan pengedaran
+### Gambar pengedaran
 
-Dikumpulkan pada 2026-12-04.
+Dikumpul pada 2026-12-06.
 
-| Ukuran                                  |   Bilangan | Skop                                                                                                               |
-| --------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------------ |
-| Muat turun npm, 30 hari terakhir        |   312,000+ | `omniroute`, 30 hari sebelum tarikh pengumpulan                                                                    |
-| Tarikan Docker, kedua-dua imej          | 2,284,000+ | `diegosouzapw/omniroute` dan `cheaperinference/omniroute`, sejak Februari 2026                                     |
-| Semua muat turun aset keluaran GitHub   |   668,000+ | Pemasang serta manifes kemas kini, arkib sumber, SBOM dan pek pilihan                                              |
-| Muat turun npm sejak penerbitan pertama | 1,450,000+ | `omniroute`, 14 Februari – 15 November 2026                                                                        |
-| Tarikan Docker, imej sejarah            |  2,167,893 | `diegosouzapw/omniroute`, Februari – 29 November 2026                                                              |
-| Tarikan Docker, imej organisasi         |      7,906 | `cheaperinference/omniroute`, imej rasmi, 16 – 29 November 2026                                                    |
-| Muat turun pemasang desktop             |   201,000+ | Aset keluaran yang berakhir dengan `.exe`, `.dmg`, `.AppImage` atau `.deb`, 283 keluaran, setakat 16 November 2026 |
-| OmniCopilot, VS Code Marketplace        |    54,400+ | Statistik `install` Marketplace, setakat 2 Disember 2026                                                           |
-| OmniCopilot, Open VSX                   |    23,800+ | `downloadCount` Open VSX, setakat 2 Disember 2026                                                                  |
-| Muat turun DMG OmniRouteTray            |     1,600+ | Semua keluaran `zoispag/omniroute-tray`, setakat 16 November 2026                                                  |
+| ukur                                          |       Kira | Skop                                                                                                            |
+| --------------------------------------------- | ---------: | --------------------------------------------------------------------------------------------------------------- |
+| muat turun npm, 30 hari lepas                 |   300,000+ | `omniroute`, 30 hari sebelum tarikh kutipan                                                                     |
+| Docker tarik, kedua-dua gambar                | 2,320,000+ | `diegosouzapw/omniroute` dan `cheaperinference/omniroute`, sejak Februari 2026                                  |
+| Semua muat turun aset keluaran GitHub         |   677,000+ | Pemasang serta manifes kemas kini, arkib sumber, SBOMs dan pek pilihan                                          |
+| npm muat turun sejak pertama kali diterbitkan | 1,450,000+ | `omniroute`, 14 Februari – 15 November 2026                                                                     |
+| Docker tarik, imej sejarah                    |  2,167,893 | `diegosouzapw/omniroute`, Februari – 29 November 2026                                                           |
+| Docker tarik, imej organisasi                 |      7,906 | `cheaperinference/omniroute`, imej rasmi, 16 – 29 November 2026                                                 |
+| Muat turun pemasang desktop                   |   201,000+ | Keluaran aset yang berakhir dengan `.exe`, `.dmg`, `.AppImage` atau `.deb`, 283 keluaran, pada 16 November 2026 |
+| OmniCopilot, Pasaran Kod VS                   |    54,400+ | Statistik `install` pasaran, pada 2 Disember 2026                                                               |
+| OmniCopilot, Buka VSX                         |    23,800+ | Buka VSX `downloadCount`, mulai 2 Disember 2026                                                                 |
+| muat turun OmniRouteTray DMG                  |     1,600+ | Semua keluaran `zoispag/omniroute-tray`, mulai 16 November 2026                                                 |
 
-<sub>Pengumpul mengemas kini tiga baris pertama setiap hari, manakala setiap baris yang selebihnya ialah tinjauan manual yang tarikhnya dinyatakan dalam sel Skop. Muat turun, pemasangan dan tarikan bukan pengguna unik, dan setiap baris mengekalkan skopnya sendiri, jadi baris-baris tersebut tidak dijumlahkan. Sumber: API muat turun npm, API Docker Hub, API GitHub Releases, API galeri Visual Studio Marketplace, API Open VSX. Lencana di atas dikemas kini secara langsung.</sub>
+<sub>Pengumpul mengemas kini tiga baris pertama setiap hari, dan setiap baris yang tinggal ialah tinjauan manual bertarikh dalam sel Skopnya. Muat turun, pemasangan dan tarik bukan pengguna unik, dan setiap baris mengekalkan skopnya sendiri, jadi baris tidak ditambah bersama. Sumber: npm muat turun API, Docker Hub API, GitHub Keluaran API, Galeri Visual Studio Marketplace API, Buka VSX API. Lencana di atas dikemas kini secara langsung.</sub>
 
 <sub>Panduan: [Docker](docs/guides/DOCKER_GUIDE.md) · [Mod tanpa kepala](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Dulang bar menu](https://github.com/zoispag/omniroute-tray)</sub>
 
@@ -842,37 +851,37 @@ Dikumpulkan pada 2026-12-04.
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: OmniRoute dalam Copilot Chat natif VS Code
+### OmniCopilot: OmniRoute di dalam VS Code's native Copilot Chat
 
-> Tiada bar sisi baharu dan tiada UI sembang baharu. Setiap model sembang yang disediakan oleh OmniRoute muncul dalam **pemilih model Copilot Chat yang sudah anda gunakan**, dan mod ejen Copilot, panggilan alat, pelayan MCP serta arahan tersuai terus berfungsi pada model yang anda pilih.
+> Tiada bar sisi baharu dan tiada sembang baharu UI. Setiap model sembang yang dihidangkan oleh OmniRoute anda muncul dalam**Copilot Pemilih model Chat yang telah anda gunakan** , dan mod ejen Copilot, panggilan alat, pelayan MCP dan arahan tersuai terus berfungsi pada model yang anda pilih.
 
-Pasang **OmniCopilot**, mulakan pelayan OmniRoute anda (sambungan ini menggunakan `http://localhost:20128` secara lalai), kemudian buka Copilot Chat → pemilih model → **Urus Model…** → **OmniRoute** dan tandakan model yang anda mahu. Dalam editor, anda juga boleh membuka paparan **Sambungan**, mencari **"OmniRoute"** dan mengklik **Pasang**.
+Pasang**OmniCopilot** , mulakan pelayan OmniRoute anda (sambungan lalai kepada `http://localhost:20128`), kemudian buka Copilot Chat → model picker →** Urus Model…** →**OmniRoute** dan tandakan model yang anda mahukan. Dalam editor anda juga boleh membuka** Sambungan** lihat, cari** "OmniRoute"** dan klik** Pasang** .
 
 <table>
-  <tr><th align="left">Kedai</th><th align="left">Pemasangan</th><th align="left">Editor</th><th align="right">Syot kilat, 2 Disember 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stabil dan Insiders</td><td align="right">54,400+ pemasangan</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ muat turun</td></tr>
+  <tr><th align="left">Kedai</th><th align="left">Pasang</th><th align="left">Editor</th><th align="right">Gambar, 2 Dis 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Kod stabil dan Orang Dalam</td><td align="right">54,400 + pemasangan</td></tr>
+  <tr><td align="left" nowrap><b>Buka Pendaftaran VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, pelayan kod, Gitpod, Antigravity, Kiro</td><td align="right">23,800 + muat turun</td></tr>
 </table>
 
-<sub>Keluaran semasa di kedua-dua kedai: <b>1.5.3</b> (diterbitkan pada 29 November 2026). Pemasangan Marketplace dan muat turun Open VSX ialah metrik yang berbeza dan tidak dijumlahkan. Fork mesti melaksanakan API pembekal sembang VS Code supaya model tersebut muncul.</sub>
+<sub>Keluaran semasa di kedua-dua kedai: <b>1.5.3</b> (diterbitkan pada 29 November 2026). Pemasangan Marketplace dan Muat turun VSX terbuka ialah metrik yang berbeza dan tidak ditambah bersama. Fork mesti melaksanakan API penyedia sembang VS Code untuk model muncul.</sub>
 
 <table>
   <tr><th align="left">Keupayaan</th><th align="left">Apa yang anda dapat</th></tr>
-  <tr><td align="left" nowrap><b>Mod ejen dan panggilan alat</b></td><td align="left">Berjalan pada API penyedia model bahasa natif VS Code, jadi mod ejen, alat, pelayan MCP dan arahan Copilot berfungsi tanpa perubahan. Nama alat MCP yang melebihi 64 aksara dipendekkan semasa penghantaran dan dipulihkan</td></tr>
-  <tr><td align="left" nowrap><b>Penglihatan</b></td><td align="left">Model yang ditandai sebagai berkeupayaan penglihatan dalam katalog OmniRoute menerima lampiran imej dalam sembang</td></tr>
-  <tr><td align="left" nowrap><b>Penaakulan penstriman</b></td><td align="left">Model pemikiran memaparkan penaakulannya di atas jawapan semasa ia distrim. Pada VS Code 1.120+, menu <b>Usaha berfikir</b> menghantar <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>Harga dan gabungan dalam pemilih</b></td><td align="left">Setiap model memaparkan harganya dan tetingkap konteks. Gabungan OmniRoute muncul sebagai model, bersama strategi dan langkahnya</td></tr>
-  <tr><td align="left" nowrap><b>Sambungan dan penggunaan</b></td><td align="left">Titik bar status, peratus had harian dan panel Bar Aktiviti dengan perbelanjaan kunci anda serta kuota penyedia (memerlukan pelayan OmniRoute pada v3.8.50 atau lebih baharu)</td></tr>
-  <tr><td align="left" nowrap><b>Kunci disimpan dengan selamat</b></td><td align="left">Kunci API dalam VS Code SecretStorage (rantai kunci OS), dipautkan kepada pelayan tempat ia disimpan. Kunci pilihan bagi setiap ruang kerja</td></tr>
-  <tr><td align="left" nowrap><b>CLI pengekodan</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> menulis profil OmniRoute untuk Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode dan banyak lagi</td></tr>
-  <tr><td align="left" nowrap><b>Papan pemuka dalam tab</b></td><td align="left">Membuka papan pemuka OmniRoute dalam tab editor apabila pelayan dibina dengan <code>DASHBOARD_ALLOW_EMBED=vscode</code>; jika tidak, ia kembali kepada pelayar</td></tr>
-  <tr><td align="left" nowrap><b>42 bahasa</b></td><td align="left">Antara muka pengguna sambungan mengikut bahasa paparan VS Code anda</td></tr>
+  <tr><td align="left" nowrap><b>Mod ejen dan panggilan alat</b></td><td align="left">Berjalan pada pembekal model bahasa ibunda VS Code API, jadi mod ejen, alatan, pelayan Copilot dan arahan MCP berfungsi tidak berubah. nama alat MCP melebihi 64 aksara dipendekkan pada wayar dan dipulihkan</td></tr>
+  <tr><td align="left" nowrap><b>Penglihatan</b></td><td align="left">Model yang dibenderakan sebagai berkemampuan penglihatan dalam katalog OmniRoute menerima lampiran imej dalam sembang</td></tr>
+  <tr><td align="left" nowrap><b>Penstriman penaakulan</b></td><td align="left">Model pemikiran menunjukkan alasan mereka di atas jawapan semasa ia mengalir. Pada VS Kod 1.120 +, a <b>Usaha berfikir</b> menu hantar <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Harga dan kombo dalam pemilih</b></td><td align="left">Setiap model menunjukkan tetingkap harga dan konteksnya. kombo OmniRoute muncul sebagai model, dengan strategi dan langkah mereka</td></tr>
+  <tr><td align="left" nowrap><b>Sambungan dan penggunaan</b></td><td align="left">Titik bar status, peratusan had harian dan panel Bar Aktiviti dengan perbelanjaan kunci anda dan kuota pembekal (memerlukan pelayan OmniRoute pada v3.8.50 atau lebih baru)</td></tr>
+  <tr><td align="left" nowrap><b>Kunci disimpan selamat</b></td><td align="left">kunci API dalam Kod VS SecretStorage ( rantai kunci OS ), diikat pada pelayan tempat ia disimpan. Kunci pilihan setiap ruang kerja</td></tr>
+  <tr><td align="left" nowrap><b>Mengekodkan CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> menulis profil OmniRoute untuk Codex CLI, Kod Claude, Cline, Teruskan, Cursor, Aider, OpenCode dan banyak lagi</td></tr>
+  <tr><td align="left" nowrap><b>Papan pemuka dalam tab</b></td><td align="left">Membuka papan pemuka OmniRoute dalam tab editor apabila pelayan dibina dengan <code>DASHBOARD_ALLOW_EMBED=vscode</code>; jika tidak, ia akan kembali kepada penyemak imbas</td></tr>
+  <tr><td align="left" nowrap><b>42 bahasa</b></td><td align="left">Sambungan UI mengikut bahasa paparan Kod VS anda</td></tr>
 </table>
 
 > [!NOTE]
-> **Keperluan.** OmniCopilot memerlukan **VS Code 1.104+**. Mulai **VS Code 1.122**, model penyedia berfungsi tanpa log masuk GitHub atau pelan Copilot; versi lebih lama juga memerlukan pelan Copilot yang telah dilog masuk. Pelengkapan sebaris dan ciri berasaskan pembenaman kekal di luar API penyedia dan masih memerlukan GitHub Copilot. Pada Copilot Business/Enterprise, pentadbir boleh melumpuhkan penyedia model pihak ketiga. Penggunaan huluan mengikut harga dan kuota penyedia masing-masing.
+> **Keperluan.** keperluan OmniCopilot** Kod VS 1.104 +** . daripada** Kod VS 1.122** , model pembekal berfungsi tanpa log masuk GitHub atau pelan Copilot ; versi lama juga memerlukan pelan Copilot yang dilog masuk. Pelengkapan sebaris dan ciri berasaskan benam kekal di luar API pembekal dan masih memerlukan GitHub Copilot. Pada Copilot Business/Enterprise, pentadbir boleh melumpuhkan pembekal model pihak ketiga. Penggunaan huluan mengikut harga dan kuota masing-masing pembekal.
 
-<sub>Sumber, isu dan keluaran: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Persediaan, kiraan pemilih, tab papan pemuka dan penyelesaian masalah: [Panduan VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>Sumber, isu dan keluaran: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Persediaan, kiraan pemilih, tab papan pemuka dan penyelesaian masalah: [Kod VS Panduan sembang Copilot](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
@@ -880,24 +889,24 @@ Pasang **OmniCopilot**, mulakan pelayan OmniRoute anda (sambungan ini menggunaka
 
 ### OmniRouteTray: OmniRoute dalam bar menu macOS
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** memastikan `omniroute serve` terus berjalan dari bar menu: ia memulakan pelayan, memastikannya hidup semula selepas but semula dan mengemas kininya di tempatnya, tanpa terminal dibiarkan terbuka. Dibina dengan [Tauri v2](https://v2.tauri.app/), ia disertakan dengan runtime Node 24 bertandatangan sendiri serta pemasangan OmniRoute milik aplikasi, dan berkongsi konfigurasi serta pangkalan data `~/.omniroute/` sedia ada anda.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** terus `omniroute serve` berjalan dari bar menu: ia memulakan pelayan, memastikan ia hidup sepanjang but semula dan mengemas kininya di tempatnya, tanpa terminal dibiarkan terbuka. Dibina dengan [Tauri v2](https://v2.tauri.app/), ia menghantar masa jalan Node 24 yang ditandatangani sendiri dan pemasangan OmniRoute milik apl, serta berkongsi konfigurasi dan pangkalan data `~/.omniroute/` anda yang sedia ada.
 
 <table>
-  <tr><th align="left">Ciri</th><th align="left">Fungsinya</th></tr>
-  <tr><td align="left" nowrap><b>Penyeliaan pelayan</b></td><td align="left">Menjana <code>omniroute serve</code> atau mengambil alih tika yang sudah berjalan; mula semula dengan satu klik</td></tr>
-  <tr><td align="left" nowrap><b>Kesihatan get laluan</b></td><td align="left">Penyedia aktif, kependaman p95, kadar cache gesaan dan pemutus litar terbuka dalam satu baris status</td></tr>
-  <tr><td align="left" nowrap><b>Kuota</b></td><td align="left">Bar kuota penyedia dan had sesi/mingguan Claude dengan kira detik penetapan semula, dipaparkan sebagai % berbaki atau % digunakan; sembunyikan akaun yang tidak diperlukan</td></tr>
+  <tr><th align="left">Ciri</th><th align="left">Apa yang dilakukannya</th></tr>
+  <tr><td align="left" nowrap><b>Pengawasan pelayan</b></td><td align="left">Melahirkan <code>omniroute serve</code> atau menggunakan contoh yang sudah berjalan; satu klik mulakan semula</td></tr>
+  <tr><td align="left" nowrap><b>Kesihatan pintu masuk</b></td><td align="left">Pembekal aktif, kependaman p95, kadar cache segera dan pemutus litar terbuka dalam satu baris status</td></tr>
+  <tr><td align="left" nowrap><b>Kuota</b></td><td align="left">Bar kuota pembekal dan had Claude session/weekly dengan kira detik tetapan semula, ditunjukkan sebagai % tinggal atau % digunakan; sembunyikan akaun yang anda tidak perlukan</td></tr>
   <tr><td align="left" nowrap><b>Kos dan trend</b></td><td align="left">Perbelanjaan untuk Hari Ini, Semalam, 1D, 7D atau 30D, dalam dolar atau token, serta sparkline penggunaan 30 hari</td></tr>
-  <tr><td align="left" nowrap><b>Kemas kini automatik</b></td><td align="left">Memasang keluaran OmniRoute baharu di tempatnya: pemasangan berperingkat, pertukaran atomik, pemulangan semula jika gagal. Turut menandai keluaran tray yang lebih baharu</td></tr>
-  <tr><td align="left" nowrap><b>Doctor, log, papan pemuka</b></td><td align="left">Diagnostik dengan satu klik, log pelayan dan papan pemuka daripada pautan port</td></tr>
-  <tr><td align="left" nowrap><b>Tray sahaja, mula semasa log masuk</b></td><td align="left">Tiada ikon dok; mengikut ruang aktif, termasuk aplikasi skrin penuh; pelancaran pilihan semasa log masuk</td></tr>
+  <tr><td align="left" nowrap><b>Kemas kini automatik</b></td><td align="left">Memasang keluaran OmniRoute baharu di tempat: pemasangan berperingkat, pertukaran atom, pemulangan semula apabila gagal. Benderakan keluaran dulang yang lebih baharu juga</td></tr>
+  <tr><td align="left" nowrap><b>Doktor, log, papan pemuka</b></td><td align="left">Diagnostik satu klik, log pelayan dan papan pemuka daripada pautan port</td></tr>
+  <tr><td align="left" nowrap><b>Dulang sahaja, mulakan pada log masuk</b></td><td align="left">Tiada ikon dok; mengikut ruang aktif, aplikasi skrin penuh disertakan; pelancaran pilihan semasa log masuk</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura atau lebih baharu. Keluaran terkini <b>v0.1.22</b>; <b>1,600+ muat turun DMG</b> merentas keluaran setakat 16 November 2026. Lebih suka memuat turun? Dapatkan <code>.dmg</code> daripada <a href="https://github.com/zoispag/omniroute-tray/releases">Keluaran</a>; binaan ini ditandatangani secara ad hoc, jadi jalankan <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> sekali (Homebrew melakukannya untuk anda).<br/>Projek komuniti oleh <a href="https://github.com/zoispag">@zoispag</a> (MIT), bukan keluaran rasmi OmniRoute.</sub>
+<sub>Apple Silicon, macOS 13 Ventura atau lebih baharu. Keluaran terkini <b>v0.1.22</b>; <b>1,600 + DMG muat turun</b> merentas keluaran pada 16 November 2026. Lebih suka muat turun? Dapatkan <code>.dmg</code> daripada <a href="https://github.com/zoispag/omniroute-tray/releases">Keluaran</a>; binaan ditandatangani secara ad-hoc, jadi jalankan <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> sekali (Homebrew melakukan ini untuk anda).<br/>Projek komuniti oleh <a href="https://github.com/zoispag">@zoispag</a> (MIT), bukan keluaran OmniRoute rasmi.</sub>
 
 <br/>
 
@@ -1299,11 +1308,11 @@ proses yang sama pada satu port, jadi tiada pakej CLI sahaja yang berasingan pad
 
 ## Panduan Video
 
-Pencipta komuniti telah menerbitkan beribu-ribu video tentang OmniRoute. Gunakan senarai yang sepadan dengan keperluan anda.
+Pencipta komuniti telah menerbitkan beribu-ribu video tentang OmniRoute. Gunakan senarai yang sepadan dengan apa yang anda perlukan.
 
-### Jika anda mahu menonton seseorang membuat persediaan
+### Jika anda ingin melihat seseorang menyediakannya
 
-Panduan langkah demi langkah terkini. Setiap pautan telah disemak terhadap titik akhir oEmbed YouTube pada 2026-11-16.
+Panduan terkini. Setiap pautan telah disemak pada titik akhir oEmbed YouTube pada 16-11-2026.
 
 <table>
   <tr>
@@ -1313,13 +1322,13 @@ Panduan langkah demi langkah terkini. Setiap pautan telah disemak terhadap titik
   </tr>
 </table>
 
-| Pencipta                                                          | Kandungan                                                                    | Diterbitkan | Tontonan semasa tangkapan |
+| Pencipta                                                          | Apa yang terkandung di dalamnya                                              | Diterbitkan | Pandangan pada syot kilat |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------- | ------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Pasang dan konfigurasikan OmniRoute dengan API LLM percuma untuk Claude Code | 2026-11-04  |                    55,951 |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Pasang dan konfigurasikan OmniRoute dengan LLM APIs percuma untuk Kod Claude | 2026-11-04  |                    55,951 |
 | [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Sambungkan Claude, GPT dan Gemini kepada OmniRoute                           | 2026-10-23  |                     1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Jalankan Hermes Agent melalui OmniRoute (dalam bahasa Arab)                  | 2026-11-05  |                    12,711 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Jalankan Ejen Hermes melalui OmniRoute (dalam bahasa Arab)                   | 2026-11-05  |                    12,711 |
 
-### Jika anda mahu video yang paling banyak ditonton
+### Jika anda mahukan video yang paling banyak ditonton
 
 <table>
   <tr>
@@ -1327,7 +1336,7 @@ Panduan langkah demi langkah terkini. Setiap pautan telah disemak terhadap titik
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
-    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · timbunan terbuka</sub></td>
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
@@ -1338,35 +1347,35 @@ Panduan langkah demi langkah terkini. Setiap pautan telah disemak terhadap titik
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> Pencipta                                    | Platform       | Diterbitkan | Tontonan diketahui |
-| --: | -------------------------------------------------------------------------------- | -------------- | ----------- | -----------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18  |          3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05  |          1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21  |          1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26  |            785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02  |            692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06  |            685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29  |            620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09  |            610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22  |            547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18  |            426,596 |
+|   # | <img width="2000" height="0" alt=""> Pencipta                                    | Platform              | Diterbitkan | Pandangan yang diketahui |
+| --: | -------------------------------------------------------------------------------- | --------------------- | ----------- | -----------------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram             | 2026-07-18  |                3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram             | 2026-08-05  |                1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube               | 2026-08-21  |                1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube               | 2026-07-26  |                  785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram             | 2026-07-02  |                  692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok                | 2026-08-06  |                  685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok                | 2026-07-29  |                  620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok                | 2026-08-09  |                  610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube               | 2026-07-22  |                  547,609 |
+|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Seluar pendek | 2026-07-18  |                  426,596 |
 
-Tajuk dan kapsyen pencipta adalah milik mereka sendiri. Sesetengahnya menjanjikan lebih daripada yang dijamin oleh OmniRoute; kuota dan syarat penyedia menentukan apa yang sebenarnya anda peroleh.
+Tajuk dan kapsyen pencipta adalah milik mereka sendiri. Ada yang menjanjikan lebih daripada jaminan OmniRoute ; kuota dan terma pembekal menentukan perkara yang anda perolehi sebenarnya.
 
-### Jika anda mahukan angkanya
+### Jika anda mahu nombor
 
-| <img width="2000" height="0" alt=""> Platform |     Video | Tontonan diketahui |
-| --------------------------------------------- | --------: | -----------------: |
-| YouTube                                       |     2,221 |         15,629,909 |
-| Instagram                                     |       613 |         17,481,636 |
-| TikTok                                        |       687 |         11,554,438 |
-| **Jumlah**                                    | **3,521** |     **44,665,983** |
+| <img width="2000" height="0" alt=""> Platform |     Video | Pandangan yang diketahui |
+| --------------------------------------------- | --------: | -----------------------: |
+| YouTube                                       |     2,241 |               15,777,751 |
+| Instagram                                     |       620 |               17,429,503 |
+| TikTok                                        |       695 |               11,867,295 |
+| **Jumlah**                                    | **3,556** |           **45,074,549** |
 
-Ringkasan pada 2026-12-04: **3,521 video unik** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 tontonan diketahui**, **2,129 saluran dan profil**. Pendua digabungkan berdasarkan URL kanonik dengan mengekalkan jumlah tertinggi; video yang belum mempunyai jumlah tontonan tidak dikira. Masa pengumpulan berbeza mengikut platform.
+Gambar 2026-12-06:** 3,556 video unik** (YouTube 2,241 · TikTok 695 · Instagram 620),** 45,074,549 tontonan yang diketahui** ,** 2,155 saluran dan profil** . Pendua digabungkan oleh URL kanonik , mengekalkan kiraan tertinggi; video tanpa kiraan tontonan belum dikira. Masa pengumpulan berbeza mengikut platform.
 
-### Jika anda menghasilkan video
+### Jika anda membuat video
 
-**Menghasilkan video tentang OmniRoute?** Buka [isu](https://github.com/cheaper-inference/OmniRoute/issues/new) atau [perbincangan](https://github.com/cheaper-inference/OmniRoute/discussions) dengan pautan tersebut dan kami akan menambahkannya di sini.
+**Buat video tentang OmniRoute?** Buka [isu](https://github.com/cheaper-inference/OmniRoute/issues/new) atau [perbincangan](https://github.com/cheaper-inference/OmniRoute/discussions) dengan pautan dan kami akan menambahkannya di sini.
 
 <br/>
 
@@ -1376,22 +1385,22 @@ Ringkasan pada 2026-12-04: **3,521 video unik** (YouTube 2,221 · TikTok 687 · 
 
 # Komuniti & Bantuan
 
-> Segalanya di satu tempat — ikuti penyelenggara, berbual dengan komuniti, atau buka isu.
+> Semuanya di satu tempat — mengikuti penyelenggara, berbual dengan komuniti atau membuka isu.
 
-| Saluran                                      | Di mana / bagaimana                                                                                                         |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — ikuti penyelenggara        | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                   |
-| 🐙 **GitHub** — ikuti untuk keluaran & petua | [@diegosouzapw](https://github.com/diegosouzapw)                                                                            |
-| 💬 **Discord**                               | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                      |
-| ✈️ **Telegram**                              | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                      |
-| 🟢 **WhatsApp — 🌍 Global**                  | [sertai kumpulan](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                          |
-| 🟢 **WhatsApp — 🇧🇷 Brazil**                  | [sertai kumpulan](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                          |
-| 🌍 **Laman web**                             | [omniroute.online](https://omniroute.online)                                                                                |
-| 🌍 **🌍StHub OmniRoute Community (percuma)** | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                       |
-| 📦 **Kod sumber**                            | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                    |
-| 🐛 **Laporkan pepijat**                      | [buka isu](https://github.com/cheaper-inference/OmniRoute/issues) — lampirkan output `npm run system-info`                  |
-| 🤝 **Menyumbang**                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [Model Percabangan & Keluaran](docs/ops/BRANCHING_MODEL.md) · pilih `good first issue` |
-| 💚 **Sokong projek ini**                     | [Cara untuk menyokong ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                 |
+| Saluran                                     | Di mana / bagaimana                                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 💼**LinkedIn** — ikut penyelenggara         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                |
+| 🐙**GitHub** — ikuti untuk keluaran & petua | [@diegosouzapw](https://github.com/diegosouzapw)                                                                         |
+| 💬 **Discord**                              | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                   |
+| ✈️ **Telegram**                             | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                   |
+| 🟢**WhatsApp — 🌍 Global**                  | [menyertai kumpulan itu](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                |
+| 🟢**WhatsApp — 🇧🇷 Brasil**                  | [entrar no grupo](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                       |
+| 🌍** laman web**                            | [omniroute.online](https://omniroute.online)                                                                             |
+| 🌍**🌍StHub OmniRoute Komuniti (percuma)**  | [tunas portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                    |
+| 📦** Kod sumber**                           | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                 |
+| 🐛** Laporkan pepijat**                     | [buka isu](https://github.com/cheaper-inference/OmniRoute/issues) — lampirkan output `npm run system-info`               |
+| 🤝** Sumbangkan**                           | [CONTRIBUTING.md](CONTRIBUTING.md) · [Model Cawangan & Keluaran](docs/ops/BRANCHING_MODEL.md) · pilih `good first issue` |
+| 💚** Sokong projek**                        | [Cara untuk menyokong ↑](#-support-omniroute) · [GitHub Penaja](https://github.com/sponsors/diegosouzapw)                |
 
 </div>
 
@@ -1429,370 +1438,370 @@ Teknologi yang digunakan untuk membina OmniRoute, seperti yang diisytiharkan dal
 
 ## Dokumentasi
 
-Setiap fail Markdown dalam [`docs/`](docs/) di luar terjemahan dipautkan di bawah, bersama dokumen yang terletak di tempat lain dalam repositori (panduan sumbangan, changelog, README pakej, fail OpenAPI). Indeks boleh dicari di [`docs/README.md`](docs/README.md). Terjemahan ke dalam 66 bahasa terdapat dalam [`docs/i18n/`](docs/i18n/README.md).
+Setiap fail Markdown dalam [`docs/`](docs/) di luar terjemahan dipautkan di bawah, serta dokumen yang terdapat di tempat lain dalam repositori (panduan menyumbang, changelog, pakej READMEs, fail OpenAPI ). Indeks yang boleh dicari ialah [`docs/README.md`](docs/README.md). Terjemahan ke dalam 66 bahasa adalah dalam [`docs/i18n/`](docs/i18n/README.md).
 
-| Jika anda…                                         | <img width="2000" height="0" alt=""> Baca dahulu              | Kemudian semak                  |
-| -------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
-| masih baharu kepada OmniRoute                      | [Indeks dokumentasi](docs/README.md)                          | [13 dokumen](#docs-start)       |
-| menggunakan atau mengendalikan pelayan             | [Panduan Docker](docs/guides/DOCKER_GUIDE.md)                 | [24 dokumen](#docs-deploy)      |
-| mahu mengawal cara permintaan dihalakan            | [Enjin Auto-Combo](docs/routing/AUTO-COMBO.md)                | [20 dokumen](#docs-routing)     |
-| mahu menjejak perbelanjaan dan kuota               | [Penjejakan Kos & Perbelanjaan](docs/guides/COST_TRACKING.md) | [10 dokumen](#docs-usage)       |
-| menyambungkan pembekal tertentu                    | [Rujukan Pembekal](docs/reference/PROVIDER_REFERENCE.md)      | [33 dokumen](#docs-providers)   |
-| mahu menjimatkan token atau menambah konteks       | [Panduan Pemampatan](docs/compression/COMPRESSION_GUIDE.md)   | [11 dokumen](#docs-compression) |
-| menggunakan alat pengekodan atau CLI omniroute     | [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)              | [17 dokumen](#docs-cli)         |
-| membina aplikasi menggunakan API                   | [Rujukan API](docs/reference/API_REFERENCE.md)                | [17 dokumen](#docs-api)         |
-| mahu melanjutkan OmniRoute atau memantau trafiknya | [Pasaran Pemalam](docs/frameworks/PLUGIN_MARKETPLACE.md)      | [16 dokumen](#docs-extend)      |
-| menghalakan trafik huluan melalui proksi           | [Panduan Proksi](docs/ops/PROXY_GUIDE.md)                     | [6 dokumen](#docs-network)      |
-| sedang menyemak keselamatan                        | [Dasar Keselamatan](SECURITY.md)                              | [17 dokumen](#docs-security)    |
-| mahu memahami kod                                  | [Seni Bina](docs/architecture/ARCHITECTURE.md)                | [10 dokumen](#docs-internals)   |
-| mahu menyumbang                                    | [Panduan Sumbangan](CONTRIBUTING.md)                          | [25 dokumen](#docs-project)     |
-| mencari nota aset                                  | [Ikon bendera](docs/assets/flags/README.md)                   | [1 dokumen](#docs-records)      |
+| Jika anda…                                          | <img width="2000" height="0" alt=""> Baca dulu                | Kemudian semak imbas            |
+| --------------------------------------------------- | ------------------------------------------------------------- | ------------------------------- |
+| baru kenal OmniRoute                                | [Indeks dokumentasi](docs/README.md)                          | [13 dokumen](#docs-start)       |
+| sedang menggunakan atau mengendalikan pelayan       | [Panduan Docker](docs/guides/DOCKER_GUIDE.md)                 | [24 dokumen](#docs-deploy)      |
+| mahu mengawal cara permintaan dihalakan             | [Enjin Auto-Kombo](docs/routing/AUTO-COMBO.md)                | [20 dokumen](#docs-routing)     |
+| ingin menjejaki perbelanjaan dan kuota              | [Penjejakan Kos & Perbelanjaan](docs/guides/COST_TRACKING.md) | [10 dokumen](#docs-usage)       |
+| sedang menyambungkan pembekal tertentu              | [Rujukan Pembekal](docs/reference/PROVIDER_REFERENCE.md)      | [33 dokumen](#docs-providers)   |
+| mahu menyimpan token atau menambah konteks          | [Panduan Pemampatan](docs/compression/COMPRESSION_GUIDE.md)   | [11 dokumen](#docs-compression) |
+| gunakan alat pengekodan atau omniroute CLI          | [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)              | [17 dokumen](#docs-cli)         |
+| sedang membina menentang API                        | [API Rujukan](docs/reference/API_REFERENCE.md)                | [17 dokumen](#docs-api)         |
+| mahu memanjangkan OmniRoute atau menonton trafiknya | [Pasaran Plugin](docs/frameworks/PLUGIN_MARKETPLACE.md)       | [16 dokumen](#docs-extend)      |
+| laluan lalu lintas hulu melalui proksi              | [Panduan Proksi](docs/ops/PROXY_GUIDE.md)                     | [6 dokumen](#docs-network)      |
+| sedang mengkaji keselamatan                         | [Dasar Keselamatan](SECURITY.md)                              | [17 dokumen](#docs-security)    |
+| nak faham kod                                       | [Seni bina](docs/architecture/ARCHITECTURE.md)                | [10 dokumen](#docs-internals)   |
+| ingin menyumbang                                    | [Menyumbang](CONTRIBUTING.md)                                 | [25 dokumen](#docs-project)     |
+| sedang mencari nota aset                            | [Ikon bendera](docs/assets/flags/README.md)                   | [1 dokumen](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### Jika anda masih baharu kepada OmniRoute
+### Jika anda baru mengenali OmniRoute
 
-Pasang, sambungkan pembekal pertama dan pelajari papan pemuka. Subjek: **Bermula**.
+Pasang, sambungkan pembekal pertama dan pelajari papan pemuka. Subjek:** Bermula** .
 
-| Dokumen                                                               | <img width="2000" height="0" alt=""> Jawapan yang diberikan                                 | Fail                                       |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Indeks dokumentasi](docs/README.md)                                  | Indeks boleh dinavigasi bagi keseluruhan set dokumentasi, dikumpulkan mengikut tujuan       | `docs/README.md`                           |
-| [Panduan Mula Pantas](docs/getting-started/QUICK-START.md)            | Pasang, sambungkan pembekal yang layak dan halakan IDE anda ke OmniRoute                    | `docs/getting-started/QUICK-START.md`      |
-| [Panduan Pembekal](docs/getting-started/PROVIDERS-GUIDE.md)           | Maksud pembekal dan cara menyambungkan model AI ke OmniRoute                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Panduan Peringkat Percuma](docs/getting-started/FREE-TIERS-GUIDE.md) | Cara akses percuma pembekal berfungsi dan cara menggabungkannya secara bertanggungjawab     | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Panduan Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)        | Pengenalan untuk pemula tentang membenarkan OmniRoute memilih model bagi setiap permintaan  | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Pembekal Kuki Web](docs/getting-started/WEB-COOKIE-GUIDE.md)         | Gunakan perkhidmatan AI melalui sesi pelayar sedia ada anda dan bukannya kunci API          | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Panduan Pengehosan Sendiri](docs/getting-started/SELF_HOST_GUIDE.md) | Pelancaran pengehosan sendiri selama lima minit dengan Docker Compose                       | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Panduan Pengguna](docs/guides/USER_GUIDE.md)                         | Pembekal, gabungan, integrasi CLI dan pelancaran                                            | `docs/guides/USER_GUIDE.md`                |
-| [Panduan Persediaan](docs/guides/SETUP_GUIDE.md)                      | Setiap kaedah pemasangan, konfigurasi alat CLI, persediaan MCP/A2A dan pelarasan tamat masa | `docs/guides/SETUP_GUIDE.md`               |
-| [Galeri Ciri](docs/guides/FEATURES.md)                                | Lawatan visual bagi setiap bahagian papan pemuka                                            | `docs/guides/FEATURES.md`                  |
-| [Peringkat](docs/guides/TIERS.md)                                     | Cara pembekal dikumpulkan ke dalam tiga peringkat ekonomi untuk penghalaan                  | `docs/guides/TIERS.md`                     |
-| [Penyelesaian Masalah](docs/guides/TROUBLESHOOTING.md)                | Masalah lazim dan pembaikannya, termasuk amaran pemasangan                                  | `docs/guides/TROUBLESHOOTING.md`           |
-| [Panduan Nyahpasang](docs/guides/UNINSTALL.md)                        | Pembuangan bersih bagi setiap kaedah pemasangan                                             | `docs/guides/UNINSTALL.md`                 |
+| Dokumen                                                               | <img width="2000" height="0" alt=""> Apa yang dijawabnya                                   | Fail                                       |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Indeks dokumentasi](docs/README.md)                                  | Indeks boleh dilayari bagi keseluruhan set dokumentasi, dikumpulkan mengikut niat          | `docs/README.md`                           |
+| [Panduan Mula Pantas](docs/getting-started/QUICK-START.md)            | Pasang, sambungkan penyedia yang layak dan halakan IDE anda ke OmniRoute                   | `docs/getting-started/QUICK-START.md`      |
+| [Panduan Pembekal](docs/getting-started/PROVIDERS-GUIDE.md)           | Apakah pembekal dan cara menyambungkan model AI ke OmniRoute                               | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Panduan Peringkat Percuma](docs/getting-started/FREE-TIERS-GUIDE.md) | Cara akses percuma pembekal berfungsi dan cara menggabungkannya secara bertanggungjawab    | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Panduan Auto-Kombo](docs/getting-started/AUTO-COMBO-GUIDE.md)        | Pengenalan pemula untuk membenarkan OmniRoute memilih model setiap permintaan              | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Pembekal Kuki Web](docs/getting-started/WEB-COOKIE-GUIDE.md)         | Gunakan perkhidmatan AI melalui sesi pelayar sedia ada anda dan bukannya kunci API         | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Panduan Hos Sendiri](docs/getting-started/SELF_HOST_GUIDE.md)        | Penggunaan dihoskan sendiri selama lima minit dengan Docker Compose                        | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Panduan Pengguna](docs/guides/USER_GUIDE.md)                         | Penyedia, kombo, penyepaduan dan penggunaan CLI                                            | `docs/guides/USER_GUIDE.md`                |
+| [Panduan Persediaan](docs/guides/SETUP_GUIDE.md)                      | Setiap kaedah pemasangan, konfigurasi alat CLI, persediaan MCP/A2A dan penalaan tamat masa | `docs/guides/SETUP_GUIDE.md`               |
+| [Galeri Ciri](docs/guides/FEATURES.md)                                | Lawatan visual setiap bahagian papan pemuka                                                | `docs/guides/FEATURES.md`                  |
+| [peringkat](docs/guides/TIERS.md)                                     | Cara pembekal dikumpulkan kepada tiga peringkat ekonomi untuk penghalaan                   | `docs/guides/TIERS.md`                     |
+| [Menyelesaikan masalah](docs/guides/TROUBLESHOOTING.md)               | Masalah biasa dan pembetulannya, termasuk amaran pemasangan                                | `docs/guides/TROUBLESHOOTING.md`           |
+| [Panduan Nyahpasang](docs/guides/UNINSTALL.md)                        | Pembuangan bersih untuk setiap kaedah pemasangan                                           | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
 ### Jika anda menggunakan atau mengendalikan pelayan
 
-Jalankan OmniRoute pada komputer riba, VPS, platform kontena atau telefon, dan konfigurasikannya. Subjek: **Pasang, gunakan dan konfigurasi**.
+Jalankan OmniRoute pada komputer riba, VPS, platform kontena atau telefon dan konfigurasikannya. Subjek:** Pasang, atur dan konfigurasikan** .
 
-| <img width="2000" height="0" alt=""> Dokumen                      | Perkara yang dijawab                                                             | Fail                                      |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Panduan Docker](docs/guides/DOCKER_GUIDE.md)                     | Menjalankan Docker, profil Compose, HTTPS Caddy, tunnel dan tag imej             | `docs/guides/DOCKER_GUIDE.md`             |
-| [Panduan Podman](contrib/podman/README.md)                        | Compose Podman dan integrasi Quadlet systemd, nota SELinux                       | `contrib/podman/README.md`                |
-| [Himpunan VPS Linux tanpa kepala](contrib/vps/README.md)          | Menjalankan imej pelayan yang diterbitkan pada VPS Linux tanpa desktop           | `contrib/vps/README.md`                   |
-| [Pembantu Windows](contrib/windows/README.md)                     | Skrip klik dua kali untuk menjalankan OmniRoute daripada checkout sumber Windows | `contrib/windows/README.md`               |
-| [Penggunaan VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                  | Penggunaan VM + nginx + Cloudflare, dari awal hingga akhir                       | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Penggunaan Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)          | Menggunakan Fly.io dengan storan berterusan                                      | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Penggunaan Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)  | Overlay Kustomize untuk k3s dan k8s, serta carta Helm                            | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Mod tanpa kepala](docs/guides/HEADLESS.md)                       | Menjalankan proksi `/v1/*` sahaja tanpa papan pemuka                             | `docs/guides/HEADLESS.md`                 |
-| [Panduan Desktop Electron](docs/guides/ELECTRON_GUIDE.md)         | Aplikasi desktop untuk Windows, macOS dan Linux                                  | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Sumber aplikasi Electron](electron/README.md)                    | Cara pembungkus desktop dibina dan dipakejkan                                    | `electron/README.md`                      |
-| [Panduan Termux](docs/guides/TERMUX_GUIDE.md)                     | Menjalankan OmniRoute sebagai pelayan tanpa kepala pada Android                  | `docs/guides/TERMUX_GUIDE.md`             |
-| [Panduan PWA](docs/guides/PWA_GUIDE.md)                           | Memasang papan pemuka sebagai Progressive Web App                                | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama tempatan + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)    | OmniRoute dalam Docker dengan Ollama berjalan pada hos                           | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)         | Menggunakan Docker Model Runner sebagai pembekal tempatan                        | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Kontena log masuk pelayar](docker/vnc-browser/README.md)         | Pelayar terpencil untuk pembekal yang memerlukan log masuk web interaktif        | `docker/vnc-browser/README.md`            |
-| [Mod Jauh](docs/guides/REMOTE-MODE.md)                            | Mengawal OmniRoute jauh daripada CLI komputer riba anda dengan token berskop     | `docs/guides/REMOTE-MODE.md`              |
-| [Panduan Tunnel](docs/ops/TUNNELS_GUIDE.md)                       | Mendedahkan pelayan tempatan kepada umum melalui tunnel                          | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Konfigurasi Produksi Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis pilihan untuk cache, afiniti dan persediaan berbilang tika                 | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Panduan Pangkalan Data](docs/ops/DATABASE_GUIDE.md)              | Skema, migrasi dan operasi pangkalan data                                        | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                      | Cara pemacu SQLite diselesaikan semasa permulaan                                 | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Pemboleh Ubah Persekitaran](docs/reference/ENVIRONMENT.md)       | Setiap pemboleh ubah `.env` dan nilai lalainya                                   | `docs/reference/ENVIRONMENT.md`           |
-| [Bendera Ciri](docs/reference/FEATURE_FLAGS.md)                   | Togol masa jalan dan cara mengubahnya                                            | `docs/reference/FEATURE_FLAGS.md`         |
-| [Pengesahan Pengurusan](docs/guides/MANAGEMENT-AUTH.md)           | Empat keluarga kelayakan yang boleh membenarkan laluan pengurusan                | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [Panduan i18n](docs/guides/I18N.md)                               | Sokongan 67 bahasa, aliran kerja penterjemahan dan RTL                           | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> Dokumen                         | Apa yang dijawabnya                                                                | Fail                                      |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Panduan Docker](docs/guides/DOCKER_GUIDE.md)                        | Docker run, Karang profil, Caddy HTTPS, terowong dan tag imej                      | `docs/guides/DOCKER_GUIDE.md`             |
+| [Panduan Podman](contrib/podman/README.md)                           | Karang Podman dan penyepaduan sistem Quadlet, nota SELinux                         | `contrib/podman/README.md`                |
+| [bundle Linux VPS tanpa kepala](contrib/vps/README.md)               | Jalankan imej pelayan yang diterbitkan pada Linux VPS tanpa desktop                | `contrib/vps/README.md`                   |
+| [pembantu Windows](contrib/windows/README.md)                        | Klik dua kali skrip untuk menjalankan OmniRoute daripada pembayaran sumber Windows | `contrib/windows/README.md`               |
+| [VM Deployment](docs/ops/VM_DEPLOYMENT_GUIDE.md)                     | VM + nginx + Cloudflare penempatan, hujung ke hujung                               | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Penerapan Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)              | Gunakan ke Fly.io dengan storan berterusan                                         | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Penggunaan Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)     | Sesuaikan tindanan untuk k3 dan k8, serta carta Helm                               | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Mod Tanpa Kepala](docs/guides/HEADLESS.md)                          | Jalankan hanya proksi `/v1/*` tanpa papan pemuka                                   | `docs/guides/HEADLESS.md`                 |
+| [Panduan Desktop Electron](docs/guides/ELECTRON_GUIDE.md)            | Apl desktop untuk Windows, macOS dan Linux                                         | `docs/guides/ELECTRON_GUIDE.md`           |
+| [sumber apl Electron](electron/README.md)                            | Cara pembungkus desktop dibina dan dibungkus                                       | `electron/README.md`                      |
+| [Panduan Termux](docs/guides/TERMUX_GUIDE.md)                        | Jalankan OmniRoute sebagai pelayan tanpa kepala pada Android                       | `docs/guides/TERMUX_GUIDE.md`             |
+| [Panduan PWA](docs/guides/PWA_GUIDE.md)                              | Pasang papan pemuka sebagai Apl Web Progresif                                      | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama + Docker tempatan](docs/guides/LOCAL_OLLAMA_DOCKER.md)       | OmniRoute dalam Docker dengan Ollama berjalan pada hos                             | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Pelari](docs/guides/DOCKER_MODEL_RUNNER.md)            | Gunakan Docker Model Runner sebagai pembekal tempatan                              | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Bekas log masuk penyemak imbas](docker/vnc-browser/README.md)       | Penyemak imbas terpencil untuk pembekal yang memerlukan log masuk web interaktif   | `docker/vnc-browser/README.md`            |
+| [Mod Jauh](docs/guides/REMOTE-MODE.md)                               | Pandu OmniRoute jauh dari CLI komputer riba anda dengan token berskop              | `docs/guides/REMOTE-MODE.md`              |
+| [Panduan Terowong](docs/ops/TUNNELS_GUIDE.md)                        | Dedahkan pelayan tempatan secara terbuka melalui terowong                          | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Konfigurasi Pengeluaran Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Redis pilihan untuk cache, perkaitan dan persediaan berbilang contoh               | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Panduan Pangkalan Data](docs/ops/DATABASE_GUIDE.md)                 | Skema, migrasi dan operasi pangkalan data                                          | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Masa Jalan](docs/ops/SQLITE_RUNTIME.md)                      | Bagaimana pemandu SQLite diselesaikan pada permulaan                               | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Pembolehubah Persekitaran](docs/reference/ENVIRONMENT.md)           | Setiap pembolehubah `.env` dan lalainya                                            | `docs/reference/ENVIRONMENT.md`           |
+| [Bendera Ciri](docs/reference/FEATURE_FLAGS.md)                      | Togol masa jalan dan cara menukarnya                                               | `docs/reference/FEATURE_FLAGS.md`         |
+| [Pengesahan Pengurusan](docs/guides/MANAGEMENT-AUTH.md)              | Empat keluarga kelayakan yang boleh membenarkan laluan pengurusan                  | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [Panduan i18n](docs/guides/I18N.md)                                  | Sokongan 67 bahasa, aliran kerja terjemahan dan RTL                                | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### Jika anda mahu mengawal cara permintaan dihalakan
+### Jika anda ingin mengawal cara permintaan dihalakan
 
-Gabungan, strategi, sandaran dan tiga mekanisme daya tahan. Subjek: **Penghalaan, gabungan dan daya tahan**.
+Gabungan, strategi, sandaran dan tiga mekanisme daya tahan. Subjek:** Penghalaan, kombo dan daya tahan** .
 
-| <img width="2000" height="0" alt=""> Dokumen                                       | Perkara yang dijawab                                                                     | Fail                                            |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Enjin Auto-Combo](docs/routing/AUTO-COMBO.md)                                     | Faktor pemarkahan, strategi, pek mod dan pemulihan kendiri                               | `docs/routing/AUTO-COMBO.md`                    |
-| [Penghalaan berasaskan langganan](docs/routing/SUBSCRIPTION_LADDER.md)             | Utamakan sambungan yang termasuk dalam pelan sebelum sambungan berbayar                  | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                               | Tolak sebarang sasaran yang tidak dapat disahkan sebagai percuma                         | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Enjin Perkongsian Kuota](docs/routing/QUOTA_SHARE.md)                             | Bahagikan kuota berasaskan masa akaun dikongsi merentas kunci                            | `docs/routing/QUOTA_SHARE.md`                   |
-| [Keutamaan sambungan kunci API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)     | Halakan setiap projek ke akaun utamanya sendiri dengan sandaran                          | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Senarai benarkan/tolak pendedahan model](docs/routing/MODEL_EXPOSURE_LIST.md)     | Pilih model yang diiklankan oleh `/v1/models`                                            | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Kecerdasan Model](docs/routing/MODEL_INTELLIGENCE.md)                             | Isyarat kualiti ELO bersumberkan komuniti yang digunakan oleh penghalaan                 | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Penghalaan Penaakulan](docs/routing/REASONING_ROUTING.md)                         | Peraturan yang menghalakan berdasarkan keperluan penaakulan                              | `docs/routing/REASONING_ROUTING.md`             |
-| [Main Semula Penaakulan](docs/routing/REASONING_REPLAY.md)                         | Main semula kandungan penaakulan kepada penyedia yang memerlukannya pada giliran susulan | `docs/routing/REASONING_REPLAY.md`              |
-| [Penghalaan deterministik](docs/routing/DETERMINISTIC_ROUTING.md)                  | Strategi deterministik untuk kemasukan yang dihoskan sendiri                             | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Kemasukan OpenAI yang dihoskan sendiri](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Halakan `/v1/chat/completions` ke pelayan serasi OpenAI milik anda                       | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Giliran kosong yang sah](docs/routing/EMPTY_TURNS.md)                             | Cara giliran pembantu tanpa teks yang kelihatan dikekalkan                               | `docs/routing/EMPTY_TURNS.md`                   |
-| [Mod Chaos](docs/guides/CHAOS-MODE.md)                                             | Hantar satu tugas kepada beberapa penyedia serentak                                      | `docs/guides/CHAOS-MODE.md`                     |
-| [Bajet Pemikiran](docs/guides/THINKING_BUDGET.md)                                  | Tulis semula parameter pemikiran dan penaakulan klien dalam perjalanan ke penyedia       | `docs/guides/THINKING_BUDGET.md`                |
-| [Panduan Ketahanan](docs/architecture/RESILIENCE_GUIDE.md)                         | Pemutus litar, tempoh bertenang sambungan dan penguncian model                           | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Penghalaan Adaptif](docs/architecture/ADAPTIVE_ROUTING.md)                        | Peristiwa penghalaan, maklum balas kualiti dan kebolehjelasan                            | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Lorong kemasukan](docs/architecture/admission-lanes.md)                           | Dua sistem lorong, perkara yang mengawal setiap satunya dan tempat pelaporannya          | `docs/architecture/admission-lanes.md`          |
-| [Dasar Penghalaan](docs/OMNIROUTE_ROUTING_POLICY.md)                               | Urutan penggunaan peraturan peruntukan, kesihatan, kuota dan kependaman                  | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Failover Penyedia](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                           | Cara kegagalan diklasifikasikan sebelum keputusan percubaan semula                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Serah Hantar Peruntukan](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                    | Peruntukan berbanding kuota penyedia                                                     | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> Dokumen                                   | Apa yang dijawabnya                                                                      | Fail                                            |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Enjin Auto-Kombo](docs/routing/AUTO-COMBO.md)                                 | Faktor pemarkahan, strategi, pek mod dan penyembuhan diri                                | `docs/routing/AUTO-COMBO.md`                    |
+| [Langganan-laluan pertama](docs/routing/SUBSCRIPTION_LADDER.md)                | Lebih suka sambungan yang disertakan pelan sebelum yang berbayar                         | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | Tolak sebarang sasaran yang tidak boleh dipastikan percuma                               | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Enjin Perkongsian Kuota](docs/routing/QUOTA_SHARE.md)                         | Pisahkan kuota berasaskan masa akaun kongsi merentas kunci                               | `docs/routing/QUOTA_SHARE.md`                   |
+| [Keutamaan sambungan kunci API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Halakan setiap projek ke akaun utamanya sendiri dengan sandaran                          | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Senarai allow/deny pendedahan model](docs/routing/MODEL_EXPOSURE_LIST.md)     | Pilih model yang `/v1/models` iklankan                                                   | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Kecerdasan Model](docs/routing/MODEL_INTELLIGENCE.md)                         | Isyarat kualiti ELO bersumberkan ramai yang digunakan oleh penghalaan                    | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Penghalaan Penaakulan](docs/routing/REASONING_ROUTING.md)                     | Peraturan laluan itu dengan keperluan penaakulan                                         | `docs/routing/REASONING_ROUTING.md`             |
+| [Main Semula Penaakulan](docs/routing/REASONING_REPLAY.md)                     | Main semula kandungan penaakulan kepada penyedia yang memerlukannya pada giliran susulan | `docs/routing/REASONING_REPLAY.md`              |
+| [Penghalaan deterministik](docs/routing/DETERMINISTIC_ROUTING.md)              | Strategi deterministik untuk kemasukan yang dihoskan sendiri                             | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Entri OpenAI yang dihoskan sendiri](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | Halakan `/v1/chat/completions` ke pelayan serasi OpenAI anda sendiri                     | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Selekoh kosong yang sah](docs/routing/EMPTY_TURNS.md)                         | Cara pembantu bertukar tanpa teks yang kelihatan dipelihara                              | `docs/routing/EMPTY_TURNS.md`                   |
+| [Mod Kekacauan](docs/guides/CHAOS-MODE.md)                                     | Hantar satu tugas kepada beberapa pembekal sekaligus                                     | `docs/guides/CHAOS-MODE.md`                     |
+| [Belanjawan Berfikir](docs/guides/THINKING_BUDGET.md)                          | Tulis semula parameter pemikiran dan penaakulan pelanggan dalam perjalanan ke pembekal   | `docs/guides/THINKING_BUDGET.md`                |
+| [Panduan Ketahanan](docs/architecture/RESILIENCE_GUIDE.md)                     | Pemutus litar, penyejukan sambungan dan kunci keluar model                               | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Penghalaan Adaptif](docs/architecture/ADAPTIVE_ROUTING.md)                    | Acara penghalaan, maklum balas berkualiti dan kebolehjelasan                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Lorong kemasukan](docs/architecture/admission-lanes.md)                       | Sistem dua lorong, pintu apa setiap satu dan tempat mereka melaporkan                    | `docs/architecture/admission-lanes.md`          |
+| [Dasar Penghalaan](docs/OMNIROUTE_ROUTING_POLICY.md)                           | Tertib peraturan peruntukan, kesihatan, kuota dan kependaman terpakai                    | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Failover Penyedia](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | Bagaimana kegagalan diklasifikasikan sebelum mencuba semula keputusan                    | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Penyerahan Peruntukan](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                  | Peruntukan berbanding kuota pembekal                                                     | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### Jika anda mahu menjejaki perbelanjaan dan kuota
+### Jika anda ingin menjejaki perbelanjaan dan kuota
 
-Anggaran kos, penjejakan kuota, belanjawan pasukan dan data peringkat percuma. Subjek: **Penggunaan, kuota dan kos**.
+Anggaran kos, penjejakan kuota, belanjawan pasukan dan data peringkat percuma. Subjek:** Penggunaan, kuota dan kos** .
 
-| <img width="2000" height="0" alt=""> Dokumen                            | Perkara yang dijawab                                                                 | Fail                                       |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Penjejakan Kos & Perbelanjaan](docs/guides/COST_TRACKING.md)           | Cara kos permintaan dianggarkan, direkodkan dan dilaporkan                           | `docs/guides/COST_TRACKING.md`             |
-| [Penggunaan, Kuota & Perbelanjaan](docs/guides/USAGE_QUOTA_GUIDE.md)    | Analitik penggunaan, kad kuota dan had bagi setiap kunci                             | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Pusat Kos Pasukan](docs/guides/TEAM_COST_CENTERS.md)                   | Mengumpulkan kunci di bawah satu pemilik pengebilan dengan bajet dikongsi            | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Templat Kunci](docs/guides/KEY-TEMPLATES.md)                           | Syot kilat tetapan kunci API yang boleh digunakan semula tanpa rahsia                | `docs/guides/KEY-TEMPLATES.md`             |
-| [Pelaporan input tercache](docs/ops/CACHED_INPUT_REPORTING.md)          | Cara token bacaan cache dipaparkan dalam analitik                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Telemetri Kuota](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                    | Telemetri kuota penyedia berbanding perakaunan                                       | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Peringkat Percuma & Bajet Token Percuma](docs/reference/FREE_TIERS.md) | 26 kelompok dengan kuota yang diterbitkan dan 296 baris katalog dengan akses percuma | `docs/reference/FREE_TIERS.md`             |
-| [Kedudukan Penyedia Percuma](docs/guides/FREE_PROVIDER_RANKINGS.md)     | Kedudukan Arena ELO dan kebolehpercayaan trafik sebenar bagi penyedia percuma        | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Pemantauan & Kebolehlihatan](docs/ops/MONITORING_GUIDE.md)             | Titik akhir kesihatan, metrik dan log                                                | `docs/ops/MONITORING_GUIDE.md`             |
-| [Navigasi Pemantauan & Kos](docs/architecture/MONITORING_SECTIONS.md)   | Struktur halaman pemantauan dan kos                                                  | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> Dokumen                                 | Apa yang dijawabnya                                                                  | Fail                                       |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Penjejakan Kos & Perbelanjaan](docs/guides/COST_TRACKING.md)                | Bagaimana kos permintaan dianggarkan, direkodkan dan dilaporkan                      | `docs/guides/COST_TRACKING.md`             |
+| [Penggunaan, Kuota & Perbelanjaan](docs/guides/USAGE_QUOTA_GUIDE.md)         | Analisis penggunaan, kad kuota dan had setiap kunci                                  | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Pusat Kos Pasukan](docs/guides/TEAM_COST_CENTERS.md)                        | Kunci kumpulan di bawah satu pemilik pengebilan dengan belanjawan dikongsi           | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Templat Utama](docs/guides/KEY-TEMPLATES.md)                                | Gambar tetapan kunci API yang boleh diguna semula dan bebas rahsia                   | `docs/guides/KEY-TEMPLATES.md`             |
+| [Pelaporan input dicache](docs/ops/CACHED_INPUT_REPORTING.md)                | Cara token baca cache ditunjukkan dalam analitis                                     | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kuota Telemetri](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | Telemetri kuota pembekal berbanding perakaunan                                       | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Peringkat Percuma & Belanjawan Token Percuma](docs/reference/FREE_TIERS.md) | 33 kumpulan dengan kuota yang diterbitkan dan 343 baris katalog dengan akses percuma | `docs/reference/FREE_TIERS.md`             |
+| [Kedudukan Pembekal Percuma](docs/guides/FREE_PROVIDER_RANKINGS.md)          | Kedudukan ELO arena dan kebolehpercayaan trafik sebenar untuk pembekal percuma       | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Pemantauan & Kebolehmerhatian](docs/ops/MONITORING_GUIDE.md)                | Titik akhir kesihatan, metrik dan log                                                | `docs/ops/MONITORING_GUIDE.md`             |
+| [Pemantauan & navigasi Kos](docs/architecture/MONITORING_SECTIONS.md)        | Struktur halaman pemantauan dan kos                                                  | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### Jika anda menyambung kepada penyedia tertentu
+### Jika anda menyambungkan pembekal tertentu
 
-Katalog penyedia serta panduan untuk penyedia dengan persediaan khas. Subjek: **Penyedia**.
+Katalog pembekal serta panduan untuk pembekal dengan persediaan khas. Subjek:** Pembekal** .
 
-| <img width="2000" height="0" alt=""> Dokumen                                   | Perkara yang dijawab                                                         | Fail                                               |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Rujukan Penyedia](docs/reference/PROVIDER_REFERENCE.md)                       | Katalog dijana bagi setiap penyedia yang didaftarkan                         | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Penyedia yang dialih keluar](docs/reference/REMOVED_PROVIDERS.md)             | Penyedia yang dialih keluar atas permintaan pengendalinya                    | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Manifes Pemalam Penyedia](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)         | Manifes keupayaan penyedia yang selamat untuk JSON                           | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                           | Sajikan model Claude melalui akaun Claude Code                               | `docs/providers/CLAUDE_CODE.md`                    |
-| [Token persediaan Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)      | Sambung dengan token `claude setup-token`                                    | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                     | Permintaan berformat OpenAI melalui sesi claude.ai yang disahkan             | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                           | Jambatkan giliran Codex Responses melalui ChatGPT Web                        | `docs/providers/CHATGPT_WEB.md`                    |
-| [Profil CDP berterusan ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Guna semula profil Chrome DevTools yang berterusan                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Penyedia Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)          | Dua cara untuk menggunakan OpenAI Codex melalui OmniRoute                    | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                             | Penyedia Copilot eksperimen dan peringatan dasar berkaitannya                | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                        | Permintaan berformat OpenAI melalui Microsoft 365 Copilot                    | `docs/providers/COPILOT-M365.md`                   |
-| [Kunci API dan CLI Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)           | Letakkan Cursor di belakang OmniRoute tanpa sesi IDE                         | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor dalam Docker](docs/providers/CURSOR-DOCKER.md)                         | Persediaan penyedia Cursor apabila OmniRoute berjalan dalam bekas            | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Penjanaan imej Cursor](docs/providers/CURSOR_IMAGE.md)                        | Imej pelan Cursor pada `/v1/images/generations`                              | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed dalam Docker](docs/providers/ZED-DOCKER.md)                               | Import akaun Zed apabila OmniRoute berjalan dalam bekas                      | `docs/providers/ZED-DOCKER.md`                     |
-| [Pengenalan Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)                | Sambungkan akaun Google One AI (Antigravity)                                 | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Persediaan Kiro](docs/guides/KIRO_SETUP.md)                                   | Tambah akaun Kiro (pembantu pengekodan yang dihoskan AWS)                    | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                   | Sediakan geganti serasi Anthropic AgentRouter                                | `docs/providers/AGENTROUTER.md`                    |
-| [Keluarga Alibaba dan Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)  | Cara keluarga penyedia Alibaba dan Qwen dibahagikan                          | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                             | Halakan melalui titik akhir Azure, LMSYS dan Perplexity milik ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                   | Gerbang serasi OpenAI yang dihoskan secara luaran                            | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                 | Halakan sembang melalui gerbang langganan MiniMax terurus                    | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate dan Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)               | Penyedia sembang yang ditambah daripada direktori Free-LLM                   | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Media OAuth Grok Build](docs/providers/grok-cli-media.md)                     | Imej, video dan pertuturan melalui sambungan Grok Build                      | `docs/providers/grok-cli-media.md`                 |
-| [Penjanaan imej Grok](docs/guides/GROK_IMAGES.md)                              | Imej Grok pada `/v1/images/generations`                                      | `docs/guides/GROK_IMAGES.md`                       |
-| [Input imej ZCode](docs/ops/ZCODE_IMAGES.md)                                   | Blok imej natif untuk pelaksana ZCode                                        | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Jambatan Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                           | Jalankan runtime Claude Code sebenar melalui titik akhir Anthropic OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [API native fal](docs/integrations/FAL_NATIVE.md)                              | API model multimodal fal secara pilihan                                      | `docs/integrations/FAL_NATIVE.md`                  |
-| [Nod API JSON tersuai](docs/guides/CUSTOM_JSON_API.md)                         | Sambungkan titik akhir JSON yang tidak menggunakan format OpenAI             | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import pembekal daripada CSV atau JSON](docs/providers/CSV-IMPORT.md)         | Cipta banyak sambungan kunci API daripada satu fail                          | `docs/providers/CSV-IMPORT.md`                     |
-| [Sambungan Penyegerakan Sesi Pelayar](docs/guides/SESSION-SYNC-EXTENSION.md)   | Pastikan sesi pembekal web sentiasa disegerakkan                             | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Sumber sambungan Penyegerakan Sesi](contrib/session-sync/README.md)           | Sambungan Chrome dan jambatan gelung balik yang menyegerakkan kuki sesi      | `contrib/session-sync/README.md`                   |
-| [Sahkan model tersuai](docs/guides/MODEL-VALIDATION.md)                        | `omniroute models test-add` sebelum menambah model                           | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> Dokumen                                        | Apa yang dijawabnya                                                            | Fail                                               |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [Rujukan Pembekal](docs/reference/PROVIDER_REFERENCE.md)                            | Katalog dijana setiap pembekal berdaftar                                       | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Pembekal dialih keluar](docs/reference/REMOVED_PROVIDERS.md)                       | Pembekal dialih keluar atas permintaan pengendali mereka                       | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Manifes Plugin Pembekal](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)               | Manifes keupayaan pembekal selamat JSON                                        | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Kod Claude (OAuth)](docs/providers/CLAUDE_CODE.md)                                 | Layan model Claude melalui akaun Kod Claude                                    | `docs/providers/CLAUDE_CODE.md`                    |
+| [Token persediaan Kod Claude](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | Berhubung dengan token `claude setup-token`                                    | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                          | Permintaan format OpenAI melalui sesi claude.ai yang disahkan                  | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                | Bridge Codex Responses bertukar melalui ChatGPT Web                            | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web profil CDP berterusan](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)      | Gunakan semula profil DevTools Chrome yang berterusan                          | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Pembekal Pelayan Aplikasi Codex](docs/guides/CODEX-APP-SERVER-PROVIDER.md)         | Dua cara untuk menggunakan OpenAI Codex melalui OmniRoute                      | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                  | Penyedia Copilot percubaan dan kaveat dasarnya                                 | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                             | Permintaan format OpenAI melalui Microsoft 365 Copilot                         | `docs/providers/COPILOT-M365.md`                   |
+| [kunci Cursor API dan CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                | Letakkan Cursor di belakang OmniRoute tanpa sesi IDE                           | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor dalam Docker](docs/providers/CURSOR-DOCKER.md)                              | persediaan pembekal Cursor apabila OmniRoute berjalan dalam bekas              | `docs/providers/CURSOR-DOCKER.md`                  |
+| [penjanaan imej Cursor](docs/providers/CURSOR_IMAGE.md)                             | gambar pelan Cursor pada `/v1/images/generations`                              | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed dalam Docker](docs/providers/ZED-DOCKER.md)                                    | import akaun Zed apabila OmniRoute berjalan dalam bekas                        | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                     | Sambungkan akaun Google One AI (Antigravity).                                  | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [persediaan Kiro](docs/guides/KIRO_SETUP.md)                                        | Tambahkan akaun Kiro (pembantu pengekodan dihoskan AWS).                       | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                        | Sediakan geganti serasi AgentRouter Anthropic                                  | `docs/providers/AGENTROUTER.md`                    |
+| [keluarga Alibaba dan Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)       | Bagaimana keluarga penyedia Alibaba dan Qwen berpecah                          | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                  | Laluan melalui titik akhir Azure, LMSYS dan Perplexity ChatPlayground          | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Laluan Syaitan](docs/providers/DEMON_ROUTE.md)                                     | Gerbang serasi OpenAI yang dihoskan secara luaran                              | `docs/providers/DEMON_ROUTE.md`                    |
+| [Kod MiniMax](docs/providers/MINIMAX_CODE.md)                                       | Halakan sembang melalui gerbang langganan MiniMax terurus                      | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replika dan Serebrium](docs/providers/REPLICATE-CEREBRIUM.md)                      | Pembekal sembang ditambah daripada direktori Free-LLM                          | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Bina OAuth media](docs/providers/grok-cli-media.md)                           | Imej, video dan ucapan melalui sambungan Grok Build                            | `docs/providers/grok-cli-media.md`                 |
+| [penjanaan imej Grok](docs/guides/GROK_IMAGES.md)                                   | imej Grok pada `/v1/images/generations`                                        | `docs/guides/GROK_IMAGES.md`                       |
+| [input imej ZCode](docs/ops/ZCODE_IMAGES.md)                                        | Blok imej asli untuk pelaksana ZCode                                           | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude Jambatan](docs/DEVIN_CLAUDE_BRIDGE.md)                                | Jalankan masa jalan Kod Claude sebenar melalui titik akhir Anthropic OmniRoute | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal asli APIs](docs/integrations/FAL_NATIVE.md)                                    | Ikut serta fal multimodal model APIs                                           | `docs/integrations/FAL_NATIVE.md`                  |
+| [Nod JSON API tersuai](docs/guides/CUSTOM_JSON_API.md)                              | Sambungkan titik akhir JSON yang tidak menggunakan format OpenAI               | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Import pembekal daripada CSV atau JSON](docs/providers/CSV-IMPORT.md)              | Buat banyak sambungan kunci API daripada satu fail                             | `docs/providers/CSV-IMPORT.md`                     |
+| [Sambungan Penyegerakan Sesi Penyemak Imbas](docs/guides/SESSION-SYNC-EXTENSION.md) | Pastikan sesi penyedia web sentiasa disegerakkan                               | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Sumber sambungan Sesi Penyegerakan](contrib/session-sync/README.md)                | Sambungan Chrome dan jambatan gelung balik yang menyegerakkan kuki sesi        | `contrib/session-sync/README.md`                   |
+| [Sahkan model tersuai](docs/guides/MODEL-VALIDATION.md)                             | `omniroute models test-add` sebelum menambah model                             | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Jika anda ingin menjimatkan token atau menambah konteks
+### Jika anda ingin menyimpan token atau menambah konteks
 
-Enjin pemampatan gesaan, sumber konteks dan memori berterusan. Subjek: **Pemampatan, konteks dan memori**.
+Enjin mampatan pantas, sumber konteks dan ingatan berterusan. Subjek:** Mampatan, konteks dan ingatan** .
 
-| <img width="2000" height="0" alt=""> Dokumen                                | Perkara yang dijawab                                                     | Fail                                             |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
-| [Panduan Pemampatan](docs/compression/COMPRESSION_GUIDE.md)                 | Mod, pencetus dan saluran paip pemampatan proaktif                       | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Enjin Pemampatan](docs/compression/COMPRESSION_ENGINES.md)                 | Kontrak enjin, saluran paip bertindan dan permukaan papan pemuka/API/MCP | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [Pemampatan RTK](docs/compression/RTK_COMPRESSION.md)                       | Pemampatan output arahan, penapis dan pemulihan output mentah            | `docs/compression/RTK_COMPRESSION.md`            |
-| [Format Peraturan Pemampatan](docs/compression/COMPRESSION_RULES_FORMAT.md) | Skema pek peraturan JSON untuk Caveman dan RTK                           | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Pek Bahasa Pemampatan](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)     | Pengesanan bahasa dan pengarangan pek peraturan Caveman                  | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Melanjutkan Pemampatan](docs/compression/EXTENDING_COMPRESSION.md)         | Tambahkan enjin atau langkah anda sendiri ke saluran paip                | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Penyuntingan Konteks Didelegasikan](docs/compression/CONTEXT_EDITING.md)   | Pengurusan konteks khusus Claude yang didelegasikan kepada Anthropic     | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memori](docs/frameworks/MEMORY.md)                                         | Memori perbualan berterusan dengan FTS5 dan vektor                       | `docs/frameworks/MEMORY.md`                      |
-| [Konteks korpus tempatan](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)          | Dedahkan satu direktori fail teks yang diluluskan sebagai konteks        | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Konteks Notion](docs/frameworks/NOTION_CONTEXT.md)                         | Gunakan ruang kerja Notion sebagai sumber konteks                        | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Konteks Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | Gunakan peti besi Obsidian sebagai sumber konteks                        | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> Dokumen                                | Apa yang dijawabnya                                                     | Fail                                             |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------ |
+| [Panduan Pemampatan](docs/compression/COMPRESSION_GUIDE.md)                 | Mod, pencetus dan saluran paip mampatan proaktif                        | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Enjin Mampatan](docs/compression/COMPRESSION_ENGINES.md)                   | Enjin menguncup, saluran paip bertindan dan permukaan dashboard/API/MCP | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Mampatan](docs/compression/RTK_COMPRESSION.md)                         | Pemampatan perintah-output, penapis dan pemulihan output mentah         | `docs/compression/RTK_COMPRESSION.md`            |
+| [Format Peraturan Pemampatan](docs/compression/COMPRESSION_RULES_FORMAT.md) | skema pek peraturan JSON untuk Caveman dan RTK                          | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Pek Bahasa Mampatan](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)       | Pengesanan bahasa dan pengarangan pek peraturan Caveman                 | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Memanjangkan Mampatan](docs/compression/EXTENDING_COMPRESSION.md)          | Tambah enjin anda sendiri atau langkah ke saluran paip                  | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Penyuntingan Konteks Diwakilkan](docs/compression/CONTEXT_EDITING.md)      | Pengurusan konteks Claude sahaja diwakilkan kepada Anthropic            | `docs/compression/CONTEXT_EDITING.md`            |
+| [Ingatan](docs/frameworks/MEMORY.md)                                        | Memori perbualan yang berterusan dengan FTS5 dan vektor                 | `docs/frameworks/MEMORY.md`                      |
+| [Konteks Korpus Tempatan](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)          | Dedahkan satu direktori fail teks yang diluluskan sebagai konteks       | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [konteks Notion](docs/frameworks/NOTION_CONTEXT.md)                         | Gunakan ruang kerja Notion sebagai sumber konteks                       | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [konteks Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | Gunakan peti besi Obsidian sebagai sumber konteks                       | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### Jika anda menggunakan alat pengekodan atau CLI omniroute
+### Jika anda menggunakan alat pengekodan atau omniroute CLI
 
-Konfigurasikan CLI pengekodan dan editor, serta gunakan arahan `omniroute`. Subjek: **Alat CLI dan ejen pengekodan**.
+Konfigurasikan pengekodan CLIs dan editor, dan gunakan arahan `omniroute`. Subjek:** alat CLI dan ejen pengekodan** .
 
-| <img width="2000" height="0" alt=""> Dokumen                          | Perkara yang dijawab                                                | Fail                                          |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------- |
-| [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` dan `run` untuk setiap alat yang disokong    | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Rujukan alat CLI](docs/reference/CLI-TOOLS.md)                       | Nota persediaan bagi setiap alat untuk CLI pengekodan dan editor    | `docs/reference/CLI-TOOLS.md`                 |
-| [Konfigurasi Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)   | Menetapkan Claude Code kepada OmniRoute tempatan atau jauh          | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Konfigurasi Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)       | Menggunakan Codex CLI dengan OmniRoute sebagai bahagian belakangnya | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [Integrasi OpenCode](docs/frameworks/OPENCODE.md)                     | Cara OpenCode membaca katalog OmniRoute                             | `docs/frameworks/OPENCODE.md`                 |
-| [Pemalam OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)              | Memasang dan mengkonfigurasi `@omniroute/opencode-plugin-v2`        | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [pakej opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)   | README pakej untuk pemalam OpenCode v2                              | `@omniroute/opencode-plugin-v2/README.md`     |
-| [pakej opencode-plugin](@omniroute/opencode-plugin/README.md)         | README pakej untuk pemalam OpenCode v1                              | `@omniroute/opencode-plugin/README.md`        |
-| [pakej opencode-provider](@omniroute/opencode-provider/README.md)     | Penjana konfigurasi legasi untuk OpenCode                           | `@omniroute/opencode-provider/README.md`      |
-| [Identiti sesi OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Cara ID perbualan OpenCode dikekalkan merentas giliran              | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | Model OmniRoute dalam pemilih Copilot Chat natif VS Code            | `docs/guides/VSCODE-COPILOT.md`               |
-| [Teman CLI](docs/guides/CLI-COMPANION.md)                             | Teman papan pemuka CLI untuk penyalinan sahaja                      | `docs/guides/CLI-COMPANION.md`                |
-| [Katalog model CLI](docs/guides/CLI-MANUAL-MODELS.md)                 | Membaca katalog dan mengurus metadata model manual daripada CLI     | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [Kontrak pelancaran CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)         | Manifes dikongsi untuk ID, pelancaran dan konfigurasi CLI           | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [Ujian asap CLI](docs/guides/CLI-SMOKE-TESTS.md)                      | Harness terpencil untuk CLI pengekodan yang dipasang                | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Pratonton konfigurasi CLI](docs/security/CLI-CONFIGURATION.md)       | Cara pratonton dan penulisan konfigurasi diberi kebenaran           | `docs/security/CLI-CONFIGURATION.md`          |
-| [Token ID mesin CLI](docs/security/CLI_TOKEN.md)                      | Cara arahan CLI mengesahkan identiti kepada API pengurusan tempatan | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> Dokumen                          | Apa yang dijawabnya                                               | Fail                                          |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------- |
+| [Integrasi CLI](docs/guides/CLI-INTEGRATIONS.md)                      | `setup-*`, `configure` dan `run` untuk setiap alat yang disokong  | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [rujukan Alat CLI](docs/reference/CLI-TOOLS.md)                       | Nota persediaan setiap alat untuk pengekodan CLIs dan editor      | `docs/reference/CLI-TOOLS.md`                 |
+| [Konfigurasi kod Claude](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Arahkan Kod Claude pada OmniRoute tempatan atau jauh              | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [konfigurasi Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)       | Gunakan Codex CLI dengan OmniRoute sebagai hujung belakangnya     | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [penyepaduan OpenCode](docs/frameworks/OPENCODE.md)                   | Bagaimana OpenCode membaca katalog OmniRoute                      | `docs/frameworks/OPENCODE.md`                 |
+| [pemalam OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)              | Pasang dan konfigurasikan `@omniroute/opencode-plugin-v2`         | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [pakej opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)   | Pakej README untuk pemalam OpenCode v2                            | `@omniroute/opencode-plugin-v2/README.md`     |
+| [pakej opencode-plugin](@omniroute/opencode-plugin/README.md)         | Pakej README untuk pemalam OpenCode v1                            | `@omniroute/opencode-plugin/README.md`        |
+| [pakej pembekal kod terbuka](@omniroute/opencode-provider/README.md)  | Penjana konfigurasi warisan untuk OpenCode                        | `@omniroute/opencode-provider/README.md`      |
+| [identiti sesi OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Cara id perbualan OpenCode disimpan merentasi giliran             | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | model OmniRoute dalam VS Code's native Copilot Chat picker        | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI Sahabat](docs/guides/CLI-COMPANION.md)                           | Salin sahaja pasangan papan pemuka untuk CLI                      | `docs/guides/CLI-COMPANION.md`                |
+| [katalog model CLI](docs/guides/CLI-MANUAL-MODELS.md)                 | Baca katalog dan urus metadata model manual daripada CLI          | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [kontrak pelancaran CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)         | Manifes dikongsi untuk id CLI, pelancaran dan konfigurasi         | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [ujian asap CLI](docs/guides/CLI-SMOKE-TESTS.md)                      | Abah-abah terpencil untuk pengekodan CLIs yang dipasang           | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [pratonton konfigurasi CLI](docs/security/CLI-CONFIGURATION.md)       | Cara pratonton dan penulisan konfigurasi dibenarkan               | `docs/security/CLI-CONFIGURATION.md`          |
+| [token ID mesin CLI](docs/security/CLI_TOKEN.md)                      | Bagaimana perintah CLI mengesahkan kepada pengurusan tempatan API | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### Jika anda membina menggunakan API
+### Jika anda membina menentang API
 
-API HTTP, OpenAPI, MCP, A2A, ACP dan ejen awan. Subjek: **API dan protokol ejen**.
+HTTP API, OpenAPI, MCP, A2A, ACP dan ejen awan. Subjek:**APIs dan protokol ejen** .
 
-| <img width="2000" height="0" alt=""> Dokumen                          | Perkara yang dijawab                                                           | Fail                                       |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Rujukan API](docs/reference/API_REFERENCE.md)                        | Antara muka awam `/v1` dan titik akhir pengurusan yang paling banyak digunakan | `docs/reference/API_REFERENCE.md`          |
-| [Spesifikasi OpenAPI](docs/openapi.yaml)                              | Spesifikasi OpenAPI 3.1 yang boleh dibaca mesin                                | `docs/openapi.yaml`                        |
-| [Keserasian OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)           | API klien berbentuk OpenAI di `/v1`                                            | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Runbook Embeddings](docs/reference/EMBEDDINGS.md)                    | Nota pengendali untuk `POST /v1/embeddings`                                    | `docs/reference/EMBEDDINGS.md`             |
-| [Contoh kod Quickstart](examples/quickstart/README.md)                | Skrip Python, Node.js, PHP dan cURL yang boleh disalin dan ditampal            | `examples/quickstart/README.md`            |
-| [Strategi backend Relay](docs/reference/RELAY_BACKEND_STRATEGY.md)    | Tiga mod relay untuk `/api/v1/relay/chat/completions`                          | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Penyelesaian masalah Relay](docs/reference/RELAY_TROUBLESHOOTING.md) | Isu relay Vercel, Deno dan Cloudflare                                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Panduan MCP Server](docs/frameworks/MCP-SERVER.md)                   | Pemasangan, pengangkutan dan rujukan 110 alat                                  | `docs/frameworks/MCP-SERVER.md`            |
-| [README MCP Server](open-sse/mcp-server/README.md)                    | 110 alat MCP, konfigurasi IDE, klien Python/TS/Go                              | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                 | Integrasi pelayan MCP penukaran dokumen kepada Markdown                        | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Indeks integrasi](docs/integrations/README.md)                       | Perkhidmatan dan alat luaran yang berintegrasi dengan OmniRoute                | `docs/integrations/README.md`              |
-| [Panduan A2A Server](docs/frameworks/A2A-SERVER.md)                   | Kad ejen, tugas, kemahiran dan penstriman                                      | `docs/frameworks/A2A-SERVER.md`            |
-| [README A2A Server](src/lib/a2a/README.md)                            | Protokol JSON-RPC 2.0, kemahiran dan pengurusan tugas                          | `src/lib/a2a/README.md`                    |
-| [Panduan Protokol Ejen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)     | Bila hendak menggunakan ejen A2A, ACP atau awan                                | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                         | Pendaftaran Protokol Klien Ejen dan pelancar CLI                               | `docs/frameworks/ACP.md`                   |
-| [Ejen Awan](docs/frameworks/CLOUD_AGENT.md)                           | Menyelaraskan Codex Cloud, Cursor, Devin dan Jules                             | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                         | Menghalakan semula trafik HTTPS ejen IDE melalui OmniRoute                     | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> Dokumen                                 | Apa yang dijawabnya                                                          | Fail                                       |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------ |
+| [API Rujukan](docs/reference/API_REFERENCE.md)                               | Permukaan `/v1` awam dan titik akhir pengurusan yang paling banyak digunakan | `docs/reference/API_REFERENCE.md`          |
+| [spesifikasi OpenAPI](docs/openapi.yaml)                                     | Spesifikasi OpenAPI 3.1 yang boleh dibaca mesin                              | `docs/openapi.yaml`                        |
+| [keserasian OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)                  | API klien berbentuk OpenAI di `/v1`                                          | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Buku panduan benam](docs/reference/EMBEDDINGS.md)                           | Nota operator untuk `POST /v1/embeddings`                                    | `docs/reference/EMBEDDINGS.md`             |
+| [Contoh kod mula pantas](examples/quickstart/README.md)                      | Salin-tampal skrip Python, Node.js, PHP dan cURL                             | `examples/quickstart/README.md`            |
+| [Strategi hujung belakang geganti](docs/reference/RELAY_BACKEND_STRATEGY.md) | Tiga mod geganti untuk `/api/v1/relay/chat/completions`                      | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Penyelesaian masalah geganti](docs/reference/RELAY_TROUBLESHOOTING.md)      | Vercel, Deno dan isu geganti Cloudflare                                      | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [Panduan Pelayan MCP](docs/frameworks/MCP-SERVER.md)                         | Pemasangan, pengangkutan dan rujukan 110-alat                                | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Pelayan README](open-sse/mcp-server/README.md)                          | 110 alat MCP, konfigurasi IDE, pelanggan Python/TS/Go                        | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                        | Penyepaduan pelayan MCP Dokumen-ke-Markdown                                  | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Indeks integrasi](docs/integrations/README.md)                              | Perkhidmatan dan alatan luaran yang berintegrasi dengan OmniRoute            | `docs/integrations/README.md`              |
+| [Panduan Pelayan A2A](docs/frameworks/A2A-SERVER.md)                         | Kad ejen, tugas, kemahiran dan penstriman                                    | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Pelayan README](src/lib/a2a/README.md)                                  | JSON-RPC 2.0 protokol, kemahiran dan pengurusan tugas                        | `src/lib/a2a/README.md`                    |
+| [Panduan Protokol Ejen](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)            | Bila hendak menggunakan A2A, ACP atau ejen awan                              | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                | Pendaftaran Protokol Pelanggan Agen dan pelancar CLI                         | `docs/frameworks/ACP.md`                   |
+| [Agen Awan](docs/frameworks/CLOUD_AGENT.md)                                  | Orkestra Codex Cloud, Cursor, Devin dan Jules                                | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                | Halakan semula trafik ejen IDE HTTPS melalui OmniRoute                       | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### Jika anda mahu melanjutkan OmniRoute atau memantau trafiknya
+### Jika anda ingin memanjangkan OmniRoute atau menonton trafiknya
 
-Plugin, kemahiran, perkhidmatan terbenam, webhook, eksport dan studio. Topik: **Lanjutkan dan perhatikan**.
+Pemalam, kemahiran, perkhidmatan terbenam, webhooks, eksport dan studio. Subjek:** Panjangkan dan perhatikan** .
 
-| <img width="2000" height="0" alt=""> Dokumen                  | Perkara yang dijawab                                                               | Fail                                     |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------- |
-| [Pasaran Plugin](docs/frameworks/PLUGIN_MARKETPLACE.md)       | Plugin pelayan serba lengkap dan cara memasangnya                                  | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [Sistem Plugin CLI](docs/frameworks/PLUGINS.md)               | Melanjutkan CLI `omniroute` dengan plugin `omniroute-cmd-*`                        | `docs/frameworks/PLUGINS.md`             |
-| [SDK Plugin](docs/frameworks/PLUGIN_SDK.md)                   | Rujukan API plugin                                                                 | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Contoh plugin Langfuse](examples/plugins/langfuse/README.md) | Menghantar jejak Langfuse untuk setiap penyelesaian yang dihalakan                 | `examples/plugins/langfuse/README.md`    |
-| [Rangka Kerja Skills](docs/frameworks/SKILLS.md)              | Keupayaan boleh guna semula untuk model dan operator                               | `docs/frameworks/SKILLS.md`              |
-| [Katalog Agent Skills](docs/frameworks/AGENT-SKILLS.md)       | Fail SKILL.md yang mengajar ejen menggunakan OmniRoute                             | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Perkhidmatan Terbenam](docs/frameworks/EMBEDDED-SERVICES.md) | Alat sidecar yang dipasang dan diselia oleh OmniRoute                              | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Backend penghala](docs/architecture/ROUTER_BACKENDS.md)      | Kontrak untuk backend native, Bifrost, CLIProxy dan backend lain                   | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhook](docs/frameworks/WEBHOOKS.md)                        | Webhook HTTP pada peristiwa platform                                               | `docs/frameworks/WEBHOOKS.md`            |
-| [Eksport Log](docs/frameworks/LOG-EXPORT.md)                  | Eksport berterusan log panggilan ke stor analitik                                  | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                             | Penandaarasan penghalaan dan kualiti model                                         | `docs/frameworks/EVALS.md`               |
-| [Pemeriksa Trafik](docs/frameworks/TRAFFIC_INSPECTOR.md)      | Penyahpepijat trafik HTTPS yang menyedari LLM                                      | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)     | Playground papan pemuka                                                            | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | Penyedia carian web dan pengambilan dalam satu studio                              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                             | Lapisan tindanan katalog model percuma bertandatangan yang dipilih secara sukarela | `docs/frameworks/RADAR.md`               |
-| [Gamifikasi](docs/frameworks/GAMIFICATION.md)                 | XP setempat, rentetan dan papan pendahulu                                          | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> Dokumen                       | Apa yang dijawabnya                                            | Fail                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------- |
+| [Pasaran Plugin](docs/frameworks/PLUGIN_MARKETPLACE.md)            | Pemalam pelayan serba lengkap dan cara memasangnya             | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [Sistem Pemalam CLI](docs/frameworks/PLUGINS.md)                   | Panjangkan `omniroute` CLI dengan pemalam `omniroute-cmd-*`    | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                        | Pemalam API rujukan                                            | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Contoh pemalam Langfuse](examples/plugins/langfuse/README.md)     | Pancarkan jejak Langfuse untuk setiap penyiapan yang dihalakan | `examples/plugins/langfuse/README.md`    |
+| [Kerangka Kemahiran](docs/frameworks/SKILLS.md)                    | Keupayaan boleh guna semula untuk model dan pengendali         | `docs/frameworks/SKILLS.md`              |
+| [Katalog Kemahiran Ejen](docs/frameworks/AGENT-SKILLS.md)          | fail SKILL.md yang mengajar ejen menggunakan OmniRoute         | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Perkhidmatan Terbenam](docs/frameworks/EMBEDDED-SERVICES.md)      | Alat sidecar yang OmniRoute pasang dan selia                   | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Bahagian belakang penghala](docs/architecture/ROUTER_BACKENDS.md) | Kontrak untuk asli, Bifrost, CLIProxy dan hujung belakang lain | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                            | HTTP webhooks pada acara platform                              | `docs/frameworks/WEBHOOKS.md`            |
+| [Log Eksport](docs/frameworks/LOG-EXPORT.md)                       | Eksport berterusan log panggilan ke kedai analitik             | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                  | Penghalaan penanda aras dan kualiti model                      | `docs/frameworks/EVALS.md`               |
+| [Pemeriksa Trafik](docs/frameworks/TRAFFIC_INSPECTOR.md)           | Penyahpepijat trafik HTTPS yang sedar LLM                      | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Studio Taman Permainan](docs/frameworks/PLAYGROUND_STUDIO.md)     | Taman permainan papan pemuka                                   | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Studio Alat Carian](docs/frameworks/SEARCH_TOOLS_STUDIO.md)       | Penyedia carian dan pengambilan web dalam satu studio          | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                  | Tindanan katalog model percuma yang ditandatangani ikut serta  | `docs/frameworks/RADAR.md`               |
+| [Gamifikasi](docs/frameworks/GAMIFICATION.md)                      | XP tempatan, coretan dan papan pendahulu                       | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Jika anda menghalakan trafik huluan melalui proksi
+### Jika anda mengarahkan lalu lintas hulu melalui proksi
 
-Proksi keluar, kumpulan proksi dan kawalan egress. Subjek: **Proksi dan rangkaian**.
+Proksi keluar, kumpulan proksi dan kawalan jalan keluar. Subjek:** Proksi dan rangkaian** .
 
-| <img width="2000" height="0" alt=""> Dokumen                          | Perkara yang dijawab                                       | Fail                                 |
-| --------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
-| [Panduan Proksi](docs/ops/PROXY_GUIDE.md)                             | Proksi HTTP, HTTPS dan SOCKS5 untuk trafik huluan          | `docs/ops/PROXY_GUIDE.md`            |
-| [Import pukal proksi bernama](docs/ops/PROXY_BULK_IMPORT.md)          | Tampal banyak proksi bernama sekali gus                    | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Trafik muatan proksi](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)             | Kaunter muatan muat naik dan muat turun bagi setiap proksi | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Konfigurasi proksi-core setempat](docs/routing/PROXY_CORE_CONFIG.md) | Jana konfigurasi core setempat daripada langganan          | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [API Proksi Percuma](docs/reference/FREE_PROXIES_API.md)              | Kumpulan proksi percuma terpilih dan APInya                | `docs/reference/FREE_PROXIES_API.md` |
-| [Dasar keluarga IP egress](docs/security/EGRESS_POLICY.md)            | Paksa IPv4 atau IPv6 bagi setiap proksi                    | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> Dokumen                           | Apa yang dijawabnya                                    | Fail                                 |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
+| [Panduan Proksi](docs/ops/PROXY_GUIDE.md)                              | proksi HTTP, HTTPS dan SOCKS5 untuk trafik huluan      | `docs/ops/PROXY_GUIDE.md`            |
+| [Import proksi pukal dinamakan](docs/ops/PROXY_BULK_IMPORT.md)         | Tampal banyak proksi bernama sekaligus                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Trafik muatan proksi](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)              | Kaunter muat naik dan muat turun setiap proksi         | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Konfigurasi teras proksi tempatan](docs/routing/PROXY_CORE_CONFIG.md) | Hasilkan konfigurasi teras tempatan daripada langganan | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Proksi percuma API](docs/reference/FREE_PROXIES_API.md)               | Kumpulan proksi percuma yang dipilih susun dan API     | `docs/reference/FREE_PROXIES_API.md` |
+| [Dasar keluarga IP keluar](docs/security/EGRESS_POLICY.md)             | Paksa IPv4 atau IPv6 setiap proksi                     | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### Jika anda sedang menyemak keselamatan
+### Jika anda menyemak keselamatan
 
-Pengesahan, kawalan perlindungan, pengukuhan dan rantaian bekalan. Subjek: **Keselamatan dan pematuhan**.
+Pengesahan, pagar, pengerasan dan rantaian bekalan. Subjek:** Keselamatan dan pematuhan** .
 
-| <img width="2000" height="0" alt=""> Dokumen                          | Jawapan yang diberikan                                          | Fail                                      |
+| <img width="2000" height="0" alt=""> Dokumen                          | Apa yang dijawabnya                                             | Fail                                      |
 | --------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------- |
 | [Dasar Keselamatan](SECURITY.md)                                      | Pelaporan kerentanan dan versi yang disokong                    | `SECURITY.md`                             |
-| [Guardrails](docs/security/GUARDRAILS.md)                             | PII, suntikan prompt dan guardrail modaliti                     | `docs/security/GUARDRAILS.md`             |
-| [Postur pengesahan inferens](docs/security/INFERENCE_AUTH_POSTURE.md) | Cara `/v1/models` dan titik akhir inferens dilindungi           | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Panduan Kebenaran](docs/architecture/AUTHZ_GUIDE.md)                 | Saluran kebenaran yang peka laluan dan gagal tertutup           | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Pengawal](docs/security/GUARDRAILS.md)                               | PII, suntikan segera dan pengadang modaliti                     | `docs/security/GUARDRAILS.md`             |
+| [Postur auth inferens](docs/security/INFERENCE_AUTH_POSTURE.md)       | Cara `/v1/models` dan titik akhir inferens dikawal              | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Panduan Kebenaran](docs/architecture/AUTHZ_GUIDE.md)                 | Saluran paip kebenaran yang sedar laluan, gagal ditutup         | `docs/architecture/AUTHZ_GUIDE.md`        |
 | [Peringkat pengawal laluan](docs/security/ROUTE_GUARD_TIERS.md)       | Tiga peringkat perlindungan untuk laluan pengurusan             | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                            | Token Microsoft Entra ID untuk API klien                        | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                         | Asal pelayar yang dibenarkan membaca respons                    | `docs/security/CORS.md`                   |
-| [Pematuhan & Audit](docs/security/COMPLIANCE.md)                      | Rekod audit untuk tindakan pentadbiran dan penyedia             | `docs/security/COMPLIANCE.md`             |
-| [Panduan Stealth](docs/security/STEALTH_GUIDE.md)                     | Pengendalian cap jari TLS dan pengepala                         | `docs/security/STEALTH_GUIDE.md`          |
-| [Penyahsulitan MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)     | Penangkapan telus untuk CLI yang mengabaikan tetapan proksi     | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Pengesanan sekatan](docs/security/BAN_DETECTION.md)                  | Mengesan sekatan akaun daripada ralat huluan                    | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                   | Penapis kandungan berasaskan kata kunci pada huluan agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [Pensanitasian ralat](docs/security/ERROR_SANITIZATION.md)            | Menghalang surih tindanan daripada muncul dalam respons         | `docs/security/ERROR_SANITIZATION.md`     |
-| [Kredensial awam](docs/security/PUBLIC_CREDS.md)                      | Cara nilai OAuth huluan awam dibenamkan                         | `docs/security/PUBLIC_CREDS.md`           |
-| [Rantaian bekalan](docs/security/SUPPLY_CHAIN.md)                     | Gerbang asal usul dan integriti untuk npm dan Docker            | `docs/security/SUPPLY_CHAIN.md`           |
+| [Masuk ID SSO](docs/security/ENTRA_SSO.md)                            | Microsoft Masukkan token ID untuk API pelanggan                 | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                         | Asal-usul penyemak imbas yang boleh membaca respons             | `docs/security/CORS.md`                   |
+| [Pematuhan & Audit](docs/security/COMPLIANCE.md)                      | Rekod audit untuk tindakan pentadbiran dan pembekal             | `docs/security/COMPLIANCE.md`             |
+| [Panduan Stealth](docs/security/STEALTH_GUIDE.md)                     | TLS dan pengendalian cap jari pengepala                         | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY nyahsulit](docs/security/MITM-TPROXY-DECRYPT.md)         | Tangkapan telus untuk CLIs yang mengabaikan tetapan proksi      | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Larangan pengesanan](docs/security/BAN_DETECTION.md)                 | Kesan sekatan akaun daripada ralat huluan                       | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                   | Penapis kandungan berasaskan kata kunci pada agentrouter huluan | `docs/security/AGENTROUTER_WAF.md`        |
+| [Ralat sanitasi](docs/security/ERROR_SANITIZATION.md)                 | Jauhkan kesan tindanan daripada respons                         | `docs/security/ERROR_SANITIZATION.md`     |
+| [Tauliah awam](docs/security/PUBLIC_CREDS.md)                         | Cara nilai OAuth huluan awam dibenamkan                         | `docs/security/PUBLIC_CREDS.md`           |
+| [Rantaian bekalan](docs/security/SUPPLY_CHAIN.md)                     | Gerbang asal dan integriti untuk npm dan Docker                 | `docs/security/SUPPLY_CHAIN.md`           |
 | [Penemuan Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)           | Pengesahan penyelenggara untuk penemuan rantaian bekalan        | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Garis dasar keselamatan LTS](docs/security/LTS_SECURITY_BASELINE.md) | Persediaan keselamatan untuk barisan LTS v3.9.x                 | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| [garis dasar keselamatan LTS](docs/security/LTS_SECURITY_BASELINE.md) | Persediaan keselamatan untuk talian LTS v3.9.x                  | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### Jika anda ingin memahami kod
+### Jika anda ingin memahami kod tersebut
 
-Cara sistem disusun dan cara mengubahnya. Subjek: **Seni bina dan dalaman**.
+Bagaimana sistem disatukan dan cara mengubahnya. Subjek:** Seni bina dan dalaman** .
 
-| <img width="2000" height="0" alt=""> Dokumen                                    | Jawapan yang diberikan                                | Fail                                                |
-| ------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------- |
-| [Seni bina](docs/architecture/ARCHITECTURE.md)                                  | Seni bina sistem, aliran data dan dalaman             | `docs/architecture/ARCHITECTURE.md`                 |
-| [Dokumentasi Pangkalan Kod](docs/architecture/CODEBASE_DOCUMENTATION.md)        | Panduan tentang perkara yang wujud dalam repositori   | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Peta Repositori](docs/architecture/REPOSITORY_MAP.md)                          | Lokasi setiap bahagian kod                            | `docs/architecture/REPOSITORY_MAP.md`               |
-| [Seni bina open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                  | Ruang kerja enjin penstriman                          | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Senario pengubahsuaian](docs/architecture/MODIFICATION_SCENARIOS.md)           | Resipi langkah demi langkah untuk perubahan biasa     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Sistem Reka Bentuk](docs/architecture/DESIGN_SYSTEM.md)                        | Identiti visual dan kit UI vendored                   | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [ADR sempadan kegigihan](docs/architecture/persistence-backend-boundary.md)     | Kegigihan boleh pasang di belakang `src/lib/db/`      | `docs/architecture/persistence-backend-boundary.md` |
-| [Keputusan kluster](docs/architecture/cluster-decisions.md)                     | Cadangan untuk profil sidecar pilihan                 | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute berbanding alternatif](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Perbandingan ciri dengan penghala sumber terbuka lain | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Rajah](docs/diagrams/README.md)                                                | Sumber Mermaid dan SVG yang dieksport                 | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> Dokumen                                | Apa yang dijawabnya                                        | Fail                                                |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------- |
+| [Seni bina](docs/architecture/ARCHITECTURE.md)                              | Seni bina sistem, aliran data dan dalaman                  | `docs/architecture/ARCHITECTURE.md`                 |
+| [Dokumentasi Pangkalan Kod](docs/architecture/CODEBASE_DOCUMENTATION.md)    | Panduan tentang perkara yang wujud dalam repositori        | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Peta Repositori](docs/architecture/REPOSITORY_MAP.md)                      | Tempat tinggal setiap bahagian kod                         | `docs/architecture/REPOSITORY_MAP.md`               |
+| [seni bina open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)              | Ruang kerja enjin penstriman                               | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Senario pengubahsuaian](docs/architecture/MODIFICATION_SCENARIOS.md)       | Resipi langkah demi langkah untuk perubahan biasa          | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Sistem Reka Bentuk](docs/architecture/DESIGN_SYSTEM.md)                    | Identiti visual dan kit UI yang dijual                     | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Kegigihan sempadan ADR](docs/architecture/persistence-backend-boundary.md) | Kegigihan pluggable di belakang `src/lib/db/`              | `docs/architecture/persistence-backend-boundary.md` |
+| [Keputusan kelompok](docs/architecture/cluster-decisions.md)                | Cadangan untuk profil kereta sampingan pilihan             | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs alternatif](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | Perbandingan ciri dengan penghala sumber terbuka yang lain | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Gambar rajah](docs/diagrams/README.md)                                     | Sumber ikan duyung dan SVGs yang dieksport                 | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
 ### Jika anda ingin menyumbang
 
-Cara kerja dimasukkan ke dalam projek dan cara keluaran diterbitkan. Subjek: **Sumbangan, kualiti dan keluaran**.
+Cara kerja masuk ke dalam projek dan cara keluaran dipotong. Subjek:** Menyumbang, kualiti dan keluaran** .
 
-| <img width="2000" height="0" alt=""> Dokumen                            | Perkara yang dijawab                                                 | Fail                                             |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------ |
-| [Menyumbang](CONTRIBUTING.md)                                           | Persediaan dan garis panduan pembangunan                             | `CONTRIBUTING.md`                                |
-| [Kod Tatakelakuan](CODE_OF_CONDUCT.md)                                  | Contributor Covenant                                                 | `CODE_OF_CONDUCT.md`                             |
-| [Log Perubahan](CHANGELOG.md)                                           | Sejarah keluaran mengikut versi                                      | `CHANGELOG.md`                                   |
-| [Pelan Hala Tuju](ROADMAP.md)                                           | Pencapaian yang dirancang sehingga v3.9.0 LTS dan seterusnya         | `ROADMAP.md`                                     |
-| [Persekitaran pembangun](docs/DEVELOPER-ENVIRONMENT.md)                 | Tingkah laku `.env` setempat dan rahsia semasa pembangunan           | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Laluan emas sumbangan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)           | Gelung pembangunan yang paling ringkas dan boleh dipercayai untuk PR | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Model Percabangan & Keluaran](docs/ops/BRANCHING_MODEL.md)             | Sasaran PR dan maksud `main` serta tag                               | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Pengasingan worktree](docs/ops/WORKTREE_ISOLATION.md)                  | Satu worktree dan cabang bagi setiap tugas                           | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Peraturan Tegas](docs/ops/HARD_RULES_DETAIL.md)                        | Teks penuh dan rasional peraturan tegas projek                       | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Perlindungan cabang main](docs/ops/BRANCH_PROTECTION_MAIN.md)          | Tetapan perlindungan yang diperlukan                                 | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                    | Baris gilir gabungan milik projek                                    | `docs/ops/OMNI_QUEUE.md`                         |
-| [Runbook merge train](docs/ops/MERGE_TRAIN.md)                          | Baris gilir gabungan dan prosedur merge train manual                 | `docs/ops/MERGE_TRAIN.md`                        |
-| [Baris gilir integrasi Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)      | Peraturan baris gilir ikut serta untuk integrasi prakomposisi        | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Gerbang Kualiti](docs/architecture/QUALITY_GATES.md)                   | Setiap gerbang kualiti CI                                            | `docs/architecture/QUALITY_GATES.md`             |
-| [Buku panduan gerbang kualiti](docs/ops/QUALITY_GATE_PLAYBOOK.md)       | Panduan penilaian dan replikasi untuk sistem gerbang                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Kontrak bukti kualiti](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Format berversi laporan penerimaan keluaran                          | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Pelan Liputan](docs/ops/COVERAGE_PLAN.md)                              | Strategi liputan ujian                                               | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Amaran binaan](docs/ops/BUILD_WARNINGS.md)                             | Amaran binaan yang dijangka dan penyelesaian masalah Bun             | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Senarai Semak Keluaran](docs/ops/RELEASE_CHECKLIST.md)                 | Langkah pengesahan prakeluar                                         | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                              | Mengekalkan baris gilir dan cabang keluaran dalam keadaan hijau      | `docs/ops/RELEASE_GREEN.md`                      |
-| [Strategi keluaran](docs/ops/RELEASE_STRATEGY.md)                       | Landasan LTS, saluran dan label                                      | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                          | Senarai semak keputusan penyelenggara pada penghujung v3.8.59        | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Garis dasar prestasi](docs/ops/PERF_BASELINE.md)                       | Garis dasar prestasi yang boleh dihasilkan semula untuk landasan LTS | `docs/ops/PERF_BASELINE.md`                      |
-| [Suite homologasi](docs/ops/HOMOLOGATION.md)                            | Pengesahan E2E dalam persekitaran sebenar                            | `docs/ops/HOMOLOGATION.md`                       |
-| [Operasi kotak runner](docs/ops/RUNNER_BOX.md)                          | Operasi runner CI yang dihoskan sendiri                              | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> Dokumen                               | Apa yang dijawabnya                                              | Fail                                             |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------ |
+| [Menyumbang](CONTRIBUTING.md)                                              | Persediaan pembangunan dan garis panduan                         | `CONTRIBUTING.md`                                |
+| [Tatakelakuan](CODE_OF_CONDUCT.md)                                         | Perjanjian Penyumbang                                            | `CODE_OF_CONDUCT.md`                             |
+| [Changelog](CHANGELOG.md)                                                  | Sejarah keluaran setiap versi                                    | `CHANGELOG.md`                                   |
+| [Pelan hala tuju](ROADMAP.md)                                              | Pencapaian yang dirancang sehingga v3.9.0 LTS dan seterusnya     | `ROADMAP.md`                                     |
+| [Persekitaran pemaju](docs/DEVELOPER-ENVIRONMENT.md)                       | Tingkah laku dan rahsia `.env` tempatan semasa pembangunan       | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Jalan emas sumbangan](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)               | Gelung pembangunan boleh dipercayai terkecil untuk PR            | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Model Cawangan & Pelepasan](docs/ops/BRANCHING_MODEL.md)                  | Di mana sasaran PRs dan maksud `main` dan tag                    | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Pengasingan pokok kerja](docs/ops/WORKTREE_ISOLATION.md)                  | Satu worktree dan cawangan setiap tugas                          | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Peraturan Keras](docs/ops/HARD_RULES_DETAIL.md)                           | Teks penuh dan rasional peraturan keras projek                   | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Perlindungan cawangan untuk utama](docs/ops/BRANCH_PROTECTION_MAIN.md)    | Tetapan perlindungan yang diperlukan                             | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Baris Omni](docs/ops/OMNI_QUEUE.md)                                       | Barisan gilir gabungan projek itu sendiri                        | `docs/ops/OMNI_QUEUE.md`                         |
+| [Gabungkan buku panduan kereta api](docs/ops/MERGE_TRAIN.md)               | Gabungkan baris gilir dan prosedur gabungan kereta api manual    | `docs/ops/MERGE_TRAIN.md`                        |
+| [Barisan integrasi geganti](docs/ops/RELAY_INTEGRATION_QUEUE.md)           | Peraturan baris gilir ikut serta untuk penyepaduan yang dirangka | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Pintu Berkualiti](docs/architecture/QUALITY_GATES.md)                     | Setiap gerbang kualiti CI                                        | `docs/architecture/QUALITY_GATES.md`             |
+| [Buku permainan pintu kualiti](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | Panduan penilaian dan replikasi untuk sistem get                 | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kontrak bukti berkualiti](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Format versi laporan penerimaan keluaran                         | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Pelan Liputan](docs/ops/COVERAGE_PLAN.md)                                 | Uji strategi liputan                                             | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Bina amaran](docs/ops/BUILD_WARNINGS.md)                                  | Amaran binaan dijangka dan penyelesaian masalah Bun              | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Keluarkan Senarai Semak](docs/ops/RELEASE_CHECKLIST.md)                   | Langkah pengesahan prakeluaran                                   | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Keluaran-Hijau](docs/ops/RELEASE_GREEN.md)                                | Pastikan baris gilir dan cawangan lepaskan hijau                 | `docs/ops/RELEASE_GREEN.md`                      |
+| [Strategi pelepasan](docs/ops/RELEASE_STRATEGY.md)                         | rel LTS, saluran dan label                                       | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                             | Senarai semak keputusan penyelenggara pada akhir v3.8.59         | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Garis asas prestasi](docs/ops/PERF_BASELINE.md)                           | Garis asas prestasi boleh dihasilkan semula untuk rel LTS        | `docs/ops/PERF_BASELINE.md`                      |
+| [Suite homologasi](docs/ops/HOMOLOGATION.md)                               | Pengesahan E2E persekitaran sebenar                              | `docs/ops/HOMOLOGATION.md`                       |
+| [Operasi kotak pelari](docs/ops/RUNNER_BOX.md)                             | Operasi pelari CI yang dihoskan sendiri                          | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Jika anda mencari nota aset
+### Jika anda sedang mencari nota aset
 
-Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
+Nota tentang aset imej yang disimpan dalam `docs/`. Subjek:** Rekod kerja** .
 
-| Dokumen                                     | <img width="2000" height="0" alt=""> Perkara yang dijawab | Fail                          |
-| ------------------------------------------- | --------------------------------------------------------- | ----------------------------- |
-| [Ikon bendera](docs/assets/flags/README.md) | Bendera negara yang digunakan oleh pemilih bahasa         | `docs/assets/flags/README.md` |
+| Dokumen                                     | <img width="2000" height="0" alt=""> Apa yang dijawabnya | Fail                          |
+| ------------------------------------------- | -------------------------------------------------------- | ----------------------------- |
+| [Ikon bendera](docs/assets/flags/README.md) | Bendera negara yang digunakan oleh pemilih bahasa        | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,14 +1809,14 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
 
 <div align="center">
 
-# Penyumbang Utama
+# Penyumbang Terbanyak
 
-> OmniRoute dibentuk oleh komuniti sumber terbuka yang bersemangat. Individu-individu ini telah memberikan sumbangan luar biasa yang memberi impak langsung kepada kualiti, kestabilan dan capaian projek. **Terima kasih.**
+> OmniRoute dibentuk oleh komuniti sumber terbuka yang bersemangat. Individu ini telah membuat sumbangan luar biasa yang memberi kesan secara langsung kepada kualiti, kestabilan dan jangkauan projek.** terima kasih.**
 
-### Penyumbang luaran mengikut pull request yang digabungkan
+### Penyumbang luar melalui permintaan tarik gabungan
 
 <table>
-  <tr><th align="center">Kedudukan</th><th align="left">Penyumbang</th><th align="center">PR digabungkan</th><th align="right">~Baris diubah</th></tr>
+  <tr><th align="center">pangkat</th><th align="left">Penyumbang</th><th align="center">PRs digabungkan</th><th align="right">~ Mengubah baris</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
@@ -1820,7 +1829,7 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
   <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>ketenangan-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
@@ -1830,16 +1839,16 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Banci dijalankan pada 2026-11-16 15:55:12 UTC pada <code>release/v3.8.54</code> dan disemak semula untuk penggabungan kemudian pada 2026-11-17 00:12 UTC. Banci GitHub GraphQL berpaginasi mengandungi 10,685 PR yang digabungkan: 4,399 oleh pemilik repositori, 249 oleh Dependabot, 6 oleh bot/aplikasi lain, dan <b>6,031 PR luaran daripada 922 penyumbang berbeza</b>. “Baris diubah” ialah jumlah penambahan + pemadaman GitHub, dibaca pada 2026-11-17 untuk setiap PR yang dikira dalam jadual ini, dan termasuk fail yang dijana, lockfile, katalog, terjemahan serta dokumentasi; ia ialah churn, bukan LOC yang ditulis oleh pengarang. 46 daripada 2,716 PR dalam jadual ini melaporkan perbezaan GitHub melebihi 500,000 baris (contohnya #13399, satu penambahan penyedia, menyenaraikan 2,347 fail yang diubah), yang membesarkan beberapa jumlah di atas. Kedudukan seri diletakkan bersama.</sub>
+<sub>Banci diambil pada 16-11-2026 15:55:12 UTC pada <code>release/v3.8.54</code> dan disemak semula untuk penggabungan kemudian pada 17-11-2026 00:12 UTC. Banci GitHub GraphQL bernombor mengandungi 10,685 PRs digabungkan : 4,399 oleh pemilik repositori, 249 oleh Dependabot, 6 oleh bots/apps lain dan <b>6,031 PRs luar daripada 922 penyumbang berbeza</b>. "Barisan yang diubah" ialah GitHub penambahan + pemadaman, dibaca pada 2026-11-17 untuk setiap PR yang dikira dalam jadual ini dan termasuk fail yang dijana, fail kunci, katalog, terjemahan dan dokumentasi; ia adalah churn, bukan authored LOC. 46 daripada 2,716 PRs dalam laporan jadual ini GitHub berbeza melebihi 500,000 baris (contohnya #13399, penambahan pembekal tunggal, menyenaraikan 2,347 fail yang diubah), yang meningkatkan beberapa jumlah di atas. Talian disusun bersama-sama.</sub>
 
-### Commit yang diatributkan kepada GitHub
+### Komit yang dikaitkan dengan GitHub
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>Pusing</b>
       </a><br/>
       <sub>🥇 429 komit yang dikaitkan dengan GitHub</sub>
     </td>
@@ -1860,9 +1869,9 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>Karton Paco</b>
       </a><br/>
-      <sub>🏅 222 komit yang dikaitkan dengan GitHub</sub>
+      <sub>🏅 222 Komit yang dikaitkan dengan GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
@@ -1876,7 +1885,7 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
         <b>Jan Leon</b>
       </a><br/>
-      <sub>🏅 137 komit yang dikaitkan dengan GitHub</sub>
+      <sub>🏅 137 Komit yang dikaitkan dengan GitHub</sub>
     </td>
   </tr>
   <tr>
@@ -1892,7 +1901,7 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
         <b>Markus Hartung</b>
       </a><br/>
-      <sub>🏅 117 komit yang dikaitkan dengan GitHub</sub>
+      <sub>🏅 117 Komit yang dikaitkan dengan GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
@@ -1918,7 +1927,7 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>ketenangan</b>
       </a><br/>
       <sub>🏅 69 komit yang dikaitkan dengan GitHub</sub>
     </td>
@@ -1969,9 +1978,9 @@ Nota tentang aset imej yang disimpan dalam `docs/`. Subjek: **Rekod kerja**.
   </tr>
 </table>
 
-<sub>Disemak semula pada 2026-11-17 00:12:50 UTC: komit yang dikaitkan dengan GitHub seperti yang dilaporkan oleh Contributors API repositori untuk cawangan lalai <code>release/v3.8.54</code>. API tersebut mengembalikan 944 identiti (430 pengguna, 2 bot, 512 tanpa nama); jadual ini mengecualikan penyelenggara, bot dan identiti tanpa nama serta mengekalkan kedudukan seri. Ia berbeza daripada kedua-dua kedudukan PR yang digabungkan di atas dan banci metadata Git di bawah.</sub>
+<sub>Disemak semula pada 17-11-2026 00:12:50 UTC: Komit beratribut GitHub yang dilaporkan oleh Penyumbang repositori API untuk cawangan lalai <code>release/v3.8.54</code>. API mengembalikan 944 identiti (430 pengguna, 2 bot, 512 tanpa nama); jadual ini mengecualikan penyelenggara, bot dan identiti tanpa nama serta mengekalkan hubungan persaingan. Ia berbeza daripada kedudukan gabungan-PR di atas dan banci Git-metadata di bawah.</sub>
 
-> 🙏 Ciri-ciri, pembaikan pepijat dan penambahbaikan infrastruktur daripada para penyumbang ini merupakan **bahagian teras** yang menjadikan OmniRoute boleh dipercayai dan kaya dengan ciri. Setiap pull request, setiap kes ujian dan setiap fail terjemahan i18n adalah penting. Sumber terbuka dibina oleh orang seperti mereka.
+> 🙏 Ciri penyumbang, pembetulan pepijat dan penambahbaikan infrastruktur ini ialah a** bahagian teras** perkara yang menjadikan OmniRoute boleh dipercayai dan kaya dengan ciri. Setiap permintaan tarik, setiap kes ujian dan setiap fail terjemahan i18n adalah penting. Sumber terbuka dibina oleh orang seperti mereka.
 
 </div>
 
@@ -2269,7 +2278,7 @@ OmniRoute berdiri di atas bahu gergasi. Ia bermula sebagai fork daripada **[9rou
 
 ## Lesen
 
-Lesen MIT - lihat [LICENSE](LICENSE) untuk mendapatkan butiran.
+Lesen MIT - lihat [LICENSE](LICENSE) untuk butiran.
 
 ---
 
@@ -2277,7 +2286,7 @@ Lesen MIT - lihat [LICENSE](LICENSE) untuk mendapatkan butiran.
 
 **[⬆ Kembali ke atas](#omniroute--the-free-ai-gateway)** · Dibina dengan ❤️ untuk komuniti AI sumber terbuka.
 
-<sub>Dicipta oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · Lesen MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Dicipta oleh <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Nod ≥ 22.22.2 · MIT Lesen · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- GitHub Discussions didayakan untuk soal jawab komuniti -->
+<!-- GitHub Discussions enabled for community Q&A -->

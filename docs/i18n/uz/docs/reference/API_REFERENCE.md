@@ -1821,10 +1821,10 @@ GET /api/telemetry/summary
 ## Byudjet
 
 ```bash
-# Barcha API kalitlari uchun byudjet holatini olish
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Byudjetni o‘rnatish yoki yangilash
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1838,7 +1838,9 @@ Content-Type: application/json
 }
 ```
 
-> **Sxema eslatmalari** (`setBudgetSchema`): `apiKeyId` majburiy; `dailyLimitUsd`, `weeklyLimitUsd` yoki `monthlyLimitUsd` parametrlaridan kamida bittasi noldan katta bo‘lishi kerak. Ixtiyoriy maydonlar: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Eski `{keyId, limit, period}` shakli `400 Bad Request` qaytaradi.
+> **Sxema eslatmalari** (`setBudgetSchema`): `apiKeyId` talab qilinadi; `dailyLimitUsd`, `weeklyLimitUsd` yoki `monthlyLimitUsd` dan kamida bittasi noldan katta bo‘lishi kerak. Ixtiyoriy maydonlar: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Eski `{keyId, limit, period}` shakli `400 Bad Request` qaytaradi.
+
+> Noldan yuqori boʻlgan har bir cheklov oʻz davri (dushanbadan boshlanadigan kun, hafta, kalendar oyi; UTC, `resetTime` ga oʻzgartirilgan) davomida qoʻllaniladi. `resetInterval` xulosa va ogohlantirish hisoboti yozilgan davrni tanlaydi. Yuqorida yana bitta eski qoida amal qiladi: `resetInterval` `weekly` yoki `monthly` bo'lsa va bu davr chegarasi nolga teng bo'lsa, `dailyLimitUsd` butun davr sarfiga nisbatan ham tekshiriladi. Rad etilgan so'rovning `Retry-After` - uni rad etuvchi chegaraning qayta o'rnatilishi; bir necha marta qilsa, eng oxirgisi.
 
 ## Token Limitlari
 

@@ -6,7 +6,7 @@
 
 > **Patiesības avots:** `electron/` darbvieta
 
-OmniRoute piegādā vairāku platformu darbvirsmas lietotni (Windows / macOS / Linux), kas balstīta uz**Electron 41** +** elektronu veidotājs 26.10** . Darbvirsmas lietotne izveido Next.js savrupo serveri kā bērnu procesu, norāda uz to `BrowserWindow` un pievieno sistēmas tekni, automātisko atjauninātāju, IPC tiltu un nulles konfigurācijas slepeno sāknēšanas programmu.
+OmniRoute piegādā vairāku platformu darbvirsmas lietotni (Windows / macOS / Linux), kas balstīta uz**Electron 45** +** elektronu veidotājs 26.18** . Darbvirsmas lietotne izveido Next.js savrupo serveri kā bērnu procesu, norāda uz to `BrowserWindow` un pievieno sistēmas tekni, automātisko atjauninātāju, IPC tiltu un nulles konfigurācijas slepeno sāknēšanas programmu.
 
 ## Arhitektūra
 
@@ -35,11 +35,11 @@ Apstiprināts no `electron/package.json`:
 
 | Iepakojums         | Versija                                                        |
 | ------------------ | -------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                      |
-| `electron-builder` | `^26.15.3`                                                     |
-| `electron-updater` | `^6.8.9`                                                       |
-| `better-sqlite3`   | saknes `^13.0.2` (Node-API priekšbūvē — bez Electron pārbūves) |
-| Lietotnes versija  | `3.8.0`                                                        |
+| `electron`         | `^45.2.2`                                                      |
+| `electron-builder` | `^26.18.0`                                                     |
+| `electron-updater` | `^6.8.11`                                                      |
+| `better-sqlite3`   | saknes `^13.0.3` (Node-API priekšbūvē — bez Electron pārbūves) |
+| Lietotnes versija  | `3.8.56`                                                       |
 | Lietotnes id       | `online.omniroute.desktop`                                     |
 | Produkta nosaukums | `OmniRoute`                                                    |
 
@@ -223,7 +223,7 @@ Izmanto `electron-updater` ar GitHub nodrošinātāju (`cheaper-inference/OmniRo
 
 ### Instalējiet ar atspējotiem dzīves cikla skriptiem
 
-Palaidiet `npm ci --ignore-scripts` programmā `electron/`. Darbvirsmas bloķēšanas failam nav apstiprinātu instalēšanas āķu. Izlaiduma darbplūsmā tiek izmantota viena un tā pati bezskripta saknes instalēšana koplietotajam savrupajam un katram palaidējam, pēc tam pirms iepakošanas tiek hidratētas platformas izvēles.
+Palaidiet `npm ci --ignore-scripts` programmā `electron/`. Darbvirsmas bloķēšanas failam nav apstiprinātu instalēšanas āķu. Izlaiduma darbplūsmā tiek izmantota viena un tā pati bezskripta saknes instalēšana koplietojamai savrupajai un katram izpildītājam paredzētajai atkāpšanās versijai, pēc tam pirms iesaiņošanas hidratē platformas izvēles.
 
 `prepare:bundle` ir nepieciešama pakāpeniska `better-sqlite3` pakotne un Node-API priekšbūve resursdatoram. Savstarpējai iesaiņošanai iestatiet `ELECTRON_TARGET_PLATFORM` un `ELECTRON_TARGET_ARCHS` lai tie atbilstu instalētāja mērķiem. Linux laidiens izmanto `linux` un `x64,arm64`, lai pārbaudītu abas glibc priekšbūves.
 
@@ -236,6 +236,26 @@ Palaidiet `npm ci --ignore-scripts` programmā `electron/`. Darbvirsmas bloķē�
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS iestatījumi: `oneClick: false`, ļauj lietotājam izvēlēties instalēšanas direktoriju, izveido darbvirsmas un sākuma izvēlnes saīsnes.
+
+### Microsoft veikala izdevums
+
+Izveidojiet x64 MSIX uz Windows. Pēc lietotnes rezervēšanas partneru centrā nokopējiet pakotnes identitātes nosaukumu, izdevēja atšķirīgo nosaukumu un izdevēja parādāmo nosaukumu no lietotnes identitātes informācijas. Kad ir instalētas saknes un Electron atkarības, palaidiet šīs komandas no repo saknes PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Veikala būvējums veic atsevišķas paketes stadijas un raksta `.msix` uz `.build/electron-store/`. Veikals paraksta iesniegto paku, ja parakstīšanas sertifikāts nav iesniegts. Pēc lietotnes ikonas maiņas ar `node scripts/build/generate-appx-tiles.mjs` ģenerējiet flīzes attēlus.
+
+Veikala pakotnes automātiski iespējo šo izdevumu. Lai izmantotu veikala ierobežojumus parastajā darbvirsmas versijā, pirms palaišanas Electron galvenā procesa vidē iestatiet `OMNIROUTE_STORE_EDITION=1` vai `true`. Galvenais process nosaka tā iegultā servera izdevumu. Izmantojiet `.env` vai `server.env` šim karogam tikai tad, ja serveris darbojas atsevišķi.
+
+Veikala izdevums atspējo darbvirsmas automātisko palaišanu, MITM un satiksmes pārtveršanas vadīklas, pārvaldīto cloudflared tuneli (bināro lejupielādi un palaišanu) un Tailscale instalēšanas programmu. ngrok un Tailscale klients, kas jau ir instalēts, paliek pieejami. Tas bloķē visus pieprasījumus iegulto pakalpojumu apstrādātājiem zem `/api/services`, izlaiž iegulto pakalpojumu automātisko palaišanu un atzīmē to saglabātos modeļus kā nepieejamus. Tas arī bloķē mutācijas zem `/api/local` (vietējo pakalpojumu palaišanas programmas), `/api/vnc-session` un `/api/system/version`.
+
+Veikals Microsoft nodrošina lietotņu atjauninājumus. Informācijas panelis izlaiž laidienu meklējumus un slēpj atjaunināšanas reklāmkarogu un lejupielādes saiti. [Microsoft veikala politikas](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Dūmu testēšanas pakotne
 

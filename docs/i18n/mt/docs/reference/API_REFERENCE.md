@@ -1860,10 +1860,10 @@ GET /api/telemetry/summary
 ## Baġit
 
 ```bash
-# Ikseb l-istatus tal-baġit għaċ-ċwievet kollha tal-API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Issettja jew aġġorna baġit
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1877,7 +1877,9 @@ Content-Type: application/json
 }
 ```
 
-> **Noti dwar l-iskema** (`setBudgetSchema`): `apiKeyId` huwa meħtieġ; mill-inqas wieħed minn `dailyLimitUsd`, `weeklyLimitUsd`, jew `monthlyLimitUsd` għandu jkun akbar minn żero. Oqsma mhux obbligatorji: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Il-forma legata `{keyId, limit, period}` tirritorna `400 Bad Request`.
+> **Noti ta' skema** (`setBudgetSchema`): `apiKeyId` huwa meħtieġ; mill-inqas wieħed minn `dailyLimitUsd`, `weeklyLimitUsd`, jew `monthlyLimitUsd` għandu jkun akbar minn żero. Oqsma fakultattiva: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Il-forma `{keyId, limit, period}` legacy tirritorna `400 Bad Request`.
+
+> Kull limitu 'l fuq minn żero huwa infurzat fuq il-perjodu tiegħu stess (jum, ġimgħa li tibda mit-Tnejn, xahar kalendarju; UTC, imċaqlaq bi `resetTime`). `resetInterval` jagħżel il-perjodu li fih jirrapportaw is-sommarju u t-twissija. Regola waħda eqdem għadha tapplika fuq nett: meta `resetInterval` huwa `weekly` jew `monthly` u l-limitu ta' dak il-perjodu huwa żero, `dailyLimitUsd` jiġi wkoll iċċekkjat mal-infiq tal-perjodu kollu. Talba miċħuda `Retry-After` hija r-reset tal-limitu li jirrifjutaha; meta diversi jagħmlu, l-aħħar.
 
 ## Limiti tat-Tokens
 

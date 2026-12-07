@@ -193,105 +193,118 @@ URL a vzdálené cíle HTTP jsou odmítnuty a navigace zůstane neaktivní.
 
 ---
 
-## Model zabezpečení
+## Bezpečnostní model
 
-### Podpis Ed25519 nad přesnými bajty
+### Podpis Ed25519 přes přesné bajty
 
-Datová část feedu je podepsána algoritmem Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) ověřuje podpis nad **přesnými bajty odpovědi** přijatými
-po síti — datová část se před ověřením nikdy znovu neserializuje, takže opětovné
-kódování bajt po bajtu nemůže podpis tiše zneplatnit ani obejít jeho kontrolu.
-Selhání ověření (`invalid_signature`) přeruší synchronizaci dříve, než je datová
-část vůbec analyzována nebo uložena do mezipaměti.
+Užitná zátěž zdroje je podepsána s Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) ověřuje podpis nad** bajtů přesné odpovědi** přijaté po drátě — užitečné zatížení není před ověřením nikdy znovu serializováno, takže překódování bajtu po bajtu nemůže tiše zrušit nebo obejít kontrolu podpisu. Selhání ověření (`invalid_signature`) přeruší synchronizaci dříve, než bude datová část analyzována nebo uložena do mezipaměti.
 
 ### Připnutý veřejný klíč + rotace
 
-Ověřovací veřejné klíče jsou připnuté v `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Klíč, který podepisuje dnes, je uveden jako první, a
-offline rezervní klíč je již připnutý za ním, takže rotace nemusí čekat na vydání
-nové verze klienta. Feed se ověří, pokud jeho podpis přijme kterýkoli připnutý klíč.
-Při rotaci se nový podpisový klíč přesune na začátek a starý zůstane, dokud nebudou
-všechny feedy v mezipaměti znovu podepsány. `RADAR_FEED_PUBKEY` nahrazuje celé pole,
-takže fork nepřevezme rezervní klíč.
+Ověřovací veřejné klíče jsou připnuty v `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Klíč, který podepisuje dnes, je na prvním místě a za ním je již připnut offline rezervní klíč, takže rotace nečeká na vydání klienta. Zdroj ověří, když jakýkoli připnutý klíč přijme svůj podpis. Při rotaci se nový podpisový klíč přesune dopředu a starý zůstane, dokud nebudou znovu podepsány všechny kanály uložené v mezipaměti. `RADAR_FEED_PUBKEY` nahradí celé pole, takže vidlice nedědí rezervní klíč.
 
-### Přepsání prostředí vhodné pro forky
+### Přepisy prostředí šetrné k vidlici
 
-Dvě proměnné prostředí umožňují forkům a správcům vlastních instalací nasměrovat
-klienta na vlastní feed namísto výchozí služby OmniRoute — viz
-[Jak hostovat vlastní feed](#how-to-self-host-a-feed) níže:
+Dvě varianty env umožňují forky a self-hostery nasměrovat klienta na jejich vlastní zdroj namísto výchozí služby OmniRoute — viz [Jak samostatně hostovat zdroj](#how-to-self-host-a-feed) níže:
 
-| Proměnná            | Účel                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Přepíše základní URL feedu (výchozí `https://radar.omniroute.online`).                            |
-| `RADAR_FEED_PUBKEY` | Přepíše připnutý veřejný klíč (base64-DER SPKI nebo PEM) a nahradí vestavěné pole jediným klíčem. |
+| Var                 | Účel                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Přepíše základ zdroje URL (výchozí `https://radar.omniroute.online`).                                   |
+| `RADAR_FEED_PUBKEY` | Přepíše připnutý veřejný klíč (base64-DER SPKI nebo PEM) a nahradí vestavěné pole tímto jediným klíčem. |
 
-### Minimální verze
+### Verze podlaha
 
-`syncRadar()` odmítne stažený feed, jehož `version` není striktně novější než
-aktuálně uložená verze (porovnání `compareVersions()`, tečkami oddělené porovnání
-ve formátu `YYYY.MM.DD.n`) — `{ status: "stale" }`. Tím se zabrání tomu, aby
-napadený nebo chybně nakonfigurovaný koncový bod feedu vrátil klienta ke starší,
-jinak podepsané datové části.
+`syncRadar()` porovnává podepsaný `version` staženého katalogu s verzí uloženou v mezipaměti. `compareVersions()` čte `YYYY.MM.DD.n` po jedné číselné složce. Vyšší verze nahrazuje mezipaměť. Starší nebo stejná verze vrátí `{ status: "stale" }` a obsah uložený v mezipaměti zůstane. To zabrání kompromitovanému nebo nesprávně nakonfigurovanému koncovému bodu zdroje vrátit klienta zpět ke starší datové zátěži. Stejná verze podávaná se stejnou úrovní stále obnovuje `fetchedAt`.
 
-### Dvě data a proč se uchovávají obě
+Dva případy kompatibility nahrazují mezipaměť u podlahy nebo pod ní:
 
-Feed uložený v mezipaměti obsahuje dvě různá data a právě jejich záměna je důvodem,
-proč se uchovávají obě:
+- Katalog sloužící jako `community` nahrazuje katalog `live` uložený v mezipaměti, i když je jeho verze starší.
+- Katalog schématu v2 nahrazuje katalog schématu v1 uložený v mezipaměti stejnou verzí a obsluhovanou vrstvou.
 
-| Pole          | Pochází z             | Odpovídá na otázku                           |
-| ------------- | --------------------- | -------------------------------------------- |
-| `generatedAt` | podepsané tělo feedu  | jak stará jsou **data**                      |
-| `fetchedAt`   | hodiny této instalace | kdy tato instalace naposledy potvrdila cache |
+### Dvě data a proč se obě uchovávají
 
-Feed stažený před několika minutami může obsahovat údaje staré několik týdnů, takže
-samotné `fetchedAt` nedokáže správci říct, zda je overlay aktuálnější než baseline,
-na kterém je založen. Obě hodnoty se ukládají do `radar_feed_cache`, vrací je
-`getRadarCatalog().meta` a samostatně se uvádějí v `GET /api/radar/status`. Řádek
-uložený předtím, než existoval sloupec `generated_at` (migrace 163), se načte jako
-`null` — neznámá hodnota zůstává neznámou, místo aby se převzal čas stažení.
-`radar_referrals_cache` si vlastní `generated_at` uchovává od migrace 142.
+Zdroj uložený v mezipaměti obsahuje dvě různá data a jejich záměna je smyslem zachování obou:
 
-Výše uvedená minimální verze porovnává `version`, nikoli žádné z těchto dat.
+| Pole          | Pochází z             | Odpovědi                                         |
+| ------------- | --------------------- | ------------------------------------------------ |
+| `generatedAt` | podepsané tělo zdroje | jak starý** data** je                            |
+| `fetchedAt`   | hodiny této instalace | kdy tato instalace naposledy potvrdila mezipaměť |
 
-Dashboard zobrazuje `Last fetched`. Mezipaměti nabídek a Intel ukládají pouze
-`fetchedAt`, takže jejich položky v `GET /api/radar/status` neobsahují
-`generatedAt`.
+Zdroj načtený před minutami může obsahovat několik týdnů staré údaje, takže samotný `fetchedAt` nemůže operátorovi říci, zda je překryv čerstvější než základní čára, na které sedí. Obě jsou trvalé v `radar_feed_cache`, vráceny `getRadarCatalog().meta` a hlášeny samostatně pomocí `GET /api/radar/status`. Řádek uložený v mezipaměti před existencí sloupce `generated_at` (migrace 163) se čte zpět, protože `null` — neznámý zůstává neznámý, místo aby si vypůjčoval čas načtení. `radar_referrals_cache` si od migrace 142 ponechal vlastní `generated_at`.
 
-### Ověření schématu
+Verze o patro výše porovnává `version`, nikoli žádné datum.
 
-Stažené bajty se analyzují a ověřují oproti `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schéma Zod) **po** ověření podpisu. Neshoda schématu
-vrací `{ status: "invalid_schema" }` a mezipaměť zůstane nedotčena. Datová část
-uložená v mezipaměti se při každém čtení (`getRadarCatalog()`) znovu preventivně
-ověřuje — poškozený nebo ručně upravený řádek mezipaměti se vrátí k baseline,
-místo aby byl poskytnut.
+Na přístrojové desce se zobrazuje `Last fetched`. Nabídky a mezipaměti Intel ukládají pouze `fetchedAt`, takže jejich položky v `GET /api/radar/status` vynechávají `generatedAt`.
 
-### Limit velikosti odpovědi (10 MB)
+### Validace schématu
 
-`syncRadar()` vynucuje **pevný limit 10 MB** pro tělo odpovědi feedu — podepsaný feed
-je JSON dokument o velikosti v řádu KB, takže cokoli nad tento limit ukazuje na
-chybně nakonfigurované nebo škodlivé `RADAR_FEED_URL` (případně na upstream
-posílající nesmyslný obsah), nikoli na legitimní katalog. Vynucení probíhá ve dvou
-vrstvách:
+Stažené bajty jsou analyzovány a ověřeny proti `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, schéma Zod )** po** ověření podpisu. Neshoda schématu vrátí `{ status: "invalid_schema" }` a mezipaměť zůstane nedotčena. Užitná zátěž uložená v mezipaměti je znovu defenzivně znovu ověřena při každém čtení (`getRadarCatalog()`) — poškozený nebo ručně upravený řádek mezipaměti spadne zpět na základní linii, místo aby byl obsluhován.
 
-1. Předběžná kontrola `Content-Length` přeskočí načítání těla, pokud hlavička již
-   uvádí hodnotu překračující limit.
-2. Kontrola průběžného součtu při načítání těla limit vynutí i v případě, že
-   `Content-Length` chybí nebo skutečnou velikost podhodnocuje — samotné hlavičce se
-   nikdy nedůvěřuje. Spojení nashromážděných částí zachová přesné bajty potřebné pro
-   následnou kontrolu podpisu Ed25519.
+### Omezení velikosti odezvy (10 MB)
 
-Překročení limitu vrací `{ status: "too_large" }` a ponechává mezipaměť nedotčenou,
-stejně jako všechny ostatní chyby synchronizace, které nemění stav
-(`invalid_signature`, `invalid_schema`, `stale`).
+`syncRadar()` prosazuje a** Tvrdá čepice 10 MB** v těle odpovědi zdroje — je podepsaný zdroj dokumentem JSON velikosti KB, takže cokoli za tímto bodem ukazuje na nesprávně nakonfigurované nebo nepřátelské `RADAR_FEED_URL` (nebo na odpadky sloužící proti proudu), nikoli na legitimní katalog. Vymáhání je dvouvrstvé:
+
+1. Kontrola před výstupem `Content-Length` úplně vynechá čtení těla, když záhlaví již deklaruje hodnotu přes čepici.
+2. Průběžná celková kontrola při čtení těla vynucuje omezení, i když `Content-Length` chybí nebo je podhodnocena skutečná velikost — záhlaví není nikdy samo o sobě důvěryhodné. Zřetězení akumulovaných bloků zachová přesné bajty potřebné pro následnou kontrolu podpisu Ed25519.
+
+Překročení limitu vrátí `{ status: "too_large" }` a ponechá mezipaměť nedotčenou podle stejného nedestruktivního vzoru jako každé jiné selhání synchronizace (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Smlouva o hostingu a krmivu
+
+Oficiální hostitel radaru je statická stránka. Zveřejňuje podepsané soubory JSON a nerozhoduje o jejich obsahu na základě žádosti. OmniRoute ověřuje podpis Ed25519 přes přesné bajty odpovědi, než analyzuje nebo uloží zdroj do mezipaměti. Viz [Bezpečnostní model](#security-model).
+
+Na tyto požadavky odpovídá hostitel zdroje. Vyžaduje se pouze katalog.
+
+| Žádost                      | Co čte OmniRoute                                              |
+| --------------------------- | ------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Podepsaný katalog bezplatných modelů.                         |
+| `GET /v1/referrals/latest`  | Podepsaný zdroj odkazů doporučení.                            |
+| `GET /v1/promotions/latest` | Podepsaný zdroj propagace.                                    |
+| `GET /v1/offers/latest`     | Podepsané dědictví nabízí zdroj.                              |
+| `GET /v1/intel/latest`      | Podepsaný zdroj Intel.                                        |
+| `GET /health`               | Stav hvězdné brány v `starGate`. Tato odpověď není podepsána. |
+
+Smlouva používá tři hlavičky.
+
+| Záhlaví                      | Směr             | Smlouva                                                                                          |
+| ---------------------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | Odpověď          | Base64 Ed25519 podpis přesných bajtů těla na každém podepsaném kanálu.                           |
+| `x-omniroute-feed-tier`      | Odpověď          | Štítek kompatibility. Viz [úrovně](#tiers-community-and-live).                                   |
+| `x-omniroute-radar-schema`   | Žádost o katalog | OmniRoute posílá `2`. Oficiální hostitel poskytuje stejný soubor schématu v2 s ním nebo bez něj. |
+
+### Verze a kadence publikace
+
+Oficiální vydavatel odvozuje katalog `version` z minuty vydání UTC. Formát je `YYYY.MM.DD.n`, kde `n` je 100 plus minuty uplynulé od půlnoci UTC. Pozdější minuta poskytuje vyšší verzi, takže každá publikace projde [spodní hranicí verze](#version-floor), i když se data katalogu nezměnila. Oficiální hostitel publikuje alespoň jednou denně.
+
+Po přihlášení OmniRoute každou hodinu kontroluje stáří svých mezipamětí. Stáhne katalog, starší nabídky a Intel znovu po 24 hodinách. Doporučení a propagace mají šestihodinové okno.
+
+### Aditivní katalogová pole
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` a `priceReference` jsou volitelné doplňky katalogu. Pokud některý z nich selže při ověření, klient ho považuje za nepřítomný a zdroj přesto přijme. `priceReference` je objekt se dvěma kladnými čísly, `yearlyUsd` a `lifetimeUsd`, a datem `checkedAt` ve formátu `YYYY-MM-DD`.
+
+### Řady s branami
+
+Oficiální vydavatel uvádí řádek katalogu, který uvádí `gates` a `budget.kind` `rate_only`, který nemá žádnou měsíční alokaci. Když je hradlová kvóta známa, řádek ji nese samostatně v `gatedTokensPerMonth`, s volitelným `gatedPoolId`. OmniRoute použije toto množství pouze v případě, že řádek má jiné hradlo než `new-accounts-only`.
+
+---
 
 ## Úrovně: `community` a `live`
 
-Schéma katalogu přijímá hodnoty `community` a `live`. Starší feedy mohou stále poskytovat snímek `community`. Když je vynucování hvězdiček aktivní, požadavek na live feed vyžaduje platný pass. Pokud služba požadavek odmítne kvůli chybějícímu platnému passu, synchronizace může vrátit `star_required` a zachovat stávající mezipaměť.
+Statický hostitel publikuje jeden podepsaný soubor na kanál. Každý klient, který může načíst zdroj, obdrží stejný obsah. Úroveň je označení kompatibility. Hostitel posílá `community` s katalogem a doporučeními a `live` s akcemi, staršími nabídkami a Intel. Katalogové schéma stále přijímá obě hodnoty.
 
-### Jak OmniRoute načítá poskytovanou úroveň
+Je-li aktivní vynucení hvězdičkami, vyžaduje požadavek na zdroj s hvězdičkou platný průkaz. Pokud služba odmítne požadavek z důvodu chybějícího platného průkazu, synchronizace může vrátit `star_required` a zachovat stávající mezipaměť.
 
-`syncRadar()` přijímá hodnotu `community` nebo `live` z hlavičky odpovědi `x-omniroute-feed-tier`. Pokud hlavička chybí nebo je neplatná, použije pole `tier` z podepsaného těla. OmniRoute uloží vyřešenou hodnotu do mezipaměti a zobrazí ji na řídicím panelu.
+### Jak OmniRoute čte obsluhovanou úroveň
+
+Obsluhovaná vrstva pochází z hlavičky odpovědi `x-omniroute-feed-tier`. Na oficiálním hostiteli podepsané tělo katalogu říká `live` a hlavička říká `community`. OmniRoute důvěřuje hlavičce.
+
+Pro katalog a doporučení `parseServedTierHeader()` přijímá `community` nebo `live`. Pokud záhlaví chybí nebo je neplatné, použije čtečka katalogu pole `tier` podepsaného těla a čtečka odkazů `community`. OmniRoute uloží vyřešenou hodnotu do mezipaměti a zobrazí ji na řídicím panelu.
+
+Propagace vyžadují `live` v záhlaví a vracejí `wrong_tier` pro jakoukoli jinou hodnotu. Legacy nabízí a Intel nečte hlavičku. Jakmile přijmou podepsaný zdroj, uloží `live`.
+
+---
 
 ## Odemknutí hvězdičkou
 
@@ -698,48 +711,22 @@ Starší odkazy sponzorů používají URL z katalogu.
 - `userBenefitKey` je klíč v anglických zprávách uživatelského rozhraní nebo `null`.
 - `termsUrl` je povinná HTTPS URL s podmínkami programu.
 
-## Jak hostovat feed na vlastní infrastruktuře
+## Jak samostatně hostit zdroj
 
-Fork nebo provozovatel vlastní instance, který chce mít nad katalogem plnou kontrolu, může
-spustit vlastní feedovou službu bez zásahů do kódu klienta:
+Fork nebo self-hoster, který chce plnou kontrolu nad katalogem, může publikovat svůj vlastní zdroj, aniž by se dotkl kódu klienta. Může jej obsluhovat jakýkoli statický hostitel, který nastavuje záhlaví odpovědí pro každou cestu.
 
-1. Zpřístupněte endpoint `GET /v1/catalog/latest`, který vrací tělo JSON splňující
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — nejvyšší úroveň `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` a `totals`. Respektujte `x-omniroute-radar-schema: 2`; server kompatibilní
-   s přechodem by měl požadavkům bez tohoto záhlaví standardně vracet samostatně
-   podepsaný artefakt v1.
-2. Podepište přesná bajtová data odpovědi párem klíčů Ed25519 a vraťte podpis v kódování
-   base64 v záhlaví odpovědi `x-omniroute-feed-signature`.
-3. Nastavte `RADAR_FEED_URL` na novou základní URL a `RADAR_FEED_PUBKEY` na odpovídající
-   veřejný klíč (base64-DER SPKI nebo PEM) — viz
-   [referenční přehled proměnných prostředí](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Po povolení obrazovek Radar se přihlaste pomocí `POST /api/radar/settings` (`{ optIn: true }`).
+1. Vytvořte katalog JSON, který vyhovuje `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) s `schemaVersion: 2`. Dejte každému novému snímku vyšší `version` než tomu předchozímu. Viz [Podlaha verze](#version-floor).
+2. Podepište přesné bajty souboru pomocí páru klíčů Ed25519. Poskytněte soubor na `GET /v1/catalog/latest` s podpisem base64 v hlavičce odpovědi `x-omniroute-feed-signature`. Publikujte soubor a jeho podpis společně, protože OmniRoute odmítne tělo, které neodpovídá jeho podpisu. Nastavte také `x-omniroute-feed-tier` na `community`. Bez této hlavičky OmniRoute použije pole `tier` podepsaného těla. OmniRoute odešle `x-omniroute-radar-schema: 2` s požadavkem katalogu a statický hostitel jej může ignorovat.
+3. Nastavte `RADAR_FEED_URL` na nový základní URL a `RADAR_FEED_PUBKEY` na odpovídající veřejný klíč (base64-DER SPKI nebo PEM) — viz [odkaz env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. S povolenými obrazovkami radaru se přihlaste přes `POST /api/radar/settings` (`{ optIn: true }`).
 
-Nejsou vyžadovány žádné další změny kódu — `verifyFeedBytes()` automaticky převezme
-toto přepsání (`getFeedPublicKeys()` v `src/lib/radar/pinnedKeys.ts`) a porovnání verzí,
-validace schématu i pravidla slučování se u feedu hostovaného na vlastní infrastruktuře
-uplatní stejně.
+Nejsou vyžadovány žádné další změny kódu. — `verifyFeedBytes()` automaticky převezme přepsání (`getFeedPublicKeys()` v `src/lib/radar/pinnedKeys.ts`) a porovnání verzí, ověření schématu a pravidla sloučení platí identicky pro samostatně hostovaný zdroj.
 
-Odkazy na doporučení (viz [Odkazy na doporučení (bezplatné kredity)](#referral-links-free-credits)
-výše) jsou samostatným volitelným artefaktem: fork, který poskytuje pouze
-`/v1/catalog/latest`, stále plně funguje — `syncRadarReferrals()` se při `404`
-z endpointu `/v1/referrals/latest` převede na `{ status: "error" }` a mezipaměť jednoduše
-zůstane prázdná, takže `GET /api/radar/referrals` nadále vrací `{ fixed: [], campaigns: [], tier: null }`
-namísto selhání zbytku stránky. Pokud chcete nabízet také odkazy na doporučení, zpřístupněte
-`GET /v1/referrals/latest` splňující `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) a podepište jej stejným párem klíčů Ed25519 jako
-katalogový feed.
+Odkazy na doporučení (viz [Odkazy na doporučení (bezplatné kredity)](#referral-links-free-credits) výše) jsou samostatným, volitelným artefaktem: vidlice, která slouží pouze `/v1/catalog/latest` stále plně funguje — `syncRadarReferrals()` degraduje na `{ status: "error" }` na `404` z `/v1/referrals/latest` a mezipaměť jednoduše zůstane prázdná, takže `GET /api/radar/referrals` neustále vrací `{ fixed: [], campaigns: [], tier: null }` místo toho, aby selhal zbytek stránky. Chcete-li také nabízet odkazy na doporučení, podávejte `GET /v1/referrals/latest` vyhovující `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) a podepište jej stejným párem klíčů Ed25519 jako katalogový zdroj.
 
-Propagace používá volitelný artefakt `GET /v1/promotions/latest`. Zpřístupněte strukturu
-přijatelnou funkcí `parseRadarPromotionsFeed()` v `src/lib/radar/promotionsSchema.ts`.
-Nastavte záhlaví odpovědi `x-omniroute-feed-tier` na `live` a podepište přesná bajtová data
-stejným klíčem.
+Propagace využívají volitelný artefakt `GET /v1/promotions/latest`. Podávejte tvar přijatý `parseRadarPromotionsFeed()` v `src/lib/radar/promotionsSchema.ts`. Nastavte záhlaví odpovědi `x-omniroute-feed-tier` na `live` a podepište přesné bajty stejným klíčem.
 
-Intel je volitelný stejným způsobem. Provozovatel vlastní instance může zpřístupnit
-`GET /v1/intel/latest` pomocí `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`)
-a podepsat přesná bajtová data sdíleným klíčem Ed25519. Odpověď `404` z tohoto endpointu
-vymaže místní mezipaměť Intel.
+Intel je volitelný stejným způsobem. Vlastní hostitel může obsluhovat `GET /v1/intel/latest` pomocí `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) a podepisovat přesné bajty pomocí sdíleného klíče Ed25519. `404` z tohoto koncového bodu vymaže místní mezipaměť Intel.
 
 ---
 

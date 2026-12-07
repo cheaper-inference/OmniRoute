@@ -1885,10 +1885,10 @@ GET /api/telemetry/summary
 ## ბიუჯეტი
 
 ```bash
-# ყველა API გასაღებისთვის ბიუჯეტის სტატუსის მიღება
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ბიუჯეტის დაყენება ან განახლება
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1902,7 +1902,9 @@ Content-Type: application/json
 }
 ```
 
-> **სქემის შენიშვნები** (`setBudgetSchema`): `apiKeyId` სავალდებულოა; `dailyLimitUsd`, `weeklyLimitUsd` ან `monthlyLimitUsd` ველებიდან სულ მცირე ერთი ნულზე მეტი უნდა იყოს. არასავალდებულო ველები: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). მოძველებული `{keyId, limit, period}` სტრუქტურა აბრუნებს `400 Bad Request`-ს.
+> **სქემის შენიშვნები** (`setBudgetSchema`): `apiKeyId` საჭიროა; მინიმუმ ერთი `dailyLimitUsd`, `weeklyLimitUsd` ან `monthlyLimitUsd` უნდა იყოს ნულზე მეტი. არასავალდებულო ველები: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). მემკვიდრეობითი `{keyId, limit, period}` ფორმა აბრუნებს `400 Bad Request`.
+
+> ნულის ზემოთ თითოეული ლიმიტი ძალაშია თავისი პერიოდის განმავლობაში (დღე, კვირა ორშაბათიდან დაწყებული, კალენდარული თვე; UTC, გადატანილია `resetTime` ით). `resetInterval` ირჩევს პერიოდს, რომელზედაც შემაჯამებელი და გამაფრთხილებელი ანგარიშია. ერთი ძველი წესი კვლავ მოქმედებს ზემოთ: როდესაც `resetInterval` არის `weekly` ან `monthly` და ამ პერიოდის ლიმიტი ნულის ტოლია, `dailyLimitUsd` ასევე მოწმდება მთელი პერიოდის დახარჯულთან შედარებით. უარყოფილი მოთხოვნის `Retry-After` არის ლიმიტის გადატვირთვა, რომელიც მასზე უარს ამბობს; როდესაც რამდენიმე აკეთებს, უახლესი.
 
 ## ტოკენის ლიმიტები
 

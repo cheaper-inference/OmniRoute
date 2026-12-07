@@ -688,88 +688,52 @@ collect නොකරන file එකක් (e2e spec එකක් හෝ sub-pack
 
 ---
 
-## වේග අදියර (2026-08-30 → v4.0 LTS): සෑම මූලික සීමාවක්ම 20% කින් ලිහිල් කර ඇත
+## ප්‍රවේග අදියර (2026-08-30 → v4.0 LTS): සෑම මූලික රේඛාවක්ම 20% කින් ලිහිල් කර ඇත
 
-හිමිකරුගේ තීරණය (2026-08-30): v4.0 මොඩියුලීකරණය සිදු වන තෙක්, තාක්ෂණික ණය සීමාව පවත්වාගෙන යාමට වඩා
-නිකුත් කිරීමේ වේගය වැදගත් වේ. සෑම **සංඛ්යාත්මක** ratchet මූලික සීමාවක්ම විගණනය කළ හැකි එක් පියවරකින් 20% කින් ලිහිල් කර ඇති අතර, අදියර `config/quality/quality-baseline.json` තුළ ප්රකාශ කර ඇත:
+හිමිකරුගේ තීරණය (2026-08-30): v4.0 මොඩියුලීකරණය තෙක්, නැව්ගත කිරීමේ වේගය ණය රේඛාව රඳවා තබා ගැනීමට වඩා වැදගත් වේ. සෑම** සංඛ්යාත්මක** එක් විගණනය කළ හැකි සාමාර්ථයකින් රැට්චෙට් බේස්ලයින් 20% කින් ලිහිල් කරන ලද අතර අදියර `config/quality/quality-baseline.json` හි ප්‍රකාශ කර ඇත:
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| වෙනස් කළ දේ                                                                                                                                                                                      | ස්ථානය                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `metrics.*.value` — අඩු වීම වඩා හොඳ ගණන් ×1.2, වැඩි වීම වඩා හොඳ ප්රතිශත ÷1.2 (coverage floor 60 එලෙසම තබා ඇත, `eslintErrors` තවමත් 0 වන අතර, `eslintWarnings` 0 → ස්ථාවර suppression ගණනෙන් 20%) | `quality-baseline.json` (`_relax_velocity_2026_08_30` සටහන සෑම පෙර → පසු අගයක්ම ලැයිස්තුගත කරයි)       |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                 | `complexity-baseline.json`, `duplication-baseline.json`                                                |
-| `cap`, `testCap`, සෑම `frozen[*]` / `testFrozen[*]` පේළි සීමාවක්ම ×1.2                                                                                                                           | `file-size-baseline.json`                                                                              |
-| එක්-ගොනුවකට / එක්-TS-code එකකට ඇති ගණන් ×1.2                                                                                                                                                     | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
-| `THRESHOLD` 36 → 30                                                                                                                                                                              | `scripts/check/check-openapi-coverage.mjs`                                                             |
-| `_policy.requireTighten === false` වන විට `--require-tighten` උපදේශාත්මක බවට පත් වේ                                                                                                              | `scripts/quality/check-quality-ratchet.mjs`                                                            |
-| රාත්රී `bank-ratchet-shrinks` විරාම කර ඇත (එය මනින ලද අඩුවීම bank කර headroom අවලංගු කරනු ඇත)                                                                                                    | `.github/workflows/nightly-release-green.yml`                                                          |
+| වෙනස් වූ දේ                                                                                                                                                  | කොහෙද                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` — අඩු-හොඳ ගණන් × 1.2, ඉහළ-වඩා හොඳ ප්‍රතිශත ÷ 1.2 (ආවරණ මහල 60 තබා ඇත, `eslintErrors` රැඳී 0, `eslintWarnings` 0 → ශීත කළ මර්දන ගණනින් 20%) | `quality-baseline.json` (`_relax_velocity_2026_08_30` සටහන සෑම → ට පෙර ලැයිස්තුගත කරයි)                |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                                             | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`, `testCap`, සෑම `frozen[*]` / `testFrozen[*]` රේඛා කැප් × 1.2                                                                                          | `file-size-baseline.json`                                                                              |
+| එක්-ගොනුවකට / එක්-ටීඑස්-කේතයකට × 1.2 ගණන් කරයි                                                                                                               | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                                          | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten` උපදෙස් දෙන අතර `_policy.requireTighten === false` වේ                                                                                     | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| රාත්‍රී `bank-ratchet-shrinks` විරාම (එය මනින ලද හැකිලීම බැංකු කර ප්‍රධාන කාමරය අහෝසි කරයි)                                                                  | `.github/workflows/nightly-release-green.yml`                                                          |
 
-Allowlist (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`,
-…) **අයවැය නොවන** බැවින් ඒවාට වෙනස්කම් කර නැත. සම්මත/අසම්මත ප්රතිපත්ති දොරටු (secrets, SQL නීති,
-docs/env ගිවිසුම, i18n සමාන්තරතාව, unit tests) වෙනස් කර නැත — අසමත් පරීක්ෂණයක් තවමත් අසමත් පරීක්ෂණයකි.
+අවසර ලත් ලැයිස්තු (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`, …) වේ** නැත** අයවැය සහ ස්පර්ශ නොකළේය. Pass/fail ප්‍රතිපත්ති දොරටු (රහස්, SQL රීති, docs/env ගිවිසුම, i18n සමානාත්මතාවය, ඒකක පරීක්ෂණ) නොවෙනස්ව පවතී — රතු පරීක්ෂණය තවමත් රතු පරීක්ෂණයකි.
 
-**මෙවලම්**
+**මෙවලම් කිරීම**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — එක් වරක් සිදු කරන
-  ලිහිල් කිරීම (`scripts/quality/relax-baselines.mjs`); එකම සටහන සමඟ දෙවරක් ක්රියාත්මක වීම ප්රතික්ෂේප කරයි.
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —
-  CI සිදු කරන ආකාරයට සෑම සංඛ්යාත්මක දොරටුවක්ම මැන, එක් එක් දොරටුව සඳහා ඉතිරි headroom මුද්රණය කරයි
-  (`scripts/quality/baseline-headroom.mjs`). රාත්රී `baseline-headroom` job එක workflow ක්රියාත්මක කිරීමේ සාරාංශයේ
-  වගුව ප්රකාශයට පත් කරන අතර, එහි JSON/Markdown වාර්තාව `baseline-headroom-<run_id>` ලෙස upload කර
-  දින 90ක් රඳවා තබයි. Warning සහ critical පේළි තම cap එකෙන් 10%ක් ඇතුළත ඇති හෝ දැනටමත් එය ඉක්මවා ඇති දොරටු හඳුනා ගනී. අයවැය වැය වෙමින් පවතින බවට පූර්ව අනතුරු ඇඟවීමක් ලෙස මෙම වාර්තා සමාලෝචනය කරන්න; ගැටලුව ඇති දොරටුවේ `_rebaseline_*` සටහන් පරීක්ෂා කරන්න. Job එක තවදුරටත් ස්ථිර issue එකක් සාදන්නේ හෝ යාවත්කාලීන කරන්නේ නැත; #12149 මඟින් පෙර වාර්තා ඉතිහාසය සුරක්ෂිත කරයි.
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — එක-වෙඩි ලිහිල් කිරීම (`scripts/quality/relax-baselines.mjs`); එකම නෝට්ටුව සමඟ දෙවරක් ධාවනය කිරීම ප්රතික්ෂේප කරයි.
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — සෑම සංඛ්‍යාත්මක ගේට්ටුවක්ම CI කරන ආකාරයට මනිනු ලබන අතර ගේට්ටුවකට ඉතිරි ප්‍රධාන කාමරය මුද්‍රණය කරයි (`scripts/quality/baseline-headroom.mjs`). රාත්‍රී `baseline-headroom` කාර්යය කාර්ය ප්‍රවාහ ධාවන සාරාංශයේ වගුව ප්‍රකාශයට පත් කරන අතර එහි JSON/Markdown වාර්තාව `baseline-headroom-<run_id>` ලෙස උඩුගත කරයි, දින 90ක් සඳහා රඳවා තබා ගනී. අනතුරු ඇඟවීමේ සහ විවේචනාත්මක පේළි ඒවායේ තොප්පියෙන් 10% ක් ඇතුළත හෝ දැනටමත් ඊට ඉහළින් ඇති ගේට්ටු හඳුනා ගනී. අයවැය පරිභෝජනය සඳහා පූර්ව අනතුරු ඇඟවීමක් ලෙස මෙම වාර්තා සමාලෝචනය කරන්න; වැරදි ගේට්ටුවේ `_rebaseline_*` සටහන් පරීක්ෂා කරන්න. රැකියාව තවදුරටත් ස්ථිර ගැටලුවක් නිර්මාණය හෝ යාවත්කාලීන නොකරයි; #12149 කලින් වාර්තා ඉතිහාසය සංරක්ෂණය කරයි.
 
-**නව-කේත මාදිලිය (Clean-as-You-Code) — 2026-08-30 සිට, PR fast-path සඳහා පමණි**
+**නව-කේත මාදිලිය (Clean-as-You-Code) — 2026-08-30 සිට, PR වේගවත් මාර්ගය පමණි**
 
-`pull_request` සිදුවීම්වලදී `quality.yml`, `check:file-size`,
-`check:complexity-ratchets` සහ `check:dead-code` වෙත `--base-ref <PR base SHA>` ලබා දෙයි. `check:complexity-ratchets` සහ
-`check:dead-code` සඳහා දොරටුව merge-base එක සමඟ HEAD සංසන්දනය කරන්නේ **PR එක වෙනස් කළ ගොනු වලට පමණක් සීමා කරමිනි**
-(`scripts/check/newCodeMode.mjs`: merge-base එක තාවකාලික `git worktree` එකක materialize කර, එහි සහ HEAD මත ESLint/knip ක්රියාත්මක කර, එක්-ගොනුවකට ඇති ගණන් අතර වෙනස්කම් ගණනය කරයි):
+`pull_request` සිදුවීම්වලදී `quality.yml` `--base-ref <PR base SHA>` සිට `check:file-size`, `check:complexity-ratchets` සහ `check:dead-code` දක්වා ගමන් කරයි. `check:complexity-ratchets` සහ `check:dead-code` සඳහා ද්වාරය HEAD ඒකාබද්ධ කිරීමේ පදනම සමඟ සංසන්දනය කරයි** PR ස්පර්ශ කරන ලද ගොනු වලට සීමා වේ** (`scripts/check/newCodeMode.mjs`: ඒකාබද්ධ-පදනම ඉවතලන `git worktree`, ESLint/knip එහි ධාවනය වන අතර HEAD මත, එක් ගොනුවකට ගණන් වෙනස් වේ):
 
-- **blocking** — PR එක වෙනස් කළ ගොනු තුළ cyclomatic/cognitive උල්ලංඝනයන් හෝ dead exports එක් කර තිබේ
-  (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` log එකේ දැක්වේ);
-- **advisory** — ස්ථාවර මූලික අගයට සාපේක්ෂව ගෝලීය එකතුව. උරුම වූ drift එකක් නිර්දෝෂී PR එකක් කිසිවිටෙක reds නොකරයි; එම drift එක release reconciliation අවස්ථාවේදී නැවත ස්ථාවර කර headroom job එක මඟින් නිරීක්ෂණය කරයි.
+- **අවහිර කිරීම** — PR විසින් වෙනස් කරන ලද ගොනු වල cyclomatic/cognitive උල්ලංඝනය කිරීම් හෝ මිය ගිය අපනයන එකතු කරන ලදී (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` ලොගයේ);
+- **උපදේශන** — ගෝලීය එකතුව එදිරිව ශීත කළ මූලික රේඛාව. උරුම වූ ප්ලාවිතය කිසි විටෙකත් අහිංසක PR රතු නොකරයි; ප්ලාවිතය මුදා හැරීමේ ප්‍රතිසන්ධානයේදී නැවත ශීත කළ අතර ප්‍රධාන කාමරය විසින් නිරීක්ෂණය කරනු ලැබේ.
 
-`check:file-size` තමන්ගේම නියමයන්ට අනුව base ref භාවිත කරයි (`scripts/check/check-file-size.mjs`, #8522):
-එය tree එකේ ඇති සෑම source සහ test ගොනුවක්ම පරීක්ෂා කර, `git show` භාවිතයෙන් PR base හි එක් එක් ගොනුවේ පේළි ගණන කියවා, ගොනුවක් අසමත් කරන්නේ එය එහි මූලික ceiling එක (`frozen` / `testFrozen`, හෝ baseline එකෙන් පිටත ගොනුවක් සඳහා `cap` / `testCap`) සහ එහි base size යන දෙකෙන් විශාල අගය ඉක්මවා වර්ධනය වූ විට පමණි. Base එකේදී දැනටමත් drift වී ඇති ගොනුවක් එබැවින් කිසිවිටෙක නිර්දෝෂී PR එකක් reds නොකරයි.
+`check:file-size` එහිම නියමයන් මත පදනම් ref භාවිතා කරයි (`scripts/check/check-file-size.mjs`, #8522): එය ගසේ ඇති සෑම මූලාශ්‍රයක්ම සහ පරීක්ෂණ ගොනුවක්ම පරීක්ෂා කරයි, PR පාදයේ එක් එක් අයගේ රේඛා ගණන `git show` සමඟ කියවයි, සහ ගොනුවක් අසාර්ථක වන්නේ එය එහි මූලික සිවිලිමෙන් විශාල වූ විට පමණක් (`frozen` `testCap` `testFrozen`, හෝ `cap` සඳහා පාදක ප්‍රමාණයෙන් පිටත) දැනටමත් පදනම මත ගසාගෙන ගොස් ඇති ගොනුවක් එබැවින් අහිංසක PR කිසි විටෙකත් රතු නොවේ.
 
-`check:boundary:ratchet` එක එහි එකම සංඛ්යාවට ද එම රීතියම යොදයි
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR සිදුවීම්වලදී
-`quality.yml` fast-gates සහ `ci.yml` lint job යන දෙකම PR base SHA එක ලබා දෙයි, base commit එක
-`git archive` export එකකින් මනිනු ලබයි, එසේම PR එක අසමත් වන්නේ එහි
-`open-sse → src` edge count එක `metrics.boundaryOpenSseToSrc` සහ base එකේ count එක අතරින්
-විශාලතම අගය ඉක්මවූ විට පමණි. ceiling එකට වඩා වැඩි base drift එක
-(`base drift herdado`) ලෙස වාර්තා කරනු ලබන නමුත්, නිවැරදි PR එකක් කිසිවිටෙක අසමත් නොකරයි;
-push → main අවස්ථාව නිරපේක්ෂ ceiling එකම පවත්වා ගනී, එසේම විසඳිය නොහැකි base SHA එකක්
-අවවාදයක් සමඟ එම ceiling එකට fallback වේ.
+`check:boundary:ratchet` එහි තනි අංකයට (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`) එකම රීතිය යොදයි: PR සිද්ධි වලදී `quality.yml` fast-gates සහ `ci.yml` lint job යන දෙකම PR පාදම SHA පසු කරයි, මූලික කැපවීම `git archive` අපනයනයකින් මනිනු ලැබේ, සහ PR අසාර්ථක වන්නේ එහි `open-sse → src` පාදයේ `metrics.boundaryOpenSseToSrc` පාදය සහ දාර ගණන ඉක්මවා ගිය විට පමණි. සිවිලිමට ඉහලින් පාදම ප්ලාවිතය වාර්තා වේ (`base drift herdado`) නමුත් කිසි විටෙක අහිංසක PR රතු නොවේ; push → main නිරපේක්ෂ සිවිලිම තබා ගන්නා අතර, නොවිසඳෙන පදනමක් SHA අනතුරු ඇඟවීමක් සමඟ නැවත එයට වැටේ. සාපේක්ෂ අසාර්ථක වීමක් මත, තීන්දුවට පෙර `[boundary] new edge: <from> → <to>` ලෙස පාදයෙන් නොමැති ආයාත දාර දහයක් දක්වා ද්වාරය ලැයිස්තුගත කර එය කොපමණ ප්‍රමාණයක් ඉවත් කර ඇත්දැයි වාර්තා කරයි. GitHub ක්‍රියා වලදී, ලැයිස්තුගත කර ඇති සෑම දාරයක්ම දෝෂ විවරණයක් ද නිපදවයි, එහි මාර්ගය අක්ෂර 200 සංදර්ශක සීමාව තුළට ගැළපෙන විට සහ උරුම `##[` කාර්ය ප්‍රවාහ-විධාන සලකුණු කාරකයක් අඩංගු නොවන විට ආයාත කරන ගොනුවට සම්බන්ධ වේ.
 
-Omni-queue candidate එකක් ( `omni-queue/**` වෙත push කිරීමක්, [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)
-බලන්න) pull request එකකට සමානව සලකනු ලබයි: workflows දෙකම candidate base එක
-(`needs.changes.outputs.candidateBase`) `--base-ref` ලෙස ලබා දෙන අතර,
-`check:ts7-diagnostics-ratchet` ද එයට එරෙහිව ක්රියාත්මක වේ. නව-code gates දෙක සඳහා comparison
-base එක එම SHA එකම වන අතර, ඉහළ merge commit එකේ පළමු parent එක නොවේ; එබැවින් batch එකේ
-සෑම pull request එකක්ම විනිශ්චය කරනු ලබයි.
+සර්ව පෝලිම් අපේක්ෂකයෙකුට ( `omni-queue/**` වෙත තල්ලුවක්, [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) බලන්න) ඇදීමේ ඉල්ලීමකට සමාන සැලකිල්ලක් ලැබේ: කාර්ය ප්‍රවාහ දෙකම අපේක්ෂක පදනම (`needs.changes.outputs.candidateBase`) `--base-ref` ලෙස සමත් වන අතර `check:ts7-diagnostics-ratchet` එයට එරෙහිව ද ධාවනය වේ. නව-කේත ද්වාර දෙක සඳහා සංසන්දනාත්මක පදනම වන්නේ SHA විසින්ම, ඉහළ ඒකාබද්ධයේ පළමු මාපියන් නොවේ, එබැවින් කණ්ඩායමේ සෑම ඇදීමේ ඉල්ලීමක්ම විනිශ්චය කරනු ලැබේ.
 
-`workflow_dispatch` runs, release-green sweep සහ nightly headroom job වලට PR base එකක් නොමැති
-නිසා, ඒවා නිරපේක්ෂ (global) comparison එක පවත්වා ගනී. Coverage, duplication සහ type-coverage
-දැනට global ලෙසම පවතී (ඒවායේ tools මඟින් එක් එක් file diff එකක් අඩු වියදමකින් නිපදවිය නොහැක) —
-එම ප්රතිකාරය සඳහා candidates වේ.
+`workflow_dispatch` ධාවනය, මුදා හැරීම-හරිත අතුගා දැමීම සහ රාත්‍රී ප්‍රධාන කාමර කාර්යය සඳහා PR පදනමක් නොමැති අතර නිරපේක්ෂ (ගෝලීය) සංසන්දනය තබා ගන්න. ආවරණය, අනුපිටපත් කිරීම සහ වර්ග-ආවරණය දැනට ගෝලීයව පවතී (ඔවුන්ගේ මෙවලම් ලාභදායි ලෙස ගොනුවකට වෙනසක් නිපදවන්නේ නැත) එකම ප්‍රතිකාරය සඳහා — අපේක්ෂකයින්.
 
-**v4.0 හි අදියර අවසන් කිරීම (LTS = පෙරට වඩා දැඩි, “සාමාන්ය තත්ත්වයට ආපසු” නොවේ)**
+**අදියර v4.0 හිදී වසා දැමීම (LTS = පෙරට වඩා තදින්, "නැවත සාමාන්‍ය තත්ත්වයට" නොවේ)**
 
-1. පිරිසිදු `release/v4.0.0` tip එකේ: වාර්තාව සඳහා `npm run quality:headroom --json` ධාවනය කර,
-   ඉන්පසු `npm run quality:ratchet -- --update`, `check:file-size --update`,
-   `check:complexity-ratchets --update`, `check:dead-code --update`, සහ එක් එක් typecheck gate එකේ
-   `--update` ධාවනය කරන්න — සෑම baseline එකක්ම මනින ලද අගයට පහත වැටේ.
-2. `quality-baseline.json` වෙතින් `_policy` මකා දමන්න (`--require-tighten` සහ nightly
-   banking නැවත සක්රිය කරයි), එසේම `check-openapi-coverage.mjs` හි
-   `THRESHOLD = 36` (හෝ ඊට වැඩි) ප්රතිස්ථාපනය කරන්න.
-3. modularization මඟින් ලැබුණු ප්රතිලාභය මත මනින ලද අගයටත් වඩා දැඩි කරන්න: file-size `cap`
-   නැවත 1000 (හෝ 800) දක්වා, coverage floors +5 දක්වා, modularized packages සඳහා dead exports 0
-   දක්වා.
+1. පිරිසිදු `release/v4.0.0` ඉඟිය මත: වාර්තාව සඳහා `npm run quality:headroom --json`, පසුව `npm run quality:ratchet -- --update`, `check:file-size --update`, `check:complexity-ratchets --update`, `check:dead-code --update`, එක් එක් ටයිප් චෙක් ගේට්ටුවේ `--update` — සෑම මූලික රේඛාවක්ම මනින ලද අගයට වැටේ.
+2. `quality-baseline.json` වෙතින් `_policy` මකන්න (නැවත ආයුධ `--require-tighten` සහ රාත්‍රී බැංකුකරණය), `check-openapi-coverage.mjs` හි `THRESHOLD = 36` (හෝ ඉහළ) ප්‍රතිසාධනය කරන්න.
+3. මොඩියුලීකරණය ගෙවූ තැන මනින ලද සීමාවෙන් ඔබ්බට තද කරන්න: ගොනු ප්‍රමාණය `cap` 1000 (හෝ 800), ආවරණ බිම් + 5, මොඩියුලීකරණය කළ පැකේජ සඳහා ඩෙඩ් අපනයන 0.
 
 ## Ratchet මූලික මට්ටම (`quality-baseline.json`)
 

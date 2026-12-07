@@ -14,15 +14,15 @@ Bu raqamlar alohida uchinchi tomon hisoblarini va katalogdagi muvofiqlik shartla
 
 **Tekshirildi: 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) to‘lov usulini talab qiluvchi, 30 kundan keyin tugaydigan bir martalik 5 dollarlik reklama kreditini taklif qiladi. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) project/model/tier stavkalari chegaralarini e'lon qiladi; u miqdoriy oylik sarlavhadan tashqarida qoladi.
 
-| Metrik                                                | Tokenlar / oy           | Ma'nosi                                                                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hujjatli takroriy grant (barqaror)**                | **~ 111M**              | Erkin daraja** basseynlar** (har bir model katalogi), har bir umumiy hovuz hisoblangan** bir marta** . `/api/free-tier/summary` va boshqaruv panelining bepul darajali byudjet sahifasi ortidagi jonli manba.** Ushbu raqamdan foydalaning.**                                                               |
-| **+ birinchi oy ro'yxatdan o'tish kreditlari bilan**  | **~ 111M**              | Bir martalik ro‘yxatdan o‘tish uchun doimiy + kreditlari, har bir hisobdan yechib olinadi.** Faqat birinchi oy** — takrorlanmaydi.** Bugungi kunda u barqaror ko'rsatkichga teng:** Katalogdagi hech qanday ro'yxatdan o'tish krediti umumiy token miqdoriga ega emas, shuning uchun hech kim qo'shilmaydi. |
-| **+ doimiy ravishda bepul, e'lon qilingan qopqoqsiz** | _hisoblab bo'lmaydigan_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real takroriy kirish, rate/concurrency-limited,** hisoblash uchun token qopqog'i yo'q** . Ro'yxatga kiritilgan, hech qachon yig'ilmagan (ularni `RPM×24/7` da sanash - biz rad etadigan inflyatsiya).                |
-| **+ depozit - qulfni ochish**                         | **+~ 24M**              | Bir martalik** 10 dollar** OpenRouter to'ldirish o'zining bepul pulini 50 → 1000 req/day. dan oshiradi. Alohida xabar berilgan, shuning uchun u hech qachon barqaror raqamni oshirmaydi.                                                                                                                    |
-| **mintaqaviy shaxsni tekshirish ortida +**            | **+~ 7M**               | `modelscope` (Alibaba Cloud bog'lovchi + materik-Xitoy haqiqiy nomini tekshirish). Haqiqiy takrorlanuvchi kvota, `gatedRecurringTokens` / `gatedProviders` sifatida va asboblar panelida ko'rsatiladi. Hech qachon sarlavhaga kiritilmagan: +~ 7M mintaqaviy identifikatsiyadan keyin.                      |
+| Metrik                                               | Tokenlar / oy           | Ma'nosi                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hujjatli takroriy grant (barqaror)**               | **~ 134M**              | Erkin daraja** basseynlar** (har bir model katalogi), har bir umumiy hovuz hisoblangan** bir marta** . `/api/free-tier/summary` va boshqaruv panelining bepul darajali byudjet sahifasi orqasidagi jonli manba.** Ushbu raqamdan foydalaning.**                                                             |
+| **+ birinchi oy ro'yxatdan o'tish kreditlari bilan** | **~ 264M**              | Bir martalik ro‘yxatdan o‘tish uchun doimiy + kreditlari, har bir hisobdan yechib olinadi.** Faqat birinchi oy** — takrorlanmaydi.** Bugungi kunda u barqaror ko'rsatkichga teng:** Katalogdagi hech qanday ro'yxatdan o'tish krediti umumiy token miqdoriga ega emas, shuning uchun hech kim qo'shilmaydi. |
+| **+ doimiy ravishda bepul, nashr etilgan qopqoqsiz** | _hisoblab bo'lmaydigan_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — real takroriy kirish, rate/concurrency-limited,** hisoblash uchun token qopqog'i yo'q** . Ro'yxatga kiritilgan, hech qachon yig'ilmagan (ularni `RPM×24/7` da sanash - biz rad etadigan inflyatsiya).                |
+| **+ depozit - qulfni ochish**                        | **+~ 24M**              | Bir martalik** 10 dollar** OpenRouter toʻldirish oʻzining bepul pulini 50 → 1000 req/day. dan oshiradi. Alohida xabar berilgan, shuning uchun u hech qachon barqaror raqamni oshirmaydi.                                                                                                                    |
+| **mintaqaviy shaxsni tekshirish ortida +**           | **+~ 12M**              | `modelscope` (Alibaba Cloud bog'lovchi + materik-Xitoy haqiqiy nomini tekshirish). Haqiqiy takrorlanuvchi kvota, `gatedRecurringTokens` / `gatedProviders` sifatida va asboblar panelida ko'rsatiladi. Hech qachon sarlavhaga kiritilmagan: +~ 12M mintaqaviy identifikatsiyadan keyin.                     |
 
-**Halol sarlavha:** _OmniRoute kataloglari**~ 111M bepul tokenlar** siz haqiqatda foydalanishingiz mumkin bo'lgan oy, e'lon qilingan kvotaga ega 26 ta hovuzdan, shuningdek, doimiy ravishda bepul, cheksiz provayderlarning uzoq qismi. RTK + Caveman siqish (15–95% tokenni tejash) buni yanada kengaytiradi._
+**Halol sarlavha:** _OmniRoute kataloglari**~ 134M bepul tokenlar** siz haqiqatda foydalanishingiz mumkin bo'lgan oy, e'lon qilingan kvotaga ega 33 ta hovuzdan, shuningdek, doimiy ravishda bepul, cheksiz provayderlardan iborat. RTK + Caveman siqish (15–95% tokenni tejash) buni yanada kengaytiradi._
 
 > _Tarixiy eslatmalar. Quyidagi raqamlar o'sha paytdagi katalogni tavsiflaydi; ular bugungi raqamlar emas._
 >
@@ -44,7 +44,7 @@ Eng katta** hujjatlashtirilgan** bugungi kunda haqiqiy raqamga hissa qo'shuvchil
 
 ## Tuzatish, 2026 yil noyabr
 
-Ushbu nashrga qadar ushbu sahifa va README oyiga 1,62 milliard bepul tokenlarni aytdi. Bu noto'g'ri edi. To'rtta hovuz uning 93 foizini o'z zimmasiga oldi va to'rttasi ham provayderda o'zgardi, bizning katalogimiz o'zgarishsiz qoldi. Bugungi kunda haqiqiy ko'rsatkich - oyiga 111 ~ bepul tokenlar. Jadvalda har bir provayderda nima o'zgargan, biz xato qilgan narsaning yoniga qo'yamiz.
+Ushbu nashrga qadar ushbu sahifa va README oyiga 1,62 milliard bepul tokenlarni aytdi. Bu noto'g'ri edi. To'rtta hovuz uning 93 foizini o'z zimmasiga oldi va to'rttasi ham provayderda o'zgardi, bizning katalogimiz o'zgarishsiz qoldi. Bugungi kunda haqiqiy ko'rsatkich - oyiga 134 ~ bepul token. Jadval har bir provayderda nima o'zgarganini biz noto'g'ri qilgan narsamiz yoniga qo'yadi.
 
 | Provayderda nima o'zgargan (sana, manba)                                                                                                                                        | Nima xato qildik (nima, qachondan beri)                                                                              |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ Ushbu nashrga qadar ushbu sahifa va README oyiga 1,62 milliard bepul tokenlarni 
 | (yo'q)                                                                                                                                                                          | README har ikki haftada qayta tekshirishni va'da qildi. Bungacha oxirgisi 2026-09-20 da bo‘lgan                      |
 | (yo'q)                                                                                                                                                                          | Hujjatlarni tekshirish 0,05B driftga ruxsat berdi va millionlab raqamlarni o'qiy olmadi                              |
 
-Har bir satrga bitta kvotani yig'ish biznikini ham o'z ichiga olgan har qanday katalogni oshiradi. README qator yig'indisi yulduzcha bilan belgilab qo'yiladi va uning izohida ikkala raqam ham tushuntiriladi.
+Har bir satrga bitta kvotani yig'ish biznikini ham o'z ichiga olgan har qanday katalogni oshiradi. README qator yig'indisi yulduzcha bilan belgilanadi va izohda ikkala raqamni ham tushuntiradi.
 
 ## Nima muhim
 
@@ -73,10 +73,10 @@ Bularning barchasi bajarilganda, qator bepul raqamlar uchun hisoblanadi:
 
 Har bir ommaviy hisob nimani anglatadi:
 
-- **Bepul kirish huquqiga ega provayderlar** (Bugun 50 ta: API kaliti bilan 47 ta, kalitsiz 2 ta, asbob hisobi orqali 1 ta): bepul kirish imkonini beruvchi kamida bitta katalog qatoriga ega provayderlar.
-- **Erkin kirish bilan katalog qatorlari** (214 bugun): har bir provayder va model uchun bitta qator.
+- **Bepul kirish huquqiga ega provayderlar** (Bugun 74 ta: API kaliti bilan 71 ta, kalitsiz 2 ta, asbob hisobi orqali 1 ta): bepul kirish imkonini beruvchi kamida bitta katalog qatoriga ega provayderlar.
+- **Erkin kirish bilan katalog qatorlari** (Bugun 214): har bir provayder va model uchun bitta qator.
 - **Chop etilgan kvotaga ega hovuzlar** (Bugun 12): haqiqiy raqam ortidagi umumiy kvotalar, har biri bir marta hisoblangan.
-- **Alohida bepul modellar** (Bugun 185): ID modeli bo'yicha guruhlangan qatorlar.
+- **Alohida bepul modellar** (185 bugun): ID modeli bo'yicha guruhlangan qatorlar.
 - **Bepul taklif bilan belgilandi** (bugungi kunda 140 + ): ro'yxatga olish kitobi `hasFree` ga ega bo'lgan har bir provayder, jumladan, qidiruv, ovozli va media provayderlari, sinov sinovlari va ro'yxatdan o'tish kreditlari.
 
 Har bir raqam kataloglanadi, har bir qo'ng'iroq uchun sinovdan o'tkazilmaydi: unda har bir marshrut hozir javob bermasligi emas, balki katalogda nimalar ro'yxati ko'rsatilgan.
@@ -85,9 +85,9 @@ Har bir raqam kataloglanadi, har bir qo'ng'iroq uchun sinovdan o'tkazilmaydi: un
 
 2026-11-23 da tekshirilgan bir xil katalogdan uchta raqam keltirilgan:
 
-- **Haqiqiy raqam, oyiga ~ 111M bepul tokenlar.** Har bir umumiy kvota bir marta hisoblanadi, shuning uchun bir kunlik nafaqa orqasida beshta model bitta nafaqa hisoblanadi. Bu har bir provayderda bitta hisobdan foydalanishi mumkin. Ro'yxatdan o'tish kreditlari bugungi kunda unga hech narsa qo'shmaydi.
-- **Katta ko'rsatkich, ~ 11,7B ketma-ket yig'ilgan** , tugallangan takliflar kiritilgan. Boshqa kataloglar shu tarzda hisoblanadi. Bularning deyarli barchasi tarix: 94,5% endi mavjud bo'lmagan takliflardan. README bu raqamni yulduzcha bilan belgilaydi. Uning izohi qator yig'indisi yorlig'i, haqiqiy raqam va ushbu bo'limga havolani beradi.
-- **Jonli katalog, ~ 650M jonli qatorga jamlangan** : yakunlangan takliflarsiz bir xil qator-qator summasi.
+- **Haqiqiy raqam, oyiga ~ 134M bepul tokenlar.** Har bir umumiy kvota bir marta hisoblanadi, shuning uchun bir kunlik nafaqa orqasida beshta model bitta nafaqa hisoblanadi. Bu har bir provayderda bitta hisobdan foydalanishi mumkin. Ro'yxatdan o'tish kreditlari bugungi kunda unga hech narsa qo'shmaydi.
+- **Katta raqam, ~ 11.8B ketma-ket jamlangan** , tugallangan takliflar kiritilgan. Boshqa kataloglar shu tarzda hisoblanadi. Bularning deyarli barchasi tarix: 94,3% endi mavjud bo'lmagan takliflardan. README bu raqamni yulduzcha bilan belgilaydi. Uning izohi qator yig'indisi yorlig'i, haqiqiy raqam va ushbu bo'limga havolani beradi.
+- **Jonli katalog, har bir jonli satr uchun jamlangan ~ 677M** : yakunlangan takliflarsiz bir xil qator-qator summasi.
 
 Qator-qator usuli (`row-sum-v1`) to'rtta qoidaga amal qiladi:
 
@@ -204,23 +204,23 @@ kelardi — bu ajratish ataylab saqlangan.
 ## Metodologiya va ogohlantirishlar
 
 - Raqamlar** yuqori chegaradagi taxminlar** har bir provayderning hujjatlashtirilgan bepul daraja chegaralaridan, oxirgi tekshirilgan** 2026-11-23** kvota bilan har bir qator uchun. Bepul darajalar doimiy ravishda o'zgarib turadi — raqamga tayanishdan oldin qayta tekshiring.
-- **Kirish aslida nimaga kafolat beradi.** Hech bir yozuv har bir satr uchun ishonchlilik reytingiga ega emas va API hech — xizmat qilmaydi. Ikkita fakt bir-biridan farq qiladi, chunki ular xulosa chiqarishdan ko'ra qo'lda tuziladi: 89 ta yozuv mustaqil hujjatlashtirilgan qattiq to'xtash joyiga ega (ulardan 39 tasi xKiro qatorlari, ularning barchasi bir kunlik nafaqani taqsimlaydi) va 41 ta yozuvda tezkor o'quv ma'lumotlari mavjud. `hardStopGuaranteed` faqat provayderning o'z shartlariga ko'ra, bepul nafaqadan oshib ketish sizni indamay hisob-kitob qilishni boshlashdan ko'ra so'rovni rad etishini aytganida o'rnatiladi, yozuvning yonidagi izohda manba; u hech qachon `true` ga o'rnatilmaydi va hech kim tasdiqlamagan yozuv sozlanmagan bo'lib qoladi. Shunday qilib, yo'qolgan qattiq to'xtash bayrog'i "o'rnatilmagan" degan ma'noni anglatadi, "sizga ma'lum" emas.**STRICT rejimi** ( `freeAccessPolicy=strict` marshrutlash qo'riqchisi) faqat bayroq ko'tarilgan yozuvlarga ishonadi; har bir boshqa erkin daraja `no-hard-stop` sifatida chiqarib tashlanadi (qarang: `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Qo'riqchi hovuzni filtrlaganda, operator tomonidan ko'rinadigan jurnal istisnolar soni va uning `no-hard-stop` ulushi haqida xabar beradi.
+- **Kirish aslida nimaga kafolat beradi.** Hech bir yozuv har bir satr uchun ishonchlilik reytingiga ega emas va API hech — xizmat qilmaydi. Ikkita fakt bir-biridan farq qiladi, chunki ular xulosa chiqarishdan ko‘ra qo‘lda tuziladi: 89 ta yozuv mustaqil hujjatlashtirilgan qattiq to‘xtash joyiga ega (ulardan 39 tasi xKiro qatorlari, ularning barchasi bir kunlik nafaqani taqsimlaydi) va 46 ta yozuvda tezkor treningni ochib berish. `hardStopGuaranteed` faqat provayderning o'z shartlariga ko'ra, bepul nafaqadan oshib ketish sizni indamay hisob-kitob qilishni boshlashdan ko'ra so'rovni rad etishini aytganida o'rnatiladi, yozuvning yonidagi izohda manba; u hech qachon `true` ga o'rnatilmaydi va hech kim tasdiqlamagan yozuv sozlanmagan bo'lib qoladi. Shunday qilib, yo'qolgan qattiq to'xtash bayrog'i "o'rnatilmagan" degan ma'noni anglatadi, "sizga ma'lum" emas.**STRICT rejimi** ( `freeAccessPolicy=strict` marshrutlash qo'riqchisi) faqat bayroq ko'tarilgan yozuvlarga ishonadi; har bir boshqa erkin daraja `no-hard-stop` sifatida chiqarib tashlanadi (qarang: `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Qo'riqchi hovuzni filtrlaganda, operator tomonidan ko'rinadigan jurnal istisnolar soni va uning `no-hard-stop` ulushi haqida xabar beradi.
 - `estMonthlyFreeTokens` = faqat takrorlanuvchi oylik tokenlar.** Bir martalik ro'yxatdan o'tish kreditlari takrorlanmaydi** va 0 deb hisoblang. To'xtatilgan darajalar ham 0 ga teng.
 - Kundalik token cap → `monthly = daily × 30`. Faqat RPD hujjatlashtirilgan → `RPD × ~800 output tokens × 30`. Faqat RPM/TPM (kunlik chegarasiz) →** qopqoqsiz** (pastga qarang).
 - **Bepul kirish, lekin e'lon qilingan token qopqog'i yo'q** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): bular rate/concurrency-limited. Biz ularni `recurring-uncapped` va tasniflaymiz.** ularni hech qachon jamlamang** — ko'paytirish `RPM × 24/7 × 30d` fantaziya shiftini hosil qiladi (biz rad etgan inflyatsiya). NVIDIA ning API faqat sinov uchun mo'ljallangan; quyida uning ToS ogohlantirishiga qarang.
 - **Depozitni ochish:** bepul kvotani doimiy ravishda oshiradigan bir martalik kichik to'ldirish (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Alohida raqam sifatida xabar qilingan, doimiy sarlavhadan tashqarida.
 - **Muvofiqlik bilan chegaralangan kvotalar** (`eligibilityGate: "regional-identity"`): haqiqiy takrorlanuvchi kvota, faqat mintaqa bo'yicha identifikatsiya tekshiruvidan so'ng ochiladi (bugungi kunda materik-Xitoy haqiqiy ism-sharifi). Xuddi shu hovuz-dedupe qoidasi bilan alohida raqamga (`gatedRecurringTokens`) sanaladi, hech qachon barqaror sarlavhaga kirmaydi. Rejim (`freeType`) o'zgarmagan, shuning uchun marshrutlash o'zgarmagan.
-- **Dalillar sinflari.** Qoida: katalogdagi raqam o‘z manbasini `// evidence:` sharhida yozuv yonidagi — `public-page` (har kim o‘qishi mumkin bo‘lgan provayder sahifasi), `api-public` (provayderning autentifikatsiya qilinmagan so‘nggi nuqtasi, masalan, router.bynara.id manzilidagi NaraRouter ning umumiy rejalari) yoki `console-verified <date> por <who>` (izohda kim ko‘rganligi va qayd qilinganidagina ko‘rish mumkin) ko‘rsatadi. qalpoq mavjudligi haqida umumiy sahifa). Davlat bugungi kunda: 2026-09-02 da qayta tekshirilgan besh blok uni olib yuradi (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); 2026-09-20 qayta auditdan oldingi yozuvlar ularga tegilgunga qadar oldingi tadqiqotni meros qilib oladi; har qanday** yangi yoki o'zgartirilgan** dalilsiz izohsiz raqam xatodir. Bugungi kunda faqat `mistral` konsol tomonidan tasdiqlangan.
+- **Dalillar sinflari.** Qoida: katalogdagi raqam o‘z manbasini `// evidence:` izohida yozuv yonidagi — `public-page` (har kim o‘qishi mumkin bo‘lgan provayder sahifasi), `api-public` (provayderning autentifikatsiya qilinmagan so‘nggi nuqtasi, masalan router.bynara.id saytidagi NaraRouter ning umumiy rejalari) yoki `console-verified <date> por <who>` (izohda kim ko‘rganini ko‘rish mumkin) ko‘rsatadi. qalpoq mavjudligi haqida umumiy sahifa). Davlat bugungi kunda: 2026-09-02 da qayta tekshirilgan besh blok uni olib yuradi (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); 2026-09-20 qayta auditdan oldingi yozuvlar ularga tegilgunga qadar oldingi tadqiqotni meros qilib oladi; har qanday** yangi yoki o'zgartirilgan** dalilsiz izohsiz raqam xatodir. Bugungi kunda faqat `mistral` konsol tomonidan tasdiqlangan.
 
 ---
 
 ## Nima uchun bizning raqamimiz boshqa agregatorlarga qaraganda kichikroq
 
-Bu maydondagi aksariyat "oyiga bepul tokenlar" raqamlari har bir modeldagi teglar yig'indisidir. Bizniki ataylab shunday emas:
+Bu maydondagi aksariyat "oyiga bepul tokenlar" raqamlari har bir modeldagi teglar yig'indisidir. Bizniki, ataylab shunday emas:
 
 - **Har bir umumiy hovuz bir marta hisobga olinadi.** Bir nafaqa ortidagi beshta model beshta emas, bir nafaqadir. Xuddi shu katalogning satr-qator o'qilishi va uni nima uchun chop etishimiz " [Biz qanday hisoblaymiz"](#how-we-count) bo'limida.
 - **Kundalik chegaralar konvertatsiya qilinadi, stavkalar o'zgartirilmaydi.** Hujjatlangan tokens/day qopqog'i `× 30` aylanadi; hujjatlashtirilgan requests/day qopqog'i `RPD × ~800 tokens × 30` bo'ladi; faqat so'rovlar-daqiqada nashr bir provayder bor** yo'q** oylik ko'rsatkich va _uncapped_ sifatida ro'yxatga olinadi, hech qachon yig'ilmaydi. Stavka chegarasini 24/7 ga ko'paytirish biz rad etayotgan inflyatsiyadir.
-- **Mintaqaviy identifikatsiya tekshiruvi ortidagi kvotalar alohida ko'rsatilgan** (`+~7M behind regional identity verification`), chunki ko'pchilik o'quvchilar ulardan foydalana olmaydi.
+- **Mintaqaviy identifikatsiya tekshiruvi ortidagi kvotalar alohida ko'rsatilgan** (`+~12M behind regional identity verification`), chunki ko'pchilik o'quvchilar ulardan foydalana olmaydi.
 - **Ro'yxatdan o'tish kreditlari faqat birinchi oy uchun** va ikkinchi raqam sifatida xabar qilingan, hech qachon barqaror raqamga aralashmaydi.
 - **Hujjatlarni tekshirish nima qiladi.** `npm run check:docs-counts` (chiqarish rejimi) katalogdagi haqiqiy raqamni, birinchi oy ko‘rsatkichini va ikki satr-qator yig‘indini qayta hisoblab chiqadi va README, bu sahifa yoki Free Tiers Guide boshqa qiymatni chop etganda yoki katta raqamni yorlig‘i va haqiqiysisiz chop etganda ishlamay qoladi. Byudjet kartasi chiqarilganda xuddi shu faktlardan qayta tuziladi.
 
@@ -331,7 +331,7 @@ Bu maydondagi aksariyat "oyiga bepul tokenlar" raqamlari har bir modeldagi tegla
 
 ---
 
-## Har bir provayder uchun bepul daraja (katalog tekshirilgan 2026-12-04)
+## Har bir provayder uchun bepul daraja (katalog tekshirilgan 2026-12-07)
 
 > Har bir model katalogidan (`open-sse/config/freeModelCatalog.data.ts`) olingan yangilanish orqali yaratilgan. Qatorni o'zgartirish uchun katalogni o'zgartiring; bu yerdagi tahrirlar ustiga yoziladi. Umumiy oylik tokenga ega qatorlar birinchi, eng yuqori jami birinchi oʻrinda turadi. Keyin birinchi oylik eng yuqori kredit bo'yicha cheksiz takliflar, provayder ID tomonidan oylik umumiy summasiz takrorlanuvchi takliflar, ID provayder tomonidan takroriy kredit takliflari, eng yuqori birinchi oylik kredit bo'yicha ro'yxatdan o'tish kreditlari va ID provayderi tomonidan kalitsiz takliflar keladi. Teng miqdorlar ID provayderi tomonidan buyurtma qilinadi, eng oxirgi kreditlar yetishmaydi. `uncapped*` e'lon qilingan token qopqog'isiz takroriy bepul kirishni anglatadi va umumiy umumiy miqdorga oylik tokenlar qo'shmaydi. `not counted` takrorlanuvchi taklifning katalogda ijobiy ochiq oylik kvotasi yo‘qligini bildiradi. `not counted` keyin (`avoid`) belgilari ToS hukmi bilan istisno qilingan takrorlanuvchi kvotalar. `behind a … check` provayder uchun har bir bepul yozuvning birinchi tegishli darvozasi ko'rsatilgan eshikli ekanligini anglatadi. `—` katalogda ushbu katak uchun umumiy token miqdori mavjud emasligini bildiradi. Taklifi tugatilgan provayderlar [O'chirilgan / bepul darajaga](#removed--no-free-tier) ega.
 
@@ -339,6 +339,7 @@ Bu maydondagi aksariyat "oyiga bepul tokenlar" raqamlari har bir modeldagi tegla
 | ---------------- | ------------------------- | --------------------------------------- | --------------------- | ----------- | -------- |
 | `groq`           | takrorlanuvchi            | ~ 24M (har bir model uchun 4 ta qopqoq) | —                     | ehtiyot     | 4        |
 | `cloudflare-ai`  | takrorlanuvchi            | ~ 23M                                   | —                     | ehtiyot     | 6        |
+| `dreamprompting` | takrorlanuvchi            | ~ 15M                                   | —                     | ehtiyot     | 1        |
 | `xkiro`          | takrorlanuvchi            | ~ 15M                                   | —                     | ehtiyot     | 38       |
 | `plugsky`        | takrorlanuvchi            | ~ 7,5M                                  | —                     | ehtiyot     | 2        |
 | `zylo-api`       | takrorlanuvchi            | ~ 6M                                    | —                     | ehtiyot     | 10       |
@@ -346,11 +347,15 @@ Bu maydondagi aksariyat "oyiga bepul tokenlar" raqamlari har bir modeldagi tegla
 | `routeway`       | takrorlanuvchi            | ~ 4.8M                                  | —                     | ehtiyot     | 7        |
 | `gitlawb`        | takrorlanuvchi            | ~ 3,6 mln                               | —                     | Kelishdikmi | 1        |
 | `onomeo`         | takrorlanuvchi            | ~ 3,5 mln                               | —                     | ehtiyot     | 6        |
+| `jamaibase`      | takrorlanuvchi            | ~ 3M                                    | —                     | noaniq      | 1        |
 | `meldport`       | takrorlanuvchi            | ~ 3M                                    | —                     | ehtiyot     | 6        |
 | `dgrid`          | takrorlanuvchi            | ~ 2.4M                                  | —                     | ehtiyot     | 1        |
 | `naga-ac`        | takrorlanuvchi            | ~ 2.4M                                  | —                     | ehtiyot     | 13       |
+| `bee-heossi`     | takrorlanuvchi            | ~ 2M                                    | —                     | ehtiyot     | 1        |
 | `lucidity`       | takrorlanuvchi            | ~ 1,9 mln                               | —                     | ehtiyot     | 8        |
+| `synap`          | takrorlanuvchi            | ~ 1,5 mln                               | —                     | ehtiyot     | 1        |
 | `bazaarlink`     | takrorlanuvchi            | ~ 1.4M                                  | —                     | ehtiyot     | 1        |
+| `inferbase`      | takrorlanuvchi            | ~ 1,2M                                  | —                     | ehtiyot     | 1        |
 | `kenari`         | takrorlanuvchi            | ~ 1,2M                                  | —                     | ehtiyot     | 15       |
 | `kiosapi`        | takrorlanuvchi            | ~ 1,2M                                  | —                     | ehtiyot     | 3        |
 | `meganova-ai`    | takrorlanuvchi            | ~ 1,2M                                  | —                     | ehtiyot     | 8        |
@@ -360,28 +365,48 @@ Bu maydondagi aksariyat "oyiga bepul tokenlar" raqamlari har bir modeldagi tegla
 | `free-ai`        | takrorlanuvchi            | ~ 800K                                  | —                     | Kelishdikmi | 10       |
 | `sambanova`      | takrorlanuvchi            | ~ 480K                                  | —                     | ehtiyot     | 2        |
 | `morph`          | takrorlanuvchi            | ~ 160K                                  | —                     | Kelishdikmi | 2        |
+| `rewind`         | takrorlanuvchi            | ~ 150K                                  | —                     | ehtiyot     | 1        |
+| `miapi`          | takrorlanuvchi            | ~ 80K                                   | —                     | ehtiyot     | 1        |
+| `agy`            | qopqoqsiz                 | yopilmagan\*                            | —                     | qochish     | 4        |
+| `aihubmix`       | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 1        |
+| `anyapi`         | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 3        |
+| `bigmodel`       | qopqoqsiz                 | telefon tekshiruvi ortida               | —                     | ehtiyot     | 6        |
+| `empiriolabs`    | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 3        |
 | `gemini`         | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 4        |
 | `gizmo`          | qopqoqsiz                 | mintaqaviy tekshiruv ortida             | —                     | ehtiyot     | 6        |
-| `glm`            | qopqoqsiz                 | yopilmagan\*                            | —                     | Kelishdikmi | 2        |
 | `iflytek`        | qopqoqsiz                 | yopilmagan\*                            | —                     | qochish     | 1        |
+| `infron`         | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 1        |
 | `kilo-gateway`   | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 4        |
+| `llm-kiwi`       | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 1        |
+| `mixlayer`       | qopqoqsiz                 | yopilmagan\*                            | —                     | Kelishdikmi | 1        |
 | `nlpcloud`       | qopqoqsiz                 | yopilmagan\*                            | —                     | qochish     | 1        |
 | `nvidia`         | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 1        |
+| `opper`          | qopqoqsiz                 | yopilmagan\*                            | —                     | Kelishdikmi | 4        |
 | `sealion`        | qopqoqsiz                 | yopilmagan\*                            | —                     | Kelishdikmi | 5        |
+| `siliconflow-cn` | qopqoqsiz                 | KYC chekining orqasida                  | —                     | ehtiyot     | 2        |
 | `sparkdesk`      | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 1        |
 | `tokenharbor`    | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 2        |
+| `typhoon`        | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 1        |
+| `zai`            | qopqoqsiz                 | yopilmagan\*                            | —                     | ehtiyot     | 3        |
+| `zro`            | qopqoqsiz                 | yopilmagan\*                            | —                     | Kelishdikmi | 1        |
 | `aion`           | takrorlanuvchi            | kartani tekshirish ortida               | —                     | Kelishdikmi | 6        |
+| `gigachat`       | takrorlanuvchi            | telefon tekshiruvi ortida               | —                     | ehtiyot     | 2        |
 | `kiro`           | takrorlanuvchi            | hisoblanmaydi (`avoid`)                 | —                     | qochish     | 7        |
+| `logfare`        | takrorlanuvchi            | Discord chekining orqasida              | —                     | ehtiyot     | 4        |
 | `modelscope`     | takrorlanuvchi            | mintaqaviy shaxsni tekshirish ortida    | —                     | ehtiyot     | 2        |
 | `nara`           | takrorlanuvchi            | Telegram chekining orqasida             | —                     | ehtiyot     | 1        |
 | `navy`           | takrorlanuvchi            | Discord chekining orqasida              | —                     | ehtiyot     | 5        |
 | `t3-web`         | takrorlanuvchi            | hisoblanmaydi (`avoid`)                 | —                     | qochish     | 23       |
 | `bytez`          | kredit (tavsiya)          | —                                       | —                     | noaniq      | 1        |
+| `dahl`           | ro'yxatdan o'tish krediti | —                                       | 100M                  | ehtiyot     | 3        |
+| `regolo`         | ro'yxatdan o'tish krediti | —                                       | 30M                   | Kelishdikmi | 1        |
 | `agentrouter`    | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 1        |
 | `ai21`           | ro'yxatdan o'tish krediti | —                                       | —                     | qochish     | 2        |
-| `baichuan`       | ro'yxatdan o'tish krediti | —                                       | —                     | noaniq      | 1        |
+| `alibaba`        | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 2        |
+| `alibaba-cn`     | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 3        |
 | `byteplus`       | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 14       |
 | `cerebras`       | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 1        |
+| `crazyrouter`    | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 1        |
 | `doubao`         | ro'yxatdan o'tish krediti | —                                       | —                     | noaniq      | 3        |
 | `freemodel-dev`  | ro'yxatdan o'tish krediti | —                                       | —                     | noma'lum    | 4        |
 | `monsterapi`     | ro'yxatdan o'tish krediti | —                                       | —                     | noaniq      | 1        |
@@ -390,7 +415,6 @@ Bu maydondagi aksariyat "oyiga bepul tokenlar" raqamlari har bir modeldagi tegla
 | `scaleway`       | ro'yxatdan o'tish krediti | —                                       | —                     | Kelishdikmi | 3        |
 | `sensenova`      | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 1        |
 | `vertex`         | ro'yxatdan o'tish krediti | —                                       | —                     | ehtiyot     | 5        |
-| `agy`            | kalitsiz                  | —                                       | —                     | qochish     | 3        |
 | `aihorde`        | kalitsiz                  | —                                       | —                     | Kelishdikmi | 3        |
 | `duckduckgo-web` | kalitsiz                  | —                                       | —                     | qochish     | 6        |
 | `muse-spark-web` | kalitsiz                  | —                                       | —                     | qochish     | 3        |

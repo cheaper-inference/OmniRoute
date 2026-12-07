@@ -11,7 +11,7 @@ Comparación objetiva de características frente a enrutadores AI populares de c
 | Característica                                               |                 OmniRoute 3.8                  |      LiteLLM 1.x      | OpenRouter (SaaS) | Traslador |
 | ------------------------------------------------------------ | :--------------------------------------------: | :-------------------: | :---------------: | :-------: |
 | **Proveedores**                                              |                    **329**                     |         ~100          |        ~50        |    ~30    |
-| **Proveedores con acceso gratuito**                          |           **50 con acceso gratuito**           |          n/a          |   paso a través   |    n/a    |
+| **Proveedores con acceso gratuito**                          |           **74 con acceso gratuito**           |          n/a          |   paso a través   |    n/a    |
 | **Autohospedable**                                           |                       ✅                       |          ✅           |        ❌         | ⚠ pagado  |
 | **entradas del catálogo OAuth**                              |                     **23**                     |        parcial        |        ❌         |    ❌     |
 | **Combos de respaldo automático**                            |               **22 estrategias**               | basado en prioridades | basado en niveles | ponderado |
@@ -38,7 +38,7 @@ Comparación objetiva de características frente a enrutadores AI populares de c
 
 ## Cuando elegir OmniRoute
 
-- Eres autohospedador y quieres** cobertura máxima del proveedor** (423 proveedores, 50 con acceso gratuito)
+- Eres autohospedador y quieres** cobertura máxima del proveedor** (431 proveedores, 74 con acceso gratuito)
 - Necesitas un** servidor MCP incorporado** (herramientas LLM, memoria, habilidades expuestas como herramientas)
 - necesitas** protocolo A2A** para flujos de trabajo de agente a agente
 - Quieres** sigilo de huellas dactilares** (JA3/JA4) para evitar la detección por CAPTCHAs ascendente

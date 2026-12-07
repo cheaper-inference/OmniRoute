@@ -6,17 +6,17 @@
 
 OmniRoute публікує артефакти npm + Docker. Ці ворота забезпечують походження, інвентар (SBOM) і сканування CVE, усі OSS, підключені до робочих процесів випуску.** Дорадчий-перший** posture — яку вони повідомляють зараз, сприяють блокуванню після 1-го зеленого релізу.
 
-| Ворота                          | Інструмент                                                                               | Де                                            | Блоки?                              | Вихід                                                    |
-| ------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------- | ----------------------------------- | -------------------------------------------------------- |
-| SLSA походження (npm)           | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                             | тільки якщо опублікувати не вдалося | значок npmjs / `npm audit signatures`                    |
-| SBOM npm                        | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                             | тільки якщо генерація не вдається   | Звільнити артефакт + ресурсу                             |
-| зображення SBOM                 | `anchore/sbom-action` (syft)                                                             | `docker-publish.yml` (злиття)                 | консультативний                     | CycloneDX артефакт                                       |
-| атестація зображення SBOM       | BuildKit через `docker/build-push-action` (`sbom: generator=…`, закріплений сканер syft) | `docker-publish.yml` (збірка, всі 4 варіанти) | тільки якщо збірка не вдається      | SPDX SBOM додається до індексу зображення в реєстрі      |
-| Атестація зображення походження | BuildKit через `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (збірка, всі 4 варіанти) | тільки якщо збірка не вдається      | походження SLSA доданого до індексу зображення в реєстрі |
-| Trivy CVE (SARIF)               | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (злиття)                 | консультативний                     | SARIF (HIGH+CRITICAL) → Вкладка безпеки                  |
-| Trivy CRITICAL ворота           | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (злиття)                 | **блокування**                      | `exit-code: '1'` на виправному CRITICAL                  |
-| osv vulnCount                   | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                           | `ci.yml` (`quality-extended`)                 | **блокування**                      | тріскачки `metrics.vulnCount` (напрямок: вниз)           |
-| OpenSSF Scorecard               | `ossf/scorecard-action`                                                                  | `scorecard.yml` (хрон)                        | консультативний                     | SARIF → значок безпеки +                                 |
+| Ворота                          | Інструмент                                                                               | Де                                            | Блоки?                            | Вихід                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------- | -------------------------------------------------------- |
+| SLSA походження (npm)           | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                             | лише якщо опублікувати не вдалося | значок npmjs / `npm audit signatures`                    |
+| SBOM npm                        | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                             | тільки якщо генерація не вдається | Звільнити артефакт + ресурсу                             |
+| зображення SBOM                 | `anchore/sbom-action` (syft)                                                             | `docker-publish.yml` (злиття)                 | консультативний                   | артефакт запуску робочого процесу CycloneDX              |
+| атестація зображення SBOM       | BuildKit через `docker/build-push-action` (`sbom: generator=…`, закріплений сканер syft) | `docker-publish.yml` (збірка, всі 4 варіанти) | тільки якщо збірка не вдається    | SPDX SBOM додається до індексу зображення в реєстрі      |
+| Атестація зображення походження | BuildKit через `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (збірка, всі 4 варіанти) | тільки якщо збірка не вдається    | походження SLSA доданого до індексу зображення в реєстрі |
+| Trivy CVE (SARIF)               | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (злиття)                 | консультативний                   | SARIF (HIGH+CRITICAL) → Вкладка безпеки                  |
+| Trivy CRITICAL ворота           | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (злиття)                 | **блокування**                    | `exit-code: '1'` на виправному CRITICAL                  |
+| osv vulnCount                   | `osv-scanner` (`check:vuln-ratchet --ratchet`)                                           | `ci.yml` (`quality-extended`)                 | **блокування**                    | тріскачки `metrics.vulnCount` (напрямок: вниз)           |
+| OpenSSF Scorecard               | `ossf/scorecard-action`                                                                  | `scorecard.yml` (хрон)                        | консультативний                   | SARIF → значок безпеки +                                 |
 
 І `audit:deps` і `check:vuln-ratchet` пропускають поради, охоплені перевіреним записом, термін дії якого закінчується, у `config/quality/dependency-audit-exceptions.json` (шляхи лише для розробників, лише перелічені та некритичні поради). Див. `docs/architecture/QUALITY_GATES.md` → «Порадові винятки залежностей».
 
@@ -24,7 +24,7 @@ OmniRoute публікує артефакти npm + Docker. Ці ворота з
 
 ## Перевірка атестацій зображення
 
-Атестований SPDX SBOM охоплює кінцевий етап зображення, який є BuildKit за замовчуванням. Завдання `merge` все ще використовує `anchore/sbom-action` для публікації додаткового CycloneDX SBOM як артефакту запуску робочого циклу для версій, відмінних від `main`.
+Атестований SPDX SBOM охоплює етап остаточного зображення, який є типовим для BuildKit. Завдання `merge` все ще використовує `anchore/sbom-action` для публікації додаткового CycloneDX SBOM як артефакту запуску робочого процесу для версій, відмінних від `main`. Він не приєднаний до випуску GitHub : завдання має лише `contents: read`, тому завантаження випуску дії вимкнено.
 
 Замініть `<version>` опублікованою версією, яка містить атестації, і виконайте ці команди.
 

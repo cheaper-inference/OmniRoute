@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute —無料のAIゲートウェイ
+
+**~毎月 118 億 \* の無料トークン。プロバイダーは 431 社、そのうち 74 社は無料アクセスが可能です。 300 の異なる無料モデル。 OpenAI 互換エンドポイント 1 つ。**
+
+OmniRoute 、有料キーおよび OpenAI 互換のカスタム エンドポイントとともに、単一の`/v1` API背後に数十のAIプロバイダーの無料枠を配置します。リクエストごとにルートを選択し、制限に達すると次のプロバイダーに移動します。すべてのクォータを追跡するので、何が残っているかがわかり、プロンプト圧縮により各クォータの持続時間が長くなります。キーはマシン上で暗号化されます。すべて無料でオープンソースです。
+
+[![npm バージョン](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute) [![Dockerハブ](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute) [![最新リリース](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![スター](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute) [![ライセンス: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[オムニルートオンライン](https://omniroute.online)**· 現在の無料カタログには、無料アクセスが可能なカタログ行が 343 行、割り当てが公開されているプールが 33 あります。
+
+<sub>\* カタログ内の各行の合計。終了したオファーも含まれます。無料枠のカタログのカウント方法に基づいて計算されます。各共有クォータを 1 回カウントすると、プロバイダーあたり 1 つのアカウントは現在、月間約~ 1 億 3,400 万に達します。 [→の数え方](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**[ディエゴ・ソウザ](https://github.com/diegosouzapw)によって作成されました**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute ダッシュボード" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — 無料の AI ゲートウェイ
-
-**[Diego Souza](https://github.com/diegosouzapw) によって作成**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — コーディングを止めない。あらゆる AI ツール → 412 のプロバイダー — そのうち 130 以上が無料オファー — を 1 つのエンドポイント経由で利用。Claude Code、Codex、Cursor、Cline、Copilot、Antigravity を、オートフォールバック付きで無料の Claude / GPT / Gemini へ。RTK + Caveman の積み重ね圧縮により、15～95% のトークン（平均約 89%）を節約 — 制限に達することはありません。412 の AI プロバイダー · 130 以上の無料オファー · 22 のルーティング戦略 · $0 から開始可能。カタログの各行を合計すると月間約 11.7B の無料トークン（終了したオファーを含む）；共有クォータを 1 回だけ数えると月間約 111M。"/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## サードパーティーの無料ティア全体で月間約 11.7B\* の無料トークン
+## ~ 118 億 \* サードパーティの無料枠全体で 1 か月あたりの無料トークン
 
 </div>
 
-> **ここにあるものはすべて無料です。ペイウォールはありません。**<br/>
-> ★ [気に入ったら GitHub でスターをお願いします](https://github.com/cheaper-inference/OmniRoute)
+> **ここではすべてが無料です。ペイウォールはありません。**<br/> ★[気に入りましたか? GitHubにスターを付けてください](https://github.com/cheaper-inference/OmniRoute)
 
-他のカタログでは、最新データへのアクセスに年間 US$ 19 から、買い切りで US$ 49 まで請求されます。ここではすべて無料です。<sub>価格確認日: 2026-11-18。</sub>
+他のカタログでは、ライブ データへの生涯アクセスに対して、年間US 19 ドルからUS 49 ドルの料金がかかります。ここではすべてが無料です。 <sub>価格は2026年11月18日に確認されました。</sub>
 
-> **プロバイダーアカウントはご自身で用意してください。** これらはサードパーティーの無料ティアであり、OmniRoute からトークンが付与されるものではありません。登録し、プロバイダーから求められた場合は認証情報を取得して、利用できるものを接続してください。各プロバイダーが独自の制限、可用性、利用規約を定めています。
+> **独自のプロバイダー アカウントを持ち込んでください。**これらはサードパーティの無料枠であり、 OmniRouteからのトークン付与ではありません。サインアップし、プロバイダーから要求された認証情報を取得し、使用できる認証情報を接続します。各プロバイダーは独自の制限、可用性、および条件を設定します。
 >
-> 無料ティアを手作業で積み重ねると、数十の SDK、数十のレート制限が必要になり、残りがどれだけあるのかも明確に分かりません。OmniRoute は無料アクセス可能な 296 件のカタログ行を保持し、公表されたクォータを持つ 26 のプールから実際の数値を算出します。各共有プールは 1 回だけ数えています。地域の本人確認後にのみ開放されるクォータ（現在は ModelScope）は別に表示され、地域の本人確認後の約 7M が加算されることはありません。残りの情報はダッシュボード（`/dashboard/free-tiers`）に表示されます。
+> 無料枠を手動で積み上げると、数十のSDKs、数十のレート制限が発生し、何が残っているのか明確にわかりません。 OmniRoute 、無料アクセスで 343 のカタログ行を保持し、公開されたクォータを持つ 33 のプールから実際の数値を計算します。各共有プールは 1 回カウントされます。地域 ID チェック (今日ではModelScope) の後にのみ開かれるクォータは、地域 ID 検証より+~ 12M 遅れて個別に表示され、実際の数値に追加されることはありません。残ったものはダッシュボード (`/dashboard/free-tiers`) に表示されます。
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute の無料ティア予算カード。カタログの各行を合計すると月間約 11.7B の無料トークン（終了したオファーを含む）；各共有クォータを 1 回だけ数えると月間約 111M。公表されたクォータを持つ 26 のプールと、1 つのエンドポイントの背後で無料アクセス可能な 296 件のカタログ行。カタログ監査日 2026-12-04。バーには実際の数値の内訳が表示され、プールごとに 1 セグメントとなっている。登録クレジットと、トークン上限のない無料プロバイダーは別に記載され、数値には加算されない。/dashboard/free-tiers で使用済みおよび残りのトークンをリアルタイム表示。"/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* カタログのすべての行を合計した値。終了したオファーを含み、無料ティアカタログでの集計方法に準拠しています。各共有クォータを 1 回だけ数えると、プロバイダーごとに 1 アカウントを使用した場合、現在は月間約 111M に達します。[集計方法 →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* カタログ内の各行の合計。終了したオファーも含まれます。無料枠のカタログのカウント方法に基づいて計算されます。各共有クォータを 1 回カウントすると、プロバイダーあたり 1 つのアカウントは現在、月間約~ 1 億 3,400 万に達します。 [→の数え方](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> `/dashboard/free-tiers` のライブページのアニメーション概要。各数値の集計方法: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**。
+> ライブ`/dashboard/free-tiers`ページのアニメーション概要。各数字の数え方:** [docs/reference/FREE_TIERS.md#数え方](docs/reference/FREE_TIERS.md#how-we-count)**。
 >
-> <sub>カタログの最終監査日: 2026-12-04。数値は増減します。プロバイダーが無料ティアを終了すれば実際の数値は下がり、新しいプロバイダーが加われば増加します。カタログが算出した値を公開しており、切り上げた最良ケースではありません。</sub>
+> <sub>カタログの最終監査は 2026 年 12 月 7 日に行われました。数字は両方向に動きます。プロバイダーが無料枠を終了し、実際の数は減少します。新しいのが着地し、上昇します。私たちはカタログが計算したものを公開しており、最良のケースを切り上げたものではありません。</sub>
 
 <br/>
 
 <div align="center">
 
-### コミュニティに参加
+### コミュニティに参加する
 
-**👋 メンテナーをフォロー — 新しいプロバイダー、リリース、ヒントをいち早く入手:**
+**👋メンテナー—に従って、まず新しいプロバイダー、リリース、ヒントを入手してください。**
 
-[![Diego を LinkedIn でフォロー](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![GitHub で @diegosouzapw をフォロー](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![ LinkedInで Diego をフォローする](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/) [![ GitHubで @diegosouzapw をフォローする](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp グローバル](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp ブラジル](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![ウェブサイト](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsAppグローバル](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsAppブラジル](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![ ウェブサイト](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
 
-**質問、プロバイダーに関するヒント、ロードマップ、サポート → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 グローバル](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 ブラジル](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 公式チャンネル](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [ポータル](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**質問、プロバイダーのヒント、ロードマップ、サポート→ [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢公式チャンネル](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R)/[ポータル](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![スター](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![スターズ](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![スター履歴ランキング](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHubランキング](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![オープンソース LLM ゲートウェイ](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![スター履歴ランク](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHubランク](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking) [![オープンソースLLMゲートウェイ](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="GitHubスター数によるオープンソース LLM ゲートウェイのトップ5を示す OmniRoute のスターランキング。名前が記載されているのは OmniRoute のみ。GitHub API から毎日更新。"/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,40 +219,40 @@ v3.8.55 から v3.8.59 までのプロバイダー数とモデル数は、各リ
 
 <a id="first-run"></a>
 
-## インストールしてプロバイダーを接続し、1つのエンドポイント経由でルーティング
+## プロバイダーをインストールして接続し、1 つのエンドポイントを介してルーティングします
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRouteを使用する4つのステップ。npm install -g omnirouteでインストールし、omnirouteを実行して、ダッシュボードでプロバイダーを接続してAPIキーを作成し、その後model autoでhttp://localhost:20128/v1を呼び出します。"/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# プロバイダーを接続した後、ダッシュボード → API KeysでOmniRouteキーを作成します:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto`には利用可能なルートが必要です。新規インストール直後は、キー不要で利用可能なターゲットが存在しない場合があり、キー不要のプロバイダーがサードパーティーのクライアントを拒否することもあります。Kiroを含む`tos: avoid`とマークされたプロバイダーは、デフォルトで自動ルーティングから除外されます。アカウントを接続しても、この設定は上書きされません。プロバイダーを選択する前に、[無料ティアガイド](docs/getting-started/FREE-TIERS-GUIDE.md)を参照してください。</sub>
+<sub>`auto`は適格なルートが必要です。新規インストールには適格なキーレス ターゲットがない可能性があり、キーレス プロバイダーがサードパーティ クライアントを拒否する可能性があります。 `tos: avoid`を含むKiroとマークされたプロバイダーは、デフォルトで自動ルーティングから除外されます。アカウントを接続しても、その設定は上書きされません。プロバイダーを選択する前に、[無料利用枠ガイド](docs/getting-started/FREE-TIERS-GUIDE.md)を参照してください。</sub>
 
-<sub>**Python、Node.js、PHP、cURL**向けのコピー＆ペースト可能なクイックスタートスクリプト: [`examples/quickstart/`](examples/quickstart/)。ステップごとの手順: [クイックスタート](#quick-start)。</sub>
-
-<br/>
+<sub>クイックスタート スクリプトをコピーして貼り付けます**Python、 Node.js、 PHP 、 cURL** : [`examples/quickstart/`](examples/quickstart/) 。ステップバイステップ バージョン:[クイック スタート](#quick-start)。</sub>
 
 <br/>
 
-# OmniRouteが実現すること
+<br/>
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="OmniRouteが実現すること — 1つのエンドポイントと412のプロバイダー。別の正常なターゲットが利用可能な間は、自動フォールバックによってルーティングを継続します。6つの柱: 412のプロバイダーにまたがる高耐障害性フォールバック · 対象ワークロードで最大95%のトークン節約 · 無料オファーのある130以上のプロバイダーと、継続的またはキー不要で永久無料の40プロバイダーにより、$0から開始可能 · 1つの設定で39のCLI/エージェント統合 · /v1でのOpenAI、Claude、Gemini、Responses API互換性 · サーキットブレーカー、TLSステルス、110個のMCPツール、A2A、メモリ、ガードレール、評価機能、9,500以上の追跡対象テストファイルにまたがる65,000以上の静的テスト宣言などの本番環境向け制御。"/>
+# 約束
+
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# なぜOmniRouteなのか？
+# なぜOmniRouteのか？
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="なぜOmniRouteなのか — 10個のダッシュボード、使えなくなったAPIキー、予想外の請求に振り回されるのをやめましょう。日々直面する10の問題と解決策: 未使用のまま期限切れになるクォータ → サブスクリプションを最大限に活用; コーディング中のレート制限 → 4段階の自動フォールバック（サブスクリプション → API → 安価 → 無料）; ツール出力によるトークン消費 → RTK + Caveman圧縮（15–95%）; 高額なAPI → 入力トークン価格の低いものから試すコスト最適化ルーティング; ツールごとに個別の設定が必要 → 1つのエンドポイント、1つのダッシュボード; AIへのアクセスがブロックされる → 3段階プロキシ + TLSステルス; 使えなくなったキー → 3層の耐障害性（サーキットブレーカー、キークールダウン、モデルロックアウト）; チームで1つのサブスクリプションを共有 → 公平な共有クォータを備えたキープール; 誰かのクラウドを経由するプロンプト → AES-256-GCMで暗号化されたキーによるローカル優先; 支出の可視性がない → リアルタイム分析（使用量、クォータ、節約額、p95レイテンシ）。"/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRouteのリクエストフロー: IDEまたはCLI（Claude Code、Cursor、Cline…）が1つのローカルエンドポイント（http://localhost:20128/v1）を呼び出します。OmniRouteスマートルーター（RTK + Caveman圧縮、22のルーティング戦略、サーキットブレーカー、TLSステルス、MCP、A2A、ガードレール）は、利用可能で正常なターゲットが存在する間、4つのプロバイダー階層にまたがってフォールバックできます — ティア1 サブスクリプション、ティア2 APIキー、ティア3 安価、ティア4 無料。"/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ CLI は 22 種類のうち 15 種類の戦略を受け付けます。ダッシ�
 
 <br/>
 
-## OmniRouteを他と差別化する点
+## OmniRoute特徴
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRouteの特徴 — 9router、OpenRouter、CLIProxyAPI、LiteLLMと13の機能を比較した、日付入りのスナップショット。OmniRoute：412のプロバイダー、無料オファーのある130以上のプロバイダー、22のルーティング戦略、13エンジンによるトークン圧縮、110個のツールを備えた組み込みMCPサーバー、A2Aエージェントプロトコル、永続メモリ、ガードレール、クラウドエージェント、TLSフィンガープリントによるステルス機能、Desktop/Termux/PWA、67のi18n UIロケール。OmniRouteはMITライセンスで、セルフホスト可能です。競合の機能や数は変更される場合があります。リンク先の方法論を参照してください。"/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 9router、OpenRouter、CLIProxyAPI、LiteLLMとの完全な方法論および機能別詳細 → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊完全な方法論&amp;機能ごとの詳細と 9router、 OpenRouter、 CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai と Zoo Code はカタログまたは CLI マニフェストに含ま�
 
 <a id="ai-providers"></a>
 
-## 412 の AI プロバイダー、無料アクセス対応は 50
+## 431 のAIプロバイダー、74 か所が無料アクセスあり
 
-それぞれの数字は異なるものを数えています。どの数字も別の数字に加算されたものではありません。
+それぞれの数字は異なるものをカウントします。どれも他のものに追加されることはありません。
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="各数字が数えているもの。登録済みプロバイダーは 412。無料オファーの表示があるプロバイダーは 130 以上。無料アクセス対応は 50（API キーあり 47、キー不要 2、ツールアカウント経由 1、Web チャット経由 0）。無料アクセス対応のカタログ行は 296、重複のない無料モデルは 262、継続提供またはキー不要のプロバイダーは 40、公開クォータのあるプールは 26。終了したオファーを含め、カタログの各行を合算した無料トークンは月間約 117 億。共有クォータを 1 回だけ数えると月間約 1 億 1,100 万。"/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>チャットカタログ: 255 のプロバイダーから取得した静的なモデル一覧、3,335 件のプロバイダー/モデルペア、重複のない生のモデル ID は 1,614。</sub>
+<sub>チャット カタログ: 255 のプロバイダーからの静的モデル リスト、3,335 のprovider/modelペア、1,614 の個別の生モデルIDs。</sub>
 
-### 主要なすべてのラボを — 1 つのエンドポイントから
+### 1 つのエンドポイントを介したすべての主要なラボ—
 
 <div align="center">
 
@@ -718,14 +727,14 @@ deyin.ai と Zoo Code はカタログまたは CLI マニフェストに含ま�
   </tr>
   <tr>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" alt="Qwen"/><br/><sub>Qwen</sub><br/><sub>                           </sub></td>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Meta Llama</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Llama</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/groq.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/groq.svg" width="40" alt="Groq"/></picture><br/><sub>Groq</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nvidia-color.svg" width="40" alt="NVIDIA"/><br/><sub>NVIDIA</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/minimax-color.svg" width="40" alt="MiniMax"/><br/><sub>MiniMax</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>困惑</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ deyin.ai と Zoo Code はカタログまたは CLI マニフェストに含ま�
   </tr>
 </table>
 
-<sub>登録済みプロバイダー 412 のうち 18 を表示しています。すべてのプロバイダーは [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) で確認できます。</sub>
+<sub>登録プロバイダー 431 件中 18 件が表示されます。これらすべてについては、「[プロバイダー リファレンス」](docs/reference/PROVIDER_REFERENCE.md)を参照してください。</sub>
 
 </div>
 
 ### 毎日または毎月無料
 
-これらのプロバイダーでは、継続的またはキー不要の無料アクセスを利用できます。
+これらのプロバイダーは、定期的またはキーレスの無料アクセスを提供します。
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>継続利用<br/>Kilo Auto Free、Tencent Hy3<br/>無料モデル12種、公開トークン上限なし</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>継続利用<br/>GPT-OSS 120B、Nemotron 3 Nano 30B<br/>1日約200リクエスト</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>継続利用<br/>GLM-4.7-Flash、GLM-4.5-Flash<br/>公開トークン上限なし</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>継続利用<br/>ERNIE 4.0 8K<br/>公開トークン上限なし</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>キー不要<br/>24モデル、キー不要<br/>匿名アクセスはベストエフォート</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>日次<br/>9モデル<br/>1日10K Neurons</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>キロゲートウェイ</b><br/><sub>繰り返し発生する<br/>キロオートフリー、 Tencent Hy3<br/>12 の無料モデル、公開トークンキャップなし</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>リクエストあり</b><br/><sub>繰り返し発生する<br/>GPT-OSS 120B、ネモトロン 3 ナノ 30B<br/>約requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>AI GLM</b><br/><sub>繰り返し発生する<br/>GLM-4.7-フラッシュ、 GLM-4.5-フラッシュ<br/>公開されたトークンの上限はありません</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>繰り返し発生する<br/>ERNIE 4.0 8K<br/>公開されたトークンの上限はありません</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>受粉</b><br/><sub>キーレス<br/>24 モデル、キーなし<br/>匿名アクセスはベストエフォート型です</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>CloudflareワーカーAI</b><br/><sub>毎日<br/>9モデル<br/>Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>継続利用<br/>Gemma 4 31B、Nemotron 3.5 Super<br/>約40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>日次<br/><code>:free</code>モデル<br/>一度$10を追加すると、上限が1日1,000リクエストに引き上げられます</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>継続利用<br/>Gemini 2.5 Flash、Gemini 3 Flash Preview<br/>レート制限あり、公開トークン上限なし</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>日次<br/>GPT-OSS 120B、GPT-OSS 20B<br/>モデルごとに日次上限あり</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>月次<br/>Command Aファミリー<br/>月約800Kトークン</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>月次<br/>morph-v3-large、morph-v3-fast<br/>月200リクエスト</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>繰り返し発生する<br/>ジェマ 4 31B、ネモトロン 3.5 スーパー<br/>約RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>毎日<br/><code>:free</code>モデル<br/>1 回限り $10 をチャージすると、上限が 1,000 requests/dayに上昇します</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>繰り返し発生する<br/>Gemini 2.5 フラッシュ、 Gemini 3 フラッシュ プレビュー<br/>レート制限あり、公開トークン上限なし</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>毎日<br/>GPT-OSS 120B、GPT-OSS 20B<br/>モデルごとの 1 日の上限</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>毎月<br/>コマンド 家族<br/>約80万tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>モーフ</b><br/><sub>毎月<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### トライアルおよび登録クレジット
+### トライアルおよびサインアップのクレジット
 
-これらのトライアルおよび登録クレジットは、一度限りのオファーであり、使い切るか期限切れになります。
+これらのトライアルおよびサインアップ クレジットは、使い果たされるか期限切れになる 1 回限りの特典です。
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7、GPT-OSS 120B<br/>$5のクレジットを一度付与、30日間有効。カードが必要です。</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview、Kimi-K3<br/>9モデルで登録クレジットを提供</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlowが掲載する$0モデル<br/>$1のクレジットに加え、本人確認後は$0モデルも利用可能</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro、V4 Flash<br/>登録時に5Mトークン、カード不要</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4、GLM 5.1<br/>$1のスタータークレジット</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B、DeepSeek R1<br/>$1～5のトライアルクレジット</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7、GPT-OSS 120B<br/>1 回限りの $5 クレジット、30 日間有効。カードが必要です。</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-プレビュー、 Kimi-K3<br/>9 モデルのサインアップ クレジット</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlowによってリストされている $0 モデル<br/>1 ドルのクレジット、本人確認後のモデルは 0 ドル</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 プロ、V4 フラッシュ<br/>サインアップ時に 500 万トークン、カードなし</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4、 GLM 5.1<br/>$1 スターター クレジット</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>双曲線</b><br/><sub>QwQ 32B、 DeepSeek R1<br/>1 ～ 5 ドルのトライアル クレジット</sub></td>
   </tr>
 </table>
 
-プロバイダーの上限と利用資格は変更されるため、クォータを前提にする前にプロバイダーを確認してください。完全なカタログ → [プロバイダーリファレンス](docs/reference/PROVIDER_REFERENCE.md) · 上限、プール、予算計算 → [無料ティア](docs/reference/FREE_TIERS.md) · 現在の使用状況 → <code>/dashboard/free-tiers</code>
+プロバイダーの制限と資格の変更。クォータに頼る前にプロバイダーを確認してください。完全なカタログ→[プロバイダー リファレンス](docs/reference/PROVIDER_REFERENCE.md)· 制限、プール、および予算の計算→[無料利用枠](docs/reference/FREE_TIERS.md)· ライブ使用状況→ <code>/dashboard/free-tiers</code>
 
-## OmniRoute の実行場所
+## OmniRouteが実行される場所
 
-> 1 台のサーバーをさまざまな場所で実行できます。グローバルな npm インストール、コンテナ、デスクトップアプリ、macOS のメニューバー、Android スマートフォンなどです。クライアントはブラウザー、VS Code、OpenCode から接続できます。
+> 1 つのサーバー、多数のホーム: グローバル npm インストール、コンテナー、デスクトップ アプリ、 macOSメニュー バー、または Android フォン。その後、クライアントはブラウザ、 VS Code またはOpenCodeからそれに接続します。
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="月間 npm ダウンロード数"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute と cheaperinference/omniroute の Docker プル数の合計"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub リリースアセットのダウンロード数"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Open VSX 上の OmniCopilot のバージョン"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG のダウンロード数"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### サーバーを実行する
 
 <table>
-  <tr><th align="left">プラットフォーム</th><th align="left">インストール</th><th align="left">注記</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows、macOS、Linux。Node.js <code>&gt;=22.22.2 &lt;23</code> または <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> および <code>linux/arm64</code>。以前のイメージと <code>next</code> チャネルは引き続き <code>diegosouzapw/omniroute</code> にあります</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> または Quadlet</td><td align="left"><a href="contrib/podman/README.md"><code>contrib/podman</code></a> にすぐに使えるユニットがあります</td></tr>
-  <tr><td align="left" nowrap><b>ヘッドレスサーバー / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API のみで、ダッシュボードは無効です。強化済みの Compose バンドルは <a href="contrib/vps/README.md"><code>contrib/vps</code></a> にあります</td></tr>
-  <tr><td align="left" nowrap><b>デスクトップアプリ (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases からダウンロード</a></td><td align="left">Windows <code>.exe</code>、macOS <code>.dmg</code>（Intel および Apple Silicon）、Linux <code>.AppImage</code> および <code>.deb</code>（x64 および arm64）</td></tr>
-  <tr><td align="left" nowrap><b>CLI からシステムトレイで実行</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS、Windows、GUI 対応 Linux。トレイメニューからダッシュボードとログを開き、自動起動を切り替え、サーバーを停止できます</td></tr>
-  <tr><td align="left" nowrap><b>macOS メニューバー (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">コミュニティアプリです。サーバーを監視し、自動更新します。Apple Silicon、macOS 13 以降。<a href="#omniroutetray">詳細は下記</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">root 権限は不要です。Node 22.x または 24.x 以降と、ネイティブモジュール用のビルドツールが必要です。実行を継続するにはバッテリー最適化を無効にしてください</td></tr>
-  <tr><td align="left" nowrap><b>ソースから</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">開発やコントリビュートを行えます</td></tr>
+  <tr><th align="left">プラットフォーム</th><th align="left">インストール</th><th align="left">注意事項</th></tr>
+  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows、 macOSおよびLinux。 Node.js <code>&gt;=22.22.2 &lt;23</code>または<code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code>と<code>linux/arm64</code>。以前のイメージと<code>next</code>チャネルは<code>diegosouzapw/omniroute</code>に残ります</td></tr>
+  <tr><td align="left" nowrap><b>ポッドマン</b></td><td align="left" nowrap><code>podman compose</code>または Quadlet</td><td align="left">既製ユニット <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>ヘッドレスサーバー / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">APIのみ、ダッシュボードはオフ。強化された Compose バンドル <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>デスクトップ アプリ (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">リリースからダウンロード</a></td><td align="left">Windows <code>.exe</code>、 macOS <code>.dmg</code> (Intel および Apple Silicon)、 Linux <code>.AppImage</code>および<code>.deb</code> (x64 および arm64)</td></tr>
+  <tr><td align="left" nowrap><b>CLIのシステム トレイ</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS、 WindowsおよびグラフィカルLinux。トレイ メニューはダッシュボードとログを開き、自動起動を切り替え、サーバーを停止します</td></tr>
+  <tr><td align="left" nowrap><b>macOSメニュー バー (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">コミュニティアプリ。サーバーを監視し、自動更新します。 Appleシリコン、 macOS 13 +。 <a href="#omniroutetray">詳細は以下</a></td></tr>
+  <tr><td align="left" nowrap><b>アンドロイド (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">根が無い。 Node 22.x または 24.x +とネイティブ モジュール用のビルド ツールが必要です。バッテリーの最適化を無効にして動作を継続します</td></tr>
+  <tr><td align="left" nowrap><b>ソースから</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">ハックして貢献してください</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js がサポート対象のランタイムです。** ベストエフォートの互換性パスにより、`bun install -g omniroute` は `bun:sqlite` 上で起動できますが、同等のサポートは保証されません。
+> **Node.jsはサポートされているランタイムです。**ベストエフォート互換パスにより、同じサポート保証なしで`bun install -g omniroute` `bun:sqlite`上で起動できます。
 
 ### 実行中のサーバーに接続する
 
 <table>
-  <tr><th align="left">クライアント</th><th align="left">方法</th><th align="left">注記</th></tr>
-  <tr><td align="left" nowrap><b>ブラウザー / PWA</b></td><td align="left" nowrap>ダッシュボードを開く → 「ホーム画面に追加」 / 「アプリをインストール」</td><td align="left">Android、iOS、デスクトップ版 Chrome/Edge。フルスクリーンで実行され、静的アセットをキャッシュします。ルーティングにはサーバーに到達できる状態を維持する必要があります</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> 拡張機能をインストール</td><td align="left">ネイティブの Copilot Chat ピッカーに OmniRoute モデルが表示されます。<a href="#omnicopilot">詳細は下記</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> または <code>@omniroute/opencode-provider</code></td><td align="left">ゲートウェイ用の OpenCode プロバイダー設定を書き込みます</td></tr>
+  <tr><th align="left">クライアント</th><th align="left">どうやって</th><th align="left">注意事項</th></tr>
+  <tr><td align="left" nowrap><b>ブラウザ / PWA</b></td><td align="left" nowrap>ダッシュボード→ 「ホーム画面に追加」/「アプリをインストール」を開く</td><td align="left">Android、 iOS 、デスクトップChrome/Edge.全画面で実行し、静的アセットをキャッシュします。サーバーはルーティングのために到達可能な状態を維持する必要があります</td></tr>
+  <tr><td align="left" nowrap><b>VSコードCopilotチャット</b></td><td align="left" nowrap>をインストールします <b>OmniCopilot</b> 拡大</td><td align="left">ネイティブCopilotチャット ピッカーのOmniRouteモデル。 <a href="#omnicopilot">詳細は以下</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code>または<code>@omniroute/opencode-provider</code></td><td align="left">ゲートウェイのOpenCodeプロバイダー構成を書き込みます</td></tr>
 </table>
 
-### 配布状況のスナップショット
+### 配布スナップショット
 
-2026-12-04 に収集。
+2026 年 12 月 6 日に収集されました。
 
-| 測定項目                                   |       件数 | 範囲                                                                                          |
-| ------------------------------------------ | ---------: | --------------------------------------------------------------------------------------------- |
-| npm ダウンロード数（過去30日間）           |   312,000+ | `omniroute`、収集日の前30日間                                                                 |
-| Docker pull 数（両イメージ）               | 2,284,000+ | `diegosouzapw/omniroute` および `cheaperinference/omniroute`、2026年2月以降                   |
-| GitHub リリースアセットの総ダウンロード数  |   668,000+ | インストーラー、更新マニフェスト、ソースアーカイブ、SBOM、オプションパック                    |
-| npm ダウンロード数（初回公開以降）         | 1,450,000+ | `omniroute`、2026年2月14日～11月15日                                                          |
-| Docker pull 数（過去のイメージ）           |  2,167,893 | `diegosouzapw/omniroute`、2026年2月～11月29日                                                 |
-| Docker pull 数（組織イメージ）             |      7,906 | `cheaperinference/omniroute`、公式イメージ、2026年11月16日～29日                              |
-| デスクトップインストーラーのダウンロード数 |   201,000+ | `.exe`、`.dmg`、`.AppImage`、`.deb` で終わるリリースアセット、283リリース、2026年11月16日時点 |
-| OmniCopilot、VS Code Marketplace           |    54,400+ | Marketplace の `install` 統計、2026年12月2日時点                                              |
-| OmniCopilot、Open VSX                      |    23,800+ | Open VSX の `downloadCount`、2026年12月2日時点                                                |
-| OmniRouteTray DMG のダウンロード数         |     1,600+ | すべての `zoispag/omniroute-tray` リリース、2026年11月16日時点                                |
+| 測定                                          |   カウント | 範囲                                                                                                       |
+| --------------------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------------- |
+| npm ダウンロード、過去 30 日間                |   300,000+ | `omniroute`、収集日の 30 日前                                                                              |
+| Dockerプル、両方のイメージ                    | 2,320,000+ | `diegosouzapw/omniroute`および`cheaperinference/omniroute`、2026 年 2 月以降                               |
+| すべてのGitHubリリース アセットのダウンロード |   677,000+ | インストーラーと更新マニフェスト、ソース アーカイブ、 SBOMs 、およびオプションのパック                     |
+| 最初の公開以降の npm ダウンロード数           | 1,450,000+ | `omniroute`、2026年2月14日～11月15日                                                                       |
+| Dockerプル、歴史的イメージ                    |  2,167,893 | `diegosouzapw/omniroute`、2026 年 2 月 – 11 月 29 日                                                       |
+| Dockerプル、組織イメージ                      |      7,906 | `cheaperinference/omniroute`、公式イメージ、2026 年 11 月 16 日から 29 日まで                              |
+| デスクトップインストーラーのダウンロード      |   201,000+ | `.exe`、 `.dmg`、 `.AppImage`または`.deb`で終わるリリース アセット、283 リリース (2026 年 11 月 16 日現在) |
+| OmniCopilot、 VSコード マーケットプレイス     |    54,400+ | マーケットプレイスの`install`統計、2026 年 12 月 2 日時点                                                  |
+| OmniCopilot、オープンVSX                      |    23,800+ | VSX `downloadCount`をオープン (2026 年 12 月 2 日現在)                                                     |
+| OmniRouteTray DMGダウンロード                 |     1,600+ | 2026 年 11 月 16 日時点のすべての`zoispag/omniroute-tray`リリース                                          |
 
-<sub>コレクターは最初の3行を毎日更新し、残りの各行は Scope セルに記載された日付の手動調査です。ダウンロード数、インストール数、pull 数はユニークユーザー数ではなく、各行の範囲もそれぞれ異なるため、行どうしを合算することはできません。ソース: npm downloads API、Docker Hub API、GitHub Releases API、Visual Studio Marketplace gallery API、Open VSX API。上記のバッジはリアルタイムで更新されます。</sub>
+<sub>コレクターは最初の 3 行を毎日更新し、残りの各行はスコープ セルに日付が付けられた手動調査です。ダウンロード、インストール、プルは一意のユーザーではなく、各行は独自のスコープを保持するため、行は合計されません。ソース: npm ダウンロードAPI、 DockerハブAPI、 GitHubリリースAPI、 Visual Studio Marketplace ギャラリーAPI、 Open VSX API。上記のバッジはライブで更新されます。</sub>
 
-<sub>ガイド: [Docker](docs/guides/DOCKER_GUIDE.md) · [ヘッドレスモード](docs/guides/HEADLESS.md) · [デスクトップ](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [メニューバートレイ](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>ガイド: [Docker](docs/guides/DOCKER_GUIDE.md) ·[ヘッドレス モード](docs/guides/HEADLESS.md)·[デスクトップ](docs/guides/ELECTRON_GUIDE.md)· [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) ·[メニューバー トレイ](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: VS Code のネイティブ Copilot Chat 内で OmniRoute を利用
+### OmniCopilot: VSコードのネイティブCopilotチャット内のOmniRoute
 
-> 新しいサイドバーも、新しいチャット UI もありません。OmniRoute が提供するすべてのチャットモデルが、**すでに使用している Copilot Chat のモデルピッカーに表示され**、Copilot のエージェントモード、ツール呼び出し、MCP サーバー、カスタム命令は、選択したモデルでも引き続き機能します。
+> 新しいサイドバーや新しいチャットUIありません。 OmniRouteが提供するすべてのチャット モデルは、**すでに使用しているCopilotチャット モデル ピッカー**、およびCopilotのエージェント モード、ツール呼び出し、 MCPサーバー、およびカスタム命令は、選択したモデルで動作し続けます。
 
-**OmniCopilot** をインストールし、OmniRoute サーバーを起動します（拡張機能のデフォルトは `http://localhost:20128` です）。次に Copilot Chat → モデルピッカー → **モデルを管理…** → **OmniRoute** を開き、使用するモデルにチェックを入れます。エディターでは、**拡張機能**ビューを開き、**「OmniRoute」** を検索して **インストール** をクリックすることもできます。
+インストール**OmniCopilot** 、 OmniRouteサーバーを起動し (拡張子のデフォルトは`http://localhost:20128`)、 Copilot Chat → model picker →を開きます。**モデルを管理…** →**OmniRoute**必要なモデルにチェックを入れます。エディターでは、**拡張機能**見る、検索する**「OmniRoute」**そしてクリックしてください**インストール**。
 
 <table>
-  <tr><th align="left">ストア</th><th align="left">インストール</th><th align="left">エディター</th><th align="right">スナップショット、2026年12月2日</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code 安定版および Insiders</td><td align="right">54,400+ インストール</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor、Windsurf、VSCodium、Theia、code-server、Gitpod、Antigravity、Kiro</td><td align="right">23,800+ ダウンロード</td></tr>
+  <tr><th align="left">店</th><th align="left">インストール</th><th align="left">編集者</th><th align="right">スナップショット、2026 年 12 月 2 日</th></tr>
+  <tr><td align="left" nowrap><b>VSコード マーケットプレイス</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VSコードの安定版と Insider</td><td align="right">54,400 +インストール</td></tr>
+  <tr><td align="left" nowrap><b>VSXレジストリを開く</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor、 Windsurf、 VSCodium、 Theia 、コードサーバー、 Gitpod 、 Antigravity、 Kiro</td><td align="right">23,800 +ダウンロード</td></tr>
 </table>
 
-<sub>両ストアでの現在のリリース: <b>1.5.3</b>（2026年11月29日公開）。Marketplace のインストール数と Open VSX のダウンロード数は異なる指標であり、合算することはできません。モデルを表示するには、フォークで VS Code のチャットプロバイダー API を実装する必要があります。</sub>
+<sub>両ストアでの現在のリリース: <b>1.5.3</b> (2026 年 11 月 29 日に公開)。 Marketplace のインストールと Open VSXダウンロードは異なる指標であるため、一緒に加算されません。モデルを表示するには、フォークでVSコードのチャット プロバイダーAPIを実装する必要があります。</sub>
 
 <table>
-  <tr><th align="left">機能</th><th align="left">利用できる内容</th></tr>
-  <tr><td align="left" nowrap><b>エージェントモードとツール呼び出し</b></td><td align="left">VS Code のネイティブな言語モデルプロバイダー API 上で動作するため、Copilot のエージェントモード、ツール、MCP サーバー、指示が変更なしで機能します。64 文字を超える MCP ツール名は通信時に短縮され、復元されます</td></tr>
-  <tr><td align="left" nowrap><b>ビジョン</b></td><td align="left">OmniRoute カタログでビジョン対応として示されているモデルは、チャットで画像添付を受け付けます</td></tr>
-  <tr><td align="left" nowrap><b>ストリーミング推論</b></td><td align="left">思考モデルは、回答のストリーミング中に回答の上部へ推論を表示します。VS Code 1.120 以降では、<b>思考の強度</b>メニューから <code>reasoning_effort</code> が送信されます</td></tr>
-  <tr><td align="left" nowrap><b>ピッカーでの価格とコンボ</b></td><td align="left">各モデルに価格とコンテキストウィンドウが表示されます。OmniRoute のコンボはモデルとして表示され、戦略と手順も確認できます</td></tr>
-  <tr><td align="left" nowrap><b>接続と使用状況</b></td><td align="left">ステータスバーのドット、1 日の上限に対する割合、キーの支出額とプロバイダーのクォータを表示するアクティビティ バー パネル（OmniRoute サーバー v3.8.50 以降が必要）</td></tr>
-  <tr><td align="left" nowrap><b>キーを安全に保管</b></td><td align="left">VS Code の SecretStorage（OS のキーチェーン）に API キーを保存し、保存先のサーバーに紐付けます。ワークスペースごとのキーも任意で設定できます</td></tr>
-  <tr><td align="left" nowrap><b>コーディング CLI</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> は、Codex CLI、Claude Code、Cline、Continue、Cursor、Aider、OpenCode などの OmniRoute プロファイルを書き込みます</td></tr>
-  <tr><td align="left" nowrap><b>タブ内のダッシュボード</b></td><td align="left">サーバーが <code>DASHBOARD_ALLOW_EMBED=vscode</code> を使用してビルドされている場合は、エディターのタブで OmniRoute ダッシュボードを開きます。それ以外の場合はブラウザーにフォールバックします</td></tr>
-  <tr><td align="left" nowrap><b>42 言語</b></td><td align="left">拡張機能の UI は VS Code の表示言語に従います</td></tr>
+  <tr><th align="left">能力</th><th align="left">得られるもの</th></tr>
+  <tr><td align="left" nowrap><b>エージェントモードとツール呼び出し</b></td><td align="left">VSコードのネイティブ言語モデル プロバイダーAPI上で実行されるため、 Copilotのエージェント モード、ツール、 MCPサーバー、および命令は変更されずに動作します。 64 文字を超えるMCPツール名は回線上で短縮され、復元されます。</td></tr>
+  <tr><td align="left" nowrap><b>ビジョン</b></td><td align="left">OmniRouteカタログでビジョン対応としてフラグが付けられたモデルは、チャットで画像の添付ファイルを受け入れます</td></tr>
+  <tr><td align="left" nowrap><b>ストリーミング推論</b></td><td align="left">思考モデルは、ストリーム中の答えの上に推論を表示します。 VSコード 1.120 +では、 <b>考える努力</b> メニューは<code>reasoning_effort</code>を送信します</td></tr>
+  <tr><td align="left" nowrap><b>ピッカーの価格とコンボ</b></td><td align="left">各モデルには、その価格とコンテキスト ウィンドウが表示されます。 OmniRouteコンボが戦略と手順とともにモデルとして表示されます。</td></tr>
+  <tr><td align="left" nowrap><b>接続と使用方法</b></td><td align="left">ステータス バーのドット、1 日あたりの制限パーセンテージ、およびキーの使用量とプロバイダー クォータを示すアクティビティ バー パネル (v3.8.50 以降のOmniRouteサーバーが必要)</td></tr>
+  <tr><td align="left" nowrap><b>鍵は安全に保管</b></td><td align="left">VSコードSecretStorage (OSキーチェーン) のAPIキー。保存先のサーバーに関連付けられています。ワークスペースごとのオプションのキー</td></tr>
+  <tr><td align="left" nowrap><b>コーディングCLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> 、 Codex CLI、 Claude Code、 Cline、 Continue、 Cursor、 Aider、 OpenCodeなどのOmniRouteプロファイルを書き込みます</td></tr>
+  <tr><td align="left" nowrap><b>タブ内のダッシュボード</b></td><td align="left">サーバーが<code>DASHBOARD_ALLOW_EMBED=vscode</code>で構築されている場合、エディター タブでOmniRouteダッシュボードを開きます。それ以外の場合はブラウザにフォールバックします</td></tr>
+  <tr><td align="left" nowrap><b>42の言語</b></td><td align="left">拡張子UI VSコードの表示言語に従います。</td></tr>
 </table>
 
 > [!NOTE]
-> **要件。** OmniCopilot には **VS Code 1.104 以降**が必要です。**VS Code 1.122** 以降では、プロバイダーモデルは GitHub へのサインインや Copilot プランなしで動作します。以前のバージョンでは、サインイン済みの Copilot プランも必要です。インライン補完と埋め込みベースの機能はプロバイダー API の対象外であり、引き続き GitHub Copilot が必要です。Copilot Business/Enterprise では、管理者がサードパーティ製モデルプロバイダーを無効にできる場合があります。アップストリームの使用量には、各プロバイダー独自の料金とクォータが適用されます。
+> **要件。** OmniCopilotニーズ**VSコード 1.104 +** 。から**VSコード 1.122** 、プロバイダー モデルは、 GitHubサインインまたはCopilotプランなしで動作します。古いバージョンでは、サインインしたCopilotプランも必要です。インライン補完と埋め込みベースの機能はプロバイダーAPIの外部にあり、引き続きGitHub Copilot必要です。 Copilot Business/Enterpriseでは、管理者はサードパーティのモデルプロバイダーを無効にすることができます。アップストリームの使用量は、各プロバイダーの独自の価格設定と割り当てに従います。
 
-<sub>ソース、課題、リリース：[cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot)（MIT）。セットアップ、ピッカーの件数、ダッシュボードタブ、トラブルシューティング：[VS Code Copilot Chat ガイド](docs/guides/VSCODE-COPILOT.md)。</sub>
+<sub>ソース、問題、リリース: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT)。セットアップ、ピッカー数、ダッシュボード タブ、およびトラブルシューティング: [VSコードCopilotチャット ガイド](docs/guides/VSCODE-COPILOT.md)。</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray：macOS のメニューバーで OmniRoute を実行
+### OmniRouteTray: macOSメニューバーのOmniRoute
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** は、メニューバーから `omniroute serve` を実行し続けます。サーバーを起動し、再起動後も稼働させ、ターミナルを開いたままにせず、その場で更新します。[Tauri v2](https://v2.tauri.app/) で構築され、署名済みの Node 24 ランタイムとアプリ専用の OmniRoute インストールを独自に同梱し、既存の `~/.omniroute/` 設定とデータベースを共有します。
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**メニュー バーから`omniroute serve`を実行し続けます。ターミナルを開いたままにすることなく、サーバーを起動し、再起動後も存続させ、所定の位置に更新します。 [Tauri v2](https://v2.tauri.app/)で構築されており、独自の署名付き Node 24 ランタイムとアプリ所有のOmniRouteインストールが同梱されており、既存の`~/.omniroute/`構成とデータベースを共有します。
 
 <table>
-  <tr><th align="left">機能</th><th align="left">動作</th></tr>
-  <tr><td align="left" nowrap><b>サーバー監視</b></td><td align="left"><code>omniroute serve</code> を起動するか、すでに実行中のインスタンスを引き継ぎます。ワンクリックで再起動できます</td></tr>
-  <tr><td align="left" nowrap><b>ゲートウェイの健全性</b></td><td align="left">アクティブなプロバイダー、p95 レイテンシ、プロンプトキャッシュ率、開いているサーキットブレーカーを 1 つのステータス行に表示します</td></tr>
-  <tr><td align="left" nowrap><b>クォータ</b></td><td align="left">プロバイダーのクォータバーと Claude のセッション／週間上限を、リセットまでのカウントダウンとともに表示します。残りの割合または使用済みの割合で表示でき、不要なアカウントは非表示にできます</td></tr>
-  <tr><td align="left" nowrap><b>コストと推移</b></td><td align="left">Today、Yesterday、1D、7D、30D の支出をドルまたはトークンで表示し、30 日間の使用量スパークラインも確認できます</td></tr>
-  <tr><td align="left" nowrap><b>自動更新</b></td><td align="left">新しい OmniRoute リリースをその場でインストールします。ステージングインストール、アトミックスワップ、失敗時のロールバックに対応します。新しい tray リリースも通知します</td></tr>
-  <tr><td align="left" nowrap><b>診断、ログ、ダッシュボード</b></td><td align="left">ワンクリックで診断、サーバーログ、ポートリンクからダッシュボードを開けます</td></tr>
-  <tr><td align="left" nowrap><b>トレイ専用、ログイン時に起動</b></td><td align="left">Dock アイコンは表示されません。フルスクリーンアプリを含め、アクティブなスペースに従います。ログイン時の起動も任意で設定できます</td></tr>
+  <tr><th align="left">特徴</th><th align="left">何をするのか</th></tr>
+  <tr><td align="left" nowrap><b>サーバーの監視</b></td><td align="left"><code>omniroute serve</code>を生成するか、すでに実行されているインスタンスを採用します。ワンクリックで再起動</td></tr>
+  <tr><td align="left" nowrap><b>ゲートウェイの健全性</b></td><td align="left">アクティブなプロバイダー、p95 レイテンシ、プロンプト キャッシュ レート、オープン サーキット ブレーカーが 1 つのステータス行に表示されます。</td></tr>
+  <tr><td align="left" nowrap><b>割り当て</b></td><td align="left">プロバイダー クォータ バーとClaude session/weekly制限 (残り % または使用済み % として表示されるリセット カウントダウン付き)。不要なアカウントを非表示にする</td></tr>
+  <tr><td align="left" nowrap><b>コストとトレンド</b></td><td align="left">今日、昨日、1D、7D、または 30D の支出 (ドルまたはトークン)、および 30 日間の使用量スパークライン</td></tr>
+  <tr><td align="left" nowrap><b>自動更新</b></td><td align="left">新しいOmniRouteリリースを適切な場所にインストールします: 段階的インストール、アトミック スワップ、失敗時のロールバック。新しいトレイのリリースにもフラグを立てる</td></tr>
+  <tr><td align="left" nowrap><b>ドクター、ログ、ダッシュボード</b></td><td align="left">ポートリンクからのワンクリック診断、サーバーログ、ダッシュボード</td></tr>
+  <tr><td align="left" nowrap><b>トレイのみ、ログイン時に開始</b></td><td align="left">ドックアイコンはありません。アクティブなスペースに従い、全画面アプリが含まれます。ログイン時にオプションで起動</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon、macOS 13 Ventura 以降。最新リリースは <b>v0.1.22</b>。2026 年 11 月 16 日時点で、リリース全体の <b>DMG ダウンロード数は 1,600 件以上</b>です。ダウンロードを希望しますか？<a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a> から <code>.dmg</code> を入手してください。ビルドはアドホック署名されているため、初回に <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> を実行してください（Homebrew では自動的に実行されます）。<br/><a href="https://github.com/zoispag">@zoispag</a> によるコミュニティプロジェクト（MIT）であり、公式の OmniRoute リリースではありません。</sub>
+<sub>Apple Silicon、 macOS 13 Ventura以降。最新リリース <b>v0.1.22</b>; <b>1,600 + DMGダウンロード</b> 2026 年 11 月 16 日の時点で、すべてのリリースに適用されます。ダウンロードをご希望ですか? <code>.dmg</code>を入手する <a href="https://github.com/zoispag/omniroute-tray/releases">リリース</a>;ビルドはアドホック署名されているため、 <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> 1 回実行します (Homebrew がこれを実行します)。<br/>によるコミュニティプロジェクト <a href="https://github.com/zoispag">@zoispag</a> (MIT)、正式なOmniRouteリリースではありません。</sub>
 
 <br/>
 
@@ -1292,76 +1301,76 @@ Linux/systemd Quadlet のセットアップ。
 
 # OmniRoute の実際の動作
 
-## 動画ガイド
+## ビデオガイド
 
-コミュニティのクリエイターが OmniRoute に関する動画を数千本公開しています。必要な内容に合うリストを使用してください。
+コミュニティの作成者は、 OmniRouteに関する何千ものビデオを公開しています。必要なものに一致するリストを使用してください。
 
-### セットアップ方法を見たい場合
+### 誰かがセットアップする様子を見たい場合は
 
-最近の手順紹介動画です。各リンクは 2026-11-16 に YouTube の oEmbed エンドポイントで確認済みです。
+最近のウォークスルー。各リンクは、2026 年 11 月 16 日にYouTubeのoEmbedエンドポイントに対してチェックされました。
 
 <table>
   <tr>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>レミギウシュ・ザレウスキー · 2026-11-04</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>アビ · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>モスタファ・ジョー · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| クリエイター                                                      | 内容                                                                 | 公開日     | スナップショット時の再生回数 |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------- | ---------- | ---------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code 用の無料 LLM API で OmniRoute をインストールして設定する | 2026-11-04 |                       55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude、GPT、Gemini を OmniRoute に接続する                          | 2026-10-23 |                        1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | OmniRoute 経由で Hermes Agent を実行する（アラビア語）               | 2026-11-05 |                       12,711 |
+| クリエイター                                                              | 対象となる内容                                                            | 発行済み   | スナップショット時のビュー |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------- | -------------------------: |
+| [レミギウシュ・ザレウスキー](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claudeコード用の無料のLLM APIsを使用してOmniRouteインストールして構成する | 2026-11-04 |                     55,951 |
+| [アビ](https://www.youtube.com/watch?v=Ib-boTvKCIY)                       | Claude、 GPT 、 GeminiをOmniRouteに接続します                             | 2026-10-23 |                      1,873 |
+| [モスタファ・ジョー](https://www.youtube.com/watch?v=z5VAMUixQBc)         | OmniRouteを介して Herme エージェントを実行する (アラビア語)               | 2026-11-05 |                     12,711 |
 
-### 最も視聴されている動画を見たい場合
+### 最も視聴されている動画が必要な場合
 
 <table>
   <tr>
-    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
-    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · ニック・サラエフ</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · ナピア7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3・アミディアAI &テック</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · ウマイル・アラム・チョードリー</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
   </tr>
   <tr>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6・migue.baena</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · マイルリーブサイ</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8・ニコテテック</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · ヴァイバブ・シシンティ</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · ニック・オートメイツ</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> 作成者                                      | プラットフォーム | 公開日     | 確認済み再生数 |
-| --: | -------------------------------------------------------------------------------- | ---------------- | ---------- | -------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram        | 2026-07-18 |      3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram        | 2026-08-05 |      1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube          | 2026-08-21 |      1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube          | 2026-07-26 |        785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram        | 2026-07-02 |        692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok           | 2026-08-06 |        685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok           | 2026-07-29 |        620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok           | 2026-08-09 |        610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube          | 2026-07-22 |        547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts   | 2026-07-18 |        426,596 |
+|   # | <img width="2000" height="0" alt="">クリエイター                                    | プラットフォーム | 発行済み   | 既知のビュー |
+| --: | ----------------------------------------------------------------------------------- | ---------------- | ---------- | -----------: |
+|   1 | [ニック・サラエフ](https://www.instagram.com/reel/Da8ZthUPK98/)                     | インスタグラム   | 2026-07-18 |    3,042,474 |
+|   2 | [ナピア7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                              | インスタグラム   | 2026-08-05 |    1,454,535 |
+|   3 | [アミディアAI & テック](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                | YouTube          | 2026-08-21 |    1,073,166 |
+|   4 | [ウメール・アラム・チョードリー](https://www.youtube.com/watch?v=l3WLKr56gQQ)       | YouTube          | 2026-07-26 |      785,126 |
+|   5 | [オープンスタック](https://www.instagram.com/reel/DaSs65mMrHk/)                     | インスタグラム   | 2026-07-02 |      692,419 |
+|   6 | [ミゲ・バエナ](https://www.tiktok.com/@migue.baena/video/7670919268216622358)       | TikTok           | 2026-08-06 |      685,788 |
+|   7 | [マイルリーブサイ](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok           | 2026-07-29 |      620,400 |
+|   8 | [ニコテテック](https://www.tiktok.com/@nikothetech/video/7671890769665477918)       | TikTok           | 2026-08-09 |      610,803 |
+|   9 | [ヴァイバブ・シシンティ](https://www.youtube.com/watch?v=QucgvbO5gsM)               | YouTube          | 2026-07-22 |      547,609 |
+|  10 | [ニック・オートメーツ](https://www.youtube.com/shorts/fZIBK_4fKq8)                  | YouTubeショーツ  | 2026-07-18 |      426,596 |
 
-クリエイターのタイトルとキャプションは各自によるものです。OmniRoute が保証する範囲を超える内容が含まれている場合があります。実際に利用できる内容は、プロバイダーのクォータと規約によって決まります。
+クリエイターのタイトルとキャプションは独自のものです。 OmniRoute保証以上のものを約束するものもあります。プロバイダーの割り当てと条件によって、実際に何が得られるかが決まります。
 
-### 数字を知りたい場合
+### 数字が欲しいなら
 
-| <img width="2000" height="0" alt=""> プラットフォーム |    動画数 | 確認済み再生数 |
-| ----------------------------------------------------- | --------: | -------------: |
-| YouTube                                               |     2,221 |     15,629,909 |
-| Instagram                                             |       613 |     17,481,636 |
-| TikTok                                                |       687 |     11,554,438 |
-| **合計**                                              | **3,521** | **44,665,983** |
+| <img width="2000" height="0" alt="">プラットフォーム |      動画 |   既知のビュー |
+| ---------------------------------------------------- | --------: | -------------: |
+| YouTube                                              |     2,241 |     15,777,751 |
+| インスタグラム                                       |       620 |     17,429,503 |
+| TikTok                                               |       695 |     11,867,295 |
+| **合計**                                             | **3,556** | **45,074,549** |
 
-2026-12-04 時点のスナップショット: **3,521 本のユニークな動画**（YouTube 2,221 · TikTok 687 · Instagram 613）、**44,665,983 件の確認済み再生数**、**2,129 のチャンネルとプロフィール**。重複は正規 URL に基づいて統合し、最も多い再生数を保持しています。再生数がまだ確認されていない動画は集計されていません。収集時刻はプラットフォームによって異なります。
+2026 年 12 月 6 日のスナップショット:** 3,556 本のユニークなビデオ**(YouTube 2,241 · TikTok 695 · インスタグラム 620)、**既知のビュー数 45,074,549** 、** 2,155 のチャンネルとプロフィール**。重複は正規のURLによってマージされ、最大数が維持されます。まだ再生回数のない動画はカウントされません。収集時間はプラットフォームによって異なります。
 
-### 動画を作成した場合
+### 動画を作ったら
 
-**OmniRoute について動画を作成しましたか？** リンクを添えて [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) または [discussion](https://github.com/cheaper-inference/OmniRoute/discussions) を開いてください。ここに追加します。
+**OmniRouteについてのビデオを作成しましたか?**リンクを使用して[問題](https://github.com/cheaper-inference/OmniRoute/issues/new)や[ディスカッションを](https://github.com/cheaper-inference/OmniRoute/discussions)開いてください。ここに追加されます。
 
 <br/>
 
@@ -1371,22 +1380,22 @@ Linux/systemd Quadlet のセットアップ。
 
 # コミュニティとヘルプ
 
-> すべてを一か所に — メンテナーをフォローしたり、コミュニティで交流したり、issue を開いたりできます。
+> すべてが 1 か所にある— 、メンテナーをフォローしたり、コミュニティとチャットしたり、問題をオープンしたりできます。
 
-| チャンネル                                    | 場所 / 方法                                                                                                              |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 💼 **LinkedIn** — メンテナーをフォロー        | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                |
-| 🐙 **GitHub** — リリースとヒントをフォロー    | [@diegosouzapw](https://github.com/diegosouzapw)                                                                         |
-| 💬 **Discord**                                | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                   |
-| ✈️ **Telegram**                               | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                   |
-| 🟢 **WhatsApp — 🌍 グローバル**               | [グループに参加](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                        |
-| 🟢 **WhatsApp — 🇧🇷 ブラジル**                 | [グループに参加](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                        |
-| 🌍 **Web サイト**                             | [omniroute.online](https://omniroute.online)                                                                             |
-| 🌍 **🌍StHub OmniRoute コミュニティ（無料）** | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                    |
-| 📦 **ソースコード**                           | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                 |
-| 🐛 **バグを報告**                             | [issue を開く](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` の出力を添付               |
-| 🤝 **貢献する**                               | [CONTRIBUTING.md](CONTRIBUTING.md) · [ブランチとリリースモデル](docs/ops/BRANCHING_MODEL.md) · `good first issue` を選択 |
-| 💚 **プロジェクトを支援**                     | [支援方法 ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                          |
+| チャネル                                                     | どこで/どうやって                                                                                                  |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| 💼**LinkedIn** —メンテナーをフォローする                     | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                          |
+| 🐙**GitHub** —フォローしてリリースとヒントを入手してください | [@Diegosouzapw](https://github.com/diegosouzapw)                                                                   |
+| 💬 **Discord**                                               | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                             |
+| ✈️ **Telegram**                                              | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                             |
+| 🟢**WhatsApp — 🌍グローバル**                                | [グループに参加する](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                              |
+| 🟢**WhatsApp — 🇧🇷ブラジル**                                  | [グループなしで入力してください](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                  |
+| 🌍** Webサイト**                                             | [オムニルートオンライン](https://omniroute.online)                                                                 |
+| 🌍**🌍StHub OmniRouteコミュニティ (無料)**                   | [ポータルスタブ](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)            |
+| 📦**ソースコード**                                           | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                           |
+| 🐛**バグを報告する**                                         | [問題を開く](https://github.com/cheaper-inference/OmniRoute/issues)— `npm run system-info`出力を添付する           |
+| 🤝**貢献する**                                               | [CONTRIBUTING.md](CONTRIBUTING.md) ·[分岐とリリース モデル](docs/ops/BRANCHING_MODEL.md)· `good first issue`を選択 |
+| 💚**プロジェクトをサポートする**                             | [Ways to support ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)             |
 
 </div>
 
@@ -1424,370 +1433,370 @@ Linux/systemd Quadlet のセットアップ。
 
 ## ドキュメント
 
-翻訳ファイル以外の [`docs/`](docs/) 内にあるすべての Markdown ファイルと、リポジトリ内の別の場所にあるドキュメント（コントリビューションガイド、変更履歴、パッケージの README、OpenAPI ファイル）へのリンクを以下にまとめています。検索可能なインデックスは [`docs/README.md`](docs/README.md) です。66 言語への翻訳は [`docs/i18n/`](docs/i18n/README.md) にあります。
+翻訳以外の[`docs/`](docs/)内のすべての Markdown ファイルは、以下にリンクされています。さらに、リポジトリ内の他の場所にあるドキュメント (貢献ガイド、変更ログ、パッケージREADMEs、 OpenAPIファイル) もリンクされています。検索可能なインデックスは[`docs/README.md`](docs/README.md)です。 66 言語への翻訳は[`docs/i18n/`](docs/i18n/README.md)で行われます。
 
-| 目的                                               | <img width="2000" height="0" alt=""> 最初に読む                       | 次に参照                             |
-| -------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------ |
-| OmniRoute を初めて使う                             | [ドキュメントインデックス](docs/README.md)                            | [13 ドキュメント](#docs-start)       |
-| サーバーをデプロイまたは運用する                   | [Docker ガイド](docs/guides/DOCKER_GUIDE.md)                          | [24 ドキュメント](#docs-deploy)      |
-| リクエストのルーティング方法を制御する             | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                       | [20 ドキュメント](#docs-routing)     |
-| 支出とクォータを追跡する                           | [コストと支出の追跡](docs/guides/COST_TRACKING.md)                    | [10 ドキュメント](#docs-usage)       |
-| 特定のプロバイダーに接続する                       | [プロバイダーリファレンス](docs/reference/PROVIDER_REFERENCE.md)      | [33 ドキュメント](#docs-providers)   |
-| トークンを節約する、またはコンテキストを追加する   | [圧縮ガイド](docs/compression/COMPRESSION_GUIDE.md)                   | [11 ドキュメント](#docs-compression) |
-| コーディングツールまたは omniroute CLI を使用する  | [CLI 統合](docs/guides/CLI-INTEGRATIONS.md)                           | [17 ドキュメント](#docs-cli)         |
-| API に対して開発する                               | [API リファレンス](docs/reference/API_REFERENCE.md)                   | [17 ドキュメント](#docs-api)         |
-| OmniRoute を拡張する、またはトラフィックを監視する | [プラグインマーケットプレイス](docs/frameworks/PLUGIN_MARKETPLACE.md) | [16 ドキュメント](#docs-extend)      |
-| プロキシ経由で上流トラフィックをルーティングする   | [プロキシガイド](docs/ops/PROXY_GUIDE.md)                             | [6 ドキュメント](#docs-network)      |
-| セキュリティを確認する                             | [セキュリティポリシー](SECURITY.md)                                   | [17 ドキュメント](#docs-security)    |
-| コードを理解する                                   | [アーキテクチャ](docs/architecture/ARCHITECTURE.md)                   | [10 ドキュメント](#docs-internals)   |
-| コントリビュートする                               | [コントリビューションガイド](CONTRIBUTING.md)                         | [25 ドキュメント](#docs-project)     |
-| アセットに関するメモを探す                         | [フラグアイコン](docs/assets/flags/README.md)                         | [1 ドキュメント](#docs-records)      |
+| もしあなたが…                                                 | <img width="2000" height="0" alt="">最初にお読みください               | 次に閲覧します                |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------- |
+| OmniRouteは初めてです                                         | [ドキュメントのインデックス](docs/README.md)                           | [13 文書](#docs-start)        |
+| サーバーを展開または運用している                              | [Dockerガイド](docs/guides/DOCKER_GUIDE.md)                            | [24 の文書](#docs-deploy)     |
+| リクエストのルーティング方法を制御したい                      | [オートコンボエンジン](docs/routing/AUTO-COMBO.md)                     | [文書20枚](#docs-routing)     |
+| 支出と割り当てを追跡したい                                    | [コストと支出の追跡](docs/guides/COST_TRACKING.md)                     | [書類10枚](#docs-usage)       |
+| 特定のプロバイダーに接続しています                            | [プロバイダーリファレンス](docs/reference/PROVIDER_REFERENCE.md)       | [33 文書](#docs-providers)    |
+| トークンを保存するかコンテキストを追加したい                  | [圧縮ガイド](docs/compression/COMPRESSION_GUIDE.md)                    | [11の文書](#docs-compression) |
+| コーディング ツールまたはオムニルートCLIを使用する            | [CLI統合](docs/guides/CLI-INTEGRATIONS.md)                             | [17 文書](#docs-cli)          |
+| APIに対抗して構築しています                                   | [APIリファレンス](docs/reference/API_REFERENCE.md)                     | [17 文書](#docs-api)          |
+| OmniRouteを拡張したい、またはそのトラフィックを監視したい     | [プラグイン マーケットプレイス](docs/frameworks/PLUGIN_MARKETPLACE.md) | [16 文書](#docs-extend)       |
+| アップストリーム トラフィックをプロキシ経由でルーティングする | [プロキシガイド](docs/ops/PROXY_GUIDE.md)                              | [6 文書](#docs-network)       |
+| セキュリティを見直しています                                  | [セキュリティポリシー](SECURITY.md)                                    | [17 文書](#docs-security)     |
+| コードを理解したい                                            | [建築](docs/architecture/ARCHITECTURE.md)                              | [書類10枚](#docs-internals)   |
+| 貢献したい                                                    | [貢献する](CONTRIBUTING.md)                                            | [25 の文書](#docs-project)    |
+| 資産メモを探しています                                        | [旗のアイコン](docs/assets/flags/README.md)                            | [文書1枚](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### OmniRoute を初めて使う場合
+### OmniRouteを初めて使用する場合
 
-インストールして最初のプロバイダーに接続し、ダッシュボードについて学びます。テーマ: **はじめに**。
+最初のプロバイダーをインストールして接続し、ダッシュボードについて学習します。主題：**はじめる**。
 
-| ドキュメント                                                        | <img width="2000" height="0" alt=""> このドキュメントで分かること                      | ファイル                                   |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [ドキュメントインデックス](docs/README.md)                          | ドキュメント全体を目的別に分類した、ナビゲーション可能なインデックス                   | `docs/README.md`                           |
-| [クイックスタートガイド](docs/getting-started/QUICK-START.md)       | インストールし、利用可能なプロバイダーに接続して、IDE を OmniRoute に接続する          | `docs/getting-started/QUICK-START.md`      |
-| [プロバイダーガイド](docs/getting-started/PROVIDERS-GUIDE.md)       | プロバイダーとは何か、AI モデルを OmniRoute に接続する方法                             | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [無料ティアガイド](docs/getting-started/FREE-TIERS-GUIDE.md)        | プロバイダーの無料アクセスの仕組みと、責任を持って組み合わせる方法                     | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo ガイド](docs/getting-started/AUTO-COMBO-GUIDE.md)       | リクエストごとに OmniRoute にモデルを選択させる方法の初心者向け入門                    | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Web Cookie プロバイダー](docs/getting-started/WEB-COOKIE-GUIDE.md) | API キーの代わりに、既存のブラウザーセッションを使用して AI サービスを利用する方法     | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [セルフホストガイド](docs/getting-started/SELF_HOST_GUIDE.md)       | Docker Compose を使用した 5 分でできるセルフホスト型デプロイ                           | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [ユーザーガイド](docs/guides/USER_GUIDE.md)                         | プロバイダー、コンボ、CLI 統合、デプロイ                                               | `docs/guides/USER_GUIDE.md`                |
-| [セットアップガイド](docs/guides/SETUP_GUIDE.md)                    | すべてのインストール方法、CLI ツールの設定、MCP/A2A のセットアップ、タイムアウトの調整 | `docs/guides/SETUP_GUIDE.md`               |
-| [機能ギャラリー](docs/guides/FEATURES.md)                           | ダッシュボードのすべてのセクションを視覚的に紹介                                       | `docs/guides/FEATURES.md`                  |
-| [ティア](docs/guides/TIERS.md)                                      | ルーティングのためにプロバイダーを 3 つの経済ティアに分類する方法                      | `docs/guides/TIERS.md`                     |
-| [トラブルシューティング](docs/guides/TROUBLESHOOTING.md)            | インストール時の警告を含む、一般的な問題とその解決方法                                 | `docs/guides/TROUBLESHOOTING.md`           |
-| [アンインストールガイド](docs/guides/UNINSTALL.md)                  | すべてのインストール方法に対応した、クリーンな削除                                     | `docs/guides/UNINSTALL.md`                 |
+| 書類                                                                | <img width="2000" height="0" alt="">答えは何ですか                                         | ファイル                                   |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| [ドキュメントのインデックス](docs/README.md)                        | 意図ごとにグループ化されたドキュメント セット全体のナビゲート可能なインデックス            | `docs/README.md`                           |
+| [クイックスタートガイド](docs/getting-started/QUICK-START.md)       | 対象となるプロバイダーをインストールして接続し、 IDEをOmniRouteに向けます                  | `docs/getting-started/QUICK-START.md`      |
+| [プロバイダーガイド](docs/getting-started/PROVIDERS-GUIDE.md)       | プロバイダーとは何か、 AIモデルをOmniRouteに接続する方法                                   | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [無料利用枠ガイド](docs/getting-started/FREE-TIERS-GUIDE.md)        | プロバイダーの無料アクセスの仕組みとそれを責任を持って組み合わせる方法                     | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [オートコンボガイド](docs/getting-started/AUTO-COMBO-GUIDE.md)      | OmniRouteにリクエストごとにモデルを選択させるための初心者入門                              | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Web Cookie プロバイダー](docs/getting-started/WEB-COOKIE-GUIDE.md) | APIキーの代わりに既存のブラウザ セッションを通じてAIサービスを使用する                     | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [セルフホストガイド](docs/getting-started/SELF_HOST_GUIDE.md)       | Docker Compose を使用した 5 分間のセルフホスト型導入                                       | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [ユーザーガイド](docs/guides/USER_GUIDE.md)                         | プロバイダー、コンボ、 CLI統合と展開                                                       | `docs/guides/USER_GUIDE.md`                |
+| [セットアップガイド](docs/guides/SETUP_GUIDE.md)                    | すべてのインストール方法、 CLIツールの設定、 MCP/A2Aセットアップ、およびタイムアウトの調整 | `docs/guides/SETUP_GUIDE.md`               |
+| [機能ギャラリー](docs/guides/FEATURES.md)                           | ダッシュボードの各セクションのビジュアル ツアー                                            | `docs/guides/FEATURES.md`                  |
+| [階層](docs/guides/TIERS.md)                                        | プロバイダーをルーティングのために 3 つの経済層にグループ化する方法                        | `docs/guides/TIERS.md`                     |
+| [トラブルシューティング](docs/guides/TROUBLESHOOTING.md)            | 一般的な問題とその修正 (インストールの警告を含む)                                          | `docs/guides/TROUBLESHOOTING.md`           |
+| [アンインストールガイド](docs/guides/UNINSTALL.md)                  | あらゆるインストール方法でのクリーンな削除                                                 | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### サーバーをデプロイまたは運用する場合
+### サーバーを導入または運用している場合
 
-ノートパソコン、VPS、コンテナプラットフォーム、またはスマートフォンで OmniRoute を実行し、設定します。テーマ: **インストール、デプロイ、設定**。
+ラップトップ、 VPS、コンテナ プラットフォーム、または電話でOmniRoute実行し、構成します。主題：**インストール、展開、構成**。
 
-| <img width="2000" height="0" alt=""> ドキュメント              | 回答する内容                                                                                 | ファイル                                  |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Docker ガイド](docs/guides/DOCKER_GUIDE.md)                   | Docker の実行、Compose プロファイル、Caddy HTTPS、トンネル、イメージタグ                     | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman ガイド](contrib/podman/README.md)                      | Podman compose と Quadlet の systemd 統合、SELinux に関する注意事項                          | `contrib/podman/README.md`                |
-| [ヘッドレス Linux VPS バンドル](contrib/vps/README.md)         | デスクトップなしで Linux VPS 上で公開済みサーバーイメージを実行する方法                      | `contrib/vps/README.md`                   |
-| [Windows ヘルパー](contrib/windows/README.md)                  | Windows のソースチェックアウトから OmniRoute を実行するダブルクリック用スクリプト            | `contrib/windows/README.md`               |
-| [VM デプロイ](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | VM + nginx + Cloudflare によるエンドツーエンドのデプロイ                                     | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io デプロイ](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | 永続ストレージを使用して Fly.io にデプロイする方法                                           | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes デプロイ](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | k3s と k8s 用の Kustomize オーバーレイ、および Helm チャート                                 | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [ヘッドレスモード](docs/guides/HEADLESS.md)                    | ダッシュボードなしで `/v1/*` プロキシのみを実行する方法                                      | `docs/guides/HEADLESS.md`                 |
-| [Electron デスクトップガイド](docs/guides/ELECTRON_GUIDE.md)   | Windows、macOS、Linux 用のデスクトップアプリ                                                 | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron アプリのソース](electron/README.md)                  | デスクトップラッパーのビルドとパッケージ化の方法                                             | `electron/README.md`                      |
-| [Termux ガイド](docs/guides/TERMUX_GUIDE.md)                   | Android 上で OmniRoute をヘッドレスサーバーとして実行する方法                                | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA ガイド](docs/guides/PWA_GUIDE.md)                         | ダッシュボードをプログレッシブウェブアプリとしてインストールする方法                         | `docs/guides/PWA_GUIDE.md`                |
-| [ローカル Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md) | ホスト上で Ollama を実行しながら Docker 内で OmniRoute を使用する方法                        | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)      | Docker Model Runner をローカルプロバイダーとして使用する方法                                 | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [ブラウザーログインコンテナ](docker/vnc-browser/README.md)     | 対話型ウェブログインが必要なプロバイダー用の分離されたブラウザー                             | `docker/vnc-browser/README.md`            |
-| [リモートモード](docs/guides/REMOTE-MODE.md)                   | スコープ付きトークンを使用して、ノートパソコンの CLI からリモートの OmniRoute を操作する方法 | `docs/guides/REMOTE-MODE.md`              |
-| [トンネルガイド](docs/ops/TUNNELS_GUIDE.md)                    | トンネルを介してローカルサーバーを一般公開する方法                                           | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis 本番設定](docs/ops/REDIS_PRODUCTION_CONFIG.md)          | キャッシュ、アフィニティ、マルチインスタンス構成用のオプションの Redis                       | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [データベースガイド](docs/ops/DATABASE_GUIDE.md)               | スキーマ、マイグレーション、データベース操作                                                 | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite ランタイム](docs/ops/SQLITE_RUNTIME.md)                | 起動時に SQLite ドライバーが解決される仕組み                                                 | `docs/ops/SQLITE_RUNTIME.md`              |
-| [環境変数](docs/reference/ENVIRONMENT.md)                      | すべての `.env` 変数とそのデフォルト                                                         | `docs/reference/ENVIRONMENT.md`           |
-| [機能フラグ](docs/reference/FEATURE_FLAGS.md)                  | ランタイムの切り替えと変更方法                                                               | `docs/reference/FEATURE_FLAGS.md`         |
-| [管理認証](docs/guides/MANAGEMENT-AUTH.md)                     | 管理ルートを認証できる 4 つの認証情報ファミリー                                              | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n ガイド](docs/guides/I18N.md)                             | 67 言語のサポート、翻訳ワークフロー、RTL                                                     | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt="">ドキュメント                      | 答えは何ですか                                                                         | ファイル                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Dockerガイド](docs/guides/DOCKER_GUIDE.md)                           | Docker実行、プロファイルの作成、キャディHTTPS、トンネルおよびイメージ タグ             | `docs/guides/DOCKER_GUIDE.md`             |
+| [ポッドマンガイド](contrib/podman/README.md)                          | Podman compose と Quadlet systemd の統合、 SELinuxノート                               | `contrib/podman/README.md`                |
+| [ヘッドレスLinux VPSバンドル](contrib/vps/README.md)                  | 公開されたサーバー イメージをデスクトップなしでLinux VPS上で実行します。               | `contrib/vps/README.md`                   |
+| [Windowsヘルパー](contrib/windows/README.md)                          | スクリプトをダブルクリックして、 Windowsソース チェックアウトからOmniRoute実行します。 | `contrib/windows/README.md`               |
+| [VM展開](docs/ops/VM_DEPLOYMENT_GUIDE.md)                             | VM + nginx + Cloudflare導入、エンドツーエンド                                          | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io の導入](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                  | 永続ストレージを使用して Fly.io にデプロイする                                         | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetesのデプロイメント](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | k3s と k8s のオーバーレイと Helm チャートをカスタマイズする                            | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [ヘッドレスモード](docs/guides/HEADLESS.md)                           | ダッシュボードを使用せずに`/v1/*`プロキシのみを実行する                                | `docs/guides/HEADLESS.md`                 |
+| [Electronデスクトップガイド](docs/guides/ELECTRON_GUIDE.md)           | Windows、 macOS 、 Linux用のデスクトップ アプリ                                        | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electronアプリのソース](electron/README.md)                          | デスクトップ ラッパーの構築とパッケージ化の方法                                        | `electron/README.md`                      |
+| [Termux ガイド](docs/guides/TERMUX_GUIDE.md)                          | Android 上でOmniRouteヘッドレスサーバーとして実行する                                  | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWAガイド](docs/guides/PWA_GUIDE.md)                                 | ダッシュボードをプログレッシブ Web アプリとしてインストールする                        | `docs/guides/PWA_GUIDE.md`                |
+| [ローカルOllama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)         | ホスト上でOllamaが実行されているDocker内のOmniRoute                                    | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Dockerモデルランナー](docs/guides/DOCKER_MODEL_RUNNER.md)            | Docker Model Runner をローカルプロバイダーとして使用する                               | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [ブラウザログインコンテナ](docker/vnc-browser/README.md)              | インタラクティブな Web ログインを必要とするプロバイダー用の分離ブラウザ                | `docker/vnc-browser/README.md`            |
+| [リモートモード](docs/guides/REMOTE-MODE.md)                          | スコープ付きトークンを使用してラップトップCLIからリモートOmniRouteを駆動します         | `docs/guides/REMOTE-MODE.md`              |
+| [トンネルガイド](docs/ops/TUNNELS_GUIDE.md)                           | ローカルサーバーをトンネル経由で公開する                                               | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis実稼働構成](docs/ops/REDIS_PRODUCTION_CONFIG.md)                | キャッシュ、アフィニティ、およびマルチインスタンスのセットアップ用のオプションのRedis  | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [データベースガイド](docs/ops/DATABASE_GUIDE.md)                      | スキーマ、移行、データベース操作                                                       | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLiteランタイム](docs/ops/SQLITE_RUNTIME.md)                        | SQLiteドライバーが起動時に解決される方法                                               | `docs/ops/SQLITE_RUNTIME.md`              |
+| [環境変数](docs/reference/ENVIRONMENT.md)                             | すべての`.env`変数とそのデフォルト                                                     | `docs/reference/ENVIRONMENT.md`           |
+| [機能フラグ](docs/reference/FEATURE_FLAGS.md)                         | 実行時の切り替えとその変更方法                                                         | `docs/reference/FEATURE_FLAGS.md`         |
+| [管理認証](docs/guides/MANAGEMENT-AUTH.md)                            | 管理ルートを認可できる 4 つの資格情報ファミリー                                        | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n ガイド](docs/guides/I18N.md)                                    | 67 言語のサポート、翻訳ワークフロー、 RTL                                              | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
 ### リクエストのルーティング方法を制御したい場合
 
-コンボ、ストラテジー、フォールバック、3 つのレジリエンスメカニズム。テーマ: **ルーティング、コンボ、レジリエンス**。
+コンボ、戦略、フォールバック、および 3 つの回復メカニズム。主題：**ルーティング、コンボ、回復力**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                         | 回答する内容                                                                     | ファイル                                        |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [自動コンボエンジン](docs/routing/AUTO-COMBO.md)                          | スコアリング要因、戦略、モードパック、自己修復                                   | `docs/routing/AUTO-COMBO.md`                    |
-| [サブスクリプション優先ルーティング](docs/routing/SUBSCRIPTION_LADDER.md) | 有料接続よりも、プランに含まれる接続を優先                                       | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                      | 検証可能な無料ではないターゲットを拒否                                           | `docs/routing/STRICT_ZERO_COST.md`              |
-| [クォータ共有エンジン](docs/routing/QUOTA_SHARE.md)                       | 共有アカウントの時間ベースのクォータをキー間で分割                               | `docs/routing/QUOTA_SHARE.md`                   |
-| [APIキー接続の優先設定](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)    | 各プロジェクトを独自のプライマリアカウントにフォールバック付きでルーティング     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [モデル公開の許可／拒否リスト](docs/routing/MODEL_EXPOSURE_LIST.md)       | `/v1/models` で公開するモデルを選定                                              | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [モデルインテリジェンス](docs/routing/MODEL_INTELLIGENCE.md)              | ルーティングで使用される、コミュニティ提供のELO品質シグナル                      | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [推論ルーティング](docs/routing/REASONING_ROUTING.md)                     | 推論要件に基づいてルーティングするルール                                         | `docs/routing/REASONING_ROUTING.md`             |
-| [推論リプレイ](docs/routing/REASONING_REPLAY.md)                          | 後続ターンで推論内容を必要とするプロバイダーに対して、推論内容を再生             | `docs/routing/REASONING_REPLAY.md`              |
-| [決定論的ルーティング](docs/routing/DETERMINISTIC_ROUTING.md)             | セルフホストエントリ向けの決定論的な戦略                                         | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [セルフホストOpenAIエントリ](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)    | `/v1/chat/completions` を独自のOpenAI互換サーバーにルーティング                  | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [有効な空ターン](docs/routing/EMPTY_TURNS.md)                             | 表示テキストのないアシスタントターンを保持する方法                               | `docs/routing/EMPTY_TURNS.md`                   |
-| [カオスモード](docs/guides/CHAOS-MODE.md)                                 | 1つのタスクを複数のプロバイダーに同時に送信                                      | `docs/guides/CHAOS-MODE.md`                     |
-| [思考予算](docs/guides/THINKING_BUDGET.md)                                | プロバイダーに送信する途中で、クライアントの思考および推論パラメーターを書き換え | `docs/guides/THINKING_BUDGET.md`                |
-| [レジリエンスガイド](docs/architecture/RESILIENCE_GUIDE.md)               | サーキットブレーカー、接続クールダウン、モデルのロックアウト                     | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [適応型ルーティング](docs/architecture/ADAPTIVE_ROUTING.md)               | ルーティングイベント、品質フィードバック、説明可能性                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [受付レーン](docs/architecture/admission-lanes.md)                        | 2つのレーンシステム、それぞれのゲート、報告先                                    | `docs/architecture/admission-lanes.md`          |
-| [ルーティングポリシー](docs/OMNIROUTE_ROUTING_POLICY.md)                  | 割り当て、ヘルス、クォータ、レイテンシーのルールを適用する順序                   | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [プロバイダーフェイルオーバー](docs/OMNIROUTE_PROVIDER_FAILOVER.md)       | リトライの判断前に障害を分類する方法                                             | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [割り当てハンドオフ](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                | 割り当てとプロバイダーのクォータの違い                                           | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt="">ドキュメント                                  | 答えは何ですか                                                                             | ファイル                                        |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [オートコンボエンジン](docs/routing/AUTO-COMBO.md)                                | スコア要素、戦略、モードパック、自己修復                                                   | `docs/routing/AUTO-COMBO.md`                    |
+| [サブスクリプションファーストのルーティング](docs/routing/SUBSCRIPTION_LADDER.md) | 有料接続よりもプランに含まれる接続を優先する                                               | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                              | 無料であることが証明されていないターゲットを拒否する                                       | `docs/routing/STRICT_ZERO_COST.md`              |
+| [クォータ共有エンジン](docs/routing/QUOTA_SHARE.md)                               | 共有アカウントの時間ベースのクォータをキー間で分割する                                     | `docs/routing/QUOTA_SHARE.md`                   |
+| [API キーの接続設定](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)               | 各プロジェクトをフォールバックを使用して独自のプライマリ アカウントにルーティングします。  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [モデル露出allow/denyリスト](docs/routing/MODEL_EXPOSURE_LIST.md)                 | `/v1/models`が宣伝するモデルを厳選する                                                     | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [モデルインテリジェンス](docs/routing/MODEL_INTELLIGENCE.md)                      | ルーティングで使用されるクラウドソースのELO品質信号                                        | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [推論ルーティング](docs/routing/REASONING_ROUTING.md)                             | ニーズを推論してルーティングするルール                                                     | `docs/routing/REASONING_ROUTING.md`             |
+| [推理リプレイ](docs/routing/REASONING_REPLAY.md)                                  | 推論コンテンツを必要とするプロバイダーに対して、後続のターンで推論コンテンツを再生します。 | `docs/routing/REASONING_REPLAY.md`              |
+| [確定的なルーティング](docs/routing/DETERMINISTIC_ROUTING.md)                     | 自己ホスト型エントリの決定論的戦略                                                         | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [自己ホスト型OpenAIエントリ](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)            | `/v1/chat/completions`独自の OpenAI 互換サーバーにルーティングする                         | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [有効な空ターン](docs/routing/EMPTY_TURNS.md)                                     | 表示テキストなしでアシスタントが回転する方法を保持する方法                                 | `docs/routing/EMPTY_TURNS.md`                   |
+| [カオスモード](docs/guides/CHAOS-MODE.md)                                         | 1 つのタスクを複数のプロバイダーに一度に送信する                                           | `docs/guides/CHAOS-MODE.md`                     |
+| [予算を考える](docs/guides/THINKING_BUDGET.md)                                    | プロバイダーに提供される途中でクライアントの思考と推論のパラメータを書き換える             | `docs/guides/THINKING_BUDGET.md`                |
+| [レジリエンスガイド](docs/architecture/RESILIENCE_GUIDE.md)                       | サーキット ブレーカー、接続のクールダウン、モデルのロックアウト                            | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [適応型ルーティング](docs/architecture/ADAPTIVE_ROUTING.md)                       | イベントのルーティング、品質のフィードバック、説明可能性                                   | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [入場レーン](docs/architecture/admission-lanes.md)                                | 2 車線システム、それぞれのゲートとその報告先                                               | `docs/architecture/admission-lanes.md`          |
+| [ルーティングポリシー](docs/OMNIROUTE_ROUTING_POLICY.md)                          | 割り当て、健全性、クォータ、およびレイテンシーのルールが適用される順序                     | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [プロバイダーのフェイルオーバー](docs/OMNIROUTE_PROVIDER_FAILOVER.md)             | 再試行の決定前に失敗を分類する方法                                                         | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [割り当てのハンドオフ](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                      | 割り当てとプロバイダー クォータの比較                                                      | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### 支出とクォータを追跡したい場合
+### 支出と割り当てを追跡したい場合
 
-コスト見積もり、クォータ追跡、チーム予算、無料ティアのデータ。対象：**使用量、クォータ、コスト**。
+コストの見積もり、割り当ての追跡、チームの予算、無料利用枠のデータ。主題：**使用量、割り当て、コスト**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                                | 回答する内容                                                            | ファイル                                   |
-| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
-| [コストと支出の追跡](docs/guides/COST_TRACKING.md)                               | リクエストコストの推定、記録、報告方法                                  | `docs/guides/COST_TRACKING.md`             |
-| [使用量、クォータ、支出](docs/guides/USAGE_QUOTA_GUIDE.md)                       | 使用量分析、クォータカード、キーごとの制限                              | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [チームのコストセンター](docs/guides/TEAM_COST_CENTERS.md)                       | 共有予算で、キーを1つの請求担当者の下にグループ化する方法               | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [キーテンプレート](docs/guides/KEY-TEMPLATES.md)                                 | 再利用可能で、シークレットを含まないAPIキー設定のスナップショット       | `docs/guides/KEY-TEMPLATES.md`             |
-| [キャッシュ済み入力のレポート](docs/ops/CACHED_INPUT_REPORTING.md)               | キャッシュから読み取られたトークンが分析に表示される方法                | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [クォータテレメトリー](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | プロバイダーのクォータテレメトリーとアカウンティングの違い              | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [無料ティアと無料トークン予算](docs/reference/FREE_TIERS.md)                     | 公開されたクォータを持つ26のプールと、無料アクセス可能な296のカタログ行 | `docs/reference/FREE_TIERS.md`             |
-| [無料プロバイダーランキング](docs/guides/FREE_PROVIDER_RANKINGS.md)              | 無料プロバイダーのArena ELOランキングと実トラフィックでの信頼性         | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [モニタリングと可観測性](docs/ops/MONITORING_GUIDE.md)                           | ヘルスエンドポイント、メトリクス、ログ                                  | `docs/ops/MONITORING_GUIDE.md`             |
-| [モニタリングとコストのナビゲーション](docs/architecture/MONITORING_SECTIONS.md) | モニタリングページとコストページの構成                                  | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt="">ドキュメント                                 | 答えは何ですか                                                            | ファイル                                   |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| [コストと支出の追跡](docs/guides/COST_TRACKING.md)                               | リクエストコストの見積もり、記録、報告方法                                | `docs/guides/COST_TRACKING.md`             |
+| [使用量、割り当て、支出](docs/guides/USAGE_QUOTA_GUIDE.md)                       | 使用状況分析、クォータ カード、およびキーごとの制限                       | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [チームコストセンター](docs/guides/TEAM_COST_CENTERS.md)                         | 予算を共有して 1 人の請求所有者の下でキーをグループ化する                 | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [キーテンプレート](docs/guides/KEY-TEMPLATES.md)                                 | APIキー設定の再利用可能なシークレットなしのスナップショット               | `docs/guides/KEY-TEMPLATES.md`             |
+| [キャッシュされた入力レポート](docs/ops/CACHED_INPUT_REPORTING.md)               | キャッシュ読み取りトークンが分析でどのように表示されるか                  | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [クォータテレメトリー](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                        | プロバイダー クォータ テレメトリとアカウンティング                        | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [無料枠と無料トークンの予算](docs/reference/FREE_TIERS.md)                       | 公開されたクォータを持つ 33 のプールと無料アクセスのある 343 のカタログ行 | `docs/reference/FREE_TIERS.md`             |
+| [無料プロバイダーランキング](docs/guides/FREE_PROVIDER_RANKINGS.md)              | 無料プロバイダーの Arena ELOランキングと実際のトラフィックの信頼性        | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [監視と可観測性](docs/ops/MONITORING_GUIDE.md)                                   | ヘルスエンドポイント、メトリクス、ログ                                    | `docs/ops/MONITORING_GUIDE.md`             |
+| [モニタリングとコストのナビゲーション](docs/architecture/MONITORING_SECTIONS.md) | モニタリングとコストページの構造                                          | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### 特定のプロバイダーに接続する場合
+### 特定のプロバイダーに接続している場合
 
-プロバイダーカタログと、特別な設定が必要なプロバイダー向けのガイド。対象: **プロバイダー**。
+プロバイダー カタログと、特別なセットアップを行うプロバイダー用のガイド。主題：**プロバイダー**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                                | 回答する内容                                                                          | ファイル                                           |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [プロバイダーリファレンス](docs/reference/PROVIDER_REFERENCE.md)                 | 登録済みのすべてのプロバイダーを生成したカタログ                                      | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [削除されたプロバイダー](docs/reference/REMOVED_PROVIDERS.md)                    | オペレーターの要求により削除されたプロバイダー                                        | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [プロバイダープラグインマニフェスト](docs/reference/PROVIDER_PLUGIN_MANIFEST.md) | JSONで安全に扱えるプロバイダー機能マニフェスト                                        | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                             | Claude Codeアカウントを通じてClaudeモデルを提供する方法                               | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Codeセットアップトークン](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)     | `claude setup-token`トークンで接続する方法                                            | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                       | 認証済みのclaude.aiセッションを通じたOpenAI形式のリクエスト                           | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                             | ChatGPT Webを通じてCodex Responsesのターンを中継する方法                              | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web永続CDPプロファイル](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)      | 永続的なChrome DevToolsプロファイルを再利用する方法                                   | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Serverプロバイダー](docs/guides/CODEX-APP-SERVER-PROVIDER.md)         | OmniRouteを通じてOpenAI Codexを使用する2つの方法                                      | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                               | 実験的なCopilotプロバイダーとそのポリシー上の注意点                                   | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                          | Microsoft 365 Copilotを通じたOpenAI形式のリクエスト                                   | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor APIキーとCLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                  | IDEセッションなしでCursorをOmniRouteの背後に置く方法                                  | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Docker上のCursor](docs/providers/CURSOR-DOCKER.md)                              | OmniRouteをコンテナで実行する場合のCursorプロバイダーのセットアップ                   | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor画像生成](docs/providers/CURSOR_IMAGE.md)                                 | `/v1/images/generations`でCursorのプラン画像を利用する方法                            | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Docker上のZed](docs/providers/ZED-DOCKER.md)                                    | OmniRouteをコンテナで実行する場合のZedアカウントのインポート                          | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravityのオンボーディング](docs/guides/ANTIGRAVITY-ONBOARDING.md)           | Google One AI (Antigravity)アカウントに接続する方法                                   | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiroのセットアップ](docs/guides/KIRO_SETUP.md)                                  | Kiro (AWSホストのコーディングアシスタント)アカウントを追加する方法                    | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                     | AgentRouterのAnthropic互換リレーをセットアップする方法                                | `docs/providers/AGENTROUTER.md`                    |
-| [AlibabaとQwenのファミリー](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | AlibabaとQwenのプロバイダーファミリーがどのように分割されているか                     | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                               | ChatPlaygroundのAzure、LMSYS、Perplexityエンドポイントを通じてルーティングする方法    | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                     | 外部ホスト型のOpenAI互換ゲートウェイ                                                  | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                   | 管理対象のMiniMaxサブスクリプションゲートウェイを通じてチャットをルーティングする方法 | `docs/providers/MINIMAX_CODE.md`                   |
-| [ReplicateとCerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                    | Free-LLMディレクトリから追加されたチャットプロバイダー                                | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuthメディア](docs/providers/grok-cli-media.md)                     | Grok Build接続を通じて画像、動画、音声を利用する方法                                  | `docs/providers/grok-cli-media.md`                 |
-| [Grok画像生成](docs/guides/GROK_IMAGES.md)                                       | `/v1/images/generations`でGrok画像を利用する方法                                      | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode画像入力](docs/ops/ZCODE_IMAGES.md)                                        | ZCodeエグゼキューター用のネイティブ画像ブロック                                       | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                               | OmniRoute の Anthropic エンドポイント経由で実際の Claude Code ランタイムを実行        | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal ネイティブ API](docs/integrations/FAL_NATIVE.md)                            | オプトイン方式の fal マルチモーダルモデル API                                         | `docs/integrations/FAL_NATIVE.md`                  |
-| [カスタム JSON API ノード](docs/guides/CUSTOM_JSON_API.md)                       | OpenAI 形式に対応していない JSON エンドポイントに接続                                 | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [CSV または JSON からプロバイダーをインポート](docs/providers/CSV-IMPORT.md)     | 1 つのファイルから多数の API キー接続を作成                                           | `docs/providers/CSV-IMPORT.md`                     |
-| [ブラウザーセッション同期拡張機能](docs/guides/SESSION-SYNC-EXTENSION.md)        | Web プロバイダーのセッションを同期状態に維持                                          | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [セッション同期拡張機能のソース](contrib/session-sync/README.md)                 | セッション Cookie を同期する Chrome 拡張機能およびループバックブリッジ                | `contrib/session-sync/README.md`                   |
-| [カスタムモデルを検証](docs/guides/MODEL-VALIDATION.md)                          | モデルを追加する前に `omniroute models test-add` を実行                               | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt="">ドキュメント                                 | 答えは何ですか                                                                       | ファイル                                           |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [プロバイダーリファレンス](docs/reference/PROVIDER_REFERENCE.md)                 | すべての登録プロバイダーの生成されたカタログ                                         | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [削除されたプロバイダー](docs/reference/REMOVED_PROVIDERS.md)                    | プロバイダーはオペレーターの要求により削除されました                                 | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [プロバイダープラグインマニフェスト](docs/reference/PROVIDER_PLUGIN_MANIFEST.md) | JSON セーフなプロバイダー機能マニフェスト                                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claudeコード (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claudeコード アカウントを通じてClaudeモデルを提供する                                | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claudeコードセットアップトークン](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)    | `claude setup-token`トークンで接続する                                               | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claudeウェブ](docs/providers/CLAUDE_WEB.md)                                     | 認証された claude.ai セッションを介した OpenAI 形式のリクエスト                      | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPTウェブ (Codex)](docs/providers/CHATGPT_WEB.md)                           | Codex応答をChatGPT Web 経由でブリッジする                                            | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web 永続CDPプロファイル](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)     | 永続的な Chrome DevToolsプロファイルを再利用する                                     | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codexアプリサーバープロバイダー](docs/guides/CODEX-APP-SERVER-PROVIDER.md)      | OpenAI Codex OmniRouteを使用する 2 つの方法                                          | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                               | 実験的なCopilotプロバイダーとそのポリシーに関する注意事項                            | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                          | Microsoft 365 Copilotを介した OpenAI 形式のリクエスト                                | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor APIキーとCLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                  | IDEセッションを使用せずにCursor OmniRouteの後ろに置きます                            | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [DockerのCursor](docs/providers/CURSOR-DOCKER.md)                                | OmniRouteコンテナー内で実行される場合のCursorプロバイダーのセットアップ              | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursorイメージの生成](docs/providers/CURSOR_IMAGE.md)                           | Cursorプランの画像は`/v1/images/generations`にあります                               | `docs/providers/CURSOR_IMAGE.md`                   |
+| [DockerのZed](docs/providers/ZED-DOCKER.md)                                      | OmniRouteコンテナー内で実行される場合のZedアカウントのインポート                     | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravityオンボーディング](docs/guides/ANTIGRAVITY-ONBOARDING.md)             | Google One AI (Antigravity) アカウントを接続する                                     | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiroセットアップ](docs/guides/KIRO_SETUP.md)                                    | Kiro (AWS ホスト型コーディング アシスタント) アカウントを追加する                    | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                     | AgentRouter Anthropic 互換リレーをセットアップする                                   | `docs/providers/AGENTROUTER.md`                    |
+| [AlibabaおよびQwenファミリ](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | Alibabaプロバイダー ファミリとQwenプロバイダー ファミリがどのように分割されるか      | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                               | ChatPlaygroundの Azure、 LMSYSおよび Perplexity エンドポイントを経由するルーティング | `docs/providers/CHATPLAYGROUND.md`                 |
+| [鬼ルート](docs/providers/DEMON_ROUTE.md)                                        | 外部でホストされる OpenAI 互換ゲートウェイ                                           | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMaxコード](docs/providers/MINIMAX_CODE.md)                                  | マネージドMiniMaxサブスクリプション ゲートウェイを介してチャットをルーティングする   | `docs/providers/MINIMAX_CODE.md`                   |
+| [レプリケートとセレブリウム](docs/providers/REPLICATE-CEREBRIUM.md)              | Free-LLM ディレクトリから追加されたチャット プロバイダー                             | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok OAuthメディアを構築する](docs/providers/grok-cli-media.md)                 | Grok Build 接続を介した画像、ビデオ、音声                                            | `docs/providers/grok-cli-media.md`                 |
+| [Grokイメージの生成](docs/guides/GROK_IMAGES.md)                                 | `/v1/images/generations`のGrok画像                                                   | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode画像入力](docs/ops/ZCODE_IMAGES.md)                                        | ZCode executor のネイティブ イメージ ブロック                                        | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claudeブリッジ](docs/DEVIN_CLAUDE_BRIDGE.md)                              | OmniRouteのAnthropicエンドポイントを介して実際のClaudeコード ランタイムを実行する    | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [ファルネイティブAPIs](docs/integrations/FAL_NATIVE.md)                          | オプトイン fal マルチモーダル モデルAPIs                                             | `docs/integrations/FAL_NATIVE.md`                  |
+| [カスタムJSON APIノード](docs/guides/CUSTOM_JSON_API.md)                         | OpenAI形式を使用しないJSONエンドポイントを接続する                                   | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [CSVまたはJSONからプロバイダーをインポートする](docs/providers/CSV-IMPORT.md)    | 1 つのファイルから多数の API キー接続を作成する                                      | `docs/providers/CSV-IMPORT.md`                     |
+| [ブラウザセッション同期拡張機能](docs/guides/SESSION-SYNC-EXTENSION.md)          | Web プロバイダー セッションの同期を維持する                                          | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [セッション同期拡張ソース](contrib/session-sync/README.md)                       | セッション Cookie を同期する Chrome 拡張機能とループバック ブリッジ                  | `contrib/session-sync/README.md`                   |
+| [カスタムモデルを検証する](docs/guides/MODEL-VALIDATION.md)                      | モデルを追加する前の`omniroute models test-add`                                      | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### トークンを節約したい場合、またはコンテキストを追加したい場合
+### トークンを保存したい場合、またはコンテキストを追加したい場合
 
-プロンプト圧縮エンジン、コンテキストソース、永続メモリ。対象: **圧縮、コンテキスト、メモリ**。
+プロンプト圧縮エンジン、コンテキスト ソース、永続メモリ。主題：**圧縮、コンテキスト、メモリ**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                       | 回答する内容                                                                            | ファイル                                         |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [圧縮ガイド](docs/compression/COMPRESSION_GUIDE.md)                     | モード、トリガー、プロアクティブ圧縮パイプライン                                        | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [圧縮エンジン](docs/compression/COMPRESSION_ENGINES.md)                 | エンジンのコントラクト、積み重ね可能なパイプライン、ダッシュボード/API/MCP のサーフェス | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK 圧縮](docs/compression/RTK_COMPRESSION.md)                         | コマンド出力の圧縮、フィルター、未加工出力の復元                                        | `docs/compression/RTK_COMPRESSION.md`            |
-| [圧縮ルール形式](docs/compression/COMPRESSION_RULES_FORMAT.md)          | Caveman および RTK 用の JSON ルールパックのスキーマ                                     | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [圧縮言語パック](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)        | 言語検出および Caveman ルールパックの作成                                               | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [圧縮の拡張](docs/compression/EXTENDING_COMPRESSION.md)                 | 独自のエンジンまたはステップをパイプラインに追加                                        | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [委任コンテキスト編集](docs/compression/CONTEXT_EDITING.md)             | Anthropic に委任された Claude 専用のコンテキスト管理                                    | `docs/compression/CONTEXT_EDITING.md`            |
-| [メモリ](docs/frameworks/MEMORY.md)                                     | FTS5 とベクトルを使用した永続的な会話メモリ                                             | `docs/frameworks/MEMORY.md`                      |
-| [ローカルコーパスコンテキスト](docs/frameworks/LOCAL_CORPUS_CONTEXT.md) | 承認済みの 1 つのディレクトリにあるテキストファイルをコンテキストとして公開             | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion コンテキスト](docs/frameworks/NOTION_CONTEXT.md)                | Notion ワークスペースをコンテキストソースとして使用                                     | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian コンテキスト](docs/frameworks/OBSIDIAN_CONTEXT.md)            | Obsidian ボールトをコンテキストソースとして使用                                         | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt="">ドキュメント                          | 答えは何ですか                                                                  | ファイル                                         |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [圧縮ガイド](docs/compression/COMPRESSION_GUIDE.md)                       | モード、トリガー、プロアクティブ圧縮パイプライン                                | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [圧縮エンジン](docs/compression/COMPRESSION_ENGINES.md)                   | エンジン コントラクト、スタックされたパイプライン、 dashboard/API/MCPサーフェス | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK圧縮](docs/compression/RTK_COMPRESSION.md)                            | コマンド出力の圧縮、フィルター、生出力の復元                                    | `docs/compression/RTK_COMPRESSION.md`            |
+| [圧縮ルールの形式](docs/compression/COMPRESSION_RULES_FORMAT.md)          | Caveman およびRTKのJSONルールパック スキーマ                                    | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [圧縮言語パック](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)          | 言語検出と Caveman ルールパックのオーサリング                                   | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [圧縮の拡張](docs/compression/EXTENDING_COMPRESSION.md)                   | 独自のエンジンまたはステップをパイプラインに追加します                          | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [委任されたコンテキスト編集](docs/compression/CONTEXT_EDITING.md)         | クロードのみのコンテキスト管理をAnthropicに委任                                 | `docs/compression/CONTEXT_EDITING.md`            |
+| [メモリ](docs/frameworks/MEMORY.md)                                       | FTS5とベクトルによる永続的な会話記憶                                            | `docs/frameworks/MEMORY.md`                      |
+| [ローカル コーパス コンテキスト](docs/frameworks/LOCAL_CORPUS_CONTEXT.md) | テキスト ファイルの承認された 1 つのディレクトリをコンテキストとして公開します  | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notionコンテキスト](docs/frameworks/NOTION_CONTEXT.md)                   | Notionワークスペースをコンテキスト ソースとして使用する                         | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidianコンテキスト](docs/frameworks/OBSIDIAN_CONTEXT.md)               | Obsidianボールトをコンテキスト ソースとして使用する                             | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### コーディングツールまたは omniroute CLI を使用する場合
+### コーディング ツールまたはオムニルートCLIを使用する場合
 
-コーディング CLI とエディターを設定し、`omniroute` コマンドを使用します。対象: **CLI ツールとコーディングエージェント**。
+コーディングCLIsとエディタを設定し、 `omniroute`コマンドを使用します。主題：**CLIツールとコーディング エージェント**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                        | 回答する内容                                                                | ファイル                                      |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI 統合](docs/guides/CLI-INTEGRATIONS.md)                              | サポートされている各ツールの `setup-*`、`configure`、`run`                  | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI ツールリファレンス](docs/reference/CLI-TOOLS.md)                    | コーディング CLI とエディターのツールごとのセットアップに関する注意事項     | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code の設定](docs/guides/CLAUDE-CODE-CONFIGURATION.md)           | Claude Code の接続先としてローカルまたはリモートの OmniRoute を指定する方法 | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI の設定](docs/guides/CODEX-CLI-CONFIGURATION.md)               | OmniRoute をバックエンドとして Codex CLI を使用する方法                     | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode 統合](docs/frameworks/OPENCODE.md)                             | OpenCode が OmniRoute のカタログを読み取る方法                              | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 プラグイン](docs/guides/OPENCODE-V2-PLUGIN.md)              | `@omniroute/opencode-plugin-v2` のインストールと設定                        | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 パッケージ](@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 プラグインのパッケージ README                                   | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin パッケージ](@omniroute/opencode-plugin/README.md)       | OpenCode v1 プラグインのパッケージ README                                   | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider パッケージ](@omniroute/opencode-provider/README.md)   | OpenCode 用の従来の設定ジェネレーター                                       | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode セッション ID](docs/reference/OPENCODE-SESSION-IDENTITY.md)    | OpenCode の会話 ID がターンをまたいで保持される仕組み                       | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | VS Code のネイティブ Copilot Chat ピッカーで OmniRoute モデルを使用する方法 | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | CLI 用のコピー専用ダッシュボードコンパニオン                                | `docs/guides/CLI-COMPANION.md`                |
-| [CLI モデルカタログ](docs/guides/CLI-MANUAL-MODELS.md)                   | CLI からカタログを読み取り、手動モデルメタデータを管理する方法              | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI 起動コントラクト](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | CLI ID、起動、設定の共有マニフェスト                                        | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI スモークテスト](docs/guides/CLI-SMOKE-TESTS.md)                     | インストール済みコーディング CLI 用の分離されたハーネス                     | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI 設定プレビュー](docs/security/CLI-CONFIGURATION.md)                 | 設定のプレビューと書き込みが承認される仕組み                                | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI マシン ID トークン](docs/security/CLI_TOKEN.md)                     | CLI コマンドがローカル管理 API に対して認証する方法                         | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt="">ドキュメント                               | 答えは何ですか                                                                   | ファイル                                      |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI統合](docs/guides/CLI-INTEGRATIONS.md)                                     | サポートされている各ツールの`setup-*`、 `configure` 、および`run`                | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLIツールのリファレンス](docs/reference/CLI-TOOLS.md)                         | CLIsおよびエディターをコーディングするためのツールごとのセットアップに関するメモ | `docs/reference/CLI-TOOLS.md`                 |
+| [Claudeコード構成](docs/guides/CLAUDE-CODE-CONFIGURATION.md)                   | ローカルまたはリモートのOmniRouteにClaudeコードを指定します                      | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI構成](docs/guides/CODEX-CLI-CONFIGURATION.md)                        | OmniRouteをバックエンドとしてCodex CLIを使用する                                 | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode統合](docs/frameworks/OPENCODE.md)                                    | OpenCode OmniRouteのカタログを読み取る方法                                       | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 プラグイン](docs/guides/OPENCODE-V2-PLUGIN.md)                    | `@omniroute/opencode-plugin-v2`をインストールして構成する                        | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2パッケージ](@omniroute/opencode-plugin-v2/README.md)        | OpenCode v2 プラグインのREADMEパッケージ                                         | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-プラグインパッケージ](@omniroute/opencode-plugin/README.md)          | OpenCode v1 プラグインのREADMEパッケージ                                         | `@omniroute/opencode-plugin/README.md`        |
+| [オープンコードプロバイダーパッケージ](@omniroute/opencode-provider/README.md) | OpenCodeのレガシー構成ジェネレーター                                             | `@omniroute/opencode-provider/README.md`      |
+| [OpenCodeセッション ID](docs/reference/OPENCODE-SESSION-IDENTITY.md)           | OpenCode会話 ID がターンを超えて保持される方法                                   | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VSコードCopilotチャット (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)         | VSコードのネイティブCopilotチャット ピッカーのOmniRouteモデル                    | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLIコンパニオン](docs/guides/CLI-COMPANION.md)                                | CLIのコピー専用ダッシュボード コンパニオン                                       | `docs/guides/CLI-COMPANION.md`                |
+| [CLIモデルカタログ](docs/guides/CLI-MANUAL-MODELS.md)                          | カタログを読み取り、 CLIから手動モデルのメタデータを管理します。                 | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI立ち上げ契約](docs/guides/CLI-LAUNCH-CONTRACTS.md)                         | CLI ID、起動および構成の共有マニフェスト                                         | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI煙テスト](docs/guides/CLI-SMOKE-TESTS.md)                                  | インストールされたコーディングCLIs用の絶縁ハーネス                               | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI構成プレビュー](docs/security/CLI-CONFIGURATION.md)                        | 構成のプレビューと書き込みが許可される方法                                       | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLIマシン ID トークン](docs/security/CLI_TOKEN.md)                            | CLIコマンドがローカル管理APIに対して認証する方法                                 | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### API に対して構築する場合
+### APIに対抗して構築している場合
 
-HTTP API、OpenAPI、MCP、A2A、ACP、クラウドエージェント。対象: **API とエージェントプロトコル**。
+HTTP API、 OpenAPI、 MCP、 A2A、 ACPおよびクラウド エージェント。主題：**APIsおよびエージェント プロトコル**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                         | 回答する内容                                                           | ファイル                                   |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
-| [API リファレンス](docs/reference/API_REFERENCE.md)                       | パブリックな `/v1` サーフェスと、最もよく使用される管理エンドポイント  | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI 仕様](docs/openapi.yaml)                                         | 機械可読な OpenAPI 3.1 仕様                                            | `docs/openapi.yaml`                        |
-| [OpenAI 互換性](docs/reference/OPENAI_COMPATIBILITY.md)                   | `/v1` の OpenAI 形式クライアント API                                   | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings 運用手順](docs/reference/EMBEDDINGS.md)                       | `POST /v1/embeddings` の運用メモ                                       | `docs/reference/EMBEDDINGS.md`             |
-| [クイックスタートのコード例](examples/quickstart/README.md)               | そのままコピーして貼り付けられる Python、Node.js、PHP、cURL スクリプト | `examples/quickstart/README.md`            |
-| [Relay バックエンド戦略](docs/reference/RELAY_BACKEND_STRATEGY.md)        | `/api/v1/relay/chat/completions` の 3 つの Relay モード                | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay のトラブルシューティング](docs/reference/RELAY_TROUBLESHOOTING.md) | Vercel、Deno、Cloudflare の Relay に関する問題                         | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server ガイド](docs/frameworks/MCP-SERVER.md)                        | インストール、トランスポート、110 個のツールリファレンス               | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                        | 110 個の MCP ツール、IDE 設定、Python/TS/Go クライアント               | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                     | ドキュメントから Markdown への MCP サーバー統合                        | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [統合機能インデックス](docs/integrations/README.md)                       | OmniRoute と統合する外部サービスとツール                               | `docs/integrations/README.md`              |
-| [A2A Server ガイド](docs/frameworks/A2A-SERVER.md)                        | エージェントカード、タスク、スキル、ストリーミング                     | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                                | JSON-RPC 2.0 プロトコル、スキル、タスク管理                            | `src/lib/a2a/README.md`                    |
-| [エージェントプロトコルガイド](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)  | A2A、ACP、またはクラウドエージェントを使用するタイミング               | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                             | Agent Client Protocol レジストリと CLI ランチャー                      | `docs/frameworks/ACP.md`                   |
-| [クラウドエージェント](docs/frameworks/CLOUD_AGENT.md)                    | Codex Cloud、Cursor、Devin、Jules のオーケストレーション               | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                             | IDE エージェントの HTTPS トラフィックを OmniRoute 経由で再ルーティング | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt="">ドキュメント                          | 答えは何ですか                                                        | ファイル                                   |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
+| [APIリファレンス](docs/reference/API_REFERENCE.md)                        | パブリック`/v1`サーフェスと最もよく使用される管理エンドポイント       | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI仕様](docs/openapi.yaml)                                          | 機械可読なOpenAPI 3.1 仕様                                            | `docs/openapi.yaml`                        |
+| [OpenAI互換性](docs/reference/OPENAI_COMPATIBILITY.md)                    | OpenAI 型クライアントAPI ( `/v1`                                      | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [埋め込みランブック](docs/reference/EMBEDDINGS.md)                        | `POST /v1/embeddings`のオペレーターメモ                               | `docs/reference/EMBEDDINGS.md`             |
+| [クイックスタートのコード例](examples/quickstart/README.md)               | Python、 Node.js、 PHPおよびcURLスクリプトをコピーして貼り付けます    | `examples/quickstart/README.md`            |
+| [リレーバックエンド戦略](docs/reference/RELAY_BACKEND_STRATEGY.md)        | `/api/v1/relay/chat/completions`の 3 つのリレー モード                | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [リレーのトラブルシューティング](docs/reference/RELAY_TROUBLESHOOTING.md) | Vercel、Deno、 Cloudflareリレーの問題                                 | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCPサーバーガイド](docs/frameworks/MCP-SERVER.md)                        | 設置、輸送、および 110 ツールのリファレンス                           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCPサーバーREADME](open-sse/mcp-server/README.md)                        | 110 MCPツール、 IDE config、 Python/TS/Goクライアント                 | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                     | Document-to-Markdown MCPサーバーの統合                                | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [統合インデックス](docs/integrations/README.md)                           | OmniRouteと統合する外部サービスとツール                               | `docs/integrations/README.md`              |
+| [A2Aサーバーガイド](docs/frameworks/A2A-SERVER.md)                        | エージェントカード、タスク、スキル、ストリーミング                    | `docs/frameworks/A2A-SERVER.md`            |
+| [A2AサーバーREADME](src/lib/a2a/README.md)                                | JSON-RPC 2.0 プロトコル、スキル、タスク管理                           | `src/lib/a2a/README.md`                    |
+| [エージェントプロトコルガイド](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)  | A2A、 ACPまたはクラウド エージェントを使用する場合                    | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                             | Agent Client Protocol レジストリとCLIランチャー                       | `docs/frameworks/ACP.md`                   |
+| [クラウドエージェント](docs/frameworks/CLOUD_AGENT.md)                    | Codex Cloud、 Cursor、 Devin 、 Julesをオーケストレーションする       | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                             | IDEエージェントのHTTPSトラフィックをOmniRoute経由で再ルーティングする | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### OmniRoute を拡張したい場合、またはそのトラフィックを監視したい場合
+### OmniRouteを拡張したい場合、またはそのトラフィックを監視したい場合
 
-プラグイン、スキル、組み込みサービス、Webhook、エクスポート、スタジオ。対象: **拡張と監視**。
+プラグイン、スキル、組み込みサービス、Webhook、エクスポート、スタジオ。主題：**伸ばして観察する**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                     | 回答する内容                                                     | ファイル                                 |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
-| [プラグインマーケットプレイス](docs/frameworks/PLUGIN_MARKETPLACE.md) | 自己完結型サーバープラグインとそのインストール方法               | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI プラグインシステム](docs/frameworks/PLUGINS.md)                  | `omniroute-cmd-*` プラグインによる `omniroute` CLI の拡張        | `docs/frameworks/PLUGINS.md`             |
-| [プラグイン SDK](docs/frameworks/PLUGIN_SDK.md)                       | プラグイン API リファレンス                                      | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse プラグインの例](examples/plugins/langfuse/README.md)        | ルーティングされたすべての completion の Langfuse トレースを出力 | `examples/plugins/langfuse/README.md`    |
-| [Skills フレームワーク](docs/frameworks/SKILLS.md)                    | モデルとオペレーター向けの再利用可能な機能                       | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills カタログ](docs/frameworks/AGENT-SKILLS.md)              | エージェントに OmniRoute の使い方を教える SKILL.md ファイル      | `docs/frameworks/AGENT-SKILLS.md`        |
-| [組み込みサービス](docs/frameworks/EMBEDDED-SERVICES.md)              | OmniRoute がインストールして監視するサイドカーツール             | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [ルーターのバックエンド](docs/architecture/ROUTER_BACKENDS.md)        | ネイティブ、Bifrost、CLIProxy などのバックエンドのコントラクト   | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhook](docs/frameworks/WEBHOOKS.md)                                | プラットフォームイベントに対する HTTP Webhook                    | `docs/frameworks/WEBHOOKS.md`            |
-| [ログエクスポート](docs/frameworks/LOG-EXPORT.md)                     | 呼び出しログを分析ストアへ継続的にエクスポート                   | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                                     | ルーティングとモデル品質のベンチマーク                           | `docs/frameworks/EVALS.md`               |
-| [トラフィックインスペクター](docs/frameworks/TRAFFIC_INSPECTOR.md)    | LLM 対応 HTTPS トラフィックデバッガー                            | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)             | ダッシュボードのプレイグラウンド                                 | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)         | Web 検索と取得のプロバイダーを 1 つにまとめたスタジオ            | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                     | オプトイン方式の署名付き無料モデルカタログオーバーレイ           | `docs/frameworks/RADAR.md`               |
-| [ゲーミフィケーション](docs/frameworks/GAMIFICATION.md)               | ローカル XP、連続記録、リーダーボード                            | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt="">ドキュメント                       | 答えは何ですか                                                 | ファイル                                 |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------- |
+| [プラグイン マーケットプレイス](docs/frameworks/PLUGIN_MARKETPLACE.md) | 自己完結型サーバープラグインとそのインストール方法             | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLIプラグイン システム](docs/frameworks/PLUGINS.md)                   | `omniroute-cmd-*`プラグインを使用して`omniroute` CLIを拡張する | `docs/frameworks/PLUGINS.md`             |
+| [プラグインSDK](docs/frameworks/PLUGIN_SDK.md)                         | プラグインAPIリファレンス                                      | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse プラグインの例](examples/plugins/langfuse/README.md)         | ルーティングされた完了ごとに Langfuse トレースを出力する       | `examples/plugins/langfuse/README.md`    |
+| [スキルフレームワーク](docs/frameworks/SKILLS.md)                      | モデルとオペレーターの再利用可能な機能                         | `docs/frameworks/SKILLS.md`              |
+| [エージェント スキル カタログ](docs/frameworks/AGENT-SKILLS.md)        | エージェントにOmniRouteの使用方法を教えるSKILL.mdファイル      | `docs/frameworks/AGENT-SKILLS.md`        |
+| [組み込みサービス](docs/frameworks/EMBEDDED-SERVICES.md)               | OmniRouteがインストールおよび監視するサイドカー ツール         | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [ルーターのバックエンド](docs/architecture/ROUTER_BACKENDS.md)         | ネイティブ、Bifrost、 CLIProxyおよびその他のバックエンドの契約 | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhook](docs/frameworks/WEBHOOKS.md)                                 | プラットフォーム イベントに関するHTTP webhook                  | `docs/frameworks/WEBHOOKS.md`            |
+| [ログのエクスポート](docs/frameworks/LOG-EXPORT.md)                    | 分析ストアへの通話ログの継続的なエクスポート                   | `docs/frameworks/LOG-EXPORT.md`          |
+| [エヴァルス](docs/frameworks/EVALS.md)                                 | ルーティングとモデルの品質のベンチマーク                       | `docs/frameworks/EVALS.md`               |
+| [交通監視官](docs/frameworks/TRAFFIC_INSPECTOR.md)                     | LLM 対応のHTTPSトラフィック デバッガー                         | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [プレイグラウンド スタジオ](docs/frameworks/PLAYGROUND_STUDIO.md)      | ダッシュボードの遊び場                                         | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [検索ツール スタジオ](docs/frameworks/SEARCH_TOOLS_STUDIO.md)          | 1 つのスタジオで Web 検索および取得プロバイダーを実行          | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [レーダー](docs/frameworks/RADAR.md)                                   | オプトイン署名済みの無料モデル カタログ オーバーレイ           | `docs/frameworks/RADAR.md`               |
+| [ゲーミフィケーション](docs/frameworks/GAMIFICATION.md)                | ローカルXP、ストリークおよびリーダーボード                     | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### 上流トラフィックをプロキシ経由でルーティングする場合
+### アップストリーム トラフィックをプロキシ経由でルーティングする場合
 
-送信プロキシ、プロキシプール、イグレス制御。テーマ: **プロキシとネットワーク**。
+送信プロキシ、プロキシ プール、および出力制御。主題：**プロキシとネットワーク**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                   | 回答する内容                                                     | ファイル                             |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
-| [プロキシガイド](docs/ops/PROXY_GUIDE.md)                           | 上流トラフィック向けの HTTP、HTTPS、SOCKS5 プロキシ              | `docs/ops/PROXY_GUIDE.md`            |
-| [名前付き一括プロキシインポート](docs/ops/PROXY_BULK_IMPORT.md)     | 名前付きプロキシを一度に多数貼り付ける                           | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [プロキシペイロードトラフィック](docs/ops/PROXY_PAYLOAD_TRAFFIC.md) | プロキシごとのアップロードおよびダウンロードペイロードカウンター | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [ローカル proxy-core の設定](docs/routing/PROXY_CORE_CONFIG.md)     | サブスクリプションからローカルコア設定を生成する                 | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [無料プロキシ API](docs/reference/FREE_PROXIES_API.md)              | 厳選された無料プロキシプールとその API                           | `docs/reference/FREE_PROXIES_API.md` |
-| [イグレス IP ファミリーポリシー](docs/security/EGRESS_POLICY.md)    | プロキシごとに IPv4 または IPv6 を強制する                       | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt="">ドキュメント                    | 答えは何ですか                                                       | ファイル                             |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------ |
+| [プロキシガイド](docs/ops/PROXY_GUIDE.md)                           | アップストリーム トラフィック用のHTTP、 HTTPS 、およびSOCKS5プロキシ | `docs/ops/PROXY_GUIDE.md`            |
+| [名前付き一括プロキシ インポート](docs/ops/PROXY_BULK_IMPORT.md)    | 多数の名前付きプロキシを一度に貼り付ける                             | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [プロキシペイロードトラフィック](docs/ops/PROXY_PAYLOAD_TRAFFIC.md) | プロキシごとのアップロードおよびダウンロードのペイロード カウンタ    | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [ローカルのプロキシコア構成](docs/routing/PROXY_CORE_CONFIG.md)     | サブスクリプションからローカル コア構成を生成する                    | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [無料プロキシAPI](docs/reference/FREE_PROXIES_API.md)               | 厳選された無料プロキシ プールとそのAPI                               | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IPファミリー ポリシー](docs/security/EGRESS_POLICY.md)      | プロキシごとにIPv4またはIPv6を強制する                               | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### セキュリティをレビューする場合
+### セキュリティを見直すなら
 
-認証、ガードレール、ハードニング、サプライチェーン。テーマ: **セキュリティとコンプライアンス**。
+認証、ガードレール、強化、サプライ チェーン。主題：**セキュリティとコンプライアンス**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                      | 回答する内容                                                   | ファイル                                  |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
-| [セキュリティポリシー](SECURITY.md)                                    | 脆弱性の報告とサポート対象バージョン                           | `SECURITY.md`                             |
-| [ガードレール](docs/security/GUARDRAILS.md)                            | PII、プロンプトインジェクション、モダリティのガードレール      | `docs/security/GUARDRAILS.md`             |
-| [推論認証の方針](docs/security/INFERENCE_AUTH_POSTURE.md)              | `/v1/models` と推論エンドポイントのゲート方法                  | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [認可ガイド](docs/architecture/AUTHZ_GUIDE.md)                         | ルート対応のフェイルクローズ認可パイプライン                   | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [ルートガードの階層](docs/security/ROUTE_GUARD_TIERS.md)               | 管理ルートに対する3つの保護階層                                | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                             | クライアント API 用の Microsoft Entra ID トークン              | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                          | レスポンスを読み取れるブラウザーオリジン                       | `docs/security/CORS.md`                   |
-| [コンプライアンスと監査](docs/security/COMPLIANCE.md)                  | 管理者操作およびプロバイダー操作の監査記録                     | `docs/security/COMPLIANCE.md`             |
-| [ステルスガイド](docs/security/STEALTH_GUIDE.md)                       | TLS とヘッダーフィンガープリントの処理                         | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY 復号](docs/security/MITM-TPROXY-DECRYPT.md)               | プロキシ設定を無視する CLI の透過的キャプチャ                  | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [BAN 検出](docs/security/BAN_DETECTION.md)                             | 上流エラーからアカウントの BAN を検出                          | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                    | agentrouter 上流におけるキーワードベースのコンテンツフィルター | `docs/security/AGENTROUTER_WAF.md`        |
-| [エラーのサニタイズ](docs/security/ERROR_SANITIZATION.md)              | スタックトレースがレスポンスに含まれないようにする             | `docs/security/ERROR_SANITIZATION.md`     |
-| [公開認証情報](docs/security/PUBLIC_CREDS.md)                          | 公開上流 OAuth 値の埋め込み方法                                | `docs/security/PUBLIC_CREDS.md`           |
-| [サプライチェーン](docs/security/SUPPLY_CHAIN.md)                      | npm と Docker の来歴および完全性ゲート                         | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev の調査結果](docs/security/SOCKET_DEV_FINDINGS.md)          | サプライチェーンに関する調査結果へのメンテナーの証明           | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS セキュリティベースライン](docs/security/LTS_SECURITY_BASELINE.md) | v3.9.x LTS 系列に向けたセキュリティ準備                        | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt="">ドキュメント                      | 答えは何ですか                                                       | ファイル                                  |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| [セキュリティポリシー](SECURITY.md)                                   | 脆弱性レポートとサポートされているバージョン                         | `SECURITY.md`                             |
+| [ガードレール](docs/security/GUARDRAILS.md)                           | PII、プロンプトインジェクションおよびモダリティのガードレール        | `docs/security/GUARDRAILS.md`             |
+| [推論認証姿勢](docs/security/INFERENCE_AUTH_POSTURE.md)               | `/v1/models`および推論エンドポイントのゲート制御方法                 | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [認証ガイド](docs/architecture/AUTHZ_GUIDE.md)                        | ルート認識型のフェールクローズ承認パイプライン                       | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [ルートガード層](docs/security/ROUTE_GUARD_TIERS.md)                  | 管理ルートの 3 つの保護層                                            | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [SSOID](docs/security/ENTRA_SSO.md)                                   | クライアントAPIのMicrosoft Entra IDトークン                          | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                         | どのブラウザのオリジンが応答を読み取ることができるか                 | `docs/security/CORS.md`                   |
+| [コンプライアンスと監査](docs/security/COMPLIANCE.md)                 | 管理およびプロバイダーのアクションの監査記録                         | `docs/security/COMPLIANCE.md`             |
+| [ステルスガイド](docs/security/STEALTH_GUIDE.md)                      | TLSとヘッダーのフィンガープリントの処理                              | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY復号化](docs/security/MITM-TPROXY-DECRYPT.md)             | プロキシ設定を無視するCLIsの透過的キャプチャ                         | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [禁止検出](docs/security/BAN_DETECTION.md)                            | アップストリームエラーからアカウント禁止を検出                       | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                   | 上流のエージェントルーター上のキーワードベースのコンテンツフィルター | `docs/security/AGENTROUTER_WAF.md`        |
+| [サニタイズエラー](docs/security/ERROR_SANITIZATION.md)               | スタックトレースを応答から遠ざける                                   | `docs/security/ERROR_SANITIZATION.md`     |
+| [公開資格情報](docs/security/PUBLIC_CREDS.md)                         | パブリックアップストリームOAuth値がどのように埋め込まれるか          | `docs/security/PUBLIC_CREDS.md`           |
+| [サプライチェーン](docs/security/SUPPLY_CHAIN.md)                     | npm およびDockerの来歴および整合性ゲート                             | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev の調査結果](docs/security/SOCKET_DEV_FINDINGS.md)         | サプライチェーンの調査結果に対する保守者の証明書                     | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTSセキュリティベースライン](docs/security/LTS_SECURITY_BASELINE.md) | v3.9.x LTSラインのセキュリティの準備                                 | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
 ### コードを理解したい場合
 
-システムの構成と変更方法について説明します。テーマ：**アーキテクチャと内部構造**。
+システムがどのように構築され、それをどのように変更するか。主題：**アーキテクチャと内部構造**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                          | 回答する内容                                         | ファイル                                            |
-| -------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| [アーキテクチャ](docs/architecture/ARCHITECTURE.md)                        | システムアーキテクチャ、データフロー、内部構造       | `docs/architecture/ARCHITECTURE.md`                 |
-| [コードベースドキュメント](docs/architecture/CODEBASE_DOCUMENTATION.md)    | リポジトリに存在するものの概要                       | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [リポジトリマップ](docs/architecture/REPOSITORY_MAP.md)                    | コードの各部分が存在する場所                         | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse アーキテクチャ](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)        | ストリーミングエンジンのワークスペース               | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [変更シナリオ](docs/architecture/MODIFICATION_SCENARIOS.md)                | 一般的な変更の手順別レシピ                           | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [デザインシステム](docs/architecture/DESIGN_SYSTEM.md)                     | ビジュアルアイデンティティとベンダー提供の UI キット | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [永続化境界 ADR](docs/architecture/persistence-backend-boundary.md)        | `src/lib/db/` の背後で差し替え可能な永続化           | `docs/architecture/persistence-backend-boundary.md` |
-| [クラスターに関する決定](docs/architecture/cluster-decisions.md)           | オプションのサイドカープロファイルに関する提案       | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute と代替製品の比較](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | 他のオープンソースルーターとの機能比較               | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [図](docs/diagrams/README.md)                                              | Mermaid ソースとエクスポートされた SVG               | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt="">ドキュメント                          | 答えは何ですか                                   | ファイル                                            |
+| ------------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------- |
+| [建築](docs/architecture/ARCHITECTURE.md)                                 | システム アーキテクチャ、データ フロー、内部構造 | `docs/architecture/ARCHITECTURE.md`                 |
+| [コードベースのドキュメント](docs/architecture/CODEBASE_DOCUMENTATION.md) | リポジトリに存在するもののチュートリアル         | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [リポジトリマップ](docs/architecture/REPOSITORY_MAP.md)                   | コードの各部分が存在する場所                     | `docs/architecture/REPOSITORY_MAP.md`               |
+| [オープンSSEアーキテクチャ](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)     | ストリーミング エンジンのワークスペース          | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [変更シナリオ](docs/architecture/MODIFICATION_SCENARIOS.md)               | 一般的な変更の段階的なレシピ                     | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [デザインシステム](docs/architecture/DESIGN_SYSTEM.md)                    | ビジュアル アイデンティティとベンダーのUIキット  | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [永続境界ADR](docs/architecture/persistence-backend-boundary.md)          | `src/lib/db/`背後にあるプラグイン可能な永続性    | `docs/architecture/persistence-backend-boundary.md` |
+| [クラスターの決定](docs/architecture/cluster-decisions.md)                | オプションのサイドカープロファイルの提案         | `docs/architecture/cluster-decisions.md`            |
+| [OmniRouteと代替案](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)         | 他のオープンソースルーターとの機能比較           | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [図表](docs/diagrams/README.md)                                           | Mermaid のソースとエクスポートされたSVGs         | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### 貢献したい場合
+### 貢献したい場合は
 
-作業をプロジェクトに取り込む方法とリリースの作成方法について説明します。テーマ：**コントリビューション、品質、リリース**。
+プロジェクトに作業がどのように組み込まれ、リリースがどのようにカットされるか。主題：**貢献、品質、リリース**。
 
-| <img width="2000" height="0" alt=""> ドキュメント                      | 回答する内容                                               | ファイル                                         |
-| ---------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------ |
-| [コントリビュート](CONTRIBUTING.md)                                    | 開発環境のセットアップとガイドライン                       | `CONTRIBUTING.md`                                |
-| [行動規範](CODE_OF_CONDUCT.md)                                         | コントリビューター規約                                     | `CODE_OF_CONDUCT.md`                             |
-| [変更履歴](CHANGELOG.md)                                               | バージョンごとのリリース履歴                               | `CHANGELOG.md`                                   |
-| [ロードマップ](ROADMAP.md)                                             | v3.9.0 LTS 以降を含む予定マイルストーン                    | `ROADMAP.md`                                     |
-| [開発者環境](docs/DEVELOPER-ENVIRONMENT.md)                            | 開発中のローカル `.env` の動作とシークレット               | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [コントリビューションの最短経路](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) | PR のための最小限で信頼性の高い開発ループ                  | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [ブランチ戦略とリリースモデル](docs/ops/BRANCHING_MODEL.md)            | PR のマージ先、および `main` とタグの意味                  | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree の分離](docs/ops/WORKTREE_ISOLATION.md)                      | タスクごとに 1 つの worktree とブランチを使用              | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [厳格なルール](docs/ops/HARD_RULES_DETAIL.md)                          | プロジェクトの厳格なルールの全文と根拠                     | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main のブランチ保護](docs/ops/BRANCH_PROTECTION_MAIN.md)              | 必須の保護設定                                             | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                   | プロジェクト独自のマージキュー                             | `docs/ops/OMNI_QUEUE.md`                         |
-| [マージトレインの運用手順](docs/ops/MERGE_TRAIN.md)                    | マージキューと手動マージトレインの手順                     | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay 統合キュー](docs/ops/RELAY_INTEGRATION_QUEUE.md)                | 事前構成済み統合向けのオプトインキュー規則                 | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [品質ゲート](docs/architecture/QUALITY_GATES.md)                       | CI のすべての品質ゲート                                    | `docs/architecture/QUALITY_GATES.md`             |
-| [品質ゲートのプレイブック](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | ゲートシステムの評価と再現に関するガイド                   | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [品質エビデンス契約](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md)   | リリース受け入れレポートのバージョン管理された形式         | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [カバレッジ計画](docs/ops/COVERAGE_PLAN.md)                            | テストカバレッジ戦略                                       | `docs/ops/COVERAGE_PLAN.md`                      |
-| [ビルド警告](docs/ops/BUILD_WARNINGS.md)                               | 想定されるビルド警告と Bun のトラブルシューティング        | `docs/ops/BUILD_WARNINGS.md`                     |
-| [リリースチェックリスト](docs/ops/RELEASE_CHECKLIST.md)                | リリース前の検証手順                                       | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [リリースグリーン](docs/ops/RELEASE_GREEN.md)                          | キューとリリースブランチをグリーンに保つ                   | `docs/ops/RELEASE_GREEN.md`                      |
-| [リリース戦略](docs/ops/RELEASE_STRATEGY.md)                           | LTS レール、チャンネル、ラベル                             | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                         | v3.8.59 終了時点におけるメンテナーの意思決定チェックリスト | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [パフォーマンスベースライン](docs/ops/PERF_BASELINE.md)                | LTS レール向けの再現可能なパフォーマンスベースライン       | `docs/ops/PERF_BASELINE.md`                      |
-| [適合性確認スイート](docs/ops/HOMOLOGATION.md)                         | 実環境での E2E 検証                                        | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner ボックスの運用](docs/ops/RUNNER_BOX.md)                        | セルフホスト CI ランナーの運用                             | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt="">ドキュメント                 | 答えは何ですか                                   | ファイル                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ |
+| [貢献する](CONTRIBUTING.md)                                      | 開発セットアップとガイドライン                   | `CONTRIBUTING.md`                                |
+| [行動規範](CODE_OF_CONDUCT.md)                                   | 寄稿者規約                                       | `CODE_OF_CONDUCT.md`                             |
+| [変更履歴](CHANGELOG.md)                                         | バージョンごとのリリース履歴                     | `CHANGELOG.md`                                   |
+| [ロードマップ](ROADMAP.md)                                       | v3.9.0 LTS以降の計画されたマイルストーン         | `ROADMAP.md`                                     |
+| [開発者環境](docs/DEVELOPER-ENVIRONMENT.md)                      | 開発中のローカル`.env`動作と秘密                 | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [貢献の黄金の道](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)           | PRの信頼できる最小の開発ループ                   | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [分岐＆リリースモデル](docs/ops/BRANCHING_MODEL.md)              | PRsターゲットと`main`とタグの意味                | `docs/ops/BRANCHING_MODEL.md`                    |
+| [ワークツリーの分離](docs/ops/WORKTREE_ISOLATION.md)             | タスクごとに 1 つのワークツリーとブランチ        | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [厳格なルール](docs/ops/HARD_RULES_DETAIL.md)                    | プロジェクトの厳格なルールの全文と理論的根拠     | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [メインのブランチ保護](docs/ops/BRANCH_PROTECTION_MAIN.md)       | 必要な保護設定                                   | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [オムニキュー](docs/ops/OMNI_QUEUE.md)                           | プロジェクト独自のマージキュー                   | `docs/ops/OMNI_QUEUE.md`                         |
+| [トレインランブックをマージする](docs/ops/MERGE_TRAIN.md)        | マージキューと手動マージトレイン手順             | `docs/ops/MERGE_TRAIN.md`                        |
+| [リレー統合キュー](docs/ops/RELAY_INTEGRATION_QUEUE.md)          | 事前構成された統合のオプトインキュールール       | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [品質のゲート](docs/architecture/QUALITY_GATES.md)               | すべてのCI品質ゲート                             | `docs/architecture/QUALITY_GATES.md`             |
+| [品質ゲートのプレイブック](docs/ops/QUALITY_GATE_PLAYBOOK.md)    | ゲート システムの評価と複製ガイド                | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [品質証拠契約書](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | リリース承諾レポートのバージョン管理された形式   | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [補償プラン](docs/ops/COVERAGE_PLAN.md)                          | テストカバレッジ戦略                             | `docs/ops/COVERAGE_PLAN.md`                      |
+| [ビルドの警告](docs/ops/BUILD_WARNINGS.md)                       | 予想されるビルド警告とBunトラブルシューティング  | `docs/ops/BUILD_WARNINGS.md`                     |
+| [リリースチェックリスト](docs/ops/RELEASE_CHECKLIST.md)          | リリース前の検証手順                             | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [リリースグリーン](docs/ops/RELEASE_GREEN.md)                    | キューを維持してブランチを緑色に解放します       | `docs/ops/RELEASE_GREEN.md`                      |
+| [リリース戦略](docs/ops/RELEASE_STRATEGY.md)                     | LTSレール、チャンネル、ラベル                    | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                   | v3.8.59 の最後にあるメンテナの決定チェックリスト | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [パフォーマンスのベースライン](docs/ops/PERF_BASELINE.md)        | LTSレールの再現可能なパフォーマンス ベースライン | `docs/ops/PERF_BASELINE.md`                      |
+| [認証スイート](docs/ops/HOMOLOGATION.md)                         | 実環境でのE2E検証                                | `docs/ops/HOMOLOGATION.md`                       |
+| [ランナーボックスの操作](docs/ops/RUNNER_BOX.md)                 | 自己ホスト型CIランナーの操作                     | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### アセットに関するメモをお探しの場合
+### 資産メモをお探しの場合
 
-`docs/` に保管されている画像アセットに関するメモです。件名：**作業記録**。
+`docs/`に保管されている画像アセットに関するメモ。主題：**作業記録**。
 
-| ドキュメント                                | <img width="2000" height="0" alt=""> 回答する内容 | ファイル                      |
-| ------------------------------------------- | ------------------------------------------------- | ----------------------------- |
-| [国旗アイコン](docs/assets/flags/README.md) | 言語セレクターで使用される国旗                    | `docs/assets/flags/README.md` |
+| 書類                                        | <img width="2000" height="0" alt="">答えは何ですか | ファイル                      |
+| ------------------------------------------- | -------------------------------------------------- | ----------------------------- |
+| [旗のアイコン](docs/assets/flags/README.md) | 言語セレクターで使用される国旗                     | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1795,127 +1804,127 @@ HTTP API、OpenAPI、MCP、A2A、ACP、クラウドエージェント。対象: 
 
 <div align="center">
 
-# 主なコントリビューター
+# トップレベルの貢献者
 
-> OmniRoute は、情熱的なオープンソースコミュニティによって形作られています。これらの方々は、プロジェクトの品質、安定性、到達範囲に直接影響を与える、卓越した貢献を行いました。**ありがとうございます。**
+> OmniRoute 、情熱的なオープンソース コミュニティによって形成されています。これらの人々は、プロジェクトの品質、安定性、到達範囲に直接影響を与える並外れた貢献をしてきました。**ありがとう。**
 
-### マージされたプルリクエスト別の外部コントリビューター
+### マージされたプルリクエストによる外部貢献者
 
 <table>
-  <tr><th align="center">順位</th><th align="left">コントリビューター</th><th align="center">マージされたPR</th><th align="right">~変更行数</th></tr>
+  <tr><th align="center">ランク</th><th align="left">投稿者</th><th align="center">PRsを統合</th><th align="right">~変更された行</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
-  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>パコカルトンズ</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>バックリュン</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>自分自身</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>ヘルジャルサ</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>ハートマーク</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>セレニティ-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>アーティック</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>ちらぐ127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
-  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>ウッドソンル</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>ルクズベ</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>2026-11-16 15:55:12 UTC に <code>release/v3.8.54</code> を対象として集計し、2026-11-17 00:12 UTC にその後のマージについて再確認しました。ページ分割された GitHub GraphQL の集計には、マージされたPRが10,685件含まれています。その内訳は、リポジトリ所有者によるものが4,399件、Dependabotによるものが249件、その他のボットまたはアプリによるものが6件、そして<b>922人の異なるコントリビューターによる外部PRが6,031件</b>です。「変更行数」はGitHubの追加行数と削除行数の合計であり、この表に含まれるすべてのPRについて2026-11-17に読み取った値です。生成ファイル、ロックファイル、カタログ、翻訳、ドキュメントを含みます。これは変更量であり、作成者が記述したLOCではありません。この表に含まれる2,716件のPRのうち46件では、GitHubの差分が500,000行を超えると報告されています（たとえば、単一のプロバイダー追加である#13399では、変更ファイル数が2,347件と記載されています）。そのため、上記のいくつかの合計値が膨らんでいます。同順位は同じ順位として扱います。</sub>
+<sub>国勢調査は 2026-11-16 15:55:12 UTCで<code>release/v3.8.54</code>で行われ、その後のマージについては 2026-11-17 00:12 UTCで再チェックされました。ページ分割されたGitHub GraphQLセンサスには、10,685 個のマージされたPRsが含まれています。そのうち 4,399 個はリポジトリ所有者によるもの、249 個は dependabot によるもの、6 個は他のbots/appsによるもので、 <b>922 人の異なる寄稿者による 6,031 件の外部PRs</b>。 「変更された行」は、 GitHub追加、 +削除であり、この表でカウントされるすべてのPRについて 2026 年 11 月 17 日に読み取られ、生成されたファイル、ロックファイル、カタログ、翻訳、およびドキュメントが含まれます。それはチャーンであり、作成されたLOCではありません。この表の 2,716 個のPRsのうち 46 個は、500,000 行を超えるGitHub diff をレポートします (たとえば、単一プロバイダーの追加である#13399では、2,347 個の変更されたファイルがリストされます)。これにより、上記のいくつかの合計が膨らみます。同点は一緒にランク付けされます。</sub>
 
-### GitHubに帰属するコミット
+### GitHub に起因するコミット
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>めまい</b>
       </a><br/>
-      <sub>🥇 GitHubに帰属するコミット 429件</sub>
+      <sub>🥇 429 GitHub に起因するコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
-        <b>Minxi Hou</b>
+        <b>ミンシー・ホウ</b>
       </a><br/>
-      <sub>🥈 GitHubに帰属するコミット 345件</sub>
+      <sub>🥈 345 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>パイジョ</b>
       </a><br/>
-      <sub>🥉 GitHubに帰属するコミット 230件</sub>
+      <sub>🥉 230 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>パコ・カルトンス</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 222件</sub>
+      <sub>🏅 222 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
-        <b>backryun</b>
+        <b>バックリュン</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 202件</sub>
+      <sub>🏅 202 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>ヤン・レオン</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 137件</sub>
+      <sub>🏅 137 GitHub に起因するコミット</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>ラヴィ・タルマ</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 128件</sub>
+      <sub>🏅 128 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>マルクス・ハルトゥング</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 117件</sub>
+      <sub>🏅 117 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>ランディ</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 108件</sub>
+      <sub>🏅 108 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 75件</sub>
+      <sub>🏅 75 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>クリス</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 70件</sub>
+      <sub>🏅 70 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>静けさ</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 69件</sub>
+      <sub>🏅 69 GitHub に起因するコミット</sub>
     </td>
   </tr>
   <tr>
@@ -1924,49 +1933,49 @@ HTTP API、OpenAPI、MCP、A2A、ACP、クラウドエージェント。対象: 
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 68件</sub>
+      <sub>🏅 68 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
-        <b>Koosha Paridehpour</b>
+        <b>クーシャ パリドプール</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 68件</sub>
+      <sub>🏅 68 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>ゼノビット</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 62件</sub>
+      <sub>🏅 62 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
-        <b>Xiangzhe</b>
+        <b>香哲</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 51件</sub>
+      <sub>🏅 51 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>ランス・ウッドソン</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 49件</sub>
+      <sub>🏅 49 GitHub 属性のコミット</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
-        <b>Bl0ck</b>
+        <b>ブロック</b>
       </a><br/>
-      <sub>🏅 GitHubに帰属するコミット 49件</sub>
+      <sub>🏅 49 GitHub 属性のコミット</sub>
     </td>
   </tr>
 </table>
 
-<sub>2026-11-17 00:12:50 UTCに再確認：デフォルトブランチ <code>release/v3.8.54</code> に対して、リポジトリのContributors APIが報告したGitHubに帰属するコミット。このAPIは944個のアイデンティティ（ユーザー430、ボット2、匿名512）を返しました。この表ではメンテナー、ボット、匿名のアイデンティティを除外し、同順位を維持しています。上記のマージ済みPRランキングおよび下記のGitメタデータ調査とは別のものです。</sub>
+<sub>2026-11-17 00:12:50 UTCに再確認: <code>release/v3.8.54</code>デフォルト ブランチのリポジトリ投稿者APIによって報告された GitHub 属性のコミット。 API 944 の ID (ユーザー 430、ボット 2、匿名 512) を返しました。このテーブルには、メンテナ、ボット、および匿名の ID が除外され、競合関係が保持されます。これは、上記のマージされた PR ランキングや以下の Git メタデータ センサスの両方とは異なります。</sub>
 
-> 🙏 これらのコントリビューターによる機能、バグ修正、インフラストラクチャの改善は、OmniRoute の信頼性と豊富な機能を支える**中核**です。すべてのプルリクエスト、すべてのテストケース、そしてすべての i18n 翻訳ファイルが重要です。オープンソースは、彼らのような人々によって築かれています。
+> 🙏これらの貢献者の機能、バグ修正、インフラストラクチャの改善は、**コア部分**OmniRoute信頼性と機能が豊富な理由について説明します。すべてのプル リクエスト、すべてのテスト ケース、すべての i18n 翻訳ファイルが重要です。オープンソースは彼らのような人々によって構築されています。
 
 </div>
 
@@ -2264,15 +2273,15 @@ OmniRoute は、先人たちの成果の上に成り立っています。**[9rou
 
 ## ライセンス
 
-MIT License - 詳細は [LICENSE](LICENSE) を参照してください。
+MITライセンス - 詳細については、 [LICENSE](LICENSE)参照してください。
 
 ---
 
 <div align="center">
 
-**[⬆ トップに戻る](#omniroute--the-free-ai-gateway)** · オープンソース AI コミュニティのために ❤️ を込めて開発されています。
+**[⬆トップに戻る](#omniroute--the-free-ai-gateway)**· オープンソースのAIコミュニティ用に❤️で構築されています。
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> 作成 · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT License · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>作成者 <a href="https://github.com/diegosouzapw">ディエゴ・ソウザ</a> · OmniRoute v3.8.56 · ノード≥ 22.22.2 · MITライセンス · <a href="https://omniroute.online">オムニルートオンライン</a></sub>
 
 </div>
-<!-- コミュニティの Q&A のために GitHub Discussions が有効になっています -->
+<!-- GitHub Discussions enabled for community Q&A -->

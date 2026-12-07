@@ -6,45 +6,62 @@
 
 <div align="center">
 
+# OmniRoute — द फ्री AI गेटवे
+
+**~ 11.8B\* मोफत टोकन एक महिना. 431 प्रदाता, 74 विनामूल्य प्रवेशासह. 300 भिन्न विनामूल्य मॉडेल. एक OpenAI-सुसंगत एंडपॉइंट.**
+
+OmniRoute डझनभर AI प्रदात्यांच्या विनामूल्य स्तरांना एकाच `/v1` API मागे ठेवते, तुमच्या सशुल्क की आणि कोणत्याही कस्टम OpenAI- सुसंगत एंडपॉइंटसह. ते प्रत्येक विनंतीसाठी एक मार्ग निवडते आणि जेव्हा एखादी त्याची मर्यादा गाठते तेव्हा पुढील प्रदात्याकडे जाते. हे प्रत्येक कोट्याचा मागोवा घेते, त्यामुळे काय शिल्लक आहे हे तुम्हाला माहिती आहे आणि प्रॉम्प्ट कॉम्प्रेशनमुळे प्रत्येक कोटा जास्त काळ टिकतो. की तुमच्या मशीनवर एनक्रिप्ट केलेल्या आहेत. हे सर्व विनामूल्य आणि मुक्त स्त्रोत आहे.
+
+[\|](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)https://www.npmjs.com/package/omniroute[Docker](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)https://hub.docker.com/r/cheaperinference/omniroute[](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)https://github.com/cheaper-inference/OmniRoute/releases/latest[](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)https://github.com/cheaper-inference/OmniRoute[MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)LICENSE
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · विनामूल्य कॅटलॉगमध्ये आज विनामूल्य प्रवेशासह 343 कॅटलॉग पंक्ती आणि प्रकाशित कोट्यासह 33 पूल आहेत
+
+<sub>\* कॅटलॉगमधील प्रत्येक पंक्तीची बेरीज, समाप्त ऑफर समाविष्ट आहेत, ज्या प्रकारे फ्री-टियर कॅटलॉग मोजले जातात. प्रत्येक सामायिक कोटा एकदा मोजल्यास, प्रति प्रदाता एक खाते आज महिन्याला सुमारे ~ 134M पर्यंत पोहोचते. [आम्ही → कसे मोजतो](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**[डिएगो सूझा](https://github.com/diegosouzapw) यांनी तयार केले**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute डॅशबोर्ड" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — मोफत AI गेटवे
-
-**[Diego Souza](https://github.com/diegosouzapw) यांनी तयार केले**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — कोडिंग कधीही थांबवू नका. प्रत्येक AI साधन → 412 प्रदाते — 130+ मोफत ऑफरसह — एका एंडपॉइंटद्वारे. Claude Code, Codex, Cursor, Cline, Copilot आणि Antigravity यांना ऑटो-फॉलबॅकसह मोफत Claude / GPT / Gemini मध्ये जोडते. RTK + Caveman स्टॅक्ड कॉम्प्रेशनमुळे 15–95% टोकनची (~89% सरासरी) बचत — मर्यादा कधीही गाठू नका. 412 AI प्रदाते · 130+ मोफत ऑफरसह · 22 रूटिंग धोरणे · सुरुवात करण्यासाठी $0. कॅटलॉगमधील प्रत्येक रांग एकत्र केल्यास महिन्याला ~11.7B मोफत टोकन, संपलेल्या ऑफर्ससह; प्रत्येक शेअर केलेला कोटा एकदाच मोजल्यास महिन्याला ~111M."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## तृतीय-पक्ष मोफत स्तरांमधून दरमहा ~11.7B\* मोफत टोकन
+## ~ 11.8B\* विनामूल्य टोकन्स / महिना तृतीय-पक्षाच्या विनामूल्य स्तरांवर
 
 </div>
 
-> **इथली प्रत्येक गोष्ट मोफत आहे. कोणताही पेवॉल नाही.**<br/>
-> ★ [आवडले? GitHub वर स्टार द्या](https://github.com/cheaper-inference/OmniRoute)
+> **येथे सर्व काही विनामूल्य आहे. पेवॉल नाही.**<br/> ★ [आवडले? आम्हाला GitHub वर तारांकित करा](https://github.com/cheaper-inference/OmniRoute)
 
-इतर कॅटलॉग लाइव्ह डेटाच्या प्रवेशासाठी वर्षाला US$ 19 ते आजीवन प्रवेशासाठी US$ 49 आकारतात. इथे सर्वकाही मोफत आहे. <sub>किमती 2026-11-18 रोजी तपासल्या.</sub>
+इतर कॅटलॉग थेट डेटावर आजीवन प्रवेशासाठी US$ 19 प्रति वर्ष ते US$ 49 पर्यंत शुल्क आकारतात. येथे सर्व काही विनामूल्य आहे. <sub> किमती 2026-11-18 रोजी तपासल्या.</sub>
 
-> **तुमची स्वतःची प्रदाता खाती वापरा.** हे तृतीय-पक्ष मोफत स्तर आहेत, OmniRoute कडून दिलेले टोकन अनुदान नाही. नोंदणी करा, प्रदात्याने मागितल्यास क्रेडेन्शियल्स मिळवा आणि तुम्ही वापरू शकता ते प्रदाते जोडा. प्रत्येक प्रदाता स्वतःच्या मर्यादा, उपलब्धता आणि अटी ठरवतो.
+> **तुमची स्वतःची प्रदाता खाती आणा.** हे तृतीय-पक्ष विनामूल्य स्तर आहेत, OmniRoute कडून टोकन अनुदान नाही. साइन अप करा, प्रदाता त्यांना विचारेल तेथे क्रेडेन्शियल मिळवा आणि तुम्ही वापरू शकता ते कनेक्ट करा. प्रत्येक प्रदाता त्याच्या स्वतःच्या मर्यादा, उपलब्धता आणि अटी सेट करतो.
 >
-> मोफत स्तर हाताने एकत्र करणे म्हणजे डझनावारी SDK, डझनावारी रेट मर्यादा आणि तुमच्याकडे किती शिल्लक आहे याची स्पष्ट कल्पना नसणे. OmniRoute मोफत प्रवेश असलेल्या 296 कॅटलॉग रांगा ठेवते आणि प्रकाशित कोटा असलेल्या 26 पूलमधून वास्तविक आकडा मोजते; प्रत्येक शेअर केलेला पूल एकदाच मोजला जातो. प्रादेशिक ओळख पडताळणीनंतरच उघडणारे कोटे (आज, ModelScope) वेगळे दाखवले जातात, प्रादेशिक ओळख पडताळणीमागे +~7M, आणि वास्तविक आकड्यात कधीही जोडले जात नाहीत. उरलेली माहिती डॅशबोर्डवर (`/dashboard/free-tiers`) दिसते.
+> हाताने फ्री टियर स्टॅक करणे म्हणजे डझनभर SDKs, डझनभर दर मर्यादा आणि तुम्ही काय सोडले आहे याची स्पष्ट कल्पना नाही. OmniRoute विनामूल्य प्रवेशासह 343 कॅटलॉग पंक्ती ठेवते आणि प्रकाशित कोट्यासह 33 पूलमधून वास्तविक आकृतीची गणना करते, प्रत्येक सामायिक पूल एकदा मोजला जातो. प्रादेशिक ओळख तपासणीनंतर उघडणारे कोटा (आज, ModelScope) वेगळे दाखवले जातात, प्रादेशिक ओळख पडताळणीच्या मागे +~ 12M, आणि वास्तविक आकृतीमध्ये कधीही जोडलेले नाहीत. जे बाकी आहे ते डॅशबोर्ड (`/dashboard/free-tiers`) वर दिसते.
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute मोफत-स्तर बजेट कार्ड. कॅटलॉगमधील प्रत्येक रांग एकत्र केल्यास महिन्याला ~11.7B मोफत टोकन, संपलेल्या ऑफर्ससह; प्रत्येक शेअर केलेला कोटा एकदाच मोजल्यास महिन्याला ~111M. एका एंडपॉइंटमागे प्रकाशित कोटा असलेले 26 पूल आणि मोफत प्रवेश असलेल्या 296 कॅटलॉग रांगा, कॅटलॉगचे ऑडिट 2026-12-04 रोजी. वास्तविक आकडा कुठून येतो हे बार दाखवतो, प्रत्येक पूलसाठी एक विभाग. नोंदणी क्रेडिट्स आणि टोकन मर्यादा नसलेले मोफत प्रदाते वेगळे सूचीबद्ध केले जातात आणि त्यांची बेरीज यात कधीही केली जात नाही. /dashboard/free-tiers वर लाइव्ह वापरलेले आणि शिल्लक टोकन."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* कॅटलॉगमधील प्रत्येक रांगेची बेरीज, संपलेल्या ऑफर्ससह, ज्या पद्धतीने मोफत-स्तर कॅटलॉग मोजतात. प्रत्येक शेअर केलेला कोटा एकदाच मोजल्यास, आज प्रत्येक प्रदात्यामागे एका खात्याने महिन्याला सुमारे ~111M मिळतात. [आम्ही कसे मोजतो →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* कॅटलॉगमधील प्रत्येक पंक्तीची बेरीज, समाप्त ऑफर समाविष्ट आहेत, ज्या प्रकारे फ्री-टियर कॅटलॉग मोजले जातात. प्रत्येक सामायिक कोटा एकदा मोजल्यास, प्रति प्रदाता एक खाते आज महिन्याला सुमारे ~ 134M पर्यंत पोहोचते. [आम्ही → कसे मोजतो](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> लाइव्ह `/dashboard/free-tiers` पृष्ठाचा अॅनिमेटेड सारांश. प्रत्येक आकडा कसा मोजला जातो: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> थेट `/dashboard/free-tiers` पृष्ठाचा ॲनिमेटेड सारांश. प्रत्येक आकृती कशी मोजली जाते:** [docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>कॅटलॉगचे शेवटचे ऑडिट 2026-12-04 रोजी झाले. हे आकडे दोन्ही दिशांनी बदलतात. एखादा प्रदाता मोफत स्तर बंद करतो आणि वास्तविक संख्या कमी होते. नवीन प्रदाता जोडला जातो आणि ती वाढते. आम्ही कॅटलॉगमधून मोजलेला आकडा प्रकाशित करतो, वरच्या दिशेने गोल केलेली सर्वोत्तम परिस्थिती कधीही नाही.</sub>
+> <sub> कॅटलॉगचे शेवटचे ऑडिट 2026-12-07 रोजी झाले. आकडे दोन्ही बाजूंनी हलतात. प्रदाता विनामूल्य टियर संपतो आणि वास्तविक संख्या कमी होते. एक नवीन उतरते आणि ते चढते. कॅटलॉग काय मोजतो ते आम्ही प्रकाशित करतो, कधीही राऊंड-अप सर्वोत्तम केस नाही.</sub>
 
 <br/>
 
@@ -52,27 +69,19 @@
 
 ### समुदायात सामील व्हा
 
-**👋 देखभालकर्त्याला फॉलो करा — नवीन प्रदाते, रिलीज आणि टिप्स सर्वप्रथम मिळवा:**
+**👋 अनुरक्षणकर्त्याचे अनुसरण करा — प्रथम नवीन प्रदाता, प्रकाशन आणि टिपा मिळवा:**
 
-[![Diego ला LinkedIn वर फॉलो करा](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![@diegosouzapw ला GitHub वर फॉलो करा](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![ LinkedIn वर डिएगोचे अनुसरण करा](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![ @diegosouzapw GitHub वर अनुसरण करा](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![वेबसाइट](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp ग्लोबल](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![ वेबसाइट](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**प्रश्न, प्रदात्यांबद्दल टिप्स, रोडमॅप आणि सपोर्ट → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 ग्लोबल](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 अधिकृत चॅनेल](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [पोर्टल](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**प्रश्न, प्रदाता टिपा, रोडमॅप आणि समर्थन → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 ग्लोबल](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 ब्राझील](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 अधिकृत चॅनेल](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [पोर्टल](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![तारे](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![तारे](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![स्टार इतिहास क्रमांक](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub क्रमांक](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![मुक्त-स्रोत LLM गेटवे](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![स्टार हिस्ट्री रँक](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub रँक](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![ ओपन सोर्स LLM गेटवे](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute स्टार क्रमवारी: GitHub स्टार्सनुसार शीर्ष पाच मुक्त-स्रोत LLM गेटवे, ज्यांमध्ये केवळ OmniRoute चे नाव आहे. GitHub API कडून दररोज अद्यतनित."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ v3.8.55 ते v3.8.59 साठी प्रदाता आणि मॉडे
 
 <a id="first-run"></a>
 
-## इंस्टॉल करा, प्रदाता कनेक्ट करा, त्यानंतर एका एंडपॉइंटद्वारे रूट करा
+## प्रदाता स्थापित करा, कनेक्ट करा, नंतर एका एंडपॉइंटमधून मार्ग काढा
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute वापरण्याच्या चार पायऱ्या. npm install -g omniroute वापरून इंस्टॉल करा, omniroute चालवा, डॅशबोर्डमध्ये प्रदाता कनेक्ट करून API की तयार करा, त्यानंतर model auto सह http://localhost:20128/v1 वर कॉल करा."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# प्रदाता कनेक्ट केल्यानंतर, डॅशबोर्ड → API Keys मध्ये तुमची OmniRoute की तयार करा:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` साठी पात्र रूट आवश्यक आहे. नवीन इंस्टॉलेशनमध्ये कोणतेही पात्र keyless लक्ष्य नसू शकते आणि एखादा keyless प्रदाता तृतीय-पक्ष क्लायंट नाकारू शकतो. `tos: avoid` म्हणून चिन्हांकित केलेले प्रदाते, ज्यामध्ये Kiro चा समावेश आहे, स्वयंचलित रूटिंगमधून डीफॉल्टनुसार वगळले जातात; खाते कनेक्ट केल्याने ही सेटिंग बदलत नाही. प्रदाता निवडण्यापूर्वी [Free Tiers Guide](docs/getting-started/FREE-TIERS-GUIDE.md) पहा.</sub>
+<sub>`auto` पात्र मार्गाची आवश्यकता आहे. ताज्या इंस्टॉलेशनमध्ये कोणतेही पात्र कीलेस लक्ष्य असू शकत नाहीत आणि कीलेस प्रदाता तृतीय-पक्ष क्लायंट नाकारू शकतो. `tos: avoid` चिन्हांकित प्रदाते, Kiro सह, डीफॉल्टनुसार स्वयंचलित राउटिंगमधून वगळले जातात; खाते कनेक्ट केल्याने ती सेटिंग ओव्हरराइड होत नाही. प्रदाता निवडण्यापूर्वी [मोफत टियर्स मार्गदर्शक](docs/getting-started/FREE-TIERS-GUIDE.md) पहा.</sub>
 
-<sub>**Python, Node.js, PHP आणि cURL** साठी कॉपी-पेस्ट करून वापरता येणाऱ्या क्विकस्टार्ट स्क्रिप्ट्स: [`examples/quickstart/`](examples/quickstart/). चरण-दर-चरण आवृत्ती: [Quick Start](#quick-start).</sub>
+<sub>साठी क्विकस्टार्ट स्क्रिप्ट कॉपी-पेस्ट करा** पायथन, Node.js, PHP आणि cURL** : [`examples/quickstart/`](examples/quickstart/). चरण-दर-चरण आवृत्ती: [द्रुत प्रारंभ](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # वचन
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="वचन — एक एंडपॉइंट आणि 412 प्रदाते. दुसरे निरोगी लक्ष्य उपलब्ध असेपर्यंत स्वयंचलित फॉलबॅक रूटिंग सुरू ठेवतो. सहा आधारस्तंभ: 412 प्रदात्यांमध्ये लवचिक फॉलबॅक · पात्र वर्कलोडवर 95% पर्यंत टोकन बचत · सुरुवातीला $0, मोफत ऑफर असलेले 130+ प्रदाते आणि कायमस्वरूपी मोफत असलेले 40 recurring/keyless प्रदाते · एका कॉन्फिगद्वारे 39 CLI/agent इंटिग्रेशन्स · /v1 वर OpenAI, Claude, Gemini आणि Responses API सुसंगतता · circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals आणि 9,500+ ट्रॅक केलेल्या टेस्ट फाइल्समध्ये 65,000+ static test declarations यांसह उत्पादन-स्तरीय नियंत्रणे."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
-# OmniRoute का?
+# का OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="OmniRoute का — 10 डॅशबोर्ड, बंद पडलेल्या API की आणि अनपेक्षित बिलांचा सांभाळ करणे थांबवा. दररोजच्या दहा समस्या आणि त्यावरील उपाय: न वापरलेला कोटा संपणे → सबस्क्रिप्शनचा कमाल वापर; कोडिंगच्या मध्यात rate limits येणे → 4-स्तरीय स्वयंचलित फॉलबॅक (Subscription → API → Cheap → Free); टूल आउटपुटमुळे टोकन खर्च होणे → RTK + Caveman कॉम्प्रेशन (15–95%); महाग APIs → आधी कमी input-token किमतींचा प्रयत्न करणारे खर्च-अनुकूल रूटिंग; प्रत्येक टूलसाठी स्वतंत्र सेटअप → एक एंडपॉइंट, एक डॅशबोर्ड; AI ब्लॉक होणे → 3-स्तरीय प्रॉक्सी + TLS stealth; बंद पडलेल्या की → 3-स्तरीय लवचिकता (circuit breakers, key cooldown, model lockout); टीमने एकच सबस्क्रिप्शन शेअर करणे → fair-share कोटासह key pools; कोणाच्या तरी क्लाउडमधून prompts जाणे → AES-256-GCM एन्क्रिप्ट केलेल्या कींसह local-first; खर्चाची दृश्यता नसणे → लाइव्ह विश्लेषण (वापर, कोटा, बचत, p95 latency)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute विनंती प्रवाह: तुमचा IDE किंवा CLI (Claude Code, Cursor, Cline…) एका स्थानिक एंडपॉइंटला (http://localhost:20128/v1) कॉल करतो; OmniRoute Smart Router (RTK + Caveman कॉम्प्रेशन, 22 रूटिंग स्ट्रॅटेजीज, circuit breakers, TLS stealth, MCP, A2A, guardrails) पात्र निरोगी लक्ष्य उपलब्ध असेपर्यंत 4 प्रदाता स्तरांमध्ये फॉलबॅक करू शकतो — स्तर 1 Subscription, स्तर 2 API Key, स्तर 3 Cheap आणि स्तर 4 Free."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Banned, expired आणि out-of-credit connections या terminal states आ�
 
 <br/>
 
-## OmniRoute ला वेगळे ठरवणाऱ्या बाबी
+## OmniRoute वेगळे काय सेट करते
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute ला वेगळे ठरवणाऱ्या बाबी — 13 क्षमतांमध्ये 9router, OpenRouter, CLIProxyAPI आणि LiteLLM यांच्या तुलनेतील दिनांकित वैशिष्ट्य-स्नॅपशॉट. OmniRoute: 412 प्रदाते, मोफत ऑफर असलेले 130+ प्रदाते, 22 रूटिंग धोरणे, 13-इंजिन टोकन कॉम्प्रेशन, 110 साधनांसह अंगभूत MCP सर्व्हर, A2A एजंट प्रोटोकॉल, कायमस्वरूपी मेमरी, गार्डरेल्स, क्लाउड एजंट्स, TLS फिंगरप्रिंट स्टील्थ, Desktop/Termux/PWA आणि 67 i18n UI लोकेल्स. OmniRoute MIT-परवानाकृत आणि स्वतः होस्ट करता येण्याजोगे आहे. स्पर्धकांच्या क्षमता आणि संख्या बदलू शकतात; लिंक केलेली कार्यपद्धती पहा."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 9router, OpenRouter, CLIProxyAPI आणि LiteLLM यांच्या तुलनेतील संपूर्ण कार्यपद्धती आणि प्रत्येक वैशिष्ट्याचा तपशील → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 संपूर्ण कार्यपद्धती &amp; प्रति-वैशिष्ट्य तपशील वि 9 राउटर, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai आणि Zoo Code कॅटलॉग किंवा CLI मॅनि�
 
 <a id="ai-providers"></a>
 
-## 412 AI प्रदाते, 50 मोफत प्रवेशासह
+## 431 AI प्रदाता, 74 विनामूल्य प्रवेशासह
 
-प्रत्येक संख्या वेगळी गोष्ट मोजते. यापैकी कोणतीही संख्या दुसऱ्या संख्येत जोडलेली नाही.
+प्रत्येक संख्या काहीतरी वेगळी मोजते. त्यापैकी एकही दुसऱ्यामध्ये जोडला जात नाही.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="प्रत्येक संख्या काय मोजते. 412 नोंदणीकृत प्रदाते. 130+ प्रदाते मोफत ऑफरसह चिन्हांकित. मोफत प्रवेश असलेले 50: 47 API key सह, 2 key शिवाय, 1 tool account द्वारे आणि 0 web chat द्वारे. मोफत प्रवेश असलेल्या catalog मधील 296 नोंदी, 262 वेगवेगळी मोफत मॉडेल्स, 40 पुनरावर्ती किंवा keyless प्रदाते आणि प्रकाशित quota असलेले 26 pools. catalog मधील प्रत्येक नोंद एकत्र मोजल्यास दरमहा ~11.7B मोफत tokens, संपलेल्या ऑफर्ससह; प्रत्येक shared quota एकदाच मोजल्यास दरमहा ~111M." />
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Chat catalog: 255 प्रदात्यांकडील स्थिर model lists, 3,335 provider/model pairs, 1,614 वेगवेगळे raw model IDs.</sub>
+<sub>चॅट कॅटलॉग: 255 प्रदात्यांकडून स्थिर मॉडेल सूची, 3,335 provider/model जोड्या, 1,614 वेगळे कच्चे मॉडेल IDs.</sub>
 
-### प्रत्येक प्रमुख lab — एका endpoint द्वारे
+### प्रत्येक प्रमुख लॅब एका एंडपॉइंटद्वारे —
 
 <div align="center">
 
@@ -718,14 +727,14 @@ deyin.ai आणि Zoo Code कॅटलॉग किंवा CLI मॅनि�
   </tr>
   <tr>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" alt="Qwen"/><br/><sub>Qwen</sub><br/><sub>                           </sub></td>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Meta Llama</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>मेटा Llama</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/groq.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/groq.svg" width="40" alt="Groq"/></picture><br/><sub>Groq</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nvidia-color.svg" width="40" alt="NVIDIA"/><br/><sub>NVIDIA</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/minimax-color.svg" width="40" alt="MiniMax"/><br/><sub>MiniMax</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>गोंधळ</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ deyin.ai आणि Zoo Code कॅटलॉग किंवा CLI मॅनि�
   </tr>
 </table>
 
-<sub>412 नोंदणीकृत प्रदात्यांपैकी 18 येथे दाखवले आहेत. [Provider Reference](docs/reference/PROVIDER_REFERENCE.md) मध्ये ते सर्व पहा.</sub>
+<sub>431 पैकी 18 नोंदणीकृत प्रदाते दाखवले आहेत. ते सर्व [प्रदाता संदर्भामध्ये](docs/reference/PROVIDER_REFERENCE.md) पहा.</sub>
 
 </div>
 
-### दररोज किंवा दरमहा मोफत
+### दररोज किंवा महिन्याला विनामूल्य
 
-हे प्रदाते पुनरावर्ती किंवा keyless मोफत प्रवेश देतात.
+हे प्रदाते आवर्ती किंवा कीलेस मोफत प्रवेश देतात.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>पुनरावर्ती<br/>Kilo Auto Free, Tencent Hy3<br/>12 मोफत मॉडेल्स, प्रकाशित टोकन मर्यादा नाही</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>पुनरावर्ती<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>दररोज सुमारे 200 विनंत्या</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>पुनरावर्ती<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>प्रकाशित टोकन मर्यादा नाही</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>पुनरावर्ती<br/>ERNIE 4.0 8K<br/>प्रकाशित टोकन मर्यादा नाही</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>कीशिवाय<br/>24 मॉडेल्स, कीची आवश्यकता नाही<br/>अनामित प्रवेश सर्वोत्तम प्रयत्नांवर आधारित</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>दररोज<br/>9 मॉडेल्स<br/>दररोज 10K Neurons</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>किलो गेटवे</b><br/><sub>आवर्ती<br/>किलो ऑटो फ्री, Tencent Hy3<br/>12 विनामूल्य मॉडेल, कोणतीही प्रकाशित टोकन कॅप नाही</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>विनंती</b><br/><sub>आवर्ती<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>सुमारे 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>आवर्ती<br/>GLM-4.7-फ्लॅश, GLM-4.5-फ्लॅश<br/>कोणतीही प्रकाशित टोकन कॅप नाही</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>आवर्ती<br/>ERNIE 4.0 8K<br/>कोणतीही प्रकाशित टोकन कॅप नाही</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>परागण</b><br/><sub>कीलेस<br/>24 मॉडेल, की नाही<br/>निनावी प्रवेश हा सर्वोत्तम प्रयत्न आहे</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare कामगार AI</b><br/><sub>रोज<br/>9 मॉडेल<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>पुनरावर्ती<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>सुमारे 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>दररोज<br/><code>:free</code> मॉडेल्स<br/>एकदाच $10 भरल्यास मर्यादा दररोज 1,000 विनंत्यांपर्यंत वाढते</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>पुनरावर्ती<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>दर-मर्यादित, प्रकाशित टोकन मर्यादा नाही</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>दररोज<br/>GPT-OSS 120B, GPT-OSS 20B<br/>प्रत्येक मॉडेलसाठी दररोजची मर्यादा</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>मासिक<br/>Command A कुटुंब<br/>दर महिन्याला सुमारे 800K टोकन्स</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>मासिक<br/>morph-v3-large, morph-v3-fast<br/>दर महिन्याला 200 विनंत्या</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>आवर्ती<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>सुमारे 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>रोज<br/><code>:free</code> मॉडेल<br/>एक-वेळ $10 टॉप-अप कॅप 1,000 requests/day पर्यंत वाढवते</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>आवर्ती<br/>Gemini 2.5 फ्लॅश, Gemini 3 फ्लॅश पूर्वावलोकन<br/>दर-मर्यादित, कोणतीही प्रकाशित टोकन कॅप नाही</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>रोज<br/>GPT-OSS 120B, GPT-OSS 20B<br/>प्रति मॉडेल दैनिक कॅप</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>मासिक<br/>आदेश एक कुटुंब<br/>सुमारे 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>मॉर्फ</b><br/><sub>मासिक<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
 ### चाचणी आणि साइनअप क्रेडिट्स
 
-या चाचण्या आणि साइनअप क्रेडिट्स एकदाच दिल्या जाणाऱ्या ऑफर्स आहेत; त्या संपतात किंवा कालबाह्य होतात.
+या चाचण्या आणि साइनअप क्रेडिट्स एक-वेळच्या ऑफर आहेत ज्या संपतात किंवा कालबाह्य होतात.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>एकदाचे $5 क्रेडिट, 30 दिवसांसाठी वैध. कार्ड आवश्यक.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>9 मॉडेल्सवर साइनअप क्रेडिट्स</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow द्वारे सूचीबद्ध $0 मॉडेल्स<br/>$1 क्रेडिट, तसेच ओळख पडताळणीनंतर $0 मॉडेल्स</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>साइनअपवर 5M टोकन्स, कार्डची आवश्यकता नाही</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 प्रारंभिक क्रेडिट</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 चाचणी क्रेडिट</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>एक-वेळ $5 क्रेडिट, वैध 30 दिवस. कार्ड आवश्यक आहे.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-मॅक्स-पूर्वावलोकन, Kimi-K3<br/>9 मॉडेल्सवर साइनअप क्रेडिट्स</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow द्वारे सूचीबद्ध $0 मॉडेल<br/>ओळख पडताळणीनंतर $1 क्रेडिट, अधिक $0 मॉडेल</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>साइनअपवर 5M टोकन, कार्ड नाही</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 स्टार्टर क्रेडिट</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>हायपरबोलिक</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1-5 चाचणी क्रेडिट</sub></td>
   </tr>
 </table>
 
-प्रदाता मर्यादा आणि पात्रता बदलू शकतात; कोट्यावर अवलंबून राहण्यापूर्वी प्रदात्याची तपासणी करा. संपूर्ण कॅटलॉग → [प्रदाता संदर्भ](docs/reference/PROVIDER_REFERENCE.md) · मर्यादा, पूल आणि बजेटचे गणित → [मोफत स्तर](docs/reference/FREE_TIERS.md) · थेट वापर → <code>/dashboard/free-tiers</code>
+प्रदाता मर्यादा आणि पात्रता बदल; कोट्यावर अवलंबून राहण्यापूर्वी प्रदाता तपासा. संपूर्ण कॅटलॉग → [प्रदाता संदर्भ](docs/reference/PROVIDER_REFERENCE.md) · मर्यादा, पूल आणि बजेटचे गणित → [मोफत टियर्स](docs/reference/FREE_TIERS.md) · थेट वापर → <code>/dashboard/free-tiers</code>
 
-## OmniRoute कुठे चालते
+## जेथे OmniRoute धावते
 
-> एक सर्व्हर, अनेक ठिकाणे: जागतिक npm इंस्टॉल, कंटेनर, डेस्कटॉप अॅप, macOS मेनू बार किंवा Android फोन. त्यानंतर क्लायंट ब्राउझर, VS Code किंवा OpenCode मधून त्याला जोडले जातात.
+> एक सर्व्हर, अनेक घरे: एक जागतिक npm इंस्टॉल, एक कंटेनर, एक डेस्कटॉप ॲप, macOS मेनू बार किंवा Android फोन. क्लायंट नंतर ब्राउझर, VS कोड किंवा OpenCode वरून त्यास कनेक्ट करतात.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="दर महिन्याचे npm डाउनलोड"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute आणि cheaperinference/omniroute चे एकत्रित Docker pulls"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub रिलीज अॅसेट डाउनलोड"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Open VSX वरील OmniCopilot आवृत्ती"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG डाउनलोड"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### सर्व्हर चालवा
 
 <table>
-  <tr><th align="left">प्लॅटफॉर्म</th><th align="left">इंस्टॉल</th><th align="left">नोंदी</th></tr>
+  <tr><th align="left">प्लॅटफॉर्म</th><th align="left">स्थापित करा</th><th align="left">नोट्स</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS आणि Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> किंवा <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> आणि <code>linux/arm64</code>. जुन्या इमेजेस आणि <code>next</code> चॅनेल <code>diegosouzapw/omniroute</code> वरच राहतात</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> किंवा Quadlet</td><td align="left"><a href="contrib/podman/README.md"><code>contrib/podman</code></a> मध्ये तयार युनिट्स</td></tr>
-  <tr><td align="left" nowrap><b>हेडलेस सर्व्हर / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">फक्त API, डॅशबोर्ड बंद. <a href="contrib/vps/README.md"><code>contrib/vps</code></a> मध्ये सुरक्षित केलेला Compose बंडल</td></tr>
-  <tr><td align="left" nowrap><b>डेस्कटॉप अॅप (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases मधून डाउनलोड करा</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel आणि Apple Silicon), Linux <code>.AppImage</code> आणि <code>.deb</code> (x64 आणि arm64)</td></tr>
-  <tr><td align="left" nowrap><b>CLI मधून सिस्टम ट्रे</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows आणि ग्राफिकल Linux. ट्रे मेनूमधून डॅशबोर्ड आणि लॉग उघडता येतात, ऑटो-स्टार्ट टॉगल करता येते आणि सर्व्हर थांबवता येतो</td></tr>
-  <tr><td align="left" nowrap><b>macOS मेनू बार (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">समुदाय-अॅप. सर्व्हरचे निरीक्षण करते आणि तो आपोआप अपडेट करते. Apple Silicon, macOS 13+. <a href="#omniroutetray">तपशील खाली</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">रूटची गरज नाही. Node 22.x किंवा 24.x+ आणि नेटिव्ह मॉड्यूल्ससाठी बिल्ड टूल्स आवश्यक. ते चालू ठेवण्यासाठी बॅटरी ऑप्टिमायझेशन बंद करा</td></tr>
-  <tr><td align="left" nowrap><b>सोर्समधून</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">यावर काम करा आणि योगदान द्या</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> आणि <code>linux/arm64</code>. पूर्वीच्या प्रतिमा आणि <code>next</code> चॅनेल <code>diegosouzapw/omniroute</code> वरच राहतात</td></tr>
+  <tr><td align="left" nowrap><b>पॉडमॅन</b></td><td align="left" nowrap><code>podman compose</code> किंवा क्वाडलेट</td><td align="left">मध्ये तयार युनिट्स <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>हेडलेस सर्व्हर / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">फक्त API, डॅशबोर्ड बंद. मध्ये कठोर कंपोज बंडल <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>डेस्कटॉप ॲप (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">प्रकाशनांमधून डाउनलोड करा</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (इंटेल आणि ऍपल सिलिकॉन), Linux <code>.AppImage</code> आणि <code>.deb</code> (x64 आणि arm64)</td></tr>
+  <tr><td align="left" nowrap><b>CLI कडून सिस्टम ट्रे</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows आणि ग्राफिकल Linux. ट्रे मेनू डॅशबोर्ड आणि लॉग उघडतो, ऑटो-स्टार्ट टॉगल करतो, सर्व्हर थांबवतो</td></tr>
+  <tr><td align="left" nowrap><b>macOS मेनू बार (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">समुदाय ॲप. सर्व्हरचे पर्यवेक्षण आणि स्वयं-अपडेट करते. ऍपल सिलिकॉन, macOS 13 +. <a href="#omniroutetray">खाली तपशील</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">मूळ नाही. नेटिव्ह मॉड्यूल्ससाठी नोड 22.x किंवा 24.x + आणि बिल्ड टूल्सची आवश्यकता आहे. चालू ठेवण्यासाठी बॅटरी ऑप्टिमायझेशन अक्षम करा</td></tr>
+  <tr><td align="left" nowrap><b>स्रोत पासून</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">त्यावर हॅक करा आणि योगदान द्या</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js हे समर्थित रनटाइम आहे.** प्रयत्नाधारित सुसंगतता मार्गामुळे `bun install -g omniroute` हे `bun:sqlite` वर सुरू होऊ शकते, परंतु त्याच समर्थनाची हमी नाही.
+> **Node.js समर्थित रनटाइम आहे.** सर्वोत्तम-प्रयत्न सुसंगतता मार्ग `bun install -g omniroute` ला `bun:sqlite` वर सुरू करू देतो, समान समर्थन हमीशिवाय.
 
-### चालू सर्व्हरशी कनेक्ट करा
+### चालू असलेल्या सर्व्हरशी कनेक्ट करा
 
 <table>
-  <tr><th align="left">क्लायंट</th><th align="left">कसे</th><th align="left">नोंदी</th></tr>
-  <tr><td align="left" nowrap><b>ब्राउझर / PWA</b></td><td align="left" nowrap>डॅशबोर्ड उघडा → "Add to Home Screen" / "Install app"</td><td align="left">Android, iOS आणि डेस्कटॉप Chrome/Edge. पूर्णस्क्रीनमध्ये चालते आणि स्थिर अॅसेट्स कॅश करते; रूटिंगसाठी सर्व्हरपर्यंत पोहोचणे शक्य असणे आवश्यक आहे</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> एक्स्टेंशन इंस्टॉल करा</td><td align="left">नेटिव्ह Copilot Chat पिकरमध्ये OmniRoute मॉडेल्स. <a href="#omnicopilot">तपशील खाली</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> किंवा <code>@omniroute/opencode-provider</code></td><td align="left">तुमच्या गेटवेसाठी OpenCode प्रदाता कॉन्फिगरेशन लिहिते</td></tr>
+  <tr><th align="left">क्लायंट</th><th align="left">कसे</th><th align="left">नोट्स</th></tr>
+  <tr><td align="left" nowrap><b>ब्राउझर / PWA</b></td><td align="left" nowrap>डॅशबोर्ड उघडा → "मुख्य स्क्रीनवर जोडा" / "ॲप स्थापित करा"</td><td align="left">Android, iOS आणि डेस्कटॉप Chrome/Edge. पूर्णस्क्रीन चालवतात आणि स्थिर मालमत्ता कॅशे करतात; रूटिंगसाठी सर्व्हर पोहोचण्यायोग्य असणे आवश्यक आहे</td></tr>
+  <tr><td align="left" nowrap><b>VS कोड Copilot गप्पा</b></td><td align="left" nowrap>स्थापित करा <b>OmniCopilot</b> विस्तार</td><td align="left">नेटिव्ह Copilot चॅट पिकरमध्येOmniRoute मॉडेल. <a href="#omnicopilot">खाली तपशील</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> किंवा <code>@omniroute/opencode-provider</code></td><td align="left">तुमच्या गेटवेसाठी OpenCode प्रदाता कॉन्फिगरेशन लिहितो</td></tr>
 </table>
 
-### वितरणाचा आढावा
+### वितरण स्नॅपशॉट
 
-2026-12-04 रोजी संकलित.
+2026-12-06 रोजी गोळा केले.
 
-| मोजमाप                                |     संख्या | व्याप्ती                                                                                                   |
-| ------------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------------- |
-| npm डाउनलोड, मागील 30 दिवस            |   312,000+ | `omniroute`, संकलनाच्या तारखेपूर्वीचे 30 दिवस                                                              |
-| Docker पुल्स, दोन्ही प्रतिमा          | 2,284,000+ | `diegosouzapw/omniroute` आणि `cheaperinference/omniroute`, फेब्रुवारी 2026 पासून                           |
-| सर्व GitHub रिलीज अॅसेट डाउनलोड्स     |   668,000+ | इंस्टॉलर तसेच अपडेट मॅनिफेस्ट, सोर्स आर्काइव्ह, SBOM आणि पर्यायी पॅक                                       |
-| पहिल्या प्रकाशनापासूनचे npm डाउनलोड्स | 1,450,000+ | `omniroute`, 14 फेब्रुवारी – 15 नोव्हेंबर 2026                                                             |
-| Docker पुल्स, ऐतिहासिक प्रतिमा        |  2,167,893 | `diegosouzapw/omniroute`, फेब्रुवारी – 29 नोव्हेंबर 2026                                                   |
-| Docker पुल्स, संस्थेची प्रतिमा        |      7,906 | `cheaperinference/omniroute`, अधिकृत प्रतिमा, 16 – 29 नोव्हेंबर 2026                                       |
-| डेस्कटॉप इंस्टॉलर डाउनलोड्स           |   201,000+ | `.exe`, `.dmg`, `.AppImage` किंवा `.deb` ने समाप्त होणारे रिलीज अॅसेट, 283 रिलीज, 16 नोव्हेंबर 2026 पर्यंत |
-| OmniCopilot, VS Code Marketplace      |    54,400+ | Marketplace `install` आकडेवारी, 2 डिसेंबर 2026 पर्यंत                                                      |
-| OmniCopilot, Open VSX                 |    23,800+ | Open VSX `downloadCount`, 2 डिसेंबर 2026 पर्यंत                                                            |
-| OmniRouteTray DMG डाउनलोड्स           |     1,600+ | सर्व `zoispag/omniroute-tray` रिलीज, 16 नोव्हेंबर 2026 पर्यंत                                              |
+| माप                                    |       मोजा | व्याप्ती                                                                                                      |
+| -------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------- |
+| npm डाउनलोड, शेवटचे 30 दिवस            |   300,000+ | `omniroute`, संकलन तारखेच्या 30 दिवस आधी                                                                      |
+| Docker खेचते, दोन्ही प्रतिमा           | 2,320,000+ | `diegosouzapw/omniroute` आणि `cheaperinference/omniroute`, फेब्रुवारी 2026 पासून                              |
+| सर्व GitHub रिलीझ मालमत्ता डाउनलोड     |   677,000+ | इंस्टॉलर्स आणि अपडेट मॅनिफेस्ट, स्त्रोत संग्रहण, SBOMs आणि पर्यायी पॅक                                        |
+| प्रथम प्रकाशित झाल्यापासून npm डाउनलोड | 1,450,000+ | `omniroute`, 14 फेब्रुवारी - 15 नोव्हेंबर 2026                                                                |
+| Docker धावा, ऐतिहासिक प्रतिमा          |  2,167,893 | `diegosouzapw/omniroute`, फेब्रुवारी - 29 नोव्हेंबर 2026                                                      |
+| Docker धावा, संस्था प्रतिमा            |      7,906 | `cheaperinference/omniroute`, अधिकृत प्रतिमा, 16 - 29 नोव्हेंबर 2026                                          |
+| डेस्कटॉप इंस्टॉलर डाउनलोड              |   201,000+ | 16 नोव्हेंबर 2026 पर्यंत `.exe`, `.dmg`, `.AppImage` किंवा `.deb`, 283 रिलीझमध्ये समाप्त होणारी मालमत्ता सोडा |
+| OmniCopilot, VS कोड मार्केटप्लेस       |    54,400+ | मार्केटप्लेस `install` आकडेवारी, 2 डिसेंबर 2026 पर्यंत                                                        |
+| OmniCopilot, VSX उघडा                  |    23,800+ | 2 डिसेंबर 2026 पासून VSX `downloadCount` उघडा                                                                 |
+| OmniRouteTray DMG डाउनलोड              |     1,600+ | 16 नोव्हेंबर 2026 पर्यंत सर्व `zoispag/omniroute-tray` रिलीज                                                  |
 
-<sub>संकलक पहिल्या तीन ओळी दररोज अपडेट करतो आणि उर्वरित प्रत्येक ओळ ही तिच्या Scope सेलमध्ये दिलेल्या तारखेनुसार केलेले मॅन्युअल सर्वेक्षण आहे. डाउनलोड्स, इंस्टॉल्स आणि पुल्स हे अद्वितीय वापरकर्त्यांची संख्या नाहीत आणि प्रत्येक ओळीची स्वतःची व्याप्ती असल्यामुळे ओळींची बेरीज केली जात नाही. स्रोत: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. वरील बॅज थेट अपडेट होतात.</sub>
+<sub>संग्राहक दररोज पहिल्या तीन पंक्ती अद्यतनित करतो आणि प्रत्येक उर्वरित पंक्ती त्याच्या स्कोप सेलमध्ये मॅन्युअल सर्वेक्षण आहे. डाउनलोड, इंस्टॉल आणि पुल हे अद्वितीय वापरकर्ते नाहीत आणि प्रत्येक पंक्ती स्वतःची व्याप्ती ठेवते, त्यामुळे पंक्ती एकत्र जोडल्या जात नाहीत. स्रोत: npm डाउनलोड API, Docker Hub API, GitHub रिलीज API, व्हिज्युअल स्टुडिओ मार्केटप्लेस गॅलरी API, उघडा VSX API. वरील बॅज थेट अपडेट होतात.</sub>
 
-<sub>मार्गदर्शिका: [Docker](docs/guides/DOCKER_GUIDE.md) · [हेडलेस मोड](docs/guides/HEADLESS.md) · [डेस्कटॉप](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [मेनू-बार ट्रे](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>मार्गदर्शक: [Docker](docs/guides/DOCKER_GUIDE.md) · [हेडलेस मोड](docs/guides/HEADLESS.md) · [डेस्कटॉप](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [मेनू-बार ट्रे](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: VS Code च्या मूळ Copilot Chat मध्ये OmniRoute
+### OmniCopilot: OmniRoute VS कोडच्या मूळ Copilot चॅटमध्ये
 
-> नवीन साइडबार किंवा नवीन चॅट UI नाही. तुमचा OmniRoute पुरवणारे प्रत्येक चॅट मॉडेल तुम्ही आधीपासून वापरत असलेल्या **Copilot Chat मॉडेल निवडकामध्ये दिसते**, आणि Copilot चा एजंट मोड, टूल कॉलिंग, MCP सर्व्हर आणि कस्टम सूचना तुम्ही निवडलेल्या मॉडेलवर कार्यरत राहतात.
+> नवीन साइडबार नाही आणि नवीन चॅट UI नाही. तुमचे OmniRoute सर्व्ह करत असलेले प्रत्येक चॅट मॉडेल मध्ये दिसते** तुम्ही आधीच वापरत असलेलेCopilot चॅट मॉडेल पिकर** , आणि Copilot चा एजंट मोड, टूल कॉलिंग, MCP सर्व्हर आणि सानुकूल सूचना तुम्ही निवडलेल्या मॉडेलवर काम करत राहतात.
 
-**OmniCopilot** इंस्टॉल करा, तुमचा OmniRoute सर्व्हर सुरू करा (एक्स्टेंशनचा डीफॉल्ट `http://localhost:20128` आहे), त्यानंतर Copilot Chat → मॉडेल निवडक → **मॉडेल व्यवस्थापित करा…** → **OmniRoute** उघडा आणि तुम्हाला हवी असलेली मॉडेल निवडा. एडिटरमध्ये तुम्ही **Extensions** दृश्यही उघडू शकता, **"OmniRoute"** शोधू शकता आणि **Install** वर क्लिक करू शकता.
+स्थापित करा**OmniCopilot** , तुमचा OmniRoute सर्व्हर सुरू करा (विस्तार `http://localhost:20128` वर डीफॉल्ट आहे), नंतर Copilot Chat → मॉडेल पिकर → उघडा** मॉडेल व्यवस्थापित करा...** →**OmniRoute** आणि तुम्हाला हव्या असलेल्या मॉडेल्सवर खूण करा. संपादकामध्ये तुम्ही देखील उघडू शकता** विस्तार** पहा, शोधा** "OmniRoute"** आणि क्लिक करा** स्थापित करा** .
 
 <table>
-  <tr><th align="left">स्टोअर</th><th align="left">इंस्टॉल</th><th align="left">एडिटर</th><th align="right">स्नॅपशॉट, 2 डिसेंबर 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable आणि Insiders</td><td align="right">54,400+ इंस्टॉल्स</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ डाउनलोड्स</td></tr>
+  <tr><th align="left">स्टोअर</th><th align="left">स्थापित करा</th><th align="left">संपादक</th><th align="right">स्नॅपशॉट, 2 डिसेंबर 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS कोड मार्केटप्लेस</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS कोड स्थिर आणि अंतर्गत</td><td align="right">54,400 + इंस्टॉल</td></tr>
+  <tr><td align="left" nowrap><b>VSX रजिस्ट्री उघडा</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, कोड-सर्व्हर, Gitpod, Antigravity, Kiro</td><td align="right">23,800 + डाउनलोड</td></tr>
 </table>
 
-<sub>दोन्ही स्टोअरवरील सध्याचे रिलीज: <b>1.5.3</b> (29 नोव्हेंबर 2026 रोजी प्रकाशित). Marketplace इंस्टॉल्स आणि Open VSX डाउनलोड्स ही भिन्न मोजमापे आहेत आणि त्यांची बेरीज केली जात नाही. मॉडेल दिसण्यासाठी फोर्कने VS Code चे chat-provider API लागू करणे आवश्यक आहे.</sub>
+<sub>दोन्ही स्टोअरवर वर्तमान प्रकाशन: <b>1.5.3</b> (29 नोव्हेंबर 2026 रोजी प्रकाशित). मार्केटप्लेस इंस्टॉल आणि ओपन VSX डाउनलोड भिन्न मेट्रिक्स आहेत आणि एकत्र जोडल्या जात नाहीत. मॉडेल दिसण्यासाठी फोर्कने VS कोडचा चॅट-प्रदाता API लागू करणे आवश्यक आहे.</sub>
 
 <table>
-  <tr><th align="left">क्षमता</th><th align="left">तुम्हाला काय मिळते</th></tr>
-  <tr><td align="left" nowrap><b>एजंट मोड आणि टूल कॉलिंग</b></td><td align="left">VS Code च्या मूळ language-model provider API वर चालते, त्यामुळे Copilot चा एजंट मोड, टूल्स, MCP सर्व्हर्स आणि सूचना कोणताही बदल न करता कार्य करतात. 64 वर्णांपेक्षा मोठी MCP टूल नावे वायरवर लहान केली जातात आणि पुन्हा पुनर्संचयित केली जातात</td></tr>
-  <tr><td align="left" nowrap><b>व्हिजन</b></td><td align="left">OmniRoute कॅटलॉगमध्ये vision-capable म्हणून चिन्हांकित केलेली मॉडेल्स चॅटमधील प्रतिमा संलग्नक स्वीकारतात</td></tr>
-  <tr><td align="left" nowrap><b>स्ट्रीमिंग रिझनिंग</b></td><td align="left">Thinking मॉडेल्स उत्तर स्ट्रीम होत असताना त्यावरील भागात आपले रिझनिंग दाखवतात. VS Code 1.120+ वर, <b>Thinking effort</b> मेनू <code>reasoning_effort</code> पाठवतो</td></tr>
-  <tr><td align="left" nowrap><b>पिकरमध्ये किंमती आणि कॉम्बोज</b></td><td align="left">प्रत्येक मॉडेल आपली किंमत आणि संदर्भ विंडो दाखवते. OmniRoute कॉम्बोज मॉडेल्स म्हणून, त्यांच्या धोरणासह आणि टप्प्यांसह दिसतात</td></tr>
-  <tr><td align="left" nowrap><b>कनेक्शन आणि वापर</b></td><td align="left">स्टेटस-बार डॉट, दैनंदिन मर्यादेची टक्केवारी आणि तुमच्या कीचा खर्च व प्रदात्याच्या कोटासह Activity Bar पॅनेल (OmniRoute सर्व्हर v3.8.50 किंवा त्यानंतरच्या आवृत्तीवर आवश्यक)</td></tr>
-  <tr><td align="left" nowrap><b>की सुरक्षित ठेवल्या जातात</b></td><td align="left">VS Code SecretStorage मधील API की (OS कीचेन), ज्या सर्व्हरसाठी ती जतन केली होती त्याच्याशी जोडलेली. प्रत्येक वर्कस्पेससाठी ऐच्छिक की</td></tr>
-  <tr><td align="left" nowrap><b>कोडिंग CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode आणि इतरांसाठी OmniRoute प्रोफाइल लिहिते</td></tr>
-  <tr><td align="left" nowrap><b>टॅबमधील डॅशबोर्ड</b></td><td align="left"><code>DASHBOARD_ALLOW_EMBED=vscode</code> सह सर्व्हर तयार केला असल्यास OmniRoute डॅशबोर्ड एडिटर टॅबमध्ये उघडतो; अन्यथा ब्राउझरवर परत जाते</td></tr>
-  <tr><td align="left" nowrap><b>42 भाषा</b></td><td align="left">एक्स्टेंशनचा UI तुमच्या VS Code प्रदर्शन भाषेनुसार असतो</td></tr>
+  <tr><th align="left">क्षमता</th><th align="left">जे मिळेल ते</th></tr>
+  <tr><td align="left" nowrap><b>एजंट मोड आणि टूल कॉलिंग</b></td><td align="left">VS कोडच्या मूळ भाषा-मॉडेल प्रदाता API वर चालते, त्यामुळे Copilot चे एजंट मोड, टूल्स, MCP सर्व्हर आणि सूचना अपरिवर्तित कार्य करतात. MCP टूलची 64 पेक्षा जास्त वर्णांची नावे वायरवर लहान केली जातात आणि पुनर्संचयित केली जातात</td></tr>
+  <tr><td align="left" nowrap><b>दृष्टी</b></td><td align="left">OmniRoute कॅटलॉगमध्ये दृष्टी-सक्षम म्हणून ध्वजांकित केलेले मॉडेल चॅटमध्ये प्रतिमा संलग्नक स्वीकारतात</td></tr>
+  <tr><td align="left" nowrap><b>प्रवाहित तर्क</b></td><td align="left">थिंकिंग मॉडेल स्ट्रीम होताना उत्तराच्या वर त्यांचे तर्क दर्शवतात. VS कोड 1.120 +, a <b>विचार करण्याचा प्रयत्न</b> मेनू <code>reasoning_effort</code> पाठवते</td></tr>
+  <tr><td align="left" nowrap><b>पिकरमध्ये किंमती आणि कॉम्बो</b></td><td align="left">प्रत्येक मॉडेल त्याची किंमत आणि संदर्भ विंडो दर्शवते. OmniRoute कॉम्बोज त्यांच्या धोरणासह आणि चरणांसह मॉडेल म्हणून दिसतात</td></tr>
+  <tr><td align="left" nowrap><b>कनेक्शन आणि वापर</b></td><td align="left">स्टेटस-बार डॉट, दैनंदिन-मर्यादा टक्केवारी आणि तुमच्या कीच्या खर्च आणि प्रदात्याच्या कोटासह एक ॲक्टिव्हिटी बार पॅनेल (v3.8.50 किंवा नंतरच्या OmniRoute सर्व्हरची आवश्यकता आहे)</td></tr>
+  <tr><td align="left" nowrap><b>चाव्या सुरक्षित ठेवल्या</b></td><td align="left">VS कोडमधील API की SecretStorage (OS कीचेन), ज्यासाठी ते जतन केले गेले होते त्या सर्व्हरशी बद्ध. प्रति वर्कस्पेस पर्यायी की</td></tr>
+  <tr><td align="left" nowrap><b>कोडिंग CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> Codex CLI, Claude कोड, Cline, Continue, Cursor, Aider, OpenCode आणि अधिकसाठी OmniRoute प्रोफाइल लिहिते</td></tr>
+  <tr><td align="left" nowrap><b>टॅबमध्ये डॅशबोर्ड</b></td><td align="left">OmniRoute डॅशबोर्ड संपादक टॅबमध्ये उघडतो जेव्हा सर्व्हर <code>DASHBOARD_ALLOW_EMBED=vscode</code> सह तयार केला जातो; अन्यथा ते ब्राउझरवर परत येते</td></tr>
+  <tr><td align="left" nowrap><b>42 भाषा</b></td><td align="left">विस्तार UI तुमच्या VS कोड प्रदर्शन भाषेचे अनुसरण करतो</td></tr>
 </table>
 
 > [!NOTE]
-> **आवश्यकता.** OmniCopilot साठी **VS Code 1.104+** आवश्यक आहे. **VS Code 1.122** पासून, GitHub साइन-इन किंवा Copilot प्लॅनशिवाय provider मॉडेल्स कार्य करतात; जुन्या आवृत्त्यांसाठी साइन-इन केलेला Copilot प्लॅन देखील आवश्यक आहे. इनलाइन पूर्णता आणि embeddings-आधारित वैशिष्ट्ये provider API च्या बाहेरच राहतात आणि त्यांना अजूनही GitHub Copilot आवश्यक आहे. Copilot Business/Enterprise वर, प्रशासक तृतीय-पक्ष मॉडेल प्रदाते अक्षम करू शकतात. अपस्ट्रीम वापर प्रत्येक प्रदात्याच्या स्वतःच्या किंमती आणि कोटानुसार असतो.
+> **आवश्यकता.** OmniCopilot गरजा**VS कोड 1.104 +** . पासून**VS कोड 1.122** , प्रदाता मॉडेल GitHub साइन-इन किंवा Copilot योजनेशिवाय कार्य करतात; जुन्या आवृत्त्यांसाठी साइन-इन Copilot योजना देखील आवश्यक आहे. इनलाइन पूर्णता आणि एम्बेडिंग-आधारित वैशिष्ट्ये प्रदाता API बाहेर राहतात आणि तरीही GitHub Copilot आवश्यकता असते. Copilot Business/Enterprise वर, प्रशासक तृतीय-पक्ष मॉडेल प्रदाते अक्षम करू शकतात. अपस्ट्रीम वापर प्रत्येक प्रदात्याच्या स्वतःच्या किंमती आणि कोट्यांचे अनुसरण करतो.
 
-<sub>स्रोत, समस्या आणि रिलीज: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). सेटअप, पिकरमधील संख्या, डॅशबोर्ड टॅब आणि समस्या-निवारण: [VS Code Copilot Chat मार्गदर्शक](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>स्रोत, समस्या आणि प्रकाशन: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). सेटअप, पिकर संख्या, डॅशबोर्ड टॅब आणि समस्यानिवारण: [VS कोड Copilot चॅट मार्गदर्शक](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: macOS मेनू बारमधील OmniRoute
+### OmniRouteTray: macOS मेनू बारमध्ये OmniRoute
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** मेनू बारमधून `omniroute serve` चालू ठेवते: ते सर्व्हर सुरू करते, रीबूटनंतरही तो चालू ठेवते आणि टर्मिनल उघडे न ठेवता त्याच ठिकाणी अपडेट करते. [Tauri v2](https://v2.tauri.app/) सह तयार केलेले हे स्वतःचे स्वाक्षरी केलेले Node 24 रनटाइम आणि ॲप-मालकीचे OmniRoute इंस्टॉलेशन देते आणि तुमचे विद्यमान `~/.omniroute/` कॉन्फिगरेशन व डेटाबेस शेअर करते.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** मेनूबार वरून `omniroute serve` चालू ठेवते: ते सर्व्हर सुरू करते, रीबूटवर जिवंत ठेवते आणि टर्मिनल उघडे न ठेवता ते अपडेट करते. [Tauri v2](https://v2.tauri.app/) सह तयार केलेले, ते स्वतःचे स्वाक्षरी केलेले Node 24 रनटाइम आणि ॲप-मालकीचे OmniRoute इंस्टॉल पाठवते आणि तुमचे विद्यमान `~/.omniroute/` कॉन्फिगरेशन आणि डेटाबेस शेअर करते.
 
 <table>
   <tr><th align="left">वैशिष्ट्य</th><th align="left">ते काय करते</th></tr>
-  <tr><td align="left" nowrap><b>सर्व्हर पर्यवेक्षण</b></td><td align="left"><code>omniroute serve</code> सुरू करते किंवा आधीपासून चालू असलेले इंस्टन्स स्वीकारते; एका क्लिकने रीस्टार्ट</td></tr>
-  <tr><td align="left" nowrap><b>गेटवे आरोग्य</b></td><td align="left">सक्रिय प्रदाते, p95 लेटन्सी, प्रॉम्प्ट-कॅश दर आणि उघडे सर्किट ब्रेकर एका स्टेटस लाइनमध्ये</td></tr>
-  <tr><td align="left" nowrap><b>कोटा</b></td><td align="left">प्रदात्याच्या कोटा बार आणि Claude सत्र/साप्ताहिक मर्यादा, रीसेट काउंटडाउनसह, उर्वरित % किंवा वापरलेले % म्हणून दाखवल्या जातात; आवश्यक नसलेली खाती लपवा</td></tr>
-  <tr><td align="left" nowrap><b>खर्च आणि कल</b></td><td align="left">Today, Yesterday, 1D, 7D किंवा 30D साठीचा खर्च, डॉलर किंवा टोकन्समध्ये, तसेच 30 दिवसांचा वापर स्पार्कलाइन</td></tr>
-  <tr><td align="left" nowrap><b>स्वयंचलित अपडेट</b></td><td align="left">नवीन OmniRoute रिलीज त्याच ठिकाणी इंस्टॉल करते: स्टेज केलेले इंस्टॉल, अणुकेंद्रीय स्वॅप, अपयश झाल्यास रोलबॅक. नवीन ट्रे रिलीजचीही सूचना देते</td></tr>
-  <tr><td align="left" nowrap><b>डॉक्टर, लॉग्स, डॅशबोर्ड</b></td><td align="left">एका क्लिकमध्ये डायग्नोस्टिक्स, सर्व्हर लॉग्स आणि पोर्ट लिंकवरून डॅशबोर्ड</td></tr>
-  <tr><td align="left" nowrap><b>फक्त ट्रे, लॉगिनवेळी सुरू</b></td><td align="left">डॉक आयकॉन नाही; फुल-स्क्रीन ॲप्ससह सक्रिय स्पेसचे अनुसरण करते; लॉगिनवेळी ऐच्छिक लॉन्च</td></tr>
+  <tr><td align="left" nowrap><b>सर्व्हर पर्यवेक्षण</b></td><td align="left"><code>omniroute serve</code> स्पॉन्स करते किंवा आधीच चालू असलेले उदाहरण स्वीकारते; एक-क्लिक रीस्टार्ट करा</td></tr>
+  <tr><td align="left" nowrap><b>गेटवे आरोग्य</b></td><td align="left">सक्रिय प्रदाते, p95 लेटन्सी, प्रॉम्प्ट-कॅशे रेट आणि ओपन सर्किट ब्रेकर्स एका स्टेटस लाइनमध्ये</td></tr>
+  <tr><td align="left" nowrap><b>कोटा</b></td><td align="left">रीसेट काउंटडाउनसह प्रदाता कोटा बार आणि Claude session/weekly मर्यादा, % डावीकडे किंवा % वापरल्याप्रमाणे दर्शविल्या जातात; आपल्याला आवश्यक नसलेली खाती लपवा</td></tr>
+  <tr><td align="left" nowrap><b>खर्च आणि कल</b></td><td align="left">आज, काल, 1D, 7D किंवा 30D, डॉलर्स किंवा टोकनमध्ये खर्च करा, तसेच 30-दिवसांच्या वापराची स्पार्कलाइन</td></tr>
+  <tr><td align="left" nowrap><b>स्वयं-अद्यतन</b></td><td align="left">जागी नवीन OmniRoute रिलीझ स्थापित करते: स्टेज्ड इन्स्टॉल, ॲटॉमिक स्वॅप, अयशस्वी झाल्यावर रोलबॅक. नवीन ट्रे रिलीज देखील ध्वजांकित करा</td></tr>
+  <tr><td align="left" nowrap><b>डॉक्टर, लॉग, डॅशबोर्ड</b></td><td align="left">पोर्ट लिंकवरून डायग्नोस्टिक्स, सर्व्हर लॉग आणि डॅशबोर्डवर एक-क्लिक करा</td></tr>
+  <tr><td align="left" nowrap><b>केवळ ट्रे, लॉगिनवर प्रारंभ करा</b></td><td align="left">डॉक चिन्ह नाही; सक्रिय जागेचे अनुसरण करते, पूर्ण-स्क्रीन ॲप्स समाविष्ट आहेत; लॉगिन करताना पर्यायी लाँच</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura किंवा त्यानंतरचे. नवीनतम रिलीज <b>v0.1.22</b>; 16 November 2026 पर्यंत सर्व रिलीजमध्ये <b>1,600+ DMG downloads</b>. डाउनलोड पसंत आहे? <a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a> मधून <code>.dmg</code> मिळवा; बिल्डवर ad-hoc स्वाक्षरी केलेली आहे, त्यामुळे एकदा <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> चालवा (Homebrew हे तुमच्यासाठी करते).<br/><a href="https://github.com/zoispag">@zoispag</a> यांचा (MIT) समुदाय प्रकल्प, अधिकृत OmniRoute रिलीज नाही.</sub>
+<sub>ऍपल सिलिकॉन, macOS 13 Ventura किंवा नवीन. नवीनतम प्रकाशन <b>v0.1.22</b>; <b>1,600 + DMG डाउनलोड</b> 16 नोव्हेंबर 2026 पर्यंत सर्व रिलीझ. डाउनलोड करण्यास प्राधान्य द्यायचे? कडून <code>.dmg</code> मिळवा <a href="https://github.com/zoispag/omniroute-tray/releases">सोडते</a>; बिल्ड तदर्थ स्वाक्षरी केलेले आहे, म्हणून एकदा <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> चालवा (होमब्रू हे तुमच्यासाठी करते).<br/>द्वारे एक समुदाय प्रकल्प <a href="https://github.com/zoispag">@zoispag</a> (MIT), अधिकृत OmniRoute प्रकाशन नाही.</sub>
 
 <br/>
 
@@ -1296,27 +1305,27 @@ Linux/systemd Quadlet सेटअप.
 
 # कृतीतील OmniRoute
 
-## व्हिडिओ मार्गदर्शिका
+## व्हिडिओ मार्गदर्शक
 
-समुदायातील निर्मात्यांनी OmniRoute विषयी हजारो व्हिडिओ प्रकाशित केले आहेत. तुम्हाला आवश्यक असलेल्या विषयाशी जुळणारी यादी वापरा.
+समुदाय निर्मात्यांनी OmniRoute बद्दल हजारो व्हिडिओ प्रकाशित केले आहेत. आपल्याला आवश्यक असलेल्या गोष्टींशी जुळणारी यादी वापरा.
 
-### तुम्हाला कोणीतरी ते सेट अप करताना पाहायचे असल्यास
+### आपण कोणीतरी ते सेट पाहू इच्छित असल्यास
 
-अलीकडील मार्गदर्शक व्हिडिओ. प्रत्येक लिंकची 2026-11-16 रोजी YouTube च्या oEmbed endpoint विरुद्ध तपासणी करण्यात आली.
+अलीकडील वॉकथ्रू. 2026-11-16 रोजी YouTube च्या oEmbed एंडपॉइंटवर प्रत्येक लिंक तपासली गेली.
 
 <table>
   <tr>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>अबी · २०२६-१०-२३</sub></td>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| निर्माता                                                          | यात काय समाविष्ट आहे                                                      | प्रकाशित   | स्नॅपशॉटच्या वेळी पाहिलेली संख्या |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------- | --------------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code साठी मोफत LLM APIs वापरून OmniRoute इंस्टॉल आणि कॉन्फिगर करणे | 2026-11-04 |                            55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT आणि Gemini ला OmniRoute शी जोडणे                              | 2026-10-23 |                             1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | OmniRoute द्वारे Hermes Agent चालवणे (अरबीमध्ये)                          | 2026-11-05 |                            12,711 |
+| निर्माता                                                           | ते काय कव्हर करते                                                  | प्रकाशित   | स्नॅपशॉटवरील दृश्ये |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------ | ---------- | ------------------: |
+| [रेमिगियस झालेव्स्की](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude कोडसाठी मोफत LLM APIs सह OmniRoute स्थापित आणि कॉन्फिगर करा | 2026-11-04 |              55,951 |
+| [अबी](https://www.youtube.com/watch?v=Ib-boTvKCIY)                 | Claude, GPT आणि Gemini ला OmniRoute ला कनेक्ट करा                  | 2026-10-23 |               1,873 |
+| [मोस्तफा-जूओ](https://www.youtube.com/watch?v=z5VAMUixQBc)         | OmniRoute द्वारे हर्मीस एजंट चालवा (अरबीमध्ये)                     | 2026-11-05 |              12,711 |
 
 ### तुम्हाला सर्वाधिक पाहिलेले व्हिडिओ हवे असल्यास
 
@@ -1324,48 +1333,48 @@ Linux/systemd Quadlet सेटअप.
   <tr>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI आणि टेक</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · उमेर आलम चौधरी</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · निकोथेटेक</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · वैभव सिंटी</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · निक ऑटोमेट्स</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> निर्माता                                    | प्लॅटफॉर्म     | प्रकाशित   | ज्ञात दृश्यसंख्या |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | ----------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |         3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |         1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |         1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |           785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |           692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |           685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |           620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |           610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |           547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |           426,596 |
+|   # | <img width="2000" height="0" alt=""> निर्माता                                    | प्लॅटफॉर्म      | प्रकाशित   | ज्ञात दृश्ये |
+| --: | -------------------------------------------------------------------------------- | --------------- | ---------- | -----------: |
+|   1 | [निक_सारेव](https://www.instagram.com/reel/Da8ZthUPK98/)                         | इंस्टाग्राम     | 2026-07-18 |    3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | इंस्टाग्राम     | 2026-08-05 |    1,454,535 |
+|   3 | [Amidia AI आणि टेक](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                 | YouTube         | 2026-08-21 |    1,073,166 |
+|   4 | [उमेर आलम चौधरी](https://www.youtube.com/watch?v=l3WLKr56gQQ)                    | YouTube         | 2026-07-26 |      785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | इंस्टाग्राम     | 2026-07-02 |      692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok          | 2026-08-06 |      685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok          | 2026-07-29 |      620,400 |
+|   8 | [निकोथेटेक](https://www.tiktok.com/@nikothetech/video/7671890769665477918)       | TikTok          | 2026-08-09 |      610,803 |
+|   9 | [वैभव सिंटी](https://www.youtube.com/watch?v=QucgvbO5gsM)                        | YouTube         | 2026-07-22 |      547,609 |
+|  10 | [निक ऑटोमेट्स](https://www.youtube.com/shorts/fZIBK_4fKq8)                       | YouTube शॉर्ट्स | 2026-07-18 |      426,596 |
 
-निर्मात्यांनी दिलेली शीर्षके आणि मथळे त्यांचे स्वतःचे आहेत. काहीजण OmniRoute च्या हमीपेक्षा अधिक आश्वासन देतात; तुम्हाला प्रत्यक्षात काय मिळेल हे प्रदात्यांचे कोटा आणि अटी ठरवतात.
+निर्मात्याची शीर्षके आणि मथळे त्यांची स्वतःची आहेत. काही OmniRoute हमीपेक्षा जास्त आश्वासने देतात; प्रदाता कोटा आणि अटी तुम्हाला प्रत्यक्षात काय मिळेल हे ठरवतात.
 
-### तुम्हाला आकडे हवे असल्यास
+### जर तुम्हाला अंक हवे असतील तर
 
-| <img width="2000" height="0" alt=""> प्लॅटफॉर्म |   व्हिडिओ | ज्ञात दृश्यसंख्या |
-| ----------------------------------------------- | --------: | ----------------: |
-| YouTube                                         |     2,221 |        15,629,909 |
-| Instagram                                       |       613 |        17,481,636 |
-| TikTok                                          |       687 |        11,554,438 |
-| **एकूण**                                        | **3,521** |    **44,665,983** |
+| <img width="2000" height="0" alt=""> प्लॅटफॉर्म |   व्हिडिओ |   ज्ञात दृश्ये |
+| ----------------------------------------------- | --------: | -------------: |
+| YouTube                                         |     2,241 |     15,777,751 |
+| इंस्टाग्राम                                     |       620 |     17,429,503 |
+| TikTok                                          |       695 |     11,867,295 |
+| **एकूण**                                        | **3,556** | **45,074,549** |
 
-2026-12-04 चा स्नॅपशॉट: **3,521 अद्वितीय व्हिडिओ** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 ज्ञात दृश्यसंख्या**, **2,129 चॅनेल आणि प्रोफाइल**. कॅनॉनिकल URL नुसार डुप्लिकेट एकत्र केले जातात आणि सर्वाधिक संख्या ठेवली जाते; अद्याप दृश्यसंख्या उपलब्ध नसलेले व्हिडिओ मोजले जात नाहीत. संकलनाच्या वेळा प्लॅटफॉर्मनुसार बदलतात.
+2026-12-06 चा स्नॅपशॉट:** 3,556 अद्वितीय व्हिडिओ** (YouTube 2,241 · TikTok 695 · Instagram 620),** 45,074,549 ज्ञात दृश्ये** ,** 2,155 चॅनेल आणि प्रोफाइल** . डुप्लिकेट्स कॅनॉनिकल URL द्वारे विलीन केले जातात, सर्वाधिक संख्या राखून; दृश्य संख्या नसलेले व्हिडिओ अद्याप मोजले जात नाहीत. प्लॅटफॉर्मनुसार संकलन वेळा बदलतात.
 
-### तुम्ही व्हिडिओ बनवला असल्यास
+### जर तुम्ही व्हिडिओ बनवला असेल
 
-**OmniRoute बद्दल व्हिडिओ बनवला आहे?** लिंकसह [इश्यू उघडा](https://github.com/cheaper-inference/OmniRoute/issues/new) किंवा [चर्चा सुरू करा](https://github.com/cheaper-inference/OmniRoute/discussions), आणि आम्ही तो येथे जोडू.
+**OmniRoute बद्दल व्हिडिओ बनवला?** लिंकसह [समस्या](https://github.com/cheaper-inference/OmniRoute/issues/new) किंवा [चर्चा](https://github.com/cheaper-inference/OmniRoute/discussions) उघडा आणि आम्ही ती येथे जोडू.
 
 <br/>
 
@@ -1375,22 +1384,22 @@ Linux/systemd Quadlet सेटअप.
 
 # समुदाय आणि मदत
 
-> सर्व काही एका ठिकाणी — देखभालकर्त्याला फॉलो करा, समुदायाशी संवाद साधा किंवा इश्यू उघडा.
+> सर्व काही एकाच ठिकाणी — देखभालकर्त्याचे अनुसरण करा, समुदायाशी गप्पा मारा किंवा समस्या उघडा.
 
-| चॅनेल                                        | कुठे / कसे                                                                                                               |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 💼 **LinkedIn** — देखभालकर्त्याला फॉलो करा   | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                |
-| 🐙 **GitHub** — रिलीज आणि टिप्ससाठी फॉलो करा | [@diegosouzapw](https://github.com/diegosouzapw)                                                                         |
-| 💬 **Discord**                               | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                   |
-| ✈️ **Telegram**                              | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                   |
-| 🟢 **WhatsApp — 🌍 जागतिक**                  | [गटात सामील व्हा](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                       |
-| 🟢 **WhatsApp — 🇧🇷 ब्राझील**                 | [गटात प्रवेश करा](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                       |
-| 🌍 **वेबसाइट**                               | [omniroute.online](https://omniroute.online)                                                                             |
-| 🌍 **🌍StHub OmniRoute समुदाय (मोफत)**       | [sthub पोर्टल](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                    |
-| 📦 **सोर्स कोड**                             | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                 |
-| 🐛 **बगचा अहवाल द्या**                       | [इश्यू उघडा](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` आउटपुट जोडा                  |
-| 🤝 **योगदान द्या**                           | [CONTRIBUTING.md](CONTRIBUTING.md) · [ब्रांचिंग आणि रिलीज मॉडेल](docs/ops/BRANCHING_MODEL.md) · `good first issue` निवडा |
-| 💚 **प्रकल्पाला पाठिंबा द्या**               | [पाठिंबा देण्याचे मार्ग ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)            |
+| चॅनेल                                           | कुठे/कसे                                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 💼**LinkedIn** — मेंटेनरचे अनुसरण करा           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                |
+| 🐙**GitHub** — प्रकाशन आणि टिपांसाठी अनुसरण करा | [@diegosouzapw](https://github.com/diegosouzapw)                                                                         |
+| 💬 **Discord**                                  | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                   |
+| ✈️ **Telegram**                                 | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                   |
+| 🟢**WhatsApp — 🌍 ग्लोबल**                      | [गटात सामील व्हा](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                       |
+| 🟢**WhatsApp — 🇧🇷 ब्राझील**                     | [entrar no grupo](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                       |
+| 🌍** वेबसाइट**                                  | [omniroute.online](https://omniroute.online)                                                                             |
+| 🌍**🌍StHub OmniRoute समुदाय (विनामूल्य)**      | [पोर्टल स्टब](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                     |
+| 📦** स्त्रोत कोड**                              | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                 |
+| 🐛** बग नोंदवा**                                | [एक समस्या उघडा](https://github.com/cheaper-inference/OmniRoute/issues) — संलग्न `npm run system-info` आउटपुट            |
+| 🤝** योगदान द्या**                              | [CONTRIBUTING.md](CONTRIBUTING.md) · [शाखा आणि प्रकाशन मॉडेल](docs/ops/BRANCHING_MODEL.md) · एक `good first issue` निवडा |
+| 💚** प्रकल्पाला पाठिंबा द्या**                  | [Ways to support ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                   |
 
 </div>
 
@@ -1428,370 +1437,370 @@ Linux/systemd Quadlet सेटअप.
 
 ## दस्तऐवजीकरण
 
-भाषांतरित आवृत्त्यांव्यतिरिक्त [`docs/`](docs/) मधील प्रत्येक Markdown फाइल खाली जोडलेली आहे; तसेच रिपॉझिटरीमध्ये इतरत्र असलेली दस्तऐवजेदेखील (contributing guide, changelog, package READMEs, OpenAPI फाइल) येथे दिली आहेत. शोधता येणारी अनुक्रमणिका [`docs/README.md`](docs/README.md) येथे आहे. 66 भाषांमधील भाषांतरे [`docs/i18n/`](docs/i18n/README.md) मध्ये आहेत.
+भाषांतरांबाहेरील [`docs/`](docs/) मधील प्रत्येक मार्कडाउन फाइल खाली लिंक केली आहे, तसेच रेपॉजिटरीमध्ये इतरत्र राहणारे दस्तऐवज (योगदान देणारे मार्गदर्शक, चेंजलॉग, पॅकेज READMEs, OpenAPI फाइल). शोधण्यायोग्य निर्देशांक [`docs/README.md`](docs/README.md) आहे. 66 भाषांमधील भाषांतरे [`docs/i18n/`](docs/i18n/README.md) मध्ये आहेत.
 
-| जर तुम्ही…                                                                | <img width="2000" height="0" alt=""> प्रथम हे वाचा             | त्यानंतर हे पाहा                |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------- |
-| OmniRoute साठी नवीन असाल                                                  | [दस्तऐवजीकरण अनुक्रमणिका](docs/README.md)                      | [13 दस्तऐवज](#docs-start)       |
-| सर्व्हरची तैनाती किंवा संचालन करत असाल                                    | [Docker मार्गदर्शक](docs/guides/DOCKER_GUIDE.md)               | [24 दस्तऐवज](#docs-deploy)      |
-| विनंत्या कशा रूट केल्या जातील हे नियंत्रित करू इच्छित असाल                | [Auto-Combo इंजिन](docs/routing/AUTO-COMBO.md)                 | [20 दस्तऐवज](#docs-routing)     |
-| खर्च आणि कोटा ट्रॅक करू इच्छित असाल                                       | [खर्च आणि खर्च-ट्रॅकिंग](docs/guides/COST_TRACKING.md)         | [10 दस्तऐवज](#docs-usage)       |
-| एखाद्या विशिष्ट प्रदात्याशी जोडत असाल                                     | [प्रदाता संदर्भ](docs/reference/PROVIDER_REFERENCE.md)         | [33 दस्तऐवज](#docs-providers)   |
-| टोकन वाचवू किंवा संदर्भ जोडू इच्छित असाल                                  | [कॉम्प्रेशन मार्गदर्शक](docs/compression/COMPRESSION_GUIDE.md) | [11 दस्तऐवज](#docs-compression) |
-| कोडिंग साधन किंवा omniroute CLI वापरत असाल                                | [CLI एकत्रीकरणे](docs/guides/CLI-INTEGRATIONS.md)              | [17 दस्तऐवज](#docs-cli)         |
-| API वर आधारित सॉफ्टवेअर तयार करत असाल                                     | [API संदर्भ](docs/reference/API_REFERENCE.md)                  | [17 दस्तऐवज](#docs-api)         |
-| OmniRoute चा विस्तार करू इच्छित असाल किंवा त्याची वाहतूक पाहू इच्छित असाल | [प्लगइन मार्केटप्लेस](docs/frameworks/PLUGIN_MARKETPLACE.md)   | [16 दस्तऐवज](#docs-extend)      |
-| अपस्ट्रीम वाहतूक प्रॉक्सीमार्फत रूट करत असाल                              | [प्रॉक्सी मार्गदर्शक](docs/ops/PROXY_GUIDE.md)                 | [6 दस्तऐवज](#docs-network)      |
-| सुरक्षा पुनरावलोकन करत असाल                                               | [सुरक्षा धोरण](SECURITY.md)                                    | [17 दस्तऐवज](#docs-security)    |
-| कोड समजून घ्यायचा असेल                                                    | [आर्किटेक्चर](docs/architecture/ARCHITECTURE.md)               | [10 दस्तऐवज](#docs-internals)   |
-| योगदान देऊ इच्छित असाल                                                    | [योगदान](CONTRIBUTING.md)                                      | [25 दस्तऐवज](#docs-project)     |
-| अॅसेटविषयक नोंदी शोधत असाल                                                | [ध्वज चिन्हे](docs/assets/flags/README.md)                     | [1 दस्तऐवज](#docs-records)      |
+| जर तुम्ही…                                               | <img width="2000" height="0" alt=""> प्रथम वाचा               | मग ब्राउझ करा                     |
+| -------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------- |
+| OmniRoute साठी नवीन आहेत                                 | [दस्तऐवजीकरण निर्देशांक](docs/README.md)                      | [13 कागदपत्रे](#docs-start)       |
+| सर्व्हर तैनात किंवा ऑपरेट करत आहेत                       | [Docker मार्गदर्शक](docs/guides/DOCKER_GUIDE.md)              | [24 कागदपत्रे](#docs-deploy)      |
+| विनंत्या कशा राउट केल्या जातात यावर नियंत्रण ठेवायचे आहे | [ऑटो-कॉम्बो इंजिन](docs/routing/AUTO-COMBO.md)                | [20 कागदपत्रे](#docs-routing)     |
+| खर्च आणि कोटा ट्रॅक करायचा आहे                           | [खर्च आणि खर्च ट्रॅकिंग](docs/guides/COST_TRACKING.md)        | [10 कागदपत्रे](#docs-usage)       |
+| विशिष्ट प्रदाता कनेक्ट करत आहेत                          | [प्रदाता संदर्भ](docs/reference/PROVIDER_REFERENCE.md)        | [33 कागदपत्रे](#docs-providers)   |
+| टोकन जतन करायचे आहेत किंवा संदर्भ जोडायचे आहेत           | [कम्प्रेशन मार्गदर्शक](docs/compression/COMPRESSION_GUIDE.md) | [11 कागदपत्रे](#docs-compression) |
+| कोडींग टूल किंवा omniroute CLI वापरा                     | [CLI एकत्रीकरण](docs/guides/CLI-INTEGRATIONS.md)              | [17 कागदपत्रे](#docs-cli)         |
+| API विरुद्ध उभारत आहेत                                   | [API संदर्भ](docs/reference/API_REFERENCE.md)                 | [17 कागदपत्रे](#docs-api)         |
+| OmniRoute वाढवायचा आहे किंवा त्याची रहदारी पाहायची आहे   | [प्लगइन मार्केटप्लेस](docs/frameworks/PLUGIN_MARKETPLACE.md)  | [16 कागदपत्रे](#docs-extend)      |
+| प्रॉक्सीद्वारे अपस्ट्रीम रहदारी मार्गी लावा              | [प्रॉक्सी मार्गदर्शक](docs/ops/PROXY_GUIDE.md)                | [6 कागदपत्रे](#docs-network)      |
+| सुरक्षेचा आढावा घेत आहेत                                 | [सुरक्षा धोरण](SECURITY.md)                                   | [17 कागदपत्रे](#docs-security)    |
+| कोड समजून घ्यायचा आहे                                    | [आर्किटेक्चर](docs/architecture/ARCHITECTURE.md)              | [10 कागदपत्रे](#docs-internals)   |
+| योगदान देऊ इच्छितो                                       | [योगदान देत आहे](CONTRIBUTING.md)                             | [25 कागदपत्रे](#docs-project)     |
+| मालमत्ता नोट्स शोधत आहात                                 | [ध्वज चिन्ह](docs/assets/flags/README.md)                     | [1 दस्तऐवज](#docs-records)        |
 
 <a id="docs-start"></a>
 
-### तुम्ही OmniRoute साठी नवीन असल्यास
+### जर तुम्ही OmniRoute मध्ये नवीन असाल
 
-स्थापना करा, पहिल्या प्रदात्याशी जोडा आणि डॅशबोर्ड शिका. विषय: **सुरुवात करणे**.
+प्रथम प्रदाता स्थापित करा, कनेक्ट करा आणि डॅशबोर्ड जाणून घ्या. विषय:** सुरू करणे** .
 
-| दस्तऐवज                                                                    | <img width="2000" height="0" alt=""> यात कोणत्या प्रश्नाचे उत्तर मिळते                    | फाइल                                       |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [दस्तऐवजीकरण अनुक्रमणिका](docs/README.md)                                  | संपूर्ण दस्तऐवजीकरण संचाची, उद्देशानुसार गटबद्ध केलेली, नेव्हिगेट करता येणारी अनुक्रमणिका | `docs/README.md`                           |
-| [त्वरित सुरुवात मार्गदर्शक](docs/getting-started/QUICK-START.md)           | पात्र प्रदाता स्थापित करा, त्याच्याशी जोडा आणि तुमचा IDE OmniRoute कडे निर्देशित करा      | `docs/getting-started/QUICK-START.md`      |
-| [प्रदाता मार्गदर्शक](docs/getting-started/PROVIDERS-GUIDE.md)              | प्रदाता म्हणजे काय आणि AI मॉडेल्स OmniRoute शी कशी जोडायची                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [मोफत स्तर मार्गदर्शक](docs/getting-started/FREE-TIERS-GUIDE.md)           | प्रदात्यांचा मोफत प्रवेश कसा कार्य करतो आणि तो जबाबदारीने कसा एकत्रित करायचा              | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo मार्गदर्शक](docs/getting-started/AUTO-COMBO-GUIDE.md)          | प्रत्येक विनंतीसाठी OmniRoute ला मॉडेल निवडू देण्याची नवशिक्यांसाठी ओळख                   | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [वेब कुकी प्रदाते](docs/getting-started/WEB-COOKIE-GUIDE.md)               | API कीऐवजी तुमच्या विद्यमान ब्राउझर सत्राद्वारे AI सेवा वापरा                             | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [स्वतः होस्ट करण्याचे मार्गदर्शक](docs/getting-started/SELF_HOST_GUIDE.md) | Docker Compose सह पाच मिनिटांत स्वतः-होस्ट केलेली तैनाती                                  | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [वापरकर्ता मार्गदर्शक](docs/guides/USER_GUIDE.md)                          | प्रदाते, कॉम्बोज, CLI एकत्रीकरण आणि तैनाती                                                | `docs/guides/USER_GUIDE.md`                |
-| [सेटअप मार्गदर्शक](docs/guides/SETUP_GUIDE.md)                             | प्रत्येक स्थापना पद्धत, CLI साधन संरचना, MCP/A2A सेटअप आणि टाइमआउट ट्युनिंग               | `docs/guides/SETUP_GUIDE.md`               |
-| [वैशिष्ट्ये गॅलरी](docs/guides/FEATURES.md)                                | डॅशबोर्डच्या प्रत्येक विभागाचा दृश्यात्मक परिचय                                           | `docs/guides/FEATURES.md`                  |
-| [स्तर](docs/guides/TIERS.md)                                               | रूटिंगसाठी प्रदात्यांना तीन आर्थिक स्तरांमध्ये कसे गटबद्ध केले जाते                       | `docs/guides/TIERS.md`                     |
-| [समस्या निवारण](docs/guides/TROUBLESHOOTING.md)                            | स्थापनेतील इशाऱ्यांसह सामान्य समस्या आणि त्यावरील उपाय                                    | `docs/guides/TROUBLESHOOTING.md`           |
-| [विस्थापना मार्गदर्शक](docs/guides/UNINSTALL.md)                           | प्रत्येक स्थापना पद्धतीसाठी स्वच्छपणे काढून टाकण्याची प्रक्रिया                           | `docs/guides/UNINSTALL.md`                 |
+| दस्तऐवज                                                             | <img width="2000" height="0" alt=""> ते काय उत्तर देते                          | फाईल                                       |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------ |
+| [दस्तऐवजीकरण निर्देशांक](docs/README.md)                            | हेतूनुसार गटबद्ध केलेल्या संपूर्ण दस्तऐवजाच्या संचाची नॅव्हिगेबल इंडेक्स        | `docs/README.md`                           |
+| [द्रुत प्रारंभ मार्गदर्शक](docs/getting-started/QUICK-START.md)     | स्थापित करा, पात्र प्रदाता कनेक्ट करा आणि तुमचा IDE OmniRoute वर निर्देशित करा  | `docs/getting-started/QUICK-START.md`      |
+| [प्रदाता मार्गदर्शक](docs/getting-started/PROVIDERS-GUIDE.md)       | प्रदाता काय आहे आणि AI मॉडेल्स OmniRoute ला कसे जोडायचे                         | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [मोफत टियर मार्गदर्शक](docs/getting-started/FREE-TIERS-GUIDE.md)    | प्रदाता विनामूल्य प्रवेश कसा कार्य करतो आणि ते जबाबदारीने कसे एकत्र करावे       | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [स्वयं-कॉम्बो मार्गदर्शक](docs/getting-started/AUTO-COMBO-GUIDE.md) | OmniRoute ला विनंतीनुसार मॉडेल निवडू देण्यासाठी नवशिक्या परिचय                  | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [वेब कुकी प्रदाता](docs/getting-started/WEB-COOKIE-GUIDE.md)        | API की ऐवजी तुमच्या विद्यमान ब्राउझर सत्राद्वारे AI सेवा वापरा                  | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [स्वयं-यजमान मार्गदर्शक](docs/getting-started/SELF_HOST_GUIDE.md)   | Docker कंपोझसह पाच मिनिटांची स्वयं-होस्ट केलेली तैनाती                          | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [वापरकर्ता मार्गदर्शक](docs/guides/USER_GUIDE.md)                   | प्रदाता, कॉम्बो, CLI एकत्रीकरण आणि उपयोजन                                       | `docs/guides/USER_GUIDE.md`                |
+| [सेटअप मार्गदर्शक](docs/guides/SETUP_GUIDE.md)                      | प्रत्येक इंस्टॉल पद्धत, CLI टूल कॉन्फिगरेशन, MCP/A2A सेटअप आणि टाइमआउट ट्यूनिंग | `docs/guides/SETUP_GUIDE.md`               |
+| [वैशिष्ट्ये गॅलरी](docs/guides/FEATURES.md)                         | प्रत्येक डॅशबोर्ड विभागाचा व्हिज्युअल फेरफटका                                   | `docs/guides/FEATURES.md`                  |
+| [स्तर](docs/guides/TIERS.md)                                        | राउटिंगसाठी प्रदात्यांचे तीन आर्थिक स्तरांमध्ये गट कसे केले जातात               | `docs/guides/TIERS.md`                     |
+| [समस्यानिवारण](docs/guides/TROUBLESHOOTING.md)                      | स्थापित चेतावणींसह सामान्य समस्या आणि त्यांचे निराकरण                           | `docs/guides/TROUBLESHOOTING.md`           |
+| [मार्गदर्शक विस्थापित करा](docs/guides/UNINSTALL.md)                | प्रत्येक स्थापना पद्धतीसाठी स्वच्छ काढणे                                        | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### तुम्ही सर्व्हरची तैनाती किंवा संचालन करत असल्यास
+### तुम्ही सर्व्हर उपयोजित किंवा ऑपरेट करत असल्यास
 
-लॅपटॉप, VPS, कंटेनर प्लॅटफॉर्म किंवा फोनवर OmniRoute चालवा आणि ते कॉन्फिगर करा. विषय: **इन्स्टॉल, डिप्लॉय आणि कॉन्फिगर करा**.
+लॅपटॉप, VPS, कंटेनर प्लॅटफॉर्म किंवा फोनवर OmniRoute चालवा आणि ते कॉन्फिगर करा. विषय:** स्थापित करा, उपयोजित करा आणि कॉन्फिगर करा** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                      | यात कोणत्या प्रश्नांची उत्तरे मिळतात                                       | फाइल                                      |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------- |
-| [Docker मार्गदर्शक](docs/guides/DOCKER_GUIDE.md)                  | Docker run, Compose प्रोफाइल, Caddy HTTPS, टनेल आणि इमेज टॅग               | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman मार्गदर्शक](contrib/podman/README.md)                     | Podman compose आणि Quadlet systemd इंटिग्रेशन, SELinux संबंधी नोंदी        | `contrib/podman/README.md`                |
-| [Headless Linux VPS बंडल](contrib/vps/README.md)                  | डेस्कटॉपशिवाय Linux VPS वर प्रकाशित सर्व्हर इमेज चालवा                     | `contrib/vps/README.md`                   |
-| [Windows सहाय्यक](contrib/windows/README.md)                      | Windows सोर्स चेकआउटमधून OmniRoute चालवण्यासाठी डबल-क्लिक स्क्रिप्ट        | `contrib/windows/README.md`               |
-| [VM डिप्लॉयमेंट](docs/ops/VM_DEPLOYMENT_GUIDE.md)                 | VM + nginx + Cloudflare डिप्लॉयमेंट, सुरुवातीपासून शेवटपर्यंत              | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io डिप्लॉयमेंट](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)         | पर्सिस्टंट स्टोरेजसह Fly.io वर डिप्लॉय करा                                 | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes डिप्लॉयमेंट](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | k3s आणि k8s साठी Kustomize ओव्हरले, तसेच Helm चार्ट                        | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless मोड](docs/guides/HEADLESS.md)                           | डॅशबोर्डशिवाय केवळ `/v1/*` प्रॉक्सी चालवा                                  | `docs/guides/HEADLESS.md`                 |
-| [Electron डेस्कटॉप मार्गदर्शक](docs/guides/ELECTRON_GUIDE.md)     | Windows, macOS आणि Linux साठी डेस्कटॉप अॅप                                 | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron अॅपचा सोर्स](electron/README.md)                        | डेस्कटॉप रॅपर कसा तयार आणि पॅकेज केला जातो                                 | `electron/README.md`                      |
-| [Termux मार्गदर्शक](docs/guides/TERMUX_GUIDE.md)                  | Android वर OmniRoute हेडलेस सर्व्हर म्हणून चालवा                           | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA मार्गदर्शक](docs/guides/PWA_GUIDE.md)                        | डॅशबोर्ड Progressive Web App म्हणून इन्स्टॉल करा                           | `docs/guides/PWA_GUIDE.md`                |
-| [लोकल Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)        | होस्टवर Ollama चालू असताना Docker मध्ये OmniRoute                          | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)         | स्थानिक प्रदाता म्हणून Docker Model Runner वापरा                           | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [ब्राउझर-लॉगिन कंटेनर](docker/vnc-browser/README.md)              | इंटरॅक्टिव्ह वेब लॉगिन आवश्यक असलेल्या प्रदात्यांसाठी विलग ब्राउझर         | `docker/vnc-browser/README.md`            |
-| [रिमोट मोड](docs/guides/REMOTE-MODE.md)                           | स्कोप केलेल्या टोकनसह आपल्या लॅपटॉप CLI मधून रिमोट OmniRoute नियंत्रित करा | `docs/guides/REMOTE-MODE.md`              |
-| [टनेल मार्गदर्शक](docs/ops/TUNNELS_GUIDE.md)                      | टनेलद्वारे स्थानिक सर्व्हर सार्वजनिकरीत्या उपलब्ध करा                      | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis उत्पादन कॉन्फिगरेशन](docs/ops/REDIS_PRODUCTION_CONFIG.md)  | कॅशे, अॅफिनिटी आणि मल्टी-इन्स्टन्स सेटअपसाठी पर्यायी Redis                 | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [डेटाबेस मार्गदर्शक](docs/ops/DATABASE_GUIDE.md)                  | स्कीमा, माइग्रेशन आणि डेटाबेस ऑपरेशन्स                                     | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite रनटाइम](docs/ops/SQLITE_RUNTIME.md)                       | स्टार्टअपवेळी SQLite ड्रायव्हर कसा शोधला जातो                              | `docs/ops/SQLITE_RUNTIME.md`              |
-| [एन्व्हायर्नमेंट व्हेरिएबल्स](docs/reference/ENVIRONMENT.md)      | प्रत्येक `.env` व्हेरिएबल आणि त्याचे डीफॉल्ट                               | `docs/reference/ENVIRONMENT.md`           |
-| [फीचर फ्लॅग्स](docs/reference/FEATURE_FLAGS.md)                   | रनटाइम टॉगल आणि ते कसे बदलायचे                                             | `docs/reference/FEATURE_FLAGS.md`         |
-| [व्यवस्थापन प्रमाणीकरण](docs/guides/MANAGEMENT-AUTH.md)           | व्यवस्थापन रूट्सना अधिकृत करू शकणाऱ्या चार क्रेडेन्शियल कुटुंबांबद्दल      | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n मार्गदर्शक](docs/guides/I18N.md)                            | 67 भाषांचे समर्थन, भाषांतर कार्यप्रवाह आणि RTL                             | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> दस्तऐवज                     | ते काय उत्तर देते                                                              | फाईल                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------- |
+| [Docker मार्गदर्शक](docs/guides/DOCKER_GUIDE.md)                 | Docker रन, प्रोफाइल तयार करा, Caddy HTTPS, बोगदे आणि प्रतिमा टॅग               | `docs/guides/DOCKER_GUIDE.md`             |
+| [पॉडमॅन मार्गदर्शक](contrib/podman/README.md)                    | पॉडमॅन कंपोज आणि क्वाडलेट सिस्टम्ड इंटिग्रेशन, SELinux नोट्स                   | `contrib/podman/README.md`                |
+| [हेडलेस Linux VPS बंडल](contrib/vps/README.md)                   | प्रकाशित सर्व्हर प्रतिमा Linux VPS वर डेस्कटॉपशिवाय चालवा                      | `contrib/vps/README.md`                   |
+| [Windows मदतनीस](contrib/windows/README.md)                      | Windows स्त्रोत चेकआउटवरून OmniRoute चालविण्यासाठी स्क्रिप्ट्सवर डबल-क्लिक करा | `contrib/windows/README.md`               |
+| [VM उपयोजन](docs/ops/VM_DEPLOYMENT_GUIDE.md)                     | VM + nginx + Cloudflare उपयोजन, शेवटी ते शेवटपर्यंत                            | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io उपयोजन](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)             | सतत स्टोरेजसह Fly.io वर तैनात करा                                              | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes उपयोजन](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)     | k3s आणि k8s साठी आच्छादन सानुकूल करा, तसेच हेल्म चार्ट                         | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [हेडलेस मोड](docs/guides/HEADLESS.md)                            | डॅशबोर्डशिवाय फक्त `/v1/*` प्रॉक्सी चालवा                                      | `docs/guides/HEADLESS.md`                 |
+| [Electron डेस्कटॉप मार्गदर्शक](docs/guides/ELECTRON_GUIDE.md)    | Windows, macOS आणि Linux साठी डेस्कटॉप ॲप                                      | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron ॲप स्रोत](electron/README.md)                          | डेस्कटॉप रॅपर कसे बांधले आणि पॅकेज केले जाते                                   | `electron/README.md`                      |
+| [टर्मक्स मार्गदर्शक](docs/guides/TERMUX_GUIDE.md)                | Android वर हेडलेस सर्व्हर म्हणून OmniRoute चालवा                               | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA मार्गदर्शक](docs/guides/PWA_GUIDE.md)                       | प्रोग्रेसिव्ह वेब ॲप म्हणून डॅशबोर्ड इन्स्टॉल करा                              | `docs/guides/PWA_GUIDE.md`                |
+| [स्थानिक Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)    | होस्टवर Ollama सह Docker मध्येOmniRoute चालू आहे                               | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker मॉडेल रनर](docs/guides/DOCKER_MODEL_RUNNER.md)           | स्थानिक प्रदाता म्हणून Docker मॉडेल रनर वापरा                                  | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [ब्राउझर-लॉगिन कंटेनर](docker/vnc-browser/README.md)             | परस्परसंवादी वेब लॉगिन आवश्यक असलेल्या प्रदात्यांसाठी वेगळा ब्राउझर            | `docker/vnc-browser/README.md`            |
+| [रिमोट मोड](docs/guides/REMOTE-MODE.md)                          | तुमच्या लॅपटॉप CLI वरून स्कोप केलेल्या टोकनसह रिमोट OmniRoute चालवा            | `docs/guides/REMOTE-MODE.md`              |
+| [बोगदे मार्गदर्शक](docs/ops/TUNNELS_GUIDE.md)                    | बोगद्याद्वारे लोकल सर्व्हर सार्वजनिकपणे उघड करा                                | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis उत्पादन कॉन्फिगरेशन](docs/ops/REDIS_PRODUCTION_CONFIG.md) | कॅशे, ॲफिनिटी आणि मल्टी-इन्स्टन्स सेटअपसाठी पर्यायी Redis                      | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [डेटाबेस मार्गदर्शक](docs/ops/DATABASE_GUIDE.md)                 | स्कीमा, स्थलांतर आणि डेटाबेस ऑपरेशन्स                                          | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite रनटाइम](docs/ops/SQLITE_RUNTIME.md)                      | स्टार्टअपवर SQLite ड्रायव्हरचे निराकरण कसे केले जाते                           | `docs/ops/SQLITE_RUNTIME.md`              |
+| [पर्यावरण परिवर्तने](docs/reference/ENVIRONMENT.md)              | प्रत्येक `.env` व्हेरिएबल आणि त्याचे डीफॉल्ट                                   | `docs/reference/ENVIRONMENT.md`           |
+| [वैशिष्ट्य ध्वज](docs/reference/FEATURE_FLAGS.md)                | रनटाइम टॉगल आणि ते कसे बदलावे                                                  | `docs/reference/FEATURE_FLAGS.md`         |
+| [व्यवस्थापन प्रमाणीकरण](docs/guides/MANAGEMENT-AUTH.md)          | चार क्रेडेन्शियल कुटुंब जे व्यवस्थापन मार्ग अधिकृत करू शकतात                   | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n मार्गदर्शक](docs/guides/I18N.md)                           | 67-भाषा समर्थन, भाषांतर कार्यप्रवाह आणि RTL                                    | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### विनंत्या कशा रूट केल्या जातात हे नियंत्रित करायचे असल्यास
+### तुम्हाला विनंत्या कशा राउट केल्या जातात हे नियंत्रित करायचे असल्यास
 
-कॉम्बोज, स्ट्रॅटेजीज, फॉलबॅक्स आणि तीन रिझिलिअन्स यंत्रणा. विषय: **रूटिंग, कॉम्बोज आणि रिझिलिअन्स**.
+कॉम्बोज, रणनीती, फॉलबॅक आणि तीन लवचिकता यंत्रणा. विषय:** रूटिंग, कॉम्बो आणि लवचिकता** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                                   | हे कशाचे उत्तर देते                                                        | फाइल                                            |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                | स्कोअरिंग घटक, धोरणे, मोड पॅक आणि स्वयंसुधारणा                             | `docs/routing/AUTO-COMBO.md`                    |
-| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)              | सशुल्क कनेक्शनपूर्वी प्लॅनमध्ये समाविष्ट कनेक्शनना प्राधान्य देणे          | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | पडताळणीयोग्यरीत्या मोफत नसलेले कोणतेही लक्ष्य नाकारणे                      | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                            | सामायिक खात्याचा वेळ-आधारित कोटा विविध कींमध्ये विभागणे                    | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-key connection preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | प्रत्येक प्रकल्पाला फॉलबॅकसह त्याचे स्वतःचे प्राथमिक खाते देणे             | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)          | `/v1/models` कोणत्या मॉडेल्सची जाहिरात करते ते निवडणे                      | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                       | रूटिंगसाठी वापरला जाणारा समुदाय-आधारित ELO गुणवत्ता सिग्नल                 | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                         | तर्कशक्तीच्या गरजेनुसार रूट करणारे नियम                                    | `docs/routing/REASONING_ROUTING.md`             |
-| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                           | पुढील टर्नमध्ये आवश्यक असलेल्या प्रदात्यांकडे तर्कसामग्री पुन्हा पाठवणे    | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministic routing](docs/routing/DETERMINISTIC_ROUTING.md)                 | स्वयं-होस्ट केलेल्या एंट्रीसाठी निर्धारक धोरणे                             | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Self-hosted OpenAI entry](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | `/v1/chat/completions` तुमच्या स्वतःच्या OpenAI-सुसंगत सर्व्हरवर रूट करणे  | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Valid empty turns](docs/routing/EMPTY_TURNS.md)                               | दृश्यमान मजकूर नसलेले असिस्टंट टर्न कसे जतन केले जातात                     | `docs/routing/EMPTY_TURNS.md`                   |
-| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                        | एकाच वेळी एक कार्य अनेक प्रदात्यांकडे पाठवणे                               | `docs/guides/CHAOS-MODE.md`                     |
-| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                              | प्रदात्यांकडे जाताना क्लायंटचे विचार आणि तर्क पॅरामीटर्स पुन्हा लिहिणे     | `docs/guides/THINKING_BUDGET.md`                |
-| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                      | सर्किट ब्रेकर, कनेक्शन कूलडाउन आणि मॉडेल लॉकआउट                            | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                      | रूटिंग इव्हेंट्स, गुणवत्ता अभिप्राय आणि स्पष्टीकरणक्षमता                   | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Admission lanes](docs/architecture/admission-lanes.md)                        | दोन लेन प्रणाली, प्रत्येकावर कोणते गेट लागू होते आणि त्या कुठे अहवाल देतात | `docs/architecture/admission-lanes.md`          |
-| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                             | वाटप, आरोग्य, कोटा आणि लेटन्सी नियम कोणत्या क्रमाने लागू होतात             | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | पुनर्प्रयत्नाच्या निर्णयांपूर्वी अपयशांचे वर्गीकरण कसे केले जाते           | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | वाटप आणि प्रदात्याचा कोटा यांतील फरक                                       | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> दस्तऐवज                              | ते काय उत्तर देते                                                           | फाईल                                            |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------- |
+| [ऑटो-कॉम्बो इंजिन](docs/routing/AUTO-COMBO.md)                            | स्कोअरिंग घटक, रणनीती, मोड पॅक आणि स्व-उपचार                                | `docs/routing/AUTO-COMBO.md`                    |
+| [सदस्यता-प्रथम राउटिंग](docs/routing/SUBSCRIPTION_LADDER.md)              | सशुल्क कनेक्शनच्या आधी प्लॅन-समाविष्ट कनेक्शनला प्राधान्य द्या              | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                      | कोणत्याही लक्ष्यास नकार द्या जे सत्यापितपणे विनामूल्य नाही                  | `docs/routing/STRICT_ZERO_COST.md`              |
+| [कोटा शेअरिंग इंजिन](docs/routing/QUOTA_SHARE.md)                         | शेअर केलेल्या खात्याचा वेळ-आधारित कोटा सर्व की वर विभाजित करा               | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-की कनेक्शन प्राधान्य](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | फॉलबॅकसह प्रत्येक प्रकल्पाला त्याच्या स्वतःच्या प्राथमिक खात्यावर राउट करा  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [मॉडेल एक्सपोजर allow/deny यादी](docs/routing/MODEL_EXPOSURE_LIST.md)     | `/v1/models` कोणत्या मॉडेल्सची जाहिरात करते ते निश्चित करा                  | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [मॉडेल इंटेलिजन्स](docs/routing/MODEL_INTELLIGENCE.md)                    | राउटिंगद्वारे वापरलेला क्राउड-सोर्स्ड ELO गुणवत्ता सिग्नल                   | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [रिझनिंग राउटिंग](docs/routing/REASONING_ROUTING.md)                      | तर्काच्या गरजेनुसार त्या मार्गावर नियम                                      | `docs/routing/REASONING_ROUTING.md`             |
+| [रिझनिंग रीप्ले](docs/routing/REASONING_REPLAY.md)                        | फॉलो-अप वळणांवर आवश्यक असलेल्या प्रदात्यांसाठी तर्क सामग्री पुन्हा प्ले करा | `docs/routing/REASONING_REPLAY.md`              |
+| [निर्धारक मार्ग](docs/routing/DETERMINISTIC_ROUTING.md)                   | स्वयं-होस्टेड एंट्रीसाठी निर्धारक धोरणे                                     | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [सेल्फ-होस्टेड OpenAI एंट्री](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)   | `/v1/chat/completions` ला तुमच्या स्वतःच्या OpenAI-सुसंगत सर्व्हरवर रूट करा | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [वैध रिकामी वळणे](docs/routing/EMPTY_TURNS.md)                            | दृश्यमान मजकुराशिवाय सहाय्यक वळण कसे जतन केले जातात                         | `docs/routing/EMPTY_TURNS.md`                   |
+| [अनागोंदी मोड](docs/guides/CHAOS-MODE.md)                                 | एकाच वेळी अनेक प्रदात्यांकडे एक कार्य पाठवा                                 | `docs/guides/CHAOS-MODE.md`                     |
+| [विचार करणारे बजेट](docs/guides/THINKING_BUDGET.md)                       | प्रदात्यांच्या मार्गावर क्लायंट विचार आणि तर्क मापदंड पुन्हा लिहा           | `docs/guides/THINKING_BUDGET.md`                |
+| [लवचिकता मार्गदर्शक](docs/architecture/RESILIENCE_GUIDE.md)               | सर्किट ब्रेकर, कनेक्शन कूलडाउन आणि मॉडेल लॉकआउट                             | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [अनुकूली राउटिंग](docs/architecture/ADAPTIVE_ROUTING.md)                  | राउटिंग इव्हेंट, दर्जेदार अभिप्राय आणि स्पष्टीकरण                           | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [प्रवेश मार्ग](docs/architecture/admission-lanes.md)                      | दोन लेन प्रणाली, प्रत्येक कोणते गेट आणि ते कुठे नोंदवतात                    | `docs/architecture/admission-lanes.md`          |
+| [राउटिंग धोरण](docs/OMNIROUTE_ROUTING_POLICY.md)                          | ज्या क्रमामध्ये वाटप, आरोग्य, कोटा आणि विलंब नियम लागू होतात                | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [प्रदाता फेलओव्हर](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                   | पुन्हा प्रयत्न करण्याच्या निर्णयापूर्वी अपयशांचे वर्गीकरण कसे केले जाते     | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [वाटप हँडऑफ](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                        | वाटप विरुद्ध प्रदाता कोटा                                                   | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### तुम्हाला खर्च आणि कोट्याचा मागोवा घ्यायचा असल्यास
+### आपण खर्च आणि कोटा ट्रॅक करू इच्छित असल्यास
 
-खर्चाचा अंदाज, कोटाचा मागोवा, टीमचे बजेट आणि फ्री-टियर डेटा. विषय: **वापर, कोटा आणि खर्च**.
+खर्चाचा अंदाज, कोटा ट्रॅकिंग, टीम बजेट आणि फ्री-टियर डेटा. विषय:** वापर, कोटा आणि खर्च** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                             | ते कशाचे उत्तर देते                                                       | फाइल                                       |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------ |
-| [खर्च आणि वापराचा मागोवा](docs/guides/COST_TRACKING.md)                  | विनंतीचा खर्च कसा अंदाजित, नोंदवला आणि अहवालित केला जातो                  | `docs/guides/COST_TRACKING.md`             |
-| [वापर, कोटा आणि खर्च](docs/guides/USAGE_QUOTA_GUIDE.md)                  | वापर विश्लेषण, कोटा कार्ड आणि प्रत्येक कीसाठीच्या मर्यादा                 | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [टीम खर्च केंद्रे](docs/guides/TEAM_COST_CENTERS.md)                     | सामायिक बजेटसह एका बिलिंग मालकाखाली कीजचे गट तयार करणे                    | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [की टेम्पलेट्स](docs/guides/KEY-TEMPLATES.md)                            | API की सेटिंग्जचे पुन्हा वापरता येणारे, गुपित-विरहित स्नॅपशॉट्स           | `docs/guides/KEY-TEMPLATES.md`             |
-| [कॅश केलेल्या इनपुटचा अहवाल](docs/ops/CACHED_INPUT_REPORTING.md)         | कॅश-वाचन टोकन विश्लेषणामध्ये कसे दाखवले जातात                             | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [कोटा टेलिमेट्री](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                     | प्रदात्याची कोटा टेलिमेट्री आणि अकाउंटिंगमधील फरक                         | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [मोफत स्तर आणि मोफत-टोकन बजेट](docs/reference/FREE_TIERS.md)             | प्रकाशित कोटासह 26 पूल आणि मोफत प्रवेश असलेल्या कॅटलॉगमधील 296 नोंदी      | `docs/reference/FREE_TIERS.md`             |
-| [मोफत प्रदात्यांची क्रमवारी](docs/guides/FREE_PROVIDER_RANKINGS.md)      | मोफत प्रदात्यांसाठी Arena ELO क्रमवारी आणि प्रत्यक्ष-वाहतूक विश्वासार्हता | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [निरीक्षण आणि ऑब्झर्व्हेबिलिटी](docs/ops/MONITORING_GUIDE.md)            | आरोग्य एंडपॉइंट्स, मेट्रिक्स आणि लॉग                                      | `docs/ops/MONITORING_GUIDE.md`             |
-| [निरीक्षण आणि खर्च नेव्हिगेशन](docs/architecture/MONITORING_SECTIONS.md) | निरीक्षण आणि खर्चाच्या पृष्ठांची रचना                                     | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> दस्तऐवज                           | ते काय उत्तर देते                                                         | फाईल                                       |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
+| [खर्च आणि खर्च ट्रॅकिंग](docs/guides/COST_TRACKING.md)                 | विनंती खर्चाचा अंदाज, रेकॉर्ड आणि अहवाल कसा दिला जातो                     | `docs/guides/COST_TRACKING.md`             |
+| [वापर, कोटा आणि खर्च](docs/guides/USAGE_QUOTA_GUIDE.md)                | वापराचे विश्लेषण, कोटा कार्ड आणि प्रति-की मर्यादा                         | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [संघ खर्च केंद्रे](docs/guides/TEAM_COST_CENTERS.md)                   | शेअर केलेल्या बजेटसह एका बिलिंग मालकाच्या अंतर्गत की गट करा               | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [मुख्य टेम्पलेट्स](docs/guides/KEY-TEMPLATES.md)                       | API की सेटिंग्जचे पुन्हा वापरण्यायोग्य, गुप्त-मुक्त स्नॅपशॉट              | `docs/guides/KEY-TEMPLATES.md`             |
+| [कॅश्ड इनपुट रिपोर्टिंग](docs/ops/CACHED_INPUT_REPORTING.md)           | विश्लेषणामध्ये कॅशे-रीड टोकन कसे दाखवले जातात                             | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [कोटा टेलीमेट्री](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                   | प्रदाता कोटा टेलीमेट्री विरुद्ध अकाउंटिंग                                 | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [मोफत टियर्स आणि फ्री-टोकन बजेट](docs/reference/FREE_TIERS.md)         | प्रकाशित कोट्यासह 33 पूल आणि विनामूल्य प्रवेशासह 343 कॅटलॉग पंक्ती        | `docs/reference/FREE_TIERS.md`             |
+| [मोफत प्रदाता रँकिंग](docs/guides/FREE_PROVIDER_RANKINGS.md)           | एरिना ELO रँकिंग आणि विनामूल्य प्रदात्यांसाठी वास्तविक-रहदारी विश्वसनीयता | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [देखरेख आणि निरीक्षणक्षमता](docs/ops/MONITORING_GUIDE.md)              | हेल्थ एंडपॉइंट्स, मेट्रिक्स आणि लॉग                                       | `docs/ops/MONITORING_GUIDE.md`             |
+| [देखरेख आणि खर्च नेव्हिगेशन](docs/architecture/MONITORING_SECTIONS.md) | देखरेख आणि किंमत पृष्ठांची रचना                                           | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### तुम्ही एखाद्या विशिष्ट प्रदात्याशी कनेक्ट करत असल्यास
+### तुम्ही विशिष्ट प्रदाता कनेक्ट करत असल्यास
 
-विशेष सेटअप असलेल्या प्रदात्यांसाठी प्रदाता कॅटलॉग तसेच मार्गदर्शक. विषय: **प्रदाते**.
+विशेष सेटअप असलेल्या प्रदात्यांसाठी प्रदाता कॅटलॉग अधिक मार्गदर्शक. विषय:** प्रदाते** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                                    | ते कशाचे उत्तर देते                                                       | फाइल                                               |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                      | नोंदणीकृत प्रत्येक प्रदात्याचा तयार केलेला कॅटलॉग                         | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Removed providers](docs/reference/REMOVED_PROVIDERS.md)                        | त्यांच्या ऑपरेटरच्या विनंतीवरून काढलेले प्रदाते                           | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | JSON-सुरक्षित प्रदाता क्षमता मॅनिफेस्ट                                    | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude Code खात्याद्वारे Claude मॉडेल्स उपलब्ध करून देणे                  | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` टोकनद्वारे कनेक्ट करणे                               | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | प्रमाणीकरण केलेल्या claude.ai सत्राद्वारे OpenAI-स्वरूपातील विनंत्या      | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | ChatGPT Web द्वारे Codex Responses टर्न्स ब्रिज करणे                      | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web persistent CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | कायमस्वरूपी Chrome DevTools प्रोफाइलचा पुन्हा वापर करणे                   | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OmniRoute द्वारे OpenAI Codex वापरण्याचे दोन मार्ग                        | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | प्रायोगिक Copilot प्रदाता आणि त्यासंबंधित धोरणात्मक मर्यादा               | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | Microsoft 365 Copilot द्वारे OpenAI-स्वरूपातील विनंत्या                   | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | IDE सत्राशिवाय Cursor ला OmniRoute च्या मागे ठेवणे                        | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                             | OmniRoute कंटेनरमध्ये चालत असताना Cursor प्रदाता सेटअप                    | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                       | `/v1/images/generations` वर Cursor प्लॅनच्या प्रतिमा                      | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                   | OmniRoute कंटेनरमध्ये चालत असताना Zed खाते आयात करणे                      | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity) खात्यांशी कनेक्ट करणे                         | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                         | Kiro (AWS-होस्टेड कोडिंग सहाय्यक) खाती जोडणे                              | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | AgentRouter Anthropic-सुसंगत रिले सेट अप करणे                             | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Alibaba आणि Qwen प्रदाता कुटुंबांचे विभाजन कसे केले आहे                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | ChatPlayground च्या Azure, LMSYS आणि Perplexity एंडपॉइंट्सद्वारे रूट करणे | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | बाह्यरित्या होस्ट केलेले OpenAI-सुसंगत गेटवे                              | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | व्यवस्थापित MiniMax सदस्यता गेटवेद्वारे चॅट रूट करणे                      | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate and Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM निर्देशिकेतून जोडलेले चॅट प्रदाते                                | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                      | Grok Build कनेक्शनद्वारे प्रतिमा, व्हिडिओ आणि आवाज                        | `docs/providers/grok-cli-media.md`                 |
-| [Grok image generation](docs/guides/GROK_IMAGES.md)                             | `/v1/images/generations` वर Grok प्रतिमा                                  | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode image input](docs/ops/ZCODE_IMAGES.md)                                   | ZCode एक्झिक्युटरसाठी नेटिव्ह प्रतिमा ब्लॉक्स                             | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | OmniRoute च्या Anthropic एंडपॉइंटद्वारे वास्तविक Claude Code रनटाइम चालवा | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                              | पर्यायी fal मल्टिमोडल मॉडेल APIs                                          | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                         | OpenAI फॉरमॅटमध्ये संवाद न करणारे JSON एंडपॉइंट्स कनेक्ट करा              | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)               | एका फाइलमधून अनेक API-key कनेक्शन्स तयार करा                              | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)         | वेब-प्रदाता सेशन्स समक्रमित ठेवा                                          | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                 | सेशन कुकीज समक्रमित करणारे Chrome एक्स्टेंशन आणि लूपबॅक ब्रिज             | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                      | मॉडेल जोडण्यापूर्वी `omniroute models test-add` चालवा                     | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> दस्तऐवज                                     | ते काय उत्तर देते                                                        | फाईल                                               |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
+| [प्रदाता संदर्भ](docs/reference/PROVIDER_REFERENCE.md)                           | प्रत्येक नोंदणीकृत प्रदात्याचे व्युत्पन्न केलेले कॅटलॉग                  | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [प्रदाते काढले](docs/reference/REMOVED_PROVIDERS.md)                             | प्रदाते त्यांच्या ऑपरेटरच्या विनंतीनुसार काढले                           | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [प्रदाता प्लगइन मॅनिफेस्ट](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)           | JSON-सुरक्षित प्रदाता क्षमता मॅनिफेस्ट                                   | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude कोड (OAuth)](docs/providers/CLAUDE_CODE.md)                              | Claude कोड खात्याद्वारे Claude मॉडेल सर्व्ह करा                          | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude कोड सेटअप टोकन](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)               | `claude setup-token` टोकनसह कनेक्ट करा                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude वेब](docs/providers/CLAUDE_WEB.md)                                       | प्रमाणीकृत claude.ai सत्राद्वारे OpenAI-स्वरूप विनंत्या                  | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT वेब (Codex)](docs/providers/CHATGPT_WEB.md)                             | ब्रिज Codex प्रतिसाद ChatGPT वेब द्वारे वळते                             | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT वेब पर्सिस्टंट CDP प्रोफाइल](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | सतत Chrome DevTools प्रोफाइल पुन्हा वापरा                                | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex ॲप-सर्व्हर प्रदाता](docs/guides/CODEX-APP-SERVER-PROVIDER.md)             | OmniRoute द्वारे OpenAI Codex वापरण्याचे दोन मार्ग                       | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                               | प्रायोगिक Copilot प्रदाता आणि त्याचे धोरण सावध                           | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                          | Microsoft 365 Copilot द्वारे ओपनएआय-स्वरूप विनंत्या                      | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API की आणि CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                | IDE सत्राशिवाय Cursor OmniRoute च्या मागे ठेवा                           | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Docker मध्येCursor](docs/providers/CURSOR-DOCKER.md)                            | Cursor प्रदाता सेटअप जेव्हा OmniRoute कंटेनरमध्ये चालते                  | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor प्रतिमा निर्मिती](docs/providers/CURSOR_IMAGE.md)                        | `/v1/images/generations` वर Cursor योजना प्रतिमा                         | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Docker मध्येZed](docs/providers/ZED-DOCKER.md)                                  | Zed खाते आयात करा जेव्हा OmniRoute कंटेनरमध्ये चालते                     | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity ऑनबोर्डिंग](docs/guides/ANTIGRAVITY-ONBOARDING.md)                  | Google वन AI (Antigravity) खाती कनेक्ट करा                               | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro सेटअप](docs/guides/KIRO_SETUP.md)                                          | Kiro (AWS-होस्टेड कोडिंग असिस्टंट) खाती जोडा                             | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                     | AgentRouter एन्थ्रोपिक-सुसंगत रिले सेट करा                               | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba आणि Qwen कुटुंबे](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)     | Alibaba आणि Qwen प्रदाता कुटुंबे कशी विभाजित केली जातात                  | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                               | ChatPlayground च्या Azure, LMSYS आणि Perplexity endpoint मधून मार्ग काढा | `docs/providers/CHATPLAYGROUND.md`                 |
+| [राक्षस मार्ग](docs/providers/DEMON_ROUTE.md)                                    | बाह्यरित्या होस्ट केलेले OpenAI- सुसंगत गेटवे                            | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax कोड](docs/providers/MINIMAX_CODE.md)                                    | व्यवस्थापित MiniMax सबस्क्रिप्शन गेटवेद्वारे मार्ग चॅट करा               | `docs/providers/MINIMAX_CODE.md`                   |
+| [प्रतिकृती आणि सेरेब्रियम](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM निर्देशिकेतून चॅट प्रदाते जोडले                                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok OAuth मीडिया तयार करा](docs/providers/grok-cli-media.md)                   | Grok बिल्ड कनेक्शनद्वारे प्रतिमा, व्हिडिओ आणि भाषण                       | `docs/providers/grok-cli-media.md`                 |
+| [Grok प्रतिमा निर्मिती](docs/guides/GROK_IMAGES.md)                              | `/v1/images/generations` वर Grok प्रतिमा                                 | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode प्रतिमा इनपुट](docs/ops/ZCODE_IMAGES.md)                                  | ZCode एक्झिक्युटरसाठी मूळ प्रतिमा ब्लॉक                                  | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude पूल](docs/DEVIN_CLAUDE_BRIDGE.md)                                  | OmniRoute च्या Anthropic एंडपॉइंटद्वारे वास्तविक Claude कोड रनटाइम चालवा | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [फाल मूळ APIs](docs/integrations/FAL_NATIVE.md)                                  | फॉल मल्टीमोडल मॉडेल APIs निवडा                                           | `docs/integrations/FAL_NATIVE.md`                  |
+| [सानुकूल JSON API नोड्स](docs/guides/CUSTOM_JSON_API.md)                         | JSON एंडपॉइंट कनेक्ट करा जे OpenAI फॉरमॅट बोलत नाहीत                     | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [CSV किंवा JSON वरून प्रदाते आयात करा](docs/providers/CSV-IMPORT.md)             | एका फाईलमधून अनेक API-की कनेक्शन तयार करा                                | `docs/providers/CSV-IMPORT.md`                     |
+| [ब्राउझर सत्र सिंक विस्तार](docs/guides/SESSION-SYNC-EXTENSION.md)               | वेब-प्रदाता सत्रे समक्रमित ठेवा                                          | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [सत्र समक्रमण विस्तार स्रोत](contrib/session-sync/README.md)                     | सत्र कुकीज समक्रमित करणारे Chrome विस्तार आणि लूपबॅक ब्रिज               | `contrib/session-sync/README.md`                   |
+| [सानुकूल मॉडेल सत्यापित करा](docs/guides/MODEL-VALIDATION.md)                    | मॉडेल जोडण्यापूर्वी`omniroute models test-add`                           | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### तुम्हाला टोकन्स वाचवायचे असतील किंवा संदर्भ जोडायचा असेल
+### तुम्हाला टोकन जतन करायचे असल्यास किंवा संदर्भ जोडायचे असल्यास
 
-प्रॉम्प्ट कॉम्प्रेशन इंजिने, संदर्भ स्रोत आणि कायमस्वरूपी मेमरी. विषय: **कॉम्प्रेशन, संदर्भ आणि मेमरी**.
+प्रॉम्प्ट कॉम्प्रेशन इंजिन, संदर्भ स्रोत आणि पर्सिस्टंट मेमरी. विषय:** कॉम्प्रेशन, संदर्भ आणि मेमरी** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                                 | हे कशाचे उत्तर देते                                                   | फाइल                                             |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | मोड्स, ट्रिगर्स आणि सक्रिय कॉम्प्रेशन पाइपलाइन                        | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | इंजिन कॉन्ट्रॅक्ट्स, स्टॅक्ड पाइपलाइन्स आणि डॅशबोर्ड/API/MCP पृष्ठभाग | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | कमांड-आउटपुट कॉम्प्रेशन, फिल्टर्स आणि रॉ-आउटपुट पुनर्प्राप्ती         | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Caveman आणि RTK साठी JSON नियम-पॅक स्कीमा                             | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | भाषा शोध आणि Caveman नियम-पॅक लेखन                                    | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | पाइपलाइनमध्ये तुमचे स्वतःचे इंजिन किंवा स्टेप जोडा                    | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Anthropic कडे सोपवलेले केवळ Claude-साठी संदर्भ व्यवस्थापन             | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | FTS5 आणि व्हेक्टर्ससह कायमस्वरूपी संभाषणात्मक मेमरी                   | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | मजकूर फाइल्सची एक मंजूर डिरेक्टरी संदर्भ म्हणून उपलब्ध करा            | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Notion वर्कस्पेस संदर्भ स्रोत म्हणून वापरा                            | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Obsidian व्हॉल्ट संदर्भ स्रोत म्हणून वापरा                            | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> दस्तऐवज                               | ते काय उत्तर देते                                                         | फाईल                                             |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| [कम्प्रेशन मार्गदर्शक](docs/compression/COMPRESSION_GUIDE.md)              | मोड, ट्रिगर आणि प्रोएक्टिव्ह कॉम्प्रेशन पाइपलाइन                          | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [कॉम्प्रेशन इंजिन](docs/compression/COMPRESSION_ENGINES.md)                | इंजिन कॉन्ट्रॅक्ट, स्टॅक केलेल्या पाइपलाइन आणि dashboard/API/MCP पृष्ठभाग | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK कॉम्प्रेशन](docs/compression/RTK_COMPRESSION.md)                      | कमांड-आउटपुट कॉम्प्रेशन, फिल्टर आणि रॉ-आउटपुट पुनर्प्राप्ती               | `docs/compression/RTK_COMPRESSION.md`            |
+| [कॉम्प्रेशन नियमांचे स्वरूप](docs/compression/COMPRESSION_RULES_FORMAT.md) | Caveman आणि RTK साठीJSON नियम-पॅक स्कीमा                                  | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [कॉम्प्रेशन लँग्वेज पॅक](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)   | भाषा शोधणे आणि केव्हमॅन नियम-पॅक ऑथरिंग                                   | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [कॉम्प्रेशन विस्तारित करणे](docs/compression/EXTENDING_COMPRESSION.md)     | पाइपलाइनमध्ये तुमचे स्वतःचे इंजिन किंवा पायरी जोडा                        | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [प्रतिनिधी संदर्भ संपादन](docs/compression/CONTEXT_EDITING.md)             | क्लॉड-केवळ संदर्भ व्यवस्थापन Anthropic कडे सोपवले                         | `docs/compression/CONTEXT_EDITING.md`            |
+| [स्मृती](docs/frameworks/MEMORY.md)                                        | FTS5 आणि वेक्टरसह सतत संवादात्मक मेमरी                                    | `docs/frameworks/MEMORY.md`                      |
+| [स्थानिक कॉर्पस संदर्भ](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)           | संदर्भ म्हणून मजकूर फाइल्सची एक मंजूर निर्देशिका उघड करा                  | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion संदर्भ](docs/frameworks/NOTION_CONTEXT.md)                         | संदर्भ स्रोत म्हणून Notion वर्कस्पेस वापरा                                | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian संदर्भ](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | संदर्भ स्रोत म्हणून Obsidian वॉल्ट वापरा                                  | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### तुम्ही कोडिंग टूल किंवा omniroute CLI वापरत असल्यास
+### तुम्ही कोडिंग टूल वापरत असल्यास किंवा omniroute CLI
 
-कोडिंग CLI आणि एडिटर्स कॉन्फिगर करा आणि `omniroute` कमांड वापरा. विषय: **CLI टूल्स आणि कोडिंग एजंट्स**.
+कोडिंग CLIs आणि संपादक कॉन्फिगर करा आणि `omniroute` कमांड वापरा. विषय:**CLI साधने आणि कोडिंग एजंट** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                        | ते कशाचे उत्तर देते                                                | फाइल                                          |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
-| [CLI एकत्रीकरणे](docs/guides/CLI-INTEGRATIONS.md)                   | प्रत्येक समर्थित साधनासाठी `setup-*`, `configure` आणि `run`        | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI साधनांचा संदर्भ](docs/reference/CLI-TOOLS.md)                  | कोडिंग CLI आणि संपादकांसाठी प्रत्येक साधनाच्या सेटअपविषयक नोंदी    | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code कॉन्फिगरेशन](docs/guides/CLAUDE-CODE-CONFIGURATION.md) | Claude Code ला स्थानिक किंवा रिमोट OmniRoute कडे निर्देशित करणे    | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI कॉन्फिगरेशन](docs/guides/CODEX-CLI-CONFIGURATION.md)     | OmniRoute ला बॅकएंड म्हणून Codex CLI वापरणे                        | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode एकत्रीकरण](docs/frameworks/OPENCODE.md)                   | OpenCode OmniRoute चे कॅटलॉग कसे वाचते                             | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 प्लगइन](docs/guides/OPENCODE-V2-PLUGIN.md)             | `@omniroute/opencode-plugin-v2` इंस्टॉल आणि कॉन्फिगर करणे          | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 पॅकेज](@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 प्लगइनसाठी पॅकेज README                                | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin पॅकेज](@omniroute/opencode-plugin/README.md)       | OpenCode v1 प्लगइनसाठी पॅकेज README                                | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider पॅकेज](@omniroute/opencode-provider/README.md)   | OpenCode साठी लेगसी कॉन्फिगरेशन जनरेटर                             | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode सत्र ओळख](docs/reference/OPENCODE-SESSION-IDENTITY.md)    | OpenCode संभाषणांचे आयडी वेगवेगळ्या टर्नमध्ये कसे कायम ठेवले जातात | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md) | VS Code च्या मूळ Copilot Chat पिकरमध्ये OmniRoute मॉडेल्स          | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI साथीदार](docs/guides/CLI-COMPANION.md)                         | CLI साठी केवळ-कॉपी डॅशबोर्ड साथीदार                                | `docs/guides/CLI-COMPANION.md`                |
-| [CLI मॉडेल कॅटलॉग](docs/guides/CLI-MANUAL-MODELS.md)                | कॅटलॉग वाचणे आणि CLI मधून मॅन्युअल मॉडेल मेटाडेटा व्यवस्थापित करणे | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI लॉन्च करार](docs/guides/CLI-LAUNCH-CONTRACTS.md)               | CLI आयडी, लॉन्च आणि कॉन्फिगरेशनसाठी सामायिक मॅनिफेस्ट              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI स्मोक चाचण्या](docs/guides/CLI-SMOKE-TESTS.md)                 | इंस्टॉल केलेल्या कोडिंग CLI साठी स्वतंत्र हार्नेस                  | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI कॉन्फिगरेशन पूर्वदृश्ये](docs/security/CLI-CONFIGURATION.md)   | कॉन्फिगरेशन पूर्वदृश्ये आणि लेखन कसे अधिकृत केले जाते              | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI machine-ID टोकन](docs/security/CLI_TOKEN.md)                   | CLI कमांड्स स्थानिक व्यवस्थापन API कडे प्रमाणीकरण कसे करतात        | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> दस्तऐवज                        | ते काय उत्तर देते                                                | फाईल                                          |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------- |
+| [CLI एकत्रीकरण](docs/guides/CLI-INTEGRATIONS.md)                    | प्रत्येक समर्थित साधनासाठी`setup-*`, `configure` आणि `run`       | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI साधने संदर्भ](docs/reference/CLI-TOOLS.md)                     | कोडिंग CLIs आणि संपादकांसाठी प्रति-टूल सेटअप नोट्स               | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude कोड कॉन्फिगरेशन](docs/guides/CLAUDE-CODE-CONFIGURATION.md)  | Claude कोड स्थानिक किंवा रिमोट OmniRoute वर निर्देशित करा        | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI कॉन्फिगरेशन](docs/guides/CODEX-CLI-CONFIGURATION.md)     | Codex CLI चा बॅकएंड म्हणून OmniRoute सह वापरा                    | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode एकत्रीकरण](docs/frameworks/OPENCODE.md)                   | OpenCode OmniRoute चा कॅटलॉग कसा वाचतो                           | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 प्लगइन](docs/guides/OPENCODE-V2-PLUGIN.md)             | `@omniroute/opencode-plugin-v2` स्थापित आणि कॉन्फिगर करा         | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 पॅकेज](@omniroute/opencode-plugin-v2/README.md) | OpenCode v2 प्लगइनसाठी पॅकेज README                              | `@omniroute/opencode-plugin-v2/README.md`     |
+| [ओपनकोड-प्लगइन पॅकेज](@omniroute/opencode-plugin/README.md)         | OpenCode v1 प्लगइनसाठी पॅकेज README                              | `@omniroute/opencode-plugin/README.md`        |
+| [ओपनकोड-प्रदाता पॅकेज](@omniroute/opencode-provider/README.md)      | OpenCode साठी लीगेसी कॉन्फिगरेशन जनरेटर                          | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode सत्र ओळख](docs/reference/OPENCODE-SESSION-IDENTITY.md)    | OpenCode संभाषण आयडी वळणांवर कसे ठेवले जातात                     | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS कोड Copilot चॅट (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)   | VS कोडच्या मूळ Copilot चॅट पिकरमधील OmniRoute मॉडेल              | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI सहचर](docs/guides/CLI-COMPANION.md)                            | CLI साठी कॉपी-ओन्ली डॅशबोर्ड साथी                                | `docs/guides/CLI-COMPANION.md`                |
+| [CLI मॉडेल कॅटलॉग](docs/guides/CLI-MANUAL-MODELS.md)                | कॅटलॉग वाचा आणि CLI वरून मॅन्युअल मॉडेल मेटाडेटा व्यवस्थापित करा | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI लाँच करार](docs/guides/CLI-LAUNCH-CONTRACTS.md)                | CLI id, लाँच आणि कॉन्फिगरेशनसाठी सामायिक मॅनिफेस्ट               | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI धूर चाचण्या](docs/guides/CLI-SMOKE-TESTS.md)                   | स्थापित कोडिंग CLIs साठी अलग हार्नेस                             | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI कॉन्फिगरेशन पूर्वावलोकन](docs/security/CLI-CONFIGURATION.md)   | कॉन्फिगरेशन पूर्वावलोकन आणि लेखन कसे अधिकृत आहेत                 | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI मशीन-आयडी टोकन](docs/security/CLI_TOKEN.md)                    | स्थानिक व्यवस्थापन API ला CLI आदेश कसे प्रमाणीकृत करतात          | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### तुम्ही API वर आधारित तयार करत असल्यास
+### जर तुम्ही API विरुद्ध इमारत करत असाल
 
-HTTP API, OpenAPI, MCP, A2A, ACP आणि क्लाउड एजंट्स. विषय: **API आणि एजंट प्रोटोकॉल**.
+HTTP API, OpenAPI, MCP, A2A, ACP आणि क्लाउड एजंट. विषय:**APIs आणि एजंट प्रोटोकॉल** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                           | हे कशाचे उत्तर देते                                                       | फाइल                                       |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
-| [API संदर्भ](docs/reference/API_REFERENCE.md)                          | सार्वजनिक `/v1` पृष्ठभाग आणि सर्वाधिक वापरले जाणारे व्यवस्थापन एंडपॉइंट्स | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI तपशील](docs/openapi.yaml)                                     | मशीन-वाचनीय OpenAPI 3.1 तपशील                                             | `docs/openapi.yaml`                        |
-| [OpenAI सुसंगतता](docs/reference/OPENAI_COMPATIBILITY.md)              | `/v1` वरील OpenAI-आकाराचे क्लायंट API                                     | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings रनबुक](docs/reference/EMBEDDINGS.md)                       | `POST /v1/embeddings` साठी ऑपरेटरच्या नोंदी                               | `docs/reference/EMBEDDINGS.md`             |
-| [त्वरित सुरुवातीची कोड उदाहरणे](examples/quickstart/README.md)         | कॉपी-पेस्ट करता येणाऱ्या Python, Node.js, PHP आणि cURL स्क्रिप्ट्स        | `examples/quickstart/README.md`            |
-| [Relay बॅकएंड धोरण](docs/reference/RELAY_BACKEND_STRATEGY.md)          | `/api/v1/relay/chat/completions` साठी तीन relay मोड                       | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay समस्या-निवारण](docs/reference/RELAY_TROUBLESHOOTING.md)         | Vercel, Deno आणि Cloudflare relay समस्या                                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server मार्गदर्शक](docs/frameworks/MCP-SERVER.md)                 | इंस्टॉलेशन, ट्रान्सपोर्ट्स आणि 110 साधनांचा संदर्भ                        | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                     | 110 MCP साधने, IDE कॉन्फिगरेशन, Python/TS/Go क्लायंट                      | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                  | दस्तऐवजाचे Markdown मध्ये रूपांतर करणारे MCP Server एकत्रीकरण             | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [एकत्रीकरण अनुक्रमणिका](docs/integrations/README.md)                   | OmniRoute सोबत एकत्रित होणाऱ्या बाह्य सेवा आणि साधने                      | `docs/integrations/README.md`              |
-| [A2A Server मार्गदर्शक](docs/frameworks/A2A-SERVER.md)                 | एजंट कार्ड, कार्ये, कौशल्ये आणि स्ट्रीमिंग                                | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                             | JSON-RPC 2.0 प्रोटोकॉल, कौशल्ये आणि कार्य व्यवस्थापन                      | `src/lib/a2a/README.md`                    |
-| [Agent Protocols मार्गदर्शक](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP किंवा क्लाउड एजंट्स कधी वापरायचे                                 | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                          | Agent Client Protocol रजिस्ट्री आणि CLI लाँचर्स                           | `docs/frameworks/ACP.md`                   |
-| [क्लाउड एजंट्स](docs/frameworks/CLOUD_AGENT.md)                        | Codex Cloud, Cursor, Devin आणि Jules चे ऑर्केस्ट्रेशन                     | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                          | IDE एजंटचा HTTPS ट्रॅफिक OmniRoute मार्फत पुन्हा मार्गित करणे             | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> दस्तऐवज                          | ते काय उत्तर देते                                                        | फाईल                                       |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| [API संदर्भ](docs/reference/API_REFERENCE.md)                         | सार्वजनिक `/v1` पृष्ठभाग आणि सर्वात जास्त वापरलेले व्यवस्थापन एंडपॉइंट्स | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI तपशील](docs/openapi.yaml)                                    | मशीन-वाचनीय OpenAPI 3.1 तपशील                                            | `docs/openapi.yaml`                        |
+| [OpenAI सुसंगतता](docs/reference/OPENAI_COMPATIBILITY.md)             | `/v1` वर OpenAI-आकाराचा क्लायंट API                                      | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [एम्बेडिंग रनबुक](docs/reference/EMBEDDINGS.md)                       | `POST /v1/embeddings` साठी ऑपरेटर नोट्स                                  | `docs/reference/EMBEDDINGS.md`             |
+| [क्विकस्टार्ट कोड उदाहरणे](examples/quickstart/README.md)             | Python, Node.js, PHP आणि cURL स्क्रिप्ट कॉपी-पेस्ट करा                   | `examples/quickstart/README.md`            |
+| [रिले बॅकएंड धोरण](docs/reference/RELAY_BACKEND_STRATEGY.md)          | `/api/v1/relay/chat/completions` साठी तीन रिले मोड                       | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [रिले समस्यानिवारण](docs/reference/RELAY_TROUBLESHOOTING.md)          | Vercel, Deno आणि Cloudflare रिले समस्या                                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP सर्व्हर मार्गदर्शक](docs/frameworks/MCP-SERVER.md)               | स्थापना, वाहतूक आणि 110-टूल संदर्भ                                       | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP सर्व्हर README](open-sse/mcp-server/README.md)                   | 110 MCP टूल्स, IDE कॉन्फिग, Python/TS/Go क्लायंट                         | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                 | दस्तऐवज-टू-मार्कडाउन MCP सर्व्हर एकत्रीकरण                               | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [एकत्रीकरण निर्देशांक](docs/integrations/README.md)                   | बाह्य सेवा आणि साधने जी OmniRoute सह एकत्रित होतात                       | `docs/integrations/README.md`              |
+| [A2A सर्व्हर मार्गदर्शक](docs/frameworks/A2A-SERVER.md)               | एजंट कार्ड, कार्ये, कौशल्ये आणि प्रवाह                                   | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A सर्व्हर README](src/lib/a2a/README.md)                           | JSON-RPC 2.0 प्रोटोकॉल, कौशल्ये आणि कार्य व्यवस्थापन                     | `src/lib/a2a/README.md`                    |
+| [एजंट प्रोटोकॉल मार्गदर्शक](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP किंवा क्लाउड एजंट कधी वापरायचे                                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                         | एजंट क्लायंट प्रोटोकॉल रेजिस्ट्री आणि CLI लाँचर्स                        | `docs/frameworks/ACP.md`                   |
+| [क्लाउड एजंट](docs/frameworks/CLOUD_AGENT.md)                         | ऑर्केस्ट्रेट Codex क्लाउड, Cursor, Devin आणि Jules                       | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                         | IDE एजंट HTTPS रहदारी OmniRoute द्वारे मार्गस्थ करा                      | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### तुम्हाला OmniRoute विस्तारित करायचे असल्यास किंवा त्याची रहदारी पाहायची असल्यास
+### जर तुम्हाला OmniRoute वाढवायचा असेल किंवा त्याची रहदारी पाहायची असेल
 
-प्लगइन्स, कौशल्ये, एम्बेडेड सेवा, वेबहुक्स, एक्सपोर्ट्स आणि स्टुडिओ. विषय: **विस्तार आणि निरीक्षण**.
+प्लगइन, कौशल्ये, एम्बेडेड सेवा, वेबहुक, निर्यात आणि स्टुडिओ. विषय:** वाढवा आणि निरीक्षण करा** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                  | ते कशाचे उत्तर देते                                             | फाइल                                     |
-| ------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------- |
-| [प्लगइन मार्केटप्लेस](docs/frameworks/PLUGIN_MARKETPLACE.md)  | स्वयंपूर्ण सर्व्हर प्लगइन आणि ते कसे स्थापित करायचे             | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI प्लगइन प्रणाली](docs/frameworks/PLUGINS.md)              | `omniroute-cmd-*` प्लगइनद्वारे `omniroute` CLI विस्तारित करणे   | `docs/frameworks/PLUGINS.md`             |
-| [प्लगइन SDK](docs/frameworks/PLUGIN_SDK.md)                   | प्लगइन API संदर्भ                                               | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse प्लगइन उदाहरण](examples/plugins/langfuse/README.md) | प्रत्येक रूट केलेल्या completion साठी Langfuse traces तयार करणे | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                 | मॉडेल्स आणि ऑपरेटर्ससाठी पुन्हा वापरता येणाऱ्या क्षमता          | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)       | OmniRoute वापरण्यास एजंटना शिकवणाऱ्या SKILL.md फाइल्स           | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)     | OmniRoute स्थापित करून त्यांचे पर्यवेक्षण करणारी साइडकार साधने  | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [राउटर बॅकएंड्स](docs/architecture/ROUTER_BACKENDS.md)        | native, Bifrost, CLIProxy आणि इतर बॅकएंड्ससाठीचा करार           | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                       | प्लॅटफॉर्म इव्हेंट्सवरील HTTP वेबहुक्स                          | `docs/frameworks/WEBHOOKS.md`            |
-| [लॉग एक्सपोर्ट](docs/frameworks/LOG-EXPORT.md)                | कॉल लॉग्सचे analytics stores मध्ये सातत्यपूर्ण एक्सपोर्ट        | `docs/frameworks/LOG-EXPORT.md`          |
-| [मूल्यांकन](docs/frameworks/EVALS.md)                         | रूटिंग आणि मॉडेल गुणवत्तेचे बेंचमार्किंग                        | `docs/frameworks/EVALS.md`               |
-| [ट्रॅफिक इन्स्पेक्टर](docs/frameworks/TRAFFIC_INSPECTOR.md)   | LLM-सजग HTTPS ट्रॅफिक डीबगर                                     | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)     | डॅशबोर्ड प्लेग्राउंड                                            | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | एका स्टुडिओमध्ये वेब शोध आणि fetch providers                    | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                             | निवडक स्वाक्षरीयुक्त मोफत-मॉडेल कॅटलॉग ओव्हरले                  | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)               | स्थानिक XP, streaks आणि लीडरबोर्ड                               | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> दस्तऐवज                    | ते काय उत्तर देते                                       | फाईल                                     |
+| --------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------- |
+| [प्लगइन मार्केटप्लेस](docs/frameworks/PLUGIN_MARKETPLACE.md)    | स्वयंपूर्ण सर्व्हर प्लगइन आणि ते कसे स्थापित करावे      | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI प्लगइन सिस्टम](docs/frameworks/PLUGINS.md)                 | `omniroute` CLI `omniroute-cmd-*` प्लगइनसह वाढवा        | `docs/frameworks/PLUGINS.md`             |
+| [प्लगइन SDK](docs/frameworks/PLUGIN_SDK.md)                     | प्लगइन API संदर्भ                                       | `docs/frameworks/PLUGIN_SDK.md`          |
+| [लँगफ्यूज प्लगइनचे उदाहरण](examples/plugins/langfuse/README.md) | प्रत्येक रूट केलेल्या पूर्णतेसाठी लँगफ्यूज ट्रेस सोडा   | `examples/plugins/langfuse/README.md`    |
+| [कौशल्य फ्रेमवर्क](docs/frameworks/SKILLS.md)                   | मॉडेल आणि ऑपरेटरसाठी पुन्हा वापरण्यायोग्य क्षमता        | `docs/frameworks/SKILLS.md`              |
+| [एजंट कौशल्य कॅटलॉग](docs/frameworks/AGENT-SKILLS.md)           | SKILL.md फाइल्स ज्या एजंटना OmniRoute वापरण्यास शिकवतात | `docs/frameworks/AGENT-SKILLS.md`        |
+| [एम्बेडेड सेवा](docs/frameworks/EMBEDDED-SERVICES.md)           | साइडकार टूल्स जे OmniRoute स्थापित आणि पर्यवेक्षण करते  | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [राउटर बॅकएंड्स](docs/architecture/ROUTER_BACKENDS.md)          | नेटिव्ह, बिफ्रॉस्ट, CLIProxy आणि इतर बॅकएंडसाठी करार    | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [वेबहुक](docs/frameworks/WEBHOOKS.md)                           | प्लॅटफॉर्म इव्हेंटवर HTTP वेबहुक                        | `docs/frameworks/WEBHOOKS.md`            |
+| [लॉग निर्यात](docs/frameworks/LOG-EXPORT.md)                    | विश्लेषण स्टोअरमध्ये कॉल लॉगची सतत निर्यात              | `docs/frameworks/LOG-EXPORT.md`          |
+| [इव्हल्स](docs/frameworks/EVALS.md)                             | बेंचमार्क रूटिंग आणि मॉडेल गुणवत्ता                     | `docs/frameworks/EVALS.md`               |
+| [वाहतूक निरीक्षक](docs/frameworks/TRAFFIC_INSPECTOR.md)         | LLM-जागरूक HTTPS ट्रॅफिक डीबगर                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [खेळाचे मैदान स्टुडिओ](docs/frameworks/PLAYGROUND_STUDIO.md)    | डॅशबोर्ड खेळाचे मैदान                                   | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [शोध साधने स्टुडिओ](docs/frameworks/SEARCH_TOOLS_STUDIO.md)     | एका स्टुडिओमध्ये वेब शोध आणि प्रदाते मिळवा              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [रडार](docs/frameworks/RADAR.md)                                | साइन इन केलेले फ्री-मॉडेल कॅटलॉग आच्छादन निवड           | `docs/frameworks/RADAR.md`               |
+| [गेमिफिकेशन](docs/frameworks/GAMIFICATION.md)                   | स्थानिक XP, स्ट्रीक्स आणि लीडरबोर्ड                     | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### तुम्ही upstream ट्रॅफिक प्रॉक्सींद्वारे रूट करत असल्यास
+### आपण प्रॉक्सीद्वारे अपस्ट्रीम रहदारी मार्गित केल्यास
 
-आउटबाउंड प्रॉक्सी, प्रॉक्सी पूल्स आणि egress नियंत्रणे. विषय: **प्रॉक्सी आणि नेटवर्क**.
+आउटबाउंड प्रॉक्सी, प्रॉक्सी पूल आणि निर्गमन नियंत्रणे. विषय:** प्रॉक्सी आणि नेटवर्क** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                        | ते कशाचे उत्तर देते                                    | फाइल                                 |
-| ------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------ |
-| [प्रॉक्सी मार्गदर्शक](docs/ops/PROXY_GUIDE.md)                      | upstream ट्रॅफिकसाठी HTTP, HTTPS आणि SOCKS5 प्रॉक्सी   | `docs/ops/PROXY_GUIDE.md`            |
-| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | एकाच वेळी अनेक नावाच्या प्रॉक्सी पेस्ट करणे            | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | प्रत्येक प्रॉक्सीसाठी अपलोड आणि डाउनलोड payload काउंटर | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | सबस्क्रिप्शनमधून स्थानिक core कॉन्फिगरेशन तयार करणे    | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | निवडक मोफत प्रॉक्सी पूल आणि त्याचा API                 | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | प्रत्येक प्रॉक्सीसाठी IPv4 किंवा IPv6 सक्तीने वापरणे   | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> दस्तऐवज                          | ते काय उत्तर देते                                       | फाईल                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------ |
+| [प्रॉक्सी मार्गदर्शक](docs/ops/PROXY_GUIDE.md)                        | अपस्ट्रीम रहदारीसाठीHTTP, HTTPS आणि SOCKS5 प्रॉक्सी     | `docs/ops/PROXY_GUIDE.md`            |
+| [नामांकित बल्क प्रॉक्सी आयात](docs/ops/PROXY_BULK_IMPORT.md)          | एकाच वेळी अनेक नामांकित प्रॉक्सी पेस्ट करा              | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [प्रॉक्सी पेलोड रहदारी](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)            | प्रति-प्रॉक्सी अपलोड आणि पेलोड काउंटर डाउनलोड करा       | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [स्थानिक प्रॉक्सी-कोर कॉन्फिगरेशन](docs/routing/PROXY_CORE_CONFIG.md) | सबस्क्रिप्शनमधून स्थानिक कोर कॉन्फिगरेशन व्युत्पन्न करा | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [मोफत प्रॉक्सी API](docs/reference/FREE_PROXIES_API.md)               | क्युरेटेड फ्री प्रॉक्सी पूल आणि त्याचा API              | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP कुटुंब धोरण](docs/security/EGRESS_POLICY.md)               | IPv4 किंवा IPv6 प्रति प्रॉक्सी सक्ती करा                | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### तुम्ही सुरक्षेचे पुनरावलोकन करत असल्यास
+### आपण सुरक्षिततेचे पुनरावलोकन करत असल्यास
 
-प्रमाणीकरण, guardrails, hardening आणि supply chain. विषय: **सुरक्षा आणि अनुपालन**.
+प्रमाणीकरण, रेलिंग, हार्डनिंग आणि सप्लाय चेन. विषय:** सुरक्षा आणि अनुपालन** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                      | हे कशाचे उत्तर देते                                          | फाइल                                      |
-| ----------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| [सुरक्षा धोरण](SECURITY.md)                                       | असुरक्षा अहवाल देणे आणि समर्थित आवृत्त्या                    | `SECURITY.md`                             |
-| [गार्डरेल्स](docs/security/GUARDRAILS.md)                         | PII, प्रॉम्प्ट-इंजेक्शन आणि मोडॅलिटी गार्डरेल्स              | `docs/security/GUARDRAILS.md`             |
-| [Inference auth posture](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` आणि inference endpoints कसे संरक्षित केले जातात | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Authorization Guide](docs/architecture/AUTHZ_GUIDE.md)           | रूट-जाणिवेची, fail-closed authorization pipeline             | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Route guard tiers](docs/security/ROUTE_GUARD_TIERS.md)           | व्यवस्थापन रूट्ससाठी संरक्षणाचे तीन स्तर                     | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                        | client API साठी Microsoft Entra ID tokens                    | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                     | कोणते browser origins प्रतिसाद वाचू शकतात                    | `docs/security/CORS.md`                   |
-| [Compliance & Audit](docs/security/COMPLIANCE.md)                 | प्रशासकीय आणि provider कृतींसाठी audit records               | `docs/security/COMPLIANCE.md`             |
-| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                   | TLS आणि header fingerprint हाताळणी                           | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)       | proxy settings दुर्लक्षित करणाऱ्या CLIs साठी पारदर्शक कॅप्चर | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Ban detection](docs/security/BAN_DETECTION.md)                   | upstream errors मधून account bans शोधणे                      | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)               | agentrouter upstream वरील keyword-based content filter       | `docs/security/AGENTROUTER_WAF.md`        |
-| [Error sanitization](docs/security/ERROR_SANITIZATION.md)         | stack traces प्रतिसादांपासून दूर ठेवणे                       | `docs/security/ERROR_SANITIZATION.md`     |
-| [Public credentials](docs/security/PUBLIC_CREDS.md)               | public upstream OAuth values कशा embed केल्या जातात          | `docs/security/PUBLIC_CREDS.md`           |
-| [Supply chain](docs/security/SUPPLY_CHAIN.md)                     | npm आणि Docker साठी provenance आणि integrity gates           | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev findings](docs/security/SOCKET_DEV_FINDINGS.md)       | supply-chain findings साठी maintainer attestation            | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS security baseline](docs/security/LTS_SECURITY_BASELINE.md)   | v3.9.x LTS line साठी सुरक्षा तयारी                           | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> दस्तऐवज                  | ते काय उत्तर देते                                               | फाईल                                      |
+| ------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------- |
+| [सुरक्षा धोरण](SECURITY.md)                                   | असुरक्षा अहवाल आणि समर्थित आवृत्त्या                            | `SECURITY.md`                             |
+| [रेलिंग](docs/security/GUARDRAILS.md)                         | PII, प्रॉम्प्ट-इंजेक्शन आणि मोडॅलिटी रेलिंग                     | `docs/security/GUARDRAILS.md`             |
+| [अनुमान auth मुद्रा](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` आणि अनुमान अंतबिंदू कसे गेट केले जातात             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [अधिकृतता मार्गदर्शक](docs/architecture/AUTHZ_GUIDE.md)       | मार्ग-जागरूक, अयशस्वी-बंद प्राधिकरण पाइपलाइन                    | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [मार्ग संरक्षक स्तर](docs/security/ROUTE_GUARD_TIERS.md)      | व्यवस्थापन मार्गांसाठी तीन संरक्षण स्तर                         | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [प्रविष्ट करा ID SSO](docs/security/ENTRA_SSO.md)             | क्लायंट API साठीMicrosoft Entra ID टोकन                         | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                 | कोणते ब्राउझर मूळ प्रतिसाद वाचू शकतात                           | `docs/security/CORS.md`                   |
+| [अनुपालन आणि ऑडिट](docs/security/COMPLIANCE.md)               | प्रशासकीय आणि प्रदाता कृतींसाठी ऑडिट रेकॉर्ड                    | `docs/security/COMPLIANCE.md`             |
+| [चोरी मार्गदर्शक](docs/security/STEALTH_GUIDE.md)             | TLS आणि शीर्षलेख फिंगरप्रिंट हाताळणी                            | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY डिक्रिप्ट](docs/security/MITM-TPROXY-DECRYPT.md) | CLIs साठी पारदर्शक कॅप्चर जे प्रॉक्सी सेटिंग्जकडे दुर्लक्ष करते | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [शोधण्यावर बंदी घाला](docs/security/BAN_DETECTION.md)         | अपस्ट्रीम त्रुटींमधून खाते प्रतिबंध शोधा                        | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)           | agentrouter upstream वर कीवर्ड-आधारित सामग्री फिल्टर            | `docs/security/AGENTROUTER_WAF.md`        |
+| [एरर सॅनिटायझेशन](docs/security/ERROR_SANITIZATION.md)        | स्टॅक ट्रेस प्रतिसादांपासून दूर ठेवा                            | `docs/security/ERROR_SANITIZATION.md`     |
+| [सार्वजनिक ओळखपत्रे](docs/security/PUBLIC_CREDS.md)           | सार्वजनिक अपस्ट्रीम OAuth मूल्ये कशी एम्बेड केली जातात          | `docs/security/PUBLIC_CREDS.md`           |
+| [पुरवठा साखळी](docs/security/SUPPLY_CHAIN.md)                 | npm आणि Docker साठी प्रोव्हनन्स आणि इंटिग्रिटी गेट्स            | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev निष्कर्ष](docs/security/SOCKET_DEV_FINDINGS.md)   | पुरवठा-साखळी निष्कर्षांसाठी मेंटेनरचे प्रमाणीकरण                | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS सुरक्षा बेसलाइन](docs/security/LTS_SECURITY_BASELINE.md) | v3.9.x LTS लाइनसाठी सुरक्षा तयारी                               | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### तुम्हाला कोड समजून घ्यायचा असल्यास
+### जर तुम्हाला कोड समजून घ्यायचा असेल
 
-सिस्टमची रचना कशी केली आहे आणि त्यात बदल कसे करायचे. विषय: **आर्किटेक्चर आणि अंतर्गत रचना**.
+प्रणाली कशी एकत्र केली जाते आणि ती कशी बदलायची. विषय:** आर्किटेक्चर आणि अंतर्गत** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                                  | हे कशाचे उत्तर देते                             | फाइल                                                |
-| ----------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------- |
-| [आर्किटेक्चर](docs/architecture/ARCHITECTURE.md)                              | सिस्टम आर्किटेक्चर, data flow आणि अंतर्गत रचना  | `docs/architecture/ARCHITECTURE.md`                 |
-| [कोडबेस दस्तऐवजीकरण](docs/architecture/CODEBASE_DOCUMENTATION.md)             | repository मध्ये काय आहे याचे walkthrough       | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [रिपॉझिटरी नकाशा](docs/architecture/REPOSITORY_MAP.md)                        | कोडचा प्रत्येक भाग कुठे आहे                     | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse architecture](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)             | streaming engine workspace                      | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Modification scenarios](docs/architecture/MODIFICATION_SCENARIOS.md)         | सामान्य बदलांसाठी step-by-step recipes          | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Design System](docs/architecture/DESIGN_SYSTEM.md)                           | दृश्य ओळख आणि vendored UI kit                   | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [Persistence boundary ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` मागील pluggable persistence       | `docs/architecture/persistence-backend-boundary.md` |
-| [Cluster decisions](docs/architecture/cluster-decisions.md)                   | optional sidecar profiles साठी प्रस्ताव         | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute vs alternatives](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)     | इतर open-source routers सोबत feature comparison | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [आरेख](docs/diagrams/README.md)                                               | Mermaid sources आणि exported SVGs               | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> दस्तऐवज                         | ते काय उत्तर देते                              | फाईल                                                |
+| -------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| [आर्किटेक्चर](docs/architecture/ARCHITECTURE.md)                     | सिस्टम आर्किटेक्चर, डेटा फ्लो आणि इंटर्नल्स    | `docs/architecture/ARCHITECTURE.md`                 |
+| [कोडबेस दस्तऐवजीकरण](docs/architecture/CODEBASE_DOCUMENTATION.md)    | रेपॉजिटरीमध्ये काय अस्तित्वात आहे याचा वॉकथ्रू | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [रेपॉजिटरी नकाशा](docs/architecture/REPOSITORY_MAP.md)               | जिथे कोडचा प्रत्येक भाग राहतो                  | `docs/architecture/REPOSITORY_MAP.md`               |
+| [ओपन-एसएसई आर्किटेक्चर](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)    | प्रवाहित इंजिन कार्यक्षेत्र                    | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [बदल परिस्थिती](docs/architecture/MODIFICATION_SCENARIOS.md)         | सामान्य बदलांसाठी चरण-दर-चरण पाककृती           | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [डिझाइन सिस्टम](docs/architecture/DESIGN_SYSTEM.md)                  | व्हिज्युअल ओळख आणि विक्रेते UI किट             | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [चिकाटी सीमा ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` मागे प्लग करण्यायोग्य चिकाटी     | `docs/architecture/persistence-backend-boundary.md` |
+| [क्लस्टर निर्णय](docs/architecture/cluster-decisions.md)             | पर्यायी साइडकार प्रोफाइलसाठी प्रस्ताव          | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute वि पर्याय](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)  | इतर मुक्त-स्रोत राउटरसह वैशिष्ट्य तुलना        | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [आकृत्या](docs/diagrams/README.md)                                   | मरमेड स्त्रोत आणि निर्यात केलेले SVGs          | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### तुम्हाला योगदान द्यायचे असल्यास
+### आपण योगदान देऊ इच्छित असल्यास
 
-काम प्रकल्पात कसे समाविष्ट केले जाते आणि releases कशा तयार केल्या जातात. विषय: **योगदान, गुणवत्ता आणि releases**.
+प्रकल्पात काम कसे होते आणि रिलीझ कसे कापले जातात. विषय:** योगदान, गुणवत्ता आणि प्रकाशन** .
 
-| <img width="2000" height="0" alt=""> दस्तऐवज                           | हे कशाचे उत्तर देते                                      | फाइल                                             |
-| ---------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------ |
-| [योगदान](CONTRIBUTING.md)                                              | विकास सेटअप आणि मार्गदर्शक तत्त्वे                       | `CONTRIBUTING.md`                                |
-| [आचारसंहिता](CODE_OF_CONDUCT.md)                                       | योगदानकर्त्यांचा करार                                    | `CODE_OF_CONDUCT.md`                             |
-| [बदलनोंद](CHANGELOG.md)                                                | प्रत्येक आवृत्तीचा प्रकाशन इतिहास                        | `CHANGELOG.md`                                   |
-| [रोडमॅप](ROADMAP.md)                                                   | v3.9.0 LTS पर्यंत आणि त्यापुढील नियोजित टप्पे            | `ROADMAP.md`                                     |
-| [विकसक वातावरण](docs/DEVELOPER-ENVIRONMENT.md)                         | विकासादरम्यान स्थानिक `.env` चे वर्तन आणि गुपिते         | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [योगदानाचा सुवर्णमार्ग](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)          | PR साठी सर्वात लहान विश्वासार्ह विकास चक्र               | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [ब्रँचिंग आणि प्रकाशन मॉडेल](docs/ops/BRANCHING_MODEL.md)              | PR कुठे लक्ष्यित करायचे आणि `main` व टॅग्जचा अर्थ काय    | `docs/ops/BRANCHING_MODEL.md`                    |
-| [वर्कट्री विलगीकरण](docs/ops/WORKTREE_ISOLATION.md)                    | प्रत्येक कार्यासाठी एक वर्कट्री आणि ब्रँच                | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [कठोर नियम](docs/ops/HARD_RULES_DETAIL.md)                             | प्रकल्पाच्या कठोर नियमांचा संपूर्ण मजकूर आणि कारणमीमांसा | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main साठी ब्रँच संरक्षण](docs/ops/BRANCH_PROTECTION_MAIN.md)          | आवश्यक संरक्षण सेटिंग्ज                                  | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                   | प्रकल्पाची स्वतःची मर्ज रांग                             | `docs/ops/OMNI_QUEUE.md`                         |
-| [मर्ज ट्रेन रनबुक](docs/ops/MERGE_TRAIN.md)                            | मर्ज रांग आणि मॅन्युअल मर्ज-ट्रेन प्रक्रिया              | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay एकत्रीकरण रांग](docs/ops/RELAY_INTEGRATION_QUEUE.md)            | पूर्वरचित एकत्रीकरणांसाठी पर्यायी रांगेचा नियम           | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [गुणवत्ता द्वारे](docs/architecture/QUALITY_GATES.md)                  | प्रत्येक CI गुणवत्ता द्वार                               | `docs/architecture/QUALITY_GATES.md`             |
-| [गुणवत्ता-द्वार प्लेबुक](docs/ops/QUALITY_GATE_PLAYBOOK.md)            | द्वार प्रणालीचे मूल्यांकन आणि पुनरुत्पादन मार्गदर्शक     | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [गुणवत्ता पुरावा करार](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | प्रकाशन-स्वीकृती अहवालाचे आवृत्तीबद्ध स्वरूप             | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [कव्हरेज योजना](docs/ops/COVERAGE_PLAN.md)                             | चाचणी कव्हरेज धोरण                                       | `docs/ops/COVERAGE_PLAN.md`                      |
-| [बिल्ड इशारे](docs/ops/BUILD_WARNINGS.md)                              | अपेक्षित बिल्ड इशारे आणि Bun समस्यानिवारण                | `docs/ops/BUILD_WARNINGS.md`                     |
-| [प्रकाशन तपासणीसूची](docs/ops/RELEASE_CHECKLIST.md)                    | प्रकाशनपूर्व प्रमाणीकरणाच्या पायऱ्या                     | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                             | रांग आणि प्रकाशन ब्रँच हिरवे ठेवणे                       | `docs/ops/RELEASE_GREEN.md`                      |
-| [प्रकाशन धोरण](docs/ops/RELEASE_STRATEGY.md)                           | LTS रेल, चॅनेल आणि लेबल्स                                | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                         | v3.8.59 च्या शेवटी देखभालकर्त्याची निर्णय तपासणीसूची     | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [कामगिरीची आधाररेषा](docs/ops/PERF_BASELINE.md)                        | LTS रेलसाठी पुनरुत्पादनीय कामगिरीची आधाररेषा             | `docs/ops/PERF_BASELINE.md`                      |
-| [होमोलोगेशन संच](docs/ops/HOMOLOGATION.md)                             | वास्तविक-वातावरण E2E प्रमाणीकरण                          | `docs/ops/HOMOLOGATION.md`                       |
-| [रनर बॉक्स कार्ये](docs/ops/RUNNER_BOX.md)                             | स्वयं-होस्टेड CI रनर कार्ये                              | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> दस्तऐवज                           | ते काय उत्तर देते                                      | फाईल                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| [योगदान देत आहे](CONTRIBUTING.md)                                      | विकास सेटअप आणि मार्गदर्शक तत्त्वे                     | `CONTRIBUTING.md`                                |
+| [आचारसंहिता](CODE_OF_CONDUCT.md)                                       | योगदानकर्ता करार                                       | `CODE_OF_CONDUCT.md`                             |
+| [चेंजलॉग](CHANGELOG.md)                                                | प्रति-आवृत्ती प्रकाशन इतिहास                           | `CHANGELOG.md`                                   |
+| [रोडमॅप](ROADMAP.md)                                                   | v3.9.0 LTS पर्यंत आणि त्यापुढील नियोजित टप्पे          | `ROADMAP.md`                                     |
+| [विकसक वातावरण](docs/DEVELOPER-ENVIRONMENT.md)                         | विकासादरम्यान स्थानिक `.env` वर्तन आणि रहस्ये          | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [योगदान सुवर्ण मार्ग](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)            | PR साठी सर्वात लहान विश्वासार्ह विकास लूप              | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [शाखा आणि प्रकाशन मॉडेल](docs/ops/BRANCHING_MODEL.md)                  | PRs लक्ष्य कुठे आणि `main` आणि टॅग्सचा अर्थ काय        | `docs/ops/BRANCHING_MODEL.md`                    |
+| [वर्कट्री अलगाव](docs/ops/WORKTREE_ISOLATION.md)                       | प्रत्येक कार्यासाठी एक वर्कट्री आणि शाखा               | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [कठोर नियम](docs/ops/HARD_RULES_DETAIL.md)                             | प्रकल्पाच्या कठोर नियमांचा संपूर्ण मजकूर आणि तर्क      | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [मुख्य साठी शाखा संरक्षण](docs/ops/BRANCH_PROTECTION_MAIN.md)          | आवश्यक संरक्षण सेटिंग्ज                                | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [ओम्नी रांग](docs/ops/OMNI_QUEUE.md)                                   | प्रकल्पाची स्वतःची मर्ज रांग                           | `docs/ops/OMNI_QUEUE.md`                         |
+| [ट्रेन रनबुक मर्ज करा](docs/ops/MERGE_TRAIN.md)                        | मर्ज रांग आणि मॅन्युअल मर्ज-ट्रेन प्रक्रिया            | `docs/ops/MERGE_TRAIN.md`                        |
+| [रिले एकत्रीकरण रांग](docs/ops/RELAY_INTEGRATION_QUEUE.md)             | प्रीकम्पोज्ड इंटिग्रेशनसाठी रांग नियम निवडणे           | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [दर्जेदार गेट्स](docs/architecture/QUALITY_GATES.md)                   | प्रत्येक CI गुणवत्ता गेट                               | `docs/architecture/QUALITY_GATES.md`             |
+| [गुणवत्ता-गेट प्लेबुक](docs/ops/QUALITY_GATE_PLAYBOOK.md)              | गेट सिस्टमसाठी मूल्यांकन आणि प्रतिकृती मार्गदर्शक      | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [गुणवत्ता पुरावा करार](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | रिलीझ-स्वीकृती अहवालाचे आवृत्ती केलेले स्वरूप          | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [कव्हरेज योजना](docs/ops/COVERAGE_PLAN.md)                             | चाचणी कव्हरेज धोरण                                     | `docs/ops/COVERAGE_PLAN.md`                      |
+| [चेतावणी तयार करा](docs/ops/BUILD_WARNINGS.md)                         | अपेक्षित बिल्ड चेतावणी आणि Bun समस्यानिवारण            | `docs/ops/BUILD_WARNINGS.md`                     |
+| [रिलीझ चेकलिस्ट](docs/ops/RELEASE_CHECKLIST.md)                        | प्री-रिलीझ प्रमाणीकरण पायऱ्या                          | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [प्रकाशन-हिरवा](docs/ops/RELEASE_GREEN.md)                             | रांग ठेवा आणि शाखा हिरवी सोडा                          | `docs/ops/RELEASE_GREEN.md`                      |
+| [सोडण्याची रणनीती](docs/ops/RELEASE_STRATEGY.md)                       | LTS रेल्वे, चॅनेल आणि लेबले                            | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                         | v3.8.59 च्या शेवटी मेंटेनरच्या निर्णयाची चेकलिस्ट      | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [कामगिरी बेसलाइन](docs/ops/PERF_BASELINE.md)                           | LTS रेल्वेसाठी पुनरुत्पादन करण्यायोग्य कामगिरी बेसलाइन | `docs/ops/PERF_BASELINE.md`                      |
+| [होमोलोगेशन सूट](docs/ops/HOMOLOGATION.md)                             | वास्तविक-पर्यावरण E2E प्रमाणीकरण                       | `docs/ops/HOMOLOGATION.md`                       |
+| [रनर बॉक्स ऑपरेशन्स](docs/ops/RUNNER_BOX.md)                           | सेल्फ-होस्टेड CI रनर ऑपरेशन्स                          | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### तुम्ही मालमत्ता नोंदी शोधत असाल तर
+### आपण मालमत्ता नोट्स शोधत असाल तर
 
-`docs/` मध्ये ठेवलेल्या प्रतिमा मालमत्तांविषयीच्या नोंदी. विषय: **कार्य नोंदी**.
+`docs/` मध्ये ठेवलेल्या प्रतिमा मालमत्तेबद्दल टिपा. विषय:** कामकाजाच्या नोंदी** .
 
-| दस्तऐवज                                    | <img width="2000" height="0" alt=""> हे कशाचे उत्तर देते | फाइल                          |
-| ------------------------------------------ | -------------------------------------------------------- | ----------------------------- |
-| [ध्वज चिन्हे](docs/assets/flags/README.md) | भाषा निवडकाद्वारे वापरले जाणारे देशांचे ध्वज             | `docs/assets/flags/README.md` |
+| दस्तऐवज                                   | <img width="2000" height="0" alt=""> ते काय उत्तर देते | फाईल                          |
+| ----------------------------------------- | ------------------------------------------------------ | ----------------------------- |
+| [ध्वज चिन्ह](docs/assets/flags/README.md) | भाषा निवडकर्त्याद्वारे वापरलेले देश ध्वज               | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1801,25 +1810,25 @@ HTTP API, OpenAPI, MCP, A2A, ACP आणि क्लाउड एजंट्स
 
 # शीर्ष योगदानकर्ते
 
-> OmniRoute ला एका उत्साही मुक्त-स्रोत समुदायाने आकार दिला आहे. या व्यक्तींनी प्रकल्पाच्या गुणवत्ता, स्थैर्य आणि पोहोचावर थेट परिणाम करणारे अपवादात्मक योगदान दिले आहे. **धन्यवाद.**
+> OmniRoute उत्कट मुक्त-स्रोत समुदायाने आकार दिला आहे. या व्यक्तींनी असाधारण योगदान दिले आहे जे प्रकल्पाची गुणवत्ता, स्थिरता आणि पोहोच यावर थेट परिणाम करतात.** धन्यवाद.**
 
-### विलीन पुल विनंत्यांनुसार बाह्य योगदानकर्ते
+### विलीन केलेल्या पुल विनंत्यांद्वारे बाह्य योगदानकर्ते
 
 <table>
-  <tr><th align="center">क्रमांक</th><th align="left">योगदानकर्ता</th><th align="center">विलीन PR</th><th align="right">~बदललेल्या ओळी</th></tr>
+  <tr><th align="center">रँक</th><th align="left">योगदानकर्ता</th><th align="center">विलीन PRs</th><th align="right">~ बदललेल्या ओळी</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>पॅकोकार्टोन</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>स्वतः</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>हार्टमार्क</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>शांतता-एक्स</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
@@ -1829,97 +1838,97 @@ HTTP API, OpenAPI, MCP, A2A, ACP आणि क्लाउड एजंट्स
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>2026-11-16 15:55:12 UTC रोजी <code>release/v3.8.54</code> वर जनगणना घेण्यात आली आणि 2026-11-17 00:12 UTC पर्यंत झालेल्या नंतरच्या विलिनीकरणांसाठी पुन्हा तपासण्यात आली. पृष्ठांकित GitHub GraphQL जनगणनेत 10,685 विलीन PR आहेत: रिपॉझिटरी मालकाने केलेले 4,399, Dependabot ने केलेले 249, इतर bots/apps ने केलेले 6, आणि <b>922 स्वतंत्र योगदानकर्त्यांकडून आलेले 6,031 बाह्य PR</b>. “बदललेल्या ओळी” म्हणजे GitHub वरील additions + deletions; या तक्त्यात मोजलेल्या प्रत्येक PR साठी 2026-11-17 रोजी वाचलेली ही संख्या आहे आणि त्यात generated files, lockfiles, catalogs, translations आणि documentation यांचा समावेश आहे; हे churn आहे, authored LOC नाही. या तक्त्यातील 2,716 PR पैकी 46 PR GitHub diffs 500,000 ओळींपेक्षा अधिक असल्याचे दर्शवतात (उदाहरणार्थ #13399, एकच provider addition, यात 2,347 बदललेल्या फाइल्स सूचीबद्ध आहेत), ज्यामुळे वरील काही एकूण संख्या वाढतात. समान क्रमांक असलेल्यांना एकत्रितपणे क्रम दिला आहे.</sub>
+<sub>जनगणना 2026-11-16 15:55:12 <code>release/v3.8.54</code> वर UTC घेतली आणि नंतर विलीनीकरणासाठी 2026-11-17 00:12 UTC वर पुन्हा तपासले. पृष्ठांकित GitHub GraphQL जनगणनेमध्ये 10,685 विलीन केलेले PRs समाविष्ट आहेत : भांडार मालकाद्वारे 4,399, Dependabot द्वारे 249, इतर bots/apps द्वारे 6 , आणि <b>922 भिन्न योगदानकर्त्यांकडून 6,031 बाह्य PRs</b>. “बदललेल्या ओळी” म्हणजे GitHub जोडणे + हटवणे, 2026-11-17 रोजी या तक्त्यामध्ये मोजलेल्या प्रत्येक PR साठी वाचा, आणि व्युत्पन्न केलेल्या फाइल्स, लॉकफाईल्स, कॅटलॉग, भाषांतरे आणि दस्तऐवजीकरण समाविष्ट आहेत; हे मंथन आहे, LOC लेखक नाही. या सारणीतील 2,716 PRs पैकी 46 GitHub 500,000 ओळींपेक्षा भिन्न आहेत (उदाहरणार्थ #13399, एकल प्रदाता जोडणे, 2,347 बदललेल्या फायलींची यादी करते), जे वरील अनेक बेरीज वाढवते. संबंध एकत्र रँक आहेत.</sub>
 
-### GitHub-श्रेयित कमिटર્સ
+### GitHub-विशेषता कमिट
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>चक्कर येणे</b>
       </a><br/>
-      <sub>🥇 GitHub-शी संबंधित 429 कमिट</sub>
+      <sub>🥇 429 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
         <b>Minxi Hou</b>
       </a><br/>
-      <sub>🥈 GitHub-शी संबंधित 345 कमिट</sub>
+      <sub>🥈 345 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>पायजो</b>
       </a><br/>
-      <sub>🥉 GitHub-शी संबंधित 230 कमिट</sub>
+      <sub>🥉 230 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>पॅको कार्टोन्स</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 222 कमिट</sub>
+      <sub>🏅 222 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 202 कमिट</sub>
+      <sub>🏅 202 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>जॅन लिओन</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 137 कमिट</sub>
+      <sub>🏅 137 GitHub-विशेषता कमिट</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>रवी थरुमा</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 128 कमिट</sub>
+      <sub>🏅 128 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>मार्कस हार्टुंग</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 117 कमिट</sub>
+      <sub>🏅 117 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>रांडी</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 108 कमिट</sub>
+      <sub>🏅 108 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 75 कमिट</sub>
+      <sub>🏅 75 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>क्रिस</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 70 कमिट</sub>
+      <sub>🏅 70 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>शांतता</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 69 कमिट</sub>
+      <sub>🏅 69 GitHub-विशेषता कमिट</sub>
     </td>
   </tr>
   <tr>
@@ -1928,49 +1937,49 @@ HTTP API, OpenAPI, MCP, A2A, ACP आणि क्लाउड एजंट्स
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 68 कमिट</sub>
+      <sub>🏅 68 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
-        <b>Koosha Paridehpour</b>
+        <b>कुशा परिदेहपूर</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 68 कमिट</sub>
+      <sub>🏅 68 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>झेनोबिट</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 62 कमिट</sub>
+      <sub>🏅 62 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
-        <b>Xiangzhe</b>
+        <b>झियांगझे</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 51 कमिट</sub>
+      <sub>🏅 51 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>लान्स वुडसन</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 49 कमिट</sub>
+      <sub>🏅 49 GitHub-विशेषता कमिट</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 GitHub-शी संबंधित 49 कमिट</sub>
+      <sub>🏅 49 GitHub-विशेषता कमिट</sub>
     </td>
   </tr>
 </table>
 
-<sub>2026-11-17 00:12:50 UTC रोजी पुन्हा तपासले: <code>release/v3.8.54</code> डिफॉल्ट शाखेसाठी रिपॉझिटरी Contributors API ने अहवाल दिलेले GitHub-शी संबंधित कमिट. API ने 944 ओळखी परत केल्या (430 वापरकर्ते, 2 बॉट्स, 512 अनामिक); या तक्त्यात मेंटेनर, बॉट्स आणि अनामिक ओळखी वगळल्या आहेत आणि समान क्रमांक असलेल्या नोंदी राखल्या आहेत. हा तक्ता वरील मर्ज केलेल्या PR क्रमवारीपेक्षा आणि खालील Git-मेटाडेटा जनगणनेपेक्षा वेगळा आहे.</sub>
+<sub>2026-11-17 00:12:50 UTC येथे पुन्हा तपासले : <code>release/v3.8.54</code> डीफॉल्ट शाखेसाठी रेपॉजिटरी कंट्रिब्युटर्स API द्वारे अहवाल GitHub-विशेषता कमिट. API 944 ओळख परत केल्या (430 वापरकर्ते, 2 बॉट्स, 512 निनावी); या तक्त्यामध्ये देखभालकर्ता, बॉट्स आणि निनावी ओळख वगळण्यात आली आहे आणि स्पर्धा संबंध राखून ठेवले आहेत. हे वरील विलीन-पीआर रँकिंग आणि खाली Git-मेटाडेटा जनगणना या दोन्हीपेक्षा वेगळे आहे.</sub>
 
-> 🙏 या योगदानकर्त्यांची वैशिष्ट्ये, दोषनिराकरणे आणि पायाभूत सुविधांमधील सुधारणा OmniRoute ला विश्वासार्ह आणि वैशिष्ट्यसमृद्ध बनवणाऱ्या **मूलभूत घटकांचा** अविभाज्य भाग आहेत. प्रत्येक पुल विनंती, प्रत्येक चाचणी प्रकरण आणि प्रत्येक i18n भाषांतर फाइल महत्त्वाची आहे. त्यांच्यासारख्या लोकांमुळेच मुक्त स्रोताची निर्मिती होते.
+> 🙏 या योगदानकर्त्यांची वैशिष्ट्ये, दोष निराकरणे आणि पायाभूत सुविधा सुधारणा आहेत** मुख्य भाग** काय OmniRoute विश्वसनीय आणि वैशिष्ट्यपूर्ण बनवते. प्रत्येक पुल विनंती, प्रत्येक चाचणी केस आणि प्रत्येक i18n भाषांतर फाइल महत्त्वाची आहे. ओपन सोर्स त्यांच्यासारख्या लोकांनी तयार केले आहे.
 
 </div>
 
@@ -2274,9 +2283,9 @@ MIT परवाना - तपशीलांसाठी [LICENSE](LICENSE) �
 
 <div align="center">
 
-**[⬆ शीर्षस्थानी परत जा](#omniroute--the-free-ai-gateway)** · मुक्त-स्रोत AI समुदायासाठी ❤️ सह तयार केलेले.
+**[⬆ वर परत](#omniroute--the-free-ai-gateway)** ओपन-सोर्स AI समुदायासाठी ❤️ सह तयार केलेले.
 
-<sub><a href="https://github.com/diegosouzapw">Diego Souza</a> यांनी तयार केले · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT परवाना · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>यांनी तयार केले <a href="https://github.com/diegosouzapw">दिएगो सूझा</a> · OmniRoute v3.8.56 · नोड ≥ 22.22.2 · MIT परवाना · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- समुदायासाठी GitHub Discussions सक्षम केले आहे -->
+<!-- GitHub Discussions enabled for community Q&A -->

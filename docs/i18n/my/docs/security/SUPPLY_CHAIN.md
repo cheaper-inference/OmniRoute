@@ -10,7 +10,7 @@ OmniRoute npm + Docker ရှေးဟောင်းပစ္စည်းမျ
 | ---------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------- | ----------------------------------------------------------- |
 | SLSA provenance (npm)  | `npm --provenance` (OIDC)                                                                    | `npm-publish.yml`                               | ထုတ်ဝေမှု အဆင်မပြေပါက၊      | တံဆိပ် npmjs/ `npm audit signatures`                        |
 | SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                   | `npm-publish.yml`                               | မျိုးဆက်ပျက်လျှင်သာ         | ပိုင်ဆိုင်မှု + လက်ရာကို ဖြန့်ချိပါ။                        |
-| SBOM ပုံ               | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (ပေါင်းစည်း)               | အကြံပေး                     | CycloneDX ရှေးဟောင်းပစ္စည်း                                 |
+| SBOM ပုံ               | `anchore/sbom-action` (syft)                                                                 | `docker-publish.yml` (ပေါင်းစည်း)               | အကြံပေး                     | CycloneDX အလုပ်အသွားအလာ run artifact                        |
 | SBOM ရုပ်ပုံသက်သေ      | BuildKit မှတဆင့် `docker/build-push-action` (`sbom: generator=…`၊ ပင်ထိုးထားသော syft စကင်နာ) | `docker-publish.yml` (build, 4 မျိုးကွဲအားလုံး) | တည်ဆောက်မှု အဆင်မပြေလျှင်သာ | SPDX SBOM သည် registry ရှိ ပုံအညွှန်းနှင့် တွဲထားသည်။       |
 | သက်သေခံ ဓါတ်ပုံ        | BuildKit မှတဆင့် `docker/build-push-action` (`provenance: mode=max`)                         | `docker-publish.yml` (build, 4 မျိုးကွဲအားလုံး) | တည်ဆောက်မှု အဆင်မပြေလျှင်သာ | SLSA provenance သည် registry ရှိ ပုံအညွှန်းနှင့် တွဲထားသည်။ |
 | ဉာဏ်စမ်း CVE (SARIF)   | `aquasecurity/trivy-action`                                                                  | `docker-publish.yml` (ပေါင်းစည်း)               | အကြံပေး                     | SARIF (HIGH+CRITICAL) → လုံခြုံရေး တက်ဘ်                    |
@@ -20,11 +20,11 @@ OmniRoute npm + Docker ရှေးဟောင်းပစ္စည်းမျ
 
 `audit:deps` နှင့် `check:vuln-ratchet` နှစ်ခုစလုံးသည် `config/quality/dependency-audit-exceptions.json` (dev-only paths၊ စာရင်းသွင်းထားသော နှင့် အရေးမပါသော အကြံပေးများသာ) တွင် သက်တမ်းကုန်ဆုံးနေသော ဝင်ရောက်မှုမှ အကျုံးဝင်သော အကြံပေးချက်များကို ကျော်သွားသည်။ `docs/architecture/QUALITY_GATES.md` → "မှီခိုမှု အကြံပေး ခြွင်းချက်" ကို ကြည့်ပါ။
 
-ပုံသည် CVE ratchet ကိုအသုံးပြုသည်။** နှစ်လှမ်း** `docker-publish.yml` တွင် SARIF အဆင့် (`HIGH,CRITICAL`, `exit-code: 0`) သည် ပိတ်ဆို့ခြင်းမရှိဘဲ လုံခြုံရေးတက်ဘ်တွင် HIGH+CRITICAL မြင်နိုင်စေသည်။ _CRITICAL gate_ အဆင့် (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) သည် CRITICAL CVE ပေါ်တွင် လွှတ်တင်ခြင်း မအောင်မြင်ပါ။** ပြုပြင်မှုတစ်ခုဖြင့် ရရှိနိုင်သည်။** . `ignore-unfixed` upstream patch မပါဘဲ base-image CVE အတွက် ထွက်ရှိမှုကို ပိတ်ဆို့ထားသည်။
+ပုံသည် CVE ratchet ကိုအသုံးပြုသည်။** နှစ်လှမ်း** `docker-publish.yml` တွင် SARIF အဆင့် (`HIGH,CRITICAL`, `exit-code: 0`) သည် ပိတ်ဆို့ခြင်းမရှိဘဲ လုံခြုံရေးတက်ဘ်တွင် HIGH+CRITICAL ကို မြင်နိုင်စေသည်။ _CRITICAL gate_ အဆင့် (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) သည် CRITICAL CVE ပေါ်တွင် လွှတ်တင်ခြင်း မအောင်မြင်ပါ။** ပြုပြင်မှုတစ်ခုဖြင့် ရရှိနိုင်သည်။** . `ignore-unfixed` upstream patch မပါဘဲ base-image CVE အတွက် ထွက်ရှိမှုကို ပိတ်ဆို့ထားသည်။
 
 ## ပုံသက်သေများကို စစ်ဆေးခြင်း
 
-သက်သေပြထားသည့် SPDX SBOM BuildKit မူရင်းဖြစ်သည့် နောက်ဆုံးပုံအဆင့်ကို အကျုံးဝင်သည်။ `merge` အလုပ်သည် `main` မှလွဲ၍ အခြားဗားရှင်းများအတွက် အလုပ်အသွားအလာလည်ပတ်သည့် artifact အဖြစ် CycloneDX SBOM ဖြည့်စွက်ရန်အတွက် `anchore/sbom-action` အသုံးပြုနေဆဲဖြစ်သည်။
+သက်သေပြထားသည့် SPDX SBOM BuildKit မူရင်းဖြစ်သည့် နောက်ဆုံးပုံအဆင့်ကို အကျုံးဝင်သည်။ `merge` အလုပ်သည် `main` မှလွဲ၍ အခြားဗားရှင်းများအတွက် အလုပ်အသွားအလာလည်ပတ်သည့် artifact အဖြစ် CycloneDX SBOM ဖြည့်စွက်ရန်အတွက် `anchore/sbom-action` အသုံးပြုနေဆဲဖြစ်သည်။ ၎င်းသည် GitHub ဖြန့်ချိမှုနှင့် မသက်ဆိုင်ပါ- အလုပ်တွင် `contents: read` သာရှိသောကြောင့် လုပ်ဆောင်ချက်၏ ထုတ်ဝေမှု အပ်လုဒ်ကို ပိတ်ထားသည်။
 
 အတည်ပြုချက်များပါရှိသော ထုတ်ပြန်ထားသော ဗားရှင်းဖြင့် `<version>` အစားထိုးပြီး ဤအမိန့်များကို လုပ်ဆောင်ပါ။
 

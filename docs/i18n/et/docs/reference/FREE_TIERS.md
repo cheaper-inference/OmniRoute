@@ -10,19 +10,19 @@
 
 ## TL;DR — kui palju vaba järeldusi OmniRoute tegelikult koondab?
 
-Need arvud kirjeldavad eraldi kolmanda osapoole kontosid ja sobilikkuse tingimusi kogu kataloogis. OmniRoute ei anna seda eelarvet: peate hankima vajalikud kontod või mandaadid, ühendama sobilikud pakkujad ja järgima nende piiranguid. Tegelik kasutatav võimsus võib olla väiksem, sealhulgas null uuel paigaldusel, millel pole sobilikku marsruuti. Pakkujad, millel on märge `tos: avoid` on vaikimisi automaatsest marsruutimisest välja jäetud.
+Need arvud kirjeldavad eraldi kolmanda osapoole kontosid ja sobilikkuse tingimusi kogu kataloogis. OmniRoute ei anna seda eelarvet: peate hankima vajalikud kontod või mandaadid, ühendama sobilikud pakkujad ja järgima nende piiranguid. Tegelik kasutatav võimsus võib olla väiksem, sealhulgas null uuel paigaldusel, millel pole sobilikku marsruuti. Pakkujad, millel on tähis `tos: avoid` on vaikimisi automaatsest marsruutimisest välja jäetud.
 
 **Kontrollitud 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) pakub ühekordset 5-dollarist sooduskrediiti, mis nõuab makseviisi ja aegub 30 päeva pärast. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) avaldab project/model/tier kiiruspiirangud; see jääb kvantifitseeritud kuupealkirjast väljapoole.
 
 | Mõõdik                                          | Tokenid / kuus  | Tähendus                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumenteeritud korduv toetus (püsiv)**       | **~ 111M**      | Vaba aste** basseinid** (mudelite kataloog), arvestatakse iga jagatud kogum** üks kord** . `/api/free-tier/summary` reaalajas allikas ja armatuurlaua vaba taseme eelarve leht.** Kasutage seda numbrit.**                                                                                |
-| **+ esimene kuu registreerumiskrediidiga**      | **~ 111M**      | Püsivad + ühekordsed registreerumiskrediidid, dedupped konto kohta.** Ainult esimene kuu** — ei kordu.** Täna on see võrdne püsiva näitajaga:** kataloogis ei ole ühelgi registreerimiskrediidil avalikku märgisummat, seega seda ei lisata.                                              |
+| **Dokumenteeritud korduv toetus (püsiv)**       | **~ 134M**      | Vaba aste** basseinid** (mudelite kataloog), arvestatakse iga jagatud kogum** üks kord** . `/api/free-tier/summary` reaalajas allikas ja armatuurlaua vaba taseme eelarve leht.** Kasutage seda numbrit.**                                                                                |
+| **+ esimene kuu registreerumiskrediidiga**      | **~ 264M**      | Püsivad + ühekordsed registreerumiskrediidid, dedupped konto kohta.** Ainult esimene kuu** — ei kordu.** Täna on see võrdne püsiva näitajaga:** kataloogis ei ole ühelgi registreerimiskrediidil avalikku märgisummat, seega seda ei lisata.                                              |
 | **+ püsivalt tasuta, avaldatud ülempiiri pole** | _mittemääratav_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — tõeline korduv juurdepääs, rate/concurrency-limited,** pole märki, mida lugeda** . Loetletud, mitte kunagi summeeritud (nende arvestamine `RPM×24/7` -ga on inflatsioon, mille me tagasi lükkame). |
-| **+ sissemakse-avamise võimendus**              | **+~ 24M**      | Ühekordne** 10 dollarit** OpenRouter top-up tõstab oma tasuta kogumit 50-lt → 1000- req/day. lt Eraldi teatatud, nii et see ei suurenda kunagi püsivat numbrit.                                                                                                                           |
-| **+ piirkondliku identiteedikontrolli taga**    | **+~ 7M**       | `modelscope` (Alibaba Cloud siduv + Mandri-Hiina pärisnime kinnitamine). Tegelik korduv kvoot, kuvatud kujul `gatedRecurringTokens` / `gatedProviders` ja armatuurlaual. Pole kunagi pealkirjas kokku võetud: +~ 7M piirkondliku identiteedi kinnitamise taga.                            |
+| **+ sissemakse-avamise võimendus**              | **+~ 24M**      | Ühekordne** 10 dollarit** OpenRouter top-up tõstab oma vaba kogumit 50-lt → 1000- req/day. lt Eraldi teatatud, nii et see ei suurenda kunagi püsivat numbrit.                                                                                                                             |
+| **+ piirkondliku identiteedikontrolli taga**    | **+~ 12M**      | `modelscope` (Alibaba pilve siduv + mandri-Hiina pärisnime kinnitamine). Tegelik korduv kvoot, kuvatud kujul `gatedRecurringTokens` / `gatedProviders` ja armatuurlaual. Pole kunagi pealkirjas kokku võetud: +~ 12M piirkondliku identiteedi kontrollimise taga.                         |
 
-**Aus pealkiri:** _OmniRoute kataloogid**~ 111M tasuta märgid** kuu, mida saate tegelikult kasutada, 26 avaldatud kvoodiga basseinist, millele lisandub pikk saba püsivalt tasuta ja piiramatute pakkujate seas. RTK + Cavemani tihendamine (15–95% märgisääst) venitab seda veelgi._
+**Aus pealkiri:** _OmniRoute kataloogid**~ 134M tasuta märgid** kuu, mida saate tegelikult kasutada, 33 basseinist koos avaldatud kvoodiga, millele lisandub pikk saba püsivalt tasuta, ilma piiranguteta pakkujaid. RTK + Cavemani tihendamine (15–95% märgisääst) venitab seda veelgi._
 
 > _Ajaloolised märkmed. Allolevad joonised kirjeldavad tolleaegset kataloogi; need ei ole tänased numbrid._
 >
@@ -44,7 +44,7 @@ Suurim** dokumenteeritud** panustajad tegelikule arvule tänapäeval: `groq` 24M
 
 ## Parandus, november 2026
 
-Kuni selle väljalaskeni ütles see leht ja README 1,62 miljardit tasuta žetoonit kuus. See oli vale. Neli basseini sisaldasid 93% sellest ja kõik neli olid teenusepakkuja juures muutunud, samas kui meie kataloog jäi samaks. Tegelik arv täna on ~ 111 miljonit tasuta žetoonit kuus. Tabelis on iga teenusepakkuja juures muutunud teave selle kõrvale, mis meil valesti läks.
+Kuni selle väljalaskeni ütles see leht ja README 1,62 miljardit tasuta žetoonit kuus. See oli vale. Neli basseini sisaldasid 93% sellest ja kõik neli olid teenusepakkuja juures muutunud, samas kui meie kataloog jäi samaks. Tegelik arv täna on ~ 134 miljonit tasuta žetoonit kuus. Tabelis on iga teenusepakkuja juures muutunud teave selle kõrvale, mis meil valesti läks.
 
 | Mis teenusepakkuja juures muutus (kuupäev, allikas)                                                                                                 | Mis meil valesti läks (mis, mis ajast)                                                             |
 | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -66,14 +66,14 @@ Kuni selle väljalaskeni ütles see leht ja README 1,62 miljardit tasuta žetoon
 Rida läheb vabade arvude hulka, kui see kõik kehtib:
 
 - Kvoot kordub ja avaldatakse teenusepakkuja enda lehel koos dateeritud tõenditega kataloogi rea kõrval.
-- Üks konto pakkuja kohta. Mitte midagi, mis vajaks makset, kaarti, deposiiti või isikutšekki (KYC). Kvoot, mille registreerimiseks on vaja telefoninumbrit, Telegram või Discord on loetletud eraldi kui "sotsiaalse registreerumisega", mitte kunagi tegelikus numbris.
+- Üks konto pakkuja kohta. Mitte midagi, mis vajab makset, kaarti, deposiiti või isikutšekki (KYC). Kvoot, mis vajab registreerumiseks telefoninumbrit, Telegram või Discord on loetletud eraldi kui "sotsiaalse registreerumisega", mitte kunagi tegelikus numbris.
 - Ükski pakkuja ei märgistanud `tos: "avoid"`, vaid ainult pakkuja ametlik API.
 - Ühekordse registreerumise krediiti arvestatakse ainult esimese kuu arvus ja ainult siis, kui kaarti ei küsita. Omaette tõuge on ühekordne sissemakse, mis tõstab kvooti. Pakkumised ei lähe kunagi tegelikkuses arvesse.
 - Otsingu-, kõne- ja meediateenuse pakkujad jäävad juurdepääsu tüübi ja iga märgilise arvu järgi tähelepanuta. Nad saavad sellel lehel oma loendused oma ühikutes (tulemused, märgid, pildid), kui need lisab; neid ei lisata kunagi üksteisele ega muudeta märkideks.
 
 Mida iga avalik arv tähendab:
 
-- **Tasuta juurdepääsuga pakkujad** (Täna 50: 47 API võtmega, 2 ilma võtmeta, 1 tööriistakonto kaudu): pakkujad, kellel on vähemalt üks kataloogirida, mis annab selleni jõudmise järgi tasuta juurdepääsu.
+- **Tasuta juurdepääsuga pakkujad** (74 täna: 71 API võtmega, 2 ilma võtmeta, 1 tööriistakonto kaudu): pakkujad, kellel on vähemalt üks kataloogirida, mis annab selleni jõudmise järgi tasuta juurdepääsu.
 - **Vaba juurdepääsuga kataloogi read** (täna 214): üks rida pakkuja ja mudeli kohta.
 - **Avaldatud kvoodiga basseinid** (täna 12): tegeliku arvu taga olevad jagatud kvoodid, millest igaüks loetakse üks kord.
 - **Erilised tasuta mudelid** (täna 185): mudeli ID järgi rühmitatud read.
@@ -85,9 +85,9 @@ Iga loend on kataloogitud, mitte testitud kõne kohta: seal on kirjas, mida kata
 
 Kolm joonist pärinevad samast kataloogist, auditeeritud 23.11.2026:
 
-- **Tegelik arv, ~ 111 miljonit tasuta märki kuus.** Iga jagatud kvooti arvestatakse üks kord, seega viis ühe päevaraha taga olevat mudelit on üks toetus. Seda saab tegelikult kasutada iga teenusepakkuja üks konto. Registreerumiskrediidid ei lisa sellele täna midagi.
-- **Suur kuju, ~ 11.7B, summeeritakse ridade kaupa** , lõppenud pakkumised sisalduvad. Nii loevad teised kataloogid. Peaaegu kõik see on ajalugu: 94,5% pakkumistest, mida enam ei eksisteeri. README tähistab seda arvu tärniga. Selle joonealuses märkuses on rida-summa silt, tegelik arv ja link sellele jaotisele.
-- **Reaalajas kataloog, ~ 650M reaalajas rea kohta** : sama rida-realt summa ilma lõppenud pakkumisteta.
+- **Tegelik arv, ~ 134 miljonit tasuta märki kuus.** Iga jagatud kvooti arvestatakse üks kord, seega viis ühe päevaraha taga olevat mudelit on üks toetus. Seda saab tegelikult kasutada iga teenusepakkuja üks konto. Registreerumiskrediidid ei lisa sellele täna midagi.
+- **Suur kuju, ~ 11.8B, summeeritakse ridade kaupa** , lõppenud pakkumised sisalduvad. Nii loevad teised kataloogid. Peaaegu kõik see on ajalugu: 94,3% pakkumistest, mida enam ei eksisteeri. README tähistab seda arvu tärniga. Selle joonealuses märkuses on rida-summa silt, tegelik arv ja link sellele jaotisele.
+- **Reaalajas kataloog, ~ 677M, summeeritud reaalajas rea kohta** : sama rida-realt summa ilma lõppenud pakkumisteta.
 
 Ridade kaupa meetod (`row-sum-v1`) järgib nelja reeglit:
 
@@ -188,8 +188,8 @@ klõpsamisel tegelikult toimuvale — see eristus on tahtlik.
 
 ## Metoodika ja hoiatused
 
-- Numbrid on** ülempiiri hinnangud** alates iga teenusepakkuja dokumenteeritud vabataseme limiitidest, viimati kontrollitud** 2026-11-23** iga kvoodiga rea kohta. Tasuta tasemed muutuvad pidevalt — kontrollige enne figuurile lootmist uuesti.
-- **Mille eest kanne tegelikult garanteerib.** Ühelgi kirjel ei ole reapõhise usaldusväärsuse reitingut ja API ei anna ühtegi — käsitleb kõiki ülaltoodud arve sama, kinnitamata kvaliteedi hinnanguna. Kaks fakti on erinevad, kuna need on pigem käsitsi kureeritud, mitte järeldatud: 89 kirjel on sõltumatult dokumenteeritud range stopp (neist 39 xKiro read, mis kõik jagavad ühte päevaraha) ja 41 kirjel on kiire koolituse avalikustamine. `hardStopGuaranteed` määratakse ainult siis, kui teenusepakkuja enda tingimused ütlevad, et tasuta kvoodi ületamine keeldub taotlusest, mitte ei hakka teile vaikselt arvet esitama, kusjuures allikas on kirje kõrval kommentaaris; see ei ole kunagi vaikeväärtus `true` ja kirje, mida keegi pole kontrollinud, jääb määramata. Nii et puuduv hard-stop lipp tähendab "pole loodud", mitte "teada arve".**STRICT režiim** (opt-in `freeAccessPolicy=strict` marsruutimise valvur) usaldab ainult neid kirjeid, mis kannavad lippu; iga teine vaba tasand on `no-hard-stop` -na välistatud (vt `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kui valvur filtreerib basseini, teatab operaatorile nähtav logi nii väljajätmiste arvu kui ka selle `no-hard-stop` osa.
+- Numbrid on** ülempiiri hinnangud** alates iga teenusepakkuja dokumenteeritud vabataseme limiitidest, viimati kontrollitud** 23.11.2026** iga kvoodiga rea kohta. Tasuta tasemed muutuvad pidevalt — kontrollige enne figuurile lootmist uuesti.
+- **Mille eest kanne tegelikult garanteerib.** Ühelgi kirjel ei ole reapõhise usaldusväärsuse reitingut ja API ei anna ühtegi — käsitleb kõiki ülaltoodud arve sama, kinnitamata kvaliteedi hinnanguna. Kaks fakti on erinevad, kuna need on pigem käsitsi kureeritud, mitte järeldatud: 89 kirjel on sõltumatult dokumenteeritud range stopp (neist 39 xKiro read, mis kõik jagavad ühte päevaraha) ja 46 kirjel on kiire koolituse avalikustamine. `hardStopGuaranteed` määratakse ainult siis, kui teenusepakkuja enda tingimused ütlevad, et tasuta kvoodi ületamine keeldub taotlusest, mitte ei hakka teile vaikselt arvet esitama, kusjuures allikas on kirje kõrval kommentaaris; see ei ole kunagi vaikeväärtus `true` ja kirje, mida keegi pole kontrollinud, jääb määramata. Nii et puuduv hard-stop lipp tähendab "pole loodud", mitte "teada arve".**STRICT režiim** (opt-in `freeAccessPolicy=strict` marsruutimise valvur) usaldab ainult neid kirjeid, mis kannavad lippu; iga teine vaba tasand on `no-hard-stop` -na välistatud (vt `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kui valvur filtreerib basseini, teatab operaatorile nähtav logi nii väljajätmiste arvu kui ka selle `no-hard-stop` osa.
 - `estMonthlyFreeTokens` = ainult korduvad igakuised märgid.** Ühekordse registreerumise krediit ei kordu** ja loetakse 0-ks. Katkestatud tasemed on samuti 0.
 - Igapäevane token cap → `monthly = daily × 30`. Ainult RPD dokumenteeris → `RPD × ~800 output tokens × 30`. Ainult RPM/TPM (ilma päevapiiranguta) →** korgita** (vt allpool).
 - **Tasuta juurdepääs, kuid avaldatud märgipiiranguta** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): need on rate/concurrency-limited. Me liigitame need `recurring-uncapped` ja** kunagi ei võta neid kokku** — korrutamine `RPM × 24/7 × 30d` tooks kaasa fantaasia lae (inflatsiooni, mille me tagasi lükkame). NVIDIAAPI on ainult proovikasutus; vaadake selle ToS hoiatust allpool.
@@ -205,7 +205,7 @@ Enamik sellel alal olevaid arve "tasuta märgid kuus" on mudelite siltide summad
 
 - **Iga jagatud bassein arvestatakse üks kord.** Viis mudelit ühe toetuse taga on üks toetus, mitte viis. Sama kataloogi ridade kaupa lugemine ja selle printimise põhjus on jaotises [Kuidas me loendame](#how-we-count).
 - **Päevased piirid teisendatakse, intressimäärad mitte.** Dokumenteeritud tokens/day kork muutub `× 30`; dokumenteeritud requests/day kork muutub `RPD × ~800 tokens × 30`; teenusepakkujal, kes avaldab ainult taotlusi minutis** ei** igakuine arv ja on loetletud kui _piiramata_, mitte kunagi summeeritud. Inflatsioonimäära korrutamine 24/7 ga on inflatsioon, millest me keeldume.
-- **Piirkondliku identiteedikontrolli taga olevad kvoodid on näidatud eraldi** (`+~7M behind regional identity verification`), sest enamik lugejaid ei saa neid kasutada.
+- **Piirkondliku identiteedikontrolli taga olevad kvoodid on näidatud eraldi** (`+~12M behind regional identity verification`), sest enamik lugejaid ei saa neid kasutada.
 - **Registreerumiskrediit on ainult esimesel kuul** ja esitatakse teise arvuna, mis ei ole kunagi sulandunud püsivasse numbrisse.
 - **Mida teeb dokumentide kontroll.** `npm run check:docs-counts` (väljalaskerežiim) arvutab kataloogist ümber tegeliku arvu, esimese kuu näitaja ja kahe rea-rea summad ning ebaõnnestub, kui README, see leht või tasuta tasandite juhend prindib erineva väärtuse või prindib suure numbri ilma sildi ja tegeliku numbrita. Eelarvekaart koostatakse vabastamisel samadest faktidest.
 
@@ -316,7 +316,7 @@ Enamik sellel alal olevaid arve "tasuta märgid kuus" on mudelite siltide summad
 
 ---
 
-## Pakkujapõhine tasuta tase (kataloogi auditeeritud 2026-12-04)
+## Pakkujapõhine tasuta tase (kataloogi auditeeritud 2026-12-07)
 
 > Loodud mudelite kataloogist (`open-sse/config/freeModelCatalog.data.ts`) tuletatud värskenduse abil. Rea muutmiseks muuda kataloogi; siinsed muudatused kirjutatakse üle. Esikohal on read avaliku igakuise märgi kogusummaga, esimesena kõrgeim kogusumma. Seejärel tulevad piiramata pakkumised kõrgeima esimese kuu krediidiga, korduvad pakkumised ilma avaliku igakuise kogusummata pakkuja ID poolt, korduvad krediidipakkumised pakkuja ID järgi, registreerumiskrediidid kõrgeima esimese kuu krediidiga ja võtmeta pakkumised pakkuja ID poolt. Võrdsed summad tellib pakkuja ID, puuduvad krediidid on viimased. `uncapped*` tähendab korduvat tasuta juurdepääsu ilma avaldatud žetoonide ülempiirita ja ei panusta avalikku kogusummasse igakuiseid žetoone. `not counted` tähendab, et korduval pakkumisel pole kataloogis positiivset avalikku kuukvooti. `not counted` millele järgneb (`avoid`) märgib korduvaid kvoote, mis on nende ToS otsusega välistatud. `behind a … check` tähendab, et kõik pakkuja tasuta kirjed on piiratud, kusjuures kuvatakse esimene kohaldatav värav. `—` tähendab, et kataloogil pole selle lahtri jaoks avalikku märgisummat. Pakkujad, kelle pakkumine lõppes, on [tasemes Eemaldatud / tasuta](#removed--no-free-tier).
 
@@ -324,6 +324,7 @@ Enamik sellel alal olevaid arve "tasuta märgid kuus" on mudelite siltide summad
 | ---------------- | ----------------------- | -------------------------------------- | ------------------- | ---------------- | ------- |
 | `groq`           | korduv                  | ~ 24M (4 korki mudeli kohta)           | —                   | ettevaatust      | 4       |
 | `cloudflare-ai`  | korduv                  | ~ 23M                                  | —                   | ettevaatust      | 6       |
+| `dreamprompting` | korduv                  | ~ 15M                                  | —                   | ettevaatust      | 1       |
 | `xkiro`          | korduv                  | ~ 15M                                  | —                   | ettevaatust      | 38      |
 | `plugsky`        | korduv                  | ~ 7,5 miljonit                         | —                   | ettevaatust      | 2       |
 | `zylo-api`       | korduv                  | ~ 6M                                   | —                   | ettevaatust      | 10      |
@@ -331,11 +332,15 @@ Enamik sellel alal olevaid arve "tasuta märgid kuus" on mudelite siltide summad
 | `routeway`       | korduv                  | ~ 4.8M                                 | —                   | ettevaatust      | 7       |
 | `gitlawb`        | korduv                  | ~ 3,6M                                 | —                   | okei             | 1       |
 | `onomeo`         | korduv                  | ~ 3,5 miljonit                         | —                   | ettevaatust      | 6       |
+| `jamaibase`      | korduv                  | ~ 3M                                   | —                   | mitmetähenduslik | 1       |
 | `meldport`       | korduv                  | ~ 3M                                   | —                   | ettevaatust      | 6       |
 | `dgrid`          | korduv                  | ~ 2,4M                                 | —                   | ettevaatust      | 1       |
 | `naga-ac`        | korduv                  | ~ 2,4M                                 | —                   | ettevaatust      | 13      |
+| `bee-heossi`     | korduv                  | ~ 2M                                   | —                   | ettevaatust      | 1       |
 | `lucidity`       | korduv                  | ~ 1,9 miljonit                         | —                   | ettevaatust      | 8       |
+| `synap`          | korduv                  | ~ 1,5 miljonit                         | —                   | ettevaatust      | 1       |
 | `bazaarlink`     | korduv                  | ~ 1.4M                                 | —                   | ettevaatust      | 1       |
+| `inferbase`      | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 1       |
 | `kenari`         | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 15      |
 | `kiosapi`        | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 3       |
 | `meganova-ai`    | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 8       |
@@ -345,28 +350,48 @@ Enamik sellel alal olevaid arve "tasuta märgid kuus" on mudelite siltide summad
 | `free-ai`        | korduv                  | ~ 800K                                 | —                   | okei             | 10      |
 | `sambanova`      | korduv                  | ~ 480K                                 | —                   | ettevaatust      | 2       |
 | `morph`          | korduv                  | ~ 160K                                 | —                   | okei             | 2       |
+| `rewind`         | korduv                  | ~ 150K                                 | —                   | ettevaatust      | 1       |
+| `miapi`          | korduv                  | ~ 80K                                  | —                   | ettevaatust      | 1       |
+| `agy`            | korgita                 | kaaneta\*                              | —                   | vältida          | 4       |
+| `aihubmix`       | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `anyapi`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 3       |
+| `bigmodel`       | korgita                 | telefonikontrolli taga                 | —                   | ettevaatust      | 6       |
+| `empiriolabs`    | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 3       |
 | `gemini`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 4       |
 | `gizmo`          | korgita                 | piirkonna kontrolli taga               | —                   | ettevaatust      | 6       |
-| `glm`            | korgita                 | kaaneta\*                              | —                   | okei             | 2       |
 | `iflytek`        | korgita                 | kaaneta\*                              | —                   | vältida          | 1       |
+| `infron`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
 | `kilo-gateway`   | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 4       |
+| `llm-kiwi`       | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `mixlayer`       | korgita                 | kaaneta\*                              | —                   | okei             | 1       |
 | `nlpcloud`       | korgita                 | kaaneta\*                              | —                   | vältida          | 1       |
 | `nvidia`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `opper`          | korgita                 | kaaneta\*                              | —                   | okei             | 4       |
 | `sealion`        | korgita                 | kaaneta\*                              | —                   | okei             | 5       |
+| `siliconflow-cn` | korgita                 | KYC tšeki taga                         | —                   | ettevaatust      | 2       |
 | `sparkdesk`      | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
 | `tokenharbor`    | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 2       |
+| `typhoon`        | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `zai`            | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 3       |
+| `zro`            | korgita                 | kaaneta\*                              | —                   | okei             | 1       |
 | `aion`           | korduv                  | kaardikontrolli taga                   | —                   | okei             | 6       |
+| `gigachat`       | korduv                  | telefonikontrolli taga                 | —                   | ettevaatust      | 2       |
 | `kiro`           | korduv                  | ei loeta (`avoid`)                     | —                   | vältida          | 7       |
+| `logfare`        | korduv                  | Discord tšeki taga                     | —                   | ettevaatust      | 4       |
 | `modelscope`     | korduv                  | piirkondliku identiteedikontrolli taga | —                   | ettevaatust      | 2       |
 | `nara`           | korduv                  | Telegram tšeki taga                    | —                   | ettevaatust      | 1       |
 | `navy`           | korduv                  | Discord tšeki taga                     | —                   | ettevaatust      | 5       |
 | `t3-web`         | korduv                  | ei loeta (`avoid`)                     | —                   | vältida          | 23      |
 | `bytez`          | krediit (salvestatud)   | —                                      | —                   | mitmetähenduslik | 1       |
+| `dahl`           | registreerumise krediit | —                                      | 100 miljonit        | ettevaatust      | 3       |
+| `regolo`         | registreerumise krediit | —                                      | 30 miljonit         | okei             | 1       |
 | `agentrouter`    | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
 | `ai21`           | registreerumise krediit | —                                      | —                   | vältida          | 2       |
-| `baichuan`       | registreerumise krediit | —                                      | —                   | mitmetähenduslik | 1       |
+| `alibaba`        | registreerumise krediit | —                                      | —                   | ettevaatust      | 2       |
+| `alibaba-cn`     | registreerumise krediit | —                                      | —                   | ettevaatust      | 3       |
 | `byteplus`       | registreerumise krediit | —                                      | —                   | ettevaatust      | 14      |
 | `cerebras`       | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
+| `crazyrouter`    | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
 | `doubao`         | registreerumise krediit | —                                      | —                   | mitmetähenduslik | 3       |
 | `freemodel-dev`  | registreerumise krediit | —                                      | —                   | teadmata         | 4       |
 | `monsterapi`     | registreerumise krediit | —                                      | —                   | mitmetähenduslik | 1       |
@@ -375,7 +400,6 @@ Enamik sellel alal olevaid arve "tasuta märgid kuus" on mudelite siltide summad
 | `scaleway`       | registreerumise krediit | —                                      | —                   | okei             | 3       |
 | `sensenova`      | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
 | `vertex`         | registreerumise krediit | —                                      | —                   | ettevaatust      | 5       |
-| `agy`            | võtmeta                 | —                                      | —                   | vältida          | 3       |
 | `aihorde`        | võtmeta                 | —                                      | —                   | okei             | 3       |
 | `duckduckgo-web` | võtmeta                 | —                                      | —                   | vältida          | 6       |
 | `muse-spark-web` | võtmeta                 | —                                      | —                   | vältida          | 3       |

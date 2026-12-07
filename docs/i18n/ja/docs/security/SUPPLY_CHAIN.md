@@ -10,7 +10,7 @@ OmniRoute 、npm + Dockerアーティファクトを公開します。これら�
 | ---------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------ | ---------------------------------------------------------- |
 | SLSA来歴 (npm)         | `npm --provenance` (OIDC)                                                                      | `npm-publish.yml`                                     | パブリッシュが失敗した場合のみ | バッジ npmjs / `npm audit signatures`                      |
 | SBOM                   | `@cyclonedx/cyclonedx-npm`                                                                     | `npm-publish.yml`                                     | 生成が失敗した場合のみ         | アセット+アーティファクトをリリースする                    |
-| SBOM画像               | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (マージ)                         | 勧告                           | CycloneDXアーティファクト                                  |
+| SBOM画像               | `anchore/sbom-action` (syft)                                                                   | `docker-publish.yml` (マージ)                         | 勧告                           | CycloneDXワークフロー実行アーティファクト                  |
 | SBOMイメージ証明書     | `docker/build-push-action`経由のBuildKit (`sbom: generator=…`、ピン留めされた syft スキャナー) | `docker-publish.yml` (ビルド、4 つのバリアントすべて) | ビルドが失敗した場合のみ       | SPDX SBOMはレジストリのイメージ インデックスに付加されます |
 | 出所画像証明書         | BuildKit経由`docker/build-push-action` (`provenance: mode=max`)                                | `docker-publish.yml` (ビルド、4 つのバリアントすべて) | ビルドが失敗した場合のみ       | レジストリ内のイメージインデックスに付加されたSLSA来歴     |
 | トリビーCVE (SARIF)    | `aquasecurity/trivy-action`                                                                    | `docker-publish.yml` (マージ)                         | 勧告                           | SARIF (HIGH+CRITICAL) → [セキュリティ] タブ                |
@@ -24,7 +24,7 @@ CVEラチェットが使用するイメージ**二段階**`docker-publish.yml`�
 
 ## 画像証明書の検証
 
-証明されたSPDX SBOM 、 BuildKitデフォルトである最終イメージ段階をカバーします。 `merge`ジョブは引き続き`anchore/sbom-action`使用して、 `main`以外のバージョンのワークフロー実行アーティファクトとして補完的なCycloneDX SBOMを公開します。
+証明されたSPDX SBOM 、 BuildKitデフォルトである最終イメージ段階をカバーします。 `merge`ジョブは引き続き`anchore/sbom-action`使用して、 `main`以外のバージョンのワークフロー実行アーティファクトとして補完的なCycloneDX SBOMを公開します。これはGitHubリリースにアタッチされていません。ジョブには`contents: read`しかないため、アクションのリリースのアップロードはオフになります。
 
 `<version>`証明書を含む公開バージョンに置き換えて、次のコマンドを実行します。
 

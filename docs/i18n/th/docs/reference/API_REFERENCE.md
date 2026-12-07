@@ -1804,10 +1804,10 @@ GET /api/telemetry/summary
 ## งบประมาณ
 
 ```bash
-# รับสถานะงบประมาณสำหรับคีย์ API ทั้งหมด
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ตั้งค่าหรืออัปเดตงบประมาณ
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1821,7 +1821,9 @@ Content-Type: application/json
 }
 ```
 
-> **หมายเหตุเกี่ยวกับสคีมา** (`setBudgetSchema`): ต้องระบุ `apiKeyId`; อย่างน้อยหนึ่งรายการจาก `dailyLimitUsd`, `weeklyLimitUsd` หรือ `monthlyLimitUsd` ต้องมีค่ามากกว่าศูนย์ ฟิลด์ที่ไม่บังคับ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`) รูปแบบเดิม `{keyId, limit, period}` จะส่งคืน `400 Bad Request`
+> **บันทึกสคีมา** (`setBudgetSchema`): จำเป็นต้องมี `apiKeyId` ; อย่างน้อยหนึ่งใน `dailyLimitUsd`, `weeklyLimitUsd` หรือ `monthlyLimitUsd` จะต้องมากกว่าศูนย์ ฟิลด์ตัวเลือก: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`) รูปร่าง `{keyId, limit, period}` ดั้งเดิมส่งคืน `400 Bad Request`
+
+> แต่ละขีดจำกัดที่อยู่เหนือศูนย์จะบังคับใช้ในช่วงเวลาของตัวเอง (วัน สัปดาห์ที่เริ่มต้นวันจันทร์ เดือนตามปฏิทิน UTC เลื่อนโดย `resetTime`) `resetInterval` เลือกช่วงเวลาที่สรุปและรายงานคำเตือน กฎเก่าข้อหนึ่งยังคงใช้อยู่ด้านบน: เมื่อ `resetInterval` คือ `weekly` หรือ `monthly` และขีดจำกัดของช่วงเวลานั้นเป็นศูนย์ `dailyLimitUsd` จะถูกตรวจสอบกับการใช้จ่ายของช่วงเวลาทั้งหมดด้วย `Retry-After` ของคำขอที่ถูกปฏิเสธเป็นการรีเซ็ตขีดจำกัดที่ปฏิเสธ เมื่อหลายคนทำอย่างล่าสุด
 
 ## ขีดจำกัดโทเค็น
 

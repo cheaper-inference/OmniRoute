@@ -10,7 +10,7 @@ OmniRoute npm + Docker కళాఖండాలను ప్రచురిస�
 | ---------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------- | --------------------------------------------------------- |
 | SLSA మూలాధారం (npm)    | `npm --provenance` (OIDC)                                                                 | `npm-publish.yml`                             | ప్రచురణ విఫలమైతే మాత్రమే  | బ్యాడ్జ్ npmjs / `npm audit signatures`                   |
 | SBOM npm               | `@cyclonedx/cyclonedx-npm`                                                                | `npm-publish.yml`                             | తరం విఫలమైతే మాత్రమే      | ఆస్తి + కళాఖండాన్ని విడుదల చేయండి                         |
-| SBOM చిత్రం            | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (విలీనం)                 | సలహా                      | CycloneDX కళాఖండం                                         |
+| SBOM చిత్రం            | `anchore/sbom-action` (syft)                                                              | `docker-publish.yml` (విలీనం)                 | సలహా                      | CycloneDX వర్క్ఫ్లో రన్ ఆర్టిఫ్యాక్ట్                     |
 | SBOM చిత్రం ధృవీకరణ    | BuildKit ద్వారా `docker/build-push-action` (`sbom: generator=…`, పిన్ చేసిన syft స్కానర్) | `docker-publish.yml` (బిల్డ్, మొత్తం 4 రకాలు) | నిర్మాణం విఫలమైతే మాత్రమే | SPDX SBOM రిజిస్ట్రీలోని ఇమేజ్ ఇండెక్స్కు జోడించబడింది    |
 | మూలాధార చిత్రం ధృవీకరణ | BuildKit ద్వారా `docker/build-push-action` (`provenance: mode=max`)                       | `docker-publish.yml` (బిల్డ్, మొత్తం 4 రకాలు) | నిర్మాణం విఫలమైతే మాత్రమే | రిజిస్ట్రీలోని ఇమేజ్ ఇండెక్స్కుSLSA మూలాధారం జోడించబడింది |
 | ట్రివి CVE (SARIF)     | `aquasecurity/trivy-action`                                                               | `docker-publish.yml` (విలీనం)                 | సలహా                      | SARIF (HIGH+CRITICAL) → సెక్యూరిటీ ట్యాబ్                 |
@@ -20,13 +20,13 @@ OmniRoute npm + Docker కళాఖండాలను ప్రచురిస�
 
 `audit:deps` మరియు `check:vuln-ratchet` రెండూ `config/quality/dependency-audit-exceptions.json` లో సమీక్షించబడిన, గడువు ముగిసే ప్రవేశం ద్వారా కవర్ చేయబడిన అడ్వైజరీలను దాటవేస్తాయి (దేవ్-మాత్రమే మార్గాలు, జాబితా చేయబడిన మరియు నాన్-క్రిటికల్ అడ్వైజరీలు మాత్రమే). `docs/architecture/QUALITY_GATES.md` → "డిపెండెన్సీ అడ్వైజరీ మినహాయింపులు" చూడండి.
 
-చిత్రం CVE రాట్చెట్ ఉపయోగిస్తుంది** రెండు దశలు** `docker-publish.yml` లో: SARIF దశ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL నిరోధించకుండా సెక్యూరిటీ ట్యాబ్లో కనిపించేలా ఉంచుతుంది; _CRITICAL గేట్_ స్టెప్ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE లో విడుదల చేయడంలో విఫలమైంది** అందుబాటులో ఉన్న పరిష్కారంతో** . `ignore-unfixed` అప్స్ట్రీమ్ ప్యాచ్ లేకుండా బేస్-ఇమేజ్ CVE కోసం విడుదలను నిరోధించడాన్ని నిరోధిస్తుంది.
+చిత్రం CVE రాట్చెట్ ఉపయోగిస్తుంది** రెండు దశలు** `docker-publish.yml` లో: SARIF దశ (`HIGH,CRITICAL`, `exit-code: 0`) HIGH+CRITICAL నిరోధించకుండా సెక్యూరిటీ ట్యాబ్లో కనిపించేలా ఉంచుతుంది; _CRITICAL గేట్_ స్టెప్ (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) CRITICAL CVE విడుదలలో విఫలమైంది** అందుబాటులో ఉన్న పరిష్కారంతో** . `ignore-unfixed` అప్స్ట్రీమ్ ప్యాచ్ లేకుండా బేస్-ఇమేజ్ CVE కోసం విడుదలను నిరోధించడాన్ని నిరోధిస్తుంది.
 
 ## చిత్ర ధృవీకరణలను ధృవీకరిస్తోంది
 
-ధృవీకరించబడిన SPDX SBOM చివరి చిత్ర దశను కవర్ చేస్తుంది, ఇది BuildKit డిఫాల్ట్. `merge` జాబ్ ఇప్పటికీ `main` కాకుండా ఇతర వెర్షన్ల కోసం వర్క్ఫ్లో రన్ ఆర్టిఫ్యాక్ట్గా కాంప్లిమెంటరీ CycloneDX SBOM ని ప్రచురించడానికి `anchore/sbom-action` ఉపయోగిస్తుంది.
+ధృవీకరించబడిన SPDX SBOM చివరి చిత్ర దశను కవర్ చేస్తుంది, ఇది BuildKit డిఫాల్ట్. `merge` జాబ్ ఇప్పటికీ `main` కాకుండా ఇతర వెర్షన్ల కోసం వర్క్ఫ్లో రన్ ఆర్టిఫ్యాక్ట్గా కాంప్లిమెంటరీ CycloneDX SBOM ని ప్రచురించడానికి `anchore/sbom-action` ఉపయోగిస్తుంది. ఇది GitHub విడుదలకు జోడించబడలేదు: జాబ్లో `contents: read` మాత్రమే ఉంది, కాబట్టి చర్య యొక్క విడుదల అప్లోడ్ ఆఫ్ చేయబడింది.
 
-ధృవీకరణలను కలిగి ఉన్న ప్రచురించిన సంస్కరణతో `<version>` భర్తీ చేయండి మరియు ఈ ఆదేశాలను అమలు చేయండి.
+`<version>` ధృవీకరణలను కలిగి ఉన్న ప్రచురించిన సంస్కరణతో భర్తీ చేయండి మరియు ఈ ఆదేశాలను అమలు చేయండి.
 
 ```sh
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .SBOM }}'

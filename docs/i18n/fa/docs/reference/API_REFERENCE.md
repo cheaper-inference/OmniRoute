@@ -1843,10 +1843,10 @@ GET /api/telemetry/summary
 ## بودجه
 
 ```bash
-# دریافت وضعیت بودجه برای همه کلیدهای API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# تنظیم یا بهروزرسانی بودجه
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1860,7 +1860,9 @@ Content-Type: application/json
 }
 ```
 
-> **یادداشتهای طرحواره** (`setBudgetSchema`): وجود `apiKeyId` الزامی است؛ حداقل یکی از `dailyLimitUsd`، `weeklyLimitUsd` یا `monthlyLimitUsd` باید بزرگتر از صفر باشد. فیلدهای اختیاری: `warningThreshold` (۰ تا ۱)، `resetInterval` (`daily` | `weekly` | `monthly`)، `resetTime` (`HH:MM`). ساختار قدیمی `{keyId, limit, period}` پاسخ `400 Bad Request` را برمیگرداند.
+> **یادداشت های طرحواره** (`setBudgetSchema`): `apiKeyId` لازم است; حداقل یکی از `dailyLimitUsd`، `weeklyLimitUsd` یا `monthlyLimitUsd` باید بزرگتر از صفر باشد. فیلدهای اختیاری: `warningThreshold` (0-1)، `resetInterval` (`daily` | `weekly` | `monthly`)، `resetTime` (`HH:MM`). شکل `{keyId, limit, period}` میراث `400 Bad Request` را برمی گرداند.
+
+> هر حد بالای صفر در دوره خاص خود اعمال می شود (روز، هفته از دوشنبه، ماه تقویم؛ UTC، با `resetTime` جابجا شده است). `resetInterval` دوره ای را انتخاب می کند که خلاصه و اخطار در آن گزارش می دهند. یک قانون قدیمیتر همچنان در بالا اعمال میشود: وقتی `resetInterval` `weekly` یا `monthly` است و حد آن دوره صفر است، `dailyLimitUsd` نیز در برابر کل هزینه دوره بررسی میشود. `Retry-After` درخواست رد شده بازنشانی حدی است که آن را رد می کند. وقتی چند نفر انجام می دهند، آخرین.
 
 ## محدودیتهای توکن
 

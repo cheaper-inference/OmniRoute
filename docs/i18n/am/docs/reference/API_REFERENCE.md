@@ -1694,10 +1694,10 @@ GET /api/telemetry/summary
 ## በጀት
 
 ```bash
-# ለሁሉም API ቁልፎች የበጀት ሁኔታን ያግኙ
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# በጀት ያዘጋጁ ወይም ያዘምኑ
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1711,7 +1711,9 @@ Content-Type: application/json
 }
 ```
 
-> **የስኪማ ማስታወሻዎች** (`setBudgetSchema`): `apiKeyId` ግዴታ ነው፤ ከ`dailyLimitUsd`፣ `weeklyLimitUsd` ወይም `monthlyLimitUsd` ቢያንስ አንዱ ከዜሮ በላይ መሆን አለበት። አማራጭ መስኮች፦ `warningThreshold` (0–1)፣ `resetInterval` (`daily` | `weekly` | `monthly`)፣ `resetTime` (`HH:MM`)። የቆዩት `{keyId, limit, period}` ቅርጽ `400 Bad Request` ይመልሳል።
+> **የመርሃግብር ማስታወሻዎች** (`setBudgetSchema`): `apiKeyId` ያስፈልጋል; ቢያንስ አንዱ `dailyLimitUsd`፣ `weeklyLimitUsd` ወይም `monthlyLimitUsd` ከዜሮ በላይ መሆን አለበት። አማራጭ መስኮች `warningThreshold` (0–1)፣ `resetInterval` (`daily` | `weekly` | `monthly`)፣ `resetTime` (`HH:MM`)። የቅርስ `{keyId, limit, period}` ቅርፅ `400 Bad Request` ይመልሳል።
+
+> ከዜሮ በላይ ያለው እያንዳንዱ ገደብ በራሱ ጊዜ (ቀን፣ ሳምንት ከሰኞ ጀምሮ፣ የቀን መቁጠሪያ ወር፣ UTC፣ በ `resetTime` የተለወጠ) ተፈጻሚ ይሆናል። `resetInterval` ማጠቃለያው እና የማስጠንቀቂያው ሪፖርት የተደረገበትን ጊዜ ይመርጣል። አንድ የቆየ ህግ አሁንም ከላይ ይተገበራል `resetInterval` `weekly` ወይም `monthly` ሲሆን እና የወቅቱ ገደብ ዜሮ ሲሆን `dailyLimitUsd` እንዲሁ ከጠቅላላው የወር አበባ ወጪ ጋር ይጣራል። ውድቅ የተደረገ ጥያቄ `Retry-After` እምቢ ያለውን ገደብ ዳግም ማስጀመር ነው። ብዙ ሲያደርጉ, የቅርብ ጊዜ.
 
 ## የቶከን ገደቦች
 

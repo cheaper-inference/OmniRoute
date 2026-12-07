@@ -6,7 +6,7 @@
 
 > **مصدر الحقيقة:** مساحة عمل `electron/`
 
-تشحن OmniRoute تطبيق سطح مكتب متعدد الأنظمة الأساسية (Windows / macOS / Linux) مبني عليه**Electron 41** +** منشئ الإلكترون 26.10** . يُنشئ تطبيق سطح المكتب خادم Next.js المستقل كعملية فرعية، ويشير إلى `BrowserWindow` ، ويضيف علبة النظام، والمُحدِّث التلقائي، وجسر IPC ، وأداة تمهيد سرية بدون تكوين.
+تشحن OmniRoute تطبيق سطح مكتب متعدد الأنظمة الأساسية (Windows / macOS / Linux) مبني عليه**Electron 45** +** منشئ الإلكترون 26.18** . يُنتج تطبيق سطح المكتب خادم Next.js المستقل كعملية فرعية، ويشير إلى `BrowserWindow` ، ويضيف علبة النظام، والمُحدِّث التلقائي، وجسر IPC ، وأداة تمهيد سرية بدون تكوين.
 
 ## بنيان
 
@@ -35,11 +35,11 @@
 
 | طَرد               | إصدار                                                                      |
 | ------------------ | -------------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                                  |
-| `electron-builder` | `^26.15.3`                                                                 |
-| `electron-updater` | `^6.8.9`                                                                   |
-| `better-sqlite3`   | الجذر `^13.0.2` (الإنشاءات المسبقة لـ Node-API — ولا إعادة بناء Electron ) |
-| نسخة التطبيق       | `3.8.0`                                                                    |
+| `electron`         | `^45.2.2`                                                                  |
+| `electron-builder` | `^26.18.0`                                                                 |
+| `electron-updater` | `^6.8.11`                                                                  |
+| `better-sqlite3`   | الجذر `^13.0.3` (الإنشاءات المسبقة لـ Node-API — ولا إعادة بناء Electron ) |
+| نسخة التطبيق       | `3.8.56`                                                                   |
 | معرف التطبيق       | `online.omniroute.desktop`                                                 |
 | اسم المنتج         | `OmniRoute`                                                                |
 
@@ -218,14 +218,14 @@ spawn(process.execPath, [serverScript], {
 ## بناء خط أنابيب
 
 1. `npm run build` → Next.js مستقل في `.next/standalone`.
-2. يقوم `prepare-electron-standalone.mjs` → بإعادة المراحل إلى `.next/electron-standalone` ويعيد كتابة المسارات المطلقة داخل `server.js` + `required-server-files.json` بحيث تكون الحزمة قابلة للنقل.
+2. يعيد `prepare-electron-standalone.mjs` → مراحله إلى `.next/electron-standalone` ويعيد كتابة المسارات المطلقة داخل `server.js` + `required-server-files.json` بحيث تكون الحزمة قابلة للنقل.
 3. حزم `electron-builder` `main.js` و `preload.js` و `node_modules` و `extraResources: { ../.next/electron-standalone → app }`.
 
 ### التثبيت مع تعطيل البرامج النصية لدورة الحياة
 
 تشغيل `npm ci --ignore-scripts` في `electron/`. لا يحتوي ملف قفل سطح المكتب على خطافات تثبيت معتمدة. يستخدم سير عمل الإصدار نفس التثبيت الجذري الخالي من البرامج النصية للإصدار المستقل المشترك والاحتياطي لكل عداء، ثم يقوم بترطيب اختيارات النظام الأساسي قبل التعبئة.
 
-يتطلب `prepare:bundle` حزمة `better-sqlite3` المرحلية والإنشاء المسبق لـ Node-API للمضيف. بالنسبة للتعبئة المشتركة، قم بتعيين `ELECTRON_TARGET_PLATFORM` و `ELECTRON_TARGET_ARCHS` لمطابقة أهداف المثبت. يستخدم إصدار Linux `linux` و `x64,arm64` للتحقق من عمليات الإنشاء المسبقة لـ glibc.
+يتطلب `prepare:bundle` حزمة `better-sqlite3` المرحلية والإنشاء المسبق لـ Node-API للمضيف. بالنسبة للتغليف المشترك، قم بتعيين `ELECTRON_TARGET_PLATFORM` و `ELECTRON_TARGET_ARCHS` لمطابقة أهداف المثبت. يستخدم إصدار Linux `linux` و `x64,arm64` للتحقق من كل من عمليات الإنشاء المسبقة لـ glibc.
 
 ### بناء الأهداف
 
@@ -236,6 +236,26 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + Arm64)            |
 
 إعدادات NSIS : `oneClick: false`، تتيح للمستخدم اختيار دليل التثبيت، وإنشاء اختصارات لسطح المكتب وقائمة ابدأ.
+
+### طبعة متجر Microsoft
+
+قم ببناء x64 MSIX على Windows. بعد حجز التطبيق في مركز الشركاء، انسخ اسم هوية الحزمة والاسم المميز للناشر واسم العرض للناشر من تفاصيل هوية التطبيق. بعد تثبيت تبعيات الجذر و Electron ، قم بتشغيل هذه الأوامر من جذر الريبو في PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+يقوم إنشاء المتجر بمراحل الحزمة المستقلة ويكتب `.msix` إلى `.build/electron-store/`. يقوم المتجر بتوقيع الحزمة المقدمة عندما لا يتم توفير شهادة التوقيع. قم بإعادة إنشاء صور البلاط بعد تغيير أيقونة التطبيق باستخدام `node scripts/build/generate-appx-tiles.mjs`.
+
+تعمل حزم المتجر على تمكين هذا الإصدار تلقائيًا. لممارسة قيود المتجر في إصدار عادي لسطح المكتب، قم بتعيين `OMNIROUTE_STORE_EDITION=1` أو `true` في بيئة العملية الرئيسية Electron قبل الإطلاق. تقوم العملية الرئيسية بتعيين الإصدار للخادم المضمن الخاص به. استخدم `.env` أو `server.env` لهذه العلامة فقط عند تشغيل الخادم من تلقاء نفسه.
+
+يقوم إصدار المتجر بتعطيل التشغيل التلقائي لسطح المكتب، وعناصر التحكم MITM واعتراض حركة المرور، ونفق Cloudflared المُدار (التنزيل والتشغيل الثنائي)، ومثبت Tailscale. يظل ngrok وعميل Tailscale المثبت بالفعل متاحين. فهو يحظر جميع الطلبات المقدمة إلى معالجات الخدمة المضمنة ضمن `/api/services`، ويتخطى التشغيل التلقائي للخدمة المضمنة، ويضع علامة على أن النماذج المخزنة الخاصة بهم غير متاحة. كما أنه يمنع الطفرات ضمن `/api/local` (مشغلات الخدمة المحلية) و `/api/vnc-session` و `/api/system/version`.
+
+يقدم متجر Microsoft تحديثات التطبيق. تتخطى لوحة المعلومات عمليات البحث عن الإصدارات وتخفي شعار التحديث ورابط التنزيل الخاص بها. [سياسات متجر Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## بناء معبأ لاختبار الدخان
 

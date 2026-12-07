@@ -57,11 +57,19 @@ npm-publish-arbetsflödet publicerar inte längre direkt: det startar den packad
 
 **Spelbok med trasiga artefakter (oförändrad):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` som standardreflex (minuter, reversibel); `npm unpublish` endast i 72h/no-dependents fönstret och aldrig som första drag. Docker: skriv aldrig om en versionstagg — rollback pekar om `latest` till den sista bra sammanfattningen.
 
-**Docker Hub `latest` (krävs för varje stabil SemVer publicering):** `docker-publish` -arbetsflödet måste tagga** både** `X.Y.Z` och, när `should-promote-latest.sh` överensstämmer är detta den högsta stabila SemVer, `:latest` med** samma sammandrag** . Efter jobbet: Hub `latest` digest är lika med den nya SemVer digest och `last_updated` flyttad. Lämna inte `:latest` på en äldre version medan release notes talar om fixar som bara finns på git. Skriv snabbstarter använd `:latest`; GitOps bör fortsätta att fästa `X.Y.Z`. Se [Docker release-kanaler](../guides/DOCKER_GUIDE.md#release-channels) och #10317.
+**Docker Hub `latest` (krävs för varje stabil SemVer publicering):** `docker-publish` -arbetsflödet måste tagga** både** `X.Y.Z` och, när `should-promote-latest.sh` överensstämmer är detta den högsta stabila SemVer, `:latest` med** samma sammandrag** . Efter jobbet: Hub `latest` digest är lika med den nya SemVer digest och `last_updated` flyttad. Lämna inte `:latest` på en äldre version medan release notes talar om fixar som bara finns på git. Skriv snabbstarter använd `:latest`; GitOps ska fortsätta att fästa `X.Y.Z`. Se [Docker release-kanaler](../guides/DOCKER_GUIDE.md#release-channels) och #10317.
 
-**Docker Hub organisationsförråd (`cheaperinference/omniroute`):** Docker Hub kan inte flytta ett arkiv mellan namnområden, så `diegosouzapw/omniroute` behåller sin pull-historik och varje release, och `mirror-org-dockerhub` -jobbet för `docker-publish` kopierar varje släppt version (och `:latest` när den marknadsförs) från `ghcr.io/cheaper-inference/omniroute` till organisationens arkiv. Den behöver `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -hemligheterna; utan dem förblir jobbet grönt med varningen "Docker Hub org mirror skipped" och de andra registren publicerar normalt. Kör om du vill publicera en släppt version där senare** Åtgärder → Spegla Docker -bilden till Docker Hub org → Kör arbetsflöde** med `version=X.Y.Z` (och `promote_latest` för den högsta stabila versionen): den kopierar befintliga bilder, ingen ombyggnad. Förvarets Docker Hub-översikt ställs in för hand: API som redigerar det avvisar organisationens åtkomsttokens.
+**Docker Hub organisationsförråd (`cheaperinference/omniroute`):** Docker Hub kan inte flytta ett arkiv mellan namnområden, så `diegosouzapw/omniroute` behåller sin pull-historik och varje release, och `mirror-org-dockerhub` -jobbet för `docker-publish` kopierar varje släppt version (och `:latest` när den marknadsförs) från `ghcr.io/cheaper-inference/omniroute` till organisationens arkiv. Den behöver `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` -hemligheterna; utan dem förblir jobbet grönt med varningen "Docker Hub org mirror skipped" och de andra registren publicerar normalt. Kör om du vill publicera en släppt version där senare** Åtgärder → Spegla Docker -bilden till Docker Hub org → Kör arbetsflöde** med `version=X.Y.Z` (och `promote_latest` för den högsta stabila versionen): den kopierar befintliga bilder, ingen ombyggnad. Förvarets Docker Hub-översikt ställs in för hand: API som redigerar det avvisar organisationens åtkomsttokens. Klistra in innehållet i `deploy/dockerhub/README.md`, samma fil som publiceringsarbetsflödet skickar till `diegosouzapw/omniroute`.
 
 Samma arbetsflöde kopierar också varje utgåva till det äldre GHCR paketet `ghcr.io/diegosouzapw/omniroute` fram till 2027-06-30, så installationer som fortfarande är fästa på det uppdateras kontinuerligt; dess index har en beskrivning av "flyttad till `ghcr.io/cheaper-inference/omniroute`". Den behöver `GHCR_LEGACY_TOKEN` hemligheten (en klassisk personlig åtkomsttoken för `diegosouzapw` med `write:packages`); utan det hoppar jobbet över med en "Legacy GHCR mirror skipped"-varning.
+
+### Kandidatbild för en fryst version
+
+`docker-publish` hoppar över push till en släppgren när den slutar vara standardgrenen. Kör manuellt innan taggning**Docker kandidatbild** med `ref` inställd på den frusna releasegrenen eller full commit SHA. Arbetsflödet bygger bilden, röktestar inloggning och lösenord och behåller som standard bilden som en 3-dagars körningsartefakt utan att publicera den.
+
+### DigitalOcean Marketplace-bild
+
+Efter en stabil version skickar du manuellt [DigitalOcean Marketplace-bildarbetsflödet](../../.github/workflows/digitalocean-marketplace.yml) med releaseversionen. Det fortsätter bara när `cheaperinference/omniroute:latest` har samma sammanfattning som den versionens tagg. Standard `submit=false` repeterar snapshot build och HTTPS röktest. Ställ in `submit=true` för att skicka den testade ögonblicksbilden till DigitalOcean för granskning. Se [bildsatsen](../../deploy/digitalocean/README.md) för autentiseringsuppgifter och manuella bygginstruktioner.
 
 ## Snabbspår för hotfixar (etiketten `hotfix`)
 
@@ -93,7 +101,7 @@ matrisen utan någon etikett.
 - [ ] Alla öppna Linear/issue objekt för denna version stängs eller flyttas till nästa milstolpe
 - [ ] CI grön på `release/vX.Y.0` gren
 - [ ] Inga `TODO(release)` markörer i koden: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker basbild uppdaterad (för närvarande `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` basbild uppdaterad (för närvarande `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Version & Ändringslogg
 
@@ -166,7 +174,7 @@ Bryta ändringar: lägg till `BREAKING CHANGE:` sidfot eller `!` efter omfånget
 ### i18n
 
 - [ ] `npm run i18n:check` avslutar 0 — -översättningstillstånd (`.i18n-state.json`) synkroniserat med källdokument (inga avvikande källor i strikt läge; varningslägesrådgivning är acceptabelt för uppdateringar i sista minuten, men bör vara 0 innan taggning)
-- [ ] `npm run i18n:check-ui-coverage` går ut 0 — varje UI lokal vid eller över 80 % täckningsgolv
+- [ ] `npm run i18n:check-ui-coverage` lämnar 0 — varje UI lokal vid eller över 80 % täckningsgolv
 - [ ] `npm run i18n:sync-ui:dry` rapporterar 0 saknade nycklar över alla 66 mållokaler (varje språk utom `en` källan)
 - [ ] Om engelska källdokument har ändrats, kör `npm run i18n:run` (kräver `OMNIROUTE_TRANSLATION_API_KEY` i `.env`) innan taggning
 - [ ] Översättningsbidrag kan skjutas upp till nästa utgåva om mindre (spår i CHANGELOG)

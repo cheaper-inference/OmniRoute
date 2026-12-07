@@ -1949,10 +1949,10 @@ GET /api/telemetry/summary
 ## Ngân sách
 
 ```bash
-# Lấy trạng thái ngân sách cho tất cả khóa API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Đặt hoặc cập nhật ngân sách
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1966,7 +1966,9 @@ Content-Type: application/json
 }
 ```
 
-> **Lưu ý về schema** (`setBudgetSchema`): `apiKeyId` là bắt buộc; ít nhất một trong các trường `dailyLimitUsd`, `weeklyLimitUsd` hoặc `monthlyLimitUsd` phải lớn hơn 0. Các trường tùy chọn: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Cấu trúc cũ `{keyId, limit, period}` trả về `400 Bad Request`.
+> **Ghi chú lược đồ** (`setBudgetSchema`): `apiKeyId` là bắt buộc; ít nhất một trong số `dailyLimitUsd`, `weeklyLimitUsd` hoặc `monthlyLimitUsd` phải lớn hơn 0. Các trường tùy chọn: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Hình dạng `{keyId, limit, period}` kế thừa trả về `400 Bad Request`.
+
+> Mỗi giới hạn trên 0 được thực thi trong khoảng thời gian riêng của nó (ngày, tuần bắt đầu từ thứ Hai, tháng dương lịch; UTC, được dịch chuyển bởi `resetTime`). `resetInterval` chọn khoảng thời gian để báo cáo tóm tắt và cảnh báo. Một quy tắc cũ hơn vẫn được áp dụng hàng đầu: khi `resetInterval` là `weekly` hoặc `monthly` và giới hạn của khoảng thời gian đó bằng 0, `dailyLimitUsd` cũng được kiểm tra đối với chi tiêu của cả kỳ. `Retry-After` của yêu cầu bị từ chối là việc đặt lại giới hạn từ chối yêu cầu đó; khi một số làm, mới nhất.
 
 ## Giới hạn token
 

@@ -1847,10 +1847,10 @@ GET /api/telemetry/summary
 ## ថវិកា
 
 ```bash
-# ទទួលស្ថានភាពថវិកាសម្រាប់ API keys ទាំងអស់
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# កំណត់ ឬធ្វើបច្ចុប្បន្នភាពថវិកា
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1864,7 +1864,9 @@ Content-Type: application/json
 }
 ```
 
-> **ចំណាំអំពី Schema** (`setBudgetSchema`)៖ `apiKeyId` គឺចាំបាច់; យ៉ាងហោចណាស់មួយក្នុងចំណោម `dailyLimitUsd`, `weeklyLimitUsd`, ឬ `monthlyLimitUsd` ត្រូវតែធំជាងសូន្យ។ វាលស្រេចចិត្ត៖ `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)។ ទម្រង់ចាស់ `{keyId, limit, period}` នឹងត្រឡប់ `400 Bad Request`។
+> **កំណត់ចំណាំគ្រោងការណ៍** (`setBudgetSchema`) : `apiKeyId` ត្រូវបានទាមទារ; យ៉ាងហោចណាស់មួយនៃ `dailyLimitUsd`, `weeklyLimitUsd`, ឬ `monthlyLimitUsd` ត្រូវតែធំជាងសូន្យ។ វាលស្រេចចិត្ត៖ `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). ទម្រង់ `{keyId, limit, period}` កេរ្តិ៍ដំណែល ត្រឡប់ `400 Bad Request`។
+
+> ដែនកំណត់នីមួយៗលើសពីសូន្យត្រូវបានអនុវត្តក្នុងរយៈពេលរបស់វាផ្ទាល់ (ថ្ងៃ សប្តាហ៍ចាប់ផ្តើមថ្ងៃច័ន្ទ ខែប្រតិទិន; UTC ផ្លាស់ប្តូរដោយ `resetTime`)។ `resetInterval` ជ្រើសរើសរយៈពេលដែលសេចក្តីសង្ខេប និងរបាយការណ៍ព្រមានបើក។ ច្បាប់ចាស់មួយនៅតែអនុវត្តនៅលើកំពូល៖ នៅពេលដែល `resetInterval` គឺ `weekly` ឬ `monthly` ហើយដែនកំណត់នៃអំឡុងពេលនោះគឺសូន្យ `dailyLimitUsd` ក៏ត្រូវបានគូសធីកប្រឆាំងនឹងការចំណាយពេញមួយអំឡុងពេលផងដែរ។ `Retry-After` របស់សំណើដែលបានបដិសេធគឺជាការកំណត់ឡើងវិញនៃដែនកំណត់ដែលបដិសេធវា។ នៅពេលជាច្រើនធ្វើ ចុងក្រោយបំផុត។
 
 ## ដែនកំណត់ Token
 

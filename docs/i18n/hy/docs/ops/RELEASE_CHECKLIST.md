@@ -55,13 +55,21 @@ npm-publish աշխատանքային հոսքն այլևս ուղղակիորե�
 
 **Միանգամյա կարծրացում (սեփականատեր, npmjs.com):** կարգավորեք Trusted Publisher-ը `omniroute` համար միայն փուլային ռեժիմում, որպեսզի արտահոսած երկարատև նշանը չկարողանա `npm publish` ուղղակիորեն ցանկացած վայրից, որտեղ — CI կարող է միայն բեմադրել. միայն սեփականատիրոջ 2FA թողարկումները:
 
-**Կոտրված արտեֆակտ խաղագիրք (անփոփոխ).** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` որպես լռելյայն ռեֆլեքս (րոպե, շրջելի); `npm unpublish` միայն 72h/no-dependents պատուհանի ներսում և երբեք որպես առաջին քայլ: Docker. երբեք մի վերագրիր տարբերակի պիտակը — հետադարձը վերահղում է `latest` մինչև վերջին լավ ամփոփումը:
+**Կոտրված արտեֆակտ խաղագիրք (անփոփոխ).** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` որպես լռելյայն ռեֆլեքս (րոպե, շրջելի); `npm unpublish` միայն 72h/no-dependents պատուհանի ներսում և երբեք որպես առաջին քայլ: Docker. երբեք մի վերաշարադրիր տարբերակի պիտակը — հետադարձը `latest` ին վերադարձնում է վերջին լավ ամփոփումը:
 
 **Docker Hub `latest` (պահանջվում է յուրաքանչյուր կայուն SemVer հրապարակման համար).** `docker-publish` աշխատանքային հոսքը պետք է հատկորոշվի** երկուսն էլ** `X.Y.Z` եւ, երբ `should-promote-latest.sh` համաձայնում է սա ամենաբարձր կայուն SemVer, `:latest` հետ** նույն մարսողությունը** . Աշխատանքից հետո. Hub `latest` digest-ը հավասար է նոր SemVer digest-ին և `last_updated` տեղափոխվածին: Մի թողեք `:latest` ավելի հին նախագծում, մինչդեռ թողարկման նշումները խոսում են շտկումների մասին, որոնք գոյություն ունեն միայն git-ում: Կազմեք արագ մեկնարկներ, օգտագործեք `:latest`; GitOps պետք է շարունակի կապել `X.Y.Z`: Տես [Docker թողարկման ալիքները](../guides/DOCKER_GUIDE.md#release-channels) և #10317:
 
-**Docker Hub կազմակերպության պահոց (`cheaperinference/omniroute`):** Docker Hub-ը չի կարող պահեստը տեղափոխել անվանատարածքների միջև, ուստի `diegosouzapw/omniroute` պահպանում է իր ձգման պատմությունը և յուրաքանչյուր թողարկում, իսկ `docker-publish` ի `mirror-org-dockerhub` աշխատանքը պատճենում է յուրաքանչյուր թողարկված տարբերակը (և `:latest`, երբ առաջխաղացվում է) `ghcr.io/cheaper-inference/omniroute` ից կազմակերպության պահեստ: Դրան անհրաժեշտ են `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` գաղտնիքները; առանց դրանց աշխատանքը մնում է կանաչ՝ «Docker Hub org mirror-ը բաց է թողնվել» նախազգուշացումով, իսկ մյուս գրանցամատյանները սովորաբար հրապարակվում են: Ավելի ուշ այնտեղ թողարկված տարբերակը հրապարակելու համար գործարկեք** Գործողություններ → Հայելի Docker պատկերը Docker Hub org → Գործարկել աշխատանքային հոսքը** `version=X.Y.Z` ով (և `promote_latest` ամենաբարձր կայուն տարբերակի համար). այն պատճենում է առկա պատկերները, առանց վերակառուցման: Այդ պահեստի Docker Hub-ի ակնարկը սահմանվում է ձեռքով. API, որոնք այն խմբագրում են, մերժում են Կազմակերպության մուտքի նշանները:
+**Docker Hub կազմակերպության պահոց (`cheaperinference/omniroute`):** Docker Hub-ը չի կարող պահեստը տեղափոխել անվանատարածքների միջև, ուստի `diegosouzapw/omniroute` պահպանում է իր ձգման պատմությունը և յուրաքանչյուր թողարկում, իսկ `docker-publish` ի `mirror-org-dockerhub` աշխատանքը պատճենում է յուրաքանչյուր թողարկված տարբերակը (և `:latest`, երբ առաջխաղացվում է) `ghcr.io/cheaper-inference/omniroute` ից կազմակերպության պահեստ: Դրան անհրաժեշտ են `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` գաղտնիքները; առանց դրանց աշխատանքը մնում է կանաչ՝ «Docker Hub org mirror-ը բաց է թողնվել» նախազգուշացումով, իսկ մյուս ռեգիստրները հրապարակվում են նորմալ: Ավելի ուշ այնտեղ թողարկված տարբերակը հրապարակելու համար գործարկեք** Գործողություններ → Հայելի Docker պատկերը Docker Hub org → Գործարկել աշխատանքային հոսքը** `version=X.Y.Z` ով (և `promote_latest` ամենաբարձր կայուն տարբերակի համար). այն պատճենում է առկա պատկերները, առանց վերակառուցման: Այդ պահեստի Docker Hub-ի ակնարկը սահմանվում է ձեռքով. API, որոնք այն խմբագրում են, մերժում են Կազմակերպության մուտքի նշանները: Տեղադրեք `deploy/dockerhub/README.md` ի բովանդակությունը, նույն ֆայլը, որը հրապարակման աշխատանքային հոսքն ուղարկում է `diegosouzapw/omniroute` ին:
 
-Նույն աշխատանքային հոսքը նաև պատճենում է յուրաքանչյուր թողարկումը ժառանգված GHCR փաթեթի `ghcr.io/diegosouzapw/omniroute` մինչև 2027-06-30 թվականը, այնպես որ տեղադրումները, որոնք դեռ ամրացված են դրան, շարունակում են թարմացվել: դրա ինդեքսը կրում է «տեղափոխված `ghcr.io/cheaper-inference/omniroute`» նկարագրությունը: Դրան անհրաժեշտ է `GHCR_LEGACY_TOKEN` գաղտնիքը ( `diegosouzapw` ի դասական անձնական մուտքի նշան `write:packages` ով); առանց դրա աշխատանքը բաց է թողնվում «Ժառանգության GHCR հայելին բաց է թողնվել» նախազգուշացումով:
+The same workflow also copies every release to the legacy GHCR package `ghcr.io/diegosouzapw/omniroute` until 2027-06-30, so installs still pinned to it keep updating; its index carries a "moved to `ghcr.io/cheaper-inference/omniroute`" description. It needs the `GHCR_LEGACY_TOKEN` secret (a classic personal access token of `diegosouzapw` with `write:packages`); without it that job skips with a "Legacy GHCR mirror skipped" warning.
+
+### Սառեցված թողարկման թեկնածուի պատկեր
+
+`docker-publish` բաց է թողնում մղումները դեպի թողարկման ճյուղ, երբ այն դադարում է լինել լռելյայն ճյուղ: Նախքան հատկորոշելը, ձեռքով գործարկեք**Docker թեկնածուի պատկեր** `ref` ով դրված է սառեցված թողարկման ճյուղին կամ ամբողջական commit SHA: Աշխատանքային հոսքը կառուցում է պատկերը, ծխի փորձարկում է մուտքի և անցաբառերի ստեղները և լռելյայն պահում է պատկերը որպես 3-օրյա գործարկվող արտեֆակտ՝ առանց այն հրապարակելու:
+
+### DigitalOcean Marketplace-ի պատկեր
+
+Կայուն թողարկումից հետո ձեռքով ուղարկեք [DigitalOcean Marketplace-ի պատկերի աշխատանքային հոսքը](../../.github/workflows/digitalocean-marketplace.yml) թողարկման տարբերակով: Այն շարունակվում է միայն այն դեպքում, երբ `cheaperinference/omniroute:latest` ունի նույն ամփոփումը, ինչ այդ տարբերակի թեգը: Լռելյայն `submit=false` կրկնում է snapshot-ի կառուցումը և HTTPS ծխի թեստը: Սահմանեք `submit=true` ՝ ստուգված պատկերն ուղարկելու DigitalOcean ՝ վերանայման համար: Տեսեք [պատկերի հավաքածուն](../../deploy/digitalocean/README.md) ՝ հավատարմագրերի և ձեռքով կառուցման հրահանգների համար:
 
 ## Թեժ շտկումների արագ ուղի (պիտակ՝ `hotfix`)
 
@@ -93,7 +101,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 - [ ] Բոլոր բաց Linear/issue տարրերն այս տարբերակի համար փակ են կամ տեղափոխվում են հաջորդ հանգրվան
 - [ ] CI green `release/vX.Y.0` ճյուղի վրա
 - [ ] Կոդում `TODO(release)` մարկեր չկա՝ `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker բազային պատկերը թարմացված է (ներկայումս `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` բազային պատկերը թարմացված է (ներկայումս `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Տարբերակ և փոփոխություն
 
@@ -152,7 +160,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 ### Փաստաթղթեր
 
 - [ ] `npm run check:docs-sync` փոխանցումներ (ավտոմատ վազում նախնական կատարմամբ)
-- [ ] `npm run check:docs-all` անցնում. Նրա խորհրդատվական `check:deprecated-versions` նշում է OmniRoute ին բացահայտ վերագրված տարբերակները (3.6.x և ավելի վաղ) և անտեսում է ամսաթվերը:
+- [ ] `npm run check:docs-all` անցնում. Դրա խորհրդատվական `check:deprecated-versions` նշում է OmniRoute ին բացահայտ վերագրված տարբերակները (3.6.x և ավելի վաղ) և անտեսում է ամսաթվերը:
 - [ ] `npm run check:env-doc-sync` դուրս է գալիս 0 — կոդը ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env պայմանագիրը անփոփոխ է
 - [ ] `npm run check:doc-links` դուրս է գալիս 0 — ոչ մի կոտրված ներքին նշագրման հղումներ վերակառուցումից հետո
 - [ ] `docs/architecture/ARCHITECTURE.md` վերանայվել է storage/runtime դրեյֆի համար
@@ -167,7 +175,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 
 - [ ] `npm run i18n:check` դուրս է գալիս 0 — թարգմանության վիճակից (`.i18n-state.json`)՝ սկզբնաղբյուր փաստաթղթերի հետ համաժամանակյա (խիստ ռեժիմում չկա շեղված աղբյուրներ, զգուշացման ռեժիմի մասին ծանուցումն ընդունելի է վերջին րոպեին փաստաթղթերի հպումների համար, բայց պետք է լինի 0՝ նախքան հատկորոշելը)
 - [ ] `npm run i18n:check-ui-coverage` դուրս է գալիս 0 — յուրաքանչյուր UI տեղակայում 80% ծածկույթի հատակից կամ դրանից բարձր
-- [ ] `npm run i18n:sync-ui:dry` հաղորդում է 0 բացակայող բանալին բոլոր 66 թիրախային տեղանքում (յուրաքանչյուր տեղանք, բացառությամբ `en` աղբյուրի)
+- [ ] `npm run i18n:sync-ui:dry` հայտնում է 0 բացակայող բանալին բոլոր 66 թիրախային տեղանքում (յուրաքանչյուր տեղանք, բացառությամբ `en` աղբյուրի)
 - [ ] Եթե սկզբնաղբյուր անգլերեն փաստաթղթերը փոխվել են, գործարկեք `npm run i18n:run` (պահանջում է `OMNIROUTE_TRANSLATION_API_KEY` `.env` ում) նախքան հատկորոշելը
 - [ ] Թարգմանության ներդրումը կարող է հետաձգվել հաջորդ թողարկմանը, եթե փոքր է (հետքերը CHANGELOG ում)
 
@@ -200,7 +208,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 - [ ] Կառուցումներ փորձարկվել են `:win`, `:mac`, `:linux` ից առնվազն մեկի համար
 - [ ] Կոդի ստորագրման վկայականները ժամկետանց չեն (ստորագրման դեպքում)
 - [ ] `electron/package.json` տարբերակը համապատասխանում է `package.json` արմատին
-- [ ] Ավտոմատ թարմացվող ալիքի ցուցիչը թարմացվել է `stable` ին ազատելու դեպքում
+- [ ] Ավտոմատ թարմացվող ալիքի ցուցիչը թարմացվել է, եթե թողարկվի `stable`
 
 ### Կառուցման դասավորությունը
 
@@ -212,7 +220,7 @@ unit շարդեր, integration, vitest, lint/typecheck, docs-sync, `check:pack-a
 | `.build/` | Կառուցեք միջանկյալ — `next build` ելք (`distDir`)        | Ոչ (անտեսված) |
 | `dist/`   | Առաքվող npm փաթեթ — հավաքված `assembleStandalone` կողմից | Ոչ (անտեսված) |
 
-> **Օպերատորի նշում.** հեռավոր VPS պատկերների գրացուցակը մնում է `/usr/lib/node_modules/omniroute/app/`: Միայն** ռեպո-ում** build output տեղափոխվել (`app/` → `dist/`). Հմտությունների տեղակայումը rsync `dist/` բովանդակությունը հեռավոր `app/` dir — չի պահանջվում VPS ուղու փոփոխություններ:
+> **Օպերատորի նշում.** հեռավոր VPS պատկերների գրացուցակը մնում է `/usr/lib/node_modules/omniroute/app/`: Միայն** ռեպո-ում** build output տեղափոխվել (`app/` → `dist/`). Հմտությունների տեղակայումը rsync `dist/` բովանդակությունը հեռավոր `app/` dir — չի պահանջվում VPS ճանապարհի փոփոխություններ:
 
 **Մեկ կառուցման հոսք.**
 
@@ -224,12 +232,12 @@ npm run build:release
   └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Կատարեք NOT գործարկեք `npm run build` որին հաջորդում է առանձին `npm run build:cli` — տեղակայման համար, օգտագործեք `npm run build:release` որը մաքուր վերակառուցում է + պահակետը մեկ հրամանով:
+Կատարեք NOT գործարկեք `npm run build` որին հաջորդում է առանձին `npm run build:cli` — տեղակայման համար, օգտագործեք `npm run build:release`, որը մաքուր վերակառուցում է + պահակետը մեկ հրամանով:
 
 ### Արտեֆակտի վավերացում
 
 - [ ] `npm run build:release` հաջողվում է եւ `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` մաքուր — չկա `app.__qa_backup`, `scripts/scratch`, `package-lock.json` կամ այլ տեղական մնացորդներ
+- [ ] `npm run check:pack-artifact` մաքուր — չկա `app.__qa_backup`, `scripts/scratch`, `package-lock.json` կամ այլ տեղական մնացորդ
 - [ ] `dist/server.js` գոյություն ունի կառուցելուց հետո
 - [ ] Լրացուցիչ տեղային փաթեթավորված ժամանակի ծուխ. `npm run dev:candidate -- validate` `npm run dev:candidate -- build` ից հետո խցկում է փաթեթավորված tarball-ը մեկուսացված `DATA_DIR` վրա և ստուգում `/api/health` + `/v1/models` (տես [Ներդրում Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
@@ -261,7 +269,7 @@ npm run build:release
   - Բացեք `/dashboard/health` → ստուգման տարբերակը, որը համապատասխանում է լարային թողարկմանը
   - Գործարկել `/v1/chat/completions` հարցումը հայտնի մատակարարի դեմ
   - Ստուգեք `/api/monitoring/health` վերադարձնում է `CLOSED` անջատիչները
-  - Հաստատեք MCP transports արձագանքը (`/mcp` HTTP, `/mcp-sse` SSE)
+  - Հաստատեք MCP transports պատասխանը (`/mcp` HTTP, `/mcp-sse` SSE)
 
 ### Հետթողարկում
 

@@ -10,8 +10,8 @@ OmniRoute avaldab npm + Docker artefakte. Need väravad pakuvad päritolu, inven
 | ------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------- |
 | SLSA päritolu (npm)       | `npm --provenance` (OIDC)                                                                | `npm-publish.yml`                                 | ainult siis, kui avaldamine ebaõnnestub    | märk npmjs / `npm audit signatures`                   |
 | SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                               | `npm-publish.yml`                                 | ainult siis, kui genereerimine ebaõnnestub | Vabasta vara + artefakt                               |
-| SBOM pilt                 | `anchore/sbom-action` (süft)                                                             | `docker-publish.yml` (ühenda)                     | nõuandev                                   | CycloneDX artefakt                                    |
-| SBOM pildi kinnitus       | BuildKit `docker/build-push-action` kaudu (`sbom: generator=…`, kinnitatud syft-skanner) | `docker-publish.yml` (ehitamine, kõik 4 varianti) | ainult siis, kui ehitamine ebaõnnestub     | SPDX SBOM mis on lisatud registri pildiindeksile      |
+| SBOM pilt                 | `anchore/sbom-action` (süft)                                                             | `docker-publish.yml` (ühenda)                     | nõuandev                                   | CycloneDX töövoo käivitamise artefakt                 |
+| SBOM kujutise kinnitus    | BuildKit `docker/build-push-action` kaudu (`sbom: generator=…`, kinnitatud syft-skanner) | `docker-publish.yml` (ehitamine, kõik 4 varianti) | ainult siis, kui ehitamine ebaõnnestub     | SPDX SBOM mis on lisatud registri pildiindeksile      |
 | Päritolukujutise kinnitus | BuildKit `docker/build-push-action` (`provenance: mode=max`) kaudu                       | `docker-publish.yml` (ehitamine, kõik 4 varianti) | ainult siis, kui ehitamine ebaõnnestub     | SLSA päritolu, mis on lisatud registri pildiindeksile |
 | Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (ühenda)                     | nõuandev                                   | SARIF (HIGH+CRITICAL) → Vahekaart Turvalisus          |
 | Trivy CRITICAL värav      | `aquasecurity/trivy-action`                                                              | `docker-publish.yml` (ühenda)                     | **blokeerimine**                           | `exit-code: '1'` parandataval CRITICAL                |
@@ -24,7 +24,7 @@ Pilt CVE ratchet kasutab** kaks sammu** `docker-publish.yml`: SARIF samm (`HIGH,
 
 ## Piltide kinnituste kontrollimine
 
-Tõendatud SPDX SBOM katab pildi viimase etapi, mis on BuildKit vaikeseade. Töö `merge` kasutab endiselt `anchore/sbom-action`, et avaldada täiendav CycloneDX SBOM töövoo käitamisartefaktina muudele versioonidele peale `main`.
+Tõendatud SPDX SBOM katab pildi viimase etapi, mis on BuildKit vaikeseade. Töö `merge` kasutab endiselt `anchore/sbom-action`, et avaldada täiendav CycloneDX SBOM töövoo käitamisartefaktina muudele versioonidele peale `main`. Seda ei ole lisatud GitHub väljalasele: tööl on ainult `contents: read`, seega on toimingu versiooni üleslaadimine välja lülitatud.
 
 Asendage `<version>` avaldatud versiooniga, mis sisaldab kinnitusi, ja käivitage need käsud.
 

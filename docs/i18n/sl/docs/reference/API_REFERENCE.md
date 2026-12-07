@@ -1933,10 +1933,10 @@ GET /api/telemetry/summary
 ## Proračun
 
 ```bash
-# Pridobi stanje proračuna za vse ključe API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Nastavi ali posodobi proračun
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1950,7 +1950,9 @@ Content-Type: application/json
 }
 ```
 
-> **Opombe o shemi** (`setBudgetSchema`): `apiKeyId` je obvezen; vsaj eden od `dailyLimitUsd`, `weeklyLimitUsd` ali `monthlyLimitUsd` mora biti večji od nič. Izbirna polja: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Zastarela oblika `{keyId, limit, period}` vrne `400 Bad Request`.
+> **Opombe o shemi** (`setBudgetSchema`): zahtevan je `apiKeyId` ; vsaj eden od `dailyLimitUsd`, `weeklyLimitUsd` ali `monthlyLimitUsd` mora biti večji od nič. Izbirna polja: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Podedovana oblika `{keyId, limit, period}` vrne `400 Bad Request`.
+
+> Vsaka omejitev nad ničlo se uveljavi v svojem obdobju (dan, teden od ponedeljka, koledarski mesec; UTC, premaknjeno z `resetTime`). `resetInterval` izbere obdobje, za katerega sta povzetek in opozorilo. Na vrhu še vedno velja eno starejše pravilo: ko je `resetInterval` `weekly` ali `monthly` in je omejitev tega obdobja enaka nič, se `dailyLimitUsd` preveri tudi glede na porabo celotnega obdobja. Zavrnjena zahteva `Retry-After` je ponastavitev omejitve, ki jo zavrne; ko jih naredi več, zadnji.
 
 ## Omejitve žetonov
 

@@ -11,7 +11,7 @@ Objektyvus funkcijų palyginimas su populiariais atvirojo kodo AI maršrutizator
 | Funkcija                                                        |                  OmniRoute 3.8                  |   LiteLLM 1.x    | OpenRouter (SaaS) |     Portkey      |
 | --------------------------------------------------------------- | :---------------------------------------------: | :--------------: | :---------------: | :--------------: |
 | **Teikėjai**                                                    |                     **329**                     |       ~100       |        ~50        |       ~30        |
-| **Teikėjai, turintys nemokamą prieigą**                         |           **50 su nemokama prieiga**            |       n/a        |   praeinamumas    |       n/a        |
+| **Teikėjai, turintys nemokamą prieigą**                         |           **74 su nemokama prieiga**            |       n/a        |   praeinamumas    |       n/a        |
 | **Savarankiškas šeimininkas**                                   |                       ✅                        |        ✅        |        ❌         |    ⚠ sumokėjo    |
 | **OAuth katalogo įrašai**                                       |                     **23**                      |     dalinis      |        ❌         |        ❌        |
 | **Automatinės atsarginės kombinacijos**                         |               **22 strategijos**                | pagal prioritetą |     pakopinis     |    svertinis     |
@@ -38,7 +38,7 @@ Objektyvus funkcijų palyginimas su populiariais atvirojo kodo AI maršrutizator
 
 ## Kada rinktis OmniRoute
 
-- Savarankiškai priimate ir norite** maksimali teikėjo aprėptis** (423 teikėjų, 50 su nemokama prieiga)
+- Savarankiškai priimate ir norite** maksimali teikėjo aprėptis** (431 teikėjas, 74 su nemokama prieiga)
 - Jums reikia a** įmontuotas MCP serveris** (LLM įrankiai, atmintis, įgūdžiai rodomi kaip įrankiai)
 - Tau reikia**A2A protokolas** tarp agentų darbo eigoms
 - Tu nori** pirštų atspaudų slėpimas** (JA3/JA4), kad būtų išvengta aptikimo prieš srovę CAPTCHAs

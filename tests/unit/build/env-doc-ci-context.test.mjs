@@ -14,6 +14,21 @@ const ATOMIC_COVERAGE_INPUTS = ["OMNIROUTE_CI_SYNC_TSX_CACHE", "TMPDIR"];
 const NATIVE_COVERAGE_INPUTS = ["NODE_V8_COVERAGE"];
 const MIGRATION_COVERAGE_INPUTS = ["NODE_V8_COVERAGE", "OMNIROUTE_CI_SYNC_TSX_CACHE"];
 const COVERAGE_INPUTS = [...ATOMIC_COVERAGE_INPUTS, ...NATIVE_COVERAGE_INPUTS];
+const VALIDATION_RUN_INPUTS = [
+  "CANDIDATE_SHA",
+  "IMAGE_VALIDATION_LANE",
+  "IMAGE_VALIDATION_ROOT",
+  "VALIDATION_WORKFLOW_SHA",
+];
+const VALIDATION_HELPERS = [
+  ["scripts/ci/image-validation.mjs", [...VALIDATION_RUN_INPUTS, "IMAGE_NPM_CLI"]],
+  [
+    "scripts/ci/image-validation-process.mjs",
+    ["IMAGE_WINDOWS_JOB_NAME", "IMAGE_WINDOWS_JOB_SOURCE"],
+  ],
+  ["scripts/ci/image-windows-gate.mjs", VALIDATION_RUN_INPUTS],
+  ["scripts/ci/sol-validation.mjs", VALIDATION_RUN_INPUTS],
+];
 
 function runFixture(
   t,
@@ -24,6 +39,7 @@ function runFixture(
     native = [],
     profile = [],
     runtime = [],
+    validation = [],
     envExample = "",
     envDoc = "",
   } = {}
@@ -40,6 +56,7 @@ function runFixture(
     ["scripts/ci/native-worker-v8-layout.mjs", native],
     ["scripts/perf/messages-route-memory-profile.ts", profile],
     ["src/runtimeFixture.ts", runtime],
+    ...validation,
   ]) {
     const target = join(root, path);
     mkdirSync(dirname(target), { recursive: true });
@@ -101,4 +118,18 @@ test("a coverage helper still reports unclassified inputs and keys owned by anot
   assert.match(result.stdout, /- TMPDIR(?:\r?\n|$)/);
   assert.match(result.stdout, /- OMNIROUTE_CI_SYNC_TSX_CACHE(?:\r?\n|$)/);
   assert.match(result.stdout, new RegExp(`- ${unknown}(?:\\r?\\n|$)`));
+});
+
+test("manual validation inputs are scoped to the CI helpers that consume them", (t) => {
+  const result = runFixture(t, { validation: VALIDATION_HELPERS });
+  assert.equal(result.status, 0, result.stdout);
+});
+
+test("manual validation input names still require documentation in runtime code", (t) => {
+  const runtime = [...new Set(VALIDATION_HELPERS.flatMap(([, names]) => names))];
+  const result = runFixture(t, { validation: VALIDATION_HELPERS, runtime });
+  assert.equal(result.status, 1);
+  for (const name of runtime) {
+    assert.match(result.stdout, new RegExp(`- ${name}(?:\\r?\\n|$)`));
+  }
 });

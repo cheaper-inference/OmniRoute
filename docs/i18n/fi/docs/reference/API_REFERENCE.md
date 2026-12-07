@@ -1930,10 +1930,10 @@ GET /api/telemetry/summary
 ## Budjetti
 
 ```bash
-# Hae kaikkien API-avainten budjettitila
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Aseta budjetti tai päivitä sitä
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1947,7 +1947,9 @@ Content-Type: application/json
 }
 ```
 
-> **Skeemahuomautukset** (`setBudgetSchema`): `apiKeyId` on pakollinen; vähintään yhden kentistä `dailyLimitUsd`, `weeklyLimitUsd` tai `monthlyLimitUsd` on oltava suurempi kuin nolla. Valinnaiset kentät: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Vanhan muodon `{keyId, limit, period}` käyttö palauttaa virheen `400 Bad Request`.
+> **Kaavion muistiinpanot** (`setBudgetSchema`): `apiKeyId` vaaditaan; vähintään yhden arvoista `dailyLimitUsd`, `weeklyLimitUsd` tai `monthlyLimitUsd` on oltava suurempi kuin nolla. Valinnaiset kentät: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Vanha `{keyId, limit, period}` muoto palauttaa `400 Bad Request`.
+
+> Jokainen nollan yläpuolella oleva raja on voimassa oman ajanjaksonsa aikana (päivä, maanantaista alkava viikko, kalenterikuukausi; UTC, siirretty `resetTime`:llä). `resetInterval` valitsee ajanjakson, jota yhteenveto ja varoitusraportti koskevat. Päälle pätee edelleen yksi vanhempi sääntö: kun `resetInterval` on `weekly` tai `monthly` ja kyseisen jakson raja on nolla, `dailyLimitUsd` tarkistetaan myös koko jakson kulutukseen. Hylätyn pyynnön `Retry-After` on sen hylkäävän rajan nollaus; kun useat tekevät, uusin.
 
 ## Token-rajoitukset
 

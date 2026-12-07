@@ -4,11 +4,11 @@
 
 ---
 
-## Forléargas
+## Forbhreathnú
 
-Aicmítear gach bealach API bainistíochta OmniRoute i gceann amháin de thrí shraith
-chosanta. Tá an t-aicmiú statach, sainmhínithe in `src/server/authz/routeGuard.ts`,
-agus déantar é a mheas sula ritear aon bhrainse fíordheimhnithe eile.
+Tá gach bealach bainistíochta OmniRoute API rangaithe i gceann de thrí shraith chosanta. Tá an t-aicmiú statach, sainmhínithe i `src/server/authz/routeGuard.ts`, agus déantar é a mheas sula ritheann brainse údaráis ar bith eile.
+
+In eagrán Microsoft Store, feidhmíonn an beartas bainistíochta `LOCAL_ONLY` ar dtús, ansin filleann `403 STORE_EDITION_DISABLED` ar bhealaí srianta. Blocann sé gach modh ag láimhseálaithe seirbhíse leabaithe faoi `/api/services`, lena n-áirítear stádas agus léimh mhúnla. Blocann sé freisin sócháin faoi `/api/local` (lainseálaithe seirbhíse áitiúla), `/api/vnc-session`, agus `/api/system/version` (nuashonruithe ar an bpainéal), in éineacht le MITM srianta, cigireacht tráchta, dénártha tolláin, agus oibríochtaí bainisteoir leagan. Freagraíonn an píblíne údaraithe réamheitiltí CORS go díreach.
 
 ## Sraitheanna
 

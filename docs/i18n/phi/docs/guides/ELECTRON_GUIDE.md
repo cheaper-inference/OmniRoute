@@ -6,7 +6,7 @@
 
 > **Pinagmulan ng katotohanan:** `electron/` workspace
 
-Nagpapadala OmniRoute ng cross-platform desktop app (Windows / macOS / Linux) na binuo**Electron 41** +** tagabuo ng elektron 26.10** . Binubuo ng desktop app ang Next.js standalone server bilang proseso ng bata, itinuturo ang isang `BrowserWindow` dito, at nagdaragdag ng system tray, auto-updater, IPC bridge, at zero-config na sikretong bootstrap.
+Nagpapadala OmniRoute ng cross-platform na desktop app (Windows / macOS / Linux) na binuo**Electron 45** +** tagabuo ng elektron 26.18** . Binubuo ng desktop app ang Next.js standalone server bilang proseso ng bata, itinuturo ang isang `BrowserWindow` dito, at nagdagdag ng system tray, auto-updater, IPC bridge, at zero-config na sikretong bootstrap.
 
 ## Arkitektura
 
@@ -35,11 +35,11 @@ Kinumpirma mula sa `electron/package.json`:
 
 | Package              | Bersyon                                                   |
 | -------------------- | --------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                 |
-| `electron-builder`   | `^26.15.3`                                                |
-| `electron-updater`   | `^6.8.9`                                                  |
-| `better-sqlite3`     | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| Bersyon ng app       | `3.8.0`                                                   |
+| `electron`           | `^45.2.2`                                                 |
+| `electron-builder`   | `^26.18.0`                                                |
+| `electron-updater`   | `^6.8.11`                                                 |
+| `better-sqlite3`     | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| Bersyon ng app       | `3.8.56`                                                  |
 | App id               | `online.omniroute.desktop`                                |
 | Pangalan ng produkto | `OmniRoute`                                               |
 
@@ -223,7 +223,7 @@ Gumagamit `electron-updater` sa GitHub provider (`cheaper-inference/OmniRoute`).
 
 ### Mag-install nang hindi pinagana ang mga script ng lifecycle
 
-Patakbuhin `npm ci --ignore-scripts` sa `electron/`. Ang desktop lockfile ay walang aprubadong install hook. Gumagamit ang release workflow ng parehong script-free root install para sa nakabahaging standalone at sa per-runner fallback, pagkatapos ay nag-hydrate ng mga opsyonal ng platform bago ang packaging.
+Patakbuhin `npm ci --ignore-scripts` sa `electron/`. Ang desktop lockfile ay walang naaprubahang install hook. Ang release workflow ay gumagamit ng parehong script-free na root install para sa nakabahaging standalone at sa per-runner fallback, pagkatapos ay nag-hydrate ng mga opsyonal ng platform bago ang packaging.
 
 Kinakailangan ng `prepare:bundle` ang naka-stage `better-sqlite3` package at ang Node-API prebuild para sa host. Para sa cross-packaging, itakda `ELECTRON_TARGET_PLATFORM` at `ELECTRON_TARGET_ARCHS` upang tumugma sa mga target ng installer. Ang Linux release ay gumagamit ng `linux` at `x64,arm64` upang suriin ang parehong glibc prebuild.
 
@@ -236,6 +236,26 @@ Kinakailangan ng `prepare:bundle` ang naka-stage `better-sqlite3` package at ang
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS settings: `oneClick: false`, hinahayaan ang user na pumili ng direktoryo ng pag-install, lumilikha ng mga shortcut sa Desktop at Start-Menu.
+
+### Microsoft Store na edisyon
+
+Buuin ang x64 MSIX sa Windows. Pagkatapos ireserba ang app sa Partner Center, kopyahin ang pangalan ng pagkakakilanlan ng package, pangalan ng publisher, at display name ng publisher mula sa mga detalye ng pagkakakilanlan ng app. Kapag naka-install ang root at Electron dependencies, patakbuhin ang mga command na ito mula sa repo root sa PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Isinasagawa ng Store build ang standalone na bundle at isinusulat ang `.msix` sa `.build/electron-store/`. Pinirmahan ng Store ang isinumiteng package kapag walang ibinigay na signing certificate. Buuin muli ang mga tile na larawan pagkatapos baguhin ang icon ng app gamit ang `node scripts/build/generate-appx-tiles.mjs`.
+
+Awtomatikong pinapagana ng mga pakete ng tindahan ang edisyong ito. Para gamitin ang mga paghihigpit sa Store sa isang regular na desktop build, itakda `OMNIROUTE_STORE_EDITION=1` o `true` sa Electron main process environment bago ilunsad. Itinatakda ng pangunahing proseso ang edisyon para sa naka-embed na server nito. Gumamit ng `.env` o `server.env` para sa flag na ito lamang kapag nagpapatakbo ng server nang mag-isa.
+
+Hindi pinapagana ng edisyon ng Store ang desktop autostart, MITM at mga kontrol sa interception ng trapiko, ang pinamamahalaang cloudflared tunnel (binary na pag-download at paglulunsad), at ang Tailscale installer. ngrok at isang Tailscale client na naka-install na ay mananatiling available. Bina-block nito ang lahat ng kahilingan sa mga naka-embed na tagapangasiwa ng serbisyo sa ilalim ng `/api/services`, nilalaktawan ang naka-embed na serbisyo ng autostart, at minarkahan ang kanilang mga nakaimbak na modelo na hindi available. Hinaharangan din nito ang mga mutasyon sa ilalim ng `/api/local` (mga launcher ng lokal na serbisyo), `/api/vnc-session`, at `/api/system/version`.
+
+Ang Microsoft Store ay naghahatid ng mga update sa app. Nilaktawan ng dashboard ang mga release lookup at itinatago ang update na banner at link sa pag-download nito. [Microsoft Mga patakaran sa tindahan](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Smoke Testing Packaged Build
 

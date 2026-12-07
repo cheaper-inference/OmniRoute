@@ -6,7 +6,9 @@
 
 ## Genel Bakış
 
-Tüm OmniRoute yönetim API rotaları, üç koruma katmanından biri olarak sınıflandırılır. Sınıflandırma statiktir, `src/server/authz/routeGuard.ts` içinde tanımlanır ve diğer tüm kimlik doğrulama dalları çalıştırılmadan önce değerlendirilir.
+Tüm OmniRoute yönetimi API yolları, üç koruma katmanından birinde sınıflandırılır. Sınıflandırma statiktir, `src/server/authz/routeGuard.ts` tanımlanır ve diğer herhangi bir kimlik doğrulama dalının çalıştırılmasından önce değerlendirilir.
+
+Microsoft Store sürümünde, yönetim politikası önce `LOCAL_ONLY` uygular, ardından kısıtlı rotalar için `403 STORE_EDITION_DISABLED` döndürür. Durum ve model okumaları da dahil olmak üzere, `/api/services` altındaki gömülü hizmet işleyicilerindeki her yöntemi engeller. Ayrıca `/api/local` (yerel hizmet başlatıcıları), `/api/vnc-session` ve `/api/system/version` (kontrol paneli güncellemeleri) altındaki mutasyonların yanı sıra kısıtlı MITM, trafik denetimi, tünel ikili programı ve sürüm yöneticisi işlemlerini de engeller. Yetkilendirme hattı CORS ön kontrollerine doğrudan yanıt verir.
 
 ## Katmanlar
 
@@ -261,7 +263,7 @@ managementPolicy.evaluate(ctx)
      → allow (anonymous)
 ```
 
-1. adımın manage-scope dalı, `LOCAL_ONLY` rotasını karşılayabilen tek kimlik doğrulanmış yoldur; auth-backend hata modu 503 döndürür (403 değil), böylece süresi dolmuş bir DB sessizce "deny" durumuna indirgenmez.
+Adım 1'in kapsam yönetimi dalı, LOCAL_ONLY rotasını karşılayabilen kimliği doğrulanmış tek yoldur; kimlik doğrulama arka uç arıza modu 503 (403 değil) değerini döndürür, böylece süresi dolmuş bir DB sessizce "reddet" durumuna düşürülmez.
 
 ## Yeni bir spawn-capable rota ekleme
 

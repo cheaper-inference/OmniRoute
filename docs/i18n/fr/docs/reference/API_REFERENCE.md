@@ -1905,10 +1905,10 @@ GET /api/telemetry/summary
 ## Budget
 
 ```bash
-# Obtenir l'état du budget pour toutes les clés API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Définir ou mettre à jour un budget
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1922,7 +1922,9 @@ Content-Type: application/json
 }
 ```
 
-> **Remarques sur le schéma** (`setBudgetSchema`) : `apiKeyId` est obligatoire ; au moins un des champs `dailyLimitUsd`, `weeklyLimitUsd` ou `monthlyLimitUsd` doit être supérieur à zéro. Champs facultatifs : `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). L'ancienne structure `{keyId, limit, period}` renvoie `400 Bad Request`.
+> **Notes de schéma** (`setBudgetSchema`) : `apiKeyId` est requis ; au moins l'un des éléments `dailyLimitUsd`, `weeklyLimitUsd` ou `monthlyLimitUsd` doit être supérieur à zéro. Champs facultatifs : `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). L'ancienne forme `{keyId, limit, period}` renvoie `400 Bad Request`.
+
+> Chaque limite supérieure à zéro est appliquée sur sa propre période (jour, semaine commençant lundi, mois civil ; UTC, décalé de `resetTime`). `resetInterval` sélectionne la période sur laquelle portent le résumé et le rapport d'avertissement. Une règle plus ancienne s'applique toujours : lorsque `resetInterval` est `weekly` ou `monthly` et que la limite de cette période est zéro, `dailyLimitUsd` est également comparé aux dépenses de toute la période. Le `Retry-After` d'une requête refusée est la réinitialisation de la limite qui la refuse ; quand plusieurs le font, le dernier.
 
 ## Limites de jetons
 

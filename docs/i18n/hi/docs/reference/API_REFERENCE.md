@@ -1929,10 +1929,10 @@ GET /api/telemetry/summary
 ## बजट
 
 ```bash
-# सभी API कुंजियों की बजट स्थिति प्राप्त करें
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# बजट सेट या अपडेट करें
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1946,7 +1946,9 @@ Content-Type: application/json
 }
 ```
 
-> **स्कीमा नोट्स** (`setBudgetSchema`): `apiKeyId` आवश्यक है; `dailyLimitUsd`, `weeklyLimitUsd`, या `monthlyLimitUsd` में से कम-से-कम एक का मान शून्य से अधिक होना चाहिए। वैकल्पिक फ़ील्ड: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। विरासत वाला `{keyId, limit, period}` आकार `400 Bad Request` लौटाता है।
+> **स्कीमा नोट्स** (`setBudgetSchema`): `apiKeyId` आवश्यक है; `dailyLimitUsd`, `weeklyLimitUsd`, या `monthlyLimitUsd` में से कम से कम एक शून्य से अधिक होना चाहिए। वैकल्पिक फ़ील्ड: `warningThreshold` (0-1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। लीगेसी `{keyId, limit, period}` आकार `400 Bad Request` लौटाता है।
+
+> शून्य से ऊपर की प्रत्येक सीमा अपनी अवधि (दिन, सोमवार से शुरू होने वाला सप्ताह, कैलेंडर माह; UTC, `resetTime` द्वारा स्थानांतरित) पर लागू होती है। `resetInterval` उस अवधि का चयन करता है जिस पर सारांश और चेतावनी रिपोर्ट की जाती है। एक पुराना नियम अभी भी शीर्ष पर लागू होता है: जब `resetInterval` `weekly` या `monthly` है और उस अवधि की सीमा शून्य है, `dailyLimitUsd` पूरी अवधि के खर्च के विरुद्ध भी जांचा जाता है। अस्वीकृत अनुरोध का `Retry-After` उस सीमा का रीसेट है जो इसे अस्वीकार करता है; जब कई लोग ऐसा करते हैं, तो नवीनतम।
 
 ## टोकन सीमाएँ
 

@@ -6,7 +6,7 @@
 
 > **Fonte da verdade:** espaço de trabalho `electron/`
 
-OmniRoute fornece uma aplicação de desktop multiplataforma (Windows / macOS / Linux) construída em**Electron 41** +** construtor de electrões 26.10** . A aplicação de desktop gera o servidor autónomo Next.js como um processo filho, aponta um `BrowserWindow` para ele e adiciona uma bandeja do sistema, atualizador automático, ponte IPC e inicialização secreta de configuração zero.
+OmniRoute fornece uma aplicação de desktop multiplataforma (Windows / macOS / Linux) construída em**Electron 45** +** construtor de electrões 26.18** . A aplicação de desktop gera o servidor autónomo Next.js como um processo filho, aponta um `BrowserWindow` para ele e adiciona uma bandeja do sistema, atualizador automático, ponte IPC e inicialização secreta de configuração zero.
 
 ## Arquitetura
 
@@ -35,11 +35,11 @@ Confirmado pelo `electron/package.json`:
 
 | Pacote               | Versão                                                              |
 | -------------------- | ------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                           |
-| `electron-builder`   | `^26.15.3`                                                          |
-| `electron-updater`   | `^6.8.9`                                                            |
-| `better-sqlite3`     | root `^13.0.2` (Node-API pré-construi — sem reconstrução Electron ) |
-| Versão do aplicativo | `3.8.0`                                                             |
+| `electron`           | `^45.2.2`                                                           |
+| `electron-builder`   | `^26.18.0`                                                          |
+| `electron-updater`   | `^6.8.11`                                                           |
+| `better-sqlite3`     | root `^13.0.3` (Node-API pré-construi — sem reconstrução Electron ) |
+| Versão do aplicativo | `3.8.56`                                                            |
 | ID do aplicativo     | `online.omniroute.desktop`                                          |
 | Nome do produto      | `OmniRoute`                                                         |
 
@@ -236,6 +236,26 @@ Execute `npm ci --ignore-scripts` em `electron/`. O lockfile da área de trabalh
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
 Configurações NSIS : `oneClick: false`, permite ao utilizador escolher o directório de instalação, cria atalhos no ambiente de trabalho e no menu Iniciar.
+
+### Edição da loja Microsoft
+
+Construa o x64 MSIX em Windows. Depois de reservar a aplicação no Partner Center, copie o nome da identidade do pacote, o nome distinto do editor e o nome de apresentação do editor dos detalhes de identidade da aplicação. Com as dependências root e Electron instaladas, execute estes comandos no repo root em PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+A compilação Store prepara o pacote independente e escreve `.msix` em `.build/electron-store/`. A Loja assina o pacote enviado quando não foi fornecido nenhum certificado de assinatura. Gere novamente as imagens do bloco após alterar o ícone da aplicação com `node scripts/build/generate-appx-tiles.mjs`.
+
+Os pacotes da loja ativam esta edição automaticamente. Para exercer as restrições da Loja numa construção de ambiente de trabalho normal, defina `OMNIROUTE_STORE_EDITION=1` ou `true` no ambiente do processo principal Electron antes do arranque. O processo principal define a edição para o seu servidor embebido. Utilize `.env` ou `server.env` para este sinalizador apenas ao executar o servidor por conta própria.
+
+A edição Store desativa o arranque automático do ambiente de trabalho, os controlos MITM e de interceção de tráfego, o túnel cloudflared gerido (download e arranque binários) e o instalador Tailscale. ngrok e um cliente Tailscale que já está instalado continuam disponíveis. Bloqueia todos os pedidos para os manipuladores de serviços incorporados em `/api/services`, ignora a inicialização automática do serviço incorporado e marca os seus modelos armazenados como indisponíveis. Também bloqueia mutações em `/api/local` (iniciadores de serviços locais), `/api/vnc-session` e `/api/system/version`.
+
+A Microsoft Store oferece atualizações de aplicações. O painel ignora as pesquisas de lançamento e oculta o banner de atualização e a ligação de download. [Políticas da loja Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Versão empacotada para teste de fumo
 

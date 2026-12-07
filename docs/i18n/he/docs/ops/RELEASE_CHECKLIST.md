@@ -57,11 +57,19 @@ npm run test:e2e           # אופציונלי אך מומלץ
 
 **ספר משחק עם חפצים שבורים (ללא שינוי):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` כרפלקס ברירת המחדל (דקות, הפיך); `npm unpublish` רק בתוך חלון 72h/no-dependents ולעולם לא בתור המהלך הראשון. Docker: לעולם אל תכתוב מחדש תג גרסה — rollback מפנה מחדש `latest` לתקציר הטוב האחרון.
 
-**Docker Hub `latest` (נדרש בכל פרסום SemVer יציב):** זרימת העבודה `docker-publish` חייבת לתייג** שְׁנֵיהֶם** `X.Y.Z` וכאשר `should-promote-latest.sh` מסכים זהו SemVer היציב הגבוה ביותר, `:latest` עם ה** אותו עיכול** . לאחר העבודה: Hub `latest` digest שווה ל- SemVer digest החדש ו- `last_updated` עבר. אל תשאיר `:latest` במבנה ישן יותר בזמן שהערות שחרור מדברות על תיקונים שקיימים רק ב-git. חיבור התחלה מהירה השתמש `:latest`; GitOps צריך להמשיך להצמיד `X.Y.Z`. ראה [ערוצי שחרור Docker](../guides/DOCKER_GUIDE.md#release-channels) ו- #10317.
+**Docker Hub `latest` (required on every stable SemVer publish):** the `docker-publish` workflow must tag** שְׁנֵיהֶם** `X.Y.Z` and, when `should-promote-latest.sh` agrees this is the highest stable SemVer, `:latest` with the** אותו עיכול** . After the job: Hub `latest` digest equals the new SemVer digest and `last_updated` moved. Do not leave `:latest` on an older build while release notes talk about fixes that only exist on git. Compose quickstarts use `:latest`; GitOps should keep pinning `X.Y.Z`. See [Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) and #10317.
 
-**מאגר ארגוני Docker Hub (`cheaperinference/omniroute`):** Docker Hub לא יכול להעביר מאגר בין מרחבי שמות, אז `diegosouzapw/omniroute` שומר על היסטוריית המשיכה שלו וכל מהדורה, ועבודת `mirror-org-dockerhub` של `docker-publish` מעתיקה כל גרסה שפורסמה (ו- `:latest` כאשר היא מקודמת) מ- `ghcr.io/cheaper-inference/omniroute` למאגר הארגון. זה צריך את סודות `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; בלעדיהם העבודה נשארת ירוקה עם אזהרת "Docker Hub org mirror dispeded" והרישום האחרים מתפרסמים כרגיל. כדי לפרסם שם גרסה שפורסמה מאוחר יותר, הפעל** פעולות → שיקוף תמונת Docker ל- Docker Hub org → הפעל את זרימת העבודה** עם `version=X.Y.Z` (ו- `promote_latest` לגרסה היציבה הגבוהה ביותר): הוא מעתיק את התמונות הקיימות, ללא בנייה מחדש. סקירת Docker Hub של המאגר הזה מוגדרת באופן ידני: ה- API שעורכים אותו דוחים את אסימוני הגישה של הארגון.
+**מאגר ארגוני Docker Hub (`cheaperinference/omniroute`):** Docker Hub לא יכול להעביר מאגר בין מרחבי שמות, אז `diegosouzapw/omniroute` שומר על היסטוריית המשיכה שלו וכל מהדורה, ועבודת `mirror-org-dockerhub` של `docker-publish` מעתיקה כל גרסה שפורסמה (ו- `:latest` כאשר היא מקודמת) מ- `ghcr.io/cheaper-inference/omniroute` למאגר הארגון. זה צריך את סודות `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; בלעדיהם העבודה נשארת ירוקה עם אזהרת "Docker Hub org mirror disped" והרישום האחרים מתפרסמים כרגיל. כדי לפרסם שם גרסה שפורסמה מאוחר יותר, הפעל** פעולות → שיקוף תמונת Docker ל- Docker Hub org → הפעל את זרימת העבודה** עם `version=X.Y.Z` (ו- `promote_latest` לגרסה היציבה הגבוהה ביותר): הוא מעתיק את התמונות הקיימות, ללא בנייה מחדש. הסקירה הכללית של Docker Hub של המאגר הזה מוגדרת באופן ידני: ה- API שעורכים אותו דוחים את אסימוני הגישה של הארגון. הדבק את התוכן של `deploy/dockerhub/README.md`, אותו קובץ שזרימת העבודה של הפרסום שולחת ל- `diegosouzapw/omniroute`.
 
-אותו זרימת עבודה גם מעתיקה כל מהדורה לחבילת GHCR הוותיקה `ghcr.io/diegosouzapw/omniroute` עד 2027-06-30, כך שהתקנות שעדיין מוצמדות אליה ממשיכות להתעדכן; האינדקס שלו נושא תיאור "הועבר ל- `ghcr.io/cheaper-inference/omniroute`". הוא צריך את סוד `GHCR_LEGACY_TOKEN` (אסימון גישה אישי קלאסי של `diegosouzapw` עם `write:packages`); בלעדיו, העבודה מדלגת עם אזהרת "Legacy GHCR mirror disped".
+The same workflow also copies every release to the legacy GHCR package `ghcr.io/diegosouzapw/omniroute` until 2027-06-30, so installs still pinned to it keep updating; its index carries a "moved to `ghcr.io/cheaper-inference/omniroute`" description. It needs the `GHCR_LEGACY_TOKEN` secret (a classic personal access token of `diegosouzapw` with `write:packages`); without it that job skips with a "Legacy GHCR mirror skipped" warning.
+
+### תמונת מועמד לשחרור קפוא
+
+`docker-publish` skips pushes to a release branch once it stops being the default branch. לפני התיוג, הפעל באופן ידני**Docker candidate image** with `ref` set to the frozen release branch or the full commit SHA. The workflow builds the image, smoke-tests login and passkeys, and by default keeps the image as a 3-day run artifact without publishing it.
+
+### תמונת DigitalOcean Marketplace
+
+לאחר שחרור יציב, שלח ידנית את [זרימת העבודה של תמונת DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) עם גרסת השחרור. זה ממשיך רק כאשר `cheaperinference/omniroute:latest` יש את אותו תקציר כמו התג של אותה גרסה. ברירת המחדל `submit=false` מחזרת על בניית תמונת מצב ובדיקת עשן HTTPS. הגדר `submit=true` כדי לשלוח את תמונת המצב שנבדקה ל- DigitalOcean לבדיקה. עיין [בערכת התמונה](../../deploy/digitalocean/README.md) לקבלת אישורים והוראות בנייה ידניות.
 
 ## מסלול מהיר לתיקון חם (התווית `hotfix`)
 
@@ -93,7 +101,7 @@ quality-gate, quality-extended) ומשאיר את שערי הבדיקה המהי
 - [ ] כל פריטי Linear/issue הפתוחים עבור גרסה זו נסגרים או נדחפים לאבן הדרך הבאה
 - [ ] CI ירוק על סניף `release/vX.Y.0`
 - [ ] אין סמני `TODO(release)` בקוד: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] תמונת בסיס Docker מעודכנת (כרגע `node:24.15.0-trixie-slim`)
+- [ ] תמונת בסיס Docker `runtime-os` מעודכנת (כרגע `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### גרסה ויומן שינויים
 
@@ -283,7 +291,7 @@ npm run build:release
 - [ ] תרגיל Stripe Checkout וה-webhook החתום במצב בדיקה בלבד
 - [ ] הפעל מסירה אחת מוצפנת של עסקאות דואר אלקטרוני עם ה- sender/domain המאושר
 - [ ] הוכח שחזור גיבוי והרצת מחקר אחת מפוקחת ומוגבלת בתקציב
-- [ ] אשר את מדיניות הביקורת BRL/PIX לפני קבלת ראיות לתרומה
+- [ ] אשר את מדיניות הסקירה BRL/PIX לפני קבלת ראיות לתרומה
 - [ ] אפשר Checkout ציבורי רק לאחר השערים הקודמים, ולאחר מכן הפעל את ה- `news.json` ID החדש
 - [ ] ודא שבאנר הבית משתמש בעותק מקומי ו- ID חדש מופיע שוב לאחר סגירת ID ישן יותר
 

@@ -6,7 +6,7 @@
 
 > **Zdroj pravdy:** pracovní prostor `electron/`
 
-OmniRoute dodává desktopovou aplikaci pro různé platformy (Windows / macOS / Linux) postavenou na**Electron 41** +** elektron-builder 26.10** . Desktopová aplikace vytvoří samostatný server Next.js jako podřízený proces, ukáže na něj `BrowserWindow` a přidá systémovou lištu, automatickou aktualizaci, most IPC a tajný bootstrap s nulovou konfigurací.
+OmniRoute dodává desktopovou aplikaci pro různé platformy (Windows / macOS / Linux) postavenou na**Electron 45** +** elektron-builder 26.18** . Desktopová aplikace vytvoří samostatný server Next.js jako podřízený proces, ukáže na něj `BrowserWindow` a přidá systémovou lištu, automatickou aktualizaci, most IPC a tajný bootstrap s nulovou konfigurací.
 
 ## Architektura
 
@@ -33,15 +33,15 @@ OmniRoute dodává desktopovou aplikaci pro různé platformy (Windows / macOS /
 
 Potvrzeno od `electron/package.json`:
 
-| Balík              | Verze                                                     |
-| ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| Verze aplikace     | `3.8.0`                                                   |
-| ID aplikace        | `online.omniroute.desktop`                                |
-| Název produktu     | `OmniRoute`                                               |
+| Balík              | Verze                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------- |
+| `electron`         | `^45.2.2`                                                                                 |
+| `electron-builder` | `^26.18.0`                                                                                |
+| `electron-updater` | `^6.8.11`                                                                                 |
+| `better-sqlite3`   | root `^13.0.3` (předběžně sestaví rozhraní Node-API — bez opětovného sestavení Electron ) |
+| Verze aplikace     | `3.8.56`                                                                                  |
+| ID aplikace        | `online.omniroute.desktop`                                                                |
+| Název produktu     | `OmniRoute`                                                                               |
 
 ## Skripty (kořenový `package.json`)
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Psaní na straně rendereru žije v `electron/types.d.ts`.
+`main.js` i `preload.js` jsou**CommonJS `.js` soubory** , ne TypeScript. Typy na straně vykreslovacího modulu žijí v `electron/types.d.ts`.
 
 ## IPC most (`preload.js`)
 
@@ -236,6 +236,26 @@ Spusťte `npm ci --ignore-scripts` v `electron/`. Soubor zámku plochy nemá ž�
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 NSIS settings: `oneClick: false`, umožňuje uživateli vybrat instalační adresář, vytváří zástupce na ploše a v nabídce Start.
+
+### edice Microsoft Store
+
+Postavte x64 MSIX na Windows. Po rezervaci aplikace v Centru partnerů zkopírujte název identity balíčku, rozlišovací název vydavatele a zobrazovaný název vydavatele z údajů o identitě aplikace. S nainstalovanými závislostmi root a Electron spusťte tyto příkazy z kořenového adresáře úložiště v PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Sestavení obchodu vytvoří samostatný balíček a zapíše `.msix` do `.build/electron-store/`. Obchod podepíše předložený balíček, když nebyl dodán žádný podpisový certifikát. Po změně ikony aplikace pomocí `node scripts/build/generate-appx-tiles.mjs` obnovte obrázky dlaždic.
+
+Balíčky obchodu povolují tuto edici automaticky. Chcete-li uplatnit omezení Store v běžném sestavení desktopu, nastavte před spuštěním `OMNIROUTE_STORE_EDITION=1` nebo `true` v prostředí hlavního procesu Electron. Hlavní proces nastaví vydání pro svůj vestavěný server. Použijte `.env` nebo `server.env` pro tento příznak pouze při spuštění serveru samostatně.
+
+Verze Store deaktivuje automatické spouštění plochy, ovládání MITM a zachycování provozu, spravovaný cloudflared tunel (binární stahování a spouštění) a instalační program Tailscale. ngrok a klient Tailscale, který je již nainstalován, zůstávají k dispozici. Blokuje všechny požadavky na obslužné rutiny vestavěných služeb pod `/api/services`, přeskočí automatické spouštění vestavěných služeb a označí jejich uložené modely za nedostupné. Blokuje také mutace pod `/api/local` (spouštěče místních služeb), `/api/vnc-session` a `/api/system/version`.
+
+Obchod Microsoft poskytuje aktualizace aplikací. Řídicí panel přeskočí vyhledávání vydání a skryje svůj aktualizační banner a odkaz ke stažení. [Zásady obchodu Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Balená sestavení pro testování kouře
 

@@ -4,11 +4,11 @@
 
 ---
 
-## Bayani
+## Dubawa
 
-An rarraba duk hanyoyin API na gudanar da OmniRoute zuwa ɗaya daga cikin matakan
-kariya uku. Rarrabawar tabbatacciya ce, an ayyana ta a `src/server/authz/routeGuard.ts`,
-kuma ana tantance ta kafin kowane reshen tantance izini ya fara aiki.
+Duk hanyoyin OmniRoute sarrafa API an rarrabasu zuwa ɗaya daga cikin matakan kariya guda uku. Rarraba a tsaye, an bayyana shi a cikin `src/server/authz/routeGuard.ts`, kuma ana kimantawa kafin kowane reshe na auth ya gudana.
+
+A cikin bugu na Store ɗin Microsoft, manufar gudanarwa ta fara aiki da `LOCAL_ONLY`, sannan ta dawo da `403 STORE_EDITION_DISABLED` don ƙayyadaddun hanyoyi. Yana toshe kowace hanya a saka masu kula da sabis a ƙarƙashin `/api/services`, gami da matsayi da karanta samfurin. Hakanan yana toshe maye gurbi a ƙarƙashin `/api/local` (masu ƙaddamar da sabis na gida), `/api/vnc-session`, da `/api/system/version` (sabuntawa dashboard), tare da ƙuntataccen MITM, binciken zirga-zirga, binary binary, da ayyukan sarrafa sigar. Bututun izini yana ba da amsa CORS ta tashi sama kai tsaye.
 
 ## Tiers
 

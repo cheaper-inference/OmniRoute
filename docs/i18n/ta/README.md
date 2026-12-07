@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — இலவச AI நுழைவாயில்
+
+**~ 11.8B\* ஒரு மாதத்திற்கு இலவச டோக்கன்கள். 431 வழங்குநர்கள், 74 இலவச அணுகல். 300 தனித்துவமான இலவச மாதிரிகள். ஒரு OpenAI-இணக்கமான இறுதிப்புள்ளி.**
+
+OmniRoute டஜன் கணக்கான AI வழங்குநர்களின் இலவச அடுக்குகளை ஒரு `/v1` API க்கு பின்னால் வைக்கிறது, உங்களின் கட்டண விசைகள் மற்றும் தனிப்பயன் OpenAI-இணக்கமான இறுதிப் புள்ளி ஆகியவற்றுடன். இது ஒவ்வொரு கோரிக்கைக்கும் ஒரு வழியைத் தேர்ந்தெடுத்து அதன் வரம்பை எட்டும்போது அடுத்த வழங்குநருக்குச் செல்லும். இது ஒவ்வொரு ஒதுக்கீட்டையும் கண்காணிக்கும், எனவே மீதமுள்ளவற்றை நீங்கள் அறிவீர்கள், மேலும் உடனடி சுருக்கமானது ஒவ்வொரு ஒதுக்கீட்டையும் நீண்ட காலம் நீடிக்கும். விசைகள் உங்கள் கணினியில் குறியாக்கம் செய்யப்பட்டுள்ளன. இவை அனைத்தும் இலவசம் மற்றும் திறந்த மூலமாகும்.
+
+[![npm பதிப்பு](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![சமீபத்திய வெளியீடு](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![நட்சத்திரங்கள்](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![உரிமம்: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** இன்று இலவச அட்டவணையில் இலவச அணுகலுடன் 343 பட்டியல் வரிசைகள் மற்றும் வெளியிடப்பட்ட ஒதுக்கீட்டுடன் 33 குளங்கள் உள்ளன
+
+<sub>\* பட்டியலில் உள்ள ஒவ்வொரு வரிசையின் கூட்டுத்தொகை, முடிவடைந்த சலுகைகள் சேர்க்கப்பட்டுள்ளன, இலவச அடுக்கு பட்டியல்கள் கணக்கிடப்படும் விதம். ஒவ்வொரு பகிர்ந்த ஒதுக்கீட்டையும் ஒரு முறை எண்ணினால், ஒரு வழங்குநருக்கு ஒரு கணக்கு இன்று ஒரு மாதத்திற்கு ~ 134M ஐ அடைகிறது. [நாம் எப்படி → எண்ணுகிறோம்](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**[டியாகோ சோசாவால்](https://github.com/diegosouzapw) உருவாக்கப்பட்டது**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute டாஷ்போர்டு" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — இலவச AI கேட்வே
-
-**[Diego Souza](https://github.com/diegosouzapw) உருவாக்கியது**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — குறியீட்டெழுதுவதை ஒருபோதும் நிறுத்தாதீர்கள். ஒவ்வொரு AI கருவியும் → 412 வழங்குநர்கள் — 130+ இலவச சலுகையுடன் — ஒரே endpoint வழியாக. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity ஆகியவற்றை auto-fallback உடன் இலவச Claude / GPT / Gemini ஆக மாற்றுகிறது. RTK + Caveman stacked compression 15–95% tokens (~89% சராசரி) சேமிக்கிறது — வரம்புகளை ஒருபோதும் எட்டாதீர்கள். 412 AI வழங்குநர்கள் · 130+ இலவச சலுகையுடன் · 22 routing strategies · தொடங்க $0. ஒவ்வொரு catalog row-வையும் சேர்த்து மாதத்திற்கு ~11.7B இலவச tokens, முடிவடைந்த சலுகைகளும் உட்பட; ஒவ்வொரு பகிரப்பட்ட quota-வையும் ஒருமுறை மட்டுமே கணக்கிட்டால் மாதத்திற்கு ~111M."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## மூன்றாம் தரப்பு இலவச அடுக்குகள் முழுவதும் மாதத்திற்கு ~11.7B\* இலவச Tokens
+## ~ 11.8B\* இலவச டோக்கன்கள் / மாதம் முழுவதும் மூன்றாம் தரப்பு இலவச அடுக்குகள்
 
 </div>
 
-> **இங்குள்ள அனைத்தும் இலவசம். Paywall இல்லை.**<br/>
-> ★ [பிடித்திருக்கிறதா? GitHub-ல் எங்களுக்கு Star அளியுங்கள்](https://github.com/cheaper-inference/OmniRoute)
+> **இங்கு அனைத்தும் இலவசம். கட்டணச் சுவர் இல்லை.**<br/> ★ [பிடிக்குமா? GitHub இல் எங்களை நட்சத்திரமிடுங்கள்](https://github.com/cheaper-inference/OmniRoute)
 
-பிற catalogs நேரலைத் தரவுக்கான அணுகலுக்கு ஆண்டுக்கு US$ 19 முதல், lifetime access-க்கு US$ 49 வரை வசூலிக்கின்றன. இங்கு அனைத்தும் இலவசம். <sub>விலைகள் 2026-11-18 அன்று சரிபார்க்கப்பட்டன.</sub>
+பிற பட்டியல்கள் US$ 19 ஒரு வருடத்தில் இருந்து US$ 49 வரை வாழ்நாள் முழுவதும் நேரடித் தரவை அணுகும். இங்கே எல்லாம் இலவசம். <sub> விலைகள் 2026-11-18 அன்று சரிபார்க்கப்பட்டது.</sub>
 
-> **உங்கள் சொந்த provider accounts-ஐக் கொண்டு வாருங்கள்.** இவை மூன்றாம் தரப்பு இலவச அடுக்குகள்; OmniRoute வழங்கும் token grant அல்ல. பதிவு செய்து, வழங்குநர் கேட்கும் இடங்களில் credentials-ஐப் பெற்று, நீங்கள் பயன்படுத்தக்கூடியவற்றை இணைக்கவும். ஒவ்வொரு வழங்குநரும் தனக்கென limits, availability மற்றும் terms-ஐ நிர்ணயிக்கிறார்.
+> **உங்கள் சொந்த வழங்குநர் கணக்குகளைக் கொண்டு வாருங்கள்.** இவை மூன்றாம் தரப்பு இலவச அடுக்குகள், OmniRoute வழங்கும் டோக்கன் மானியம் அல்ல. பதிவுசெய்து, வழங்குநர் கேட்கும் நற்சான்றிதழ்களைப் பெற்று, நீங்கள் பயன்படுத்தக்கூடியவற்றை இணைக்கவும். ஒவ்வொரு வழங்குநரும் அதன் சொந்த வரம்புகள், கிடைக்கும் தன்மை மற்றும் விதிமுறைகளை அமைக்கின்றனர்.
 >
-> இலவச அடுக்குகளை கையால் stack செய்வது என்றால் டஜன் கணக்கான SDKs, டஜன் கணக்கான rate limits மற்றும் உங்களிடம் எவ்வளவு மீதமுள்ளது என்பதற்கான தெளிவான புரிதல் இல்லாமை ஆகியவற்றைக் குறிக்கும். OmniRoute இலவச அணுகலுடன் 296 catalog rows-ஐ வைத்திருக்கிறது மற்றும் வெளியிடப்பட்ட quota கொண்ட 26 pools-லிருந்து உண்மையான எண்ணிக்கையைக் கணக்கிடுகிறது; ஒவ்வொரு பகிரப்பட்ட pool-ம் ஒருமுறை மட்டுமே கணக்கிடப்படுகிறது. பிராந்திய identity check-க்குப் பிறகே திறக்கும் quotas (இன்று ModelScope) தனியாகக் காட்டப்படுகின்றன; பிராந்திய identity verification-க்குப் பின்னால் +~7M எனக் காட்டப்பட்டாலும், உண்மையான எண்ணிக்கையில் ஒருபோதும் சேர்க்கப்படுவதில்லை. மீதமுள்ளவை டாஷ்போர்டில் (`/dashboard/free-tiers`) தோன்றும்.
+> இலவச அடுக்குகளை கையால் அடுக்கி வைப்பது என்பது டஜன் கணக்கான SDKs, டஜன் கணக்கான கட்டண வரம்புகள் மற்றும் நீங்கள் விட்டுச் சென்றவை பற்றிய தெளிவான யோசனை இல்லை. OmniRoute இலவச அணுகலுடன் 343 பட்டியல் வரிசைகளை வைத்திருக்கிறது மற்றும் வெளியிடப்பட்ட ஒதுக்கீட்டுடன் 33 குளங்களில் இருந்து உண்மையான எண்ணிக்கையைக் கணக்கிடுகிறது, ஒவ்வொரு பகிரப்பட்ட குளமும் ஒரு முறை கணக்கிடப்படும். பிராந்திய அடையாளச் சரிபார்ப்புக்குப் பிறகு மட்டுமே திறக்கப்படும் ஒதுக்கீடுகள் (இன்று, ModelScope) தனித்தனியாகக் காட்டப்படுகின்றன, பிராந்திய அடையாளச் சரிபார்ப்பிற்குப் பின்னால் +~ 12M, மேலும் உண்மையான எண்ணிக்கையில் சேர்க்கப்படாது. மீதமுள்ளவை டாஷ்போர்டில் (`/dashboard/free-tiers`) காட்டப்படும்.
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute இலவச அடுக்கு budget card. ஒவ்வொரு catalog row-வையும் சேர்த்து மாதத்திற்கு ~11.7B இலவச tokens, முடிவடைந்த சலுகைகளும் உட்பட; ஒவ்வொரு பகிரப்பட்ட quota-வையும் ஒருமுறை மட்டுமே கணக்கிட்டால் மாதத்திற்கு ~111M. வெளியிடப்பட்ட quota கொண்ட 26 pools மற்றும் இலவச அணுகலுடன் 296 catalog rows, ஒரே endpoint-ன் பின்னால், catalog 2026-12-04 அன்று audit செய்யப்பட்டது. உண்மையான எண்ணிக்கை எங்கிருந்து வருகிறது என்பதை bar காட்டுகிறது; ஒவ்வொரு pool-க்கும் ஒரு segment. Signup credits மற்றும் token cap இல்லாத இலவச வழங்குநர்கள் தனியாகப் பட்டியலிடப்படுகிறார்கள்; அவை ஒருபோதும் இதில் சேர்க்கப்படுவதில்லை. /dashboard/free-tiers-ல் நேரலையில் பயன்படுத்தப்பட்ட மற்றும் மீதமுள்ள tokens."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* catalog-இல் உள்ள ஒவ்வொரு row-வின் கூட்டுத்தொகை, முடிவடைந்த சலுகைகளும் உட்பட; இலவச அடுக்கு catalogs கணக்கிடும் முறையிலேயே. ஒவ்வொரு பகிரப்பட்ட quota-வையும் ஒருமுறை மட்டுமே கணக்கிட்டு, ஒவ்வொரு வழங்குநருக்கும் ஒரு account பயன்படுத்தினால், இன்று மாதத்திற்கு சுமார் ~111M கிடைக்கும். [நாங்கள் எவ்வாறு கணக்கிடுகிறோம் →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* பட்டியலில் உள்ள ஒவ்வொரு வரிசையின் கூட்டுத்தொகை, முடிவடைந்த சலுகைகள் சேர்க்கப்பட்டுள்ளன, இலவச அடுக்கு பட்டியல்கள் கணக்கிடப்படும் விதம். ஒவ்வொரு பகிர்ந்த ஒதுக்கீட்டையும் ஒரு முறை எண்ணினால், ஒரு வழங்குநருக்கு ஒரு கணக்கு இன்று ஒரு மாதத்திற்கு ~ 134M ஐ அடைகிறது. [நாம் எப்படி → எண்ணுகிறோம்](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> நேரலையில் உள்ள `/dashboard/free-tiers` பக்கத்தின் animated summary. ஒவ்வொரு எண்ணிக்கையும் எவ்வாறு கணக்கிடப்படுகிறது: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> நேரடி `/dashboard/free-tiers` பக்கத்தின் அனிமேஷன் சுருக்கம். ஒவ்வொரு உருவமும் எவ்வாறு கணக்கிடப்படுகிறது:** [docs/reference/FREE_TIERS.md#எப்படி-நாம்-எண்ணுகிறோம்](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>Catalog கடைசியாக 2026-12-04 அன்று audit செய்யப்பட்டது. எண்ணிக்கைகள் இரு திசைகளிலும் மாறும். ஒரு வழங்குநர் இலவச அடுக்கை முடித்தால் உண்மையான எண்ணிக்கை குறையும். புதிய ஒன்று சேர்த்தால் அது உயரும். catalog கணக்கிடும் தகவலையே வெளியிடுகிறோம்; மேலே round up செய்யப்பட்ட சிறந்த நிலையை ஒருபோதும் வெளியிடுவதில்லை.</sub>
+> <sub> பட்டியல் கடைசியாக 2026-12-07 அன்று தணிக்கை செய்யப்பட்டது. புள்ளிவிவரங்கள் இரண்டு வழிகளிலும் நகர்கின்றன. ஒரு வழங்குநர் ஒரு இலவச அடுக்கை முடிக்கிறார் மற்றும் உண்மையான எண் குறைகிறது. ஒரு புதியது இறங்குகிறது, அது ஏறுகிறது. பட்டியலைக் கணக்கிடுவதை நாங்கள் வெளியிடுகிறோம், இது ஒரு சிறந்த விஷயமாக இருக்காது.</sub>
 
 <br/>
 
 <div align="center">
 
-### சமூகத்தில் இணையுங்கள்
+### சமூகத்தில் சேரவும்
 
-**👋 Maintainer-ஐப் பின்தொடருங்கள் — புதிய providers, releases & tips-ஐ முதலில் பெறுங்கள்:**
+**👋 பராமரிப்பாளரைப் பின்பற்றவும் — புதிய வழங்குநர்கள், வெளியீடுகள் மற்றும் உதவிக்குறிப்புகளைப் பெறவும்:**
 
-[![LinkedIn-ல் Diego-வைப் பின்தொடருங்கள்](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![@diegosouzapw-ஐ GitHub-ல் பின்தொடருங்கள்](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![ LinkedIn இல் டியாகோவைப் பின்தொடரவும்](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![ GitHub இல் @diegosouzapw ஐப் பின்தொடரவும்](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Website](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp குளோபல்](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp பிரேசில்](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![இணையதளம்](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**கேள்விகள், provider tips, roadmap & support → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Official Channel](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**கேள்விகள், வழங்குநர் குறிப்புகள், சாலை வரைபடம் & ஆதரவு → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 அதிகாரப்பூர்வ சேனல்](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [போர்டல்](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![நட்சத்திரங்கள்](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![நட்சத்திரங்கள்](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![நட்சத்திர வரலாறு தரவரிசை](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub தரவரிசை](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![திறந்த மூல LLM நுழைவாயில்கள்](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![ஸ்டார் ஹிஸ்டரி ரேங்க்](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub ரேங்க்](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![ஓப்பன் சோர்ஸ் LLM கேட்வேஸ்](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute நட்சத்திர தரவரிசை: GitHub நட்சத்திரங்களின் அடிப்படையில் முன்னணி ஐந்து திறந்த மூல LLM நுழைவாயில்கள், அவற்றில் OmniRoute மட்டுமே பெயரிடப்பட்டுள்ளது. GitHub API இலிருந்து தினமும் புதுப்பிக்கப்படுகிறது."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ v3.8.55 முதல் v3.8.59 வரையிலான வழங்குந�
 
 <a id="first-run"></a>
 
-## நிறுவி, வழங்குநரை இணைத்து, பின்னர் ஒரு endpoint வழியாக வழிமாற்றுங்கள்
+## நிறுவி, வழங்குநரை இணைக்கவும், பின்னர் ஒரு இறுதிப்புள்ளி வழியாக செல்லவும்
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="OmniRoute-ஐப் பயன்படுத்துவதற்கான நான்கு படிகள். npm install -g omniroute மூலம் நிறுவி, omniroute-ஐ இயக்கி, dashboard-ல் ஒரு வழங்குநரை இணைத்து API key-ஐ உருவாக்கி, பின்னர் model auto உடன் http://localhost:20128/v1-ஐ அழைக்கவும்."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# ஒரு வழங்குநரை இணைத்த பிறகு, Dashboard → API Keys-ல் உங்கள் OmniRoute key-ஐ உருவாக்கவும்:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto`-க்கு தகுதியான route தேவை. புதிதாக நிறுவிய நிலையில் தகுதியான keyless இலக்குகள் எதுவும் இல்லாமல் இருக்கலாம்; மேலும் keyless வழங்குநர் மூன்றாம் தரப்பு clients-ஐ நிராகரிக்கலாம். `tos: avoid` எனக் குறிக்கப்பட்ட வழங்குநர்கள், Kiro உட்பட, இயல்புநிலையாக தானியங்கி வழிமாற்றத்திலிருந்து விலக்கப்படுகின்றனர்; ஒரு account-ஐ இணைப்பது அந்த அமைப்பை மாற்றாது. வழங்குநரைத் தேர்ந்தெடுப்பதற்கு முன் [Free Tiers Guide](docs/getting-started/FREE-TIERS-GUIDE.md)-ஐப் பார்க்கவும்.</sub>
+<sub>`auto` தகுதியான பாதை தேவை. ஒரு புதிய நிறுவலுக்கு தகுதியான கீலெஸ் இலக்குகள் இருக்க முடியாது, மேலும் சாவி இல்லாத வழங்குநர் மூன்றாம் தரப்பு வாடிக்கையாளர்களை நிராகரிக்கலாம். `tos: avoid` என குறிக்கப்பட்ட வழங்குநர்கள், Kiro உட்பட, இயல்பாகவே தானியங்கி ரூட்டிங்கில் இருந்து விலக்கப்பட்டுள்ளனர்; கணக்கை இணைப்பது அந்த அமைப்பை மீறாது. வழங்குநரைத் தேர்ந்தெடுப்பதற்கு முன் [இலவச அடுக்கு வழிகாட்டியைப்](docs/getting-started/FREE-TIERS-GUIDE.md) பார்க்கவும்.</sub>
 
-<sub>**Python, Node.js, PHP மற்றும் cURL**-க்கான copy-paste quickstart scripts: [`examples/quickstart/`](examples/quickstart/). படிப்படியான பதிப்பு: [Quick Start](#quick-start).</sub>
+<sub>விரைவு தொடக்க ஸ்கிரிப்ட்களை நகலெடுத்து ஒட்டவும்** பைதான், Node.js, PHP மற்றும் cURL** : [`examples/quickstart/`](examples/quickstart/). படி-படி-படி பதிப்பு: [விரைவு தொடக்கம்](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # வாக்குறுதி
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="வாக்குறுதி — ஒரே endpoint மற்றும் 412 வழங்குநர்கள். மற்றொரு ஆரோக்கியமான இலக்கு கிடைக்கும் வரை தானியங்கி fallback வழிமாற்றத்தைத் தொடரச் செய்கிறது. ஆறு தூண்கள்: 412 வழங்குநர்களில் resilient fallback · தகுதியான பணிச்சுமைகளில் 95% வரை token சேமிப்பு · தொடங்க $0; இலவச சலுகையுடன் 130+ வழங்குநர்கள் மற்றும் மீண்டும் கிடைக்கும்/keyless இலவசமாக எப்போதும் வழங்கப்படும் 40 வழங்குநர்கள் · ஒரே config மூலம் 39 CLI/agent ஒருங்கிணைப்புகள் · /v1-ல் OpenAI, Claude, Gemini மற்றும் Responses API compatibility · circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals மற்றும் 9,500+ கண்காணிக்கப்படும் test files முழுவதும் 65,000+ static test declarations உள்ளிட்ட production controls."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
 # ஏன் OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="ஏன் OmniRoute — 10 dashboard-கள், செயலிழந்த API keys மற்றும் எதிர்பாராத bills ஆகியவற்றை நிர்வகிப்பதை நிறுத்துங்கள். பத்து தினசரி சிக்கல்கள் மற்றும் தீர்வுகள்: பயன்படுத்தப்படாமல் காலாவதியாகும் quota → subscriptions-ஐ அதிகபட்சமாகப் பயன்படுத்துதல்; coding நடுவில் rate limits → 4-tier auto-fallback (Subscription → API → Cheap → Free); tokens-ஐ அதிகமாகப் பயன்படுத்தும் tool outputs → RTK + Caveman compression (15–95%); அதிக விலையுள்ள APIs → குறைந்த input-token விலைகளை முதலில் முயற்சிக்கும் cost-optimized routing; ஒவ்வொரு tool-க்கும் தனித்தனி setup → ஒரே endpoint, ஒரே dashboard; தடுக்கப்படும் AI → 3-level proxy + TLS stealth; செயலிழந்த keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); ஒரே subscription-ஐப் பகிரும் குழு → fair-share quotas உடைய key pools; prompts ஒருவரின் cloud வழியாகச் செல்லுதல் → AES-256-GCM encrypted keys உடன் local-first; செலவினத் தெரிவுநிலை இல்லாமை → live analytics (usage, quota, savings, p95 latency)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: உங்கள் IDE அல்லது CLI (Claude Code, Cursor, Cline…) ஒரே local endpoint-ஐ (http://localhost:20128/v1) அழைக்கிறது; OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) தகுதியான ஆரோக்கியமான இலக்கு இருக்கும் வரை 4 provider tiers முழுவதும் fallback செய்ய முடியும் — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap மற்றும் Tier 4 Free."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Banned, expired மற்றும் credits இல்லாத connection-க�
 
 <br/>
 
-## OmniRoute-ஐ வேறுபடுத்துவது என்ன
+## OmniRoute வேறுபடுத்துவது எது
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="OmniRoute-ஐ வேறுபடுத்துவது என்ன — 13 திறன்களில் 9router, OpenRouter, CLIProxyAPI மற்றும் LiteLLM உடனான தேதியிடப்பட்ட அம்ச ஒப்பீட்டு சுருக்கம். OmniRoute: 412 வழங்குநர்கள், இலவச சலுகையுடன் 130+ வழங்குநர்கள், 22 வழிமுறைத் திட்டங்கள், 13-இயந்திர டோக்கன் சுருக்கம், 110 கருவிகளுடன் உள்ளமைக்கப்பட்ட MCP சேவையகம், A2A முகவர் நெறிமுறை, நிலையான நினைவகம், பாதுகாப்புக் கட்டுப்பாடுகள், கிளவுட் முகவர்கள், TLS கைரேகை மறைவு, Desktop/Termux/PWA மற்றும் 67 i18n UI மொழி இடங்கள். OmniRoute MIT உரிமம் பெற்றது மற்றும் சுயமாக ஹோஸ்ட் செய்யக்கூடியது. போட்டியாளர்களின் திறன்களும் எண்ணிக்கைகளும் மாறக்கூடும்; இணைக்கப்பட்ட வழிமுறையைப் பார்க்கவும்."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM உடனான முழு வழிமுறை மற்றும் ஒவ்வொரு அம்சத்தின் விவரங்கள் → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 முழு முறை &amp; per-feature details vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai மற்றும் Zoo Code ஆகியவை பட்டியல
 
 <a id="ai-providers"></a>
 
-## 412 AI வழங்குநர்கள், இலவச அணுகலுடன் 50
+## 431 AI வழங்குநர்கள், 74 இலவச அணுகலுடன்
 
-ஒவ்வொரு எண்ணும் வெவ்வேறு ஒன்றைக் கணக்கிடுகிறது. அவற்றில் எதுவும் மற்றொன்றுடன் சேர்க்கப்படவில்லை.
+ஒவ்வொரு எண்ணும் வித்தியாசமாக எண்ணும். அவற்றில் எதுவும் மற்றொன்றில் சேர்க்கப்படவில்லை.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="ஒவ்வொரு எண்ணும் எதைக் கணக்கிடுகிறது. 412 பதிவுசெய்யப்பட்ட வழங்குநர்கள். 130+ பேர் இலவச சலுகையுடன் குறிக்கப்பட்டுள்ளனர். இலவச அணுகலுடன் 50 பேர்: API key உடன் 47, key இல்லாமல் 2, ஒரு tool account மூலம் 1, web chat மூலம் 0. இலவச அணுகலுடன் 296 catalog rows, 262 தனித்துவமான இலவச models, தொடர்ச்சியான அல்லது keyless வழங்குநர்கள் 40, வெளியிடப்பட்ட quota கொண்ட pools 26. ஒவ்வொரு catalog row-ஐயும் சேர்த்துக் கணக்கிடும்போது மாதத்திற்கு ~11.7B இலவச tokens, முடிவடைந்த offers உட்பட; ஒவ்வொரு shared quota-வையும் ஒருமுறை மட்டுமே கணக்கிடும்போது மாதத்திற்கு ~111M."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Chat catalog: 255 வழங்குநர்களின் static model lists, 3,335 provider/model pairs, 1,614 தனித்துவமான raw model IDs.</sub>
+<sub>அரட்டை பட்டியல்: 255 வழங்குநர்களின் நிலையான மாதிரி பட்டியல்கள், 3,335 provider/model ஜோடிகள், 1,614 தனித்துவமான மூல மாதிரி IDs.</sub>
 
-### ஒவ்வொரு முக்கிய lab-மும் — ஒரே endpoint மூலம்
+### ஒவ்வொரு முக்கிய ஆய்வக — ஒரு முனைப்புள்ளி வழியாக
 
 <div align="center">
 
@@ -718,14 +727,14 @@ deyin.ai மற்றும் Zoo Code ஆகியவை பட்டியல
   </tr>
   <tr>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" alt="Qwen"/><br/><sub>Qwen</sub><br/><sub>                           </sub></td>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Meta Llama</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>மெட்டா Llama</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/groq.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/groq.svg" width="40" alt="Groq"/></picture><br/><sub>Groq</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nvidia-color.svg" width="40" alt="NVIDIA"/><br/><sub>NVIDIA</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/minimax-color.svg" width="40" alt="MiniMax"/><br/><sub>MiniMax</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>குழப்பம்</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,145 +743,145 @@ deyin.ai மற்றும் Zoo Code ஆகியவை பட்டியல
   </tr>
 </table>
 
-<sub>பதிவுசெய்யப்பட்ட 412 வழங்குநர்களில் 18 பேர் காட்டப்பட்டுள்ளனர். அனைவரையும் [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)-ல் காண்க.</sub>
+<sub>பதிவுசெய்யப்பட்ட 431 வழங்குநர்களில் 18 பேர் காட்டப்பட்டனர். அவை அனைத்தையும் [வழங்குநர் குறிப்பில்](docs/reference/PROVIDER_REFERENCE.md) பார்க்கவும்.</sub>
 
 </div>
 
 ### ஒவ்வொரு நாளும் அல்லது மாதமும் இலவசம்
 
-இந்த வழங்குநர்கள் தொடர்ச்சியான அல்லது keyless இலவச அணுகலை வழங்குகின்றனர்.
+இந்த வழங்குநர்கள் தொடர்ச்சியான அல்லது விசை இல்லாத இலவச அணுகலை வழங்குகிறார்கள்.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>தொடர்ச்சியானது<br/>Kilo Auto Free, Tencent Hy3<br/>12 இலவச மாதிரிகள், வெளியிடப்பட்ட டோக்கன் வரம்பு இல்லை</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>தொடர்ச்சியானது<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>ஒரு நாளுக்கு சுமார் 200 கோரிக்கைகள்</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>தொடர்ச்சியானது<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>வெளியிடப்பட்ட டோக்கன் வரம்பு இல்லை</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>தொடர்ச்சியானது<br/>ERNIE 4.0 8K<br/>வெளியிடப்பட்ட டோக்கன் வரம்பு இல்லை</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>விசை தேவையில்லை<br/>24 மாதிரிகள், விசை தேவையில்லை<br/>அநாமதேய அணுகல் சிறந்த முயற்சியின் அடிப்படையிலானது</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>தினசரி<br/>9 மாதிரிகள்<br/>ஒரு நாளுக்கு 10K Neurons</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>கிலோ கேட்வே</b><br/><sub>மீண்டும் மீண்டும்<br/>கிலோ ஆட்டோ இலவசம், Tencent Hy3<br/>12 இலவச மாடல்கள், வெளியிடப்பட்ட டோக்கன் தொப்பி இல்லை</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>கோரிக்கை</b><br/><sub>மீண்டும் மீண்டும்<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>சுமார் 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>மீண்டும் மீண்டும்<br/>GLM-4.7-ஃப்ளாஷ், GLM-4.5-ஃப்ளாஷ்<br/>வெளியிடப்பட்ட டோக்கன் தொப்பி இல்லை</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>மீண்டும் மீண்டும்<br/>ERNIE 4.0 8K<br/>வெளியிடப்பட்ட டோக்கன் தொப்பி இல்லை</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>மகரந்தச் சேர்க்கைகள்</b><br/><sub>சாவி இல்லாதது<br/>24 மாதிரிகள், சாவி இல்லை<br/>அநாமதேய அணுகல் சிறந்த முயற்சி</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare தொழிலாளர்கள் AI</b><br/><sub>தினசரி<br/>9 மாதிரிகள்<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>தொடர்ச்சியானது<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>சுமார் 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>தினசரி<br/><code>:free</code> மாதிரிகள்<br/>ஒருமுறை $10 செலுத்தினால், வரம்பு ஒரு நாளுக்கு 1,000 கோரிக்கைகளாக உயரும்</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>தொடர்ச்சியானது<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>விகித வரம்புடன், வெளியிடப்பட்ட டோக்கன் வரம்பு இல்லை</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>தினசரி<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ஒவ்வொரு மாதிரிக்கும் தினசரி வரம்பு</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>மாதாந்திரம்<br/>Command A குடும்பம்<br/>மாதத்திற்கு சுமார் 800K டோக்கன்கள்</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>மாதாந்திரம்<br/>morph-v3-large, morph-v3-fast<br/>மாதத்திற்கு 200 கோரிக்கைகள்</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>மீண்டும் மீண்டும்<br/>ஜெம்மா 4 31 பி, நெமோட்ரான் 3.5 சூப்பர்<br/>சுமார் 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>தினசரி<br/><code>:free</code> மாதிரிகள்<br/>ஒரு முறை $10 டாப்-அப் தொகையை 1,000 requests/day ஆக உயர்த்தும்</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>மீண்டும் மீண்டும்<br/>Gemini 2.5 Flash, Gemini 3 ஃப்ளாஷ் முன்னோட்டம்<br/>கட்டணம் வரையறுக்கப்பட்டுள்ளது, வெளியிடப்பட்ட டோக்கன் தொப்பி இல்லை</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>தினசரி<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ஒரு மாடலுக்கு தினசரி தொப்பி</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>மாதாந்திர<br/>ஒரு குடும்பத்தை கட்டளையிடவும்<br/>சுமார் 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>மார்பு</b><br/><sub>மாதாந்திர<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### சோதனை மற்றும் பதிவுசெய்தல் கிரெடிட்கள்
+### சோதனை மற்றும் பதிவு வரவுகள்
 
-இந்தச் சோதனைகளும் பதிவுசெய்தல் கிரெடிட்களும் ஒருமுறை மட்டுமே வழங்கப்படும் சலுகைகள்; அவை தீர்ந்துவிடும் அல்லது காலாவதியாகும்.
+இந்தச் சோதனைகள் மற்றும் பதிவுபெறுதல் கிரெடிட்கள் ஒருமுறை மட்டுமே கிடைக்கும் அல்லது காலாவதியாகும் சலுகைகள்.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ஒருமுறை வழங்கப்படும் $5 கிரெடிட், 30 நாட்களுக்கு செல்லுபடியாகும். அட்டை தேவை.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>9 மாதிரிகளில் பதிவுசெய்தல் கிரெடிட்கள்</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow பட்டியலிட்டுள்ள $0 மாதிரிகள்<br/>$1 கிரெடிட், மேலும் அடையாளச் சரிபார்ப்புக்குப் பிறகு $0 மாதிரிகள்</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>பதிவுசெய்யும்போது 5M டோக்கன்கள், அட்டை தேவையில்லை</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 தொடக்க கிரெடிட்</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 சோதனை கிரெடிட்</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>ஒரு முறை $5 கிரெடிட், செல்லுபடியாகும் 30 நாட்கள். அட்டை தேவை.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>9 மாடல்களில் பதிவு வரவுகள்</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow பட்டியலிடப்பட்ட $0 மாதிரிகள்<br/>அடையாள சரிபார்ப்புக்குப் பிறகு $1 கிரெடிட், மேலும் $0 மாதிரிகள்</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>பதிவு செய்யும் போது 5M டோக்கன்கள், அட்டை இல்லை</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 தொடக்க கடன்</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>ஹைபர்போலிக்</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 சோதனைக் கடன்</sub></td>
   </tr>
 </table>
 
-வழங்குநர் வரம்புகளும் தகுதிகளும் மாறக்கூடும்; ஒதுக்கீட்டை நம்புவதற்கு முன் வழங்குநரைச் சரிபார்க்கவும். முழுமையான பட்டியல் → [வழங்குநர் குறிப்பு](docs/reference/PROVIDER_REFERENCE.md) · வரம்புகள், தொகுப்புகள் மற்றும் பட்ஜெட் கணக்கு → [இலவச அடுக்குகள்](docs/reference/FREE_TIERS.md) · நேரலைப் பயன்பாடு → <code>/dashboard/free-tiers</code>
+வழங்குநர் வரம்புகள் மற்றும் தகுதி மாற்றம்; நீங்கள் ஒதுக்கீட்டை நம்புவதற்கு முன் வழங்குநரைச் சரிபார்க்கவும். முழு பட்டியல் → [வழங்குநர் குறிப்பு](docs/reference/PROVIDER_REFERENCE.md) · வரம்புகள், குளங்கள் மற்றும் பட்ஜெட் கணித → [இலவச அடுக்குகள்](docs/reference/FREE_TIERS.md) · நேரடி பயன்பாடு → <code>/dashboard/free-tiers</code>
 
-## OmniRoute இயங்கும் இடங்கள்
+## OmniRoute எங்கே இயங்குகிறது
 
-> ஒரே சேவையகம், பல இடங்கள்: உலகளாவிய npm நிறுவல், ஒரு container, desktop app, macOS menu bar அல்லது Android phone. பின்னர் clients browser, VS Code அல்லது OpenCode இலிருந்து அதனுடன் இணைகின்றன.
+> ஒரு சர்வர், பல வீடுகள்: உலகளாவிய npm நிறுவல், ஒரு கொள்கலன், ஒரு டெஸ்க்டாப் பயன்பாடு, macOS மெனு பார் அல்லது ஆண்ட்ராய்டு ஃபோன். வாடிக்கையாளர்கள், உலாவி, VS குறியீடு அல்லது OpenCode இலிருந்து அதனுடன் இணைக்கவும்.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="மாதாந்திர npm பதிவிறக்கங்கள்"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="diegosouzapw/omniroute மற்றும் cheaperinference/omniroute ஆகியவற்றின் ஒருங்கிணைந்த Docker pull-கள்"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset பதிவிறக்கங்கள்"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="Open VSX இல் OmniCopilot பதிப்பு"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG பதிவிறக்கங்கள்"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
-### சேவையகத்தை இயக்குதல்
+### சேவையகத்தை இயக்கவும்
 
 <table>
-  <tr><th align="left">தளம்</th><th align="left">நிறுவல்</th><th align="left">குறிப்புகள்</th></tr>
+  <tr><th align="left">மேடை</th><th align="left">நிறுவவும்</th><th align="left">குறிப்புகள்</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS மற்றும் Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> அல்லது <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> மற்றும் <code>linux/arm64</code>. முந்தைய images மற்றும் <code>next</code> channel ஆகியவை <code>diegosouzapw/omniroute</code> இல் தொடர்கின்றன</td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> அல்லது Quadlet</td><td align="left"><a href="contrib/podman/README.md"><code>contrib/podman</code></a> இல் தயார்நிலை units உள்ளன</td></tr>
-  <tr><td align="left" nowrap><b>Headless server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API மட்டும், dashboard முடக்கப்பட்டுள்ளது. பாதுகாப்பு வலுப்படுத்தப்பட்ட Compose bundle <a href="contrib/vps/README.md"><code>contrib/vps</code></a> இல் உள்ளது</td></tr>
-  <tr><td align="left" nowrap><b>Desktop app (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Releases இலிருந்து பதிவிறக்கவும்</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel மற்றும் Apple Silicon), Linux <code>.AppImage</code> மற்றும் <code>.deb</code> (x64 மற்றும் arm64)</td></tr>
-  <tr><td align="left" nowrap><b>CLI இலிருந்து System tray</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows மற்றும் graphical Linux. Tray menu dashboard மற்றும் logs-ஐத் திறக்கும், auto-start-ஐ மாற்றும், சேவையகத்தை நிறுத்தும்</td></tr>
-  <tr><td align="left" nowrap><b>macOS menu bar (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community app. சேவையகத்தை கண்காணித்து தானாகப் புதுப்பிக்கும். Apple Silicon, macOS 13+. <a href="#omniroutetray">விவரங்கள் கீழே</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Root தேவையில்லை. Native modules-க்கு Node 22.x அல்லது 24.x+ மற்றும் build tools தேவை. தொடர்ந்து இயங்க battery optimization-ஐ முடக்கவும்</td></tr>
-  <tr><td align="left" nowrap><b>மூலக் குறியீட்டிலிருந்து</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">இதில் மாற்றங்கள் செய்து பங்களிக்கவும்</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> மற்றும் <code>linux/arm64</code>. முந்தைய படங்களும் <code>next</code> சேனலும் <code>diegosouzapw/omniroute</code> இல் இருக்கும்</td></tr>
+  <tr><td align="left" nowrap><b>பாட்மேன்</b></td><td align="left" nowrap><code>podman compose</code> அல்லது Quadlet</td><td align="left">தயாராக தயாரிக்கப்பட்ட அலகுகள் <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>ஹெட்லெஸ் சர்வர் / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API மட்டும், டாஷ்போர்டு ஆஃப். கடினப்படுத்தப்பட்ட கம்போஸ் பண்டில் <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>டெஸ்க்டாப் பயன்பாடு (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">வெளியீடுகளிலிருந்து பதிவிறக்கவும்</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel மற்றும் Apple Silicon), Linux <code>.AppImage</code> மற்றும் <code>.deb</code> (x64 மற்றும் arm64)</td></tr>
+  <tr><td align="left" nowrap><b>CLI இலிருந்து கணினி தட்டு</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows மற்றும் வரைகலை Linux. தட்டு மெனு டாஷ்போர்டைத் திறந்து பதிவு செய்கிறது, தானாகத் தொடங்கும், சேவையகத்தை நிறுத்துகிறது</td></tr>
+  <tr><td align="left" nowrap><b>macOS மெனு பார் (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">சமூக பயன்பாடு. சர்வரைக் கண்காணிக்கிறது மற்றும் தானாகப் புதுப்பிக்கிறது. ஆப்பிள் சிலிக்கான், macOS 13 +. <a href="#omniroutetray">விவரங்கள் கீழே</a></td></tr>
+  <tr><td align="left" nowrap><b>ஆண்ட்ராய்டு (டெர்மக்ஸ்)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">ரூட் இல்லை. Node 22.x அல்லது 24.x + மற்றும் சொந்த தொகுதிகளுக்கான உருவாக்க கருவிகள் தேவை. தொடர்ந்து இயங்க பேட்டரி ஆப்டிமைசேஷனை முடக்கவும்</td></tr>
+  <tr><td align="left" nowrap><b>மூலத்திலிருந்து</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">அதை ஹேக் செய்து பங்களிக்கவும்</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js ஆதரிக்கப்படும் runtime ஆகும்.** சிறந்த முயற்சி அடிப்படையிலான compatibility path, `bun install -g omniroute` கட்டளையை `bun:sqlite` இல் தொடங்க அனுமதிக்கிறது; ஆனால் இதே அளவிலான ஆதரவு உத்தரவாதம் வழங்கப்படாது.
+> **Node.js என்பது ஆதரிக்கப்படும் இயக்க நேரம்.** ஒரு சிறந்த-முயற்சி பொருந்தக்கூடிய பாதையானது, அதே ஆதரவு உத்தரவாதம் இல்லாமல், `bun:sqlite` இல் `bun install -g omniroute` தொடங்க அனுமதிக்கிறது.
 
-### இயங்கும் சேவையகத்துடன் இணைத்தல்
+### இயங்கும் சேவையகத்துடன் இணைக்கவும்
 
 <table>
-  <tr><th align="left">Client</th><th align="left">எப்படி</th><th align="left">குறிப்புகள்</th></tr>
-  <tr><td align="left" nowrap><b>Browser / PWA</b></td><td align="left" nowrap">dashboard-ஐத் திறக்கவும் → "முகப்புத் திரையில் சேர்" / "app-ஐ நிறுவு"</td><td align="left">Android, iOS மற்றும் desktop Chrome/Edge. முழுத்திரையில் இயங்கி static assets-ஐ cache செய்கிறது; routing-க்கு சேவையகம் தொடர்ந்து அணுகக்கூடியதாக இருக்க வேண்டும்</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap><b>OmniCopilot</b> extension-ஐ நிறுவவும்</td><td align="left">Native Copilot Chat picker-இல் OmniRoute models கிடைக்கும். <a href="#omnicopilot">விவரங்கள் கீழே</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> அல்லது <code>@omniroute/opencode-provider</code></td><td align="left">உங்கள் gateway-க்கான OpenCode provider config-ஐ எழுதுகிறது</td></tr>
+  <tr><th align="left">வாடிக்கையாளர்</th><th align="left">எப்படி</th><th align="left">குறிப்புகள்</th></tr>
+  <tr><td align="left" nowrap><b>உலாவி / PWA</b></td><td align="left" nowrap>டாஷ்போர்டைத் திறக்கவும் → "முகப்புத் திரையில் சேர்" / "பயன்பாட்டை நிறுவு"</td><td align="left">ஆண்ட்ராய்டு, iOS மற்றும் டெஸ்க்டாப் Chrome/Edge. முழுத்திரையில் இயங்குகிறது மற்றும் நிலையான சொத்துக்களை கேச் செய்கிறது; சேவையகம் ரூட்டிங் செய்ய அணுகக்கூடியதாக இருக்க வேண்டும்</td></tr>
+  <tr><td align="left" nowrap><b>VS குறியீடு Copilot அரட்டை</b></td><td align="left" nowrap>நிறுவவும் <b>OmniCopilot</b> நீட்டிப்பு</td><td align="left">சொந்த Copilot அரட்டை பிக்கரில்OmniRoute மாதிரிகள். <a href="#omnicopilot">விவரங்கள் கீழே</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> அல்லது <code>@omniroute/opencode-provider</code></td><td align="left">உங்கள் நுழைவாயிலுக்கு OpenCode வழங்குநர் கட்டமைப்பை எழுதுகிறது</td></tr>
 </table>
 
-### Distribution snapshot
+### விநியோக ஸ்னாப்ஷாட்
 
-2026-12-04 அன்று சேகரிக்கப்பட்டது.
+2026-12-06 அன்று சேகரிக்கப்பட்டது.
 
-| அளவீடு                                          |  எண்ணிக்கை | வரம்பு                                                                                                                   |
-| ----------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------------------ |
-| கடந்த 30 நாட்களின் npm பதிவிறக்கங்கள்           |   312,000+ | `omniroute`, சேகரிப்பு தேதிக்கு முந்தைய 30 நாட்கள்                                                                       |
-| இரு படங்களின் Docker pull-கள்                   | 2,284,000+ | `diegosouzapw/omniroute` மற்றும் `cheaperinference/omniroute`, பிப்ரவரி 2026 முதல்                                       |
-| அனைத்து GitHub வெளியீட்டு சொத்து பதிவிறக்கங்கள் |   668,000+ | நிறுவிகள் மற்றும் புதுப்பிப்பு மேனிஃபெஸ்ட்கள், மூலக் காப்பகங்கள், SBOM-கள் மற்றும் விருப்பத் தொகுப்புகள்                 |
-| முதல் வெளியீட்டிலிருந்து npm பதிவிறக்கங்கள்     | 1,450,000+ | `omniroute`, 14 பிப்ரவரி – 15 நவம்பர் 2026                                                                               |
-| வரலாற்றுப் படத்தின் Docker pull-கள்             |  2,167,893 | `diegosouzapw/omniroute`, பிப்ரவரி – 29 நவம்பர் 2026                                                                     |
-| நிறுவனப் படத்தின் Docker pull-கள்               |      7,906 | `cheaperinference/omniroute`, அதிகாரப்பூர்வப் படம், 16 – 29 நவம்பர் 2026                                                 |
-| டெஸ்க்டாப் நிறுவி பதிவிறக்கங்கள்                |   201,000+ | `.exe`, `.dmg`, `.AppImage` அல்லது `.deb`-இல் முடியும் வெளியீட்டு சொத்துகள், 283 வெளியீடுகள், 16 நவம்பர் 2026 நிலவரப்படி |
-| OmniCopilot, VS Code Marketplace                |    54,400+ | Marketplace `install` புள்ளிவிவரம், 2 டிசம்பர் 2026 நிலவரப்படி                                                           |
-| OmniCopilot, Open VSX                           |    23,800+ | Open VSX `downloadCount`, 2 டிசம்பர் 2026 நிலவரப்படி                                                                     |
-| OmniRouteTray DMG பதிவிறக்கங்கள்                |     1,600+ | அனைத்து `zoispag/omniroute-tray` வெளியீடுகளும், 16 நவம்பர் 2026 நிலவரப்படி                                               |
+| அளவிடவும்                                     |      எண்ணு | நோக்கம்                                                                                                                       |
+| --------------------------------------------- | ---------: | ----------------------------------------------------------------------------------------------------------------------------- |
+| npm பதிவிறக்கங்கள், கடந்த 30 நாட்கள்          |   300,000+ | `omniroute`, சேகரிப்பு தேதிக்கு 30 நாட்களுக்கு முன்பு                                                                         |
+| Docker இழுக்கிறது, இரண்டு படங்களும்           | 2,320,000+ | `diegosouzapw/omniroute` மற்றும் `cheaperinference/omniroute`, பிப்ரவரி 2026 முதல்                                            |
+| அனைத்து GitHub வெளியீடு சொத்து பதிவிறக்கங்கள் |   677,000+ | நிறுவிகள் மற்றும் புதுப்பித்தல் மேனிஃபெஸ்டுகள், மூலக் காப்பகங்கள், SBOMs மற்றும் விருப்பத் தொகுப்புகள்                        |
+| முதல் வெளியீட்டிலிருந்து npm பதிவிறக்கங்கள்   | 1,450,000+ | `omniroute`, 14 பிப்ரவரி - 15 நவம்பர் 2026                                                                                    |
+| Docker இழுக்கிறது, வரலாற்று படம்              |  2,167,893 | `diegosouzapw/omniroute`, பிப்ரவரி - 29 நவம்பர் 2026                                                                          |
+| Docker இழுக்கிறது, அமைப்பு படம்               |      7,906 | `cheaperinference/omniroute`, அதிகாரப்பூர்வ படம், 16 - 29 நவம்பர் 2026                                                        |
+| டெஸ்க்டாப் நிறுவி பதிவிறக்கங்கள்              |   201,000+ | 16 நவம்பர் 2026 நிலவரப்படி `.exe`, `.dmg`, `.AppImage` அல்லது `.deb`, 283 வெளியீடுகளில் முடிவடையும் சொத்துக்களை விடுவிக்கவும் |
+| OmniCopilot, VS குறியீடு சந்தை                |    54,400+ | 2 டிசம்பர் 2026 இன் சந்தை இடத்தின் `install` புள்ளிவிவரம்                                                                     |
+| OmniCopilot, திற VSX                          |    23,800+ | 2 டிசம்பர் 2026 முதல் VSX `downloadCount` ஐத் திறக்கவும்                                                                      |
+| OmniRouteTray DMG பதிவிறக்கங்கள்              |     1,600+ | அனைத்து `zoispag/omniroute-tray` வெளியீடுகளும், 16 நவம்பர் 2026 நிலவரப்படி                                                    |
 
-<sub>சேகரிப்பான் முதல் மூன்று வரிகளைத் தினமும் புதுப்பிக்கிறது; மீதமுள்ள ஒவ்வொரு வரியும் அதன் Scope கலத்தில் குறிப்பிடப்பட்ட தேதியிட்ட கைமுறை ஆய்வாகும். பதிவிறக்கங்கள், நிறுவல்கள் மற்றும் pull-கள் தனிப்பட்ட பயனர்களைக் குறிக்காது; ஒவ்வொரு வரியும் தனக்கென ஒரு வரம்பைக் கொண்டிருப்பதால், வரிசைகளை ஒன்றாகக் கூட்டக் கூடாது. ஆதாரங்கள்: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. மேலுள்ள பேட்ஜ்கள் நேரலையில் புதுப்பிக்கப்படும்.</sub>
+<sub>சேகரிப்பான் முதல் மூன்று வரிசைகளை தினசரி புதுப்பிக்கிறது, மீதமுள்ள ஒவ்வொரு வரிசையும் அதன் ஸ்கோப் கலத்தில் தேதியிடப்பட்ட கையேடு கணக்கெடுப்பாகும். பதிவிறக்கங்கள், நிறுவுதல் மற்றும் இழுத்தல் ஆகியவை தனிப்பட்ட பயனர்கள் அல்ல, மேலும் ஒவ்வொரு வரிசையும் அதன் சொந்த நோக்கத்தை வைத்திருக்கிறது, எனவே வரிசைகள் ஒன்றாகச் சேர்க்கப்படவில்லை. ஆதாரங்கள்: npm பதிவிறக்கங்கள் API, Docker Hub API, GitHub வெளியீடுகள் API, விஷுவல் ஸ்டுடியோ மார்க்கெட்பிளேஸ் கேலரி API, திறந்த VSX API. மேலே உள்ள பேட்ஜ்கள் நேரலையில் புதுப்பிக்கப்படும்.</sub>
 
-<sub>வழிகாட்டிகள்: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless பயன்முறை](docs/guides/HEADLESS.md) · [டெஸ்க்டாப்](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [மெனு-பட்டி tray](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>வழிகாட்டிகள்: [Docker](docs/guides/DOCKER_GUIDE.md) · [ஹெட்லெஸ் பயன்முறை](docs/guides/HEADLESS.md) · [டெஸ்க்டாப்](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [மெனு-பார் தட்டு](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: VS Code-இன் சொந்த Copilot Chat-க்குள் OmniRoute
+### OmniCopilot: OmniRoute உள்ளே VS குறியீட்டின் சொந்த Copilot அரட்டை
 
-> புதிய sidebar இல்லை, புதிய chat UI-யும் இல்லை. உங்கள் OmniRoute வழங்கும் ஒவ்வொரு chat model-உம், நீங்கள் ஏற்கனவே பயன்படுத்தும் **Copilot Chat model picker-ல்** தோன்றும்; மேலும் Copilot-இன் agent mode, tool calling, MCP servers மற்றும் custom instructions ஆகியவை நீங்கள் தேர்ந்தெடுக்கும் model-ல் தொடர்ந்து செயல்படும்.
+> புதிய பக்கப்பட்டி மற்றும் புதிய அரட்டை UI இல்லை. உங்கள் OmniRoute வழங்கும் ஒவ்வொரு அரட்டை மாதிரியும் இதில் தோன்றும்** நீங்கள் ஏற்கனவே பயன்படுத்தும்Copilot அரட்டை மாதிரி பிக்கர்** , மற்றும் Copilot இன் முகவர் பயன்முறை, கருவி அழைப்பு, MCP சேவையகங்கள் மற்றும் தனிப்பயன் வழிமுறைகள் நீங்கள் தேர்ந்தெடுக்கும் மாதிரியில் தொடர்ந்து செயல்படும்.
 
-**OmniCopilot**-ஐ நிறுவி, உங்கள் OmniRoute server-ஐத் தொடங்கவும் (extension இயல்பாக `http://localhost:20128`-ஐப் பயன்படுத்துகிறது); பின்னர் Copilot Chat → model picker → **Manage Models…** → **OmniRoute** என்பதற்குச் சென்று, உங்களுக்குத் தேவையான models-ஐத் தேர்வு செய்யவும். editor-ல் **Extensions** view-ஐத் திறந்து, **"OmniRoute"** என்று தேடி, **Install** என்பதைக் கிளிக் செய்யவும்.
+நிறுவவும்**OmniCopilot** , உங்கள் OmniRoute சேவையகத்தைத் தொடங்கவும் (நீட்டிப்பு இயல்புநிலையாக `http://localhost:20128` க்கு ), பின்னர் Copilot Chat → மாதிரி பிக்கர் → திறக்கவும்** மாடல்களை நிர்வகி...** →**OmniRoute** நீங்கள் விரும்பும் மாடல்களை டிக் செய்யவும். எடிட்டரில் நீங்கள் திறக்கலாம்** நீட்டிப்புகள்** பார்க்க, தேடு** "OmniRoute"** மற்றும் கிளிக் செய்யவும்** நிறுவவும்** .
 
 <table>
-  <tr><th align="left">Store</th><th align="left">Install</th><th align="left">Editors</th><th align="right">2 டிசம்பர் 2026 நிலவரச் சுருக்கம்</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stable மற்றும் Insiders</td><td align="right">54,400+ நிறுவல்கள்</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ பதிவிறக்கங்கள்</td></tr>
+  <tr><th align="left">ஸ்டோர்</th><th align="left">நிறுவவும்</th><th align="left">தொகுப்பாளர்கள்</th><th align="right">ஸ்னாப்ஷாட், 2 டிசம்பர் 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS குறியீடு சந்தை</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">digosouzapw.omnicopilot</a></td><td align="left">VS குறியீடு நிலையான மற்றும் இன்சைடர்ஸ்</td><td align="right">54,400 + நிறுவல்கள்</td></tr>
+  <tr><td align="left" nowrap><b>VSX பதிவேட்டைத் திறக்கவும்</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800 + பதிவிறக்கங்கள்</td></tr>
 </table>
 
-<sub>இரு stores-களிலும் தற்போதைய வெளியீடு: <b>1.5.3</b> (29 நவம்பர் 2026 அன்று வெளியிடப்பட்டது). Marketplace நிறுவல்கள் மற்றும் Open VSX பதிவிறக்கங்கள் வெவ்வேறு அளவீடுகள்; அவற்றை ஒன்றாகக் கூட்டக் கூடாது. models தோன்றுவதற்கு, ஒரு fork VS Code-இன் chat-provider API-ஐச் செயல்படுத்த வேண்டும்.</sub>
+<sub>இரண்டு கடைகளிலும் தற்போதைய வெளியீடு: <b>1.5.3</b> (29 நவம்பர் 2026 அன்று வெளியிடப்பட்டது). சந்தை நிறுவல் மற்றும் திறந்த VSX பதிவிறக்கங்கள் வெவ்வேறு அளவீடுகள் மற்றும் ஒன்றாக சேர்க்கப்படவில்லை. மாடல்கள் தோன்றுவதற்கு ஒரு ஃபோர்க் VS குறியீட்டின் அரட்டை-வழங்குபவர் API செயல்படுத்த வேண்டும்.</sub>
 
 <table>
-  <tr><th align="left">திறன்</th><th align="left">நீங்கள் பெறுவது</th></tr>
-  <tr><td align="left" nowrap><b>Agent பயன்முறை மற்றும் கருவி அழைப்பு</b></td><td align="left">VS Code-இன் நேட்டிவ் மொழி-மாதிரி வழங்குநர் API-யில் இயங்குவதால், Copilot-இன் agent பயன்முறை, கருவிகள், MCP சேவையகங்கள் மற்றும் வழிமுறைகள் மாற்றமின்றி செயல்படும். 64 எழுத்துகளுக்கு மேற்பட்ட MCP கருவிப் பெயர்கள் wire-இல் சுருக்கப்பட்டு, பின்னர் மீட்டமைக்கப்படும்</td></tr>
-  <tr><td align="left" nowrap><b>பார்வை</b></td><td align="left">OmniRoute பட்டியலில் பார்வைத் திறன் கொண்டதாகக் குறிக்கப்பட்ட மாதிரிகள், உரையாடலில் பட இணைப்புகளை ஏற்கும்</td></tr>
-  <tr><td align="left" nowrap><b>ஸ்ட்ரீமிங் பகுத்தறிதல்</b></td><td align="left">Thinking மாதிரிகள், பதில் ஸ்ட்ரீம் ஆகும் போது அதன் மேலே தங்களது பகுத்தறிதலைக் காட்டும். VS Code 1.120+ இல், <b>பகுத்தறிதல் முயற்சி</b> மெனு <code>reasoning_effort</code> என்பதை அனுப்பும்</td></tr>
-  <tr><td align="left" nowrap><b>தேர்வியில் விலைகளும் சேர்க்கைகளும்</b></td><td align="left">ஒவ்வொரு மாதிரியும் அதன் விலையையும் சூழல் சாளரத்தையும் காட்டும். OmniRoute சேர்க்கைகள் மாதிரிகளாகவும், அவற்றின் உத்தி மற்றும் படிகளுடனும் தோன்றும்</td></tr>
-  <tr><td align="left" nowrap><b>இணைப்பு மற்றும் பயன்பாடு</b></td><td align="left">நிலைப்பட்டி புள்ளி, தினசரி வரம்பு சதவீதம் மற்றும் உங்கள் விசையின் செலவு, வழங்குநர் ஒதுக்கீடுகளைக் காட்டும் Activity Bar பலகம் (OmniRoute சேவையகம் v3.8.50 அல்லது அதற்குப் பிந்தைய பதிப்பில் இயங்க வேண்டும்)</td></tr>
-  <tr><td align="left" nowrap><b>விசைகள் பாதுகாப்பாக வைக்கப்படும்</b></td><td align="left">VS Code SecretStorage-இல் உள்ள API விசை (OS keychain), அது சேமிக்கப்பட்ட சேவையகத்துடன் இணைக்கப்பட்டுள்ளது. ஒவ்வொரு பணியிடத்திற்கும் விருப்ப விசை</td></tr>
-  <tr><td align="left" nowrap><b>குறியீட்டு CLI-கள்</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code>, Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode மற்றும் பலவற்றிற்கான OmniRoute சுயவிவரங்களை எழுதும்</td></tr>
-  <tr><td align="left" nowrap><b>தாவலில் டாஷ்போர்டு</b></td><td align="left"><code>DASHBOARD_ALLOW_EMBED=vscode</code> உடன் சேவையகம் உருவாக்கப்பட்டிருந்தால், OmniRoute டாஷ்போர்டை எடிட்டர் தாவலில் திறக்கும்; இல்லையெனில் உலாவிக்கு மாற்றாகத் திறக்கும்</td></tr>
-  <tr><td align="left" nowrap><b>42 மொழிகள்</b></td><td align="left">நீட்டிப்பின் UI, உங்கள் VS Code காட்சி மொழியைப் பின்பற்றும்</td></tr>
+  <tr><th align="left">திறன்</th><th align="left">உங்களுக்கு என்ன கிடைக்கும்</th></tr>
+  <tr><td align="left" nowrap><b>முகவர் முறை மற்றும் கருவி அழைப்பு</b></td><td align="left">VS குறியீட்டின் சொந்த மொழி-மாடல் வழங்குநரான API இல் இயங்குகிறது, எனவே Copilot இன் முகவர் பயன்முறை, கருவிகள், MCP சேவையகங்கள் மற்றும் அறிவுறுத்தல்கள் மாறாமல் செயல்படும். 64 எழுத்துகளுக்கு மேல் உள்ள MCP கருவியின் பெயர்கள் கம்பியில் சுருக்கப்பட்டு மீட்டமைக்கப்படும்</td></tr>
+  <tr><td align="left" nowrap><b>பார்வை</b></td><td align="left">OmniRoute அட்டவணையில் பார்வை திறன் கொண்டதாகக் கொடியிடப்பட்ட மாதிரிகள் அரட்டையில் பட இணைப்புகளை ஏற்கின்றன</td></tr>
+  <tr><td align="left" nowrap><b>ஸ்ட்ரீமிங் பகுத்தறிவு</b></td><td align="left">சிந்தனை மாதிரிகள் தங்கள் பகுத்தறிவை அது ஸ்ட்ரீம் செய்யும் போது பதில் மேலே காட்டுகின்றன. VS குறியீடு 1.120 + இல், a <b>சிந்தனை முயற்சி</b> மெனு <code>reasoning_effort</code> அனுப்புகிறது</td></tr>
+  <tr><td align="left" nowrap><b>பிக்கரில் விலைகள் மற்றும் சேர்க்கைகள்</b></td><td align="left">ஒவ்வொரு மாதிரியும் அதன் விலை மற்றும் சூழல் சாளரத்தைக் காட்டுகிறது. OmniRoute காம்போக்கள் அவற்றின் உத்தி மற்றும் படிகளுடன் மாதிரிகளாகத் தோன்றும்</td></tr>
+  <tr><td align="left" nowrap><b>இணைப்பு மற்றும் பயன்பாடு</b></td><td align="left">ஸ்டேட்டஸ்-பார் டாட், தினசரி-வரம்பு சதவீதம் மற்றும் உங்கள் விசையின் செலவு மற்றும் வழங்குநர் ஒதுக்கீடுகளுடன் செயல்பாட்டுப் பட்டை பேனல் (v3.8.50 அல்லது அதற்குப் பிறகு OmniRoute சேவையகம் தேவை)</td></tr>
+  <tr><td align="left" nowrap><b>சாவிகள் பாதுகாப்பாக வைக்கப்பட்டுள்ளன</b></td><td align="left">VS குறியீட்டில் உள்ள API விசை SecretStorage (OS கீசெயின்), அது சேமித்த சர்வருடன் இணைக்கப்பட்டுள்ளது. பணியிடத்திற்கான விருப்ப விசை</td></tr>
+  <tr><td align="left" nowrap><b>CLIs குறியீட்டு முறை</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> Codex CLI, Claude குறியீடு, Cline, Continue, Cursor, Aider, OpenCode மற்றும் பலவற்றிற்கான OmniRoute சுயவிவரங்களை எழுதுகிறது</td></tr>
+  <tr><td align="left" nowrap><b>ஒரு தாவலில் டாஷ்போர்டு</b></td><td align="left"><code>DASHBOARD_ALLOW_EMBED=vscode</code> உடன் சர்வர் கட்டமைக்கப்படும் போது, OmniRoute டாஷ்போர்டை எடிட்டர் டேப்பில் திறக்கும்; இல்லையெனில் அது மீண்டும் உலாவியில் விழும்</td></tr>
+  <tr><td align="left" nowrap><b>42 மொழிகள்</b></td><td align="left">UI நீட்டிப்பு உங்கள் VS குறியீடு காட்சி மொழியைப் பின்பற்றுகிறது</td></tr>
 </table>
 
 > [!NOTE]
-> **தேவைகள்.** OmniCopilot-க்கு **VS Code 1.104+** தேவை. **VS Code 1.122** முதல், GitHub உள்நுழைவு அல்லது Copilot திட்டம் இல்லாமலேயே வழங்குநர் மாதிரிகள் செயல்படும்; பழைய பதிப்புகளுக்கு உள்நுழைந்த Copilot திட்டமும் தேவை. Inline completions மற்றும் embeddings அடிப்படையிலான அம்சங்கள் வழங்குநர் API-க்கு வெளியே இருப்பதால், அவற்றிற்கு இன்னும் GitHub Copilot தேவை. Copilot Business/Enterprise இல், நிர்வாகிகள் மூன்றாம் தரப்பு மாதிரி வழங்குநர்களை முடக்கலாம். Upstream பயன்பாடு ஒவ்வொரு வழங்குநரின் சொந்த விலை நிர்ணயம் மற்றும் ஒதுக்கீடுகளைப் பின்பற்றும்.
+> **தேவைகள்.** OmniCopilot தேவை**VS குறியீடு 1.104 +** . இருந்து**VS குறியீடு 1.122** , வழங்குநர் மாதிரிகள் GitHub உள்நுழைவு அல்லது Copilot திட்டம் இல்லாமல் செயல்படும்; பழைய பதிப்புகளுக்கும் உள்நுழைந்த Copilot திட்டம் தேவை. இன்லைன் நிறைவுகள் மற்றும் உட்பொதிப்புகள் அடிப்படையிலான அம்சங்கள் வழங்குநரின் API க்கு வெளியே இருக்கும், இன்னும் GitHub Copilot தேவை. Copilot Business/Enterprise இல், நிர்வாகிகள் மூன்றாம் தரப்பு மாதிரி வழங்குநர்களை முடக்கலாம். அப்ஸ்ட்ரீம் பயன்பாடு ஒவ்வொரு வழங்குநரின் சொந்த விலை மற்றும் ஒதுக்கீட்டைப் பின்பற்றுகிறது.
 
-<sub>மூலம், சிக்கல்கள் மற்றும் வெளியீடுகள்: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). அமைப்பு, தேர்வி எண்ணிக்கைகள், டாஷ்போர்டு தாவல் மற்றும் சிக்கல் தீர்வு: [VS Code Copilot Chat வழிகாட்டி](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>ஆதாரம், வெளியீடுகள் மற்றும் வெளியீடுகள்: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). அமைவு, பிக்கர் எண்ணிக்கைகள், டாஷ்போர்டு தாவல் மற்றும் சரிசெய்தல்: [VS குறியீடு Copilot அரட்டை வழிகாட்டி](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
@@ -880,24 +889,24 @@ deyin.ai மற்றும் Zoo Code ஆகியவை பட்டியல
 
 ### OmniRouteTray: macOS மெனு பட்டியில் OmniRoute
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)**, மெனு பட்டியிலிருந்து `omniroute serve` இயங்கிக்கொண்டிருக்குமாறு செய்கிறது: இது சேவையகத்தைத் தொடங்கி, மறுதொடக்கங்களுக்குப் பிறகும் அதை இயங்கவைத்து, இடத்திலேயே புதுப்பிக்கும்; திறந்த நிலையில் டெர்மினல் எதுவும் தேவையில்லை. [Tauri v2](https://v2.tauri.app/) மூலம் உருவாக்கப்பட்ட இது, கையொப்பமிடப்பட்ட Node 24 runtime மற்றும் செயலிக்குச் சொந்தமான OmniRoute நிறுவலைக் கொண்டுள்ளது; ஏற்கனவே உள்ள `~/.omniroute/` உள்ளமைவு மற்றும் தரவுத்தளத்தைப் பகிர்ந்து கொள்கிறது.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** மெனு பட்டியில் இருந்து `omniroute serve` இயங்க வைக்கிறது: இது சேவையகத்தைத் தொடங்குகிறது, மறுதொடக்கம் முழுவதும் அதை உயிருடன் வைத்திருக்கும் மற்றும் எந்த முனையமும் திறக்கப்படாமல், அதை இடத்தில் புதுப்பிக்கிறது. [Tauri v2](https://v2.tauri.app/) உடன் கட்டப்பட்டது, இது அதன் சொந்த கையொப்பமிடப்பட்ட Node 24 இயக்க நேரத்தையும், பயன்பாட்டிற்கு சொந்தமான OmniRoute நிறுவலையும் அனுப்புகிறது, மேலும் உங்கள் தற்போதைய `~/.omniroute/` கட்டமைப்பு மற்றும் தரவுத்தளத்தைப் பகிர்ந்து கொள்கிறது.
 
 <table>
-  <tr><th align="left">அம்சம்</th><th align="left">அது செய்வது</th></tr>
-  <tr><td align="left" nowrap><b>சேவையகக் கண்காணிப்பு</b></td><td align="left"><code>omniroute serve</code> ஐத் தொடங்குகிறது அல்லது ஏற்கனவே இயங்கிக்கொண்டிருக்கும் நிகழ்வை ஏற்றுக்கொள்கிறது; ஒரே கிளிக்கில் மறுதொடக்கம்</td></tr>
-  <tr><td align="left" nowrap><b>Gateway ஆரோக்கியம்</b></td><td align="left">செயலில் உள்ள வழங்குநர்கள், p95 தாமதம், prompt-cache விகிதம் மற்றும் திறந்த circuit breaker-கள் அனைத்தையும் ஒரே நிலைவரியில் காட்டும்</td></tr>
-  <tr><td align="left" nowrap><b>ஒதுக்கீடுகள்</b></td><td align="left">வழங்குநர் ஒதுக்கீட்டு பட்டைகள் மற்றும் Claude அமர்வு/வாராந்திர வரம்புகளை, மீட்டமைப்பு கவுண்ட்டவுன்களுடன், மீதமுள்ள % அல்லது பயன்படுத்தப்பட்ட % ஆகக் காட்டும்; தேவையில்லாத கணக்குகளை மறைக்கலாம்</td></tr>
-  <tr><td align="left" nowrap><b>செலவும் போக்கும்</b></td><td align="left">Today, Yesterday, 1D, 7D அல்லது 30D-க்கான செலவை டாலர்கள் அல்லது டோக்கன்களில் காட்டுவதுடன், 30 நாள் பயன்பாட்டு sparkline-ஐயும் காட்டும்</td></tr>
-  <tr><td align="left" nowrap><b>தானியங்கிப் புதுப்பிப்பு</b></td><td align="left">புதிய OmniRoute வெளியீடுகளை இடத்திலேயே நிறுவும்: நிலைப்படுத்தப்பட்ட நிறுவல், அணு மாற்றம், தோல்வியின்போது rollback. புதிய tray வெளியீடும் இருப்பதைச் சுட்டிக்காட்டும்</td></tr>
-  <tr><td align="left" nowrap><b>Doctor, பதிவுகள், டாஷ்போர்டு</b></td><td align="left">ஒரே கிளிக்கில் கண்டறிதல்கள், சேவையகப் பதிவுகள் மற்றும் port இணைப்பிலிருந்து டாஷ்போர்டு</td></tr>
-  <tr><td align="left" nowrap><b>Tray மட்டும், உள்நுழையும்போது தொடக்கம்</b></td><td align="left">dock ஐகான் இல்லை; முழுத்திரை செயலிகள் உட்பட, செயலில் உள்ள space-ஐப் பின்பற்றும்; உள்நுழையும்போது விருப்பத்திற்கேற்ப தொடங்கும்</td></tr>
+  <tr><th align="left">அம்சம்</th><th align="left">அது என்ன செய்கிறது</th></tr>
+  <tr><td align="left" nowrap><b>சேவையக மேற்பார்வை</b></td><td align="left"><code>omniroute serve</code> உருவாகிறது அல்லது ஏற்கனவே இயங்கும் ஒரு நிகழ்வை ஏற்றுக்கொள்கிறது; ஒரு கிளிக் மறுதொடக்கம்</td></tr>
+  <tr><td align="left" nowrap><b>நுழைவாயில் ஆரோக்கியம்</b></td><td align="left">செயலில் உள்ள வழங்குநர்கள், p95 தாமதம், ப்ராம்ட்-கேச் விகிதம் மற்றும் ஒரு நிலை வரிசையில் திறந்த சர்க்யூட் பிரேக்கர்கள்</td></tr>
+  <tr><td align="left" nowrap><b>ஒதுக்கீடுகள்</b></td><td align="left">வழங்குநர் ஒதுக்கீடு பார்கள் மற்றும் Claude session/weekly வரம்புகள் மீட்டமைக்கப்பட்ட கவுண்டவுன்கள், % இடது அல்லது % பயன்படுத்தப்பட்டதாகக் காட்டப்பட்டுள்ளது; உங்களுக்குத் தேவையில்லாத கணக்குகளை மறைக்கவும்</td></tr>
+  <tr><td align="left" nowrap><b>செலவு மற்றும் போக்கு</b></td><td align="left">இன்று, நேற்று, 1D, 7D அல்லது 30D, டாலர்கள் அல்லது டோக்கன்களில் செலவிடுங்கள், மேலும் 30-நாள் பயன்பாட்டு ஸ்பார்க்லைன்</td></tr>
+  <tr><td align="left" nowrap><b>தானாக புதுப்பித்தல்</b></td><td align="left">புதிய OmniRoute வெளியீடுகளை நிறுவுகிறது: நிலை நிறுவல், அணு மாற்றம், தோல்வியில் திரும்புதல். புதிய தட்டு வெளியீட்டையும் கொடியிடுகிறது</td></tr>
+  <tr><td align="left" nowrap><b>மருத்துவர், பதிவுகள், டாஷ்போர்டு</b></td><td align="left">போர்ட் இணைப்பிலிருந்து ஒரு கிளிக் கண்டறிதல், சர்வர் பதிவுகள் மற்றும் டாஷ்போர்டு</td></tr>
+  <tr><td align="left" nowrap><b>ட்ரே-மட்டும், உள்நுழைவில் தொடங்கவும்</b></td><td align="left">கப்பல்துறை ஐகான் இல்லை; செயலில் உள்ள இடத்தைப் பின்தொடர்கிறது, முழுத்திரை பயன்பாடுகள் சேர்க்கப்பட்டுள்ளன; உள்நுழையும்போது விருப்பமான துவக்கம்</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura அல்லது அதற்குப் பிந்தைய பதிப்பு. சமீபத்திய வெளியீடு <b>v0.1.22</b>; 16 November 2026 நிலவரப்படி வெளியீடுகள் முழுவதும் <b>1,600+ DMG பதிவிறக்கங்கள்</b>. பதிவிறக்கத்தை விரும்புகிறீர்களா? <a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a>-இலிருந்து <code>.dmg</code> ஐப் பெறுங்கள்; build ad-hoc கையொப்பமிடப்பட்டதால், ஒருமுறை <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> ஐ இயக்குங்கள் (Homebrew இதை உங்களுக்காகச் செய்கிறது).<br/> <a href="https://github.com/zoispag">@zoispag</a> உருவாக்கிய சமூகத் திட்டம் (MIT); இது அதிகாரப்பூர்வ OmniRoute வெளியீடு அல்ல.</sub>
+<sub>ஆப்பிள் சிலிக்கான், macOS 13 வென்ச்சுரா அல்லது புதியது. சமீபத்திய வெளியீடு <b>v0.1.22</b>; <b>1,600 + DMG பதிவிறக்கங்கள்</b> 16 நவம்பர் 2026 இன் வெளியீடுகள் முழுவதும். பதிவிறக்கத்தை விரும்புகிறீர்களா? இலிருந்து <code>.dmg</code> ஐப் பெறுங்கள் <a href="https://github.com/zoispag/omniroute-tray/releases">வெளியிடுகிறது</a>; உருவாக்கம் தற்காலிகமாக கையொப்பமிடப்பட்டுள்ளது, எனவே <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> ஒருமுறை இயக்கவும் (Homebrew இதை உங்களுக்காக செய்கிறது).<br/>மூலம் ஒரு சமூக திட்டம் <a href="https://github.com/zoispag">@zoispag</a> (MIT), அதிகாரப்பூர்வ OmniRoute வெளியீடு அல்ல.</sub>
 
 <br/>
 
@@ -1296,74 +1305,74 @@ Linux/systemd Quadlet அமைப்பு.
 
 ## வீடியோ வழிகாட்டிகள்
 
-சமூகத்தைச் சேர்ந்த உருவாக்குநர்கள் OmniRoute குறித்து ஆயிரக்கணக்கான வீடியோக்களை வெளியிட்டுள்ளனர். உங்களுக்குத் தேவையானவற்றுடன் பொருந்தும் பட்டியலைப் பயன்படுத்தவும்.
+OmniRoute பற்றிய ஆயிரக்கணக்கான வீடியோக்களை சமூக படைப்பாளிகள் வெளியிட்டுள்ளனர். உங்களுக்குத் தேவையானவற்றுடன் பொருந்தக்கூடிய பட்டியலைப் பயன்படுத்தவும்.
 
-### யாராவது இதை அமைப்பதைப் பார்க்க விரும்பினால்
+### யாராவது அதை அமைப்பதை நீங்கள் பார்க்க விரும்பினால்
 
-சமீபத்திய வழிகாட்டி வீடியோக்கள். ஒவ்வொரு இணைப்பும் 2026-11-16 அன்று YouTube-இன் oEmbed endpoint-க்கு எதிராகச் சரிபார்க்கப்பட்டது.
+சமீபத்திய ஒத்திகைகள். ஒவ்வொரு இணைப்பும் 2026-11-16 அன்று YouTube இன் oEmbed இறுதிப்புள்ளிக்கு எதிராக சரிபார்க்கப்பட்டது.
 
 <table>
   <tr>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>அபி · 2026-10-23</sub></td>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| உருவாக்குநர்                                                      | இதில் உள்ளவை                                                      | வெளியிடப்பட்டது | snapshot-இல் பார்வைகள் |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------- | --------------- | ---------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude Code-க்கான இலவச LLM API-களுடன் OmniRoute-ஐ நிறுவி அமைத்தல் | 2026-11-04      |                 55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT மற்றும் Gemini-ஐ OmniRoute-உடன் இணைத்தல்              | 2026-10-23      |                  1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | OmniRoute மூலம் Hermes Agent-ஐ இயக்குதல் (அரபியில்)               | 2026-11-05      |                 12,711 |
+| படைப்பாளி                                                           | அது என்ன உள்ளடக்கியது                                                    | வெளியிடப்பட்டது | ஸ்னாப்ஷாட்டில் காட்சிகள் |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------- | -----------------------: |
+| [ரெமிஜியுஸ் ஜலேவ்ஸ்கி](https://www.youtube.com/watch?v=1GWGCjrgppI) | Claude குறியீட்டிற்கான இலவச LLM APIs உடன் OmniRoute நிறுவி கட்டமைக்கவும் | 2026-11-04      |                   55,951 |
+| [அபி](https://www.youtube.com/watch?v=Ib-boTvKCIY)                  | Claude, GPT மற்றும் Gemini ஐ OmniRoute உடன் இணைக்கவும்                   | 2026-10-23      |                    1,873 |
+| [முஸ்தஃபா-ஜூஓ](https://www.youtube.com/watch?v=z5VAMUixQBc)         | ஹெர்ம்ஸ் ஏஜென்டை OmniRoute மூலம் இயக்கவும் (அரபு மொழியில்)               | 2026-11-05      |                   12,711 |
 
-### அதிகம் பார்க்கப்பட்ட வீடியோக்களை விரும்பினால்
+### அதிகம் பார்க்கப்பட்ட வீடியோக்களை நீங்கள் விரும்பினால்
 
 <table>
   <tr>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
-    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · உமைர் ஆலம் சௌத்ரி</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · தியோபன்ஸ்டாக்</sub></td>
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · மைல்ஸ்ரீவேசை</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · வைபவ் சிசிண்டி</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · நிக் ஆட்டோமேட்ஸ்</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> உருவாக்கியவர்                               | தளம்           | வெளியிடப்பட்டது | அறியப்பட்ட பார்வைகள் |
-| --: | -------------------------------------------------------------------------------- | -------------- | --------------- | -------------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18      |            3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05      |            1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21      |            1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26      |              785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02      |              692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06      |              685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29      |              620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09      |              610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22      |              547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18      |              426,596 |
+|   # | <img width="2000" height="0" alt=""> படைப்பாளர்                                 | மேடை                  | வெளியிடப்பட்டது | தெரிந்த காட்சிகள் |
+| --: | ------------------------------------------------------------------------------- | --------------------- | --------------- | ----------------: |
+|   1 | [நிக்_சரேவ்](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram             | 2026-07-18      |         3,042,474 |
+|   2 | [நேப்பியர்7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                       | Instagram             | 2026-08-05      |         1,454,535 |
+|   3 | [அமிடியா AI & டெக்](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                | YouTube               | 2026-08-21      |         1,073,166 |
+|   4 | [உமைர் ஆலம் சௌத்ரி](https://www.youtube.com/watch?v=l3WLKr56gQQ)                | YouTube               | 2026-07-26      |           785,126 |
+|   5 | [தியோபன்ஸ்டாக்](https://www.instagram.com/reel/DaSs65mMrHk/)                    | Instagram             | 2026-07-02      |           692,419 |
+|   6 | [மிகு.பேனா](https://www.tiktok.com/@migue.baena/video/7670919268216622358)      | TikTok                | 2026-08-06      |           685,788 |
+|   7 | [மைல்ஸ்ரீவேசை](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok                | 2026-07-29      |           620,400 |
+|   8 | [நிகோதெடெக்](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok                | 2026-08-09      |           610,803 |
+|   9 | [வைபவ் சிசிண்டி](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube               | 2026-07-22      |           547,609 |
+|  10 | [நிக் ஆட்டோமேட்ஸ்](https://www.youtube.com/shorts/fZIBK_4fKq8)                  | YouTube குறும்படங்கள் | 2026-07-18      |           426,596 |
 
-உருவாக்கியவர்களின் தலைப்புகளும் விளக்கங்களும் அவர்களுக்கே சொந்தமானவை. சிலர் OmniRoute உத்தரவாதம் அளிப்பதைவிட அதிகமானவற்றை உறுதியளிக்கலாம்; நீங்கள் உண்மையில் பெறுவது வழங்குநர்களின் ஒதுக்கீடுகள் மற்றும் விதிமுறைகளால் தீர்மானிக்கப்படுகிறது.
+படைப்பாளியின் தலைப்புகளும் தலைப்புகளும் அவர்களுக்கே சொந்தம். சிலர் OmniRoute உத்தரவாதங்களை விட அதிகமாக உறுதியளிக்கிறார்கள்; வழங்குநரின் ஒதுக்கீடுகள் மற்றும் விதிமுறைகள் நீங்கள் உண்மையில் எதைப் பெறுகிறீர்கள் என்பதை தீர்மானிக்கின்றன.
 
-### எண்ணிக்கைகளைப் பார்க்க விரும்பினால்
+### எண்கள் வேண்டுமானால்
 
-| <img width="2000" height="0" alt=""> தளம் | வீடியோக்கள் | அறியப்பட்ட பார்வைகள் |
-| ----------------------------------------- | ----------: | -------------------: |
-| YouTube                                   |       2,221 |           15,629,909 |
-| Instagram                                 |         613 |           17,481,636 |
-| TikTok                                    |         687 |           11,554,438 |
-| **மொத்தம்**                               |   **3,521** |       **44,665,983** |
+| <img width="2000" height="0" alt=""> இயங்குதளம் | வீடியோக்கள் | தெரிந்த காட்சிகள் |
+| ----------------------------------------------- | ----------: | ----------------: |
+| YouTube                                         |       2,241 |        15,777,751 |
+| Instagram                                       |         620 |        17,429,503 |
+| TikTok                                          |         695 |        11,867,295 |
+| **மொத்தம்**                                     |   **3,556** |    **45,074,549** |
 
-2026-12-04 நிலவரப் பதிவு: **3,521 தனித்துவமான வீடியோக்கள்** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 அறியப்பட்ட பார்வைகள்**, **2,129 சேனல்கள் மற்றும் சுயவிவரங்கள்**. நகல்கள் canonical URL அடிப்படையில் ஒன்றிணைக்கப்பட்டு, அதிகபட்ச எண்ணிக்கை வைத்துக்கொள்ளப்படுகிறது; இதுவரை பார்வை எண்ணிக்கை இல்லாத வீடியோக்கள் கணக்கில் சேர்க்கப்படவில்லை. சேகரிப்பு நேரங்கள் தளத்திற்கு ஏற்ப மாறுபடும்.
+2026-12-06 இன் ஸ்னாப்ஷாட்:** 3,556 தனிப்பட்ட வீடியோக்கள்** (YouTube 2,241 · TikTok 695 · Instagram 620),** 45,074,549 அறியப்பட்ட பார்வைகள்** ,** 2,155 சேனல்கள் மற்றும் சுயவிவரங்கள்** . அதிக எண்ணிக்கையை வைத்து, நகல்கள் நியமன URL மூலம் இணைக்கப்படுகின்றன; பார்வை எண்ணிக்கை இல்லாத வீடியோக்கள் இன்னும் கணக்கிடப்படாது. சேகரிப்பு நேரம் மேடையில் மாறுபடும்.
 
-### நீங்கள் ஒரு வீடியோவை உருவாக்கியிருந்தால்
+### நீங்கள் ஒரு வீடியோ செய்திருந்தால்
 
-**OmniRoute குறித்து வீடியோ உருவாக்கியுள்ளீர்களா?** இணைப்புடன் ஒரு [சிக்கலை](https://github.com/cheaper-inference/OmniRoute/issues/new) அல்லது [கலந்துரையாடலை](https://github.com/cheaper-inference/OmniRoute/discussions) தொடங்குங்கள்; அதை இங்கே சேர்ப்போம்.
+**OmniRoute பற்றி வீடியோ எடுத்தீர்களா?** இணைப்பில் ஒரு [சிக்கல்](https://github.com/cheaper-inference/OmniRoute/issues/new) அல்லது [விவாதத்தைத்](https://github.com/cheaper-inference/OmniRoute/discussions) திறக்கவும், அதை இங்கே சேர்ப்போம்.
 
 <br/>
 
@@ -1373,22 +1382,22 @@ Linux/systemd Quadlet அமைப்பு.
 
 # சமூகம் & உதவி
 
-> அனைத்தும் ஒரே இடத்தில் — பராமரிப்பாளரைப் பின்தொடருங்கள், சமூகத்துடன் உரையாடுங்கள் அல்லது ஒரு சிக்கலைத் திறக்குங்கள்.
+> ஒரே இடத்தில் உள்ள அனைத்தும் — பராமரிப்பாளரைப் பின்தொடரலாம், சமூகத்துடன் அரட்டையடிக்கலாம் அல்லது சிக்கலைத் திறக்கலாம்.
 
-| சேனல்                                                                    | எங்கே / எப்படி                                                                                                                                           |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — பராமரிப்பாளரைப் பின்தொடரவும்                           | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                                                |
-| 🐙 **GitHub** — வெளியீடுகள் மற்றும் உதவிக்குறிப்புகளுக்குப் பின்தொடரவும் | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                                         |
-| 💬 **Discord**                                                           | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                                                   |
-| ✈️ **Telegram**                                                          | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                                                   |
-| 🟢 **WhatsApp — 🌍 உலகளாவிய**                                            | [குழுவில் சேரவும்](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                                      |
-| 🟢 **WhatsApp — 🇧🇷 பிரேசில்**                                            | [குழுவில் சேரவும்](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                                      |
-| 🌍 **வலைத்தளம்**                                                         | [omniroute.online](https://omniroute.online)                                                                                                             |
-| 🌍 **🌍StHub OmniRoute சமூகம் (இலவசம்)**                                 | [sthub போர்டல்](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                                                   |
-| 📦 **மூலக் குறியீடு**                                                    | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                                                 |
-| 🐛 **பிழையைப் புகாரளிக்கவும்**                                           | [ஒரு சிக்கலைத் திறக்கவும்](https://github.com/cheaper-inference/OmniRoute/issues) — `npm run system-info` வெளியீட்டை இணைக்கவும்                          |
-| 🤝 **பங்களிக்கவும்**                                                     | [CONTRIBUTING.md](CONTRIBUTING.md) · [கிளையாக்கம் மற்றும் வெளியீட்டு மாதிரி](docs/ops/BRANCHING_MODEL.md) · ஒரு `good first issue`-ஐத் தேர்ந்தெடுக்கவும் |
-| 💚 **திட்டத்தை ஆதரிக்கவும்**                                             | [ஆதரிப்பதற்கான வழிகள் ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                                              |
+| சேனல்                                                                 | எங்கே / எப்படி                                                                                                                          |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — பராமரிப்பாளரைப் பின்தொடரவும்                         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                               |
+| 🐙**GitHub** வெளியீடுகள் மற்றும் உதவிக்குறிப்புகளுக்கு — பின்பற்றவும் | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                        |
+| 💬 **Discord**                                                        | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                                  |
+| ✈️ **Telegram**                                                       | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                                  |
+| 🟢**WhatsApp — 🌍 குளோபல்**                                           | [குழுவில் சேரவும்](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                     |
+| 🟢**WhatsApp — 🇧🇷 பிரேசில்**                                          | [குழு இல்லை](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                           |
+| 🌍** இணையதளம்**                                                       | [omniroute.online](https://omniroute.online)                                                                                            |
+| 🌍**🌍StHub OmniRoute சமூகம் (இலவசம்)**                               | [போர்டல் ஸ்டப்](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                                  |
+| 📦** மூல குறியீடு**                                                   | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                                |
+| 🐛** பிழையைப் புகாரளிக்கவும்**                                        | [ஒரு சிக்கலைத் திறக்கவும்](https://github.com/cheaper-inference/OmniRoute/issues) — இணைக்கவும் `npm run system-info` வெளியீட்டை         |
+| 🤝** பங்களிக்கவும்**                                                  | [CONTRIBUTING.md](CONTRIBUTING.md) · [கிளை & வெளியீட்டு மாதிரி](docs/ops/BRANCHING_MODEL.md) · `good first issue` ஐத் தேர்ந்தெடுக்கவும் |
+| 💚** திட்டத்தை ஆதரிக்கவும்**                                          | [Ways to support ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                                  |
 
 </div>
 
@@ -1426,370 +1435,370 @@ Linux/systemd Quadlet அமைப்பு.
 
 ## ஆவணப்படுத்தல்
 
-மொழிபெயர்ப்புகளுக்கு வெளியே உள்ள [`docs/`](docs/) கோப்பகத்தில் இருக்கும் ஒவ்வொரு Markdown கோப்பும், களஞ்சியத்தின் பிற இடங்களில் இருக்கும் ஆவணங்களும் (contributing guide, changelog, package READMEs, OpenAPI கோப்பு) கீழே இணைக்கப்பட்டுள்ளன. தேடக்கூடிய அட்டவணை [`docs/README.md`](docs/README.md) ஆகும். 66 மொழிகளுக்கான மொழிபெயர்ப்புகள் [`docs/i18n/`](docs/i18n/README.md) இல் உள்ளன.
+மொழிபெயர்ப்புகளுக்கு வெளியே [`docs/`](docs/) இல் உள்ள ஒவ்வொரு மார்க் டவுன் கோப்பும் கீழே இணைக்கப்பட்டுள்ளது, மேலும் களஞ்சியத்தில் உள்ள மற்ற இடங்களில் இருக்கும் ஆவணங்கள் (பங்களிக்கும் வழிகாட்டி, சேஞ்ச்லாக், தொகுப்பு READMEs, OpenAPI கோப்பு). தேடக்கூடிய குறியீடு [`docs/README.md`](docs/README.md) ஆகும். 66 மொழிகளில் மொழிபெயர்ப்புகள் [`docs/i18n/`](docs/i18n/README.md) இல் உள்ளன.
 
-| நீங்கள்…                                                                    | <img width="2000" height="0" alt=""> முதலில் படிக்கவும்                | பின்னர் உலாவவும்                 |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------- |
-| OmniRoute-க்கு புதியவராக இருந்தால்                                          | [ஆவண அட்டவணை](docs/README.md)                                          | [13 ஆவணங்கள்](#docs-start)       |
-| சேவையகத்தை நிறுவுகிறீர்கள் அல்லது இயக்குகிறீர்கள் என்றால்                   | [Docker வழிகாட்டி](docs/guides/DOCKER_GUIDE.md)                        | [24 ஆவணங்கள்](#docs-deploy)      |
-| கோரிக்கைகள் எவ்வாறு வழிமாற்றப்பட வேண்டும் என்பதை கட்டுப்படுத்த விரும்பினால் | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                        | [20 ஆவணங்கள்](#docs-routing)     |
-| செலவு மற்றும் ஒதுக்கீட்டைக் கண்காணிக்க விரும்பினால்                         | [செலவு மற்றும் பயன்பாட்டுக் கண்காணிப்பு](docs/guides/COST_TRACKING.md) | [10 ஆவணங்கள்](#docs-usage)       |
-| குறிப்பிட்ட வழங்குநரை இணைக்கிறீர்கள் என்றால்                                | [வழங்குநர் குறிப்பு](docs/reference/PROVIDER_REFERENCE.md)             | [33 ஆவணங்கள்](#docs-providers)   |
-| டோக்கன்களைச் சேமிக்க அல்லது சூழலைச் சேர்க்க விரும்பினால்                    | [சுருக்க வழிகாட்டி](docs/compression/COMPRESSION_GUIDE.md)             | [11 ஆவணங்கள்](#docs-compression) |
-| குறியீட்டு கருவி அல்லது omniroute CLI-ஐப் பயன்படுத்தினால்                   | [CLI ஒருங்கிணைப்புகள்](docs/guides/CLI-INTEGRATIONS.md)                | [17 ஆவணங்கள்](#docs-cli)         |
-| API-ஐ அடிப்படையாகக் கொண்டு உருவாக்குகிறீர்கள் என்றால்                       | [API குறிப்பு](docs/reference/API_REFERENCE.md)                        | [17 ஆவணங்கள்](#docs-api)         |
-| OmniRoute-ஐ விரிவுபடுத்த அல்லது அதன் போக்குவரத்தைக் கண்காணிக்க விரும்பினால் | [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)            | [16 ஆவணங்கள்](#docs-extend)      |
-| ப்ராக்ஸிகள் வழியாக மேல்நிலைப் போக்குவரத்தை வழிமாற்றினால்                    | [ப்ராக்ஸி வழிகாட்டி](docs/ops/PROXY_GUIDE.md)                          | [6 ஆவணங்கள்](#docs-network)      |
-| பாதுகாப்பை மதிப்பாய்வு செய்கிறீர்கள் என்றால்                                | [பாதுகாப்புக் கொள்கை](SECURITY.md)                                     | [17 ஆவணங்கள்](#docs-security)    |
-| குறியீட்டைப் புரிந்துகொள்ள விரும்பினால்                                     | [கட்டமைப்பு](docs/architecture/ARCHITECTURE.md)                        | [10 ஆவணங்கள்](#docs-internals)   |
-| பங்களிக்க விரும்பினால்                                                      | [பங்களிப்பு](CONTRIBUTING.md)                                          | [25 ஆவணங்கள்](#docs-project)     |
-| சொத்து குறிப்புகளைத் தேடுகிறீர்கள் என்றால்                                  | [கொடி சின்னங்கள்](docs/assets/flags/README.md)                         | [1 ஆவணம்](#docs-records)         |
+| நீங்கள் என்றால்…                                                      | <img width="2000" height="0" alt=""> முதலில் படியுங்கள்         | பின்னர் உலாவவும்                 |
+| --------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------- |
+| OmniRoute க்கு புதியவர்கள்                                            | [ஆவணக் குறியீடு](docs/README.md)                                | [13 ஆவணங்கள்](#docs-start)       |
+| ஒரு சர்வரை வரிசைப்படுத்துகிறது அல்லது இயக்குகிறது                     | [Docker வழிகாட்டி](docs/guides/DOCKER_GUIDE.md)                 | [24 ஆவணங்கள்](#docs-deploy)      |
+| கோரிக்கைகள் எவ்வாறு அனுப்பப்படுகின்றன என்பதைக் கட்டுப்படுத்த வேண்டும் | [ஆட்டோ-காம்போ எஞ்சின்](docs/routing/AUTO-COMBO.md)              | [20 ஆவணங்கள்](#docs-routing)     |
+| செலவு மற்றும் ஒதுக்கீட்டைக் கண்காணிக்க வேண்டும்                       | [செலவு மற்றும் செலவு கண்காணிப்பு](docs/guides/COST_TRACKING.md) | [10 ஆவணங்கள்](#docs-usage)       |
+| ஒரு குறிப்பிட்ட வழங்குநரை இணைக்கிறது                                  | [வழங்குநர் குறிப்பு](docs/reference/PROVIDER_REFERENCE.md)      | [33 ஆவணங்கள்](#docs-providers)   |
+| டோக்கன்களைச் சேமிக்க அல்லது சூழலைச் சேர்க்க வேண்டும்                  | [சுருக்க வழிகாட்டி](docs/compression/COMPRESSION_GUIDE.md)      | [11 ஆவணங்கள்](#docs-compression) |
+| குறியீட்டு கருவி அல்லது omniroute CLI பயன்படுத்தவும்                  | [CLI ஒருங்கிணைப்புகள்](docs/guides/CLI-INTEGRATIONS.md)         | [17 ஆவணங்கள்](#docs-cli)         |
+| API க்கு எதிராக கட்டுகிறார்கள்                                        | [API குறிப்பு](docs/reference/API_REFERENCE.md)                 | [17 ஆவணங்கள்](#docs-api)         |
+| OmniRoute நீட்டிக்க அல்லது அதன் போக்குவரத்தைப் பார்க்க வேண்டும்       | [சொருகி சந்தை](docs/frameworks/PLUGIN_MARKETPLACE.md)           | [16 ஆவணங்கள்](#docs-extend)      |
+| ப்ராக்ஸிகள் மூலம் அப்ஸ்ட்ரீம் போக்குவரத்திற்கு வழி                    | [பதிலாள் வழிகாட்டி](docs/ops/PROXY_GUIDE.md)                    | [6 ஆவணங்கள்](#docs-network)      |
+| பாதுகாப்பை ஆய்வு செய்கின்றனர்                                         | [பாதுகாப்பு கொள்கை](SECURITY.md)                                | [17 ஆவணங்கள்](#docs-security)    |
+| குறியீட்டைப் புரிந்து கொள்ள வேண்டும்                                  | [கட்டிடக்கலை](docs/architecture/ARCHITECTURE.md)                | [10 ஆவணங்கள்](#docs-internals)   |
+| பங்களிக்க வேண்டும்                                                    | [பங்களிக்கிறது](CONTRIBUTING.md)                                | [25 ஆவணங்கள்](#docs-project)     |
+| சொத்துக் குறிப்புகளைத் தேடுகிறார்கள்                                  | [கொடி சின்னங்கள்](docs/assets/flags/README.md)                  | [1 ஆவணம்](#docs-records)         |
 
 <a id="docs-start"></a>
 
-### நீங்கள் OmniRoute-க்கு புதியவராக இருந்தால்
+### நீங்கள் OmniRoute க்கு புதியவராக இருந்தால்
 
-நிறுவி, முதல் வழங்குநரை இணைத்து, டாஷ்போர்டைப் பயன்படுத்தக் கற்றுக்கொள்ளுங்கள். தலைப்பு: **தொடங்குதல்**.
+நிறுவி, முதல் வழங்குநரை இணைத்து, டாஷ்போர்டைக் கற்றுக்கொள்ளுங்கள். பொருள்:** தொடங்குதல்** .
 
-| ஆவணம்                                                                 | <img width="2000" height="0" alt=""> இது பதிலளிக்கும் கேள்வி                                                | கோப்பு                                     |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [ஆவண அட்டவணை](docs/README.md)                                         | முழு ஆவணத் தொகுப்பின் நோக்க அடிப்படையில் தொகுக்கப்பட்ட, வழிசெலுத்தக்கூடிய அட்டவணை                           | `docs/README.md`                           |
-| [விரைவு தொடக்க வழிகாட்டி](docs/getting-started/QUICK-START.md)        | நிறுவி, தகுதியுள்ள வழங்குநரை இணைத்து, உங்கள் IDE-ஐ OmniRoute-க்கு சுட்டிக்காட்டுவது                         | `docs/getting-started/QUICK-START.md`      |
-| [வழங்குநர்கள் வழிகாட்டி](docs/getting-started/PROVIDERS-GUIDE.md)     | வழங்குநர் என்றால் என்ன, AI மாதிரிகளை OmniRoute-உடன் எவ்வாறு இணைப்பது                                        | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [இலவச அடுக்குகள் வழிகாட்டி](docs/getting-started/FREE-TIERS-GUIDE.md) | வழங்குநரின் இலவச அணுகல் எவ்வாறு செயல்படுகிறது, அதை பொறுப்புடன் எவ்வாறு இணைப்பது                             | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo வழிகாட்டி](docs/getting-started/AUTO-COMBO-GUIDE.md)      | ஒவ்வொரு கோரிக்கைக்கும் மாதிரியை OmniRoute தேர்ந்தெடுக்க அனுமதிப்பதற்கான தொடக்கநிலை அறிமுகம்                 | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Web Cookie வழங்குநர்கள்](docs/getting-started/WEB-COOKIE-GUIDE.md)   | API விசைக்குப் பதிலாக, ஏற்கனவே உள்ள உலாவி அமர்வின் மூலம் AI சேவையைப் பயன்படுத்துவது                         | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Self-Host வழிகாட்டி](docs/getting-started/SELF_HOST_GUIDE.md)        | Docker Compose மூலம் ஐந்து நிமிடங்களில் சுயமாக வழங்கப்படும் நிறுவல்                                         | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [பயனர் வழிகாட்டி](docs/guides/USER_GUIDE.md)                          | வழங்குநர்கள், combos, CLI ஒருங்கிணைப்பு மற்றும் நிறுவல்                                                     | `docs/guides/USER_GUIDE.md`                |
-| [அமைப்பு வழிகாட்டி](docs/guides/SETUP_GUIDE.md)                       | ஒவ்வொரு நிறுவல் முறையும், CLI கருவி உள்ளமைவும், MCP/A2A அமைப்பும், நேரம் முடிவடையும் அமைப்பைச் சரிசெய்தலும் | `docs/guides/SETUP_GUIDE.md`               |
-| [அம்சங்கள் தொகுப்பு](docs/guides/FEATURES.md)                         | ஒவ்வொரு டாஷ்போர்டு பிரிவின் காட்சிசார் சுற்றுப்பயணம்                                                        | `docs/guides/FEATURES.md`                  |
-| [அடுக்குகள்](docs/guides/TIERS.md)                                    | வழிமாற்றலுக்காக வழங்குநர்கள் மூன்று பொருளாதார அடுக்குகளாக எவ்வாறு தொகுக்கப்படுகிறார்கள்                     | `docs/guides/TIERS.md`                     |
-| [சிக்கல் தீர்வு](docs/guides/TROUBLESHOOTING.md)                      | நிறுவல் எச்சரிக்கைகள் உள்ளிட்ட பொதுவான சிக்கல்கள் மற்றும் அவற்றுக்கான தீர்வுகள்                             | `docs/guides/TROUBLESHOOTING.md`           |
-| [நிறுவல் நீக்க வழிகாட்டி](docs/guides/UNINSTALL.md)                   | ஒவ்வொரு நிறுவல் முறையையும் முழுமையாக அகற்றுவது                                                              | `docs/guides/UNINSTALL.md`                 |
+| ஆவணம்                                                                | <img width="2000" height="0" alt=""> அது என்ன பதிலளிக்கிறது                                       | கோப்பு                                     |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [ஆவணக் குறியீடு](docs/README.md)                                     | முழு ஆவணத் தொகுப்பின் வழிசெலுத்தக்கூடிய குறியீடு, உள்நோக்கத்தின் அடிப்படையில் தொகுக்கப்பட்டுள்ளது | `docs/README.md`                           |
+| [விரைவு தொடக்க வழிகாட்டி](docs/getting-started/QUICK-START.md)       | நிறுவவும், தகுதியான வழங்குநருடன் இணைக்கவும் மற்றும் உங்கள் IDE OmniRoute இல் சுட்டிக்காட்டவும்    | `docs/getting-started/QUICK-START.md`      |
+| [வழங்குநர் வழிகாட்டி](docs/getting-started/PROVIDERS-GUIDE.md)       | வழங்குநர் என்றால் என்ன மற்றும் AI மாதிரிகளை OmniRoute உடன் இணைப்பது எப்படி                        | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [இலவச அடுக்கு வழிகாட்டி](docs/getting-started/FREE-TIERS-GUIDE.md)   | வழங்குநர் இலவச அணுகல் எவ்வாறு செயல்படுகிறது மற்றும் அதை எவ்வாறு பொறுப்புடன் இணைப்பது              | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [ஆட்டோ-காம்போ வழிகாட்டி](docs/getting-started/AUTO-COMBO-GUIDE.md)   | ஒரு கோரிக்கைக்கான மாதிரியைத் தேர்வுசெய்ய OmniRoute அனுமதிப்பதற்கான ஆரம்ப அறிமுகம்                 | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [இணைய குக்கீ வழங்குநர்கள்](docs/getting-started/WEB-COOKIE-GUIDE.md) | API விசைக்குப் பதிலாக உங்கள் தற்போதைய உலாவி அமர்வு மூலம் AI சேவையைப் பயன்படுத்தவும்               | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [சுய ஹோஸ்ட் வழிகாட்டி](docs/getting-started/SELF_HOST_GUIDE.md)      | Docker கம்போஸ் உடன் ஐந்து நிமிட சுய-ஹோஸ்ட் செய்யப்பட்ட வரிசைப்படுத்தல்                            | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [பயனர் வழிகாட்டி](docs/guides/USER_GUIDE.md)                         | வழங்குநர்கள், சேர்க்கைகள், CLI ஒருங்கிணைப்பு மற்றும் வரிசைப்படுத்தல்                              | `docs/guides/USER_GUIDE.md`                |
+| [அமைவு வழிகாட்டி](docs/guides/SETUP_GUIDE.md)                        | ஒவ்வொரு நிறுவல் முறை, CLI கருவி கட்டமைப்பு, MCP/A2A அமைவு மற்றும் காலக்கெடு டியூனிங்              | `docs/guides/SETUP_GUIDE.md`               |
+| [அம்சங்கள் தொகுப்பு](docs/guides/FEATURES.md)                        | ஒவ்வொரு டாஷ்போர்டு பிரிவின் காட்சிப் பயணம்                                                        | `docs/guides/FEATURES.md`                  |
+| [அடுக்குகள்](docs/guides/TIERS.md)                                   | வழங்குநர்கள் ரூட்டிங் செய்ய மூன்று பொருளாதார அடுக்குகளாக எவ்வாறு குழுவாக்கப்படுகிறார்கள்          | `docs/guides/TIERS.md`                     |
+| [சரிசெய்தல்](docs/guides/TROUBLESHOOTING.md)                         | நிறுவல் எச்சரிக்கைகள் உட்பட பொதுவான சிக்கல்கள் மற்றும் அவற்றின் திருத்தங்கள்                      | `docs/guides/TROUBLESHOOTING.md`           |
+| [நிறுவல் நீக்க வழிகாட்டி](docs/guides/UNINSTALL.md)                  | ஒவ்வொரு நிறுவல் முறைக்கும் சுத்தமான நீக்கம்                                                       | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### நீங்கள் சேவையகத்தை நிறுவுகிறீர்கள் அல்லது இயக்குகிறீர்கள் என்றால்
+### நீங்கள் ஒரு சர்வரை வரிசைப்படுத்தினால் அல்லது இயக்கினால்
 
-லேப்டாப், VPS, கண்டெய்னர் தளம் அல்லது தொலைபேசியில் OmniRoute-ஐ இயக்கி, அதை உள்ளமைக்கவும். தலைப்பு: **நிறுவல், பயன்படுத்தல் மற்றும் உள்ளமைவு**.
+மடிக்கணினி, VPS, கொள்கலன் இயங்குதளம் அல்லது தொலைபேசியில் OmniRoute இயக்கி, அதை உள்ளமைக்கவும். பொருள்:** நிறுவவும், வரிசைப்படுத்தவும் மற்றும் கட்டமைக்கவும்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                            | இது பதிலளிக்கும் கேள்வி                                                                    | கோப்பு                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Docker வழிகாட்டி](docs/guides/DOCKER_GUIDE.md)                       | Docker இயக்கம், Compose சுயவிவரங்கள், Caddy HTTPS, சுரங்கங்கள் மற்றும் image குறிச்சொற்கள் | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman வழிகாட்டி](contrib/podman/README.md)                          | Podman compose மற்றும் Quadlet systemd ஒருங்கிணைப்பு, SELinux குறிப்புகள்                  | `contrib/podman/README.md`                |
-| [Headless Linux VPS தொகுப்பு](contrib/vps/README.md)                  | desktop இல்லாமல் Linux VPS-இல் வெளியிடப்பட்ட server image-ஐ இயக்குதல்                      | `contrib/vps/README.md`                   |
-| [Windows உதவிக் கருவிகள்](contrib/windows/README.md)                  | Windows source checkout-இலிருந்து OmniRoute-ஐ இயக்க double-click scripts                   | `contrib/windows/README.md`               |
-| [VM பயன்படுத்தல்](docs/ops/VM_DEPLOYMENT_GUIDE.md)                    | VM + nginx + Cloudflare பயன்படுத்தல், தொடக்கம் முதல் முடிவு வரை                            | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io பயன்படுத்தல்](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | நிலையான சேமிப்பகத்துடன் Fly.io-இல் பயன்படுத்துதல்                                          | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes பயன்படுத்தல்](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)    | k3s மற்றும் k8s-க்கான Kustomize overlays, மேலும் Helm chart                                | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless பயன்முறை](docs/guides/HEADLESS.md)                          | dashboard இல்லாமல் `/v1/*` proxy-ஐ மட்டும் இயக்குதல்                                       | `docs/guides/HEADLESS.md`                 |
-| [Electron desktop வழிகாட்டி](docs/guides/ELECTRON_GUIDE.md)           | Windows, macOS மற்றும் Linux-க்கான desktop app                                             | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron app source](electron/README.md)                             | desktop wrapper எவ்வாறு உருவாக்கப்பட்டு package செய்யப்படுகிறது                            | `electron/README.md`                      |
-| [Termux வழிகாட்டி](docs/guides/TERMUX_GUIDE.md)                       | Android-இல் OmniRoute-ஐ headless server ஆக இயக்குதல்                                       | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA வழிகாட்டி](docs/guides/PWA_GUIDE.md)                             | dashboard-ஐ Progressive Web App ஆக நிறுவுதல்                                               | `docs/guides/PWA_GUIDE.md`                |
-| [Local Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | host-இல் Ollama இயங்கும் நிலையில் Docker-இல் OmniRoute                                     | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | Docker Model Runner-ஐ local provider ஆகப் பயன்படுத்துதல்                                   | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Browser-login container](docker/vnc-browser/README.md)               | interactive web login தேவைப்படும் providers-க்கான தனிமைப்படுத்தப்பட்ட browser              | `docker/vnc-browser/README.md`            |
-| [Remote Mode](docs/guides/REMOTE-MODE.md)                             | scoped tokens மூலம் உங்கள் laptop CLI-இலிருந்து தொலைநிலை OmniRoute-ஐ இயக்குதல்             | `docs/guides/REMOTE-MODE.md`              |
-| [Tunnels வழிகாட்டி](docs/ops/TUNNELS_GUIDE.md)                        | tunnels மூலம் local server-ஐ பொதுவில் அணுகக்கூடியதாக மாற்றுதல்                             | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis Production Configuration](docs/ops/REDIS_PRODUCTION_CONFIG.md) | caches, affinity மற்றும் பல-instance அமைப்புகளுக்கான விருப்ப Redis                         | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Database வழிகாட்டி](docs/ops/DATABASE_GUIDE.md)                      | Schema, migrations மற்றும் database செயல்பாடுகள்                                           | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                          | தொடக்கத்தில் SQLite driver எவ்வாறு தீர்மானிக்கப்படுகிறது                                   | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Environment Variables](docs/reference/ENVIRONMENT.md)                | ஒவ்வொரு `.env` மாறியும் அதன் இயல்புநிலையும்                                                | `docs/reference/ENVIRONMENT.md`           |
-| [Feature Flags](docs/reference/FEATURE_FLAGS.md)                      | Runtime மாற்றுக் கட்டுப்பாடுகள் மற்றும் அவற்றை மாற்றும் முறை                               | `docs/reference/FEATURE_FLAGS.md`         |
-| [Management Authentication](docs/guides/MANAGEMENT-AUTH.md)           | management routes-ஐ அங்கீகரிக்கக்கூடிய நான்கு credential குடும்பங்கள்                      | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n வழிகாட்டி](docs/guides/I18N.md)                                 | 67 மொழி ஆதரவு, மொழிபெயர்ப்பு பணிப்பாய்வு மற்றும் RTL                                       | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> ஆவணம்                              | அது என்ன பதில் சொல்கிறது                                                                  | கோப்பு                                    |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker வழிகாட்டி](docs/guides/DOCKER_GUIDE.md)                         | Docker ரன், கம்போஸ் சுயவிவரங்கள், Caddy HTTPS, சுரங்கங்கள் மற்றும் பட குறிச்சொற்கள்       | `docs/guides/DOCKER_GUIDE.md`             |
+| [பாட்மேன் வழிகாட்டி](contrib/podman/README.md)                          | Podman கம்போஸ் மற்றும் Quadlet systemd ஒருங்கிணைப்பு, SELinux குறிப்புகள்                 | `contrib/podman/README.md`                |
+| [தலையில்லாத Linux VPS மூட்டை](contrib/vps/README.md)                    | வெளியிடப்பட்ட சர்வர் படத்தை டெஸ்க்டாப் இல்லாமல் Linux VPS இல் இயக்கவும்                   | `contrib/vps/README.md`                   |
+| [Windows உதவியாளர்கள்](contrib/windows/README.md)                       | Windows மூல செக் அவுட்டில் இருந்து OmniRoute இயக்க ஸ்கிரிப்ட்களை இருமுறை கிளிக் செய்யவும் | `contrib/windows/README.md`               |
+| [VM வரிசைப்படுத்தல்](docs/ops/VM_DEPLOYMENT_GUIDE.md)                   | VM + nginx + Cloudflare வரிசைப்படுத்தல், முடிவு முதல் இறுதி வரை                           | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io வரிசைப்படுத்தல்](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)           | நிலையான சேமிப்பகத்துடன் Fly.io க்கு பயன்படுத்தவும்                                        | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [குபெர்னெட்ஸ் வரிசைப்படுத்தல்](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md) | k3s மற்றும் k8sக்கான மேலடுக்குகளைத் தனிப்பயனாக்குங்கள் மற்றும் ஹெல்ம் விளக்கப்படம்        | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [தலையில்லாத பயன்முறை](docs/guides/HEADLESS.md)                          | டாஷ்போர்டு இல்லாமல் `/v1/*` ப்ராக்ஸியை மட்டும் இயக்கவும்                                  | `docs/guides/HEADLESS.md`                 |
+| [Electron டெஸ்க்டாப் வழிகாட்டி](docs/guides/ELECTRON_GUIDE.md)          | Windows, macOS மற்றும் Linux க்கான டெஸ்க்டாப் பயன்பாடு                                    | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron பயன்பாட்டு ஆதாரம்](electron/README.md)                        | டெஸ்க்டாப் ரேப்பர் எவ்வாறு கட்டமைக்கப்பட்டு தொகுக்கப்படுகிறது                             | `electron/README.md`                      |
+| [டெர்மக்ஸ் வழிகாட்டி](docs/guides/TERMUX_GUIDE.md)                      | ஆண்ட்ராய்டில் ஹெட்லெஸ் சர்வராக OmniRoute இயக்கவும்                                        | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA வழிகாட்டி](docs/guides/PWA_GUIDE.md)                               | டாஷ்போர்டை முற்போக்கான வலை பயன்பாடாக நிறுவவும்                                            | `docs/guides/PWA_GUIDE.md`                |
+| [உள்ளூர் Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | ஹோஸ்டில் இயங்கும் Ollama உடன் Docker இல்OmniRoute                                         | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker மாதிரி ரன்னர்](docs/guides/DOCKER_MODEL_RUNNER.md)              | உள்ளூர் வழங்குநராக Docker மாடல் ரன்னரைப் பயன்படுத்தவும்                                   | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [உலாவி-உள்நுழைவு கொள்கலன்](docker/vnc-browser/README.md)                | ஊடாடும் இணைய உள்நுழைவு தேவைப்படும் வழங்குநர்களுக்கான தனிமைப்படுத்தப்பட்ட உலாவி            | `docker/vnc-browser/README.md`            |
+| [ரிமோட் பயன்முறை](docs/guides/REMOTE-MODE.md)                           | ஸ்கோப் செய்யப்பட்ட டோக்கன்களுடன் உங்கள் லேப்டாப் CLI இலிருந்து ரிமோட் OmniRoute இயக்கவும் | `docs/guides/REMOTE-MODE.md`              |
+| [சுரங்கங்கள் வழிகாட்டி](docs/ops/TUNNELS_GUIDE.md)                      | சுரங்கங்கள் மூலம் உள்ளூர் சேவையகத்தை பொதுவில் வெளிப்படுத்தவும்                            | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis உற்பத்தி கட்டமைப்பு](docs/ops/REDIS_PRODUCTION_CONFIG.md)        | தற்காலிக சேமிப்புகள், தொடர்பு மற்றும் பல நிகழ்வு அமைப்புகளுக்கான விருப்ப Redis            | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [தரவுத்தள வழிகாட்டி](docs/ops/DATABASE_GUIDE.md)                        | திட்டம், இடம்பெயர்வு மற்றும் தரவுத்தள செயல்பாடுகள்                                        | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite இயக்க நேரம்](docs/ops/SQLITE_RUNTIME.md)                        | தொடக்கத்தில் SQLite இயக்கி எவ்வாறு தீர்க்கப்படுகிறது                                      | `docs/ops/SQLITE_RUNTIME.md`              |
+| [சுற்றுச்சூழல் மாறிகள்](docs/reference/ENVIRONMENT.md)                  | ஒவ்வொரு `.env` மாறி மற்றும் அதன் இயல்புநிலை                                               | `docs/reference/ENVIRONMENT.md`           |
+| [அம்சம் கொடிகள்](docs/reference/FEATURE_FLAGS.md)                       | இயக்க நேர மாறுதல்கள் மற்றும் அவற்றை எவ்வாறு மாற்றுவது                                     | `docs/reference/FEATURE_FLAGS.md`         |
+| [மேலாண்மை அங்கீகாரம்](docs/guides/MANAGEMENT-AUTH.md)                   | மேலாண்மை வழிகளை அங்கீகரிக்கக்கூடிய நான்கு நற்சான்றிதழ் குடும்பங்கள்                       | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n வழிகாட்டி](docs/guides/I18N.md)                                   | 67-மொழி ஆதரவு, மொழிபெயர்ப்பு பணிப்பாய்வு மற்றும் RTL                                      | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### கோரிக்கைகள் எவ்வாறு வழிமாற்றப்படுகின்றன என்பதைக் கட்டுப்படுத்த விரும்பினால்
+### கோரிக்கைகள் எவ்வாறு அனுப்பப்படுகின்றன என்பதை நீங்கள் கட்டுப்படுத்த விரும்பினால்
 
-Combos, strategies, fallbacks மற்றும் மூன்று resilience mechanisms. தலைப்பு: **வழிமாற்றம், combos மற்றும் resilience**.
+காம்போஸ், உத்திகள், வீழ்ச்சி மற்றும் மூன்று பின்னடைவு வழிமுறைகள். பொருள்:** ரூட்டிங், காம்போஸ் மற்றும் மீள்தன்மை** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                                     | இது பதிலளிப்பது                                                                                    | கோப்பு                                          |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                                | மதிப்பீட்டுக் காரணிகள், உத்திகள், mode packs மற்றும் self-healing                                  | `docs/routing/AUTO-COMBO.md`                    |
-| [Subscription-first routing](docs/routing/SUBSCRIPTION_LADDER.md)              | கட்டண இணைப்புகளுக்கு முன் திட்டத்தில் சேர்க்கப்பட்டுள்ள இணைப்புகளுக்கு முன்னுரிமை அளித்தல்         | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                           | சரிபார்க்கக்கூடிய வகையில் இலவசமல்லாத எந்த இலக்கையும் நிராகரித்தல்                                  | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                            | பகிரப்பட்ட கணக்கின் நேர அடிப்படையிலான quota-வை keys முழுவதும் பிரித்தல்                            | `docs/routing/QUOTA_SHARE.md`                   |
-| [API-key connection preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | ஒவ்வொரு project-ஐயும் fallback உடன் அதன் சொந்த முதன்மைக் கணக்கிற்கு route செய்தல்                  | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Model exposure allow/deny list](docs/routing/MODEL_EXPOSURE_LIST.md)          | `/v1/models` விளம்பரப்படுத்தும் models-ஐத் தேர்ந்தெடுத்தல்                                         | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Model Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                       | routing பயன்படுத்தும், சமூகத்தால் சேகரிக்கப்படும் ELO தரக் குறியீடு                                | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Reasoning Routing](docs/routing/REASONING_ROUTING.md)                         | reasoning தேவைகளின் அடிப்படையில் route செய்யும் விதிகள்                                            | `docs/routing/REASONING_ROUTING.md`             |
-| [Reasoning Replay](docs/routing/REASONING_REPLAY.md)                           | follow-up turns-இல் reasoning தேவைப்படும் providers-க்கு reasoning உள்ளடக்கத்தை மீண்டும் இயக்குதல் | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministic routing](docs/routing/DETERMINISTIC_ROUTING.md)                 | self-hosted entry-க்கான deterministic உத்திகள்                                                     | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Self-hosted OpenAI entry](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | `/v1/chat/completions`-ஐ உங்கள் சொந்த OpenAI-compatible servers-க்கு route செய்தல்                 | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Valid empty turns](docs/routing/EMPTY_TURNS.md)                               | காணக்கூடிய உரை இல்லாத assistant turns எவ்வாறு பாதுகாக்கப்படுகின்றன                                 | `docs/routing/EMPTY_TURNS.md`                   |
-| [Chaos Mode](docs/guides/CHAOS-MODE.md)                                        | ஒரே task-ஐ ஒரே நேரத்தில் பல providers-க்கு அனுப்புதல்                                              | `docs/guides/CHAOS-MODE.md`                     |
-| [Thinking Budget](docs/guides/THINKING_BUDGET.md)                              | providers-க்கு செல்லும் வழியில் client thinking மற்றும் reasoning parameters-ஐ மீண்டும் எழுதுதல்   | `docs/guides/THINKING_BUDGET.md`                |
-| [Resilience Guide](docs/architecture/RESILIENCE_GUIDE.md)                      | circuit breaker, connection cooldown மற்றும் model lockout                                         | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptive Routing](docs/architecture/ADAPTIVE_ROUTING.md)                      | routing events, தரத் பின்னூட்டம் மற்றும் விளக்கத்தன்மை                                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Admission lanes](docs/architecture/admission-lanes.md)                        | இரண்டு lane systems, ஒவ்வொன்றையும் gate செய்வது மற்றும் அவை எங்கு report செய்கின்றன                | `docs/architecture/admission-lanes.md`          |
-| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                             | allocation, health, quota மற்றும் latency விதிகள் பயன்படுத்தப்படும் வரிசை                          | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Provider Failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                       | retry முடிவுகளுக்கு முன் failures எவ்வாறு வகைப்படுத்தப்படுகின்றன                                   | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Allocation Handoff](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                     | allocation மற்றும் provider quota ஆகியவற்றுக்கு இடையிலான வேறுபாடு                                  | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> ஆவணம்                                       | அது என்ன பதில் சொல்கிறது                                                                                 | கோப்பு                                          |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [ஆட்டோ-காம்போ எஞ்சின்](docs/routing/AUTO-COMBO.md)                               | மதிப்பெண் காரணிகள், உத்திகள், பயன்முறை பொதிகள் மற்றும் சுய-குணப்படுத்துதல்                               | `docs/routing/AUTO-COMBO.md`                    |
+| [சந்தா-முதல் ரூட்டிங்](docs/routing/SUBSCRIPTION_LADDER.md)                      | பணம் செலுத்துவதற்கு முன் திட்டம்-சேர்க்கப்பட்ட இணைப்புகளை விரும்புங்கள்                                  | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                             | சரிபார்க்கக்கூடிய இலவசம் இல்லாத எந்த இலக்கையும் மறுக்கவும்                                               | `docs/routing/STRICT_ZERO_COST.md`              |
+| [ஒதுக்கீடு பகிர்வு இயந்திரம்](docs/routing/QUOTA_SHARE.md)                       | பகிரப்பட்ட கணக்கின் நேர அடிப்படையிலான ஒதுக்கீட்டை விசைகள் முழுவதும் பிரிக்கவும்                          | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-விசை இணைப்பு விருப்பம்](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)      | ஒவ்வொரு திட்டத்தையும் அதன் சொந்த முதன்மைக் கணக்கிற்கு ஃபால்பேக் மூலம் வழிசெலுத்தவும்                     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [மாதிரி வெளிப்பாடு allow/deny பட்டியல்](docs/routing/MODEL_EXPOSURE_LIST.md)     | எந்த மாதிரிகள் `/v1/models` விளம்பரப்படுத்துகிறது என்பதைக் கண்டறியவும்                                   | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [மாதிரி நுண்ணறிவு](docs/routing/MODEL_INTELLIGENCE.md)                           | ரூட்டிங் மூலம் பயன்படுத்தப்படும் கூட்டம் சார்ந்த ELO தர சமிக்ஞை                                          | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [ரீசனிங் ரூட்டிங்](docs/routing/REASONING_ROUTING.md)                            | பகுத்தறிவு தேவைகளின் மூலம் அந்த வழியை ஆட்சி செய்கிறது                                                    | `docs/routing/REASONING_ROUTING.md`             |
+| [ரீசனிங் ரீப்ளே](docs/routing/REASONING_REPLAY.md)                               | ஃபாலோ-அப் திருப்பங்களில் தேவைப்படுகிற வழங்குநர்களுக்கு நியாயமான உள்ளடக்கத்தை மீண்டும் இயக்கவும்          | `docs/routing/REASONING_REPLAY.md`              |
+| [தீர்மானிக்கும் வழித்தடம்](docs/routing/DETERMINISTIC_ROUTING.md)                | சுய-ஹோஸ்ட் செய்யப்பட்ட நுழைவுக்கான உறுதியான உத்திகள்                                                     | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [சுய-ஹோஸ்ட் செய்யப்பட்ட OpenAI நுழைவு](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md) | உங்கள் சொந்த OpenAI-இணக்கமான சேவையகங்களுக்கு `/v1/chat/completions` அனுப்பவும்                           | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [செல்லுபடியாகும் வெற்று திருப்பங்கள்](docs/routing/EMPTY_TURNS.md)               | புலப்படும் உரை இல்லாமல் அசிஸ்டண்ட் திருப்பங்கள் எவ்வாறு பாதுகாக்கப்படுகின்றன                             | `docs/routing/EMPTY_TURNS.md`                   |
+| [கேயாஸ் பயன்முறை](docs/guides/CHAOS-MODE.md)                                     | ஒரே நேரத்தில் பல வழங்குநர்களுக்கு ஒரு பணியை அனுப்பவும்                                                   | `docs/guides/CHAOS-MODE.md`                     |
+| [சிந்திக்கும் பட்ஜெட்](docs/guides/THINKING_BUDGET.md)                           | வழங்குநர்களுக்கு செல்லும் வழியில் வாடிக்கையாளர் சிந்தனை மற்றும் பகுத்தறிவு அளவுருக்களை மீண்டும் எழுதவும் | `docs/guides/THINKING_BUDGET.md`                |
+| [பின்னடைவு வழிகாட்டி](docs/architecture/RESILIENCE_GUIDE.md)                     | சர்க்யூட் பிரேக்கர், இணைப்பு கூல்டவுன் மற்றும் மாடல் லாக்அவுட்                                           | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [அடாப்டிவ் ரூட்டிங்](docs/architecture/ADAPTIVE_ROUTING.md)                      | ரூட்டிங் நிகழ்வுகள், தரமான கருத்து மற்றும் விளக்கக்கூடிய தன்மை                                           | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [சேர்க்கை பாதைகள்](docs/architecture/admission-lanes.md)                         | இரண்டு பாதை அமைப்புகள், ஒவ்வொன்றும் என்ன வாயில்கள் மற்றும் அவை எங்கு தெரிவிக்கின்றன                      | `docs/architecture/admission-lanes.md`          |
+| [ரூட்டிங் கொள்கை](docs/OMNIROUTE_ROUTING_POLICY.md)                              | ஒதுக்கீடு, சுகாதாரம், ஒதுக்கீடு மற்றும் தாமத விதிகள் பொருந்தும் வரிசை                                    | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [வழங்குநர் தோல்வி](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                          | மறுமுயற்சி முடிவுகளுக்கு முன் தோல்விகள் எவ்வாறு வகைப்படுத்தப்படுகின்றன                                   | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [ஒதுக்கீடு கையேடு](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                         | ஒதுக்கீடு மற்றும் வழங்குநர் ஒதுக்கீடு                                                                    | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### செலவு மற்றும் quota-வை கண்காணிக்க விரும்பினால்
+### நீங்கள் செலவு மற்றும் ஒதுக்கீட்டைக் கண்காணிக்க விரும்பினால்
 
-செலவு மதிப்பீடு, quota கண்காணிப்பு, team budgets மற்றும் free-tier தரவு. பொருள்: **Usage, quota and cost**.
+செலவு மதிப்பீடு, ஒதுக்கீடு கண்காணிப்பு, குழு பட்ஜெட்டுகள் மற்றும் இலவச அடுக்கு தரவு. பொருள்:** பயன்பாடு, ஒதுக்கீடு மற்றும் செலவு** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                                                | இது பதிலளிப்பது                                                                                       | கோப்பு                                     |
-| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [செலவு மற்றும் செலவினக் கண்காணிப்பு](docs/guides/COST_TRACKING.md)                        | கோரிக்கைச் செலவு எவ்வாறு மதிப்பிடப்பட்டு, பதிவுசெய்யப்பட்டு, அறிக்கையிடப்படுகிறது                     | `docs/guides/COST_TRACKING.md`             |
-| [பயன்பாடு, ஒதுக்கீடு மற்றும் செலவினம்](docs/guides/USAGE_QUOTA_GUIDE.md)                  | பயன்பாட்டு பகுப்பாய்வு, ஒதுக்கீட்டு அட்டைகள் மற்றும் ஒவ்வொரு விசைக்குமான வரம்புகள்                    | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [குழுச் செலவு மையங்கள்](docs/guides/TEAM_COST_CENTERS.md)                                 | பகிரப்பட்ட வரவு-செலவுத் திட்டங்களுடன் ஒரே பில்லிங் உரிமையாளரின் கீழ் விசைகளைத் தொகுத்தல்              | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [விசை வார்ப்புருக்கள்](docs/guides/KEY-TEMPLATES.md)                                      | மீண்டும் பயன்படுத்தக்கூடிய, ரகசியமற்ற API விசை அமைப்புகளின் நிலைப்படங்கள்                             | `docs/guides/KEY-TEMPLATES.md`             |
-| [தற்காலிகச் சேமிக்கப்பட்ட உள்ளீட்டுப் புகாரளிப்பு](docs/ops/CACHED_INPUT_REPORTING.md)    | தற்காலிகச் சேமிப்பிலிருந்து வாசிக்கப்பட்ட டோக்கன்கள் பகுப்பாய்வில் எவ்வாறு காட்டப்படுகின்றன           | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [ஒதுக்கீட்டு தொலைஅளவியல்](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                              | வழங்குநர் ஒதுக்கீட்டு தொலைஅளவியல் மற்றும் கணக்கீடு                                                    | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [இலவச அடுக்குகள் மற்றும் இலவச-டோக்கன் வரவு-செலவுத் திட்டம்](docs/reference/FREE_TIERS.md) | வெளியிடப்பட்ட ஒதுக்கீட்டைக் கொண்ட 26 தொகுப்புகள் மற்றும் இலவச அணுகலுடன் கூடிய பட்டியலின் 296 வரிசைகள் | `docs/reference/FREE_TIERS.md`             |
-| [இலவச வழங்குநர் தரவரிசைகள்](docs/guides/FREE_PROVIDER_RANKINGS.md)                        | இலவச வழங்குநர்களுக்கான Arena ELO தரவரிசைகள் மற்றும் உண்மையான போக்குவரத்து நம்பகத்தன்மை                | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [கண்காணிப்பு மற்றும் பார்வைத்திறன்](docs/ops/MONITORING_GUIDE.md)                         | ஆரோக்கிய முனைப்புள்ளிகள், அளவீடுகள் மற்றும் பதிவுகள்                                                  | `docs/ops/MONITORING_GUIDE.md`             |
-| [கண்காணிப்பு மற்றும் செலவுகள் வழிசெலுத்தல்](docs/architecture/MONITORING_SECTIONS.md)     | கண்காணிப்பு மற்றும் செலவுப் பக்கங்களின் கட்டமைப்பு                                                    | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> ஆவணம்                                         | அது என்ன பதில் சொல்கிறது                                                                      | கோப்பு                                     |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [செலவு மற்றும் செலவு கண்காணிப்பு](docs/guides/COST_TRACKING.md)                    | கோரிக்கை செலவு எவ்வாறு மதிப்பிடப்படுகிறது, பதிவு செய்யப்படுகிறது மற்றும் அறிக்கையிடப்படுகிறது | `docs/guides/COST_TRACKING.md`             |
+| [பயன்பாடு, ஒதுக்கீடு & செலவு](docs/guides/USAGE_QUOTA_GUIDE.md)                    | பயன்பாட்டு பகுப்பாய்வு, ஒதுக்கீட்டு அட்டைகள் மற்றும் ஒரு முக்கிய வரம்புகள்                    | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [குழு செலவு மையங்கள்](docs/guides/TEAM_COST_CENTERS.md)                            | பகிரப்பட்ட பட்ஜெட்களுடன் ஒரு பில்லிங் உரிமையாளரின் கீழ் குழு விசைகள்                          | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [முக்கிய வார்ப்புருக்கள்](docs/guides/KEY-TEMPLATES.md)                            | API முக்கிய அமைப்புகளின் மீண்டும் பயன்படுத்தக்கூடிய, ரகசியம் இல்லாத ஸ்னாப்ஷாட்கள்             | `docs/guides/KEY-TEMPLATES.md`             |
+| [தற்காலிக சேமிப்பு உள்ளீட்டு அறிக்கை](docs/ops/CACHED_INPUT_REPORTING.md)          | கேச்-ரீட் டோக்கன்கள் பகுப்பாய்வுகளில் எவ்வாறு காட்டப்படுகின்றன                                | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [ஒதுக்கீடு டெலிமெட்ரி](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                          | வழங்குநர் ஒதுக்கீடு டெலிமெட்ரி மற்றும் கணக்கியல்                                              | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [இலவச அடுக்குகள் & இலவச டோக்கன் பட்ஜெட்](docs/reference/FREE_TIERS.md)             | வெளியிடப்பட்ட ஒதுக்கீட்டுடன் 33 குளங்கள் மற்றும் இலவச அணுகலுடன் 343 பட்டியல் வரிசைகள்         | `docs/reference/FREE_TIERS.md`             |
+| [இலவச வழங்குநர் தரவரிசை](docs/guides/FREE_PROVIDER_RANKINGS.md)                    | Arena ELO தரவரிசை மற்றும் இலவச வழங்குநர்களுக்கான உண்மையான போக்குவரத்து நம்பகத்தன்மை           | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [கண்காணிப்பு மற்றும் அவதானிப்பு](docs/ops/MONITORING_GUIDE.md)                     | சுகாதார இறுதிப்புள்ளிகள், அளவீடுகள் மற்றும் பதிவுகள்                                          | `docs/ops/MONITORING_GUIDE.md`             |
+| [கண்காணிப்பு மற்றும் செலவு வழிசெலுத்தல்](docs/architecture/MONITORING_SECTIONS.md) | கண்காணிப்பு மற்றும் செலவு பக்கங்களின் அமைப்பு                                                 | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### நீங்கள் குறிப்பிட்ட வழங்குநரை இணைக்கிறீர்கள் என்றால்
+### நீங்கள் ஒரு குறிப்பிட்ட வழங்குநரை இணைக்கிறீர்கள் என்றால்
 
-சிறப்பு அமைப்பு தேவைப்படும் வழங்குநர்களுக்கான வழங்குநர் பட்டியல் மற்றும் வழிகாட்டிகள். பொருள்: **வழங்குநர்கள்**.
+வழங்குநர் பட்டியல் மற்றும் சிறப்பு அமைப்புடன் வழங்குநர்களுக்கான வழிகாட்டிகள். பொருள்:** வழங்குபவர்கள்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                                      | இது பதிலளிப்பது                                                                 | கோப்பு                                             |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [வழங்குநர் குறிப்பு](docs/reference/PROVIDER_REFERENCE.md)                      | பதிவுசெய்யப்பட்ட ஒவ்வொரு வழங்குநரின் உருவாக்கப்பட்ட பட்டியல்                    | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [நீக்கப்பட்ட வழங்குநர்கள்](docs/reference/REMOVED_PROVIDERS.md)                 | அவற்றின் இயக்குநரின் கோரிக்கையின் பேரில் நீக்கப்பட்ட வழங்குநர்கள்               | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [வழங்குநர் Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)         | JSON-க்கு பாதுகாப்பான வழங்குநர் திறன் manifest                                  | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | Claude Code கணக்கின் மூலம் Claude மாதிரிகளை வழங்குதல்                           | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code setup token](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)            | `claude setup-token` token மூலம் இணைத்தல்                                       | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | அங்கீகரிக்கப்பட்ட claude.ai அமர்வின் மூலம் OpenAI-வடிவக் கோரிக்கைகள்            | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | Codex Responses திருப்பங்களை ChatGPT Web வழியாக இணைத்தல்                        | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web persistent CDP profile](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | நிலையான Chrome DevTools சுயவிவரத்தை மீண்டும் பயன்படுத்துதல்                     | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)           | OmniRoute மூலம் OpenAI Codex-ஐ பயன்படுத்துவதற்கான இரண்டு வழிகள்                 | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | பரிசோதனை Copilot வழங்குநரும் அதன் கொள்கை வரம்புகளும்                            | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | Microsoft 365 Copilot மூலம் OpenAI-வடிவக் கோரிக்கைகள்                           | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API key and CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | IDE அமர்வின்றி Cursor-ஐ OmniRoute-க்குப் பின்னால் வைத்தல்                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor in Docker](docs/providers/CURSOR-DOCKER.md)                             | OmniRoute ஒரு container-ல் இயங்கும்போது Cursor வழங்குநர் அமைப்பு                | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor image generation](docs/providers/CURSOR_IMAGE.md)                       | `/v1/images/generations` இல் Cursor திட்டப் படங்கள்                             | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed in Docker](docs/providers/ZED-DOCKER.md)                                   | OmniRoute ஒரு container-ல் இயங்கும்போது Zed கணக்கு இறக்குமதி                    | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                 | Google One AI (Antigravity) கணக்குகளை இணைத்தல்                                  | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro setup](docs/guides/KIRO_SETUP.md)                                         | Kiro (AWS-இல் வழங்கப்படும் coding assistant) கணக்குகளைச் சேர்த்தல்              | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | AgentRouter Anthropic-உடன் இணக்கமான relay-ஐ அமைத்தல்                            | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba and Qwen families](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Alibaba மற்றும் Qwen வழங்குநர் குடும்பங்கள் எவ்வாறு பிரிக்கப்பட்டுள்ளன          | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | ChatPlayground-ன் Azure, LMSYS மற்றும் Perplexity endpoints வழியாக வழிமாற்றுதல் | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | வெளிப்புறமாக வழங்கப்படும் OpenAI-உடன் இணக்கமான gateway                          | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | நிர்வகிக்கப்படும் MiniMax சந்தா gateway வழியாக chat-ஐ வழிமாற்றுதல்              | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate and Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Free-LLM directory-யிலிருந்து சேர்க்கப்பட்ட chat வழங்குநர்கள்                   | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth media](docs/providers/grok-cli-media.md)                      | Grok Build இணைப்பு மூலம் படங்கள், video மற்றும் speech                          | `docs/providers/grok-cli-media.md`                 |
-| [Grok image generation](docs/guides/GROK_IMAGES.md)                             | `/v1/images/generations` இல் Grok படங்கள்                                       | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode image input](docs/ops/ZCODE_IMAGES.md)                                   | ZCode executor-க்கான நேட்டிவ் படத் தொகுதிகள்                                    | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | OmniRoute-ன் Anthropic endpoint மூலம் உண்மையான Claude Code runtime-ஐ இயக்கவும்  | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                              | விருப்பத்துடன் பயன்படுத்தக்கூடிய fal multimodal model APIs                      | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                         | OpenAI வடிவத்தில் பேசாத JSON endpoints-ஐ இணைக்கவும்                             | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)               | ஒரே கோப்பிலிருந்து பல API-key இணைப்புகளை உருவாக்கவும்                           | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)         | web-provider sessions-ஐ ஒத்திசைவில் வைத்திருக்கவும்                             | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                 | session cookies-ஐ ஒத்திசைக்கும் Chrome extension மற்றும் loopback bridge        | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                      | model-ஐ சேர்ப்பதற்கு முன் `omniroute models test-add` ஐ இயக்கவும்               | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> ஆவணம்                                                 | அது என்ன பதில் சொல்கிறது                                                                         | கோப்பு                                             |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| [வழங்குநர் குறிப்பு](docs/reference/PROVIDER_REFERENCE.md)                                 | பதிவுசெய்யப்பட்ட ஒவ்வொரு வழங்குநரிடமிருந்தும் உருவாக்கப்பட்ட பட்டியல்                            | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [வழங்குநர்கள் அகற்றப்பட்டனர்](docs/reference/REMOVED_PROVIDERS.md)                         | வழங்குநர்கள் தங்கள் ஆபரேட்டரின் கோரிக்கையின் பேரில் அகற்றப்பட்டனர்                               | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [வழங்குநர் செருகுநிரல் மேனிஃபெஸ்ட்](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)            | JSON-பாதுகாப்பான வழங்குநர் திறன் மேனிஃபெஸ்ட்                                                     | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude குறியீடு (OAuth)](docs/providers/CLAUDE_CODE.md)                                   | Claude குறியீடு கணக்கு மூலம் Claude மாடல்களை வழங்கவும்                                           | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude குறியீடு அமைவு டோக்கன்](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)                 | `claude setup-token` டோக்கனுடன் இணைக்கவும்                                                       | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude வலை](docs/providers/CLAUDE_WEB.md)                                                 | அங்கீகரிக்கப்பட்ட claude.ai அமர்வு மூலம் OpenAI-வடிவ கோரிக்கைகள்                                 | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT வலை (Codex)](docs/providers/CHATGPT_WEB.md)                                       | பிரிட்ஜ் Codex பதில்கள் ChatGPT இணையம் வழியாக மாறும்                                             | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT இணைய நிலையான CDP சுயவிவரம்](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)            | நிலையான Chrome DevTools சுயவிவரத்தை மீண்டும் பயன்படுத்தவும்                                      | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex ஆப்-சர்வர் வழங்குநர்](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                     | OmniRoute மூலம் OpenAI Codex பயன்படுத்துவதற்கான இரண்டு வழிகள்                                    | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                         | பரிசோதனை Copilot வழங்குநர் மற்றும் அதன் கொள்கை எச்சரிக்கைகள்                                     | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                    | Microsoft 365 Copilot மூலம் OpenAI-வடிவ கோரிக்கைகள்                                              | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API விசை மற்றும் CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                    | IDE அமர்வு இல்லாமல் OmniRoute க்கு பின்னால் Cursor வைக்கவும்                                     | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Docker இல்Cursor](docs/providers/CURSOR-DOCKER.md)                                        | OmniRoute ஒரு கொள்கலனில் இயங்கும் போதுCursor வழங்குநர் அமைப்பு                                   | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor பட உருவாக்கம்](docs/providers/CURSOR_IMAGE.md)                                     | `/v1/images/generations` இல்Cursor திட்டப் படங்கள்                                               | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Docker இல்Zed](docs/providers/ZED-DOCKER.md)                                              | OmniRoute ஒரு கொள்கலனில் இயங்கும் போதுZed கணக்கு இறக்குமதி                                       | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity ஆன்போர்டிங்](docs/guides/ANTIGRAVITY-ONBOARDING.md)                           | Google One AI (Antigravity) கணக்குகளை இணைக்கவும்                                                 | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro அமைப்பு](docs/guides/KIRO_SETUP.md)                                                  | Kiro (AWS ஹோஸ்ட் செய்யப்பட்ட குறியீட்டு உதவியாளர்) கணக்குகளைச் சேர்க்கவும்                       | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                               | AgentRouter ஆந்த்ரோபிக்-இணக்கமான ரிலேவை அமைக்கவும்                                               | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba மற்றும் Qwen குடும்பங்கள்](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)      | Alibaba மற்றும் Qwen வழங்குநர் குடும்பங்கள் எவ்வாறு பிரிக்கப்படுகின்றன                           | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                         | ChatPlayground's Azure, LMSYS மற்றும் Perplexity இறுதிப் புள்ளிகள் வழியாகச் செல்லவும்            | `docs/providers/CHATPLAYGROUND.md`                 |
+| [பேய் வழி](docs/providers/DEMON_ROUTE.md)                                                  | வெளிப்புறமாக ஹோஸ்ட் செய்யப்பட்ட OpenAI-இணக்கமான நுழைவாயில்                                       | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax குறியீடு](docs/providers/MINIMAX_CODE.md)                                         | நிர்வகிக்கப்படும் MiniMax சந்தா நுழைவாயில் மூலம் வழி அரட்டை                                      | `docs/providers/MINIMAX_CODE.md`                   |
+| [பிரதி மற்றும் பெருமூளை](docs/providers/REPLICATE-CEREBRIUM.md)                            | இலவச-எல்எல்எம் கோப்பகத்திலிருந்து அரட்டை வழங்குநர்கள் சேர்க்கப்பட்டனர்                           | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok OAuth மீடியாவை உருவாக்கவும்](docs/providers/grok-cli-media.md)                       | Grok பில்ட் இணைப்பு மூலம் படங்கள், வீடியோ மற்றும் பேச்சு                                         | `docs/providers/grok-cli-media.md`                 |
+| [Grok பட உருவாக்கம்](docs/guides/GROK_IMAGES.md)                                           | `/v1/images/generations` இல்Grok படங்கள்                                                         | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode பட உள்ளீடு](docs/ops/ZCODE_IMAGES.md)                                               | ZCode எக்ஸிகியூட்டருக்கான நேட்டிவ் படத் தொகுதிகள்                                                | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude பாலம்](docs/DEVIN_CLAUDE_BRIDGE.md)                                          | உண்மையான Claude குறியீட்டின் இயக்க நேரத்தை OmniRoute இன் Anthropic எண்ட்பாயிண்ட் மூலம் இயக்கவும் | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [ஃபால் பூர்வீக APIs](docs/integrations/FAL_NATIVE.md)                                      | ஃபால் மல்டிமாடல் மாடல் APIs தேர்வு                                                               | `docs/integrations/FAL_NATIVE.md`                  |
+| [தனிப்பயன் JSON API முனைகள்](docs/guides/CUSTOM_JSON_API.md)                               | OpenAI வடிவமைப்பில் பேசாத JSON இறுதிப்புள்ளிகளை இணைக்கவும்                                       | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [CSV அல்லது JSON இலிருந்து வழங்குநர்களை இறக்குமதி செய்யவும்](docs/providers/CSV-IMPORT.md) | ஒரு கோப்பிலிருந்து பல API-விசை இணைப்புகளை உருவாக்கவும்                                           | `docs/providers/CSV-IMPORT.md`                     |
+| [உலாவி அமர்வு ஒத்திசைவு நீட்டிப்பு](docs/guides/SESSION-SYNC-EXTENSION.md)                 | இணைய வழங்குநர் அமர்வுகளை ஒத்திசைவில் வைத்திருங்கள்                                               | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [அமர்வு ஒத்திசைவு நீட்டிப்பு ஆதாரம்](contrib/session-sync/README.md)                       | அமர்வு குக்கீகளை ஒத்திசைக்கும் Chrome நீட்டிப்பு மற்றும் லூப்பேக் பிரிட்ஜ்                       | `contrib/session-sync/README.md`                   |
+| [தனிப்பயன் மாதிரியை சரிபார்க்கவும்](docs/guides/MODEL-VALIDATION.md)                       | ஒரு மாதிரியைச் சேர்ப்பதற்கு முன்`omniroute models test-add`                                      | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### நீங்கள் tokens-ஐ சேமிக்க அல்லது context-ஐ சேர்க்க விரும்பினால்
+### டோக்கன்களைச் சேமிக்க அல்லது சூழலைச் சேர்க்க விரும்பினால்
 
-Prompt compression engines, context sources மற்றும் persistent memory. தலைப்பு: **Compression, context and memory**.
+உடனடி சுருக்க இயந்திரங்கள், சூழல் ஆதாரங்கள் மற்றும் நிலையான நினைவகம். பொருள்:** சுருக்கம், சூழல் மற்றும் நினைவகம்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                                   | இது எதற்குப் பதிலளிக்கிறது                                                       | கோப்பு                                           |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | Modes, triggers மற்றும் proactive compression pipeline                           | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | Engine contracts, stacked pipelines மற்றும் dashboard/API/MCP surfaces           | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | Command-output compression, filters மற்றும் raw-output recovery                  | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | Caveman மற்றும் RTK-க்கான JSON rule-pack schemas                                 | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Language detection மற்றும் Caveman rule-pack authoring                           | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | Pipeline-க்கு உங்கள் சொந்த engine அல்லது step-ஐச் சேர்க்கவும்                    | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | Anthropic-க்கு ஒப்படைக்கப்பட்ட Claude-only context management                    | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | FTS5 மற்றும் vectors உடன் persistent conversational memory                       | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | அங்கீகரிக்கப்பட்ட ஒரு directory-யிலுள்ள text files-ஐ context ஆக வெளிப்படுத்தவும் | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | Notion workspace-ஐ context source ஆகப் பயன்படுத்தவும்                            | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | Obsidian vault-ஐ context source ஆகப் பயன்படுத்தவும்                              | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> ஆவணம்                                 | அது என்ன பதில் சொல்கிறது                                                               | கோப்பு                                           |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [சுருக்க வழிகாட்டி](docs/compression/COMPRESSION_GUIDE.md)                 | முறைகள், தூண்டுதல்கள் மற்றும் செயலில் உள்ள சுருக்க பைப்லைன்                            | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [சுருக்க இயந்திரங்கள்](docs/compression/COMPRESSION_ENGINES.md)            | எஞ்சின் ஒப்பந்தங்கள், அடுக்கப்பட்ட பைப்லைன்கள் மற்றும் dashboard/API/MCP மேற்பரப்புகள் | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK சுருக்க](docs/compression/RTK_COMPRESSION.md)                         | கட்டளை-வெளியீட்டு சுருக்கம், வடிகட்டிகள் மற்றும் மூல-வெளியீட்டு மீட்பு                 | `docs/compression/RTK_COMPRESSION.md`            |
+| [சுருக்க விதிகள் வடிவம்](docs/compression/COMPRESSION_RULES_FORMAT.md)     | கேவ்மேன் மற்றும் RTK க்கான JSON ரூல்-பேக் ஸ்கீமாக்கள்                                  | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [சுருக்க மொழி தொகுப்புகள்](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | மொழி கண்டறிதல் மற்றும் கேவ்மேன் ரூல் பேக் எழுதுதல்                                     | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [சுருக்கத்தை நீட்டித்தல்](docs/compression/EXTENDING_COMPRESSION.md)       | பைப்லைனில் உங்கள் சொந்த இயந்திரம் அல்லது படியைச் சேர்க்கவும்                           | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [ஒதுக்கப்பட்ட சூழல் எடிட்டிங்](docs/compression/CONTEXT_EDITING.md)        | கிளாட்-மட்டும் சூழல் மேலாண்மை Anthropic க்கு ஒப்படைக்கப்பட்டது                         | `docs/compression/CONTEXT_EDITING.md`            |
+| [நினைவகம்](docs/frameworks/MEMORY.md)                                      | FTS5 மற்றும் திசையன்களுடன் நிலையான உரையாடல் நினைவகம்                                   | `docs/frameworks/MEMORY.md`                      |
+| [உள்ளூர் கார்பஸ் சூழல்](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)           | உரைக் கோப்புகளின் ஒரு அங்கீகரிக்கப்பட்ட கோப்பகத்தை சூழலாக வெளிப்படுத்தவும்             | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion சூழல்](docs/frameworks/NOTION_CONTEXT.md)                          | சூழல் ஆதாரமாக Notion பணியிடத்தைப் பயன்படுத்தவும்                                       | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian சூழல்](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | சூழல் ஆதாரமாக Obsidian பெட்டகத்தைப் பயன்படுத்தவும்                                     | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### நீங்கள் coding tool அல்லது omniroute CLI-ஐப் பயன்படுத்தினால்
+### நீங்கள் ஒரு குறியீட்டு கருவி அல்லது omniroute CLI பயன்படுத்தினால்
 
-Coding CLIs மற்றும் editors-ஐ configure செய்து, `omniroute` command-ஐப் பயன்படுத்தவும். தலைப்பு: **CLI tools and coding agents**.
+குறியீட்டு CLIs மற்றும் எடிட்டர்களை உள்ளமைத்து, `omniroute` கட்டளையைப் பயன்படுத்தவும். பொருள்:**CLI கருவிகள் மற்றும் குறியீட்டு முகவர்கள்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                               | இது எதற்குப் பதிலளிக்கிறது                                                | கோப்பு                                        |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI Integrations](docs/guides/CLI-INTEGRATIONS.md)                      | ஒவ்வொரு ஆதரிக்கப்படும் கருவிக்கும் `setup-*`, `configure` மற்றும் `run`   | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI Tools reference](docs/reference/CLI-TOOLS.md)                       | coding CLI-கள் மற்றும் editors-க்கான ஒவ்வொரு கருவியின் setup குறிப்புகள்  | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code configuration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | Claude Code-ஐ உள்ளூர் அல்லது தொலைநிலை OmniRoute-க்கு சுட்டிக்காட்டுவது    | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI configuration](docs/guides/CODEX-CLI-CONFIGURATION.md)        | OmniRoute-ஐ backend ஆகப் பயன்படுத்தி Codex CLI-ஐப் பயன்படுத்துவது         | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode integration](docs/frameworks/OPENCODE.md)                      | OpenCode, OmniRoute-ன் catalog-ஐ எவ்வாறு படிக்கிறது                       | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                  | `@omniroute/opencode-plugin-v2`-ஐ நிறுவி configure செய்வது                | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 package](@omniroute/opencode-plugin-v2/README.md)    | OpenCode v2 plugin-க்கான package README                                   | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin package](@omniroute/opencode-plugin/README.md)          | OpenCode v1 plugin-க்கான package README                                   | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider package](@omniroute/opencode-provider/README.md)      | OpenCode-க்கான மரபுவழி config generator                                   | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode session identity](docs/reference/OPENCODE-SESSION-IDENTITY.md) | OpenCode உரையாடல் ids-ஐ turns-க்கு இடையில் எவ்வாறு வைத்திருக்கிறது        | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)      | VS Code-ன் native Copilot Chat picker-ல் உள்ள OmniRoute models            | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                            | CLI-க்கான copy-only dashboard companion                                   | `docs/guides/CLI-COMPANION.md`                |
-| [CLI model catalog](docs/guides/CLI-MANUAL-MODELS.md)                    | catalog-ஐப் படித்து, CLI-யிலிருந்து manual model metadata-ஐ நிர்வகிப்பது  | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI launch contracts](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | CLI ids, launch மற்றும் configuration-க்கான பகிரப்பட்ட manifest           | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI smoke tests](docs/guides/CLI-SMOKE-TESTS.md)                        | நிறுவப்பட்ட coding CLI-களுக்கான தனிமைப்படுத்தப்பட்ட harness               | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI configuration previews](docs/security/CLI-CONFIGURATION.md)         | config previews மற்றும் writes எவ்வாறு authorized செய்யப்படுகின்றன        | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI machine-ID token](docs/security/CLI_TOKEN.md)                       | CLI commands, உள்ளூர் management API-க்கு எவ்வாறு authenticate செய்கின்றன | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> ஆவணம்                                | அது என்ன பதில் சொல்கிறது                                                       | கோப்பு                                        |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| [CLI ஒருங்கிணைப்புகள்](docs/guides/CLI-INTEGRATIONS.md)                   | ஆதரிக்கப்படும் ஒவ்வொரு கருவிக்கும்`setup-*`, `configure` மற்றும் `run`         | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI கருவிகள் குறிப்பு](docs/reference/CLI-TOOLS.md)                      | CLIs மற்றும் எடிட்டர்களை குறியிடுவதற்கான ஒரு கருவி அமைப்பு குறிப்புகள்         | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude குறியீடு கட்டமைப்பு](docs/guides/CLAUDE-CODE-CONFIGURATION.md)    | உள்ளூர் அல்லது தொலைநிலை OmniRoute இல் Claude குறியீட்டைக் குறிக்கவும்          | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI கட்டமைப்பு](docs/guides/CODEX-CLI-CONFIGURATION.md)            | Codex CLI அதன் பின்தளமாக OmniRoute உடன் பயன்படுத்தவும்                         | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode ஒருங்கிணைப்பு](docs/frameworks/OPENCODE.md)                     | OmniRoute இன் பட்டியலை OpenCode எவ்வாறு படிக்கிறது                             | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 சொருகி](docs/guides/OPENCODE-V2-PLUGIN.md)                   | `@omniroute/opencode-plugin-v2` நிறுவி கட்டமைக்கவும்                           | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 தொகுப்பு](@omniroute/opencode-plugin-v2/README.md)    | OpenCode v2 செருகுநிரலுக்கான தொகுப்பு README                                   | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin தொகுப்பு](@omniroute/opencode-plugin/README.md)          | OpenCode v1 செருகுநிரலுக்கான தொகுப்பு README                                   | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider தொகுப்பு](@omniroute/opencode-provider/README.md)      | OpenCode க்கான மரபு கட்டமைப்பு ஜெனரேட்டர்                                      | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode அமர்வு அடையாளம்](docs/reference/OPENCODE-SESSION-IDENTITY.md)   | OpenCode உரையாடல் ஐடிகள் எவ்வாறு திருப்பங்களில் வைக்கப்படுகின்றன               | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS குறியீடு Copilot அரட்டை (OmniCopilot)](docs/guides/VSCODE-COPILOT.md) | VS குறியீட்டின் சொந்த Copilot அரட்டை பிக்கரில்OmniRoute மாதிரிகள்              | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI துணை](docs/guides/CLI-COMPANION.md)                                  | CLI க்கான நகல் மட்டும் டாஷ்போர்டு துணை                                         | `docs/guides/CLI-COMPANION.md`                |
+| [CLI மாதிரி பட்டியல்](docs/guides/CLI-MANUAL-MODELS.md)                   | அட்டவணையைப் படித்து, CLI இலிருந்து கையேடு மாதிரி மெட்டாடேட்டாவை நிர்வகிக்கவும் | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI வெளியீட்டு ஒப்பந்தங்கள்](docs/guides/CLI-LAUNCH-CONTRACTS.md)        | CLI ஐடிகள், துவக்கம் மற்றும் உள்ளமைவுக்கான பகிரப்பட்ட மேனிஃபெஸ்ட்              | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI புகை சோதனைகள்](docs/guides/CLI-SMOKE-TESTS.md)                       | நிறுவப்பட்ட குறியீட்டு CLIs க்கான தனிமைப்படுத்தப்பட்ட சேணம்                    | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI கட்டமைப்பு முன்னோட்டங்கள்](docs/security/CLI-CONFIGURATION.md)       | config முன்னோட்டங்கள் மற்றும் எழுதுதல்கள் எவ்வாறு அங்கீகரிக்கப்படுகின்றன       | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI இயந்திரம்-ஐடி டோக்கன்](docs/security/CLI_TOKEN.md)                   | CLI கட்டளைகள் உள்ளூர் மேலாண்மை API க்கு எவ்வாறு அங்கீகரிக்கப்படுகின்றன         | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### நீங்கள் API-ஐ அடிப்படையாகக் கொண்டு உருவாக்குகிறீர்கள் என்றால்
+### நீங்கள் API க்கு எதிராக கட்டினால்
 
-HTTP API, OpenAPI, MCP, A2A, ACP மற்றும் cloud agents. தலைப்பு: **APIs மற்றும் agent protocols**.
+HTTP API, OpenAPI, MCP, A2A, ACP மற்றும் கிளவுட் ஏஜெண்டுகள். பொருள்:**APIs மற்றும் முகவர் நெறிமுறைகள்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                                       | இது பதிலளிக்கும் கேள்வி                                                      | கோப்பு                                     |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------ |
-| [API குறிப்பு](docs/reference/API_REFERENCE.md)                                  | பொது `/v1` மேற்பரப்பு மற்றும் அதிகம் பயன்படுத்தப்படும் மேலாண்மை endpoint-கள் | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI விவரக்குறிப்பு](docs/openapi.yaml)                                      | இயந்திரம் படிக்கக்கூடிய OpenAPI 3.1 விவரக்குறிப்பு                           | `docs/openapi.yaml`                        |
-| [OpenAI இணக்கத்தன்மை](docs/reference/OPENAI_COMPATIBILITY.md)                    | `/v1` இல் உள்ள OpenAI வடிவிலான client API                                    | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings இயக்கக் கையேடு](docs/reference/EMBEDDINGS.md)                        | `POST /v1/embeddings` க்கான ஆபரேட்டர் குறிப்புகள்                            | `docs/reference/EMBEDDINGS.md`             |
-| [விரைவுத் தொடக்கக் குறியீட்டு எடுத்துக்காட்டுகள்](examples/quickstart/README.md) | நகலெடுத்து ஒட்டக்கூடிய Python, Node.js, PHP மற்றும் cURL scripts             | `examples/quickstart/README.md`            |
-| [Relay backend உத்தி](docs/reference/RELAY_BACKEND_STRATEGY.md)                  | `/api/v1/relay/chat/completions` க்கான மூன்று relay முறைகள்                  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay சிக்கல் தீர்வு](docs/reference/RELAY_TROUBLESHOOTING.md)                  | Vercel, Deno மற்றும் Cloudflare relay சிக்கல்கள்                             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP Server வழிகாட்டி](docs/frameworks/MCP-SERVER.md)                            | நிறுவல், transports மற்றும் 110 கருவிகளுக்கான குறிப்பு                       | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP Server README](open-sse/mcp-server/README.md)                               | 110 MCP கருவிகள், IDE கட்டமைப்புகள், Python/TS/Go clients                    | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                            | ஆவணத்தை Markdown ஆக மாற்றும் MCP server ஒருங்கிணைப்பு                        | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [ஒருங்கிணைப்புகளின் அட்டவணை](docs/integrations/README.md)                        | OmniRoute உடன் ஒருங்கிணையும் வெளிப்புற சேவைகள் மற்றும் கருவிகள்              | `docs/integrations/README.md`              |
-| [A2A Server வழிகாட்டி](docs/frameworks/A2A-SERVER.md)                            | agent card, பணிகள், திறன்கள் மற்றும் streaming                               | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A Server README](src/lib/a2a/README.md)                                       | JSON-RPC 2.0 protocol, திறன்கள் மற்றும் பணி மேலாண்மை                         | `src/lib/a2a/README.md`                    |
-| [Agent Protocols வழிகாட்டி](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)            | A2A, ACP அல்லது cloud agents-ஐ எப்போது பயன்படுத்த வேண்டும்                   | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                                    | Agent Client Protocol registry மற்றும் CLI launchers                         | `docs/frameworks/ACP.md`                   |
-| [Cloud Agents](docs/frameworks/CLOUD_AGENT.md)                                   | Codex Cloud, Cursor, Devin மற்றும் Jules-ஐ ஒருங்கிணைத்தல்                    | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                    | IDE agent HTTPS traffic-ஐ OmniRoute வழியாக மறுவழிமாற்றுதல்                   | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> ஆவணம்                               | அது என்ன பதில் சொல்கிறது                                                         | கோப்பு                                     |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ------------------------------------------ |
+| [API குறிப்பு](docs/reference/API_REFERENCE.md)                          | பொது `/v1` மேற்பரப்பு மற்றும் அதிகம் பயன்படுத்தப்படும் மேலாண்மை முடிவு புள்ளிகள் | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI விவரக்குறிப்பு](docs/openapi.yaml)                              | இயந்திரம் படிக்கக்கூடிய OpenAPI 3.1 விவரக்குறிப்பு                               | `docs/openapi.yaml`                        |
+| [OpenAI இணக்கத்தன்மை](docs/reference/OPENAI_COMPATIBILITY.md)            | `/v1` இல் OpenAI வடிவ கிளையன்ட் API                                              | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [உட்பொதிப்புகள் ரன்புக்](docs/reference/EMBEDDINGS.md)                   | `POST /v1/embeddings` க்கான ஆபரேட்டர் குறிப்புகள்                                | `docs/reference/EMBEDDINGS.md`             |
+| [விரைவு குறியீடு எடுத்துக்காட்டுகள்](examples/quickstart/README.md)      | பைதான், Node.js, PHP மற்றும் cURL ஸ்கிரிப்ட்களை நகலெடுத்து ஒட்டவும்              | `examples/quickstart/README.md`            |
+| [ரிலே பின்தள உத்தி](docs/reference/RELAY_BACKEND_STRATEGY.md)            | `/api/v1/relay/chat/completions` க்கான மூன்று ரிலே முறைகள்                       | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [ரிலே சரிசெய்தல்](docs/reference/RELAY_TROUBLESHOOTING.md)               | Vercel, Deno மற்றும் Cloudflare ரிலே சிக்கல்கள்                                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP சேவையக வழிகாட்டி](docs/frameworks/MCP-SERVER.md)                    | நிறுவல், போக்குவரத்து மற்றும் 110-கருவி குறிப்பு                                 | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP சர்வர் README](open-sse/mcp-server/README.md)                       | 110 MCP கருவிகள், IDE கட்டமைப்புகள், Python/TS/Go கிளையண்டுகள்                   | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                    | டாகுமெண்ட்-டு-மார்க்டவுன் MCP சர்வர் ஒருங்கிணைப்பு                               | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [ஒருங்கிணைப்பு குறியீடு](docs/integrations/README.md)                    | OmniRoute உடன் ஒருங்கிணைக்கும் வெளிப்புற சேவைகள் மற்றும் கருவிகள்                | `docs/integrations/README.md`              |
+| [A2A சேவையக வழிகாட்டி](docs/frameworks/A2A-SERVER.md)                    | முகவர் அட்டை, பணிகள், திறன்கள் மற்றும் ஸ்ட்ரீமிங்                                | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A சர்வர் README](src/lib/a2a/README.md)                               | JSON-RPC 2.0 நெறிமுறை, திறன்கள் மற்றும் பணி மேலாண்மை                             | `src/lib/a2a/README.md`                    |
+| [முகவர் நெறிமுறைகள் வழிகாட்டி](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | A2A, ACP அல்லது கிளவுட் ஏஜெண்டுகளை எப்போது பயன்படுத்த வேண்டும்                   | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                            | முகவர் கிளையண்ட் புரோட்டோகால் பதிவு மற்றும் CLI துவக்கிகள்                       | `docs/frameworks/ACP.md`                   |
+| [கிளவுட் முகவர்கள்](docs/frameworks/CLOUD_AGENT.md)                      | ஆர்கெஸ்ட்ரேட் Codex கிளவுட், Cursor, Devin மற்றும் Jules                         | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                            | IDE முகவர் HTTPS போக்குவரத்தை OmniRoute மூலம் மாற்றவும்                          | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### நீங்கள் OmniRoute-ஐ விரிவுபடுத்த அல்லது அதன் traffic-ஐ கண்காணிக்க விரும்பினால்
+### நீங்கள் OmniRoute நீட்டிக்க அல்லது அதன் போக்குவரத்தைப் பார்க்க விரும்பினால்
 
-Plugins, skills, embedded services, webhooks, exports மற்றும் studios. தலைப்பு: **விரிவுபடுத்துதல் மற்றும் கண்காணித்தல்**.
+செருகுநிரல்கள், திறன்கள், உட்பொதிக்கப்பட்ட சேவைகள், வெப்ஹூக்குகள், ஏற்றுமதிகள் மற்றும் ஸ்டுடியோக்கள். பொருள்:** விரிவாக்கி கவனிக்கவும்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                     | இது பதிலளிக்கும் கேள்வி                                                | கோப்பு                                   |
-| -------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
-| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)    | தன்னிறைவான server plugins மற்றும் அவற்றை நிறுவும் முறை                 | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI Plugin System](docs/frameworks/PLUGINS.md)                | `omniroute` CLI-ஐ `omniroute-cmd-*` plugins மூலம் விரிவாக்குதல்        | `docs/frameworks/PLUGINS.md`             |
-| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                    | Plugin API குறிப்பு                                                    | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse plugin example](examples/plugins/langfuse/README.md) | ஒவ்வொரு routed completion-க்கும் Langfuse traces-ஐ வெளியிடுதல்         | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                  | models மற்றும் operators-க்கான மறுபயன்படுத்தக்கூடிய திறன்கள்           | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)        | OmniRoute-ஐப் பயன்படுத்த agents-க்குக் கற்பிக்கும் SKILL.md கோப்புகள்  | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)      | OmniRoute நிறுவி கண்காணிக்கும் sidecar tools                           | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Router backends](docs/architecture/ROUTER_BACKENDS.md)        | native, Bifrost, CLIProxy மற்றும் பிற backends-க்கான ஒப்பந்தம்         | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                        | platform events மீதான HTTP webhooks                                    | `docs/frameworks/WEBHOOKS.md`            |
-| [Log Export](docs/frameworks/LOG-EXPORT.md)                    | call logs-ஐ analytics stores-க்கு தொடர்ச்சியாக export செய்தல்          | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                              | routing மற்றும் model quality-ஐ benchmark செய்தல்                      | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)      | LLM-aware HTTPS traffic debugger                                       | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)      | dashboard playground                                                   | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | web search மற்றும் fetch providers அனைத்தும் ஒரே studio-வில்           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                              | விருப்பத்திற்கேற்ப பயன்படுத்தக்கூடிய signed free-model catalog overlay | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                | உள்ளக XP, streaks மற்றும் leaderboards                                 | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> ஆவணம்                          | அது என்ன பதில் சொல்கிறது                                               | கோப்பு                                   |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------- |
+| [சொருகி சந்தை](docs/frameworks/PLUGIN_MARKETPLACE.md)               | சுய-கட்டுமான சர்வர் செருகுநிரல்கள் மற்றும் அவற்றை எவ்வாறு நிறுவுவது    | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI செருகுநிரல் அமைப்பு](docs/frameworks/PLUGINS.md)               | `omniroute` CLI `omniroute-cmd-*` செருகுநிரல்களுடன் நீட்டிக்கவும்      | `docs/frameworks/PLUGINS.md`             |
+| [செருகுநிரல் SDK](docs/frameworks/PLUGIN_SDK.md)                    | செருகுநிரல் API குறிப்பு                                               | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse சொருகி உதாரணம்](examples/plugins/langfuse/README.md)      | ஒவ்வொரு வழித்தட முடிவிற்கும் Langfuse தடயங்களை வெளியிடவும்             | `examples/plugins/langfuse/README.md`    |
+| [திறன் கட்டமைப்பு](docs/frameworks/SKILLS.md)                       | மாதிரிகள் மற்றும் ஆபரேட்டர்களுக்கு மீண்டும் பயன்படுத்தக்கூடிய திறன்கள் | `docs/frameworks/SKILLS.md`              |
+| [முகவர் திறன் பட்டியல்](docs/frameworks/AGENT-SKILLS.md)            | SKILL.md கோப்புகள் முகவர்களுக்கு OmniRoute பயன்படுத்தக் கற்பிக்கின்றன  | `docs/frameworks/AGENT-SKILLS.md`        |
+| [உட்பொதிக்கப்பட்ட சேவைகள்](docs/frameworks/EMBEDDED-SERVICES.md)    | OmniRoute நிறுவும் மற்றும் மேற்பார்வையிடும் பக்கவாட்டு கருவிகள்        | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [திசைவி பின்தளங்கள்](docs/architecture/ROUTER_BACKENDS.md)          | சொந்த, Bifrost, CLIProxy மற்றும் பிற பின்தளங்களுக்கான ஒப்பந்தம்        | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [வெப்ஹூக்ஸ்](docs/frameworks/WEBHOOKS.md)                           | இயங்குதள நிகழ்வுகளில்HTTP webhooks                                     | `docs/frameworks/WEBHOOKS.md`            |
+| [பதிவு ஏற்றுமதி](docs/frameworks/LOG-EXPORT.md)                     | பகுப்பாய்வுக் கடைகளுக்கு அழைப்புப் பதிவுகளின் தொடர்ச்சியான ஏற்றுமதி    | `docs/frameworks/LOG-EXPORT.md`          |
+| [ஏவல்கள்](docs/frameworks/EVALS.md)                                 | பெஞ்ச்மார்க் ரூட்டிங் மற்றும் மாடல் தரம்                               | `docs/frameworks/EVALS.md`               |
+| [போக்குவரத்து ஆய்வாளர்](docs/frameworks/TRAFFIC_INSPECTOR.md)       | LLM-அறியும் HTTPS போக்குவரத்து பிழைத்திருத்தி                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [விளையாட்டு மைதானம் ஸ்டுடியோ](docs/frameworks/PLAYGROUND_STUDIO.md) | டாஷ்போர்டு விளையாட்டு மைதானம்                                          | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [தேடல் கருவிகள் ஸ்டுடியோ](docs/frameworks/SEARCH_TOOLS_STUDIO.md)   | ஒரே ஸ்டுடியோவில் இணையத் தேடல் மற்றும் வழங்குநர்களைப் பெறுதல்           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [ரேடார்](docs/frameworks/RADAR.md)                                  | கையொப்பமிடப்பட்ட இலவச மாதிரி பட்டியல் மேலடுக்கு                        | `docs/frameworks/RADAR.md`               |
+| [கேமிஃபிகேஷன்](docs/frameworks/GAMIFICATION.md)                     | உள்ளூர் XP, ஸ்ட்ரீக்ஸ் மற்றும் லீடர்போர்டுகள்                          | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### upstream traffic-ஐ proxies வழியாக route செய்தால்
+### நீங்கள் ப்ராக்ஸிகள் மூலம் அப்ஸ்ட்ரீம் போக்குவரத்தை வழிநடத்தினால்
 
-Outbound proxies, proxy pools மற்றும் egress controls. தலைப்பு: **Proxies மற்றும் network**.
+வெளிச்செல்லும் ப்ராக்ஸிகள், ப்ராக்ஸி குளங்கள் மற்றும் வெளியேற்றக் கட்டுப்பாடுகள். பொருள்:** ப்ராக்ஸிகள் மற்றும் நெட்வொர்க்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                          | இது பதிலளிக்கும் கேள்வி                                        | கோப்பு                               |
-| ------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------ |
-| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                              | upstream traffic-க்கான HTTP, HTTPS மற்றும் SOCKS5 proxies      | `docs/ops/PROXY_GUIDE.md`            |
-| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | ஒரே நேரத்தில் பல named proxies-ஐ paste செய்தல்                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | ஒவ்வொரு proxy-க்குமான upload மற்றும் download payload counters | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | subscription-இலிருந்து local core config-ஐ உருவாக்குதல்        | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | தேர்ந்தெடுக்கப்பட்ட free proxy pool மற்றும் அதன் API           | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | ஒவ்வொரு proxy-க்கும் IPv4 அல்லது IPv6-ஐ கட்டாயப்படுத்துதல்     | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> ஆவணம்                                     | அது என்ன பதில் சொல்கிறது                                             | கோப்பு                               |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------ |
+| [பதிலாள் வழிகாட்டி](docs/ops/PROXY_GUIDE.md)                                   | அப்ஸ்ட்ரீம் போக்குவரத்திற்கான HTTP, HTTPS மற்றும் SOCKS5 ப்ராக்ஸிகள் | `docs/ops/PROXY_GUIDE.md`            |
+| [மொத்த ப்ராக்ஸி இறக்குமதி என்று பெயரிடப்பட்டது](docs/ops/PROXY_BULK_IMPORT.md) | ஒரே நேரத்தில் பல பெயரிடப்பட்ட ப்ராக்ஸிகளை ஒட்டவும்                   | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [ப்ராக்ஸி பேலோட் போக்குவரத்து](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)              | ஒவ்வொரு ப்ராக்ஸி பதிவேற்றம் மற்றும் பதிவிறக்க பேலோட் கவுண்டர்கள்     | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [உள்ளூர் ப்ராக்ஸி-கோர் உள்ளமைவு](docs/routing/PROXY_CORE_CONFIG.md)            | சந்தாவிலிருந்து உள்ளூர் மைய கட்டமைப்பை உருவாக்கவும்                  | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [இலவச ப்ராக்ஸிகள் API](docs/reference/FREE_PROXIES_API.md)                     | தொகுக்கப்பட்ட இலவச ப்ராக்ஸி குளம் மற்றும் அதன் API                   | `docs/reference/FREE_PROXIES_API.md` |
+| [எக்ரஸ் IP குடும்பக் கொள்கை](docs/security/EGRESS_POLICY.md)                   | ப்ராக்ஸிக்கு IPv4 அல்லது IPv6 கட்டாயம்                               | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
-### security-ஐ மதிப்பாய்வு செய்கிறீர்கள் என்றால்
+### நீங்கள் பாதுகாப்பை மதிப்பாய்வு செய்தால்
 
-Authentication, guardrails, hardening மற்றும் supply chain. தலைப்பு: **Security மற்றும் compliance**.
+அங்கீகாரம், பாதுகாப்பு, கடினப்படுத்துதல் மற்றும் விநியோகச் சங்கிலி. பொருள்:** பாதுகாப்பு மற்றும் இணக்கம்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                               | இது பதிலளிக்கும் கேள்வி                                                   | கோப்பு                                    |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ----------------------------------------- |
-| [பாதுகாப்புக் கொள்கை](SECURITY.md)                                       | பாதிப்புகளைப் புகாரளித்தல் மற்றும் ஆதரிக்கப்படும் பதிப்புகள்              | `SECURITY.md`                             |
-| [பாதுகாப்புத் தடுப்புகள்](docs/security/GUARDRAILS.md)                   | PII, prompt-injection மற்றும் modality பாதுகாப்புத் தடுப்புகள்            | `docs/security/GUARDRAILS.md`             |
-| [Inference அங்கீகார நிலைப்பாடு](docs/security/INFERENCE_AUTH_POSTURE.md) | `/v1/models` மற்றும் inference endpoints எவ்வாறு கட்டுப்படுத்தப்படுகின்றன | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [அங்கீகார வழிகாட்டி](docs/architecture/AUTHZ_GUIDE.md)                   | route-aware, fail-closed அங்கீகார pipeline                                | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Route guard அடுக்குகள்](docs/security/ROUTE_GUARD_TIERS.md)             | management routes-க்கான மூன்று பாதுகாப்பு அடுக்குகள்                      | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                               | client API-க்கான Microsoft Entra ID tokens                                | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                            | எந்த browser origins பதில்களைப் படிக்கலாம்                                | `docs/security/CORS.md`                   |
-| [இணக்கத்தன்மை & தணிக்கை](docs/security/COMPLIANCE.md)                    | நிர்வாக மற்றும் provider செயல்களுக்கான தணிக்கைப் பதிவுகள்                 | `docs/security/COMPLIANCE.md`             |
-| [Stealth வழிகாட்டி](docs/security/STEALTH_GUIDE.md)                      | TLS மற்றும் header fingerprint கையாளுதல்                                  | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY decrypt](docs/security/MITM-TPROXY-DECRYPT.md)              | proxy அமைப்புகளைப் புறக்கணிக்கும் CLI-களுக்கான வெளிப்படையான capture       | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [தடை கண்டறிதல்](docs/security/BAN_DETECTION.md)                          | upstream பிழைகளிலிருந்து கணக்கு தடைகளை கண்டறிதல்                          | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                      | agentrouter upstream-இல் உள்ள keyword அடிப்படையிலான உள்ளடக்க வடிகட்டி     | `docs/security/AGENTROUTER_WAF.md`        |
-| [பிழைத் தூய்மைப்படுத்தல்](docs/security/ERROR_SANITIZATION.md)           | stack traces பதில்களில் இடம்பெறாமல் வைத்தல்                               | `docs/security/ERROR_SANITIZATION.md`     |
-| [பொது credentials](docs/security/PUBLIC_CREDS.md)                        | பொது upstream OAuth மதிப்புகள் எவ்வாறு உட்பொதிக்கப்படுகின்றன              | `docs/security/PUBLIC_CREDS.md`           |
-| [Supply chain](docs/security/SUPPLY_CHAIN.md)                            | npm மற்றும் Docker-க்கான தோற்றச்சான்று மற்றும் ஒருமைப்பாட்டுத் தடைகள்     | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev கண்டறிதல்கள்](docs/security/SOCKET_DEV_FINDINGS.md)          | supply-chain கண்டறிதல்களுக்கான பராமரிப்பாளர் சான்றளிப்பு                  | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS பாதுகாப்பு அடிப்படை](docs/security/LTS_SECURITY_BASELINE.md)        | v3.9.x LTS வரிசைக்கான பாதுகாப்புத் தயாரிப்பு                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> ஆவணம்                          | அது என்ன பதில் சொல்கிறது                                                            | கோப்பு                                    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------- |
+| [பாதுகாப்பு கொள்கை](SECURITY.md)                                    | பாதிப்பு அறிக்கை மற்றும் ஆதரிக்கப்படும் பதிப்புகள்                                  | `SECURITY.md`                             |
+| [காவலர்கள்](docs/security/GUARDRAILS.md)                            | PII, உடனடி-ஊசி மற்றும் முறை காவலர்கள்                                               | `docs/security/GUARDRAILS.md`             |
+| [அனுமான அங்கீகார தோரணை](docs/security/INFERENCE_AUTH_POSTURE.md)    | `/v1/models` மற்றும் அனுமான முடிவுப்புள்ளிகள் எவ்வாறு நுழைகின்றன                    | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [அங்கீகார வழிகாட்டி](docs/architecture/AUTHZ_GUIDE.md)              | பாதை-அறிந்து, தோல்வி-மூடப்பட்ட அங்கீகார பைப்லைன்                                    | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [பாதை பாதுகாப்பு அடுக்குகள்](docs/security/ROUTE_GUARD_TIERS.md)    | மேலாண்மை பாதைகளுக்கான மூன்று பாதுகாப்பு அடுக்குகள்                                  | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [என்ட்ரா ID SSO](docs/security/ENTRA_SSO.md)                        | கிளையன்ட் API க்கான Microsoft Entra ID டோக்கன்கள்                                   | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                       | எந்த உலாவியின் தோற்றம் பதில்களைப் படிக்கலாம்                                        | `docs/security/CORS.md`                   |
+| [இணக்கம் & தணிக்கை](docs/security/COMPLIANCE.md)                    | நிர்வாக மற்றும் வழங்குநர் நடவடிக்கைகளுக்கான தணிக்கை பதிவுகள்                        | `docs/security/COMPLIANCE.md`             |
+| [திருட்டுத்தனமான வழிகாட்டி](docs/security/STEALTH_GUIDE.md)         | TLS மற்றும் தலைப்பு கைரேகை கையாளுதல்                                                | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY மறைகுறியாக்கம்](docs/security/MITM-TPROXY-DECRYPT.md)  | ப்ராக்ஸி அமைப்புகளைப் புறக்கணிக்கும் CLIs க்கான வெளிப்படையான பிடிப்பு               | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [கண்டறிதலை தடை செய்](docs/security/BAN_DETECTION.md)                | அப்ஸ்ட்ரீம் பிழைகளிலிருந்து கணக்குத் தடைகளைக் கண்டறியவும்                           | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                 | ஏஜென்ட்ரூட்டர் அப்ஸ்ட்ரீமில் உள்ள முக்கிய வார்த்தை அடிப்படையிலான உள்ளடக்க வடிப்பான் | `docs/security/AGENTROUTER_WAF.md`        |
+| [பிழை சுத்திகரிப்பு](docs/security/ERROR_SANITIZATION.md)           | ஸ்டேக் ட்ரேஸ்களை பதில்களுக்கு வெளியே வைத்திருங்கள்                                  | `docs/security/ERROR_SANITIZATION.md`     |
+| [பொது நற்சான்றிதழ்கள்](docs/security/PUBLIC_CREDS.md)               | பொது அப்ஸ்ட்ரீம் OAuth மதிப்புகள் எவ்வாறு உட்பொதிக்கப்படுகின்றன                     | `docs/security/PUBLIC_CREDS.md`           |
+| [விநியோக சங்கிலி](docs/security/SUPPLY_CHAIN.md)                    | npm மற்றும் Docker க்கான ஆதாரம் மற்றும் ஒருமைப்பாடு வாயில்கள்                       | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev கண்டுபிடிப்புகள்](docs/security/SOCKET_DEV_FINDINGS.md) | விநியோகச் சங்கிலி கண்டுபிடிப்புகளுக்கான பராமரிப்பாளர் சான்றளிப்பு                   | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS பாதுகாப்பு அடிப்படை](docs/security/LTS_SECURITY_BASELINE.md)   | v3.9.x LTS வரிக்கான பாதுகாப்பு தயாரிப்பு                                            | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### நீங்கள் code-ஐப் புரிந்துகொள்ள விரும்பினால்
+### நீங்கள் குறியீட்டைப் புரிந்து கொள்ள விரும்பினால்
 
-கணினி எவ்வாறு அமைக்கப்பட்டுள்ளது, அதை எவ்வாறு மாற்றுவது. தலைப்பு: **கட்டமைப்பு மற்றும் உள் செயல்பாடுகள்**.
+அமைப்பு எவ்வாறு ஒன்றாக இணைக்கப்பட்டுள்ளது மற்றும் அதை எவ்வாறு மாற்றுவது. பொருள்:** கட்டிடக்கலை மற்றும் உட்புறம்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                                    | இது பதிலளிக்கும் கேள்வி                               | கோப்பு                                              |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------- |
-| [கட்டமைப்பு](docs/architecture/ARCHITECTURE.md)                               | கணினி கட்டமைப்பு, data flow மற்றும் உள் செயல்பாடுகள்  | `docs/architecture/ARCHITECTURE.md`                 |
-| [Codebase ஆவணப்படுத்தல்](docs/architecture/CODEBASE_DOCUMENTATION.md)         | repository-இல் உள்ளவற்றின் வழிகாட்டிச் சுற்றுப்பார்வை | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Repository வரைபடம்](docs/architecture/REPOSITORY_MAP.md)                     | code-இன் ஒவ்வொரு பகுதியும் எங்கு உள்ளது               | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse கட்டமைப்பு](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)               | streaming engine workspace                            | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [மாற்றக் காட்சிநிலைகள்](docs/architecture/MODIFICATION_SCENARIOS.md)          | பொதுவான மாற்றங்களுக்கான படிப்படியான செயல்முறைகள்      | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [வடிவமைப்பு அமைப்பு](docs/architecture/DESIGN_SYSTEM.md)                      | காட்சி அடையாளம் மற்றும் vendored UI kit               | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [Persistence boundary ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/`-க்குப் பின்னால் pluggable persistence   | `docs/architecture/persistence-backend-boundary.md` |
-| [Cluster முடிவுகள்](docs/architecture/cluster-decisions.md)                   | விருப்ப sidecar profiles-க்கான முன்மொழிவு             | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute மற்றும் மாற்றுகள்](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)   | பிற open-source routers-உடனான அம்ச ஒப்பீடு            | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [வரைபடங்கள்](docs/diagrams/README.md)                                         | Mermaid sources மற்றும் ஏற்றுமதி செய்யப்பட்ட SVGs     | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> ஆவணம்                                 | அது என்ன பதில் சொல்கிறது                             | கோப்பு                                              |
+| -------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
+| [கட்டிடக்கலை](docs/architecture/ARCHITECTURE.md)                           | கணினி கட்டமைப்பு, தரவு ஓட்டம் மற்றும் உட்புறங்கள்    | `docs/architecture/ARCHITECTURE.md`                 |
+| [கோட்பேஸ் ஆவணம்](docs/architecture/CODEBASE_DOCUMENTATION.md)              | களஞ்சியத்தில் உள்ளதைக் காண்க                         | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [களஞ்சிய வரைபடம்](docs/architecture/REPOSITORY_MAP.md)                     | குறியீட்டின் ஒவ்வொரு பகுதியும் வாழும் இடம்           | `docs/architecture/REPOSITORY_MAP.md`               |
+| [open-sse கட்டிடக்கலை](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)           | ஸ்ட்ரீமிங் என்ஜின் பணியிடம்                          | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [மாற்றியமைக்கும் காட்சிகள்](docs/architecture/MODIFICATION_SCENARIOS.md)   | பொதுவான மாற்றங்களுக்கான படிப்படியான சமையல்           | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [வடிவமைப்பு அமைப்பு](docs/architecture/DESIGN_SYSTEM.md)                   | காட்சி அடையாளம் மற்றும் விற்பனை செய்யப்பட்ட UI கிட்  | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [நிலைத்தன்மை எல்லை ADR](docs/architecture/persistence-backend-boundary.md) | `src/lib/db/` க்கு பின்னால் சொருகக்கூடிய நிலைத்தன்மை | `docs/architecture/persistence-backend-boundary.md` |
+| [கிளஸ்டர் முடிவுகள்](docs/architecture/cluster-decisions.md)               | விருப்பமான பக்கவாட்டு சுயவிவரங்களுக்கான முன்மொழிவு   | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs மாற்று](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)        | மற்ற திறந்த மூல திசைவிகளுடன் ஒப்பிடும் அம்சம்        | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [வரைபடங்கள்](docs/diagrams/README.md)                                      | தேவதை ஆதாரங்கள் மற்றும் ஏற்றுமதி செய்யப்பட்ட SVGs    | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
 ### நீங்கள் பங்களிக்க விரும்பினால்
 
-பணி project-இல் எவ்வாறு சேர்க்கப்படுகிறது, releases எவ்வாறு உருவாக்கப்படுகின்றன. தலைப்பு: **பங்களிப்பு, தரம் மற்றும் releases**.
+திட்டப்பணியில் வேலை எவ்வாறு வருகிறது மற்றும் வெளியீடுகள் எவ்வாறு குறைக்கப்படுகின்றன. பொருள்:** பங்களிப்பு, தரம் மற்றும் வெளியீடுகள்** .
 
-| <img width="2000" height="0" alt=""> ஆவணம்                              | இது பதிலளிப்பது                                                                  | கோப்பு                                           |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| [பங்களிப்பு](CONTRIBUTING.md)                                           | மேம்பாட்டு அமைப்பு மற்றும் வழிகாட்டுதல்கள்                                       | `CONTRIBUTING.md`                                |
-| [நடத்தை விதிமுறை](CODE_OF_CONDUCT.md)                                   | பங்களிப்பாளர் உடன்படிக்கை                                                        | `CODE_OF_CONDUCT.md`                             |
-| [மாற்றப் பதிவு](CHANGELOG.md)                                           | பதிப்பு வாரியான வெளியீட்டு வரலாறு                                                | `CHANGELOG.md`                                   |
-| [செயல்திட்டப் பாதை](ROADMAP.md)                                         | v3.9.0 LTS மற்றும் அதற்கு அப்பாலான திட்டமிடப்பட்ட மைல்கற்கள்                     | `ROADMAP.md`                                     |
-| [மேம்பாட்டாளர் சூழல்](docs/DEVELOPER-ENVIRONMENT.md)                    | மேம்பாட்டின்போது உள்ளூர் `.env` செயல்பாடு மற்றும் ரகசியங்கள்                     | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [பங்களிப்புக்கான தங்கப் பாதை](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)     | PR-க்கான மிகச்சிறிய நம்பகமான மேம்பாட்டு சுழற்சி                                  | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [கிளை பிரித்தல் மற்றும் வெளியீட்டு மாதிரி](docs/ops/BRANCHING_MODEL.md) | PR-கள் எங்கு இலக்கிடப்படுகின்றன, `main` மற்றும் குறிச்சொற்கள் எதைக் குறிக்கின்றன | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree தனிமைப்படுத்தல்](docs/ops/WORKTREE_ISOLATION.md)              | ஒவ்வொரு பணிக்கும் ஒரு worktree மற்றும் கிளை                                      | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [கடுமையான விதிகள்](docs/ops/HARD_RULES_DETAIL.md)                       | திட்டத்தின் கடுமையான விதிகளின் முழு உரையும் காரண விளக்கமும்                      | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [main-க்கான கிளைப் பாதுகாப்பு](docs/ops/BRANCH_PROTECTION_MAIN.md)      | தேவையான பாதுகாப்பு அமைப்புகள்                                                    | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                    | திட்டத்தின் சொந்த merge queue                                                    | `docs/ops/OMNI_QUEUE.md`                         |
-| [Merge train செயல்முறை வழிகாட்டி](docs/ops/MERGE_TRAIN.md)              | Merge queue மற்றும் கைமுறை merge-train செயல்முறை                                 | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay ஒருங்கிணைப்பு queue](docs/ops/RELAY_INTEGRATION_QUEUE.md)        | முன்கூட்டியே தொகுக்கப்பட்ட ஒருங்கிணைப்புகளுக்கான விருப்பத் தேர்வு queue விதி     | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [தர நுழைவாயில்கள்](docs/architecture/QUALITY_GATES.md)                  | ஒவ்வொரு CI தர நுழைவாயிலும்                                                       | `docs/architecture/QUALITY_GATES.md`             |
-| [தர நுழைவாயில் செயல்முறை வழிகாட்டி](docs/ops/QUALITY_GATE_PLAYBOOK.md)  | நுழைவாயில் அமைப்புக்கான மதிப்பீடு மற்றும் மறுஉருவாக்க வழிகாட்டி                  | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [தரச் சான்று ஒப்பந்தம்](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | வெளியீட்டு ஏற்றுக்கொள்ளல் அறிக்கையின் பதிப்பிடப்பட்ட வடிவம்                      | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [கவரேஜ் திட்டம்](docs/ops/COVERAGE_PLAN.md)                             | சோதனைக் கவரேஜ் உத்தி                                                             | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Build எச்சரிக்கைகள்](docs/ops/BUILD_WARNINGS.md)                       | எதிர்பார்க்கப்படும் build எச்சரிக்கைகள் மற்றும் Bun பிழைத்திருத்தம்              | `docs/ops/BUILD_WARNINGS.md`                     |
-| [வெளியீட்டு சரிபார்ப்புப் பட்டியல்](docs/ops/RELEASE_CHECKLIST.md)      | வெளியீட்டுக்கு முந்தைய சரிபார்ப்பு படிகள்                                        | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                              | queue மற்றும் வெளியீட்டுக் கிளையை green நிலையில் வைத்திருத்தல்                   | `docs/ops/RELEASE_GREEN.md`                      |
-| [வெளியீட்டு உத்தி](docs/ops/RELEASE_STRATEGY.md)                        | LTS rail, channel-கள் மற்றும் label-கள்                                          | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                          | v3.8.59 முடிவில் பராமரிப்பாளரின் முடிவுச் சரிபார்ப்புப் பட்டியல்                 | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [செயல்திறன் அடிப்படை அளவுகோல்](docs/ops/PERF_BASELINE.md)               | LTS rail-க்கான மீண்டும் உருவாக்கக்கூடிய செயல்திறன் அடிப்படை அளவுகோல்             | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologation தொகுப்பு](docs/ops/HOMOLOGATION.md)                       | உண்மையான சூழல் E2E சரிபார்ப்பு                                                   | `docs/ops/HOMOLOGATION.md`                       |
-| [Runner box செயல்பாடுகள்](docs/ops/RUNNER_BOX.md)                       | சுய-ஹோஸ்ட் செய்யப்பட்ட CI runner செயல்பாடுகள்                                    | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> ஆவணம்                               | அது என்ன பதில் சொல்கிறது                                           | கோப்பு                                           |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------ |
+| [பங்களிக்கிறது](CONTRIBUTING.md)                                         | வளர்ச்சி அமைப்பு மற்றும் வழிகாட்டுதல்கள்                           | `CONTRIBUTING.md`                                |
+| [நடத்தை விதிகள்](CODE_OF_CONDUCT.md)                                     | பங்களிப்பாளர் உடன்படிக்கை                                          | `CODE_OF_CONDUCT.md`                             |
+| [சேஞ்ச்லாக்](CHANGELOG.md)                                               | ஒவ்வொரு பதிப்பு வெளியீடு வரலாறு                                    | `CHANGELOG.md`                                   |
+| [சாலை வரைபடம்](ROADMAP.md)                                               | v3.9.0 LTS மற்றும் அதற்கு அப்பால் திட்டமிடப்பட்ட மைல்கற்கள்        | `ROADMAP.md`                                     |
+| [டெவலப்பர் சூழல்](docs/DEVELOPER-ENVIRONMENT.md)                         | வளர்ச்சியின் போது உள்ளூர் `.env` நடத்தை மற்றும் இரகசியங்கள்        | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [பங்களிப்பு பொன்னான பாதை](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)          | PR க்கான மிகச்சிறிய நம்பகமான மேம்பாட்டு வளையம்                     | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [கிளை மற்றும் வெளியீட்டு மாதிரி](docs/ops/BRANCHING_MODEL.md)            | PRs இலக்கு மற்றும் `main` மற்றும் குறிச்சொற்கள் என்றால் என்ன       | `docs/ops/BRANCHING_MODEL.md`                    |
+| [வேலை மரம் தனிமைப்படுத்தல்](docs/ops/WORKTREE_ISOLATION.md)              | ஒரு பணிக்கு ஒரு வேலை மரம் மற்றும் கிளை                             | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [கடினமான விதிகள்](docs/ops/HARD_RULES_DETAIL.md)                         | திட்டத்தின் கடினமான விதிகளின் முழு உரை மற்றும் பகுத்தறிவு          | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [பிரதானத்திற்கான கிளை பாதுகாப்பு](docs/ops/BRANCH_PROTECTION_MAIN.md)    | தேவையான பாதுகாப்பு அமைப்புகள்                                      | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [ஆம்னி வரிசை](docs/ops/OMNI_QUEUE.md)                                    | திட்டத்தின் சொந்த இணைப்பு வரிசை                                    | `docs/ops/OMNI_QUEUE.md`                         |
+| [ரயில் ரன்புக்கை இணைக்கவும்](docs/ops/MERGE_TRAIN.md)                    | வரிசையை ஒன்றிணைத்தல் மற்றும் கைமுறையாக ஒன்றிணைத்தல்-ரயில் நடைமுறை  | `docs/ops/MERGE_TRAIN.md`                        |
+| [ரிலே ஒருங்கிணைப்பு வரிசை](docs/ops/RELAY_INTEGRATION_QUEUE.md)          | முன்கூட்டிய ஒருங்கிணைப்புகளுக்கான தேர்வு வரிசை விதி                | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [தரமான வாயில்கள்](docs/architecture/QUALITY_GATES.md)                    | ஒவ்வொரு CI தர வாயில்                                               | `docs/architecture/QUALITY_GATES.md`             |
+| [தரமான கேட் பிளேபுக்](docs/ops/QUALITY_GATE_PLAYBOOK.md)                 | கேட் அமைப்புக்கான மதிப்பீடு மற்றும் பிரதியெடுத்தல் வழிகாட்டி       | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [தரமான சான்று ஒப்பந்தம்](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | வெளியீட்டு ஏற்பு அறிக்கையின் பதிப்பு வடிவம்                        | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [கவரேஜ் திட்டம்](docs/ops/COVERAGE_PLAN.md)                              | சோதனை கவரேஜ் உத்தி                                                 | `docs/ops/COVERAGE_PLAN.md`                      |
+| [எச்சரிக்கைகளை உருவாக்குங்கள்](docs/ops/BUILD_WARNINGS.md)               | எதிர்பார்க்கப்படும் உருவாக்க எச்சரிக்கைகள் மற்றும் Bun சரிசெய்தல்  | `docs/ops/BUILD_WARNINGS.md`                     |
+| [சரிபார்ப்புப் பட்டியலை வெளியிடவும்](docs/ops/RELEASE_CHECKLIST.md)      | முன்-வெளியீட்டு சரிபார்ப்பு படிகள்                                 | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [வெளியீடு-பச்சை](docs/ops/RELEASE_GREEN.md)                              | வரிசையை வைத்து கிளையை பச்சை நிறத்தில் விடுங்கள்                    | `docs/ops/RELEASE_GREEN.md`                      |
+| [வெளியீட்டு உத்தி](docs/ops/RELEASE_STRATEGY.md)                         | LTS ரயில், சேனல்கள் மற்றும் லேபிள்கள்                              | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                           | v3.8.59 இன் முடிவில் பராமரிப்பாளரின் முடிவு சரிபார்ப்புப் பட்டியல் | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [செயல்திறன் அடிப்படை](docs/ops/PERF_BASELINE.md)                         | LTS ரெயிலுக்கான மறுஉருவாக்கம் செயல்திறன் அடிப்படை                  | `docs/ops/PERF_BASELINE.md`                      |
+| [ஹோமோலோகேஷன் தொகுப்பு](docs/ops/HOMOLOGATION.md)                         | உண்மையான சூழல் E2E சரிபார்ப்பு                                     | `docs/ops/HOMOLOGATION.md`                       |
+| [ரன்னர் பாக்ஸ் செயல்பாடுகள்](docs/ops/RUNNER_BOX.md)                     | சுய-ஹோஸ்ட் செய்யப்பட்ட CI ரன்னர் செயல்பாடுகள்                      | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### நீங்கள் asset குறிப்புகளைத் தேடுகிறீர்களானால்
+### நீங்கள் சொத்துக் குறிப்புகளைத் தேடுகிறீர்களானால்
 
-`docs/`-ல் வைக்கப்பட்டுள்ள பட asset-கள் பற்றிய குறிப்புகள். பொருள்: **பணிப் பதிவுகள்**.
+`docs/` இல் வைக்கப்பட்டுள்ள பட சொத்துக்கள் பற்றிய குறிப்புகள். பொருள்:** வேலை பதிவுகள்** .
 
-| ஆவணம்                                          | <img width="2000" height="0" alt=""> இது பதிலளிப்பது | கோப்பு                        |
-| ---------------------------------------------- | ---------------------------------------------------- | ----------------------------- |
-| [கொடி சின்னங்கள்](docs/assets/flags/README.md) | மொழித் தேர்வி பயன்படுத்தும் நாட்டுக் கொடிகள்         | `docs/assets/flags/README.md` |
+| ஆவணம்                                          | <img width="2000" height="0" alt=""> அது என்ன பதிலளிக்கிறது | கோப்பு                        |
+| ---------------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
+| [கொடி சின்னங்கள்](docs/assets/flags/README.md) | மொழி தேர்வாளரால் பயன்படுத்தப்படும் நாட்டுக் கொடிகள்         | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1799,12 +1808,12 @@ Authentication, guardrails, hardening மற்றும் supply chain. தல
 
 # சிறந்த பங்களிப்பாளர்கள்
 
-> OmniRoute ஒரு ஆர்வமிக்க திறந்த மூல சமூகத்தால் வடிவமைக்கப்படுகிறது. திட்டத்தின் தரம், நிலைத்தன்மை மற்றும் பரவலை நேரடியாகப் பாதிக்கும் சிறப்பான பங்களிப்புகளை இந்த நபர்கள் வழங்கியுள்ளனர். **நன்றி.**
+> OmniRoute ஒரு உணர்ச்சிமிக்க திறந்த மூல சமூகத்தால் வடிவமைக்கப்பட்டுள்ளது. இந்தத் தனிநபர்கள் திட்டத்தின் தரம், ஸ்திரத்தன்மை மற்றும் அடையும் தன்மையை நேரடியாகப் பாதிக்கும் விதிவிலக்கான பங்களிப்புகளைச் செய்துள்ளனர்.** நன்றி.**
 
-### இணைக்கப்பட்ட pull request-களின்படி வெளிப்புற பங்களிப்பாளர்கள்
+### ஒன்றிணைக்கப்பட்ட இழுக்கும் கோரிக்கைகள் மூலம் வெளிப்புற பங்களிப்பாளர்கள்
 
 <table>
-  <tr><th align="center">தரவரிசை</th><th align="left">பங்களிப்பாளர்</th><th align="center">இணைக்கப்பட்ட PR-கள்</th><th align="right">~மாற்றப்பட்ட வரிகள்</th></tr>
+  <tr><th align="center">தரவரிசை</th><th align="left">பங்களிப்பாளர்</th><th align="center">PRs இணைக்கப்பட்டது</th><th align="right">~ மாற்றப்பட்ட வரிகள்</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
@@ -1812,112 +1821,112 @@ Authentication, guardrails, hardening மற்றும் supply chain. தல
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>சுயமாக</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>ஹெர்ஜார்சா</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>ஹார்ட்மார்க்</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>அமைதி-எக்ஸ்</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>ஆர்டிக்சி</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>சிராக்127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>2026-11-16 15:55:12 UTC அன்று <code>release/v3.8.54</code> இல் கணக்கெடுப்பு எடுக்கப்பட்டது; பின்னர் இணைக்கப்பட்டவற்றுக்காக 2026-11-17 00:12 UTC அன்று மீண்டும் சரிபார்க்கப்பட்டது. பக்கங்களாகப் பிரிக்கப்பட்ட GitHub GraphQL கணக்கெடுப்பில் 10,685 இணைக்கப்பட்ட PR-கள் உள்ளன: களஞ்சிய உரிமையாளர் செய்தவை 4,399, Dependabot செய்தவை 249, பிற bot/app-கள் செய்தவை 6, மேலும் <b>922 தனித்துவமான பங்களிப்பாளர்களிடமிருந்து 6,031 வெளிப்புற PR-கள்</b>. “மாற்றப்பட்ட வரிகள்” என்பது GitHub-இன் சேர்த்தல்கள் + நீக்கல்கள் ஆகும்; இந்த அட்டவணையில் கணக்கிடப்பட்ட ஒவ்வொரு PR-க்கும் 2026-11-17 அன்று வாசிக்கப்பட்டது. இதில் உருவாக்கப்பட்ட கோப்புகள், lockfile-கள், பட்டியல்கள், மொழிபெயர்ப்புகள் மற்றும் ஆவணங்கள் அடங்கும்; இது churn ஆகும், ஆசிரியர் எழுதிய LOC அல்ல. இந்த அட்டவணையில் உள்ள 2,716 PR-களில் 46, GitHub வேறுபாடுகள் 500,000 வரிகளுக்கு மேல் இருப்பதாகத் தெரிவிக்கின்றன (எடுத்துக்காட்டாக, ஒற்றை provider சேர்த்தலான #13399, 2,347 மாற்றப்பட்ட கோப்புகளைப் பட்டியலிடுகிறது); இதனால் மேலுள்ள பல மொத்தங்கள் அதிகரிக்கின்றன. சமநிலைகள் ஒன்றாகத் தரவரிசைப்படுத்தப்பட்டுள்ளன.</sub>
+<sub><code>release/v3.8.54</code> இல் 2026-11-16 15:55:12 UTC எடுக்கப்பட்ட மக்கள்தொகை கணக்கெடுப்பு பின்னர் 2026-11-17 00:12 UTC இல் மீண்டும் இணைக்கப்பட்டது. பக்கப்படுத்தப்பட்ட GitHub GraphQL மக்கள்தொகை கணக்கெடுப்பில் 10,685 இணைக்கப்பட்ட PRs: 4,399 களஞ்சிய உரிமையாளரால் 249, டிபெண்டாபோட் மூலம் 249, மற்ற bots/apps மூலம் 6 மற்றும் <b>922 தனித்துவமான பங்களிப்பாளர்களிடமிருந்து 6,031 வெளிப்புற PRs</b>. "மாற்றப்பட்ட கோடுகள்" என்பது GitHub சேர்த்தல் + நீக்கம் ஆகும், இந்த அட்டவணையில் கணக்கிடப்பட்ட ஒவ்வொரு PR க்கும் 2026-11-17 அன்று படிக்கப்பட்டது, மேலும் உருவாக்கப்பட்ட கோப்புகள், லாக்ஃபைல்கள், பட்டியல்கள், மொழிபெயர்ப்புகள் மற்றும் ஆவணங்கள் ஆகியவை அடங்கும்; LOC எழுதப்படவில்லை. இந்த அட்டவணை அறிக்கையில் உள்ள 2,716 PRs இல் 46 GitHub 500,000 வரிகளுக்கு மேல் வேறுபடுகிறது (உதாரணமாக #13399, ஒரு வழங்குநர் கூடுதலாக, 2,347 மாற்றப்பட்ட கோப்புகளை பட்டியலிடுகிறது), இது மேலே உள்ள பல மொத்தங்களை உயர்த்துகிறது. உறவுகள் ஒன்றாக வரிசைப்படுத்தப்படுகின்றன.</sub>
 
-### GitHub-ஆல் குறிப்பிடப்பட்ட commits
+### GitHub-அட்ரிபியூட் செய்தவை
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>மயக்கம்</b>
       </a><br/>
-      <sub>🥇 GitHub-க்கு உரிய 429 கமிட்கள்</sub>
+      <sub>🥇 429 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
-        <b>Minxi Hou</b>
+        <b>மின்சி ஹௌ</b>
       </a><br/>
-      <sub>🥈 GitHub-க்கு உரிய 345 கமிட்கள்</sub>
+      <sub>🥈 345 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>பைஜோ</b>
       </a><br/>
-      <sub>🥉 GitHub-க்கு உரிய 230 கமிட்கள்</sub>
+      <sub>🥉 230 GitHub-அட்ரிபியூட் செய்யப்பட்ட கமிட்கள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>பாகோ கார்டோன்ஸ்</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 222 கமிட்கள்</sub>
+      <sub>🏅 222 GitHub-அட்ரிபியூட் செய்யப்பட்ட கமிட்கள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 202 கமிட்கள்</sub>
+      <sub>🏅 202 GitHub-அட்ரிபியூட் செய்யப்பட்ட கமிட்கள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>ஜான் லியோன்</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 137 கமிட்கள்</sub>
+      <sub>🏅 137 GitHub-பண்புகள்</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>ரவி தரும</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 128 கமிட்கள்</sub>
+      <sub>🏅 128 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>மார்கஸ் ஹார்டுங்</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 117 கமிட்கள்</sub>
+      <sub>🏅 117 GitHub-அட்ரிபியூட் செய்யப்பட்ட கமிட்கள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>ராண்டி</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 108 கமிட்கள்</sub>
+      <sub>🏅 108 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 75 கமிட்கள்</sub>
+      <sub>🏅 75 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>கிறிஸ்</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 70 கமிட்கள்</sub>
+      <sub>🏅 70 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>அமைதி</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 69 கமிட்கள்</sub>
+      <sub>🏅 69 GitHub-பண்புகள்</sub>
     </td>
   </tr>
   <tr>
@@ -1926,49 +1935,49 @@ Authentication, guardrails, hardening மற்றும் supply chain. தல
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 68 கமிட்கள்</sub>
+      <sub>🏅 68 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
-        <b>Koosha Paridehpour</b>
+        <b>கூஷா பரிதேபூர்</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 68 கமிட்கள்</sub>
+      <sub>🏅 68 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>ஜெனோபிட்</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 62 கமிட்கள்</sub>
+      <sub>🏅 62 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
         <b>Xiangzhe</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 51 கமிட்கள்</sub>
+      <sub>🏅 51 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>லான்ஸ் உட்சன்</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 49 கமிட்கள்</sub>
+      <sub>🏅 49 GitHub-பண்புகள்</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 GitHub-க்கு உரிய 49 கமிட்கள்</sub>
+      <sub>🏅 49 GitHub-பண்புகள்</sub>
     </td>
   </tr>
 </table>
 
-<sub>2026-11-17 00:12:50 UTC அன்று மறுசரிபார்க்கப்பட்டது: <code>release/v3.8.54</code> இயல்புநிலை கிளைக்கான repository Contributors API அறிக்கையிட்ட GitHub-க்கு உரிய கமிட்கள். API 944 அடையாளங்களைத் திருப்பி அளித்தது (430 பயனர்கள், 2 போட்கள், 512 அநாமதேயர்கள்); இந்த அட்டவணையில் பராமரிப்பாளர், போட்கள் மற்றும் அநாமதேய அடையாளங்கள் விலக்கப்பட்டுள்ளன, மேலும் போட்டியில் சமநிலைகள் தக்கவைக்கப்பட்டுள்ளன. இது மேலே உள்ள இணைக்கப்பட்ட-PR தரவரிசையிலிருந்தும் கீழே உள்ள Git-மெட்டாடேட்டா கணக்கெடுப்பிலிருந்தும் வேறுபட்டது.</sub>
+<sub>2026-11-17 00:12:50 UTC இல் மீண்டும் சரிபார்க்கப்பட்டது: <code>release/v3.8.54</code> இயல்புநிலை கிளைக்கான பங்களிப்பாளர்கள் API களஞ்சியத்தால் புகாரளிக்கப்பட்ட GitHub-பண்புகள். API 944 அடையாளங்களை வழங்கியது (430 பயனர்கள், 2 போட்கள், 512 அநாமதேயர்கள்); இந்த அட்டவணை பராமரிப்பாளர், போட்கள் மற்றும் அநாமதேய அடையாளங்களை விலக்குகிறது மற்றும் போட்டி உறவுகளைத் தக்க வைத்துக் கொள்கிறது. இது மேலே உள்ள ஒன்றிணைக்கப்பட்ட-PR தரவரிசை மற்றும் கீழே உள்ள Git-மெட்டாடேட்டா மக்கள்தொகை கணக்கெடுப்பு இரண்டிலிருந்தும் வேறுபட்டது.</sub>
 
-> 🙏 இந்தப் பங்களிப்பாளர்களின் அம்சங்கள், பிழைத்திருத்தங்கள் மற்றும் உள்கட்டமைப்பு மேம்பாடுகள், OmniRoute நம்பகமானதாகவும் பல அம்சங்களைக் கொண்டதாகவும் இருப்பதற்கான **முக்கிய அங்கமாகும்**. ஒவ்வொரு pull request-உம், ஒவ்வொரு சோதனை வழக்கும், ஒவ்வொரு i18n மொழிபெயர்ப்புக் கோப்பும் முக்கியமானவை. இவர்களைப் போன்றவர்களால்தான் திறந்த மூல மென்பொருள் உருவாக்கப்படுகிறது.
+> 🙏 இந்த பங்களிப்பாளர்களின் அம்சங்கள், பிழை திருத்தங்கள் மற்றும் உள்கட்டமைப்பு மேம்பாடுகள்** முக்கிய பகுதி** OmniRoute நம்பகமானதாகவும் அம்சம் நிறைந்ததாகவும் ஆக்குகிறது. ஒவ்வொரு இழுக்கும் கோரிக்கை, ஒவ்வொரு சோதனை வழக்கு மற்றும் ஒவ்வொரு i18n மொழிபெயர்ப்பு கோப்பும் முக்கியமானது. ஓப்பன் சோர்ஸ் அவர்களைப் போன்றவர்களால் உருவாக்கப்பட்டதாகும்.
 
 </div>
 
@@ -2266,15 +2275,15 @@ OmniRoute முன்னோடிகளின் தோள்களில் �
 
 ## உரிமம்
 
-MIT உரிமம் - விவரங்களுக்கு [LICENSE](LICENSE)-ஐப் பார்க்கவும்.
+MIT உரிமம் - விவரங்களுக்கு [LICENSE](LICENSE) பார்க்கவும்.
 
 ---
 
 <div align="center">
 
-**[⬆ மேலே திரும்புக](#omniroute--the-free-ai-gateway)** · திறந்த மூல AI சமூகத்திற்காக ❤️ உடன் உருவாக்கப்பட்டது.
+**[⬆ மீண்டும் மேலே](#omniroute--the-free-ai-gateway)** · திறந்த மூல AI சமூகத்திற்காக ❤️ உடன் கட்டப்பட்டது.
 
-<sub>உருவாக்கியவர் <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT உரிமம் · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>உருவாக்கியது <a href="https://github.com/diegosouzapw">டியாகோ சோசா</a> · OmniRoute v3.8.56 · Node ≥ 22.22.2 · MIT உரிமம் · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- சமூகத்திற்கான GitHub Discussions இயக்கப்பட்டுள்ளது; கேள்வி-பதில்களுக்கு -->
+<!-- GitHub Discussions enabled for community Q&A -->

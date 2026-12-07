@@ -6,7 +6,7 @@
 
 > **Zdroj pravdy:** pracovný priestor `electron/`
 
-OmniRoute dodáva desktopovú aplikáciu pre rôzne platformy (Windows / macOS / Linux) postavenú na**Electron 41** +** elektron-staviteľ 26.10** . Desktopová aplikácia vytvorí samostatný server Next.js ako podriadený proces, ukáže naň `BrowserWindow` a pridá systémovú lištu, automatickú aktualizáciu, most IPC a tajný bootstrap s nulovou konfiguráciou.
+OmniRoute dodáva desktopovú aplikáciu pre rôzne platformy (Windows / macOS / Linux) postavenú na**Electron 45** +** elektron-staviteľ 26.18** . Desktopová aplikácia vytvorí samostatný server Next.js ako podriadený proces, ukáže naň `BrowserWindow` a pridá systémovú lištu, automatickú aktualizáciu, most IPC a tajný bootstrap s nulovou konfiguráciou.
 
 ## Architektúra
 
@@ -35,11 +35,11 @@ Potvrdené od `electron/package.json`:
 
 | Balíček            | Verzia                                                                |
 | ------------------ | --------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                             |
-| `electron-builder` | `^26.15.3`                                                            |
-| `electron-updater` | `^6.8.9`                                                              |
-| `better-sqlite3`   | root `^13.0.2` (Node-API vopred zostaví — bez prebudovania Electron ) |
-| Verzia aplikácie   | `3.8.0`                                                               |
+| `electron`         | `^45.2.2`                                                             |
+| `electron-builder` | `^26.18.0`                                                            |
+| `electron-updater` | `^6.8.11`                                                             |
+| `better-sqlite3`   | root `^13.0.3` (Node-API vopred zostaví — bez prebudovania Electron ) |
+| Verzia aplikácie   | `3.8.56`                                                              |
 | ID aplikácie       | `online.omniroute.desktop`                                            |
 | Názov produktu     | `OmniRoute`                                                           |
 
@@ -236,6 +236,26 @@ Spustite `npm ci --ignore-scripts` v `electron/`. Súbor zámku pracovnej plochy
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 Nastavenia NSIS : `oneClick: false`, umožňuje používateľovi vybrať inštalačný adresár, vytvára skratky na pracovnej ploche a v ponuke Štart.
+
+### Edícia Microsoft Store
+
+Postavte x64 MSIX na Windows. Po rezervácii aplikácie v Centre partnerov skopírujte názov identity balíka, charakteristický názov vydavateľa a zobrazovaný názov vydavateľa z podrobností o identite aplikácie. S nainštalovanými závislosťami root a Electron spustite tieto príkazy z koreňového adresára repo v PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Zostavenie obchodu vytvorí samostatný balík a zapíše `.msix` do `.build/electron-store/`. Obchod podpíše predložený balík, keď nebol dodaný žiadny podpisový certifikát. Obnovte obrázky dlaždíc po zmene ikony aplikácie pomocou `node scripts/build/generate-appx-tiles.mjs`.
+
+Balíky obchodu povoľujú túto edíciu automaticky. Ak chcete uplatniť obmedzenia obchodu v bežnej zostave pracovnej plochy, nastavte pred spustením `OMNIROUTE_STORE_EDITION=1` alebo `true` v prostredí hlavného procesu Electron. Hlavný proces nastaví vydanie pre jeho vstavaný server. Použite `.env` alebo `server.env` pre tento príznak iba vtedy, keď je server spustený samostatne.
+
+Vydanie Store deaktivuje automatické spustenie pracovnej plochy, ovládanie MITM a zachytenia premávky, spravovaný cloudflared tunel (binárne sťahovanie a spustenie) a inštalačný program Tailscale. ngrok a klient Tailscale, ktorý je už nainštalovaný, zostávajú dostupné. Blokuje všetky požiadavky na obslužné nástroje vstavaných služieb pod `/api/services`, preskakuje automatické spustenie vstavaných služieb a označí ich uložené modely za nedostupné. Blokuje tiež mutácie pod `/api/local` (spúšťače miestnych služieb), `/api/vnc-session` a `/api/system/version`.
+
+Obchod Microsoft poskytuje aktualizácie aplikácií. Ovládací panel preskočí vyhľadávania vydania a skryje svoj aktualizačný banner a odkaz na stiahnutie. [Zásady obchodu Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Balená zostava na testovanie dymu
 

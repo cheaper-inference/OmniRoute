@@ -10,7 +10,7 @@ OmniRoute ay nag-publish ng npm + Docker artifact. Ang mga gate na ito ay nagbib
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------ |
 | SLSA pinanggalingan (npm)           | `npm --provenance` (OIDC)                                                                             | `npm-publish.yml`                                   | lamang kung nabigo ang pag-publish  | badge npmjs / `npm audit signatures`                         |
 | SBOM npm                            | `@cyclonedx/cyclonedx-npm`                                                                            | `npm-publish.yml`                                   | lamang kung mabibigo ang henerasyon | Ilabas ang asset + artifact                                  |
-| larawan SBOM                        | `anchore/sbom-action` (syft)                                                                          | `docker-publish.yml` (pagsamahin)                   | pagpapayo                           | CycloneDX artifact                                           |
+| larawan SBOM                        | `anchore/sbom-action` (syft)                                                                          | `docker-publish.yml` (pagsamahin)                   | pagpapayo                           | CycloneDX workflow run artifact                              |
 | SBOM image attestation              | BuildKit sa pamamagitan ng `docker/build-push-action` (`sbom: generator=…`, naka-pin na syft scanner) | `docker-publish.yml` (build, lahat ng 4 na variant) | lamang kung mabigo ang pagbuo       | SPDX SBOM na naka-attach sa index ng imahe sa registry       |
 | Pagpapatunay ng imahe ng pinagmulan | BuildKit sa pamamagitan ng `docker/build-push-action` (`provenance: mode=max`)                        | `docker-publish.yml` (build, lahat ng 4 na variant) | lamang kung mabigo ang pagbuo       | SLSA provenance na naka-attach sa index ng imahe sa registry |
 | Trivy CVE (SARIF)                   | `aquasecurity/trivy-action`                                                                           | `docker-publish.yml` (pagsamahin)                   | pagpapayo                           | SARIF (HIGH+CRITICAL) → tab na Seguridad                     |
@@ -24,7 +24,7 @@ Ang larawang ginagamit CVE ratchet** dalawang hakbang** sa `docker-publish.yml`:
 
 ## Pag-verify ng mga pagpapatunay ng larawan
 
-Sinasaklaw ng pinatunayang SPDX SBOM ang huling yugto ng larawan, na siyang default na BuildKit. Ginagamit pa rin ng `merge` job ang `anchore/sbom-action` para mag-publish ng komplementaryong CycloneDX SBOM bilang isang workflow run artifact para sa mga bersyon maliban sa `main`.
+Sinasaklaw ng pinatunayang SPDX SBOM ang huling yugto ng larawan, na siyang default na BuildKit. Ang `merge` job ay gumagamit pa rin `anchore/sbom-action` upang mag-publish ng isang komplementaryong CycloneDX SBOM bilang isang workflow run artifact para sa mga bersyon maliban sa `main`. Hindi ito naka-attach sa GitHub Release: ang trabaho ay mayroon lamang `contents: read`, kaya naka-off ang release upload ng aksyon.
 
 Palitan ang `<version>` ng isang naka-publish na bersyon na may kasamang mga pagpapatunay at patakbuhin ang mga command na ito.
 
@@ -33,7 +33,7 @@ docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> -
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
 ```
 
-Gumagana ang parehong mga command sa `-web`, `-bun`, at `-web-bun` tag na mga suffix at sa `diegosouzapw/omniroute` na imahe sa Docker Hub.
+Gumagana ang parehong mga utos sa `-web`, `-bun`, at `-web-bun` tag na mga suffix at sa `diegosouzapw/omniroute` na imahe sa Docker Hub.
 
 ## ⚠️ Pagkakaiba-iba ng CVE (nagba-block na osv/Trivy gates)
 

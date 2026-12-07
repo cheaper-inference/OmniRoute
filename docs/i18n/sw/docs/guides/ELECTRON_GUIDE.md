@@ -6,7 +6,7 @@
 
 > **Chanzo cha ukweli:** `electron/` nafasi ya kazi
 
-OmniRoute husafirisha programu ya kompyuta ya mezani (Windows / macOS / Linux) iliyojengwa juu yake**Electron 41** +** wajenzi wa elektroni 26.10** . Programu ya eneo-kazi hutoa seva ya Next.js inayojitegemea kama mchakato wa mtoto, inaelekeza `BrowserWindow` kwake, na kuongeza trei ya mfumo, kiboreshaji kiotomatiki, daraja la IPC, na mkanda wa siri wa kusanidi sifuri.
+OmniRoute husafirisha programu ya kompyuta ya mezani (Windows / macOS / Linux) iliyojengwa juu yake**Electron 45** +** wajenzi wa elektroni 26.18** . Programu ya eneo-kazi hutoa seva ya Next.js inayojitegemea kama mchakato wa mtoto, inaelekeza `BrowserWindow` kwake, na kuongeza trei ya mfumo, kiboreshaji kiotomatiki, daraja la IPC, na mkanda wa siri wa kusanidi sifuri.
 
 ## Usanifu
 
@@ -35,11 +35,11 @@ Imethibitishwa kutoka kwa `electron/package.json`:
 
 | Kifurushi                 | Toleo                                                       |
 | ------------------------- | ----------------------------------------------------------- |
-| `electron`                | `^43.4.1`                                                   |
-| `electron-builder`        | `^26.15.3`                                                  |
-| `electron-updater`        | `^6.8.9`                                                    |
-| `better-sqlite3`          | mzizi `^13.0.2` (Node-API inajenga upya — hakuna Electron ) |
-| Toleo la programu         | `3.8.0`                                                     |
+| `electron`                | `^45.2.2`                                                   |
+| `electron-builder`        | `^26.18.0`                                                  |
+| `electron-updater`        | `^6.8.11`                                                   |
+| `better-sqlite3`          | mzizi `^13.0.3` (Node-API inajenga upya — hakuna Electron ) |
+| Toleo la programu         | `3.8.56`                                                    |
 | Kitambulisho cha programu | `online.omniroute.desktop`                                  |
 | Jina la bidhaa            | `OmniRoute`                                                 |
 
@@ -223,7 +223,7 @@ Hutumia `electron-updater` na mtoaji GitHub (`cheaper-inference/OmniRoute`).
 
 ### Sakinisha na hati za mzunguko wa maisha zimezimwa
 
-Endesha `npm ci --ignore-scripts` kwa `electron/`. Faili ya kufuli ya eneo-kazi haina ndoano za kusakinisha zilizoidhinishwa. Mtiririko wa kazi wa toleo hutumia usakinishaji wa msingi usio na hati sawa na usakinishaji wa kujitegemea ulioshirikiwa na mfumo mbadala wa kila kiendeshaji, kisha hutia maji hiari za jukwaa kabla ya kufungasha.
+Endesha `npm ci --ignore-scripts` kwa `electron/`. Faili ya kufuli ya eneo-kazi haina ndoano za kusakinisha zilizoidhinishwa. Mtiririko wa kazi wa toleo hutumia usakinishaji wa mizizi usio na hati sawa na mfumo unaojitegemea ulioshirikiwa na mfumo mbadala wa kila kiendeshaji, kisha hutia maji hiari za jukwaa kabla ya kusakinisha.
 
 `prepare:bundle` inahitaji kifurushi cha `better-sqlite3` kwa hatua na muundo wa awali wa Node-API kwa mwenyeji. Kwa ufungaji mtambuka, weka `ELECTRON_TARGET_PLATFORM` na `ELECTRON_TARGET_ARCHS` ili kufanana na malengo ya kisakinishi. Toleo la Linux hutumia `linux` na `x64,arm64` kuangalia miundo ya awali ya glibc.
 
@@ -236,6 +236,26 @@ Endesha `npm ci --ignore-scripts` kwa `electron/`. Faili ya kufuli ya eneo-kazi 
 | Linux   | AppImage + DEB (x64 + arm64)               |
 
 NSIS mipangilio: `oneClick: false`, huruhusu mtumiaji kuchagua saraka ya kusakinisha, huunda Desktop na njia za mkato za Menyu ya Anza.
+
+### Microsoft Toleo la Hifadhi
+
+Jenga x64 MSIX kwenye Windows. Baada ya kuhifadhi programu katika Kituo cha Washirika, nakili jina la utambulisho wa kifurushi, jina bainifu la mchapishaji na jina la onyesho la mchapishaji kutoka kwa maelezo ya utambulisho wa programu. Ukiwa na utegemezi wa mzizi na Electron umewekwa, endesha amri hizi kutoka kwa mzizi wa repo ndani PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Duka huunda hatua za kifungu cha pekee na huandika `.msix` hadi `.build/electron-store/`. Duka hutia sahihi kifurushi kilichowasilishwa wakati hakuna cheti cha kutia sahihi kilichotolewa. Tengeneza upya picha za vigae baada ya kubadilisha ikoni ya programu na `node scripts/build/generate-appx-tiles.mjs`.
+
+Hifadhi vifurushi huwezesha toleo hili kiotomatiki. Ili kutekeleza vizuizi vya Duka katika muundo wa kawaida wa eneo-kazi, weka `OMNIROUTE_STORE_EDITION=1` au `true` katika mazingira ya mchakato mkuu Electron kabla ya kuzinduliwa. Mchakato mkuu huweka toleo la seva yake iliyopachikwa. Tumia `.env` au `server.env` kwa bendera hii unapoendesha seva peke yake.
+
+Toleo la Duka huzima uanzishaji kiotomatiki wa eneo-kazi, MITM na vidhibiti vya kukatiza trafiki, handaki inayodhibitiwa na wingu (upakuaji na uzinduzi wa jozi), na kisakinishi cha Tailscale. ngrok na kiteja cha Tailscale ambacho tayari kimesakinishwa hukaa kinapatikana. Huzuia maombi yote kwa vidhibiti vya huduma vilivyopachikwa chini ya `/api/services`, ruka huduma iliyopachikwa kuanza kiotomatiki, na kuashiria miundo yao iliyohifadhiwa kuwa haipatikani. Pia huzuia mabadiliko chini ya `/api/local` (vizindua huduma za ndani), `/api/vnc-session`, na `/api/system/version`.
+
+Duka la Microsoft hutoa sasisho za programu. Dashibodi huruka ukaguzi wa matoleo na kuficha bango lake la sasisho na kiungo cha kupakua. [Sera za Hifadhi ya Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Jengo Lililofungashwa la Kupima Moshi
 

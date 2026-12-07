@@ -10,7 +10,7 @@ OmniRoute udgiver npm + Docker artefakter. Disse porte leverer herkomst, inventa
 | --------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------- | --------------------------------------------------------------- |
 | SLSA herkomst (npm)         | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                            | kun hvis publiceringen mislykkes | badge npmjs / `npm audit signatures`                            |
 | SBOM npm                    | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                            | kun hvis generation mislykkes    | Frigiv aktiv + artefakt                                         |
-| SBOM billede                | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (sammenflette)          | rådgivende                       | CycloneDX artefakt                                              |
+| SBOM billede                | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (sammenflette)          | rådgivende                       | CycloneDX workflow kørsel artefakt                              |
 | SBOM billede attestering    | BuildKit via `docker/build-push-action` (`sbom: generator=…`, fastgjort syft-scanner) | `docker-publish.yml` (byg, alle 4 varianter) | kun hvis byggeriet mislykkes     | SPDX SBOM knyttet til billedindekset i registreringsdatabasen   |
 | Herkomstbillede attestering | BuildKit via `docker/build-push-action` (`provenance: mode=max`)                      | `docker-publish.yml` (byg, alle 4 varianter) | kun hvis byggeriet mislykkes     | SLSA herkomst vedhæftet billedindekset i registreringsdatabasen |
 | Trivy CVE (SARIF)           | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (sammenflette)          | rådgivende                       | SARIF (HIGH+CRITICAL) → Sikkerhed                               |
@@ -20,11 +20,11 @@ OmniRoute udgiver npm + Docker artefakter. Disse porte leverer herkomst, inventa
 
 Både `audit:deps` og `check:vuln-ratchet` springer de advarsler over, der er dækket af en gennemgået, udløbende post i `config/quality/dependency-audit-exceptions.json` (kun dev-stier, anførte og ikke-kritiske råd). Se `docs/architecture/QUALITY_GATES.md` → "Undtagelser vedrørende afhængighedsrådgivning".
 
-Det billede, CVE ratchet bruger** to trin** i `docker-publish.yml`: SARIF trinnet (`HIGH,CRITICAL`, `exit-code: 0`) holder HIGH+CRITICAL synlig på fanen Sikkerhed uden at blokere; _CRITICAL gate_-trinnet (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) mislykkes frigivelsen på en CRITICAL CVE** med en tilgængelig rettelse** . `ignore-unfixed` forhindrer blokering af udgivelsen for et basisbillede CVE uden en upstream-patch.
+Det billede, CVE ratchet bruger** to trin** i `docker-publish.yml`: SARIF trinnet (`HIGH,CRITICAL`, `exit-code: 0`) holder HIGH+CRITICAL synlig på fanen Sikkerhed uden at blokere; _CRITICAL gate_-trinnet (`severity: CRITICAL`, `ignore-unfixed: true`, `exit-code: 1`) mislykkes frigivelsen på en CRITICAL CVE** med en løsning tilgængelig** . `ignore-unfixed` forhindrer blokering af udgivelsen for et basisbillede CVE uden en upstream-patch.
 
 ## Bekræftelse af billedattester
 
-Den attesterede SPDX SBOM dækker det sidste billedstadium, som er BuildKit standarden. `merge` jobbet bruger stadig `anchore/sbom-action` til at udgive en komplementær CycloneDX SBOM som en workflow-kørselsartefakt for andre versioner end `main`.
+Den attesterede SPDX SBOM dækker det sidste billedstadium, som er BuildKit standarden. `merge` jobbet bruger stadig `anchore/sbom-action` til at udgive en komplementær CycloneDX SBOM som en workflow-kørselsartefakt for andre versioner end `main`. Den er ikke knyttet til GitHub udgivelsen: Jobbet har kun `contents: read`, så handlingens udgivelsesupload er slået fra.
 
 Erstat `<version>` med en offentliggjort version, der inkluderer attester, og kør disse kommandoer.
 
@@ -33,7 +33,7 @@ docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> -
 docker buildx imagetools inspect ghcr.io/cheaper-inference/omniroute:<version> --format '{{ json .Provenance }}'
 ```
 
-De samme kommandoer virker med `-web`, `-bun`, og `-web-bun` tag-suffikserne og med `diegosouzapw/omniroute` billedet på Docker Hub.
+De samme kommandoer fungerer med `-web`, `-bun`, og `-web-bun` tag-suffikserne og med `diegosouzapw/omniroute` billedet på Docker Hub.
 
 ## ⚠️ CVE-varians (blokerende osv/Trivy-gates)
 

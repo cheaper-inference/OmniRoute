@@ -6,7 +6,7 @@
 
 > **Sursa adevărului:** spațiu de lucru `electron/`
 
-OmniRoute oferă o aplicație desktop multiplatformă (Windows / macOS / Linux) construită pe**Electron 41** +** constructor de electroni 26.10** . Aplicația desktop generează serverul Next.js independent ca un proces copil, indică un `BrowserWindow` către el și adaugă o bară de sistem, un auto-updater, IPC bridge și un bootstrap secret cu zero-config.
+OmniRoute oferă o aplicație desktop multiplatformă (Windows / macOS / Linux) construită pe**Electron 45** +** constructor de electroni 26.18** . Aplicația desktop generează serverul Next.js independent ca un proces copil, indică un `BrowserWindow` către el și adaugă o bară de sistem, un auto-updater, IPC bridge și un bootstrap secret cu zero-config.
 
 ## Arhitectură
 
@@ -33,15 +33,15 @@ OmniRoute oferă o aplicație desktop multiplatformă (Windows / macOS / Linux) 
 
 Confirmat de `electron/package.json`:
 
-| Pachet               | Versiune                                                        |
-| -------------------- | --------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                       |
-| `electron-builder`   | `^26.15.3`                                                      |
-| `electron-updater`   | `^6.8.9`                                                        |
-| `better-sqlite3`     | rădăcină `^13.0.2` (Node-API prebuilding — no Electron rebuild) |
-| Versiunea aplicației | `3.8.0`                                                         |
-| ID aplicație         | `online.omniroute.desktop`                                      |
-| Numele produsului    | `OmniRoute`                                                     |
+| Pachet               | Versiune                                                      |
+| -------------------- | ------------------------------------------------------------- |
+| `electron`           | `^45.2.2`                                                     |
+| `electron-builder`   | `^26.18.0`                                                    |
+| `electron-updater`   | `^6.8.11`                                                     |
+| `better-sqlite3`     | rădăcină `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| Versiunea aplicației | `3.8.56`                                                      |
+| ID aplicație         | `online.omniroute.desktop`                                    |
+| Numele produsului    | `OmniRoute`                                                   |
 
 ## Scripturi (rădăcină `package.json`)
 
@@ -223,7 +223,7 @@ Utilizează `electron-updater` cu furnizorul GitHub (`cheaper-inference/OmniRout
 
 ### Instalați cu scripturile ciclului de viață dezactivate
 
-Rulați `npm ci --ignore-scripts` în `electron/`. Fișierul de blocare desktop nu are cârlige de instalare aprobate. Fluxul de lucru de lansare folosește aceeași instalare rădăcină fără scripturi pentru sistemul autonom partajat și alternativ pentru fiecare alergător, apoi hidratează opțiunile platformei înainte de împachetare.
+Rulați `npm ci --ignore-scripts` în `electron/`. Fișierul de blocare desktop nu are cârlige de instalare aprobate. Fluxul de lucru de lansare folosește aceeași instalare rădăcină fără scripturi pentru autonomul partajat și alternativ pentru fiecare alergător, apoi hidratează opțiunile platformei înainte de împachetare.
 
 `prepare:bundle` necesită pachetul `better-sqlite3` în etape și prebuild-ul Node-API pentru gazdă. Pentru ambalarea încrucișată, setați `ELECTRON_TARGET_PLATFORM` și `ELECTRON_TARGET_ARCHS` pentru a se potrivi cu țintele instalatorului. Versiunea Linux folosește `linux` și `x64,arm64` pentru a verifica ambele prebuild-uri glibc.
 
@@ -236,6 +236,26 @@ Rulați `npm ci --ignore-scripts` în `electron/`. Fișierul de blocare desktop 
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
 Setări NSIS : `oneClick: false`, permite utilizatorului să aleagă directorul de instalare, creează comenzi rapide pentru Desktop și Start-Menu.
+
+### Ediția Microsoft Store
+
+Construiți x64 MSIX pe Windows. După rezervarea aplicației în Centrul pentru parteneri, copiați numele identității pachetului, numele distinctiv al editorului și numele afișat al editorului din detaliile de identitate ale aplicației. Cu dependențele root și Electron instalate, rulați aceste comenzi din rădăcina repo în PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Build-ul Magazin elaborează pachetul independent și scrie `.msix` în `.build/electron-store/`. Magazinul semnează pachetul trimis atunci când nu a fost furnizat niciun certificat de semnare. Regenerați imaginile de țiglă după ce ați schimbat pictograma aplicației cu `node scripts/build/generate-appx-tiles.mjs`.
+
+Pachetele de magazin activează automat această ediție. Pentru a exercita restricțiile Store într-o versiune desktop obișnuită, setați `OMNIROUTE_STORE_EDITION=1` sau `true` în mediul de proces principal Electron înainte de lansare. Procesul principal stabilește ediția pentru serverul său încorporat. Utilizați `.env` sau `server.env` pentru acest flag numai atunci când rulați serverul pe cont propriu.
+
+Ediția Store dezactivează pornirea automată a desktopului, controalele MITM și interceptarea traficului, tunelul cloudflared gestionat (descărcare și lansare binară) și programul de instalare Tailscale. ngrok și un client Tailscale care este deja instalat rămân disponibile. Acesta blochează toate solicitările adresate operatorilor de servicii încorporate sub `/api/services`, omite pornirea automată a serviciului încorporat și marchează modelele lor stocate ca indisponibile. De asemenea, blochează mutațiile sub `/api/local` (lansatoare de servicii locale), `/api/vnc-session` și `/api/system/version`.
+
+Magazinul Microsoft oferă actualizări ale aplicațiilor. Tabloul de bord omite căutările de versiuni și își ascunde bannerul de actualizare și linkul de descărcare. [Politicile magazinului Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Constructie ambalată pentru testarea fumului
 

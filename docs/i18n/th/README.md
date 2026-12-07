@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — เกตเวย์ AI ฟรี
+
+**~ 11.8B\* โทเค็นฟรีต่อเดือน ผู้ให้บริการ 431 ราย 74 รายพร้อมการเข้าถึงฟรี 300 รุ่นฟรีที่แตกต่างกัน จุดสิ้นสุดที่เข้ากันได้กับ OpenAI หนึ่งจุด**
+
+OmniRoute วางผู้ให้บริการ AI ระดับฟรีหลายสิบรายไว้เบื้องหลัง `/v1` API เพียงรายการเดียว พร้อมด้วยคีย์ที่ต้องชำระเงินของคุณและตำแหน่งข้อมูลใดๆ ที่เข้ากันได้กับ OpenAI แบบกำหนดเอง โดยจะเลือกเส้นทางสำหรับแต่ละคำขอและย้ายไปยังผู้ให้บริการรายถัดไปเมื่อถึงขีดจำกัด โดยจะติดตามทุกโควต้า ดังนั้นคุณจึงรู้ว่าเหลือโควต้าอะไรอยู่ และการบีบอัดที่รวดเร็วทำให้แต่ละโควต้าใช้งานได้นานขึ้น คีย์ถูกเข้ารหัสบนเครื่องของคุณ ทั้งหมดนี้ฟรีและเป็นโอเพ่นซอร์ส
+
+[![เวอร์ชัน npm](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![รุ่นล่าสุด](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![ใบอนุญาต: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · แค็ตตาล็อกฟรีในปัจจุบันมีแถวแค็ตตาล็อก 343 แถวพร้อมการเข้าถึงฟรี และพูล 33 พูลพร้อมโควต้าที่เผยแพร่
+
+<sub>\* ผลรวมของทุกแถวในแค็ตตาล็อก รวมข้อเสนอที่สิ้นสุดแล้ว วิธีนับแค็ตตาล็อกระดับฟรี เมื่อนับโควต้าที่ใช้ร่วมกันแต่ละครั้ง ในปัจจุบัน หนึ่งบัญชีต่อผู้ให้บริการจะมีมูลค่าประมาณ ~ 134M ต่อเดือน [วิธีที่เรานับ →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**สร้างโดย [ดิเอโก ซูซ่า](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="แดชบอร์ด OmniRoute" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — เกตเวย์ AI ฟรี
-
-**สร้างโดย [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — อย่าหยุดเขียนโค้ด เครื่องมือ AI ทุกตัว → ผู้ให้บริการ 412 ราย — มากกว่า 130 รายมีข้อเสนอฟรี — ผ่าน endpoint เดียว Claude Code, Codex, Cursor, Cline, Copilot และ Antigravity ไปยัง Claude / GPT / Gemini ฟรี พร้อมระบบสำรองอัตโนมัติ การบีบอัดแบบซ้อนชั้น RTK + Caveman ช่วยประหยัดโทเค็น 15–95% (เฉลี่ยประมาณ 89%) — ไม่ถึงขีดจำกัดอีกต่อไป ผู้ให้บริการ AI 412 ราย · มากกว่า 130 รายมีข้อเสนอฟรี · กลยุทธ์การกำหนดเส้นทาง 22 แบบ · เริ่มต้นที่ $0 โทเค็นฟรีประมาณ 11.7B ต่อเดือนเมื่อรวมทุกรายการในแค็ตตาล็อก รวมข้อเสนอที่สิ้นสุดแล้ว; ประมาณ 111M ต่อเดือนเมื่อนับโควตาที่ใช้ร่วมกันแต่ละรายการเพียงครั้งเดียว"/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## โทเค็นฟรีประมาณ 11.7B\* / เดือน จากระดับฟรีของผู้ให้บริการภายนอก
+## ~ 11.8B\* โทเค็นฟรี / เดือนสำหรับระดับฟรีของบุคคลที่สาม
 
 </div>
 
-> **ทุกอย่างที่นี่ฟรี ไม่มี paywall**<br/>
-> ★ [ชอบไหม กดดาวให้เราบน GitHub](https://github.com/cheaper-inference/OmniRoute)
+> **ทุกอย่างที่นี่ฟรี ไม่มีเพย์วอลล์**<br/> ★ [ถูกใจสิ่งนี้? ติดดาวเราบน GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-แค็ตตาล็อกอื่นคิดค่าบริการตั้งแต่ US$ 19 ต่อปี ไปจนถึง US$ 49 สำหรับการเข้าถึงข้อมูลสดตลอดชีพ ที่นี่ทุกอย่างฟรี <sub>ตรวจสอบราคาเมื่อ 2026-11-18</sub>
+แค็ตตาล็อกอื่นๆ คิดค่าบริการตั้งแต่ US$ 19 ต่อปี จนถึง US$ 49 สำหรับการเข้าถึงข้อมูลสดตลอดชีพ ที่นี่ทุกอย่างฟรี <sub> ตรวจสอบราคาเมื่อ 11-11-2569 </sub>
 
-> **ใช้บัญชีผู้ให้บริการของคุณเอง** นี่คือระดับฟรีของผู้ให้บริการภายนอก ไม่ใช่การมอบโทเค็นจาก OmniRoute สมัครใช้งานและรับข้อมูลรับรองเมื่อผู้ให้บริการร้องขอ จากนั้นเชื่อมต่อผู้ให้บริการที่คุณใช้งานได้ ผู้ให้บริการแต่ละรายกำหนดขีดจำกัด ความพร้อมใช้งาน และข้อกำหนดของตนเอง
+> **นำบัญชีผู้ให้บริการของคุณเอง** สิ่งเหล่านี้เป็น Free Tier ของบุคคลที่สาม ไม่ใช่การให้สิทธิ์โทเค็นจาก OmniRoute ลงทะเบียน รับข้อมูลรับรองตามที่ผู้ให้บริการขอ และเชื่อมต่อข้อมูลที่คุณสามารถใช้ได้ ผู้ให้บริการแต่ละรายจะกำหนดขีดจำกัด ความพร้อมใช้งาน และข้อกำหนดของตนเอง
 >
-> การรวมระดับฟรีด้วยตนเองหมายถึงต้องจัดการ SDK หลายสิบตัว ขีดจำกัดอัตราการใช้งานหลายสิบรายการ และไม่รู้แน่ชัดว่าคุณเหลืออะไรอยู่ OmniRoute เก็บแถวข้อมูลในแค็ตตาล็อก 296 แถวที่เข้าถึงได้ฟรี และคำนวณตัวเลขจริงจาก 26 พูลที่มีโควตาที่เผยแพร่ โดยนับแต่ละพูลที่ใช้ร่วมกันเพียงครั้งเดียว โควตาที่จะเปิดใช้งานได้หลังจากตรวจสอบตัวตนตามภูมิภาคเท่านั้น (ปัจจุบันคือ ModelScope) จะแสดงแยกต่างหาก พร้อมโทเค็นประมาณ 7M ที่อยู่เบื้องหลังการยืนยันตัวตนตามภูมิภาค และจะไม่ถูกนำไปรวมในตัวเลขจริง ส่วนที่เหลือจะแสดงบนแดชบอร์ด (`/dashboard/free-tiers`)
+> การซ้อน Tier ฟรีด้วยมือหมายถึง SDKs หลายสิบรายการ การจำกัดอัตราหลายสิบรายการ และไม่มีความคิดที่ชัดเจนว่าคุณยังเหลืออะไรอยู่ OmniRoute เก็บแถวแค็ตตาล็อก 343 แถวพร้อมการเข้าถึงฟรี และคำนวณตัวเลขจริงจาก 33 พูลพร้อมโควต้าที่เผยแพร่ แต่ละพูลที่ใช้ร่วมกันจะนับหนึ่งครั้ง โควต้าที่เปิดหลังจากการตรวจสอบตัวตนระดับภูมิภาคเท่านั้น (วันนี้ ModelScope) จะถูกแสดงแยกกัน +~ 12M หลังการยืนยันตัวตนระดับภูมิภาค และไม่เคยเพิ่มเข้ากับตัวเลขจริง สิ่งที่เหลืออยู่จะแสดงบนแดชบอร์ด (`/dashboard/free-tiers`)
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="การ์ดงบประมาณระดับฟรีของ OmniRoute โทเค็นฟรีประมาณ 11.7B ต่อเดือนเมื่อรวมทุกรายการในแค็ตตาล็อก รวมข้อเสนอที่สิ้นสุดแล้ว; ประมาณ 111M ต่อเดือนเมื่อนับโควตาที่ใช้ร่วมกันแต่ละรายการเพียงครั้งเดียว พูล 26 รายการที่มีโควตาที่เผยแพร่และแถวข้อมูลในแค็ตตาล็อก 296 แถวที่เข้าถึงได้ฟรีผ่าน endpoint เดียว ตรวจสอบแค็ตตาล็อกเมื่อ 2026-12-04 แถบแสดงที่มาของตัวเลขจริง โดยมีหนึ่งส่วนต่อหนึ่งพูล เครดิตสมัครใช้งานและผู้ให้บริการฟรีที่ไม่มีเพดานโทเค็นจะแสดงแยกต่างหากและไม่ถูกรวมในตัวเลขนี้ โทเค็นที่ใช้งานและเหลืออยู่แบบสดบน /dashboard/free-tiers"/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* ผลรวมของทุกรายการในแค็ตตาล็อก รวมข้อเสนอที่สิ้นสุดแล้ว ตามวิธีที่แค็ตตาล็อกระดับฟรีใช้ในการนับ เมื่อนับแต่ละโควตาที่ใช้ร่วมกันเพียงครั้งเดียว บัญชีหนึ่งบัญชีต่อผู้ให้บริการจะได้รับประมาณ 111M ต่อเดือนในปัจจุบัน [วิธีการนับของเรา →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* ผลรวมของทุกแถวในแค็ตตาล็อก รวมข้อเสนอที่สิ้นสุดแล้ว วิธีนับแค็ตตาล็อกระดับฟรี เมื่อนับโควต้าที่ใช้ร่วมกันแต่ละครั้ง ในปัจจุบัน หนึ่งบัญชีต่อผู้ให้บริการจะมีมูลค่าประมาณ ~ 134M ต่อเดือน [วิธีที่เรานับ →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> สรุปแบบเคลื่อนไหวของหน้า `/dashboard/free-tiers` แบบสด วิธีนับตัวเลขแต่ละรายการ: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**
+> สรุปภาพเคลื่อนไหวของเพจ `/dashboard/free-tiers` สด แต่ละตัวเลขถูกนับอย่างไร:** [docs/reference/FREE_TIERS.md#วิธีนับ](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>ตรวจสอบแค็ตตาล็อกครั้งล่าสุดเมื่อ 2026-12-04 ตัวเลขเปลี่ยนแปลงได้ทั้งสองทิศทาง ผู้ให้บริการยุติระดับฟรีและตัวเลขจริงลดลง รายใหม่เข้ามาและตัวเลขเพิ่มขึ้น เราเผยแพร่สิ่งที่แค็ตตาล็อกคำนวณได้ ไม่ใช่กรณีดีที่สุดที่ปัดขึ้น</sub>
+> แคตตาล็อก <sub> ได้รับการตรวจสอบครั้งล่าสุดเมื่อ 2026-12-07 ตัวเลขเคลื่อนไหวทั้งสองทาง ผู้ให้บริการจะสิ้นสุดระดับฟรีและจำนวนจริงจะลดลง อันใหม่ตกลงมาและมันก็ปีนขึ้นไป เราเผยแพร่สิ่งที่แค็ตตาล็อกคำนวณ ไม่ใช่กรณีที่ดีที่สุดแบบปัดเศษ </sub>
 
 <br/>
 
 <div align="center">
 
-### เข้าร่วมชุมชน
+### เข้าร่วมกับชุมชน
 
-**👋 ติดตามผู้ดูแลโครงการ — รับข่าวผู้ให้บริการรายใหม่ รุ่นเผยแพร่ และเคล็ดลับก่อนใคร:**
+**👋 ติดตามผู้ดูแล — รับผู้ให้บริการใหม่ เผยแพร่ และเคล็ดลับก่อน:**
 
-[![ติดตาม Diego บน LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![ติดตาม @diegosouzapw บน GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![ติดตาม Diego บน LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![ติดตาม @diegosouzapw บน GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![เว็บไซต์](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![เว็บไซต์](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**คำถาม เคล็ดลับเกี่ยวกับผู้ให้บริการ แผนงาน และการสนับสนุน → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 ช่องทางทางการ](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [พอร์ทัล](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**คำถาม เคล็ดลับจากผู้ให้บริการ แผนงานและการสนับสนุน → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Official Channel](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![ดาว](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![ดาว](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![อันดับประวัติดาว](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![อันดับ GitHub](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![เกตเวย์ LLM แบบโอเพนซอร์ส](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![อันดับประวัติดาว](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub อันดับ](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![เกตเวย์ LLM โอเพ่นซอร์ส](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="อันดับดาวของ OmniRoute: เกตเวย์ LLM แบบโอเพนซอร์สห้าอันดับแรกตามจำนวนดาวบน GitHub โดยมีเพียง OmniRoute เท่านั้นที่มีชื่ออยู่ อัปเดตทุกวันจาก GitHub API"/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@
 
 <a id="first-run"></a>
 
-## ติดตั้ง เชื่อมต่อผู้ให้บริการ แล้วกำหนดเส้นทางผ่าน endpoint เดียว
+## ติดตั้ง เชื่อมต่อผู้ให้บริการ จากนั้นกำหนดเส้นทางผ่านตำแหน่งข้อมูลเดียว
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="สี่ขั้นตอนในการใช้ OmniRoute ติดตั้งด้วย npm install -g omniroute เรียกใช้ omniroute เชื่อมต่อผู้ให้บริการและสร้างคีย์ API ในแดชบอร์ด จากนั้นเรียก http://localhost:20128/v1 ด้วย model auto"/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# หลังจากเชื่อมต่อผู้ให้บริการแล้ว ให้สร้างคีย์ OmniRoute ของคุณในแดชบอร์ด → API Keys:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` ต้องมีเส้นทางที่เข้าเกณฑ์ การติดตั้งใหม่อาจไม่มีเป้าหมายแบบไม่ต้องใช้คีย์ที่เข้าเกณฑ์ และผู้ให้บริการแบบไม่ต้องใช้คีย์อาจปฏิเสธไคลเอ็นต์จากบุคคลที่สาม ผู้ให้บริการที่ระบุเป็น `tos: avoid` ซึ่งรวมถึง Kiro จะถูกตัดออกจากการกำหนดเส้นทางอัตโนมัติโดยค่าเริ่มต้น การเชื่อมต่อบัญชีจะไม่เปลี่ยนการตั้งค่านี้ ดู [คู่มือ Free Tiers](docs/getting-started/FREE-TIERS-GUIDE.md) ก่อนเลือกผู้ให้บริการ</sub>
+<sub>`auto` ต้องการเส้นทางที่มีสิทธิ์ การติดตั้งใหม่ไม่สามารถมีเป้าหมายแบบไร้กุญแจที่เข้าเกณฑ์ และผู้ให้บริการแบบไร้กุญแจอาจปฏิเสธไคลเอนต์บุคคลที่สาม ผู้ให้บริการที่ทำเครื่องหมาย `tos: avoid` รวมถึง Kiro จะถูกแยกออกจากการกำหนดเส้นทางอัตโนมัติตามค่าเริ่มต้น การเชื่อมต่อบัญชีไม่ได้แทนที่การตั้งค่านั้น ดู [คู่มือ Free Tiers](docs/getting-started/FREE-TIERS-GUIDE.md) ก่อนเลือกผู้ให้บริการ</sub>
 
-<sub>สคริปต์เริ่มต้นแบบคัดลอกแล้ววางสำหรับ **Python, Node.js, PHP และ cURL**: [`examples/quickstart/`](examples/quickstart/) เวอร์ชันทีละขั้นตอน: [เริ่มต้นใช้งานอย่างรวดเร็ว](#quick-start)</sub>
+<sub>คัดลอกและวางสคริปต์เริ่มต้นอย่างรวดเร็วสำหรับ** หลาม, Node.js, PHP และ cURL** : [`examples/quickstart/`](examples/quickstart/). เวอร์ชันทีละขั้นตอน: [เริ่มต้นอย่างรวดเร็ว](#quick-start)</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # คำมั่นสัญญา
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="คำมั่นสัญญา — endpoint เดียวและผู้ให้บริการ 412 ราย การสลับเส้นทางอัตโนมัติช่วยให้การกำหนดเส้นทางดำเนินต่อไปได้ตราบใดที่ยังมีเป้าหมายอื่นที่พร้อมใช้งานอยู่ หกเสาหลัก: การสลับเส้นทางที่ยืดหยุ่นผ่านผู้ให้บริการ 412 ราย · ประหยัดโทเค็นได้สูงสุด 95% สำหรับเวิร์กโหลดที่เข้าเกณฑ์ · เริ่มต้นที่ $0 ด้วยผู้ให้บริการมากกว่า 130 รายที่มีข้อเสนอใช้ฟรี และผู้ให้บริการแบบใช้ฟรีตลอดไปที่ให้บริการซ้ำหรือไม่ต้องใช้คีย์ 40 ราย · การผสานรวม CLI/เอเจนต์ 39 รายการผ่านการกำหนดค่าเดียว · รองรับความเข้ากันได้กับ OpenAI, Claude, Gemini และ Responses API ที่ /v1 · การควบคุมสำหรับการใช้งานจริง ซึ่งรวมถึง circuit breaker, TLS stealth, MCP 110 เครื่องมือ, A2A, หน่วยความจำ, guardrails, evals และการประกาศการทดสอบแบบ static มากกว่า 65,000 รายการในไฟล์ทดสอบที่ติดตามมากกว่า 9,500 ไฟล์"/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
 # ทำไมต้อง OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="ทำไมต้อง OmniRoute — เลิกสลับใช้งานแดชบอร์ด 10 แห่ง คีย์ API ที่หมดอายุ และค่าใช้จ่ายที่พุ่งขึ้นโดยไม่คาดคิด ปัญหาที่พบเป็นประจำ 10 ประการเทียบกับวิธีแก้ไข: โควตาหมดอายุโดยไม่ได้ใช้ → ใช้ประโยชน์จากการสมัครสมาชิกให้สูงสุด; ติดขีดจำกัดอัตราระหว่างเขียนโค้ด → การสลับเส้นทางอัตโนมัติ 4 ระดับ (การสมัครสมาชิก → API → ราคาถูก → ฟรี); ผลลัพธ์จากเครื่องมือกินโทเค็น → การบีบอัด RTK + Caveman (15–95%); API ราคาแพง → การกำหนดเส้นทางที่ปรับต้นทุนให้เหมาะสม โดยลองราคาต่อโทเค็นอินพุตที่ต่ำกว่าก่อน; เครื่องมือทุกตัวต้องตั้งค่าแยกกัน → endpoint เดียว แดชบอร์ดเดียว; AI ถูกบล็อก → พร็อกซี 3 ระดับ + TLS stealth; คีย์ใช้งานไม่ได้ → ความยืดหยุ่น 3 ชั้น (circuit breaker, การพักคีย์, การล็อกเอาต์โมเดล); ทีมใช้การสมัครสมาชิกร่วมกัน → กลุ่มคีย์พร้อมโควตาแบ่งปันอย่างเป็นธรรม; พรอมต์ส่งผ่านคลาวด์ของผู้อื่น → local-first พร้อมคีย์ที่เข้ารหัสด้วย AES-256-GCM; มองไม่เห็นค่าใช้จ่าย → การวิเคราะห์แบบเรียลไทม์ (การใช้งาน, โควตา, การประหยัด, เวลาแฝง p95)"/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="โฟลว์คำขอของ OmniRoute: IDE หรือ CLI ของคุณ (Claude Code, Cursor, Cline…) เรียกใช้ endpoint ภายในเครื่องเดียว (http://localhost:20128/v1); OmniRoute Smart Router (การบีบอัด RTK + Caveman, กลยุทธ์การกำหนดเส้นทาง 22 แบบ, circuit breaker, TLS stealth, MCP, A2A, guardrails) สามารถสลับเส้นทางผ่านผู้ให้บริการ 4 ระดับได้ตราบใดที่ยังมีเป้าหมายที่พร้อมใช้งานและเข้าเกณฑ์อยู่ — ระดับ 1 การสมัครสมาชิก, ระดับ 2 คีย์ API, ระดับ 3 ราคาถูก และระดับ 4 ฟรี"/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -433,9 +442,9 @@ CLI รองรับกลยุทธ์ 15 จากทั้งหมด 22
 
 ## สิ่งที่ทำให้ OmniRoute แตกต่าง
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="สิ่งที่ทำให้ OmniRoute แตกต่าง — ภาพรวมฟีเจอร์ ณ วันที่ระบุ เปรียบเทียบกับ 9router, OpenRouter, CLIProxyAPI และ LiteLLM ใน 13 ความสามารถ OmniRoute: ผู้ให้บริการ 412 ราย, ผู้ให้บริการมากกว่า 130 รายที่มีข้อเสนอใช้งานฟรี, กลยุทธ์การกำหนดเส้นทาง 22 แบบ, การบีบอัดโทเค็นด้วย 13 เอนจิน, เซิร์ฟเวอร์ MCP ในตัวพร้อมเครื่องมือ 110 รายการ, โปรโตคอลเอเจนต์ A2A, หน่วยความจำถาวร, guardrails, เอเจนต์บนคลาวด์, การพรางลายนิ้วมือ TLS, Desktop/Termux/PWA และ UI ที่รองรับ 67 ภาษา OmniRoute ใช้สัญญาอนุญาต MIT และโฮสต์เองได้ ความสามารถและจำนวนของคู่แข่งอาจเปลี่ยนแปลงได้ โปรดดูวิธีการที่ลิงก์ไว้"/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 วิธีการโดยละเอียดและรายละเอียดรายฟีเจอร์เมื่อเทียบกับ 9router, OpenRouter, CLIProxyAPI และ LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 วิธีการแบบเต็ม &amp; รายละเอียดต่อคุณสมบัติเทียบกับ 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai และ Zoo Code ไม่อยู่ในแค็ตตาล็�
 
 <a id="ai-providers"></a>
 
-## ผู้ให้บริการ AI 412 ราย, 50 รายที่เข้าถึงได้ฟรี
+## ผู้ให้บริการ 431 AI, 74 พร้อมการเข้าถึงฟรี
 
-แต่ละตัวเลขนับสิ่งที่แตกต่างกัน ไม่มีตัวเลขใดถูกนำไปรวมกับอีกตัวเลขหนึ่ง
+แต่ละหมายเลขนับสิ่งที่แตกต่างกัน ไม่มีสิ่งใดถูกเพิ่มเข้าไปในรายการอื่น
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="สิ่งที่ตัวเลขแต่ละตัวนับ ผู้ให้บริการที่ลงทะเบียนแล้ว 412 ราย มากกว่า 130 รายที่มีข้อเสนอฟรี 50 รายที่เข้าถึงได้ฟรี: 47 รายใช้คีย์ API, 2 รายไม่ต้องใช้คีย์, 1 รายผ่านบัญชีเครื่องมือ และ 0 รายผ่านเว็บแชต แถวในแค็ตตาล็อกที่เข้าถึงได้ฟรี 296 แถว โมเดลฟรีที่แตกต่างกัน 262 โมเดล ผู้ให้บริการที่ให้บริการฟรีแบบต่อเนื่องหรือไม่ต้องใช้คีย์ 40 ราย และกลุ่มโควตาที่ประกาศเผยแพร่ 26 กลุ่ม โทเค็นฟรีประมาณ 11.7B ต่อเดือนเมื่อนับรวมทุกรายการในแค็ตตาล็อก รวมข้อเสนอที่สิ้นสุดแล้ว และประมาณ 111M ต่อเดือนเมื่อนับโควตาที่ใช้ร่วมกันแต่ละโควตาเพียงครั้งเดียว"/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>แค็ตตาล็อกแชต: รายการโมเดลแบบคงที่จากผู้ให้บริการ 255 ราย, คู่ผู้ให้บริการ/โมเดล 3,335 คู่, ID โมเดลดิบที่แตกต่างกัน 1,614 รายการ</sub>
+<sub>แค็ตตาล็อกแชท: รายการโมเดลคงที่จากผู้ให้บริการ 255 ราย, คู่ provider/model 3,335 คู่, โมเดลดิบที่แตกต่างกัน 1,614 รายการ IDs</sub>
 
-### ห้องแล็บชั้นนำทุกราย — ผ่านเอ็นด์พอยต์เดียว
+### ห้องปฏิบัติการหลักทุกแห่ง — ผ่านจุดสิ้นสุดเดียว
 
 <div align="center">
 
@@ -718,14 +727,14 @@ deyin.ai และ Zoo Code ไม่อยู่ในแค็ตตาล็�
   </tr>
   <tr>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qwen-color.svg" width="40" alt="Qwen"/><br/><sub>Qwen</sub><br/><sub>                           </sub></td>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>Meta Llama</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/meta-color.svg" width="40" alt="Meta Llama"/><br/><sub>เมตา Llama</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/groq.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/groq.svg" width="40" alt="Groq"/></picture><br/><sub>Groq</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/nvidia-color.svg" width="40" alt="NVIDIA"/><br/><sub>NVIDIA</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/minimax-color.svg" width="40" alt="MiniMax"/><br/><sub>MiniMax</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>ความฉงนสนเท่ห์</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ deyin.ai และ Zoo Code ไม่อยู่ในแค็ตตาล็�
   </tr>
 </table>
 
-<sub>แสดงผู้ให้บริการที่ลงทะเบียนแล้ว 18 รายจากทั้งหมด 412 ราย ดูผู้ให้บริการทั้งหมดได้ใน [ข้อมูลอ้างอิงผู้ให้บริการ](docs/reference/PROVIDER_REFERENCE.md)</sub>
+<sub>แสดงผู้ให้บริการที่ลงทะเบียน 18 จาก 431 ราย ดูทั้งหมดได้ใน [ข้อมูลอ้างอิงของผู้ให้บริการ](docs/reference/PROVIDER_REFERENCE.md)</sub>
 
 </div>
 
 ### ฟรีทุกวันหรือทุกเดือน
 
-ผู้ให้บริการเหล่านี้มอบสิทธิ์เข้าถึงฟรีแบบต่อเนื่องหรือไม่ต้องใช้คีย์
+ผู้ให้บริการเหล่านี้เสนอการเข้าถึงฟรีแบบประจำหรือแบบไม่ใช้คีย์
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>ต่อเนื่อง<br/>Kilo Auto Free, Tencent Hy3<br/>โมเดลฟรี 12 รายการ ไม่มีการระบุเพดานโทเค็นสาธารณะ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>ต่อเนื่อง<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>ประมาณ 200 คำขอ/วัน</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>ต่อเนื่อง<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>ไม่มีการระบุเพดานโทเค็นสาธารณะ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>ต่อเนื่อง<br/>ERNIE 4.0 8K<br/>ไม่มีการระบุเพดานโทเค็นสาธารณะ</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>ไม่ต้องใช้คีย์<br/>24 โมเดล ไม่ต้องใช้คีย์<br/>การเข้าถึงแบบไม่ระบุตัวตนเป็นไปตามความพยายามที่ดีที่สุด</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>รายวัน<br/>9 โมเดล<br/>10K Neurons/วัน</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>กิโลเกตเวย์</b><br/><sub>เกิดซ้ำ<br/>กิโลออโต้ฟรี Tencent Hy3<br/>โมเดลฟรี 12 โมเดล ไม่มีขีดจำกัดโทเค็นที่เผยแพร่</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>ร้องขอ</b><br/><sub>เกิดซ้ำ<br/>GPT-OSS 120B, เนโมตรอน 3 นาโน 30B<br/>ประมาณ 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>ซีAI GLM</b><br/><sub>เกิดซ้ำ<br/>GLM-4.7-แฟลช, GLM-4.5-แฟลช<br/>ไม่มีฝาโทเค็นที่เผยแพร่</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>เกิดซ้ำ<br/>ERNIE 4.0 8K<br/>ไม่มีฝาโทเค็นที่เผยแพร่</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>การผสมเกสร</b><br/><sub>ไม่ใช้กุญแจ<br/>24 รุ่น ไม่มีกุญแจ<br/>การเข้าถึงแบบไม่ระบุชื่อถือเป็นความพยายามอย่างดีที่สุด</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>คนงาน Cloudflare AI</b><br/><sub>รายวัน<br/>9 รุ่น<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>ต่อเนื่อง<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>ประมาณ 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>รายวัน<br/>โมเดล <code>:free</code><br/>การเติมเงินครั้งเดียว $10 จะเพิ่มขีดจำกัดเป็น 1,000 คำขอ/วัน</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>ต่อเนื่อง<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>จำกัดอัตราการใช้งาน ไม่มีการระบุเพดานโทเค็นสาธารณะ</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>รายวัน<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ขีดจำกัดรายวันต่อโมเดล</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>รายเดือน<br/>ตระกูล Command A<br/>ประมาณ 800K โทเค็น/เดือน</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>รายเดือน<br/>morph-v3-large, morph-v3-fast<br/>200 คำขอ/เดือน</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>เกิดซ้ำ<br/>เจมม่า 4 31B, เนโมตรอน 3.5 ซุปเปอร์<br/>ประมาณ 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>รายวัน<br/><code>:free</code><br/>การเติมเงิน $10 เพียงครั้งเดียวจะเพิ่มขีดจำกัดเป็น 1,000 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>เกิดซ้ำ<br/>Gemini 2.5 แฟลช, Gemini 3 ดูตัวอย่างแฟลช<br/>จำกัดอัตรา ไม่มีขีดจำกัดโทเค็นที่เผยแพร่</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>รายวัน<br/>GPT-OSS 120B, GPT-OSS 20B<br/>ขีดจำกัดรายวันต่อรุ่น</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>รายเดือน<br/>คำสั่งครอบครัว<br/>ประมาณ 800,000 tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>มอร์ฟ</b><br/><sub>รายเดือน<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### เครดิตทดลองใช้และเครดิตสมัครสมาชิก
+### เครดิตการทดลองและการลงทะเบียน
 
-ข้อเสนอทดลองใช้และเครดิตสมัครสมาชิกเหล่านี้เป็นข้อเสนอแบบครั้งเดียว ซึ่งจะหมดลงหรือหมดอายุ
+เครดิตการทดลองใช้และการลงทะเบียนเหล่านี้เป็นข้อเสนอครั้งเดียวที่หมดหรือหมดอายุ
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>เครดิต $5 แบบครั้งเดียว ใช้ได้ 30 วัน ต้องใช้บัตร</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>เครดิตสมัครสมาชิกสำหรับ 9 โมเดล</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>โมเดลราคา $0 ที่ SiliconFlow ระบุไว้<br/>เครดิต $1 พร้อมโมเดลราคา $0 หลังยืนยันตัวตน</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M โทเค็นเมื่อสมัครสมาชิก ไม่ต้องใช้บัตร</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>เครดิต $5 แบบครั้งเดียว ใช้ได้ 30 วัน ต้องใช้บัตร.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-ดูตัวอย่าง, Kimi-K3<br/>เครดิตการลงทะเบียนใน 9 รุ่น</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>รุ่น $0 ที่ระบุโดย SiliconFlow<br/>เครดิต $1 บวกโมเดล $0 หลังการยืนยันตัวตน</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 แฟลช<br/>โทเค็น 5 ล้านเมื่อสมัคร ไม่มีการ์ด</sub></td>
     <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>เครดิตเริ่มต้น $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>เครดิตทดลองใช้ $1–5</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>ไฮเปอร์โบลิก</b><br/><sub>QwQ 32B, DeepSeek R1<br/>เครดิตทดลองใช้ $1–5</sub></td>
   </tr>
 </table>
 
-ขีดจำกัดและสิทธิ์การใช้งานของผู้ให้บริการอาจเปลี่ยนแปลงได้ โปรดตรวจสอบกับผู้ให้บริการก่อนพึ่งพาโควตา แค็ตตาล็อกฉบับเต็ม → [ข้อมูลอ้างอิงผู้ให้บริการ](docs/reference/PROVIDER_REFERENCE.md) · ขีดจำกัด พูล และการคำนวณงบประมาณ → [ระดับใช้ฟรี](docs/reference/FREE_TIERS.md) · การใช้งานปัจจุบัน → <code>/dashboard/free-tiers</code>
+ข้อจำกัดของผู้ให้บริการและการเปลี่ยนแปลงคุณสมบัติ ตรวจสอบผู้ให้บริการก่อนที่คุณจะใช้โควต้า แค็ตตาล็อกฉบับเต็ม [การอ้างอิงผู้ให้บริการ](docs/reference/PROVIDER_REFERENCE.md) → · ขีดจำกัด พูล และงบประมาณ คณิตศาสตร์ → [ระดับฟรี](docs/reference/FREE_TIERS.md) · การใช้งานสด → <code>/dashboard/free-tiers</code>
 
-## OmniRoute ทำงานที่ใด
+## ที่ OmniRoute ทำงาน
 
-> เซิร์ฟเวอร์หนึ่งตัว ใช้งานได้จากหลายที่: การติดตั้ง npm แบบ global, คอนเทนเนอร์, แอปเดสก์ท็อป, แถบเมนู macOS หรือโทรศัพท์ Android จากนั้นไคลเอ็นต์จะเชื่อมต่อกับเซิร์ฟเวอร์ผ่านเบราว์เซอร์, VS Code หรือ OpenCode
+> เซิร์ฟเวอร์เดียว หลายโฮม: การติดตั้ง NPM ทั่วโลก คอนเทนเนอร์ แอปเดสก์ท็อป แถบเมนู macOS หรือโทรศัพท์ Android จากนั้นไคลเอ็นต์จะเชื่อมต่อจากเบราว์เซอร์ รหัส VS หรือ OpenCode
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="ยอดดาวน์โหลด npm ต่อเดือน"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="ยอดดาวน์โหลด Docker ของ diegosouzapw/omniroute และ cheaperinference/omniroute รวมกัน"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="ยอดดาวน์โหลดไฟล์รีลีสของ GitHub"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="เวอร์ชัน OmniCopilot บน Open VSX"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="ยอดดาวน์โหลด DMG ของ OmniRouteTray"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### เรียกใช้เซิร์ฟเวอร์
 
 <table>
-  <tr><th align="left">แพลตฟอร์ม</th><th align="left">การติดตั้ง</th><th align="left">หมายเหตุ</th></tr>
-  <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS และ Linux ต้องใช้ Node.js <code>&gt;=22.22.2 &lt;23</code> หรือ <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> และ <code>linux/arm64</code> อิมเมจก่อนหน้านี้และแชนเนล <code>next</code> ยังคงอยู่ที่ <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> หรือ Quadlet</td><td align="left">ยูนิตที่เตรียมไว้พร้อมใช้งานอยู่ใน <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>เซิร์ฟเวอร์แบบ Headless / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">มีเฉพาะ API และปิดแดชบอร์ด ชุด Compose ที่เสริมความปลอดภัยอยู่ใน <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>แอปเดสก์ท็อป (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">ดาวน์โหลดจาก Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel และ Apple Silicon), Linux <code>.AppImage</code> และ <code>.deb</code> (x64 และ arm64)</td></tr>
-  <tr><td align="left" nowrap><b>ถาดระบบจาก CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows และ Linux ที่มีส่วนติดต่อแบบกราฟิก เมนูถาดจะเปิดแดชบอร์ดและบันทึก เปิดหรือปิดการเริ่มทำงานอัตโนมัติ และหยุดเซิร์ฟเวอร์</td></tr>
-  <tr><td align="left" nowrap><b>แถบเมนู macOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">แอปจากชุมชน ทำหน้าที่ควบคุมดูแลและอัปเดตเซิร์ฟเวอร์อัตโนมัติ รองรับ Apple Silicon และ macOS 13 ขึ้นไป <a href="#omniroutetray">ดูรายละเอียดด้านล่าง</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">ไม่ต้องใช้ root ต้องใช้ Node 22.x หรือ 24.x+ และเครื่องมือ build สำหรับโมดูล native ปิดการเพิ่มประสิทธิภาพแบตเตอรี่เพื่อให้ทำงานต่อเนื่อง</td></tr>
-  <tr><td align="left" nowrap><b>จากซอร์ส</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">ปรับแต่งและร่วมพัฒนา</td></tr>
+  <tr><th align="left">แพลตฟอร์ม</th><th align="left">ติดตั้ง</th><th align="left">หมายเหตุ</th></tr>
+  <tr><td align="left" nowrap><b>เวลา 12.00 น. (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS และ LinuxNode.js <code>&gt;=22.22.2 &lt;23</code> หรือ <code>&gt;=24 &lt;27</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> และ <code>linux/arm64</code> รูปภาพก่อนหน้านี้และช่อง <code>next</code> จะยังคงอยู่ใน <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>พ็อดแมน</b></td><td align="left" nowrap><code>podman compose</code> หรือ Quadlet</td><td align="left">หน่วยสำเร็จรูปใน <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>เซิร์ฟเวอร์หัวขาด / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">API เท่านั้น ปิดแดชบอร์ด มัด Compose ที่แข็งตัวแล้ว <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>แอปเดสก์ท็อป (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">ดาวน์โหลดจากข่าวประชาสัมพันธ์</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel และ Apple Silicon), Linux <code>.AppImage</code> และ <code>.deb</code> (x64 และ arm64)</td></tr>
+  <tr><td align="left" nowrap><b>ถาดระบบจาก CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows และ Linux แบบกราฟิก เมนูถาดจะเปิดแดชบอร์ดและบันทึก สลับการเริ่มต้นอัตโนมัติ หยุดเซิร์ฟเวอร์</td></tr>
+  <tr><td align="left" nowrap><b>แถบเมนูmacOS (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">แอปชุมชน ดูแลและอัพเดตเซิร์ฟเวอร์อัตโนมัติ แอปเปิลซิลิคอน macOS 13 +. <a href="#omniroutetray">รายละเอียดด้านล่าง</a></td></tr>
+  <tr><td align="left" nowrap><b>ระบบปฏิบัติการ Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">ไม่มีราก ต้องการ Node 22.x หรือ 24.x + และสร้างเครื่องมือสำหรับโมดูลดั้งเดิม ปิดใช้งานการเพิ่มประสิทธิภาพแบตเตอรี่เพื่อให้ทำงานต่อไป</td></tr>
+  <tr><td align="left" nowrap><b>จากแหล่งที่มา</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">แฮ็คมันและมีส่วนร่วม</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js คือ runtime ที่รองรับอย่างเป็นทางการ** เส้นทางความเข้ากันได้แบบ best-effort ช่วยให้ `bun install -g omniroute` เริ่มทำงานบน `bun:sqlite` ได้ แต่ไม่ได้รับประกันการรองรับในระดับเดียวกัน
+> **Node.js คือรันไทม์ที่รองรับ** เส้นทางความเข้ากันได้อย่างดีที่สุดช่วยให้ `bun install -g omniroute` เริ่มต้นบน `bun:sqlite` โดยไม่มีการรับประกันการสนับสนุนแบบเดียวกัน
 
-### เชื่อมต่อกับเซิร์ฟเวอร์ที่กำลังทำงาน
+### เชื่อมต่อกับเซิร์ฟเวอร์ที่ทำงานอยู่
 
 <table>
-  <tr><th align="left">ไคลเอ็นต์</th><th align="left">วิธีการ</th><th align="left">หมายเหตุ</th></tr>
-  <tr><td align="left" nowrap><b>เบราว์เซอร์ / PWA</b></td><td align="left" nowrap>เปิดแดชบอร์ด → "เพิ่มไปยังหน้าจอหลัก" / "ติดตั้งแอป"</td><td align="left">Android, iOS และ Chrome/Edge บนเดสก์ท็อป ทำงานแบบเต็มหน้าจอและแคชไฟล์ static ไว้ เซิร์ฟเวอร์ต้องยังเข้าถึงได้เพื่อทำ routing</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>ติดตั้งส่วนขยาย <b>OmniCopilot</b></td><td align="left">โมเดล OmniRoute จะปรากฏในตัวเลือก Copilot Chat แบบ native <a href="#omnicopilot">ดูรายละเอียดด้านล่าง</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> หรือ <code>@omniroute/opencode-provider</code></td><td align="left">เขียนการกำหนดค่าผู้ให้บริการ OpenCode สำหรับ gateway ของคุณ</td></tr>
+  <tr><th align="left">ลูกค้า</th><th align="left">ยังไง</th><th align="left">หมายเหตุ</th></tr>
+  <tr><td align="left" nowrap><b>เบราว์เซอร์ / PWA</b></td><td align="left" nowrap>เปิดแดชบอร์ด → "เพิ่มไปที่หน้าจอหลัก" / "ติดตั้งแอป"</td><td align="left">Android, iOS และ desktop Chrome/Edge. รันแบบเต็มหน้าจอและแคชเนื้อหาคงที่ เซิร์ฟเวอร์จะต้องสามารถเข้าถึงได้สำหรับการกำหนดเส้นทาง</td></tr>
+  <tr><td align="left" nowrap><b>รหัส VS Copilot แชท</b></td><td align="left" nowrap>ติดตั้ง <b>OmniCopilot</b> ส่วนขยาย</td><td align="left">โมเดล OmniRoute ในเครื่องมือเลือกแชท Copilot ดั้งเดิม <a href="#omnicopilot">รายละเอียดด้านล่าง</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> หรือ <code>@omniroute/opencode-provider</code></td><td align="left">เขียนการกำหนดค่าผู้ให้บริการ OpenCode สำหรับเกตเวย์ของคุณ</td></tr>
 </table>
 
-### ภาพรวมการเผยแพร่
+### ภาพรวมการกระจาย
 
-รวบรวมเมื่อ 2026-12-04
+รวบรวมเมื่อ 2026-12-06.
 
-| เมตริก                                         |      จำนวน | ขอบเขต                                                                                                       |
-| ---------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------ |
-| การดาวน์โหลด npm ในช่วง 30 วันที่ผ่านมา        |   312,000+ | `omniroute`, 30 วันก่อนวันที่เก็บข้อมูล                                                                      |
-| การดึงอิมเมจ Docker ทั้งสองอิมเมจ              | 2,284,000+ | `diegosouzapw/omniroute` และ `cheaperinference/omniroute` ตั้งแต่เดือนกุมภาพันธ์ 2026                        |
-| การดาวน์โหลดไฟล์ทรัพยากรรีลีสทั้งหมดจาก GitHub |   668,000+ | โปรแกรมติดตั้ง รวมถึง manifest สำหรับการอัปเดต แฟ้มเก็บซอร์ส ไฟล์ SBOM และแพ็กเสริม                          |
-| การดาวน์โหลด npm ตั้งแต่เผยแพร่ครั้งแรก        | 1,450,000+ | `omniroute`, 14 กุมภาพันธ์ – 15 พฤศจิกายน 2026                                                               |
-| การดึงอิมเมจ Docker ในอดีต                     |  2,167,893 | `diegosouzapw/omniroute`, กุมภาพันธ์ – 29 พฤศจิกายน 2026                                                     |
-| การดึงอิมเมจขององค์กร                          |      7,906 | `cheaperinference/omniroute`, อิมเมจอย่างเป็นทางการ, 16 – 29 พฤศจิกายน 2026                                  |
-| การดาวน์โหลดโปรแกรมติดตั้งเดสก์ท็อป            |   201,000+ | ไฟล์ทรัพยากรรีลีสที่ลงท้ายด้วย `.exe`, `.dmg`, `.AppImage` หรือ `.deb`, 283 รีลีส ณ วันที่ 16 พฤศจิกายน 2026 |
-| OmniCopilot, VS Code Marketplace               |    54,400+ | สถิติ `install` ของ Marketplace ณ วันที่ 2 ธันวาคม 2026                                                      |
-| OmniCopilot, Open VSX                          |    23,800+ | `downloadCount` ของ Open VSX ณ วันที่ 2 ธันวาคม 2026                                                         |
-| การดาวน์โหลด DMG ของ OmniRouteTray             |     1,600+ | รีลีสทั้งหมดของ `zoispag/omniroute-tray` ณ วันที่ 16 พฤศจิกายน 2026                                          |
+| วัด                                          |        นับ | ขอบเขต                                                                                                     |
+| -------------------------------------------- | ---------: | ---------------------------------------------------------------------------------------------------------- |
+| ดาวน์โหลด NPM ในช่วง 30 วันที่ผ่านมา         |   300,000+ | `omniroute` 30 วันก่อนวันที่เรียกเก็บเงิน                                                                  |
+| Docker ดึงทั้งสองภาพ                         | 2,320,000+ | `diegosouzapw/omniroute` และ `cheaperinference/omniroute` ตั้งแต่เดือนกุมภาพันธ์ 2569                      |
+| การดาวน์โหลดเนื้อหาที่เผยแพร่ GitHub ทั้งหมด |   677,000+ | โปรแกรมติดตั้งพร้อมรายการอัปเดต, ไฟล์เก็บถาวรซอร์ส, SBOMs และแพ็กเสริม                                     |
+| ดาวน์โหลด npm ตั้งแต่เผยแพร่ครั้งแรก         | 1,450,000+ | `omniroute` 14 กุมภาพันธ์ – 15 พฤศจิกายน 2569                                                              |
+| Docker ดึงภาพประวัติศาสตร์                   |  2,167,893 | `diegosouzapw/omniroute` กุมภาพันธ์ – 29 พฤศจิกายน 2569                                                    |
+| Docker pulls, ภาพลักษณ์องค์กร                |      7,906 | `cheaperinference/omniroute` รูปภาพอย่างเป็นทางการ 16 – 29 พฤศจิกายน 2569                                  |
+| ดาวน์โหลดตัวติดตั้งเดสก์ท็อป                 |   201,000+ | เผยแพร่เนื้อหาที่ลงท้ายด้วย `.exe`, `.dmg`, `.AppImage` หรือ `.deb`, 283 รายการ ณ วันที่ 16 พฤศจิกายน 2569 |
+| OmniCopilot, ตลาดรหัส VS                     |    54,400+ | สถิติตลาด `install` ณ วันที่ 2 ธันวาคม 2026                                                                |
+| OmniCopilot เปิด VSX                         |    23,800+ | เปิด VSX `downloadCount` ณ วันที่ 2 ธันวาคม 2569                                                           |
+| OmniRouteTray DMG ดาวน์โหลด                  |     1,600+ | `zoispag/omniroute-tray` ทั้งหมดเผยแพร่ ณ วันที่ 16 พฤศจิกายน 2026                                         |
 
-<sub>ตัวรวบรวมข้อมูลจะอัปเดตสามแถวแรกทุกวัน ส่วนแถวที่เหลือเป็นการสำรวจด้วยตนเองตามวันที่ที่ระบุในเซลล์ขอบเขต การดาวน์โหลด การติดตั้ง และการดึงอิมเมจไม่ใช่จำนวนผู้ใช้ที่ไม่ซ้ำกัน และแต่ละแถวมีขอบเขตของตนเอง ดังนั้นจึงไม่ควรนำตัวเลขในแต่ละแวมารวมกัน แหล่งข้อมูล: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API ป้ายสถานะด้านบนอัปเดตแบบสด</sub>
+<sub>ตัวรวบรวมอัปเดตสามแถวแรกทุกวัน และแต่ละแถวที่เหลือเป็นแบบสำรวจด้วยตนเองซึ่งลงวันที่ในเซลล์ขอบเขต การดาวน์โหลด การติดตั้ง และการดึงไม่ใช่ผู้ใช้ที่ไม่ซ้ำกัน และแต่ละแถวจะมีขอบเขตเป็นของตัวเอง ดังนั้นแถวต่างๆ จะไม่ถูกรวมเข้าด้วยกัน แหล่งที่มา: npm ดาวน์โหลด API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API ป้ายด้านบนอัปเดตสด</sub>
 
-<sub>คู่มือ: [Docker](docs/guides/DOCKER_GUIDE.md) · [โหมด Headless](docs/guides/HEADLESS.md) · [เดสก์ท็อป](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [ถาดเมนู](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>คำแนะนำ: [Docker](docs/guides/DOCKER_GUIDE.md) · [โหมดหัวขาด](docs/guides/HEADLESS.md) · [เดสก์ท็อป](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [ถาดแถบเมนู](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: OmniRoute ภายใน Copilot Chat แบบเนทีฟของ VS Code
+### OmniCopilot: OmniRoute ภายใน Copilot Chat ดั้งเดิมของ VS Code
 
-> ไม่มีแถบด้านข้างใหม่และไม่มี UI แชตใหม่ โมเดลแชตทุกโมเดลที่ OmniRoute ให้บริการจะแสดงใน **ตัวเลือกโมเดล Copilot Chat ที่คุณใช้อยู่แล้ว** และโหมดเอเจนต์ของ Copilot การเรียกใช้เครื่องมือ เซิร์ฟเวอร์ MCP และคำสั่งแบบกำหนดเองยังคงทำงานกับโมเดลที่คุณเลือก
+> ไม่มีแถบด้านข้างใหม่และไม่มีการแชทใหม่ UI ทุกรูปแบบการแชทที่ OmniRoute ของคุณให้บริการจะปรากฏใน** เครื่องมือเลือกโมเดลการแชท Copilot ที่คุณใช้อยู่แล้ว** และโหมดเอเจนต์ของ Copilot การเรียกเครื่องมือ เซิร์ฟเวอร์ MCP และคำแนะนำที่กำหนดเอง จะยังคงทำงานกับโมเดลที่คุณเลือกต่อไป
 
-ติดตั้ง **OmniCopilot** เริ่มเซิร์ฟเวอร์ OmniRoute ของคุณ (ส่วนขยายใช้ `http://localhost:20128` เป็นค่าเริ่มต้น) จากนั้นเปิด Copilot Chat → ตัวเลือกโมเดล → **จัดการโมเดล…** → **OmniRoute** แล้วเลือกโมเดลที่ต้องการ ในตัวแก้ไข คุณยังสามารถเปิดมุมมอง **ส่วนขยาย** ค้นหา **"OmniRoute"** แล้วคลิก **ติดตั้ง** ได้อีกด้วย
+ติดตั้ง**OmniCopilot** เริ่มต้นเซิร์ฟเวอร์ OmniRoute ของคุณ (ส่วนขยายเริ่มต้นเป็น `http://localhost:20128`) จากนั้นเปิด Copilot Chat เครื่องมือเลือกโมเดล → →** จัดการโมเดล...** →**OmniRoute** และทำเครื่องหมายรุ่นที่คุณต้องการ ในเครื่องมือแก้ไข คุณยังสามารถเปิดไฟล์** ส่วนขยาย** ดูค้นหา** "OmniRoute"** และคลิก** ติดตั้ง** .
 
 <table>
-  <tr><th align="left">สโตร์</th><th align="left">การติดตั้ง</th><th align="left">ตัวแก้ไข</th><th align="right">ภาพรวม ณ วันที่ 2 ธันวาคม 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code รุ่นเสถียรและ Insiders</td><td align="right">ติดตั้ง 54,400+</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">ดาวน์โหลด 23,800+</td></tr>
+  <tr><th align="left">เก็บ</th><th align="left">ติดตั้ง</th><th align="left">บรรณาธิการ</th><th align="right">ภาพรวมวันที่ 2 ธันวาคม 2026</th></tr>
+  <tr><td align="left" nowrap><b>ตลาดรหัส VS</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">รหัส VS เสถียรและคนวงใน</td><td align="right">ติดตั้ง 54,400 +</td></tr>
+  <tr><td align="left" nowrap><b>เปิดรีจิสทรี VSX</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, โค้ดเซิร์ฟเวอร์, Gitpod, Antigravity, Kiro</td><td align="right">ดาวน์โหลด 23,800 +</td></tr>
 </table>
 
-<sub>รีลีสปัจจุบันในทั้งสองสโตร์: <b>1.5.3</b> (เผยแพร่เมื่อวันที่ 29 พฤศจิกายน 2026) จำนวนการติดตั้งจาก Marketplace และจำนวนการดาวน์โหลดจาก Open VSX เป็นคนละเมตริกและไม่ควรนำมารวมกัน Fork จะต้องใช้งาน chat-provider API ของ VS Code เพื่อให้โมเดลปรากฏ</sub>
+<sub>วางจำหน่ายแล้วทั้งสองร้าน: <b>1.5.3</b> (เผยแพร่เมื่อวันที่ 29 พฤศจิกายน พ.ศ. 2569) การติดตั้ง Marketplace และการดาวน์โหลด Open VSX เป็นการวัดที่แตกต่างกันและไม่ได้รวมเข้าด้วยกัน ทางแยกต้องใช้ API ผู้ให้บริการแชทของรหัส VS เพื่อให้โมเดลปรากฏ</sub>
 
 <table>
-  <tr><th align="left">ความสามารถ</th><th align="left">สิ่งที่คุณจะได้รับ</th></tr>
-  <tr><td align="left" nowrap><b>โหมดเอเจนต์และการเรียกใช้เครื่องมือ</b></td><td align="left">ทำงานบน API ของผู้ให้บริการโมเดลภาษาดั้งเดิมของ VS Code ดังนั้นโหมดเอเจนต์ เครื่องมือ เซิร์ฟเวอร์ MCP และคำสั่งของ Copilot จึงทำงานได้โดยไม่ต้องเปลี่ยนแปลง ชื่อเครื่องมือ MCP ที่มีความยาวเกิน 64 อักขระจะถูกย่อขณะส่งผ่านเครือข่ายและกู้คืนกลับมา</td></tr>
-  <tr><td align="left" nowrap><b>การมองเห็น</b></td><td align="left">โมเดลที่ระบุว่ารองรับการมองเห็นในแค็ตตาล็อก OmniRoute จะยอมรับไฟล์แนบรูปภาพในการแชต</td></tr>
-  <tr><td align="left" nowrap><b>การให้เหตุผลแบบสตรีม</b></td><td align="left">โมเดลที่ใช้การคิดจะแสดงการให้เหตุผลเหนือคำตอบขณะที่สตรีม ใน VS Code 1.120 ขึ้นไป เมนู <b>ความพยายามในการคิด</b> จะส่งค่า <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>ราคาและชุดโมเดลในตัวเลือก</b></td><td align="left">แต่ละโมเดลจะแสดงราคาและหน้าต่างบริบท ชุดโมเดล OmniRoute จะแสดงเป็นโมเดลพร้อมกลยุทธ์และขั้นตอนของชุดนั้น</td></tr>
-  <tr><td align="left" nowrap><b>การเชื่อมต่อและการใช้งาน</b></td><td align="left">จุดแสดงสถานะบนแถบสถานะ เปอร์เซ็นต์ขีดจำกัดรายวัน และแผงใน Activity Bar ที่แสดงค่าใช้จ่ายของคีย์และโควตาของผู้ให้บริการ (ต้องใช้เซิร์ฟเวอร์ OmniRoute รุ่น v3.8.50 หรือใหม่กว่า)</td></tr>
-  <tr><td align="left" nowrap><b>เก็บคีย์อย่างปลอดภัย</b></td><td align="left">คีย์ API ใน VS Code SecretStorage (พวงกุญแจของระบบปฏิบัติการ) ซึ่งผูกกับเซิร์ฟเวอร์ที่บันทึกคีย์ไว้ สามารถใช้คีย์แยกตามเวิร์กสเปซได้ตามต้องการ</td></tr>
-  <tr><td align="left" nowrap><b>CLI สำหรับการเขียนโค้ด</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> จะเขียนโปรไฟล์ OmniRoute สำหรับ Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode และอื่น ๆ</td></tr>
-  <tr><td align="left" nowrap><b>แดชบอร์ดในแท็บ</b></td><td align="left">เปิดแดชบอร์ด OmniRoute ในแท็บตัวแก้ไขเมื่อเซิร์ฟเวอร์ถูกสร้างด้วย <code>DASHBOARD_ALLOW_EMBED=vscode</code> มิฉะนั้นจะเปิดในเบราว์เซอร์แทน</td></tr>
-  <tr><td align="left" nowrap><b>42 ภาษา</b></td><td align="left">อินเทอร์เฟซของส่วนขยายจะใช้ภาษาที่ตั้งไว้สำหรับการแสดงผลของ VS Code</td></tr>
+  <tr><th align="left">ความสามารถ</th><th align="left">สิ่งที่คุณได้รับ</th></tr>
+  <tr><td align="left" nowrap><b>โหมดตัวแทนและการเรียกเครื่องมือ</b></td><td align="left">ทำงานบนผู้ให้บริการโมเดลภาษาท้องถิ่นของ VS Code API ดังนั้นโหมดเอเจนต์ เครื่องมือ เซิร์ฟเวอร์ MCP และคำแนะนำของ Copilot จึงทำงานไม่เปลี่ยนแปลง ชื่อเครื่องมือ MCP ที่ยาวเกิน 64 อักขระจะถูกย่อให้สั้นลงบนเส้นลวดและกู้คืน</td></tr>
+  <tr><td align="left" nowrap><b>วิสัยทัศน์</b></td><td align="left">โมเดลที่ถูกทำเครื่องหมายว่ามีความสามารถด้านการมองเห็นในแค็ตตาล็อก OmniRoute ยอมรับการแนบรูปภาพในการแชท</td></tr>
+  <tr><td align="left" nowrap><b>สตรีมมิ่งการให้เหตุผล</b></td><td align="left">โมเดลการคิดจะแสดงเหตุผลเหนือคำตอบขณะสตรีม บนรหัส VS 1.120 +, a <b>ความพยายามในการคิด</b> เมนูส่ง <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>ราคาและคอมโบในเครื่องมือเลือก</b></td><td align="left">แต่ละรุ่นจะแสดงราคาและหน้าต่างบริบท คอมโบ OmniRoute จะปรากฏเป็นแบบจำลอง พร้อมด้วยกลยุทธ์และขั้นตอน</td></tr>
+  <tr><td align="left" nowrap><b>การเชื่อมต่อและการใช้งาน</b></td><td align="left">จุดบนแถบสถานะ เปอร์เซ็นต์ขีดจำกัดรายวัน และแผงแถบกิจกรรมพร้อมการใช้จ่ายคีย์และโควต้าผู้ให้บริการของคุณ (ต้องการเซิร์ฟเวอร์ OmniRoute บนเวอร์ชัน 3.8.50 หรือใหม่กว่า)</td></tr>
+  <tr><td align="left" nowrap><b>กุญแจถูกเก็บไว้อย่างปลอดภัย</b></td><td align="left">คีย์API ในรหัส VS SecretStorage (พวงกุญแจ OS ) ซึ่งเชื่อมโยงกับเซิร์ฟเวอร์ที่บันทึกไว้ คีย์เสริมต่อพื้นที่ทำงาน</td></tr>
+  <tr><td align="left" nowrap><b>การเข้ารหัส CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> เขียนโปรไฟล์ OmniRoute สำหรับ Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode และอีกมากมาย</td></tr>
+  <tr><td align="left" nowrap><b>แดชบอร์ดในแท็บ</b></td><td align="left">เปิดแดชบอร์ด OmniRoute ในแท็บตัวแก้ไขเมื่อเซิร์ฟเวอร์ถูกสร้างด้วย <code>DASHBOARD_ALLOW_EMBED=vscode</code> ไม่เช่นนั้นมันจะถอยกลับไปที่เบราว์เซอร์</td></tr>
+  <tr><td align="left" nowrap><b>42 ภาษา</b></td><td align="left">ส่วนขยาย UI เป็นไปตามภาษาที่แสดงโค้ด VS ของคุณ</td></tr>
 </table>
 
 > [!NOTE]
-> **ข้อกำหนด** OmniCopilot ต้องใช้ **VS Code 1.104 ขึ้นไป** ตั้งแต่ **VS Code 1.122** เป็นต้นไป โมเดลของผู้ให้บริการจะทำงานได้โดยไม่ต้องลงชื่อเข้าใช้ GitHub หรือมีแผน Copilot ส่วนเวอร์ชันเก่ากว่านั้นยังต้องมีแผน Copilot ที่ลงชื่อเข้าใช้แล้ว การเติมโค้ดแบบอินไลน์และฟีเจอร์ที่ใช้ embeddings ยังคงอยู่นอก API ของผู้ให้บริการและยังต้องใช้ GitHub Copilot สำหรับ Copilot Business/Enterprise ผู้ดูแลระบบสามารถปิดใช้งานผู้ให้บริการโมเดลบุคคลที่สามได้ การใช้งานต้นทางเป็นไปตามราคาและโควตาของผู้ให้บริการแต่ละราย
+> **ความต้องการ.** ความต้องการ OmniCopilot**VS รหัส 1.104 +** . จาก** รหัส VS 1.122** โมเดลผู้ให้บริการทำงานได้โดยไม่ต้องลงชื่อเข้าใช้ GitHub หรือแผน Copilot เวอร์ชันเก่ายังต้องมีแผน Copilot ที่ลงชื่อเข้าใช้ด้วย การเติมข้อความให้สมบูรณ์แบบอินไลน์และฟีเจอร์ที่อิงกับการฝังจะยังคงอยู่นอกผู้ให้บริการ API และยังคงต้องการ GitHub Copilot ใน Copilot Business/Enterprise ผู้ดูแลระบบสามารถปิดใช้งานผู้ให้บริการโมเดลบุคคลที่สามได้ การใช้งานขั้นต้นเป็นไปตามราคาและโควต้าของผู้ให้บริการแต่ละราย
 
-<sub>แหล่งที่มา ปัญหา และรุ่นเผยแพร่: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT) คู่มือการตั้งค่า จำนวนโมเดลในตัวเลือก แท็บแดชบอร์ด และการแก้ไขปัญหา: [คู่มือ VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md)</sub>
+<sub>แหล่งที่มา ประเด็น และการเผยแพร่: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT) การตั้งค่า จำนวนตัวเลือก แท็บแดชบอร์ด และการแก้ไขปัญหา: [รหัส VS Copilot คู่มือการแชท](docs/guides/VSCODE-COPILOT.md)</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: OmniRoute ในแถบเมนูของ macOS
+### OmniRouteTray: OmniRoute ในแถบเมนู macOS
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** ช่วยให้ `omniroute serve` ทำงานอยู่จากแถบเมนู โดยจะเริ่มเซิร์ฟเวอร์ รักษาให้เซิร์ฟเวอร์ทำงานต่อเนื่องหลังรีบูต และอัปเดตเซิร์ฟเวอร์โดยตรง โดยไม่ต้องเปิดเทอร์มินัลทิ้งไว้ สร้างด้วย [Tauri v2](https://v2.tauri.app/) มาพร้อมรันไทม์ Node 24 ที่มีลายเซ็นของตัวเองและการติดตั้ง OmniRoute ที่เป็นของแอป และใช้การกำหนดค่าและฐานข้อมูล `~/.omniroute/` ที่มีอยู่ร่วมกัน
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** ทำให้ `omniroute serve` ทำงานจากแถบเมนู: มันสตาร์ทเซิร์ฟเวอร์ ทำให้มันคงอยู่ตลอดการรีบูตและอัพเดตในตำแหน่งนั้น โดยไม่ต้องเปิดเทอร์มินัลทิ้งไว้ สร้างขึ้นด้วย [Tauri v2](https://v2.tauri.app/) โดยจัดส่งรันไทม์ Node 24 ที่ลงนามของตัวเองและการติดตั้ง OmniRoute ที่เป็นของแอป และแชร์การกำหนดค่า `~/.omniroute/` และฐานข้อมูลที่มีอยู่ของคุณ
 
 <table>
-  <tr><th align="left">ฟีเจอร์</th><th align="left">การทำงาน</th></tr>
-  <tr><td align="left" nowrap><b>การควบคุมเซิร์ฟเวอร์</b></td><td align="left">เริ่มทำงานด้วย <code>omniroute serve</code> หรือรับช่วงต่อจากอินสแตนซ์ที่กำลังทำงานอยู่แล้ว พร้อมการรีสตาร์ตในคลิกเดียว</td></tr>
-  <tr><td align="left" nowrap><b>สุขภาพเกตเวย์</b></td><td align="left">ผู้ให้บริการที่ใช้งานอยู่ เวลาแฝง p95 อัตราแคชพรอมต์ และเซอร์กิตเบรกเกอร์ที่เปิดอยู่ในบรรทัดสถานะเดียว</td></tr>
-  <tr><td align="left" nowrap><b>โควตา</b></td><td align="left">แถบโควตาของผู้ให้บริการและขีดจำกัดเซสชัน/รายสัปดาห์ของ Claude พร้อมตัวนับถอยหลังจนกว่าจะรีเซ็ต โดยแสดงเป็นเปอร์เซ็นต์ที่เหลือหรือเปอร์เซ็นต์ที่ใช้ไป และซ่อนบัญชีที่ไม่ต้องการได้</td></tr>
-  <tr><td align="left" nowrap><b>ค่าใช้จ่ายและแนวโน้ม</b></td><td align="left">ค่าใช้จ่ายสำหรับ Today, Yesterday, 1D, 7D หรือ 30D ในรูปดอลลาร์หรือโทเค็น พร้อมกราฟเส้นขนาดเล็กของการใช้งานในช่วง 30 วัน</td></tr>
-  <tr><td align="left" nowrap><b>อัปเดตอัตโนมัติ</b></td><td align="left">ติดตั้งรุ่นใหม่ของ OmniRoute โดยตรง: ติดตั้งแบบจัดเตรียมไว้ สลับแบบอะตอมิก และย้อนกลับเมื่อเกิดข้อผิดพลาด นอกจากนี้ยังแจ้งเตือนเมื่อมีรุ่นใหม่ของ tray</td></tr>
-  <tr><td align="left" nowrap><b>การตรวจสอบ บันทึก และแดชบอร์ด</b></td><td align="left">การวินิจฉัยในคลิกเดียว บันทึกของเซิร์ฟเวอร์ และแดชบอร์ดจากลิงก์พอร์ต</td></tr>
-  <tr><td align="left" nowrap><b>ทำงานเฉพาะใน tray และเริ่มเมื่อเข้าสู่ระบบ</b></td><td align="left">ไม่มีไอคอนใน dock ติดตาม space ที่ใช้งานอยู่ รวมถึงแอปแบบเต็มหน้าจอ และสามารถเลือกให้เปิดทำงานเมื่อเข้าสู่ระบบได้</td></tr>
+  <tr><th align="left">คุณสมบัติ</th><th align="left">มันทำอะไร</th></tr>
+  <tr><td align="left" nowrap><b>การกำกับดูแลเซิร์ฟเวอร์</b></td><td align="left">วางไข่ <code>omniroute serve</code> หรือใช้อินสแตนซ์ที่ทำงานอยู่แล้ว รีสตาร์ทเพียงคลิกเดียว</td></tr>
+  <tr><td align="left" nowrap><b>สุขภาพของเกตเวย์</b></td><td align="left">ผู้ให้บริการที่ใช้งานอยู่ เวลาแฝง p95 อัตราแคชพร้อมท์ และเบรกเกอร์วงจรเปิดในบรรทัดสถานะเดียว</td></tr>
+  <tr><td align="left" nowrap><b>โควต้า</b></td><td align="left">โควต้าของผู้ให้บริการและขีดจำกัด Claude session/weekly พร้อมการนับถอยหลังรีเซ็ต แสดงเป็น % ที่เหลือหรือ % ที่ใช้ ซ่อนบัญชีที่คุณไม่ต้องการ</td></tr>
+  <tr><td align="left" nowrap><b>ต้นทุนและแนวโน้ม</b></td><td align="left">ใช้จ่ายสำหรับวันนี้ เมื่อวาน 1D, 7D หรือ 30D เป็นดอลลาร์หรือโทเค็น บวก Sparkline การใช้งาน 30 วัน</td></tr>
+  <tr><td align="left" nowrap><b>อัปเดตอัตโนมัติ</b></td><td align="left">ติดตั้ง OmniRoute ใหม่แทนที่: การติดตั้งแบบเป็นขั้น, การสลับอะตอมมิก, การย้อนกลับเมื่อเกิดความล้มเหลว ตั้งค่าสถานะการเปิดตัวถาดที่ใหม่กว่าด้วย</td></tr>
+  <tr><td align="left" nowrap><b>แพทย์ บันทึก แดชบอร์ด</b></td><td align="left">การวินิจฉัยด้วยคลิกเดียว บันทึกเซิร์ฟเวอร์ และแดชบอร์ดจากลิงก์พอร์ต</td></tr>
+  <tr><td align="left" nowrap><b>เฉพาะถาด เริ่มต้นเมื่อเข้าสู่ระบบ</b></td><td align="left">ไม่มีไอคอนท่าเรือ ตามพื้นที่ใช้งาน รวมถึงแอปแบบเต็มหน้าจอ ตัวเลือกการเปิดตัวเมื่อเข้าสู่ระบบ</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura หรือใหม่กว่า รุ่นล่าสุด <b>v0.1.22</b>; <b>ดาวน์โหลด DMG มากกว่า 1,600 ครั้ง</b>จากทุกรุ่นเผยแพร่ ณ วันที่ 16 พฤศจิกายน 2026 ต้องการดาวน์โหลดโดยตรงใช่ไหม ดาวน์โหลด <code>.dmg</code> จาก <a href="https://github.com/zoispag/omniroute-tray/releases">Releases</a> รุ่นนี้มีลายเซ็นแบบ ad-hoc ดังนั้นให้เรียกใช้ <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> หนึ่งครั้ง (Homebrew ดำเนินการให้โดยอัตโนมัติ)<br/>โครงการชุมชนโดย <a href="https://github.com/zoispag">@zoispag</a> (MIT) ไม่ใช่รุ่นเผยแพร่อย่างเป็นทางการของ OmniRoute</sub>
+<sub>Apple Silicon, macOS 13 Ventura หรือใหม่กว่า รุ่นล่าสุด <b>v0.1.22</b>; <b>ดาวน์โหลด 1,600 + DMG</b> ข้ามรุ่นที่เผยแพร่ ณ วันที่ 16 พฤศจิกายน 2026 ต้องการดาวน์โหลดหรือไม่ รับ <code>.dmg</code> จาก <a href="https://github.com/zoispag/omniroute-tray/releases">ข่าวประชาสัมพันธ์</a>; บิลด์มีการลงนามเฉพาะกิจ ดังนั้นให้รัน <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> หนึ่งครั้ง (Homebrew ทำสิ่งนี้เพื่อคุณ)<br/>โครงการชุมชนโดย <a href="https://github.com/zoispag">@zoispag</a> (MIT) ไม่ใช่การเปิดตัว OmniRoute อย่างเป็นทางการ</sub>
 
 <br/>
 
@@ -1295,76 +1304,76 @@ podman compose --profile base up -d --build
 
 # OmniRoute ในการใช้งาน
 
-## คู่มือวิดีโอ
+## วิดีโอแนะนำ
 
-ครีเอเตอร์จากชุมชนได้เผยแพร่วิดีโอเกี่ยวกับ OmniRoute หลายพันรายการ ใช้รายการที่ตรงกับสิ่งที่คุณต้องการ
+ผู้สร้างชุมชนได้เผยแพร่วิดีโอหลายพันรายการเกี่ยวกับ OmniRoute ใช้รายการที่ตรงกับสิ่งที่คุณต้องการ
 
-### หากคุณต้องการดูวิธีตั้งค่า
+### หากคุณต้องการดูใครสักคนตั้งค่ามัน
 
-วิดีโอแนะนำล่าสุด ลิงก์แต่ละรายการได้รับการตรวจสอบกับปลายทาง oEmbed ของ YouTube เมื่อวันที่ 2026-11-16
+บทสรุปล่าสุด แต่ละลิงก์ได้รับการตรวจสอบกับจุดสิ้นสุด oEmbed ของ YouTube เมื่อวันที่ 11-16-2569
 
 <table>
   <tr>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>เรมิจิอุสซ์ ซาเลฟสกี · 04-11-2026</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>อาบี · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>มอสตาฟา-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| ครีเอเตอร์                                                        | เนื้อหาครอบคลุม                                                 | เผยแพร่เมื่อ | จำนวนการดู ณ เวลาบันทึก |
-| ----------------------------------------------------------------- | --------------------------------------------------------------- | ------------ | ----------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | ติดตั้งและกำหนดค่า OmniRoute ด้วย LLM API ฟรีสำหรับ Claude Code | 2026-11-04   |                  55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | เชื่อมต่อ Claude, GPT และ Gemini กับ OmniRoute                  | 2026-10-23   |                   1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | เรียกใช้ Hermes Agent ผ่าน OmniRoute (ภาษาอาหรับ)               | 2026-11-05   |                  12,711 |
+| ผู้สร้าง                                                             | ครอบคลุมถึงอะไรบ้าง                                               | ที่ตีพิมพ์ | การดูที่ภาพรวม |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------- | -------------: |
+| [เรมิจิอุสซ์ ซาเลฟสกี้](https://www.youtube.com/watch?v=1GWGCjrgppI) | ติดตั้งและกำหนดค่า OmniRoute ด้วย LLM APIs สำหรับ Claude Code ฟรี | 2026-11-04 |         55,951 |
+| [อาบี](https://www.youtube.com/watch?v=Ib-boTvKCIY)                  | เชื่อมต่อ Claude, GPT และ Gemini เพื่อ OmniRoute                  | 2026-10-23 |          1,873 |
+| [มอสตาฟา-จูอู](https://www.youtube.com/watch?v=z5VAMUixQBc)          | เรียกใช้ Hermes Agent ผ่าน OmniRoute (เป็นภาษาอาหรับ)             | 2026-11-05 |         12,711 |
 
-### หากคุณต้องการดูวิดีโอที่มีผู้ชมมากที่สุด
+### หากคุณต้องการวิดีโอที่มีคนดูมากที่สุด
 
 <table>
   <tr>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/Da8ZthUPK98/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nick_saraev&font=montserrat&bold=true" alt="Instagram — nick_saraev" width="160"/></a><br/><sub>#1 · nick_saraev</sub></td>
-    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · nnapier7</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & Tech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · Umair Alam Chaudhry</sub></td>
+    <td align="center" width="20%"><a href="https://www.instagram.com/reel/Dbp7wv_CIO0/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+nnapier7&font=montserrat&bold=true" alt="Instagram — nnapier7" width="160"/></a><br/><sub>#2 · นาเปียร์7</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=NJ0TQ-pyMDY"><img src="https://i.ytimg.com/vi/NJ0TQ-pyMDY/hqdefault.jpg" alt="YouTube — Amidia AI & Tech" width="160"/></a><br/><sub>#3 · Amidia AI & เทค</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=l3WLKr56gQQ"><img src="https://i.ytimg.com/vi/l3WLKr56gQQ/hqdefault.jpg" alt="YouTube — Umair Alam Chaudhry" width="160"/></a><br/><sub>#4 · อูไมร์ อาลัม ชอดรี</sub></td>
     <td align="center" width="20%"><a href="https://www.instagram.com/reel/DaSs65mMrHk/"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=Instagram+Reel+%7C+theopenstack&font=montserrat&bold=true" alt="Instagram — theopenstack" width="160"/></a><br/><sub>#5 · theopenstack</sub></td>
   </tr>
   <tr>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@migue.baena/video/7670919268216622358"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+migue.baena&font=montserrat&bold=true" alt="TikTok — migue.baena" width="160"/></a><br/><sub>#6 · migue.baena</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
-    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · ไมล์รีฟไซ</sub></td>
+    <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · นิโคเทเทค</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · ไวภาว สิซินตี</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · นิคทำงานอัตโนมัติ</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> ผู้สร้าง                                    | แพลตฟอร์ม      | เผยแพร่เมื่อ | ยอดดูที่ทราบ |
-| --: | -------------------------------------------------------------------------------- | -------------- | ------------ | -----------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18   |    3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05   |    1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21   |    1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26   |      785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02   |      692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06   |      685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29   |      620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09   |      610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22   |      547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18   |      426,596 |
+|   # | <img width="2000" height="0" alt=""> ผู้สร้าง                                  | แพลตฟอร์ม            | ที่ตีพิมพ์ | มุมมองที่รู้จัก |
+| --: | ------------------------------------------------------------------------------ | -------------------- | ---------- | --------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                     | อินสตาแกรม           | 2026-07-18 |       3,042,474 |
+|   2 | [นาเปียร์7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                       | อินสตาแกรม           | 2026-08-05 |       1,454,535 |
+|   3 | [Amidia AI & เทค](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                 | YouTube              | 2026-08-21 |       1,073,166 |
+|   4 | [อุไมร์ อาลัม ชอดรี](https://www.youtube.com/watch?v=l3WLKr56gQQ)              | YouTube              | 2026-07-26 |         785,126 |
+|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                    | อินสตาแกรม           | 2026-07-02 |         692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)   | TikTok               | 2026-08-06 |         685,788 |
+|   7 | [ไมล์รีเวสาย](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok               | 2026-07-29 |         620,400 |
+|   8 | [นิโคเทเทค](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok               | 2026-08-09 |         610,803 |
+|   9 | [ไวภาว สิสินธุ](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube              | 2026-07-22 |         547,609 |
+|  10 | [นิค อัตโนมัติ](https://www.youtube.com/shorts/fZIBK_4fKq8)                    | กางเกงขาสั้น YouTube | 2026-07-18 |         426,596 |
 
-ชื่อและคำบรรยายของผู้สร้างเป็นเนื้อหาของผู้สร้างเอง บางรายการอาจให้คำมั่นเกินกว่าที่ OmniRoute รับประกัน โควตาและข้อกำหนดของผู้ให้บริการเป็นตัวกำหนดสิ่งที่คุณจะได้รับจริง
+ชื่อและคำบรรยายของผู้สร้างเป็นของตัวเอง บางคนสัญญามากกว่าการรับประกัน OmniRoute ; โควต้าและเงื่อนไขของผู้ให้บริการจะตัดสินว่าคุณจะได้รับอะไรจริงๆ
 
 ### หากคุณต้องการตัวเลข
 
-| <img width="2000" height="0" alt=""> แพลตฟอร์ม |    วิดีโอ |   ยอดดูที่ทราบ |
-| ---------------------------------------------- | --------: | -------------: |
-| YouTube                                        |     2,221 |     15,629,909 |
-| Instagram                                      |       613 |     17,481,636 |
-| TikTok                                         |       687 |     11,554,438 |
-| **ทั้งหมด**                                    | **3,521** | **44,665,983** |
+| แพลตฟอร์ม <img width="2000" height="0" alt=""> |    วิดีโอ | มุมมองที่รู้จัก |
+| ---------------------------------------------- | --------: | --------------: |
+| YouTube                                        |     2,241 |      15,777,751 |
+| อินสตาแกรม                                     |       620 |      17,429,503 |
+| TikTok                                         |       695 |      11,867,295 |
+| **ทั้งหมด**                                    | **3,556** |  **45,074,549** |
 
-ข้อมูล ณ วันที่ 2026-12-04: **วิดีโอที่ไม่ซ้ำกัน 3,521 รายการ** (YouTube 2,221 · TikTok 687 · Instagram 613), **ยอดดูที่ทราบ 44,665,983 ครั้ง**, **ช่องและโปรไฟล์ 2,129 รายการ** ระบบรวมรายการซ้ำตาม URL หลัก โดยเก็บจำนวนที่สูงที่สุด วิดีโอที่ยังไม่มียอดดูจะไม่ถูกนับ เวลารวบรวมข้อมูลจะแตกต่างกันไปตามแพลตฟอร์ม
+ภาพรวมของวันที่ 12-06-2026:** วิดีโอที่ไม่ซ้ำใคร 3,556 รายการ** (YouTube 2,241 · TikTok 695 · Instagram 620),** จำนวนการดูที่รู้จัก 45,074,549 ครั้ง** ,** 2,155 ช่องและโปรไฟล์** . รายการซ้ำจะถูกรวมเข้าด้วยกันโดย canonical URL โดยคงจำนวนสูงสุดไว้ วิดีโอที่ไม่มียอดดูจะไม่ถูกนับ เวลาในการรวบรวมจะแตกต่างกันไปตามแพลตฟอร์ม
 
-### หากคุณสร้างวิดีโอ
+### หากคุณทำวิดีโอ
 
-**สร้างวิดีโอเกี่ยวกับ OmniRoute ใช่ไหม** เปิด [issue](https://github.com/cheaper-inference/OmniRoute/issues/new) หรือ [การสนทนา](https://github.com/cheaper-inference/OmniRoute/discussions) พร้อมลิงก์ แล้วเราจะเพิ่มไว้ที่นี่
+**ทำวิดีโอเกี่ยวกับ OmniRoute?** เปิด [ปัญหา](https://github.com/cheaper-inference/OmniRoute/issues/new) หรือ [การสนทนา](https://github.com/cheaper-inference/OmniRoute/discussions) ด้วยลิงก์ แล้วเราจะเพิ่มไว้ที่นี่
 
 <br/>
 
@@ -1374,22 +1383,22 @@ podman compose --profile base up -d --build
 
 # ชุมชนและความช่วยเหลือ
 
-> ทุกอย่างรวมไว้ในที่เดียว — ติดตามผู้ดูแล พูดคุยกับชุมชน หรือเปิด issue
+> ทุกอย่างในที่เดียว — ติดตามผู้ดูแล แชทกับชุมชน หรือเปิดประเด็น
 
-| ช่องทาง                                                 | ที่ไหน / วิธี                                                                                                               |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — ติดตามผู้ดูแล                         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                   |
-| 🐙 **GitHub** — ติดตามเพื่อรับข่าวการเผยแพร่และเคล็ดลับ | [@diegosouzapw](https://github.com/diegosouzapw)                                                                            |
-| 💬 **Discord**                                          | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                      |
-| ✈️ **Telegram**                                         | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                      |
-| 🟢 **WhatsApp — 🌍 ทั่วโลก**                            | [เข้าร่วมกลุ่ม](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                            |
-| 🟢 **WhatsApp — 🇧🇷 บราซิล**                             | [เข้าร่วมกลุ่ม](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                            |
-| 🌍 **เว็บไซต์**                                         | [omniroute.online](https://omniroute.online)                                                                                |
-| 🌍 **🌍StHub ชุมชน OmniRoute (ฟรี)**                    | [พอร์ทัล sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                      |
-| 📦 **ซอร์สโค้ด**                                        | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                    |
-| 🐛 **รายงานข้อบกพร่อง**                                 | [เปิด issue](https://github.com/cheaper-inference/OmniRoute/issues) — แนบเอาต์พุตของ `npm run system-info`                  |
-| 🤝 **ร่วมสนับสนุน**                                     | [CONTRIBUTING.md](CONTRIBUTING.md) · [โมเดลการแตกสาขาและการเผยแพร่](docs/ops/BRANCHING_MODEL.md) · เลือก `good first issue` |
-| 💚 **สนับสนุนโครงการ**                                  | [วิธีสนับสนุน ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                         |
+| ช่อง                                       | ที่ไหน/อย่างไร                                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| 💼**LinkedIn** — ติดตามผู้ดูแล             | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                      |
+| 🐙**GitHub** — ติดตามการเผยแพร่และเคล็ดลับ | [@diegosouzapw](https://github.com/diegosouzapw)                                                                               |
+| 💬 **Discord**                             | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                         |
+| ✈️ **Telegram**                            | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                         |
+| 🟢**WhatsApp — 🌍 ทั่วโลก**                | [เข้าร่วมกลุ่ม](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                               |
+| 🟢**WhatsApp — 🇧🇷 บราซิล**                 | [เข้าสู่กลุ่มไม่มี](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                           |
+| 🌍** เว็บไซต์**                            | [omniroute.online](https://omniroute.online)                                                                                   |
+| 🌍**🌍StHub ชุมชน OmniRoute (ฟรี)**        | [ต้นขั้วพอร์ทัล](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                        |
+| 📦** ซอร์สโค้ด**                           | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                       |
+| 🐛** รายงานข้อผิดพลาด**                    | [เปิดปัญหา](https://github.com/cheaper-inference/OmniRoute/issues) — แนบเอาต์พุต `npm run system-info`                         |
+| 🤝** มีส่วนช่วย**                          | [CONTRIBUTING.md](CONTRIBUTING.md) · [การแตกสาขาและโมเดลการวางจำหน่าย](docs/ops/BRANCHING_MODEL.md) · เลือก `good first issue` |
+| 💚** สนับสนุนโครงการ**                     | [วิธีการสนับสนุน ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                         |
 
 </div>
 
@@ -1427,370 +1436,370 @@ podman compose --profile base up -d --build
 
 ## เอกสารประกอบ
 
-ไฟล์ Markdown ทุกไฟล์ใน [`docs/`](docs/) ที่อยู่นอกส่วนคำแปลแสดงอยู่ด้านล่าง รวมถึงเอกสารที่อยู่ในส่วนอื่นของ repository (คู่มือการมีส่วนร่วม, บันทึกการเปลี่ยนแปลง, README ของแพ็กเกจ และไฟล์ OpenAPI) ดัชนีที่ค้นหาได้อยู่ที่ [`docs/README.md`](docs/README.md) คำแปลเป็น 66 ภาษาอยู่ใน [`docs/i18n/`](docs/i18n/README.md)
+ไฟล์ Markdown ทุกไฟล์ใน [`docs/`](docs/) นอกการแปลจะมีลิงก์อยู่ด้านล่าง รวมถึงเอกสารที่อยู่ในที่อื่นในพื้นที่เก็บข้อมูล (คู่มือการมีส่วนร่วม บันทึกการเปลี่ยนแปลง แพ็คเกจ READMEs ไฟล์ OpenAPI ) ดัชนีที่ค้นหาได้คือ [`docs/README.md`](docs/README.md) การแปลเป็น 66 ภาษาอยู่ใน [`docs/i18n/`](docs/i18n/README.md)
 
-| หากคุณ…                                         | <img width="2000" height="0" alt=""> อ่านสิ่งนี้ก่อน           | จากนั้นดู                             |
-| ----------------------------------------------- | -------------------------------------------------------------- | ------------------------------------- |
-| เพิ่งเริ่มใช้ OmniRoute                         | [ดัชนีเอกสาร](docs/README.md)                                  | [เอกสาร 13 รายการ](#docs-start)       |
-| กำลังติดตั้งหรือดูแลเซิร์ฟเวอร์                 | [คู่มือ Docker](docs/guides/DOCKER_GUIDE.md)                   | [เอกสาร 24 รายการ](#docs-deploy)      |
-| ต้องการควบคุมวิธีการกำหนดเส้นทางคำขอ            | [Auto-Combo Engine](docs/routing/AUTO-COMBO.md)                | [เอกสาร 20 รายการ](#docs-routing)     |
-| ต้องการติดตามค่าใช้จ่ายและโควตา                 | [การติดตามต้นทุนและค่าใช้จ่าย](docs/guides/COST_TRACKING.md)   | [เอกสาร 10 รายการ](#docs-usage)       |
-| กำลังเชื่อมต่อ provider ที่ระบุ                 | [ข้อมูลอ้างอิง Provider](docs/reference/PROVIDER_REFERENCE.md) | [เอกสาร 33 รายการ](#docs-providers)   |
-| ต้องการประหยัดโทเค็นหรือเพิ่มบริบท              | [คู่มือการบีบอัด](docs/compression/COMPRESSION_GUIDE.md)       | [เอกสาร 11 รายการ](#docs-compression) |
-| ใช้เครื่องมือเขียนโค้ดหรือ CLI ของ omniroute    | [การผสานรวม CLI](docs/guides/CLI-INTEGRATIONS.md)              | [เอกสาร 17 รายการ](#docs-cli)         |
-| กำลังพัฒนาบน API                                | [ข้อมูลอ้างอิง API](docs/reference/API_REFERENCE.md)           | [เอกสาร 17 รายการ](#docs-api)         |
-| ต้องการขยาย OmniRoute หรือตรวจสอบทราฟฟิกของระบบ | [ตลาดปลั๊กอิน](docs/frameworks/PLUGIN_MARKETPLACE.md)          | [เอกสาร 16 รายการ](#docs-extend)      |
-| กำหนดเส้นทางทราฟฟิก upstream ผ่านพร็อกซี        | [คู่มือพร็อกซี](docs/ops/PROXY_GUIDE.md)                       | [เอกสาร 6 รายการ](#docs-network)      |
-| กำลังตรวจสอบความปลอดภัย                         | [นโยบายความปลอดภัย](SECURITY.md)                               | [เอกสาร 17 รายการ](#docs-security)    |
-| ต้องการทำความเข้าใจโค้ด                         | [สถาปัตยกรรม](docs/architecture/ARCHITECTURE.md)               | [เอกสาร 10 รายการ](#docs-internals)   |
-| ต้องการมีส่วนร่วม                               | [การมีส่วนร่วม](CONTRIBUTING.md)                               | [เอกสาร 25 รายการ](#docs-project)     |
-| กำลังมองหาบันทึกเกี่ยวกับแอสเซ็ต                | [ไอคอนธง](docs/assets/flags/README.md)                         | [เอกสาร 1 รายการ](#docs-records)      |
+| ถ้าคุณ...                                     | <img width="2000" height="0" alt=""> อ่านก่อน                  | จากนั้นเรียกดู                      |
+| --------------------------------------------- | -------------------------------------------------------------- | ----------------------------------- |
+| ยังใหม่กับ OmniRoute                          | [ดัชนีเอกสาร](docs/README.md)                                  | [เอกสาร 13 ฉบับ](#docs-start)       |
+| กำลังปรับใช้หรือปฏิบัติการเซิร์ฟเวอร์         | [คู่มือ Docker](docs/guides/DOCKER_GUIDE.md)                   | [เอกสาร 24 ฉบับ](#docs-deploy)      |
+| ต้องการควบคุมวิธีการกำหนดเส้นทางคำขอ          | [เครื่องยนต์ออโต้คอมโบ](docs/routing/AUTO-COMBO.md)            | [เอกสาร 20 ฉบับ](#docs-routing)     |
+| ต้องการติดตามการใช้จ่ายและโควต้า              | [การติดตามต้นทุนและการใช้จ่าย](docs/guides/COST_TRACKING.md)   | [เอกสาร 10 ฉบับ](#docs-usage)       |
+| กำลังเชื่อมต่อกับผู้ให้บริการเฉพาะราย         | [การอ้างอิงผู้ให้บริการ](docs/reference/PROVIDER_REFERENCE.md) | [33 เอกสาร](#docs-providers)        |
+| ต้องการบันทึกโทเค็นหรือเพิ่มบริบท             | [คู่มือการบีบอัด](docs/compression/COMPRESSION_GUIDE.md)       | [เอกสาร 11 ฉบับ](#docs-compression) |
+| ใช้เครื่องมือเข้ารหัสหรือ omniroute CLI       | [บูรณาการ CLI](docs/guides/CLI-INTEGRATIONS.md)                | [เอกสาร 17 ฉบับ](#docs-cli)         |
+| กำลังต่อต้าน API                              | [อ้างอิง API](docs/reference/API_REFERENCE.md)                 | [เอกสาร 17 ฉบับ](#docs-api)         |
+| ต้องการขยาย OmniRoute หรือดูการรับส่งข้อมูล   | [ตลาดปลั๊กอิน](docs/frameworks/PLUGIN_MARKETPLACE.md)          | [เอกสาร 16 ฉบับ](#docs-extend)      |
+| กำหนดเส้นทางการรับส่งข้อมูลอัปสตรีมผ่านพรอกซี | [คู่มือพร็อกซี](docs/ops/PROXY_GUIDE.md)                       | [เอกสาร 6 ฉบับ](#docs-network)      |
+| กำลังตรวจสอบความปลอดภัย                       | [นโยบายความปลอดภัย](SECURITY.md)                               | [เอกสาร 17 ฉบับ](#docs-security)    |
+| อยากเข้าใจโค้ด                                | [สถาปัตยกรรม](docs/architecture/ARCHITECTURE.md)               | [เอกสาร 10 ฉบับ](#docs-internals)   |
+| ต้องการมีส่วนร่วม                             | [มีส่วนร่วม](CONTRIBUTING.md)                                  | [เอกสาร 25 ฉบับ](#docs-project)     |
+| กำลังมองหาบันทึกสินทรัพย์                     | [ไอคอนธง](docs/assets/flags/README.md)                         | [เอกสาร 1 ฉบับ](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### หากคุณเพิ่งเริ่มใช้ OmniRoute
+### หากคุณยังใหม่กับ OmniRoute
 
-ติดตั้ง เชื่อมต่อ provider แรก และเรียนรู้แดชบอร์ด หัวข้อ: **เริ่มต้นใช้งาน**.
+ติดตั้ง เชื่อมต่อผู้ให้บริการรายแรก และเรียนรู้แดชบอร์ด เรื่อง:** เริ่มต้นใช้งาน** .
 
-| เอกสาร                                                              | <img width="2000" height="0" alt=""> คำตอบที่เอกสารนี้ให้                              | ไฟล์                                       |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [ดัชนีเอกสาร](docs/README.md)                                       | ดัชนีที่ใช้ไปยังส่วนต่าง ๆ ของชุดเอกสารทั้งหมด โดยจัดกลุ่มตามวัตถุประสงค์              | `docs/README.md`                           |
-| [คู่มือเริ่มต้นอย่างรวดเร็ว](docs/getting-started/QUICK-START.md)   | ติดตั้ง เชื่อมต่อ provider ที่มีสิทธิ์ใช้งาน และกำหนด IDE ให้ชี้ไปยัง OmniRoute        | `docs/getting-started/QUICK-START.md`      |
-| [คู่มือ Providers](docs/getting-started/PROVIDERS-GUIDE.md)         | provider คืออะไร และวิธีเชื่อมต่อโมเดล AI กับ OmniRoute                                | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [คู่มือ Free Tiers](docs/getting-started/FREE-TIERS-GUIDE.md)       | การเข้าถึงฟรีของ provider ทำงานอย่างไร และวิธีผสานรวมอย่างรับผิดชอบ                    | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [คู่มือ Auto-Combo](docs/getting-started/AUTO-COMBO-GUIDE.md)       | บทนำสำหรับผู้เริ่มต้นเกี่ยวกับการให้ OmniRoute เลือกโมเดลสำหรับแต่ละคำขอ               | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [ผู้ให้บริการ Web Cookie](docs/getting-started/WEB-COOKIE-GUIDE.md) | ใช้บริการ AI ผ่านเซสชันเบราว์เซอร์ที่มีอยู่แทนการใช้คีย์ API                           | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [คู่มือ Self-Host](docs/getting-started/SELF_HOST_GUIDE.md)         | การติดตั้งแบบ self-hosted ด้วย Docker Compose ภายในห้านาที                             | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [คู่มือผู้ใช้](docs/guides/USER_GUIDE.md)                           | provider, combo, การผสานรวม CLI และการติดตั้ง                                          | `docs/guides/USER_GUIDE.md`                |
-| [คู่มือการตั้งค่า](docs/guides/SETUP_GUIDE.md)                      | วิธีติดตั้งทั้งหมด การกำหนดค่าเครื่องมือ CLI การตั้งค่า MCP/A2A และการปรับแต่ง timeout | `docs/guides/SETUP_GUIDE.md`               |
-| [แกลเลอรีฟีเจอร์](docs/guides/FEATURES.md)                          | ชมภาพรวมของทุกส่วนในแดชบอร์ด                                                           | `docs/guides/FEATURES.md`                  |
-| [ระดับ](docs/guides/TIERS.md)                                       | วิธีจัดกลุ่ม provider เป็นสามระดับทางเศรษฐกิจสำหรับการกำหนดเส้นทาง                     | `docs/guides/TIERS.md`                     |
-| [การแก้ไขปัญหา](docs/guides/TROUBLESHOOTING.md)                     | ปัญหาทั่วไปและวิธีแก้ไข รวมถึงคำเตือนระหว่างการติดตั้ง                                 | `docs/guides/TROUBLESHOOTING.md`           |
-| [คู่มือการถอนการติดตั้ง](docs/guides/UNINSTALL.md)                  | การลบออกอย่างสะอาดสำหรับทุกวิธีการติดตั้ง                                              | `docs/guides/UNINSTALL.md`                 |
+| เอกสาร                                                             | <img width="2000" height="0" alt=""> มันตอบอะไร                                         | ไฟล์                                       |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [ดัชนีเอกสาร](docs/README.md)                                      | ดัชนีการนำทางของชุดเอกสารทั้งหมด จัดกลุ่มตามจุดประสงค์                                  | `docs/README.md`                           |
+| [คู่มือเริ่มต้นใช้งานฉบับย่อ](docs/getting-started/QUICK-START.md) | ติดตั้ง เชื่อมต่อผู้ให้บริการที่มีสิทธิ์ และชี้ IDE ของคุณไปที่ OmniRoute               | `docs/getting-started/QUICK-START.md`      |
+| [คู่มือผู้ให้บริการ](docs/getting-started/PROVIDERS-GUIDE.md)      | ผู้ให้บริการคืออะไรและจะเชื่อมต่อโมเดล AI กับ OmniRoute ได้อย่างไร                      | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [คู่มือระดับฟรี](docs/getting-started/FREE-TIERS-GUIDE.md)         | การเข้าถึงแบบฟรีของผู้ให้บริการทำงานอย่างไร และวิธีรวมเข้าด้วยกันอย่างมีความรับผิดชอบ   | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [คู่มือคอมโบอัตโนมัติ](docs/getting-started/AUTO-COMBO-GUIDE.md)   | ข้อมูลเบื้องต้นเกี่ยวกับการให้ OmniRoute เลือกโมเดลตามคำขอ                              | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [ผู้ให้บริการคุกกี้เว็บ](docs/getting-started/WEB-COOKIE-GUIDE.md) | ใช้บริการ AI ผ่านเซสชันเบราว์เซอร์ที่มีอยู่ของคุณแทนการใช้คีย์ API                      | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [คู่มือการโฮสต์ด้วยตนเอง](docs/getting-started/SELF_HOST_GUIDE.md) | การปรับใช้โฮสต์เองห้านาทีด้วย Docker Compose                                            | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [คู่มือการใช้งาน](docs/guides/USER_GUIDE.md)                       | ผู้ให้บริการ คอมโบ การรวม CLI และการปรับใช้                                             | `docs/guides/USER_GUIDE.md`                |
+| [คู่มือการตั้งค่า](docs/guides/SETUP_GUIDE.md)                     | ทุกวิธีการติดตั้ง การกำหนดค่าเครื่องมือ CLI การตั้งค่า MCP/A2A และการปรับแต่งการหมดเวลา | `docs/guides/SETUP_GUIDE.md`               |
+| [คุณสมบัติแกลลอรี่](docs/guides/FEATURES.md)                       | ทัวร์ชมทุกส่วนแดชบอร์ด                                                                  | `docs/guides/FEATURES.md`                  |
+| [ชั้น](docs/guides/TIERS.md)                                       | วิธีที่ผู้ให้บริการถูกจัดกลุ่มเป็นสามระดับทางเศรษฐกิจสำหรับการกำหนดเส้นทาง              | `docs/guides/TIERS.md`                     |
+| [การแก้ไขปัญหา](docs/guides/TROUBLESHOOTING.md)                    | ปัญหาทั่วไปและการแก้ไข รวมถึงคำเตือนในการติดตั้ง                                        | `docs/guides/TROUBLESHOOTING.md`           |
+| [คู่มือการถอนการติดตั้ง](docs/guides/UNINSTALL.md)                 | การกำจัดที่สะอาดสำหรับทุกวิธีการติดตั้ง                                                 | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### หากคุณกำลังติดตั้งหรือดูแลเซิร์ฟเวอร์
+### หากคุณกำลังปรับใช้หรือปฏิบัติการเซิร์ฟเวอร์
 
-เรียกใช้ OmniRoute บนแล็ปท็อป, VPS, แพลตฟอร์มคอนเทนเนอร์ หรือโทรศัพท์ และกำหนดค่า หัวข้อ: **ติดตั้ง ปรับใช้ และกำหนดค่า**
+เรียกใช้ OmniRoute บนแล็ปท็อป VPS แพลตฟอร์มคอนเทนเนอร์หรือโทรศัพท์ แล้วกำหนดค่า เรื่อง:** ติดตั้ง ปรับใช้ และกำหนดค่า** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                                 | คำตอบเกี่ยวกับ                                                                              | ไฟล์                                      |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [คู่มือ Docker](docs/guides/DOCKER_GUIDE.md)                                | การเรียกใช้ Docker, โปรไฟล์ Compose, HTTPS ด้วย Caddy, tunnel และแท็กอิมเมจ                 | `docs/guides/DOCKER_GUIDE.md`             |
-| [คู่มือ Podman](contrib/podman/README.md)                                   | การทำงานร่วมกันของ Podman และการผสานรวม Quadlet กับ systemd รวมถึงหมายเหตุเกี่ยวกับ SELinux | `contrib/podman/README.md`                |
-| [ชุด Headless Linux VPS](contrib/vps/README.md)                             | เรียกใช้อิมเมจเซิร์ฟเวอร์ที่เผยแพร่บน Linux VPS โดยไม่ใช้เดสก์ท็อป                          | `contrib/vps/README.md`                   |
-| [ตัวช่วยสำหรับ Windows](contrib/windows/README.md)                          | สคริปต์ที่เรียกใช้ OmniRoute จาก source checkout ของ Windows ได้ด้วยการดับเบิลคลิก          | `contrib/windows/README.md`               |
-| [การปรับใช้ VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                            | การปรับใช้ VM + nginx + Cloudflare ตั้งแต่ต้นจนจบ                                           | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [การปรับใช้ Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                    | ปรับใช้กับ Fly.io พร้อมพื้นที่จัดเก็บแบบถาวร                                                | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [การปรับใช้ Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)            | overlay ของ Kustomize สำหรับ k3s และ k8s รวมถึง Helm chart                                  | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [โหมด Headless](docs/guides/HEADLESS.md)                                    | เรียกใช้เฉพาะพร็อกซี `/v1/*` โดยไม่มีแดชบอร์ด                                               | `docs/guides/HEADLESS.md`                 |
-| [คู่มือเดสก์ท็อป Electron](docs/guides/ELECTRON_GUIDE.md)                   | แอปเดสก์ท็อปสำหรับ Windows, macOS และ Linux                                                 | `docs/guides/ELECTRON_GUIDE.md`           |
-| [ซอร์สของแอป Electron](electron/README.md)                                  | วิธีสร้างและแพ็กเกจ wrapper บนเดสก์ท็อป                                                     | `electron/README.md`                      |
-| [คู่มือ Termux](docs/guides/TERMUX_GUIDE.md)                                | เรียกใช้ OmniRoute เป็นเซิร์ฟเวอร์ headless บน Android                                      | `docs/guides/TERMUX_GUIDE.md`             |
-| [คู่มือ PWA](docs/guides/PWA_GUIDE.md)                                      | ติดตั้งแดชบอร์ดเป็น Progressive Web App                                                     | `docs/guides/PWA_GUIDE.md`                |
-| [Ollama ในเครื่อง + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)             | OmniRoute ใน Docker โดยให้ Ollama ทำงานบนโฮสต์                                              | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                   | ใช้ Docker Model Runner เป็นผู้ให้บริการในเครื่อง                                           | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [คอนเทนเนอร์สำหรับเข้าสู่ระบบผ่านเบราว์เซอร์](docker/vnc-browser/README.md) | เบราว์เซอร์แบบแยกสำหรับผู้ให้บริการที่ต้องเข้าสู่ระบบผ่านเว็บแบบโต้ตอบ                      | `docker/vnc-browser/README.md`            |
-| [โหมดระยะไกล](docs/guides/REMOTE-MODE.md)                                   | ควบคุม OmniRoute ระยะไกลจาก CLI บนแล็ปท็อปของคุณด้วยโทเค็นที่กำหนดขอบเขต                    | `docs/guides/REMOTE-MODE.md`              |
-| [คู่มือ Tunnels](docs/ops/TUNNELS_GUIDE.md)                                 | เปิดเผยเซิร์ฟเวอร์ในเครื่องสู่สาธารณะผ่าน tunnel                                            | `docs/ops/TUNNELS_GUIDE.md`               |
-| [การกำหนดค่า Redis สำหรับ Production](docs/ops/REDIS_PRODUCTION_CONFIG.md)  | Redis เสริมสำหรับแคช, affinity และการตั้งค่าหลายอินสแตนซ์                                   | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [คู่มือฐานข้อมูล](docs/ops/DATABASE_GUIDE.md)                               | สคีมา, การย้ายข้อมูล และการดำเนินการกับฐานข้อมูล                                            | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                                | วิธีแก้ไขไดรเวอร์ SQLite เมื่อเริ่มต้นทำงาน                                                 | `docs/ops/SQLITE_RUNTIME.md`              |
-| [ตัวแปรสภาพแวดล้อม](docs/reference/ENVIRONMENT.md)                          | ตัวแปร `.env` ทุกตัวและค่าเริ่มต้น                                                          | `docs/reference/ENVIRONMENT.md`           |
-| [แฟล็กฟีเจอร์](docs/reference/FEATURE_FLAGS.md)                             | ตัวสลับขณะทำงานและวิธีเปลี่ยนค่า                                                            | `docs/reference/FEATURE_FLAGS.md`         |
-| [การตรวจสอบสิทธิ์การจัดการ](docs/guides/MANAGEMENT-AUTH.md)                 | กลุ่มข้อมูลรับรองทั้งสี่ที่สามารถอนุญาตเส้นทางการจัดการ                                     | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [คู่มือ i18n](docs/guides/I18N.md)                                          | การรองรับ 67 ภาษา, เวิร์กโฟลว์การแปล และ RTL                                                | `docs/guides/I18N.md`                     |
+| เอกสาร <img width="2000" height="0" alt="">                             | มันตอบอะไร.                                                                | ไฟล์                                      |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------- |
+| [คู่มือ Docker](docs/guides/DOCKER_GUIDE.md)                            | Docker run, เขียนโปรไฟล์, Caddy HTTPS, tunnels และแท็กรูปภาพ               | `docs/guides/DOCKER_GUIDE.md`             |
+| [คู่มือพอดแมน](contrib/podman/README.md)                                | Podman compose และการรวมระบบ Quadlet, บันทึก SELinux                       | `contrib/podman/README.md`                |
+| [บันเดิล Linux VPS ที่ไม่มีหัว](contrib/vps/README.md)                  | เรียกใช้อิมเมจเซิร์ฟเวอร์ที่เผยแพร่บน Linux VPS โดยไม่ต้องใช้เดสก์ท็อป     | `contrib/vps/README.md`                   |
+| [ผู้ช่วย Windows](contrib/windows/README.md)                            | ดับเบิลคลิกสคริปต์เพื่อเรียกใช้ OmniRoute จากการชำระเงินแหล่งที่มา Windows | `contrib/windows/README.md`               |
+| [การปรับใช้VM](docs/ops/VM_DEPLOYMENT_GUIDE.md)                         | VM + nginx + Cloudflare การปรับใช้ตั้งแต่ต้นจนจบ                           | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [การปรับใช้ Fly.io](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                | ปรับใช้กับ Fly.io พร้อมพื้นที่เก็บข้อมูลถาวร                               | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [การปรับใช้ Kubernetes](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)        | ปรับแต่งภาพซ้อนทับสำหรับ k3s และ k8s รวมถึงแผนภูมิ Helm                    | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [โหมดหัวขาด](docs/guides/HEADLESS.md)                                   | รันเฉพาะพร็อกซี `/v1/*` โดยไม่มีแดชบอร์ด                                   | `docs/guides/HEADLESS.md`                 |
+| [คู่มือเดสก์ท็อป Electron](docs/guides/ELECTRON_GUIDE.md)               | แอปเดสก์ท็อปสำหรับ Windows, macOS และ Linux                                | `docs/guides/ELECTRON_GUIDE.md`           |
+| [แหล่งที่มาของแอป Electron](electron/README.md)                         | วิธีสร้างและบรรจุกระดาษห่อเดสก์ท็อป                                        | `electron/README.md`                      |
+| [คู่มือ Termux](docs/guides/TERMUX_GUIDE.md)                            | เรียกใช้ OmniRoute เป็นเซิร์ฟเวอร์ที่ไม่มีหัวบน Android                    | `docs/guides/TERMUX_GUIDE.md`             |
+| [คู่มือ PWA](docs/guides/PWA_GUIDE.md)                                  | ติดตั้งแดชบอร์ดเป็น Progressive Web App                                    | `docs/guides/PWA_GUIDE.md`                |
+| [Ollama + Docker ท้องถิ่น](docs/guides/LOCAL_OLLAMA_DOCKER.md)          | OmniRoute ใน Docker โดยมี Ollama ทำงานบนโฮสต์                              | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [นักวิ่งโมเดล Docker](docs/guides/DOCKER_MODEL_RUNNER.md)               | ใช้ Docker Model Runner เป็นผู้ให้บริการในพื้นที่                          | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [คอนเทนเนอร์การเข้าสู่ระบบของเบราว์เซอร์](docker/vnc-browser/README.md) | เบราว์เซอร์แยกสำหรับผู้ให้บริการที่ต้องการเข้าสู่ระบบเว็บแบบโต้ตอบ         | `docker/vnc-browser/README.md`            |
+| [โหมดระยะไกล](docs/guides/REMOTE-MODE.md)                               | ขับ OmniRoute ระยะไกลจาก CLI แล็ปท็อปของคุณด้วยโทเค็นที่กำหนดขอบเขต        | `docs/guides/REMOTE-MODE.md`              |
+| [คู่มืออุโมงค์](docs/ops/TUNNELS_GUIDE.md)                              | เปิดเผยเซิร์ฟเวอร์ท้องถิ่นต่อสาธารณะผ่านทางช่องสัญญาณ                      | `docs/ops/TUNNELS_GUIDE.md`               |
+| [การกำหนดค่าการผลิต Redis](docs/ops/REDIS_PRODUCTION_CONFIG.md)         | Redis ทางเลือกสำหรับการตั้งค่าแคช ความสัมพันธ์ และหลายอินสแตนซ์            | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [คู่มือฐานข้อมูล](docs/ops/DATABASE_GUIDE.md)                           | สคีมา การย้ายข้อมูล และการดำเนินการฐานข้อมูล                               | `docs/ops/DATABASE_GUIDE.md`              |
+| [รันไทม์SQLite](docs/ops/SQLITE_RUNTIME.md)                             | วิธีแก้ไขไดรเวอร์ SQLite เมื่อเริ่มต้นระบบ                                 | `docs/ops/SQLITE_RUNTIME.md`              |
+| [ตัวแปรสภาพแวดล้อม](docs/reference/ENVIRONMENT.md)                      | ตัวแปร `.env` ทุกตัวและค่าเริ่มต้น                                         | `docs/reference/ENVIRONMENT.md`           |
+| [คุณลักษณะธง](docs/reference/FEATURE_FLAGS.md)                          | การสลับรันไทม์และวิธีเปลี่ยนแปลง                                           | `docs/reference/FEATURE_FLAGS.md`         |
+| [การรับรองความถูกต้องของการจัดการ](docs/guides/MANAGEMENT-AUTH.md)      | ตระกูลข้อมูลรับรองสี่ตระกูลที่สามารถอนุญาตเส้นทางการจัดการได้              | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [คู่มือ i18n](docs/guides/I18N.md)                                      | รองรับ 67 ภาษา ขั้นตอนการแปล และ RTL                                       | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
 ### หากคุณต้องการควบคุมวิธีการกำหนดเส้นทางคำขอ
 
-ชุดผสม, กลยุทธ์, ทางเลือกสำรอง และกลไกความทนทานทั้งสามแบบ หัวข้อ: **การกำหนดเส้นทาง, ชุดผสม และความทนทาน**.
+คอมโบ กลยุทธ์ ทางเลือก และกลไกการฟื้นตัวทั้งสามแบบ เรื่อง:** การกำหนดเส้นทาง คอมโบ และความยืดหยุ่น** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                                                        | คำตอบที่ครอบคลุม                                                                           | ไฟล์                                            |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| [เอนจิน Auto-Combo](docs/routing/AUTO-COMBO.md)                                                    | ปัจจัยการให้คะแนน กลยุทธ์ ชุดโหมด และการซ่อมแซมตัวเอง                                      | `docs/routing/AUTO-COMBO.md`                    |
-| [การกำหนดเส้นทางโดยให้ Subscription มาก่อน](docs/routing/SUBSCRIPTION_LADDER.md)                   | เลือกการเชื่อมต่อที่รวมอยู่ในแพ็กเกจก่อนการเชื่อมต่อแบบเสียค่าใช้จ่าย                      | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                               | ปฏิเสธเป้าหมายใด ๆ ที่ไม่สามารถยืนยันได้ว่าไม่มีค่าใช้จ่าย                                 | `docs/routing/STRICT_ZERO_COST.md`              |
-| [เอนจินการแชร์โควตา](docs/routing/QUOTA_SHARE.md)                                                  | แบ่งโควตาตามเวลาของบัญชีที่ใช้ร่วมกันระหว่างคีย์                                           | `docs/routing/QUOTA_SHARE.md`                   |
-| [การกำหนดลำดับความสำคัญของการเชื่อมต่อด้วย API-key](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | กำหนดเส้นทางแต่ละโปรเจกต์ไปยังบัญชีหลักของตนเอง พร้อมทางเลือกสำรอง                         | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [รายการอนุญาต/ปฏิเสธการเปิดเผยโมเดล](docs/routing/MODEL_EXPOSURE_LIST.md)                          | คัดเลือกโมเดลที่ `/v1/models` แสดง                                                         | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [ความอัจฉริยะของโมเดล](docs/routing/MODEL_INTELLIGENCE.md)                                         | สัญญาณคุณภาพ ELO จากการระดมข้อมูลที่ใช้โดยการกำหนดเส้นทาง                                  | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [การกำหนดเส้นทางตามการให้เหตุผล](docs/routing/REASONING_ROUTING.md)                                | กฎสำหรับกำหนดเส้นทางตามความต้องการด้านการให้เหตุผล                                         | `docs/routing/REASONING_ROUTING.md`             |
-| [การเล่นซ้ำการให้เหตุผล](docs/routing/REASONING_REPLAY.md)                                         | เล่นเนื้อหาการให้เหตุผลซ้ำไปยังผู้ให้บริการที่ต้องการเนื้อหาดังกล่าวในรอบการสนทนาต่อเนื่อง | `docs/routing/REASONING_REPLAY.md`              |
-| [การกำหนดเส้นทางแบบกำหนดแน่นอน](docs/routing/DETERMINISTIC_ROUTING.md)                             | กลยุทธ์แบบกำหนดแน่นอนสำหรับทางเข้าแบบโฮสต์ด้วยตนเอง                                        | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [ทางเข้า OpenAI แบบโฮสต์ด้วยตนเอง](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)                       | กำหนดเส้นทาง `/v1/chat/completions` ไปยังเซิร์ฟเวอร์ที่เข้ากันได้กับ OpenAI ของคุณเอง      | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [รอบการสนทนาว่างที่ถูกต้อง](docs/routing/EMPTY_TURNS.md)                                           | วิธีเก็บรักษารอบการสนทนาของผู้ช่วยที่ไม่มีข้อความแสดงผล                                    | `docs/routing/EMPTY_TURNS.md`                   |
-| [โหมด Chaos](docs/guides/CHAOS-MODE.md)                                                            | ส่งงานหนึ่งงานไปยังผู้ให้บริการหลายรายพร้อมกัน                                             | `docs/guides/CHAOS-MODE.md`                     |
-| [งบประมาณการคิด](docs/guides/THINKING_BUDGET.md)                                                   | เขียนพารามิเตอร์การคิดและการให้เหตุผลของไคลเอนต์ใหม่ระหว่างทางไปยังผู้ให้บริการ            | `docs/guides/THINKING_BUDGET.md`                |
-| [คู่มือความยืดหยุ่น](docs/architecture/RESILIENCE_GUIDE.md)                                        | circuit breaker, คูลดาวน์การเชื่อมต่อ และการล็อกโมเดล                                      | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [การกำหนดเส้นทางแบบปรับตัว](docs/architecture/ADAPTIVE_ROUTING.md)                                 | เหตุการณ์การกำหนดเส้นทาง ผลตอบรับด้านคุณภาพ และความสามารถในการอธิบาย                       | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [เลนการรับเข้า](docs/architecture/admission-lanes.md)                                              | ระบบเลนสองระบบ สิ่งที่ควบคุมแต่ละระบบ และตำแหน่งที่รายงาน                                  | `docs/architecture/admission-lanes.md`          |
-| [นโยบายการกำหนดเส้นทาง](docs/OMNIROUTE_ROUTING_POLICY.md)                                          | ลำดับที่ใช้กฎการจัดสรร สถานะการทำงาน โควตา และเวลาแฝง                                      | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [การสลับไปยังผู้ให้บริการสำรอง](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                               | วิธีจัดประเภทความล้มเหลวก่อนตัดสินใจลองใหม่                                                | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [การส่งต่องานจัดสรร](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                                         | การจัดสรรเทียบกับโควตาของผู้ให้บริการ                                                      | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| เอกสาร <img width="2000" height="0" alt="">                                     | มันตอบอะไร.                                                                    | ไฟล์                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| [เครื่องยนต์ออโต้คอมโบ](docs/routing/AUTO-COMBO.md)                             | ปัจจัยการให้คะแนน กลยุทธ์ แพ็คโหมด และการรักษาตนเอง                            | `docs/routing/AUTO-COMBO.md`                    |
+| [การกำหนดเส้นทางการสมัครสมาชิกก่อน](docs/routing/SUBSCRIPTION_LADDER.md)        | ต้องการการเชื่อมต่อที่รวมแผนไว้ก่อนการเชื่อมต่อแบบชำระเงิน                     | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                            | ปฏิเสธเป้าหมายใด ๆ ที่ไม่สามารถตรวจสอบได้ฟรี                                   | `docs/routing/STRICT_ZERO_COST.md`              |
+| [เครื่องยนต์แบ่งปันโควต้า](docs/routing/QUOTA_SHARE.md)                         | แบ่งโควต้าตามเวลาของบัญชีที่ใช้ร่วมกันเป็นคีย์ต่างๆ                            | `docs/routing/QUOTA_SHARE.md`                   |
+| [การตั้งค่าการเชื่อมต่อคีย์ API](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | กำหนดเส้นทางแต่ละโครงการไปยังบัญชีหลักของตนเองโดยใช้ทางเลือก                   | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [รายการ allow/deny ของการเปิดเผยโมเดล](docs/routing/MODEL_EXPOSURE_LIST.md)     | คัดสรรโมเดล `/v1/models` ที่โฆษณา                                              | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [หน่วยสืบราชการลับแบบจำลอง](docs/routing/MODEL_INTELLIGENCE.md)                 | สัญญาณคุณภาพ ELO ที่มาจากฝูงชนที่ใช้โดยการกำหนดเส้นทาง                         | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [การกำหนดเส้นทางการใช้เหตุผล](docs/routing/REASONING_ROUTING.md)                | กฎเกณฑ์ที่กำหนดเส้นทางโดยการใช้เหตุผลตามความต้องการ                            | `docs/routing/REASONING_ROUTING.md`             |
+| [เล่นซ้ำการใช้เหตุผล](docs/routing/REASONING_REPLAY.md)                         | เล่นซ้ำเนื้อหาการให้เหตุผลแก่ผู้ให้บริการที่ต้องการในการติดตามผล               | `docs/routing/REASONING_REPLAY.md`              |
+| [การกำหนดเส้นทางที่กำหนด](docs/routing/DETERMINISTIC_ROUTING.md)                | กลยุทธ์เชิงกำหนดสำหรับรายการที่โฮสต์ด้วยตนเอง                                  | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [รายการ OpenAI ที่โฮสต์ด้วยตนเอง](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)     | กำหนดเส้นทาง `/v1/chat/completions` ไปยังเซิร์ฟเวอร์ที่รองรับ OpenAI ของคุณเอง | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [เทิร์นว่างที่ถูกต้อง](docs/routing/EMPTY_TURNS.md)                             | วิธีที่ผู้ช่วยเลี้ยวโดยไม่มีข้อความที่มองเห็นจะยังคงอยู่                       | `docs/routing/EMPTY_TURNS.md`                   |
+| [โหมดความโกลาหล](docs/guides/CHAOS-MODE.md)                                     | ส่งงานหนึ่งงานไปยังผู้ให้บริการหลายรายพร้อมกัน                                 | `docs/guides/CHAOS-MODE.md`                     |
+| [คิดงบประมาณ](docs/guides/THINKING_BUDGET.md)                                   | เขียนพารามิเตอร์การคิดและการให้เหตุผลของลูกค้าใหม่ระหว่างทางไปยังผู้ให้บริการ  | `docs/guides/THINKING_BUDGET.md`                |
+| [คู่มือความยืดหยุ่น](docs/architecture/RESILIENCE_GUIDE.md)                     | เซอร์กิตเบรกเกอร์ คูลดาวน์การเชื่อมต่อ และการล็อคโมเดล                         | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [การกำหนดเส้นทางแบบปรับเปลี่ยนได้](docs/architecture/ADAPTIVE_ROUTING.md)       | กิจกรรมการกำหนดเส้นทาง ผลตอบรับที่มีคุณภาพ และการอธิบาย                        | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [ช่องทางเข้า](docs/architecture/admission-lanes.md)                             | ระบบสองเลน แต่ละประตูคืออะไร และรายงานที่ใด                                    | `docs/architecture/admission-lanes.md`          |
+| [นโยบายการกำหนดเส้นทาง](docs/OMNIROUTE_ROUTING_POLICY.md)                       | ลำดับที่ใช้กฎการจัดสรร ความสมบูรณ์ โควต้า และเวลาแฝง                           | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [ผู้ให้บริการล้มเหลว](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                      | วิธีจัดประเภทความล้มเหลวก่อนตัดสินใจลองอีกครั้ง                                | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [แฮนด์ออฟการจัดสรร](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                       | การจัดสรรเทียบกับโควต้าของผู้ให้บริการ                                         | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### หากคุณต้องการติดตามค่าใช้จ่ายและโควตา
+### หากคุณต้องการติดตามการใช้จ่ายและโควต้า
 
-การประมาณค่าใช้จ่าย การติดตามโควตา งบประมาณทีม และข้อมูลระดับใช้งานฟรี หัวข้อ: **การใช้งาน โควตา และค่าใช้จ่าย**
+การประมาณต้นทุน การติดตามโควต้า งบประมาณทีม และข้อมูลระดับฟรี เรื่อง:** การใช้งาน โควต้า และต้นทุน** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                             | คำตอบของเอกสาร                                                               | ไฟล์                                       |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------ |
-| [การติดตามต้นทุนและการใช้จ่าย](docs/guides/COST_TRACKING.md)            | วิธีประมาณ บันทึก และรายงานต้นทุนคำขอ                                        | `docs/guides/COST_TRACKING.md`             |
-| [การใช้งาน โควตา และการใช้จ่าย](docs/guides/USAGE_QUOTA_GUIDE.md)       | การวิเคราะห์การใช้งาน การ์ดโควตา และขีดจำกัดต่อคีย์                          | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [ศูนย์ต้นทุนของทีม](docs/guides/TEAM_COST_CENTERS.md)                   | จัดกลุ่มคีย์ภายใต้เจ้าของการเรียกเก็บเงินรายเดียว พร้อมงบประมาณที่ใช้ร่วมกัน | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [เทมเพลตคีย์](docs/guides/KEY-TEMPLATES.md)                             | สแนปช็อตการตั้งค่าคีย์ API ที่นำกลับมาใช้ใหม่ได้และไม่มีข้อมูลลับ            | `docs/guides/KEY-TEMPLATES.md`             |
-| [การรายงานอินพุตที่แคช](docs/ops/CACHED_INPUT_REPORTING.md)             | วิธีแสดงโทเค็นที่อ่านจากแคชในการวิเคราะห์                                    | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [เทเลเมทรีโควตา](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                     | เทเลเมทรีโควตาของผู้ให้บริการเทียบกับการทำบัญชี                              | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [ระดับการใช้งานฟรีและงบประมาณโทเค็นฟรี](docs/reference/FREE_TIERS.md)   | พูล 26 รายการที่มีโควตาเผยแพร่ และแถวแค็ตตาล็อก 296 รายการที่เข้าถึงได้ฟรี   | `docs/reference/FREE_TIERS.md`             |
-| [การจัดอันดับผู้ให้บริการฟรี](docs/guides/FREE_PROVIDER_RANKINGS.md)    | การจัดอันดับ Arena ELO และความน่าเชื่อถือจากทราฟฟิกจริงสำหรับผู้ให้บริการฟรี | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [การตรวจสอบและความสามารถในการสังเกตการณ์](docs/ops/MONITORING_GUIDE.md) | เอนด์พอยต์สถานะ เมตริก และบันทึก                                             | `docs/ops/MONITORING_GUIDE.md`             |
-| [การนำทางการตรวจสอบและต้นทุน](docs/architecture/MONITORING_SECTIONS.md) | โครงสร้างของหน้าการตรวจสอบและต้นทุน                                          | `docs/architecture/MONITORING_SECTIONS.md` |
+| เอกสาร <img width="2000" height="0" alt="">                             | มันตอบอะไร.                                                                    | ไฟล์                                       |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
+| [การติดตามต้นทุนและการใช้จ่าย](docs/guides/COST_TRACKING.md)            | วิธีประเมิน บันทึก และรายงานต้นทุนคำขอ                                         | `docs/guides/COST_TRACKING.md`             |
+| [การใช้งาน โควต้า และการใช้จ่าย](docs/guides/USAGE_QUOTA_GUIDE.md)      | การวิเคราะห์การใช้งาน การ์ดโควต้า และขีดจำกัดต่อคีย์                           | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [ศูนย์ต้นทุนของทีม](docs/guides/TEAM_COST_CENTERS.md)                   | คีย์กลุ่มภายใต้เจ้าของการเรียกเก็บเงินคนเดียวที่มีงบประมาณที่ใช้ร่วมกัน        | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [เทมเพลตที่สำคัญ](docs/guides/KEY-TEMPLATES.md)                         | สแน็ปช็อตของการตั้งค่าคีย์ API ที่นำมาใช้ซ้ำได้โดยไม่มีความลับ                 | `docs/guides/KEY-TEMPLATES.md`             |
+| [การรายงานอินพุตแคช](docs/ops/CACHED_INPUT_REPORTING.md)                | วิธีแสดงโทเค็นการอ่านแคชในการวิเคราะห์                                         | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [โควต้ามาตรระยะไกล](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                  | การวัดและส่งข้อมูลทางไกลโควต้าของผู้ให้บริการเทียบกับการบัญชี                  | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [ระดับฟรีและงบประมาณโทเค็นฟรี](docs/reference/FREE_TIERS.md)            | 33 พูลพร้อมโควต้าที่เผยแพร่และ 343 แถวแค็ตตาล็อกที่เข้าถึงได้ฟรี               | `docs/reference/FREE_TIERS.md`             |
+| [การจัดอันดับผู้ให้บริการฟรี](docs/guides/FREE_PROVIDER_RANKINGS.md)    | การจัดอันดับ Arena ELO และความน่าเชื่อถือของการเข้าชมจริงสำหรับผู้ให้บริการฟรี | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [การติดตามและการสังเกต](docs/ops/MONITORING_GUIDE.md)                   | จุดสิ้นสุดด้านสุขภาพ ตัวชี้วัด และบันทึก                                       | `docs/ops/MONITORING_GUIDE.md`             |
+| [การนำทางการตรวจสอบและต้นทุน](docs/architecture/MONITORING_SECTIONS.md) | โครงสร้างของหน้าการติดตามและต้นทุน                                             | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
 ### หากคุณกำลังเชื่อมต่อกับผู้ให้บริการรายใดรายหนึ่ง
 
-แค็ตตาล็อกผู้ให้บริการพร้อมคู่มือสำหรับผู้ให้บริการที่มีการตั้งค่าพิเศษ หัวข้อ: **ผู้ให้บริการ**.
+แค็ตตาล็อกผู้ให้บริการพร้อมคำแนะนำสำหรับผู้ให้บริการที่มีการตั้งค่าพิเศษ เรื่อง:** ผู้ให้บริการ** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                                     | คำตอบของเอกสาร                                                            | ไฟล์                                               |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |
-| [เอกสารอ้างอิง Provider](docs/reference/PROVIDER_REFERENCE.md)                  | แค็ตตาล็อกที่สร้างขึ้นของ Provider ที่ลงทะเบียนไว้ทั้งหมด                 | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Provider ที่ถูกนำออก](docs/reference/REMOVED_PROVIDERS.md)                     | Provider ที่ถูกนำออกตามคำขอของผู้ดูแล                                     | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [รายการ Provider Plugin](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)            | รายการความสามารถของ Provider ที่ปลอดภัยสำหรับ JSON                        | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                            | ให้บริการโมเดล Claude ผ่านบัญชี Claude Code                               | `docs/providers/CLAUDE_CODE.md`                    |
-| [โทเค็นการตั้งค่า Claude Code](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)       | เชื่อมต่อด้วยโทเค็น `claude setup-token`                                  | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                      | คำขอรูปแบบ OpenAI ผ่านเซสชัน claude.ai ที่ผ่านการยืนยันตัวตนแล้ว          | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | เชื่อมต่อการทำงานของ Codex Responses ผ่าน ChatGPT Web                     | `docs/providers/CHATGPT_WEB.md`                    |
-| [โปรไฟล์ CDP แบบถาวรของ ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | นำโปรไฟล์ Chrome DevTools แบบถาวรกลับมาใช้ซ้ำ                             | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Provider ของ Codex App-Server](docs/guides/CODEX-APP-SERVER-PROVIDER.md)       | สองวิธีในการใช้ OpenAI Codex ผ่าน OmniRoute                               | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | Provider Copilot รุ่นทดลองและข้อควรระวังด้านนโยบาย                        | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | คำขอรูปแบบ OpenAI ผ่าน Microsoft 365 Copilot                              | `docs/providers/COPILOT-M365.md`                   |
-| [คีย์ API และ CLI ของ Cursor](docs/providers/CURSOR-API-KEY-AND-CLI.md)         | ใช้ Cursor ผ่าน OmniRoute โดยไม่ต้องมีเซสชัน IDE                          | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor ใน Docker](docs/providers/CURSOR-DOCKER.md)                             | การตั้งค่า Provider ของ Cursor เมื่อ OmniRoute ทำงานในคอนเทนเนอร์         | `docs/providers/CURSOR-DOCKER.md`                  |
-| [การสร้างรูปภาพด้วย Cursor](docs/providers/CURSOR_IMAGE.md)                     | รูปภาพตามแพ็กเกจ Cursor ที่ `/v1/images/generations`                      | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed ใน Docker](docs/providers/ZED-DOCKER.md)                                   | การนำเข้าบัญชี Zed เมื่อ OmniRoute ทำงานในคอนเทนเนอร์                     | `docs/providers/ZED-DOCKER.md`                     |
-| [การเริ่มต้นใช้งาน Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)          | เชื่อมต่อบัญชี Google One AI (Antigravity)                                | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [การตั้งค่า Kiro](docs/guides/KIRO_SETUP.md)                                    | เพิ่มบัญชี Kiro (ผู้ช่วยเขียนโค้ดที่โฮสต์โดย AWS)                         | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | ตั้งค่ารีเลย์ AgentRouter ที่เข้ากันได้กับ Anthropic                      | `docs/providers/AGENTROUTER.md`                    |
-| [ตระกูล Alibaba และ Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)     | วิธีแบ่งตระกูล Provider ของ Alibaba และ Qwen                              | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | กำหนดเส้นทางผ่านเอนด์พอยต์ Azure, LMSYS และ Perplexity ของ ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | เกตเวย์ที่โฮสต์ภายนอกและเข้ากันได้กับ OpenAI                              | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                  | กำหนดเส้นทางแชตผ่านเกตเวย์การสมัครใช้งาน MiniMax ที่มีการจัดการ           | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate และ Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Provider แชตที่เพิ่มจากไดเรกทอรี Free-LLM                                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [สื่อ Grok Build OAuth](docs/providers/grok-cli-media.md)                       | รูปภาพ วิดีโอ และเสียงพูดผ่านการเชื่อมต่อ Grok Build                      | `docs/providers/grok-cli-media.md`                 |
-| [การสร้างรูปภาพด้วย Grok](docs/guides/GROK_IMAGES.md)                           | รูปภาพ Grok ที่ `/v1/images/generations`                                  | `docs/guides/GROK_IMAGES.md`                       |
-| [อินพุตรูปภาพ ZCode](docs/ops/ZCODE_IMAGES.md)                                  | บล็อกรูปภาพแบบเนทีฟสำหรับตัวดำเนินการ ZCode                               | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                              | เรียกใช้ Claude Code runtime จริงผ่าน Anthropic endpoint ของ OmniRoute    | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal native APIs](docs/integrations/FAL_NATIVE.md)                              | API โมเดลมัลติโมดัลของ fal ที่เลือกเปิดใช้ได้                             | `docs/integrations/FAL_NATIVE.md`                  |
-| [Custom JSON API nodes](docs/guides/CUSTOM_JSON_API.md)                         | เชื่อมต่อ JSON endpoint ที่ไม่ได้ใช้รูปแบบ OpenAI                         | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Import providers from CSV or JSON](docs/providers/CSV-IMPORT.md)               | สร้างการเชื่อมต่อ API key หลายรายการจากไฟล์เดียว                          | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync extension](docs/guides/SESSION-SYNC-EXTENSION.md)         | ทำให้เซสชันของผู้ให้บริการเว็บซิงค์กัน                                    | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync extension source](contrib/session-sync/README.md)                 | ส่วนขยาย Chrome และ loopback bridge ที่ซิงค์คุกกี้เซสชัน                  | `contrib/session-sync/README.md`                   |
-| [Validate a custom model](docs/guides/MODEL-VALIDATION.md)                      | เรียกใช้ `omniroute models test-add` ก่อนเพิ่มโมเดล                       | `docs/guides/MODEL-VALIDATION.md`                  |
+| เอกสาร <img width="2000" height="0" alt="">                                 | มันตอบอะไร.                                                               | ไฟล์                                               |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------- |
+| [การอ้างอิงผู้ให้บริการ](docs/reference/PROVIDER_REFERENCE.md)              | แคตตาล็อกที่สร้างขึ้นของผู้ให้บริการที่ลงทะเบียนทุกราย                    | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [ผู้ให้บริการที่ถูกลบออก](docs/reference/REMOVED_PROVIDERS.md)              | ผู้ให้บริการถูกลบออกตามคำขอของผู้ให้บริการ                                | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [รายการปลั๊กอินของผู้ให้บริการ](docs/reference/PROVIDER_PLUGIN_MANIFEST.md) | รายการความสามารถของผู้ให้บริการที่ปลอดภัย JSON                            | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [รหัส Claude (OAuth)](docs/providers/CLAUDE_CODE.md)                        | ให้บริการโมเดล Claude ผ่านบัญชีรหัส Claude                                | `docs/providers/CLAUDE_CODE.md`                    |
+| [โทเค็นการตั้งค่ารหัส Claude](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)    | เชื่อมต่อกับโทเค็น `claude setup-token`                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [เว็บ Claude](docs/providers/CLAUDE_WEB.md)                                 | คำขอในรูปแบบ OpenAI ผ่านเซสชัน claude.ai ที่ได้รับการตรวจสอบสิทธิ์        | `docs/providers/CLAUDE_WEB.md`                     |
+| [เว็บ ChatGPT (Codex)](docs/providers/CHATGPT_WEB.md)                       | การตอบสนองของ Bridge Codex เปลี่ยนผ่านเว็บ ChatGPT                        | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT เว็บโปรไฟล์ CDP ถาวร](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)   | ใช้โปรไฟล์ Chrome DevTools แบบถาวรซ้ำ                                     | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [ผู้ให้บริการแอปเซิร์ฟเวอร์Codex](docs/guides/CODEX-APP-SERVER-PROVIDER.md) | สองวิธีในการใช้ OpenAI Codex ถึง OmniRoute                                | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                          | ผู้ให้บริการ Copilot รุ่นทดลองและคำเตือนด้านนโยบาย                        | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                     | คำขอรูปแบบ OpenAI ผ่าน Microsoft 365 Copilot                              | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor คีย์ API และ CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)         | วาง Cursor ไว้ข้างหลัง OmniRoute โดยไม่มีเซสชัน IDE                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor ใน Docker](docs/providers/CURSOR-DOCKER.md)                         | การตั้งค่าผู้ให้บริการ Cursor เมื่อ OmniRoute ทำงานในคอนเทนเนอร์          | `docs/providers/CURSOR-DOCKER.md`                  |
+| [การสร้างภาพ Cursor](docs/providers/CURSOR_IMAGE.md)                        | Cursor วางแผนรูปภาพบน `/v1/images/generations`                            | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed ใน Docker](docs/providers/ZED-DOCKER.md)                               | นำเข้าบัญชีZed เมื่อ OmniRoute ทำงานในคอนเทนเนอร์                         | `docs/providers/ZED-DOCKER.md`                     |
+| [การเริ่มต้นใช้งาน Antigravity](docs/guides/ANTIGRAVITY-ONBOARDING.md)      | เชื่อมต่อบัญชี Google One AI (Antigravity)                                | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [การตั้งค่า Kiro](docs/guides/KIRO_SETUP.md)                                | เพิ่มบัญชี Kiro (ผู้ช่วยเขียนโค้ดที่โฮสต์โดย AWS)                         | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                | ตั้งค่ารีเลย์ที่เข้ากันได้กับ AgentRouter Anthropic                       | `docs/providers/AGENTROUTER.md`                    |
+| [ตระกูล Alibaba และ Qwen](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md) | ตระกูลผู้ให้บริการ Alibaba และ Qwen ถูกแยกอย่างไร                         | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                          | กำหนดเส้นทางผ่านจุดสิ้นสุด Azure, LMSYS และ Perplexity ของ ChatPlayground | `docs/providers/CHATPLAYGROUND.md`                 |
+| [เส้นทางปีศาจ](docs/providers/DEMON_ROUTE.md)                               | เกตเวย์ที่เข้ากันได้กับ OpenAI ที่โฮสต์ภายนอก                             | `docs/providers/DEMON_ROUTE.md`                    |
+| [รหัส MiniMax](docs/providers/MINIMAX_CODE.md)                              | กำหนดเส้นทางการแชทผ่านเกตเวย์การสมัครสมาชิก MiniMax ที่มีการจัดการ        | `docs/providers/MINIMAX_CODE.md`                   |
+| [ทำซ้ำและสมอง](docs/providers/REPLICATE-CEREBRIUM.md)                       | เพิ่มผู้ให้บริการแชทจากไดเรกทอรี Free-LLM                                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok สร้างสื่อ OAuth](docs/providers/grok-cli-media.md)                    | รูปภาพ วิดีโอ และคำพูดผ่านการเชื่อมต่อ Grok Build                         | `docs/providers/grok-cli-media.md`                 |
+| [การสร้างภาพ Grok](docs/guides/GROK_IMAGES.md)                              | ภาพ Grok บน `/v1/images/generations`                                      | `docs/guides/GROK_IMAGES.md`                       |
+| [อินพุตรูปภาพ ZCode](docs/ops/ZCODE_IMAGES.md)                              | บล็อกอิมเมจดั้งเดิมสำหรับตัวดำเนินการ ZCode                               | `docs/ops/ZCODE_IMAGES.md`                         |
+| [สะพาน Devin Claude](docs/DEVIN_CLAUDE_BRIDGE.md)                           | รันรันไทม์โค้ด Claude จริงผ่านจุดสิ้นสุด Anthropic ของ OmniRoute          | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [APIs พื้นเมืองของ fal](docs/integrations/FAL_NATIVE.md)                    | เลือกใช้โมเดลต่อเนื่องหลายรูปแบบ APIs                                     | `docs/integrations/FAL_NATIVE.md`                  |
+| [โหนด JSON API ที่กำหนดเอง](docs/guides/CUSTOM_JSON_API.md)                 | เชื่อมต่อตำแหน่งข้อมูล JSON ที่ไม่พูดรูปแบบ OpenAI                        | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [นำเข้าผู้ให้บริการจาก CSV หรือ JSON](docs/providers/CSV-IMPORT.md)         | สร้างการเชื่อมต่อคีย์ API จำนวนมากจากไฟล์เดียว                            | `docs/providers/CSV-IMPORT.md`                     |
+| [ส่วนขยายการซิงค์เซสชันเบราว์เซอร์](docs/guides/SESSION-SYNC-EXTENSION.md)  | ทำให้เซสชันของผู้ให้บริการเว็บซิงค์กัน                                    | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [แหล่งที่มาของส่วนขยายการซิงค์เซสชัน](contrib/session-sync/README.md)       | ส่วนขยายของ Chrome และสะพานย้อนกลับที่ซิงค์คุกกี้เซสชัน                   | `contrib/session-sync/README.md`                   |
+| [ตรวจสอบโมเดลที่กำหนดเอง](docs/guides/MODEL-VALIDATION.md)                  | `omniroute models test-add` ก่อนที่จะเพิ่มโมเดล                           | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### หากคุณต้องการประหยัดโทเค็นหรือเพิ่มบริบท
+### หากคุณต้องการบันทึกโทเค็นหรือเพิ่มบริบท
 
-เอนจินบีบอัดพรอมต์ แหล่งบริบท และหน่วยความจำถาวร หัวข้อ: **การบีบอัด บริบท และหน่วยความจำ**.
+เอ็นจิ้นการบีบอัดพร้อมต์ แหล่งบริบท และหน่วยความจำถาวร เรื่อง:** การบีบอัด บริบท และหน่วยความจำ** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                                  | ตอบคำถามเกี่ยวกับ                                               | ไฟล์                                             |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------ |
-| [Compression Guide](docs/compression/COMPRESSION_GUIDE.md)                   | โหมด ทริกเกอร์ และไปป์ไลน์การบีบอัดเชิงรุก                      | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Compression Engines](docs/compression/COMPRESSION_ENGINES.md)               | สัญญาของเอนจิน ไปป์ไลน์แบบซ้อน และพื้นผิว dashboard/API/MCP     | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK Compression](docs/compression/RTK_COMPRESSION.md)                       | การบีบอัดเอาต์พุตคำสั่ง ตัวกรอง และการกู้คืนเอาต์พุตดิบ         | `docs/compression/RTK_COMPRESSION.md`            |
-| [Compression Rules Format](docs/compression/COMPRESSION_RULES_FORMAT.md)     | สคีมากฎแพ็ก JSON สำหรับ Caveman และ RTK                         | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Compression Language Packs](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | การตรวจจับภาษาและการเขียนกฎแพ็กของ Caveman                      | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Extending Compression](docs/compression/EXTENDING_COMPRESSION.md)           | เพิ่มเอนจินหรือขั้นตอนของคุณเองลงในไปป์ไลน์                     | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegated Context Editing](docs/compression/CONTEXT_EDITING.md)             | การจัดการบริบทเฉพาะ Claude ที่มอบหมายให้ Anthropic              | `docs/compression/CONTEXT_EDITING.md`            |
-| [Memory](docs/frameworks/MEMORY.md)                                          | หน่วยความจำการสนทนาแบบถาวรด้วย FTS5 และเวกเตอร์                 | `docs/frameworks/MEMORY.md`                      |
-| [Local Corpus context](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)              | เปิดเผยไดเรกทอรีไฟล์ข้อความที่ได้รับอนุมัติหนึ่งรายการเป็นบริบท | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion context](docs/frameworks/NOTION_CONTEXT.md)                          | ใช้พื้นที่ทำงาน Notion เป็นแหล่งบริบท                           | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian context](docs/frameworks/OBSIDIAN_CONTEXT.md)                      | ใช้ vault ของ Obsidian เป็นแหล่งบริบท                           | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| เอกสาร <img width="2000" height="0" alt="">                          | มันตอบอะไร.                                                   | ไฟล์                                             |
+| -------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------ |
+| [คู่มือการบีบอัด](docs/compression/COMPRESSION_GUIDE.md)             | โหมด ทริกเกอร์ และไปป์ไลน์การบีบอัดเชิงรุก                    | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [เครื่องยนต์อัด](docs/compression/COMPRESSION_ENGINES.md)            | สัญญาเครื่องยนต์ ท่อซ้อน และพื้นผิว dashboard/API/MCP         | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [การบีบอัด RTK](docs/compression/RTK_COMPRESSION.md)                 | การบีบอัดคำสั่งเอาต์พุต ตัวกรอง และการกู้คืนเอาต์พุตดิบ       | `docs/compression/RTK_COMPRESSION.md`            |
+| [รูปแบบกฎการบีบอัด](docs/compression/COMPRESSION_RULES_FORMAT.md)    | สคีมาชุดกฎ JSON สำหรับ Caveman และ RTK                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [ชุดภาษาบีบอัด](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)      | การตรวจหาภาษาและการเขียนชุดกฎ Caveman                         | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [การขยายการบีบอัด](docs/compression/EXTENDING_COMPRESSION.md)        | เพิ่มเครื่องยนต์ของคุณเองหรือก้าวเข้าสู่ไปป์ไลน์              | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [การแก้ไขบริบทที่ได้รับมอบหมาย](docs/compression/CONTEXT_EDITING.md) | การจัดการบริบทเฉพาะ Claude เท่านั้นที่มอบหมายให้กับ Anthropic | `docs/compression/CONTEXT_EDITING.md`            |
+| [หน่วยความจำ](docs/frameworks/MEMORY.md)                             | หน่วยความจำการสนทนาแบบถาวรด้วย FTS5 และเวกเตอร์               | `docs/frameworks/MEMORY.md`                      |
+| [บริบทคลังข้อมูลท้องถิ่น](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)   | เปิดเผยไดเร็กทอรีหนึ่งของไฟล์ข้อความที่ได้รับอนุมัติเป็นบริบท | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [บริบท Notion](docs/frameworks/NOTION_CONTEXT.md)                    | ใช้พื้นที่ทำงาน Notion เป็นแหล่งที่มาของบริบท                 | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [บริบท Obsidian](docs/frameworks/OBSIDIAN_CONTEXT.md)                | ใช้ Obsidian vault เป็นแหล่งข้อมูลบริบท                       | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### หากคุณใช้เครื่องมือเขียนโค้ดหรือ CLI ของ omniroute
+### หากคุณใช้เครื่องมือเข้ารหัสหรือ omniroute CLI
 
-กำหนดค่า CLI สำหรับการเขียนโค้ดและเอดิเตอร์ รวมถึงใช้คำสั่ง `omniroute` หัวข้อ: **เครื่องมือ CLI และเอเจนต์เขียนโค้ด**.
+กำหนดค่าการเขียนโค้ด CLIs และเอดิเตอร์ และใช้คำสั่ง `omniroute` เรื่อง:** เครื่องมือ CLI และตัวแทนการเข้ารหัส** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                                   | คำตอบที่ให้                                                           | ไฟล์                                          |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
-| [การผสานรวม CLI](docs/guides/CLI-INTEGRATIONS.md)                             | `setup-*`, `configure` และ `run` สำหรับเครื่องมือที่รองรับแต่ละรายการ | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [ข้อมูลอ้างอิงเครื่องมือ CLI](docs/reference/CLI-TOOLS.md)                    | หมายเหตุการตั้งค่าสำหรับ CLI และเอดิเตอร์เขียนโค้ดแต่ละรายการ         | `docs/reference/CLI-TOOLS.md`                 |
-| [การกำหนดค่า Claude Code](docs/guides/CLAUDE-CODE-CONFIGURATION.md)           | ชี้ Claude Code ไปยัง OmniRoute ในเครื่องหรือระยะไกล                  | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [การกำหนดค่า Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)               | ใช้ Codex CLI โดยมี OmniRoute เป็นแบ็กเอนด์                           | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [การผสานรวม OpenCode](docs/frameworks/OPENCODE.md)                            | วิธีที่ OpenCode อ่านแค็ตตาล็อกของ OmniRoute                          | `docs/frameworks/OPENCODE.md`                 |
-| [ปลั๊กอิน OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                     | ติดตั้งและกำหนดค่า `@omniroute/opencode-plugin-v2`                    | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [แพ็กเกจ opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)         | README ของแพ็กเกจสำหรับปลั๊กอิน OpenCode v2                           | `@omniroute/opencode-plugin-v2/README.md`     |
-| [แพ็กเกจ opencode-plugin](@omniroute/opencode-plugin/README.md)               | README ของแพ็กเกจสำหรับปลั๊กอิน OpenCode v1                           | `@omniroute/opencode-plugin/README.md`        |
-| [แพ็กเกจ opencode-provider](@omniroute/opencode-provider/README.md)           | ตัวสร้างการกำหนดค่าแบบเดิมสำหรับ OpenCode                             | `@omniroute/opencode-provider/README.md`      |
-| [ข้อมูลระบุตัวตนเซสชัน OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | วิธีคงรหัสการสนทนาของ OpenCode ไว้ระหว่างแต่ละรอบ                     | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)           | โมเดล OmniRoute ในตัวเลือก Copilot Chat แบบเนทีฟของ VS Code           | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                                 | แดชบอร์ดคู่หูสำหรับ CLI ที่ใช้คัดลอกเท่านั้น                          | `docs/guides/CLI-COMPANION.md`                |
-| [แค็ตตาล็อกโมเดล CLI](docs/guides/CLI-MANUAL-MODELS.md)                       | อ่านแค็ตตาล็อกและจัดการข้อมูลเมตาของโมเดลด้วยตนเองจาก CLI             | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [สัญญาการเปิดใช้งาน CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                 | แม니เฟสต์ที่ใช้ร่วมกันสำหรับรหัส CLI การเปิดใช้งาน และการกำหนดค่า     | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [การทดสอบ smoke ของ CLI](docs/guides/CLI-SMOKE-TESTS.md)                      | ฮาร์เนสแบบแยกส่วนสำหรับ CLI เขียนโค้ดที่ติดตั้งไว้                    | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [การแสดงตัวอย่างการกำหนดค่า CLI](docs/security/CLI-CONFIGURATION.md)          | วิธีอนุญาตการแสดงตัวอย่างและการเขียนการกำหนดค่า                       | `docs/security/CLI-CONFIGURATION.md`          |
-| [โทเค็น machine-ID ของ CLI](docs/security/CLI_TOKEN.md)                       | วิธีที่คำสั่ง CLI ใช้ยืนยันตัวตนกับ API การจัดการภายในเครื่อง         | `docs/security/CLI_TOKEN.md`                  |
+| เอกสาร <img width="2000" height="0" alt="">                                      | มันตอบอะไร.                                                            | ไฟล์                                          |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
+| [บูรณาการ CLI](docs/guides/CLI-INTEGRATIONS.md)                                  | `setup-*`, `configure` และ `run` สำหรับแต่ละเครื่องมือที่รองรับ        | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [การอ้างอิงเครื่องมือ CLI](docs/reference/CLI-TOOLS.md)                          | บันทึกการตั้งค่าเครื่องมือต่อสำหรับการเข้ารหัส CLIs และเครื่องมือแก้ไข | `docs/reference/CLI-TOOLS.md`                 |
+| [การกำหนดค่ารหัส Claude](docs/guides/CLAUDE-CODE-CONFIGURATION.md)               | ชี้รหัส Claude ไปที่ OmniRoute ในพื้นที่หรือระยะไกล                    | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [การกำหนดค่า Codex CLI](docs/guides/CODEX-CLI-CONFIGURATION.md)                  | ใช้ Codex CLI โดยมี OmniRoute เป็นแบ็กเอนด์                            | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [บูรณาการ OpenCode](docs/frameworks/OPENCODE.md)                                 | OpenCode อ่านแค็ตตาล็อกของ OmniRoute อย่างไร                           | `docs/frameworks/OPENCODE.md`                 |
+| [ปลั๊กอิน OpenCode v2](docs/guides/OPENCODE-V2-PLUGIN.md)                        | ติดตั้งและกำหนดค่า `@omniroute/opencode-plugin-v2`                     | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [แพ็คเกจ opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)            | แพ็ก README สำหรับปลั๊กอิน OpenCode v2                                 | `@omniroute/opencode-plugin-v2/README.md`     |
+| [แพ็คเกจปลั๊กอิน opencode](@omniroute/opencode-plugin/README.md)                 | แพ็ก README สำหรับปลั๊กอิน OpenCode v1                                 | `@omniroute/opencode-plugin/README.md`        |
+| [แพ็คเกจผู้ให้บริการ opencode](@omniroute/opencode-provider/README.md)           | ตัวสร้างการกำหนดค่าดั้งเดิมสำหรับ OpenCode                             | `@omniroute/opencode-provider/README.md`      |
+| [ข้อมูลระบุตัวตนของเซสชัน OpenCode](docs/reference/OPENCODE-SESSION-IDENTITY.md) | วิธีเก็บรหัสการสนทนา OpenCode สลับกัน                                  | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [รหัส VS แชท Copilot (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)               | โมเดล OmniRoute ในเครื่องมือเลือกแชท Copilot ดั้งเดิมของ VS Code       | `docs/guides/VSCODE-COPILOT.md`               |
+| [สหาย CLI](docs/guides/CLI-COMPANION.md)                                         | สหายแดชบอร์ดที่คัดลอกเฉพาะสำหรับ CLI                                   | `docs/guides/CLI-COMPANION.md`                |
+| [แค็ตตาล็อกโมเดล CLI](docs/guides/CLI-MANUAL-MODELS.md)                          | อ่านแค็ตตาล็อกและจัดการข้อมูลเมตาของโมเดลด้วยตนเองจาก CLI              | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [สัญญาเปิดตัว CLI](docs/guides/CLI-LAUNCH-CONTRACTS.md)                          | รายการที่ใช้ร่วมกันสำหรับรหัส CLI การเปิดใช้งานและการกำหนดค่า          | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [การทดสอบควัน CLI](docs/guides/CLI-SMOKE-TESTS.md)                               | สายรัดแบบแยกสำหรับการเข้ารหัสที่ติดตั้ง CLIs                           | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [ตัวอย่างการกำหนดค่า CLI](docs/security/CLI-CONFIGURATION.md)                    | วิธีการอนุญาตการแสดงตัวอย่างและการเขียนการกำหนดค่า                     | `docs/security/CLI-CONFIGURATION.md`          |
+| [โทเค็นรหัสเครื่อง CLI](docs/security/CLI_TOKEN.md)                              | วิธีที่คำสั่ง CLI ตรวจสอบสิทธิ์การจัดการโลคัล API                      | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### หากคุณกำลังสร้างบน API
+### หากคุณกำลังสร้างความขัดแย้งกับ API
 
-HTTP API, OpenAPI, MCP, A2A, ACP และเอเจนต์บนคลาวด์ หัวข้อ: **API และโพรโทคอลเอเจนต์**.
+HTTP API, OpenAPI, MCP, A2A, ACP และตัวแทนคลาวด์ เรื่อง:**APIs และโปรโตคอลเอเจนต์** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                        | คำตอบ                                                                    | ไฟล์                                       |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------ |
-| [เอกสารอ้างอิง API](docs/reference/API_REFERENCE.md)               | อินเทอร์เฟซ `/v1` สาธารณะและเอนด์พอยต์การจัดการที่ใช้งานบ่อยที่สุด       | `docs/reference/API_REFERENCE.md`          |
-| [ข้อกำหนด OpenAPI](docs/openapi.yaml)                              | ข้อกำหนด OpenAPI 3.1 ที่อ่านได้โดยเครื่อง                                | `docs/openapi.yaml`                        |
-| [ความเข้ากันได้กับ OpenAI](docs/reference/OPENAI_COMPATIBILITY.md) | API ไคลเอ็นต์รูปแบบ OpenAI ที่ `/v1`                                     | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [คู่มือปฏิบัติการ Embeddings](docs/reference/EMBEDDINGS.md)        | บันทึกสำหรับผู้ดูแลระบบเกี่ยวกับ `POST /v1/embeddings`                   | `docs/reference/EMBEDDINGS.md`             |
-| [ตัวอย่างโค้ดเริ่มต้นใช้งาน](examples/quickstart/README.md)        | สคริปต์ Python, Node.js, PHP และ cURL ที่คัดลอกและวางเพื่อใช้งานได้ทันที | `examples/quickstart/README.md`            |
-| [กลยุทธ์แบ็กเอนด์รีเลย์](docs/reference/RELAY_BACKEND_STRATEGY.md) | โหมดรีเลย์สามรูปแบบสำหรับ `/api/v1/relay/chat/completions`               | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [การแก้ไขปัญหารีเลย์](docs/reference/RELAY_TROUBLESHOOTING.md)     | ปัญหารีเลย์ของ Vercel, Deno และ Cloudflare                               | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [คู่มือ MCP Server](docs/frameworks/MCP-SERVER.md)                 | การติดตั้ง ทรานสปอร์ต และข้อมูลอ้างอิงเครื่องมือ 110 รายการ              | `docs/frameworks/MCP-SERVER.md`            |
-| [README ของ MCP Server](open-sse/mcp-server/README.md)             | เครื่องมือ MCP 110 รายการ การกำหนดค่า IDE ไคลเอ็นต์ Python/TS/Go         | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)              | การผสานรวมเซิร์ฟเวอร์ MCP สำหรับแปลงเอกสารเป็น Markdown                  | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [ดัชนีการผสานรวม](docs/integrations/README.md)                     | บริการและเครื่องมือภายนอกที่ผสานรวมกับ OmniRoute                         | `docs/integrations/README.md`              |
-| [คู่มือ A2A Server](docs/frameworks/A2A-SERVER.md)                 | การ์ดเอเจนต์ งาน ทักษะ และการสตรีม                                       | `docs/frameworks/A2A-SERVER.md`            |
-| [README ของ A2A Server](src/lib/a2a/README.md)                     | โปรโตคอล JSON-RPC 2.0 ทักษะ และการจัดการงาน                              | `src/lib/a2a/README.md`                    |
-| [คู่มือโปรโตคอลเอเจนต์](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)  | ควรใช้ A2A, ACP หรือเอเจนต์บนคลาวด์เมื่อใด                               | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                      | รีจิสทรี Agent Client Protocol และตัวเปิดใช้ CLI                         | `docs/frameworks/ACP.md`                   |
-| [เอเจนต์บนคลาวด์](docs/frameworks/CLOUD_AGENT.md)                  | ประสานการทำงานของ Codex Cloud, Cursor, Devin และ Jules                   | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                      | เปลี่ยนเส้นทางทราฟฟิก HTTPS ของเอเจนต์ IDE ผ่าน OmniRoute                | `docs/frameworks/AGENTBRIDGE.md`           |
+| เอกสาร <img width="2000" height="0" alt="">                         | มันตอบอะไร.                                                  | ไฟล์                                       |
+| ------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------ |
+| [อ้างอิง API](docs/reference/API_REFERENCE.md)                      | พื้นผิว `/v1` สาธารณะและจุดสิ้นสุดการจัดการที่ใช้มากที่สุด   | `docs/reference/API_REFERENCE.md`          |
+| [ข้อมูลจำเพาะ OpenAPI](docs/openapi.yaml)                           | ข้อมูลจำเพาะ OpenAPI 3.1 ที่เครื่องอ่านได้                   | `docs/openapi.yaml`                        |
+| [ความเข้ากันได้OpenAI](docs/reference/OPENAI_COMPATIBILITY.md)      | API ไคลเอนต์ที่มีรูปทรง OpenAI และ `/v1`                     | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Runbook การฝัง](docs/reference/EMBEDDINGS.md)                      | หมายเหตุตัวดำเนินการสำหรับ `POST /v1/embeddings`             | `docs/reference/EMBEDDINGS.md`             |
+| [ตัวอย่างโค้ดเริ่มต้นอย่างรวดเร็ว](examples/quickstart/README.md)   | คัดลอกและวางสคริปต์ Python, Node.js, PHP และ cURL            | `examples/quickstart/README.md`            |
+| [ถ่ายทอดกลยุทธ์แบ็กเอนด์](docs/reference/RELAY_BACKEND_STRATEGY.md) | โหมดรีเลย์สามโหมดสำหรับ `/api/v1/relay/chat/completions`     | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [การแก้ไขปัญหารีเลย์](docs/reference/RELAY_TROUBLESHOOTING.md)      | ปัญหาการถ่ายทอด Vercel, Deno และ Cloudflare                  | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [คู่มือเซิร์ฟเวอร์MCP](docs/frameworks/MCP-SERVER.md)               | การติดตั้ง การขนย้าย และการอ้างอิงเครื่องมือ 110             | `docs/frameworks/MCP-SERVER.md`            |
+| [เซิร์ฟเวอร์MCP README](open-sse/mcp-server/README.md)              | เครื่องมือ 110 MCP, การกำหนดค่า IDE, ไคลเอนต์ Python/TS/Go   | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)               | การรวมเซิร์ฟเวอร์ Document-to-Markdown MCP                   | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [ดัชนีบูรณาการ](docs/integrations/README.md)                        | บริการและเครื่องมือภายนอกที่ทำงานร่วมกับ OmniRoute           | `docs/integrations/README.md`              |
+| [คู่มือเซิร์ฟเวอร์A2A](docs/frameworks/A2A-SERVER.md)               | การ์ดตัวแทน งาน ทักษะ และการสตรีม                            | `docs/frameworks/A2A-SERVER.md`            |
+| [เซิร์ฟเวอร์A2A README](src/lib/a2a/README.md)                      | โปรโตคอล JSON-RPC 2.0 ทักษะ และการจัดการงาน                  | `src/lib/a2a/README.md`                    |
+| [คู่มือโปรโตคอลตัวแทน](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)    | เมื่อใดควรใช้ A2A, ACP หรือตัวแทนระบบคลาวด์                  | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                       | รีจิสทรี Agent Client Protocol และตัวเรียกใช้งาน CLI         | `docs/frameworks/ACP.md`                   |
+| [ตัวแทนคลาวด์](docs/frameworks/CLOUD_AGENT.md)                      | จัดเตรียม Codex Cloud, Cursor, Devin และ Jules               | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                       | เปลี่ยนเส้นทางการรับส่งข้อมูล IDE agent HTTPS ผ่าน OmniRoute | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### หากคุณต้องการขยาย OmniRoute หรือตรวจสอบทราฟฟิกของระบบ
+### หากคุณต้องการขยาย OmniRoute หรือดูปริมาณการใช้ข้อมูล
 
-ปลั๊กอิน ทักษะ บริการแบบฝัง เว็บฮุก การส่งออก และสตูดิโอ หัวข้อ: **ขยายและสังเกตการณ์**.
+ปลั๊กอิน ทักษะ บริการแบบฝัง เว็บฮุค การส่งออก และสตูดิโอ เรื่อง:** ขยายและสังเกต** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                      | ตอบคำถามเกี่ยวกับอะไร                                               | ไฟล์                                     |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------- |
-| [ตลาดปลั๊กอิน](docs/frameworks/PLUGIN_MARKETPLACE.md)            | ปลั๊กอินเซิร์ฟเวอร์แบบครบในตัวและวิธีติดตั้ง                        | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [ระบบปลั๊กอิน CLI](docs/frameworks/PLUGINS.md)                   | ขยาย CLI `omniroute` ด้วยปลั๊กอิน `omniroute-cmd-*`                 | `docs/frameworks/PLUGINS.md`             |
-| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                      | ข้อมูลอ้างอิง API ของปลั๊กอิน                                       | `docs/frameworks/PLUGIN_SDK.md`          |
-| [ตัวอย่างปลั๊กอิน Langfuse](examples/plugins/langfuse/README.md) | ส่ง trace ของ Langfuse สำหรับ completion ที่ผ่านการ route ทุกรายการ | `examples/plugins/langfuse/README.md`    |
-| [เฟรมเวิร์ก Skills](docs/frameworks/SKILLS.md)                   | ความสามารถที่นำกลับมาใช้ซ้ำได้สำหรับโมเดลและผู้ปฏิบัติงาน           | `docs/frameworks/SKILLS.md`              |
-| [แค็ตตาล็อก Agent Skills](docs/frameworks/AGENT-SKILLS.md)       | ไฟล์ SKILL.md ที่สอน agent ให้ใช้ OmniRoute                         | `docs/frameworks/AGENT-SKILLS.md`        |
-| [บริการแบบฝัง](docs/frameworks/EMBEDDED-SERVICES.md)             | เครื่องมือ sidecar ที่ OmniRoute ติดตั้งและควบคุมดูแล               | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [แบ็กเอนด์ของเราเตอร์](docs/architecture/ROUTER_BACKENDS.md)     | ข้อกำหนดสำหรับแบ็กเอนด์ native, Bifrost, CLIProxy และอื่น ๆ         | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                          | HTTP webhooks บนอีเวนต์ของแพลตฟอร์ม                                 | `docs/frameworks/WEBHOOKS.md`            |
-| [การส่งออก Log](docs/frameworks/LOG-EXPORT.md)                   | การส่งออก log การเรียกใช้งานอย่างต่อเนื่องไปยังคลังวิเคราะห์        | `docs/frameworks/LOG-EXPORT.md`          |
-| [การประเมิน](docs/frameworks/EVALS.md)                           | การทำ benchmark routing และคุณภาพโมเดล                              | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)        | เครื่องมือดีบักทราฟฟิก HTTPS ที่เข้าใจ LLM                          | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)        | Playground ของแดชบอร์ด                                              | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)    | ผู้ให้บริการค้นหาและดึงข้อมูลเว็บในสตูดิโอเดียว                     | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                | โอเวอร์เลย์แค็ตตาล็อกโมเดลฟรีที่ลงนามและเปิดใช้โดยสมัครใจ           | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                  | XP, streak และลีดเดอร์บอร์ดภายในเครื่อง                             | `docs/frameworks/GAMIFICATION.md`        |
+| เอกสาร <img width="2000" height="0" alt="">                      | มันตอบอะไร.                                               | ไฟล์                                     |
+| ---------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| [ตลาดปลั๊กอิน](docs/frameworks/PLUGIN_MARKETPLACE.md)            | ปลั๊กอินเซิร์ฟเวอร์ที่มีในตัวเองและวิธีติดตั้ง            | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [ระบบปลั๊กอิน CLI](docs/frameworks/PLUGINS.md)                   | ขยาย `omniroute` CLI ด้วยปลั๊กอิน `omniroute-cmd-*`       | `docs/frameworks/PLUGINS.md`             |
+| [ปลั๊กอิน SDK](docs/frameworks/PLUGIN_SDK.md)                    | การอ้างอิงปลั๊กอิน API                                    | `docs/frameworks/PLUGIN_SDK.md`          |
+| [ตัวอย่างปลั๊กอิน Langfuse](examples/plugins/langfuse/README.md) | ปล่อยร่องรอย Langfuse ทุกครั้งที่เสร็จสิ้นการกำหนดเส้นทาง | `examples/plugins/langfuse/README.md`    |
+| [กรอบทักษะ](docs/frameworks/SKILLS.md)                           | ความสามารถที่ใช้ซ้ำได้สำหรับรุ่นและผู้ปฏิบัติงาน          | `docs/frameworks/SKILLS.md`              |
+| [แค็ตตาล็อกทักษะตัวแทน](docs/frameworks/AGENT-SKILLS.md)         | SKILL.md ที่สอนตัวแทนให้ใช้ OmniRoute                     | `docs/frameworks/AGENT-SKILLS.md`        |
+| [บริการฝังตัว](docs/frameworks/EMBEDDED-SERVICES.md)             | เครื่องมือ Sidecar ที่ OmniRoute ติดตั้งและดูแล           | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [แบ็กเอนด์เราเตอร์](docs/architecture/ROUTER_BACKENDS.md)        | สัญญาสำหรับเนทีฟ, Bifrost, CLIProxy และแบ็กเอนด์อื่นๆ     | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [เว็บฮุค](docs/frameworks/WEBHOOKS.md)                           | HTTP webhooks บนกิจกรรมแพลตฟอร์ม                          | `docs/frameworks/WEBHOOKS.md`            |
+| [บันทึกการส่งออก](docs/frameworks/LOG-EXPORT.md)                 | ส่งออกบันทึกการโทรไปยังร้านค้าการวิเคราะห์อย่างต่อเนื่อง  | `docs/frameworks/LOG-EXPORT.md`          |
+| [เอวาลส์](docs/frameworks/EVALS.md)                              | การกำหนดเส้นทางมาตรฐานและคุณภาพของโมเดล                   | `docs/frameworks/EVALS.md`               |
+| [เจ้าหน้าที่ตรวจจราจร](docs/frameworks/TRAFFIC_INSPECTOR.md)     | ดีบักเกอร์การรับส่งข้อมูล HTTPS ที่รับรู้ LLM             | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [สนามเด็กเล่นสตูดิโอ](docs/frameworks/PLAYGROUND_STUDIO.md)      | สนามเด็กเล่นแดชบอร์ด                                      | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [สตูดิโอเครื่องมือค้นหา](docs/frameworks/SEARCH_TOOLS_STUDIO.md) | ค้นหาเว็บและดึงข้อมูลผู้ให้บริการในสตูดิโอเดียว           | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [เรดาร์](docs/frameworks/RADAR.md)                               | เลือกใช้การซ้อนทับแค็ตตาล็อกโมเดลฟรีที่ลงนามแล้ว          | `docs/frameworks/RADAR.md`               |
+| [การเล่นเกม](docs/frameworks/GAMIFICATION.md)                    | XP ท้องถิ่น สตรีค และลีดเดอร์บอร์ด                        | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### หากคุณ route ทราฟฟิก upstream ผ่านพร็อกซี
+### หากคุณกำหนดเส้นทางการรับส่งข้อมูลอัปสตรีมผ่านพรอกซี
 
-พร็อกซีขาออก, พูลพร็อกซี และการควบคุม egress หัวข้อ: **พร็อกซีและเครือข่าย**
+พร็อกซีขาออก พร็อกซีพูล และการควบคุมข้อมูลออก เรื่อง:** พร็อกซีและเครือข่าย** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                           | ตอบคำถามเกี่ยวกับอะไร                                 | ไฟล์                                 |
-| --------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------ |
-| [คู่มือพร็อกซี](docs/ops/PROXY_GUIDE.md)                              | พร็อกซี HTTP, HTTPS และ SOCKS5 สำหรับทราฟฟิก upstream | `docs/ops/PROXY_GUIDE.md`            |
-| [การนำเข้าพร็อกซีจำนวนมากแบบระบุชื่อ](docs/ops/PROXY_BULK_IMPORT.md)  | วางพร็อกซีที่ระบุชื่อจำนวนมากพร้อมกัน                 | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [ทราฟฟิก payload ผ่านพร็อกซี](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)      | ตัวนับ payload อัปโหลดและดาวน์โหลดแยกตามพร็อกซี       | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [การกำหนดค่า proxy-core ในเครื่อง](docs/routing/PROXY_CORE_CONFIG.md) | สร้างการกำหนดค่า core ในเครื่องจาก subscription       | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)                | พูลพร็อกซีฟรีที่คัดสรรแล้วและ API ของพูลดังกล่าว      | `docs/reference/FREE_PROXIES_API.md` |
-| [นโยบายตระกูล IP สำหรับ Egress](docs/security/EGRESS_POLICY.md)       | บังคับใช้ IPv4 หรือ IPv6 แยกตามพร็อกซี                | `docs/security/EGRESS_POLICY.md`     |
+| เอกสาร <img width="2000" height="0" alt="">                            | มันตอบอะไร.                                                | ไฟล์                                 |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------ |
+| [คู่มือพร็อกซี](docs/ops/PROXY_GUIDE.md)                               | พร็อก HTTP, HTTPS และ SOCKS5 สำหรับการรับส่งข้อมูลอัปสตรีม | `docs/ops/PROXY_GUIDE.md`            |
+| [ตั้งชื่อการนำเข้าพร็อกซีจำนวนมาก](docs/ops/PROXY_BULK_IMPORT.md)      | วางผู้รับมอบฉันทะที่มีชื่อหลายคนพร้อมกัน                   | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [การรับส่งข้อมูลเพย์โหลดของพร็อกซี](docs/ops/PROXY_PAYLOAD_TRAFFIC.md) | ตัวนับการอัปโหลดและดาวน์โหลดเพย์โหลดต่อพร็อกซี             | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [การกำหนดค่าพร็อกซีคอร์ในเครื่อง](docs/routing/PROXY_CORE_CONFIG.md)   | สร้างการกำหนดค่าหลักในเครื่องจากการสมัครสมาชิก             | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [พรอกซีฟรี API](docs/reference/FREE_PROXIES_API.md)                    | พร็อกซีพูลฟรีที่ได้รับการดูแลจัดการและ API                 | `docs/reference/FREE_PROXIES_API.md` |
+| [นโยบายครอบครัว Egress IP](docs/security/EGRESS_POLICY.md)             | บังคับ IPv4 หรือ IPv6 ต่อพร็อกซี                           | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
 ### หากคุณกำลังตรวจสอบความปลอดภัย
 
-การยืนยันตัวตน, guardrails, การเสริมความแข็งแกร่ง และห่วงโซ่อุปทาน หัวข้อ: **ความปลอดภัยและการปฏิบัติตามข้อกำหนด**.
+การรับรองความถูกต้อง ราวกั้น การชุบแข็ง และห่วงโซ่อุปทาน เรื่อง:** การรักษาความปลอดภัยและการปฏิบัติตามข้อกำหนด** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                                    | คำตอบที่ได้รับ                                                                   | ไฟล์                                      |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------- |
-| [นโยบายความปลอดภัย](SECURITY.md)                                               | การรายงานช่องโหว่และเวอร์ชันที่รองรับ                                            | `SECURITY.md`                             |
-| [มาตรการป้องกัน](docs/security/GUARDRAILS.md)                                  | มาตรการป้องกัน PII, prompt-injection และ modality                                | `docs/security/GUARDRAILS.md`             |
-| [แนวทางการตรวจสอบสิทธิ์ของ Inference](docs/security/INFERENCE_AUTH_POSTURE.md) | วิธีควบคุมการเข้าถึง `/v1/models` และปลายทาง inference                           | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [คู่มือ Authorization](docs/architecture/AUTHZ_GUIDE.md)                       | pipeline ของ authorization ที่ตระหนักถึง route และปิดการทำงานเมื่อเกิดข้อผิดพลาด | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [ระดับการป้องกัน Route](docs/security/ROUTE_GUARD_TIERS.md)                    | ระดับการป้องกันสามระดับสำหรับ route การจัดการ                                    | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                     | โทเค็น Microsoft Entra ID สำหรับ client API                                      | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                  | origin ของเบราว์เซอร์ใดบ้างที่สามารถอ่าน response ได้                            | `docs/security/CORS.md`                   |
-| [การปฏิบัติตามข้อกำหนดและการตรวจสอบ](docs/security/COMPLIANCE.md)              | บันทึกการตรวจสอบสำหรับการดำเนินการด้านการดูแลระบบและผู้ให้บริการ                 | `docs/security/COMPLIANCE.md`             |
-| [คู่มือ Stealth](docs/security/STEALTH_GUIDE.md)                               | การจัดการลายนิ้วมือของ TLS และ header                                            | `docs/security/STEALTH_GUIDE.md`          |
-| [ถอดรหัส MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)                    | การดักจับแบบโปร่งใสสำหรับ CLI ที่ไม่สนใจการตั้งค่า proxy                         | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [การตรวจจับการแบน](docs/security/BAN_DETECTION.md)                             | ตรวจจับการแบนบัญชีจากข้อผิดพลาดของ upstream                                      | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                            | ตัวกรองเนื้อหาที่อิงตามคีย์เวิร์ดบน upstream ของ agentrouter                     | `docs/security/AGENTROUTER_WAF.md`        |
-| [การทำให้ข้อผิดพลาดปลอดข้อมูลสำคัญ](docs/security/ERROR_SANITIZATION.md)       | ป้องกันไม่ให้ stack trace ปรากฏใน response                                       | `docs/security/ERROR_SANITIZATION.md`     |
-| [ข้อมูลรับรองสาธารณะ](docs/security/PUBLIC_CREDS.md)                           | วิธีฝังค่า OAuth สาธารณะของ upstream                                             | `docs/security/PUBLIC_CREDS.md`           |
-| [ห่วงโซ่อุปทาน](docs/security/SUPPLY_CHAIN.md)                                 | การตรวจสอบแหล่งที่มาและความสมบูรณ์สำหรับ npm และ Docker                          | `docs/security/SUPPLY_CHAIN.md`           |
-| [ผลการตรวจสอบจาก Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)             | การรับรองจากผู้ดูแลโครงการสำหรับผลการตรวจสอบห่วงโซ่อุปทาน                        | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [เกณฑ์พื้นฐานความปลอดภัย LTS](docs/security/LTS_SECURITY_BASELINE.md)          | การเตรียมความปลอดภัยสำหรับสาย LTS v3.9.x                                         | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| เอกสาร <img width="2000" height="0" alt="">                        | มันตอบอะไร.                                                    | ไฟล์                                      |
+| ------------------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------- |
+| [นโยบายความปลอดภัย](SECURITY.md)                                   | การรายงานช่องโหว่และเวอร์ชันที่รองรับ                          | `SECURITY.md`                             |
+| [ราวกั้น](docs/security/GUARDRAILS.md)                             | PII, prompt-injection และ modality guardrails                  | `docs/security/GUARDRAILS.md`             |
+| [ท่าทางรับรองการอนุมาน](docs/security/INFERENCE_AUTH_POSTURE.md)   | `/v1/models` และจุดสิ้นสุดการอนุมานถูกควบคุมอย่างไร            | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [คู่มือการอนุญาต](docs/architecture/AUTHZ_GUIDE.md)                | ไปป์ไลน์การอนุญาตที่ทราบเส้นทางและปิดไม่สำเร็จ                 | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [ระดับผู้พิทักษ์เส้นทาง](docs/security/ROUTE_GUARD_TIERS.md)       | ระดับการป้องกันสามระดับสำหรับเส้นทางการจัดการ                  | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [เข้า ID SSO](docs/security/ENTRA_SSO.md)                          | Microsoft Entra โทเค็น ID สำหรับไคลเอ็นต์ API                  | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                      | ต้นกำเนิดเบราว์เซอร์ใดที่สามารถอ่านคำตอบได้                    | `docs/security/CORS.md`                   |
+| [การปฏิบัติตามกฎระเบียบและการตรวจสอบ](docs/security/COMPLIANCE.md) | บันทึกการตรวจสอบสำหรับการดำเนินการด้านการบริหารและผู้ให้บริการ | `docs/security/COMPLIANCE.md`             |
+| [คู่มือการลักลอบ](docs/security/STEALTH_GUIDE.md)                  | การจัดการลายนิ้วมือ TLS และส่วนหัว                             | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY ถอดรหัส](docs/security/MITM-TPROXY-DECRYPT.md)        | การจับภาพแบบโปร่งใสสำหรับ CLIs ที่ละเว้นการตั้งค่าพร็อกซี      | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [การตรวจจับแบน](docs/security/BAN_DETECTION.md)                    | ตรวจจับการแบนบัญชีจากข้อผิดพลาดอัปสตรีม                        | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                | ตัวกรองเนื้อหาตามคำสำคัญบนเอเจนต์เราเตอร์อัปสตรีม              | `docs/security/AGENTROUTER_WAF.md`        |
+| [ข้อผิดพลาดในการฆ่าเชื้อ](docs/security/ERROR_SANITIZATION.md)     | เก็บสแต็กเทรซไว้ไม่ให้มีการตอบกลับ                             | `docs/security/ERROR_SANITIZATION.md`     |
+| [หนังสือรับรองสาธารณะ](docs/security/PUBLIC_CREDS.md)              | วิธีการฝังค่า OAuth อัพสตรีมสาธารณะ                            | `docs/security/PUBLIC_CREDS.md`           |
+| [ห่วงโซ่อุปทาน](docs/security/SUPPLY_CHAIN.md)                     | ประตูแหล่งที่มาและความสมบูรณ์สำหรับ npm และ Docker             | `docs/security/SUPPLY_CHAIN.md`           |
+| [ผลการวิจัยของ Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)   | การรับรองของผู้ดูแลสำหรับการค้นพบด้านห่วงโซ่อุปทาน             | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [พื้นฐานความปลอดภัย LTS](docs/security/LTS_SECURITY_BASELINE.md)   | การเตรียมการรักษาความปลอดภัยสำหรับบรรทัด v3.9.x LTS            | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### หากคุณต้องการทำความเข้าใจโค้ด
+### หากคุณต้องการที่จะเข้าใจรหัส
 
-วิธีประกอบระบบและวิธีแก้ไขระบบ หัวข้อ: **สถาปัตยกรรมและส่วนประกอบภายใน**
+วิธีการประกอบระบบและวิธีเปลี่ยนแปลง เรื่อง:** สถาปัตยกรรมและภายใน** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                                    | คำตอบที่ได้รับ                                               | ไฟล์                                                |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------- |
-| [สถาปัตยกรรม](docs/architecture/ARCHITECTURE.md)                               | สถาปัตยกรรมระบบ การไหลของข้อมูล และส่วนประกอบภายใน           | `docs/architecture/ARCHITECTURE.md`                 |
-| [เอกสารประกอบโค้ด](docs/architecture/CODEBASE_DOCUMENTATION.md)                | คำอธิบายสิ่งที่มีอยู่ใน repository                           | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [แผนผัง Repository](docs/architecture/REPOSITORY_MAP.md)                       | ตำแหน่งที่แต่ละส่วนของโค้ดอยู่                               | `docs/architecture/REPOSITORY_MAP.md`               |
-| [สถาปัตยกรรม open-sse](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)               | workspace ของเอนจินสตรีมมิง                                  | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [สถานการณ์การแก้ไข](docs/architecture/MODIFICATION_SCENARIOS.md)               | สูตรแบบทีละขั้นตอนสำหรับการเปลี่ยนแปลงทั่วไป                 | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [ระบบการออกแบบ](docs/architecture/DESIGN_SYSTEM.md)                            | อัตลักษณ์ด้านภาพและชุด UI ที่ vendored                       | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [ADR ขอบเขต Persistence](docs/architecture/persistence-backend-boundary.md)    | Persistence ที่สามารถเสียบเปลี่ยนได้เบื้องหลัง `src/lib/db/` | `docs/architecture/persistence-backend-boundary.md` |
-| [การตัดสินใจเกี่ยวกับ Cluster](docs/architecture/cluster-decisions.md)         | ข้อเสนอสำหรับโปรไฟล์ sidecar ที่เป็นตัวเลือก                 | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute เทียบกับทางเลือกอื่น](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | การเปรียบเทียบฟีเจอร์กับ router แบบโอเพนซอร์สอื่น ๆ          | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [ไดอะแกรม](docs/diagrams/README.md)                                            | แหล่งที่มาของ Mermaid และ SVG ที่ส่งออก                      | `docs/diagrams/README.md`                           |
+| เอกสาร <img width="2000" height="0" alt="">                               | มันตอบอะไร.                                                 | ไฟล์                                                |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------- |
+| [สถาปัตยกรรม](docs/architecture/ARCHITECTURE.md)                          | สถาปัตยกรรมระบบ กระแสข้อมูล และภายใน                        | `docs/architecture/ARCHITECTURE.md`                 |
+| [เอกสารประกอบ Codebase](docs/architecture/CODEBASE_DOCUMENTATION.md)      | บทสรุปของสิ่งที่มีอยู่ในที่เก็บ                             | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [แผนที่พื้นที่เก็บข้อมูล](docs/architecture/REPOSITORY_MAP.md)            | โดยที่แต่ละส่วนของโค้ดอาศัยอยู่                             | `docs/architecture/REPOSITORY_MAP.md`               |
+| [สถาปัตยกรรมแบบเปิด](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)            | พื้นที่ทำงานของกลไกการสตรีม                                 | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [สถานการณ์การปรับเปลี่ยน](docs/architecture/MODIFICATION_SCENARIOS.md)    | สูตรทีละขั้นตอนสำหรับการเปลี่ยนแปลงทั่วไป                   | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [ระบบการออกแบบ](docs/architecture/DESIGN_SYSTEM.md)                       | เอกลักษณ์ทางภาพและชุด UI ที่จำหน่าย                         | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [ขอบเขตความคงอยู่ ADR](docs/architecture/persistence-backend-boundary.md) | ความคงอยู่แบบเสียบได้ด้านหลัง `src/lib/db/`                 | `docs/architecture/persistence-backend-boundary.md` |
+| [การตัดสินใจของคลัสเตอร์](docs/architecture/cluster-decisions.md)         | ข้อเสนอสำหรับโปรไฟล์รถเทียมข้างรถจักรยานยนต์ที่เป็นตัวเลือก | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute กับทางเลือกอื่น](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | การเปรียบเทียบคุณสมบัติกับเราเตอร์โอเพ่นซอร์สอื่น ๆ         | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [ไดอะแกรม](docs/diagrams/README.md)                                       | แหล่งนางเงือกและส่งออก SVGs                                 | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
 ### หากคุณต้องการมีส่วนร่วม
 
-วิธีนำงานเข้าสู่โครงการและวิธีจัดทำรีลีส หัวข้อ: **การมีส่วนร่วม คุณภาพ และรีลีส**
+งานเข้าสู่โครงการได้อย่างไรและวิธีตัดการเผยแพร่ เรื่อง:** การสนับสนุนคุณภาพและการเผยแพร่** .
 
-| <img width="2000" height="0" alt=""> เอกสาร                               | คำตอบที่เอกสารนี้มีให้                                           | ไฟล์                                             |
-| ------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------ |
-| [การมีส่วนร่วม](CONTRIBUTING.md)                                          | การตั้งค่าสภาพแวดล้อมการพัฒนาและแนวทาง                           | `CONTRIBUTING.md`                                |
-| [จรรยาบรรณ](CODE_OF_CONDUCT.md)                                           | Contributor Covenant                                             | `CODE_OF_CONDUCT.md`                             |
-| [บันทึกการเปลี่ยนแปลง](CHANGELOG.md)                                      | ประวัติการเผยแพร่แยกตามเวอร์ชัน                                  | `CHANGELOG.md`                                   |
-| [แผนงาน](ROADMAP.md)                                                      | เป้าหมายสำคัญที่วางแผนไว้จนถึง v3.9.0 LTS และหลังจากนั้น         | `ROADMAP.md`                                     |
-| [สภาพแวดล้อมสำหรับนักพัฒนา](docs/DEVELOPER-ENVIRONMENT.md)                | ลักษณะการทำงานของ `.env` ในเครื่องและข้อมูลลับระหว่างการพัฒนา    | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [เส้นทางมาตรฐานสำหรับการมีส่วนร่วม](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) | วงจรการพัฒนาที่เล็กที่สุดและเชื่อถือได้สำหรับ PR                 | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [โมเดลสาขาและการเผยแพร่](docs/ops/BRANCHING_MODEL.md)                     | PR ควรกำหนดเป้าหมายไปที่ใด และ `main` กับแท็กมีความหมายอย่างไร   | `docs/ops/BRANCHING_MODEL.md`                    |
-| [การแยก Worktree](docs/ops/WORKTREE_ISOLATION.md)                         | หนึ่ง Worktree และหนึ่งสาขาต่องาน                                | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [กฎที่ต้องปฏิบัติตาม](docs/ops/HARD_RULES_DETAIL.md)                      | เนื้อหาโดยละเอียดและเหตุผลของกฎที่ต้องปฏิบัติตามของโครงการ       | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [การป้องกันสาขา main](docs/ops/BRANCH_PROTECTION_MAIN.md)                 | การตั้งค่าการป้องกันที่จำเป็น                                    | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                      | คิวการผสานรวมของโครงการเอง                                       | `docs/ops/OMNI_QUEUE.md`                         |
-| [คู่มือปฏิบัติการ Merge train](docs/ops/MERGE_TRAIN.md)                   | คิวการผสานรวมและขั้นตอน Merge train ด้วยตนเอง                    | `docs/ops/MERGE_TRAIN.md`                        |
-| [คิวการผสานรวม Relay](docs/ops/RELAY_INTEGRATION_QUEUE.md)                | กฎคิวแบบเลือกเข้าร่วมสำหรับการผสานรวมที่จัดองค์ประกอบไว้ล่วงหน้า | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Quality Gates](docs/architecture/QUALITY_GATES.md)                       | Quality gate ทุกตัวของ CI                                        | `docs/architecture/QUALITY_GATES.md`             |
-| [คู่มือปฏิบัติการ Quality gate](docs/ops/QUALITY_GATE_PLAYBOOK.md)        | คู่มือการประเมินและจำลองระบบ gate                                | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [สัญญาหลักฐานคุณภาพ](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md)      | รูปแบบแบบมีเวอร์ชันของรายงานการยอมรับการเผยแพร่                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [แผนความครอบคลุม](docs/ops/COVERAGE_PLAN.md)                              | กลยุทธ์ความครอบคลุมของการทดสอบ                                   | `docs/ops/COVERAGE_PLAN.md`                      |
-| [คำเตือนระหว่างการบิลด์](docs/ops/BUILD_WARNINGS.md)                      | คำเตือนระหว่างการบิลด์ที่คาดว่าจะพบและการแก้ไขปัญหา Bun          | `docs/ops/BUILD_WARNINGS.md`                     |
-| [รายการตรวจสอบการเผยแพร่](docs/ops/RELEASE_CHECKLIST.md)                  | ขั้นตอนการตรวจสอบก่อนการเผยแพร่                                  | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                | รักษาคิวและสาขาการเผยแพร่ให้เป็นสีเขียว                          | `docs/ops/RELEASE_GREEN.md`                      |
-| [กลยุทธ์การเผยแพร่](docs/ops/RELEASE_STRATEGY.md)                         | สาย LTS, ช่องทาง และป้ายกำกับ                                    | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                            | รายการตรวจสอบการตัดสินใจของผู้ดูแลโครงการเมื่อสิ้นสุด v3.8.59    | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [ค่าพื้นฐานด้านประสิทธิภาพ](docs/ops/PERF_BASELINE.md)                    | ค่าพื้นฐานด้านประสิทธิภาพที่ทำซ้ำได้สำหรับสาย LTS                | `docs/ops/PERF_BASELINE.md`                      |
-| [ชุดทดสอบ Homologation](docs/ops/HOMOLOGATION.md)                         | การตรวจสอบ E2E ในสภาพแวดล้อมจริง                                 | `docs/ops/HOMOLOGATION.md`                       |
-| [การดำเนินงาน Runner box](docs/ops/RUNNER_BOX.md)                         | การดำเนินงานของ CI runner ที่โฮสต์เอง                            | `docs/ops/RUNNER_BOX.md`                         |
+| เอกสาร <img width="2000" height="0" alt="">                          | มันตอบอะไร.                                                      | ไฟล์                                             |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------ |
+| [มีส่วนร่วม](CONTRIBUTING.md)                                        | การตั้งค่าและแนวทางการพัฒนา                                      | `CONTRIBUTING.md`                                |
+| [หลักจรรยาบรรณ](CODE_OF_CONDUCT.md)                                  | พันธสัญญาผู้มีส่วนร่วม                                           | `CODE_OF_CONDUCT.md`                             |
+| [บันทึกการเปลี่ยนแปลง](CHANGELOG.md)                                 | ประวัติการเผยแพร่ต่อเวอร์ชัน                                     | `CHANGELOG.md`                                   |
+| [แผนการทำงาน](ROADMAP.md)                                            | เหตุการณ์สำคัญที่วางแผนไว้จนถึงเวอร์ชัน 3.9.0 LTS และหลังจากนั้น | `ROADMAP.md`                                     |
+| [สภาพแวดล้อมของนักพัฒนา](docs/DEVELOPER-ENVIRONMENT.md)              | พฤติกรรมและความลับ `.env` ในพื้นที่ระหว่างการพัฒนา               | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [ผลงานเส้นทางทอง](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)              | ลูปการพัฒนาที่เชื่อถือได้น้อยที่สุดสำหรับ PR                     | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [รูปแบบการแตกแขนงและการเปิดตัว](docs/ops/BRANCHING_MODEL.md)         | โดยที่ PRs เป้าหมายและ `main` และแท็กหมายถึงอะไร                 | `docs/ops/BRANCHING_MODEL.md`                    |
+| [การแยกเวิร์กทรี](docs/ops/WORKTREE_ISOLATION.md)                    | หนึ่งแผนผังงานและสาขาต่องาน                                      | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [กฎยาก](docs/ops/HARD_RULES_DETAIL.md)                               | ข้อความและเหตุผลฉบับเต็มของกฎเกณฑ์ที่เข้มงวดของโครงการ           | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [การป้องกันสาขาสำหรับหลัก](docs/ops/BRANCH_PROTECTION_MAIN.md)       | การตั้งค่าการป้องกันที่จำเป็น                                    | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [คิวออมนิ](docs/ops/OMNI_QUEUE.md)                                   | คิวผสานของโปรเจ็กต์เอง                                           | `docs/ops/OMNI_QUEUE.md`                         |
+| [รวม runbook รถไฟ](docs/ops/MERGE_TRAIN.md)                          | ผสานคิวและขั้นตอนการผสานรถไฟด้วยตนเอง                            | `docs/ops/MERGE_TRAIN.md`                        |
+| [คิวการรวมรีเลย์](docs/ops/RELAY_INTEGRATION_QUEUE.md)               | กฎคิวแบบเลือกใช้สำหรับการผสานรวมที่เขียนไว้ล่วงหน้า              | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [ประตูคุณภาพ](docs/architecture/QUALITY_GATES.md)                    | ทุกประตูคุณภาพ CI                                                | `docs/architecture/QUALITY_GATES.md`             |
+| [Playbook ประตูคุณภาพ](docs/ops/QUALITY_GATE_PLAYBOOK.md)            | คู่มือการประเมินและการจำลองแบบสำหรับระบบเกต                      | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [สัญญาหลักฐานคุณภาพ](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | รูปแบบเวอร์ชันของรายงานการยอมรับการเผยแพร่                       | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [แผนความคุ้มครอง](docs/ops/COVERAGE_PLAN.md)                         | ทดสอบกลยุทธ์ความครอบคลุม                                         | `docs/ops/COVERAGE_PLAN.md`                      |
+| [คำเตือนการสร้าง](docs/ops/BUILD_WARNINGS.md)                        | คำเตือนการสร้างและการแก้ไขปัญหา Bun ที่คาดหวัง                   | `docs/ops/BUILD_WARNINGS.md`                     |
+| [รายการตรวจสอบการเผยแพร่](docs/ops/RELEASE_CHECKLIST.md)             | ขั้นตอนการตรวจสอบก่อนเผยแพร่                                     | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [ปล่อย-สีเขียว](docs/ops/RELEASE_GREEN.md)                           | เก็บคิวและปล่อยสาขาสีเขียว                                       | `docs/ops/RELEASE_GREEN.md`                      |
+| [กลยุทธ์การเปิดตัว](docs/ops/RELEASE_STRATEGY.md)                    | ราง LTS ช่องและป้ายกำกับ                                         | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                       | รายการตรวจสอบการตัดสินใจของผู้ดูแลเมื่อสิ้นสุดเวอร์ชัน 3.8.59    | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [พื้นฐานประสิทธิภาพ](docs/ops/PERF_BASELINE.md)                      | ประสิทธิภาพพื้นฐานที่ทำซ้ำได้สำหรับราง LTS                       | `docs/ops/PERF_BASELINE.md`                      |
+| [ชุด Homologation](docs/ops/HOMOLOGATION.md)                         | การตรวจสอบ E2E สภาพแวดล้อมจริง                                   | `docs/ops/HOMOLOGATION.md`                       |
+| [การทำงานของกล่องรันเนอร์](docs/ops/RUNNER_BOX.md)                   | การดำเนินงาน CI runner ที่โฮสต์ด้วยตนเอง                         | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### หากคุณกำลังมองหาบันทึกเกี่ยวกับแอสเซ็ต
+### หากคุณกำลังมองหาบันทึกสินทรัพย์
 
-บันทึกเกี่ยวกับแอสเซ็ตรูปภาพที่เก็บไว้ใน `docs/` หัวข้อ: **บันทึกการทำงาน**.
+หมายเหตุเกี่ยวกับเนื้อหารูปภาพที่เก็บไว้ใน `docs/` เรื่อง:** บันทึกการทำงาน** .
 
-| เอกสาร                                 | <img width="2000" height="0" alt=""> คำตอบที่เอกสารนี้มีให้ | ไฟล์                          |
-| -------------------------------------- | ----------------------------------------------------------- | ----------------------------- |
-| [ไอคอนธง](docs/assets/flags/README.md) | ธงประเทศที่ตัวเลือกภาษานำไปใช้                              | `docs/assets/flags/README.md` |
+| เอกสาร                                 | <img width="2000" height="0" alt=""> มันตอบอะไร | ไฟล์                          |
+| -------------------------------------- | ----------------------------------------------- | ----------------------------- |
+| [ไอคอนธง](docs/assets/flags/README.md) | ธงประเทศที่ใช้โดยตัวเลือกภาษา                   | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1798,127 +1807,127 @@ HTTP API, OpenAPI, MCP, A2A, ACP และเอเจนต์บนคลา�
 
 <div align="center">
 
-# ผู้มีส่วนร่วมชั้นนำ
+# ผู้ร่วมให้ข้อมูลดีเด่น
 
-> OmniRoute เกิดขึ้นจากชุมชนโอเพนซอร์สที่เปี่ยมด้วยความมุ่งมั่น บุคคลเหล่านี้ได้สร้างผลงานอันยอดเยี่ยมที่ส่งผลโดยตรงต่อคุณภาพ ความเสถียร และการเข้าถึงของโครงการ **ขอขอบคุณ**.
+> OmniRoute ถูกสร้างขึ้นโดยชุมชนโอเพ่นซอร์สที่มีความกระตือรือร้น บุคคลเหล่านี้ได้มีส่วนร่วมอย่างดีเยี่ยมซึ่งส่งผลกระทบโดยตรงต่อคุณภาพ ความมั่นคง และการเข้าถึงของโครงการ** ขอบคุณ**
 
-### ผู้มีส่วนร่วมภายนอกตาม pull request ที่ merge แล้ว
+### ผู้มีส่วนร่วมภายนอกโดยการร้องขอการดึงแบบรวม
 
 <table>
-  <tr><th align="center">อันดับ</th><th align="left">ผู้มีส่วนร่วม</th><th align="center">PR ที่ merge แล้ว</th><th align="right">~บรรทัดที่เปลี่ยนแปลง</th></tr>
-  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
+  <tr><th align="center">อันดับ</th><th align="left">ผู้ร่วมให้ข้อมูล</th><th align="center">รวม PRs</th><th align="right">~ เปลี่ยนบรรทัด</th></tr>
+  <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>แม็กซ์แมด64บิส</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
-  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>พาโคคาร์โทน</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>แบ็คริยุน</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>ตัวเอง</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
-  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
-  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
+  <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>เฮอร์จาร์ซา</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
+  <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>ฮาร์ทมาร์ก</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>ความสงบ-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
-  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
-  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
+  <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>อาร์ติคซี</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
+  <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>ชีรัก127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
   <tr><td align="center">17</td><td align="left"><a href="https://github.com/xz-dev"><b>xz-dev</b></a></td><td align="center">50</td><td align="right">245,976</td></tr>
   <tr><td align="center">18</td><td align="left"><a href="https://github.com/Bl0ck154"><b>Bl0ck154</b></a></td><td align="center">49</td><td align="right">11,872</td></tr>
-  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>woodsonl</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
+  <tr><td align="center">18</td><td align="left"><a href="https://github.com/woodsonl"><b>วูดสัน</b></a></td><td align="center">49</td><td align="right">812,132</td></tr>
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>สำรวจข้อมูลเมื่อ 2026-11-16 15:55:12 UTC บน <code>release/v3.8.54</code> และตรวจสอบซ้ำสำหรับการ merge ในภายหลังเมื่อ 2026-11-17 00:12 UTC การสำรวจข้อมูล GitHub GraphQL แบบแบ่งหน้าแสดง PR ที่ merge แล้ว 10,685 รายการ ได้แก่ 4,399 รายการโดยเจ้าของ repository, 249 รายการโดย Dependabot, 6 รายการโดยบอต/แอปอื่น ๆ และ <b>PR ภายนอก 6,031 รายการจากผู้มีส่วนร่วมที่แตกต่างกัน 922 ราย</b> “บรรทัดที่เปลี่ยนแปลง” คือผลรวม additions + deletions จาก GitHub ซึ่งอ่านข้อมูลเมื่อ 2026-11-17 สำหรับ PR ทุกรายการที่นับในตารางนี้ และรวมไฟล์ที่สร้างขึ้น, lockfiles, แค็ตตาล็อก, คำแปล และเอกสารต่าง ๆ โดยเป็นปริมาณการเปลี่ยนแปลง ไม่ใช่ LOC ที่ผู้เขียนสร้างขึ้น 46 จาก PR จำนวน 2,716 รายการในตารางนี้รายงาน diff จาก GitHub ที่มีขนาดเกิน 500,000 บรรทัด (เช่น #13399 ซึ่งเป็นการเพิ่ม provider รายการเดียว แต่แสดงไฟล์ที่เปลี่ยนแปลง 2,347 ไฟล์) ส่งผลให้ยอดรวมหลายรายการด้านบนสูงเกินจริง รายการที่เสมอกันจะจัดอันดับร่วมกัน</sub>
+<sub>การสำรวจสำมะโนประชากรที่ดำเนินการในวันที่ 16-11-2569 15:55:12 UTC บน <code>release/v3.8.54</code> และตรวจสอบอีกครั้งสำหรับการรวมในภายหลังที่ 17-17-2569 00:12 UTC การสำรวจสำมะโนประชากร GitHub GraphQL แบบแบ่งหน้าประกอบด้วย PRs ที่ผสานแล้ว 10,685 รายการ : 4,399 รายการโดยเจ้าของพื้นที่เก็บข้อมูล 249 รายการโดย Dependabot, 6 รายการโดย bots/apps อื่นๆ และ <b>6,031 PRs ภายนอกจากผู้ร่วมให้ข้อมูลที่แตกต่างกัน 922 ราย</b>. “บรรทัดที่เปลี่ยนแปลง” คือการลบ GitHub เพิ่มเติม + อ่านเมื่อวันที่ 11-17-2569 สำหรับทุก PR ที่นับในตารางนี้ และรวมถึงไฟล์ที่สร้างขึ้น ไฟล์ล็อค แค็ตตาล็อก การแปล และเอกสารประกอบ มันเป็นปั่นป่วนไม่ได้เขียน LOC 46 จาก 2,716 PRs ในรายงานตารางนี้ GitHub แตกต่างกันมากกว่า 500,000 บรรทัด (เช่น #13399 ซึ่งเป็นการเพิ่มผู้ให้บริการรายเดียว แสดงรายการไฟล์ที่เปลี่ยนแปลง 2,347 ไฟล์) ซึ่งทำให้ผลรวมหลายรายการข้างต้นสูงเกินจริง ความสัมพันธ์มีการจัดอันดับด้วยกัน</sub>
 
-### คอมมิตที่ระบุแหล่งที่มาโดย GitHub
+### คอมมิตที่มาจาก GitHub
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>เวียนหัว</b>
       </a><br/>
-      <sub>🥇 429 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🥇 429 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
-        <b>Minxi Hou</b>
+        <b>หมิงซี โฮว</b>
       </a><br/>
-      <sub>🥈 345 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🥈 345 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
-        <b>Paijo</b>
+        <b>ปายโจ</b>
       </a><br/>
-      <sub>🥉 230 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🥉 230 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>ปาโก คาร์โตเนส</b>
       </a><br/>
-      <sub>🏅 222 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 222 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
-        <b>backryun</b>
+        <b>แบ็คริยุน</b>
       </a><br/>
-      <sub>🏅 202 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 202 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>แจน ลีออน</b>
       </a><br/>
-      <sub>🏅 137 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 137 GitHub-attributed คอมมิต</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/RaviTharuma">
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
-        <b>Ravi Tharuma</b>
+        <b>รวี ทารุมะ</b>
       </a><br/>
-      <sub>🏅 128 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 128 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>มาร์คุส ฮาร์ตุง</b>
       </a><br/>
-      <sub>🏅 117 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 117 คอมมิตที่มาจาก GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
-        <b>Randi</b>
+        <b>แรนดี้</b>
       </a><br/>
-      <sub>🏅 108 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 108 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
-        <b>小妍儿</b>
+        <b>เล็ก妍儿</b>
       </a><br/>
-      <sub>🏅 75 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 75 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>คริส</b>
       </a><br/>
-      <sub>🏅 70 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 70 คอมมิตที่มาจาก GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>ความเงียบสงบ</b>
       </a><br/>
-      <sub>🏅 69 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 69 GitHub-attributed คอมมิต</sub>
     </td>
   </tr>
   <tr>
@@ -1927,49 +1936,49 @@ HTTP API, OpenAPI, MCP, A2A, ACP และเอเจนต์บนคลา�
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 68 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
-        <b>Koosha Paridehpour</b>
+        <b>คูชา ปริเดพร</b>
       </a><br/>
-      <sub>🏅 68 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 68 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
-        <b>zenobit</b>
+        <b>ซีโนบิต</b>
       </a><br/>
-      <sub>🏅 62 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 62 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
-        <b>Xiangzhe</b>
+        <b>เซียงเจ้อ</b>
       </a><br/>
-      <sub>🏅 51 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 51 คอมมิตที่มาจาก GitHub</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>แลนซ์ วูดสัน</b>
       </a><br/>
-      <sub>🏅 49 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 49 GitHub-attributed คอมมิต</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
-        <b>Bl0ck</b>
+        <b>บล็อค0ck</b>
       </a><br/>
-      <sub>🏅 49 คอมมิตที่ระบุแหล่งที่มาโดย GitHub</sub>
+      <sub>🏅 49 GitHub-attributed คอมมิต</sub>
     </td>
   </tr>
 </table>
 
-<sub>ตรวจสอบอีกครั้งเมื่อ 2026-11-17 00:12:50 UTC: คอมมิตที่ระบุแหล่งที่มาโดย GitHub ซึ่งรายงานโดย Contributors API ของ repository สำหรับสาขาเริ่มต้น <code>release/v3.8.54</code> API ส่งคืนข้อมูลระบุตัวตน 944 รายการ (ผู้ใช้ 430 ราย, บอต 2 ราย และไม่ระบุชื่อ 512 รายการ) ตารางนี้ไม่รวมผู้ดูแล บอต และข้อมูลระบุตัวตนที่ไม่ระบุชื่อ และยังคงรายการที่มีอันดับเท่ากันไว้ ตารางนี้แตกต่างจากทั้งการจัดอันดับ PR ที่ผสานแล้วด้านบนและการสำรวจข้อมูลเมทาดาทาของ Git ด้านล่าง</sub>
+<sub>ตรวจสอบอีกครั้งเมื่อ 17-17-2569 00:12:50 UTC: คอมมิตที่มาจาก GitHub ที่รายงานโดยผู้สนับสนุนที่เก็บ API สำหรับสาขาเริ่มต้น <code>release/v3.8.54</code> API ส่งคืนข้อมูลระบุตัวตน 944 รายการ (ผู้ใช้ 430 ราย, บอท 2 ตัว, ไม่ระบุชื่อ 512 ราย) ตารางนี้ไม่รวมผู้ดูแล บอท และข้อมูลระบุตัวตนที่ไม่ระบุตัวตน และรักษาความสัมพันธ์ทางการแข่งขัน มันแตกต่างจากทั้งการจัดอันดับ PR แบบรวมด้านบนและการสำรวจสำมะโนประชากร Git-metadata ด้านล่าง</sub>
 
-> 🙏 ฟีเจอร์ การแก้ไขบั๊ก และการปรับปรุงโครงสร้างพื้นฐานของผู้มีส่วนร่วมเหล่านี้คือ **ส่วนสำคัญ** ที่ทำให้ OmniRoute มีความน่าเชื่อถือและเต็มไปด้วยฟีเจอร์ คำขอแบบ pull request ทุกคำขอ กรณีทดสอบทุกกรณี และไฟล์การแปล i18n ทุกไฟล์ล้วนมีความสำคัญ โอเพนซอร์สสร้างขึ้นโดยผู้คนเช่นพวกเขา
+> 🙏 คุณสมบัติของผู้มีส่วนร่วม การแก้ไขข้อบกพร่อง และการปรับปรุงโครงสร้างพื้นฐานคือ** ส่วนหลัก** สิ่งที่ทำให้ OmniRoute น่าเชื่อถือและมีคุณสมบัติหลากหลาย ทุกคำขอดึง ทุกกรณีทดสอบ และไฟล์การแปล i18n ทุกไฟล์มีความสำคัญ โอเพ่นซอร์สถูกสร้างขึ้นโดยคนเช่นพวกเขา
 
 </div>
 
@@ -2267,15 +2276,15 @@ OmniRoute ยืนอยู่บนบ่าของยักษ์ใหญ�
 
 ## ใบอนุญาต
 
-ใบอนุญาต MIT - ดูรายละเอียดได้ที่ [LICENSE](LICENSE)
+ใบอนุญาต MIT - ดูรายละเอียดใน [LICENSE](LICENSE)
 
 ---
 
 <div align="center">
 
-**[⬆ กลับไปด้านบน](#omniroute--the-free-ai-gateway)** · สร้างขึ้นด้วย ❤️ สำหรับชุมชน AI แบบโอเพนซอร์ส
+**[⬆ กลับไปด้านบน](#omniroute--the-free-ai-gateway)** · สร้างด้วย ❤️ สำหรับชุมชน AI โอเพ่นซอร์ส
 
-<sub>สร้างโดย <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · ใบอนุญาต MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>สร้างโดย <a href="https://github.com/diegosouzapw">ดิเอโก้ ซูซ่า</a> · OmniRoute v3.8.56 · โหนด ≥ 22.22.2 · ใบอนุญาต MIT · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- เปิดใช้งาน GitHub Discussions สำหรับการถามตอบของชุมชน -->
+<!-- GitHub Discussions enabled for community Q&A -->

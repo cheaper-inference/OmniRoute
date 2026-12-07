@@ -6,7 +6,7 @@
 
 > **Vir resnice:** delovni prostor `electron/`
 
-OmniRoute pošilja namizno aplikacijo za več platform (Windows / macOS / Linux), zgrajeno na**Electron 41** +** elektron-graditelj 26.10** . Namizna aplikacija ustvari samostojni strežnik Next.js kot podrejeni proces, nanj usmeri `BrowserWindow` in doda sistemsko vrstico, samodejno posodabljanje, most IPC in skrivni zagon z ničelno konfiguracijo.
+OmniRoute pošilja namizno aplikacijo za več platform (Windows / macOS / Linux), zgrajeno na**Electron 45** +** elektron-graditelj 26.18** . Namizna aplikacija ustvari samostojni strežnik Next.js kot podrejeni proces, nanj usmeri `BrowserWindow` in doda sistemsko vrstico, samodejno posodabljanje, most IPC in skrivni zagon z ničelno konfiguracijo.
 
 ## Arhitektura
 
@@ -33,15 +33,15 @@ OmniRoute pošilja namizno aplikacijo za več platform (Windows / macOS / Linux)
 
 Potrjeno z `electron/package.json`:
 
-| Paket                | Različica                                                                    |
-| -------------------- | ---------------------------------------------------------------------------- |
-| `electron`           | `^43.4.1`                                                                    |
-| `electron-builder`   | `^26.15.3`                                                                   |
-| `electron-updater`   | `^6.8.9`                                                                     |
-| `better-sqlite3`     | root `^13.0.2` (Node-API vnaprej zgradi — brez vnovične izgradnje Electron ) |
-| Različica aplikacije | `3.8.0`                                                                      |
-| ID aplikacije        | `online.omniroute.desktop`                                                   |
-| Ime izdelka          | `OmniRoute`                                                                  |
+| Paket                | Različica                                                                   |
+| -------------------- | --------------------------------------------------------------------------- |
+| `electron`           | `^45.2.2`                                                                   |
+| `electron-builder`   | `^26.18.0`                                                                  |
+| `electron-updater`   | `^6.8.11`                                                                   |
+| `better-sqlite3`     | root `^13.0.3` (Node-API vnaprej zgradi — brez vnovične izdelave Electron ) |
+| Različica aplikacije | `3.8.56`                                                                    |
+| ID aplikacije        | `online.omniroute.desktop`                                                  |
+| Ime izdelka          | `OmniRoute`                                                                 |
 
 ## Skripti (koren `package.json`)
 
@@ -236,6 +236,26 @@ Zaženite `npm ci --ignore-scripts` v `electron/`. Zaklepna datoteka namizja nim
 | Linux   | AppImage + DEB (x64 + arm64)               |
 
 nastavitve NSIS : `oneClick: false`, uporabniku omogoča izbiro namestitvenega imenika, ustvarjanje bližnjic na namizju in meniju Start.
+
+### izdaja trgovine Microsoft
+
+Zgradite x64 MSIX na Windows. Po rezervaciji aplikacije v Partnerskem središču kopirajte ime identitete paketa, razločevalno ime založnika in prikazno ime založnika iz podrobnosti o identiteti aplikacije. Ko sta nameščeni odvisnosti root in Electron, zaženite te ukaze iz korena repoja v PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Zgradba trgovine stopnjuje samostojni sveženj in zapisuje `.msix` v `.build/electron-store/`. Trgovina podpiše predloženi paket, če potrdilo za podpis ni bilo predloženo. Znova ustvarite slike ploščic po spremembi ikone aplikacije z `node scripts/build/generate-appx-tiles.mjs`.
+
+Paketi Store samodejno omogočijo to izdajo. Če želite izvajati omejitve trgovine v običajni zgradbi namizja, pred zagonom nastavite `OMNIROUTE_STORE_EDITION=1` ali `true` v okolju glavnega procesa Electron. Glavni proces nastavi izdajo za svoj vgrajeni strežnik. Uporabite `.env` ali `server.env` za to zastavico samo, ko se strežnik izvaja sam.
+
+Izdaja Store onemogoči samodejni zagon namizja, nadzor MITM in prestrezanja prometa, upravljani tunel v oblaku (binarni prenos in zagon) in namestitveni program Tailscale. ngrok in odjemalec Tailscale, ki je že nameščen, ostaneta na voljo. Blokira vse zahteve za obdelovalce vdelanih storitev pod `/api/services`, preskoči samodejni zagon vdelanih storitev in označi njihove shranjene modele kot nedostopne. Blokira tudi mutacije pod `/api/local` (zaganjalniki lokalnih storitev), `/api/vnc-session` in `/api/system/version`.
+
+Trgovina Microsoft ponuja posodobitve aplikacij. Nadzorna plošča preskoči iskanje po izdaji ter skrije svojo pasico za posodobitev in povezavo za prenos. [Politike trgovine Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Pakirana zgradba za testiranje dima
 

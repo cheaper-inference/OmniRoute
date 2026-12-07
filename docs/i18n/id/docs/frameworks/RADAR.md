@@ -192,107 +192,116 @@ cacat, dan tujuan HTTP jarak jauh akan gagal secara tertutup sehingga navigasi t
 
 ## Model keamanan
 
-### Tanda tangan Ed25519 atas byte yang persis sama
+### Tanda tangan Ed25519 pada byte yang tepat
 
-Payload feed ditandatangani dengan Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) memverifikasi tanda tangan atas **byte respons yang persis sama**
-yang diterima melalui jaringan — payload tidak pernah diserialisasi ulang sebelum verifikasi, sehingga
-pengodean ulang byte demi byte tidak dapat secara diam-diam membatalkan atau melewati pemeriksaan
-tanda tangan. Kegagalan verifikasi (`invalid_signature`) membatalkan sinkronisasi sebelum payload
-sempat diurai atau disimpan dalam cache.
+Muatan umpan ditandatangani dengan Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) memverifikasi tanda tangan di atas** byte respons yang tepat** diterima melalui kabel — payload tidak pernah diserialisasi ulang sebelum verifikasi, sehingga pengkodean ulang byte demi byte tidak dapat secara diam-diam membatalkan atau mengabaikan pemeriksaan tanda tangan. Kegagalan verifikasi (`invalid_signature`) membatalkan sinkronisasi sebelum muatan diurai atau di-cache.
 
-### Kunci publik yang dipatok + rotasi
+### Rotasi + kunci publik yang disematkan
 
-Kunci publik untuk verifikasi dipatok di `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Kunci yang menandatangani saat ini berada di urutan pertama, dan kunci cadangan
-luring sudah dipatok setelahnya, sehingga rotasi tidak perlu menunggu rilis klien. Feed terverifikasi ketika
-tanda tangannya diterima oleh salah satu kunci yang dipatok. Saat rotasi, kunci penandatanganan baru dipindahkan
-ke urutan pertama dan kunci lama tetap dipertahankan hingga semua feed yang tersimpan dalam cache
-ditandatangani ulang. `RADAR_FEED_PUBKEY` menggantikan seluruh array, sehingga fork tidak mewarisi kunci cadangan.
+Kunci publik yang memverifikasi disematkan di `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Kunci yang ditandatangani hari ini didahulukan, dan kunci cadangan offline sudah disematkan setelahnya, sehingga rotasi tidak menunggu rilis klien. Umpan memverifikasi kapan kunci yang disematkan menerima tanda tangannya. Secara bergilir, kunci penandatanganan baru dipindahkan ke depan dan kunci penandatanganan lama tetap ada hingga setiap feed yang di-cache telah ditandatangani ulang. `RADAR_FEED_PUBKEY` menggantikan seluruh array, jadi fork tidak mewarisi kunci cadangan.
 
-### Override env yang ramah terhadap fork
+### Penggantian env yang ramah fork
 
-Dua env var memungkinkan fork dan self-hoster mengarahkan klien ke feed mereka sendiri, bukan ke
-layanan OmniRoute default — lihat
-[Cara melakukan self-host feed](#how-to-self-host-a-feed) di bawah:
+Dua env vars membiarkan fork dan self-hoster mengarahkan klien ke feed mereka sendiri dan bukan ke layanan OmniRoute default — lihat [Cara menghosting sendiri feed](#how-to-self-host-a-feed) di bawah:
 
-| Var                 | Tujuan                                                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Meng-override URL dasar feed (default `https://radar.omniroute.online`).                                                |
-| `RADAR_FEED_PUBKEY` | Meng-override kunci publik yang dipatok (base64-DER SPKI atau PEM), menggantikan array bawaan dengan kunci tunggal ini. |
+| Var                 | Tujuan                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Mengganti basis umpan URL (default `https://radar.omniroute.online`).                                                  |
+| `RADAR_FEED_PUBKEY` | Mengganti kunci publik yang disematkan (base64-DER SPKI atau PEM), menggantikan larik bawaan dengan kunci tunggal ini. |
 
-### Batas versi
+### Lantai versi
 
-`syncRadar()` menolak feed yang diunduh jika `version` tidak lebih baru secara ketat daripada
-versi yang saat ini tersimpan dalam cache (`compareVersions()`, perbandingan bertitik
-`YYYY.MM.DD.n`) — `{ status: "stale" }`. Ini mencegah endpoint feed yang telah disusupi atau salah
-konfigurasi mengembalikan klien ke payload lama dengan tanda tangan yang berbeda.
+`syncRadar()` membandingkan `version` yang ditandatangani dari katalog yang diunduh dengan versi cache. `compareVersions()` membaca `YYYY.MM.DD.n` satu komponen numerik dalam satu waktu. Versi yang lebih tinggi menggantikan cache. Versi yang lebih lama atau setara mengembalikan `{ status: "stale" }` dan payload yang di-cache tetap ada. Hal ini mencegah titik akhir feed yang disusupi atau salah dikonfigurasi agar klien tidak kembali ke payload yang lebih lama. Versi setara yang disajikan dengan tingkatan yang sama masih diperbarui `fetchedAt`.
 
-### Dua tanggal, dan alasan keduanya dipertahankan
+Dua kasus kompatibilitas menggantikan cache pada atau di bawah lantai:
 
-Feed yang tersimpan dalam cache memiliki dua tanggal berbeda, dan membingungkan keduanya adalah alasan utama
-mengapa keduanya dipertahankan:
+- Katalog yang berfungsi sebagai `community` menggantikan katalog `live` yang di-cache, meskipun versinya lebih lama.
+- Katalog skema v2 menggantikan katalog skema v1 yang di-cache dengan versi dan tingkat layanan yang sama.
 
-| Field         | Berasal dari                 | Menjawab                                         |
-| ------------- | ---------------------------- | ------------------------------------------------ |
-| `generatedAt` | isi feed yang ditandatangani | berapa lama **data** tersebut                    |
-| `fetchedAt`   | jam instalasi ini            | kapan instalasi ini terakhir mengonfirmasi cache |
+### Dua tanggal, dan mengapa keduanya disimpan
 
-Feed yang diambil beberapa menit lalu dapat memuat angka yang sudah berusia beberapa minggu, sehingga
-`fetchedAt` saja tidak dapat memberi tahu operator apakah overlay lebih baru daripada baseline yang menjadi
-dasarnya. Keduanya disimpan secara persisten di `radar_feed_cache`, dikembalikan oleh
-`getRadarCatalog().meta`, dan dilaporkan secara terpisah oleh `GET /api/radar/status`. Baris yang disimpan
-dalam cache sebelum kolom `generated_at` tersedia (migrasi 163) akan dibaca kembali sebagai `null` —
-nilai yang tidak diketahui tetap tidak diketahui, bukan menggunakan waktu pengambilan. `radar_referrals_cache`
-telah menyimpan `generated_at` miliknya sendiri sejak migrasi 142.
+Umpan yang di-cache memiliki dua tanggal berbeda, dan membingungkan keduanya adalah inti dari menjaga keduanya:
 
-Batas versi di atas membandingkan `version`, bukan salah satu tanggal tersebut.
+| Bidang        | Berasal dari                    | Jawaban                                               |
+| ------------- | ------------------------------- | ----------------------------------------------------- |
+| `generatedAt` | badan umpan yang ditandatangani | berapa umurnya** data** adalah                        |
+| `fetchedAt`   | jam instalasi ini               | kapan instalasi ini terakhir kali mengonfirmasi cache |
 
-Dasbor menampilkan `Last fetched`. Cache offers dan Intel hanya menyimpan `fetchedAt`, sehingga entri
-keduanya di `GET /api/radar/status` tidak menyertakan `generatedAt`.
+Umpan yang diambil beberapa menit yang lalu dapat memuat angka-angka berumur berminggu-minggu, jadi `fetchedAt` sendiri tidak dapat memberi tahu operator apakah hamparan tersebut lebih baru daripada garis dasar tempat ia berada. Keduanya disimpan di `radar_feed_cache`, dikembalikan oleh `getRadarCatalog().meta`, dan dilaporkan secara terpisah oleh `GET /api/radar/status`. Baris yang di-cache sebelum kolom `generated_at` ada (migrasi 163) dibaca kembali karena `null` — unknown tetap tidak diketahui daripada meminjam waktu pengambilan. `radar_referrals_cache` telah menyimpan `generated_at` sendiri sejak migrasi 142.
+
+Versi lantai di atas membandingkan `version`, bukan tanggal mana pun.
+
+Dasbor menunjukkan `Last fetched`. Penawaran dan cache Intel hanya menyimpan `fetchedAt`, jadi entri mereka di `GET /api/radar/status` hilangkan `generatedAt`.
 
 ### Validasi skema
 
-Byte yang diunduh diurai dan divalidasi terhadap
-`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, skema Zod) **setelah** verifikasi tanda tangan. Ketidakcocokan
-skema mengembalikan `{ status: "invalid_schema" }` dan cache dibiarkan tanpa perubahan. Payload yang tersimpan
-dalam cache divalidasi ulang secara defensif pada setiap pembacaan
-(`getRadarCatalog()`) — baris cache yang rusak atau diedit secara manual akan kembali ke baseline, bukan
-disajikan.
+Byte yang diunduh diurai dan divalidasi terhadap `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, skema Zod )** setelah** verifikasi tanda tangan. Ketidakcocokan skema mengembalikan `{ status: "invalid_schema" }` dan cache tidak tersentuh. Payload yang di-cache divalidasi ulang secara defensif pada setiap pembacaan (`getRadarCatalog()`) — baris cache yang rusak atau diedit secara manual akan kembali ke garis dasar alih-alih disajikan.
 
 ### Batas ukuran respons (10 MB)
 
-`syncRadar()` memberlakukan **batas keras 10 MB** pada isi respons feed — feed yang ditandatangani adalah
-dokumen JSON berskala KB, sehingga apa pun yang melebihi ukuran ini menunjukkan `RADAR_FEED_URL` yang salah
-konfigurasi atau berbahaya (atau upstream yang menyajikan data sampah), bukan katalog yang sah.
-Pemberlakuannya dilakukan dalam dua lapisan:
+`syncRadar()` memberlakukan a** tutup keras 10 MB** pada badan respons umpan — umpan yang ditandatangani adalah dokumen JSON berskala KB, jadi apa pun yang melewati titik ini berarti `RADAR_FEED_URL` yang salah dikonfigurasi atau tidak bersahabat (atau hulu yang menyajikan sampah), bukan katalog yang sah. Penegakannya ada dua lapis:
 
-1. Pemeriksaan awal `Content-Length` melewati proses pembacaan isi sepenuhnya ketika header
-   sudah menyatakan nilai yang melebihi batas.
-2. Pemeriksaan total berjalan saat membaca isi memberlakukan batas tersebut bahkan ketika
-   `Content-Length` tidak ada atau menyatakan ukuran yang lebih kecil daripada ukuran sebenarnya — header
-   tidak pernah dipercaya begitu saja. Penggabungan chunk yang terkumpul mempertahankan byte persis
-   yang diperlukan untuk pemeriksaan tanda tangan Ed25519 setelahnya.
+1. Pemeriksaan preflight `Content-Length` melewatkan pembacaan seluruh isi ketika header sudah mendeklarasikan nilai di atas batas.
+2. Pemeriksaan total berjalan saat membaca isi akan menerapkan batasan bahkan ketika `Content-Length` tidak ada atau mengecilkan ukuran sebenarnya — header tidak pernah dipercaya dengan sendirinya. Menggabungkan potongan yang terakumulasi akan mempertahankan byte persis yang diperlukan untuk pemeriksaan tanda tangan Ed25519 sesudahnya.
 
-Melebihi batas mengembalikan `{ status: "too_large" }` dan membiarkan cache tanpa perubahan,
-mengikuti pola non-destruktif yang sama seperti setiap kegagalan sinkronisasi lainnya
-(`invalid_signature`, `invalid_schema`, `stale`).
+Melebihi batas akan mengembalikan `{ status: "too_large" }` dan membiarkan cache tidak tersentuh, mengikuti pola non-destruktif yang sama seperti setiap kegagalan sinkronisasi lainnya (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Tier: `community` dan `live`
+## Kontrak hosting dan feed
 
-Skema katalog menerima `community` dan `live`. Feed lama masih dapat menyajikan
-snapshot `community`. Saat penegakan bintang aktif, permintaan ke feed live
-memerlukan pass yang valid. Jika layanan menolak permintaan karena tidak memiliki pass yang valid,
-sinkronisasi dapat mengembalikan `star_required` dan mempertahankan cache yang ada.
+Host resmi Radar adalah situs statis. Ini menerbitkan file JSON yang ditandatangani dan tidak mengambil keputusan per permintaan tentang kontennya. OmniRoute memverifikasi tanda tangan Ed25519 pada byte respons yang tepat sebelum mem-parsing atau menyimpan feed dalam cache. Lihat [Model keamanan](#security-model).
 
-### Cara OmniRoute membaca tier yang disajikan
+Host feed menjawab permintaan ini. Hanya katalog yang diperlukan.
 
-`syncRadar()` menerima `community` atau `live` dari header respons
-`x-omniroute-feed-tier`. Jika header tidak ada atau tidak valid, header tersebut menggunakan
-field `tier` dari body yang ditandatangani. OmniRoute menyimpan nilai yang telah ditentukan
-di cache dan menampilkannya di dasbor.
+| Meminta                     | Apa yang dibaca OmniRoute                                                 |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Katalog model bebas yang ditandatangani.                                  |
+| `GET /v1/referrals/latest`  | Umpan tautan rujukan yang ditandatangani.                                 |
+| `GET /v1/promotions/latest` | Umpan promosi yang ditandatangani.                                        |
+| `GET /v1/offers/latest`     | Umpan penawaran warisan yang ditandatangani.                              |
+| `GET /v1/intel/latest`      | Umpan Intel yang ditandatangani.                                          |
+| `GET /health`               | Status gerbang bintang di `starGate`. Tanggapan ini tidak ditandatangani. |
+
+Kontrak tersebut menggunakan tiga header.
+
+| Tajuk                        | Arah               | Kontrak                                                                                         |
+| ---------------------------- | ------------------ | ----------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Tanggapan          | Tanda tangan Base64 Ed25519 dari byte tubuh yang tepat, pada setiap feed yang ditandatangani.   |
+| `x-omniroute-feed-tier`      | Tanggapan          | Label kompatibilitas. Lihat [Tingkatan](#tiers-community-and-live).                             |
+| `x-omniroute-radar-schema`   | Permintaan katalog | OmniRoute mengirimkan `2`. Host resmi menyajikan file skema v2 yang sama dengan atau tanpa itu. |
+
+### Versi dan irama publikasi
+
+Penerbit resmi memperoleh katalog `version` dari menit publikasi UTC. Formatnya adalah `YYYY.MM.DD.n`, dengan `n` adalah 100 ditambah menit yang telah berlalu sejak tengah malam UTC. Menit berikutnya memberikan versi yang lebih tinggi, sehingga setiap publikasi melewati [versi minimum](#version-floor) bahkan ketika data katalog tidak berubah. Tuan rumah resmi menerbitkannya setidaknya sekali sehari.
+
+Setelah ikut serta, OmniRoute memeriksa usia cache-nya setiap jam. Ia mengunduh katalog, penawaran lama, dan Intel lagi setelah 24 jam. Referensi dan promosi memiliki jangka waktu enam jam.
+
+### Bidang katalog aditif
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` dan `priceReference` merupakan tambahan opsional pada katalog. Jika salah satu dari mereka gagal validasi, klien menganggapnya tidak ada dan masih menerima feed. `priceReference` adalah objek dengan dua bilangan positif, `yearlyUsd` dan `lifetimeUsd`, dan tanggal `checkedAt` dalam format `YYYY-MM-DD`.
+
+### Baris dengan gerbang
+
+Penerbit resmi memberikan baris katalog yang mencantumkan `gates` a `budget.kind` dari `rate_only`, yang tidak memiliki alokasi bulanan. Ketika kuota yang terjaga keamanannya diketahui, baris tersebut membawanya secara terpisah dalam `gatedTokensPerMonth`, dengan `gatedPoolId` opsional. OmniRoute menggunakan jumlah tersebut hanya jika baris memiliki gerbang selain `new-accounts-only`.
+
+---
+
+## Tingkatan: `community` dan `live`
+
+Host statis menerbitkan satu file yang ditandatangani per feed. Setiap klien yang dapat mengambil feed menerima konten yang sama. Tingkatnya adalah label kompatibilitas. Tuan rumah mengirimkan `community` dengan katalog dan referensi, dan `live` dengan promosi, penawaran lama, dan Intel. Skema katalog masih menerima kedua nilai tersebut.
+
+Dengan penerapan bintang yang aktif, permintaan ke umpan yang diberi gerbang bintang memerlukan izin yang valid. Jika layanan menolak permintaan karena kurangnya pass yang valid, sinkronisasi dapat mengembalikan `star_required` dan menyimpan cache yang ada.
+
+### Bagaimana OmniRoute membaca tingkatan yang dilayani
+
+Tingkat yang dilayani berasal dari header respons `x-omniroute-feed-tier`. Di host resmi, badan katalog yang ditandatangani mengatakan `live` dan headernya mengatakan `community`. OmniRoute mempercayai header.
+
+Untuk katalog dan referensi, `parseServedTierHeader()` menerima `community` atau `live`. Jika header hilang atau tidak valid, pembaca katalog menggunakan bidang `tier` isi yang ditandatangani dan pembaca rujukan menggunakan `community`. OmniRoute menyimpan nilai yang diselesaikan dalam cache dan menampilkannya di dasbor.
+
+Promosi memerlukan `live` di header dan mengembalikan `wrong_tier` untuk nilai lainnya. Penawaran lama dan Intel tidak membaca headernya. Mereka menyimpan `live` setelah mereka menerima feed yang ditandatangani.
+
+---
 
 ## Pembukaan kunci dengan bintang
 
@@ -705,39 +714,22 @@ Tautan sponsor lama menggunakan URL katalog.
 - `userBenefitKey` adalah kunci dalam pesan UI bahasa Inggris atau `null`.
 - `termsUrl` adalah URL HTTPS wajib untuk ketentuan program.
 
-## Cara meng-host feed sendiri
+## Cara menghosting sendiri feed
 
-Fork atau pengelola hosting sendiri yang menginginkan kendali penuh atas katalog dapat menjalankan layanan feed mereka sendiri tanpa menyentuh kode klien:
+Fork atau self-hoster yang menginginkan kontrol penuh atas katalog dapat mempublikasikan feed mereka sendiri tanpa menyentuh kode klien. Host statis apa pun yang menetapkan header respons per jalur dapat menyajikannya.
 
-1. Sajikan endpoint `GET /v1/catalog/latest` yang mengembalikan isi JSON yang memenuhi `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — tingkat teratas `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, dan `totals`. Patuhi `x-omniroute-radar-schema: 2`; server yang kompatibel dengan masa transisi harus mengarahkan permintaan tanpa header tersebut secara default ke artefak v1 yang ditandatangani secara terpisah.
-2. Tanda tangani byte respons yang persis dengan pasangan kunci Ed25519 dan kembalikan tanda tangan base64 di header respons `x-omniroute-feed-signature`.
-3. Atur `RADAR_FEED_URL` ke URL dasar baru dan `RADAR_FEED_PUBKEY` ke kunci publik yang sesuai (base64-DER SPKI atau PEM) — lihat
-   [referensi variabel lingkungan](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+1. Buat katalog JSON yang memenuhi `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) dengan `schemaVersion: 2`. Berikan setiap snapshot baru `version` yang lebih tinggi dari yang sebelumnya. Lihat [Versi lantai](#version-floor).
+2. Tanda tangani byte file yang tepat dengan pasangan kunci Ed25519. Sajikan file di `GET /v1/catalog/latest` dengan tanda tangan base64 di header respons `x-omniroute-feed-signature`. Publikasikan file dan tanda tangannya secara bersamaan, karena OmniRoute menolak isi yang tidak cocok dengan tanda tangannya. Setel `x-omniroute-feed-tier` ke `community` juga. Tanpa header itu, OmniRoute menggunakan bidang `tier` dari badan yang ditandatangani. OmniRoute mengirimkan `x-omniroute-radar-schema: 2` dengan permintaan katalog, dan host statis dapat mengabaikannya.
+3. Setel `RADAR_FEED_URL` ke basis baru URL dan `RADAR_FEED_PUBKEY` ke kunci publik yang cocok (base64-DER SPKI atau PEM) — lihat [referensi env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
 4. Dengan layar Radar diaktifkan, ikut serta melalui `POST /api/radar/settings` (`{ optIn: true }`).
 
-Tidak diperlukan perubahan kode lainnya — `verifyFeedBytes()` secara otomatis menggunakan override
-(`getFeedPublicKeys()` di `src/lib/radar/pinnedKeys.ts`), dan perbandingan versi, validasi skema, serta aturan penggabungan berlaku secara identik untuk feed yang di-host sendiri.
+Tidak diperlukan perubahan kode lain — `verifyFeedBytes()` mengambil penggantian secara otomatis (`getFeedPublicKeys()` di `src/lib/radar/pinnedKeys.ts`), dan perbandingan versi, validasi skema, dan aturan penggabungan berlaku sama untuk feed yang dihosting sendiri.
 
-Tautan rujukan (lihat [Tautan rujukan (kredit gratis)](#referral-links-free-credits)
-di atas) adalah artefak terpisah dan opsional: fork yang hanya menyajikan `/v1/catalog/latest`
-tetap berfungsi sepenuhnya — `syncRadarReferrals()` menurun ke `{ status: "error" }` saat menerima `404`
-dari `/v1/referrals/latest` dan cache tetap kosong, sehingga
-`GET /api/radar/referrals` terus mengembalikan `{ fixed: [], campaigns: [], tier: null }`
-alih-alih menyebabkan bagian halaman lainnya gagal. Untuk turut menyediakan tautan rujukan, sajikan
-`GET /v1/referrals/latest` yang memenuhi `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) dan tanda tangani dengan pasangan kunci Ed25519 yang sama seperti
-feed katalog.
+Tautan rujukan (lihat [Tautan rujukan (kredit gratis)](#referral-links-free-credits) di atas) adalah artefak opsional yang terpisah: garpu yang hanya melayani `/v1/catalog/latest` masih berfungsi sepenuhnya — `syncRadarReferrals()` menurun menjadi `{ status: "error" }` pada `404` dari `/v1/referrals/latest` dan cache tetap kosong, jadi `GET /api/radar/referrals` terus mengembalikan `{ fixed: [], campaigns: [], tier: null }` alih-alih menggagalkan sisa halaman. Untuk juga menawarkan tautan rujukan, sajikan `GET /v1/referrals/latest` memuaskan `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) dan tandatangani dengan pasangan kunci Ed25519 yang sama dengan umpan katalog.
 
-Promosi menggunakan artefak opsional `GET /v1/promotions/latest`. Sajikan bentuk yang
-diterima oleh `parseRadarPromotionsFeed()` di `src/lib/radar/promotionsSchema.ts`.
-Atur header respons `x-omniroute-feed-tier` ke `live` dan tanda tangani byte yang persis dengan
-kunci yang sama.
+Promosi menggunakan artefak `GET /v1/promotions/latest` opsional. Sajikan bentuk yang diterima oleh `parseRadarPromotionsFeed()` di `src/lib/radar/promotionsSchema.ts`. Setel header respons `x-omniroute-feed-tier` ke `live` dan tandatangani byte yang tepat dengan kunci yang sama.
 
-Intel bersifat opsional dengan cara yang sama. Pengelola hosting sendiri dapat menyajikan `GET /v1/intel/latest` menggunakan
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) dan menandatangani byte yang persis dengan
-kunci Ed25519 bersama. Respons `404` dari endpoint ini akan menghapus cache Intel lokal.
+Intel bersifat opsional dengan cara yang sama. Seorang self-hoster dapat melayani `GET /v1/intel/latest` menggunakan `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) dan menandatangani byte yang tepat dengan kunci Ed25519 bersama. `404` dari titik akhir ini membersihkan cache Intel lokal.
 
 ---
 

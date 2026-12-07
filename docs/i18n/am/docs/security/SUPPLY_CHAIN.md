@@ -10,7 +10,7 @@ OmniRoute npm + Docker ቅርሶችን ያትማል። እነዚህ በሮች �
 | --------------------- | ------------------------------------------------------------------------------- | ---------------------------------------- | ----------------- | ---------------------------------------------------- |
 | SLSA provenance (npm) | `npm --provenance` (OIDC)                                                       | `npm-publish.yml`                        | ማተም ካልተሳካ ብቻ      | ባጅ npmjs / `npm audit signatures`                    |
 | SBOM npm              | `@cyclonedx/cyclonedx-npm`                                                      | `npm-publish.yml`                        | ትውልድ ካልተሳካ ብቻ ነው። | + አርቲፊክትን ይልቀቁ                                       |
-| SBOM ምስል              | `anchore/sbom-action` (ሲፍት)                                                     | `docker-publish.yml` (አዋህድ)              | ምክር               | CycloneDX artifact                                   |
+| SBOM ምስል              | `anchore/sbom-action` (ሲፍት)                                                     | `docker-publish.yml` (አዋህድ)              | ምክር               | CycloneDX የስራ ፍሰት አሂድ ቅርስ                            |
 | SBOM ምስል ማረጋገጫ        | BuildKit በ `docker/build-push-action` በኩል (`sbom: generator=…`፣ የተሰካ syft ስካነር) | `docker-publish.yml` (ግንባታ፣ ሁሉም 4 ተለዋጮች) | ግንባታ ካልተሳካ ብቻ     | SPDX SBOM በመዝገቡ ውስጥ ካለው የምስል መረጃ ጠቋሚ ጋር ተያይዟል።       |
 | የፕሮቬንሽን ምስል ማረጋገጫ     | BuildKit በ `docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` (ግንባታ፣ ሁሉም 4 ተለዋጮች) | ግንባታ ካልተሳካ ብቻ     | SLSA provenance በመዝገቡ ውስጥ ካለው የምስል መረጃ ጠቋሚ ጋር ተያይዟል። |
 | Trivy CVE (SARIF)     | `aquasecurity/trivy-action`                                                     | `docker-publish.yml` (አዋህድ)              | ምክር               | SARIF (HIGH+CRITICAL) → የደህንነት ትር                    |
@@ -20,11 +20,11 @@ OmniRoute npm + Docker ቅርሶችን ያትማል። እነዚህ በሮች �
 
 ሁለቱም `audit:deps` እና `check:vuln-ratchet` በተገመገመ፣ ጊዜው ያለፈበት በ `config/quality/dependency-audit-exceptions.json` (የDEv-ብቻ መንገዶች፣ የተዘረዘሩ እና ወሳኝ ያልሆኑ ምክሮች ብቻ) የተሸፈኑትን ምክሮች ይዘላሉ። `docs/architecture/QUALITY_GATES.md` → "የጥገኛ ምክር የማይካተቱ" ይመልከቱ።
 
-ምስሉ CVE ratchet ይጠቀማል** ሁለት ደረጃዎች** `docker-publish.yml` ውስጥ: SARIF ደረጃ (`HIGH,CRITICAL`, `exit-code: 0`) ሳይታገድ HIGH+CRITICAL በሴኪዩሪቲ ትር ውስጥ እንዲታይ ያደርጋል; _ወሳኙ በር_ ደረጃ (`severity: CRITICAL`፣ `ignore-unfixed: true`፣ `exit-code: 1`) በ CRITICAL CVE ላይ መልቀቅን አይሳካም** ከሚገኝ ጥገና ጋር** . `ignore-unfixed` ያለ የላይኛው ተፋሰስ መጣፊያ ለ ቤዝ-ምስል CVE ልቀቱን ማገድ ይከለክላል።
+ምስሉ CVE ratchet ይጠቀማል** ሁለት ደረጃዎች** `docker-publish.yml` ውስጥ: SARIF ደረጃ (`HIGH,CRITICAL`, `exit-code: 0`) ሳይታገድ HIGH+CRITICAL በሴኪዩሪቲ ትር ውስጥ እንዲታይ ያደርጋል; _ወሳኙ በር_ ደረጃ (`severity: CRITICAL`፣ `ignore-unfixed: true`፣ `exit-code: 1`) በ CRITICAL CVE ላይ መልቀቅን አይሳካም** ከማስተካከያ ጋር** . `ignore-unfixed` ያለ የላይኛው ተፋሰስ መጣፊያ ለ ቤዝ-ምስል CVE ልቀቱን ማገድ ይከለክላል።
 
 ## የምስል ማረጋገጫዎችን በማረጋገጥ ላይ
 
-የተረጋገጠው SPDX SBOM የመጨረሻውን የምስል ደረጃ ይሸፍናል, እሱም የ BuildKit ነባሪ ነው. የ `merge` ስራ አሁንም `anchore/sbom-action` ይጠቀማል `main` ሌላ ላሉ ስሪቶች እንደ የስራ ሂደት አሂድ ቅርስ ተጨማሪ ለማተም CycloneDX SBOM ።
+የተረጋገጠው SPDX SBOM የመጨረሻውን የምስል ደረጃ ይሸፍናል, እሱም የ BuildKit ነባሪ ነው. የ `merge` ስራ አሁንም `anchore/sbom-action` ይጠቀማል `main` ሌላ ላሉ ስሪቶች እንደ የስራ ሂደት አሂድ ቅርስ ተጨማሪ ለማተም CycloneDX SBOM ። ከ GitHub መልቀቂያ ጋር አልተያያዘም፡ ስራው `contents: read` ብቻ ነው ያለው፣ ስለዚህ የእርምጃው ልቀት ሰቀላ ጠፍቷል።
 
 ምስክርነቶችን ባካተተ እና በታተመ እትም ዝቃን `<version>` እና እነዚህን ትዕዛዞች ያሂዱ።
 

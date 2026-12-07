@@ -1895,13 +1895,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Budget
+## Begroting
 
 ```bash
-# Budgetstatus voor alle API-sleutels ophalen
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Een budget instellen of bijwerken
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1915,7 +1915,9 @@ Content-Type: application/json
 }
 ```
 
-> **Schema-opmerkingen** (`setBudgetSchema`): `apiKeyId` is vereist; ten minste één van `dailyLimitUsd`, `weeklyLimitUsd` of `monthlyLimitUsd` moet groter zijn dan nul. Optionele velden: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). De verouderde vorm `{keyId, limit, period}` retourneert `400 Bad Request`.
+> **Schemanotities** (`setBudgetSchema`): `apiKeyId` is vereist; minstens één van `dailyLimitUsd`, `weeklyLimitUsd` of `monthlyLimitUsd` moet groter zijn dan nul. Optionele velden: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). De oude `{keyId, limit, period}` vorm retourneert `400 Bad Request`.
+
+> Elke limiet boven nul wordt gehandhaafd over zijn eigen periode (dag, week vanaf maandag, kalendermaand; UTC, verschoven met `resetTime`). `resetInterval` selecteert de periode waarover de samenvatting en de waarschuwing rapporteren. Eén oudere regel geldt daarbovenop nog steeds: als `resetInterval` `weekly` of `monthly` is en de limiet van die periode nul is, wordt `dailyLimitUsd` ook getoetst aan de uitgaven voor de hele periode. De `Retry-After` van een geweigerd verzoek is het opnieuw instellen van de limiet die het verzoek weigert; wanneer meerdere dat doen, de laatste.
 
 ## Tokenlimieten
 

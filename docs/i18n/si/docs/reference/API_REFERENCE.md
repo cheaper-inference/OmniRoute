@@ -1838,10 +1838,10 @@ GET /api/telemetry/summary
 ## අයවැය
 
 ```bash
-# සියලුම API යතුරු සඳහා අයවැය තත්ත්වය ලබා ගන්න
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# අයවැයක් සකසන්න හෝ යාවත්කාලීන කරන්න
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1855,7 +1855,9 @@ Content-Type: application/json
 }
 ```
 
-> **Schema සටහන්** (`setBudgetSchema`): `apiKeyId` අවශ්ය වේ; `dailyLimitUsd`, `weeklyLimitUsd`, හෝ `monthlyLimitUsd` අතරින් අවම වශයෙන් එකක් ශුන්යයට වඩා වැඩි විය යුතුය. විකල්ප ක්ෂේත්ර: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). පැරණි `{keyId, limit, period}` ආකෘතිය `400 Bad Request` ආපසු ලබා දෙයි.
+> **යෝජනා ක්රම සටහන්** (`setBudgetSchema`): `apiKeyId` අවශ්යයි; අවම වශයෙන් `dailyLimitUsd`, `weeklyLimitUsd`, හෝ `monthlyLimitUsd` වලින් එකක් බිංදුවට වඩා වැඩි විය යුතුය. විකල්ප ක්ෂේත්‍ර: `warningThreshold` (0-1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). උරුම `{keyId, limit, period}` හැඩය `400 Bad Request` ලබා දෙයි.
+
+> බිංදුවට වැඩි සෑම සීමාවක්ම තමන්ගේම කාලසීමාව තුළ බලාත්මක වේ (දිනය, සඳුදා සිට සතිය, දින දර්ශන මාසය; UTC, `resetTime` මගින් මාරු කර ඇත ). `resetInterval` සාරාංශය සහ අනතුරු ඇඟවීමේ වාර්තාවේ කාලසීමාව තෝරා ගනී. එක් පැරණි රීතියක් තවමත් ඉහළින්ම අදාළ වේ: `resetInterval` `weekly` හෝ `monthly` වන විට සහ එම කාල සීමාවේ සීමාව ශුන්‍ය වූ විට, `dailyLimitUsd` මුළු කාල සීමාවේ වියදම්වලට එරෙහිව ද පරීක්ෂා කෙරේ. ප්‍රතික්ෂේප කරන ලද ඉල්ලීමක `Retry-After` යනු එය ප්‍රතික්ෂේප කරන සීමාව යළි පිහිටුවීමයි; කිහිප දෙනෙක් කරන විට, නවතම.
 
 ## ටෝකන් සීමා
 

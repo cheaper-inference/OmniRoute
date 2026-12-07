@@ -6,73 +6,82 @@
 
 <div align="center">
 
+# OmniRoute — Den fria AI gatewayen
+
+**~ 11.8B\* gratis tokens per månad. 431 leverantörer, 74 med fri tillgång. 300 distinkta gratis modeller. En OpenAI-kompatibel slutpunkt.**
+
+OmniRoute lägger de kostnadsfria nivåerna av dussintals AI leverantörer bakom en enda `/v1` API, tillsammans med dina betalda nycklar och alla anpassade OpenAI-kompatibla slutpunkter. Den väljer en rutt för varje begäran och flyttar till nästa leverantör när en når sin gräns. Den spårar varje kvot, så att du vet vad som finns kvar, och snabb komprimering gör att varje kvot håller längre. Nycklar är krypterade på din maskin. Allt är gratis och öppen källkod.
+
+[![npm version](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![Senaste utgåvan](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![Licens: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · den kostnadsfria katalogen har idag 343 katalograder med fri tillgång och 33 pooler med en publicerad kvot
+
+<sub>\* Summan av varje rad i katalogen, avslutade erbjudanden inkluderade, hur fria kataloger räknas. Om man räknar varje delad kvot en gång, når ett konto per leverantör cirka 134 miljoner ~ i månaden idag. [Hur vi räknar →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Skapad av [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute-instrumentpanel" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — Den kostnadsfria AI-gatewayen
-
-**Skapad av [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Sluta aldrig koda. Varje AI-verktyg → 412 leverantörer — 130+ med ett kostnadsfritt erbjudande — genom en enda slutpunkt. Claude Code, Codex, Cursor, Cline, Copilot och Antigravity till kostnadsfria Claude / GPT / Gemini med automatisk reservväxling. RTK + Caveman staplad komprimering sparar 15–95 % tokens (~89 % i genomsnitt) — nå aldrig gränserna. 412 AI-leverantörer · 130+ med ett kostnadsfritt erbjudande · 22 routningsstrategier · $0 för att komma igång. ~11,7 miljarder kostnadsfria tokens i månaden genom att summera varje katalograd, inklusive avslutade erbjudanden; ~111 miljoner i månaden när varje delad kvot räknas en gång."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11,7 miljarder* kostnadsfria tokens / månad över kostnadsfria tredjepartsnivåer
+## ~ 11.8B\* gratis tokens/månad över tredje parts gratis nivåer
 
 </div>
 
-> **Allt här är kostnadsfritt. Ingen betalvägg.**<br/>
-> ★ [Gillar du det? Ge oss en stjärna på GitHub](https://github.com/cheaper-inference/OmniRoute)
+> **Allt här är gratis. Ingen betalvägg.**<br/> ★ [Gillar du det? Stjärna oss på GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-Andra kataloger tar från 19 USD per år till 49 USD för livstidsåtkomst till aktuella data. Här är allt kostnadsfritt. <sub>Priser kontrollerade 2026-11-18.</sub>
+Andra kataloger tar ut från US$ 19 per år till US$ 49 för livstidsåtkomst till live-data. Här är allt gratis. <sub> Priser kontrollerade 2026-11-18.</sub>
 
-> **Ta med dina egna leverantörskonton.** Det här är kostnadsfria tredjepartsnivåer, inte en tokenbeviljning från OmniRoute. Registrera dig, hämta autentiseringsuppgifter där en leverantör kräver det och anslut dem du kan använda. Varje leverantör bestämmer sina egna gränser, sin tillgänglighet och sina villkor.
+> **Ta med egna leverantörskonton.** Dessa är gratisnivåer från tredje part, inte ett symboliskt bidrag från OmniRoute. Registrera dig, få inloggningsuppgifter där en leverantör ber om dem och anslut de du kan använda. Varje leverantör sätter sina egna gränser, tillgänglighet och villkor.
 >
-> Att stapla kostnadsfria nivåer för hand innebär dussintals SDK:er, dussintals hastighetsbegränsningar och ingen tydlig uppfattning om vad du har kvar. OmniRoute underhåller 296 katalograder med kostnadsfri åtkomst och beräknar den verkliga siffran från 26 pooler med en publicerad kvot, där varje delad pool räknas en gång. Kvoter som endast öppnas efter en regional identitetskontroll (i dag ModelScope) visas separat, +~7 miljoner efter regional identitetsverifiering, och läggs aldrig till i den verkliga siffran. Det som återstår visas på instrumentpanelen (`/dashboard/free-tiers`).
+> Att stapla gratis nivåer för hand innebär dussintals SDKs, dussintals gränser och ingen klar uppfattning om vad du har kvar. OmniRoute håller 343 katalograder med fri tillgång och beräknar den verkliga siffran från 33 pooler med en publicerad kvot, varje delad pool räknas en gång. Kvoter som endast öppnas efter en regional identitetskontroll (idag, ModelScope) visas isär, +~ 12M bakom regional identitetsverifiering, och läggs aldrig till den verkliga siffran. Det som är kvar visas på instrumentpanelen (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoutes kort för budget för kostnadsfria nivåer. ~11,7 miljarder kostnadsfria tokens i månaden genom att summera varje katalograd, inklusive avslutade erbjudanden; ~111 miljoner i månaden när varje delad kvot räknas en gång. 26 pooler med en publicerad kvot och 296 katalograder med kostnadsfri åtkomst bakom en enda slutpunkt, katalog granskad 2026-12-04. Stapeln visar var den verkliga siffran kommer från, ett segment per pool. Registreringskrediter och kostnadsfria leverantörer utan ett tokenmaximum listas separat och läggs aldrig till i den. Aktuellt använda och återstående tokens på /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>* Summan av varje rad i katalogen, inklusive avslutade erbjudanden, på det sätt som kataloger över kostnadsfria nivåer räknar. När varje delad kvot räknas en gång når ett konto per leverantör cirka ~111 miljoner i månaden i dag. [Så här räknar vi →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Summan av varje rad i katalogen, avslutade erbjudanden inkluderade, hur fria kataloger räknas. Om man räknar varje delad kvot en gång, når ett konto per leverantör cirka 134 miljoner ~ i månaden idag. [Hur vi räknar →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Animerad sammanfattning av den aktuella sidan `/dashboard/free-tiers`. Så här räknas varje siffra: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> Animerad sammanfattning av live `/dashboard/free-tiers` sidan. Hur varje siffra räknas:** [docs/reference/FREE_TIERS.md#hur-vi-räknas](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>Katalogen granskades senast 2026-12-04. Siffrorna förändras åt båda hållen. En leverantör avslutar en kostnadsfri nivå och det verkliga antalet minskar. En ny tillkommer och det ökar. Vi publicerar det som katalogen beräknar, aldrig ett avrundat bästa möjliga scenario.</sub>
+> <sub> katalogen granskades senast 2026-12-07. Figurerna rör sig åt båda hållen. En leverantör avslutar en gratis nivå och det verkliga antalet sjunker. En ny landar och den klättrar. Vi publicerar vad katalogen beräknar, aldrig ett avrundat bästa fall.</sub>
 
 <br/>
 
 <div align="center">
 
-### Gå med i communityn
+### Gå med i gemenskapen
 
-**👋 Följ utvecklaren — få nyheter om leverantörer, lanseringar och tips först:**
+**👋 Följ underhållaren — få nya leverantörer, releaser och tips först:**
 
-[![Följ Diego på LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Följ @diegosouzapw på GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Följ Diego på LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![Följ @diegosouzapw på GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasilien](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Webbplats](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Webbplats](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**Frågor, leverantörstips, färdplan och support → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasilien](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Officiell kanal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Frågor, leverantörstips, färdplan och support → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Officiell kanal](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portal](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Stjärnor](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Stjärnor](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Rankning enligt stjärnhistorik](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub-rankning](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![LLM-gatewayer med öppen källkod](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Star History Rank](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub rank](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![Open-source LLM gateways](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoutes stjärnrankning: de fem främsta LLM-gatewayerna med öppen källkod enligt antal GitHub-stjärnor, där endast OmniRoute är namngivet. Uppdateras dagligen från GitHub API."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ Varje avsnitt i denna README, grupperat efter vad du vill göra.
 
 <a id="first-run"></a>
 
-## Installera, anslut en leverantör och dirigera sedan via en enda endpoint
+## Installera, anslut en leverantör och dirigera sedan genom en slutpunkt
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Fyra steg för att använda OmniRoute. Installera med npm install -g omniroute, kör omniroute, anslut en leverantör och skapa en API-nyckel i kontrollpanelen, och anropa sedan http://localhost:20128/v1 med modellen auto."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# När du har anslutit en leverantör skapar du din OmniRoute-nyckel i kontrollpanelen → API-nycklar:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` kräver en berättigad route. En ny installation kan sakna berättigade nyckellösa mål, och en nyckellös leverantör kan avvisa klienter från tredje part. Leverantörer märkta `tos: avoid`, inklusive Kiro, exkluderas som standard från automatisk routing; att ansluta ett konto åsidosätter inte den inställningen. Läs [guiden om kostnadsfria nivåer](docs/getting-started/FREE-TIERS-GUIDE.md) innan du väljer leverantör.</sub>
+<sub>`auto` behöver en kvalificerad rutt. En ny installation kan inte ha några kvalificerade nyckellösa mål, och en nyckellös leverantör kan avvisa tredjepartsklienter. Leverantörer märkta `tos: avoid`, inklusive Kiro, är som standard uteslutna från automatisk routing; att ansluta ett konto åsidosätter inte den inställningen. Se [Free Tiers Guide](docs/getting-started/FREE-TIERS-GUIDE.md) innan du väljer en leverantör.</sub>
 
-<sub>Skript för snabbstart med kopiera och klistra in för **Python, Node.js, PHP och cURL**: [`examples/quickstart/`](examples/quickstart/). Steg-för-steg-version: [Snabbstart](#quick-start).</sub>
+<sub>Kopiera-klistra in snabbstartsskript för** Python, Node.js, PHP och cURL** : [`examples/quickstart/`](examples/quickstart/). Steg-för-steg-version: [Snabbstart](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Löftet
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Löftet — En endpoint och 412 leverantörer. Automatisk fallback fortsätter routingen så länge ett annat friskt mål är tillgängligt. Sex grundpelare: motståndskraftig fallback över 412 leverantörer · upp till 95 % tokenbesparing för berättigade arbetsbelastningar · 0 dollar för att komma igång med över 130 leverantörer som erbjuder en kostnadsfri nivå och 40 återkommande/nyckellösa leverantörer som är kostnadsfria för alltid · 39 CLI-/agentintegrationer via en enda konfiguration · kompatibilitet med OpenAI-, Claude-, Gemini- och Responses API på /v1 · produktionskontroller inklusive kretsbrytare, TLS-stealth, MCP med 110 verktyg, A2A, minne, skyddsräcken, utvärderingar och över 65 000 statiska testdeklarationer för över 9 500 spårade testfiler."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
 # Varför OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Varför OmniRoute — sluta jonglera med 10 kontrollpaneler, döda API-nycklar och oväntade räkningar. Tio dagliga problem jämfört med lösningarna: kvoter som löper ut oanvända → maximera prenumerationer; hastighetsbegränsningar mitt under kodningen → automatisk fallback i fyra nivåer (Prenumeration → API → Billig → Kostnadsfri); verktygsutdata som förbrukar tokens → RTK + Caveman-komprimering (15–95 %); dyra API:er → kostnadsoptimerad routing som först försöker med lägre priser för indatatokens; varje verktyg har sin egen konfiguration → en endpoint, en kontrollpanel; AI blockeras → proxy i tre nivåer + TLS-stealth; döda nycklar → motståndskraft i tre lager (kretsbrytare, nedkylning av nycklar, modellblockering); team som delar på en prenumeration → nyckelpooler med kvoter för rättvis fördelning; promptar som skickas genom någon annans moln → lokalt i första hand med AES-256-GCM-krypterade nycklar; ingen insyn i utgifter → liveanalys (användning, kvot, besparingar, p95-latens)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoutes begärandeflöde: din IDE eller CLI (Claude Code, Cursor, Cline…) anropar en enda lokal endpoint (http://localhost:20128/v1); OmniRoutes smarta router (RTK + Caveman-komprimering, 22 routingstrategier, kretsbrytare, TLS-stealth, MCP, A2A, skyddsräcken) kan falla tillbaka mellan fyra leverantörsnivåer så länge ett berättigat friskt mål finns — Nivå 1 Prenumeration, Nivå 2 API-nyckel, Nivå 3 Billig och Nivå 4 Kostnadsfri."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Avstängda anslutningar, anslutningar med utgången giltighet och anslutningar u
 
 <br/>
 
-## Vad som särskiljer OmniRoute
+## Vad skiljer OmniRoute åt
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Vad som särskiljer OmniRoute — en daterad ögonblicksbild av funktioner jämfört med 9router, OpenRouter, CLIProxyAPI och LiteLLM över 13 funktioner. OmniRoute: 412 leverantörer, över 130 leverantörer med ett gratiserbjudande, 22 routningsstrategier, tokenkomprimering med 13 motorer, inbyggd MCP-server med 110 verktyg, A2A-agentprotokoll, beständigt minne, skyddsräcken, molnagenter, TLS-fingeravtrycksstealth, Desktop/Termux/PWA och 67 i18n-gränssnittslokaler. OmniRoute är MIT-licensierat och kan köras på egen infrastruktur. Konkurrenternas funktioner och antal kan ändras; se den länkade metodbeskrivningen."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 Fullständig metodbeskrivning och detalj per funktion jämfört med 9router, OpenRouter, CLIProxyAPI och LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Fullständig metod &amp; per funktionsdetalj vs 9router, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,15 +704,15 @@ deyin.ai och Zoo Code finns inte i katalogen eller CLI-manifestet. Konfigurera d
 
 <a id="ai-providers"></a>
 
-## 412 AI-leverantörer, 50 med fri åtkomst
+## 431 AI leverantörer, 74 med fri tillgång
 
-Varje nummer räknar något annorlunda. Inget av dem läggs till något annat.
+Varje nummer räknas något annat. Ingen av dem läggs till en annan.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Vad varje nummer räknar. 412 registrerade leverantörer. 130+ markerade med ett kostnadsfritt erbjudande. 50 med fri åtkomst: 47 med en API-nyckel, 2 utan nyckel, 1 via ett verktygskonto och 0 via en webbchatt. 296 katalograder med fri åtkomst, 262 distinkta kostnadsfria modeller, 40 återkommande eller nyckellösa leverantörer och 26 pooler med en publicerad kvot. ~11,7B kostnadsfria token per månad när varje katalograd räknas med, inklusive avslutade erbjudanden; ~111M per månad när varje delad kvot räknas en gång."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Chattkatalog: statiska modellistor från 255 av leverantörerna, 3 335 leverantör/modell-par, 1 614 distinkta råmodell-ID:n.</sub>
+<sub>Chattkatalog: statiska modelllistor från 255 av leverantörerna, 3 335 provider/model par, 1 614 distinkta råmodeller IDs.</sub>
 
-### Alla större labb — via en enda slutpunkt
+### Varje större labb — genom en slutpunkt
 
 <div align="center">
 
@@ -725,7 +734,7 @@ Varje nummer räknar något annorlunda. Inget av dem läggs till något annat.
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Bryderi</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,170 +743,170 @@ Varje nummer räknar något annorlunda. Inget av dem läggs till något annat.
   </tr>
 </table>
 
-<sub>18 av 412 registrerade leverantörer visas. Se alla i [leverantörsreferensen](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>18 av 431 registrerade leverantörer visas. Se dem alla i [leverantörsreferensen](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
-### Kostnadsfritt varje dag eller månad
+### Gratis varje dag eller månad
 
-Dessa leverantörer erbjuder återkommande eller nyckellös fri åtkomst.
+Dessa leverantörer erbjuder återkommande eller nyckelfri gratis åtkomst.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Återkommande<br/>Kilo Auto Free, Tencent Hy3<br/>12 kostnadsfria modeller, ingen publicerad tokenbegränsning</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Återkommande<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Cirka 200 förfrågningar/dag</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Återkommande<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Ingen publicerad tokenbegränsning</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Återkommande<br/>ERNIE 4.0 8K<br/>Ingen publicerad tokenbegränsning</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Utan nyckel<br/>24 modeller, ingen nyckel<br/>Anonym åtkomst tillhandahålls efter bästa förmåga</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Dagligen<br/>9 modeller<br/>10K neuroner/dag</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Återkommande<br/>Kilo Auto Free, Tencent Hy3<br/>12 gratis modeller, ingen publicerad token cap</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Begäran</b><br/><sub>Återkommande<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Cirka 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Återkommande<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Ingen publicerad token cap</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Återkommande<br/>ERNIE 4.0 8K<br/>Ingen publicerad token cap</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinering</b><br/><sub>Nyckellös<br/>24 modeller, ingen nyckel<br/>Anonym åtkomst är bäst</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Arbetare AI</b><br/><sub>Dagligen<br/>9 modeller<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
     <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Återkommande<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Cirka 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Dagligen<br/><code>:free</code>-modeller<br/>En engångsbetalning på $10 höjer gränsen till 1 000 förfrågningar/dag</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Återkommande<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Hastighetsbegränsad, ingen publicerad tokenbegränsning</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Dagligen<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Daglig gräns per modell</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Månadsvis<br/>Command A-familjen<br/>Cirka 800K tokens/månad</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Månadsvis<br/>morph-v3-large, morph-v3-fast<br/>200 förfrågningar/månad</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Dagligen<br/><code>:free</code> modeller<br/>En engångspåfyllning på $10 höjer taket till 1 000 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Återkommande<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Prisbegränsad, inget publicerat tokentak</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Dagligen<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Daglig mössa per modell</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Månatlig<br/>Befalla en familj<br/>Cirka 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Månatlig<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
-### Testperioder och registreringskrediter
+### Test- och registreringskrediter
 
-Dessa testperioder och registreringskrediter är engångserbjudanden som tar slut eller löper ut.
+Dessa provperioder och registreringskrediter är engångserbjudanden som tar slut eller löper ut.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Engångskredit på $5, giltig i 30 dagar. Kort krävs.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Registreringskrediter för 9 modeller</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0-modeller listade av SiliconFlow<br/>Kredit på $1, plus $0-modeller efter identitetsverifiering</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Engångskredit på 5 USD, giltig i 30 dagar. Kort krävs.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Registreringskrediter på 9 modeller</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>$0 modeller listade av SiliconFlow<br/>$1 kredit plus $0 modeller efter identitetsverifiering</sub></td>
     <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokens vid registrering, inget kort</sub></td>
-    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>Startkredit på $1</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Testkredit på $1–5</sub></td>
+    <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 startkredit</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolisk</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 provkredit</sub></td>
   </tr>
 </table>
 
-Leverantörsgränser och behörighet kan ändras; kontrollera leverantören innan du förlitar dig på en kvot. Fullständig katalog → [Leverantörsreferens](docs/reference/PROVIDER_REFERENCE.md) · Gränser, pooler och budgetberäkningen → [Kostnadsfria nivåer](docs/reference/FREE_TIERS.md) · Aktuell användning → <code>/dashboard/free-tiers</code>
+Leverantörsgränser och kvalificeringsförändringar; kontrollera leverantören innan du förlitar dig på en kvot. Fullständig katalog → [Leverantörsreferens](docs/reference/PROVIDER_REFERENCE.md) · Gränser, pooler och budget matematik → [Gratis nivåer](docs/reference/FREE_TIERS.md) · Live användning → <code>/dashboard/free-tiers</code>
 
 ## Där OmniRoute körs
 
-> En server, många hem: en global npm-installation, en container, en datorapp, macOS-menyraden eller en Android-telefon. Klienter ansluter sedan till den från webbläsaren, VS Code eller OpenCode.
+> En server, många hem: en global npm-installation, en container, en skrivbordsapp, macOS -menyraden eller en Android-telefon. Klienter ansluter sedan till den från webbläsaren, VS Code eller OpenCode.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm-nedladdningar per månad"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Kombinerade Docker-hämtningar för diegosouzapw/omniroute och cheaperinference/omniroute"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="Nedladdningar av GitHub-releasepaket"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot-version på Open VSX"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="DMG-nedladdningar för OmniRouteTray"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
 ### Kör servern
 
 <table>
-  <tr><th align="left">Plattform</th><th align="left">Installation</th><th align="left">Anteckningar</th></tr>
+  <tr><th align="left">Plattform</th><th align="left">Installera</th><th align="left">Anteckningar</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS och Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> eller <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> och <code>linux/arm64</code>. Äldre avbildningar och kanalen <code>next</code> finns kvar på <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> och <code>linux/arm64</code>. Tidigare bilder och <code>next</code> -kanalen stannar på <code>diegosouzapw/omniroute</code></td></tr>
   <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> eller Quadlet</td><td align="left">Färdiga enheter i <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
   <tr><td align="left" nowrap><b>Huvudlös server / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Endast API, instrumentpanelen avstängd. Härdat Compose-paket i <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Datorapp (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Ladda ner från utgåvor</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel och Apple Silicon), Linux <code>.AppImage</code> och <code>.deb</code> (x64 och arm64)</td></tr>
-  <tr><td align="left" nowrap><b>Systemfältet från CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows och grafiska Linux-system. Fältmenyn öppnar instrumentpanelen och loggarna, växlar automatisk start och stoppar servern</td></tr>
-  <tr><td align="left" nowrap><b>macOS-menyrad (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community-app. Övervakar och uppdaterar servern automatiskt. Apple Silicon, macOS 13+. <a href="#omniroutetray">Mer information nedan</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Ingen root-behörighet krävs. Node 22.x eller 24.x+ samt byggverktyg för inbyggda moduler behövs. Inaktivera batterioptimering för att hålla den igång</td></tr>
-  <tr><td align="left" nowrap><b>Från källkod</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Utveckla och bidra</td></tr>
+  <tr><td align="left" nowrap><b>Skrivbordsapp (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Ladda ner från Releases</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel och Apple Silicon), Linux <code>.AppImage</code> och <code>.deb</code> (x64 och arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Systembrickan från CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows och grafisk Linux. Fackmeny öppnar instrumentpanelen och loggar, växlar automatisk start, stoppar servern</td></tr>
+  <tr><td align="left" nowrap><b>macOS menyrad (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Community-app. Övervakar och automatiskt uppdaterar servern. Apple Silicon, macOS 13 +. <a href="#omniroutetray">Detaljer nedan</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Ingen rot. Behöver Node 22.x eller 24.x + och bygga verktyg för inbyggda moduler. Inaktivera batterioptimering för att hålla den igång</td></tr>
+  <tr><td align="left" nowrap><b>Från källan</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Hacka på det och bidra</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js är den runtime-miljö som stöds.** En kompatibilitetsväg som tillhandahålls efter bästa förmåga gör att `bun install -g omniroute` kan starta med `bun:sqlite`, utan samma supportgaranti.
+> **Node.js är den körtid som stöds.** En kompatibilitetsväg med bästa möjliga insats låter `bun install -g omniroute` starta på `bun:sqlite` utan samma supportgaranti.
 
-### Anslut till en körande server
+### Anslut till en server som körs
 
 <table>
-  <tr><th align="left">Klient</th><th align="left">Så här gör du</th><th align="left">Anteckningar</th></tr>
-  <tr><td align="left" nowrap><b>Webbläsare / PWA</b></td><td align="left" nowrap>Öppna instrumentpanelen → "Lägg till på hemskärmen" / "Installera app"</td><td align="left">Android, iOS och Chrome/Edge på datorer. Körs i helskärm och cachelagrar statiska tillgångar; servern måste förbli nåbar för routning</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Installera tillägget <b>OmniCopilot</b></td><td align="left">OmniRoute-modeller i den inbyggda modellväljaren för Copilot Chat. <a href="#omnicopilot">Mer information nedan</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> eller <code>@omniroute/opencode-provider</code></td><td align="left">Skriver OpenCode-leverantörskonfigurationen för din gateway</td></tr>
+  <tr><th align="left">Klient</th><th align="left">Hur</th><th align="left">Anteckningar</th></tr>
+  <tr><td align="left" nowrap><b>Webbläsare / PWA</b></td><td align="left" nowrap>Öppna instrumentpanelen → "Lägg till på startskärmen" / "Installera app"</td><td align="left">Android, iOS och desktop Chrome/Edge. Kör helskärm och cachar statiska tillgångar; servern måste vara tillgänglig för routing</td></tr>
+  <tr><td align="left" nowrap><b>VS Kod Copilot Chat</b></td><td align="left" nowrap>Installera <b>OmniCopilot</b> förlängning</td><td align="left">OmniRoute modeller i den inbyggda Copilot Chat-väljaren. <a href="#omnicopilot">Detaljer nedan</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> eller <code>@omniroute/opencode-provider</code></td><td align="left">Skriver OpenCode -leverantörens konfiguration för din gateway</td></tr>
 </table>
 
-### Distributionsöversikt
+### Distribution ögonblicksbild
 
-Insamlad 2026-12-04.
+Inhämtad 2026-12-06.
 
-| Mätvärde                                        |      Antal | Omfattning                                                                                              |
-| ----------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------- |
-| npm-nedladdningar, senaste 30 dagarna           |   312,000+ | `omniroute`, de 30 dagarna före insamlingsdatumet                                                       |
-| Docker-pullningar, båda avbildningarna          | 2,284,000+ | `diegosouzapw/omniroute` och `cheaperinference/omniroute`, sedan februari 2026                          |
-| Alla nedladdningar av GitHub-releasefiler       |   668,000+ | Installationsprogram samt uppdateringsmanifest, källarkiv, SBOM:er och valfria paket                    |
-| npm-nedladdningar sedan första publiceringen    | 1,450,000+ | `omniroute`, 14 februari – 15 november 2026                                                             |
-| Docker-pullningar, historisk avbildning         |  2,167,893 | `diegosouzapw/omniroute`, februari – 29 november 2026                                                   |
-| Docker-pullningar, organisationens avbildning   |      7,906 | `cheaperinference/omniroute`, den officiella avbildningen, 16 – 29 november 2026                        |
-| Nedladdningar av skrivbordsinstallationsprogram |   201,000+ | Releasefiler som slutar på `.exe`, `.dmg`, `.AppImage` eller `.deb`, 283 releaser, per 16 november 2026 |
-| OmniCopilot, VS Code Marketplace                |    54,400+ | Marketplace-statistik för `install`, per 2 december 2026                                                |
-| OmniCopilot, Open VSX                           |    23,800+ | Open VSX `downloadCount`, per 2 december 2026                                                           |
-| OmniRouteTray DMG-nedladdningar                 |     1,600+ | Alla `zoispag/omniroute-tray`-releaser, per 16 november 2026                                            |
+| Mäta                                            |      Räkna | Omfattning                                                                                                                |
+| ----------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------------------- |
+| npm nedladdningar, senaste 30 dagarna           |   300,000+ | `omniroute`, de 30 dagarna före insamlingsdatumet                                                                         |
+| Docker drar, båda bilderna                      | 2,320,000+ | `diegosouzapw/omniroute` och `cheaperinference/omniroute`, sedan februari 2026                                            |
+| Alla nedladdningar av GitHub release-tillgångar |   677,000+ | Installatörer plus uppdateringsmanifest, källarkiv, SBOMs och valfria paket                                               |
+| npm nedladdningar sedan första publiceringen    | 1,450,000+ | `omniroute` 14 februari – 15 november 2026                                                                                |
+| Docker drar, historisk bild                     |  2,167,893 | `diegosouzapw/omniroute`, februari – 29 november 2026                                                                     |
+| Docker drar, organisationsbild                  |      7,906 | `cheaperinference/omniroute`, den officiella bilden, 16–29 november 2026                                                  |
+| Nedladdning av skrivbordsinstallationsprogram   |   201,000+ | Frigör tillgångar som slutar på `.exe`, `.dmg`, `.AppImage` eller `.deb`, 283 releaser, från och med den 16 november 2026 |
+| OmniCopilot, VS Code Marketplace                |    54,400+ | Marketplace `install` -statistik, från och med 2 december 2026                                                            |
+| OmniCopilot, Öppna VSX                          |    23,800+ | Öppna VSX `downloadCount`, från och med 2 december 2026                                                                   |
+| OmniRouteTray DMG nedladdningar                 |     1,600+ | Alla `zoispag/omniroute-tray` -släpp, från och med 16 november 2026                                                       |
 
-<sub>Insamlaren uppdaterar de tre första raderna dagligen, och varje återstående rad är en manuell undersökning daterad i sin Omfattningscell. Nedladdningar, installationer och pullningar avser inte unika användare, och varje rad har sin egen omfattning, så raderna ska inte summeras. Källor: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Badgesen ovan uppdateras live.</sub>
+<sub>Samlaren uppdaterar de tre första raderna dagligen, och varje återstående rad är en manuell undersökning daterad i dess omfattningscell. Nedladdningar, installationer och drag är inte unika användare, och varje rad behåller sin egen omfattning, så raderna läggs inte ihop. Källor: npm downloads API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Märkena ovan uppdateras live.</sub>
 
-<sub>Guider: [Docker](docs/guides/DOCKER_GUIDE.md) · [Huvudlöst läge](docs/guides/HEADLESS.md) · [Skrivbord](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menyradsfack](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Guider: [Docker](docs/guides/DOCKER_GUIDE.md) · [Headless mode](docs/guides/HEADLESS.md) · [Desktop](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Menyfältsfack](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: OmniRoute i VS Codes inbyggda Copilot Chat
+### OmniCopilot: OmniRoute inuti VS Codes ursprungliga Copilot Chat
 
-> Ingen ny sidopanel och inget nytt chattgränssnitt. Varje chattmodell som OmniRoute tillhandahåller visas i **den modellväljare i Copilot Chat som du redan använder**, och Copilots agentläge, verktygsanrop, MCP-servrar och anpassade instruktioner fortsätter att fungera med den modell du väljer.
+> Ingen ny sidofält och ingen ny chatt UI. Varje chattmodell som din OmniRoute betjänar visas i**Copilot Chat modellväljare som du redan använder** , och Copilot agentläge, verktygsanrop, MCP servrar och anpassade instruktioner fortsätter att arbeta på den modell du väljer.
 
-Installera **OmniCopilot**, starta OmniRoute-servern (tillägget använder som standard `http://localhost:20128`), öppna sedan Copilot Chat → modellväljare → **Hantera modeller…** → **OmniRoute** och markera de modeller du vill använda. I redigeraren kan du också öppna vyn **Tillägg**, söka efter **"OmniRoute"** och klicka på **Installera**.
+Installera**OmniCopilot** , starta din OmniRoute server (tillägget är standard på `http://localhost:20128`), öppna sedan Copilot Chat → modellväljare →** Hantera modeller...** →**OmniRoute** och kryssa för de modeller du vill ha. I editorn kan du också öppna** Tillägg** se, sök** "OmniRoute"** och klicka** Installera** .
 
 <table>
-  <tr><th align="left">Butik</th><th align="left">Installation</th><th align="left">Redigerare</th><th align="right">Ögonblicksbild, 2 dec 2026</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code Stable och Insiders</td><td align="right">54,400+ installationer</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ nedladdningar</td></tr>
+  <tr><th align="left">Lagra</th><th align="left">Installera</th><th align="left">Redaktörer</th><th align="right">Ögonblicksbild, 2 december 2026</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stabil och insiders</td><td align="right">54 400 + installationer</td></tr>
+  <tr><td align="left" nowrap><b>Öppna VSX registret</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, kodserver, Gitpod, Antigravity, Kiro</td><td align="right">23 800 + nedladdningar</td></tr>
 </table>
 
-<sub>Aktuell release i båda butikerna: <b>1.5.3</b> (publicerad 29 november 2026). Marketplace-installationer och Open VSX-nedladdningar är olika mätvärden och ska inte summeras. En fork måste implementera VS Codes API för chattleverantörer för att modellerna ska visas.</sub>
+<sub>Aktuell release i båda butikerna: <b>1.5.3</b> (publicerad 29 november 2026). Marketplace-installationer och Open VSX nedladdningar är olika mätvärden och läggs inte ihop. En gaffel måste implementera VS Codes chattleverantör API för att modellerna ska dyka upp.</sub>
 
 <table>
-  <tr><th align="left">Funktion</th><th align="left">Det här får du</th></tr>
-  <tr><td align="left" nowrap><b>Agentläge och verktygsanrop</b></td><td align="left">Körs på VS Codes inbyggda API för språkmodellsleverantörer, så Copilots agentläge, verktyg, MCP-servrar och instruktioner fungerar oförändrade. MCP-verktygsnamn över 64 tecken förkortas vid överföring och återställs</td></tr>
-  <tr><td align="left" nowrap><b>Bildförståelse</b></td><td align="left">Modeller som markerats som bildkompatibla i OmniRoute-katalogen accepterar bildbilagor i chatten</td></tr>
-  <tr><td align="left" nowrap><b>Strömmande resonemang</b></td><td align="left">Tänkande modeller visar sitt resonemang ovanför svaret medan det strömmas. I VS Code 1.120+ skickar menyn <b>Thinking effort</b> <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>Priser och kombinationer i väljaren</b></td><td align="left">Varje modell visar sitt pris och sitt kontextfönster. OmniRoute-kombinationer visas som modeller, med sin strategi och sina steg</td></tr>
-  <tr><td align="left" nowrap><b>Anslutning och användning</b></td><td align="left">Punkt i statusfältet, procent av den dagliga gränsen och en panel i aktivitetsfältet med din nyckels utgifter och leverantörskvoter (kräver en OmniRoute-server på v3.8.50 eller senare)</td></tr>
-  <tr><td align="left" nowrap><b>Nycklar hålls säkra</b></td><td align="left">API-nyckel i VS Codes SecretStorage (operativsystemets nyckelring), kopplad till servern den sparades för. Valfri nyckel per arbetsyta</td></tr>
-  <tr><td align="left" nowrap><b>Kodnings-CLI:er</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> skriver OmniRoute-profiler för Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode med flera</td></tr>
-  <tr><td align="left" nowrap><b>Instrumentpanel på en flik</b></td><td align="left">Öppnar OmniRoute-instrumentpanelen på en redigerarflik när servern byggdes med <code>DASHBOARD_ALLOW_EMBED=vscode</code>; annars öppnas den i webbläsaren</td></tr>
-  <tr><td align="left" nowrap><b>42 språk</b></td><td align="left">Tilläggets gränssnitt följer ditt visningsspråk i VS Code</td></tr>
+  <tr><th align="left">Förmåga</th><th align="left">Vad du får</th></tr>
+  <tr><td align="left" nowrap><b>Agentläge och verktygsanrop</b></td><td align="left">Körs på VS Codes modersmålsmodellleverantör API, så Copilot agentläge, verktyg, MCP servrar och instruktioner fungerar oförändrade. MCP -verktygsnamn över 64 tecken förkortas på tråden och återställs</td></tr>
+  <tr><td align="left" nowrap><b>Vision</b></td><td align="left">Modeller som flaggats som vision-kapabla i OmniRoute katalogen accepterar bildbilagor i chatten</td></tr>
+  <tr><td align="left" nowrap><b>Strömmande resonemang</b></td><td align="left">Tänkande modeller visar sina resonemang ovanför svaret när det strömmar. På VS Code 1.120 +, a <b>Tänkeansträngning</b> menyn skickar <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Priser och kombinationer i plockaren</b></td><td align="left">Varje modell visar sitt pris- och sammanhangsfönster. OmniRoute kombinationer visas som modeller, med deras strategi och steg</td></tr>
+  <tr><td align="left" nowrap><b>Anslutning och användning</b></td><td align="left">Statusfältspunkt, daglig gräns i procent och en aktivitetsfältspanel med din nyckels utgifter och leverantörskvoter (kräver en OmniRoute server på v3.8.50 eller senare)</td></tr>
+  <tr><td align="left" nowrap><b>Nycklar förvaras säkert</b></td><td align="left">API nyckel i VS Kod SecretStorage (OS -nyckelring), kopplad till servern den sparades för. Valfri nyckel per arbetsyta</td></tr>
+  <tr><td align="left" nowrap><b>Kodar CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> skriver OmniRoute profiler för Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode och mer</td></tr>
+  <tr><td align="left" nowrap><b>Instrumentpanel i en flik</b></td><td align="left">Öppnar OmniRoute instrumentpanelen i en redigeringsflik när servern byggdes med <code>DASHBOARD_ALLOW_EMBED=vscode</code>; annars faller det tillbaka till webbläsaren</td></tr>
+  <tr><td align="left" nowrap><b>42 språk</b></td><td align="left">Tillägget UI följer ditt visningsspråk VS -koden</td></tr>
 </table>
 
 > [!NOTE]
-> **Krav.** OmniCopilot kräver **VS Code 1.104+**. Från och med **VS Code 1.122** fungerar leverantörsmodeller utan GitHub-inloggning eller en Copilot-plan; äldre versioner kräver även en inloggad Copilot-plan. Infogade kompletteringar och embeddings-baserade funktioner ligger utanför leverantörs-API:t och kräver fortfarande GitHub Copilot. I Copilot Business/Enterprise kan administratörer inaktivera tredjepartsleverantörer av modeller. Uppströmsanvändning följer varje leverantörs egna priser och kvoter.
+> **Krav.** OmniCopilot behöver**VS kod 1.104 +** . Från**VS kod 1.122** , leverantörsmodeller fungerar utan en GitHub -inloggning eller en Copilot plan; äldre versioner behöver också en inloggad Copilot -plan. Inline-kompletteringar och inbäddningsbaserade funktioner stannar utanför leverantören API och behöver fortfarande GitHub Copilot. På Copilot Business/Enterprise kan administratörer inaktivera tredjepartsmodellleverantörer. Uppströmsanvändning följer varje leverantörs egna priser och kvoter.
 
-<sub>Källa, ärenden och utgåvor: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Installation, antal i väljaren, instrumentpanelens flik och felsökning: [guide för VS Code Copilot Chat](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>Källa, nummer och utgåvor: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Inställningar, väljarantal, instrumentpanelflik och felsökning: [VS Code Copilot Chat guide](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
 <a id="omniroutetray"></a>
 
-### OmniRouteTray: OmniRoute i macOS menyrad
+### OmniRouteTray: OmniRoute i macOS menyraden
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** håller `omniroute serve` igång från menyraden: den startar servern, håller den igång efter omstarter och uppdaterar den på plats, utan att någon terminal behöver vara öppen. Byggd med [Tauri v2](https://v2.tauri.app/), levereras den med en egen signerad Node 24-runtime och en appägd OmniRoute-installation, och delar din befintliga konfiguration och databas i `~/.omniroute/`.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** håller `omniroute serve` igång från menyraden: den startar servern, håller den vid liv vid omstarter och uppdaterar den på plats, utan att någon terminal lämnas öppen. Byggd med [Tauri v2](https://v2.tauri.app/), levererar den sin egen signerade Node 24-runtime och en appägd OmniRoute installation, och delar din befintliga `~/.omniroute/` konfiguration och databas.
 
 <table>
-  <tr><th align="left">Funktion</th><th align="left">Vad den gör</th></tr>
-  <tr><td align="left" nowrap><b>Serverövervakning</b></td><td align="left">Startar <code>omniroute serve</code> eller tar över en instans som redan körs; omstart med ett klick</td></tr>
-  <tr><td align="left" nowrap><b>Gatewayhälsa</b></td><td align="left">Aktiva leverantörer, p95-latens, träfffrekvens för promptcache och öppna kretsbrytare på en enda statusrad</td></tr>
-  <tr><td align="left" nowrap><b>Kvoter</b></td><td align="left">Staplar för leverantörskvoter och Claude-sessionens/veckans gränser med nedräkning till återställning, visade som % kvar eller % använda; dölj konton du inte behöver</td></tr>
-  <tr><td align="left" nowrap><b>Kostnad och trend</b></td><td align="left">Utgifter för Idag, Igår, 1D, 7D eller 30D, i dollar eller token, samt en 30-dagars sparkline för användningen</td></tr>
-  <tr><td align="left" nowrap><b>Automatisk uppdatering</b></td><td align="left">Installerar nya OmniRoute-utgåvor på plats: iscensatt installation, atomärt byte och återställning vid fel. Markerar även en nyare tray-utgåva</td></tr>
-  <tr><td align="left" nowrap><b>Diagnostik, loggar, instrumentpanel</b></td><td align="left">Diagnostik med ett klick, serverloggar och instrumentpanelen från portlänken</td></tr>
-  <tr><td align="left" nowrap><b>Endast tray, starta vid inloggning</b></td><td align="left">Ingen dockikon; följer det aktiva skrivbordet, inklusive appar i helskärm; valfri start vid inloggning</td></tr>
+  <tr><th align="left">Särdrag</th><th align="left">Vad den gör</th></tr>
+  <tr><td align="left" nowrap><b>Serverövervakning</b></td><td align="left">Skapar <code>omniroute serve</code> eller antar en instans som redan körs; starta om med ett klick</td></tr>
+  <tr><td align="left" nowrap><b>Gateway hälsa</b></td><td align="left">Aktiva leverantörer, p95 latens, prompt-cachehastighet och öppna kretsbrytare i en statusrad</td></tr>
+  <tr><td align="left" nowrap><b>Kvoter</b></td><td align="left">Leverantörskvotstaplar och Claude session/weekly -gränser med återställda nedräkningar, visas som % kvar eller % använd; dölj konton du inte behöver</td></tr>
+  <tr><td align="left" nowrap><b>Kostnad och trend</b></td><td align="left">Spendera för idag, igår, 1D, 7D eller 30D, i dollar eller tokens, plus en 30-dagars användningssparkline</td></tr>
+  <tr><td align="left" nowrap><b>Automatisk uppdatering</b></td><td align="left">Installerar nya OmniRoute versioner på plats: stegvis installation, atomärt byte, återställning vid misslyckande. Flaggar också en nyare skivutgåva</td></tr>
+  <tr><td align="left" nowrap><b>Läkare, loggar, instrumentbräda</b></td><td align="left">Diagnostik med ett klick, serverloggar och instrumentpanelen från portlänken</td></tr>
+  <tr><td align="left" nowrap><b>Endast fack, börja vid inloggning</b></td><td align="left">Ingen dockningsikon; följer det aktiva utrymmet, helskärmsappar ingår; valfri start vid inloggning</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura eller senare. Senaste utgåvan <b>v0.1.22</b>; <b>1 600+ DMG-nedladdningar</b> över alla utgåvor den 16 november 2026. Föredrar du en nedladdning? Hämta <code>.dmg</code> från <a href="https://github.com/zoispag/omniroute-tray/releases">Utgåvor</a>; bygget är ad hoc-signerat, så kör <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> en gång (Homebrew gör detta åt dig).<br/>Ett communityprojekt av <a href="https://github.com/zoispag">@zoispag</a> (MIT), inte en officiell OmniRoute-utgåva.</sub>
+<sub>Apple Silicon, macOS 13 Ventura eller nyare. Senaste utgåvan <b>v0.1.22</b>; <b>1 600 + DMG nedladdningar</b> över utgåvor från och med den 16 november 2026. Föredrar du en nedladdning? Få <code>.dmg</code> från <a href="https://github.com/zoispag/omniroute-tray/releases">Släpps</a>; byggnaden är ad-hoc signerad, så kör <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> en gång (Homebrew gör detta åt dig).<br/>Ett samhällsprojekt av <a href="https://github.com/zoispag">@zoispag</a> (MIT), inte en officiell OmniRoute version.</sub>
 
 <br/>
 
@@ -1299,11 +1308,11 @@ samma process på en port, så det finns för närvarande inget separat CLI-pake
 
 ## Videoguider
 
-Communityskapare har publicerat tusentals videor om OmniRoute. Använd listan som bäst motsvarar det du behöver.
+Gemenskapsskapare har publicerat tusentals videor om OmniRoute. Använd listan som matchar det du behöver.
 
-### Om du vill se någon konfigurera det
+### Om du vill se någon ställ in det
 
-Nyligen publicerade genomgångar. Varje länk kontrollerades mot YouTubes oEmbed-slutpunkt 2026-11-16.
+Senaste genomgångar. Varje länk kontrollerades mot YouTubeoEmbed -slutpunkt 2026-11-16.
 
 <table>
   <tr>
@@ -1313,13 +1322,13 @@ Nyligen publicerade genomgångar. Varje länk kontrollerades mot YouTubes oEmbed
   </tr>
 </table>
 
-| Skapare                                                           | Detta tas upp                                                                    | Publicerad | Visningar vid ögonblicksbild |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------- | ---------- | ---------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Installera och konfigurera OmniRoute med kostnadsfria LLM-API:er för Claude Code | 2026-11-04 |                       55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Anslut Claude, GPT och Gemini till OmniRoute                                     | 2026-10-23 |                        1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Kör Hermes Agent genom OmniRoute (på arabiska)                                   | 2026-11-05 |                       12,711 |
+| Skapare                                                           | Vad det täcker                                                           | Publicerad | Visningar vid ögonblicksbild |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------- | ---------------------------: |
+| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | Installera och konfigurera OmniRoute med gratis LLM APIs för Claude -kod | 2026-11-04 |                       55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Anslut Claude, GPT och Gemini till OmniRoute                             | 2026-10-23 |                        1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Kör Hermes Agent genom OmniRoute (på arabiska)                           | 2026-11-05 |                       12,711 |
 
-### Om du vill se de mest visade videorna
+### Om du vill ha de mest sedda videorna
 
 <table>
   <tr>
@@ -1334,39 +1343,39 @@ Nyligen publicerade genomgångar. Varje länk kontrollerades mot YouTubes oEmbed
     <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick automatiserar</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> Skapare                                     | Plattform      | Publicerad | Kända visningar |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | --------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |       3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |       1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |       1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |         785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |         692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |         685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |         620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |         610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |         547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |         426,596 |
+|   # | <img width="2000" height="0" alt=""> skapare                                     | Plattform      | Publicerad | Kända vyer |
+| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | ---------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |  3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |  1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |  1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |    785,126 |
+|   5 | [öppen stack](https://www.instagram.com/reel/DaSs65mMrHk/)                       | Instagram      | 2026-07-02 |    692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |    685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |    620,400 |
+|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |    610,803 |
+|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |    547,609 |
+|  10 | [Nick automatiserar](https://www.youtube.com/shorts/fZIBK_4fKq8)                 | YouTube Shorts | 2026-07-18 |    426,596 |
 
-Skaparnas titlar och bildtexter är deras egna. Vissa lovar mer än OmniRoute garanterar; leverantörernas kvoter och villkor avgör vad du faktiskt får.
+Skaparens titlar och bildtexter är deras egna. Vissa lovar mer än OmniRoute garantier; leverantörskvoter och villkor avgör vad du faktiskt får.
 
-### Om du vill se siffrorna
+### Om du vill ha siffrorna
 
-| <img width="2000" height="0" alt=""> Plattform |    Videor | Kända visningar |
-| ---------------------------------------------- | --------: | --------------: |
-| YouTube                                        |     2,221 |      15,629,909 |
-| Instagram                                      |       613 |      17,481,636 |
-| TikTok                                         |       687 |      11,554,438 |
-| **Totalt**                                     | **3,521** |  **44,665,983** |
+| <img width="2000" height="0" alt=""> plattform |    Videor |     Kända vyer |
+| ---------------------------------------------- | --------: | -------------: |
+| YouTube                                        |     2,241 |     15,777,751 |
+| Instagram                                      |       620 |     17,429,503 |
+| TikTok                                         |       695 |     11,867,295 |
+| **Total**                                      | **3,556** | **45,074,549** |
 
-Ögonblicksbild från 2026-12-04: **3,521 unika videor** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 kända visningar**, **2,129 kanaler och profiler**. Dubbletter slås samman efter kanonisk URL, varvid det högsta antalet behålls; videor som ännu saknar visningsantal räknas inte med. Insamlingstiderna varierar mellan plattformarna.
+Ögonblicksbild av 2026-12-06:** 3 556 unika videor** (YouTube 2 241 · TikTok 695 · Instagram 620),** 45 074 549 kända visningar** ,** 2 155 kanaler och profiler** . Dubletter slås samman av kanoniska URL, och behåller det högsta antalet; videor utan visningsantal räknas inte. Insamlingstiderna varierar beroende på plattform.
 
 ### Om du har gjort en video
 
-**Har du gjort en video om OmniRoute?** Öppna ett [ärende](https://github.com/cheaper-inference/OmniRoute/issues/new) eller en [diskussion](https://github.com/cheaper-inference/OmniRoute/discussions) med länken, så lägger vi till den här.
+**Gjorde en video om OmniRoute?** Öppna ett [problem](https://github.com/cheaper-inference/OmniRoute/issues/new) eller en [diskussion](https://github.com/cheaper-inference/OmniRoute/discussions) med länken så lägger vi till det här.
 
 <br/>
 
@@ -1376,22 +1385,22 @@ Skaparnas titlar och bildtexter är deras egna. Vissa lovar mer än OmniRoute ga
 
 # Gemenskap och hjälp
 
-> Allt på ett ställe — följ underhållaren, chatta med gemenskapen eller öppna ett ärende.
+> Allt på ett ställe — följer underhållaren, chatta med communityn eller öppna ett problem.
 
-| Kanal                                           | Var / hur                                                                                                                           |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — följ underhållaren            | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                           |
-| 🐙 **GitHub** — följ för uppdateringar och tips | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                    |
-| 💬 **Discord**                                  | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                              |
-| ✈️ **Telegram**                                 | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                              |
-| 🟢 **WhatsApp — 🌍 Globalt**                    | [gå med i gruppen](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                 |
-| 🟢 **WhatsApp — 🇧🇷 Brasilien**                  | [gå med i gruppen](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                 |
-| 🌍 **Webbplats**                                | [omniroute.online](https://omniroute.online)                                                                                        |
-| 🌍 **🌍StHub OmniRoute Community (gratis)**     | [portal sthub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                               |
-| 📦 **Källkod**                                  | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                            |
-| 🐛 **Rapportera ett fel**                       | [öppna ett ärende](https://github.com/cheaper-inference/OmniRoute/issues) — bifoga utdata från `npm run system-info`                |
-| 🤝 **Bidra**                                    | [CONTRIBUTING.md](CONTRIBUTING.md) · [Förgrenings- och utgivningsmodell](docs/ops/BRANCHING_MODEL.md) · välj ett `good first issue` |
-| 💚 **Stöd projektet**                           | [Sätt att stödja ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                              |
+| Kanal                                      | Var/hur                                                                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — följ underhållaren        | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                  |
+| 🐙**GitHub** — följ för releaser och tips  | [@diegosouzapw](https://github.com/diegosouzapw)                                                                           |
+| 💬 **Discord**                             | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                     |
+| ✈️ **Telegram**                            | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                     |
+| 🟢**WhatsApp — 🌍 Global**                 | [gå med i gruppen](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                        |
+| 🟢**WhatsApp — 🇧🇷 Brasil**                 | [entrar ingen grupp](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                      |
+| 🌍** Webbplats**                           | [omniroute.online](https://omniroute.online)                                                                               |
+| 🌍**🌍StHub OmniRoute Community (gratis)** | [portalstub](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                        |
+| 📦** Källkod**                             | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                   |
+| 🐛** Rapportera ett fel**                  | [öppna ett problem](https://github.com/cheaper-inference/OmniRoute/issues) — bifoga `npm run system-info` utgång           |
+| 🤝** Medverka**                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [Branching & Release Model](docs/ops/BRANCHING_MODEL.md) · välj en `good first issue` |
+| 💚** Stöd projektet**                      | [Sätt att stödja ↑](#-support-omniroute) · [GitHub Sponsorer](https://github.com/sponsors/diegosouzapw)                    |
 
 </div>
 
@@ -1429,370 +1438,370 @@ Vad OmniRoute är byggt med, enligt [`package.json`](package.json) på `release/
 
 ## Dokumentation
 
-Varje Markdown-fil i [`docs/`](docs/) utanför översättningarna är länkad nedan, tillsammans med de dokument som finns på andra platser i arkivet (bidragsguide, ändringslogg, paketens README-filer och OpenAPI-filen). Det sökbara indexet finns i [`docs/README.md`](docs/README.md). Översättningar till 66 språk finns i [`docs/i18n/`](docs/i18n/README.md).
+Varje Markdown-fil i [`docs/`](docs/) utanför översättningarna är länkad nedan, plus dokumenten som finns på andra ställen i förvaret (bidragsguide, ändringslogg, paket READMEs, OpenAPI -filen). Det sökbara indexet är [`docs/README.md`](docs/README.md). Översättningar till 66 språk finns på [`docs/i18n/`](docs/i18n/README.md).
 
-| Om du…                                          | <img width="2000" height="0" alt=""> Läs först                     | Bläddra sedan                    |
+| Om du...                                        | <img width="2000" height="0" alt=""> Läs först                     | Bläddra sedan                    |
 | ----------------------------------------------- | ------------------------------------------------------------------ | -------------------------------- |
-| är ny på OmniRoute                              | [Dokumentationsindex](docs/README.md)                              | [13 dokument](#docs-start)       |
-| distribuerar eller driftar en server            | [Docker-guide](docs/guides/DOCKER_GUIDE.md)                        | [24 dokument](#docs-deploy)      |
-| vill styra hur förfrågningar dirigeras          | [Auto-Combo-motor](docs/routing/AUTO-COMBO.md)                     | [20 dokument](#docs-routing)     |
-| vill hålla koll på utgifter och kvot            | [Spårning av kostnader och utgifter](docs/guides/COST_TRACKING.md) | [10 dokument](#docs-usage)       |
+| är nya för OmniRoute                            | [Dokumentationsindex](docs/README.md)                              | [13 dokument](#docs-start)       |
+| distribuerar eller driver en server             | [Docker guide](docs/guides/DOCKER_GUIDE.md)                        | [24 dokument](#docs-deploy)      |
+| vill styra hur förfrågningar dirigeras          | [Auto-Combo motor](docs/routing/AUTO-COMBO.md)                     | [20 dokument](#docs-routing)     |
+| vill spåra utgifter och kvoter                  | [Spårning av kostnader och utgifter](docs/guides/COST_TRACKING.md) | [10 dokument](#docs-usage)       |
 | ansluter en specifik leverantör                 | [Leverantörsreferens](docs/reference/PROVIDER_REFERENCE.md)        | [33 dokument](#docs-providers)   |
-| vill spara tokens eller lägga till kontext      | [Komprimeringsguide](docs/compression/COMPRESSION_GUIDE.md)        | [11 dokument](#docs-compression) |
-| använder ett kodverktyg eller CLI:t omniroute   | [CLI-integrationer](docs/guides/CLI-INTEGRATIONS.md)               | [17 dokument](#docs-cli)         |
-| bygger mot API:t                                | [API-referens](docs/reference/API_REFERENCE.md)                    | [17 dokument](#docs-api)         |
-| vill utöka OmniRoute eller övervaka dess trafik | [Plugin-marknadsplats](docs/frameworks/PLUGIN_MARKETPLACE.md)      | [16 dokument](#docs-extend)      |
-| dirigerar trafik uppströms via proxyservrar     | [Proxyguide](docs/ops/PROXY_GUIDE.md)                              | [6 dokument](#docs-network)      |
+| vill spara tokens eller lägga till sammanhang   | [Kompressionsguide](docs/compression/COMPRESSION_GUIDE.md)         | [11 dokument](#docs-compression) |
+| använd ett kodningsverktyg eller omniroute CLI  | [CLI integrationer](docs/guides/CLI-INTEGRATIONS.md)               | [17 dokument](#docs-cli)         |
+| bygger mot API                                  | [API referens](docs/reference/API_REFERENCE.md)                    | [17 dokument](#docs-api)         |
+| vill utöka OmniRoute eller titta på dess trafik | [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)        | [16 dokument](#docs-extend)      |
+| dirigera uppströmstrafik genom proxyservrar     | [Proxyguide](docs/ops/PROXY_GUIDE.md)                              | [6 dokument](#docs-network)      |
 | granskar säkerheten                             | [Säkerhetspolicy](SECURITY.md)                                     | [17 dokument](#docs-security)    |
 | vill förstå koden                               | [Arkitektur](docs/architecture/ARCHITECTURE.md)                    | [10 dokument](#docs-internals)   |
-| vill bidra                                      | [Bidra](CONTRIBUTING.md)                                           | [25 dokument](#docs-project)     |
-| letar efter anteckningar om resurser            | [Flaggikoner](docs/assets/flags/README.md)                         | [1 dokument](#docs-records)      |
+| vill bidra                                      | [Bidrar](CONTRIBUTING.md)                                          | [25 dokument](#docs-project)     |
+| letar efter tillgångsanteckningar               | [Flagga ikoner](docs/assets/flags/README.md)                       | [1 dokument](#docs-records)      |
 
 <a id="docs-start"></a>
 
 ### Om du är ny på OmniRoute
 
-Installera, anslut din första leverantör och lär dig instrumentpanelen. Ämne: **Kom igång**.
+Installera, anslut en första leverantör och lär dig instrumentpanelen. Ämne:** Komma igång** .
 
-| Dokument                                                                  | <img width="2000" height="0" alt=""> Vad det besvarar                                                       | Fil                                        |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Dokumentationsindex](docs/README.md)                                     | Navigerbart index över hela dokumentationsuppsättningen, grupperad efter avsikt                             | `docs/README.md`                           |
-| [Snabbstartsguide](docs/getting-started/QUICK-START.md)                   | Installera, anslut en berättigad leverantör och konfigurera din IDE att använda OmniRoute                   | `docs/getting-started/QUICK-START.md`      |
-| [Leverantörsguide](docs/getting-started/PROVIDERS-GUIDE.md)               | Vad en leverantör är och hur du ansluter AI-modeller till OmniRoute                                         | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Guide för kostnadsfria nivåer](docs/getting-started/FREE-TIERS-GUIDE.md) | Hur leverantörernas kostnadsfria åtkomst fungerar och hur du kombinerar den ansvarsfullt                    | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo-guide](docs/getting-started/AUTO-COMBO-GUIDE.md)              | Introduktion för nybörjare till att låta OmniRoute välja modell per förfrågan                               | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Webbkookieleverantörer](docs/getting-started/WEB-COOKIE-GUIDE.md)        | Använd en AI-tjänst via din befintliga webbläsarsession i stället för en API-nyckel                         | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Guide för egen drift](docs/getting-started/SELF_HOST_GUIDE.md)           | Fem minuters distribution med egen drift med Docker Compose                                                 | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Användarguide](docs/guides/USER_GUIDE.md)                                | Leverantörer, kombinationer, CLI-integration och distribution                                               | `docs/guides/USER_GUIDE.md`                |
-| [Installationsguide](docs/guides/SETUP_GUIDE.md)                          | Alla installationsmetoder, konfiguration av CLI-verktyg, MCP/A2A-konfiguration och justering av tidsgränser | `docs/guides/SETUP_GUIDE.md`               |
-| [Funktionsgalleri](docs/guides/FEATURES.md)                               | Visuell genomgång av varje avsnitt i instrumentpanelen                                                      | `docs/guides/FEATURES.md`                  |
-| [Nivåer](docs/guides/TIERS.md)                                            | Hur leverantörer grupperas i tre ekonomiska nivåer för dirigering                                           | `docs/guides/TIERS.md`                     |
-| [Felsökning](docs/guides/TROUBLESHOOTING.md)                              | Vanliga problem och deras lösningar, inklusive installationsvarningar                                       | `docs/guides/TROUBLESHOOTING.md`           |
-| [Avinstallationsguide](docs/guides/UNINSTALL.md)                          | Ren borttagning för varje installationsmetod                                                                | `docs/guides/UNINSTALL.md`                 |
+| Dokumentera                                                         | <img width="2000" height="0" alt=""> Vad det svarar                                            | Fil                                        |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Dokumentationsindex](docs/README.md)                               | Navigerbart index över hela dokumentationsuppsättningen, grupperad efter avsikt                | `docs/README.md`                           |
+| [Snabbstartguide](docs/getting-started/QUICK-START.md)              | Installera, anslut en kvalificerad leverantör och rikta din IDE mot OmniRoute                  | `docs/getting-started/QUICK-START.md`      |
+| [Guide för leverantörer](docs/getting-started/PROVIDERS-GUIDE.md)   | Vad en leverantör är och hur man ansluter AI modeller till OmniRoute                           | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Gratis nivåguide](docs/getting-started/FREE-TIERS-GUIDE.md)        | Hur leverantörsfri tillgång fungerar och hur man kombinerar det på ett ansvarsfullt sätt       | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Auto-Combo Guide](docs/getting-started/AUTO-COMBO-GUIDE.md)        | Nybörjarintroduktion till att låta OmniRoute välja modell per förfrågan                        | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Web Cookie-leverantörer](docs/getting-started/WEB-COOKIE-GUIDE.md) | Använd en AI -tjänst genom din befintliga webbläsarsession istället för en API nyckel          | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Självvärdguide](docs/getting-started/SELF_HOST_GUIDE.md)           | Fem minuter lång driftsättning med Docker Compose                                              | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Användarhandbok](docs/guides/USER_GUIDE.md)                        | Leverantörer, kombinationer, CLI -integration och distribution                                 | `docs/guides/USER_GUIDE.md`                |
+| [Installationsguide](docs/guides/SETUP_GUIDE.md)                    | Varje installationsmetod, CLI -verktygskonfiguration, MCP/A2A inställning och timeoutjustering | `docs/guides/SETUP_GUIDE.md`               |
+| [Funktioner Galleri](docs/guides/FEATURES.md)                       | Visuell genomgång av varje instrumentpanelsektion                                              | `docs/guides/FEATURES.md`                  |
+| [Nivåer](docs/guides/TIERS.md)                                      | Hur leverantörer grupperas i tre ekonomiska nivåer för routing                                 | `docs/guides/TIERS.md`                     |
+| [Felsökning](docs/guides/TROUBLESHOOTING.md)                        | Vanliga problem och deras korrigeringar, inklusive installationsvarningar                      | `docs/guides/TROUBLESHOOTING.md`           |
+| [Avinstallationsguide](docs/guides/UNINSTALL.md)                    | Ren borttagning för varje installationsmetod                                                   | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### Om du distribuerar eller driftar en server
+### Om du distribuerar eller driver en server
 
-Kör OmniRoute på en bärbar dator, VPS, containerplattform eller telefon och konfigurera det. Ämne: **Installera, distribuera och konfigurera**.
+Kör OmniRoute på en bärbar dator, VPS, containerplattform eller telefon och konfigurera den. Ämne:** Installera, distribuera och konfigurera** .
 
-| <img width="2000" height="0" alt=""> Dokument                         | Vad det besvarar                                                                     | Fil                                       |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------- |
-| [Docker-guide](docs/guides/DOCKER_GUIDE.md)                           | Docker-körning, Compose-profiler, Caddy HTTPS, tunnlar och image-taggar              | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman-guide](contrib/podman/README.md)                              | Podman Compose och Quadlet-systemd-integrering, SELinux-anteckningar                 | `contrib/podman/README.md`                |
-| [Headless Linux VPS-paket](contrib/vps/README.md)                     | Kör den publicerade server-imagen på en Linux-VPS utan skrivbordet                   | `contrib/vps/README.md`                   |
-| [Windows-hjälpverktyg](contrib/windows/README.md)                     | Skript som körs med dubbelklick för att köra OmniRoute från en Windows-källkodskassa | `contrib/windows/README.md`               |
-| [VM-distribution](docs/ops/VM_DEPLOYMENT_GUIDE.md)                    | VM + nginx + Cloudflare-distribution från början till slut                           | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io-distribution](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | Distribuera till Fly.io med beständig lagring                                        | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes-distribution](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)    | Kustomize-overlays för k3s och k8s, samt ett Helm-diagram                            | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless-läge](docs/guides/HEADLESS.md)                              | Kör endast `/v1/*`-proxyn utan kontrollpanelen                                       | `docs/guides/HEADLESS.md`                 |
-| [Electron-skrivbordsguide](docs/guides/ELECTRON_GUIDE.md)             | Skrivbordsapp för Windows, macOS och Linux                                           | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Källkod för Electron-appen](electron/README.md)                      | Hur skrivbordsomslaget byggs och paketeras                                           | `electron/README.md`                      |
-| [Termux-guide](docs/guides/TERMUX_GUIDE.md)                           | Kör OmniRoute som en headless-server på Android                                      | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA-guide](docs/guides/PWA_GUIDE.md)                                 | Installera kontrollpanelen som en progressiv webbapp                                 | `docs/guides/PWA_GUIDE.md`                |
-| [Lokal Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | OmniRoute i Docker med Ollama körande på värden                                      | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | Använd Docker Model Runner som en lokal leverantör                                   | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Container för webbläsarinloggning](docker/vnc-browser/README.md)     | Isolerad webbläsare för leverantörer som kräver en interaktiv webbinloggning         | `docker/vnc-browser/README.md`            |
-| [Fjärrläge](docs/guides/REMOTE-MODE.md)                               | Styr en fjärransluten OmniRoute från den lokala CLI:n med begränsade token           | `docs/guides/REMOTE-MODE.md`              |
-| [Tunnelguide](docs/ops/TUNNELS_GUIDE.md)                              | Gör den lokala servern offentligt åtkomlig genom tunnlar                             | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis-produktionskonfiguration](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Valfri Redis för cachelagring, affinitet och konfigurationer med flera instanser     | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Databasguide](docs/ops/DATABASE_GUIDE.md)                            | Schema, migreringar och databasåtgärder                                              | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite-körning](docs/ops/SQLITE_RUNTIME.md)                          | Hur SQLite-drivrutinen löses vid start                                               | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Miljövariabler](docs/reference/ENVIRONMENT.md)                       | Alla `.env`-variabler och deras standardvärden                                       | `docs/reference/ENVIRONMENT.md`           |
-| [Funktionsflaggor](docs/reference/FEATURE_FLAGS.md)                   | Växlar under körning och hur de ändras                                               | `docs/reference/FEATURE_FLAGS.md`         |
-| [Hanteringsautentisering](docs/guides/MANAGEMENT-AUTH.md)             | De fyra autentiseringsuppsättningarna som kan auktorisera hanteringsrutter           | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n-guide](docs/guides/I18N.md)                                     | Stöd för 67 språk, översättningsarbetsflöde och RTL                                  | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> dokument                         | Vad den svarar                                                                | Fil                                       |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker guide](docs/guides/DOCKER_GUIDE.md)                           | Docker run, Compose profiles, Caddy HTTPS, tunnlar och bildtaggar             | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman guide](contrib/podman/README.md)                              | Podman compose och Quadlet systemd integration, SELinux notes                 | `contrib/podman/README.md`                |
+| [Huvudlös Linux VPS bunt](contrib/vps/README.md)                      | Kör den publicerade serverbilden på en Linux VPS utan skrivbordet             | `contrib/vps/README.md`                   |
+| [Windows hjälpare](contrib/windows/README.md)                         | Dubbelklicka på skript för att köra OmniRoute från en Windows källutcheckning | `contrib/windows/README.md`               |
+| [VM distribution](docs/ops/VM_DEPLOYMENT_GUIDE.md)                    | VM + nginx + Cloudflare distribution, från början                             | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io-distribution](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)            | Distribuera till Fly.io med beständig lagring                                 | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes-distribution](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)    | Anpassa överlägg för k3s och k8s, plus ett Helm-diagram                       | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Huvudlöst läge](docs/guides/HEADLESS.md)                             | Kör endast `/v1/*` -proxyn utan instrumentpanelen                             | `docs/guides/HEADLESS.md`                 |
+| [Electron skrivbordsguide](docs/guides/ELECTRON_GUIDE.md)             | Desktop-app för Windows, macOS och Linux                                      | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron app källa](electron/README.md)                              | Hur skrivbordshöljet är byggt och förpackat                                   | `electron/README.md`                      |
+| [Termux guide](docs/guides/TERMUX_GUIDE.md)                           | Kör OmniRoute som en huvudlös server på Android                               | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA guide](docs/guides/PWA_GUIDE.md)                                 | Installera instrumentpanelen som en progressiv webbapp                        | `docs/guides/PWA_GUIDE.md`                |
+| [Lokal Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)           | OmniRoute i Docker med Ollama som körs på värden                              | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)             | Använd Docker Model Runner som en lokal leverantör                            | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Behållare för webbläsare-inloggning](docker/vnc-browser/README.md)   | Isolerad webbläsare för leverantörer som behöver en interaktiv webbinloggning | `docker/vnc-browser/README.md`            |
+| [Fjärrläge](docs/guides/REMOTE-MODE.md)                               | Kör en fjärrkontroll OmniRoute från din bärbara dator CLI med scoped tokens   | `docs/guides/REMOTE-MODE.md`              |
+| [Tunnelguide](docs/ops/TUNNELS_GUIDE.md)                              | Exponera den lokala servern offentligt genom tunnlar                          | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis Produktionskonfiguration](docs/ops/REDIS_PRODUCTION_CONFIG.md) | Valfri Redis för cachar, affinitet och multi-instans inställningar            | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Databasguide](docs/ops/DATABASE_GUIDE.md)                            | Schema, migrationer och databasoperationer                                    | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                          | Hur SQLite drivrutinen löses vid start                                        | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Miljövariabler](docs/reference/ENVIRONMENT.md)                       | Varje `.env` variabel och dess standard                                       | `docs/reference/ENVIRONMENT.md`           |
+| [Funktionsflaggor](docs/reference/FEATURE_FLAGS.md)                   | Runtime växlar och hur man ändrar dem                                         | `docs/reference/FEATURE_FLAGS.md`         |
+| [Managementautentisering](docs/guides/MANAGEMENT-AUTH.md)             | De fyra legitimationsfamiljerna som kan auktorisera hanteringsvägar           | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n guide](docs/guides/I18N.md)                                     | 67-språkssupport, översättningsarbetsflöde och RTL                            | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
 ### Om du vill styra hur förfrågningar dirigeras
 
-Kombinationer, strategier, reservlösningar och de tre motståndskraftsmekanismerna. Ämne: **Dirigering, kombinationer och motståndskraft**.
+Kombinationer, strategier, fallbacks och de tre motståndskraftsmekanismerna. Ämne:** Routing, combos och spänst** .
 
-| <img width="2000" height="0" alt=""> Dokument                                        | Vad det besvarar                                                                       | Fil                                             |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Auto-Combo-motor](docs/routing/AUTO-COMBO.md)                                       | Poängfaktorer, strategier, lägespaket och självläkning                                 | `docs/routing/AUTO-COMBO.md`                    |
-| [Prenumerationsprioriterad routning](docs/routing/SUBSCRIPTION_LADDER.md)            | Prioritera anslutningar som ingår i planen före betalda                                | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                 | Avvisa alla mål som inte kan verifieras vara kostnadsfria                              | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Kvotdelningsmotor](docs/routing/QUOTA_SHARE.md)                                     | Dela ett delat kontos tidsbaserade kvot mellan nycklar                                 | `docs/routing/QUOTA_SHARE.md`                   |
-| [Anslutningspreferens för API-nyckel](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Routa varje projekt till sitt eget primära konto med reservlösning                     | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Tillåt/avvisa-lista för modellexponering](docs/routing/MODEL_EXPOSURE_LIST.md)      | Välj vilka modeller `/v1/models` annonserar                                            | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Modellintelligens](docs/routing/MODEL_INTELLIGENCE.md)                              | Användarskapat ELO-kvalitetssignalvärde som används av routningen                      | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Resonemangsroutning](docs/routing/REASONING_ROUTING.md)                             | Regler som routar efter resonemangsbehov                                               | `docs/routing/REASONING_ROUTING.md`             |
-| [Återuppspelning av resonemang](docs/routing/REASONING_REPLAY.md)                    | Spela upp resonemangsinnehåll till leverantörer som kräver det vid uppföljande turer   | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministisk routning](docs/routing/DETERMINISTIC_ROUTING.md)                     | Deterministiska strategier för den egenhostade ingången                                | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Egenhostad OpenAI-ingång](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)                 | Routen `/v1/chat/completions` till dina egna OpenAI-kompatibla servrar                 | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Giltiga tomma turer](docs/routing/EMPTY_TURNS.md)                                   | Hur assistentturer utan synlig text bevaras                                            | `docs/routing/EMPTY_TURNS.md`                   |
-| [Kaosläge](docs/guides/CHAOS-MODE.md)                                                | Skicka en uppgift till flera leverantörer samtidigt                                    | `docs/guides/CHAOS-MODE.md`                     |
-| [Tänkarbudget](docs/guides/THINKING_BUDGET.md)                                       | Skriv om klientens parametrar för tänkande och resonemang på vägen till leverantörerna | `docs/guides/THINKING_BUDGET.md`                |
-| [Resiliensguide](docs/architecture/RESILIENCE_GUIDE.md)                              | Kretsbrytare, nedkylning av anslutningar och modellblockering                          | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptiv routning](docs/architecture/ADAPTIVE_ROUTING.md)                            | Routningshändelser, kvalitetsåterkoppling och förklarbarhet                            | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Inpasseringsbanor](docs/architecture/admission-lanes.md)                            | De två bansystemen, vad som styr varje system och var de rapporterar                   | `docs/architecture/admission-lanes.md`          |
-| [Routningspolicy](docs/OMNIROUTE_ROUTING_POLICY.md)                                  | Ordningen i vilken regler för tilldelning, hälsa, kvot och latens tillämpas            | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Reservväxling för leverantörer](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                | Hur fel klassificeras före beslut om nytt försök                                       | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Överlämning av tilldelning](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                   | Tilldelning jämfört med leverantörens kvot                                             | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> dokument                                    | Vad den svarar                                                                           | Fil                                             |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Auto-Combo motor](docs/routing/AUTO-COMBO.md)                                   | Poängfaktorer, strategier, lägespaket och självläkning                                   | `docs/routing/AUTO-COMBO.md`                    |
+| [Prenumeration-först routing](docs/routing/SUBSCRIPTION_LADDER.md)               | Föredrar anslutningar som ingår i planen före betalda                                    | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                             | Avvisa alla mål som inte är verifierbart fria                                            | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Quota Sharing Engine](docs/routing/QUOTA_SHARE.md)                              | Dela upp ett delat kontos tidsbaserade kvot mellan nycklar                               | `docs/routing/QUOTA_SHARE.md`                   |
+| [API-nyckel anslutningspreferens](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Dirigera varje projekt till sitt eget primära konto med reserv                           | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Modellexponering allow/deny lista](docs/routing/MODEL_EXPOSURE_LIST.md)         | Ta reda på vilka modeller `/v1/models` annonserar                                        | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Modell Intelligence](docs/routing/MODEL_INTELLIGENCE.md)                        | Crowd-sourced ELO -kvalitetssignal som används av routing                                | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Resonemang Routing](docs/routing/REASONING_ROUTING.md)                          | Styr den vägen genom resonemangsbehov                                                    | `docs/routing/REASONING_ROUTING.md`             |
+| [Resonemang Replay](docs/routing/REASONING_REPLAY.md)                            | Spela upp resonemangsinnehåll för leverantörer som kräver det vid uppföljande vändningar | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministisk routing](docs/routing/DETERMINISTIC_ROUTING.md)                  | Deterministiska strategier för den egenvärdiga posten                                    | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Självhostat OpenAI inträde](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)           | Dirigera `/v1/chat/completions` till dina egna OpenAI-kompatibla servrar                 | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Giltiga tomma svängar](docs/routing/EMPTY_TURNS.md)                             | Hur assistentvändningar utan synlig text bevaras                                         | `docs/routing/EMPTY_TURNS.md`                   |
+| [Kaosläge](docs/guides/CHAOS-MODE.md)                                            | Skicka en uppgift till flera leverantörer samtidigt                                      | `docs/guides/CHAOS-MODE.md`                     |
+| [Tänkande budget](docs/guides/THINKING_BUDGET.md)                                | Skriv om klienttänkande och resonemangsparametrar på vägen till leverantörer             | `docs/guides/THINKING_BUDGET.md`                |
+| [Resiliensguide](docs/architecture/RESILIENCE_GUIDE.md)                          | Strömbrytare, anslutningskylning och modelllåsning                                       | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptiv routing](docs/architecture/ADAPTIVE_ROUTING.md)                         | Att dirigera händelser, kvalitetsfeedback och förklarabarhet                             | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Entrébanor](docs/architecture/admission-lanes.md)                               | De två filsystemen, vilka grindar var och var och var de rapporterar                     | `docs/architecture/admission-lanes.md`          |
+| [Routing Policy](docs/OMNIROUTE_ROUTING_POLICY.md)                               | Ordning i vilken regler för tilldelning, hälsa, kvot och latens gäller                   | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Provider failover](docs/OMNIROUTE_PROVIDER_FAILOVER.md)                         | Hur misslyckanden klassificeras innan beslut om nya försök                               | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Tilldelningsöverlämning](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                  | Tilldelning kontra leverantörskvot                                                       | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### Om du vill hålla koll på utgifter och kvot
+### Om du vill spåra utgifter och kvot
 
-Kostnadsuppskattning, kvotspårning, teambudgetar och data för kostnadsfria nivåer. Ämne: **Användning, kvot och kostnad**.
+Kostnadsuppskattning, kvotspårning, teambudgetar och fria data. Ämne:** Användning, kvot och kostnad** .
 
-| <img width="2000" height="0" alt=""> Dokument                                        | Vad det besvarar                                                                           | Fil                                        |
-| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| [Kostnads- och utgiftsuppföljning](docs/guides/COST_TRACKING.md)                     | Hur kostnaden för begäranden uppskattas, registreras och rapporteras                       | `docs/guides/COST_TRACKING.md`             |
-| [Användning, kvot och utgifter](docs/guides/USAGE_QUOTA_GUIDE.md)                    | Användningsanalys, kvotkort och begränsningar per nyckel                                   | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Teamkostnadsställen](docs/guides/TEAM_COST_CENTERS.md)                              | Gruppera nycklar under en faktureringsansvarig med delade budgetar                         | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Nyckelmallar](docs/guides/KEY-TEMPLATES.md)                                         | Återanvändbara, hemlighetsfria ögonblicksbilder av API-nyckelinställningar                 | `docs/guides/KEY-TEMPLATES.md`             |
-| [Rapportering av cachade indata](docs/ops/CACHED_INPUT_REPORTING.md)                 | Hur cachelästa token visas i analysen                                                      | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Kvottelemetri](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                                   | Leverantörskvottelemetri jämfört med redovisning                                           | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Gratisnivåer och budget för gratistoken](docs/reference/FREE_TIERS.md)              | 26 pooler med publicerad kvot och 296 katalogposter med fri åtkomst                        | `docs/reference/FREE_TIERS.md`             |
-| [Rankning av kostnadsfria leverantörer](docs/guides/FREE_PROVIDER_RANKINGS.md)       | Arena ELO-rankningar och tillförlitlighet vid verklig trafik för kostnadsfria leverantörer | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Övervakning och observerbarhet](docs/ops/MONITORING_GUIDE.md)                       | Hälsoslutpunkter, mätvärden och loggar                                                     | `docs/ops/MONITORING_GUIDE.md`             |
-| [Navigering för övervakning och kostnader](docs/architecture/MONITORING_SECTIONS.md) | Struktur för sidorna om övervakning och kostnader                                          | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> dokument                                | Vad den svarar                                                                 | Fil                                        |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------ |
+| [Spårning av kostnader och utgifter](docs/guides/COST_TRACKING.md)           | Hur kostnaden för begäran uppskattas, registreras och rapporteras              | `docs/guides/COST_TRACKING.md`             |
+| [Användning, kvot och utgifter](docs/guides/USAGE_QUOTA_GUIDE.md)            | Användningsanalys, kvotkort och gränser per nyckel                             | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Lagkostnadsställen](docs/guides/TEAM_COST_CENTERS.md)                       | Gruppera nycklar under en faktureringsägare med delade budgetar                | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Nyckelmallar](docs/guides/KEY-TEMPLATES.md)                                 | Återanvändbara, hemlighetsfria ögonblicksbilder av API -nyckelinställningar    | `docs/guides/KEY-TEMPLATES.md`             |
+| [Cachad ingångsrapportering](docs/ops/CACHED_INPUT_REPORTING.md)             | Hur cache-lästa tokens visas i analyser                                        | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kvottelemetri](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                           | Leverantörskvottelemetri kontra redovisning                                    | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Gratis nivåer & gratis-token budget](docs/reference/FREE_TIERS.md)          | 33 pooler med en publicerad kvot och 343 katalograder med fri tillgång         | `docs/reference/FREE_TIERS.md`             |
+| [Gratis leverantörsranking](docs/guides/FREE_PROVIDER_RANKINGS.md)           | Arena ELO rankningar och verklig trafiktillförlitlighet för gratisleverantörer | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Övervakning & observerbarhet](docs/ops/MONITORING_GUIDE.md)                 | Hälsoslutpunkter, mätvärden och loggar                                         | `docs/ops/MONITORING_GUIDE.md`             |
+| [Övervakning & Kostnadsnavigering](docs/architecture/MONITORING_SECTIONS.md) | Uppbyggnad av övervaknings- och kostnadssidorna                                | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
 ### Om du ansluter en specifik leverantör
 
-Leverantörskatalog samt guider för leverantörer med särskild konfiguration. Ämne: **Leverantörer**.
+Leverantörskatalog plus guider för leverantörer med speciella inställningar. Ämne:** Leverantörer** .
 
-| <img width="2000" height="0" alt=""> Dokument                                             | Vad det besvarar                                                           | Fil                                                |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                                | Genererad katalog över alla registrerade providers                         | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Borttagna providers](docs/reference/REMOVED_PROVIDERS.md)                                | Providers som tagits bort på begäran av sin operatör                       | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)                    | JSON-säkert manifest över providerfunktioner                               | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                                      | Tillhandahåll Claude-modeller via ett Claude Code-konto                    | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code-konfigurationstoken](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)              | Anslut med en `claude setup-token`-token                                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                                | OpenAI-formaterade förfrågningar via en autentiserad claude.ai-session     | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                                      | Förmedla Codex Responses-omgångar via ChatGPT Web                          | `docs/providers/CHATGPT_WEB.md`                    |
-| [Beständig CDP-profil för ChatGPT Web](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)         | Återanvänd en beständig Chrome DevTools-profil                             | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server-provider](docs/guides/CODEX-APP-SERVER-PROVIDER.md)                     | De två sätten att använda OpenAI Codex via OmniRoute                       | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                        | Experimentell Copilot-provider och dess policyförbehåll                    | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                                   | OpenAI-formaterade förfrågningar via Microsoft 365 Copilot                 | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API-nyckel och CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)                     | Placera Cursor bakom OmniRoute utan en IDE-session                         | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor i Docker](docs/providers/CURSOR-DOCKER.md)                                        | Konfiguration av Cursor-provider när OmniRoute körs i en container         | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Bildgenerering med Cursor](docs/providers/CURSOR_IMAGE.md)                               | Cursor-planbilder på `/v1/images/generations`                              | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed i Docker](docs/providers/ZED-DOCKER.md)                                              | Import av Zed-konto när OmniRoute körs i en container                      | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity-introduktion](docs/guides/ANTIGRAVITY-ONBOARDING.md)                         | Anslut Google One AI-konton (Antigravity)                                  | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro-konfiguration](docs/guides/KIRO_SETUP.md)                                           | Lägg till Kiro-konton (AWS-värd för kodningsassistent)                     | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                              | Konfigurera AgentRouter-reläet som är kompatibelt med Anthropic            | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba- och Qwen-familjer](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)            | Hur Alibaba- och Qwen-providerfamiljerna är uppdelade                      | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                        | Dirigera via ChatPlaygrounds Azure-, LMSYS- och Perplexity-slutpunkter     | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                              | Externt driftad OpenAI-kompatibel gateway                                  | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                            | Dirigera chatt via den hanterade MiniMax-prenumerationsgatewayen           | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate och Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                          | Chattproviders som lagts till från Free-LLM-katalogen                      | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth-media](docs/providers/grok-cli-media.md)                                | Bilder, video och tal via en Grok Build-anslutning                         | `docs/providers/grok-cli-media.md`                 |
-| [Bildgenerering med Grok](docs/guides/GROK_IMAGES.md)                                     | Grok-bilder på `/v1/images/generations`                                    | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode-bildindata](docs/ops/ZCODE_IMAGES.md)                                              | Naturliga bildblock för ZCode-exekveraren                                  | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude-brygga](docs/DEVIN_CLAUDE_BRIDGE.md)                                        | Kör den riktiga Claude Code-körmiljön genom OmniRoutes Anthropic-slutpunkt | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal:s inbyggda API:er](docs/integrations/FAL_NATIVE.md)                                  | Använd fal:s multimodala modell-API:er som ett opt-in-alternativ           | `docs/integrations/FAL_NATIVE.md`                  |
-| [Anpassade JSON API-noder](docs/guides/CUSTOM_JSON_API.md)                                | Anslut JSON-slutpunkter som inte använder OpenAI-formatet                  | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Importera leverantörer från CSV eller JSON](docs/providers/CSV-IMPORT.md)                | Skapa många API-nyckelanslutningar från en fil                             | `docs/providers/CSV-IMPORT.md`                     |
-| [Tillägg för synkronisering av webbläsarsessioner](docs/guides/SESSION-SYNC-EXTENSION.md) | Håll sessioner hos webbleverantörer synkroniserade                         | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Källkod för tillägget Session Sync](contrib/session-sync/README.md)                      | Chrome-tillägg och loopback-brygga som synkroniserar sessionscookies       | `contrib/session-sync/README.md`                   |
-| [Validera en anpassad modell](docs/guides/MODEL-VALIDATION.md)                            | `omniroute models test-add` innan du lägger till en modell                 | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> dokument                                   | Vad den svarar                                                           | Fil                                                |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------- |
+| [Leverantörsreferens](docs/reference/PROVIDER_REFERENCE.md)                     | Genererad katalog för varje registrerad leverantör                       | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Tog bort leverantörer](docs/reference/REMOVED_PROVIDERS.md)                    | Leverantörer tas bort på deras operatörs begäran                         | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)          | JSON-säker leverantörs kapacitet manifest                                | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude kod (OAuth)](docs/providers/CLAUDE_CODE.md)                             | Servera Claude modeller genom ett Claude -kodkonto                       | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude kodinställningstoken](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)        | Anslut med en `claude setup-token` token                                 | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude webben](docs/providers/CLAUDE_WEB.md)                                   | OpenAI-formatförfrågningar genom en autentiserad claude.ai-session       | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                            | Bridge Codex Responses går igenom ChatGPT Web                            | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web persistent CDP -profil](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Återanvänd en beständig Chrome DevTools profil                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server-leverantör](docs/guides/CODEX-APP-SERVER-PROVIDER.md)         | De två sätten att använda OpenAI Codex till OmniRoute                    | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                              | Experimentell Copilot leverantör och dess policyförbehåll                | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                         | OpenAI-formatförfrågningar genom Microsoft 365 Copilot                   | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API nyckel och CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)           | Sätt Cursor bakom OmniRoute utan en IDE session                          | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor i Docker](docs/providers/CURSOR-DOCKER.md)                              | Cursor provider setup när OmniRoute körs i en container                  | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor bildgenerering](docs/providers/CURSOR_IMAGE.md)                         | Cursor plan bilder på `/v1/images/generations`                           | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed i Docker](docs/providers/ZED-DOCKER.md)                                    | Zed -kontoimport när OmniRoute körs i en container                       | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity ombordstigning](docs/guides/ANTIGRAVITY-ONBOARDING.md)             | Anslut Google One AI (Antigravity) konton                                | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro inställning](docs/guides/KIRO_SETUP.md)                                   | Lägg till Kiro -konton (AWS-hosted coding assistant).                    | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                    | Ställ in det AgentRouter Anthropic-kompatibla reläet                     | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba och Qwen familjer](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)   | Hur Alibaba och Qwen leverantörsfamiljerna är uppdelade                  | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                              | Ruta genom ChatPlayground Azure-, LMSYS och Perplexity-slutpunkter       | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Demon Route](docs/providers/DEMON_ROUTE.md)                                    | Externt värd OpenAI-kompatibel gateway                                   | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax kod](docs/providers/MINIMAX_CODE.md)                                   | Led chatten genom den hanterade MiniMax prenumerationsgatewayen          | `docs/providers/MINIMAX_CODE.md`                   |
+| [Replikera och Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                | Chattleverantörer har lagts till från Free-LLM-katalogen                 | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Bygg OAuth media](docs/providers/grok-cli-media.md)                       | Bilder, video och tal genom en Grok Build-anslutning                     | `docs/providers/grok-cli-media.md`                 |
+| [Grok bildgenerering](docs/guides/GROK_IMAGES.md)                               | Grok bilder på `/v1/images/generations`                                  | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode bildinmatning](docs/ops/ZCODE_IMAGES.md)                                 | Inbyggda bildblock för ZCode exekutorn                                   | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude bro](docs/DEVIN_CLAUDE_BRIDGE.md)                                 | Kör den riktiga Claude -kodens körtid genom OmniRouteAnthropic slutpunkt | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal infödd APIs](docs/integrations/FAL_NATIVE.md)                              | Opt-in fal multimodal modell APIs                                        | `docs/integrations/FAL_NATIVE.md`                  |
+| [Anpassade JSON API noder](docs/guides/CUSTOM_JSON_API.md)                      | Anslut JSON slutpunkter som inte talar OpenAI formatet                   | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Importera leverantörer från CSV eller JSON](docs/providers/CSV-IMPORT.md)      | Skapa många API-nyckelanslutningar från en fil                           | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync-tillägg](docs/guides/SESSION-SYNC-EXTENSION.md)           | Håll webbleverantörssessioner synkroniserade                             | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Session Sync-tilläggskälla](contrib/session-sync/README.md)                    | Chrome-tillägg och loopback-brygga som synkroniserar sessionscookies     | `contrib/session-sync/README.md`                   |
+| [Validera en anpassad modell](docs/guides/MODEL-VALIDATION.md)                  | `omniroute models test-add` innan du lägger till en modell               | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Om du vill spara tokens eller lägga till kontext
+### Om du vill spara tokens eller lägga till sammanhang
 
-Motorer för promptkomprimering, kontextkällor och beständigt minne. Ämne: **Komprimering, kontext och minne**.
+Snabbkompressionsmotorer, kontextkällor och beständigt minne. Ämne:** Kompression, sammanhang och minne** .
 
-| <img width="2000" height="0" alt=""> Dokument                                  | Vad det besvarar                                                     | Fil                                              |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------------ |
-| [Komprimeringsguide](docs/compression/COMPRESSION_GUIDE.md)                    | Lägen, utlösare och den proaktiva komprimeringspip elinen            | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Komprimeringsmotorer](docs/compression/COMPRESSION_ENGINES.md)                | Motorkontrakt, staplade pipelines och ytor för dashboard/API/MCP     | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK-komprimering](docs/compression/RTK_COMPRESSION.md)                        | Komprimering av kommandoutdata, filter och återställning av råutdata | `docs/compression/RTK_COMPRESSION.md`            |
-| [Format för komprimeringsregler](docs/compression/COMPRESSION_RULES_FORMAT.md) | JSON-scheman för regelpaket för Caveman och RTK                      | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Språkpaket för komprimering](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)  | Språkidentifiering och redigering av Caveman-regelpaket              | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Utöka komprimering](docs/compression/EXTENDING_COMPRESSION.md)                | Lägg till en egen motor eller ett eget steg i pipelinen              | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Delegerad kontextredigering](docs/compression/CONTEXT_EDITING.md)             | Claude-specifik kontexthantering som delegeras till Anthropic        | `docs/compression/CONTEXT_EDITING.md`            |
-| [Minne](docs/frameworks/MEMORY.md)                                             | Beständigt konversationsminne med FTS5 och vektorer                  | `docs/frameworks/MEMORY.md`                      |
-| [Kontext från lokalt korpus](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)          | Exponera en godkänd katalog med textfiler som kontext                | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion-kontext](docs/frameworks/NOTION_CONTEXT.md)                            | Använd en Notion-arbetsyta som kontextkälla                          | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian-kontext](docs/frameworks/OBSIDIAN_CONTEXT.md)                        | Använd ett Obsidian-valv som kontextkälla                            | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> dokument                                  | Vad den svarar                                                      | Fil                                              |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------ |
+| [Kompressionsguide](docs/compression/COMPRESSION_GUIDE.md)                     | Lägen, triggers och den proaktiva kompressionspipelinen             | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Kompressionsmotorer](docs/compression/COMPRESSION_ENGINES.md)                 | Motorkontrakt, staplade rörledningar och dashboard/API/MCP -ytor    | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Kompression](docs/compression/RTK_COMPRESSION.md)                         | Kommando-utgångskomprimering, filter och återställning av rå-output | `docs/compression/RTK_COMPRESSION.md`            |
+| [Format för komprimeringsregler](docs/compression/COMPRESSION_RULES_FORMAT.md) | JSON -regelpaketsscheman för Caveman och RTK                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Språkpaket för komprimering](docs/compression/COMPRESSION_LANGUAGE_PACKS.md)  | Språkdetektering och författande av Caveman-regelpaket              | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Förlängning av kompression](docs/compression/EXTENDING_COMPRESSION.md)        | Lägg till din egen motor eller steg till pipelinen                  | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Delegerad kontextredigering](docs/compression/CONTEXT_EDITING.md)             | Claude-endast kontexthantering delegerad till Anthropic             | `docs/compression/CONTEXT_EDITING.md`            |
+| [Minne](docs/frameworks/MEMORY.md)                                             | Ihållande konversationsminne med FTS5 och vektorer                  | `docs/frameworks/MEMORY.md`                      |
+| [Lokalt Corpus sammanhang](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)            | Visa en godkänd katalog med textfiler som sammanhang                | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion sammanhang](docs/frameworks/NOTION_CONTEXT.md)                         | Använd en Notion -arbetsyta som en kontextkälla                     | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian sammanhang](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | Använd ett Obsidian -valv som en kontextkälla                       | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
-### Om du använder ett kodverktyg eller CLI:t `omniroute`
+### Om du använder ett kodningsverktyg eller omniroute CLI
 
-Konfigurera CLI-verktyg och redigerare för kod och använd kommandot `omniroute`. Ämne: **CLI-verktyg och kodningsagenter**.
+Konfigurera kodning av CLIs och editorer och använd kommandot `omniroute`. Ämne:**CLI verktyg och kodningsagenter** .
 
-| <img width="2000" height="0" alt=""> Dokument                                | Vad det besvarar                                                        | Fil                                           |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI-integreringar](docs/guides/CLI-INTEGRATIONS.md)                         | `setup-*`, `configure` och `run` för varje verktyg som stöds            | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [Referens för CLI-verktyg](docs/reference/CLI-TOOLS.md)                      | Konfigurationsanteckningar för varje verktyg för kodning och redigerare | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code-konfiguration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | Anslut Claude Code till en lokal eller fjärransluten OmniRoute          | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI-konfiguration](docs/guides/CODEX-CLI-CONFIGURATION.md)            | Använd Codex CLI med OmniRoute som dess backend                         | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode-integrering](docs/frameworks/OPENCODE.md)                          | Hur OpenCode läser OmniRoutes katalog                                   | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2-plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                      | Installera och konfigurera `@omniroute/opencode-plugin-v2`              | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [paketet opencode-plugin-v2](@omniroute/opencode-plugin-v2/README.md)        | Paketets README för OpenCode v2-pluginet                                | `@omniroute/opencode-plugin-v2/README.md`     |
-| [paketet opencode-plugin](@omniroute/opencode-plugin/README.md)              | Paketets README för OpenCode v1-pluginet                                | `@omniroute/opencode-plugin/README.md`        |
-| [paketet opencode-provider](@omniroute/opencode-provider/README.md)          | Äldre konfigurationsgenerator för OpenCode                              | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode-sessionens identitet](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Hur OpenCodes konversations-ID:n bevaras mellan turer                   | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)          | OmniRoute-modeller i VS Codes inbyggda väljare för Copilot Chat         | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI Companion](docs/guides/CLI-COMPANION.md)                                | Kopieringsbaserat kompletterande verktyg för CLI                        | `docs/guides/CLI-COMPANION.md`                |
-| [CLI-modellkatalog](docs/guides/CLI-MANUAL-MODELS.md)                        | Läs katalogen och hantera metadata för manuella modeller från CLI       | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI-startkontrakt](docs/guides/CLI-LAUNCH-CONTRACTS.md)                     | Gemensamt manifest för CLI-ID:n, start och konfiguration                | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI-röktester](docs/guides/CLI-SMOKE-TESTS.md)                              | Isolerad testmiljö för installerade CLI-verktyg för kodning             | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [Förhandsvisningar av CLI-konfiguration](docs/security/CLI-CONFIGURATION.md) | Hur förhandsvisningar och skrivningar av konfiguration auktoriseras     | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI-token för maskin-ID](docs/security/CLI_TOKEN.md)                        | Hur CLI-kommandon autentiseras mot det lokala hanterings-API:et         | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> dokument                              | Vad den svarar                                                               | Fil                                           |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------- |
+| [CLI integrationer](docs/guides/CLI-INTEGRATIONS.md)                       | `setup-*`, `configure` och `run` för varje verktyg som stöds                 | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools referens](docs/reference/CLI-TOOLS.md)                          | Anteckningar för installation per verktyg för kodning av CLIs och redigerare | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude -kodkonfiguration](docs/guides/CLAUDE-CODE-CONFIGURATION.md)       | Peka Claude koden på en lokal eller fjärransluten OmniRoute                  | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI -konfiguration](docs/guides/CODEX-CLI-CONFIGURATION.md)         | Använd Codex CLI med OmniRoute som backend                                   | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integration](docs/frameworks/OPENCODE.md)                        | Hur OpenCode läser OmniRoute katalog                                         | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 plugin](docs/guides/OPENCODE-V2-PLUGIN.md)                    | Installera och konfigurera `@omniroute/opencode-plugin-v2`                   | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 paket](@omniroute/opencode-plugin-v2/README.md)        | Paket README för plugin-programmet OpenCode v2                               | `@omniroute/opencode-plugin-v2/README.md`     |
+| [opencode-plugin-paket](@omniroute/opencode-plugin/README.md)              | Paket README för plugin-programmet OpenCode v1                               | `@omniroute/opencode-plugin/README.md`        |
+| [opencode-provider-paket](@omniroute/opencode-provider/README.md)          | Legacy config generator för OpenCode                                         | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode session identitet](docs/reference/OPENCODE-SESSION-IDENTITY.md)  | Hur OpenCode konversations-ID förvaras över svängar                          | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)        | OmniRoute modeller i VS Codes inbyggda Copilot Chat-väljare                  | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI följeslagare](docs/guides/CLI-COMPANION.md)                           | Enbart kopieringsinstrument på instrumentpanelen för CLI                     | `docs/guides/CLI-COMPANION.md`                |
+| [CLI modellkatalog](docs/guides/CLI-MANUAL-MODELS.md)                      | Läs katalogen och hantera manuell modellmetadata från CLI                    | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI lanseringskontrakt](docs/guides/CLI-LAUNCH-CONTRACTS.md)              | Delat manifest för CLI ids, lansering och konfiguration                      | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI röktester](docs/guides/CLI-SMOKE-TESTS.md)                            | Isolerad sele för installerad kodning CLIs                                   | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI -konfigurationsförhandsvisningar](docs/security/CLI-CONFIGURATION.md) | Hur konfigurationsförhandsgranskning och -skrivning auktoriseras             | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI maskin-ID-token](docs/security/CLI_TOKEN.md)                          | Hur CLI -kommandon autentiseras för den lokala hanteringen API               | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### Om du bygger mot API:et
+### Om du bygger mot API
 
-HTTP API, OpenAPI, MCP, A2A, ACP och molnagenter. Ämne: **API:er och agentprotokoll**.
+HTTP API, OpenAPI, MCP, A2A, ACP och molnagenter. Ämne:**APIs och agentprotokoll** .
 
-| <img width="2000" height="0" alt=""> Dokument                          | Vad den besvarar                                                            | Fil                                        |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------ |
-| [API-referens](docs/reference/API_REFERENCE.md)                        | Offentligt `/v1`-gränssnitt och de mest använda administrationsendpunkterna | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI-specifikation](docs/openapi.yaml)                             | Maskinläsbar OpenAPI 3.1-specifikation                                      | `docs/openapi.yaml`                        |
-| [OpenAI-kompatibilitet](docs/reference/OPENAI_COMPATIBILITY.md)        | Det OpenAI-formade klient-API:et på `/v1`                                   | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Körmanual för embeddings](docs/reference/EMBEDDINGS.md)               | Operatörsanteckningar för `POST /v1/embeddings`                             | `docs/reference/EMBEDDINGS.md`             |
-| [Kodexempel för snabbstart](examples/quickstart/README.md)             | Python-, Node.js-, PHP- och cURL-skript som kan kopieras och klistras in    | `examples/quickstart/README.md`            |
-| [Strategi för relay-backend](docs/reference/RELAY_BACKEND_STRATEGY.md) | De tre relay-lägena för `/api/v1/relay/chat/completions`                    | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Felsökning av relay](docs/reference/RELAY_TROUBLESHOOTING.md)         | Relay-problem med Vercel, Deno och Cloudflare                               | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [Guide för MCP-server](docs/frameworks/MCP-SERVER.md)                  | Installation, transportprotokoll och referens för de 110 verktygen          | `docs/frameworks/MCP-SERVER.md`            |
-| [README för MCP-server](open-sse/mcp-server/README.md)                 | 110 MCP-verktyg, IDE-konfigurationer samt Python-/TS-/Go-klienter           | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                  | Integration av MCP-server för dokument till Markdown                        | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Integrationsindex](docs/integrations/README.md)                       | Externa tjänster och verktyg som integreras med OmniRoute                   | `docs/integrations/README.md`              |
-| [Guide för A2A-server](docs/frameworks/A2A-SERVER.md)                  | Agentkort, uppgifter, färdigheter och strömning                             | `docs/frameworks/A2A-SERVER.md`            |
-| [README för A2A-server](src/lib/a2a/README.md)                         | JSON-RPC 2.0-protokoll, färdigheter och uppgiftshantering                   | `src/lib/a2a/README.md`                    |
-| [Guide för agentprotokoll](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)   | När A2A, ACP eller molnagenter ska användas                                 | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                          | Register för Agent Client Protocol och CLI-startare                         | `docs/frameworks/ACP.md`                   |
-| [Molnagenter](docs/frameworks/CLOUD_AGENT.md)                          | Orkestrera Codex Cloud, Cursor, Devin och Jules                             | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                          | Omdirigera HTTPS-trafik från IDE-agenter via OmniRoute                      | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> dokument                          | Vad den svarar                                                 | Fil                                        |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------ |
+| [API referens](docs/reference/API_REFERENCE.md)                        | Offentlig `/v1` yta och de mest använda hanteringsändpunkterna | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spec](docs/openapi.yaml)                                      | Maskinläsbar OpenAPI 3.1-specifikation                         | `docs/openapi.yaml`                        |
+| [OpenAI kompatibilitet](docs/reference/OPENAI_COMPATIBILITY.md)        | Den OpenAI-formade klienten API at `/v1`                       | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Runbook för inbäddningar](docs/reference/EMBEDDINGS.md)               | Operatörsanteckningar för `POST /v1/embeddings`                | `docs/reference/EMBEDDINGS.md`             |
+| [Exempel på snabbstartskoder](examples/quickstart/README.md)           | Kopiera-klistra Python-, Node.js, PHP och cURL -skript         | `examples/quickstart/README.md`            |
+| [Relä backend-strategi](docs/reference/RELAY_BACKEND_STRATEGY.md)      | De tre relälägena för `/api/v1/relay/chat/completions`         | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Relä felsökning](docs/reference/RELAY_TROUBLESHOOTING.md)             | Vercel, Deno och Cloudflare reläproblem                        | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP serverguide](docs/frameworks/MCP-SERVER.md)                       | Installation, transporter och 110-verktygsreferensen           | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server README](open-sse/mcp-server/README.md)                     | 110 MCP verktyg, IDE konfigurationer, Python/TS/Go klienter    | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                  | Dokument-till-Markdown MCP serverintegration                   | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Integrationsindex](docs/integrations/README.md)                       | Externa tjänster och verktyg som integreras med OmniRoute      | `docs/integrations/README.md`              |
+| [A2A serverguide](docs/frameworks/A2A-SERVER.md)                       | Agentkort, uppgifter, färdigheter och streaming                | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Server README](src/lib/a2a/README.md)                             | JSON-RPC 2.0-protokoll, kompetens- och uppgiftshantering       | `src/lib/a2a/README.md`                    |
+| [Handbok för agentprotokoll](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md) | När ska man använda A2A, ACP eller molnagenter                 | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                          | Agent Client Protocol-registret och CLI -starter               | `docs/frameworks/ACP.md`                   |
+| [Molnagenter](docs/frameworks/CLOUD_AGENT.md)                          | Orkestera Codex Cloud, Cursor, Devin och Jules                 | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                          | Omdirigera IDE agent HTTPS -trafik genom OmniRoute             | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### Om du vill utöka OmniRoute eller övervaka dess trafik
+### Om du vill utöka OmniRoute eller titta på dess trafik
 
-Plugin-program, färdigheter, inbäddade tjänster, webhooks, exporter och studios. Ämne: **Utöka och observera**.
+Plugins, kompetens, inbäddade tjänster, webhooks, export och studios. Ämne:** Förläng och observera** .
 
-| <img width="2000" height="0" alt=""> Dokument                  | Vad det besvarar                                                     | Fil                                      |
-| -------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------- |
-| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)    | Fristående serverplugins och hur de installeras                      | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI Plugin System](docs/frameworks/PLUGINS.md)                | Utöka `omniroute` CLI med `omniroute-cmd-*`-plugins                  | `docs/frameworks/PLUGINS.md`             |
-| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                    | Referens för plugin-API:t                                            | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse plugin example](examples/plugins/langfuse/README.md) | Skicka Langfuse-spårningar för varje dirigerad completion            | `examples/plugins/langfuse/README.md`    |
-| [Skills Framework](docs/frameworks/SKILLS.md)                  | Återanvändbara funktioner för modeller och operatörer                | `docs/frameworks/SKILLS.md`              |
-| [Agent Skills Catalog](docs/frameworks/AGENT-SKILLS.md)        | SKILL.md-filer som lär agenter att använda OmniRoute                 | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Embedded Services](docs/frameworks/EMBEDDED-SERVICES.md)      | Sidovagnsverktyg som OmniRoute installerar och övervakar             | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Router backends](docs/architecture/ROUTER_BACKENDS.md)        | Kontrakt för inbyggda backends, Bifrost, CLIProxy och andra backends | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Webhooks](docs/frameworks/WEBHOOKS.md)                        | HTTP-webhooks för plattformshändelser                                | `docs/frameworks/WEBHOOKS.md`            |
-| [Log Export](docs/frameworks/LOG-EXPORT.md)                    | Kontinuerlig export av anropsloggar till analyslager                 | `docs/frameworks/LOG-EXPORT.md`          |
-| [Evals](docs/frameworks/EVALS.md)                              | Benchmarking av dirigering och modellkvalitet                        | `docs/frameworks/EVALS.md`               |
-| [Traffic Inspector](docs/frameworks/TRAFFIC_INSPECTOR.md)      | LLM-medveten felsökare för HTTPS-trafik                              | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)      | Dashboardens playground                                              | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)  | Leverantörer av webbsökning och hämtning i ett studio                | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                              | Valfritt signerat kataloglager för kostnadsfria modeller             | `docs/frameworks/RADAR.md`               |
-| [Gamification](docs/frameworks/GAMIFICATION.md)                | Lokala XP, sviter och topplistor                                     | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> dokument                     | Vad den svarar                                            | Fil                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| [Plugin Marketplace](docs/frameworks/PLUGIN_MARKETPLACE.md)       | Fristående serverplugins och hur man installerar dem      | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI plugin-system](docs/frameworks/PLUGINS.md)                   | Utöka `omniroute` CLI med `omniroute-cmd-*` plugins       | `docs/frameworks/PLUGINS.md`             |
+| [Plugin SDK](docs/frameworks/PLUGIN_SDK.md)                       | Plugin API referens                                       | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Exempel på Langfuse-plugin](examples/plugins/langfuse/README.md) | Emit Langfuse-spår för varje dirigerad komplettering      | `examples/plugins/langfuse/README.md`    |
+| [Färdighetsram](docs/frameworks/SKILLS.md)                        | Återanvändbara funktioner för modeller och operatörer     | `docs/frameworks/SKILLS.md`              |
+| [Katalog för agentfärdigheter](docs/frameworks/AGENT-SKILLS.md)   | SKILL.md filer som lär agenter att använda OmniRoute      | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Inbäddade tjänster](docs/frameworks/EMBEDDED-SERVICES.md)        | Sidovagnsverktyg som OmniRoute installerar och övervakar  | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Routers backends](docs/architecture/ROUTER_BACKENDS.md)          | Kontrakt för native, Bifrost, CLIProxy och andra backends | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Webhooks](docs/frameworks/WEBHOOKS.md)                           | HTTP webhooks på plattformsevenemang                      | `docs/frameworks/WEBHOOKS.md`            |
+| [Logg export](docs/frameworks/LOG-EXPORT.md)                      | Kontinuerlig export av samtalsloggar till analysbutiker   | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                 | Benchmark routing och modellkvalitet                      | `docs/frameworks/EVALS.md`               |
+| [Trafikinspektör](docs/frameworks/TRAFFIC_INSPECTOR.md)           | LLM-medveten HTTPS trafikfelsökare                        | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)         | Lekplatsen på instrumentbrädan                            | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Sökverktyg Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)       | Webbsök och hämta leverantörer i en studio                | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radar](docs/frameworks/RADAR.md)                                 | Signerad gratismodell för katalogöverlägg för opt-in      | `docs/frameworks/RADAR.md`               |
+| [Gamification](docs/frameworks/GAMIFICATION.md)                   | Lokala XP, streak och topplistor                          | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Om du dirigerar uppströmstrafik via proxyservrar
+### Om du dirigerar uppströms trafik genom proxyservrar
 
-Utgående proxyservrar, proxypooler och egresskontroller. Ämne: **Proxyservrar och nätverk**.
+Utgående proxyservrar, proxypooler och utgående kontroller. Ämne:** Proxy och nätverk** .
 
-| <img width="2000" height="0" alt=""> Dokument                       | Vad det besvarar                                          | Fil                                  |
-| ------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------ |
-| [Proxy Guide](docs/ops/PROXY_GUIDE.md)                              | HTTP-, HTTPS- och SOCKS5-proxyservrar för uppströmstrafik | `docs/ops/PROXY_GUIDE.md`            |
-| [Named bulk proxy import](docs/ops/PROXY_BULK_IMPORT.md)            | Klistra in många namngivna proxyservrar samtidigt         | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Proxy payload traffic](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | Räknare för uppladdad och nedladdad nyttolast per proxy   | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Local proxy-core configuration](docs/routing/PROXY_CORE_CONFIG.md) | Generera en lokal kärnkonfiguration från en prenumeration | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Free Proxies API](docs/reference/FREE_PROXIES_API.md)              | Den kuraterade kostnadsfria proxypoolen och dess API      | `docs/reference/FREE_PROXIES_API.md` |
-| [Egress IP family policy](docs/security/EGRESS_POLICY.md)           | Tvinga IPv4 eller IPv6 per proxy                          | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> dokument                      | Vad den svarar                                            | Fil                                  |
+| ------------------------------------------------------------------ | --------------------------------------------------------- | ------------------------------------ |
+| [Proxyguide](docs/ops/PROXY_GUIDE.md)                              | HTTP, HTTPS och SOCKS5 proxy för uppströmstrafik          | `docs/ops/PROXY_GUIDE.md`            |
+| [Namngiven massimport av proxy](docs/ops/PROXY_BULK_IMPORT.md)     | Klistra in många namngivna fullmakter på en gång          | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Proxynyttolasttrafik](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)          | Per proxy ladda upp och ladda ner nyttolasträknare        | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Lokal proxy-kärnkonfiguration](docs/routing/PROXY_CORE_CONFIG.md) | Generera en lokal kärnkonfiguration från en prenumeration | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Gratis proxyer API](docs/reference/FREE_PROXIES_API.md)           | Den kurerade gratis proxypoolen och dess API              | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP familjepolitik](docs/security/EGRESS_POLICY.md)         | Force IPv4 eller IPv6 per proxy                           | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
 ### Om du granskar säkerheten
 
-Autentisering, skyddsräcken, härdning och leveranskedja. Ämne: **Säkerhet och efterlevnad**.
+Autentisering, skyddsräcken, härdning och leveranskedja. Ämne:** Säkerhet och efterlevnad** .
 
-| <img width="2000" height="0" alt=""> Dokument                                | Vad det besvarar                                                            | Fil                                       |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------- |
-| [Säkerhetspolicy](SECURITY.md)                                               | Rapportering av sårbarheter och versioner som stöds                         | `SECURITY.md`                             |
-| [Skyddsräcken](docs/security/GUARDRAILS.md)                                  | PII-, promptinjektions- och modalitetsskydd                                 | `docs/security/GUARDRAILS.md`             |
-| [Autentiseringspolicy för inferens](docs/security/INFERENCE_AUTH_POSTURE.md) | Hur `/v1/models` och inferensendpunkter skyddas                             | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Auktoriseringsguide](docs/architecture/AUTHZ_GUIDE.md)                      | Ruttmedveten, stängd-vid-fel-auktoriseringspipeline                         | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Skyddsnivåer för rutter](docs/security/ROUTE_GUARD_TIERS.md)                | De tre skyddsnivåerna för administrationsrutter                             | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                   | Microsoft Entra ID-token för klientens API                                  | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                | Vilka webbläsarursprung som får läsa svar                                   | `docs/security/CORS.md`                   |
-| [Efterlevnad och granskning](docs/security/COMPLIANCE.md)                    | Granskningsposter för administrativa åtgärder och leverantörsåtgärder       | `docs/security/COMPLIANCE.md`             |
-| [Stealth-guide](docs/security/STEALTH_GUIDE.md)                              | Hantering av TLS- och headerfingeravtryck                                   | `docs/security/STEALTH_GUIDE.md`          |
-| [Dekryptering av MITM TPROXY](docs/security/MITM-TPROXY-DECRYPT.md)          | Transparent avlyssning för CLI:er som ignorerar proxyinställningar          | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Detektering av avstängningar](docs/security/BAN_DETECTION.md)               | Detektera kontoavstängningar från fel uppströms                             | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                          | Det nyckelordsbaserade innehållsfiltret på uppströmsservern för agentrouter | `docs/security/AGENTROUTER_WAF.md`        |
-| [Sanering av fel](docs/security/ERROR_SANITIZATION.md)                       | Håll stackspårningar borta från svar                                        | `docs/security/ERROR_SANITIZATION.md`     |
-| [Offentliga autentiseringsuppgifter](docs/security/PUBLIC_CREDS.md)          | Hur offentliga OAuth-värden från uppströmsservrar bäddas in                 | `docs/security/PUBLIC_CREDS.md`           |
-| [Försörjningskedja](docs/security/SUPPLY_CHAIN.md)                           | Proveniens- och integritetskontroller för npm och Docker                    | `docs/security/SUPPLY_CHAIN.md`           |
-| [Resultat från Socket.dev](docs/security/SOCKET_DEV_FINDINGS.md)             | Underhållarintyg för resultat från försörjningskedjan                       | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [Säkerhetsbaslinje för LTS](docs/security/LTS_SECURITY_BASELINE.md)          | Säkerhetsförberedelser för v3.9.x LTS-grenen                                | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> dokument                    | Vad den svarar                                                 | Fil                                       |
+| ---------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| [Säkerhetspolicy](SECURITY.md)                                   | Sårbarhetsrapportering och versioner som stöds                 | `SECURITY.md`                             |
+| [Skyddsräcken](docs/security/GUARDRAILS.md)                      | PII, snabbinsprutning och modalitetsskydd                      | `docs/security/GUARDRAILS.md`             |
+| [Inferensauth-hållning](docs/security/INFERENCE_AUTH_POSTURE.md) | Hur `/v1/models` och slutpunkter slutpunkter är gated          | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Auktoriseringsguide](docs/architecture/AUTHZ_GUIDE.md)          | Ruttmedveten, misslyckad auktoriseringspipeline                | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Vägvaktsnivåer](docs/security/ROUTE_GUARD_TIERS.md)             | De tre skyddsnivåerna för förvaltningsrutter                   | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                       | Microsoft Entra ID -tokens för klienten API                    | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                    | Vilket webbläsarursprung som kan läsa svar                     | `docs/security/CORS.md`                   |
+| [Efterlevnad och revision](docs/security/COMPLIANCE.md)          | Revisionsregister för administrativa och leverantörsåtgärder   | `docs/security/COMPLIANCE.md`             |
+| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                  | TLS och header fingeravtryckshantering                         | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY dekryptera](docs/security/MITM-TPROXY-DECRYPT.md)   | Transparent fångst för CLIs som ignorerar proxyinställningar   | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Förbjud upptäckt](docs/security/BAN_DETECTION.md)               | Upptäck kontoförbud från uppströmsfel                          | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)              | Det sökordsbaserade innehållsfiltret på agentroutern uppströms | `docs/security/AGENTROUTER_WAF.md`        |
+| [Felsanering](docs/security/ERROR_SANITIZATION.md)               | Håll stackspår borta från svar                                 | `docs/security/ERROR_SANITIZATION.md`     |
+| [Offentliga meriter](docs/security/PUBLIC_CREDS.md)              | Hur offentliga uppströms OAuth värden är inbäddade             | `docs/security/PUBLIC_CREDS.md`           |
+| [Försörjningskedja](docs/security/SUPPLY_CHAIN.md)               | Ursprungs- och integritetsgrindar för npm och Docker           | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev-resultat](docs/security/SOCKET_DEV_FINDINGS.md)      | Intyg av underhållare för fynd i leveranskedjan                | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS säkerhetsbaslinje](docs/security/LTS_SECURITY_BASELINE.md)  | Säkerhetsförberedelser för v3.9.x LTS linjen                   | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
 ### Om du vill förstå koden
 
-Hur systemet är uppbyggt och hur det ändras. Ämne: **Arkitektur och interna delar**.
+Hur systemet är sammansatt och hur man ändrar det. Ämne:** Arkitektur och inredning** .
 
-| <img width="2000" height="0" alt=""> Dokument                                    | Vad det besvarar                                        | Fil                                                 |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------- |
-| [Arkitektur](docs/architecture/ARCHITECTURE.md)                                  | Systemarkitektur, dataflöde och interna delar           | `docs/architecture/ARCHITECTURE.md`                 |
-| [Kodbasdokumentation](docs/architecture/CODEBASE_DOCUMENTATION.md)               | Genomgång av vad som finns i repot                      | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Karta över repot](docs/architecture/REPOSITORY_MAP.md)                          | Var varje del av koden finns                            | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse-arkitektur](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                  | Arbetsytan för strömningsmotorn                         | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Ändringsscenarier](docs/architecture/MODIFICATION_SCENARIOS.md)                 | Stegvisa recept för vanliga ändringar                   | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Designsystem](docs/architecture/DESIGN_SYSTEM.md)                               | Visuell identitet och det medföljande UI-kitet          | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [ADR för persistensgränsen](docs/architecture/persistence-backend-boundary.md)   | Pluggbar persistens bakom `src/lib/db/`                 | `docs/architecture/persistence-backend-boundary.md` |
-| [Klusterbeslut](docs/architecture/cluster-decisions.md)                          | Förslag för valfria sidecar-profiler                    | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute jämfört med alternativ](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Funktionsjämförelse med andra routrar med öppen källkod | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagram](docs/diagrams/README.md)                                               | Mermaid-källor och exporterade SVG-filer                | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> dokument                            | Vad den svarar                                          | Fil                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------- | --------------------------------------------------- |
+| [Arkitektur](docs/architecture/ARCHITECTURE.md)                          | Systemarkitektur, dataflöde och interns                 | `docs/architecture/ARCHITECTURE.md`                 |
+| [Kodbasdokumentation](docs/architecture/CODEBASE_DOCUMENTATION.md)       | Genomgång av vad som finns i förvaret                   | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Förvarskarta](docs/architecture/REPOSITORY_MAP.md)                      | Där varje del av koden bor                              | `docs/architecture/REPOSITORY_MAP.md`               |
+| [öppen sse arkitektur](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)         | Arbetsytan för streamingmotorn                          | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Modifieringsscenarier](docs/architecture/MODIFICATION_SCENARIOS.md)     | Steg-för-steg-recept för vanliga förändringar           | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Design System](docs/architecture/DESIGN_SYSTEM.md)                      | Visuell identitet och det sålda UI paketet              | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Persistensgräns ADR](docs/architecture/persistence-backend-boundary.md) | Pluggbar uthållighet bakom `src/lib/db/`                | `docs/architecture/persistence-backend-boundary.md` |
+| [Klusterbeslut](docs/architecture/cluster-decisions.md)                  | Förslag till valfria sidvagnsprofiler                   | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs alternativ](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)  | Funktionsjämförelse med andra routrar med öppen källkod | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagram](docs/diagrams/README.md)                                       | Mermaid källor och exporterade SVGs                     | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
 ### Om du vill bidra
 
-Hur arbete kommer in i projektet och hur utgåvor skapas. Ämne: **Bidrag, kvalitet och utgåvor**.
+Hur arbete kommer in i projektet och hur releaser skärs. Ämne:** Bidragande, kvalitet och releaser** .
 
-| <img width="2000" height="0" alt=""> Dokument                              | Vad det besvarar                                            | Fil                                              |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
-| [Bidra](CONTRIBUTING.md)                                                   | Utvecklingskonfiguration och riktlinjer                     | `CONTRIBUTING.md`                                |
-| [Uppförandekod](CODE_OF_CONDUCT.md)                                        | Contributor Covenant                                        | `CODE_OF_CONDUCT.md`                             |
-| [Ändringslogg](CHANGELOG.md)                                               | Versionsvis releasehistorik                                 | `CHANGELOG.md`                                   |
-| [Färdplan](ROADMAP.md)                                                     | Planerade milstolpar fram till v3.9.0 LTS och längre fram   | `ROADMAP.md`                                     |
-| [Utvecklingsmiljö](docs/DEVELOPER-ENVIRONMENT.md)                          | Lokalt beteende för `.env` och hemligheter under utveckling | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Den gyllene vägen för bidrag](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)       | Den minsta tillförlitliga utvecklingsloopen för en PR       | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Branchnings- och release-modell](docs/ops/BRANCHING_MODEL.md)             | Vart PR:er riktas och vad `main` och taggar betyder         | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Worktree-isolering](docs/ops/WORKTREE_ISOLATION.md)                       | Ett worktree och en branch per uppgift                      | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Hårda regler](docs/ops/HARD_RULES_DETAIL.md)                              | Fullständig text och motivering för projektets hårda regler | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Branchskydd för main](docs/ops/BRANCH_PROTECTION_MAIN.md)                 | Obligatoriska skyddsinställningar                           | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni Queue](docs/ops/OMNI_QUEUE.md)                                       | Projektets egen merge-kö                                    | `docs/ops/OMNI_QUEUE.md`                         |
-| [Runbook för merge train](docs/ops/MERGE_TRAIN.md)                         | Merge-kö och manuell procedur för merge train               | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay-integrationskö](docs/ops/RELAY_INTEGRATION_QUEUE.md)                | Regel för opt-in-kö för förkomponerade integrationer        | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Kvalitetsgrindar](docs/architecture/QUALITY_GATES.md)                     | Varje CI-kvalitetsgrind                                     | `docs/architecture/QUALITY_GATES.md`             |
-| [Handbok för kvalitetsgrindar](docs/ops/QUALITY_GATE_PLAYBOOK.md)          | Guide för bedömning och reproduktion av grindssystemet      | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Avtal för kvalitetsbevis](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Versionshanterat format för rapporten om releasegodkännande | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Täckningsplan](docs/ops/COVERAGE_PLAN.md)                                 | Strategi för testtäckning                                   | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Byggvarningar](docs/ops/BUILD_WARNINGS.md)                                | Förväntade byggvarningar och felsökning av Bun              | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Checklista för release](docs/ops/RELEASE_CHECKLIST.md)                    | Valideringssteg före release                                | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                 | Håll kön och release-branchen grön                          | `docs/ops/RELEASE_GREEN.md`                      |
-| [Release-strategi](docs/ops/RELEASE_STRATEGY.md)                           | LTS-spår, kanaler och etiketter                             | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS JA/NEJ](docs/ops/LTS_GO_NO_GO.md)                               | Underhållarens beslutschecklista i slutet av v3.8.59        | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Prestandabaslinje](docs/ops/PERF_BASELINE.md)                             | Reproducerbar prestandabaslinje för LTS-spåret              | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologeringssvit](docs/ops/HOMOLOGATION.md)                              | E2E-validering i verklig miljö                              | `docs/ops/HOMOLOGATION.md`                       |
-| [Drift av runner-box](docs/ops/RUNNER_BOX.md)                              | Drift av självhostad CI-runner                              | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> dokument                            | Vad den svarar                                           | Fil                                              |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------ |
+| [Bidrar](CONTRIBUTING.md)                                                | Utvecklingsupplägg och riktlinjer                        | `CONTRIBUTING.md`                                |
+| [Uppförandekod](CODE_OF_CONDUCT.md)                                      | Contributor Covenant                                     | `CODE_OF_CONDUCT.md`                             |
+| [Ändringslogg](CHANGELOG.md)                                             | Utgivningshistorik per version                           | `CHANGELOG.md`                                   |
+| [Färdkarta](ROADMAP.md)                                                  | Planerade milstolpar upp till v3.9.0 LTS och senare      | `ROADMAP.md`                                     |
+| [Utvecklarmiljö](docs/DEVELOPER-ENVIRONMENT.md)                          | Lokalt `.env` beteende och hemligheter under utveckling  | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Bidrag gyllene vägen](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)             | Den minsta pålitliga utvecklingsslingan för en PR        | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Förgrenings- och släppmodell](docs/ops/BRANCHING_MODEL.md)              | Var PRs mål och vad `main` och taggar betyder            | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Arbetsträd isolering](docs/ops/WORKTREE_ISOLATION.md)                   | Ett arbetsträd och en gren per uppgift                   | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Hårda regler](docs/ops/HARD_RULES_DETAIL.md)                            | Fulltext och motivering till projektets hårda regler     | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Grenskydd för huvud](docs/ops/BRANCH_PROTECTION_MAIN.md)                | Obligatoriska skyddsinställningar                        | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni kö](docs/ops/OMNI_QUEUE.md)                                        | Projektets egen sammanslagningskö                        | `docs/ops/OMNI_QUEUE.md`                         |
+| [Slå samman tågrunbook](docs/ops/MERGE_TRAIN.md)                         | Sammanfoga kö och manuell sammanfogning-tåg-procedur     | `docs/ops/MERGE_TRAIN.md`                        |
+| [Reläintegrationskö](docs/ops/RELAY_INTEGRATION_QUEUE.md)                | Opt-in-köregel för förberedda integrationer              | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Kvalitetsportar](docs/architecture/QUALITY_GATES.md)                    | Varje CI -kvalitetsport                                  | `docs/architecture/QUALITY_GATES.md`             |
+| [Quality-gate playbook](docs/ops/QUALITY_GATE_PLAYBOOK.md)               | Bedömnings- och replikeringsguide för grindsystemet      | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kvalitetsbeviskontrakt](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Versionerat format för rapporten om release-acceptans    | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Täckningsplan](docs/ops/COVERAGE_PLAN.md)                               | Testa täckningsstrategi                                  | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Byggvarningar](docs/ops/BUILD_WARNINGS.md)                              | Förväntade byggvarningar och Bun -felsökning             | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Släpp checklista](docs/ops/RELEASE_CHECKLIST.md)                        | Steg för validering av pre-release                       | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Release-Grön](docs/ops/RELEASE_GREEN.md)                                | Håll kön och släpp gren grön                             | `docs/ops/RELEASE_GREEN.md`                      |
+| [Släpp strategi](docs/ops/RELEASE_STRATEGY.md)                           | LTS -skena, kanaler och etiketter                        | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                           | Underhållarens checklista för beslut i slutet av v3.8.59 | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Baslinje för prestanda](docs/ops/PERF_BASELINE.md)                      | Reproducerbar prestandabaslinje för LTS skenan           | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologationssvit](docs/ops/HOMOLOGATION.md)                            | Verklig miljö E2E validering                             | `docs/ops/HOMOLOGATION.md`                       |
+| [Löparboxoperationer](docs/ops/RUNNER_BOX.md)                            | Självvärd för CI runner-operationer                      | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Om du letar efter anteckningar om tillgångar
+### Om du letar efter tillgångsanteckningar
 
-Anteckningar om bildtillgångarna som finns i `docs/`. Ämne: **Arbetsdokumentation**.
+Anteckningar om bildtillgångarna som förvaras i `docs/`. Ämne:** Arbetsregister** .
 
-| Dokument                                   | <img width="2000" height="0" alt=""> Vad det besvarar | Fil                           |
-| ------------------------------------------ | ----------------------------------------------------- | ----------------------------- |
-| [Flaggikoner](docs/assets/flags/README.md) | Landsflaggor som används av språkvalet                | `docs/assets/flags/README.md` |
+| Dokumentera                                  | <img width="2000" height="0" alt=""> Vad det svarar | Fil                           |
+| -------------------------------------------- | --------------------------------------------------- | ----------------------------- |
+| [Flagga ikoner](docs/assets/flags/README.md) | Landsflaggor som används av språkväljaren           | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,27 +1809,27 @@ Anteckningar om bildtillgångarna som finns i `docs/`. Ämne: **Arbetsdokumentat
 
 <div align="center">
 
-# Främsta bidragsgivare
+# Toppbidragsgivare
 
-> OmniRoute formas av en engagerad open source-gemenskap. Dessa personer har gjort exceptionella bidrag som direkt påverkar projektets kvalitet, stabilitet och räckvidd. **Tack.**
+> OmniRoute är format av en passionerad öppen källkodsgemenskap. Dessa personer har gjort exceptionella bidrag som direkt påverkar kvaliteten, stabiliteten och räckvidden för projektet.** Tack.**
 
-### Externa bidragsgivare efter sammanslagna pull requests
+### Externa bidragsgivare genom sammanslagna pull-förfrågningar
 
 <table>
-  <tr><th align="center">Rankning</th><th align="left">Bidragsgivare</th><th align="center">Sammanslagna PR:er</th><th align="right">~Ändrade rader</th></tr>
+  <tr><th align="center">Rang</th><th align="left">Bidragsgivare</th><th align="center">Sammanslagna PRs</th><th align="right">~ Ändrade linjer</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
-  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
+  <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pakokartoner</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
   <tr><td align="center">4</td><td align="left"><a href="https://github.com/backryun"><b>backryun</b></a></td><td align="center">210</td><td align="right">270,562</td></tr>
   <tr><td align="center">5</td><td align="left"><a href="https://github.com/JxnLexn"><b>JxnLexn</b></a></td><td align="center">201</td><td align="right">3,583,349</td></tr>
   <tr><td align="center">6</td><td align="left"><a href="https://github.com/oyi77"><b>oyi77</b></a></td><td align="center">191</td><td align="right">412,053</td></tr>
   <tr><td align="center">7</td><td align="left"><a href="https://github.com/KooshaPari"><b>KooshaPari</b></a></td><td align="center">151</td><td align="right">5,972,314</td></tr>
-  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdself</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
+  <tr><td align="center">8</td><td align="left"><a href="https://github.com/rdself"><b>rdsjälv</b></a></td><td align="center">145</td><td align="right">80,663</td></tr>
   <tr><td align="center">9</td><td align="left"><a href="https://github.com/RaviTharuma"><b>RaviTharuma</b></a></td><td align="center">125</td><td align="right">500,381</td></tr>
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
   <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>lugn-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
@@ -1830,16 +1839,16 @@ Anteckningar om bildtillgångarna som finns i `docs/`. Ämne: **Arbetsdokumentat
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Inventeringen genomfördes 2026-11-16 15:55:12 UTC på <code>release/v3.8.54</code> och kontrollerades på nytt med avseende på senare sammanslagningar 2026-11-17 00:12 UTC. Den paginerade GitHub GraphQL-inventeringen innehåller 10,685 sammanslagna PR:er: 4,399 av kodbasens ägare, 249 av Dependabot, 6 av andra botar/appar och <b>6,031 externa PR:er från 922 unika bidragsgivare</b>. ”Ändrade rader” är GitHub-tillägg + borttagningar, avlästa 2026-11-17 för varje PR som räknas i denna tabell, och inkluderar genererade filer, låsfiler, kataloger, översättningar och dokumentation; det är ändringsvolym, inte författade LOC. 46 av de 2,716 PR:erna i denna tabell rapporterar GitHub-diffar på över 500,000 rader (till exempel #13399, ett enda tillägg av en provider, listar 2,347 ändrade filer), vilket blåser upp flera av totalsummorna ovan. Lika resultat rankas tillsammans.</sub>
+<sub>Census gjord 2026-11-16 15:55:12 UTC på <code>release/v3.8.54</code> och kontrollerad igen för senare sammanslagningar 2026-11-17 00:12 UTC. Den paginerade GitHub GraphQL -folkräkningen innehåller 10 685 sammanslagna PRs: 4 399 av förvarets ägare, 249 av Dependabot, 6 av andra bots/apps, och <b>6 031 externa PRs från 922 distinkta bidragsgivare</b>. "Ändrade rader" är GitHub tillägg + raderingar, läst 2026-11-17 för varje PR som räknas i denna tabell, och inkluderar genererade filer, låsfiler, kataloger, översättningar och dokumentation; det är churn, inte författat LOC. 46 av de 2 716 PRs i denna tabell rapporterar GitHub diff över 500 000 linjer (till exempel #13399, ett tillägg av en enda leverantör, listar 2 347 ändrade filer), vilket blåser upp flera summor ovan. Banden rankas tillsammans.</sub>
 
-### GitHub-attribuerade commits
+### GitHub-tillskrivna commits
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>Yrla</b>
       </a><br/>
       <sub>🥇 429 GitHub-tillskrivna commits</sub>
     </td>
@@ -1860,7 +1869,7 @@ Anteckningar om bildtillgångarna som finns i `docs/`. Ämne: **Arbetsdokumentat
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>Paco kartonger</b>
       </a><br/>
       <sub>🏅 222 GitHub-tillskrivna commits</sub>
     </td>
@@ -1918,7 +1927,7 @@ Anteckningar om bildtillgångarna som finns i `docs/`. Ämne: **Arbetsdokumentat
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>lugn</b>
       </a><br/>
       <sub>🏅 69 GitHub-tillskrivna commits</sub>
     </td>
@@ -1969,9 +1978,9 @@ Anteckningar om bildtillgångarna som finns i `docs/`. Ämne: **Arbetsdokumentat
   </tr>
 </table>
 
-<sub>Kontrollerad igen 2026-11-17 00:12:50 UTC: GitHub-tillskrivna commits som rapporterats av repositoryts Contributors API för standardgrenen <code>release/v3.8.54</code>. API:et returnerade 944 identiteter (430 användare, 2 botar, 512 anonyma); den här tabellen utesluter underhållaren, botar och anonyma identiteter och behåller delade placeringar. Den skiljer sig från både rankningen ovan över mergade PR:er och Git-metadata-undersökningen nedan.</sub>
+<sub>Omkontrollerad 2026-11-17 00:12:50 UTC: GitHub-tillskrivna commits rapporterade av arkivet Contributors API för <code>release/v3.8.54</code> standardgrenen. API returnerade 944 identiteter (430 användare, 2 bots, 512 anonyma); denna tabell exkluderar underhållaren, bots och anonyma identiteter och behåller konkurrensbanden. Det skiljer sig från både den sammanslagna PR-rankningen ovan och Git-metadata-folkräkningen nedan.</sub>
 
-> 🙏 Dessa bidragsgivares funktioner, buggfixar och infrastrukturella förbättringar är en **central del** av det som gör OmniRoute tillförlitligt och funktionsrikt. Varje pull request, varje testfall och varje i18n-översättningsfil spelar roll. Öppen källkod byggs av människor som dem.
+> 🙏 Dessa bidragsgivares funktioner, buggfixar och förbättringar av infrastrukturen är en** kärndelen** om vad som gör OmniRoute pålitlig och funktionsrik. Varje pull-begäran, varje testfall och varje i18n-översättningsfil har betydelse. Öppen källkod är byggd av människor som dem.
 
 </div>
 
@@ -2269,15 +2278,15 @@ OmniRoute står på jättars axlar. Det började som en fork av **[9router](http
 
 ## Licens
 
-MIT-licens – se [LICENSE](LICENSE) för mer information.
+MIT licens - se [LICENSE](LICENSE) för detaljer.
 
 ---
 
 <div align="center">
 
-**[⬆ Tillbaka till toppen](#omniroute--the-free-ai-gateway)** · Byggd med ❤️ för den AI-community som arbetar med öppen källkod.
+**[⬆ Tillbaka till toppen](#omniroute--the-free-ai-gateway)** · Byggd med ❤️ för AI -gemenskapen med öppen källkod.
 
-<sub>Skapad av <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT-licens · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Skapad av <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥ 22.22.2 · MIT -licens · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- GitHub Discussions är aktiverat för frågor och svar från communityn -->
+<!-- GitHub Discussions enabled for community Q&A -->

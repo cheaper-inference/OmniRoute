@@ -10,8 +10,8 @@ Paghahambing ng tampok na layunin kumpara sa mga sikat na open-source AI router.
 
 | Tampok                                                     |                OmniRoute 3.8                |       LiteLLM 1.x       | OpenRouter (SaaS) |   Portkey    |
 | ---------------------------------------------------------- | :-----------------------------------------: | :---------------------: | :---------------: | :----------: |
-| **Mga tagapagbigay**                                       |                   **329**                   |          ~100           |        ~50        |     ~30      |
-| **Mga provider na may libreng access**                     |        **50 na may libreng access**         |           n/a           |    passthrough    |     n/a      |
+| **Mga provider**                                           |                   **329**                   |          ~100           |        ~50        |     ~30      |
+| **Mga provider na may libreng access**                     |        **74 na may libreng access**         |           n/a           |    passthrough    |     n/a      |
 | **Self-hostable**                                          |                     ✅                      |           ✅            |        ❌         |  nagbayad ⚠  |
 | **OAuth catalog entry**                                    |                   **23**                    |        bahagyang        |        ❌         |      ❌      |
 | **Auto-fallback na mga combo**                             |             **22 estratehiya**              | nakabatay sa priyoridad |  batay sa antas   |  natimbang   |
@@ -38,11 +38,11 @@ Paghahambing ng tampok na layunin kumpara sa mga sikat na open-source AI router.
 
 ## Kailan pipiliin ang OmniRoute
 
-- Self-host ka at gusto mo** maximum na saklaw ng provider** (423 provider, 50 na may libreng access)
+- Self-host ka at gusto mo** maximum na saklaw ng provider** (431 provider, 74 na may libreng access)
 - Kailangan mo ng isang** built-in na MCP server** (LLM tool, memorya, mga kasanayang nakalantad bilang mga tool)
 - kailangan mo**A2A protocol** para sa mga daloy ng trabaho ng ahente sa ahente
-- Gusto mo** fingerprint stealth** (JA3/JA4) upang maiwasan ang pagtuklas ng upstream CAPTCHAs
-- kailangan mo** mga tampok ng enterprise** (mga guardrail, evals, audit trail) na walang SaaS bill
+- gusto mo** fingerprint stealth** (JA3/JA4) upang maiwasan ang pagtuklas ng upstream CAPTCHAs
+- kailangan mo** mga tampok ng negosyo** (guardrails, evals, audit trail) na walang SaaS bill
 
 ## Kailan pipiliin ang LiteLLM
 

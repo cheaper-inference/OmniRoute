@@ -16,13 +16,13 @@ Déanann na figiúirí seo cur síos ar chuntais tríú páirtí ar leithligh ag
 
 | méadrach                                              | Comharthaí / míosa      | Brí                                                                                                                                                                                                                                                                                              |
 | ----------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Deontas athfhillteach doiciméadaithe (seasta)**     | **~ 111m**              | Sraith saor** linnte** (catalóg in aghaidh an tsamhail), gach linn roinnte a chomhaireamh** uair** . An fhoinse beo taobh thiar de `/api/free-tier/summary` agus leathanach Buiséid Saorshraith an deais.** Bain úsáid as an uimhir seo.**                                                       |
-| **+ chéad mhí le creidmheasanna sínithe**             | **~ 111m**              | Creidmheasanna sínithe aonuaire +, asbhainte in aghaidh an chuntais.** An chéad mhí amháin** Ní thagann — arís.** Inniu is ionann é agus an figiúr seasta:** níl suim chomharthaí poiblí ag aon chreidmheas sínithe sa chatalóg, mar sin ní chuirtear aon chreidmheas leis.                      |
+| **Deontas athfhillteach doiciméadaithe (seasta)**     | **~ 134M**              | Sraith saor** linnte** (catalóg in aghaidh an tsamhail), gach linn roinnte a chomhaireamh** uair** . An fhoinse beo taobh thiar de `/api/free-tier/summary` agus leathanach Buiséid Saorshraith an deais.** Bain úsáid as an uimhir seo.**                                                       |
+| **+ chéad mhí le creidmheasanna sínithe**             | **~ 264M**              | Creidmheasanna sínithe aonuaire +, asbhainte in aghaidh an chuntais.** An chéad mhí amháin** Ní thagann — arís.** Inniu is ionann é agus an figiúr seasta:** níl suim chomharthaí poiblí ag aon chreidmheas sínithe sa chatalóg, mar sin ní chuirtear aon chreidmheas leis.                      |
 | **+ saor in aisce go buan, gan caipín foilsithe**     | _un-inchainníochtaithe_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — rochtain athfhillteach fíor, rate/concurrency-limited,** gan caipín comharthaí a chomhaireamh** . Liostaithe, níor achoimriú riamh (iad a chomhaireamh ag `RPM×24/7` is é an boilsciú a dhiúltóidh muid). |
 | **treisiú taisce-dhíghlasáil +**                      | **+~ 24M**              | A aon-uaire** $10** ardaíonn breisiú OpenRouter a linn saor ó 50 → 1000 req/day. Tuairiscíodh go leithleach agus mar sin ní ardaíonn sé an líon seasta riamh.                                                                                                                                    |
-| **+ taobh thiar de sheiceáil aitheantais réigiúnach** | **+~ 7M**               | `modelscope` (Alibaba Cloud ceangailteach + mórthír-an tSín fíorú fíor-ainm). Cuóta athfhillteach fíor, nochta mar `gatedRecurringTokens` / `gatedProviders` agus ar an deais. Ná hachoimriú sa cheannlíne riamh: +~ 7M taobh thiar de fhíorú aitheantais réigiúnach.                            |
+| **+ taobh thiar de sheiceáil aitheantais réigiúnach** | **+~12M**               | `modelscope` (Alibaba Cloud ceangailteach + mórthír-an tSín fíorú fíor-ainm). Cuóta athfhillteach fíor, nochta mar `gatedRecurringTokens` / `gatedProviders` agus ar an deais. Ná hachoimriú sa cheannlíne riamh: +~ 12M taobh thiar de fhíorú aitheantais réigiúnach.                           |
 
-**Ceannlíne macánta:** catalóga _OmniRoute**~ 111M comharthaí saor in aisce** in aghaidh na míosa ar féidir leat a úsáid i ndáiríre, ó 26 linn snámha a bhfuil cuóta foilsithe acu, chomh maith le heireaball fada de sholáthraithe gan teorainn, gan teorainn. Síneann comhbhrú Caveman RTK + (coigilteas comhartha 15–95%) níos faide sin._
+**Ceannlíne macánta:** catalóga _OmniRoute**~ 134M comharthaí saor in aisce** in aghaidh na míosa ar féidir leat é a úsáid i ndáiríre, ó 33 linn snámha le cuóta foilsithe, chomh maith le heireaball fada de sholáthraithe gan teorainn, gan teorainn. Síneann comhbhrú Caveman RTK + (coigilteas comharthaí 15–95%) níos faide sin._
 
 > _Nótaí stairiúla. Déanann na figiúirí thíos cur síos ar an gcatalóg ag an am; ní huimhreacha an lae inniu iad._
 >
@@ -44,7 +44,7 @@ Is mó** doiciméadaithe** rannchuiditheoirí leis an bhfíorfhigiúr inniu: `gr
 
 ## Ceartúchán, Samhain 2026
 
-Go dtí an scaoileadh seo, dúirt an leathanach seo agus an README 1.62 billiún comharthaí in aisce in aghaidh na míosa. Bhí sé sin mícheart. D'iompair ceithre linn 93% de, agus d'athraigh an soláthraí go léir ceithre linn agus d'fhan ár gcatalóg mar a chéile. Is é an fíorfhigiúr inniu ná ~ 111M comharthaí in aisce in aghaidh na míosa. Cuireann an tábla an méid a d’athraigh gach soláthraí in aice leis an méid a d’éirigh linn.
+Go dtí an scaoileadh seo, dúirt an leathanach seo agus an README 1.62 billiún comharthaí in aisce in aghaidh na míosa. Bhí sé sin mícheart. D'iompair ceithre linn 93% de, agus d'athraigh an soláthraí go léir ceithre linn agus d'fhan ár gcatalóg mar a chéile. Is é an fíorfhigiúr inniu ná ~ 134M comharthaí in aisce in aghaidh na míosa. Cuireann an tábla an méid a d’athraigh gach soláthraí in aice leis an méid a d’éirigh linn.
 
 | Cad a d'athraigh ag an soláthraí (dáta, foinse)                                                                                                        | Cad a fuaireamar mícheart (cad, ó shin)                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Má dhéantar achoimre ar chuóta amháin in aghaidh an tsraith, méadaítear ao
 
 Cad a chiallaíonn gach comhaireamh poiblí:
 
-- **Soláthraithe le rochtain saor in aisce** (50 inniu: 47 le heochair API, 2 gan eochair, 1 trí chuntas uirlisí): soláthraithe le sraith catalóige amháin ar a laghad a thugann rochtain saor in aisce, ar an gcaoi a sroicheann tú é.
+- **Soláthraithe le rochtain saor in aisce** (74 inniu: 71 le heochair API, 2 gan eochair, 1 trí chuntas uirlisí): soláthraithe a bhfuil sraith catalóige amháin ar a laghad acu a thugann rochtain saor in aisce, de réir mar a shroicheann tú é.
 - **Sraitheanna catalóg le rochtain saor in aisce** (214 inniu): sraith amháin in aghaidh an tsoláthraí agus an tsamhail.
 - **Linnte le cuóta foilsithe** (12 inniu): na cuótaí roinnte taobh thiar den fhíorfhigiúr, gach ceann díobh á chomhaireamh uair amháin.
 - **Samhlacha ar leith saor in aisce,** (185 inniu): na sraitheanna grúpáilte de réir samhail ID.
@@ -85,9 +85,9 @@ Déantar gach comhaireamh a chatalógú, ní dhéantar é a thástáil in aghaid
 
 Tagann trí fhigiúr ón gcatalóg chéanna, arna hiniúchadh ar 2026-11-23:
 
-- **An figiúr fíor, ~ 111M comharthaí saor in aisce in aghaidh na míosa.** Déantar gach cuóta comhroinnte a chomhaireamh uair amháin, mar sin is liúntas amháin iad cúig mhúnla taobh thiar de liúntas laethúil amháin. Seo an méid is féidir le cuntas amháin ag gach soláthraí a úsáid i ndáiríre. Ní chuireann creidmheasanna sínithe rud ar bith leis inniu.
-- **Achoimriú an figiúr mór, ~ 11.7B as a chéile** , tairiscintí dar críoch san áireamh. Seo é an chaoi a n-áirítear catalóga eile. Is stair é beagnach ar fad: 94.4% ó thairiscintí nach ann dóibh a thuilleadh. Marcálann an README an figiúr seo le réiltín. Tugann a fonóta lipéad an ró-suime, an fhíorfhíor agus nasc leis an gcuid seo.
-- **An chatalóg bheo, ~ 650M arna achoimriú in aghaidh an tsraith bheo** : an tsuim chéanna as a chéile gan na tairiscintí dar críoch.
+- **An figiúr fíor, ~ 134M comharthaí saor in aisce in aghaidh na míosa.** Déantar gach cuóta comhroinnte a chomhaireamh uair amháin, mar sin is liúntas amháin iad cúig mhúnla taobh thiar de liúntas laethúil amháin. Seo an méid is féidir le cuntas amháin ag gach soláthraí a úsáid i ndáiríre. Ní chuireann creidmheasanna sínithe rud ar bith leis inniu.
+- **Achoimriú an figiúr mór, ~ 11.8B as a chéile** , tairiscintí dar críoch san áireamh. Seo é an chaoi a n-áirítear catalóga eile. Is stair é beagnach ar fad: 94.3% ó thairiscintí nach ann dóibh a thuilleadh. Marcálann an README an figiúr seo le réiltín. Tugann a fonóta lipéad an ró-suime, an fhíorfhíor agus nasc leis an gcuid seo.
+- **An chatalóg bheo, ~ 677M arna achoimriú in aghaidh an tsraith bheo** : an tsuim chéanna as a chéile gan na tairiscintí dar críoch.
 
 Leanann an modh as a chéile (`row-sum-v1`) ceithre riail:
 
@@ -201,13 +201,13 @@ d'aon ghnó.
 ## Modheolaíocht & caveats
 
 - Tá uimhreacha** meastacháin uachtaracha** ó theorainneacha saorshraitheanna doiciméadaithe gach soláthraí, seiceáilte ar deireadh** 2026-11-23** le haghaidh gach sraith le cuóta. Athraíonn sraitheanna saor in aisce i gcónaí — a athfhíorú roimh brath ar fhigiúr.
-- **Rud a dhearbhaíonn iontráil i ndáiríre.** Ní bhíonn rátáil muiníne in aghaidh an tsraith ag aon iontráil, agus ní fhreastalaíonn an API ar aon cheann — bain úsáid as gach figiúr thuas mar mheastachán ar an gcáilíocht chéanna, neamhluaite. Tá dhá fhíric difriúil, toisc go ndéantar iad a choimeád de láimh seachas tátal a bhaint as: iompraíonn 89 iontráil stad crua doiciméadaithe neamhspleách (39 acu na sraitheanna xKiro, a roinneann gach liúntas laethúil amháin), agus tá nochtadh pras-oiliúna ag 41 iontráil. ní shocraítear `hardStopGuaranteed` ach amháin nuair a deir téarmaí an tsoláthraí féin go ndiúltaítear an t-iarratas má sháraítear an liúntas in aisce seachas tosú ag cur bille chugat go ciúin, agus an fhoinse i dtrácht in aice leis an iontráil; ní mhainnítear riamh é a `true`, agus níl aon iontráil fíoraithe ag fanacht gan socrú. Mar sin ciallaíonn bratach crua-stad atá ar iarraidh "neamhbhunaithe", ní "eolas a bhilleálann tú".** mód STRICT** (an garda ródaithe `freeAccessPolicy=strict` rogha an diúltaithe) nach bhfuil muinín aige ach as iontrálacha ar a bhfuil an bhratach; tá gach sraith saor in aisce eile eisiata mar `no-hard-stop` (féach `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Nuair a dhéanann an garda comhthiomsú a scagadh, tuairiscíonn an loga infheicthe oibreoir an comhaireamh eisiaimh agus a sciar `no-hard-stop` araon.
+- **Rud a dhearbhaíonn iontráil i ndáiríre.** Ní bhíonn rátáil muiníne in aghaidh an tsraith ag aon iontráil, agus ní fhreastalaíonn an API ar aon cheann — bain úsáid as gach figiúr thuas mar mheastachán ar an gcáilíocht chéanna, neamhluaite. Tá dhá fhíric difriúil, toisc go ndéantar iad a choimeád de láimh seachas tátal a bhaint as: iompraíonn 89 iontráil stad crua doiciméadaithe neamhspleách (39 acu na sraitheanna xKiro, a roinneann gach liúntas laethúil amháin), agus tá nochtadh pras-oiliúna ag 46 iontráil. ní shocraítear `hardStopGuaranteed` ach amháin nuair a deir téarmaí an tsoláthraí féin go ndiúltaítear an t-iarratas má sháraítear an liúntas in aisce seachas tosú ag cur bille chugat go ciúin, agus an fhoinse i dtrácht in aice leis an iontráil; ní mhainnítear riamh é a `true`, agus níl aon iontráil fíoraithe ag fanacht gan socrú. Mar sin ciallaíonn bratach crua-stad atá ar iarraidh "neamhbhunaithe", ní "eolas a bhilleálann tú".** mód STRICT** (an garda ródaithe `freeAccessPolicy=strict` rogha an diúltaithe) nach bhfuil muinín aige ach as iontrálacha ar a bhfuil an bhratach; tá gach sraith saor in aisce eile eisiata mar `no-hard-stop` (féach `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Nuair a dhéanann an garda comhthiomsú a scagadh, tuairiscíonn an loga infheicthe oibreoir an comhaireamh eisiaimh agus a sciar `no-hard-stop` araon.
 - `estMonthlyFreeTokens` = comharthaí míosúla athfhillteacha amháin.** Ní athfhilltear creidmheasanna clárúcháin aonuaire** agus comhaireamh mar 0. Is ionann sraitheanna scoite agus 0 freisin.
 - caipín chomhartha laethúil → `monthly = daily × 30`. RPD amháin doiciméadaithe → `RPD × ~800 output tokens × 30`. Níl ach RPM/TPM (gan caipín laethúil) →** gan teorainn** (féach thíos).
 - **Rochtain saor in aisce, ach gan aon caipín chomhartha foilsithe** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`) : iad seo rate/concurrency-limited. Déanaimid iad a rangú `recurring-uncapped` agus** ná déan suim leo** thiocfadh uasteorainn fantaisíochta a tháirgeadh — iolrú `RPM × 24/7 × 30d` (an boilsciú a ndiúltaimid). Is úsáid thrialach amháin NVIDIA's API ; féach ar a caveat ToS thíos.
 - **Treisiú le díghlasáil taisce:** breisiú beag aonuaire a ardaíonn go buan cuóta in aisce (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Tuairiscíodh mar fhigiúr ar leith, coinnithe amach as an gceannlíne seasta.
 - **Cuótaí cáilitheachta** (`eligibilityGate: "regional-identity"`): fíor-chuóta athfhillteach nach n-osclaíonn ach amháin tar éis seiceáil aitheantais atá faoi cheangal réigiúin (fíorú fíor-ainm ar an mórthír-an tSín inniu). Arna chomhaireamh leis an riail chéanna comhthiomsaithe isteach i bhfigiúr ar leith (`gatedRecurringTokens`), ná cuir isteach an ceannlíne seasta riamh. Níl aon athrú ar an réimeas (`freeType`), mar sin níl aon athrú ar an ródú.
-- **Ranganna fianaise.** An riail: luann uimhir sa chatalóg a foinse i dtrácht `// evidence:` in aice leis an iontráil — `public-page` (leathanach soláthraí is féidir le duine ar bith a léamh), `api-public` (deireadhphointe neamhfhíordheimhnithe an tsoláthraí, m.sh. críochphointe pleananna poiblí NaraRouter ag router.bynara.id), nó `console-verified <date> por <who>` (níl an figiúr le feiceáil ach taobh istigh de chonsól cuntais; na taifid tráchta agus caipín a chonaic an pobal é agus nuair a deir, na taifid tráchta agus a chonaic é) poiblí. An stát inniu: iompraíonn na cúig bhloc a ath-iniúchadh ar 2026-09-02 é (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); beidh iontrálacha a tháinig roimh ath-iniúchadh 2026-09-02 mar oidhreacht ag an taighde níos luaithe go dtí go dteagmhaítear leo; ar bith** nua nó athraithe** is fabht é uimhir gan trácht fianaise. Sa lá atá inniu ann níl ach `mistral` fíoraithe ag consól.
+- **Ranganna fianaise.** An riail: luann uimhir sa chatalóg a foinse i dtrácht `// evidence:` in aice leis an iontráil — `public-page` (leathanach soláthraí is féidir le duine ar bith a léamh), `api-public` (deireadhphointe neamhfhíordheimhnithe an tsoláthraí, m.sh. críochphointe pleananna poiblí NaraRouter ag router.bynara.id), nó `console-verified <date> por <who>` (níl an figiúr le feiceáil ach taobh istigh de chonsól cuntais; na taifid tráchta agus caipín a chonaic an pobal é agus nuair a deir, na taifid tráchta agus a chonaic an pobal é). An stát inniu: iompraíonn na cúig bhloc a ath-iniúchadh ar 2026-09-02 é (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); beidh iontrálacha a tháinig roimh ath-iniúchadh 2026-09-02 mar oidhreacht ag an taighde níos luaithe go dtí go dteagmhaítear leo; ar bith** nua nó athraithe** is fabht é uimhir gan trácht fianaise. Sa lá atá inniu ann níl ach `mistral` fíoraithe ag consól.
 
 ---
 
@@ -217,7 +217,7 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 
 - **Déantar gach linn comhroinnte a chomhaireamh uair amháin.** Is liúntas amháin iad cúig mhúnla taobh thiar de liúntas amháin, ní cúig cinn. Tá léamh as a chéile ar an gcatalóg chéanna, agus an fáth a ndéanaimid í a phriontáil, ar [Conas a chomhaireamhaimid](#how-we-count).
 - **Tiontaítear caipíní laethúla, ní bhíonn rátaí.** Éiríonn caipín tokens/day doiciméadaithe `× 30`; déantar caipín requests/day doiciméadaithe `RPD × ~800 tokens × 30`; tá ag soláthraí nach bhfoilsíonn ach iarratais in aghaidh an nóiméid** níl** figiúr míosúil agus tá sé liostaithe mar _uncappped_, níor achoimriú riamh. Is é an boilsciú a dhiúltóidh muid a dhiúltóidh teorainn ráta a iolrú faoi 24/7.
-- **Taispeántar cuótaí taobh thiar de sheiceáil aitheantais réigiúnach óna chéile** (`+~7M behind regional identity verification`), toisc nach féidir le formhór na léitheoirí iad a úsáid.
+- **Taispeántar cuótaí taobh thiar de sheiceáil aitheantais réigiúnach óna chéile** (`+~12M behind regional identity verification`), toisc nach féidir le formhór na léitheoirí iad a úsáid.
 - **Tá creidmheasanna clárúcháin don chéad mhí amháin** agus tuairiscíodh mar dhara figiúr, nár chumasc riamh isteach sa líon seasta.
 - **Cad a dhéanann na doiciméid a sheiceáil.** Déanann `npm run check:docs-counts` (modh scaoileadh) an figiúr fíor, an figiúr don chéad mhí agus an dá shuim as a chéile a ríomh ón gcatalóg, agus go mainneoidh sé nuair a phriontáileann an README, an leathanach seo nó an Treoir Sraitheanna Saor in Aisce luach difriúil nó priontáil an figiúr mór gan a lipéad agus an ceann fíor. Déantar an cárta buiséid a aththarraingt ó na fíricí céanna tráth a eisithe.
 
@@ -328,7 +328,7 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 
 ---
 
-## Saorshraith in aghaidh an tsoláthraí (iniúchadh ar an gcatalóg 2026-12-04)
+## Saorshraith in aghaidh an tsoláthraí (iniúchadh ar an gcatalóg 2026-12-07)
 
 > Ginte ón gcatalóg in aghaidh an tsamhail (`open-sse/config/freeModelCatalog.data.ts`) ag an athnuachan díorthaithe. Chun as a chéile a athrú, athraigh an chatalóg; tá na hathbhreithnithe seo forscríofa. Tagann sraitheanna le hiomlán comharthaí poiblí míosúil sa chéad áit, an t-iomlán is airde ar dtús. Ansin teacht ar thairiscintí gan teorainn de réir an chreidmheas chéad mhí is airde, tairiscintí athfhillteacha gan iomlán míosúil poiblí ó sholáthraí ID, tairiscintí creidmheasa athfhillteacha ó sholáthraí ID, creidmheasanna sínithe de réir an chreidmheas chéad mhí is airde, agus tairiscintí gan eochair ón soláthraí ID. Ordaítear méideanna comhionanna ag soláthraí ID, agus maireann na creidmheasanna ar iarraidh. Ciallaíonn `uncapped*` rochtain saor in aisce athfhillteach gan caipín chomharthaí foilsithe agus ní chuireann sé aon comharthaí míosúla leis an iomlán poiblí. Ciallaíonn `not counted` nach bhfuil aon chuóta dearfach míosúil poiblí sa chatalóg ag tairiscint athfhillteach. `not counted` ina dhiaidh sin (`avoid`) marcanna cuótaí athfhillteacha eisiata ag a mbreithiúnas ToS. Ciallaíonn `behind a … check` go bhfuil geata ag gach taifead saor in aisce don soláthraí, agus an chéad gheata infheidhme léirithe. Ciallaíonn `—` nach bhfuil aon mhéid comharthaí poiblí ag an gcatalóg don chill sin. Tá soláthraithe ar tháinig deireadh lena dtairiscint i [gciseal Bainte / gan sraith saor](#removed--no-free-tier).
 
@@ -336,6 +336,7 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 | ---------------- | --------------------- | ----------------------------------------------- | ------------------------ | ------------- | ------ |
 | `groq`           | athfhillteach         | ~ 24M (4 caipín in aghaidh an mhúnla)           | —                        | rabhadh       | 4      |
 | `cloudflare-ai`  | athfhillteach         | ~ 23m                                           | —                        | rabhadh       | 6      |
+| `dreamprompting` | athfhillteach         | ~                                               | —                        | rabhadh       | 1      |
 | `xkiro`          | athfhillteach         | ~                                               | —                        | rabhadh       | 38     |
 | `plugsky`        | athfhillteach         | ~ 7.5M                                          | —                        | rabhadh       | 2      |
 | `zylo-api`       | athfhillteach         | ~                                               | —                        | rabhadh       | 10     |
@@ -343,11 +344,15 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 | `routeway`       | athfhillteach         | ~ 4.8M                                          | —                        | rabhadh       | 7      |
 | `gitlawb`        | athfhillteach         | ~ 3.6M                                          | —                        | ceart go leor | 1      |
 | `onomeo`         | athfhillteach         | ~ 3.5M                                          | —                        | rabhadh       | 6      |
+| `jamaibase`      | athfhillteach         | ~                                               | —                        | débhríoch     | 1      |
 | `meldport`       | athfhillteach         | ~                                               | —                        | rabhadh       | 6      |
 | `dgrid`          | athfhillteach         | ~ 2.4M                                          | —                        | rabhadh       | 1      |
 | `naga-ac`        | athfhillteach         | ~ 2.4M                                          | —                        | rabhadh       | 13     |
+| `bee-heossi`     | athfhillteach         | ~                                               | —                        | rabhadh       | 1      |
 | `lucidity`       | athfhillteach         | ~ 1.9M                                          | —                        | rabhadh       | 8      |
+| `synap`          | athfhillteach         | ~ 1.5M                                          | —                        | rabhadh       | 1      |
 | `bazaarlink`     | athfhillteach         | ~ 1.4M                                          | —                        | rabhadh       | 1      |
+| `inferbase`      | athfhillteach         | ~ 1.2M                                          | —                        | rabhadh       | 1      |
 | `kenari`         | athfhillteach         | ~ 1.2M                                          | —                        | rabhadh       | 15     |
 | `kiosapi`        | athfhillteach         | ~ 1.2M                                          | —                        | rabhadh       | 3      |
 | `meganova-ai`    | athfhillteach         | ~ 1.2M                                          | —                        | rabhadh       | 8      |
@@ -357,28 +362,48 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 | `free-ai`        | athfhillteach         | ~                                               | —                        | ceart go leor | 10     |
 | `sambanova`      | athfhillteach         | ~ 480K                                          | —                        | rabhadh       | 2      |
 | `morph`          | athfhillteach         | ~ 160K                                          | —                        | ceart go leor | 2      |
+| `rewind`         | athfhillteach         | ~                                               | —                        | rabhadh       | 1      |
+| `miapi`          | athfhillteach         | ~ 80K                                           | —                        | rabhadh       | 1      |
+| `agy`            | gan teorainn          | gan teorainn\*                                  | —                        | sheachaint    | 4      |
+| `aihubmix`       | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 1      |
+| `anyapi`         | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 3      |
+| `bigmodel`       | gan teorainn          | taobh thiar de sheiceáil teileafóin             | —                        | rabhadh       | 6      |
+| `empiriolabs`    | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 3      |
 | `gemini`         | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 4      |
 | `gizmo`          | gan teorainn          | taobh thiar de sheiceáil réigiún                | —                        | rabhadh       | 6      |
-| `glm`            | gan teorainn          | gan teorainn\*                                  | —                        | ceart go leor | 2      |
 | `iflytek`        | gan teorainn          | gan teorainn\*                                  | —                        | sheachaint    | 1      |
+| `infron`         | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 1      |
 | `kilo-gateway`   | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 4      |
+| `llm-kiwi`       | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 1      |
+| `mixlayer`       | gan teorainn          | gan teorainn\*                                  | —                        | ceart go leor | 1      |
 | `nlpcloud`       | gan teorainn          | gan teorainn\*                                  | —                        | sheachaint    | 1      |
 | `nvidia`         | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 1      |
+| `opper`          | gan teorainn          | gan teorainn\*                                  | —                        | ceart go leor | 4      |
 | `sealion`        | gan teorainn          | gan teorainn\*                                  | —                        | ceart go leor | 5      |
+| `siliconflow-cn` | gan teorainn          | taobh thiar de sheiceáil KYC                    | —                        | rabhadh       | 2      |
 | `sparkdesk`      | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 1      |
 | `tokenharbor`    | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 2      |
+| `typhoon`        | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 1      |
+| `zai`            | gan teorainn          | gan teorainn\*                                  | —                        | rabhadh       | 3      |
+| `zro`            | gan teorainn          | gan teorainn\*                                  | —                        | ceart go leor | 1      |
 | `aion`           | athfhillteach         | taobh thiar de sheic chárta                     | —                        | ceart go leor | 6      |
+| `gigachat`       | athfhillteach         | taobh thiar de sheiceáil teileafóin             | —                        | rabhadh       | 2      |
 | `kiro`           | athfhillteach         | gan áireamh (`avoid`)                           | —                        | sheachaint    | 7      |
+| `logfare`        | athfhillteach         | taobh thiar de sheiceáil Discord                | —                        | rabhadh       | 4      |
 | `modelscope`     | athfhillteach         | taobh thiar de sheiceáil aitheantais réigiúnach | —                        | rabhadh       | 2      |
 | `nara`           | athfhillteach         | taobh thiar de sheiceáil Telegram               | —                        | rabhadh       | 1      |
 | `navy`           | athfhillteach         | taobh thiar de sheiceáil Discord                | —                        | rabhadh       | 5      |
 | `t3-web`         | athfhillteach         | gan áireamh (`avoid`)                           | —                        | sheachaint    | 23     |
 | `bytez`          | creidmheas (leith)    | —                                               | —                        | débhríoch     | 1      |
+| `dahl`           | creidmheas clárúcháin | —                                               | 100M                     | rabhadh       | 3      |
+| `regolo`         | creidmheas clárúcháin | —                                               | 30M                      | ceart go leor | 1      |
 | `agentrouter`    | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 1      |
 | `ai21`           | creidmheas clárúcháin | —                                               | —                        | sheachaint    | 2      |
-| `baichuan`       | creidmheas clárúcháin | —                                               | —                        | débhríoch     | 1      |
+| `alibaba`        | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 2      |
+| `alibaba-cn`     | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 3      |
 | `byteplus`       | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 14     |
 | `cerebras`       | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 1      |
+| `crazyrouter`    | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 1      |
 | `doubao`         | creidmheas clárúcháin | —                                               | —                        | débhríoch     | 3      |
 | `freemodel-dev`  | creidmheas clárúcháin | —                                               | —                        | anaithnid     | 4      |
 | `monsterapi`     | creidmheas clárúcháin | —                                               | —                        | débhríoch     | 1      |
@@ -387,7 +412,6 @@ Suimeanna de lipéid in aghaidh na samhla is ea an chuid is mó de na figiúirí
 | `scaleway`       | creidmheas clárúcháin | —                                               | —                        | ceart go leor | 3      |
 | `sensenova`      | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 1      |
 | `vertex`         | creidmheas clárúcháin | —                                               | —                        | rabhadh       | 5      |
-| `agy`            | gan eochair           | —                                               | —                        | sheachaint    | 3      |
 | `aihorde`        | gan eochair           | —                                               | —                        | ceart go leor | 3      |
 | `duckduckgo-web` | gan eochair           | —                                               | —                        | sheachaint    | 6      |
 | `muse-spark-web` | gan eochair           | —                                               | —                        | sheachaint    | 3      |

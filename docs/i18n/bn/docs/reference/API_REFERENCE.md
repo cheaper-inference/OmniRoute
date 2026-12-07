@@ -1870,10 +1870,10 @@ GET /api/telemetry/summary
 ## বাজেট
 
 ```bash
-# সব API key-এর বাজেটের অবস্থা পান
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# একটি বাজেট সেট বা আপডেট করুন
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1887,7 +1887,9 @@ Content-Type: application/json
 }
 ```
 
-> **স্কিমা নোট** (`setBudgetSchema`): `apiKeyId` আবশ্যক; `dailyLimitUsd`, `weeklyLimitUsd`, অথবা `monthlyLimitUsd`-এর অন্তত একটি শূন্যের চেয়ে বেশি হতে হবে। ঐচ্ছিক ফিল্ড: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। লিগ্যাসি `{keyId, limit, period}` গঠন `400 Bad Request` ফেরত দেয়।
+> **স্কিমা নোট** (`setBudgetSchema`): `apiKeyId` প্রয়োজন; `dailyLimitUsd`, `weeklyLimitUsd` বা `monthlyLimitUsd` এর মধ্যে অন্তত একটি শূন্যের চেয়ে বড় হতে হবে। ঐচ্ছিক ক্ষেত্র: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। লিগ্যাসি `{keyId, limit, period}` আকৃতি `400 Bad Request` প্রদান করে।
+
+> শূন্যের উপরে প্রতিটি সীমা তার নিজস্ব সময়ের জন্য প্রয়োগ করা হয় (দিন, সপ্তাহ শুরু সোমবার, ক্যালেন্ডার মাস; UTC, `resetTime` দ্বারা স্থানান্তরিত)। `resetInterval` সারাংশ এবং সতর্কতা প্রতিবেদনের সময়কাল নির্বাচন করে। একটি পুরানো নিয়ম এখনও উপরে প্রযোজ্য: যখন `resetInterval` `weekly` বা `monthly` হয় এবং সেই সময়ের সীমা শূন্য হয়, `dailyLimitUsd` পুরো সময়ের ব্যয়ের সাথেও পরীক্ষা করা হয়। একটি প্রত্যাখ্যান করা অনুরোধের `Retry-After` হল সীমার রিসেট যা এটি প্রত্যাখ্যান করে; যখন বেশ কিছু করে, সর্বশেষ।
 
 ## টোকেন সীমা
 

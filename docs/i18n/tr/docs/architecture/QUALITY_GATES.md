@@ -704,7 +704,7 @@ Performans taban çizgileri (heap, TTFB, derleme süresi) kaydedilir, ancak kap�
 
 ---
 
-## Hız aşaması (2026-08-30 → v4.0 LTS): her taban çizgisi %20 gevşedi
+## Hız aşaması (2026-08-30 → v4.0 LTS): her taban çizgisi %20 oranında gevşedi
 
 Sahip kararı (2026-08-30): v4.0 modülerleştirmesine kadar nakliye hızı, borç hattını tutmaktan daha önemli. Her** sayısal** Cırcır taban çizgisi denetlenebilir bir geçişte %20 oranında gevşetildi ve aşama `config/quality/quality-baseline.json` bildirildi:
 
@@ -728,7 +728,7 @@ Sahip kararı (2026-08-30): v4.0 modülerleştirmesine kadar nakliye hızı, bor
 **Takımlama**
 
 - `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — tek seferlik gevşeme (`scripts/quality/relax-baselines.mjs`); aynı notayla iki kez koşmayı reddediyor.
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —, CI yaptığı gibi her sayısal kapıyı ölçer ve kapı başına kalan boşluğu (`scripts/quality/baseline-headroom.mjs`) yazdırır. Gecelik `baseline-headroom` işi, iş akışı çalıştırma özetindeki tabloyu yayınlar ve JSON/Markdown raporunu `baseline-headroom-<run_id>` olarak yükler ve 90 gün boyunca saklanır. Uyarı ve kritik satırları, limitlerinin %10'una yakın olan veya zaten bu limitin üzerinde olan kapıları tanımlar. Bu raporları, tüketilen bütçelere ilişkin erken uyarı olarak inceleyin; rahatsız edici kapının `_rebaseline_*` notlarını inceleyin. İş artık kalıcı bir sorun oluşturmuyor veya güncellemiyor; #12149 önceki rapor geçmişini korur.
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —, CI yaptığı gibi her sayısal kapıyı ölçer ve kapı başına kalan boşluğu (`scripts/quality/baseline-headroom.mjs`) yazdırır. Gecelik `baseline-headroom` işi, iş akışı çalıştırma özetindeki tabloyu yayınlar ve JSON/Markdown raporunu `baseline-headroom-<run_id>` olarak yükler ve 90 gün boyunca saklanır. Uyarı ve kritik satırları, limitlerinin %10'una yakın olan veya zaten bu sınırın üzerinde olan kapıları tanımlar. Bu raporları, tüketilen bütçelere ilişkin erken uyarı olarak inceleyin; rahatsız edici kapının `_rebaseline_*` notlarını inceleyin. İş artık kalıcı bir sorun oluşturmuyor veya güncellemiyor; #12149 önceki rapor geçmişini korur.
 
 **30.08.2026'dan beri yeni kod modu (Kod Olarak Temizle) —, yalnızca PR hızlı yol**
 
@@ -739,7 +739,7 @@ Sahip kararı (2026-08-30): v4.0 modülerleştirmesine kadar nakliye hızı, bor
 
 `check:file-size` referans tabanını kendi şartlarına göre kullanır (`scripts/check/check-file-size.mjs`, #8522): ağaçtaki her kaynağı ve test dosyasını kontrol eder, her birinin PR tabanındaki satır sayısını `git show` ile okur ve bir dosya yalnızca taban çizgisi tavanından (`frozen` / `testFrozen` veya taban çizgisi dışındaki bir dosya için `cap` / `testCap` ) ve taban boyutundan daha büyük olanı aştığında başarısız olur. Halihazırda tabanda sürüklenen bir dosya bu nedenle masum bir PR asla kırmızıya çevirmez.
 
-`check:boundary:ratchet` aynı kuralı tek numarasına (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`) uygular: PR olaylarında hem `quality.yml` hızlı geçitleri hem de `ci.yml` lint işi PR tabanını SHA geçirir, temel işleme bir `git archive` dışa aktarımından ölçülür ve PR yalnızca `open-sse → src` kenar sayısı `metrics.boundaryOpenSseToSrc` ve tabandaki sayımdan büyük olanı aştığında başarısız olur. Tavanın üzerindeki taban kayması rapor edilir (`base drift herdado`) ancak hiçbir zaman masum bir PR kırmızıya çevirmez; push → main mutlak tavanı korur ve çözülemeyen bir taban SHA bir uyarı ile ona geri döner.
+`check:boundary:ratchet` aynı kuralı tek numarasına (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`) uygular: PR olaylarında hem `quality.yml` hızlı geçitleri hem de `ci.yml` lint işi PR tabanını SHA geçirir, temel işleme bir `git archive` dışa aktarımından ölçülür ve PR yalnızca `open-sse → src` kenar sayısı `metrics.boundaryOpenSseToSrc` ve tabandaki sayımdan büyük olanı aştığında başarısız olur. Tavanın üzerindeki taban kayması rapor edilir (`base drift herdado`) ancak hiçbir zaman masum bir PR kırmızıya çevirmez; push → main mutlak tavanı korur ve çözülemeyen bir taban SHA bir uyarı ile ona geri döner. Göreceli bir başarısızlık durumunda, kapı, karardan önce tabanda bulunmayan on adede kadar içe aktarma kenarını `[boundary] new edge: <from> → <to>` olarak listeler ve kaç tanesini atladığını bildirir. GitHub Actions'da listelenen her kenar, yolu 200 karakterlik görüntüleme sınırına uyduğunda ve eski `##[` iş akışı komut işaretçisi içermediğinde içe aktarılan dosyaya bağlı bir hata açıklaması da üretir.
 
 Çok-kuyruklu bir aday ( `omni-queue/**` itme, bkz [OMNI_QUEUE](../ops/OMNI_QUEUE.md) ) çekme isteğiyle aynı muameleyi görür: her iki iş akışı da aday tabanını (`needs.changes.outputs.candidateBase`) `--base-ref` olarak geçirir ve `check:ts7-diagnostics-ratchet` de ona karşı çalışır. İki yeni kod kapısı için karşılaştırma temeli, üst birleştirme taahhüdünün ilk ebeveyni değil, SHA kendisidir, dolayısıyla grubun her çekme isteği değerlendirilir.
 

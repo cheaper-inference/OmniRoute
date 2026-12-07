@@ -1879,10 +1879,10 @@ GET /api/telemetry/summary
 ## బడ్జెట్
 
 ```bash
-# అన్ని API కీల కోసం బడ్జెట్ స్థితిని పొందండి
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# బడ్జెట్ను సెట్ చేయండి లేదా నవీకరించండి
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1896,7 +1896,9 @@ Content-Type: application/json
 }
 ```
 
-> **స్కీమా గమనికలు** (`setBudgetSchema`): `apiKeyId` తప్పనిసరి; `dailyLimitUsd`, `weeklyLimitUsd`, లేదా `monthlyLimitUsd`లో కనీసం ఒకటి సున్నా కంటే ఎక్కువగా ఉండాలి. ఐచ్ఛిక ఫీల్డ్లు: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). పాత `{keyId, limit, period}` ఆకృతి `400 Bad Request`ను అందిస్తుంది.
+> **స్కీమా గమనికలు** (`setBudgetSchema`): `apiKeyId` అవసరం; కనీసం `dailyLimitUsd`, `weeklyLimitUsd`, లేదా `monthlyLimitUsd` లలో ఒకటి తప్పనిసరిగా సున్నా కంటే ఎక్కువగా ఉండాలి. ఐచ్ఛిక ఫీల్డ్లు: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). లెగసీ `{keyId, limit, period}` ఆకారం `400 Bad Request` ని అందిస్తుంది.
+
+> సున్నా కంటే ఎక్కువ ఉన్న ప్రతి పరిమితి దాని స్వంత వ్యవధిలో అమలు చేయబడుతుంది (రోజు, సోమవారం నుండి వారం, క్యాలెండర్ నెల; UTC, `resetTime` ద్వారా మార్చబడింది ). `resetInterval` సారాంశం మరియు హెచ్చరిక నివేదిక ఉన్న కాలాన్ని ఎంచుకుంటుంది. ఎగువన ఒక పాత నియమం ఇప్పటికీ వర్తిస్తుంది: `resetInterval` `weekly` లేదా `monthly` మరియు ఆ వ్యవధి యొక్క పరిమితి సున్నా అయినప్పుడు, `dailyLimitUsd` మొత్తం వ్యవధి ఖర్చుతో కూడా తనిఖీ చేయబడుతుంది. తిరస్కరించబడిన అభ్యర్థన యొక్క `Retry-After` అనేది దానిని తిరస్కరించే పరిమితిని రీసెట్ చేయడం; చాలా మంది చేసినప్పుడు, తాజాది.
 
 ## టోకెన్ పరిమితులు
 

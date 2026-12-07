@@ -6,7 +6,7 @@
 
 > **Totuuden lähde:** `electron/` työtila
 
-OmniRoute toimittaa monikäyttöisen työpöytäsovelluksen (Windows / macOS / Linux), joka on rakennettu**Electron 41** +** elektronien rakentaja 26.10** . Työpöytäsovellus luo erillisen Next.js palvelimen lapsiprosessina, osoittaa siihen `BrowserWindow` merkin ja lisää järjestelmälokeron, automaattisen päivityksen, IPC sillan ja nollakonfig-salaisen käynnistysohjelman.
+OmniRoute toimittaa monikäyttöisen työpöytäsovelluksen (Windows / macOS / Linux), joka on rakennettu**Electron 45** +** elektronien rakentaja 26.18** . Työpöytäsovellus luo itsenäisen Next.js palvelimen aliprosessina, osoittaa siihen `BrowserWindow` n ja lisää järjestelmälokeron, automaattisen päivityksen, IPC sillan ja nollakonfig-salaisen käynnistysohjelman.
 
 ## Arkkitehtuuri
 
@@ -35,11 +35,11 @@ Vahvistettu `electron/package.json`:
 
 | Paketti            | Versio                                                   |
 | ------------------ | -------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                |
-| `electron-builder` | `^26.15.3`                                               |
-| `electron-updater` | `^6.8.9`                                                 |
-| `better-sqlite3`   | root `^13.0.2` (Node-API esibuild — no Electron rebuild) |
-| Sovelluksen versio | `3.8.0`                                                  |
+| `electron`         | `^45.2.2`                                                |
+| `electron-builder` | `^26.18.0`                                               |
+| `electron-updater` | `^6.8.11`                                                |
+| `better-sqlite3`   | root `^13.0.3` (Node-API esibuild — no Electron rebuild) |
+| Sovelluksen versio | `3.8.56`                                                 |
 | Sovelluksen tunnus | `online.omniroute.desktop`                               |
 | Tuotteen nimi      | `OmniRoute`                                              |
 
@@ -223,7 +223,7 @@ Käyttää `electron-updater` GitHub -palveluntarjoajan (`cheaper-inference/Omni
 
 ### Asenna elinkaarikomentosarjat pois käytöstä
 
-Suorita `npm ci --ignore-scripts` `electron/`:ssä. Työpöydän lukitustiedostossa ei ole hyväksyttyjä asennuskoukkuja. Julkaisutyönkulussa käytetään samaa komentosarjatonta juuriasennusta jaetulle itsenäiselle ja juoksijakohtaiselle varaversiolle, minkä jälkeen alustan valinnaiset hydrataatiot ennen pakkaamista.
+Suorita `npm ci --ignore-scripts` `electron/`:ssä. Työpöydän lukitustiedostossa ei ole hyväksyttyjä asennuskoukkuja. Julkaisutyönkulussa käytetään samaa komentosarjatonta juuriasennusta jaetulle erilliselle ja juoksijakohtaiselle varaversiolle, minkä jälkeen alustan valinnaiset hydratointijärjestelmät ennen pakkaamista.
 
 `prepare:bundle` vaatii vaiheistetun `better-sqlite3` -paketin ja Node-API-esikoon isännälle. Aseta ristiinpakkaamista varten `ELECTRON_TARGET_PLATFORM` ja `ELECTRON_TARGET_ARCHS` vastaamaan asennusohjelman tavoitteita. Linux julkaisu käyttää `linux` ja `x64,arm64` komentoja molempien glibc-esirakennusten tarkistamiseen.
 
@@ -236,6 +236,26 @@ Suorita `npm ci --ignore-scripts` `electron/`:ssä. Työpöydän lukitustiedosto
 | Linux   | AppImage + DEB (x64 + arm64)           |
 
 NSIS -asetukset: `oneClick: false`, antaa käyttäjän valita asennushakemiston, luo työpöydän ja Käynnistä-valikon pikakuvakkeita.
+
+### Microsoft Store -versio
+
+Rakenna x64 MSIX Windows:lle. Kun olet varannut sovelluksen Yhteistyökumppanikeskuksessa, kopioi paketin identiteettinimi, julkaisijan erottuva nimi ja julkaisijan näyttönimi sovelluksen tunnistetiedoista. Kun root- ja Electron -riippuvuudet on asennettu, suorita nämä komennot PowerShell:n repo-juuresta.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store-versio vaiheistaa erillisen nipun ja kirjoittaa `.msix` sta `.build/electron-store/` ksi. Kauppa allekirjoittaa lähetetyn paketin, kun allekirjoitustodistusta ei ole toimitettu. Luo ruutukuvat uudelleen, kun olet muuttanut sovelluskuvaketta `node scripts/build/generate-appx-tiles.mjs` llä.
+
+Kauppapaketit mahdollistavat tämän version automaattisesti. Voit käyttää Store-rajoituksia tavallisessa työpöytäversiossa asettamalla `OMNIROUTE_STORE_EDITION=1` tai `true` Electron -pääprosessiympäristöön ennen käynnistämistä. Pääprosessi määrittää painoksen sen sulautettua palvelinta varten. Käytä `.env` tai `server.env` tälle lipulle vain, kun palvelinta käytetään yksinään.
+
+Store-versio poistaa käytöstä työpöydän automaattisen käynnistyksen, MITM ja liikenteen sieppausohjaimet, hallitun cloudflared-tunnelin (binäärilataus ja -käynnistys) ja Tailscale -asennusohjelman. ngrok ja Tailscale -asiakasohjelma, joka on jo asennettu, pysyvät käytettävissä. Se estää kaikki pyynnöt sulautetuille palvelunkäsittelijöille kohdassa `/api/services`, ohittaa sulautetun palvelun automaattisen käynnistyksen ja merkitsee niiden tallennetut mallit eivät ole käytettävissä. Se myös estää mutaatiot `/api/local` (paikalliset palvelunkäynnistimet), `/api/vnc-session` ja `/api/system/version` alla.
+
+Microsoft Store tarjoaa sovelluspäivityksiä. Kojelauta ohittaa julkaisuhaut ja piilottaa päivitysbannerin ja latauslinkin. [Microsoft Storen käytännöt](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Savun testauspaketti
 

@@ -10,7 +10,7 @@ OmniRoute发布 npm + Docker工件。这些门提供出处、库存 (SBOM) 和CV
 | ----------------- | -------------------------------------------------------------------------------- | -------------------------------------------- | -------------- | -------------------------------------- |
 | SLSA出处 (npm)    | `npm --provenance` (OIDC)                                                        | `npm-publish.yml`                            | 仅当发布失败时 | 徽章 npmjs / `npm audit signatures`    |
 | SBOM npm          | `@cyclonedx/cyclonedx-npm`                                                       | `npm-publish.yml`                            | 仅当生成失败时 | 发布资产+神器                          |
-| SBOM图像          | `anchore/sbom-action` (syft)                                                     | `docker-publish.yml` （合并）                | 咨询           | CycloneDX神器                          |
+| SBOM图像          | `anchore/sbom-action` (syft)                                                     | `docker-publish.yml` （合并）                | 咨询           | CycloneDX工作流程运行神器              |
 | SBOM图像认证      | BuildKit通过`docker/build-push-action` （`sbom: generator=…`，固定 syft 扫描仪） | `docker-publish.yml` （构建，所有 4 个变体） | 仅当构建失败时 | SPDX SBOM附加到注册表中的图像索引      |
 | 来源图像证明      | BuildKit通过`docker/build-push-action` (`provenance: mode=max`)                  | `docker-publish.yml` （构建，所有 4 个变体） | 仅当构建失败时 | SLSA出处附加到注册表中的图像索引       |
 | Trivy CVE (SARIF) | `aquasecurity/trivy-action`                                                      | `docker-publish.yml` （合并）                | 咨询           | SARIF (HIGH+CRITICAL) →安全选项卡      |
@@ -24,7 +24,7 @@ CVE棘轮使用的图像**两步**在`docker-publish.yml`中： SARIF步骤（`H
 
 ## 验证图像证明
 
-经过证明的SPDX SBOM涵盖了最终图像阶段，这是BuildKit默认值。 `merge`作业仍使用`anchore/sbom-action`发布补充的CycloneDX SBOM作为`main`以外版本的工作流运行工件。
+经过证明的SPDX SBOM涵盖了最终图像阶段，这是BuildKit默认值。 `merge`作业仍使用`anchore/sbom-action`发布补充的CycloneDX SBOM作为`main`以外版本的工作流运行工件。它不附加到GitHub Release：该作业只有`contents: read`，因此该操作的发布上传被关闭。
 
 将`<version>`替换为包含证明的已发布版本并运行这些命令。
 

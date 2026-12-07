@@ -11,7 +11,7 @@ Comparație obiectivă a caracteristicilor față de routerele AI sursă deschis
 | Caracteristică                                          |                  OmniRoute 3.8                  |     LiteLLM 1.x      | OpenRouter (SaaS) |   Portkey   |
 | ------------------------------------------------------- | :---------------------------------------------: | :------------------: | :---------------: | :---------: |
 | **Furnizorii**                                          |                     **329**                     |         ~100         |        ~50        |     ~30     |
-| **Furnizori cu acces gratuit**                          |             **50 cu acces gratuit**             |         n/a          |      trecere      |     n/a     |
+| **Furnizori cu acces gratuit**                          |             **74 cu acces gratuit**             |         n/a          |      trecere      |     n/a     |
 | **Auto-găzduit**                                        |                       ✅                        |          ✅          |        ❌         |  ⚠ plătit   |
 | **OAuth intrări de catalog**                            |                     **23**                      |       parţial        |        ❌         |     ❌      |
 | **Combo-uri de rezervă automată**                       |               **22 de strategii**               | bazate pe prioritati | bazat pe niveluri |  ponderat   |
@@ -36,9 +36,9 @@ Comparație obiectivă a caracteristicilor față de routerele AI sursă deschis
 | **Suport pentru tunel (Cloudflared, Tailscale, Ngrok)** |                       ✅                        |          ❌          |        n/a        |     n/a     |
 | **Licenţă**                                             |                       MIT                       |         MIT          |    proprietate    | proprietate |
 
-## Când să alegeți OmniRoute
+## Când să alegi OmniRoute
 
-- Te auto-găzduiești și vrei** acoperire maximă a furnizorului** (423 furnizori, 50 cu acces gratuit)
+- Te auto-găzduiești și vrei** acoperire maximă a furnizorului** (431 furnizori, 74 cu acces gratuit)
 - Ai nevoie de un** server MCP încorporat** ( instrumente LLM, memorie, abilități expuse ca instrumente)
 - Ai nevoie** protocolul A2A** pentru fluxurile de lucru de la agent la agent
 - Tu vrei** ascuns amprenta** (JA3/JA4) pentru a evita detectarea de către CAPTCHAs în amonte

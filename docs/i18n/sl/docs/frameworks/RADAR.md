@@ -182,105 +182,114 @@ onemogočena.
 
 ### Podpis Ed25519 nad natančnimi bajti
 
-Tovor vira je podpisan z Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) preveri podpis nad **natančnimi bajti odgovora**,
-prejetimi po omrežju — tovor se pred preverjanjem nikoli ponovno ne serializira, zato ponovno
-kodiranje bajt za bajtom ne more tiho razveljaviti ali obiti preverjanja podpisa.
-Neuspešno preverjanje (`invalid_signature`) prekine sinhronizacijo, še preden je tovor
-razčlenjen ali predpomnjen.
+Tovor vira je podpisan z Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) preveri podpis nad** bajti natančnega odgovora** prejeta po žici — koristni tovor ni nikoli ponovno serializiran pred preverjanjem, tako da ponovno kodiranje bajt za bajtom ne more tiho razveljaviti ali obiti preverjanja podpisa. Napaka preverjanja (`invalid_signature`) prekine sinhronizacijo, preden je koristni tovor sploh razčlenjen ali predpomnjen.
 
-### Pripeti javni ključ + rotacija
+### Vrtenje + pripetega javnega ključa
 
-Javni ključi za preverjanje so pripeti v `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Ključ, ki podpisuje danes, je na prvem mestu, za njim pa je že
-pripet rezervni ključ brez povezave, zato pri rotaciji ni treba čakati na izdajo odjemalca. Vir
-je preverjen, če kateri koli pripeti ključ sprejme njegov podpis. Pri rotaciji se novi podpisni
-ključ premakne na začetek, stari pa ostane, dokler ni vsak predpomnjen vir znova podpisan.
-`RADAR_FEED_PUBKEY` nadomesti celotno polje, zato razcep ne podeduje rezervnega ključa.
+Javni ključi za preverjanje so pripeti v `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Ključ, ki se danes podpiše, je prvi, rezervni ključ brez povezave pa je že pripet za njim, tako da rotacija ne čaka na sprostitev odjemalca. Vir preveri, kdaj kateri koli pripeti ključ sprejme njegov podpis. Pri rotaciji se novi ključ za podpisovanje premakne naprej, stari pa ostane, dokler ni vsak predpomnjeni vir znova podpisan. `RADAR_FEED_PUBKEY` nadomesti celotno matriko, tako da fork ne podeduje rezervnega ključa.
 
-### Prilagoditve okolja, prijazne do razcepov
+### Vilicam prijazne preglasitve env
 
-Dve spremenljivki okolja omogočata, da razcepi in uporabniki z lastnim gostovanjem usmerijo
-odjemalca na lasten vir namesto na privzeto storitev OmniRoute — glejte
-[Kako gostiti lasten vir](#how-to-self-host-a-feed) spodaj:
+Dve spremenljivki env omogočata, da forks in samogostitelji usmerijo odjemalca na svoj vir namesto na privzeto storitev OmniRoute — spodaj si oglejte [Kako sami gostite vir](#how-to-self-host-a-feed) :
 
-| Spremenljivka       | Namen                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `RADAR_FEED_URL`    | Preglasi osnovni URL vira (privzeto `https://radar.omniroute.online`).                                 |
-| `RADAR_FEED_PUBKEY` | Preglasi pripeti javni ključ (base64-DER SPKI ali PEM) in vgrajeno polje nadomesti s tem enim ključem. |
+| var                 | Namen                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Preglasi vir URL (privzeto `https://radar.omniroute.online`).                                            |
+| `RADAR_FEED_PUBKEY` | Preglasi pripeti javni ključ (base64-DER SPKI ali PEM) in nadomesti vgrajeno matriko s tem enim ključem. |
 
-### Spodnja meja različice
+### Različica tla
 
-`syncRadar()` zavrne preneseni vir, katerega `version` ni strogo novejši od trenutno
-predpomnjene različice (`compareVersions()`, primerjava pikčasto zapisanih različic
-`YYYY.MM.DD.n`) — `{ status: "stale" }`. To preprečuje, da bi ogrožena ali napačno
-konfigurirana končna točka vira odjemalca povrnila na starejši, drugače podpisan tovor.
+`syncRadar()` primerja podpisani `version` prenesenega kataloga s predpomnjeno različico. `compareVersions()` bere `YYYY.MM.DD.n` eno numerično komponento naenkrat. Višja različica nadomesti predpomnilnik. Starejša ali enaka različica vrne `{ status: "stale" }` in predpomnjena vsebina ostane. To preprečuje, da bi ogrožena ali napačno konfigurirana končna točka vira vrnila odjemalca nazaj na starejšo obremenitev. Enaka različica, postrežena z isto stopnjo, še vedno obnavlja `fetchedAt`.
 
-### Dva datuma in zakaj se ohranjata oba
+Dva primera združljivosti nadomestita predpomnilnik na ali pod tlemi:
 
-Predpomnjen vir vsebuje dva različna datuma in prav preprečevanje njune zamenjave je glavni
-razlog, da se ohranjata oba:
+- Katalog, ki služi kot `community` nadomesti predpomnjeni katalog `live`, tudi če je njegova različica starejša.
+- Katalog sheme v2 nadomesti predpomnjeni katalog sheme v1 z isto različico in streženo plastjo.
 
-| Polje         | Izhaja iz           | Odgovarja na                                          |
-| ------------- | ------------------- | ----------------------------------------------------- |
-| `generatedAt` | podpisano telo vira | kako stari so **podatki**                             |
-| `fetchedAt`   | ura te namestitve   | kdaj je ta namestitev nazadnje potrdila predpomnilnik |
+### Dva datuma in zakaj sta oba ohranjena
 
-Vir, prenesen pred nekaj minutami, lahko vsebuje več tednov stare podatke, zato samo
-`fetchedAt` upravljavcu ne more povedati, ali je prekrivna plast svežejša od osnovne plasti,
-na kateri temelji. Oba podatka sta shranjena v `radar_feed_cache`, vrnjena prek
-`getRadarCatalog().meta` in ločeno poročana prek `GET /api/radar/status`. Vrstica,
-predpomnjena, preden je obstajal stolpec `generated_at` (migracija 163), se prebere kot
-`null` — neznano ostane neznano, namesto da bi si izposodilo čas prenosa.
-`radar_referrals_cache` ima lastni `generated_at` že od migracije 142.
+Predpomnjeni vir vsebuje dva različna datuma in zmešnjava je bistvo ohranjanja obeh:
 
-Zgornja spodnja meja različice primerja `version`, ne pa nobenega od datumov.
+| Polje         | Prihaja iz          | odgovori                                            |
+| ------------- | ------------------- | --------------------------------------------------- |
+| `generatedAt` | podpisano telo vira | koliko je star** podatke** je                       |
+| `fetchedAt`   | ura te namestitve   | ko je ta namestitev nazadnje potrdila predpomnilnik |
 
-Nadzorna plošča prikazuje `Last fetched`. Predpomnilnika ponudb in Intel shranjujeta samo
-`fetchedAt`, zato njuna vnosa v `GET /api/radar/status` izpuščata `generatedAt`.
+Vir, pridobljen pred nekaj minutami, lahko vsebuje tedne stare številke, zato `fetchedAt` sam ne more povedati operaterju, ali je prekrivanje bolj sveže od osnovne črte, na kateri se nahaja. Oba sta vztrajana v `radar_feed_cache`, vrnjena z `getRadarCatalog().meta` in poročana ločeno z `GET /api/radar/status`. Vrstica, ki je bila predpomnjena, preden je obstajal stolpec `generated_at` (migracija 163), se prebere nazaj kot `null` — unknown ostane neznan, namesto da bi si izposodil čas pridobivanja. `radar_referrals_cache` je ohranil svoj `generated_at` od selitve 142.
+
+Zgornja različica primerja `version`, ne nobenega datuma.
+
+Nadzorna plošča prikazuje `Last fetched`. Ponudbe in predpomnilniki Intel shranjujejo samo `fetchedAt`, zato njihovi vnosi v `GET /api/radar/status` izpustijo `generatedAt`.
 
 ### Preverjanje sheme
 
-Preneseni bajti se razčlenijo in preverijo glede na `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, shema Zod) **po** preverjanju podpisa. Neujemanje sheme
-vrne `{ status: "invalid_schema" }`, predpomnilnik pa ostane nespremenjen. Predpomnjeni
-tovor se obrambno znova preveri ob vsakem branju (`getRadarCatalog()`) — poškodovana ali
-ročno urejena vrstica predpomnilnika se vrne na osnovno plast, namesto da bi bila posredovana.
+Preneseni bajti so razčlenjeni in potrjeni glede na `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, shema Zod )** po** overitev podpisa. Neujemanje sheme vrne `{ status: "invalid_schema" }` in predpomnilnik ostane nedotaknjen. Predpomnjena koristna obremenitev se obrambno znova preveri pri vsakem branju (`getRadarCatalog()`). — poškodovana ali ročno urejena vrstica predpomnilnika pade nazaj na osnovno linijo, namesto da bi bila postrežena.
 
-### Omejitev velikosti odgovora (10 MB)
+### Omejitev velikosti odziva (10 MB)
 
-`syncRadar()` uveljavlja **trdo omejitev 10 MB** za telo odgovora vira — podpisani
-vir je dokument JSON velikosti nekaj KB, zato vse, kar presega to mejo, kaže na napačno
-konfiguriran ali zlonameren `RADAR_FEED_URL` (oziroma na nadrejeni strežnik, ki streže
-neuporabne podatke), ne pa na veljaven katalog. Uveljavljanje poteka na dveh ravneh:
+`syncRadar()` uveljavlja a** 10 MB trda kapica** v telesu odziva dovoda — je podpisani dovod dokument JSON v merilu KB, tako da vse, kar presega to, kaže na napačno konfiguriran ali sovražen `RADAR_FEED_URL` (ali smeti, ki streže navzgor), ne na zakonit katalog. Izvršba je dvoplastna:
 
-1. Predhodno preverjanje `Content-Length` preskoči branje telesa v celoti, ko glava že
-   navaja vrednost nad omejitvijo.
-2. Preverjanje tekočega seštevka med branjem telesa uveljavi omejitev tudi, ko
-   `Content-Length` manjka ali podcenjuje dejansko velikost — glavi se nikoli ne zaupa
-   samostojno. Združevanje zbranih kosov ohrani natančne bajte, ki so nato potrebni za
-   preverjanje podpisa Ed25519.
+1. Preverjanje pred tiskom `Content-Length` v celoti preskoči branje telesa, ko je v glavi že deklarirana vrednost nad zgornjo mejo.
+2. Tekoče skupno preverjanje med branjem telesa uveljavi zgornjo mejo, tudi če `Content-Length` ni ali je podcenjena dejanska velikost — glavi nikoli ne zaupamo sami. Združevanje nabranih kosov ohrani natančne bajte, ki so potrebni za naknadno preverjanje podpisa Ed25519.
 
-Prekoračitev omejitve vrne `{ status: "too_large" }` in predpomnilnik ostane nespremenjen,
-po enakem nedestruktivnem vzorcu kot pri vseh drugih napakah sinhronizacije
-(`invalid_signature`, `invalid_schema`, `stale`).
+Preseganje zgornje meje vrne `{ status: "too_large" }` in pusti predpomnilnik nedotaknjen, po istem nedestruktivnem vzorcu kot vsaka druga napaka pri sinhronizaciji (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Ravni: `community` in `live`
+## Pogodba o gostovanju in krmi
 
-Shema kataloga sprejema `community` in `live`. Starejši viri lahko še vedno
-zagotavljajo posnetek `community`. Ko je uveljavljanje zvezdic aktivno, zahteva
-za vir `live` potrebuje veljavno dovoljenje. Če storitev zahtevo zavrne, ker ni
-veljavnega dovoljenja, lahko sinhronizacija vrne `star_required` in ohrani
-obstoječi predpomnilnik.
+Uradni gostitelj Radarja je statično spletno mesto. Objavlja podpisane datoteke JSON in ne sprejema nobenih odločitev o njihovi vsebini na zahtevo. OmniRoute preveri podpis Ed25519 nad natančnimi bajti odziva, preden razčleni ali predpomni vir. Glejte [Varnostni model](#security-model).
 
-### Kako OmniRoute bere zagotovljeno raven
+Gostitelj vira odgovori na te zahteve. Potreben je samo katalog.
 
-`syncRadar()` sprejme `community` ali `live` iz odzivne glave
-`x-omniroute-feed-tier`. Če glava manjka ali ni veljavna, uporabi polje
-`tier` podpisanega telesa. OmniRoute predpomni razrešeno vrednost in jo prikaže
-na nadzorni plošči.
+| Zahteva                     | Kaj OmniRoute                                              |
+| --------------------------- | ---------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Podpisani katalog brezplačnih modelov.                     |
+| `GET /v1/referrals/latest`  | Vir podpisanih napotitvenih povezav.                       |
+| `GET /v1/promotions/latest` | Vir podpisanih promocij.                                   |
+| `GET /v1/offers/latest`     | Podpisana dediščina ponuja krmo.                           |
+| `GET /v1/intel/latest`      | Podpisani vir Intel.                                       |
+| `GET /health`               | Stanje zvezdnih vrat v `starGate`. Ta odgovor ni podpisan. |
+
+Pogodba uporablja tri glave.
+
+| Glava                        | Smer                | Pogodba                                                                              |
+| ---------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | Odziv               | Podpis Base64 Ed25519 natančnih bajtov telesa na vsakem podpisanem viru.             |
+| `x-omniroute-feed-tier`      | Odziv               | Oznaka združljivosti. Glejte [Stopnje](#tiers-community-and-live).                   |
+| `x-omniroute-radar-schema`   | Zahteva po katalogu | OmniRoute pošlje `2`. Uradni gostitelj streže isto datoteko sheme v2 z ali brez nje. |
+
+### Različice in kadenca objav
+
+Uradni založnik izpelje katalog `version` iz UTC minute objave. Format je `YYYY.MM.DD.n`, kjer je `n` 100 plus minute, pretekle od polnoči UTC. Poznejša minuta poda višjo različico, tako da vsaka publikacija preide [prag različice](#version-floor), tudi če se podatki kataloga niso spremenili. Uradni gostitelj objavi vsaj enkrat na dan.
+
+Po prijavi OmniRoute vsako uro preveri starost svojih predpomnilnikov. Po 24 urah ponovno prenese katalog, starejše ponudbe in Intel. Napotitve in promocije imajo šesturno okno.
+
+### Dodatna polja kataloga
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` in `priceReference` so neobvezni dodatki k katalogu. Če eden od njih ne prestane preverjanja, ga odjemalec obravnava kot odsotnega in še vedno sprejme vir. `priceReference` je objekt z dvema pozitivnima številoma, `yearlyUsd` in `lifetimeUsd`, ter datumom `checkedAt` v formatu `YYYY-MM-DD`.
+
+### Vrstice z vrati
+
+Uradni založnik daje kataloško vrstico, ki navaja `gates` in `budget.kind` od `rate_only`, ki nima mesečne dodelitve. Ko je omejena kvota znana, jo vrstica prenese ločeno v `gatedTokensPerMonth` z neobveznim `gatedPoolId`. OmniRoute uporabi to količino le, če ima vrstica vrata, ki niso `new-accounts-only`.
+
+---
+
+## Stopnje: `community` in `live`
+
+Statični gostitelj objavi eno podpisano datoteko na vir. Vsaka stranka, ki lahko pridobi vir, prejme enako vsebino. Stopnja je oznaka združljivosti. Gostitelj pošlje `community` s katalogom in priporočili, `live` pa s promocijami, podedovanimi ponudbami in Intelom. Shema kataloga še vedno sprejema obe vrednosti.
+
+Ko je uveljavljanje zvezdic aktivno, zahteva za vir z zvezdicami potrebuje veljavno prepustnico. Če storitev zavrne zahtevo zaradi pomanjkanja veljavnega prehoda, lahko sinhronizacija vrne `star_required` in obdrži obstoječi predpomnilnik.
+
+### Kako OmniRoute bere postreženo raven
+
+Servirana raven prihaja iz glave odgovora `x-omniroute-feed-tier`. Na uradnem gostitelju je podpisano telo kataloga `live`, glava pa `community`. OmniRoute zaupa glavi.
+
+Za katalog in priporočila `parseServedTierHeader()` sprejema `community` ali `live`. Če glava manjka ali je neveljavna, bralnik kataloga uporabi polje `tier` podpisanega telesa, bralnik napotitev pa `community`. OmniRoute predpomni razrešeno vrednost in jo prikaže na nadzorni plošči.
+
+Promocije zahtevajo `live` v glavi in vrnejo `wrong_tier` za katero koli drugo vrednost. Podedovane ponudbe in Intel ne berejo glave. Ko sprejmejo podpisani vir, shranijo `live`.
+
+---
 
 ## Odklep z zvezdico
 
@@ -712,45 +721,20 @@ in ponudnika brez privzete napotitve. Starejše sponzorske povezave uporabljajo 
 
 ## Kako sami gostiti vir
 
-Razcep ali samostojni gostitelj, ki želi popoln nadzor nad katalogom, lahko zažene lastno
-storitev vira, ne da bi posegal v kodo odjemalca:
+Razcep ali samogostitelj, ki želi popoln nadzor nad katalogom, lahko objavi svoj vir, ne da bi se dotaknil kode odjemalca. Vsak statični gostitelj, ki nastavi glave odgovorov na pot, ga lahko uporablja.
 
-1. Strežite končno točko `GET /v1/catalog/latest`, ki vrača telo JSON, skladno s
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — vrhnje ravni `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks` in `totals`. Upoštevajte `x-omniroute-radar-schema: 2`; strežnik, združljiv
-   s prehodom, naj zahteve brez tega glavi privzeto usmeri na ločeno podpisan artefakt v1.
-2. Podpišite natančne bajte odgovora s parom ključev Ed25519 in vrnite podpis v base64
-   v glavi odgovora `x-omniroute-feed-signature`.
-3. Nastavite `RADAR_FEED_URL` na novi osnovni URL in `RADAR_FEED_PUBKEY` na ustrezni
-   javni ključ (base64-DER SPKI ali PEM) — glejte
-   [referenco spremenljivk okolja](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Ko so zasloni Radar omogočeni, se prijavite prek `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Zgradite katalog JSON, ki izpolnjuje `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) z `schemaVersion: 2`. Vsakemu novemu posnetku dajte višji `version` kot prejšnjemu. Glej [Version floor](#version-floor).
+2. Podpišite natančne bajte datoteke s parom ključev Ed25519. Postrezite datoteko na `GET /v1/catalog/latest` s podpisom base64 v glavi odgovora `x-omniroute-feed-signature`. Objavite datoteko in njen podpis skupaj, ker OmniRoute zavrne telo, ki se ne ujema z njegovim podpisom. Nastavite tudi `x-omniroute-feed-tier` na `community`. Brez te glave OmniRoute uporablja polje `tier` podpisanega telesa. OmniRoute pošlje `x-omniroute-radar-schema: 2` z zahtevo po katalogu in statični gostitelj jo lahko prezre.
+3. Nastavite `RADAR_FEED_URL` na novo osnovo URL in `RADAR_FEED_PUBKEY` na ustrezni javni ključ (base64-DER SPKI ali PEM) — glejte [referenco env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Ko so omogočeni radarski zasloni, se prijavite prek `POST /api/radar/settings` (`{ optIn: true }`).
 
-Druge spremembe kode niso potrebne — `verifyFeedBytes()` samodejno prevzame preglasitev
-(`getFeedPublicKeys()` v `src/lib/radar/pinnedKeys.ts`), primerjava različic, preverjanje
-sheme in pravila združevanja pa se za samostojno gostovani vir uporabljajo enako.
+Druge spremembe kode niso potrebne — `verifyFeedBytes()` samodejno izbere preglasitev (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), primerjava različic, preverjanje veljavnosti sheme in pravila združevanja pa veljajo enako za vir, ki ga gosti sam.
 
-Napotitvene povezave (glejte [Napotitvene povezave (brezplačni krediti)](#referral-links-free-credits)
-zgoraj) so ločen, izbirni artefakt: razcep, ki streže samo `/v1/catalog/latest`, še vedno
-deluje v celoti — `syncRadarReferrals()` se ob `404` iz `/v1/referrals/latest` poslabša v
-`{ status: "error" }`, predpomnilnik pa preprosto ostane prazen, zato
-`GET /api/radar/referrals` še naprej vrača `{ fixed: [], campaigns: [], tier: null }`
-namesto da bi povzročil napako preostalega dela strani. Če želite ponuditi tudi napotitvene
-povezave, strežite `GET /v1/referrals/latest`, ki ustreza `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`), in ga podpišite z istim parom ključev Ed25519 kot
-katalog vira.
+Napotitvene povezave (glejte [Napotitvene povezave (brezplačni krediti)](#referral-links-free-credits) zgoraj) so ločen, izbirni artefakt: fork, ki služi samo `/v1/catalog/latest`, še vedno popolnoma deluje — `syncRadarReferrals()` se na `{ status: "error" }` z `/v1/referrals/latest` poslabša na `404` in predpomnilnik preprosto ostane prazen, tako da `GET /api/radar/referrals` vrača `{ fixed: [], campaigns: [], tier: null }` namesto da bi odpovedal preostali del strani. Če želite ponuditi tudi napotitvene povezave, servirajte `GET /v1/referrals/latest` ki ustreza `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`), in ga podpišite z istim parom ključev Ed25519 kot vir kataloga.
 
-Promocije uporabljajo izbirni artefakt `GET /v1/promotions/latest`. Strežite obliko, ki jo
-sprejema `parseRadarPromotionsFeed()` v `src/lib/radar/promotionsSchema.ts`.
-Nastavite glavo odgovora `x-omniroute-feed-tier` na `live` in podpišite natančne bajte
-z istim ključem.
+Promocije uporabljajo izbirni artefakt `GET /v1/promotions/latest`. Postrezite obliko, ki jo sprejme `parseRadarPromotionsFeed()` v `src/lib/radar/promotionsSchema.ts`. Nastavite glavo odgovora `x-omniroute-feed-tier` na `live` in podpišite natančne bajte z istim ključem.
 
-Intel je na enak način izbiren. Samostojni gostitelj lahko streže
-`GET /v1/intel/latest` z uporabo `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`)
-in podpiše natančne bajte z deljenim ključem Ed25519. `404` s te končne točke počisti
-lokalni predpomnilnik Intel.
+Intel je neobvezen na enak način. Samogostitelj lahko streže `GET /v1/intel/latest` z uporabo `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) in podpiše natančne bajte s ključem Ed25519 v skupni rabi. `404` iz te končne točke počisti lokalni predpomnilnik Intel.
 
 ---
 

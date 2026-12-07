@@ -34,70 +34,44 @@ npm run test:e2e           # اختیاری، اما توصیهشده
 /capture-release-evidences-cc
 ```
 
-## انتشار مورد اعتماد npm (پیشفرض از v3.8.51) — در صورت درخواست مرحلهای، با انتشار مستقیم بهعنوان پشتیبان
+## npm Trusted Publishing (پیشفرض از نسخه 3.8.51) — در صورت درخواست، مستقیماً بهعنوان جایگزین
 
-`npm-publish.yml` بهطور پیشفرض از **انتشار مورد اعتماد npm (OIDC)** استفاده میکند: job مربوط به
-`stage-npm` (میزبانشده توسط GitHub)، توکن id مربوط به GitHub را با یک اعتبارنامه کوتاهمدت npm برای همان اجرا مبادله میکند — بدون توکن بلندمدت npm در secrets مخزن، بدون درخواست 2FA و با الصاق provenance.
-این همان دور زدن تحریمهای npm است، اکنون که توکنهایی که 2FA را رد میکنند در حال بازنشستهشدن هستند؛
-این روش جریان کاملاً خودکاری را که پروژه تا v3.8.48 داشت بازمیگرداند و در عین حال تضمین WS1.3 را حفظ میکند (توکن افشاشده بهتنهایی نمیتواند منتشر کند — اصلاً توکنی وجود ندارد).
+`npm-publish.yml` از طریق منتشر می کند** npm Trusted Publishing (OIDC)** بهطور پیشفرض: کار `stage-npm` (میزبانشده توسط github) شناسه GitHub را با اعتبار کوتاهمدت npm برای آن اجرا — بدون رمز npm طولانیمدت در مخزن مخزن، بدون اعلان 2FA، منشأ پیوست شده مبادله میکند. اکنون که توکن هایی که از 2FA عبور می کنند بازنشسته می شوند، این تحریم های دور زدن npm است. جریان کاملا اتوماتیک پروژه را تا نسخه 3.8.48 بازیابی می کند و در عین حال ضمانت WS1 0.3 را حفظ می کند (یک توکن لو رفته نمی تواند به تنهایی منتشر کند — هیچ توکنی وجود ندارد).
 
-**راهاندازی یکباره (مالک):** در npmjs.com → بسته `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: مالک `diegosouzapw`، مخزن `OmniRoute`، workflow
-`npm-publish.yml` (environment: none). تا زمانی که این مورد ایجاد نشده باشد، مرحله خودکار با `ENEEDAUTH` شکست میخورد:
-با `publish_mode=staged` (در ادامه) یا `direct` دوباره dispatch کنید.
+**راه اندازی یکباره (مالک):** npmjs.com → package `omniroute` → تنظیمات → _Trusted Publisher_ → GitHub: صاحب `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (محیط: هیچکدام). تا زمانی که وجود نداشته باشد، مرحله خودکار با `ENEEDAUTH` ناموفق است: ارسال مجدد با `publish_mode=staged` (زیر) یا `direct`.
 
-برای اعتبارسنجی tarball و ماتریس نصب آن بدون انتشار، `npm-publish.yml` را روی ref کاندید با `dry_run=true` اجرا کنید. خلاصه اجرا، SHA-256 را ثبت میکند.
+`npm-publish.yml` با `dry_run=true` روی رف کاندید ارسال کنید تا تاربول آن تایید شود و ماتریس بدون انتشار نصب شود. خلاصه اجرا SHA-256 را ثبت می کند.
 
 ### انتشار مرحلهای (در صورت درخواست — `publish_mode=staged`)
 
-workflow مربوط به npm-publish دیگر مستقیماً منتشر نمیکند: ابتدا tarball بستهبندیشده را
-با (`check:pack-boot`) راهاندازی میکند و سپس `npm stage publish` را اجرا میکند — بایتهای دقیق
-روی registry قرار میگیرند، اما **تا زمان تأیید مالک قابل نصب نیستند**. دروازه 2FA انسانی
-به AFTER proof منتقل شده است، نه قبل از آن.
+گردش کار npm-publish دیگر مستقیماً منتشر نمی شود: tarball بسته بندی شده (`check:pack-boot`) را بوت می کند و سپس `npm stage publish` — را اجرا می کند و بایت های دقیق در رجیستری پارک می شوند.** قابل نصب نیست** تا زمانی که مالک آن را تایید کند. دروازه انسانی 2FA برای AFTER اثبات حرکت کرد، نه قبل از آن.
 
-**روند مالک پس از سبز شدن workflow:**
+**جریان مالک پس از سبز شدن گردش کار:**
 
-1. `npm stage list omniroute` — شناسه stage را پیدا کنید (که در خلاصه workflow نیز چاپ میشود).
-2. بایتهای مرحلهای را بررسی کنید (توصیه میشود): `npm stage download <id>`، سپس tarball
-   دانلودشده را در یک پیشوند موقت نصب و آن را boot کنید (`npm run check:pack-boot` همین
-   verdict مربوط به pack→install→boot را در CI خودکار میکند).
-3. `npm stage approve <id>` — درخواست 2FA همان انتشار است. `npm stage reject <id>` آن را حذف میکند.
-4. وضعیت پس از انتشار: تأییدکننده پس از انتشار (WS1.4 از برنامه v3.8.49)، نسخه
-   منتشرشده را از registry عمومی در یک container پاک نصب و آن را boot میکند.
+1. `npm stage list omniroute` — شناسه مرحله را پیدا کنید (همچنین در خلاصه گردش کار چاپ شده است).
+2. بایت های مرحله بندی شده را تأیید کنید (توصیه می شود): `npm stage download <id>`، سپس tarball دانلود شده را در یک پیشوند موقت نصب کنید و آن را بوت کنید (`npm run check:pack-boot` همان بسته → به صورت خودکار نصب → boot verdict در CI می کند).
+3. `npm stage approve <id>` — اعلان 2FA IS انتشار. `npm stage reject <id>` دور می اندازد.
+4. شبکه پس از انتشار: تأیید کننده پس از انتشار (WS1 0.4 از طرح v3.8.49) نسخه منتشر شده را از رجیستری عمومی در یک ظرف تمیز نصب می کند و آن را بوت می کند.
 
-**پشتیبان اضطراری:** `workflow_dispatch` با `publish_mode=direct`، `npm publish` فوری قدیمی را
-بازمیگرداند (فقط در صورتی استفاده شود که خود staging درست کار نکند؛ دلیل آن را ثبت کنید).
+**بازگشت اضطراری:** `workflow_dispatch` با `publish_mode=direct` میراث `npm publish` فوری را بازیابی میکند (فقط در صورتی استفاده کنید که خود صحنهسازی بد رفتار کند؛ چرایی را ثبت کنید).
 
-**سختسازی یکباره (مالک، npmjs.com):** Trusted Publisher مربوط به
-`omniroute` را در حالت فقط stage پیکربندی کنید تا یک توکن بلندمدت افشاشده نتواند از هیچجا مستقیماً `npm publish` را اجرا کند — CI فقط میتواند stage کند؛ فقط 2FA مالک release را انجام میدهد.
+**سخت شدن یکباره (مالک، npmjs.com):** Trusted Publisher را برای `omniroute` در حالت فقط مرحله پیکربندی کنید تا یک توکن طولانی مدت فاش شده نتواند مستقیماً از هر جایی که — CI فقط بتواند مرحلهبندی کند، `npm publish`. فقط 2FA مالک منتشر می شود.
 
-**راهنمای artifact خراب (بدون تغییر):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`
-بهعنوان واکنش پیشفرض استفاده شود (در عرض چند دقیقه، قابل بازگشت)؛ `npm unpublish` فقط در بازه
-72 ساعته/بدون وابسته و هرگز بهعنوان نخستین اقدام. Docker: هرگز یک tag نسخه را بازنویسی نکنید — rollback یعنی
-اشارهدادن مجدد `latest` به آخرین digest سالم.
+**کتاب نمایش مصنوع شکسته (بدون تغییر):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` به عنوان رفلکس پیش فرض (دقیقه، برگشت پذیر)؛ `npm unpublish` فقط در داخل پنجره 72h/no-dependents و هرگز به عنوان اولین حرکت. Docker: هرگز یک تگ نسخه `latest` بازنویسی —.
 
-**`latest` در Docker Hub (الزامی برای هر انتشار پایدار SemVer):** workflow مربوط به
-`docker-publish` باید **هر دو** `X.Y.Z` و، زمانی که `should-promote-latest.sh` تأیید میکند این نسخه بالاترین SemVer پایدار است، `:latest`
-را با **همان digest** tag کند. پس از job: digest مربوط به `latest` در Hub باید برابر digest جدید
-SemVer باشد و `last_updated` تغییر کرده باشد. `:latest` را روی build قدیمی باقی نگذارید، در حالی که یادداشتهای انتشار درباره اصلاحاتی صحبت میکنند که فقط روی git وجود دارند.
-quickstartهای Compose از `:latest` استفاده میکنند؛ GitOps باید همچنان `X.Y.Z` را pin کند. به
-[کانالهای انتشار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317 مراجعه کنید.
+**Docker Hub `latest` (الزامی در هر انتشار SemVer پایدار):** گردش کار `docker-publish` باید تگ کند** هر دو** `X.Y.Z` و وقتی `should-promote-latest.sh` موافق است این بالاترین پایدار SemVer است، `:latest` با** همان هضم** . بعد از کار: Hub `latest` digest برابر است با SemVer digest و `last_updated` moved جدید. در حالی که یادداشتهای انتشار در مورد اصلاحاتی صحبت میکنند که فقط در git وجود دارند، `:latest` روی یک بیلد قدیمیتر رها نکنید. نوشتن شروع سریع `:latest` استفاده کنید. GitOps باید `X.Y.Z` پین کند. [کانال های انتشار Docker](../guides/DOCKER_GUIDE.md#release-channels) و #10317 را ببینید.
 
-**مخزن سازمانی Docker Hub (`cheaperinference/omniroute`):** Docker Hub نمیتواند
-مخزنی را بین namespaceها جابهجا کند، بنابراین `diegosouzapw/omniroute` تاریخچه pull خود
-و هر release را حفظ میکند و job مربوط به `mirror-org-dockerhub` در `docker-publish` هر نسخه منتشرشده (و `:latest` در صورت promote شدن) را از
-`ghcr.io/cheaper-inference/omniroute` به مخزن سازمانی کپی میکند. این کار به secrets
-`DOCKERHUB_ORG_USERNAME` /
-`DOCKERHUB_ORG_TOKEN` نیاز دارد؛ بدون آنها job با یک هشدار «Docker Hub org
-mirror skipped» سبز باقی میماند و registryهای دیگر بهطور عادی منتشر میشوند. برای انتشار یک نسخه منتشرشده در آنجا، بعداً **Actions → Mirror Docker image to the Docker Hub org → Run
-workflow** را با `version=X.Y.Z` (و `promote_latest` برای بالاترین نسخه پایدار) اجرا کنید: این کار imageهای موجود را کپی میکند و build مجددی انجام نمیدهد. نمای کلی Docker Hub آن مخزن بهصورت دستی تنظیم شده است:
-APIای که آن را ویرایش میکند، Organization Access Tokenها را رد میکند.
+**مخزن سازمان Docker Hub (`cheaperinference/omniroute`):** Docker Hub نمیتواند یک مخزن را بین فضاهای نام جابهجا کند، بنابراین `diegosouzapw/omniroute` تاریخچه کشش و هر نسخه را نگه میدارد، و کار `mirror-org-dockerhub` از `docker-publish` هر نسخه منتشر شده (و `:latest` در صورت ارتقا) را از `ghcr.io/cheaper-inference/omniroute` به مخزن سازمان کپی میکند. به اسرار `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` نیاز دارد. بدون آنها، کار با اخطار "Docker Hub org mirror skipped" سبز می ماند و سایر رجیستری ها به طور معمول منتشر می شوند. برای انتشار نسخه منتشر شده در آنجا بعداً اجرا کنید** اقدامات → تصویر Docker را به Docker Hub org → گردش کار را اجرا کنید** با `version=X.Y.Z` (و `promote_latest` برای بالاترین نسخه پایدار): تصاویر موجود را کپی می کند، بدون بازسازی. نمای کلی Docker Hub آن مخزن با دست تنظیم میشود: API که آن را ویرایش میکنند، توکنهای دسترسی سازمان را رد میکنند. محتویات `deploy/dockerhub/README.md` را بچسبانید، همان فایلی که گردش کار انتشار به `diegosouzapw/omniroute` می فرستد.
 
-همین workflow همچنین هر release را تا 2027-06-30 به بسته قدیمی GHCR
-`ghcr.io/diegosouzapw/omniroute` کپی میکند تا نصبهایی که همچنان به آن pin شدهاند بهروزرسانی شوند؛
-توضیحات index آن شامل «moved to `ghcr.io/cheaper-inference/omniroute`» است. این کار به
-secret مربوط به `GHCR_LEGACY_TOKEN` نیاز دارد (یک personal access token کلاسیک متعلق به `diegosouzapw` با
-`write:packages`)؛ بدون آن، آن job با هشدار «Legacy GHCR mirror skipped» رد میشود.
+همین گردش کار همچنین هر نسخه را تا 30/06/2027 در بسته GHCR قدیمی `ghcr.io/diegosouzapw/omniroute` کپی میکند، بنابراین نصبهایی که هنوز به آن پین شدهاند به روز میشوند. ایندکس آن دارای یک توضیح "به `ghcr.io/cheaper-inference/omniroute` منتقل شده است". به رمز `GHCR_LEGACY_TOKEN` (یک رمز دسترسی شخصی کلاسیک `diegosouzapw` با `write:packages`) نیاز دارد. بدون آن که کار با اخطار «آینه GHCR قدیمی حذف شد» از بین میرود.
+
+### تصویر نامزد برای انتشار منجمد
+
+`docker-publish` پس از اینکه شاخه پیشفرض نباشد، از فشار به یک شاخه آزاد میپرد. قبل از برچسب زدن، به صورت دستی اجرا کنید** تصویر کاندید Docker** با `ref` تنظیم شده به فریز آزاد شاخه یا commit کامل SHA. گردش کار تصویر را میسازد، ورود به سیستم و کلیدهای عبور را تست دود میکند و بهطور پیشفرض تصویر را بهعنوان یک مصنوع اجرا شده 3 روزه بدون انتشار نگه میدارد.
+
+### تصویر بازار DigitalOcean
+
+پس از انتشار پایدار، [گردش کار تصویر DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) را با نسخه انتشار به صورت دستی ارسال کنید. فقط زمانی ادامه مییابد که `cheaperinference/omniroute:latest` همان تگ نسخه را داشته باشد. `submit=false` پیش فرض ساخت عکس فوری و تست دود HTTPS تمرین می کند. `submit=true` را تنظیم کنید تا عکس فوری آزمایش شده برای بررسی به DigitalOcean ارسال شود. برای اطلاعات اعتبار و دستورالعملهای ساخت دستی به [کیت تصویر](../../deploy/digitalocean/README.md) مراجعه کنید.
 
 ## مسیر سریع اصلاح فوری (برچسب `hotfix`)
 
@@ -121,209 +95,207 @@ quality-gate، quality-extended) عبور میکند و گیتهای سریع و
 تفاوتهای فقط-آزمون (همه فایلها زیر `tests/` و هیچکدام زیر `tests/e2e/`) بهطور خودکار و
 بدون هیچ برچسبی از ماتریس E2E عبور میکنند.
 
-## چکلیست جزئیات
+## چک لیست تفصیلی
 
 ### پیش از انتشار
 
-- [ ] همه PRهای هدفگذاریشده برای این انتشار در `release/vX.Y.0` ادغام شدهاند
-- [ ] همه موارد باز Linear/issue برای این نسخه بسته شده یا به milestone بعدی منتقل شدهاند
-- [ ] CI در شاخه `release/vX.Y.0` سبز است
-- [ ] هیچ نشانگر `TODO(release)` در کد وجود ندارد: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] ایمیج پایه Docker بهروز است (در حال حاضر `node:24.15.0-trixie-slim`)
+- [ ] همه PRs هدف این نسخه با `release/vX.Y.0` ادغام شدند
+- [ ] همه موارد Linear/issue باز برای این نسخه بسته شده یا به نقطه عطف بعدی منتقل می شوند
+- [ ] CI سبز روی شاخه `release/vX.Y.0`
+- [ ] هیچ نشانگر `TODO(release)` در کد: `grep -r "TODO(release)" src/ open-sse/` وجود ندارد
+- [ ] تصویر پایه Docker `runtime-os` به روز (در حال حاضر `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
-### نسخه و گزارش تغییرات
+### نسخه و تغییرات
 
-- [ ] اجرای `/version-bump-cc <patch|minor|major>` (مهارت Claude Code)
-  - افزایش نسخه `package.json` و `electron/package.json`
-  - بازتولید `CHANGELOG.md` از commitهای git پس از آخرین tag
-  - بهروزرسانی badgeهای README.md
-- [ ] `CHANGELOG.md` را بهصورت دستی بررسی و در صورت نیاز پیامهای commit را مرتب کنید
-- [ ] اطمینان حاصل کنید که جدیدترین بخش semver در `CHANGELOG.md` با نسخه `package.json` برابر است
-- [ ] `## [Unreleased]` را بهعنوان نخستین بخش changelog برای کارهای آینده نگه دارید
-- [ ] `docs/openapi.yaml` را بهروزرسانی کنید → مقدار `info.version` باید با نسخه `package.json` برابر باشد
+- [ ] اجرای `/version-bump-cc <patch|minor|major>` (مهارت کد Claude )
+  - برآمدگی `package.json`, `electron/package.json`
+  - از آخرین تگ، `CHANGELOG.md` از commit های git بازسازی می کند
+  - نشان های README.md را به روز می کند
+- [ ] به صورت دستی CHANGELOG.md بررسی کنید و در صورت نیاز پیام های commit را پاک کنید
+- [ ] اطمینان حاصل کنید که آخرین بخش semver در `CHANGELOG.md` برابر با نسخه `package.json` است
+- [ ] `## [Unreleased]` به عنوان اولین بخش تغییرات ثبت برای کارهای آینده نگه دارید
+- [ ] به روز رسانی `docs/openapi.yaml` → `info.version` باید با نسخه `package.json` برابری کند
 
 ### کیفیت کد
 
-- [ ] `npm run lint` — ۰ خطا (هشدارها از قبل وجود داشتهاند)
-- [ ] `npm run typecheck:core` — بدون مشکل
-- [ ] `npm run typecheck:noimplicit:core` — بدون مشکل (سختگیرانه)
-- [ ] `npm run check:cycles:ratchet` — در محدوده سقف ثابت `metrics.cycles` (اجرای ساده `check:cycles` در صورت وجود هر چرخه با کد ۱ خارج میشود، #15281)
-- [ ] `npm run check:any-budget:t11` — در محدوده بودجه
-- [ ] `npm run check:route-validation:t06` — بدون مشکل
-- [ ] `npm run check:node-runtime` — حداقل نسخه runtime پشتیبانیشده رعایت شده است (`>=22.22.2 <23`، `>=24.0.0 <27`، طبق `SUPPORTED_NODE_RANGE` در `src/shared/utils/nodeRuntimeSupport.ts`؛ همراستا با `engines` در `package.json`)
+- [ ] خطاهای `npm run lint` — 0 (هشدارها از قبل وجود دارند)
+- [ ] `npm run typecheck:core` — پاک
+- [ ] `npm run typecheck:noimplicit:core` — تمیز (سخت)
+- [ ] `npm run check:cycles:ratchet` — در سقف `metrics.cycles` منجمد ( `check:cycles` خالی از 1 در هر چرخه خارج می شود، #15281)
+- [ ] `npm run check:any-budget:t11` — در حد بودجه
+- [ ] `npm run check:route-validation:t06` — پاک
+- [ ] `npm run check:node-runtime` — کف زمان اجرا پشتیبانی میشود (`>=22.22.2 <23`، `>=24.0.0 <27`، هر `SUPPORTED_NODE_RANGE` در `src/shared/utils/nodeRuntimeSupport.ts`؛ تراز با `package.json` `engines`)
 
-### آزمایش
+### تست کردن
 
-- [ ] `npm run test:unit` — موفق
-- [ ] `npm run test:vitest` — موفق (سرور MCP، autoCombo، cache)
-- [ ] `npm run test:coverage` — حد نصاب 60/60/60/60 رعایت شده است (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — موفق (اگر تغییرات، DB / handlerها را تحت تأثیر قرار میدهند)
-- [ ] `npm run test:combo:matrix` — موفق (ماتریس راهبرد combo: تصمیمهای انتخاب هر ۲۲ راهبرد عمومی مسیریابی را بهصورت قطعی اثبات میکند؛ هنگام تغییر در مسیریابی combo، حل راهبرد یا منطق fallback اجرا شود)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **اختیاری/دستی** (smoke تست محدودشده به upstream واقعی؛ یک snapshot فقطخواندنی از DB را از VPS `root@192.168.0.15` دریافت میکند؛ به providerهای واقعی درخواست میفرستد، اعتبار مصرف میکند؛ هرگز در CI اجرا نمیشود؛ بدون فعالسازی gate بهصورت تمیز رد میشود)
-- [ ] `npm run test:combo:live:vps` — **اختیاری/دستی** (smoke تست زنده Phase-3 در VPS: شامل ۷ سناریوی HTTP روی سرور زنده `.15` از طریق plain Node ESM؛ به `ssh root@192.168.0.15` نیاز دارد؛ فقط comboهای `__live_test__*` را ایجاد/حذف میکند؛ به providerهای واقعی درخواست میفرستد؛ هرگز در CI اجرا نمیشود)
-- [ ] `npm run test:e2e` — موفق (تغییرات UI)
-- [ ] `npm run test:protocols:e2e` — موفق (تغییرات MCP/A2A)
-- [ ] `npm run test:ecosystem` — موفق
+- [ ] پاس `npm run test:unit` —
+- [ ] پاس `npm run test:vitest` — (سرور MCP ، autoCombo، کش)
+- [ ] `npm run test:coverage` — gate 60/60/60/60 راضی (statements/lines/functions/branches)
+- [ ] پاس `npm run test:integration` — (در صورت تغییر DB / handlers را لمس کنید)
+- [ ] پاس `npm run test:combo:matrix` — (ماتریس استراتژی ترکیبی: تصمیمات انتخابی 22 استراتژی مسیریابی عمومی را به طور قطعی ثابت می کند؛ هنگام لمس مسیریابی ترکیبی، وضوح استراتژی یا منطق بازگشتی اجرا می شود)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (دود واقعی بالادستی دردار؛ یک عکس فوری DB فقط خواندنی از VPS `root@192.168.0.15` تهیه میکند؛ به ارائهدهندگان واقعی ضربه میزند، اعتبار هزینه میکند؛ هرگز در CI اجرا نمیشود؛ بدون گیت بهطور تمیز رد میشود)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 سناریو HTTP علیه سرور `.15` زنده از طریق Node ESM ساده؛ به `ssh root@192.168.0.15` نیاز دارد؛ creates/deletes فقط ترکیبهای ترکیبی `__live_test__*` ؛ به ارائهدهندگان واقعی ضربه میزند؛ هرگز در CI اجرا نمیشود)
+- [ ] پاس `npm run test:e2e` — (تغییر UI )
+- [ ] پاس `npm run test:protocols:e2e` — (تغییر MCP/A2A )
+- [ ] پاس `npm run test:ecosystem` —
 
-### Hookها (اعتبارسنجیشده با Husky)
+### قلاب (هاسکی تایید شده)
 
-Hookهای Husky در `.husky/` قرار دارند و بهصورت خودکار هنگام عملیات git اجرا میشوند.
+قلاب های هاسکی در `.husky/` زندگی می کنند و به طور خودکار در عملیات git اجرا می شوند.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** دروازههای سریع و قطعی — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (فعالشده در 2026-06-13). عمداً `test:unit` را شامل نمیشود (کند است؛ job `test-unit` در CI آن را پوشش میدهد).
-  - پیش از push کردن شاخههای انتشار، `npm run test:unit` را بهصورت دستی اجرا کنید.
+- **پیش تعهد:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **پیش فشار:** دروازه های قطعی سریع — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (فعال شد 13-06-2026). عمدا `test:unit` استثنا می کند (آهسته؛ تحت پوشش کار CI `test-unit` ).
+  - قبل از فشار دادن شاخه های آزاد، `npm run test:unit` به صورت دستی اجرا کنید.
 
-اگر یک hook شکست خورد: مشکل زیربنایی را برطرف کنید و با `--no-verify` آن را دور نزنید.
+اگر یک قلاب خراب شد: مشکل اساسی را برطرف کنید، با `--no-verify` دور نزنید.
 
-### Commitهای متعارف
+### تعهدات متعارف
 
-همه commitهای مرتبط با انتشار باید از قالب `type(scope): subject` پیروی کنند.
+همه کامیتهای آزادسازی باید از فرمت `type(scope): subject` پیروی کنند.
 
-**نوعهای معتبر:** `feat`، `fix`، `refactor`، `docs`، `test`، `chore`، `perf`، `style`، `ci`
+**انواع معتبر:** `feat`، `fix`، `refactor`، `docs`، `test`، `chore`، `perf`، `style`، `ci`
 
-**scopeهای معتبر:** `db`، `sse`، `oauth`، `dashboard`، `api`، `cli`، `docker`، `ci`، `mcp`، `a2a`، `memory`، `skills`، `cloud-agent`، `guardrails`، `compression`، `auto-combo`، `resilience`، `providers`، `executors`، `translator`، `domain`، `authz`
+**دامنه های معتبر:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci` `authz` `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`
 
-تغییرات ناسازگار: footer مربوط به `BREAKING CHANGE:` یا `!` را پس از scope اضافه کنید (برای نمونه `feat(api)!: drop /v0`).
+تغییرات شکستن: فوتر `BREAKING CHANGE:` یا `!` را بعد از محدوده اضافه کنید (مثلا `feat(api)!: drop /v0`).
 
 ### مستندات
 
-- [ ] `npm run check:docs-sync` موفق است (بهصورت خودکار توسط pre-commit اجرا میشود)
-- [ ] `npm run check:docs-all` موفق است. بررسی advisory مربوط به `check:deprecated-versions` نسخههایی را علامتگذاری میکند که صراحتاً به OmniRoute نسبت داده شدهاند (3.6.x و قدیمیتر) و تاریخها را نادیده میگیرد.
-- [ ] `npm run check:env-doc-sync` با کد ۰ خارج میشود — قرارداد env بین کد، `.env.example` و `docs/reference/ENVIRONMENT.md` بدون مشکل است
-- [ ] `npm run check:doc-links` با کد ۰ خارج میشود — پس از بازسازی ساختار، هیچ ارجاع داخلی markdown شکستهای وجود ندارد
-- [ ] `docs/architecture/ARCHITECTURE.md` از نظر ناهماهنگی در storage/runtime بررسی شده است
-- [ ] `docs/guides/TROUBLESHOOTING.md` از نظر ناهماهنگی در متغیرهای محیطی و عملیات بررسی شده است
-- [ ] اگر `.env.example` تغییر کرده است: `docs/reference/ENVIRONMENT.md` بهروزرسانی شده است
-- [ ] اگر قابلیت جدید دارای UI است: در `docs/guides/USER_GUIDE.md` به آن اشاره شده است
-- [ ] اگر قابلیت جدید دارای API است: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` بهروزرسانی شدهاند
-- [ ] اگر قابلیت جدید یک module است: فایل اختصاصی `docs/<MODULE>.md` وجود دارد
-- [ ] اگر تغییر ناسازگار است: `docs/guides/TROUBLESHOOTING.md` شامل یادداشت migration است
+- [ ] پاسهای `npm run check:docs-sync` (اجرای خودکار با پیشارتکاب)
+- [ ] `npm run check:docs-all` می گذرد. `check:deprecated-versions` مشاورهای آن نسخههای منتسب به OmniRoute (3.6.x و قبلتر) را پرچمگذاری میکند و تاریخها را نادیده میگیرد.
+- [ ] `npm run check:env-doc-sync` خارج شد 0 کد — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env قرارداد دست نخورده است
+- [ ] `npm run check:doc-links` از 0 — خارج می شود، پس از بازسازی، هیچ مرجع نشانه گذاری داخلی شکسته ای وجود ندارد
+- [ ] `docs/architecture/ARCHITECTURE.md` برای storage/runtime drift بررسی شد
+- [ ] `docs/guides/TROUBLESHOOTING.md` برای env var و عملیات رانش بررسی شد
+- [ ] اگر `.env.example` تغییر کرد: `docs/reference/ENVIRONMENT.md` به روز شد
+- [ ] اگر ویژگی جدید UI داشته باشد: `docs/guides/USER_GUIDE.md` آن را ذکر می کند
+- [ ] اگر ویژگی جدید API دارد: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` به روز شده است
+- [ ] اگر ویژگی جدید یک ماژول است: `docs/<MODULE>.md` اختصاصی وجود دارد
+- [ ] اگر تغییر تغییر کند: `docs/guides/TROUBLESHOOTING.md` دارای یادداشت مهاجرت است
 
-### بینالمللیسازی (i18n)
+### i18n
 
-- [ ] `npm run i18n:check` با کد ۰ خارج میشود — وضعیت ترجمه (`.i18n-state.json`) با مستندات منبع همگام است (در حالت strict هیچ منبعی دچار drift نیست؛ advisory در حالت warn برای اصلاحات لحظهآخری مستندات قابلقبول است، اما پیش از tag باید ۰ باشد)
-- [ ] `npm run i18n:check-ui-coverage` با کد ۰ خارج میشود — پوشش هر locale رابط کاربری حداقل به کف ۸۰٪ رسیده است
-- [ ] `npm run i18n:sync-ui:dry` برای هر ۶۶ locale هدف، ۰ کلید مفقود گزارش میکند (هر locale بهجز منبع `en`)
-- [ ] اگر مستندات انگلیسی منبع تغییر کردهاند، پیش از tag، `npm run i18n:run` را اجرا کنید (به `OMNIROUTE_TRANSLATION_API_KEY` در `.env` نیاز دارد)
-- [ ] مشارکتهای ترجمه در صورت جزئیبودن میتوانند به انتشار بعدی موکول شوند (آنها را در CHANGELOG پیگیری کنید)
+- [ ] `npm run i18n:check` از حالت ترجمه 0 — (`.i18n-state.json`) در هماهنگی با اسناد منبع خارج می شود (هیچ منبع جابجایی در حالت سختگیرانه وجود ندارد؛ توصیه حالت هشدار برای لمس اسناد لحظه آخری قابل قبول است، اما باید قبل از برچسب زدن 0 باشد)
+- [ ] `npm run i18n:check-ui-coverage` 0 — در هر منطقه UI در یا بالاتر از سطح پوشش 80٪ خارج می شود
+- [ ] `npm run i18n:sync-ui:dry` 0 کلید از دست رفته را در تمام 66 منطقه هدف (هر محلی به جز منبع `en` ) گزارش میکند.
+- [ ] اگر اسناد انگلیسی منبع تغییر کرد، `npm run i18n:run` اجرا کنید ( `OMNIROUTE_TRANSLATION_API_KEY` در `.env` نیاز دارد) قبل از برچسب زدن
+- [ ] اگر جزئی باشد، میتوان مشارکتهای ترجمه را به نسخه بعدی موکول کرد (تراک در CHANGELOG)
 
-### Migrationهای پایگاه داده
+### مهاجرت های پایگاه داده
 
-- [ ] اگر `src/lib/db/migrations/` فایلهای جدید دارد:
-  - [ ] هر migration همتکرارپذیر است (`CREATE TABLE IF NOT EXISTS` و غیره)
-  - [ ] migrationها در تراکنشها قرار گرفتهاند
-  - [ ] شمارهگذاری بهدرستی انجام شده است (بدون شکاف در توالی)
-- [ ] آزمایش روی نصب جدید: `~/.omniroute/omniroute.db` را حذف کنید و `npm run dev` را اجرا کنید
-- [ ] آزمایش روی نصب موجود: از DB نسخه پشتیبان بگیرید، migration را اجرا کنید و schema را بررسی کنید
-- [ ] فایلهای WAL (`-wal`، `-shm`) در صورتی که migration جدولها را بازنویسی میکند، بهدرستی مدیریت میشوند
+- [ ] اگر `src/lib/db/migrations/` فایل های جدیدی دارد:
+  - [ ] هر هجرت ناتوان است (`CREATE TABLE IF NOT EXISTS`و غیره)
+  - [ ] مهاجرت های پیچیده در معاملات
+  - [ ] شماره گذاری صحیح (بدون شکاف در ترتیب)
+- [ ] تست در نصب تازه: `~/.omniroute/omniroute.db` حذف کنید و `npm run dev` را اجرا کنید
+- [ ] آزمایش در نصب موجود: پشتیبان گیری از DB، اجرای مهاجرت، تأیید طرح
+- [ ] اگر مهاجرت جداول را بازنویسی کند، فایلهای WAL (`-wal`، `-shm`) به درستی مدیریت میشوند
 
-### کاتالوگ Provider (اعتبارسنجیشده با Zod)
+### کاتالوگ ارائه دهنده (تأیید شده توسط Zod)
 
-- [ ] schema مربوط به Zod در `src/shared/constants/providers.ts` هنگام بارگذاری معتبر است
-  - [ ] همه providerها فیلدهای الزامی (`id`، `label`، `kind` و غیره) را دارند
-  - [ ] برای providerهای رایگان جدید، `freeNote` ارائه شده است
-  - [ ] providerهای OAuth دارای `oauthConfig` ثبتشده در `src/lib/oauth/constants/oauth.ts` هستند
-- [ ] اگر provider جدیدی اضافه شده است: executor متناظر در `open-sse/executors/`
-- [ ] اگر قالب غیر OpenAI است: translator در `open-sse/translator/`
-- [ ] مدلها در `open-sse/config/providerRegistry.ts` ثبت شدهاند
-- [ ] تستهای واحد در `tests/unit/`، دستهبندی و مسیریابی provider را پوشش میدهند
+- [ ] طرح `src/shared/constants/providers.ts` Zod در زمان بارگذاری معتبر است
+  - [ ] همه ارائه دهندگان دارای فیلدهای الزامی هستند (`id`، `label`، `kind`، و غیره)
+  - [ ] `freeNote` برای ارائه دهندگان رایگان جدید ارائه شده است
+  - [ ] ارائه دهندگان OAuth `oauthConfig` را در `src/lib/oauth/constants/oauth.ts` ثبت کرده اند
+- [ ] اگر ارائه دهنده جدید اضافه شود: مجری مربوطه در `open-sse/executors/`
+- [ ] اگر فرمت OpenAI نیست: مترجم در `open-sse/translator/`
+- [ ] مدل های ثبت شده در `open-sse/config/providerRegistry.ts`
+- [ ] تست های واحد در طبقه بندی و مسیریابی ارائه دهنده پوشش `tests/unit/`
 
-### دسکتاپ (Electron)
+### رومیزی (Electron)
 
-اگر `electron/` تغییر کرده است:
+اگر `electron/` تغییر کرد:
 
-- [ ] `npm run electron:smoke:packaged` با موفقیت اجرا میشود
-- [ ] buildها حداقل برای یکی از `:win`، `:mac`، `:linux` آزمایش شدهاند
-- [ ] گواهیهای امضای کد منقضی نشدهاند (در صورت امضا)
-- [ ] نسخه `electron/package.json` با `package.json` ریشه مطابقت دارد
-- [ ] اگر در حال انتشار به `stable` هستید، اشارهگر کانال بهروزرسانی خودکار بهروز شده است
+- [ ] `npm run electron:smoke:packaged` می گذرد
+- [ ] ساختها برای حداقل یکی از `:win`، `:mac`، `:linux` آزمایش شدهاند
+- [ ] گواهی امضای کد منقضی نشده است (در صورت امضا)
+- [ ] نسخه `electron/package.json` با ریشه `package.json` مطابقت دارد
+- [ ] بهروزرسانی خودکار نشانگر کانال در صورت انتشار به `stable` بهروزرسانی شد
 
-### ساختار Build
+### Build Layout
 
-مخزن از سه پوشه خروجی مجزا استفاده میکند — هرگز آنها را با یکدیگر اشتباه نگیرید:
+مخزن از سه دایرکتوری خروجی مجزا استفاده می کند — هرگز آنها را با هم مخلوط نمی کند:
 
-| پوشه      | کاربرد                                                    | ردیابی میشود؟      |
-| --------- | --------------------------------------------------------- | ------------------ |
-| `src/`    | کد منبع برنامه (TypeScript / TSX)                         | بله                |
-| `.build/` | واسطههای Build — خروجی `next build` (`distDir`)           | خیر (در gitignore) |
-| `dist/`   | بسته npm قابل انتشار — ساختهشده توسط `assembleStandalone` | خیر (در gitignore) |
+| دایرکتوری | هدف                                                      | پیگیری شد؟            |
+| --------- | -------------------------------------------------------- | --------------------- |
+| `src/`    | منبع برنامه (TypeScript / TSX)                           | بله                   |
+| `.build/` | ساخت واسطه های خروجی — `next build` (`distDir`)          | نه (نادیده گرفته شده) |
+| `dist/`   | بسته npm قابل حمل — مونتاژ شده توسط `assembleStandalone` | نه (نادیده گرفته شده) |
 
-> **یادداشت اپراتور:** پوشه image مربوط به VPS راه دور همچنان `/usr/lib/node_modules/omniroute/app/` است.
-> فقط خروجی **درون مخزن** build جابهجا شده است (`app/` → `dist/`). مهارتهای deploy
-> محتویات `dist/` را با rsync در پوشه `app/` راه دور قرار میدهند — نیازی به تغییر مسیر VPS نیست.
+> **یادداشت اپراتور:** فهرست راه دور تصویر VPS `/usr/lib/node_modules/omniroute/app/` باقی می ماند. فقط** در مخزن** خروجی ساخت منتقل شد (`app/` → `dist/`). استقرار مهارتها محتویات `dist/` را در راه دور `app/` dir — بدون تغییر مسیر VPS مورد نیاز است.
 
-**روند تکBuild:**
+**جریان تک ساخت:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (پاکسازی)
-  └─ next build → .build/next/   (واسطهها)
-  └─ assembleStandalone          (کپی standalone + static + public + natives → dist/)
-  └─ writes dist/BUILD_SHA       (نشانگر HEAD)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-برای deploy، `npm run build` را اجرا نکنید و سپس جداگانه `npm run build:cli` را اجرا نکنید — از `npm run build:release` استفاده کنید که بازسازی پاک + نشانگر را در یک فرمان انجام میدهد.
+NOT اجرا کنید `npm run build` و به دنبال آن یک `npm run build:cli` جداگانه برای استقرار — استفاده کنید `npm run build:release` که یک بازسازی تمیز نگهبان + در یک دستور انجام می دهد.
 
-### اعتبارسنجی Artifact
+### اعتبار سنجی مصنوع
 
-- [ ] `npm run build:release` با موفقیت اجرا میشود و `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` پاک است — بدون `app.__qa_backup`، `scripts/scratch`، `package-lock.json` یا سایر موارد باقیمانده محلی
-- [ ] پس از build، `dist/server.js` وجود دارد
-- [ ] smoke اختیاری runtime بستهبندیشده محلی: پس از `npm run dev:candidate -- build`، اجرای `npm run dev:candidate -- validate`، tarball بستهبندیشده را روی یک `DATA_DIR` ایزوله راهاندازی میکند و `/api/health` + `/v1/models` را بررسی میکند (به [مسیر طلایی مشارکت](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) مراجعه کنید)
+- [ ] `npm run build:release` موفق می شود و `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` تمیز — بدون `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, یا باقی مانده های محلی دیگر
+- [ ] `dist/server.js` بعد از ساخت وجود دارد
+- [ ] دود بسته بندی شده محلی اختیاری در زمان اجرا: `npm run dev:candidate -- validate` بعد از `npm run dev:candidate -- build` تاربال بسته بندی شده را روی `DATA_DIR` ایزوله چک می کند و `/api/health` + `/v1/models` بررسی می کند ( [به Contribution Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) مراجعه کنید)
 
-### Tagگذاری و انتشار
+### برچسب گذاری و انتشار
 
-- [ ] `/generate-release-cc` را اجرا کنید (مهارت Claude Code):
-  - tag با نام `vX.Y.Z` ایجاد میکند
-  - tag و branch را push میکند
-  - GitHub Release را با متن changelog باز میکند
-  - نصبکنندههای Electron را پیوست میکند (در صورت build شدن)
-- [ ] یا بهصورت دستی:
+- [ ] اجرای `/generate-release-cc` (مهارت کد Claude ):
+  - تگ `vX.Y.Z` را ایجاد می کند
+  - برچسب و شاخه را فشار می دهد
+  - انتشار GitHub را با بدنه تغییرات باز می کند
+  - نصب کننده های Electron را (در صورت ساخته شدن) وصل می کند
+- [ ] یا به صورت دستی:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Deploy
+### مستقر کنید
 
-مهارتهای deploy از جریان سبک rsync استفاده میکنند — بدون `npm pack` و بدون `npm i -g`:
+مهارتهای استقرار با استفاده از نور rsync flow — no `npm pack`، no `npm i -g`:
 
-- [ ] از مهارت deploy متناسب با هدف استفاده کنید:
-  - `/deploy-vps-local-cc` — VPS محلی (192.168.0.15)
-  - `/deploy-vps-akamai-cc` — VPS آکامای (69.164.221.35)
+- [ ] از مهارت استقرار استفاده کنید که با هدف مطابقت دارد:
+  - `/deploy-vps-local-cc` — محلی VPS (192.168.0.15)
+  - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — هر دو
-- [ ] پیش از deploy، تأیید کنید که `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Build باید جایی اجرا شود که `node_modules` واقعی است (checkout اصلی یا worktreeای که `npm ci` روی آن اجرا شده است — NOT یک worktree با symlink)
-- [ ] نمونه deployed را smoke test کنید:
-  - `/dashboard/health` را باز کنید → بررسی کنید رشته نسخه با release مطابقت دارد
-  - یک درخواست `/v1/chat/completions` را در برابر یک provider شناختهشده اجرا کنید
-  - بررسی کنید `/api/monitoring/health`، circuit breakerهای `CLOSED` را برمیگرداند
-  - تأیید کنید transportهای MCP پاسخ میدهند (`/mcp` از نوع HTTP، `/mcp-sse` از نوع SSE)
+- [ ] قبل از استقرار، `dist/BUILD_SHA` == `git rev-parse --short HEAD` را تأیید کنید
+- [ ] Build باید در جایی اجرا شود که `node_modules` واقعی است (خروج اصلی یا `npm ci`'d worktree — NOT یک درخت کاری همپیوند شده)
+- [ ] نمونه اجرا شده تست دود:
+  - باز کردن `/dashboard/health` → چک نسخه رشته مسابقات انتشار
+  - درخواست `/v1/chat/completions` را علیه یک ارائه دهنده شناخته شده اجرا کنید
+  - بررسی کنید `/api/monitoring/health` کلیدهای مدار `CLOSED` را برمی گرداند
+  - تأیید پاسخ حمل و نقل MCP (`/mcp` HTTP، `/mcp-sse` SSE)
 
 ### پس از انتشار
 
-- [ ] `/capture-release-evidences-cc` را اجرا کنید (مهارت Claude Code)
-  - از قابلیتهای جدید اسکرینشات/ضبط WebP تهیه میکند
-  - آنها را به یادداشتهای release / پست وبلاگ پیوست میکند
-- [ ] GitHub Discussions / Discord را با اعلامیه انتشار بهروز کنید
-- [ ] برای نسخه بعدی milestone باز کنید
-- [ ] در صورت بحرانی بودن: discussion را pin کنید یا برای banner درونبرنامهای در `news.json` پست کنید
+- [ ] اجرای `/capture-release-evidences-cc` (مهارت کد Claude )
+  - ویژگیهای جدید WebP screenshots/recordings را ضبط میکند
+  - به انتشار یادداشت ها / پست وبلاگ پیوست می کند
+- [ ] به روز رسانی GitHub Discussions / Discord با اعلام انتشار
+- [ ] نقطه عطف باز برای نسخه بعدی
+- [ ] اگر مهم است: بحث را پین کنید یا در `news.json` برای بنر درون برنامه پست کنید
 
-### دروازه انتشار عمومی Radar
+### دروازه پرتاب عمومی رادار
 
-اعلامیه Radar عمداً با `active: false` commit شده است. فعالسازی، تغییری جداگانه پس از مستندسازی هر مورد زیر است:
+اعلام رادار عمداً با `active: false` انجام شده است. پس از اثبات هر مورد زیر، فعال سازی یک تغییر جداگانه است:
 
-- [ ] همه PRهای زنجیرهای Radar merge شدهاند و CI مربوط به release-tip سبز است
-- [ ] deploy کنید و تأیید کنید که صفحههای Radar بهصورت پیشفرض قابل مشاهده هستند و همگامسازی feed تا زمان opt-in غیرفعال میماند
-- [ ] برای میزبان نامگذاریشده Radar، `GET /planos`، `/termos`، `/privacidade` و `/reembolso` را smoke test کنید
-- [ ] هویت/اطلاعات تماس/نشانی اپراتور و بررسی حقوقی تأییدشده توسط مالک را در سرویس خصوصی ثبت کنید
-- [ ] Stripe Checkout و webhook امضاشده را فقط در حالت آزمایشی اجرا کنید
-- [ ] یک ارسال رمزنگاریشده ایمیل تراکنشی را با sender/domain تأییدشده اجرا کنید
-- [ ] بازیابی backup و یک اجرای پژوهشی تحت نظارت و با سقف بودجه را اثبات کنید
-- [ ] سیاست بررسی BRL/PIX را پیش از پذیرش شواهد donation تأیید کنید
-- [ ] Checkout عمومی را فقط پس از دروازههای قبلی فعال کنید، سپس ID جدید `news.json` را فعال کنید
-- [ ] تأیید کنید banner صفحه اصلی از متن بومیسازیشده استفاده میکند و پس از dismiss شدن یک ID قدیمی، ID جدید دوباره ظاهر میشود
+- [ ] همه Radar PRs انباشته شده ادغام شده اند و CI نوک انتشار سبز است
+- [ ] نصب کنید و تأیید کنید که صفحههای رادار بهطور پیشفرض قابل مشاهده هستند و همگامسازی فید تا زمان انتخاب، بیکار میماند
+- [ ] Smoke `GET /planos`، `/termos`، `/privacidade`، و `/reembolso` در میزبان رادار نامگذاری شده
+- [ ] ضبط اپراتور identity/contact/address و بررسی قانونی مورد تایید مالک در سرویس خصوصی
+- [ ] Stripe Checkout و webhook امضا شده را فقط در حالت آزمایشی تمرین کنید
+- [ ] یک تحویل ایمیل رمزگذاری شده تراکنشی را با sender/domain تایید شده انجام دهید
+- [ ] بازیابی پشتیبان و یک اجرای تحقیقاتی تحت نظارت و با محدودیت بودجه را اثبات کنید
+- [ ] قبل از پذیرش مدارک اهدایی، خط مشی بررسی BRL/PIX را تأیید کنید
+- [ ] Checkout عمومی را فقط بعد از گیت های قبلی فعال کنید، سپس `news.json` ID جدید را فعال کنید
+- [ ] تأیید کنید که بنر صفحه اصلی از کپی بومیسازی شده استفاده میکند و پس از رد شدن یک ID قدیمی، یک ID جدید دوباره ظاهر میشود.
 
 ## آزمون دود سرویسهای تعبیهشده (v3.8.4+)
 

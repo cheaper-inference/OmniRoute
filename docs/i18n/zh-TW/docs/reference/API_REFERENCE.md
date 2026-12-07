@@ -1795,10 +1795,10 @@ GET /api/telemetry/summary
 ## 預算
 
 ```bash
-# 取得所有 API 金鑰的預算狀態
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# 設定或更新預算
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1812,7 +1812,9 @@ Content-Type: application/json
 }
 ```
 
-> **結構描述注意事項** (`setBudgetSchema`)：`apiKeyId` 為必要欄位；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 至少其中一個必須大於零。選用欄位：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。舊版 `{keyId, limit, period}` 格式會回傳 `400 Bad Request`。
+> **架構註解**(`setBudgetSchema`): `apiKeyId` is required; at least one of `dailyLimitUsd`, `weeklyLimitUsd`, or `monthlyLimitUsd` must be greater than zero. Optional fields: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). The legacy `{keyId, limit, period}` shape returns `400 Bad Request`.
+
+> 每個大於零的限制都在其自己的時間內強制執行（日、從星期一開始的周、日曆月； UTC，由`resetTime`移動）。 `resetInterval`选择摘要和警告报告的时间段。一項較舊的規則仍然適用：當`resetInterval`為`weekly`或`monthly`並且該期間的限制為零時，也會根據整個期間的支出檢查`dailyLimitUsd` 。被拒絕的請求的`Retry-After`是拒絕它的限制的重置；當有幾個這樣做時，最新的。
 
 ## 權杖限制
 

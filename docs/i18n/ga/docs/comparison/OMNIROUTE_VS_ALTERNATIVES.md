@@ -11,14 +11,14 @@ Comparáid oibiachtúil gné vs ródairí foinse oscailte AI coitianta.
 | Gné                                                         |                OmniRoute 3.8                 |      LiteLLM 1.x       | OpenRouter (SaaS) |   Portkey   |
 | ----------------------------------------------------------- | :------------------------------------------: | :--------------------: | :---------------: | :---------: |
 | **Soláthraithe**                                            |                   **329**                    |          ~100          |        ~50        |     ~30     |
-| **Soláthraithe le rochtain saor in aisce**                  |       **50 le rochtain saor in aisce**       |          n/a           |     pasfhocal     |     n/a     |
+| **Soláthraithe le rochtain saor in aisce**                  |       **74 le rochtain saor in aisce**       |          n/a           |    pasbhealach    |     n/a     |
 | **Féin-óstach**                                             |                      ✅                      |           ✅           |        ❌         |  ⚠ íoctha   |
 | **iontrálacha catalóg OAuth**                               |                    **23**                    |       páirteach        |        ❌         |     ❌      |
 | **Comhcheangail uathoibríoch-fallback**                     |               **22 straitéis**               | bunaithe ar thosaíocht |  sraithbhunaithe  |  ualaithe   |
 | **Comhleá (sintéis breitheamh painéal comhthreomhar + )**   |                      ✅                      |           ❌           |        ❌         |     ❌      |
 | **Tier 1/2/3 fallback (síntiús → cheap → saor in aisce)**   |                   ✅ + UI                    |      lámhleabhar       |        n/a        | lámhleabhar |
 | **Comhbhrú comhartha**                                      | Stack 12-inneall (RTK + Caveman + LLMLingua) |       aon cheann       |    aon cheann     | aon cheann  |
-| **Giniúint ilmhódach (speech/music/video)**                 |                      ✅                      |           ❌           |     pasfhocal     |     ❌      |
+| **Giniúint ilmhódach (speech/music/video)**                 |                      ✅                      |           ❌           |    pasbhealach    |     ❌      |
 | **Freastalaí MCP ionsuite**                                 |           ✅ 110 uirlisí, 33 scóip           |           ❌           |        ❌         |     ❌      |
 | **prótacal A2A**                                            |                ✅ 6 scileanna                |           ❌           |        ❌         |     ❌      |
 | **Cuimhne (veicteora FTS5 + )**                             |                      ✅                      |           ❌           |        ❌         |     ❌      |
@@ -38,7 +38,7 @@ Comparáid oibiachtúil gné vs ródairí foinse oscailte AI coitianta.
 
 ## Nuair a roghnú OmniRoute
 
-- Tá tú féin-óstach agus ba mhaith leat** clúdach soláthraí uasta** (423 soláthraí, 50 le rochtain saor in aisce)
+- Tá tú féin-óstach agus ba mhaith leat** clúdach soláthraí uasta** (431 soláthraí, 74 le rochtain saor in aisce)
 - Ní mór duit a** freastalaí MCP ionsuite** ( uirlisí LLM, cuimhne, scileanna nochta mar uirlisí)
 - Ní mór duit** prótacal A2A** le haghaidh sreafaí oibre gníomhaire-go-ghníomhaire
 - Ba mhaith leat** stealth méarloirg** (JA3/JA4) chun braite trí CAPTCHAs in aghaidh an tsrutha a sheachaint

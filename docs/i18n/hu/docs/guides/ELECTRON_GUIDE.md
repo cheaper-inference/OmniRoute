@@ -6,7 +6,7 @@
 
 > **Az igazság forrása:** `electron/` munkaterület
 
-OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 41** +** elektronépítő 26.10** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
+OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 45** +** elektronépítő 26.18** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
 
 ## Építészet
 
@@ -31,15 +31,15 @@ OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) sz�
 
 ## Verziók
 
-`electron/package.json` ból megerősítve:
+Megerősítve `electron/package.json` tól:
 
 | Csomag                 | Változat                                                          |
 | ---------------------- | ----------------------------------------------------------------- |
-| `electron`             | `^43.4.1`                                                         |
-| `electron-builder`     | `^26.15.3`                                                        |
-| `electron-updater`     | `^6.8.9`                                                          |
-| `better-sqlite3`       | root `^13.0.2` (Node-API előre építi — nincs Electron újraépítés) |
-| Az alkalmazás verziója | `3.8.0`                                                           |
+| `electron`             | `^45.2.2`                                                         |
+| `electron-builder`     | `^26.18.0`                                                        |
+| `electron-updater`     | `^6.8.11`                                                         |
+| `better-sqlite3`       | root `^13.0.3` (Node-API előre építi — nincs Electron újraépítés) |
+| Az alkalmazás verziója | `3.8.56`                                                          |
 | Alkalmazásazonosító    | `online.omniroute.desktop`                                        |
 | Termék neve            | `OmniRoute`                                                       |
 
@@ -235,7 +235,27 @@ Futtassa `npm ci --ignore-scripts` `electron/`. Az asztali zárolási fájl nem 
 | macOS   | DMG (Intel + arm64, drag-to-Applications) |
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
-NSIS beállítások: `oneClick: false`, lehetővé teszi a felhasználó számára a telepítési könyvtár kiválasztását, létrehozza az Asztal és a Start menü parancsikonjait.
+NSIS beállítások: `oneClick: false`, lehetővé teszi a felhasználónak a telepítési könyvtár kiválasztását, létrehozza az Asztal és a Start menü parancsikonjait.
+
+### Microsoft Store kiadás
+
+Építsd meg az x64 MSIX t Windows. Miután lefoglalta az alkalmazást a Partnerközpontban, másolja ki a csomagazonosító nevét, a kiadó megkülönböztető nevét és a megjelenítő megjelenített nevét az alkalmazás azonosító adataiból. A root és Electron függőség telepítése után futtassa ezeket a parancsokat a PowerShell repo gyökérkönyvtárából.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+A Store build szakaszba hozza az önálló csomagot, és a `.msix` `.build/electron-store/`-re írja. Az Áruház aláírja a beküldött csomagot, ha nem adtak át aláíró tanúsítványt. Az alkalmazás ikonjának `node scripts/build/generate-appx-tiles.mjs` vel történő módosítása után generálja újra a mozaikképeket.
+
+Az áruházi csomagok automatikusan engedélyezik ezt a kiadást. A Store korlátozások gyakorlásához egy normál asztali buildben állítsa be `OMNIROUTE_STORE_EDITION=1` vagy `true` értéket a Electron főfolyamat-környezetben az indítás előtt. A fő folyamat beállítja a beágyazott szerver kiadását. Csak akkor használja `.env` vagy `server.env` ehhez a jelzőhöz, ha a szervert önállóan futtatja.
+
+A Store-kiadás letiltja az asztali automatikus indítást, MITM és a forgalomelfogó vezérlőket, a felügyelt cloudflared alagutat (bináris letöltés és indítás), valamint a Tailscale telepítőt. ngrok és a már telepített Tailscale kliens elérhető marad. Blokkolja `/api/services` alatti beágyazott szolgáltatáskezelőkhöz intézett összes kérést, kihagyja a beágyazott szolgáltatás automatikus indítását, és elérhetetlennek jelöli a tárolt modelleket. `/api/local` (helyi szolgáltatásindítók), `/api/vnc-session` és `/api/system/version` alatti mutációkat is blokkolja.
+
+A Microsoft Store alkalmazásfrissítéseket szállít. Az irányítópult kihagyja a kiadáskereséseket, és elrejti a frissítési szalaghirdetést és a letöltési hivatkozást. [Microsoft üzletszabályzat](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Füstvizsgálati csomagolt összeállítás
 

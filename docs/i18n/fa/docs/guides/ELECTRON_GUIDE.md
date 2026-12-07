@@ -6,7 +6,7 @@
 
 > **منبع حقیقت:** فضای کاری `electron/`
 
-OmniRoute یک برنامه دسکتاپ بین پلتفرمی (Windows / macOS / Linux) را ارائه میکند که بر روی آن ساخته شده است**Electron 41** +** الکترون ساز 26.10** . برنامه دسکتاپ سرور مستقل Next.js را به عنوان یک فرآیند فرزند ایجاد می کند، `BrowserWindow` را به آن نشان می دهد و یک سینی سیستم، به روز رسانی خودکار، پل IPC و بوت استرپ مخفی با پیکربندی صفر را اضافه می کند.
+OmniRoute یک برنامه دسکتاپ بین پلتفرمی (Windows / macOS / Linux) را ارائه میکند که بر روی آن ساخته شده است**Electron 45** +** الکترون ساز 26.18** . برنامه دسکتاپ سرور مستقل Next.js را به عنوان یک فرآیند فرزند ایجاد می کند، `BrowserWindow` را به آن نشان می دهد و یک سینی سیستم، به روز رسانی خودکار، پل IPC و بوت استرپ مخفی با پیکربندی صفر را اضافه می کند.
 
 ## معماری
 
@@ -33,15 +33,15 @@ OmniRoute یک برنامه دسکتاپ بین پلتفرمی (Windows / macOS 
 
 تایید شده از `electron/package.json`:
 
-| بسته               | نسخه                                                               |
-| ------------------ | ------------------------------------------------------------------ |
-| `electron`         | `^43.4.1`                                                          |
-| `electron-builder` | `^26.15.3`                                                         |
-| `electron-updater` | `^6.8.9`                                                           |
-| `better-sqlite3`   | root `^13.0.2` (Node-API از قبل — بدون Electron را بازسازی می کند) |
-| نسخه برنامه        | `3.8.0`                                                            |
-| شناسه برنامه       | `online.omniroute.desktop`                                         |
-| نام محصول          | `OmniRoute`                                                        |
+| بسته               | نسخه                                                                    |
+| ------------------ | ----------------------------------------------------------------------- |
+| `electron`         | `^45.2.2`                                                               |
+| `electron-builder` | `^26.18.0`                                                              |
+| `electron-updater` | `^6.8.11`                                                               |
+| `better-sqlite3`   | root `^13.0.3` (Node-API از پیش ساخت — بدون Electron را بازسازی می کند) |
+| نسخه برنامه        | `3.8.56`                                                                |
+| شناسه برنامه       | `online.omniroute.desktop`                                              |
+| نام محصول          | `OmniRoute`                                                             |
 
 ## اسکریپت ها (ریشه `package.json`)
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-هم `main.js` و هم `preload.js` هستند** فایل های CommonJS `.js`** نه TypeScript. تایپ های سمت رندر در `electron/types.d.ts` زندگی می کنند.
+هم `main.js` و هم `preload.js` هستند** فایل های CommonJS `.js`** , نه TypeScript. تایپ های سمت رندر در `electron/types.d.ts` زندگی می کنند.
 
 ## IPC (`preload.js`)
 
@@ -236,6 +236,26 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)           |
 
 تنظیمات NSIS : `oneClick: false`، به کاربر امکان میدهد فهرست راهنمای نصب را انتخاب کند، میانبرهای دسکتاپ و منوی شروع را ایجاد میکند.
+
+### نسخه فروشگاه Microsoft
+
+x64 MSIX را روی Windows بسازید. پس از رزرو برنامه در Partner Center، نام هویت بسته، نام متمایز ناشر و نام نمایشی ناشر را از جزئیات هویت برنامه کپی کنید. با نصب وابستگی root و Electron ، این دستورات را از ریشه repo در PowerShell اجرا کنید.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+استور بیلد بسته مستقل را مرحله بندی می کند و `.msix` را به `.build/electron-store/` می نویسد. فروشگاه بسته ارسالی را زمانی امضا می کند که گواهی امضا ارائه نشده باشد. پس از تغییر آیکون برنامه با `node scripts/build/generate-appx-tiles.mjs` تصاویر کاشی را بازسازی کنید.
+
+بسته های فروشگاهی این نسخه را به طور خودکار فعال می کنند. برای اعمال محدودیتهای ذخیره در یک ساخت دسکتاپ معمولی، قبل از راهاندازی، `OMNIROUTE_STORE_EDITION=1` یا `true` را در محیط پردازش اصلی Electron تنظیم کنید. فرآیند اصلی، نسخه را برای سرور تعبیه شده خود تنظیم می کند. `.env` یا `server.env` برای این پرچم فقط هنگام اجرای سرور به تنهایی استفاده کنید.
+
+نسخه Store کنترلهای شروع خودکار دسکتاپ، MITM و کنترلهای رهگیری ترافیک، تونل ابری مدیریت شده (دانلود و راهاندازی باینری) و نصبکننده Tailscale را غیرفعال میکند. ngrok و یک کلاینت Tailscale که قبلاً نصب شده است در دسترس باقی می مانند. تمام درخواستهای مربوط به کنترلکنندههای خدمات تعبیهشده تحت `/api/services` را مسدود میکند، از شروع خودکار سرویس تعبیهشده صرفنظر میکند و مدلهای ذخیرهشده آنها را غیرقابل دسترس علامتگذاری میکند. همچنین جهشهای زیر `/api/local` (راهاندازهای سرویس محلی)، `/api/vnc-session` و `/api/system/version` را مسدود میکند.
+
+فروشگاه Microsoft بهروزرسانیهای برنامه را ارائه میکند. داشبورد از جستجوی انتشار پرش می کند و بنر به روز رسانی و لینک دانلود خود را پنهان می کند. [سیاست های فروشگاه Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## ساخت بسته بندی شده تست دود
 

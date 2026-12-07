@@ -10,7 +10,7 @@ OmniRoute publikuje artefakty npm + Docker. Tyto brány poskytují provenienci, 
 | ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
 | původ SLSA (npm)          | `npm --provenance` (OIDC)                                                             | `npm-publish.yml`                                    | pouze v případě, že se nezdaří publikování | odznak npmjs / `npm audit signatures`                  |
 | SBOM npm                  | `@cyclonedx/cyclonedx-npm`                                                            | `npm-publish.yml`                                    | pouze pokud selže generace                 | Uvolněte artefakt + aktiva                             |
-| obrázek SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (sloučení)                      | poradní                                    | artefakt CycloneDX                                     |
+| obrázek SBOM              | `anchore/sbom-action` (syft)                                                          | `docker-publish.yml` (sloučení)                      | poradní                                    | CycloneDX workflow run artefakt                        |
 | SBOM obrazová atestace    | BuildKit přes `docker/build-push-action` (`sbom: generator=…`, připojený skener syft) | `docker-publish.yml` (sestavení, všechny 4 varianty) | pouze pokud selže sestavení                | SPDX SBOM připojený k indexu obrázků v registru        |
 | Osvědčení o původu obrazu | BuildKit přes `docker/build-push-action` (`provenance: mode=max`)                     | `docker-publish.yml` (sestavení, všechny 4 varianty) | pouze pokud selže sestavení                | provenience SLSA připojená k indexu obrázků v registru |
 | Trivy CVE (SARIF)         | `aquasecurity/trivy-action`                                                           | `docker-publish.yml` (sloučení)                      | poradní                                    | SARIF (HIGH+CRITICAL) → karta Zabezpečení              |
@@ -24,7 +24,7 @@ Obrázek používá ráčna CVE** dva kroky** v `docker-publish.yml`: krok SARIF
 
 ## Ověřování obrazových atestů
 
-Atestovaný SPDX SBOM pokrývá finální fázi obrazu, což je výchozí BuildKit. Úloha `merge` stále používá `anchore/sbom-action` k publikování doplňkového CycloneDX SBOM jako artefaktu běhu pracovního postupu pro verze jiné než `main`.
+Atestovaný SPDX SBOM pokrývá finální fázi obrazu, což je výchozí BuildKit. Úloha `merge` stále používá `anchore/sbom-action` k publikování doplňkového CycloneDX SBOM jako artefaktu běhu pracovního postupu pro verze jiné než `main`. Není připojen k vydání GitHub : úloha má pouze `contents: read`, takže nahrávání vydání akce je vypnuto.
 
 Nahraďte `<version>` publikovanou verzí, která obsahuje atestace, a spusťte tyto příkazy.
 

@@ -1797,10 +1797,10 @@ GET /api/telemetry/summary
 ## ဘတ်ဂျက်
 
 ```bash
-# API key အားလုံးအတွက် ဘတ်ဂျက်အခြေအနေကို ရယူရန်
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ဘတ်ဂျက်တစ်ခုကို သတ်မှတ်ရန် သို့မဟုတ် အပ်ဒိတ်လုပ်ရန်
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1814,7 +1814,9 @@ Content-Type: application/json
 }
 ```
 
-> **Schema မှတ်ချက်များ** (`setBudgetSchema`): `apiKeyId` သည် မဖြစ်မနေလိုအပ်သည်။ `dailyLimitUsd`၊ `weeklyLimitUsd` သို့မဟုတ် `monthlyLimitUsd` တို့အနက် အနည်းဆုံးတစ်ခုသည် သုညထက်ကြီးရမည်။ ရွေးချယ်နိုင်သော အကွက်များ: `warningThreshold` (0–1)၊ `resetInterval` (`daily` | `weekly` | `monthly`)၊ `resetTime` (`HH:MM`)။ အဟောင်းပုံစံ `{keyId, limit, period}` ကို အသုံးပြုပါက `400 Bad Request` ပြန်လည်ရရှိမည်။
+> **Schema မှတ်စုများ** (`setBudgetSchema`): `apiKeyId` လိုအပ်သည်။ အနည်းဆုံး `dailyLimitUsd`၊ `weeklyLimitUsd` သို့မဟုတ် `monthlyLimitUsd` ထဲမှ တစ်ခုသည် သုညထက် ကြီးရမည်။ ရွေးချယ်နိုင်သော အကွက်များ- `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)။ အမွေအနှစ် `{keyId, limit, period}` ပုံသဏ္ဍာန်သည် `400 Bad Request` ပြန်တက်လာသည်။
+
+> သုညအထက် ကန့်သတ်ချက်တစ်ခုစီကို ၎င်း၏ကိုယ်ပိုင်အချိန်ကာလအတွင်း (တနင်္လာနေ့မှစတင်သည့် နေ့၊ အပတ်၊ ပြက္ခဒိန်လ; UTC၊ `resetTime` ဖြင့် ပြောင်းထားသည်)။ `resetInterval` အကျဉ်းချုပ်နှင့် သတိပေးချက်အစီရင်ခံသည့် ကာလကို ရွေးသည်။ စည်းမျဉ်းဟောင်းတစ်ခုသည် ထိပ်ဆုံးတွင် သက်ရောက်ဆဲဖြစ်သည်- `resetInterval` သည် `weekly` သို့မဟုတ် `monthly` ဖြစ်ပြီး ထိုကာလ၏ကန့်သတ်ချက်သည် သုညဖြစ်ပြီး၊ `dailyLimitUsd` ကာလတစ်ခုလုံး၏အသုံးစရိတ်နှင့်လည်း စစ်ဆေးပါသည်။ ငြင်းဆိုချက်တစ်ခု၏ `Retry-After` သည် ၎င်းအား ငြင်းဆိုထားသည့် ကန့်သတ်ချက်၏ ပြန်လည်သတ်မှတ်ခြင်း ဖြစ်သည်။ တော်တော်များများလုပ်တဲ့အခါ၊ နောက်ဆုံး။
 
 ## Token Limits
 

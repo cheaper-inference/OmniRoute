@@ -1856,13 +1856,13 @@ GET /api/telemetry/summary
 
 ---
 
-## الميزانية
+## ميزانية
 
 ```bash
-# الحصول على حالة الميزانية لجميع مفاتيح API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# تعيين ميزانية أو تحديثها
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1876,7 +1876,9 @@ Content-Type: application/json
 }
 ```
 
-> **ملاحظات المخطط** (`setBudgetSchema`): الحقل `apiKeyId` مطلوب؛ ويجب أن تكون قيمة واحدة على الأقل من `dailyLimitUsd` أو `weeklyLimitUsd` أو `monthlyLimitUsd` أكبر من الصفر. الحقول الاختيارية: `warningThreshold` (من 0 إلى 1)، و`resetInterval` (`daily` | `weekly` | `monthly`)، و`resetTime` (`HH:MM`). يُرجع التنسيق القديم `{keyId, limit, period}` الاستجابة `400 Bad Request`.
+> **ملاحظات المخطط** (`setBudgetSchema`): `apiKeyId` مطلوب؛ يجب أن يكون واحد على الأقل من `dailyLimitUsd` أو `weeklyLimitUsd` أو `monthlyLimitUsd` أكبر من الصفر. الحقول الاختيارية: `warningThreshold` (0–1)، `resetInterval` (`daily` | `weekly` | `monthly`) ، `resetTime` (`HH:MM`). يُرجع الشكل `{keyId, limit, period}` القديم `400 Bad Request`.
+
+> يتم فرض كل حد أعلى من الصفر خلال الفترة الخاصة به (يوم، أسبوع يبدأ من يوم الاثنين، شهر تقويمي؛ UTC، يتم إزاحته بواسطة `resetTime`). يقوم `resetInterval` بتحديد الفترة التي سيتم عرض الملخص وتقرير التحذير فيها. لا تزال هناك قاعدة قديمة تنطبق في الأعلى: عندما تكون `resetInterval` تساوي `weekly` أو `monthly` ويكون حد تلك الفترة صفرًا، يتم فحص `dailyLimitUsd` أيضًا مقابل إنفاق الفترة بأكملها. `Retry-After` للطلب المرفوض هو إعادة تعيين الحد الذي يرفضه؛ عندما يفعل العديد، الأحدث.
 
 ## حدود الرموز
 

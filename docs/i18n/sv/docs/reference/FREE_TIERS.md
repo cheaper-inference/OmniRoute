@@ -16,13 +16,13 @@ Dessa siffror beskriver separata tredjepartskonton och kvalificeringsvillkor i h
 
 | Metrisk                                        | Poletter / månad   | Menande                                                                                                                                                                                                                                                                       |
 | ---------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumenterat återkommande bidrag (fast)**    | **~ 111M**         | Free-tier** pooler** (per modellkatalog), varje delad pool räknas** en gång** . Livekällan bakom `/api/free-tier/summary` och instrumentpanelens Free-Tier Budget-sida.** Använd detta nummer.**                                                                              |
-| **+ första månaden med registreringskrediter** | **~ 111M**         | Stadiga + -krediter för engångsregistrering, dedupederade per konto.** Endast första månaden** — återkommer inte.** Idag är det lika med den stabila siffran:** ingen registreringskredit i katalogen har ett offentligt tokenbelopp, så ingen läggs till.                    |
+| **Dokumenterat återkommande bidrag (fast)**    | **~ 134M**         | Free-tier** pooler** (per modellkatalog), varje delad pool räknas** en gång** . Livekällan bakom `/api/free-tier/summary` och instrumentpanelens Free-Tier Budget-sida.** Använd detta nummer.**                                                                              |
+| **+ första månaden med registreringskrediter** | **~ 264M**         | Stadiga + -krediter för engångsregistrering, dedupederade per konto.** Endast första månaden** — återkommer inte.** Idag är det lika med den stabila siffran:** ingen registreringskredit i katalogen har ett offentligt tokenbelopp, så ingen läggs till.                    |
 | **+ permanent gratis, inget publicerat lock**  | _ej kvantifierbar_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — verklig återkommande åtkomst, rate/concurrency-limited,** ingen symbolisk lock att räkna** . Listade, aldrig summerade (om vi räknar dem till `RPM×24/7` är inflationen vi förkastar). |
 | **+ boost för insättningsupplåsning**          | **+~ 24M**         | En engångsföreteelse** 10 USD** OpenRouter top-up höjer sin gratispool från 50 → 1000 req/day. Rapporteras separat så att det aldrig blåser upp det konstanta siffran.                                                                                                        |
-| **+ bakom en regional identitetskontroll**     | **+~ 7M**          | `modelscope` (Alibaba Molnbindande + fastlandet-Kina verifiering av riktiga namn). Verklig återkommande kvot, exponerad som `gatedRecurringTokens` / `gatedProviders` och på instrumentpanelen. Aldrig summerat i rubriken: +~ 7M bakom regional identitetsverifiering.       |
+| **+ bakom en regional identitetskontroll**     | **+~ 12M**         | `modelscope` (Alibaba Molnbindande + fastlandet-Kina verifiering av riktiga namn). Verklig återkommande kvot, exponerad som `gatedRecurringTokens` / `gatedProviders` och på instrumentpanelen. Aldrig summerat i rubriken: +~ 12M bakom regional identitetsverifiering.      |
 
-**Ärlig rubrik:** _OmniRoute-kataloger**~ 111M gratis tokens** en månad som du faktiskt kan använda, från 26 pooler med en publicerad kvot, plus en lång svans av permanent-fria, no-cap-leverantörer. RTK + Caveman-kompression (15–95 % token-besparing) sträcker ut det ytterligare._
+**Ärlig rubrik:** _OmniRoute-kataloger**~ 134M gratis tokens** en månad som du faktiskt kan använda, från 33 pooler med en publicerad kvot, plus en lång svans av permanent-fria, no-cap-leverantörer. RTK + Caveman-kompression (15–95 % token-besparing) sträcker ut det ytterligare._
 
 > _Historiska anteckningar. Figurerna nedan beskriver katalogen vid tidpunkten; de är inte dagens siffror._
 >
@@ -44,7 +44,7 @@ Störst** dokumenterat** bidragsgivare till den verkliga siffran idag: `groq` 24
 
 ## Rättelse, november 2026
 
-Fram till denna release sa den här sidan och README 1,62 miljarder gratis tokens per månad. Det var fel. Fyra pooler hade 93 % av det, och alla fyra hade bytt hos leverantören medan vår katalog förblev oförändrad. Den verkliga siffran idag är ~ 111M gratis tokens i månaden. Tabellen ställer vad som ändrades hos varje leverantör bredvid vad vi fick fel.
+Fram till denna release sa den här sidan och README 1,62 miljarder gratis tokens per månad. Det var fel. Fyra pooler hade 93 % av det, och alla fyra hade bytt hos leverantören medan vår katalog förblev oförändrad. Den verkliga siffran idag är ~ 134M gratis tokens i månaden. Tabellen ställer vad som ändrats hos varje leverantör bredvid vad vi fick fel.
 
 | Vad ändrades hos leverantören (datum, källa)                                                                                    | Vad vi har fel (vad, sedan när)                                                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ En rad räknas mot de fria siffrorna när allt detta gäller:
 
 Vad varje offentlig räkning betyder:
 
-- **Leverantörer med fri tillgång** (50 idag: 47 med en API nyckel, 2 utan nyckel, 1 via ett verktygskonto): leverantörer med minst en katalograd som ger fri tillgång, beroende på hur du når den.
+- **Leverantörer med fri tillgång** (74 idag: 71 med en API nyckel, 2 utan nyckel, 1 via ett verktygskonto): leverantörer med minst en katalograd som ger fri tillgång, beroende på hur du når den.
 - **Katalograder med fri tillgång** (214 idag): en rad per leverantör och modell.
 - **Pooler med en publicerad kvot** (12 idag): de delade kvoterna bakom den verkliga siffran, var och en räknad en gång.
 - **Distinkta gratis modeller** (185 idag): raderna grupperade efter modell ID.
@@ -85,9 +85,9 @@ Varje räkning katalogiseras, inte testas per samtal: det står vad katalogen li
 
 Tre siffror kommer från samma katalog, granskad 2026-11-23:
 
-- **Den verkliga siffran, ~ 111M gratis tokens i månaden.** Varje delad kvot räknas en gång, så fem modeller bakom en dagpenning är en dagpenning. Detta är vad ett konto hos varje leverantör faktiskt kan använda. Registreringskrediter tillför ingenting till det idag.
-- **Den stora figuren, ~ 11.7B summerad rad för rad** , avslutade erbjudanden ingår. Det är så andra kataloger räknas. Nästan allt är historia: 94,5 % från erbjudanden som inte längre finns. README markerar denna siffra med en asterisk. Dess fotnot ger etiketten radsumma, den verkliga siffran och en länk till detta avsnitt.
-- **Livekatalogen, ~ 650M summerad per liverad** : samma rad-för-rad summa utan de avslutade erbjudandena.
+- **Den verkliga siffran, ~ 134M gratis tokens per månad.** Varje delad kvot räknas en gång, så fem modeller bakom en dagpenning är en dagpenning. Detta är vad ett konto hos varje leverantör faktiskt kan använda. Registreringskrediter tillför ingenting till det idag.
+- **Den stora figuren, ~ 11.8B summerad rad för rad** , avslutade erbjudanden ingår. Det är så andra kataloger räknas. Nästan allt är historia: 94,3 % från erbjudanden som inte längre finns. README markerar denna siffra med en asterisk. Dess fotnot ger etiketten radsumma, den verkliga siffran och en länk till detta avsnitt.
+- **Livekatalogen, ~ 677M summerad per liverad** : samma rad-för-rad summa utan de avslutade erbjudandena.
 
 Rad-för-rad-metoden (`row-sum-v1`) följer fyra regler:
 
@@ -201,7 +201,7 @@ avsiktligt.
 ## Metodik & varningar
 
 - Siffror är** uppskattningar** från varje leverantörs dokumenterade free-tier-gränser, senast incheckad** 2026-11-23** för varje rad med en kvot. Gratis nivåer ändras hela tiden — återverifiera innan du förlitar dig på en figur.
-- **Vad en post faktiskt garanterar.** Ingen post har ett konfidensvärde per rad, och API tjänar ingen — behandla varje siffra ovan som en uppskattning av samma, ouppgivna kvalitet. Två fakta är olika, eftersom de är sammanställda för hand snarare än antagna: 89 bidrag har ett oberoende dokumenterat hårt stopp (39 av dem är xKiro raderna, som alla delar på en dagpenning), och 41 bidrag har en omedelbar utbildning. `hardStopGuaranteed` ställs bara in när leverantörens egna villkor säger att överskridandet av den kostnadsfria ersättningen avvisar begäran snarare än att tyst börja fakturera dig, med källan i en kommentar bredvid posten; den är aldrig standardinställd på `true`, och en post som ingen har verifierat förblir inställd. Så en saknad hårdstoppsflagga betyder "inte etablerad", inte "känd för att fakturera dig".**STRICT -läge** (opt-in `freeAccessPolicy=strict` routing guard) litar bara på poster som bär flaggan; varannan gratis nivå exkluderas som `no-hard-stop` (se `open-sse/services/autoCombo/strictZeroCostFilter.ts`). När vakten filtrerar en pool rapporterar den operatörssynliga loggen både antalet uteslutningar och dess `no-hard-stop` andel.
+- **Vad en post faktiskt garanterar.** Ingen post har ett konfidensvärde per rad, och API tjänar ingen — behandla varje siffra ovan som en uppskattning av samma, ouppgivna kvalitet. Två fakta skiljer sig åt, eftersom de kureras för hand snarare än antagna: 89 bidrag har ett oberoende dokumenterat hårt stopp (39 av dem är xKiro raderna, som alla delar på en dagpenning), och 46 bidrag har en omedelbar utbildning. `hardStopGuaranteed` ställs bara in när leverantörens egna villkor säger att överskridandet av den kostnadsfria ersättningen avvisar begäran snarare än att tyst börja fakturera dig, med källan i en kommentar bredvid posten; den är aldrig standardinställd på `true`, och en post som ingen har verifierat förblir inställd. Så en saknad hårdstoppsflagga betyder "inte etablerad", inte "känd för att fakturera dig".**STRICT -läge** (opt-in `freeAccessPolicy=strict` routing guard) litar bara på poster som bär flaggan; varannan gratis nivå exkluderas som `no-hard-stop` (se `open-sse/services/autoCombo/strictZeroCostFilter.ts`). När vakten filtrerar en pool rapporterar den operatörssynliga loggen både antalet uteslutningar och dess `no-hard-stop` andel.
 - `estMonthlyFreeTokens` = endast återkommande månatliga tokens.** Engångsregistreringskrediter återkommer inte** och räknas som 0. Avbrutna nivåer är också 0.
 - Daglig token cap → `monthly = daily × 30`. Endast RPD dokumenterad → `RPD × ~800 output tokens × 30`. Endast RPM/TPM (inget dagligt tak) →** utan tak** (se nedan).
 - **Fri tillgång, men ingen publicerad token cap** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): dessa är rate/concurrency-limited. Vi klassificerar dem `recurring-uncapped` och** summera dem aldrig** — multiplicera `RPM × 24/7 × 30d` skulle producera ett fantasitak (inflationen vi förkastar). NVIDIAAPI är endast provanvändning; se dess ToS varning nedan.
@@ -217,9 +217,9 @@ De flesta "gratis tokens per månad" siffror i detta utrymme är summor av etike
 
 - **Varje delad pool räknas en gång.** Fem modeller bakom ett bidrag är ett bidrag, inte fem. Läsningen rad för rad av samma katalog, och varför vi trycker den, finns på [How we count](#how-we-count).
 - **Dagliga tak konverteras, priser inte.** En dokumenterad tokens/day cap blir `× 30`; en dokumenterad requests/day cap blir `RPD × ~800 tokens × 30`; en leverantör som bara publicerar förfrågningar per minut har** inga** månadssiffra och anges som _uncapped_, aldrig summerad. Att multiplicera en räntegräns med 24/7 är den inflation vi vägrar.
-- **Kvoter bakom en regional identitetskontroll visas isär** (`+~7M behind regional identity verification`), eftersom de flesta läsare inte kan använda dem.
+- **Kvoter bakom en regional identitetskontroll visas isär** (`+~12M behind regional identity verification`), eftersom de flesta läsare inte kan använda dem.
 - **Registreringskrediter är endast första månaden** och rapporteras som en andra siffra, aldrig blandas in i det stadiga siffran.
-- **Vad läkarkontrollen gör.** `npm run check:docs-counts` (release-läge) beräknar om den verkliga siffran, den första månadssiffran och de två rad-för-rad-summorna från katalogen, och misslyckas när README, denna sida eller Free Tiers Guide skriver ut ett annat värde eller skriver ut den stora figuren utan dess etikett och den riktiga. Budgetkortet dras om från samma fakta vid release.
+- **Vad läkarkontrollen gör.** `npm run check:docs-counts` (release-läge) beräknar om den verkliga siffran, den första månadssiffran och de två rad-för-rad-summorna från katalogen och misslyckas när README, denna sida eller Free Tiers Guide skriver ut ett annat värde eller skriver ut den stora figuren utan dess etikett och den riktiga. Budgetkortet dras om från samma fakta vid release.
 
 ---
 
@@ -328,14 +328,15 @@ De flesta "gratis tokens per månad" siffror i detta utrymme är summor av etike
 
 ---
 
-## Gratisnivå per leverantör (katalog granskad 2026-12-04)
+## Gratisnivå per leverantör (katalog granskad 2026-12-07)
 
-> Genereras från katalogen per modell (`open-sse/config/freeModelCatalog.data.ts`) av den härledda uppdateringen. För att ändra en rad, ändra katalogen; redigeringar här skrivs över. Rader med en offentlig månatlig tokensumma kommer först, högsta totala först. Sedan kommer obegränsade erbjudanden med högsta första månadskredit, återkommande erbjudanden utan offentlig månadssumma från leverantören ID, återkommande krediterbjudanden från leverantören ID, registreringskrediter med högsta första månadskredit och nyckellösa erbjudanden från leverantören ID. Lika belopp beställs av leverantören ID, med saknade krediter sist. `uncapped*` betyder återkommande fri tillgång utan ett publicerat tokentak och bidrar inte med några månatliga tokens till den offentliga summan. `not counted` betyder att ett återkommande erbjudande inte har någon positiv offentlig månatlig kvot i katalogen. `not counted` följt av (`avoid`) markerar återkommande kvoter som uteslutits av deras ToS -dom. `behind a … check` betyder att varje ledig post för leverantören är gated, med den första tillämpliga grinden som visas. `—` betyder att katalogen inte har något offentligt tokenbelopp för den cellen. Leverantörer vars erbjudande avslutades är i [Removed/No free tier](#removed--no-free-tier).
+> Genereras från katalogen per modell (`open-sse/config/freeModelCatalog.data.ts`) av den härledda uppdateringen. För att ändra en rad, ändra katalogen; redigeringar här skrivs över. Rader med en offentlig månatlig tokensumma kommer först, högsta summa först. Sedan kommer obegränsade erbjudanden med högsta första månadskredit, återkommande erbjudanden utan offentlig månadssumma från leverantören ID, återkommande krediterbjudanden från leverantören ID, registreringskrediter med högsta första månadskredit och nyckellösa erbjudanden från leverantören ID. Lika belopp beställs av leverantören ID, med saknade krediter sist. `uncapped*` betyder återkommande fri tillgång utan ett publicerat tokentak och bidrar inte med några månatliga tokens till den offentliga summan. `not counted` betyder att ett återkommande erbjudande inte har någon positiv offentlig månatlig kvot i katalogen. `not counted` följt av (`avoid`) markerar återkommande kvoter som uteslutits av deras ToS -dom. `behind a … check` betyder att varje ledig post för leverantören är gated, med den första tillämpliga grinden som visas. `—` betyder att katalogen inte har något offentligt tokenbelopp för den cellen. Leverantörer vars erbjudande avslutades är i [Removed / No free tier](#removed--no-free-tier).
 
 | Leverantör       | Gratis typ          | Riktig tokens/mo                     | Första månadens kredit | ToS          | Modeller |
 | ---------------- | ------------------- | ------------------------------------ | ---------------------- | ------------ | -------- |
 | `groq`           | återkommande        | ~ 24M (4 kepsar per modell)          | —                      | försiktighet | 4        |
 | `cloudflare-ai`  | återkommande        | ~ 23M                                | —                      | försiktighet | 6        |
+| `dreamprompting` | återkommande        | ~ 15M                                | —                      | försiktighet | 1        |
 | `xkiro`          | återkommande        | ~ 15M                                | —                      | försiktighet | 38       |
 | `plugsky`        | återkommande        | ~ 7,5 miljoner                       | —                      | försiktighet | 2        |
 | `zylo-api`       | återkommande        | ~ 6M                                 | —                      | försiktighet | 10       |
@@ -343,11 +344,15 @@ De flesta "gratis tokens per månad" siffror i detta utrymme är summor av etike
 | `routeway`       | återkommande        | ~ 4,8M                               | —                      | försiktighet | 7        |
 | `gitlawb`        | återkommande        | ~ 3,6M                               | —                      | ok           | 1        |
 | `onomeo`         | återkommande        | ~ 3,5 miljoner                       | —                      | försiktighet | 6        |
+| `jamaibase`      | återkommande        | ~ 3M                                 | —                      | tvetydig     | 1        |
 | `meldport`       | återkommande        | ~ 3M                                 | —                      | försiktighet | 6        |
 | `dgrid`          | återkommande        | ~ 2,4M                               | —                      | försiktighet | 1        |
 | `naga-ac`        | återkommande        | ~ 2,4M                               | —                      | försiktighet | 13       |
+| `bee-heossi`     | återkommande        | ~ 2M                                 | —                      | försiktighet | 1        |
 | `lucidity`       | återkommande        | ~ 1,9M                               | —                      | försiktighet | 8        |
+| `synap`          | återkommande        | ~ 1,5 miljoner                       | —                      | försiktighet | 1        |
 | `bazaarlink`     | återkommande        | ~ 1,4M                               | —                      | försiktighet | 1        |
+| `inferbase`      | återkommande        | ~ 1,2M                               | —                      | försiktighet | 1        |
 | `kenari`         | återkommande        | ~ 1,2M                               | —                      | försiktighet | 15       |
 | `kiosapi`        | återkommande        | ~ 1,2M                               | —                      | försiktighet | 3        |
 | `meganova-ai`    | återkommande        | ~ 1,2M                               | —                      | försiktighet | 8        |
@@ -357,28 +362,48 @@ De flesta "gratis tokens per månad" siffror i detta utrymme är summor av etike
 | `free-ai`        | återkommande        | ~ 800K                               | —                      | ok           | 10       |
 | `sambanova`      | återkommande        | ~ 480K                               | —                      | försiktighet | 2        |
 | `morph`          | återkommande        | ~ 160K                               | —                      | ok           | 2        |
+| `rewind`         | återkommande        | ~ 150K                               | —                      | försiktighet | 1        |
+| `miapi`          | återkommande        | ~ 80K                                | —                      | försiktighet | 1        |
+| `agy`            | utan tak            | utan tak\*                           | —                      | undvika      | 4        |
+| `aihubmix`       | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `anyapi`         | utan tak            | utan tak\*                           | —                      | försiktighet | 3        |
+| `bigmodel`       | utan tak            | bakom en telefonkontroll             | —                      | försiktighet | 6        |
+| `empiriolabs`    | utan tak            | utan tak\*                           | —                      | försiktighet | 3        |
 | `gemini`         | utan tak            | utan tak\*                           | —                      | försiktighet | 4        |
 | `gizmo`          | utan tak            | bakom en regionkontroll              | —                      | försiktighet | 6        |
-| `glm`            | utan tak            | utan tak\*                           | —                      | ok           | 2        |
 | `iflytek`        | utan tak            | utan tak\*                           | —                      | undvika      | 1        |
+| `infron`         | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
 | `kilo-gateway`   | utan tak            | utan tak\*                           | —                      | försiktighet | 4        |
+| `llm-kiwi`       | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `mixlayer`       | utan tak            | utan tak\*                           | —                      | ok           | 1        |
 | `nlpcloud`       | utan tak            | utan tak\*                           | —                      | undvika      | 1        |
 | `nvidia`         | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `opper`          | utan tak            | utan tak\*                           | —                      | ok           | 4        |
 | `sealion`        | utan tak            | utan tak\*                           | —                      | ok           | 5        |
+| `siliconflow-cn` | utan tak            | bakom en KYC -check                  | —                      | försiktighet | 2        |
 | `sparkdesk`      | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
 | `tokenharbor`    | utan tak            | utan tak\*                           | —                      | försiktighet | 2        |
+| `typhoon`        | utan tak            | utan tak\*                           | —                      | försiktighet | 1        |
+| `zai`            | utan tak            | utan tak\*                           | —                      | försiktighet | 3        |
+| `zro`            | utan tak            | utan tak\*                           | —                      | ok           | 1        |
 | `aion`           | återkommande        | bakom en kortcheck                   | —                      | ok           | 6        |
+| `gigachat`       | återkommande        | bakom en telefonkontroll             | —                      | försiktighet | 2        |
 | `kiro`           | återkommande        | inte räknas (`avoid`)                | —                      | undvika      | 7        |
+| `logfare`        | återkommande        | bakom en Discord -check              | —                      | försiktighet | 4        |
 | `modelscope`     | återkommande        | bakom en regional identitetskontroll | —                      | försiktighet | 2        |
-| `nara`           | återkommande        | bakom en Telegram check              | —                      | försiktighet | 1        |
-| `navy`           | återkommande        | bakom en Discord check               | —                      | försiktighet | 5        |
+| `nara`           | återkommande        | bakom en Telegram -check             | —                      | försiktighet | 1        |
+| `navy`           | återkommande        | bakom en Discord -check              | —                      | försiktighet | 5        |
 | `t3-web`         | återkommande        | inte räknas (`avoid`)                | —                      | undvika      | 23       |
 | `bytez`          | kredit (rec.)       | —                                    | —                      | tvetydig     | 1        |
+| `dahl`           | registreringskredit | —                                    | 100 miljoner           | försiktighet | 3        |
+| `regolo`         | registreringskredit | —                                    | 30 M                   | ok           | 1        |
 | `agentrouter`    | registreringskredit | —                                    | —                      | försiktighet | 1        |
 | `ai21`           | registreringskredit | —                                    | —                      | undvika      | 2        |
-| `baichuan`       | registreringskredit | —                                    | —                      | tvetydig     | 1        |
+| `alibaba`        | registreringskredit | —                                    | —                      | försiktighet | 2        |
+| `alibaba-cn`     | registreringskredit | —                                    | —                      | försiktighet | 3        |
 | `byteplus`       | registreringskredit | —                                    | —                      | försiktighet | 14       |
 | `cerebras`       | registreringskredit | —                                    | —                      | försiktighet | 1        |
+| `crazyrouter`    | registreringskredit | —                                    | —                      | försiktighet | 1        |
 | `doubao`         | registreringskredit | —                                    | —                      | tvetydig     | 3        |
 | `freemodel-dev`  | registreringskredit | —                                    | —                      | okänd        | 4        |
 | `monsterapi`     | registreringskredit | —                                    | —                      | tvetydig     | 1        |
@@ -387,7 +412,6 @@ De flesta "gratis tokens per månad" siffror i detta utrymme är summor av etike
 | `scaleway`       | registreringskredit | —                                    | —                      | ok           | 3        |
 | `sensenova`      | registreringskredit | —                                    | —                      | försiktighet | 1        |
 | `vertex`         | registreringskredit | —                                    | —                      | försiktighet | 5        |
-| `agy`            | nyckellös           | —                                    | —                      | undvika      | 3        |
 | `aihorde`        | nyckellös           | —                                    | —                      | ok           | 3        |
 | `duckduckgo-web` | nyckellös           | —                                    | —                      | undvika      | 6        |
 | `muse-spark-web` | nyckellös           | —                                    | —                      | undvika      | 3        |

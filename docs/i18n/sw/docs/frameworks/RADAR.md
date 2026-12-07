@@ -178,112 +178,118 @@ Tumia URL ya HTTPS ya handaki/tailnet isiyohitaji kitambulisho. HTTP tupu inakub
 
 ---
 
-## Muundo wa usalama
+## Mfano wa usalama
 
-### Sahihi ya Ed25519 juu ya baiti kamili
+### Ed25519 sahihi juu ya baiti kamili
 
-Mshayload wa data unasainiwa kwa Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) huthibitisha sahihi juu ya **baiti kamili za jibu**
-zilizopokelewa kupitia mtandao — mshayload haupangwi upya kuwa mfululizo kabla ya
-uthibitishaji, kwa hivyo usimbaji upya wa baiti kwa baiti hauwezi kubatilisha au
-kukwepa ukaguzi wa sahihi kimya kimya. Kushindwa kwa uthibitishaji
-(`invalid_signature`) hukatiza ulandanishaji kabla mshayload haujawahi kuchanganuliwa
-au kuwekwa kwenye akiba.
+Upakiaji wa malisho umetiwa saini na Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) inathibitisha saini juu ya** baiti za majibu kamili** inapokewa kupitia waya — upakiaji haujasawazishwa tena kabla ya uthibitishaji, kwa hivyo usimbaji upya wa byte-for-byte hauwezi kubatilisha kimya kimya au kupita ukaguzi wa sahihi. Kushindwa kwa uthibitishaji (`invalid_signature`) kunakomesha usawazishaji kabla ya mzigo kuchanganuliwa au kuakibishwa.
 
-### Ufungaji wa ufunguo wa umma + mzunguko
+### Umebandika ufunguo wa + wa umma
 
-Funguo za umma za uthibitishaji zimefungwa katika `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Ufunguo unaosaini leo huwekwa kwanza, na ufunguo wa
-akiba wa nje ya mtandao tayari umefungwa baada yake, kwa hivyo mzunguko hausubiri
-toleo jipya la mteja. Mlisho huthibitishwa wakati ufunguo wowote uliowekwa unakubali
-sahihi yake. Wakati wa mzunguko, ufunguo mpya wa kusaini huhamishwa mbele na wa zamani
-hubaki hadi kila mlisho ulio kwenye akiba uwe umesainiwa upya. `RADAR_FEED_PUBKEY` hubadilisha
-mkusanyiko mzima, kwa hivyo fork hairithi ufunguo wa akiba.
+Vifunguo vya umma vinavyothibitisha vimebandikwa `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Ufunguo unaotia saini leo unakuja kwanza, na ufunguo wa hifadhi ya nje ya mtandao tayari umebandikwa baada yake, kwa hivyo mzunguko hausubiri kutolewa kwa mteja. Mlisho huthibitisha wakati ufunguo wowote uliobandikwa unakubali saini yake. Wakati wa kuzungusha, ufunguo mpya wa kusaini husogezwa mbele na ule wa zamani hubakia hadi kila mipasho iliyoakibishwa iwe imetiwa saini tena. `RADAR_FEED_PUBKEY` inachukua nafasi ya safu nzima, kwa hivyo uma hairithi ufunguo wa hifadhi.
 
-### Ubatilishaji wa mazingira unaofaa kwa fork
+### Ubatilishaji wa env ambao ni rafiki kwa uma
 
-Vigezo viwili vya mazingira huruhusu fork na wanaojiendeshea huduma kuelekeza mteja
-kwenye mlisho wao badala ya huduma chaguo-msingi ya OmniRoute — tazama
-[Jinsi ya kujiendeshea mlisho](#how-to-self-host-a-feed) hapa chini:
+Vyombo viwili vya env huruhusu uma na vipangishi binafsi kuelekeza mteja kwenye mipasho yao wenyewe badala ya huduma chaguo-msingi OmniRoute — tazama [Jinsi ya kupangisha mwenyewe mipasho](#how-to-self-host-a-feed) hapa chini:
 
-| Kigezo              | Madhumuni                                                                                                                          |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Hubadilisha URL ya msingi ya mlisho (chaguo-msingi `https://radar.omniroute.online`).                                              |
-| `RADAR_FEED_PUBKEY` | Hubadilisha ufunguo wa umma uliowekwa (base64-DER SPKI au PEM), na kubadilisha mkusanyiko uliojengewa ndani kwa ufunguo huu mmoja. |
+| Var                 | Kusudi                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Inabatilisha msingi wa mipasho URL (chaguo-msingi `https://radar.omniroute.online`).                                                   |
+| `RADAR_FEED_PUBKEY` | Hubatilisha ufunguo wa umma uliobandikwa (base64-DER SPKI au PEM), na kuchukua nafasi ya safu iliyojengewa ndani na ufunguo huu mmoja. |
 
-### Kikomo cha toleo
+### Toleo la sakafu
 
-`syncRadar()` hukataa mlisho uliopakuliwa ambao `version` yake si mpya kabisa kuliko
-toleo lililohifadhiwa kwa sasa (`compareVersions()`, ulinganisho wa nukta wa
-`YYYY.MM.DD.n`) — `{ status: "stale" }`. Hili huzuia kituo cha mlisho kilichoathiriwa
-au kusanidiwa vibaya kumrudisha mteja kwenye mshayload wa zamani uliosainiwa
-tofauti.
+`syncRadar()` inalinganisha `version` iliyotiwa saini ya katalogi iliyopakuliwa na toleo lililohifadhiwa. `compareVersions()` husoma `YYYY.MM.DD.n` sehemu moja ya nambari kwa wakati mmoja. Toleo la juu linachukua nafasi ya kache. Toleo la zamani au sawa hurejesha `{ status: "stale" }` na upakiaji uliohifadhiwa unabaki. Hiyo huzuia sehemu ya mwisho ya mipasho iliyoathiriwa au isiyosanidiwa kurudisha mteja kwenye upakiaji wa zamani. Toleo sawa lililotolewa kwa kiwango sawa bado husasishwa `fetchedAt`.
 
-### Tarehe mbili, na kwa nini zote zinahifadhiwa
+Kesi mbili za utangamano hubadilisha kashe chini au chini ya sakafu:
 
-Mlisho uliohifadhiwa huwa na tarehe mbili tofauti, na kuzichanganya ndilo hasa
-sababu ya kuzihifadhi zote mbili:
+- Katalogi inayotumika kama `community` inachukua nafasi ya katalogi `live` iliyohifadhiwa, hata wakati toleo lake ni la zamani.
+- Katalogi ya schema v2 inachukua nafasi ya katalogi ya schema v1 iliyohifadhiwa na toleo sawa na kiwango kinachotolewa.
 
-| Sehemu        | Inatoka wapi                | Inajibu swali la                          |
-| ------------- | --------------------------- | ----------------------------------------- |
-| `generatedAt` | mwili wa mlisho uliosainiwa | data ina umri gani                        |
-| `fetchedAt`   | saa ya usakinishaji huu     | usakinishaji huu ulithibitisha akiba lini |
+### Tarehe mbili, na kwa nini zote mbili zinatunzwa
 
-Mlisho uliopakuliwa dakika chache zilizopita unaweza kuwa na takwimu za wiki kadhaa
-zilizopita, kwa hivyo `fetchedAt` peke yake haiwezi kumwambia mwendeshaji ikiwa
-safu ya juu ni mpya zaidi kuliko msingi ambao imekaa juu yake. Zote mbili
-zinahifadhiwa katika `radar_feed_cache`, zinarudishwa na `getRadarCatalog().meta`, na
-zinaripotiwa tofauti na `GET /api/radar/status`. Safu iliyowekwa kwenye akiba kabla
-ya kuwepo kwa safu wima ya `generated_at` (uhamishaji 163) husomwa tena kama `null` —
-kisichojulikana hubaki kisichojulikana badala ya kukopa muda wa upakuaji.
-`radar_referrals_cache` imehifadhi `generated_at` yake yenyewe tangu uhamishaji 142.
+Mlisho uliohifadhiwa hubeba tarehe mbili tofauti, na kuzichanganya ni suala zima la kutunza zote mbili:
 
-Kikomo cha toleo hapo juu hulinganisha `version`, si tarehe yoyote kati ya hizo.
+| Shamba        | Inatoka                      | Majibu                                                     |
+| ------------- | ---------------------------- | ---------------------------------------------------------- |
+| `generatedAt` | mwili wa kulisha uliosainiwa | umri gani** data** ni                                      |
+| `fetchedAt`   | saa ya usakinishaji huu      | wakati usakinishaji huu ulithibitisha kache mara ya mwisho |
 
-Dashibodi huonyesha `Last fetched`. Akiba za ofa na Intel huhifadhi `fetchedAt` pekee,
-kwa hivyo maingizo yake katika `GET /api/radar/status` hayaonyeshi `generatedAt`.
+Mlisho ulioletwa dakika chache zilizopita unaweza kubeba takwimu za wiki kadhaa, kwa hivyo `fetchedAt` pekee haiwezi kumwambia mwendeshaji kama wekeleo ni safi zaidi kuliko msingi unaokalia. Zote mbili zimedumishwa katika `radar_feed_cache`, zikirejeshwa na `getRadarCatalog().meta`, na zimeripotiwa tofauti na `GET /api/radar/status`. Safu mlalo iliyoakibishwa kabla ya safuwima ya `generated_at` kuwepo (uhamishaji 163) inasomwa kama `null` — isiyojulikana inabakia kujulikana badala ya kuazima muda wa kuleta. `radar_referrals_cache` imehifadhi `generated_at` yake tangu kuhama 142.
+
+Sakafu ya toleo hapo juu inalinganisha `version`, sio tarehe zozote.
+
+Dashibodi inaonyesha `Last fetched`. Ofa na akiba za Intel huhifadhi `fetchedAt` pekee, kwa hivyo maingizo yao katika `GET /api/radar/status` yanaacha `generatedAt`.
 
 ### Uthibitishaji wa schema
 
-Baiti zilizopakuliwa huchanganuliwa na kuthibitishwa dhidi ya `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, schema ya Zod) **baada ya** uthibitishaji wa sahihi.
-Kutolingana kwa schema hurejesha `{ status: "invalid_schema" }` na akiba huachwa
-bila kuguswa. Mshayload uliohifadhiwa kwenye akiba huthibitishwa tena kwa tahadhari
-kila unaposomwa (`getRadarCatalog()`) — safu ya akiba iliyoharibika au iliyohaririwa
-kwa mkono hurudi kwenye msingi badala ya kutolewa.
+Baiti zilizopakuliwa huchanganuliwa na kuthibitishwa dhidi ya `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, schema ya Zod )** baada ya** uthibitishaji wa saini. Kutolingana kwa schema kunarudisha `{ status: "invalid_schema" }` na kache huachwa bila kuguswa. Mzigo wa malipo ulioakibishwa unathibitishwa tena kwa utetezi kwa kila kusomwa (`getRadarCatalog()`) — safu mlalo ya akiba iliyoharibika au iliyohaririwa kwa mkono inarudi kwenye msingi badala ya kuhudumiwa.
 
-### Kikomo cha ukubwa wa jibu (10 MB)
+### Kikomo cha ukubwa wa jibu ( MB 10)
 
-`syncRadar()` hutekeleza **kikomo thabiti cha 10 MB** kwenye mwili wa jibu la mlisho —
-mlisho uliosainiwa ni hati ya JSON ya ukubwa wa KB, kwa hivyo chochote kinachozidi
-hapo kinaashiria `RADAR_FEED_URL` iliyosanidiwa vibaya au yenye nia hasidi (au
-seva ya juu inayotoa takataka), wala si katalogi halali.
-Utekelezaji una tabaka mbili:
+`syncRadar()` inatekeleza a** Kofia ngumu ya MB 10** kwenye mwili wa majibu ya mipasho — mlisho uliotiwa saini ni hati JSON ya kiwango cha KB, kwa hivyo chochote kinachopita hii kinaelekeza kwenye `RADAR_FEED_URL` iliyosanidiwa vibaya au yenye uadui (au takataka inayotoa mkondo wa juu), si katalogi halali. Utekelezaji una tabaka mbili:
 
-1. Ukaguzi wa awali wa `Content-Length` huruka kusoma mwili kabisa wakati kichwa
-   tayari kinatangaza thamani inayozidi kikomo.
-2. Ukaguzi wa jumla inayoendelea wakati wa kusoma mwili hutekeleza kikomo hata
-   wakati `Content-Length` haipo au inapunguza ukubwa halisi — kichwa hakiaminiki
-   peke yake. Kuunganisha vipande vilivyokusanywa huhifadhi baiti kamili zinazohitajika
-   kwa ukaguzi wa sahihi ya Ed25519 baadaye.
+1. Cheki cha `Content-Length` kabla ya kuruka kinaruka kusoma mwili kabisa wakati kichwa tayari kinatangaza thamani juu ya kofia.
+2. Ukaguzi wa jumla wakati wa kusoma mwili hutekeleza kikomo hata wakati `Content-Length` haipo au inapunguza ukubwa halisi — kichwa hakiaminiki chenyewe kamwe. Kuunganisha vipande vilivyokusanywa huhifadhi baiti kamili zinazohitajika kwa ukaguzi wa sahihi wa Ed25519 baadaye.
 
-Kuzidi kikomo hurejesha `{ status: "too_large" }` na huacha akiba bila kuguswa,
-ikifuata mtindo uleule usioharibu wa kila kushindwa kwingine kwa ulandanishaji
-(`invalid_signature`, `invalid_schema`, `stale`).
+Kuzidisha kikomo hurejesha `{ status: "too_large" }` na kuacha akiba bila kuguswa, ikifuata muundo ule ule usio na uharibifu kama kushindwa kwa kila kusawazisha nyingine (`invalid_signature`, `invalid_schema`, `stale`).
 
-## Ngazi: `community` na `live`
+---
 
-Schema ya katalogi inakubali `community` na `live`. Milisho ya zamani bado inaweza kutoa
-picha ya `community`. Utekelezaji wa nyota ukiwa amilifu, ombi la mlisho wa moja kwa moja
-linahitaji pasi halali. Ikiwa huduma itakataa ombi kwa kukosa pasi halali,
-usawazishaji unaweza kurejesha `star_required` na kuhifadhi akiba iliyopo.
+## Mkataba wa kukaribisha na kulisha
 
-### Jinsi OmniRoute inavyosoma ngazi iliyotolewa
+Mpangishi rasmi wa Rada ni tovuti tuli. Inachapisha faili za JSON zilizotiwa saini na haichukui uamuzi wa kila ombi kuhusu maudhui yao. OmniRoute huthibitisha sahihi ya Ed25519 juu ya baiti za jibu kamili kabla haijachanganua au kuhifadhi mipasho. Angalia [Muundo wa Usalama](#security-model).
 
-`syncRadar()` inakubali `community` au `live` kutoka kwenye kichwa cha jibu cha
-`x-omniroute-feed-tier`. Ikiwa kichwa hicho hakipo au si halali, hutumia sehemu ya
-`tier` ya mwili uliotiwa saini. OmniRoute huhifadhi thamani iliyotatuliwa kwenye akiba
-na kuionyesha kwenye dashibodi.
+Mpangishi wa mipasho hujibu maombi haya. Katalogi pekee inahitajika.
+
+| Ombi                        | OmniRoute anasoma nini                                                |
+| --------------------------- | --------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Katalogi ya miundo isiyolipishwa iliyotiwa saini.                     |
+| `GET /v1/referrals/latest`  | Mipasho ya viungo vya rufaa iliyotiwa saini.                          |
+| `GET /v1/promotions/latest` | Mipasho ya ofa iliyotiwa saini.                                       |
+| `GET /v1/offers/latest`     | Urithi uliotiwa saini hutoa mipasho.                                  |
+| `GET /v1/intel/latest`      | Mlisho wa Intel uliotiwa saini.                                       |
+| `GET /health`               | Hali ya lango la nyota katika `starGate`. Jibu hili halijatiwa saini. |
+
+Mkataba unatumia vichwa vitatu.
+
+| Kijajuu                      | Mwelekeo         | Mkataba                                                                                |
+| ---------------------------- | ---------------- | -------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Jibu             | Sahihi ya Base64 Ed25519 ya baiti kamili za mwili, kwenye kila mpasho uliotiwa saini.  |
+| `x-omniroute-feed-tier`      | Jibu             | Lebo ya utangamano. Angalia [Viwango](#tiers-community-and-live).                      |
+| `x-omniroute-radar-schema`   | Ombi la katalogi | OmniRoute inatuma `2`. Mpangishi rasmi hutumikia faili sawa ya schema v2 nayo au bila. |
+
+### Matoleo na mwako wa uchapishaji
+
+Mchapishaji rasmi hupata katalogi `version` kutoka dakika ya UTC ya uchapishaji. Umbizo ni `YYYY.MM.DD.n`, ambapo `n` ni 100 pamoja na dakika zilizopita tangu usiku wa manane UTC. Dakika ya baadaye inatoa toleo la juu zaidi, kwa hivyo kila chapisho hupita [kiwango cha toleo](#version-floor) hata wakati data ya katalogi haikubadilika. Mwenyeji rasmi huchapisha angalau mara moja kwa siku.
+
+Baada ya kuchagua kuingia, OmniRoute hukagua umri wa akiba zake kila saa. Inapakua katalogi, matoleo ya urithi na Intel tena baada ya saa 24. Marejeleo na matangazo yana dirisha la saa sita.
+
+### Sehemu za katalogi za nyongeza
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` na `priceReference` ni nyongeza za hiari kwenye katalogi. Iwapo mmoja wao atashindwa kuthibitishwa, mteja huchukulia kama haipo na bado anakubali mipasho. `priceReference` ni kitu chenye nambari mbili chanya, `yearlyUsd` na `lifetimeUsd`, na tarehe `checkedAt` katika umbizo la `YYYY-MM-DD`.
+
+### Safu zilizo na milango
+
+Mchapishaji rasmi anatoa safu mlalo ya katalogi inayoorodhesha `gates` a `budget.kind` ya `rate_only`, ambayo haina mgao wa kila mwezi. Wakati mgao wa lango unajulikana, safu mlalo huibeba kando katika `gatedTokensPerMonth`, na `gatedPoolId` ya hiari. OmniRoute hutumia kiasi hicho tu wakati safu ina lango isipokuwa `new-accounts-only`.
+
+---
+
+## Viwango: `community` na `live`
+
+Mpangishi tuli huchapisha faili moja iliyotiwa saini kwa kila mpasho. Kila mteja anayeweza kuleta mlisho hupokea maudhui sawa. Daraja ni lebo ya uoanifu. Mwenyeji hutuma `community` pamoja na katalogi na marejeleo, na `live` na matangazo, matoleo ya urithi na Intel. Ratiba ya katalogi bado inakubali thamani zote mbili.
+
+Utekelezaji wa nyota unapotumika, ombi la mpasho ulio na lango la nyota linahitaji pasi halali. Ikiwa huduma itakataa ombi la ukosefu wa pasi halali, usawazishaji unaweza kurudisha `star_required` na kuweka akiba iliyopo.
+
+### Jinsi OmniRoute inavyosoma kiwango kilichotolewa
+
+Kiwango kinachotolewa hutoka kwa kichwa cha majibu `x-omniroute-feed-tier`. Kwa mwenyeji rasmi, bodi ya katalogi iliyotiwa saini inasema `live` na kichwa kinasema `community`. OmniRoute inaamini kichwa.
+
+Kwa katalogi na marejeleo, `parseServedTierHeader()` inakubali `community` au `live`. Ikiwa kichwa kinakosekana au ni batili, kisoma katalogi hutumia sehemu ya `tier` ya mwili iliyotiwa saini na kisoma marejeleo hutumia `community`. OmniRoute huhifadhi thamani iliyotatuliwa na kuionyesha kwenye dashibodi.
+
+Matangazo yanahitaji `live` katika kichwa na kurejesha `wrong_tier` kwa thamani nyingine yoyote. Matoleo ya urithi na Intel haisomi kichwa. Wanahifadhi `live` mara tu wanapokubali mipasho iliyotiwa saini.
+
+---
 
 ## Kufungua kwa nyota
 
@@ -687,47 +693,22 @@ Viungo vya wafadhili vya zamani hutumia URL ya katalogi.
 
 ---
 
-## Jinsi ya kujiendeshea feed
+## Jinsi ya kujipanga mwenyewe kulisha
 
-Fork au mwenyeji wa kujihost anayetaka udhibiti kamili wa katalogi anaweza kuendesha
-huduma yake ya feed bila kugusa msimbo wa mteja:
+Uma au mwenyeji anayetaka udhibiti kamili wa katalogi anaweza kuchapisha mipasho yake bila kugusa msimbo wa mteja. Mpangishi wowote tuli anayeweka vichwa vya majibu kwa kila njia anaweza kuitumikia.
 
-1. Toa endpoint ya `GET /v1/catalog/latest` inayorejesha mwili wa JSON unaokidhi
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — kiwango cha juu kiwe na `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, na `totals`. Heshimu `x-omniroute-radar-schema: 2`; seva inayooana wakati wa
-   mpito inapaswa kuweka maombi yasiyo na hiyo kuwa chaguomsingi ya kifaa cha v1
-   kilichotiwa saini kando.
-2. Saini baiti halisi za jibu kwa jozi ya funguo ya Ed25519 na urejeshe
-   saini ya base64 katika kichwa cha jibu cha `x-omniroute-feed-signature`.
-3. Weka `RADAR_FEED_URL` kuwa URL ya msingi mpya na `RADAR_FEED_PUBKEY` kuwa funguo
-   ya umma inayolingana (base64-DER SPKI au PEM) — tazama
-   [marejeleo ya vigezo vya mazingira](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Skrini za Radar zikiwa zimewezeshwa, jiunge kupitia `POST /api/radar/settings` (`{ optIn: true }`).
+1. Unda katalogi JSON inayotosheleza `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) na `schemaVersion: 2`. Ipe kila picha mpya `version` ya juu zaidi kuliko ile ya awali. Tazama [sakafu ya Toleo](#version-floor).
+2. Tia sahihi baiti za faili ukitumia jozi ya ufunguo wa Ed25519. Tumikia faili katika `GET /v1/catalog/latest` na saini ya base64 kwenye kichwa cha majibu `x-omniroute-feed-signature`. Chapisha faili na saini yake pamoja, kwa sababu OmniRoute inakataa mwili ambao haulingani na sahihi yake. Weka `x-omniroute-feed-tier` kuwa `community` pia. Bila kichwa hicho, OmniRoute hutumia uwanja wa `tier` wa mwili uliotiwa saini. OmniRoute hutuma `x-omniroute-radar-schema: 2` na ombi la katalogi, na mwenyeji tuli anaweza kulipuuza.
+3. Weka `RADAR_FEED_URL` kwa msingi mpya URL na `RADAR_FEED_PUBKEY` kwa ufunguo wa umma unaolingana (base64-DER SPKI au PEM) — tazama [rejeleo la env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Ukiwasha skrini za Rada, chagua kuingia kupitia `POST /api/radar/settings` (`{ optIn: true }`).
 
-Hakuna mabadiliko mengine ya msimbo yanayohitajika — `verifyFeedBytes()` hutumia
-mgeuzo kiotomatiki (`getFeedPublicKeys()` katika `src/lib/radar/pinnedKeys.ts`), na
-ulinganishaji wa matoleo, uthibitishaji wa schema, na kanuni za kuunganisha hutumika
-kwa njia ileile kwenye feed inayojihostiwa.
+Hakuna mabadiliko mengine ya msimbo yanayohitajika — `verifyFeedBytes()` huchukua ubatilishaji kiotomatiki (`getFeedPublicKeys()` katika `src/lib/radar/pinnedKeys.ts`), na ulinganisho wa toleo, uthibitishaji wa taratibu, na sheria za kuunganisha zinatumika sawa kwa mpasho unaojipangisha.
 
-Viungo vya rufaa (tazama [Viungo vya rufaa (salio lisilolipishwa)](#referral-links-free-credits)
-hapo juu) ni kifaa tofauti cha hiari: fork inayotoa `/v1/catalog/latest` pekee
-bado hufanya kazi kikamilifu — `syncRadarReferrals()` hupungua hadi `{ status: "error" }` kwenye `404`
-kutoka `/v1/referrals/latest` na akiba hubaki tupu tu, kwa hiyo
-`GET /api/radar/referrals` huendelea kurejesha `{ fixed: [], campaigns: [], tier: null }`
-badala ya kusababisha sehemu iliyosalia ya ukurasa ishindwe. Ili pia kutoa viungo vya
-rufaa, toa `GET /v1/referrals/latest` kinachokidhi `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) na uitie saini kwa jozi ileile ya funguo ya Ed25519 kama
-feed ya katalogi.
+Viungo vya Rufaa (angalia [Viungo vya Rufaa (kanuni zisizolipishwa)](#referral-links-free-credits) hapo juu) ni vizalia tofauti, vya hiari: uma unaotumika tu `/v1/catalog/latest` bado hufanya kazi kikamilifu — `syncRadarReferrals()` huharibika hadi `{ status: "error" }` kwenye `404` kutoka `/v1/referrals/latest` na kache hubaki tupu, kwa hivyo `GET /api/radar/referrals` inaendelea kurudisha `{ fixed: [], campaigns: [], tier: null }` badala ya kushindwa ukurasa. Ili pia kutoa viungo vya rufaa, tumikia `GET /v1/referrals/latest` ya kuridhisha `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) na utie sahihi ukitumia jozi sawa za ufunguo wa Ed25519 kama mlisho wa katalogi.
 
-Matangazo hutumia kifaa cha hiari cha `GET /v1/promotions/latest`. Toa muundo
-unaokubaliwa na `parseRadarPromotionsFeed()` katika `src/lib/radar/promotionsSchema.ts`.
-Weka kichwa cha jibu cha `x-omniroute-feed-tier` kuwa `live` na saini baiti halisi
-kwa funguo ileile.
+Matangazo hutumia vizalia vya programu `GET /v1/promotions/latest` hiari. Tumikia umbo lililokubaliwa na `parseRadarPromotionsFeed()` katika `src/lib/radar/promotionsSchema.ts`. Weka kichwa cha majibu `x-omniroute-feed-tier` kuwa `live` na utie sahihi baiti kamili kwa ufunguo sawa.
 
-Intel ni ya hiari kwa njia hiyo hiyo. Mwenyeji wa kujihost anaweza kutoa `GET /v1/intel/latest` kwa kutumia
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) na kusaini baiti halisi kwa
-funguo ya pamoja ya Ed25519. `404` kutoka endpoint hii hufuta akiba ya Intel ya ndani.
+Intel ni hiari kwa njia ile ile. Mwenyeji anaweza kuhudumia `GET /v1/intel/latest` kwa kutumia `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) na kutia sahihi baiti kwa kutumia kitufe cha Ed25519 kilichoshirikiwa. `404` kutoka kwa mwisho huu husafisha kashe ya ndani ya Intel.
 
 ---
 

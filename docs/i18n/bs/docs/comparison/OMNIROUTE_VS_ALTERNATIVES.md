@@ -11,7 +11,7 @@ Objektivno poređenje karakteristika u odnosu na popularne AI rutere otvorenog k
 | Feature                                               |             OmniRoute 3.8             |     LiteLLM 1.x      | OpenRouter (SaaS) |   Portkey   |
 | ----------------------------------------------------- | :-----------------------------------: | :------------------: | :---------------: | :---------: |
 | **Provajderi**                                        |                **329**                |         ~100         |        ~50        |     ~30     |
-| **Provajderi sa besplatnim pristupom**                |     **50 sa slobodnim pristupom**     |         n/a          |      prolaz       |     n/a     |
+| **Provajderi sa besplatnim pristupom**                |     **74 sa slobodnim pristupom**     |         n/a          |      prolaz       |     n/a     |
 | **Self-hostable**                                     |                  ✅                   |          ✅          |        ❌         |  ⚠ plaćeno  |
 | **OAuth kataloški unosi**                             |                **23**                 |      djelomično      |        ❌         |     ❌      |
 | **Automatske povratne kombinacije**                   |           **22 strategije**           | na osnovu prioriteta | baziran na nivou  | ponderisano |
@@ -29,7 +29,7 @@ Objektivno poređenje karakteristika u odnosu na popularne AI rutere otvorenog k
 | **Eval framework**                                    |              ✅ ugrađen               |          ❌          |        ❌         |  ⚠ plaćeno  |
 | **MITM proxy (presreće Cursor/Antigravity)**          |           ✅ cross-platform           |          ❌          |        ❌         |     ❌      |
 | **CLI sa sistemskom trakom (bez Electron)**           |                  ✅                   |          ❌          |        n/a        |     n/a     |
-| **CLI stroj-ID auto-auth**                            |                  ✅                   |          ❌          |        n/a        |     n/a     |
+| **CLI strojni ID auto-auth**                          |                  ✅                   |          ❌          |        n/a        |     n/a     |
 | **Dashboard**                                         |              Next.js 16               |       osnovni        |     vlasnički     |  vlasnički  |
 | **i18n**                                              |             **67 lokala**             |          ❌          |        ❌         |      ⚠      |
 | **Vještine javnog agenta (SKILL.md)**                 |                 ✅ 45                 |          ❌          |        ❌         |     ❌      |
@@ -38,7 +38,7 @@ Objektivno poređenje karakteristika u odnosu na popularne AI rutere otvorenog k
 
 ## Kada odabrati OmniRoute
 
-- Vi ste sami domaćini i želite** maksimalna pokrivenost provajdera** (423 provajdera, 50 sa besplatnim pristupom)
+- Vi ste sami domaćini i želite** maksimalna pokrivenost provajdera** (431 provajdera, 74 sa besplatnim pristupom)
 - Treba vam a** ugrađeni MCP server** (LLM alati, memorija, vještine izložene kao alati)
 - Trebaš**A2A protokol** za tokove rada od agenta do agenta
 - Ti želiš** Stealth otiska prsta** (JA3/JA4) kako bi se izbjeglo otkrivanje uzvodno CAPTCHAs

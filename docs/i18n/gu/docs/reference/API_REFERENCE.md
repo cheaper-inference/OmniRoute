@@ -1866,10 +1866,10 @@ GET /api/telemetry/summary
 ## બજેટ
 
 ```bash
-# બધા API કી માટે બજેટ સ્થિતિ મેળવો
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# બજેટ સેટ કરો અથવા અપડેટ કરો
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1883,7 +1883,9 @@ Content-Type: application/json
 }
 ```
 
-> **સ્કીમા નોંધો** (`setBudgetSchema`): `apiKeyId` આવશ્યક છે; `dailyLimitUsd`, `weeklyLimitUsd`, અથવા `monthlyLimitUsd`માંથી ઓછામાં ઓછું એક શૂન્ય કરતાં મોટું હોવું આવશ્યક છે. વૈકલ્પિક ફીલ્ડ્સ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). લેગસી `{keyId, limit, period}` આકાર `400 Bad Request` પરત કરે છે.
+> **સ્કીમા નોંધો** (`setBudgetSchema`): `apiKeyId` જરૂરી છે; `dailyLimitUsd`, `weeklyLimitUsd`, અથવા `monthlyLimitUsd` માંથી ઓછામાં ઓછું એક શૂન્ય કરતા વધારે હોવું જોઈએ. વૈકલ્પિક ક્ષેત્રો: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). લેગસી `{keyId, limit, period}` આકાર `400 Bad Request` પરત કરે છે.
+
+> શૂન્યથી ઉપરની દરેક મર્યાદા તેના પોતાના સમયગાળામાં લાગુ કરવામાં આવે છે (દિવસ, સોમવારથી શરૂ થતું અઠવાડિયું, કેલેન્ડર મહિનો; UTC, `resetTime` દ્વારા સ્થાનાંતરિત). `resetInterval` એ સમયગાળો પસંદ કરે છે કે જેના પર સારાંશ અને ચેતવણીનો અહેવાલ છે. એક જૂનો નિયમ હજુ પણ ટોચ પર લાગુ પડે છે: જ્યારે `resetInterval` `weekly` અથવા `monthly` હોય અને તે સમયગાળાની મર્યાદા શૂન્ય હોય, ત્યારે સમગ્ર સમયગાળાના ખર્ચ સામે `dailyLimitUsd` પણ તપાસવામાં આવે છે. નકારવામાં આવેલી વિનંતીનો `Retry-After` એ મર્યાદાનો ફરીથી સેટ છે જે તેને નકારે છે; જ્યારે ઘણા કરે છે, નવીનતમ.
 
 ## ટોકન મર્યાદાઓ
 

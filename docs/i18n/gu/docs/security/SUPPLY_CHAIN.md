@@ -10,7 +10,7 @@ OmniRoute npm + Docker કલાકૃતિઓ પ્રકાશિત કર�
 | ----------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------- | ------------------------------------------------------- |
 | SLSA પ્રોવેનન્સ (npm)   | `npm --provenance` (OIDC)                                                              | `npm-publish.yml`                           | જો પ્રકાશિત નિષ્ફળ જાય તો જ | બેજ npmjs/ `npm audit signatures`                       |
 | SBOM npm                | `@cyclonedx/cyclonedx-npm`                                                             | `npm-publish.yml`                           | પેઢી નિષ્ફળ જાય તો જ        | એસેટ + આર્ટિફેક્ટ રિલીઝ કરો                             |
-| SBOM છબી                | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (મર્જ)                 | સલાહકાર                     | CycloneDX આર્ટિફેક્ટ                                    |
+| SBOM છબી                | `anchore/sbom-action` (syft)                                                           | `docker-publish.yml` (મર્જ)                 | સલાહકાર                     | CycloneDX વર્કફ્લો રન આર્ટિફેક્ટ                        |
 | SBOM છબી પ્રમાણીકરણ     | BuildKit મારફતે `docker/build-push-action` (`sbom: generator=…`, પિન કરેલ syft સ્કેનર) | `docker-publish.yml` (બિલ્ડ, બધા 4 પ્રકારો) | બિલ્ડ નિષ્ફળ જાય તો જ       | SPDX SBOM રજિસ્ટ્રીમાં ઇમેજ ઇન્ડેક્સ સાથે જોડાયેલ છે    |
 | ઉત્પત્તિ છબી પ્રમાણીકરણ | BuildKit મારફતે `docker/build-push-action` (`provenance: mode=max`)                    | `docker-publish.yml` (બિલ્ડ, બધા 4 પ્રકારો) | બિલ્ડ નિષ્ફળ જાય તો જ       | રજિસ્ટ્રીમાં ઇમેજ ઇન્ડેક્સ સાથે જોડાયેલ SLSA પ્રોવેનન્સ |
 | ત્રિવી CVE (SARIF)      | `aquasecurity/trivy-action`                                                            | `docker-publish.yml` (મર્જ)                 | સલાહકાર                     | SARIF (HIGH+CRITICAL) → સુરક્ષા ટૅબ                     |
@@ -24,7 +24,7 @@ OmniRoute npm + Docker કલાકૃતિઓ પ્રકાશિત કર�
 
 ## છબી પ્રમાણપત્રોની ચકાસણી કરી રહ્યું છે
 
-પ્રમાણિત SPDX SBOM અંતિમ છબી તબક્કાને આવરી લે છે, જે BuildKit ડિફોલ્ટ છે. `merge` જોબ હજુ પણ `main` સિવાયના વર્ઝન માટે વર્કફ્લો રન આર્ટિફેક્ટ તરીકે પૂરક CycloneDX SBOM પ્રકાશિત કરવા માટે `anchore/sbom-action` ઉપયોગ કરે છે.
+પ્રમાણિત SPDX SBOM અંતિમ છબી તબક્કાને આવરી લે છે, જે BuildKit ડિફોલ્ટ છે. `merge` જોબ હજુ પણ `main` સિવાયના વર્ઝન માટે વર્કફ્લો રન આર્ટિફેક્ટ તરીકે પૂરક CycloneDX SBOM પ્રકાશિત કરવા માટે `anchore/sbom-action` ઉપયોગ કરે છે. તે GitHub પ્રકાશન સાથે જોડાયેલ નથી: જોબમાં માત્ર `contents: read` છે, તેથી ક્રિયાનું પ્રકાશન અપલોડ બંધ છે.
 
 `<version>` એક પ્રકાશિત સંસ્કરણ સાથે બદલો જેમાં પ્રમાણપત્રો શામેલ છે અને આ આદેશો ચલાવો.
 

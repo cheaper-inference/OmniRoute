@@ -1913,10 +1913,10 @@ GET /api/telemetry/summary
 ## Бюджет
 
 ```bash
-# Отримати стан бюджету для всіх ключів API
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Установити або оновити бюджет
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1930,7 +1930,9 @@ Content-Type: application/json
 }
 ```
 
-> **Примітки щодо схеми** (`setBudgetSchema`): `apiKeyId` є обов’язковим; принаймні одне з `dailyLimitUsd`, `weeklyLimitUsd` або `monthlyLimitUsd` має бути більшим за нуль. Необов’язкові поля: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Застаріла форма `{keyId, limit, period}` повертає `400 Bad Request`.
+> **Примітки до схем** (`setBudgetSchema`): `apiKeyId` необхідний; принаймні один з `dailyLimitUsd`, `weeklyLimitUsd` або `monthlyLimitUsd` має бути більшим за нуль. Необов’язкові поля: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Застаріла форма `{keyId, limit, period}` повертає `400 Bad Request`.
+
+> Кожне обмеження вище нуля застосовується протягом певного періоду (день, тиждень, починаючи з понеділка, календарний місяць; UTC, зсувається на `resetTime`). `resetInterval` вибирає період, за який зводяться підсумок і звіт про попередження. Зверху досі діє одне старіше правило: коли `resetInterval` дорівнює `weekly` або `monthly`, а ліміт періоду дорівнює нулю, `dailyLimitUsd` також перевіряється на витрати за весь період. Відхилений запит `Retry-After` — це скидання ліміту, який відхиляє його; коли кілька, останній.
 
 ## Ліміти токенів
 

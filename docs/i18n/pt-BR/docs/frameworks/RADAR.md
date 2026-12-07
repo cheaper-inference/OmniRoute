@@ -179,103 +179,116 @@ destinos HTTP remotos falham de forma segura e deixam a navegação inativa.
 
 ## Modelo de segurança
 
-### Assinatura Ed25519 sobre bytes exatos
+### Assinatura Ed25519 em bytes exatos
 
-O payload do feed é assinado com Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) verifica a assinatura sobre os **bytes exatos da resposta**
-recebidos pela rede — o payload nunca é serializado novamente antes da verificação, portanto
-uma recodificação byte a byte não pode invalidar ou contornar silenciosamente a verificação da
-assinatura. Uma falha na verificação (`invalid_signature`) interrompe a sincronização antes que
-o payload seja analisado ou armazenado em cache.
+A carga útil do feed é assinada com Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) verifica a assinatura no** bytes de resposta exatos** recebida pela conexão — a carga útil nunca é serializada novamente antes da verificação, portanto, uma recodificação byte por byte não pode invalidar ou ignorar silenciosamente a verificação de assinatura. A falha de verificação (`invalid_signature`) anula a sincronização antes que a carga útil seja analisada ou armazenada em cache.
 
-### Chave pública fixada + rotação
+### Rotação + de chave pública fixada
 
-As chaves públicas de verificação são fixadas em `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). A chave que assina atualmente vem primeiro, e uma chave reserva
-offline já está fixada depois dela, portanto uma rotação não precisa esperar por uma versão do
-cliente. Um feed é validado quando qualquer chave fixada aceita sua assinatura. Durante a
-rotação, a nova chave de assinatura passa para a frente e a antiga permanece até que todos os
-feeds armazenados em cache tenham sido assinados novamente. `RADAR_FEED_PUBKEY` substitui todo o
-array, portanto um fork não herda a chave reserva.
+As chaves públicas de verificação são fixadas em `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). A chave que assina hoje vem primeiro, e uma chave reserva offline já está fixada depois dela, portanto, uma rotação não espera pela liberação do cliente. Um feed verifica quando qualquer chave fixada aceita sua assinatura. Na rotação, a nova chave de assinatura se move para a frente e a antiga permanece até que todos os feeds armazenados em cache sejam assinados novamente. `RADAR_FEED_PUBKEY` substitui todo o array, portanto, um fork não herda a chave reserva.
 
-### Substituições de ambiente compatíveis com forks
+### Substituições de ambiente compatíveis com fork
 
-Duas variáveis de ambiente permitem que forks e operadores independentes direcionem o cliente
-para seu próprio feed em vez do serviço OmniRoute padrão — consulte
-[Como hospedar um feed](#how-to-self-host-a-feed) abaixo:
+Dois env vars permitem que forks e auto-hospedadores apontem o cliente para seu próprio feed em vez do serviço OmniRoute padrão — consulte [Como auto-hospedar um feed](#how-to-self-host-a-feed) abaixo:
 
-| Var                 | Finalidade                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Substitui a URL base do feed (padrão `https://radar.omniroute.online`).                                         |
-| `RADAR_FEED_PUBKEY` | Substitui a chave pública fixada (base64-DER SPKI ou PEM), substituindo o array integrado por esta única chave. |
+| Var                 | Propósito                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Substitui a base de feed URL (padrão `https://radar.omniroute.online`).                                          |
+| `RADAR_FEED_PUBKEY` | Substitui a chave pública fixada (base64-DER SPKI ou PEM), substituindo a matriz integrada por esta chave única. |
 
-### Limite de versão
+### Piso da versão
 
-`syncRadar()` rejeita um feed baixado cuja `version` não seja estritamente mais recente que a
-versão atualmente armazenada em cache (`compareVersions()`, comparação pontuada
-`YYYY.MM.DD.n`) — `{ status: "stale" }`. Isso impede que um endpoint de feed comprometido ou
-configurado incorretamente faça o cliente retornar a um payload mais antigo e assinado de forma
-diferente.
+`syncRadar()` compara o `version` assinado de um catálogo baixado com a versão em cache. `compareVersions()` lê `YYYY.MM.DD.n` um componente numérico por vez. Uma versão superior substitui o cache. Uma versão mais antiga ou igual retorna `{ status: "stale" }` e a carga em cache permanece. Isso evita que um endpoint de feed comprometido ou mal configurado reverta um cliente para uma carga mais antiga. Uma versão igual servida com o mesmo nível ainda renova `fetchedAt`.
+
+Dois casos de compatibilidade substituem o cache no piso ou abaixo dele:
+
+- Um catálogo servido como `community` substitui um catálogo `live` armazenado em cache, mesmo quando sua versão é mais antiga.
+- Um catálogo de esquema v2 substitui um catálogo de esquema v1 em cache pela mesma versão e camada servida.
 
 ### Duas datas e por que ambas são mantidas
 
-Um feed armazenado em cache contém duas datas distintas, e confundi-las é justamente o motivo
-para manter ambas:
+Um feed em cache carrega duas datas distintas, e confundi-las é o objetivo de manter ambas:
 
-| Campo         | Origem                     | Responde a                                               |
-| ------------- | -------------------------- | -------------------------------------------------------- |
-| `generatedAt` | o corpo do feed assinado   | qual é a idade dos **dados**                             |
-| `fetchedAt`   | o relógio desta instalação | quando esta instalação confirmou o cache pela última vez |
+| Campo         | Vem de                   | Respostas                                                |
+| ------------- | ------------------------ | -------------------------------------------------------- |
+| `generatedAt` | o corpo do feed assinado | quantos anos tem** dados** é                             |
+| `fetchedAt`   | relógio desta instalação | quando esta instalação confirmou o cache pela última vez |
 
-Um feed obtido há poucos minutos pode conter números com semanas de idade, portanto apenas
-`fetchedAt` não pode informar a um operador se a sobreposição é mais recente que a linha de
-base sobre a qual está aplicada. Ambas são persistidas em `radar_feed_cache`, retornadas por
-`getRadarCatalog().meta` e reportadas separadamente por `GET /api/radar/status`. Uma linha
-armazenada em cache antes da existência da coluna `generated_at` (migração 163) é lida novamente
-como `null` — o desconhecido permanece desconhecido, em vez de reutilizar o horário de busca.
-`radar_referrals_cache` mantém seu próprio `generated_at` desde a migração 142.
+Um feed obtido minutos atrás pode conter números de semanas atrás, então `fetchedAt` sozinho não pode dizer ao operador se a sobreposição é mais recente do que a linha de base em que se encontra. Ambos são persistentes em `radar_feed_cache`, retornados por `getRadarCatalog().meta` e relatados separadamente por `GET /api/radar/status`. Uma linha armazenada em cache antes da existência da coluna `generated_at` (migração 163) é lida novamente, pois `null` — desconhecido permanece desconhecido em vez de pegar emprestado o tempo de busca. `radar_referrals_cache` manteve seu próprio `generated_at` desde a migração 142.
 
-O limite de versão acima compara `version`, e não nenhuma das duas datas.
+A versão acima compara `version`, não qualquer data.
 
-O painel mostra `Last fetched`. Os caches de ofertas e Intel armazenam apenas
-`fetchedAt`, portanto suas entradas em `GET /api/radar/status` omitem `generatedAt`.
+O painel mostra `Last fetched`. As ofertas e os caches Intel armazenam apenas `fetchedAt`, portanto, suas entradas em `GET /api/radar/status` omitem `generatedAt`.
 
-### Validação do esquema
+### Validação de esquema
 
-Os bytes baixados são analisados e validados em relação a `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, um esquema Zod) **após** a verificação da assinatura. Uma
-incompatibilidade de esquema retorna `{ status: "invalid_schema" }` e o cache permanece
-inalterado. O payload armazenado em cache é validado novamente de forma defensiva a cada leitura
-(`getRadarCatalog()`) — uma linha de cache corrompida ou editada manualmente retorna à linha de
-base em vez de ser disponibilizada.
+Os bytes baixados são analisados e validados em `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, um esquema Zod )** depois** verificação de assinatura. Uma incompatibilidade de esquema retorna `{ status: "invalid_schema" }` e o cache permanece intacto. A carga útil em cache é revalidada defensivamente novamente em cada leitura (`getRadarCatalog()`) — uma linha de cache corrompida ou editada manualmente volta à linha de base em vez de ser servida.
 
-### Limite de tamanho da resposta (10 MB)
+### Limite de tamanho de resposta (10 MB)
 
-`syncRadar()` impõe um **limite rígido de 10 MB** ao corpo da resposta do feed — o feed assinado
-é um documento JSON de escala de KB, portanto qualquer valor acima disso indica uma
-`RADAR_FEED_URL` configurada incorretamente ou hostil (ou um upstream fornecendo lixo), e não um
-catálogo legítimo. A aplicação do limite ocorre em duas camadas:
+`syncRadar()` impõe um** Tampa rígida de 10 MB** no corpo da resposta do feed — o feed assinado é um documento JSON em escala de KB, portanto, qualquer coisa além disso aponta para um `RADAR_FEED_URL` mal configurado ou hostil (ou um lixo de serviço upstream), e não um catálogo legítimo. A aplicação tem duas camadas:
 
-1. Uma verificação preliminar de `Content-Length` deixa de ler o corpo por completo quando o
-   cabeçalho já declara um valor acima do limite.
-2. Uma verificação do total acumulado durante a leitura do corpo aplica o limite mesmo quando
-   `Content-Length` está ausente ou informa um tamanho menor que o real — o cabeçalho nunca é
-   considerado confiável por si só. A concatenação dos blocos acumulados preserva os bytes exatos
-   necessários para a verificação da assinatura Ed25519 posteriormente.
+1. Uma verificação de comprovação `Content-Length` ignora totalmente a leitura do corpo quando o cabeçalho já declara um valor acima do limite.
+2. Uma verificação total em execução durante a leitura do corpo impõe o limite mesmo quando `Content-Length` está ausente ou subestima o tamanho real — o cabeçalho nunca é confiável por si só. A concatenação dos pedaços acumulados preserva os bytes exatos necessários para a verificação posterior da assinatura Ed25519.
 
-Exceder o limite retorna `{ status: "too_large" }` e deixa o cache inalterado, seguindo o mesmo
-padrão não destrutivo de todas as outras falhas de sincronização
-(`invalid_signature`, `invalid_schema`, `stale`).
+Exceder o limite retorna `{ status: "too_large" }` e deixa o cache intacto, seguindo o mesmo padrão não destrutivo de qualquer outra falha de sincronização (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Níveis: `community` e `live`
+## Contrato de hospedagem e feed
 
-O esquema do catálogo aceita `community` e `live`. Feeds mais antigos ainda podem fornecer um snapshot `community`. Com a exigência de estrela ativa, uma solicitação ao feed live precisa de um passe válido. Se o serviço rejeitar a solicitação por falta de um passe válido, a sincronização poderá retornar `star_required` e manter o cache existente.
+O host oficial do Radar é um site estático. Ele publica arquivos JSON assinados e não toma nenhuma decisão por solicitação sobre seu conteúdo. OmniRoute verifica a assinatura Ed25519 nos bytes de resposta exatos antes de analisar ou armazenar em cache um feed. Consulte [Modelo de segurança](#security-model).
 
-### Como o OmniRoute lê o nível fornecido
+Um host de feed responde a essas solicitações. Apenas o catálogo é necessário.
 
-`syncRadar()` aceita `community` ou `live` do cabeçalho de resposta `x-omniroute-feed-tier`. Se o cabeçalho estiver ausente ou for inválido, ele usará o campo `tier` do corpo assinado. O OmniRoute armazena em cache o valor resolvido e o exibe no painel.
+| Solicitar                   | O que OmniRoute lê                                                         |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | O catálogo de modelos livres assinado.                                     |
+| `GET /v1/referrals/latest`  | O feed de links de referência assinados.                                   |
+| `GET /v1/promotions/latest` | O feed de promoções assinadas.                                             |
+| `GET /v1/offers/latest`     | O legado assinado oferece feed.                                            |
+| `GET /v1/intel/latest`      | O feed Intel assinado.                                                     |
+| `GET /health`               | O status do portal estelar em `starGate`. Esta resposta não está assinada. |
+
+O contrato usa três cabeçalhos.
+
+| Cabeçalho                    | Direção                 | Contrato                                                                                |
+| ---------------------------- | ----------------------- | --------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Resposta                | Assinatura Base64 Ed25519 dos bytes exatos do corpo, em cada feed assinado.             |
+| `x-omniroute-feed-tier`      | Resposta                | Etiqueta de compatibilidade. Consulte [Níveis](#tiers-community-and-live).              |
+| `x-omniroute-radar-schema`   | Solicitação de catálogo | OmniRoute envia `2`. O host oficial serve o mesmo arquivo de esquema v2 com ou sem ele. |
+
+### Versões e cadência de publicação
+
+O editor oficial deriva o catálogo `version` do minuto UTC de publicação. O formato é `YYYY.MM.DD.n`, onde `n` é 100 mais os minutos decorridos desde a meia-noite UTC. Um minuto posterior fornece uma versão superior, de modo que cada publicação ultrapassa o [limite da versão](#version-floor) mesmo quando os dados do catálogo não foram alterados. O anfitrião oficial publica pelo menos uma vez por dia.
+
+Após a adesão, OmniRoute verifica a idade de seus caches a cada hora. Ele baixa o catálogo, as ofertas legadas e a Intel novamente após 24 horas. As referências e promoções têm uma janela de seis horas.
+
+### Campos de catálogo aditivos
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` e `priceReference` são adições opcionais ao catálogo. Se um deles falhar na validação, o cliente o trata como ausente e ainda aceita o feed. `priceReference` é um objeto com dois números positivos, `yearlyUsd` e `lifetimeUsd`, e uma data `checkedAt` no formato `YYYY-MM-DD`.
+
+### Fileiras com portões
+
+O editor oficial fornece uma linha de catálogo que lista `gates` a `budget.kind` de `rate_only`, que não traz alocação mensal. Quando a cota fechada é conhecida, a linha a transporta separadamente em `gatedTokensPerMonth`, com um `gatedPoolId` opcional. OmniRoute usa esse valor somente quando a linha tem uma porta diferente de `new-accounts-only`.
+
+---
+
+## Camadas: `community` e `live`
+
+O host estático publica um arquivo assinado por feed. Cada cliente que consegue buscar um feed recebe o mesmo conteúdo. A camada é um rótulo de compatibilidade. O host envia `community` com o catálogo e referências, e `live` com promoções, ofertas legadas e Intel. O esquema do catálogo ainda aceita ambos os valores.
+
+Com a aplicação de estrela ativa, uma solicitação para um feed com estrela precisa de uma passagem válida. Se o serviço rejeitar a solicitação por falta de um passe válido, a sincronização poderá retornar `star_required` e manter o cache existente.
+
+### Como OmniRoute lê o nível servido
+
+A camada servida vem do cabeçalho de resposta `x-omniroute-feed-tier`. No host oficial, o corpo do catálogo assinado diz `live` e o cabeçalho diz `community`. OmniRoute confia no cabeçalho.
+
+Para o catálogo e referências, `parseServedTierHeader()` aceita `community` ou `live`. Se o cabeçalho estiver ausente ou for inválido, o leitor de catálogo usará o campo `tier` do corpo assinado e o leitor de referências usará `community`. OmniRoute armazena em cache o valor resolvido e o mostra no painel.
+
+As promoções exigem `live` no cabeçalho e retornam `wrong_tier` para qualquer outro valor. Ofertas legadas e Intel não leem o cabeçalho. Eles armazenam `live` assim que aceitam o feed assinado.
+
+---
 
 ## Desbloqueio por estrela
 
@@ -719,22 +732,22 @@ Os links legados de patrocinadores usam a URL do catálogo.
 
 ---
 
-## Como hospedar um feed por conta própria
+## Como auto-hospedar um feed
 
-Um fork ou serviço auto-hospedado que queira controle total sobre o catálogo pode executar seu próprio serviço de feed sem alterar o código do cliente:
+Um fork ou auto-hoster que deseja controle total sobre o catálogo pode publicar seu próprio feed sem mexer no código do cliente. Qualquer host estático que defina cabeçalhos de resposta por caminho pode atendê-lo.
 
-1. Disponibilize um endpoint `GET /v1/catalog/latest` que retorne um corpo JSON compatível com `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — com `feed: "omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`, `quirks` e `totals` no nível superior. Respeite `x-omniroute-radar-schema: 2`; um servidor compatível com a transição deve direcionar, por padrão, as solicitações sem esse cabeçalho para um artefato v1 assinado separadamente.
-2. Assine os bytes exatos da resposta com um par de chaves Ed25519 e retorne a assinatura em base64 no cabeçalho de resposta `x-omniroute-feed-signature`.
-3. Defina `RADAR_FEED_URL` como a nova URL base e `RADAR_FEED_PUBKEY` como a chave pública correspondente (base64-DER SPKI ou PEM) — consulte a [referência de variáveis de ambiente](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Com as telas do Radar habilitadas, aceite participar por meio de `POST /api/radar/settings` (`{ optIn: true }`).
+1. Construa um catálogo JSON que satisfaça `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) com `schemaVersion: 2`. Dê a cada novo instantâneo um `version` maior que o anterior. Consulte [Versão floor](#version-floor).
+2. Assine os bytes exatos do arquivo com um par de chaves Ed25519. Sirva o arquivo em `GET /v1/catalog/latest` com a assinatura base64 no cabeçalho de resposta `x-omniroute-feed-signature`. Publique o arquivo e sua assinatura juntos, porque OmniRoute rejeita um corpo que não corresponda à sua assinatura. Defina `x-omniroute-feed-tier` como `community` também. Sem esse cabeçalho, OmniRoute usa o campo `tier` do corpo assinado. OmniRoute envia `x-omniroute-radar-schema: 2` com a solicitação de catálogo e um host estático pode ignorá-lo.
+3. Defina `RADAR_FEED_URL` para a nova base URL e `RADAR_FEED_PUBKEY` para a chave pública correspondente (base64-DER SPKI ou PEM) — consulte a [referência env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Com as telas de radar habilitadas, faça login via `POST /api/radar/settings` (`{ optIn: true }`).
 
-Nenhuma outra alteração de código é necessária — `verifyFeedBytes()` detecta a substituição automaticamente (`getFeedPublicKeys()` em `src/lib/radar/pinnedKeys.ts`), e a comparação de versões, a validação do esquema e as regras de mesclagem se aplicam de forma idêntica a um feed auto-hospedado.
+Nenhuma outra alteração de código é necessária — `verifyFeedBytes()` seleciona a substituição automaticamente (`getFeedPublicKeys()` em `src/lib/radar/pinnedKeys.ts`) e a comparação de versões, a validação de esquema e as regras de mesclagem se aplicam de forma idêntica a um feed auto-hospedado.
 
-Os links de indicação (consulte [Links de indicação (créditos gratuitos)](#referral-links-free-credits) acima) são um artefato separado e opcional: um fork que disponibiliza apenas `/v1/catalog/latest` continua funcionando integralmente — `syncRadarReferrals()` muda para `{ status: "error" }` ao receber um `404` de `/v1/referrals/latest`, e o cache simplesmente permanece vazio; assim, `GET /api/radar/referrals` continua retornando `{ fixed: [], campaigns: [], tier: null }` em vez de fazer o restante da página falhar. Para também oferecer links de indicação, disponibilize `GET /v1/referrals/latest` em conformidade com `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) e assine-o com o mesmo par de chaves Ed25519 usado pelo feed do catálogo.
+Links de referência (veja [Links de referência (créditos gratuitos)](#referral-links-free-credits) acima) são um artefato separado e opcional: um fork que serve apenas `/v1/catalog/latest` ainda funciona totalmente — `syncRadarReferrals()` degrada para `{ status: "error" }` em um `404` de `/v1/referrals/latest` e o cache simplesmente permanece vazio, então `GET /api/radar/referrals` continua retornando `{ fixed: [], campaigns: [], tier: null }` em vez de falhar no resto da página. Para também oferecer links de referência, sirva `GET /v1/referrals/latest` satisfazendo `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) e assine-o com o mesmo par de chaves Ed25519 do feed do catálogo.
 
-As promoções usam o artefato opcional `GET /v1/promotions/latest`. Disponibilize o formato aceito por `parseRadarPromotionsFeed()` em `src/lib/radar/promotionsSchema.ts`. Defina o cabeçalho de resposta `x-omniroute-feed-tier` como `live` e assine os bytes exatos com a mesma chave.
+As promoções usam o artefato `GET /v1/promotions/latest` opcional. Sirva a forma aceita por `parseRadarPromotionsFeed()` em `src/lib/radar/promotionsSchema.ts`. Defina o cabeçalho de resposta `x-omniroute-feed-tier` como `live` e assine os bytes exatos com a mesma chave.
 
-O Intel é opcional da mesma forma. Um serviço auto-hospedado pode disponibilizar `GET /v1/intel/latest` usando `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) e assinar os bytes exatos com a chave Ed25519 compartilhada. Um `404` desse endpoint limpa o cache local do Intel.
+A Intel é opcional da mesma forma. Um hoster próprio pode servir `GET /v1/intel/latest` usando `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) e assinar os bytes exatos com a chave Ed25519 compartilhada. Um `404` deste endpoint limpa o cache local da Intel.
 
 ---
 

@@ -57,11 +57,19 @@ Npm-publish ish jarayoni endi to'g'ridan-to'g'ri nashr etmaydi: u to'plangan tar
 
 **Buzilgan artefakt o'yin kitobi (o'zgarmagan):** standart refleks sifatida `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (daqiqa, qaytariladigan); `npm unpublish` faqat 72h/no-dependents oynasida va hech qachon birinchi harakat sifatida. Docker: versiya tegini hech qachon qayta yozmang — ortga qaytarish `latest` oxirgi yaxshi dayjestga qayta ishora qiladi.
 
-**Docker Hub `latest` (har bir barqaror SemVer nashrida talab qilinadi):** `docker-publish` ish jarayoni tegi kerak** ikkalasi ham** `X.Y.Z` va `should-promote-latest.sh` mos kelsa, bu eng yuqori barqaror SemVer, `:latest` bilan** bir xil hazm qilish** . Ishdan keyin: Hub `latest` dayjest yangi SemVer dayjestiga teng va `last_updated` ko'chirildi. Chiqarilgan yozuvlar faqat git-da mavjud tuzatishlar haqida gapirganda, `:latest` eski versiyada qoldirmang. Tezkor ishga tushirishni yaratish `:latest` dan foydalaning; GitOps `X.Y.Z` ni mahkamlashda davom etishi kerak. [Docker chiqarish kanallari](../guides/DOCKER_GUIDE.md#release-channels) va #10317 qarang.
+**Docker Hub `latest` (har bir barqaror SemVer nashrida talab qilinadi):** `docker-publish` ish jarayoni tegi kerak** ikkalasi ham** `X.Y.Z` va agar `should-promote-latest.sh` mos kelsa, bu eng yuqori barqaror SemVer, `:latest` bilan** bir xil hazm qilish** . Ishdan keyin: Hub `latest` dayjest yangi SemVer dayjestiga teng va `last_updated` ko'chirildi. Chiqarilgan yozuvlar faqat git-da mavjud tuzatishlar haqida gapirganda, `:latest` eski versiyada qoldirmang. Tezkor ishga tushirishni yaratish `:latest` dan foydalaning; GitOps `X.Y.Z` ni mahkamlashda davom etishi kerak. [Docker chiqarish kanallari](../guides/DOCKER_GUIDE.md#release-channels) va #10317 qarang.
 
-**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub cannot move a repository between namespaces, so `diegosouzapw/omniroute` keeps its pull history and every release, and the `mirror-org-dockerhub` job of `docker-publish` copies each released version (and `:latest` when promoted) from `ghcr.io/cheaper-inference/omniroute` to the organization repository. It needs the `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` secrets; without them the job stays green with a "Docker Hub org mirror skipped" warning and the other registries publish normally. To publish a released version there later, run **Actions → Mirror Docker image to the Docker Hub org → Run workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand: the API that edits it rejects Organization Access Tokens.
+**Docker Hub organization repository (`cheaperinference/omniroute`):** Docker Hub cannot move a repository between namespaces, so `diegosouzapw/omniroute` keeps its pull history and every release, and the `mirror-org-dockerhub` job of `docker-publish` copies each released version (and `:latest` when promoted) from `ghcr.io/cheaper-inference/omniroute` to the organization repository. It needs the `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` secrets; without them the job stays green with a "Docker Hub org mirror skipped" warning and the other registries publish normally. To publish a released version there later, run **Actions → Mirror Docker image to the Docker Hub org → Run workflow** with `version=X.Y.Z` (and `promote_latest` for the highest stable version): it copies the existing images, no rebuild. That repository's Docker Hub overview is set by hand: the API that edits it rejects Organization Access Tokens. Paste the contents of `deploy/dockerhub/README.md`, the same file the publish workflow sends to `diegosouzapw/omniroute`.
 
 Xuddi shu ish jarayoni 2027-06-30 gacha har bir nashrni GHCR to‘plami `ghcr.io/diegosouzapw/omniroute` ko‘chiradi, shuning uchun unga mahkamlangan o‘rnatishlar hali ham yangilanib turadi; uning indeksi " `ghcr.io/cheaper-inference/omniroute` ga ko'chirildi" tavsifiga ega. Bunga `GHCR_LEGACY_TOKEN` siri kerak ( `write:packages` bilan `diegosouzapw` ning klassik shaxsiy kirish tokeni); busiz bu ish "Legacy GHCR oynasi o'tkazib yuborildi" ogohlantirishi bilan o'tkazib yuboriladi.
+
+### Muzlatilgan nashrga nomzod rasm
+
+`docker-publish` sukut bo‘yicha bo‘lishni to‘xtatgandan so‘ng, reliz bo‘limiga o‘tkazib yuboradi. Belgilashdan oldin, qo'lda ishga tushiring**Docker nomzodi tasviri** `ref` bilan muzlatilgan reliz filiali yoki to'liq commit SHA. Ish jarayoni rasmni yaratadi, login va kalitlarni cheklaydi va sukut bo'yicha rasmni nashr etmasdan 3 kunlik artefakt sifatida saqlaydi.
+
+### DigitalOcean Marketplace tasviri
+
+Barqaror nashrdan so'ng, [DigitalOcean Marketplace tasvir ish jarayonini](../../.github/workflows/digitalocean-marketplace.yml) reliz versiyasi bilan qo'lda yuboring. U faqat `cheaperinference/omniroute:latest` o'sha versiya tegi bilan bir xil dayjestga ega bo'lganda davom etadi. Standart `submit=false` oniy tasvirni yaratish va HTTPS tutun sinovini takrorlaydi. Tekshirilgan suratni koʻrib chiqish uchun DigitalOcean ga yuborish uchun `submit=true` oʻrnating. Hisob maʼlumotlari va qoʻlda yaratish boʻyicha koʻrsatmalar uchun [rasm toʻplamiga](../../deploy/digitalocean/README.md) qarang.
 
 ## Hotfix tezkor yoʻlagi (`hotfix` yorligʻi)
 
@@ -93,7 +101,7 @@ matritsasini hech qanday yorliqsiz avtomatik ravishda oʻtkazib yuboradi.
 - [ ] Ushbu versiya uchun barcha ochiq Linear/issue elementlari yopiladi yoki keyingi bosqichga o'tkaziladi
 - [ ] `release/vX.Y.0` filialida CI yashil
 - [ ] Kodda `TODO(release)` markerlari yo'q: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker asosiy tasviri yangilangan (hozirda `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` asosiy tasviri yangilangan (hozirda `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Versiya va o'zgarishlar jurnali
 
@@ -161,7 +169,7 @@ O'zgarishlarni buzish: qamrovdan keyin `BREAKING CHANGE:` altbilgisi yoki `!` qo
 - [ ] Agar yangi xususiyatda UI bo'lsa: `docs/guides/USER_GUIDE.md` bu haqda eslatib o'tadi
 - [ ] Agar yangi funksiyada API bo'lsa: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` yangilandi
 - [ ] Agar yangi xususiyat modul bo'lsa: ajratilgan `docs/<MODULE>.md` mavjud
-- [ ] Agar o'zgarishlar buzilgan bo'lsa: `docs/guides/TROUBLESHOOTING.md` migratsiya qaydi mavjud
+- [ ] Agar o'zgarish buzilgan bo'lsa: `docs/guides/TROUBLESHOOTING.md` migratsiya qaydi mavjud
 
 ### i18n
 

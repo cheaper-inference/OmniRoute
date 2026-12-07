@@ -11,7 +11,7 @@ Objektiv funktionssammenligning vs populære open source AI routere.
 | Feature                                                |               OmniRoute 3.8                |     LiteLLM 1.x      | OpenRouter (SaaS) |  Portnøgle  |
 | ------------------------------------------------------ | :----------------------------------------: | :------------------: | :---------------: | :---------: |
 | **Udbydere**                                           |                  **329**                   |         ~100         |        ~50        |     ~30     |
-| **Udbydere med gratis adgang**                         |           **50 med fri adgang**            |         n/a          |     gennemløb     |     n/a     |
+| **Udbydere med gratis adgang**                         |           **74 med fri adgang**            |         n/a          |     gennemløb     |     n/a     |
 | **Selvværtbar**                                        |                     ✅                     |          ✅          |        ❌         |  ⚠ betalt   |
 | **OAuth katalogindgange**                              |                   **23**                   |        delvis        |        ❌         |     ❌      |
 | **Auto-fallback-kombinationer**                        |             **22 strategier**              | prioriteringsbaseret |   tier-baseret    |   vægtet    |
@@ -38,9 +38,9 @@ Objektiv funktionssammenligning vs populære open source AI routere.
 
 ## Hvornår skal man vælge OmniRoute
 
-- Du er selvvært og ønsker** maksimal udbyderdækning** (423 udbydere, 50 med gratis adgang)
+- Du er selvvært og ønsker** maksimal udbyderdækning** (431 udbydere, 74 med gratis adgang)
 - Du har brug for en** indbygget MCP server** (LLM værktøjer, hukommelse, færdigheder eksponeret som værktøjer)
-- Du har brug for**A2A protokol** til agent-til-agent arbejdsgange
+- Du har brug for**A2A protokol** for agent-til-agent arbejdsgange
 - Du vil have** fingeraftryk stealth** (JA3/JA4) for at undgå detektion af opstrøms CAPTCHAs
 - Du har brug for** virksomhedsfunktioner** (gelænder, evals, revisionsspor) uden en SaaS -regning
 

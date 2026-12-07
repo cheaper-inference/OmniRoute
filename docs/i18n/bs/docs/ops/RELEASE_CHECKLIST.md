@@ -51,7 +51,7 @@ Radni tok npm-publish više se ne objavljuje direktno: pokreće upakovani tarbal
 3. `npm stage approve <id>` — 2FA prompt IS za objavljivanje. `npm stage reject <id>` odbacuje.
 4. Mreža nakon objavljivanja: verifikator nakon objavljivanja (WS1.4 plana v3.8.49) instalira objavljenu verziju iz javnog registra u čist kontejner i pokreće je.
 
-**Hitan rezervni slučaj:** `workflow_dispatch` sa `publish_mode=direct` vraća naslijeđeni trenutni `npm publish` (koristite samo ako se sama inscenacija ne ponaša loše; zapišite zašto).
+**Hitna pomoć:** `workflow_dispatch` sa `publish_mode=direct` vraća naslijeđeni trenutni `npm publish` (koristite samo ako se sama inscenacija ne ponaša loše; zapišite zašto).
 
 **Jednokratno kaljenje (vlasnik, npmjs.com):** konfigurirajte Pouzdanog izdavača za `omniroute` u načinu rada samo na pozornici tako da procureli dugovječni token ne može `npm publish` direktno s bilo kojeg mjesta gdje — CI može samo postaviti; samo vlasnička 2FA izdanja.
 
@@ -59,9 +59,17 @@ Radni tok npm-publish više se ne objavljuje direktno: pokreće upakovani tarbal
 
 **Docker Hub `latest` (potrebno pri svakom stabilnom SemVer objavljivanju):** `docker-publish` radni tok mora označiti** oboje** `X.Y.Z` i, kada se `should-promote-latest.sh` slaže ovo je najviša stabilna SemVer, `:latest` sa** isti digest** . Nakon posla: Hub `latest` digest jednak je novom SemVer digest i `last_updated` premješten. Ne ostavljajte `:latest` na starijoj verziji dok bilješke o izdanju govore o popravkama koje postoje samo na git-u. Sastavljanje brzih početaka koristite `:latest`; GitOps bi trebao nastaviti zakačiti `X.Y.Z`. Pogledajte [kanale izdanja Docker](../guides/DOCKER_GUIDE.md#release-channels) i #10317.
 
-**Organizacijsko spremište Docker Hub (`cheaperinference/omniroute`):** Docker Hub ne može premještati spremište između imenskih prostora, tako da `diegosouzapw/omniroute` čuva svoju povijest povlačenja i svako izdanje, a `mirror-org-dockerhub` posao `docker-publish` a kopira svaku objavljenu verziju (i `:latest` kada se promovira) iz `ghcr.io/cheaper-inference/omniroute` u spremište organizacije. Potrebne su `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` tajne; bez njih posao ostaje zelen sa upozorenjem "Docker Hub org ogledalo preskočeno" i drugi registri se objavljuju normalno. Da biste kasnije tamo objavili objavljenu verziju, pokrenite** Radnje → Preslikavanje Docker slike u Docker Hub org → Pokreni radni tok** sa `version=X.Y.Z` (i `promote_latest` za najvišu stabilnu verziju): kopira postojeće slike, bez rekonstrukcije. Docker Hub pregled tog spremišta je postavljen ručno: API koji ga uređuje odbija tokene za pristup organizaciji.
+**Organizacijsko spremište Docker Hub (`cheaperinference/omniroute`):** Docker Hub ne može premještati spremište između prostora imena, tako da `diegosouzapw/omniroute` čuva svoju povijest povlačenja i svako izdanje, a `mirror-org-dockerhub` posao `docker-publish` kopira svaku objavljenu verziju (i `:latest` kada se promovira) iz `ghcr.io/cheaper-inference/omniroute` u spremište organizacije. Potrebne su tajne `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bez njih posao ostaje zelen sa upozorenjem "Docker Hub org ogledalo preskočeno" i drugi registri se objavljuju normalno. Da biste kasnije tamo objavili objavljenu verziju, pokrenite** Radnje → Preslikavanje Docker slike u Docker Hub org → Pokreni radni tok** sa `version=X.Y.Z` (i `promote_latest` za najvišu stabilnu verziju): kopira postojeće slike, bez rekonstrukcije. Pregled Docker Hub-a tog spremišta se postavlja ručno: API koji ga uređuje odbija tokene za pristup organizaciji. Zalijepite sadržaj `deploy/dockerhub/README.md`, iste datoteke koju tok posla za objavljivanje šalje `diegosouzapw/omniroute`.
 
 Isti tok rada također kopira svako izdanje u naslijeđeni GHCR paket `ghcr.io/diegosouzapw/omniroute` do 30.06.2027, tako da se instalacije koje su još uvijek zakačene za njega nastavljaju ažurirati; njegov indeks nosi opis "premješteno u `ghcr.io/cheaper-inference/omniroute`". Potrebna mu je tajna `GHCR_LEGACY_TOKEN` (klasični lični token za pristup `diegosouzapw` sa `write:packages`); bez toga taj posao preskače sa upozorenjem "Legacy GHCR mirror preskočen".
+
+### Slika kandidata za zamrznuto izdanje
+
+`docker-publish` preskače pushove na granu za oslobađanje kada prestane biti zadana grana. Prije označavanja, pokrenite ručno**Docker slika kandidata** sa `ref` postavljenim na zamrznutu granu izdanja ili potpuno urezivanje SHA. Tok posla izgrađuje sliku, dimne testove za prijavu i pristupne ključeve, i prema zadanim postavkama čuva sliku kao 3-dnevni artefakt bez objavljivanja.
+
+### DigitalOcean Marketplace image
+
+Nakon stabilnog izdanja, ručno pošaljite [radni tok slike DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) s verzijom izdanja. Nastavlja se samo kada `cheaperinference/omniroute:latest` ima isti sažetak kao i oznaka te verzije. Zadani `submit=false` uvježbava izradu snimka i HTTPS smoke test. Postavite `submit=true` da pošalje testirani snimak u DigitalOcean na pregled. Pogledajte [komplet slika](../../deploy/digitalocean/README.md) za vjerodajnice i upute za ručnu izradu.
 
 ## Ubrzana traka za hitne ispravke (oznaka `hotfix`)
 
@@ -93,7 +101,7 @@ matricu, bez ikakve oznake.
 - [ ] Sve otvorene Linear/issue stavke za ovu verziju su zatvorene ili prebačene na sljedeću prekretnicu
 - [ ] CI zelena na `release/vX.Y.0` grani
 - [ ] Nema `TODO(release)` markera u kodu: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker osnovna slika ažurirana (trenutno `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` osnovna slika ažurirana (trenutno `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Verzija & Dnevnik promjena
 
@@ -167,7 +175,7 @@ Prelomne promjene: dodajte `BREAKING CHANGE:` podnožje ili `!` nakon opsega (np
 
 - [ ] `npm run i18n:check` izlazi iz 0 — stanja prijevoda (`.i18n-state.json`) u sinkronizaciji s izvornim dokumentima (nema promijenjenih izvora u strogom načinu rada; upozorenje o načinu rada je prihvatljivo za doradu dokumenata u posljednjem trenutku, ali treba biti 0 prije označavanja)
 - [ ] `npm run i18n:check-ui-coverage` izlazi iz 0 — svake UI lokalizacije na ili iznad poda pokrivenosti od 80%.
-- [ ] `npm run i18n:sync-ui:dry` prijavljuje 0 nedostajućih ključeva u svih 66 ciljnih lokala (svaki lokalitet osim `en` izvora)
+- [ ] `npm run i18n:sync-ui:dry` prijavljuje 0 ključeva koji nedostaju u svih 66 ciljnih lokala (svaki lokal osim `en` izvora)
 - [ ] Ako su izvorni engleski dokumenti promijenjeni, pokrenite `npm run i18n:run` (zahtijeva `OMNIROUTE_TRANSLATION_API_KEY` u `.env`) prije označavanja
 - [ ] Prevodni doprinosi se mogu odgoditi na sljedeće izdanje ako su manji (zapis u CHANGELOG)
 

@@ -760,102 +760,52 @@ A teljesítmény-alapértékeket (heap, TTFB, buildelési idő) rögzítjük, de
 
 ---
 
-## Sebességi fázis (2026-08-30 → v4.0 LTS): minden alapérték 20%-kal lazítva
+## Sebességfázis (2026-08-30 → v4.0 LTS): minden alapvonal 20%-kal lazul
 
-Tulajdonosi döntés (2026-08-30): a v4.0 modularizálásáig a szállítási sebesség fontosabb
-az adósságszint tartásánál. Minden **numerikus** ratchet-alapértéket egyetlen,
-auditálható lépésben 20%-kal lazítottunk, a fázist pedig a
-`config/quality/quality-baseline.json` fájl deklarálja:
+Tulajdonosi döntés (2026-08-30): a v4.0 modularizálásig a szállítási sebesség többet számít, mint az adósságsor megtartása. Minden** numerikus** a racsnis alapvonal 20%-kal meglazult egy auditálható lépésben, és a fázis `config/quality/quality-baseline.json`-ban van megadva:
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| Mi változott                                                                                                                                                                                                                                                        | Hol                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `metrics.*.value` — az alacsonyabb érték a jobb típusú számok ×1.2, a magasabb érték a jobb típusú százalékok ÷1.2 (a 60-as lefedettségi alsó korlát megmaradt, az `eslintErrors` továbbra is 0, az `eslintWarnings` pedig a befagyasztott elnyomásszám 20%-a lett) | `quality-baseline.json` (az `_relax_velocity_2026_08_30` megjegyzés minden előtte → utána értéket felsorol) |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                                                                                    | `complexity-baseline.json`, `duplication-baseline.json`                                                     |
-| `cap`, `testCap`, valamint minden `frozen[*]` / `testFrozen[*]` sorlimit ×1.2                                                                                                                                                                                       | `file-size-baseline.json`                                                                                   |
-| Fájlonkénti / TS-kódonkénti számok ×1.2                                                                                                                                                                                                                             | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json`      |
-| `THRESHOLD` 36 → 30                                                                                                                                                                                                                                                 | `scripts/check/check-openapi-coverage.mjs`                                                                  |
-| A `--require-tighten` tanácsadó jellegűvé válik, amikor az `_policy.requireTighten === false`                                                                                                                                                                       | `scripts/quality/check-quality-ratchet.mjs`                                                                 |
-| Az éjszakai `bank-ratchet-shrinks` szünetel (a mért csökkenést bankolná, és megszüntetné a rendelkezésre álló tartalékot)                                                                                                                                           | `.github/workflows/nightly-release-green.yml`                                                               |
+| Mi változott                                                                                                                                                                                 | Ahol                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` — alacsonyabb-is-jobb × 1,2, magasabb-jobb százalékok ÷ 1,2 (lefedettségi szint 60 megtartva, `eslintErrors` 0 marad, `eslintWarnings` 0 → a befagyasztott elnyomás 20%-a) | `quality-baseline.json` (`_relax_velocity_2026_08_30` jegyzetek listája minden előtt → után)           |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                             | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`, `testCap`, minden `frozen[*]` / `testFrozen[*]` sorsapka × 1.2                                                                                                                        | `file-size-baseline.json`                                                                              |
+| fájlonként / TS-kódonként számít × 1.2                                                                                                                                                       | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                                                                          | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten` tanácsadó jellegűvé válik, míg `_policy.requireTighten === false`                                                                                                        | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| éjszakai `bank-ratchet-shrinks` szünetek (ez megnöveli a mért zsugorodást és megszünteti a belmagasságot)                                                                                    | `.github/workflows/nightly-release-green.yml`                                                          |
 
-Az engedélyezési listák (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`,
-…) **nem** költségkeretek, és nem módosítottuk őket. A sikeres/sikertelen szabályzat kapui (titkok, SQL-szabályok,
-dokumentációs/környezeti szerződés, i18n-paritás, egységtesztek) változatlanok — egy sikertelen teszt továbbra is sikertelen teszt.
+Az engedélyezési listák (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`, …) a következők** nem** költségvetést, és nem érintették őket. Pass/fail házirend kapuk (titkok, SQL szabályok, docs/env szerződés, i18n paritás, egységtesztek) változatlanok — a piros teszt továbbra is piros teszt.
 
-**Eszközök**
+**Szerszámozás**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — az
-  egyszeri lazítás (`scripts/quality/relax-baselines.mjs`); azonos megjegyzéssel másodszor nem futtatható.
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —
-  minden numerikus kaput a CI működésével megegyezően mér, és kapunként kiírja a fennmaradó tartalékot
-  (`scripts/quality/baseline-headroom.mjs`). Az éjszakai `baseline-headroom` feladat közzéteszi
-  a táblázatot a munkafolyamat futásának összefoglalójában, JSON/Markdown jelentését pedig
-  `baseline-headroom-<run_id>` néven feltölti, 90 napos megőrzéssel. A figyelmeztető és kritikus sorok
-  azokat a kapukat jelölik, amelyek a korlátjuk 10%-án belül vannak, vagy már túllépték azt. Tekintse át
-  ezeket a jelentéseket a költségkeretek felhasználására vonatkozó korai figyelmeztetésként; vizsgálja meg
-  a problémás kapu `_rebaseline_*` megjegyzéseit. A feladat többé nem hoz létre és nem frissít állandó
-  issue-t; a #12149 megőrzi a korábbi jelentések előzményeit.
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — az egyszeri relaxáció (`scripts/quality/relax-baselines.mjs`); nem hajlandó kétszer futni ugyanazzal a hanggal.
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — minden numerikus kaput mér, ahogyan CI teszi, és kiírja a kapunként fennmaradó szabad mozgásteret (`scripts/quality/baseline-headroom.mjs`). Az éjszakai `baseline-headroom` feladat közzéteszi a táblázatot a munkafolyamat-futás összefoglalójában, és feltölti JSON/Markdown jelentését `baseline-headroom-<run_id>` néven, 90 napig megőrizve. A figyelmeztető és kritikus sorok a felső határuk 10%-án belüli vagy már azon túl lévő kapukat azonosítják. Tekintse át ezeket a jelentéseket, mint korai figyelmeztetést a felhasznált költségvetésekre vonatkozóan; nézd meg a szabálysértő kapu `_rebaseline_*` jegyzeteit. A feladat már nem hoz létre vagy frissít állandó problémát; #12149 megőrzi a korábbi jelentéselőzményeket.
 
-**Új kód mód (Clean-as-You-Code) — 2026-08-30 óta, csak PR-gyorsútvonalon**
+**Új kódmód (Clean-as-You-Code) — 2026-08-30 óta, csak PR gyorsútvonal**
 
-`pull_request` események esetén a `quality.yml` átadja a `--base-ref <PR base SHA>` paramétert a
-`check:file-size`, `check:complexity-ratchets` és `check:dead-code` számára. A `check:complexity-ratchets` és
-a `check:dead-code` esetében a kapu a HEAD állapotát a merge-base állapottal hasonlítja össze, **a PR által
-érintett fájlokra korlátozva** (`scripts/check/newCodeMode.mjs`: a merge-base egy eldobható
-`git worktree` könyvtárban materializálódik, az ESLint/knip ott és a HEAD-en is lefut, majd a fájlonkénti
-számokat összeveti):
+`pull_request` eseményeken `quality.yml` átadja `--base-ref <PR base SHA>` `check:file-size`, `check:complexity-ratchets` és `check:dead-code`. `check:complexity-ratchets` és `check:dead-code` esetén a kapu összehasonlítja HEAD az egyesítő bázissal** a PR által érintett fájlokra korlátozva** (`scripts/check/newCodeMode.mjs`: az egyesítési bázis egy eldobható `git worktree`-ben valósul meg, ESLint/knip ott és HEAD fut, a fájlonkénti számok eltérnek):
 
-- **blokkoló** — a PR ciklomatikus/kognitív szabálysértéseket vagy halott exportokat adott hozzá az általa módosított fájlokban
-  (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` a naplóban);
-- **tanácsadó** — a globális összesítés a befagyasztott alapértékhez képest. Az örökölt eltérés soha nem tesz pirossá
-  egy vétlen PR-t; az eltérést a kiadási egyeztetés során újra befagyasztjuk, és a headroom-feladat figyeli.
+- **blokkolása** — a PR cyclomatic/cognitive -sértéseket vagy halott exportálást adott hozzá a módosított fájlokhoz (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` a naplóban);
+- **tanácsadó** — a globális végösszeg vs. a befagyasztott alapvonal. Az öröklött sodródás soha nem pirosít egy ártatlan PR; a sodródást újra lefagyasztják az elengedés egyeztetésekor, és figyelik a fejmagasságot.
 
-A `check:file-size` a saját szabályai szerint használja az alaprefet (`scripts/check/check-file-size.mjs`, #8522):
-a fában minden forrás- és tesztfájlt ellenőriz, mindegyik sorainak számát a PR alapállapotánál a
-`git show` paranccsal olvassa ki, és csak akkor jelez hibát egy fájlnál, ha az a nagyobbik értéket meghaladóan
-nő: az alapérték szerinti felső korlátját (`frozen` / `testFrozen`, illetve `cap` / `testCap` az alapértékben
-nem szereplő fájl esetén), valamint az alapállapot szerinti méretét. Ezért egy olyan fájl, amely az alapállapotban
-már eltért, soha nem tesz pirossá egy vétlen PR-t.
+`check:file-size` a saját feltételei szerint (`scripts/check/check-file-size.mjs`, #8522) használja az alapreferenciát: minden forrás- és tesztfájlt ellenőriz a fában, mindegyik sorszámát a PR alapnál olvassa be a `git show` vel, és csak akkor hibásodik meg egy fájl, ha az meghaladja az alapvonal felső határa közül a nagyobbat (`frozen` / `testFrozen`, vagy a fájl alapméretét a / `cap` for a / `testCap` ). Az a fájl, amely már sodródott az alapon, ezért soha nem pirosítja az ártatlan PR.
 
-`check:boundary:ratchet` ugyanazt a szabályt alkalmazza az egyetlen számra is
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR-események esetén mind a
-`quality.yml` gyorskapui, mind a `ci.yml` lintfeladata átadja a PR alap SHA-ját, az alap
-commit mérése egy `git archive` exportból történik, és a PR csak akkor bukik el, ha az
-`open-sse → src` élszám meghaladja a `metrics.boundaryOpenSseToSrc` és az alapon mért érték
-közül a nagyobbat. A felső korlát feletti alapeltérés jelentve lesz (`base drift herdado`),
-de egy ártatlan PR-t soha nem jelöl hibásnak; a push → main megtartja az abszolút korlátot,
-a feloldhatatlan alap SHA pedig figyelmeztetéssel erre áll vissza.
+`check:boundary:ratchet` ugyanazt a szabályt alkalmazza az egyetlen számra (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR eseményeken mind `quality.yml` gyorskapu, mind a `ci.yml` lint feladat átmegy a PR alap SHA, az alap véglegesítést `git archive` exportból mérik, és a PR csak akkor sikertelen, ha `open-sse → src` élszáma meghaladja a `metrics.boundaryOpenSseToSrc` közül a nagyobbat. A mennyezet feletti alapsodródást jelentették (`base drift herdado`) , de soha nem pirosít egy ártatlan PR; push → main tartja az abszolút plafont, és egy feloldhatatlan alap SHA esik vissza rá figyelmeztetéssel. Relatív meghibásodás esetén a kapu legfeljebb tíz olyan importélt sorol fel, amelyek hiányoznak az alapból, mint `[boundary] new edge: <from> → <to>` az ítélet előtt, és jelenti, hogy hányat hagyott ki. GitHub Actions programban minden felsorolt él hibajegyzetet is készít, amely az importáló fájlhoz kapcsolódik, ha az elérési útja belefér a 200 karakteres megjelenítési korlátba, és nem tartalmaz örökölt `##[` munkafolyamat-parancsjelzőt.
 
-Egy omni-queue-jelölt (egy push az `omni-queue/**` ágra, lásd:
-[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)) ugyanilyen elbírálásban részesül, mint egy pull request:
-mindkét munkafolyamat átadja a jelölt alapját (`needs.changes.outputs.candidateBase`)
-`--base-ref` értékként, és a `check:ts7-diagnostics-ratchet` is ezen fut le. A két új kódot
-ellenőrző kapu esetén az összehasonlítás alapja maga ez az SHA, nem pedig a legfelső merge
-commit első szülője, így a köteg minden pull requestje elbírálásra kerül.
+Az omni-queue jelöltek ( `omni-queue/**` leküldése, lásd [OMNI_QUEUE.md fájlt](../ops/OMNI_QUEUE.md) ) ugyanazt a bánásmódot kapják, mint a lehívási kérések: mindkét munkafolyamat `--base-ref` néven halad át a jelölt bázison (`needs.changes.outputs.candidateBase`), és `check:ts7-diagnostics-ratchet` is ellene fut. A két új kódú kapu esetében az összehasonlítási alap az, hogy maga SHA, nem pedig a felső egyesítési véglegesítés első szülője, így a köteg minden lehívási kérelme elbírálásra kerül.
 
-A `workflow_dispatch` futtatásai, a release-green ellenőrzés és az éjszakai headroom-feladat
-nem rendelkezik PR-alappal, ezért megtartják az abszolút (globális) összehasonlítást. A
-lefedettség, a duplikáció és a típuslefedettség egyelőre globális marad (eszközeik nem
-állítanak elő olcsón fájlonkénti diffet) — ezek lehetnek a következő, ugyanilyen kezelésre
-jelöltek.
+`workflow_dispatch` fut, a kibocsátás-zöld söprés és az éjszakai fejtérmunka nem rendelkezik PR alappal, és megtartja az abszolút (globális) összehasonlítást. A lefedettség, a duplikáció és a típuslefedettség egyelőre globális marad (eszközeik nem állítanak elő olcsón fájlonkénti különbséget) — jelöltek ugyanarra a kezelésre.
 
-**A fázis lezárása v4.0-nál (az LTS = szigorúbb a korábbinál, nem „vissza a normálishoz”)**
+**A fázis lezárása v4.0-nál (LTS = szorosabb, mint korábban, nem "vissza a normálhoz")**
 
-1. A tiszta `release/v4.0.0` csúcson: a rekord kedvéért futtasd a
-   `npm run quality:headroom --json` parancsot, majd a
-   `npm run quality:ratchet -- --update`, `check:file-size --update`,
-   `check:complexity-ratchets --update`, `check:dead-code --update` parancsokat, valamint
-   minden típusellenőrzési kapu `--update` opcióját — minden alapérték a mért értékre csökken.
-2. Töröld a `_policy` elemet a `quality-baseline.json` fájlból (ezzel újra aktiválódik a
-   `--require-tighten` és az éjszakai bankolás), majd állítsd vissza a
-   `THRESHOLD = 36` értéket (vagy magasabbra) a `check-openapi-coverage.mjs` fájlban.
-3. A modularizálás eredményeinek megfelelően szigoríts a mért értékeken túl is: a fájlméret
-   `cap` értéke ismét legyen 1000 (vagy 800), a lefedettségi minimumok nőjenek +5-tel, a
-   modularizált csomagok esetében pedig a holt exportok száma legyen 0.
+1. A tiszta `release/v4.0.0` tippen: `npm run quality:headroom --json` a rekordhoz, majd `npm run quality:ratchet -- --update`, `check:file-size --update`, `check:complexity-ratchets --update`, `check:dead-code --update`, minden típusellenőrző kapu `--update` — minden alapvonal a mért értékre esik.
+2. Törölje `_policy` `quality-baseline.json` ből (újraélesítse `--require-tighten` és az éjszakai bankolást), állítsa vissza `THRESHOLD = 36` (vagy magasabbat) `check-openapi-coverage.mjs` ben.
+3. Szorítsa meg a mért határokon túl, ahol a modularizáció kifizetődött: a fájlméret `cap` vissza 1000-re (vagy 800-ra), a lefedettség szintje + 5, a modularizált csomagoknál a holt export 0.
 
 ## Ratchet-alap (`quality-baseline.json`)
 

@@ -6,7 +6,9 @@
 
 ## Prezentare generală
 
-Toate rutele API de gestionare OmniRoute sunt clasificate într-unul dintre cele trei niveluri de protecție. Clasificarea este statică, definită în `src/server/authz/routeGuard.ts`, și este evaluată înainte de executarea oricărei alte ramuri de autentificare.
+Toate rutele OmniRoute management API sunt clasificate în unul dintre cele trei niveluri de protecție. Clasificarea este statică, definită în `src/server/authz/routeGuard.ts` și evaluată înainte de a rula orice altă ramură de autentificare.
+
+În ediția Microsoft Store, politica de gestionare aplică mai întâi `LOCAL_ONLY`, apoi returnează `403 STORE_EDITION_DISABLED` pentru rutele restricționate. Acesta blochează fiecare metodă la manipulatorii de servicii încorporați sub `/api/services`, inclusiv citirile de stare și model. De asemenea, blochează mutațiile sub `/api/local` (lansatoare de servicii locale), `/api/vnc-session` și `/api/system/version` (actualizări de tablou de bord), alături de operațiuni restricționate MITM, inspecție de trafic, binare de tunel și manager de versiuni. Conducta de autorizare răspunde direct CORS preflights.
 
 ## Niveluri
 
@@ -174,7 +176,7 @@ managementPolicy.evaluate(ctx)
      → allow (anonymous)
 ```
 
-Ramura de gestionare a domeniului de aplicare a pasului 1 este singura cale autentificată care poate satisface o rută LOCAL_ONLY ; modul de eșec auth-backend returnează 503 (nu 403), așa că un DB expirat nu trece în mod silențios la „nega”.
+Ramura de gestionare a domeniului de aplicare a pasului 1 este singura cale autentificată care poate satisface o rută LOCAL_ONLY ; modul de eroare de autentificare backend returnează 503 (nu 403), astfel încât un DB expirat nu trece în mod silențios la „nega”.
 
 ## Adăugarea unei rute capabile să lanseze procese
 

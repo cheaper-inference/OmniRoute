@@ -6,9 +6,9 @@
 
 ## Pārskats
 
-Visi OmniRoute pārvaldības API maršruti tiek klasificēti vienā no trim aizsardzības
-līmeņiem. Klasifikācija ir statiska, definēta failā `src/server/authz/routeGuard.ts`
-un tiek izvērtēta pirms jebkura cita autentifikācijas atzara izpildes.
+Visi OmniRoute pārvaldības API maršruti ir klasificēti vienā no trim aizsardzības līmeņiem. Klasifikācija ir statiska, definēta `src/server/authz/routeGuard.ts` un tiek novērtēta pirms jebkuras citas autentifikācijas filiāles palaišanas.
+
+Izdevumā Microsoft Store pārvaldības politika vispirms piemēro `LOCAL_ONLY`, pēc tam atgriež `403 STORE_EDITION_DISABLED` ierobežotiem maršrutiem. Tas bloķē visas metodes iegultos pakalpojumu apdarinātājos zem `/api/services`, tostarp statusa un modeļa nolasīšanu. Tas arī bloķē mutācijas zem `/api/local` (vietējo pakalpojumu palaišanas programmas), `/api/vnc-session` un `/api/system/version` (informācijas paneļa atjauninājumi), kā arī ierobežotas MITM, satiksmes pārbaudes, tuneļa binārās un versiju pārvaldnieka darbības. Autorizācijas konveijeris tieši atbild CORS pirmspārbaudēm.
 
 ## Līmeņi
 

@@ -1898,10 +1898,10 @@ GET /api/telemetry/summary
 ## ਬਜਟ
 
 ```bash
-# ਸਾਰੀਆਂ API ਕੁੰਜੀਆਂ ਲਈ ਬਜਟ ਸਥਿਤੀ ਪ੍ਰਾਪਤ ਕਰੋ
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ਬਜਟ ਸੈੱਟ ਜਾਂ ਅੱਪਡੇਟ ਕਰੋ
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1915,7 +1915,9 @@ Content-Type: application/json
 }
 ```
 
-> **ਸਕੀਮਾ ਨੋਟਸ** (`setBudgetSchema`): `apiKeyId` ਲਾਜ਼ਮੀ ਹੈ; `dailyLimitUsd`, `weeklyLimitUsd`, ਜਾਂ `monthlyLimitUsd` ਵਿੱਚੋਂ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਦਾ ਮੁੱਲ ਜ਼ੀਰੋ ਤੋਂ ਵੱਧ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। ਵਿਕਲਪਿਕ ਫ਼ੀਲਡ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। ਪੁਰਾਣਾ `{keyId, limit, period}` ਰੂਪ `400 Bad Request` ਵਾਪਸ ਕਰਦਾ ਹੈ।
+> **ਸਕੀਮਾ ਨੋਟਸ** (`setBudgetSchema`): `apiKeyId` ਦੀ ਲੋੜ ਹੈ; `dailyLimitUsd`, `weeklyLimitUsd`, ਜਾਂ `monthlyLimitUsd` ਵਿੱਚੋਂ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਜ਼ੀਰੋ ਤੋਂ ਵੱਧ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। ਵਿਕਲਪਿਕ ਖੇਤਰ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। ਵਿਰਾਸਤੀ `{keyId, limit, period}` ਆਕਾਰ `400 Bad Request` ਵਾਪਸ ਕਰਦਾ ਹੈ।
+
+> ਜ਼ੀਰੋ ਤੋਂ ਉੱਪਰ ਦੀ ਹਰੇਕ ਸੀਮਾ ਨੂੰ ਇਸਦੀ ਆਪਣੀ ਮਿਆਦ (ਦਿਨ, ਸੋਮਵਾਰ ਤੋਂ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲਾ ਹਫ਼ਤਾ, ਕੈਲੰਡਰ ਮਹੀਨਾ; UTC, `resetTime` ਦੁਆਰਾ ਤਬਦੀਲ ਕੀਤਾ ਜਾਂਦਾ ਹੈ) ਵਿੱਚ ਲਾਗੂ ਕੀਤਾ ਜਾਂਦਾ ਹੈ। `resetInterval` ਉਸ ਮਿਆਦ ਦੀ ਚੋਣ ਕਰਦਾ ਹੈ ਜਿਸ 'ਤੇ ਸਾਰਾਂਸ਼ ਅਤੇ ਚੇਤਾਵਨੀ ਰਿਪੋਰਟ ਹੁੰਦੀ ਹੈ। ਇੱਕ ਪੁਰਾਣਾ ਨਿਯਮ ਅਜੇ ਵੀ ਸਿਖਰ 'ਤੇ ਲਾਗੂ ਹੁੰਦਾ ਹੈ: ਜਦੋਂ `resetInterval` `weekly` ਜਾਂ `monthly` ਹੁੰਦਾ ਹੈ ਅਤੇ ਉਸ ਮਿਆਦ ਦੀ ਸੀਮਾ ਜ਼ੀਰੋ ਹੁੰਦੀ ਹੈ, `dailyLimitUsd` ਪੂਰੀ ਮਿਆਦ ਦੇ ਖਰਚੇ ਦੇ ਵਿਰੁੱਧ ਵੀ ਜਾਂਚ ਕੀਤੀ ਜਾਂਦੀ ਹੈ। ਇੱਕ ਅਸਵੀਕਾਰ ਕੀਤੀ ਬੇਨਤੀ ਦਾ `Retry-After` ਸੀਮਾ ਦਾ ਰੀਸੈਟ ਹੈ ਜੋ ਇਸਨੂੰ ਇਨਕਾਰ ਕਰਦਾ ਹੈ; ਜਦੋਂ ਕਈ ਕਰਦੇ ਹਨ, ਨਵੀਨਤਮ।
 
 ## ਟੋਕਨ ਸੀਮਾਵਾਂ
 

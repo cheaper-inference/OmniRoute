@@ -1930,10 +1930,10 @@ GET /api/telemetry/summary
 ## Буџет
 
 ```bash
-# Преузимање статуса буџета за све API кључеве
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Постављање или ажурирање буџета
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1947,7 +1947,9 @@ Content-Type: application/json
 }
 ```
 
-> **Напомене о шеми** (`setBudgetSchema`): `apiKeyId` је обавезан; најмање једно од поља `dailyLimitUsd`, `weeklyLimitUsd` или `monthlyLimitUsd` мора бити веће од нуле. Опционална поља: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Застарели облик `{keyId, limit, period}` враћа `400 Bad Request`.
+> **Напомене о шеми** (`setBudgetSchema`): `apiKeyId` је обавезан; бар један од `dailyLimitUsd`, `weeklyLimitUsd` или `monthlyLimitUsd` мора бити већи од нуле. Опциона поља: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Застарели `{keyId, limit, period}` облик враћа `400 Bad Request`.
+
+> Свако ограничење изнад нуле се примењује током свог периода (дан, недеља која почиње понедељком, календарски месец; UTC, померено за `resetTime`). `resetInterval` бира период за који се приказује сажетак и извештај упозорења. Једно старије правило још увек важи: када је `resetInterval` `weekly` или `monthly` и ограничење тог периода је нула, `dailyLimitUsd` се такође проверава у односу на потрошњу целог периода. `Retry-After` одбијеног захтева је ресетовање ограничења које га одбија; када их неколико уради, најновије.
 
 ## Ограничења токена
 

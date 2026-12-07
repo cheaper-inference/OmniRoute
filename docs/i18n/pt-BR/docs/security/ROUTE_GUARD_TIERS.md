@@ -6,7 +6,9 @@
 
 ## Visão geral
 
-Todas as rotas da API de gerenciamento do OmniRoute são classificadas em um dos três níveis de proteção. A classificação é estática, definida em `src/server/authz/routeGuard.ts`, e avaliada antes da execução de qualquer outro fluxo de autenticação.
+Todas as rotas API de gerenciamento OmniRoute são classificadas em um dos três níveis de proteção. A classificação é estática, definida em `src/server/authz/routeGuard.ts` e avaliada antes de qualquer outra ramificação de autenticação ser executada.
+
+Na edição Microsoft Store, a política de gerenciamento aplica `LOCAL_ONLY` primeiro e depois retorna `403 STORE_EDITION_DISABLED` para rotas restritas. Ele bloqueia todos os métodos em manipuladores de serviço incorporados em `/api/services`, incluindo leituras de status e modelo. Ele também bloqueia mutações em `/api/local` (iniciadores de serviços locais), `/api/vnc-session` e `/api/system/version` (atualizações de painel), juntamente com MITM restrito, inspeção de tráfego, binário de túnel e operações de gerenciador de versão. O pipeline de autorização responde diretamente às simulações CORS.
 
 ## Níveis
 

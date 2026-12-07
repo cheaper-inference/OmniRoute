@@ -16,13 +16,13 @@ Ezek a számok külön harmadik fél fiókjait és jogosultsági feltételeit í
 
 | Metrikus                                                | Tokenek / hónap        | Jelentése                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentált visszatérő támogatás (folyamatos)**       | **~ 111M**             | Szabadszintű** medencék** (modellenkénti katalógus), minden megosztott készlet számít** egyszer** . Az élő forrás `/api/free-tier/summary` mögött és az irányítópult Free-Tier Budget oldala.** Használja ezt a számot.**                                                          |
-| **+ első hónap regisztrációs jóváírásokkal**            | **~ 111M**             | Állandó + egyszeri regisztrációs jóváírások, fiókonként levonva.** Csak az első hónapban** — nem ismétlődik.** Ma ez az állandó értéknek felel meg:** a katalógusban egyetlen regisztrációs jóváírásnak sincs nyilvános jelképes összege, így nincs hozzáadva.                     |
+| **Dokumentált visszatérő támogatás (folyamatos)**       | **~ 134M**             | Szabadszintű** medencék** (modellenkénti katalógus), minden megosztott készlet számít** egyszer** . Az élő forrás `/api/free-tier/summary` mögött és az irányítópult Free-Tier Budget oldala.** Használja ezt a számot.**                                                          |
+| **+ első hónap regisztrációs jóváírásokkal**            | **~ 264M**             | Állandó + egyszeri regisztrációs jóváírások, fiókonként levonva.** Csak az első hónapban** — nem ismétlődik.** Ma ez az állandó értéknek felel meg:** a katalógusban egyetlen regisztrációs jóváírásnak sincs nyilvános jelképes összege, így nincs hozzáadva.                     |
 | **+ véglegesen ingyenes, nincs közzétett sapka**        | _nem számszerűsíthető_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — valós visszatérő hozzáférés, rate/concurrency-limited,** nincs token cap számolni** . Felsorolva, soha nem összegezve (ezeket `RPM×24/7` -re számolva az az infláció, amelyet elutasítunk). |
 | **+ befizetés-feloldó boost**                           | **+~ 24M**             | Egy egyszeri** 10 dollár** OpenRouter feltöltés 50-ről → ről 1000 req/day. ről emeli a szabad készletét.                                                                                                                                                                           |
-| **+ egy regionális személyazonosság-ellenőrzés mögött** | **+~ 7M**              | `modelscope` (Alibaba Cloud kötés + szárazföld-Kína valós név ellenőrzése). Valódi ismétlődő kvóta, `gatedRecurringTokens` / `gatedProviders` formátumban és az irányítópulton. Soha nem foglalták össze a címben: +~ 7M a regionális személyazonosság-ellenőrzés mögött.          |
+| **+ egy regionális személyazonosság-ellenőrzés mögött** | **+~ 12M**             | `modelscope` (Alibaba Cloud kötés + szárazföld-Kína valós név ellenőrzése). Valódi ismétlődő kvóta, `gatedRecurringTokens` / `gatedProviders` formátumban és az irányítópulton. Soha nem foglalták össze a címben: +~ 12M a regionális személyazonosság-ellenőrzés mögött.         |
 
-**Őszinte főcím:** _OmniRoute katalógusok**~ 111M ingyenes tokenek** egy hónap, amit ténylegesen felhasználhat, 26, közzétett kvótával rendelkező készletből, plusz a tartósan ingyenes, korlátozás nélküli szolgáltatók hosszú sorából. RTK + Caveman tömörítés (15–95%-os token megtakarítás) ezt tovább nyújtja._
+**Őszinte főcím:** _OmniRoute katalógusok**~ 134M ingyenes tokenek** egy hónap, amit ténylegesen felhasználhat, 33 készletből, közzétett kvótával, plusz a tartósan ingyenes, korlátlan szolgáltatók hosszú farkával. RTK + Caveman tömörítés (15–95%-os token megtakarítás) ezt tovább nyújtja._
 
 > _Történelmi feljegyzések. Az alábbi ábrák az akkori katalógust írják le; ezek nem a mai számok._
 >
@@ -32,7 +32,7 @@ Ezek a számok külön harmadik fél fiókjait és jogosultsági feltételeit í
 >
 > **Frissítve 2026. 08. 26-án a Felo Web nyugdíjba vonulása után:** A Felo Web ki van zárva, míg a GPL-ből származó provenance/licensing a HOLD n marad; a forrás akkor 38 pool kulcsról számolt be.
 >
-> **Újra auditálva 2026-09-02 a szolgáltatók saját oldalain** (források: a `// evidence:` megjegyzések `open-sse/config/freeModelCatalog.data.ts` egyes újraauditált bejegyzései mellett): `gemini` és `ollama-cloud` már nem tesz közzé jelképet (Google eltávolította a modellenkénti ingyenes táblát 2025. december 23-án; Ollama ingyenes csomagja „kezdő használati kreditek”), és most mint** kupak nélküli** , soha nem összegezve (− 80M); `groq` öt** modellenként** 200K-TPD sapkák (egyenként 6 millió, + 15 millió), három kiesett IDs vel; `nara` egy 7M/day vödör (+ 60M, 210M). `mistral` 1B csak a fiókkonzolon látható. — lásd a _Bizonyítékosztályok_ részt a Módszertan alatt.
+> **Újra auditálva 2026-09-02 a szolgáltatók saját oldalain** (források: a `// evidence:` megjegyzések `open-sse/config/freeModelCatalog.data.ts` egyes újraauditált bejegyzései mellett): `gemini` és `ollama-cloud` már nem tesz közzé jelképet (Google eltávolította a modellenkénti ingyenes táblát 2025. december 23-án; Ollama ingyenes csomagja „kezdő használati kreditek”), és most mint** kupak nélküli** , soha nem összegezve (− 80M); `groq` öt** modellenként** 200 K-TPD sapkák (egyenként 6 M, + 15 M) három visszavont IDs vel; `nara` egy 7M/day vödör (+ 60M, 210M). `mistral` 1B csak a fiókkonzolon látható. — lásd a _Bizonyítékosztályok_ részt a Módszertan alatt.
 >
 > **Frissítve 2026-11-09 (#19334):** `ollama-cloud` eltávolították az ingyenes katalógusból, miután Ollama befejezte ingyenes szintjét, és az összes felhőmodellt felosztó-kirovó rendszerre állította át.
 >
@@ -44,7 +44,7 @@ Legnagyobb** dokumentált** hozzájárulnak a mai valós számhoz: `groq` 24M (4
 
 ## Helyesbítés, 2026. november
 
-A megjelenésig ez az oldal és a README havi 1,62 milliárd ingyenes tokenről szólt. Ez rossz volt. Négy pool hordozta a 93%-át, és mind a négy cserélt a szolgáltatónál, miközben a katalógusunk változatlan maradt. A valós szám ma ~ 111 millió ingyenes token havonta. A táblázat azt mutatja, hogy mi változott az egyes szolgáltatóknál, és azt, hogy mi hibázott.
+A megjelenésig ez az oldal és a README havi 1,62 milliárd ingyenes tokenről szólt. Ez rossz volt. Négy pool hordozta a 93%-át, és mind a négy cserélt a szolgáltatónál, miközben a katalógusunk változatlan maradt. A valós szám ma ~ 134 millió ingyenes token havonta. A táblázat azt mutatja, hogy mi változott az egyes szolgáltatóknál, és azt, hogy mi hibázott.
 
 | Mi változott a szolgáltatónál (dátum, forrás)                                                                                                                      | Mit rontottunk el (mit, mióta)                                                                                 |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ A megjelenésig ez az oldal és a README havi 1,62 milliárd ingyenes tokenről 
 | (egyik sem)                                                                                                                                                        | A README kéthetente ismételt ellenőrzést ígért. Utolsó ez előtt 2026-09-02 volt                                |
 | (egyik sem)                                                                                                                                                        | A dokumentumok ellenőrzése 0,05 milliárdos eltolódást engedélyezett, és nem tudta leolvasni a milliós számokat |
 
-Ha soronként egy kvótát összegzünk, akkor minden katalógust felfújunk, beleértve a miénket is. A README a sorösszegzett ábrát csillaggal jelöli, és mindkét ábrát a lábjegyzetben magyarázza.
+Ha soronként egy kvótát összegzünk, akkor minden katalógust felfújunk, beleértve a miénket is. A README csillaggal jelöli a sorösszegzett ábrát, és mindkét ábrát megmagyarázza a lábjegyzetében.
 
 ## Mi számít
 
@@ -73,7 +73,7 @@ Egy sor beleszámít a szabad figurákba, ha mindez teljesül:
 
 Mit jelentenek az egyes nyilvános számok:
 
-- **Ingyenes hozzáféréssel rendelkező szolgáltatók** (50 ma: 47 API kulccsal, 2 kulcs nélkül, 1 eszközfiókon keresztül): szolgáltatók, amelyek legalább egy katalógussorral rendelkeznek, amely ingyenes hozzáférést biztosít, hogyan éri el.
+- **Ingyenes hozzáféréssel rendelkező szolgáltatók** (74 ma: 71 API kulccsal, 2 kulcs nélkül, 1 eszközfiókon keresztül): szolgáltatók, amelyek legalább egy katalógussorral rendelkeznek, amely ingyenes hozzáférést biztosít, hogyan éri el.
 - **Katalógussorok ingyenes hozzáféréssel** (ma 214): szolgáltatónként és modellenként egy sor.
 - **Publikált kvótával rendelkező medencék** (ma 12): a valós szám mögött megosztott kvóták, mindegyik egyszer számít.
 - **Különleges ingyenes modellek** (ma 185): a ID modell szerint csoportosított sorok.
@@ -85,9 +85,9 @@ Minden számot katalogizálnak, nem tesztelnek hívásonként: azt mondja ki, am
 
 Három ábra ugyanabból a katalógusból származik, amelyet 2026-11-23-án auditáltak:
 
-- **Az igazi szám, ~ 111 millió ingyenes token havonta.** Minden megosztott kvótát egyszer számolnak, így egy napidíj mögött öt modell egy juttatás. Ez az, amit minden szolgáltatónál ténylegesen egy fiók használhat. A regisztrációs kreditek ma semmit sem tesznek hozzá.
-- **A nagy figura, ~ 11.7B sorról sorra összegezve** , befejeződött ajánlatok tartalmazzák. Más katalógusok is így számítanak. Szinte minden történelem: 94,5%-a már nem létező ajánlatokból. A README ezt az ábrát csillaggal jelöli. Lábjegyzete megadja a sorösszeg címkét, a valós számot és egy hivatkozást ehhez a részhez.
-- **Az élő katalógus, ~ 650M élő soronként összegezve** : soronként ugyanaz az összeg a befejezett ajánlatok nélkül.
+- **Az igazi szám, ~ 134 millió ingyenes token havonta.** Minden megosztott kvótát egyszer számolnak, így egy napidíj mögött öt modell egy juttatás. Ez az, amit minden szolgáltatónál ténylegesen egy fiók használhat. A regisztrációs kreditek ma semmit sem tesznek hozzá.
+- **A nagy figura, ~ 11.8B soronként összegezve** , befejeződött ajánlatok tartalmazzák. Más katalógusok is így számítanak. Szinte minden történelem: 94,3%-a már nem létező ajánlatokból. A README ezt az ábrát csillaggal jelöli. Lábjegyzete megadja a sorösszeg címkét, a valós számot és egy hivatkozást ehhez a részhez.
+- **Az élő katalógus, ~ 677M élő soronként összegezve** : soronként ugyanaz az összeg a befejezett ajánlatok nélkül.
 
 A soronkénti módszer (`row-sum-v1`) négy szabályt követ:
 
@@ -202,14 +202,14 @@ szétválasztást szándékosan tartjuk fenn.
 
 ## Módszertan és figyelmeztetések
 
-- A számok vannak** felső határértékek** az egyes szolgáltatók dokumentált szabadszintű limitjéből, utoljára ellenőrizve** 2026-11-23** minden kvótával rendelkező sorhoz. Az ingyenes szintek folyamatosan változnak, mielőtt egy figurára hagyatkozna — ellenőrizze újra.
-- **Mit garantál egy bejegyzés valójában.** Egyik bejegyzés sem tartalmaz soronkénti megbízhatósági besorolást, a API pedig egyiket sem szolgálja ki. A — minden fenti adatot ugyanolyan, meg nem határozott minőségű becslésként kezel. Két tény különbözik, mivel kézzel gyűjtötték össze, nem pedig kikövetkeztetésből: 89 bejegyzés tartalmaz egy független dokumentált kemény stopot (ebből 39 a xKiro sorok, amelyek mindegyike egy napidíjon osztozik), 41 bejegyzés pedig azonnali képzési nyilatkozatot tartalmaz. `hardStopGuaranteed` csak akkor van beállítva, ha a szolgáltató saját feltételei szerint az ingyenes juttatás túllépése visszautasítja a kérést, nem pedig csendben elkezdi a számlázást, a forrás megjegyzésben a bejegyzés mellett; soha nem alapértelmezett a `true`, és a senki által nem ellenőrzött bejegyzés beállítva marad. Tehát a hiányzó „hard-stop” jelző azt jelenti, hogy „nincs beállítva”, nem „tudható, hogy számlázzon”.**STRICT mód** (az opt-in `freeAccessPolicy=strict` routing guard) csak a zászlót hordozó bejegyzésekben bízik meg; minden második szabad réteg ki van zárva `no-hard-stop` ként (lásd `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Amikor az őr szűr egy készletet, a kezelő által látható napló a kizárások számát és `no-hard-stop` megosztását is jelenti.
+- A számok vannak** felső határértékek** az egyes szolgáltatók dokumentált szabadszintű limitjéből, utoljára ellenőrizve** 2026-11-23** minden kvótával rendelkező sorhoz. Az ingyenes szintek folyamatosan változnak, mielőtt egy figurára hagyatkozna — újra.
+- **Mit garantál egy bejegyzés valójában.** Egyik bejegyzés sem tartalmaz soronkénti megbízhatósági besorolást, a API pedig egyiket sem szolgálja ki. A — minden fenti adatot ugyanolyan, meg nem határozott minőségű becslésként kezel. Két tény különbözik, mert kézzel gyűjtötték össze, nem pedig kikövetkeztetésből: 89 bejegyzés tartalmaz egy független dokumentált kemény stopot (ebből 39 a xKiro sorok, amelyek mindegyike egy napidíjon osztozik), 46 bejegyzés pedig azonnali képzési nyilatkozatot tartalmaz. `hardStopGuaranteed` csak akkor van beállítva, ha a szolgáltató saját feltételei szerint az ingyenes juttatás túllépése visszautasítja a kérést, nem pedig csendben elkezdi a számlázást, a forrás megjegyzésben a bejegyzés mellett; soha nem alapértelmezett a `true`, és a senki által nem ellenőrzött bejegyzés beállítva marad. Tehát a hiányzó „hard-stop” jelző azt jelenti, hogy „nincs beállítva”, nem „tudható, hogy számlázzon”.**STRICT mód** (az opt-in `freeAccessPolicy=strict` routing guard) csak a zászlót hordozó bejegyzésekben bízik meg; minden második szabad réteg ki van zárva `no-hard-stop` ként (lásd `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Amikor az őr szűr egy készletet, a kezelő által látható napló a kizárások számát és `no-hard-stop` megosztását is jelenti.
 - Csak `estMonthlyFreeTokens` = ismétlődő havi tokenek.** Az egyszeri regisztrációs jóváírások nem ismétlődnek** és 0-nak számít. A megszűnt szintek is 0.
 - Napi token cap → `monthly = daily × 30`. Csak RPD dokumentálta → `RPD × ~800 output tokens × 30`. Csak RPM/TPM (nincs napi felső határ) →** kupak nélküli** (lásd alább).
 - **Ingyenes hozzáférés, de nincs közzétett token cap** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): ezek a rate/concurrency-limited. Osztjuk őket `recurring-uncapped` ill.** soha ne összegezze őket** — `RPM × 24/7 × 30d` szorzata egy fantáziaplafont (az általunk elutasított inflációt) eredményezne. NVIDIAAPI csak próbahasználatra használható; lásd alább a ToS figyelmeztetést.
 - **A befizetés feloldásának növelése:** egyszeri kis feltöltés, amely tartósan emeli az ingyenes kvótát (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Külön figuraként jelentették, kihagyva az állandó címsorból.
 - **Jogosultságtól függő kvóták** (`eligibilityGate: "regional-identity"`): valódi visszatérő kvóta, amely csak egy régióhoz kötött személyazonosság-ellenőrzés után nyílik meg (ma szárazföld-Kína valós névellenőrzés). Ugyanazzal a pool-dedupe szabállyal külön számba (`gatedRecurringTokens`) számítva, soha nem az állandó címsorba. A rezsim (`freeType`) változatlan, így az útválasztás változatlan.
-- **Bizonyítási osztályok.** A szabály: egy szám a katalógusban `// evidence:` megjegyzésben hivatkozik a forrására a — bejegyzés mellett `public-page` (bárki elolvashatja a szolgáltató oldalát), `api-public` (a szolgáltató nem hitelesített végpontja, pl. NaraRouter nyilvános terveinek végpontja a router.bynara.id címen), vagy `console-verified <date> por <who>` (az ábra csak akkor látható, ha a publikus oldalon szerepel, hogy ki írja a megjegyzést, és azt írja, hogy cons, cap) létezik). A mai állapot: a 2026-09-02-én újraauditált öt blokk viszi (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); a 2026-09-02 újraellenőrzést megelőző bejegyzések érintésig öröklik a korábbi kutatást; bármilyen** új vagy megváltozott** szám bizonyíték nélküli megjegyzés egy hiba. Manapság csak `mistral` -t konzol ellenőrzi.
+- **Bizonyítási osztályok.** A szabály: egy szám a katalógusban `// evidence:` megjegyzésben hivatkozik a forrására a — bejegyzés mellett `public-page` (bárki elolvashatja a szolgáltató oldalát), `api-public` (a szolgáltató nem hitelesített végpontja, pl. NaraRouter nyilvános terveinek végpontja a router.bynara.id címen), vagy `console-verified <date> por <who>` (az ábra csak akkor látható, ha a publikus oldalon szerepel, hogy a fiók cons, cap és a megjegyzésben szerepel létezik). A mai állapot: a 2026-09-02-én újraauditált öt blokk viszi (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); a 2026-09-02 újraellenőrzést megelőző bejegyzések érintésig öröklik a korábbi kutatást; bármilyen** új vagy megváltozott** szám bizonyíték megjegyzés nélkül hiba. Manapság csak `mistral` -t konzol ellenőrzi.
 
 ---
 
@@ -219,7 +219,7 @@ A legtöbb „ingyenes tokenek havonta” száma ezen a területen a modellenké
 
 - **Minden megosztott medence egyszer számít.** Egy juttatás mögött öt modell egy juttatás, nem pedig öt. Ugyanannak a katalógusnak a soronkénti olvasata, és hogy miért nyomtatjuk ki, [a Hogyan számolunk](#how-we-count) oldalon található.
 - **A napi felső határokat átváltják, az árfolyamokat nem.** A dokumentált tokens/day sapka `× 30` lesz; a dokumentált requests/day sapka `RPD × ~800 tokens × 30` lesz; egy szolgáltató, amely csak percenkénti kéréseket tesz közzé** nem** havi adat, és _felfüggesztés nélküli_ként szerepel, soha nem összegzik. Egy díjkorlát 24/7 vel való szorzata az az infláció, amelyet elutasítunk.
-- **A regionális személyazonosság-ellenőrzés mögötti kvóták külön jelennek meg** (`+~7M behind regional identity verification`), mert a legtöbb olvasó nem tudja használni őket.
+- **A regionális személyazonosság-ellenőrzés mögötti kvóták külön jelennek meg** (`+~12M behind regional identity verification`), mert a legtöbb olvasó nem tudja használni őket.
 - **A regisztrációs jóváírások csak az első hónapban érvényesek** és második számként jelentették, soha nem keveredve az állandó számmal.
 - **Mit csinál a dokiellenőrzés.** `npm run check:docs-counts` (kiadási mód) újraszámítja a valós számot, az első havi számot és a két soronkénti összeget a katalógusból, és meghiúsul, ha a README, ez az oldal vagy a Free Tiers Guide eltérő értéket nyomtat, vagy a nagy számot a címke és a valódi nélkül nyomtatja ki. A költségvetési kártya kiadáskor ugyanazokból a tényekből készült.
 
@@ -330,14 +330,15 @@ A legtöbb „ingyenes tokenek havonta” száma ezen a területen a modellenké
 
 ---
 
-## Szolgáltatónkénti ingyenes szint (katalógus auditált: 2026-12-04)
+## Szolgáltatónkénti ingyenes szint (katalógus auditált: 2026-12-07)
 
-> A modellenkénti katalógusból (`open-sse/config/freeModelCatalog.data.ts`) generált a származtatott frissítés. Egy sor módosításához módosítsa a katalógust; az itt végzett szerkesztések felül vannak írva. A nyilvános havi token végösszeggel rendelkező sorok az elsők, a legmagasabb összeg az első. Ezután következnek a nem felső korlátos ajánlatok a legmagasabb első havi hitellel, az ismétlődő ajánlatok nyilvános havi végösszeg nélkül ID szolgáltatónál, az ismétlődő hitelajánlatok ID szolgáltatónál, a regisztrációs jóváírások a legmagasabb első havi hitellel, és a kulcs nélküli ajánlatok ID szolgáltatónál. ID szolgáltató azonos összegeket rendel, a hiányzó kreditek utoljára. `uncapped*` ismétlődő ingyenes hozzáférést jelent közzétett token-korlát nélkül, és nem járul hozzá havi tokenekkel a nyilvános összmennyiséghez. `not counted` azt jelenti, hogy egy ismétlődő ajánlatnak nincs pozitív nyilvános havi kvótája a katalógusban. `not counted` majd (`avoid`) a ToS ítéletük által kizárt visszatérő kvótákat jelöli. `behind a … check` azt jelenti, hogy a szolgáltató minden ingyenes rekordja kapuzott, és az első megfelelő kapu látható. `—` azt jelenti, hogy a katalógusnak nincs nyilvános token mennyisége az adott cellához. Azok a szolgáltatók, akiknek ajánlata véget ért, [az Eltávolított / nincs ingyenes szint](#removed--no-free-tier).
+> A modellenkénti katalógusból (`open-sse/config/freeModelCatalog.data.ts`) generált a származtatott frissítés. Egy sor módosításához módosítsa a katalógust; az itt végzett szerkesztések felül vannak írva. A nyilvános havi token végösszeggel rendelkező sorok az elsők, a legmagasabb összeg az első. Ezután következnek a nem felső korlátos ajánlatok a legmagasabb első havi hitellel, ismétlődő ajánlatok nyilvános havi végösszeg nélkül ID szolgáltatónál, az ismétlődő hitelajánlatok ID szolgáltatónál, a regisztrációs kreditek a legmagasabb első havi hitellel, és a kulcs nélküli ajánlatok ID szolgáltatónál. ID szolgáltató azonos összegeket rendel, a hiányzó kreditek utoljára. `uncapped*` ismétlődő ingyenes hozzáférést jelent közzétett token-korlát nélkül, és nem járul hozzá havi tokenekkel a nyilvános összmennyiséghez. `not counted` azt jelenti, hogy egy ismétlődő ajánlatnak nincs pozitív nyilvános havi kvótája a katalógusban. `not counted` majd (`avoid`) a ToS ítéletük által kizárt visszatérő kvótákat jelöli. `behind a … check` azt jelenti, hogy a szolgáltató minden ingyenes rekordja kapuzott, és az első megfelelő kapu látható. `—` azt jelenti, hogy a katalógusnak nincs nyilvános token mennyisége az adott cellához. Azok a szolgáltatók, akiknek ajánlata véget ért, [az Eltávolított / nincs ingyenes szint](#removed--no-free-tier).
 
 | Szolgáltató      | Szabad típus           | Igazi tokens/mo                               | Első havi hitel | ToS        | Modellek |
 | ---------------- | ---------------------- | --------------------------------------------- | --------------- | ---------- | -------- |
 | `groq`           | visszatérő             | ~ 24M (4 sapka modellenként)                  | —               | Vigyázat   | 4        |
 | `cloudflare-ai`  | visszatérő             | ~ 23M                                         | —               | Vigyázat   | 6        |
+| `dreamprompting` | visszatérő             | ~ 15M                                         | —               | Vigyázat   | 1        |
 | `xkiro`          | visszatérő             | ~ 15M                                         | —               | Vigyázat   | 38       |
 | `plugsky`        | visszatérő             | ~ 7.5M                                        | —               | Vigyázat   | 2        |
 | `zylo-api`       | visszatérő             | ~ 6M                                          | —               | Vigyázat   | 10       |
@@ -345,11 +346,15 @@ A legtöbb „ingyenes tokenek havonta” száma ezen a területen a modellenké
 | `routeway`       | visszatérő             | ~ 4.8M                                        | —               | Vigyázat   | 7        |
 | `gitlawb`        | visszatérő             | ~ 3.6M                                        | —               | Rendben    | 1        |
 | `onomeo`         | visszatérő             | ~ 3.5M                                        | —               | Vigyázat   | 6        |
+| `jamaibase`      | visszatérő             | ~ 3M                                          | —               | kétértelmű | 1        |
 | `meldport`       | visszatérő             | ~ 3M                                          | —               | Vigyázat   | 6        |
 | `dgrid`          | visszatérő             | ~ 2.4M                                        | —               | Vigyázat   | 1        |
 | `naga-ac`        | visszatérő             | ~ 2.4M                                        | —               | Vigyázat   | 13       |
+| `bee-heossi`     | visszatérő             | ~ 2M                                          | —               | Vigyázat   | 1        |
 | `lucidity`       | visszatérő             | ~ 1.9M                                        | —               | Vigyázat   | 8        |
+| `synap`          | visszatérő             | ~ 1.5M                                        | —               | Vigyázat   | 1        |
 | `bazaarlink`     | visszatérő             | ~ 1.4M                                        | —               | Vigyázat   | 1        |
+| `inferbase`      | visszatérő             | ~ 1.2M                                        | —               | Vigyázat   | 1        |
 | `kenari`         | visszatérő             | ~ 1.2M                                        | —               | Vigyázat   | 15       |
 | `kiosapi`        | visszatérő             | ~ 1.2M                                        | —               | Vigyázat   | 3        |
 | `meganova-ai`    | visszatérő             | ~ 1.2M                                        | —               | Vigyázat   | 8        |
@@ -359,28 +364,48 @@ A legtöbb „ingyenes tokenek havonta” száma ezen a területen a modellenké
 | `free-ai`        | visszatérő             | ~ 800K                                        | —               | Rendben    | 10       |
 | `sambanova`      | visszatérő             | ~ 480K                                        | —               | Vigyázat   | 2        |
 | `morph`          | visszatérő             | ~ 160K                                        | —               | Rendben    | 2        |
+| `rewind`         | visszatérő             | ~ 150K                                        | —               | Vigyázat   | 1        |
+| `miapi`          | visszatérő             | ~ 80K                                         | —               | Vigyázat   | 1        |
+| `agy`            | kupak nélküli          | fedetlen\*                                    | —               | elkerül    | 4        |
+| `aihubmix`       | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `anyapi`         | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 3        |
+| `bigmodel`       | kupak nélküli          | telefonos ellenőrzés mögött                   | —               | Vigyázat   | 6        |
+| `empiriolabs`    | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 3        |
 | `gemini`         | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 4        |
 | `gizmo`          | kupak nélküli          | régióellenőrzés mögött                        | —               | Vigyázat   | 6        |
-| `glm`            | kupak nélküli          | fedetlen\*                                    | —               | Rendben    | 2        |
 | `iflytek`        | kupak nélküli          | fedetlen\*                                    | —               | elkerül    | 1        |
+| `infron`         | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 1        |
 | `kilo-gateway`   | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 4        |
+| `llm-kiwi`       | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `mixlayer`       | kupak nélküli          | fedetlen\*                                    | —               | Rendben    | 1        |
 | `nlpcloud`       | kupak nélküli          | fedetlen\*                                    | —               | elkerül    | 1        |
 | `nvidia`         | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `opper`          | kupak nélküli          | fedetlen\*                                    | —               | Rendben    | 4        |
 | `sealion`        | kupak nélküli          | fedetlen\*                                    | —               | Rendben    | 5        |
+| `siliconflow-cn` | kupak nélküli          | egy KYC csekk mögött                          | —               | Vigyázat   | 2        |
 | `sparkdesk`      | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 1        |
 | `tokenharbor`    | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 2        |
+| `typhoon`        | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `zai`            | kupak nélküli          | fedetlen\*                                    | —               | Vigyázat   | 3        |
+| `zro`            | kupak nélküli          | fedetlen\*                                    | —               | Rendben    | 1        |
 | `aion`           | visszatérő             | kártyaellenőrzés mögött                       | —               | Rendben    | 6        |
+| `gigachat`       | visszatérő             | telefonos ellenőrzés mögött                   | —               | Vigyázat   | 2        |
 | `kiro`           | visszatérő             | nem számítva (`avoid`)                        | —               | elkerül    | 7        |
+| `logfare`        | visszatérő             | egy Discord csekk mögött                      | —               | Vigyázat   | 4        |
 | `modelscope`     | visszatérő             | regionális személyazonosság-ellenőrzés mögött | —               | Vigyázat   | 2        |
 | `nara`           | visszatérő             | egy Telegram csekk mögött                     | —               | Vigyázat   | 1        |
 | `navy`           | visszatérő             | egy Discord csekk mögött                      | —               | Vigyázat   | 5        |
 | `t3-web`         | visszatérő             | nem számítva (`avoid`)                        | —               | elkerül    | 23       |
 | `bytez`          | hitel (rec.)           | —                                             | —               | kétértelmű | 1        |
+| `dahl`           | regisztrációs jóváírás | —                                             | 100M            | Vigyázat   | 3        |
+| `regolo`         | regisztrációs jóváírás | —                                             | 30 millió       | Rendben    | 1        |
 | `agentrouter`    | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 1        |
 | `ai21`           | regisztrációs jóváírás | —                                             | —               | elkerül    | 2        |
-| `baichuan`       | regisztrációs jóváírás | —                                             | —               | kétértelmű | 1        |
+| `alibaba`        | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 2        |
+| `alibaba-cn`     | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 3        |
 | `byteplus`       | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 14       |
 | `cerebras`       | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 1        |
+| `crazyrouter`    | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 1        |
 | `doubao`         | regisztrációs jóváírás | —                                             | —               | kétértelmű | 3        |
 | `freemodel-dev`  | regisztrációs jóváírás | —                                             | —               | ismeretlen | 4        |
 | `monsterapi`     | regisztrációs jóváírás | —                                             | —               | kétértelmű | 1        |
@@ -389,7 +414,6 @@ A legtöbb „ingyenes tokenek havonta” száma ezen a területen a modellenké
 | `scaleway`       | regisztrációs jóváírás | —                                             | —               | Rendben    | 3        |
 | `sensenova`      | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 1        |
 | `vertex`         | regisztrációs jóváírás | —                                             | —               | Vigyázat   | 5        |
-| `agy`            | kulcs nélküli          | —                                             | —               | elkerül    | 3        |
 | `aihorde`        | kulcs nélküli          | —                                             | —               | Rendben    | 3        |
 | `duckduckgo-web` | kulcs nélküli          | —                                             | —               | elkerül    | 6        |
 | `muse-spark-web` | kulcs nélküli          | —                                             | —               | elkerül    | 3        |

@@ -705,96 +705,52 @@ import する、またはそのパスを参照するすべてのテストがピ�
 
 ---
 
-## Velocity フェーズ（2026-08-30 → v4.0 LTS）：すべてのベースラインを20%緩和
+## 速度フェーズ (2026-08-30 → v4.0 LTS): すべてのベースラインが 20% 緩和されました
 
-オーナー決定（2026-08-30）：v4.0 のモジュール化が完了するまで、負債ラインを維持することよりも
-出荷速度を重視する。すべての**数値**ラチェットベースラインを、監査可能な1回の適用で20%緩和し、
-このフェーズを `config/quality/quality-baseline.json` で宣言する：
+所有者の決定 (2026-08-30): v4.0 モジュール化までは、債務限度額を維持することよりも出荷速度が重要です。毎**数値**ラチェット ベースラインは 1 つの監査可能なパスで 20% 緩められ、フェーズは`config/quality/quality-baseline.json`で宣言されます。
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| 変更内容                                                                                                                                                                                   | 場所                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `metrics.*.value` — 少ないほど良いカウントは×1.2、多いほど良いパーセンテージは÷1.2（カバレッジの下限60は維持、`eslintErrors` は0のまま、`eslintWarnings` は凍結された抑制件数の20%に変更） | `quality-baseline.json`（`_relax_velocity_2026_08_30` の注記に変更前 → 変更後をすべて記載）            |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                           | `complexity-baseline.json`、`duplication-baseline.json`                                                |
-| `cap`、`testCap`、すべての `frozen[*]` / `testFrozen[*]` の行数上限を×1.2                                                                                                                  | `file-size-baseline.json`                                                                              |
-| ファイル単位 / TSコード単位のカウントを×1.2                                                                                                                                                | `api-typecheck-baseline.json`、`dashboard-typecheck-baseline.json`、`open-sse-typecheck-baseline.json` |
-| `THRESHOLD` 36 → 30                                                                                                                                                                        | `scripts/check/check-openapi-coverage.mjs`                                                             |
-| `_policy.requireTighten === false` の間、`--require-tighten` は助言扱いになる                                                                                                              | `scripts/quality/check-quality-ratchet.mjs`                                                            |
-| nightly の `bank-ratchet-shrinks` を一時停止（測定された縮小を記録して余裕を取り消してしまうため）                                                                                         | `.github/workflows/nightly-release-green.yml`                                                          |
+| 何が変わったのか                                                                                                                                                                    | どこ                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` —低いほど良いカウント× 1.2、高いほど良いパーセンテージ÷ 1.2 (カバレッジフロア 60 を維持、 `eslintErrors`は 0 のまま、 `eslintWarnings` 0 →凍結抑制カウントの 20%) | `quality-baseline.json` (`_relax_velocity_2026_08_30`ノートには、 →前後のすべてがリストされています)   |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                    | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`、 `testCap`、すべての`frozen[*]` / `testFrozen[*]`ラインキャップ× 1.2                                                                                                         | `file-size-baseline.json`                                                                              |
+| ファイルごと / TS コードごとのカウント× 1.2                                                                                                                                         | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                                                                 | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten`勧告となり、 `_policy.requireTighten === false`は勧告となる                                                                                                      | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| 毎晩`bank-ratchet-shrinks`一時停止します (測定された縮小をバンクし、ヘッドルームを元に戻します)                                                                                     | `.github/workflows/nightly-release-green.yml`                                                          |
 
-許可リスト（`eslint-suppressions.json`、`test-masking-allowlist.json`、`test-discovery-baseline.json`、
-…）は**予算ではない**ため、変更していない。合否ポリシーゲート（シークレット、SQLルール、
-docs/env の契約、i18n の同等性、ユニットテスト）は変更されない — 赤いテストは引き続き赤いテストである。
+ホワイトリスト (`eslint-suppressions.json`、 `test-masking-allowlist.json`、 `test-discovery-baseline.json`、…) は次のとおりです。**ない**予算があり、触れられませんでした。 Pass/failポリシー ゲート (シークレット、 SQLルール、 docs/envコントラクト、i18n パリティ、単体テスト) は変更されません—赤テストは赤テストのままです。
 
-**ツール**
+**ツーリング**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` —
-  1回限りの緩和（`scripts/quality/relax-baselines.mjs`）。同じ注記で2回実行することは拒否される。
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —
-  CIと同じ方法ですべての数値ゲートを測定し、ゲートごとに残りの余裕を出力する
-  （`scripts/quality/baseline-headroom.mjs`）。nightly の `baseline-headroom` ジョブはワークフロー実行概要に
-  表を公開し、JSON/Markdown レポートを `baseline-headroom-<run_id>` としてアップロードする。これらは90日間保持される。
-  警告行とクリティカル行には、上限の10%以内にあるゲート、またはすでに上限を超えているゲートが示される。
-  これらのレポートを、予算が消費されていることを示す早期警告として確認し、問題のゲートにある
-  `_rebaseline_*` 注記を調査する。ジョブは恒久的な issue を作成・更新しなくなった。#12149 により、以前のレポート履歴は保持される。
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` —ワンショット緩和 (`scripts/quality/relax-baselines.mjs`)。同じメモで 2 回実行することを拒否します。
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — 、 CI同じ方法ですべての数値ゲートを測定し、ゲートごとの残りのヘッドルーム (`scripts/quality/baseline-headroom.mjs`) を出力します。夜間の`baseline-headroom`ジョブは、ワークフロー実行概要のテーブルを公開し、そのJSON/Markdownレポートを`baseline-headroom-<run_id>`としてアップロードし、90 日間保持します。警告行とクリティカル行は、上限の 10% 以内にあるゲート、またはすでに上限を超えているゲートを識別します。予算が消費されている場合の早期警告として、これらのレポートを確認してください。問題のあるゲートの`_rebaseline_*`メモを調べます。ジョブは永続的な問題を作成または更新しなくなりました。 #12149以前のレポート履歴を保存します。
 
-**新規コードモード（Clean-as-You-Code）— 2026-08-30以降、PRの高速パスのみ**
+**新しいコード モード (Clean-as-You-Code) — 2026-08-30 以降、 PR高速パスのみ**
 
-`pull_request` イベントでは、`quality.yml` が `check:file-size`、
-`check:complexity-ratchets`、`check:dead-code` に `--base-ref <PR base SHA>` を渡す。
-`check:complexity-ratchets` と `check:dead-code` では、ゲートはマージベースと HEAD を、
-**PRが変更したファイルに限定して**比較する（`scripts/check/newCodeMode.mjs`：マージベースは一時的な
-`git worktree` に展開され、そこで ESLint/knip を実行し、HEAD でも実行して、ファイルごとのカウントを差分比較する）：
+`pull_request`イベントでは`quality.yml` `--base-ref <PR base SHA>`を`check:file-size`、 `check:complexity-ratchets`および`check:dead-code`に渡します。 `check:complexity-ratchets`および`check:dead-code`の場合、ゲートはHEADマージベースと比較します。** PRが触れたファイルに限定される**(`scripts/check/newCodeMode.mjs`: マージベースは使い捨て`git worktree`で具体化され、 ESLint/knipそこで実行され、 HEAD上でファイルごとのカウントが比較されます):
 
-- **ブロッキング** — PRが変更したファイルで、サイクロマティック違反 / 認知的複雑度違反、
-  またはデッドエクスポートを追加した場合
-  （ログには `complexityNewCode=`、`cognitiveComplexityNewCode=`、`deadExportsNewCode=` が出力される）；
-- **助言扱い** — 凍結されたベースラインに対するグローバル合計。継承されたドリフトによって
-  無関係なPRが赤になることはない。ドリフトはリリース時の調整で再凍結され、headroom ジョブで監視される。
+- **ブロッキング**— PRが変更したファイルにcyclomatic/cognitive違反または無効なエクスポートを追加しました (ログ内の`complexityNewCode=`、 `cognitiveComplexityNewCode=`、 `deadExportsNewCode=` )。
+- **勧告**—世界全体の合計と凍結されたベースラインの比較です。継承されたドリフトが無実のPRを赤くすることはありません。ドリフトはリリース調整時に再凍結され、ヘッドルーム ジョブによって監視されます。
 
-`check:file-size` は独自のルールでベースリファレンスを使用する（`scripts/check/check-file-size.mjs`、#8522）。
-ツリー内のすべてのソースファイルとテストファイルを確認し、`git show` でPRベース時点の各ファイルの行数を読み取り、
-ベースラインの上限（`frozen` / `testFrozen`、またはベースライン外のファイルについては `cap` / `testCap`）と
-ベース時点のサイズのうち大きい方を超えて増加した場合にのみファイルを失敗させる。ベース時点ですでにドリフトしていた
-ファイルによって、無関係なPRが赤になることはない。
+`check:file-size` 基本参照を独自の条件で使用します (`scripts/check/check-file-size.mjs`, #8522): ツリー内のすべてのソース ファイルとテスト ファイルをチェックし、各ファイルの行数を読み取ります。 PR ベース付き `git show`ファイルが失敗するのは、ファイルがそのベースラインの上限 (`frozen` / `testFrozen`、 または `cap` / `testCap` ベースライン外のファイルの場合）とそのベース サイズ。したがって、すでに基地に漂着したファイルが無実の人々を傷つけることはありません PR.
 
-`check:boundary:ratchet` は単一の数値にも同じルールを適用します
-（`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`）：PR イベントでは、
-`quality.yml` の fast-gates と `ci.yml` の lint ジョブの両方が PR のベース SHA を渡し、
-ベースコミットは `git archive` のエクスポートから測定されます。PR が失敗するのは、
-その `open-sse → src` エッジ数が `metrics.boundaryOpenSseToSrc` とベース上のカウントの
-大きい方を超えた場合だけです。上限を超えるベースのドリフトは報告されます
-（`base drift herdado`）が、問題のない PR を失敗させることはありません。push → main
-では絶対上限が維持され、解決できないベース SHA は警告とともにその上限にフォールバックします。
+`check:boundary:ratchet` 同じルールを単一の数値に適用します (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`）： の上 PR イベント両方 `quality.yml` ファストゲートと `ci.yml` lint ジョブパス PR ベース SHA、ベースコミットは、 `git archive` 輸出、そして PR の場合にのみ失敗します。 `open-sse → src` エッジ数が次の大きい方を超えています `metrics.boundaryOpenSseToSrc` そしてベース上のカウント。天井を超えるベースドリフトが報告されます(`base drift herdado`）しかし、無実の人を決して赤くすることはありません PR;押す → main は絶対的な上限と解決不可能なベースを保持します。 SHA 警告とともに元に戻ります。相対的な失敗の場合、ゲートはベースに存在しないインポート エッジを最大 10 個リストします。 `[boundary] new edge: <from> → <to>` 評決前に、省略された件数を報告する。で GitHub アクション。リストされた各エッジは、パスが 200 文字の表示制限内に収まり、レガシーが含まれていない場合にインポート ファイルにリンクされるエラー注釈も生成します。 `##[` ワークフローコマンドマーカー。
 
-オムニキューの候補（`omni-queue/**` への push。[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) を参照）
-はプルリクエストと同じ扱いになります。両方のワークフローが候補のベース
-（`needs.changes.outputs.candidateBase`）を `--base-ref` として渡し、
-`check:ts7-diagnostics-ratchet` もそれに対して実行されます。2 つの新規コードゲートでは、
-比較対象のベースはその SHA 自体であり、トップマージコミットの最初の親ではありません。
-そのため、バッチ内のすべてのプルリクエストが判定対象になります。
+オムニキュー候補 ( `omni-queue/**`へのプッシュ、 [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)を参照) はプル リクエストと同じ処理を受けます。両方のワークフローは候補ベース (`needs.changes.outputs.candidateBase`) を`--base-ref`として渡し、 `check:ts7-diagnostics-ratchet`もそれに対して実行されます。 2 つの新しいコード ゲートの比較ベースは、最上位マージ コミットの最初の親ではなく、 SHA自体であるため、バッチのすべてのプル リクエストが判断されます。
 
-`workflow_dispatch` による実行、リリースのグリーンスイープ、夜間のヘッドルームジョブには
-PR ベースがなく、絶対値（グローバル）の比較を維持します。カバレッジ、重複、
-型カバレッジは、現時点ではグローバルのままです（それらのツールではファイル単位の
-差分を低コストで生成できないため）。同じ扱いの候補です。
+`workflow_dispatch`実行、リリース グリーン スイープ、および夜間のヘッドルーム ジョブにはPRベースがなく、絶対 (グローバル) 比較が維持されます。カバレッジ、重複、タイプ カバレッジは今のところグローバルのままです (彼らのツールはファイルごとの差分を安価に生成しません) —候補は同じ扱いになります。
 
-**v4.0 でフェーズを完了（LTS = 以前より厳格であり、「通常に戻る」ではない）**
+**v4.0 でフェーズを終了する (LTS =以前よりもタイトになりましたが、「通常に戻った」わけではありません)**
 
-1. 純粋な `release/v4.0.0` の先端で、記録用に `npm run quality:headroom --json` を実行し、
-   続けて `npm run quality:ratchet -- --update`、`check:file-size --update`、
-   `check:complexity-ratchets --update`、`check:dead-code --update`、各 typecheck ゲートの
-   `--update` を実行します。すべてのベースラインを測定値まで引き下げます。
-2. `quality-baseline.json` から `_policy` を削除します（`--require-tighten` と夜間の
-   banking を再び有効にします）。`check-openapi-coverage.mjs` の `THRESHOLD = 36`
-   （またはそれ以上）を復元します。
-3. モジュール化によって改善された部分では、測定値を超えてさらに厳格化します：
-   file-size の `cap` を 1000（または 800）に戻し、カバレッジの下限を +5、
-   モジュール化したパッケージの dead exports を 0 にします。
+1. 純粋な`release/v4.0.0`のヒント: 記録のための`npm run quality:headroom --json` 、次に`npm run quality:ratchet -- --update`、 `check:file-size --update`、 `check:complexity-ratchets --update`、 `check:dead-code --update`、各タイプチェック ゲートの`--update` —の各ベースラインは測定値まで下がります。
+2. 消去 `_policy` から `quality-baseline.json` (再武装 `--require-tighten` および夜間銀行業務）、復元 `THRESHOLD = 36` (またはそれ以上) `check-openapi-coverage.mjs`.
+3. モジュール化が功を奏した箇所は測定を超えて強化されました。モジュール化パッケージのファイルサイズ`cap` 1000 (または 800) に戻り、カバレッジ フロア+ 5、デッド エクスポートは 0 になりました。
 
 ## Ratchet ベースライン（`quality-baseline.json`）
 

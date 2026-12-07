@@ -1754,10 +1754,10 @@ GET /api/telemetry/summary
 ## 预算
 
 ```bash
-# 获取所有 API 密钥的预算状态
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# 设置或更新预算
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1771,7 +1771,9 @@ Content-Type: application/json
 }
 ```
 
-> **架构说明**（`setBudgetSchema`）：`apiKeyId` 为必填项；`dailyLimitUsd`、`weeklyLimitUsd` 或 `monthlyLimitUsd` 中至少有一个必须大于零。可选字段：`warningThreshold`（0–1）、`resetInterval`（`daily` | `weekly` | `monthly`）、`resetTime`（`HH:MM`）。旧版 `{keyId, limit, period}` 格式会返回 `400 Bad Request`。
+> **架构注释**(`setBudgetSchema`): `apiKeyId`为必填项； `dailyLimitUsd`、 `weeklyLimitUsd`或`monthlyLimitUsd`中至少之一必须大于零。可选字段： `warningThreshold` (0–1)、 `resetInterval` (`daily` | `weekly` | `monthly`)、 `resetTime` (`HH:MM`)。旧版`{keyId, limit, period}`形状返回`400 Bad Request`。
+
+> 每个大于零的限制都在其自己的时间段内强制执行（日、从星期一开始的周、日历月； UTC，由`resetTime`移动）。 `resetInterval`选择摘要和警告报告的时间段。一项较旧的规则仍然适用：当`resetInterval`为`weekly`或`monthly`并且该期间的限制为零时，还会根据整个期间的支出检查`dailyLimitUsd` 。被拒绝的请求的`Retry-After`是拒绝它的限制的重置；当有几个这样做时，最新的。
 
 ## 令牌限制
 

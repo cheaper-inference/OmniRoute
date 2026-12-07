@@ -6,9 +6,9 @@
 
 ## Nchịkọta
 
-A na-ekewa ụzọ API njikwa OmniRoute niile n’otu n’ime ọkwa nchekwa atọ.
-Nhazi a anaghị agbanwe agbanwe, akọwapụtara ya na `src/server/authz/routeGuard.ts`,
-a na-enyochakwa ya tupu ngalaba nyocha njirimara ọ bụla ọzọ amalite.
+A na-ekewa ụzọ API njikwa OmniRoute niile n'ime otu n'ime ọkwa nchebe atọ. Nhazi bụ ihe kwụ ọtọ, kọwapụtara na `src/server/authz/routeGuard.ts`, wee nyochaa tupu alaka ụlọ ọrụ ọ bụla ọzọ agba ọsọ.
+
+Na mbipụta ụlọ ahịa Microsoft, amụma njikwa na-emetụta `LOCAL_ONLY` na mbụ, wee weghachi `403 STORE_EDITION_DISABLED` maka ụzọ amachibidoro. Ọ na-egbochi usoro ọ bụla na ndị na-ahụ maka ọrụ agbakwunyere n'okpuru `/api/services`, gụnyere ọkwa na agụ ihe nlereanya. Ọ na-egbochikwa mmụgharị n'okpuru `/api/local` (ndị na-ebupute ọrụ mpaghara), `/api/vnc-session`, na `/api/system/version` (mmelite dashboard), n'akụkụ MITM amachibidoro, nyocha okporo ụzọ, ọnụọgụ abụọ ọwara, na ọrụ njikwa ụdị. Pipeline ikike na-aza ụgbọ elu CORS ozugbo.
 
 ## Ọkwa
 

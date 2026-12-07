@@ -11,7 +11,7 @@ Objektiver Funktionsvergleich mit beliebten Open-Source AI Routern.
 | Besonderheit                                                |                OmniRoute 3.8                 |    LiteLLM 1.x    | OpenRouter (SaaS) | Portschlüssel |
 | ----------------------------------------------------------- | :------------------------------------------: | :---------------: | :---------------: | :-----------: |
 | **Anbieter**                                                |                   **329**                    |       ~100        |        ~50        |      ~30      |
-| **Anbieter mit kostenlosem Zugang**                         |           **50 mit freiem Zugang**           |        n/a        |    Passthrough    |      n/a      |
+| **Anbieter mit kostenlosem Zugang**                         |           **74 mit freiem Zugang**           |        n/a        |    Passthrough    |      n/a      |
 | **Selbstveranstaltbar**                                     |                      ✅                      |        ✅         |        ❌         |   ⚠ bezahlt   |
 | **OAuth -Katalogeinträge**                                  |                    **23**                    |     teilweise     |        ❌         |      ❌       |
 | **Auto-Fallback-Kombinationen**                             |              **22 Strategien**               | prioritätsbasiert |   stufenbasiert   |   gewichtet   |
@@ -38,7 +38,7 @@ Objektiver Funktionsvergleich mit beliebten Open-Source AI Routern.
 
 ## Wann sollte man OmniRoute wählen?
 
-- Sie sind selbst Gastgeber und möchten** maximale Anbieterabdeckung** (423 Anbieter, 50 mit freiem Zugang)
+- Sie sind selbst Gastgeber und möchten** maximale Anbieterabdeckung** (431 Anbieter, 74 mit freiem Zugang)
 - Du brauchst ein** Integrierter MCP -Server** (LLM Werkzeuge, Gedächtnis, Fähigkeiten, die als Werkzeuge offengelegt werden)
 - Du brauchst**A2A -Protokoll** für Agent-zu-Agent-Workflows
 - Du willst** Fingerabdruck-Stealth** (JA3/JA4), um eine Erkennung durch vorgeschaltetes CAPTCHAs zu vermeiden

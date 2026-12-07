@@ -1916,10 +1916,10 @@ GET /api/telemetry/summary
 ## Biudžetas
 
 ```bash
-# Gauti visų API raktų biudžeto būseną
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Nustatyti arba atnaujinti biudžetą
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1933,7 +1933,9 @@ Content-Type: application/json
 }
 ```
 
-> **Schemos pastabos** (`setBudgetSchema`): `apiKeyId` yra privalomas; bent vienas iš `dailyLimitUsd`, `weeklyLimitUsd` arba `monthlyLimitUsd` turi būti didesnis už nulį. Pasirinktiniai laukai: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Naudojant senąją `{keyId, limit, period}` struktūrą grąžinama `400 Bad Request`.
+> **Schemos pastabos** (`setBudgetSchema`): `apiKeyId` būtinas; bent vienas iš `dailyLimitUsd`, `weeklyLimitUsd` arba `monthlyLimitUsd` turi būti didesnis už nulį. Neprivalomi laukai: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Pasenusi `{keyId, limit, period}` forma grąžina `400 Bad Request`.
+
+> Kiekviena riba, viršijanti nulį, taikoma per tam tikrą laikotarpį (diena, savaitė, prasidedanti pirmadienį, kalendorinis mėnuo; UTC, perkelta `resetTime`). `resetInterval` pasirenka laikotarpį, apie kurį pateikiama santrauka ir įspėjimo ataskaita. Viršuje vis dar galioja viena senesnė taisyklė: kai `resetInterval` yra `weekly` arba `monthly`, o to laikotarpio riba lygi nuliui, `dailyLimitUsd` taip pat tikrinamas pagal viso laikotarpio išlaidas. Atmestos užklausos `Retry-After` yra ribos, kuri ją atmeta, nustatymas iš naujo; kai tai daro keli, vėliausiai.
 
 ## Žetonų limitai
 

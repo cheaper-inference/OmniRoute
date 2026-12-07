@@ -1846,13 +1846,13 @@ GET /api/telemetry/summary
 
 ---
 
-## Ìdíyelé
+## Isuna
 
 ```bash
-# Gba ipò ìdíyelé fún gbogbo API key
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Ṣètò tàbí ṣe àtúnṣe ìdíyelé
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1866,7 +1866,9 @@ Content-Type: application/json
 }
 ```
 
-> **Àwọn àkíyèsí Schema** (`setBudgetSchema`): `apiKeyId` jẹ́ dandan; ó kéré tán ọ̀kan lára `dailyLimitUsd`, `weeklyLimitUsd`, tàbí `monthlyLimitUsd` gbọ́dọ̀ ju òdo lọ. Àwọn pápá àṣàyàn: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Àgbékalẹ̀ àtijọ́ `{keyId, limit, period}` máa ń dá `400 Bad Request` padà.
+> **Awọn akọsilẹ eto** (`setBudgetSchema`): `apiKeyId` nilo; o kere ju ọkan ninu `dailyLimitUsd`, `weeklyLimitUsd`, tabi `monthlyLimitUsd` gbọdọ tobi ju odo lọ. Awọn aaye iyan: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Ogún `{keyId, limit, period}` apẹrẹ pada `400 Bad Request`.
+
+> Iwọn kọọkan ti o wa loke odo ni a fi agbara mu lori akoko tirẹ (ọjọ, ọsẹ ti o bẹrẹ Ọjọ Aarọ, oṣu kalẹnda; UTC, ti yipada nipasẹ `resetTime`). `resetInterval` yan akoko ti akopọ ati ijabọ ikilọ lori. Ofin agbalagba kan tun kan lori oke: nigbati `resetInterval` jẹ `weekly` tabi `monthly` ati pe opin akoko naa jẹ odo, `dailyLimitUsd` tun jẹ ayẹwo lodi si gbogbo inawo akoko naa. `Retry-After` ti o kọ ibeere ni atunto opin ti o kọ; nigbati orisirisi ṣe, titun.
 
 ## Àwọn Ààlà Token
 

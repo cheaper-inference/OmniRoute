@@ -677,89 +677,52 @@ Test တစ်ခုသည် path literal ဖြင့် file တစ်ခု�
 
 ---
 
-## Velocity အဆင့် (2026-08-30 → v4.0 LTS): အခြေခံသတ်မှတ်ချက်တိုင်းကို 20% ဖြေလျှော့ထားသည်
+## အလျင်အဆင့် (2026-08-30 → v4.0 LTS) : အခြေခံလိုင်းတိုင်းကို 20% ဖြေလျော့သည်
 
-ပိုင်ရှင်၏ဆုံးဖြတ်ချက် (2026-08-30): v4.0 modularization မပြီးမချင်း အကြွေးလိုင်းကို ထိန်းထားခြင်းထက်
-ထုတ်လွှင့်မှုမြန်ဆန်ခြင်းက ပိုအရေးကြီးသည်။ **ဂဏန်းတန်ဖိုးပါသော** ratchet baseline တိုင်းကို စစ်ဆေးမှတ်တမ်းတင်နိုင်သော
-တစ်ကြိမ်တည်းလုပ်ဆောင်မှုဖြင့် 20% ဖြေလျှော့ထားပြီး၊ အဆင့်ကို `config/quality/quality-baseline.json` တွင် ကြေညာထားသည်-
+ပိုင်ရှင်ဆုံးဖြတ်ချက် (2026-08-30)- v4.0 ပြုပြင်မွမ်းမံမှုအထိ၊ ကြွေးမြီလိုင်းကို ကိုင်ထားရန်ထက် ပို့ဆောင်မှုမြန်နှုန်းက ပိုအရေးကြီးပါသည်။ တိုင်း၊** ဂဏန်း** ratchet baseline ကို auditable pass တစ်ခုတွင် 20% ဖြေလျော့ထားပြီး အဆင့်ကို `config/quality/quality-baseline.json` တွင် ကြေငြာသည်-
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| ပြောင်းလဲခဲ့သည့်အရာ                                                                                                                                                                                                                            | နေရာ                                                                                                          |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `metrics.*.value` — နည်းလေကောင်းလေဖြစ်သော အရေအတွက်များကို ×1.2၊ များလေကောင်းလေဖြစ်သော ရာခိုင်နှုန်းများကို ÷1.2 (coverage floor 60 ကို မပြောင်းလဲထား၊ `eslintErrors` သည် 0 အတိုင်းရှိပြီး `eslintWarnings` 0 → frozen suppression count ၏ 20%) | `quality-baseline.json` (`_relax_velocity_2026_08_30` မှတ်ချက်တွင် before → after အားလုံးကို စာရင်းပြုထားသည်) |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                                                               | `complexity-baseline.json`, `duplication-baseline.json`                                                       |
-| `cap`၊ `testCap`၊ `frozen[*]` / `testFrozen[*]` လိုင်း cap တိုင်းကို ×1.2                                                                                                                                                                      | `file-size-baseline.json`                                                                                     |
-| ဖိုင်တစ်ဖိုင်ချင်း / TS code တစ်ခုချင်းအလိုက် အရေအတွက်များကို ×1.2                                                                                                                                                                             | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json`        |
-| `THRESHOLD` 36 → 30                                                                                                                                                                                                                            | `scripts/check/check-openapi-coverage.mjs`                                                                    |
-| `_policy.requireTighten === false` ဖြစ်နေစဉ် `--require-tighten` သည် အကြံပြုချက်အဖြစ်သာ ပြောင်းလဲသည်                                                                                                                                           | `scripts/quality/check-quality-ratchet.mjs`                                                                   |
-| nightly `bank-ratchet-shrinks` ကို ရပ်နားထားသည် (တိုင်းတာရရှိသော လျော့ကျမှုကို သိမ်းဆည်းပြီး headroom ကို ပြန်လည်လျှော့ချမည်ဖြစ်သောကြောင့်)                                                                                                    | `.github/workflows/nightly-release-green.yml`                                                                 |
+| ဘာတွေပြောင်းလဲသွားလဲ။                                                                                                                                                                                          | ဘယ်မှာလဲ။                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` — အောက်ပိုင်း-ပိုကောင်းသည် × 1.2၊ ပိုကောင်းသော ရာခိုင်နှုန်းများ ÷ 1.2 (လွှမ်းခြုံလွှာ 60 သိမ်းဆည်းထားကာ `eslintErrors` ဆက်နေသည် 0၊ `eslintWarnings` 0 → အေးခဲနေသော ဖိနှိပ်မှုအရေအတွက်၏ 20%) | `quality-baseline.json` (`_relax_velocity_2026_08_30` မှတ်စုသည် → ပြီးနောက်တိုင်း)                     |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                                                                                               | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`, `testCap`, `frozen[*]` / `testFrozen[*]` လိုင်းထုပ်တိုင်း × 1.2                                                                                                                                         | `file-size-baseline.json`                                                                              |
+| per-file/per-TS-code သည် × 1.2 ကိုရေတွက်သည်။                                                                                                                                                                   | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                                                                                            | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten` `_policy.requireTighten === false` တွင် အကြံပေးချက်ဖြစ်လာသည်။                                                                                                                              | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| ညစဉ် `bank-ratchet-shrinks` ခေတ္တရပ်သည် (၎င်းသည် တိုင်းတာမှုကျုံ့သွားကာ ခေါင်းခန်းကို ပြန်ဖျက်နိုင်သည်)                                                                                                        | `.github/workflows/nightly-release-green.yml`                                                          |
 
-ခွင့်ပြုစာရင်းများ (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`,
-…) သည် **ဘတ်ဂျက်များမဟုတ်သောကြောင့်** မပြင်ဆင်ထားပါ။ Pass/fail policy gates (secrets, SQL rules,
-docs/env contract, i18n parity, unit tests) မပြောင်းလဲပါ — test အနီရောင်ဖြစ်ပါက အနီရောင်အတိုင်းပင် ဖြစ်သည်။
+ခွင့်ပြုစာရင်းများ (`eslint-suppressions.json`, `test-masking-allowlist.json`, `test-discovery-baseline.json`, …) များဖြစ်သည်။** မဟုတ်ဘူး** ဘတ်ဂျက်များနှင့် မထိပါ။ Pass/fail ပေါ်လစီဂိတ်များ (လျှို့ဝှက်ချက်များ၊ SQL စည်းမျဉ်းများ၊ docs/env စာချုပ်၊ i18n တူညီမှု၊ ယူနစ်စမ်းသပ်မှုများ) များသည် မပြောင်းလဲဘဲ — အနီရောင်စမ်းသပ်မှုသည် အနီရောင်စမ်းသပ်မှုတစ်ခု ဖြစ်နေဆဲဖြစ်သည်။
 
-**Tooling**
+**ကိရိယာတန်ဆာပလာ**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — တစ်ကြိမ်တည်းလုပ်ဆောင်သည့်
-  ဖြေလျှော့မှု (`scripts/quality/relax-baselines.mjs`) ဖြစ်ပြီး note တစ်ခုတည်းဖြင့် နှစ်ကြိမ်လုပ်ဆောင်ရန် ငြင်းပယ်သည်။
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —
-  CI လုပ်ဆောင်သည့်နည်းလမ်းအတိုင်း ဂဏန်းတန်ဖိုးပါသော gate တိုင်းကို တိုင်းတာပြီး gate တစ်ခုချင်းစီအတွက် ကျန်ရှိသည့် headroom ကို
-  ပြသသည် (`scripts/quality/baseline-headroom.mjs`)။ nightly `baseline-headroom` job သည်
-  workflow run summary တွင် ဇယားကို ထုတ်ဝေပြီး JSON/Markdown အစီရင်ခံစာကို
-  `baseline-headroom-<run_id>` အဖြစ် upload လုပ်ကာ 90 ရက်ကြာ ထိန်းသိမ်းထားသည်။ Warning နှင့် critical row များသည်
-  cap နှင့် 10% အတွင်းရောက်နေသော သို့မဟုတ် cap ကို ကျော်လွန်ပြီးဖြစ်သော gate များကို ဖော်ပြသည်။ ဘတ်ဂျက်များ
-  သုံးစွဲနေမှုအတွက် အစောပိုင်းသတိပေးချက်အဖြစ် ဤအစီရင်ခံစာများကို ပြန်လည်သုံးသပ်ပြီး ပြဿနာဖြစ်စေသော gate ၏
-  `_rebaseline_*` မှတ်ချက်များကို စစ်ဆေးပါ။ Job သည် အမြဲတမ်း issue တစ်ခုကို ဖန်တီးခြင်း သို့မဟုတ် အပ်ဒိတ်လုပ်ခြင်း မပြုတော့ပါ၊
-  #12149 သည် ယခင်အစီရင်ခံစာမှတ်တမ်းကို ထိန်းသိမ်းထားသည်။
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — တစ်ချက်တည်း အပန်းဖြေခြင်း (`scripts/quality/relax-baselines.mjs`); တူညီသောမှတ်စုဖြင့်နှစ်ကြိမ်လည်ပတ်ရန်ငြင်းဆိုသည်။
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — ကိန်းဂဏာန်းဂိတ်တိုင်းကို CI လုပ်ဆောင်သည့်ပုံစံအတိုင်း တိုင်းတာပြီး ကျန်ရှိသော ဂိတ်တစ်ခုစီကို ပရင့်ထုတ်ခြင်း (`scripts/quality/baseline-headroom.mjs`)။ ညစဉ် `baseline-headroom` အလုပ်သည် အလုပ်အသွားအလာ အကျဉ်းချုပ်တွင် ဇယားကို ထုတ်ပြန်ပြီး ၎င်း၏ JSON/Markdown အစီရင်ခံစာကို `baseline-headroom-<run_id>` အဖြစ် ရက်ပေါင်း 90 ကြာ ထိန်းသိမ်းထားသည်။ သတိပေးချက်နှင့် အရေးပါသောအတန်းများသည် ၎င်းတို့၏ဦးထုပ်၏ 10% အတွင်း သို့မဟုတ် ၎င်းကိုကျော်လွန်နေပြီဖြစ်သည်။ ဘတ်ဂျက်သုံးစွဲမှုများအတွက် အစောပိုင်းသတိပေးချက်အဖြစ် ဤအစီရင်ခံစာများကို ပြန်လည်သုံးသပ်ပါ။ ပြစ်မှုကျူးလွန်သောဂိတ်၏ `_rebaseline_*` မှတ်စုများကို စစ်ဆေးပါ။ အလုပ်သည် အမြဲတမ်းပြဿနာကို ဖန်တီးခြင်း သို့မဟုတ် အပ်ဒိတ်လုပ်တော့မည်မဟုတ်ပါ။ #12149 အစောပိုင်းအစီရင်ခံစာမှတ်တမ်းကို ထိန်းသိမ်းထားသည်။
 
-**ကုဒ်အသစ်မုဒ် (Clean-as-You-Code) — 2026-08-30 မှစ၍၊ PR fast-path အတွက်သာ**
+**2026-08-30 ကတည်းက — ကုဒ်မုဒ်အသစ် (Clean-as-You-Code) PR အမြန်လမ်းကြောင်းသာ**
 
-`pull_request` event များတွင် `quality.yml` သည် `check:file-size`၊
-`check:complexity-ratchets` နှင့် `check:dead-code` သို့ `--base-ref <PR base SHA>` ကို ပေးပို့သည်။ `check:complexity-ratchets` နှင့်
-`check:dead-code` အတွက် gate သည် merge-base နှင့် HEAD ကို **PR က ပြင်ဆင်ခဲ့သည့်ဖိုင်များအတွင်းသာ ကန့်သတ်၍**
-နှိုင်းယှဉ်သည် (`scripts/check/newCodeMode.mjs`: merge-base ကို ယာယီအသုံးပြုသည့်
-`git worktree` တွင် materialize လုပ်ပြီး ESLint/knip ကို ထိုနေရာနှင့် HEAD နှစ်ခုစလုံးတွင် run ကာ ဖိုင်တစ်ဖိုင်ချင်းအလိုက်
-အရေအတွက်များကို diff လုပ်သည်):
+`pull_request` ဖြစ်ရပ်များတွင် `quality.yml` `--base-ref <PR base SHA>` `check:file-size`၊ `check:complexity-ratchets` နှင့် `check:dead-code` သို့ဖြတ်သန်းသည်။ `check:complexity-ratchets` နှင့် `check:dead-code` အတွက် gate သည် HEAD ပေါင်းစည်းခြင်းအခြေခံနှင့် နှိုင်းယှဉ်သည်။** PR ထိမိသောဖိုင်များကို ကန့်သတ်ထားသည်။** (`scripts/check/newCodeMode.mjs`: ပေါင်းစည်းခြင်းအခြေခံကို စွန့်ပစ်သွားသော `git worktree` တွင် အကောင်အထည်ပေါ်လာသည်၊ ESLint/knip ထိုနေရာတွင် လည်ပတ်ပြီး HEAD တွင်၊ ဖိုင်တစ်ခုချင်းအလိုက် အရေအတွက်များ ကွဲပြားသည်)။
 
-- **ပိတ်ဆို့သည့်အရာ** — PR က ပြင်ဆင်ထားသောဖိုင်များတွင် cyclomatic/cognitive violation များ သို့မဟုတ် dead export များကို ထည့်သွင်းခဲ့ခြင်း
-  (`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` ကို log တွင် တွေ့ရမည်);
-- **အကြံပြုချက်** — frozen baseline နှင့် နှိုင်းယှဉ်ထားသော global total။ အမွေဆက်ခံလာသည့် drift ကြောင့်
-  အပြစ်မရှိသော PR ကို အနီရောင်မပြစေပါ။ ထို drift ကို release reconciliation အချိန်တွင် ပြန်လည် frozen လုပ်ပြီး headroom job က စောင့်ကြည့်သည်။
+- **ပိတ်ဆို့ခြင်း။** — the PR cyclomatic/cognitive ချိုးဖောက်မှုများ သို့မဟုတ် ၎င်းကိုပြောင်းထားသောဖိုင်များတွင် dead exports များထည့်ထားသည် (မှတ်တမ်းထဲတွင်`complexityNewCode=`, `cognitiveComplexityNewCode=`, `deadExportsNewCode=` );
+- **အကြံပေး** — ကမ္ဘာလုံးဆိုင်ရာစုစုပေါင်းနှင့် အေးခဲနေသောအခြေခံလိုင်း။ အမွေဆက်ခံထားသော ပျံ့လွင့်မှုသည် အပြစ်ကင်းသော PR ကို ဘယ်သောအခါမှ မနီစေပါ။ လွှတ်လိုက်သော မျက်ဝန်းတွေ မှာ ပျံ့လွင့်သွားသည် ။
 
-`check:file-size` သည် base ref ကို ၎င်း၏ကိုယ်ပိုင်စည်းမျဉ်းများအတိုင်း အသုံးပြုသည် (`scripts/check/check-file-size.mjs`, #8522):
-၎င်းသည် tree အတွင်းရှိ source နှင့် test ဖိုင်တိုင်းကို စစ်ဆေးပြီး၊ `git show` ဖြင့် PR base ရှိ ဖိုင်တစ်ဖိုင်ချင်းစီ၏
-လိုင်းအရေအတွက်ကို ဖတ်သည်။ ထို့နောက် ဖိုင်တစ်ဖိုင်သည် ၎င်း၏ baseline ceiling
-(`frozen` / `testFrozen` သို့မဟုတ် baseline ပြင်ပရှိဖိုင်အတွက် `cap` / `testCap`) နှင့် base size တို့အနက် ပိုကြီးသည့်တန်ဖိုးကို
-ကျော်လွန်သည့်အခါမှသာ fail ဖြစ်စေသည်။ Base တွင် drift ဖြစ်ပြီးသားဖိုင်တစ်ဖိုင်သည် ထိုအကြောင်းကြောင့် အပြစ်မရှိသော PR ကို
-အနီရောင်မပြစေတော့ပါ။
+`check:file-size` uses the base ref on its own terms (`scripts/check/check-file-size.mjs`, #8522): it checks every source and test file in the tree, reads each one's line count at the PR base with `git show`, and fails a file only when it grows past the larger of its baseline ceiling (`frozen` / `testFrozen`, or `cap` / `testCap` for a file outside the baseline) and its base size. A file that already drifted on the base therefore never reds an innocent PR.
 
-`check:boundary:ratchet` သည် ၎င်း၏ တစ်ခုတည်းသော နံပါတ်အတွက်လည်း တူညီသော စည်းမျဉ်းကို အသုံးပြုသည်
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`): PR event များတွင်
-`quality.yml` fast-gates နှင့် `ci.yml` lint job နှစ်ခုစလုံးက PR base SHA ကို ပေးပို့သည်၊ base commit ကို
-`git archive` export မှ တိုင်းတာသည်၊ ထို့အပြင် ၎င်း၏ `open-sse → src` edge
-အရေအတွက်သည် `metrics.boundaryOpenSseToSrc` နှင့် base ပေါ်ရှိ အရေအတွက်တို့အနက် ပိုကြီးသောတန်ဖိုးထက် ကျော်လွန်မှသာ PR မအောင်မြင်ပါ။ မျက်နှာကျက်တန်ဖိုးထက် ကျော်လွန်သော base drift ကို (`base drift herdado`) အစီရင်ခံသော်လည်း အပြစ်မရှိသော PR ကို မအောင်မြင်စေပါ။ push → main သည် absolute ceiling ကို ဆက်လက်အသုံးပြုပြီး ဖြေရှင်း၍မရသော base SHA ဖြစ်ပါက သတိပေးချက်ဖြင့် ၎င်းထံသို့ fallback ပြုလုပ်သည်။
+`check:boundary:ratchet` သည် ၎င်း၏တစ်ခုတည်းသောနံပါတ် (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`) : PR ဖြစ်ရပ်များတွင် `quality.yml` အမြန်ဂိတ်များနှင့် `ci.yml` lint အလုပ်တွင် PR အခြေခံ SHA ကို ကျော်သွားသည်၊ အခြေခံ commit ကို `git archive` ထုတ်ယူမှုမှ တိုင်းတာပြီး ၎င်း၏ `open-sse → src` edge အရေအတွက်သည် `metrics.boundaryOpenSseToSrc` နှင့် base ပေါ်ရှိ အရေအတွက်ထက်ကျော်လွန်မှသာ PR ပျက်သွားပါသည်။ မျက်နှာကျက်အထက်တွင် ပျံ့လွင့်မှုကို အစီရင်ခံသည် (`base drift herdado`) သို့သော် အပြစ်မဲ့ PR ကို ဘယ်တော့မှ အနီရောင်မပြတတ်ပါ။ → ပင်မအား တွန်းထုတ်ခြင်းသည် ပကတိမျက်နှာကျက်ကို ထိန်းသိမ်းထားပြီး၊ ဖြေရှင်း၍မရသော အခြေခံ SHA သတိပေးချက်ဖြင့် ၎င်းထံသို့ ပြန်ကျသွားသည်။ ချို့ယွင်းချက်တစ်ခုတွင်၊ ဂိတ်သည် စီရင်ချက်မချမီ `[boundary] new edge: <from> → <to>` အဖြစ် အခြေခံမှ ပျက်ကွက်သည့် သွင်းကုန်အစွန်းဆယ်ခုအထိ စာရင်းပေးပြီး မည်မျှချန်လှပ်ထားသည်ကို အစီရင်ခံသည်။ GitHub လုပ်ဆောင်ချက်များတွင်၊ စာရင်းသွင်းထားသော အစွန်းတစ်ခုစီသည် ၎င်း၏လမ်းကြောင်းသည် စာလုံးရေ ၂၀၀ ကန့်သတ်ချက်အတွင်း အံဝင်ခွင်ကျဖြစ်ပြီး အမွေအနှစ် `##[` အလုပ်အသွားအလာ-အမိန့်စာအမှတ်အသားမပါဝင်သည့်အခါ တင်သွင်းသည့်ဖိုင်နှင့် ချိတ်ဆက်ထားသည့် အမှားမှတ်စာတစ်ခုကိုလည်း ထုတ်လုပ်ပါသည်။
 
-Omni-queue candidate တစ်ခု (`omni-queue/**` သို့ push ပြုလုပ်ခြင်း၊ [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ကို ကြည့်ပါ) သည် pull request တစ်ခုကဲ့သို့ပင် ကိုင်တွယ်ခံရသည်။ workflow နှစ်ခုစလုံးက candidate base
-(`needs.changes.outputs.candidateBase`) ကို `--base-ref` အဖြစ် ပေးပို့ပြီး `check:ts7-diagnostics-ratchet` ကိုလည်း
-၎င်းအပေါ်တွင် run ပြုလုပ်သည်။ code အသစ်အတွက် gate နှစ်ခုတွင် comparison base သည် ထို SHA ကိုယ်တိုင်ဖြစ်ပြီး ထိပ်ဆုံး merge commit ၏ first parent မဟုတ်သောကြောင့် batch အတွင်းရှိ pull request တစ်ခုချင်းစီကို စစ်ဆေးနိုင်သည်။
+omni-queue လျှောက်ထားသူ ( `omni-queue/**` သို့ တွန်းပို့သည့် [OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ကိုကြည့်ပါ) သည် ဆွဲထုတ်ရန် တောင်းဆိုချက်ကဲ့သို့ တူညီသော ကုသမှုကို ရရှိသည်- အလုပ်အသွားအလာ နှစ်ခုစလုံးသည် ကိုယ်စားလှယ်လောင်း အခြေခံ (`needs.changes.outputs.candidateBase`) ကို `--base-ref` အဖြစ် ကျော်သွားကာ `check:ts7-diagnostics-ratchet` ၎င်းကို ဆန့်ကျင်သည်။ ကုဒ်တံခါးအသစ်နှစ်ခုအတွက် နှိုင်းယှဉ်မှုအခြေခံသည် SHA ကိုယ်တိုင်ဖြစ်ပြီး၊ ထိပ်ပိုင်းပေါင်းစည်းမှုကျူးလွန်ခြင်း၏ ပထမဆုံးမိဘမဟုတ်သောကြောင့် batch ၏ဆွဲတင်တောင်းဆိုမှုတိုင်းကို ဆုံးဖြတ်သည်။
 
-`workflow_dispatch` run များ၊ release-green sweep နှင့် nightly headroom job တို့တွင် PR base မရှိသဖြင့် absolute (global) comparison ကို ဆက်လက်အသုံးပြုသည်။ Coverage၊ duplication နှင့် type-coverage တို့သည် လောလောဆယ် global အဖြစ် ဆက်ရှိနေသည် (၎င်းတို့၏ tools များသည် file တစ်ခုချင်းစီအလိုက် diff ကို ကုန်ကျစရိတ်နည်းစွာဖြင့် မထုတ်ပေးနိုင်သေးသောကြောင့်) — တူညီသော ကိုင်တွယ်မှုအတွက် candidate များဖြစ်သည်။
+`workflow_dispatch` အလုပ်လုပ်သည်၊ အစိမ်းရောင် သုတ်သင်ရှင်းလင်းမှုနှင့် ညစဉ် headroom အလုပ်သည် PR အခြေခံမရှိပါ၊ ပကတိ (ကမ္ဘာလုံးဆိုင်ရာ) နှိုင်းယှဉ်မှုကို ထိန်းသိမ်းပါ။ အကျုံးဝင်မှု၊ ကူးယူမှုနှင့် အမျိုးအစား-လွှမ်းခြုံမှုတို့သည် ယခုလက်ရှိတွင် ကမ္ဘာတစ်ဝှမ်းတွင် ရှိနေသည် (၎င်းတို့၏ ကိရိယာများသည် တစ်ဖိုင်ချင်း ကွာခြားမှုကို စျေးပေါပေါဖြင့် မထုတ်လုပ်နိုင်ပါ) တူညီသောကုသမှုအတွက် — ကိုယ်စားလှယ်လောင်းများ။
 
-**v4.0 တွင် phase ကို ပိတ်ခြင်း (LTS = ယခင်ထက် ပိုမိုတင်းကျပ်ခြင်း၊ "ပုံမှန်အခြေအနေသို့ ပြန်သွားခြင်း" မဟုတ်ပါ)**
+**v4.0 တွင် အဆင့်ကို ပိတ်ခြင်း (LTS = ယခင်ထက် ပိုမိုတင်းကျပ်ပြီး၊ "ပုံမှန်သို့ ပြန်သွားရန်" မဟုတ်ဘဲ)**
 
-1. သန့်ရှင်းသော `release/v4.0.0` tip ပေါ်တွင်: မှတ်တမ်းအတွက် `npm run quality:headroom --json` ကို run ပြီးနောက်
-   `npm run quality:ratchet -- --update`, `check:file-size --update`,
-   `check:complexity-ratchets --update`, `check:dead-code --update` နှင့် typecheck gate တစ်ခုချင်းစီ၏
-   `--update` ကို run ပြုလုပ်ပါ — baseline တိုင်းသည် တိုင်းတာရရှိသောတန်ဖိုးသို့ လျော့ကျသွားရမည်။
-2. `quality-baseline.json` ထဲမှ `_policy` ကို ဖျက်ပါ (`--require-tighten` နှင့် nightly
-   banking ကို ပြန်လည်အသက်သွင်းရန်)၊ ထို့နောက် `check-openapi-coverage.mjs` ထဲတွင်
-   `THRESHOLD = 36` (သို့မဟုတ် ထိုထက်မြင့်သောတန်ဖိုး) ကို ပြန်လည်ထားရှိပါ။
-3. modularization ကြောင့် အကျိုးရှိလာသောနေရာများတွင် တိုင်းတာရရှိသောတန်ဖိုးထက် ပိုမိုတင်းကျပ်အောင် ပြုလုပ်ပါ: file-size `cap` ကို 1000
-   (သို့မဟုတ် 800) သို့ ပြန်ထားပါ၊ coverage floor များကို +5 တိုးပါ၊ modularized package များအတွက် dead exports ကို 0 ထားပါ။
+1. စင်စစ် `release/v4.0.0` ထိပ်ဖျားတွင်- မှတ်တမ်းအတွက် `npm run quality:headroom --json` ၊ ထို့နောက် `npm run quality:ratchet -- --update`, `check:file-size --update`, `check:complexity-ratchets --update`, `check:dead-code --update`၊ typecheck gate တစ်ခုစီ၏ `--update` — အခြေခံစာကြောင်းတိုင်းသည် တိုင်းတာထားသောတန်ဖိုးသို့ကျဆင်းသွားသည်။
+2. `quality-baseline.json` (လက်နက် `--require-tighten` နှင့် ညစဉ် ဘဏ်လုပ်ငန်းကို ပြန်လည်လုပ်ဆောင်ခြင်း) မှ `_policy` ဖျက်ပါ၊ `THRESHOLD = 36` (သို့မဟုတ် ပိုမြင့်သည်) ကို `check-openapi-coverage.mjs` တွင် ပြန်လည်ရယူပါ။
+3. modularization ပေးဆောင်သည့်နေရာတွင် တိုင်းတာခြင်းထက် ကျော်လွန်အောင် ကြပ်ထားပါ- ဖိုင်အရွယ်အစား `cap` 1000 (သို့မဟုတ် 800)၊ လွှမ်းခြုံလွှာ + 5၊ modularized packages အတွက် dead exports 0။
 
 ## Ratchet အခြေခံတန်ဖိုး (`quality-baseline.json`)
 

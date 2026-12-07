@@ -1935,10 +1935,10 @@ GET /api/telemetry/summary
 ## Budget
 
 ```bash
-# Hämta budgetstatus för alla API-nycklar
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Ange eller uppdatera en budget
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1952,7 +1952,9 @@ Content-Type: application/json
 }
 ```
 
-> **Schemaanteckningar** (`setBudgetSchema`): `apiKeyId` krävs; minst ett av `dailyLimitUsd`, `weeklyLimitUsd` eller `monthlyLimitUsd` måste vara större än noll. Valfria fält: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Det äldre formatet `{keyId, limit, period}` returnerar `400 Bad Request`.
+> **Schemanteckningar** (`setBudgetSchema`): `apiKeyId` krävs; minst en av `dailyLimitUsd`, `weeklyLimitUsd` eller `monthlyLimitUsd` måste vara större än noll. Valfria fält: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Den äldre `{keyId, limit, period}` formen returnerar `400 Bad Request`.
+
+> Varje gräns över noll tillämpas under sin egen period (dag, vecka som börjar på måndag, kalendermånad; UTC, förskjuten med `resetTime`). `resetInterval` väljer den period som sammanfattningen och varningsrapporten gäller. En äldre regel gäller fortfarande ovanpå: när `resetInterval` är `weekly` eller `monthly` och den periodens gräns är noll, kontrolleras även `dailyLimitUsd` mot hela periodens utgifter. En avvisad begärans `Retry-After` är återställningen av gränsen som avvisar den; när flera gör det, senast.
 
 ## Tokenbegränsningar
 

@@ -6,45 +6,62 @@
 
 <div align="center">
 
+# OmniRoute — Bezmaksas AI vārteja
+
+**~ 11.8B\* bezmaksas marķieri mēnesī. 431 pakalpojumu sniedzējs, 74 ar bezmaksas piekļuvi. 300 atšķirīgi bezmaksas modeļi. Viens ar OpenAI saderīgs galapunkts.**
+
+OmniRoute aiz viena `/v1` API novieto desmitiem AI pakalpojumu sniedzēju bezmaksas līmeņus, kā arī jūsu apmaksātās atslēgas un jebkuru pielāgotu ar OpenAI saderīgu galapunktu. Tas izvēlas maršrutu katram pieprasījumam un pāriet pie nākamā pakalpojumu sniedzēja, kad tas sasniedz ierobežojumu. Tas izseko katru kvotu, lai jūs zinātu, kas vēl ir palicis, un tūlītēja saspiešana padara katru kvotu ilgāku. Iekārtā atslēgas ir šifrētas. Tas viss ir bezmaksas un atvērtā koda.
+
+[![npm versija](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c) ](https://www.npmjs.com/package/omniroute) [![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c) ](https://hub.docker.com/r/cheaperinference/omniroute) [![Jaunākā laidiena](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute/releases/latest) [![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute) [![Licence: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c) ](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · bezmaksas katalogā šodien ir 343 kataloga rindas ar brīvu piekļuvi un 33 kopas ar publicētu kvotu
+
+<sub>\* Katras rindas summa katalogā, iekļauti pabeigtie piedāvājumi, kā tiek skaitīti brīvā līmeņa katalogi. Saskaitot katru koplietoto kvotu vienreiz, viens konta pakalpojumu sniedzējs šodien sasniedz aptuveni 134 miljonus ~ mēnesī. [Kā mēs saskaitām →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Izveidoja [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
-  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute informācijas panelis" width="820"/>
+  <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
 </picture>
 
 <br/>
 <br/>
 
-# OmniRoute — bezmaksas AI vārteja
-
-**Izveidoja [Diego Souza](https://github.com/diegosouzapw)**
-
-<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Nekad nepārtrauciet programmēt. Katrs AI rīks → 412 nodrošinātāji — 130+ ar bezmaksas piedāvājumu — izmantojot vienu galapunktu. Claude Code, Codex, Cursor, Cline, Copilot un Antigravity → BEZMAKSAS Claude / GPT / Gemini ar automātisku atkāpšanos. RTK + Caveman kombinētā saspiešana ietaupa 15–95% marķieru (~89% vidēji) — nekad nesasniedziet limitus. 412 AI nodrošinātāji · 130+ ar bezmaksas piedāvājumu · 22 maršrutēšanas stratēģijas · 0 $ sākšanai. ~11,7 miljardi bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, tostarp beigušos piedāvājumus; ~111 miljoni mēnesī, katru koplietoto kvotu skaitot vienu reizi."/>
+<img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 431 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 431 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
 </div>
 
 <a id="free-tokens"></a>
 <div align="center">
 
-## ~11,7 miljardi\* bezmaksas marķieru mēnesī trešo pušu bezmaksas plānos
+## ~ 11.8B\* bezmaksas marķieri / mēnesī visos trešo pušu bezmaksas līmeņos
 
 </div>
 
-> **Viss šeit ir bez maksas. Nekādas maksas sienas.**<br/>
-> ★ [Patīk? Atzīmējiet mūs ar zvaigznīti vietnē GitHub](https://github.com/cheaper-inference/OmniRoute)
+> **Šeit viss ir bez maksas. Nav maksas sienas.**<br/> ★ [Patīk? Iezīmējiet mūs GitHub](https://github.com/cheaper-inference/OmniRoute)
 
-Citi katalogi par piekļuvi aktuālajiem datiem iekasē no 19 ASV dolāriem gadā līdz 49 ASV dolāriem par piekļuvi uz mūžu. Šeit viss ir bez maksas. <sub>Cenas pārbaudītas 2026-11-18.</sub>
+Citi katalogi iekasē maksu no US USD 19 gadā līdz US 49 par mūža piekļuvi tiešajiem datiem. Šeit viss ir bez maksas. <sub> Cenas pārbaudītas 18.11.2026.</sub>
 
-> **Izmantojiet savus nodrošinātāju kontus.** Tie ir trešo pušu bezmaksas plāni, nevis OmniRoute piešķirti marķieri. Reģistrējieties, iegūstiet akreditācijas datus, ja nodrošinātājs tos pieprasa, un pievienojiet tos, kurus varat izmantot. Katrs nodrošinātājs pats nosaka savus limitus, pieejamību un noteikumus.
+> **Atnesiet savus pakalpojumu sniedzēja kontus.** Tie ir trešo pušu bezmaksas līmeņi, nevis OmniRoute simboliskā dotācija. Reģistrējieties, saņemiet akreditācijas datus, kur pakalpojumu sniedzējs tos pieprasa, un pievienojiet tos, kurus varat izmantot. Katrs pakalpojumu sniedzējs nosaka savus ierobežojumus, pieejamību un noteikumus.
 >
-> Manuāla bezmaksas plānu apvienošana nozīmē desmitiem SDK, desmitiem ātruma ierobežojumu un neskaidrību par to, kas jums vēl ir pieejams. OmniRoute uztur 296 kataloga ierakstus ar bezmaksas piekļuvi un aprēķina faktisko rādītāju no 26 fondiem ar publicētu kvotu, katru koplietoto fondu skaitot vienu reizi. Kvotas, kas kļūst pieejamas tikai pēc reģionālās identitātes pārbaudes (šobrīd ModelScope), tiek parādītas atsevišķi — +~7 miljoni pēc reģionālās identitātes verifikācijas — un nekad netiek pieskaitītas faktiskajam rādītājam. Atlikusī informācija ir redzama informācijas panelī (`/dashboard/free-tiers`).
+> Bezmaksas līmeņu sakraušana ar rokām nozīmē desmitiem SDKs, desmitiem likmju ierobežojumu un skaidru priekšstatu par to, kas jums ir palicis. OmniRoute saglabā 343 kataloga rindas ar brīvu piekļuvi un aprēķina reālos rādītājus no 33 pūliem ar publicētu kvotu, katrs koplietotais kopums tiek skaitīts vienu reizi. Kvotas, kas tiek atvērtas tikai pēc reģionālās identitātes pārbaudes (šodien, ModelScope), tiek parādītas atsevišķi, 12 miljonus +~ aiz reģionālās identitātes verifikācijas un nekad netiek pievienotas reālajam skaitlim. Tas, kas ir palicis, tiek parādīts informācijas panelī (`/dashboard/free-tiers`).
 
-<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute bezmaksas plānu budžeta karte. ~11,7 miljardi bezmaksas marķieru mēnesī, saskaitot katru kataloga rindu, tostarp beigušos piedāvājumus; ~111 miljoni mēnesī, katru koplietoto kvotu skaitot vienu reizi. 26 fondi ar publicētu kvotu un 296 kataloga ieraksti ar bezmaksas piekļuvi, izmantojot vienu galapunktu, katalogs pārbaudīts 2026-12-04. Josla parāda, no kurienes rodas faktiskais rādītājs — viens segments katram fondam. Reģistrācijas kredīti un bezmaksas nodrošinātāji bez marķieru limita ir norādīti atsevišķi un nekad netiek pieskaitīti. Aktuālais izmantoto un atlikušo marķieru skaits pieejams vietnē /dashboard/free-tiers."/>
+<img src="./docs/diagrams/free-tier-budget.svg" width="100%" alt="OmniRoute free-tier budget card. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once. Up to ~264M in your first month with one-time signup credits. 33 pools with a published quota and 343 catalog rows with free access behind one endpoint, catalog audited 2026-12-07. The bar shows where the real figure comes from, one segment per pool. Signup credits and free providers without a token cap are listed apart and never added to it. Live used and remaining tokens on /dashboard/free-tiers."/>
 
-<sub>\* Kataloga visu rindu summa, tostarp beigušies piedāvājumi, tā, kā bezmaksas plānu katalogi to skaita. Skaitot katru koplietoto kvotu vienu reizi, viens konts pie katra nodrošinātāja šobrīd sasniedz aptuveni ~111 miljonus mēnesī. [Kā mēs skaitām →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+<sub>\* Katras rindas summa katalogā, iekļauti pabeigtie piedāvājumi, kā tiek skaitīti brīvā līmeņa katalogi. Saskaitot katru koplietoto kvotu vienreiz, viens konta pakalpojumu sniedzējs šodien sasniedz aptuveni 134 miljonus ~ mēnesī. [Kā mēs saskaitām →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
 
-> Aktuālās `/dashboard/free-tiers` lapas animēts kopsavilkums. Kā tiek skaitīts katrs rādītājs: **[docs/reference/FREE_TIERS.md#how-we-count](docs/reference/FREE_TIERS.md#how-we-count)**.
+> Animēts `/dashboard/free-tiers` lapas kopsavilkums. Kā tiek skaitīts katrs skaitlis:** [docs/reference/FREE_TIERS.md#kā-mēs-skaitām](docs/reference/FREE_TIERS.md#how-we-count)** .
 >
-> <sub>Katalogs pēdējo reizi pārbaudīts 2026-12-04. Rādītāji mainās abos virzienos. Nodrošinātājs pārtrauc bezmaksas plānu, un faktiskais skaits samazinās. Parādās jauns nodrošinātājs, un tas palielinās. Mēs publicējam to, ko aprēķina katalogs, nevis noapaļotu optimistiskāko scenāriju.</sub>
+> <sub> Katalogs pēdējo reizi pārbaudīts 2026-12-07. Figūras pārvietojas abos virzienos. Pakalpojumu sniedzējs beidz bezmaksas līmeni, un reālais skaitlis samazinās. Jauns nolaižas un kāpj. Mēs publicējam to, ko aprēķina katalogs, nevis noapaļotu labāko gadījumu.</sub>
 
 <br/>
 
@@ -52,27 +69,19 @@ Citi katalogi par piekļuvi aktuālajiem datiem iekasē no 19 ASV dolāriem gad�
 
 ### Pievienojieties kopienai
 
-**👋 Sekojiet uzturētājam — pirmie uzziniet par jauniem nodrošinātājiem, laidieniem un padomiem:**
+**👋 Sekojiet uzturētājam — vispirms iegūstiet jaunus pakalpojumu sniedzējus, izdevumus un padomus:**
 
-[![Sekot Diego vietnē LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.linkedin.com/in/diegosouzapw/)
-[![Sekot @diegosouzapw vietnē GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c)](https://github.com/diegosouzapw)
+[![Sekojiet Diego vietnē LinkedIn](https://img.shields.io/badge/Follow_Diego_on-LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.linkedin.com/in/diegosouzapw/) [![Sekojiet @diegosouzapw vietnē GitHub](https://img.shields.io/github/followers/diegosouzapw?style=for-the-badge&logo=github&logoColor=white&label=Follow%20on%20GitHub&color=e5ac82&labelColor=20211c) ](https://github.com/diegosouzapw)
 
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c)](https://discord.gg/U47eFqAXCn)
-[![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c)](https://t.me/omnirouteOficial)
-[![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)
-[![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c)](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)
-[![Tīmekļa vietne](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c)](https://omniroute.online)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white&color=e5ac82&labelColor=20211c) ](https://discord.gg/U47eFqAXCn) [![Telegram](https://img.shields.io/badge/Telegram-26A5E4?style=for-the-badge&logo=telegram&logoColor=white&color=e5ac82&labelColor=20211c) ](https://t.me/omnirouteOficial) [![WhatsApp Global](https://img.shields.io/badge/WhatsApp_Global-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) [![WhatsApp Brasil](https://img.shields.io/badge/WhatsApp_Brasil-25D366?style=for-the-badge&logo=whatsapp&logoColor=white&color=e5ac82&labelColor=20211c) ](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) [![Tīmekļa vietne](https://img.shields.io/badge/Website-omniroute.online-blue?logo=google-chrome&logoColor=white&color=e5ac82&labelColor=20211c) ](https://omniroute.online)
 
-**Jautājumi, padomi par nodrošinātājiem, ceļvedis un atbalsts → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Official Channel](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [Portāls](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
+**Jautājumi, pakalpojumu sniedzēju padomi, ceļvedis un atbalsts → [Discord](https://discord.gg/U47eFqAXCn) · [Telegram](https://t.me/omnirouteOficial) · WhatsApp [🌍 Global](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4) / [🇧🇷 Brasil](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4) / [📢 Oficiālais kanāls](https://whatsapp.com/channel/0029VbDwC7A3wtb5PN6a5t2R) / [portāls](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)**
 
-[![Zvaigznes](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![Zvaigznes](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c) ](https://github.com/cheaper-inference/OmniRoute)
 <a href="https://trendshift.io/repositories/23589" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23589" alt="cheaper-inference%2FOmniRoute | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
-[![Zvaigžņu vēstures rangs](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark)](https://www.star-history.com/cheaper-inference/omniroute)
-[![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute)](https://olud.ai/project/diegosouzapw-omniroute.html)
-[![GitHub rangs](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
-[![Atvērtā pirmkoda LLM vārtejas](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c)](https://www.omniroute.online/community/#ranking)
+[![Zvaigžņu vēstures rangs](https://api.star-history.com/badge?repo=cheaper-inference/OmniRoute&theme=dark) ](https://www.star-history.com/cheaper-inference/omniroute) [![olud.ai](https://olud.ai/badge.php?tool=diegosouzapw-omniroute) ](https://olud.ai/project/diegosouzapw-omniroute.html) [![GitHub rangs](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.globalRank&label=GitHub%20rank&logo=github&logoColor=white&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking) [![Atvērtā koda LLM vārtejas](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.omniroute.online%2Fdata%2Franking-badges.json&query=%24.values.nichePosition&label=Open-source%20LLM%20gateways&color=e5ac82&labelColor=20211c) ](https://www.omniroute.online/community/#ranking)
 
-<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute zvaigžņu rangs: piecas labākās atvērtā pirmkoda LLM vārtejas pēc GitHub zvaigžņu skaita, un nosaukumā minēts tikai OmniRoute. Atjaunināts katru dienu, izmantojot GitHub API."/></a>
+<a href="https://www.omniroute.online/community/#ranking"><img src="https://www.omniroute.online/data/ranking-card.svg" width="100%" alt="OmniRoute star ranking: the top five open-source LLM gateways by GitHub stars, with only OmniRoute named. Updated daily from the GitHub API."/></a>
 
 </div>
 
@@ -210,21 +219,21 @@ Katra šī README sadaļa ir sagrupēta pēc tā, ko vēlaties darīt.
 
 <a id="first-run"></a>
 
-## Instalējiet, pievienojiet pakalpojumu sniedzēju un pēc tam maršrutējiet, izmantojot vienu galapunktu
+## Instalējiet, pievienojiet pakalpojumu sniedzēju un pēc tam maršrutējiet caur vienu galapunktu
 
-<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Četri soļi OmniRoute lietošanai. Instalējiet ar npm install -g omniroute, palaidiet omniroute, informācijas panelī pievienojiet pakalpojumu sniedzēju un izveidojiet API atslēgu, pēc tam izsauciet http://localhost:20128/v1 ar modeli auto."/>
+<img src="./docs/diagrams/works-zero-config.svg" width="100%" alt="Four steps to use OmniRoute. Install with npm install -g omniroute, run omniroute, connect a provider and create an API key in the dashboard, then call http://localhost:20128/v1 with model auto."/>
 
 ```bash
-# Pēc pakalpojumu sniedzēja pievienošanas izveidojiet savu OmniRoute atslēgu sadaļā Informācijas panelis → API atslēgas:
+# After connecting a provider, create your OmniRoute key in Dashboard → API Keys:
 curl http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer YOUR_OMNIROUTE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-<sub>`auto` ir nepieciešams piemērots maršruts. Jaunai instalācijai var nebūt neviena piemērota mērķa, kuram nav nepieciešama atslēga, un pakalpojumu sniedzējs, kuram nav nepieciešama atslēga, var noraidīt trešo pušu klientus. Pakalpojumu sniedzēji, kas atzīmēti ar `tos: avoid`, tostarp Kiro, pēc noklusējuma tiek izslēgti no automātiskās maršrutēšanas; konta pievienošana šo iestatījumu nemaina. Pirms pakalpojumu sniedzēja izvēles skatiet [Bezmaksas līmeņu ceļvedi](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
+<sub>`auto` ir nepieciešams piemērots maršruts. Jaunai instalācijai nevar būt piemēroti bezatslēgas mērķi, un bezatslēgas pakalpojumu sniedzējs var noraidīt trešās puses klientus. Pakalpojumu sniedzēji, kas atzīmēti ar `tos: avoid`, tostarp Kiro, pēc noklusējuma ir izslēgti no automātiskās maršrutēšanas; pievienojot kontu, šis iestatījums netiek ignorēts. Pirms pakalpojumu sniedzēja izvēles skatiet [bezmaksas līmeņu rokasgrāmatu](docs/getting-started/FREE-TIERS-GUIDE.md).</sub>
 
-<sub>Ātrās palaišanas skripti, ko var nokopēt un ielīmēt, paredzēti **Python, Node.js, PHP un cURL**: [`examples/quickstart/`](examples/quickstart/). Versija ar norādēm pa soļiem: [Ātrā palaišana](#quick-start).</sub>
+<sub>Kopējiet un ielīmējiet ātrās palaišanas skriptus** Python, Node.js, PHP un cURL** : [`examples/quickstart/`](examples/quickstart/). Soli pa solim versija: [Ātrā palaišana](#quick-start).</sub>
 
 <br/>
 
@@ -232,18 +241,18 @@ curl http://localhost:20128/v1/chat/completions \
 
 # Solījums
 
-<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="Solījums — viens galapunkts un 412 pakalpojumu sniedzēji. Automātiskā atkāpšanās nodrošina maršrutēšanas turpināšanu, kamēr ir pieejams cits darbspējīgs mērķis. Seši pīlāri: noturīga atkāpšanās starp 412 pakalpojumu sniedzējiem · līdz pat 95% marķieru ietaupījums piemērotām darba slodzēm · sākšana par $0 ar vairāk nekā 130 pakalpojumu sniedzējiem, kuri piedāvā bezmaksas iespēju, un 40 bezmaksas pakalpojumu sniedzējiem, kas ir bez maksas uz visiem laikiem un kuriem nav nepieciešama atslēga · 39 CLI/aģentu integrācijas, izmantojot vienu konfigurāciju · OpenAI, Claude, Gemini un Responses API saderība adresē /v1 · produkcijas vadīklas, tostarp ķēdes pārtraucēji, TLS slēpšana, MCP 110 rīki, A2A, atmiņa, aizsargmehānismi, novērtējumi un vairāk nekā 65 000 statisku testu deklarāciju vairāk nekā 9500 izsekotos testu failos."/>
+<img src="./docs/diagrams/promise-pillars.svg" width="100%" alt="The Promise — One endpoint and 431 providers. Automatic fallback keeps routing while another healthy target is available. Six pillars: resilient fallback across 431 providers · up to 95% token savings on eligible workloads · $0 to start with 140+ providers with a free offer and 56 recurring/keyless free-forever providers · 39 CLI/agent integrations through one config · OpenAI, Claude, Gemini and Responses API compatibility at /v1 · production controls including circuit breakers, TLS stealth, MCP 110 tools, A2A, memory, guardrails, evals and 65,000+ static test declarations across 9,500+ tracked test files."/>
 
 <br/>
 <br/>
 
 # Kāpēc OmniRoute?
 
-<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Kāpēc OmniRoute — pārtrauciet pārvaldīt 10 informācijas paneļus, nederīgas API atslēgas un negaidītus rēķinus. Desmit ikdienas problēmas un risinājumi: neizmantota limita beigšanās → abonementu maksimāla izmantošana; ātruma ierobežojumi programmēšanas laikā → 4 līmeņu automātiskā atkāpšanās (abonements → API → lēts → bezmaksas); rīku izvades patērē marķierus → RTK + Caveman saspiešana (15–95%); dārgi API → izmaksu ziņā optimizēta maršrutēšana, kas vispirms izmēģina zemākas ievades marķieru cenas; katram rīkam nepieciešama atsevišķa iestatīšana → viens galapunkts, viens informācijas panelis; AI ir bloķēts → 3 līmeņu starpniekserveris + TLS slēpšana; nederīgas atslēgas → 3 slāņu noturība (ķēdes pārtraucēji, atslēgas atdzišana, modeļa bloķēšana); komanda koplieto vienu abonementu → atslēgu kopas ar taisnīgi sadalītām kvotām; uzvednes tiek sūtītas caur citas personas mākoni → vietējā prioritāte ar AES-256-GCM šifrētām atslēgām; nav tēriņu pārskatāmības → reāllaika analītika (lietojums, kvota, ietaupījumi, p95 latentums)."/>
+<img src="./docs/diagrams/why-pain-fix.svg" width="100%" alt="Why OmniRoute — stop juggling 10 dashboards, dead API keys and surprise bills. Ten daily pains vs fixes: quota expiring unused → maximize subscriptions; rate limits mid-coding → 4-tier auto-fallback (Subscription → API → Cheap → Free); tool outputs burning tokens → RTK + Caveman compression (15–95%); expensive APIs → cost-optimized routing that tries lower input-token prices first; every tool its own setup → one endpoint, one dashboard; AI blocked → 3-level proxy + TLS stealth; dead keys → 3-layer resilience (circuit breakers, key cooldown, model lockout); team sharing one subscription → key pools with fair-share quotas; prompts through someone's cloud → local-first with AES-256-GCM encrypted keys; no spend visibility → live analytics (usage, quota, savings, p95 latency)."/>
 
 <div align="center">
 
-<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute pieprasījuma plūsma: jūsu IDE vai CLI (Claude Code, Cursor, Cline…) izsauc vienu lokālu galapunktu (http://localhost:20128/v1); OmniRoute viedais maršrutētājs (RTK + Caveman saspiešana, 22 maršrutēšanas stratēģijas, ķēdes pārtraucēji, TLS slēpšana, MCP, A2A, aizsargmehānismi) var atkāpties starp 4 pakalpojumu sniedzēju līmeņiem, kamēr ir pieejams piemērots darbspējīgs mērķis — 1. līmenis Abonements, 2. līmenis API atslēga, 3. līmenis Lēts un 4. līmenis Bezmaksas."/>
+<img src="./docs/diagrams/tier-cascade.svg" width="100%" alt="OmniRoute request flow: your IDE or CLI (Claude Code, Cursor, Cline…) calls one local endpoint (http://localhost:20128/v1); the OmniRoute Smart Router (RTK + Caveman compression, 22 routing strategies, circuit breakers, TLS stealth, MCP, A2A, guardrails) can fall back across 4 provider tiers while an eligible healthy target remains — Tier 1 Subscription, Tier 2 API Key, Tier 3 Cheap and Tier 4 Free."/>
 
 </div>
 
@@ -431,11 +440,11 @@ Aizliegti, beigušies un kredītus izsmēluši savienojumi ir termināli stāvok
 
 <br/>
 
-## Ar ko OmniRoute izceļas
+## Kas atšķir OmniRoute
 
-<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="Ar ko OmniRoute izceļas — datēts funkciju pārskats salīdzinājumā ar 9router, OpenRouter, CLIProxyAPI un LiteLLM 13 iespēju kategorijās. OmniRoute: 412 nodrošinātāji, vairāk nekā 130 nodrošinātāju ar bezmaksas piedāvājumu, 22 maršrutēšanas stratēģijas, marķieru saspiešana ar 13 dzinējiem, iebūvēts MCP serveris ar 110 rīkiem, A2A aģentu protokols, pastāvīgā atmiņa, aizsargmehānismi, mākoņa aģenti, TLS pirkstu nospieduma slēpšana, Desktop/Termux/PWA un 67 i18n saskarnes lokalizācijas. OmniRoute ir licencēts saskaņā ar MIT licenci, un to var viesot patstāvīgi. Konkurentu iespējas un skaits var mainīties; skatiet saiti uz metodoloģiju."/>
+<img src="./docs/diagrams/comparison-table.svg" width="100%" alt="What sets OmniRoute apart — a dated feature snapshot vs 9router, OpenRouter, CLIProxyAPI and LiteLLM across 13 capabilities. OmniRoute: 431 providers, 140+ providers with a free offer, 22 routing strategies, 12-engine token compression, built-in MCP server with 110 tools, A2A agent protocol, persistent memory, guardrails, cloud agents, TLS fingerprint stealth, Desktop/Termux/PWA and 67 i18n UI locales. OmniRoute is MIT-licensed and self-hostable. Competitor capabilities and counts may change; see the linked methodology."/>
 
-<sub>📊 Pilna metodoloģija un detalizēta informācija par katru funkciju salīdzinājumā ar 9router, OpenRouter, CLIProxyAPI un LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
+<sub>📊 Pilna metodoloģija &amp; katras funkcijas informācija salīdzinājumā ar 9maršrutētāju, OpenRouter, CLIProxyAPI &amp; LiteLLM → [`docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md)</sub>
 
 <br/>
 
@@ -695,13 +704,13 @@ deyin.ai un Zoo Code nav katalogā vai CLI manifestā. Konfigurējiet tos kā vi
 
 <a id="ai-providers"></a>
 
-## 412 AI pakalpojumu sniedzēji, 50 ar bezmaksas piekļuvi
+## 431 AI pakalpojumu sniedzējs, 74 ar bezmaksas piekļuvi
 
-Katrs skaitlis apzīmē kaut ko atšķirīgu. Neviens no tiem netiek pieskaitīts citam.
+Katrs skaitlis nozīmē kaut ko citu. Neviens no tiem nav pievienots citam.
 
-<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="Ko skaita katrs skaitlis. 412 reģistrēti pakalpojumu sniedzēji. Vairāk nekā 130 atzīmēti ar bezmaksas piedāvājumu. 50 ar bezmaksas piekļuvi: 47 ar API atslēgu, 2 bez atslēgas, 1, izmantojot rīka kontu, un 0, izmantojot tīmekļa tērzēšanu. 296 kataloga ieraksti ar bezmaksas piekļuvi, 262 atšķirīgi bezmaksas modeļi, 40 regulāri vai bezatslēgas pakalpojumu sniedzēji un 26 kopas ar publicētu kvotu. Aptuveni 11,7 miljardi bezmaksas marķieru mēnesī, saskaitot katru kataloga ierakstu, tostarp beigušos piedāvājumus; aptuveni 111 miljoni mēnesī, katru kopīgo kvotu saskaitot tikai vienreiz."/>
+<img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 431 registered providers. 140+ flagged with a free offer. 74 with free access: 71 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 343 catalog rows with free access, 300 distinct free models, 40 recurring or keyless providers, and 33 pools with a published quota. ~11.8B free tokens a month adding up every catalog row, ended offers included; ~134M a month counting each shared quota once."/>
 
-<sub>Tērzēšanas katalogs: statiski modeļu saraksti no 255 pakalpojumu sniedzējiem, 3,335 pakalpojumu sniedzēja/modeļa pāri, 1,614 atšķirīgi neapstrādāti modeļu ID.</sub>
+<sub>Tērzēšanas katalogs: statiski modeļu saraksti no 255 pakalpojumu sniedzējiem, 3335 provider/model pāri, 1614 atšķirīgi neapstrādāti IDs modeļi.</sub>
 
 ### Katra lielākā laboratorija — caur vienu galapunktu
 
@@ -725,7 +734,7 @@ Katrs skaitlis apzīmē kaut ko atšķirīgu. Neviens no tiem netiek pieskaitīt
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/cohere-color.svg" width="40" alt="Cohere"/><br/><sub>Cohere</sub><br/><sub>                           </sub></td>
   </tr>
   <tr>
-    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Perplexity</sub><br/><sub>                           </sub></td>
+    <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/perplexity-color.svg" width="40" alt="Perplexity"/><br/><sub>Apjukums</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/huggingface-color.svg" width="40" alt="Hugging Face"/><br/><sub>HuggingFace</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/together-color.svg" width="40" alt="Together"/><br/><sub>Together</sub><br/><sub>                           </sub></td>
     <td align="center" width="80"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/fireworks-color.svg" width="40" alt="Fireworks"/><br/><sub>Fireworks</sub><br/><sub>                           </sub></td>
@@ -734,145 +743,145 @@ Katrs skaitlis apzīmē kaut ko atšķirīgu. Neviens no tiem netiek pieskaitīt
   </tr>
 </table>
 
-<sub>Parādīti 18 no 412 reģistrētajiem pakalpojumu sniedzējiem. Skatiet tos visus sadaļā [Pakalpojumu sniedzēju atsauce](docs/reference/PROVIDER_REFERENCE.md).</sub>
+<sub>Parādīti 18 no 431 reģistrētajiem pakalpojumu sniedzējiem. Skatiet tos visus [pakalpojumu sniedzēja atsaucē](docs/reference/PROVIDER_REFERENCE.md).</sub>
 
 </div>
 
 ### Bezmaksas katru dienu vai mēnesi
 
-Šie pakalpojumu sniedzēji piedāvā regulāru vai bezatslēgas bezmaksas piekļuvi.
+Šie pakalpojumu sniedzēji piedāvā atkārtotu vai bezatslēgas bezmaksas piekļuvi.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo Gateway</b><br/><sub>Periodisks<br/>Kilo Auto Free, Tencent Hy3<br/>12 bezmaksas modeļi, nav publicēta tokenu limita</sub></td>
-    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Requesty</b><br/><sub>Periodisks<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Aptuveni 200 pieprasījumu dienā</sub></td>
-    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Periodisks<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Nav publicēta tokenu limita</sub></td>
-    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Periodisks<br/>ERNIE 4.0 8K<br/>Nav publicēta tokenu limita</sub></td>
-    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Pollinations</b><br/><sub>Bez atslēgas<br/>24 modeļi, nav nepieciešama atslēga<br/>Anonīmā piekļuve tiek nodrošināta pēc labākās iespējas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Workers AI</b><br/><sub>Dienas<br/>9 modeļi<br/>10K Neurons dienā</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/kilo-gateway-tile.svg" width="42" alt="Kilo Gateway"/><br/><b>Kilo vārteja</b><br/><sub>Atkārtojas<br/>Kilo Auto Free, Tencent Hy3<br/>12 bezmaksas modeļi, nav publicēta marķiera vāciņa</sub></td>
+    <td align="center" width="150"><img src="./public/providers/requesty.svg" width="42" alt="Requesty"/><br/><b>Pieprasījums</b><br/><sub>Atkārtojas<br/>GPT-OSS 120B, Nemotron 3 Nano 30B<br/>Apmēram 200 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/zhipu.svg" width="42" alt="Z.AI GLM"/><br/><b>Z.AI GLM</b><br/><sub>Atkārtojas<br/>GLM-4.7-Flash, GLM-4.5-Flash<br/>Nav publicēts marķiera vāciņš</sub></td>
+    <td align="center" width="150"><img src="./public/providers/baidu.svg" width="42" alt="Baidu ERNIE"/><br/><b>Baidu ERNIE</b><br/><sub>Atkārtojas<br/>ERNIE 4.0 8K<br/>Nav publicēts marķiera vāciņš</sub></td>
+    <td align="center" width="150"><img src="./docs/assets/provider-icons/pollinations-themed.svg" width="42" alt="Pollinations"/><br/><b>Apputeksnēšana</b><br/><sub>Bez atslēgas<br/>24 modeļi, bez atslēgas<br/>Anonīma piekļuve ir labākais risinājums</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cloudflare.svg" width="42" alt="Cloudflare Workers AI"/><br/><b>Cloudflare Strādnieki AI</b><br/><sub>Ikdienas<br/>9 modeļi<br/>10K Neurons/day</sub></td>
   </tr>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Periodisks<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Aptuveni 40 RPM</sub></td>
-    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Dienas<br/><code>:free</code> modeļi<br/>Vienreizēja $10 papildināšana palielina limitu līdz 1 000 pieprasījumiem dienā</sub></td>
-    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Periodisks<br/>Gemini 2.5 Flash, Gemini 3 Flash Preview<br/>Ar ātruma ierobežojumu, nav publicēta tokenu limita</sub></td>
-    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Dienas<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Dienas limits katram modelim</sub></td>
-    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Ikmēneša<br/>Command A saime<br/>Aptuveni 800K tokenu mēnesī</sub></td>
-    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Ikmēneša<br/>morph-v3-large, morph-v3-fast<br/>200 pieprasījumu mēnesī</sub></td>
+    <td align="center" width="150"><img src="./public/providers/nvidia.svg" width="42" alt="NVIDIA NIM"/><br/><b>NVIDIA NIM</b><br/><sub>Atkārtojas<br/>Gemma 4 31B, Nemotron 3.5 Super<br/>Apmēram 40 RPM</sub></td>
+    <td align="center" width="150"><img src="./public/providers/openrouter.svg" width="42" alt="OpenRouter"/><br/><b>OpenRouter</b><br/><sub>Ikdienas<br/><code>:free</code> modeļi<br/>Vienreizēja 10 $ papildināšana palielina maksimālo robežu līdz 1000 requests/day</sub></td>
+    <td align="center" width="150"><img src="./public/providers/gemini.svg" width="42" alt="Gemini"/><br/><b>Gemini</b><br/><sub>Atkārtojas<br/>Gemini 2.5 Flash, Gemini 3 Flash priekšskatījums<br/>Likme ir ierobežota, nav publicēta marķiera ierobežojuma</sub></td>
+    <td align="center" width="150"><img src="./public/providers/groq.svg" width="42" alt="Groq"/><br/><b>Groq</b><br/><sub>Ikdienas<br/>GPT-OSS 120B, GPT-OSS 20B<br/>Dienas ierobežojums katram modelim</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cohere.svg" width="42" alt="Cohere"/><br/><b>Cohere</b><br/><sub>Ikmēneša<br/>Komanda A ģimene<br/>Apmēram 800K tokens/month</sub></td>
+    <td align="center" width="150"><img src="./public/providers/morph.svg" width="42" alt="Morph"/><br/><b>Morph</b><br/><sub>Ikmēneša<br/>morph-v3-large, morph-v3-fast<br/>200 requests/month</sub></td>
   </tr>
 </table>
 
 ### Izmēģinājuma un reģistrācijas kredīti
 
-Šie izmēģinājumi un reģistrācijas kredīti ir vienreizēji piedāvājumi, kas beidzas vai zaudē spēku.
+Šie izmēģinājumi un reģistrēšanās kredīti ir vienreizēji piedāvājumi, kas beidzas vai beidzas.
 
 <table>
   <tr>
-    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Vienreizējs $5 kredīts, derīgs 30 dienas. Nepieciešama karte.</sub></td>
-    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Reģistrācijas kredīti 9 modeļiem</sub></td>
-    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow uzskaitītie $0 modeļi<br/>$1 kredīts, kā arī $0 modeļi pēc identitātes verifikācijas</sub></td>
-    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>5M tokenu reģistrējoties, karte nav nepieciešama</sub></td>
+    <td align="center" width="150"><img src="./public/providers/cerebras.svg" width="42" alt="Cerebras"/><br/><b>Cerebras</b><br/><sub>GLM 4.7, GPT-OSS 120B<br/>Vienreizējs 5 ASV dolāru kredīts, derīgs 30 dienas. Nepieciešama karte.</sub></td>
+    <td align="center" width="150"><picture><source media="(prefers-color-scheme:dark)" srcset="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-png@1.91.0/dark/qoder-color.png"/><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/qoder-color.svg" width="42" alt="Qoder"/></picture><br/><b>Qoder</b><br/><sub>Qwen3.8-Max-Preview, Kimi-K3<br/>Reģistrācijas kredīti 9 modeļos</sub></td>
+    <td align="center" width="150"><img src="https://cdn.jsdelivr.net/npm/@lobehub/icons-static-svg@1.91.0/icons/siliconcloud-color.svg" width="42" alt="SiliconFlow"/><br/><b>SiliconFlow</b><br/><sub>SiliconFlow uzskaitītie modeļi $0<br/>1 ASV dolāra kredīts, kā arī modeļi — 0 $ pēc identitātes verifikācijas</sub></td>
+    <td align="center" width="150"><img src="./public/providers/deepseek.svg" width="42" alt="DeepSeek"/><br/><b>DeepSeek</b><br/><sub>DeepSeek V4 Pro, V4 Flash<br/>Reģistrējoties 5 miljoni žetonu, bez kartes</sub></td>
     <td align="center" width="150"><img src="./public/providers/fireworks.svg" width="42" alt="Fireworks"/><br/><b>Fireworks</b><br/><sub>DeepSeek V4, GLM 5.1<br/>$1 sākuma kredīts</sub></td>
-    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hyperbolic</b><br/><sub>QwQ 32B, DeepSeek R1<br/>$1–5 izmēģinājuma kredīts</sub></td>
+    <td align="center" width="150"><img src="./public/providers/hyperbolic.svg" width="42" alt="Hyperbolic"/><br/><b>Hiperbolisks</b><br/><sub>QwQ 32B, DeepSeek R1<br/>Izmēģinājuma kredīts USD 1–5</sub></td>
   </tr>
 </table>
 
-Pakalpojumu sniedzēju limiti un atbilstības nosacījumi mainās; pirms paļaujaties uz kvotu, pārbaudiet pakalpojumu sniedzēju. Pilns katalogs → [Pakalpojumu sniedzēju uzziņu materiāls](docs/reference/PROVIDER_REFERENCE.md) · Limiti, kopas un budžeta aprēķins → [Bezmaksas līmeņi](docs/reference/FREE_TIERS.md) · Lietojums reāllaikā → <code>/dashboard/free-tiers</code>
+Pakalpojumu sniedzēja ierobežojumi un atbilstības maiņa; pārbaudiet pakalpojumu sniedzēju, pirms paļaujaties uz kvotu. Pilns katalogs → [sniedzēja atsauce](docs/reference/PROVIDER_REFERENCE.md) · Limiti, baseini un budžeta matemātika → [bezmaksas līmeņi](docs/reference/FREE_TIERS.md) · Tiešsaistes lietojums → <code>/dashboard/free-tiers</code>
 
-## Kur darbojas OmniRoute
+## Kur OmniRoute Runs
 
-> Viens serveris, daudzas iespējas: globāla npm instalācija, konteiners, darbvirsmas lietotne, macOS izvēļņu josla vai Android tālrunis. Pēc tam klienti tam var pievienoties no pārlūkprogrammas, VS Code vai OpenCode.
+> Viens serveris, daudzas mājas: globāla npm instalācija, konteiners, darbvirsmas lietotne, macOS izvēlņu josla vai Android tālrunis. Pēc tam klienti izveido savienojumu ar to no pārlūkprogrammas, VS koda vai OpenCode.
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm lejupielāžu skaits mēnesī"/></a>
-  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Kopējais Docker lejupielāžu skaits no diegosouzapw/omniroute un cheaperinference/omniroute"/></a>
-  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub laidienu resursu lejupielāžu skaits"/></a>
-  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot versija Open VSX"/></a>
-  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG lejupielādes"/></a>
+  <a href="https://www.npmjs.com/package/omniroute"><img src="https://img.shields.io/npm/dm/omniroute?logo=npm&label=npm%20downloads&color=e5ac82&labelColor=20211c" alt="npm downloads per month"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcheaper-inference%2FOmniRoute%2FHEAD%2Fdocs%2Fbadges%2Fdocker-pulls.json&color=e5ac82&labelColor=20211c" alt="Docker pulls of diegosouzapw/omniroute and cheaperinference/omniroute combined"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases"><img src="https://img.shields.io/github/downloads/cheaper-inference/OmniRoute/total?logo=github&label=release%20asset%20downloads&color=e5ac82&labelColor=20211c" alt="GitHub release asset downloads"/></a>
+  <a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot"><img src="https://img.shields.io/open-vsx/v/diegosouzapw/omnicopilot?label=OmniCopilot%20on%20Open%20VSX&color=e5ac82&labelColor=20211c" alt="OmniCopilot version on Open VSX"/></a>
+  <a href="https://github.com/zoispag/omniroute-tray/releases"><img src="https://img.shields.io/github/downloads/zoispag/omniroute-tray/total?logo=apple&label=OmniRouteTray%20downloads&color=e5ac82&labelColor=20211c" alt="OmniRouteTray DMG downloads"/></a>
 </p>
 
-### Palaist serveri
+### Palaidiet serveri
 
 <table>
-  <tr><th align="left">Platforma</th><th align="left">Instalēšana</th><th align="left">Piezīmes</th></tr>
+  <tr><th align="left">Platforma</th><th align="left">Instalējiet</th><th align="left">Piezīmes</th></tr>
   <tr><td align="left" nowrap><b>npm (Node.js)</b></td><td align="left" nowrap><code>npm install -g --ignore-scripts --include=optional omniroute</code> → <code>omniroute</code></td><td align="left">Windows, macOS un Linux. Node.js <code>&gt;=22.22.2 &lt;23</code> vai <code>&gt;=24 &lt;27</code></td></tr>
-  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> un <code>linux/arm64</code>. Iepriekšējie attēli un <code>next</code> kanāls paliek vietnē <code>diegosouzapw/omniroute</code></td></tr>
-  <tr><td align="left" nowrap><b>Podman</b></td><td align="left" nowrap><code>podman compose</code> vai Quadlet</td><td align="left">Gatavās vienības ir pieejamas <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Bezgalviņas serveris / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Tikai API, informācijas panelis izslēgts. Pastiprināta Compose pakotne pieejama <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
-  <tr><td align="left" nowrap><b>Darbvirsmas lietotne (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Lejupielādēt no laidieniem</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel un Apple Silicon), Linux <code>.AppImage</code> un <code>.deb</code> (x64 un arm64)</td></tr>
-  <tr><td align="left" nowrap><b>Sistēmas tekne no CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows un grafiskais Linux. Teknes izvēlne atver informācijas paneli un žurnālus, pārslēdz automātisko palaišanu un aptur serveri</td></tr>
-  <tr><td align="left" nowrap><b>macOS izvēļņu josla (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Kopienas lietotne. Uzrauga serveri un automātiski to atjaunina. Apple Silicon, macOS 13+. <a href="#omniroutetray">Sīkāka informācija tālāk</a></td></tr>
-  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Saknes tiesības nav nepieciešamas. Nepieciešams Node 22.x vai 24.x+ un būvēšanas rīki vietējiem moduļiem. Lai lietotne turpinātu darboties, atspējojiet akumulatora optimizāciju</td></tr>
-  <tr><td align="left" nowrap><b>No pirmkoda</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Veiciet izmaiņas un sniedziet ieguldījumu</td></tr>
+  <tr><td align="left" nowrap><b>Docker</b></td><td align="left"><code>docker run -d -p 20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest</code></td><td align="left"><code>linux/amd64</code> un <code>linux/arm64</code>. Iepriekšējie attēli un <code>next</code> kanāls paliek <code>diegosouzapw/omniroute</code></td></tr>
+  <tr><td align="left" nowrap><b>Podmane</b></td><td align="left" nowrap><code>podman compose</code> vai Quadlet</td><td align="left">Gatavās vienības iekšā <a href="contrib/podman/README.md"><code>contrib/podman</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Serveris bez galvas / VPS</b></td><td align="left" nowrap><code>omniroute serve --headless</code></td><td align="left">Tikai API, informācijas panelis izslēgts. Rūdīts Compose komplekts <a href="contrib/vps/README.md"><code>contrib/vps</code></a></td></tr>
+  <tr><td align="left" nowrap><b>Darbvirsmas lietotne (Electron)</b></td><td align="left" nowrap><a href="https://github.com/cheaper-inference/OmniRoute/releases/latest">Lejupielādēt no izlaidumiem</a></td><td align="left">Windows <code>.exe</code>, macOS <code>.dmg</code> (Intel un Apple Silicon), Linux <code>.AppImage</code> un <code>.deb</code> (x64 un arm64)</td></tr>
+  <tr><td align="left" nowrap><b>Sistēmas tekne no CLI</b></td><td align="left" nowrap><code>omniroute serve --tray</code></td><td align="left">macOS, Windows un grafiskais Linux. Paplātes izvēlne atver informācijas paneli un žurnālus, pārslēdz automātisko palaišanu, aptur serveri</td></tr>
+  <tr><td align="left" nowrap><b>macOS izvēlnes josla (OmniRouteTray)</b></td><td align="left" nowrap><code>brew install --cask zoispag/tap/omniroute-tray</code></td><td align="left">Kopienas lietotne. Pārrauga un automātiski atjaunina serveri. Apple Silicon, macOS 13 +. <a href="#omniroutetray">Sīkāka informācija zemāk</a></td></tr>
+  <tr><td align="left" nowrap><b>Android (Termux)</b></td><td align="left" nowrap><code>pkg install nodejs python build-essential git</code><br/><code>npx -y omniroute@latest</code></td><td align="left">Nav saknes. Nepieciešams Node 22.x vai 24.x + un vietējo moduļu izveides rīki. Atspējojiet akumulatora optimizāciju, lai tā turpinātu darboties</td></tr>
+  <tr><td align="left" nowrap><b>No avota</b></td><td align="left" nowrap><code>npm ci &amp;&amp; npm run setup:dev &amp;&amp; npm run dev</code></td><td align="left">Uzlauziet to un sniedziet ieguldījumu</td></tr>
 </table>
 
 > [!NOTE]
-> **Node.js ir atbalstītā izpildlaika vide.** Labākās iespējamās saderības ceļš ļauj `bun install -g omniroute` startēt ar `bun:sqlite`, taču bez tāda paša atbalsta garantijas.
+> **Node.js ir atbalstītais izpildlaiks.** Labākais saderības ceļš ļauj `bun install -g omniroute` sākt ar `bun:sqlite` bez tās pašas atbalsta garantijas.
 
-### Pievienoties darbojošam serverim
+### Izveidojiet savienojumu ar strādājošu serveri
 
 <table>
   <tr><th align="left">Klients</th><th align="left">Kā</th><th align="left">Piezīmes</th></tr>
-  <tr><td align="left" nowrap><b>Pārlūkprogramma / PWA</b></td><td align="left" nowrap>Atveriet informācijas paneli → „Add to Home Screen” / „Install app”</td><td align="left">Android, iOS un darbvirsmas Chrome/Edge. Darbojas pilnekrāna režīmā un saglabā statiskos resursus kešatmiņā; serverim jāpaliek sasniedzamam maršrutēšanai</td></tr>
-  <tr><td align="left" nowrap><b>VS Code Copilot Chat</b></td><td align="left" nowrap>Instalējiet paplašinājumu <b>OmniCopilot</b></td><td align="left">OmniRoute modeļi vietējā Copilot Chat atlasītājā. <a href="#omnicopilot">Sīkāka informācija tālāk</a></td></tr>
-  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> vai <code>@omniroute/opencode-provider</code></td><td align="left">Ieraksta OpenCode nodrošinātāja konfigurāciju jūsu vārtejai</td></tr>
+  <tr><td align="left" nowrap><b>Pārlūkprogramma / PWA</b></td><td align="left" nowrap>Atveriet informācijas paneli → "Pievienot sākuma ekrānam" / "Instalēt lietotni"</td><td align="left">Android, iOS un darbvirsmas Chrome/Edge. Darbojas pilnekrāna režīmā un kešatmiņā saglabā statiskos līdzekļus; serverim ir jāpaliek sasniedzamam maršrutēšanai</td></tr>
+  <tr><td align="left" nowrap><b>VS kods Copilot tērzēšana</b></td><td align="left" nowrap>Instalējiet <b>OmniCopilot</b> pagarinājumu</td><td align="left">OmniRoute modeļi vietējā Copilot tērzēšanas atlasītājā. <a href="#omnicopilot">Sīkāka informācija zemāk</a></td></tr>
+  <tr><td align="left" nowrap><b>OpenCode</b></td><td align="left" nowrap><code>omniroute config opencode</code> vai <code>@omniroute/opencode-provider</code></td><td align="left">Raksta OpenCode nodrošinātāja konfigurāciju jūsu vārtejai</td></tr>
 </table>
 
-### Izplatīšanas kopsavilkums
+### Izplatīšanas momentuzņēmums
 
-Apkopots 2026-12-04.
+Savākts 2026-12-06.
 
-| Metrika                                      |     Skaits | Tvērums                                                                                                             |
-| -------------------------------------------- | ---------: | ------------------------------------------------------------------------------------------------------------------- |
-| npm lejupielādes pēdējās 30 dienās           |   312,000+ | `omniroute`, 30 dienas pirms apkopošanas datuma                                                                     |
-| Docker pull operācijas, abi attēli           | 2,284,000+ | `diegosouzapw/omniroute` un `cheaperinference/omniroute`, kopš 2026. gada februāra                                  |
-| Visu GitHub laidienu artefaktu lejupielādes  |   668,000+ | Instalētāji, kā arī atjauninājumu manifesti, pirmkoda arhīvi, SBOM un izvēles pakotnes                              |
-| npm lejupielādes kopš pirmās publicēšanas    | 1,450,000+ | `omniroute`, 2026. gada 14. februāris–15. novembris                                                                 |
-| Docker pull operācijas, vēsturiskais attēls  |  2,167,893 | `diegosouzapw/omniroute`, 2026. gada februāris–29. novembris                                                        |
-| Docker pull operācijas, organizācijas attēls |      7,906 | `cheaperinference/omniroute`, oficiālais attēls, 2026. gada 16.–29. novembris                                       |
-| Datora instalētāja lejupielādes              |   201,000+ | Laidienu artefakti, kas beidzas ar `.exe`, `.dmg`, `.AppImage` vai `.deb`, 283 laidieni, uz 2026. gada 16. novembri |
-| OmniCopilot, VS Code Marketplace             |    54,400+ | Marketplace `install` statistika, uz 2026. gada 2. decembri                                                         |
-| OmniCopilot, Open VSX                        |    23,800+ | Open VSX `downloadCount`, uz 2026. gada 2. decembri                                                                 |
-| OmniRouteTray DMG lejupielādes               |     1,600+ | Visi `zoispag/omniroute-tray` laidieni, uz 2026. gada 16. novembri                                                  |
+| Pasākums                                         |    Skaitīt | Darbības joma                                                                                                    |
+| ------------------------------------------------ | ---------: | ---------------------------------------------------------------------------------------------------------------- |
+| npm lejupielādes, pēdējo 30 dienu laikā          |   300,000+ | `omniroute`, 30 dienas pirms savākšanas datuma                                                                   |
+| Docker velk, abi attēli                          | 2,320,000+ | `diegosouzapw/omniroute` un `cheaperinference/omniroute`, kopš 2026. gada februāra                               |
+| Visas GitHub izlaiduma līdzekļu lejupielādes     |   677,000+ | Instalēšanas programmas, kā arī atjaunināšanas manifesti, avotu arhīvi, SBOMs un izvēles pakotnes                |
+| npm lejupielādes kopš pirmās publicēšanas        | 1,450,000+ | `omniroute`, 2026. gada 14. februāris–15. novembris                                                              |
+| Docker velk, vēsturiskais tēls                   |  2,167,893 | `diegosouzapw/omniroute`, 2026. gada februāris–29. novembris                                                     |
+| Docker pulls, organizācijas tēls                 |      7,906 | `cheaperinference/omniroute`, oficiālais attēls, 2026. gada 16.–29. novembris                                    |
+| Darbvirsmas instalēšanas programmas lejupielādes |   201,000+ | Izlaiduma līdzekļi, kas beidzas ar `.exe`, `.dmg`, `.AppImage` vai `.deb`, 283 laidieni, 2026. gada 16. novembrī |
+| OmniCopilot, VS Code Marketplace                 |    54,400+ | Marketplace `install` statistika 2026. gada 2. decembrī                                                          |
+| OmniCopilot, Atvērt VSX                          |    23,800+ | Atvērts VSX `downloadCount`, no 2026. gada 2. decembra                                                           |
+| OmniRouteTray DMG lejupielādes                   |     1,600+ | Visas `zoispag/omniroute-tray` versijas 2026. gada 16. novembrī                                                  |
 
-<sub>Apkopotājs atjaunina pirmās trīs rindas katru dienu, bet katra pārējā rinda ir manuāla aptauja ar datumu savā Tvēruma šūnā. Lejupielādes, instalācijas un pull operācijas neatbilst unikāliem lietotājiem, un katrai rindai ir savs tvērums, tāpēc rindas netiek summētas. Avoti: npm lejupielāžu API, Docker Hub API, GitHub Releases API, Visual Studio Marketplace gallery API, Open VSX API. Iepriekš redzamās emblēmas tiek atjauninātas reāllaikā.</sub>
+<sub>Kolekcionārs katru dienu atjaunina pirmās trīs rindas, un katra atlikušā rinda ir manuāla aptauja, kas datēta tās šūnā Darbības joma. Lejupielādes, instalācijas un izvilkšana nav unikāli lietotāji, un katrai rindai ir savs tvērums, tāpēc rindas netiek summētas. Avoti: npm lejupielādes API, Docker Hub API, GitHub Izlaidumi API, Visual Studio Marketplace galerija API, Atvērt VSX API. Iepriekš minētās emblēmas tiek atjauninātas tiešsaistē.</sub>
 
-<sub>Ceļveži: [Docker](docs/guides/DOCKER_GUIDE.md) · [Bezgalvas režīms](docs/guides/HEADLESS.md) · [Datora lietotne](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Izvēļņu joslas tekne](https://github.com/zoispag/omniroute-tray)</sub>
+<sub>Vadlīnijas: [Docker](docs/guides/DOCKER_GUIDE.md) · [Bezgalvu režīms](docs/guides/HEADLESS.md) · [Darbvirsma](docs/guides/ELECTRON_GUIDE.md) · [Termux](docs/guides/TERMUX_GUIDE.md) · [PWA](docs/guides/PWA_GUIDE.md) · [OpenCode](docs/frameworks/OPENCODE.md) · [Izvēlņu joslas paliktnis](https://github.com/zoispag/omniroute-tray)</sub>
 
 <br/>
 
 <a id="omnicopilot"></a>
 
-### OmniCopilot: OmniRoute VS Code vietējā Copilot Chat vidē
+### OmniCopilot: OmniRoute iekšā VS Code vietējā Copilot tērzēšana
 
-> Nav jaunas sānjoslas un nav jaunas tērzēšanas saskarnes. Katrs tērzēšanas modelis, ko nodrošina jūsu OmniRoute, tiek parādīts **Copilot Chat modeļu atlasītājā, ko jau izmantojat**, un Copilot aģenta režīms, rīku izsaukšana, MCP serveri un pielāgotās instrukcijas turpina darboties ar jūsu izvēlēto modeli.
+> Nav jaunas sānjoslas un nav jaunas tērzēšanas UI. Katrs tērzēšanas modelis, ko apkalpo jūsu OmniRoute tiek parādīts**Copilot Tērzēšanas modeļu atlasītājs, kuru jau izmantojat** , un Copilot aģenta režīms, rīku izsaukšana, MCP serveri un pielāgotās instrukcijas turpina strādāt pie jūsu izvēlētā modeļa.
 
-Instalējiet **OmniCopilot**, palaidiet savu OmniRoute serveri (paplašinājums pēc noklusējuma izmanto `http://localhost:20128`), pēc tam atveriet Copilot Chat → modeļu atlasītājs → **Pārvaldīt modeļus…** → **OmniRoute** un atzīmējiet vajadzīgos modeļus. Redaktorā varat arī atvērt skatu **Paplašinājumi**, meklēt **"OmniRoute"** un noklikšķināt uz **Instalēt**.
+Instalējiet**OmniCopilot** , startējiet savu OmniRoute serveri (paplašinājuma noklusējuma iestatījums ir `http://localhost:20128`), pēc tam atveriet Copilot Chat → modeļu atlasītāju →** Pārvaldīt modeļus…** →**OmniRoute** un atzīmējiet vēlamos modeļus. Redaktorā varat arī atvērt** Paplašinājumi** apskatīt, meklēt** "OmniRoute"** un noklikšķiniet** Instalējiet** .
 
 <table>
-  <tr><th align="left">Veikals</th><th align="left">Instalācija</th><th align="left">Redaktori</th><th align="right">Momentuzņēmums, 2026. gada 2. decembris</th></tr>
-  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stabilā versija un Insiders</td><td align="right">54,400+ instalācijas</td></tr>
-  <tr><td align="left" nowrap><b>Open VSX Registry</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, code-server, Gitpod, Antigravity, Kiro</td><td align="right">23,800+ lejupielādes</td></tr>
+  <tr><th align="left">Veikals</th><th align="left">Instalējiet</th><th align="left">Redaktori</th><th align="right">Momentuzņēmums, 2026. gada 2. decembris</th></tr>
+  <tr><td align="left" nowrap><b>VS Code Marketplace</b></td><td align="left"><a href="https://marketplace.visualstudio.com/items?itemName=diegosouzapw.omnicopilot">diegosouzapw.omnicopilot</a></td><td align="left">VS Code stabils un Insiders</td><td align="right">54 400 + instalāciju</td></tr>
+  <tr><td align="left" nowrap><b>Atveriet VSX reģistru</b></td><td align="left"><a href="https://open-vsx.org/extension/diegosouzapw/omnicopilot">diegosouzapw/omnicopilot</a></td><td align="left">Cursor, Windsurf, VSCodium, Theia, koda serveris, Gitpod, Antigravity, Kiro</td><td align="right">23 800 + lejupielādes</td></tr>
 </table>
 
-<sub>Pašreizējais laidiens abos veikalos: <b>1.5.3</b> (publicēts 2026. gada 29. novembrī). Marketplace instalācijas un Open VSX lejupielādes ir atšķirīgi rādītāji un netiek summēti. Atzarojumam ir jāievieš VS Code tērzēšanas nodrošinātāja API, lai modeļi tiktu parādīti.</sub>
+<sub>Pašreizējais izlaidums abos veikalos: <b>1.5.3</b> (publicēts 2026. gada 29. novembrī). Marketplace instalācijas un Open VSX lejupielādes ir atšķirīgi rādītāji, un tie netiek summēti. Lai modeļi tiktu parādīti, dakšai ir jāievieš VS Code tērzēšanas nodrošinātāja API.</sub>
 
 <table>
-  <tr><th align="left">Iespēja</th><th align="left">Ko jūs iegūstat</th></tr>
-  <tr><td align="left" nowrap><b>Aģenta režīms un rīku izsaukšana</b></td><td align="left">Darbojas ar VS Code vietējā valodas modeļa nodrošinātāja API, tāpēc Copilot aģenta režīms, rīki, MCP serveri un instrukcijas darbojas bez izmaiņām. MCP rīku nosaukumi, kas garāki par 64 rakstzīmēm, tiek saīsināti pārsūtīšanas laikā un atjaunoti</td></tr>
-  <tr><td align="left" nowrap><b>Redze</b></td><td align="left">Modeļi, kas OmniRoute katalogā atzīmēti kā tādi, kuri atbalsta redzi, tērzēšanā pieņem attēlu pielikumus</td></tr>
-  <tr><td align="left" nowrap><b>Reāllaika spriešana</b></td><td align="left">Domājošie modeļi straumēšanas laikā virs atbildes parāda savu spriešanu. VS Code 1.120+ versijā izvēlne <b>Domāšanas intensitāte</b> nosūta <code>reasoning_effort</code></td></tr>
-  <tr><td align="left" nowrap><b>Cenas un kombinācijas izvēlnē</b></td><td align="left">Katram modelim tiek parādīta tā cena un konteksta logs. OmniRoute kombinācijas tiek parādītas kā modeļi ar savu stratēģiju un darbībām</td></tr>
-  <tr><td align="left" nowrap><b>Savienojums un lietojums</b></td><td align="left">Statusa joslas punkts, dienas limita procentuālā vērtība un aktivitāšu joslas panelis ar jūsu atslēgas tēriņiem un nodrošinātāju kvotām (nepieciešams OmniRoute serveris ar v3.8.50 vai jaunāku versiju)</td></tr>
-  <tr><td align="left" nowrap><b>Atslēgas tiek glabātas droši</b></td><td align="left">API atslēga tiek glabāta VS Code SecretStorage (OS atslēgu saišķī) un piesaistīta serverim, kuram tā tika saglabāta. Pēc izvēles — atsevišķa atslēga katrai darbvietai</td></tr>
-  <tr><td align="left" nowrap><b>Programmēšanas CLI rīki</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> izveido OmniRoute profilus Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode un citiem rīkiem</td></tr>
-  <tr><td align="left" nowrap><b>Informācijas panelis cilnē</b></td><td align="left">Atver OmniRoute informācijas paneli redaktora cilnē, ja serveris tika izveidots ar <code>DASHBOARD_ALLOW_EMBED=vscode</code>; pretējā gadījumā tas tiek atvērts pārlūkprogrammā</td></tr>
-  <tr><td align="left" nowrap><b>42 valodas</b></td><td align="left">Paplašinājuma saskarne izmanto jūsu VS Code displeja valodu</td></tr>
+  <tr><th align="left">Spēja</th><th align="left">Ko jūs saņemat</th></tr>
+  <tr><td align="left" nowrap><b>Aģenta režīms un rīku izsaukšana</b></td><td align="left">Darbojas ar VS Code dzimtās valodas modeļa nodrošinātāju API, tāpēc Copilot aģenta režīms, rīki, MCP serveri un instrukcijas darbojas nemainīgi. MCP rīku nosaukumi, kas pārsniedz 64 rakstzīmes, tiek saīsināti uz vada un atjaunoti</td></tr>
+  <tr><td align="left" nowrap><b>Vīzija</b></td><td align="left">Modeļi, kas OmniRoute katalogā atzīmēti kā redzami, pieņem attēlu pielikumus tērzēšanā</td></tr>
+  <tr><td align="left" nowrap><b>Straumēšanas argumentācija</b></td><td align="left">Domāšanas modeļi parāda savu argumentāciju virs atbildes, kad tā tiek straumēta. Uz VS Code 1.120 +, a <b>Domāšanas piepūle</b> izvēlne nosūta <code>reasoning_effort</code></td></tr>
+  <tr><td align="left" nowrap><b>Cenas un kombinācijas atlasītājā</b></td><td align="left">Katrs modelis parāda cenu un konteksta logu. OmniRoute kombinācijas parādās kā modeļi ar savu stratēģiju un soļiem</td></tr>
+  <tr><td align="left" nowrap><b>Savienojums un lietošana</b></td><td align="left">Statusa joslas punkts, dienas ierobežojuma procents un darbību joslas panelis ar jūsu atslēgas tēriņiem un nodrošinātāja kvotām (nepieciešams OmniRoute serveris, kas darbojas uz v3.8.50 vai jaunāku versiju)</td></tr>
+  <tr><td align="left" nowrap><b>Atslēgas glabātas drošībā</b></td><td align="left">API atslēga VS Kods SecretStorage (OS keychain), kas saistīts ar serveri, kuram tas tika saglabāts. Izvēles atslēga katrai darbvietai</td></tr>
+  <tr><td align="left" nowrap><b>Kodēšana CLIs</b></td><td align="left"><code>OmniRoute: Configure Coding CLI</code> raksta OmniRoute profilus priekš Codex CLI, Claude Code, Cline, Continue, Cursor, Aider, OpenCode un citiem</td></tr>
+  <tr><td align="left" nowrap><b>Informācijas panelis cilnē</b></td><td align="left">Atver OmniRoute informācijas paneli redaktora cilnē, kad serveris tika izveidots ar <code>DASHBOARD_ALLOW_EMBED=vscode</code>; pretējā gadījumā tas tiek atgriezts pārlūkprogrammā</td></tr>
+  <tr><td align="left" nowrap><b>42 valodas</b></td><td align="left">Paplašinājums UI atbilst jūsu VS koda displeja valodai</td></tr>
 </table>
 
 > [!NOTE]
-> **Prasības.** OmniCopilot nepieciešams **VS Code 1.104+**. Sākot ar **VS Code 1.122**, nodrošinātāja modeļi darbojas bez GitHub konta vai Copilot plāna; vecākām versijām nepieciešams arī pierakstīts Copilot plāns. Iekļautie pabeigšanas ieteikumi un ieguljumos balstītās funkcijas neietilpst nodrošinātāja API un joprojām ir nepieciešams GitHub Copilot. Izmantojot Copilot Business/Enterprise, administratori var atspējot trešo pušu modeļu nodrošinātājus. Augšupējais lietojums atbilst katra nodrošinātāja cenrādim un kvotām.
+> **Prasības.** OmniCopilot vajadzībām**VS kods 1.104 +** . No**VS kods 1.122** , pakalpojumu sniedzēju modeļi darbojas bez GitHub pierakstīšanās vai Copilot plāna; arī vecākām versijām ir nepieciešams pierakstījies Copilot plāns. Iekļautās pabeigšanas un iegulšanas funkcijas paliek ārpus nodrošinātāja API un joprojām ir nepieciešamas GitHub Copilot. Vietnē Copilot Business/Enterprise administratori var atspējot trešo pušu modeļu nodrošinātājus. Augšupējā izmantošana notiek saskaņā ar katra pakalpojumu sniedzēja cenu un kvotām.
 
-<sub>Avots, problēmas un laidieni: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Iestatīšana, modeļu izvēlnes skaits, informācijas paneļa cilne un problēmu novēršana: [VS Code Copilot tērzēšanas ceļvedis](docs/guides/VSCODE-COPILOT.md).</sub>
+<sub>Avots, problēmas un izlaidumi: [cheaper-inference/OmniCopilot](https://github.com/cheaper-inference/OmniCopilot) (MIT). Iestatīšana, atlasītāju skaits, informācijas paneļa cilne un problēmu novēršana: [VS Code Copilot tērzēšanas ceļvedis](docs/guides/VSCODE-COPILOT.md).</sub>
 
 <br/>
 
@@ -880,24 +889,24 @@ Instalējiet **OmniCopilot**, palaidiet savu OmniRoute serveri (paplašinājums 
 
 ### OmniRouteTray: OmniRoute macOS izvēļņu joslā
 
-> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** uztur `omniroute serve` darbībā no izvēļņu joslas: tas palaiž serveri, uztur to aktīvu pēc atkārtotas palaišanas un atjaunina to uz vietas, neatstājot atvērtu termināli. Izveidots ar [Tauri v2](https://v2.tauri.app/), tas ietver paša parakstītu Node 24 izpildlaiku un lietotnei piederošu OmniRoute instalāciju, kā arī izmanto jūsu esošo `~/.omniroute/` konfigurāciju un datubāzi.
+> **[OmniRouteTray](https://github.com/zoispag/omniroute-tray)** uztur `omniroute serve` darbību no izvēļņu joslas: tas startē serveri, uztur to dzīvu pārstartēšanas laikā un atjaunina to vietā, neatstājot atvērtu termināli. Izstrādāts ar [Tauri v2](https://v2.tauri.app/), tas piegādā savu parakstīto Node 24 izpildlaiku un lietotnei piederošu OmniRoute instalāciju, kā arī koplieto jūsu esošo `~/.omniroute/` konfigurāciju un datu bāzi.
 
 <table>
-  <tr><th align="left">Funkcija</th><th align="left">Ko tā dara</th></tr>
-  <tr><td align="left" nowrap><b>Servera uzraudzība</b></td><td align="left">Palaiž <code>omniroute serve</code> vai pārņem jau darbojošos instanci; restartēšana ar vienu klikšķi</td></tr>
-  <tr><td align="left" nowrap><b>Vārtejas stāvoklis</b></td><td align="left">Aktīvie nodrošinātāji, p95 latentums, uzvedņu kešatmiņas trāpījumu biežums un atvērtie ķēdes pārtraucēji vienā statusa rindā</td></tr>
-  <tr><td align="left" nowrap><b>Kvotas</b></td><td align="left">Nodrošinātāju kvotu joslas un Claude sesiju/nedēļas limiti ar atiestatīšanas laika atskaitēm, kas tiek rādīti kā atlikušais % vai izmantotais %; paslēpiet kontus, kas jums nav vajadzīgi</td></tr>
-  <tr><td align="left" nowrap><b>Izmaksas un tendence</b></td><td align="left">Tēriņi par Today, Yesterday, 1D, 7D vai 30D dolāros vai marķieros, kā arī 30 dienu lietojuma miniatūrdiagramma</td></tr>
-  <tr><td align="left" nowrap><b>Automātiskā atjaunināšana</b></td><td align="left">Instalē jaunos OmniRoute laidienus uz vietas: sagatavota instalēšana, atomāra nomaiņa, atgriešana iepriekšējā stāvoklī kļūmes gadījumā. Norāda arī uz jaunāku teknes lietotnes laidienu</td></tr>
-  <tr><td align="left" nowrap><b>Diagnostika, žurnāli, informācijas panelis</b></td><td align="left">Diagnostika ar vienu klikšķi, servera žurnāli un informācijas panelis no porta saites</td></tr>
-  <tr><td align="left" nowrap><b>Tikai teknes lietotne, palaišana pēc pieteikšanās</b></td><td align="left">Nav Dock ikonas; seko aktīvajai darbvietai, tostarp pilnekrāna lietotnēm; pēc izvēles tiek palaista pēc pieteikšanās</td></tr>
+  <tr><th align="left">Funkcija</th><th align="left">Ko tas dara</th></tr>
+  <tr><td align="left" nowrap><b>Servera uzraudzība</b></td><td align="left">Parāda <code>omniroute serve</code> vai pieņem instanci, kas jau darbojas; restartējiet ar vienu klikšķi</td></tr>
+  <tr><td align="left" nowrap><b>Vārtu veselība</b></td><td align="left">Aktīvie pakalpojumu sniedzēji, p95 latentums, tūlītējas kešatmiņas ātrums un atvērtie slēdži vienā statusa rindā</td></tr>
+  <tr><td align="left" nowrap><b>Kvotas</b></td><td align="left">Pakalpojumu sniedzēja kvotu joslas un Claude session/weekly ierobežojumi ar atiestatītu atpakaļskaitīšanu, kas parādīti kā % atlikušie vai % izmantoti; slēpt kontus, kas jums nav vajadzīgi</td></tr>
+  <tr><td align="left" nowrap><b>Izmaksas un tendences</b></td><td align="left">Iztērējiet šodien, vakar, 1D, 7D vai 30D, dolāros vai žetonos, kā arī 30 dienu lietošanas sparkline</td></tr>
+  <tr><td align="left" nowrap><b>Automātiska atjaunināšana</b></td><td align="left">Tiek instalēti jauni OmniRoute laidieni: pakāpeniska instalēšana, atomu maiņa, atcelšana kļūmes gadījumā. Atzīmē arī jaunāku paplātes izlaidumu</td></tr>
+  <tr><td align="left" nowrap><b>Ārsts, žurnāli, informācijas panelis</b></td><td align="left">Viena klikšķa diagnostika, servera žurnāli un informācijas panelis no porta saites</td></tr>
+  <tr><td align="left" nowrap><b>Tikai paplāte, sāciet ar pieteikšanos</b></td><td align="left">Nav doka ikonas; seko aktīvajai telpai, iekļaujot pilnekrāna lietotnes; izvēles palaišana pie pieteikšanās</td></tr>
 </table>
 
 ```sh
 brew install --cask zoispag/tap/omniroute-tray
 ```
 
-<sub>Apple Silicon, macOS 13 Ventura vai jaunāka versija. Jaunākais laidiens <b>v0.1.22</b>; <b>vairāk nekā 1 600 DMG lejupielāžu</b> visos laidienos uz 2026. gada 16. novembri. Vai dodat priekšroku lejupielādei? Iegūstiet <code>.dmg</code> no <a href="https://github.com/zoispag/omniroute-tray/releases">Laidieniem</a>; būvējums ir parakstīts ad hoc režīmā, tāpēc vienreiz palaidiet <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> (Homebrew to izdara jūsu vietā).<br/>Kopienas projekts, ko izveidojis <a href="https://github.com/zoispag">@zoispag</a> (MIT), nevis oficiāls OmniRoute laidiens.</sub>
+<sub>Apple Silicon, macOS 13 Ventura vai jaunāka versija. Jaunākais izlaidums <b>v0.1.22</b>; <b>1600 + DMG lejupielādes</b> visos laidienos no 2026. gada 16. novembra. Vai vēlaties lejupielādēt? Iegūstiet <code>.dmg</code> no <a href="https://github.com/zoispag/omniroute-tray/releases">Izlaidumi</a>; būve ir parakstīta ad-hoc, tāpēc vienreiz palaidiet <code>xattr -dr com.apple.quarantine /Applications/OmniRouteTray.app</code> (Homebrew to dara jūsu vietā).<br/>Kopienas projekts, ko izveidoja <a href="https://github.com/zoispag">@zoispag</a> (MIT), nevis oficiāls OmniRoute laidiens.</sub>
 
 <br/>
 
@@ -1299,27 +1308,27 @@ tas pats process vienā portā, tāpēc pašlaik nav atsevišķas pakotnes, kas 
 
 ## Video ceļveži
 
-Kopienas satura veidotāji ir publicējuši tūkstošiem video par OmniRoute. Izmantojiet sarakstu, kas atbilst jūsu vajadzībām.
+Kopienas veidotāji ir publicējuši tūkstošiem videoklipu par OmniRoute. Izmantojiet sarakstu, kas atbilst tam, kas jums nepieciešams.
 
-### Ja vēlaties noskatīties, kā kāds to iestata
+### Ja vēlaties skatīties, kā kāds to uzstāda
 
-Jaunākie ceļveži. Katra saite tika pārbaudīta pret YouTube oEmbed galapunktu 2026-11-16.
+Jaunākie pārgājieni. Katra saite tika pārbaudīta pret YouTubeoEmbed galapunktu 2026. 11.16.
 
 <table>
   <tr>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiusz Zalewski · 2026-11-04</sub></td>
-    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 2026-10-23</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=1GWGCjrgppI"><img src="https://i.ytimg.com/vi/1GWGCjrgppI/hqdefault.jpg" alt="YouTube — Remigiusz Zalewski" width="100%"/></a><br/><sub>Remigiušs Zaļevskis · 04.11.2026</sub></td>
+    <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=Ib-boTvKCIY"><img src="https://i.ytimg.com/vi/Ib-boTvKCIY/hqdefault.jpg" alt="YouTube — Abi" width="100%"/></a><br/><sub>Abi · 23.10.2026</sub></td>
     <td valign="top" width="33%"><a href="https://www.youtube.com/watch?v=z5VAMUixQBc"><img src="https://i.ytimg.com/vi/z5VAMUixQBc/hqdefault.jpg" alt="YouTube — Mostafa-JoOo" width="100%"/></a><br/><sub>Mostafa-JoOo · 2026-11-05</sub></td>
   </tr>
 </table>
 
-| Satura veidotājs                                                  | Kas tajā apskatīts                                                                 | Publicēts  | Skatījumu skaits momentuzņēmuma laikā |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------- | ------------------------------------: |
-| [Remigiusz Zalewski](https://www.youtube.com/watch?v=1GWGCjrgppI) | OmniRoute instalēšana un konfigurēšana ar bezmaksas LLM API Claude Code vajadzībām | 2026-11-04 |                                55,951 |
-| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                | Claude, GPT un Gemini savienošana ar OmniRoute                                     | 2026-10-23 |                                 1,873 |
-| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)       | Hermes Agent palaišana, izmantojot OmniRoute (arābu valodā)                        | 2026-11-05 |                                12,711 |
+| Radītājs                                                           | Ko tas aptver                                                                      | Publicēts  | Skatījumi momentuzņēmumā |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ---------- | -----------------------: |
+| [Remigiušs Zaļevskis](https://www.youtube.com/watch?v=1GWGCjrgppI) | Instalējiet un konfigurējiet OmniRoute, izmantojot bezmaksas LLM APIs Claude kodam | 2026-11-04 |                   55,951 |
+| [Abi](https://www.youtube.com/watch?v=Ib-boTvKCIY)                 | Savienojiet Claude, GPT un Gemini ar OmniRoute                                     | 2026-10-23 |                    1,873 |
+| [Mostafa-JoOo](https://www.youtube.com/watch?v=z5VAMUixQBc)        | Palaidiet Hermes Agent caur OmniRoute (arābu valodā)                               | 2026-11-05 |                   12,711 |
 
-### Ja vēlaties noskatīties video ar visvairāk skatījumu
+### Ja vēlaties visvairāk skatītos videoklipus
 
 <table>
   <tr>
@@ -1334,39 +1343,39 @@ Jaunākie ceļveži. Katra saite tika pārbaudīta pret YouTube oEmbed galapunkt
     <td align="center" width="20%"><a href="https://www.tiktok.com/@milesreevesai/video/7667980059189366019"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+milesreevesai&font=montserrat&bold=true" alt="TikTok — milesreevesai" width="160"/></a><br/><sub>#7 · milesreevesai</sub></td>
     <td align="center" width="20%"><a href="https://www.tiktok.com/@nikothetech/video/7671890769665477918"><img src="https://placehold.co/320x180/191a16/f2f0e8?text=TikTok+%7C+nikothetech&font=montserrat&bold=true" alt="TikTok — nikothetech" width="160"/></a><br/><sub>#8 · nikothetech</sub></td>
     <td align="center" width="20%"><a href="https://www.youtube.com/watch?v=QucgvbO5gsM"><img src="https://i.ytimg.com/vi/QucgvbO5gsM/hqdefault.jpg" alt="YouTube — Vaibhav Sisinty" width="160"/></a><br/><sub>#9 · Vaibhav Sisinty</sub></td>
-    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Nick Automates</sub></td>
+    <td align="center" width="20%"><a href="https://www.youtube.com/shorts/fZIBK_4fKq8"><img src="https://i.ytimg.com/vi/fZIBK_4fKq8/hqdefault.jpg" alt="YouTube Shorts — Nick Automates" width="160"/></a><br/><sub>#10 · Niks automatizē</sub></td>
   </tr>
 </table>
 
-|   # | <img width="2000" height="0" alt=""> Veidotājs                                   | Platforma      | Publicēts  | Zināmais skatījumu skaits |
-| --: | -------------------------------------------------------------------------------- | -------------- | ---------- | ------------------------: |
-|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                       | Instagram      | 2026-07-18 |                 3,042,474 |
-|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                          | Instagram      | 2026-08-05 |                 1,454,535 |
-|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                  | YouTube        | 2026-08-21 |                 1,073,166 |
-|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)               | YouTube        | 2026-07-26 |                   785,126 |
-|   5 | [theopenstack](https://www.instagram.com/reel/DaSs65mMrHk/)                      | Instagram      | 2026-07-02 |                   692,419 |
-|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)     | TikTok         | 2026-08-06 |                   685,788 |
-|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019) | TikTok         | 2026-07-29 |                   620,400 |
-|   8 | [nikothetech](https://www.tiktok.com/@nikothetech/video/7671890769665477918)     | TikTok         | 2026-08-09 |                   610,803 |
-|   9 | [Vaibhav Sisinty](https://www.youtube.com/watch?v=QucgvbO5gsM)                   | YouTube        | 2026-07-22 |                   547,609 |
-|  10 | [Nick Automates](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube Shorts | 2026-07-18 |                   426,596 |
+|   # | <img width="2000" height="0" alt=""> Radītājs                                     | Platforma     | Publicēts  | Zināmi uzskati |
+| --: | --------------------------------------------------------------------------------- | ------------- | ---------- | -------------: |
+|   1 | [nick_saraev](https://www.instagram.com/reel/Da8ZthUPK98/)                        | Instagram     | 2026-07-18 |      3,042,474 |
+|   2 | [nnapier7](https://www.instagram.com/reel/Dbp7wv_CIO0/)                           | Instagram     | 2026-08-05 |      1,454,535 |
+|   3 | [Amidia AI & Tech](https://www.youtube.com/watch?v=NJ0TQ-pyMDY)                   | YouTube       | 2026-08-21 |      1,073,166 |
+|   4 | [Umair Alam Chaudhry](https://www.youtube.com/watch?v=l3WLKr56gQQ)                | YouTube       | 2026-07-26 |        785,126 |
+|   5 | [atvērtā kaudzīte](https://www.instagram.com/reel/DaSs65mMrHk/)                   | Instagram     | 2026-07-02 |        692,419 |
+|   6 | [migue.baena](https://www.tiktok.com/@migue.baena/video/7670919268216622358)      | TikTok        | 2026-08-06 |        685,788 |
+|   7 | [milesreevesai](https://www.tiktok.com/@milesreevesai/video/7667980059189366019)  | TikTok        | 2026-07-29 |        620,400 |
+|   8 | [nikotehnoloģijas](https://www.tiktok.com/@nikothetech/video/7671890769665477918) | TikTok        | 2026-08-09 |        610,803 |
+|   9 | [Vaibhavs Sisintijs](https://www.youtube.com/watch?v=QucgvbO5gsM)                 | YouTube       | 2026-07-22 |        547,609 |
+|  10 | [Niks automatizē](https://www.youtube.com/shorts/fZIBK_4fKq8)                     | YouTube šorti | 2026-07-18 |        426,596 |
 
-Veidotāju nosaukumi un paraksti ir viņu pašu veidoti. Daži sola vairāk, nekā garantē OmniRoute; to, ko jūs faktiski saņemsiet, nosaka pakalpojumu sniedzēju kvotas un noteikumi.
+Satura veidotāju nosaukumi un paraksti ir viņu pašu. Daži sola vairāk nekā OmniRoute garantijas; pakalpojumu sniedzēju kvotas un noteikumi nosaka, ko jūs faktiski saņemat.
 
-### Ja vēlaties redzēt skaitļus
+### Ja vēlaties skaitļus
 
-| <img width="2000" height="0" alt=""> Platforma | Videoklipi | Zināmais skatījumu skaits |
-| ---------------------------------------------- | ---------: | ------------------------: |
-| YouTube                                        |      2,221 |                15,629,909 |
-| Instagram                                      |        613 |                17,481,636 |
-| TikTok                                         |        687 |                11,554,438 |
-| **Kopā**                                       |  **3,521** |            **44,665,983** |
+| <img width="2000" height="0" alt=""> platforma | Videoklipi | Zināmi uzskati |
+| ---------------------------------------------- | ---------: | -------------: |
+| YouTube                                        |      2,241 |     15,777,751 |
+| Instagram                                      |        620 |     17,429,503 |
+| TikTok                                         |        695 |     11,867,295 |
+| **Kopā**                                       |  **3,556** | **45,074,549** |
 
-2026-12-04 momentuzņēmums: **3,521 unikāls videoklips** (YouTube 2,221 · TikTok 687 · Instagram 613), **44,665,983 zināmi skatījumi**, **2,129 kanāli un profili**. Dublikāti tiek apvienoti pēc kanoniskā URL, saglabājot lielāko skaitu; videoklipi, kuriem vēl nav skatījumu skaita, netiek ieskaitīti. Apkopošanas laiks dažādās platformās atšķiras.
+2026-12-06 momentuzņēmums:** 3556 unikāli videoklipi** (YouTube 2241 · TikTok 695 · Instagram 620),** 45 074 549 zināmi skatījumi** ,** 2155 kanāli un profili** . Dublikāti tiek sapludināti, izmantojot kanonisko URL, saglabājot lielāko skaitu; videoklipi bez skatījumu skaita vēl netiek ieskaitīti. Savākšanas laiki atšķiras atkarībā no platformas.
 
-### Ja izveidojāt videoklipu
+### Ja esat izveidojis video
 
-**Izveidojāt videoklipu par OmniRoute?** Atveriet [kļūdas ziņojumu](https://github.com/cheaper-inference/OmniRoute/issues/new) vai [diskusiju](https://github.com/cheaper-inference/OmniRoute/discussions), pievienojot saiti, un mēs to pievienosim šeit.
+**Uztaisīji video par OmniRoute?** Atveriet [problēmu](https://github.com/cheaper-inference/OmniRoute/issues/new) vai [diskusiju](https://github.com/cheaper-inference/OmniRoute/discussions), izmantojot saiti, un mēs to pievienosim šeit.
 
 <br/>
 
@@ -1376,22 +1385,22 @@ Veidotāju nosaukumi un paraksti ir viņu pašu veidoti. Daži sola vairāk, nek
 
 # Kopiena un palīdzība
 
-> Viss vienuviet — sekojiet uzturētājam, tērzējiet ar kopienu vai atveriet kļūdas ziņojumu.
+> Viss vienuviet — sekojiet uzturētājam, tērzējiet ar kopienu vai atveriet problēmu.
 
-| Kanāls                                         | Kur / kā                                                                                                                           |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 💼 **LinkedIn** — sekojiet uzturētājam         | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                          |
-| 🐙 **GitHub** — sekojiet jaunumiem un padomiem | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                   |
-| 💬 **Discord**                                 | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                             |
-| ✈️ **Telegram**                                | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                             |
-| 🟢 **WhatsApp — 🌍 visā pasaulē**              | [pievienoties grupai](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                             |
-| 🟢 **WhatsApp — 🇧🇷 Brazīlija**                 | [pievienoties grupai](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                             |
-| 🌍 **Tīmekļa vietne**                          | [omniroute.online](https://omniroute.online)                                                                                       |
-| 🌍 **🌍StHub OmniRoute kopiena (bez maksas)**  | [sth ub portāls](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                            |
-| 📦 **Pirmkods**                                | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                           |
-| 🐛 **Ziņot par kļūdu**                         | [atvērt kļūdas ziņojumu](https://github.com/cheaper-inference/OmniRoute/issues) — pievienojiet `npm run system-info` izvadi        |
-| 🤝 **Piedalīties**                             | [CONTRIBUTING.md](CONTRIBUTING.md) · [Zarošanās un laidienu modelis](docs/ops/BRANCHING_MODEL.md) · izvēlieties `good first issue` |
-| 💚 **Atbalstīt projektu**                      | [Veidi, kā atbalstīt ↑](#-support-omniroute) · [GitHub Sponsors](https://github.com/sponsors/diegosouzapw)                         |
+| Kanāls                                         | Kur/kā                                                                                                                                  |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 💼**LinkedIn** — seko uzturētājam              | [linkedin.com/in/diegosouzapw](https://www.linkedin.com/in/diegosouzapw/)                                                               |
+| 🐙**GitHub** — sekojiet laidieniem un padomiem | [@diegosouzapw](https://github.com/diegosouzapw)                                                                                        |
+| 💬 **Discord**                                 | [discord.gg/U47eFqAXCn](https://discord.gg/U47eFqAXCn)                                                                                  |
+| ✈️ **Telegram**                                | [t.me/omnirouteOficial](https://t.me/omnirouteOficial)                                                                                  |
+| 🟢**WhatsApp — 🌍 Global**                     | [pievienoties grupai](https://chat.whatsapp.com/FvuCbrpZmQ6I85n2vW5QIC?s=cl&p=a&mlu=4)                                                  |
+| 🟢**WhatsApp — 🇧🇷 Brasil**                     | [entrar no grupo](https://chat.whatsapp.com/KWgatljAjmbELQory59Oti?s=cl&p=a&mlu=4)                                                      |
+| 🌍** Tīmekļa vietne**                          | [omniroute.online](https://omniroute.online)                                                                                            |
+| 🌍**🌍StHub OmniRoute (bezmaksas)**            | [portāla kļūda](https://portal.sthub.com.br/communities/groups/st-hub/channels/Omniroute-World-8kRjmK)                                  |
+| 📦** Avota kods**                              | [github.com/cheaper-inference/OmniRoute](https://github.com/cheaper-inference/OmniRoute)                                                |
+| 🐛** Ziņot par kļūdu**                         | [atvērt problēmu](https://github.com/cheaper-inference/OmniRoute/issues) — pievienot `npm run system-info` izvadi                       |
+| 🤝** Piedalieties**                            | [CONTRIBUTING.md](CONTRIBUTING.md) · [Sazarojuma un atbrīvošanas modelis](docs/ops/BRANCHING_MODEL.md) · Izvēlieties `good first issue` |
+| 💚** Atbalstiet projektu**                     | [Veidi, kā atbalstīt ↑](#-support-omniroute) · [GitHub sponsorus](https://github.com/sponsors/diegosouzapw)                             |
 
 </div>
 
@@ -1429,370 +1438,370 @@ Ar kādām tehnoloģijām ir veidots OmniRoute, kā norādīts [`package.json`](
 
 ## Dokumentācija
 
-Katrs Markdown fails mapē [`docs/`](docs/), izņemot tulkojumus, ir norādīts tālāk, kā arī dokumenti, kas atrodas citviet repozitorijā (ieguldījumu ceļvedis, izmaiņu žurnāls, pakotņu README faili un OpenAPI fails). Meklējamais rādītājs ir [`docs/README.md`](docs/README.md). Tulkojumi 66 valodās atrodas mapē [`docs/i18n/`](docs/i18n/README.md).
+Katrs Markdown fails [`docs/`](docs/) ārpus tulkojumiem ir saistīts tālāk, kā arī dokumenti, kas atrodas citur repozitorijā (ieguldījumu rokasgrāmata, izmaiņu žurnāls, pakotne READMEs, OpenAPI fails). Meklējamais indekss ir [`docs/README.md`](docs/README.md). Tulkojumi 66 valodās ir [`docs/i18n/`](docs/i18n/README.md) valodā.
 
-| Ja jūs…                                                   | <img width="2000" height="0" alt=""> Vispirms izlasiet                 | Pēc tam pārlūkojiet                |
-| --------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------- |
-| esat jauns OmniRoute lietotājs                            | [Dokumentācijas rādītājs](docs/README.md)                              | [13 dokumentus](#docs-start)       |
-| izvietojat vai pārvaldāt serveri                          | [Docker ceļvedis](docs/guides/DOCKER_GUIDE.md)                         | [24 dokumentus](#docs-deploy)      |
-| vēlaties kontrolēt pieprasījumu maršrutēšanu              | [Auto-Combo dzinējs](docs/routing/AUTO-COMBO.md)                       | [20 dokumentus](#docs-routing)     |
-| vēlaties izsekot izdevumiem un kvotai                     | [Izmaksu un izdevumu izsekošana](docs/guides/COST_TRACKING.md)         | [10 dokumentus](#docs-usage)       |
-| veidojat savienojumu ar konkrētu nodrošinātāju            | [Nodrošinātāju uzziņu materiāls](docs/reference/PROVIDER_REFERENCE.md) | [33 dokumentus](#docs-providers)   |
-| vēlaties ietaupīt tokenus vai pievienot kontekstu         | [Saspiešanas ceļvedis](docs/compression/COMPRESSION_GUIDE.md)          | [11 dokumentus](#docs-compression) |
-| izmantojat programmēšanas rīku vai omniroute CLI          | [CLI integrācijas](docs/guides/CLI-INTEGRATIONS.md)                    | [17 dokumentus](#docs-cli)         |
-| veidojat risinājumu, izmantojot API                       | [API uzziņu materiāls](docs/reference/API_REFERENCE.md)                | [17 dokumentus](#docs-api)         |
-| vēlaties paplašināt OmniRoute vai pārraudzīt tā datplūsmu | [Spraudņu tirgus](docs/frameworks/PLUGIN_MARKETPLACE.md)               | [16 dokumentus](#docs-extend)      |
-| maršrutējat augšupējo datplūsmu caur starpniekserveriem   | [Starpniekservera ceļvedis](docs/ops/PROXY_GUIDE.md)                   | [6 dokumentus](#docs-network)      |
-| pārskatāt drošību                                         | [Drošības politika](SECURITY.md)                                       | [17 dokumentus](#docs-security)    |
-| vēlaties izprast kodu                                     | [Arhitektūra](docs/architecture/ARCHITECTURE.md)                       | [10 dokumentus](#docs-internals)   |
-| vēlaties sniegt ieguldījumu                               | [Ieguldījumu sniegšana](CONTRIBUTING.md)                               | [25 dokumentus](#docs-project)     |
-| meklējat informāciju par resursiem                        | [Karodziņu ikonas](docs/assets/flags/README.md)                        | [1 dokumentu](#docs-records)       |
+| Ja jūs…                                              | <img width="2000" height="0" alt=""> Vispirms izlasiet                | Pēc tam pārlūkojiet               |
+| ---------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------- |
+| ir jauni OmniRoute                                   | [Dokumentācijas rādītājs](docs/README.md)                             | [13 dokumenti](#docs-start)       |
+| izvieto vai izmanto serveri                          | [Docker ceļvedis](docs/guides/DOCKER_GUIDE.md)                        | [24 dokumenti](#docs-deploy)      |
+| vēlas kontrolēt pieprasījumu maršrutēšanu            | [Auto-Combo dzinējs](docs/routing/AUTO-COMBO.md)                      | [20 dokumenti](#docs-routing)     |
+| vēlaties izsekot tēriņiem un kvotām                  | [Izmaksu un tēriņu izsekošana](docs/guides/COST_TRACKING.md)          | [10 dokumenti](#docs-usage)       |
+| savieno konkrētu pakalpojumu sniedzēju               | [Pakalpojumu sniedzēja atsauce](docs/reference/PROVIDER_REFERENCE.md) | [33 dokumenti](#docs-providers)   |
+| vēlaties saglabāt marķierus vai pievienot kontekstu  | [Kompresijas rokasgrāmata](docs/compression/COMPRESSION_GUIDE.md)     | [11 dokumenti](#docs-compression) |
+| izmantojiet kodēšanas rīku vai omniroute CLI         | [CLI integrācijas](docs/guides/CLI-INTEGRATIONS.md)                   | [17 dokumenti](#docs-cli)         |
+| būvē pret API                                        | [API atsauce](docs/reference/API_REFERENCE.md)                        | [17 dokumenti](#docs-api)         |
+| vēlas pagarināt OmniRoute vai skatīties tās satiksmi | [Spraudņu tirgus](docs/frameworks/PLUGIN_MARKETPLACE.md)              | [16 dokumenti](#docs-extend)      |
+| maršrutēt augšup straumi caur starpniekserveriem     | [Starpniekservera rokasgrāmata](docs/ops/PROXY_GUIDE.md)              | [6 dokumenti](#docs-network)      |
+| pārbauda drošību                                     | [Drošības politika](SECURITY.md)                                      | [17 dokumenti](#docs-security)    |
+| vēlas saprast kodu                                   | [Arhitektūra](docs/architecture/ARCHITECTURE.md)                      | [10 dokumenti](#docs-internals)   |
+| vēlas dot savu ieguldījumu                           | [Ieguldot](CONTRIBUTING.md)                                           | [25 dokumenti](#docs-project)     |
+| meklē aktīvu parādzīmes                              | [Karoga ikonas](docs/assets/flags/README.md)                          | [1 dokuments](#docs-records)      |
 
 <a id="docs-start"></a>
 
-### Ja esat jauns OmniRoute lietotājs
+### Ja esat jauns OmniRoute
 
-Instalējiet, izveidojiet savienojumu ar pirmo nodrošinātāju un iepazīstiet informācijas paneli. Sadaļa: **Darba sākšana**.
+Instalējiet, pievienojiet pirmo pakalpojumu sniedzēju un apgūstiet informācijas paneli. Temats:** Darba sākšana** .
 
-| Dokuments                                                                  | <img width="2000" height="0" alt=""> Uz ko tas sniedz atbildi                                   | Fails                                      |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Dokumentācijas rādītājs](docs/README.md)                                  | Visas dokumentācijas kopas pārlūkojams rādītājs, sagrupēts pēc nolūka                           | `docs/README.md`                           |
-| [Ātrās darba sākšanas ceļvedis](docs/getting-started/QUICK-START.md)       | Instalējiet, izveidojiet savienojumu ar piemērotu nodrošinātāju un norādiet OmniRoute savai IDE | `docs/getting-started/QUICK-START.md`      |
-| [Nodrošinātāju ceļvedis](docs/getting-started/PROVIDERS-GUIDE.md)          | Kas ir nodrošinātājs un kā savienot AI modeļus ar OmniRoute                                     | `docs/getting-started/PROVIDERS-GUIDE.md`  |
-| [Bezmaksas līmeņu ceļvedis](docs/getting-started/FREE-TIERS-GUIDE.md)      | Kā darbojas nodrošinātāju bezmaksas piekļuve un kā to atbildīgi apvienot                        | `docs/getting-started/FREE-TIERS-GUIDE.md` |
-| [Auto-Combo ceļvedis](docs/getting-started/AUTO-COMBO-GUIDE.md)            | Ievads iesācējiem par to, kā ļaut OmniRoute izvēlēties modeli katram pieprasījumam              | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
-| [Tīmekļa sīkfailu nodrošinātāji](docs/getting-started/WEB-COOKIE-GUIDE.md) | Izmantojiet AI pakalpojumu, izmantojot esošo pārlūkprogrammas sesiju, nevis API atslēgu         | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
-| [Pašmitināšanas ceļvedis](docs/getting-started/SELF_HOST_GUIDE.md)         | Pašmitināta izvietošana piecās minūtēs, izmantojot Docker Compose                               | `docs/getting-started/SELF_HOST_GUIDE.md`  |
-| [Lietotāja ceļvedis](docs/guides/USER_GUIDE.md)                            | Nodrošinātāji, kombinācijas, CLI integrācija un izvietošana                                     | `docs/guides/USER_GUIDE.md`                |
-| [Iestatīšanas ceļvedis](docs/guides/SETUP_GUIDE.md)                        | Visas instalēšanas metodes, CLI rīku konfigurēšana, MCP/A2A iestatīšana un taimautu pielāgošana | `docs/guides/SETUP_GUIDE.md`               |
-| [Funkciju galerija](docs/guides/FEATURES.md)                               | Vizuāls pārskats par katru informācijas paneļa sadaļu                                           | `docs/guides/FEATURES.md`                  |
-| [Līmeņi](docs/guides/TIERS.md)                                             | Kā nodrošinātāji maršrutēšanai tiek sagrupēti trīs ekonomiskajos līmeņos                        | `docs/guides/TIERS.md`                     |
-| [Problēmu novēršana](docs/guides/TROUBLESHOOTING.md)                       | Biežākās problēmas un to risinājumi, tostarp brīdinājumi par instalēšanu                        | `docs/guides/TROUBLESHOOTING.md`           |
-| [Atinstalēšanas ceļvedis](docs/guides/UNINSTALL.md)                        | Tīra noņemšana neatkarīgi no instalēšanas metodes                                               | `docs/guides/UNINSTALL.md`                 |
+| Dokuments                                                                          | <img width="2000" height="0" alt=""> Ko tas atbild                                            | Fails                                      |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Dokumentācijas rādītājs](docs/README.md)                                          | Navigējams visas dokumentācijas kopas rādītājs, kas sagrupēts pēc nolūka                      | `docs/README.md`                           |
+| [Īsā sākuma rokasgrāmata](docs/getting-started/QUICK-START.md)                     | Instalējiet, pievienojiet piemērotu pakalpojumu sniedzēju un norādiet savu IDE uz OmniRoute   | `docs/getting-started/QUICK-START.md`      |
+| [Pakalpojumu sniedzēju rokasgrāmata](docs/getting-started/PROVIDERS-GUIDE.md)      | Kas ir pakalpojumu sniedzējs un kā savienot AI modeļus ar OmniRoute                           | `docs/getting-started/PROVIDERS-GUIDE.md`  |
+| [Bezmaksas līmeņu ceļvedis](docs/getting-started/FREE-TIERS-GUIDE.md)              | Kā darbojas pakalpojumu sniedzēja bezmaksas piekļuve un kā to atbildīgi apvienot              | `docs/getting-started/FREE-TIERS-GUIDE.md` |
+| [Automātiskās kombinācijas rokasgrāmata](docs/getting-started/AUTO-COMBO-GUIDE.md) | Iesācēja ievads, lai ļautu OmniRoute izvēlēties modeli pēc pieprasījuma                       | `docs/getting-started/AUTO-COMBO-GUIDE.md` |
+| [Tīmekļa sīkfailu nodrošinātāji](docs/getting-started/WEB-COOKIE-GUIDE.md)         | Izmantojiet AI pakalpojumu esošajā pārlūkprogrammas sesijā, nevis API taustiņu                | `docs/getting-started/WEB-COOKIE-GUIDE.md` |
+| [Pašapkalpošanās ceļvedis](docs/getting-started/SELF_HOST_GUIDE.md)                | Piecu minūšu pašapkalpošanās izvietošana ar Docker Compose                                    | `docs/getting-started/SELF_HOST_GUIDE.md`  |
+| [Lietotāja rokasgrāmata](docs/guides/USER_GUIDE.md)                                | Pakalpojumu sniedzēji, kombinācijas, CLI integrācija un izvietošana                           | `docs/guides/USER_GUIDE.md`                |
+| [Iestatīšanas rokasgrāmata](docs/guides/SETUP_GUIDE.md)                            | Katra instalēšanas metode, CLI rīka konfigurācija, MCP/A2A iestatīšana un taimauta regulēšana | `docs/guides/SETUP_GUIDE.md`               |
+| [Funkcijas Galerija](docs/guides/FEATURES.md)                                      | Vizuāla apskate katrā informācijas paneļa sadaļā                                              | `docs/guides/FEATURES.md`                  |
+| [Līmeņi](docs/guides/TIERS.md)                                                     | Kā pakalpojumu sniedzēji tiek grupēti trīs maršrutēšanas ekonomiskajos līmeņos                | `docs/guides/TIERS.md`                     |
+| [Problēmu novēršana](docs/guides/TROUBLESHOOTING.md)                               | Biežākās problēmas un to labojumi, tostarp instalēšanas brīdinājumi                           | `docs/guides/TROUBLESHOOTING.md`           |
+| [Atinstalēšanas rokasgrāmata](docs/guides/UNINSTALL.md)                            | Tīra noņemšana katrai instalēšanas metodei                                                    | `docs/guides/UNINSTALL.md`                 |
 
 <a id="docs-deploy"></a>
 
-### Ja izvietojat vai pārvaldāt serveri
+### Ja izvietojat vai ekspluatējat serveri
 
-Palaidiet OmniRoute klēpjdatorā, VPS, konteineru platformā vai tālrunī un konfigurējiet to. Tēma: **Instalēšana, izvietošana un konfigurēšana**.
+Palaidiet OmniRoute klēpjdatorā, VPS, konteinera platformā vai tālrunī un konfigurējiet to. Temats:** Instalējiet, izvietojiet un konfigurējiet** .
 
-| <img width="2000" height="0" alt=""> Dokuments                              | Uz ko tas sniedz atbildi                                                                      | Fails                                     |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| [Docker rokasgrāmata](docs/guides/DOCKER_GUIDE.md)                          | Docker palaišana, Compose profili, Caddy HTTPS, tuneļi un attēlu tagi                         | `docs/guides/DOCKER_GUIDE.md`             |
-| [Podman rokasgrāmata](contrib/podman/README.md)                             | Podman Compose un Quadlet systemd integrācija, SELinux piezīmes                               | `contrib/podman/README.md`                |
-| [Headless Linux VPS komplekts](contrib/vps/README.md)                       | Publicētā servera attēla palaišana Linux VPS bez darbvirsmas                                  | `contrib/vps/README.md`                   |
-| [Windows palīgrīki](contrib/windows/README.md)                              | Skripti ar dubultklikšķi OmniRoute palaišanai no Windows avota kopijas                        | `contrib/windows/README.md`               |
-| [VM izvietošana](docs/ops/VM_DEPLOYMENT_GUIDE.md)                           | VM + nginx + Cloudflare izvietošana no sākuma līdz beigām                                     | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
-| [Fly.io izvietošana](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                   | Izvietošana Fly.io ar pastāvīgu krātuvi                                                       | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
-| [Kubernetes izvietošana](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)           | Kustomize pārklājumi k3s un k8s, kā arī Helm diagramma                                        | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
-| [Headless režīms](docs/guides/HEADLESS.md)                                  | Tikai `/v1/*` starpniekservera palaišana bez informācijas paneļa                              | `docs/guides/HEADLESS.md`                 |
-| [Electron darbvirsmas rokasgrāmata](docs/guides/ELECTRON_GUIDE.md)          | Darbvirsmas lietotne operētājsistēmām Windows, macOS un Linux                                 | `docs/guides/ELECTRON_GUIDE.md`           |
-| [Electron lietotnes avots](electron/README.md)                              | Kā tiek izveidots un pakots darbvirsmas ietvars                                               | `electron/README.md`                      |
-| [Termux rokasgrāmata](docs/guides/TERMUX_GUIDE.md)                          | OmniRoute palaišana kā headless serverim Android ierīcē                                       | `docs/guides/TERMUX_GUIDE.md`             |
-| [PWA rokasgrāmata](docs/guides/PWA_GUIDE.md)                                | Informācijas paneļa instalēšana kā progresīvā tīmekļa lietotne                                | `docs/guides/PWA_GUIDE.md`                |
-| [Lokālais Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)              | OmniRoute Docker vidē ar Ollama, kas darbojas resursdatorā                                    | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
-| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                   | Docker Model Runner izmantošana kā lokālajam nodrošinātājam                                   | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
-| [Konteiners ar pārlūkprogrammas pieteikšanos](docker/vnc-browser/README.md) | Izolēta pārlūkprogramma nodrošinātājiem, kuriem nepieciešama interaktīva tīmekļa pieteikšanās | `docker/vnc-browser/README.md`            |
-| [Attālais režīms](docs/guides/REMOTE-MODE.md)                               | Attāla OmniRoute vadīšana no klēpjdatora CLI, izmantojot ierobežota tvēruma pilnvaras         | `docs/guides/REMOTE-MODE.md`              |
-| [Tuneļu rokasgrāmata](docs/ops/TUNNELS_GUIDE.md)                            | Lokālā servera publiska pieejamība, izmantojot tuneļus                                        | `docs/ops/TUNNELS_GUIDE.md`               |
-| [Redis produkcijas konfigurācija](docs/ops/REDIS_PRODUCTION_CONFIG.md)      | Neobligāts Redis kešiem, piesaistes nodrošināšanai un vairāku instanču iestatījumiem          | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
-| [Datu bāzes rokasgrāmata](docs/ops/DATABASE_GUIDE.md)                       | Shēma, migrācijas un datu bāzes darbības                                                      | `docs/ops/DATABASE_GUIDE.md`              |
-| [SQLite izpildlaiks](docs/ops/SQLITE_RUNTIME.md)                            | Kā SQLite draiveris tiek atrasts palaišanas laikā                                             | `docs/ops/SQLITE_RUNTIME.md`              |
-| [Vides mainīgie](docs/reference/ENVIRONMENT.md)                             | Katrs `.env` mainīgais un tā noklusējuma vērtība                                              | `docs/reference/ENVIRONMENT.md`           |
-| [Funkcionalitātes karodziņi](docs/reference/FEATURE_FLAGS.md)               | Izpildlaika pārslēgi un to mainīšanas iespējas                                                | `docs/reference/FEATURE_FLAGS.md`         |
-| [Pārvaldības autentifikācija](docs/guides/MANAGEMENT-AUTH.md)               | Četras akreditācijas datu grupas, kas var autorizēt pārvaldības maršrutus                     | `docs/guides/MANAGEMENT-AUTH.md`          |
-| [i18n rokasgrāmata](docs/guides/I18N.md)                                    | 67 valodu atbalsts, tulkošanas darbplūsma un RTL                                              | `docs/guides/I18N.md`                     |
+| <img width="2000" height="0" alt=""> dokuments                           | Ko tas atbild                                                                                         | Fails                                     |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| [Docker ceļvedis](docs/guides/DOCKER_GUIDE.md)                           | Docker run, Compose profiles, Caddy HTTPS, tuneļi un attēlu tagi                                      | `docs/guides/DOCKER_GUIDE.md`             |
+| [Podman ceļvedis](contrib/podman/README.md)                              | Podman komponēšanas un Quadlet sistēmas integrācija, SELinux piezīmes                                 | `contrib/podman/README.md`                |
+| [Linux VPS komplekts bez galvas](contrib/vps/README.md)                  | Palaidiet publicēto servera attēlu Linux VPS bez darbvirsmas                                          | `contrib/vps/README.md`                   |
+| [Windows palīgi](contrib/windows/README.md)                              | Veiciet dubultklikšķi uz skriptiem, lai palaistu OmniRoute no Windows avota izrakstīšanās             | `contrib/windows/README.md`               |
+| [VM izvietošana](docs/ops/VM_DEPLOYMENT_GUIDE.md)                        | VM + nginx + Cloudflare izvietošana, no gala līdz beigām                                              | `docs/ops/VM_DEPLOYMENT_GUIDE.md`         |
+| [Fly.io izvietošana](docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md)                | Izvietojiet Fly.io ar pastāvīgu krātuvi                                                               | `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`     |
+| [Kubernetes izvietošana](docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md)        | Kustomize pārklājumus k3s un k8s, kā arī Helm diagrammu                                               | `docs/ops/KUBERNETES_DEPLOYMENT_GUIDE.md` |
+| [Bezgalvas režīms](docs/guides/HEADLESS.md)                              | Palaidiet tikai `/v1/*` starpniekserveri bez informācijas paneļa                                      | `docs/guides/HEADLESS.md`                 |
+| [Electron darbvirsmas rokasgrāmata](docs/guides/ELECTRON_GUIDE.md)       | Darbvirsmas lietotne Windows, macOS un Linux                                                          | `docs/guides/ELECTRON_GUIDE.md`           |
+| [Electron lietotnes avots](electron/README.md)                           | Kā tiek veidots un iepakots darbvirsmas iesaiņojums                                                   | `electron/README.md`                      |
+| [Termux rokasgrāmata](docs/guides/TERMUX_GUIDE.md)                       | Palaidiet OmniRoute kā serveri bez galvas operētājsistēmā Android                                     | `docs/guides/TERMUX_GUIDE.md`             |
+| [PWA ceļvedis](docs/guides/PWA_GUIDE.md)                                 | Instalējiet informācijas paneli kā progresīvo tīmekļa lietotni                                        | `docs/guides/PWA_GUIDE.md`                |
+| [Vietējais Ollama + Docker](docs/guides/LOCAL_OLLAMA_DOCKER.md)          | OmniRoute Docker ar Ollama kas darbojas resursdatorā                                                  | `docs/guides/LOCAL_OLLAMA_DOCKER.md`      |
+| [Docker Model Runner](docs/guides/DOCKER_MODEL_RUNNER.md)                | Izmantojiet Docker Model Runner kā vietējo pakalpojumu sniedzēju                                      | `docs/guides/DOCKER_MODEL_RUNNER.md`      |
+| [Pārlūkprogrammas pieteikšanās konteiners](docker/vnc-browser/README.md) | Izolēta pārlūkprogramma pakalpojumu sniedzējiem, kuriem nepieciešama interaktīva tīmekļa pieteikšanās | `docker/vnc-browser/README.md`            |
+| [Tālvadības režīms](docs/guides/REMOTE-MODE.md)                          | Vadiet attālo OmniRoute no sava klēpjdatora CLI, izmantojot tvēruma marķierus                         | `docs/guides/REMOTE-MODE.md`              |
+| [Tuneļu ceļvedis](docs/ops/TUNNELS_GUIDE.md)                             | Atklājiet vietējo serveri publiski caur tuneļiem                                                      | `docs/ops/TUNNELS_GUIDE.md`               |
+| [Redis ražošanas konfigurācija](docs/ops/REDIS_PRODUCTION_CONFIG.md)     | Izvēles Redis kešatmiņām, radniecībai un vairāku instanču iestatījumiem                               | `docs/ops/REDIS_PRODUCTION_CONFIG.md`     |
+| [Datu bāzes rokasgrāmata](docs/ops/DATABASE_GUIDE.md)                    | Shēmas, migrācijas un datu bāzes darbības                                                             | `docs/ops/DATABASE_GUIDE.md`              |
+| [SQLite Runtime](docs/ops/SQLITE_RUNTIME.md)                             | Kā SQLite draiveris tiek atrisināts startēšanas laikā                                                 | `docs/ops/SQLITE_RUNTIME.md`              |
+| [Vides mainīgie](docs/reference/ENVIRONMENT.md)                          | Katrs `.env` mainīgais un tā noklusējuma vērtība                                                      | `docs/reference/ENVIRONMENT.md`           |
+| [Funkciju karogi](docs/reference/FEATURE_FLAGS.md)                       | Izpildlaika slēdži un to maiņa                                                                        | `docs/reference/FEATURE_FLAGS.md`         |
+| [Pārvaldības autentifikācija](docs/guides/MANAGEMENT-AUTH.md)            | Četras akreditācijas datu grupas, kas var autorizēt pārvaldības maršrutus                             | `docs/guides/MANAGEMENT-AUTH.md`          |
+| [i18n ceļvedis](docs/guides/I18N.md)                                     | 67 valodu atbalsts, tulkošanas darbplūsma un RTL                                                      | `docs/guides/I18N.md`                     |
 
 <a id="docs-routing"></a>
 
-### Ja vēlaties kontrolēt, kā tiek maršrutēti pieprasījumi
+### Ja vēlaties kontrolēt pieprasījumu maršrutēšanu
 
-Kombinācijas, stratēģijas, atkāpšanās iespējas un trīs noturības mehānismi. Tēma: **Maršrutēšana, kombinācijas un noturība**.
+Kombinācijas, stratēģijas, atkāpšanās un trīs noturības mehānismi. Temats:** Maršrutēšana, kombinācijas un noturība** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                             | Uz ko tas sniedz atbildi                                                                                 | Fails                                           |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| [Automātiskās kombinēšanas programma](docs/routing/AUTO-COMBO.md)                          | Vērtēšanas faktori, stratēģijas, režīmu pakotnes un pašatjaunošana                                       | `docs/routing/AUTO-COMBO.md`                    |
-| [Maršrutēšana, priekšroku dodot abonementam](docs/routing/SUBSCRIPTION_LADDER.md)          | Priekšroka plānā iekļautajiem savienojumiem, nevis maksas savienojumiem                                  | `docs/routing/SUBSCRIPTION_LADDER.md`           |
-| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                                       | Noraidīt jebkuru mērķi, kas nav pārbaudāmi bezmaksas                                                     | `docs/routing/STRICT_ZERO_COST.md`              |
-| [Kvotas koplietošanas programma](docs/routing/QUOTA_SHARE.md)                              | Koplietota konta laika kvotas sadalīšana starp atslēgām                                                  | `docs/routing/QUOTA_SHARE.md`                   |
-| [API atslēgas savienojuma preference](docs/routing/API_KEY_CONNECTION_PREFERENCE.md)       | Katra projekta maršrutēšana uz tā primāro kontu ar rezerves iespēju                                      | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
-| [Modeļu pieejamības atļaušanas/noraidīšanas saraksts](docs/routing/MODEL_EXPOSURE_LIST.md) | Atlasīt, kuri modeļi tiek reklamēti ar `/v1/models`                                                      | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
-| [Modeļu inteliģence](docs/routing/MODEL_INTELLIGENCE.md)                                   | Kopienas veidots ELO kvalitātes signāls, ko izmanto maršrutēšana                                         | `docs/routing/MODEL_INTELLIGENCE.md`            |
-| [Spriešanas maršrutēšana](docs/routing/REASONING_ROUTING.md)                               | Noteikumi maršrutēšanai atbilstoši spriešanas vajadzībām                                                 | `docs/routing/REASONING_ROUTING.md`             |
-| [Spriešanas atkārtošana](docs/routing/REASONING_REPLAY.md)                                 | Spriešanas satura atkārtošana pakalpojumu sniedzējiem, kuriem tas nepieciešams turpmākajos pieprasījumos | `docs/routing/REASONING_REPLAY.md`              |
-| [Deterministiskā maršrutēšana](docs/routing/DETERMINISTIC_ROUTING.md)                      | Deterministiskas stratēģijas pašmitinātajam ievades punktam                                              | `docs/routing/DETERMINISTIC_ROUTING.md`         |
-| [Pašmitināts OpenAI ievades punkts](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)              | Maršrutēt `/v1/chat/completions` uz saviem ar OpenAI saderīgajiem serveriem                              | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
-| [Derīgi tukši pieprasījumi](docs/routing/EMPTY_TURNS.md)                                   | Kā tiek saglabāti asistenta pieprasījumi bez redzama teksta                                              | `docs/routing/EMPTY_TURNS.md`                   |
-| [Haosa režīms](docs/guides/CHAOS-MODE.md)                                                  | Nosūtīt vienu uzdevumu vairākiem pakalpojumu sniedzējiem vienlaikus                                      | `docs/guides/CHAOS-MODE.md`                     |
-| [Domāšanas budžets](docs/guides/THINKING_BUDGET.md)                                        | Klienta domāšanas un spriešanas parametru pārrakstīšana ceļā uz pakalpojumu sniedzējiem                  | `docs/guides/THINKING_BUDGET.md`                |
-| [Noturības ceļvedis](docs/architecture/RESILIENCE_GUIDE.md)                                | Ķēdes pārtraucējs, savienojuma atdzišana un modeļa bloķēšana                                             | `docs/architecture/RESILIENCE_GUIDE.md`         |
-| [Adaptīvā maršrutēšana](docs/architecture/ADAPTIVE_ROUTING.md)                             | Maršrutēšanas notikumi, kvalitātes atsauksmes un izskaidrojamība                                         | `docs/architecture/ADAPTIVE_ROUTING.md`         |
-| [Piekļuves joslas](docs/architecture/admission-lanes.md)                                   | Abas joslu sistēmas, kas kontrolē katru no tām un kur tās ziņo                                           | `docs/architecture/admission-lanes.md`          |
-| [Maršrutēšanas politika](docs/OMNIROUTE_ROUTING_POLICY.md)                                 | Secība, kādā tiek piemēroti piešķiršanas, veselības, kvotas un latentuma noteikumi                       | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
-| [Pakalpojumu sniedzēja pārslēgšana kļūmes gadījumā](docs/OMNIROUTE_PROVIDER_FAILOVER.md)   | Kā kļūmes tiek klasificētas pirms atkārtošanas lēmumu pieņemšanas                                        | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
-| [Piešķiršanas nodošana](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                              | Piešķiršana pretstatā pakalpojumu sniedzēja kvotai                                                       | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
+| <img width="2000" height="0" alt=""> dokuments                                   | Ko tas atbild                                                                                                   | Fails                                           |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| [Auto-Combo dzinējs](docs/routing/AUTO-COMBO.md)                                 | Vērtēšanas faktori, stratēģijas, režīmu komplekti un pašatveseļošanās                                           | `docs/routing/AUTO-COMBO.md`                    |
+| [Maršrutēšana pēc abonēšanas](docs/routing/SUBSCRIPTION_LADDER.md)               | Dodiet priekšroku plānā iekļautiem savienojumiem, nevis maksas savienojumiem                                    | `docs/routing/SUBSCRIPTION_LADDER.md`           |
+| [STRICT_ZERO_COST](docs/routing/STRICT_ZERO_COST.md)                             | Atteikties no jebkura mērķa, kas nav pārbaudāmi brīvs                                                           | `docs/routing/STRICT_ZERO_COST.md`              |
+| [Kvotu koplietošanas programma](docs/routing/QUOTA_SHARE.md)                     | Sadaliet koplietotā konta kvotu, kuras pamatā ir laiks, starp atslēgām                                          | `docs/routing/QUOTA_SHARE.md`                   |
+| [API atslēgas savienojuma izvēle](docs/routing/API_KEY_CONNECTION_PREFERENCE.md) | Novirziet katru projektu uz tā primāro kontu, izmantojot rezerves kontu                                         | `docs/routing/API_KEY_CONNECTION_PREFERENCE.md` |
+| [Modeļa ekspozīcijas allow/deny saraksts](docs/routing/MODEL_EXPOSURE_LIST.md)   | Atlasiet, kurus modeļus `/v1/models` reklamē                                                                    | `docs/routing/MODEL_EXPOSURE_LIST.md`           |
+| [Modeļa inteliģence](docs/routing/MODEL_INTELLIGENCE.md)                         | Maršrutēšanai tiek izmantots pūļa ELO kvalitātes signāls                                                        | `docs/routing/MODEL_INTELLIGENCE.md`            |
+| [Pamatojuma maršrutēšana](docs/routing/REASONING_ROUTING.md)                     | Noteikumi, kuru pamatā ir vajadzības                                                                            | `docs/routing/REASONING_ROUTING.md`             |
+| [Spriešanas atkārtojums](docs/routing/REASONING_REPLAY.md)                       | Atkārtoti atskaņojiet argumentācijas saturu pakalpojumu sniedzējiem, kuriem tas ir vajadzīgs turpmākajos posmos | `docs/routing/REASONING_REPLAY.md`              |
+| [Deterministiskā maršrutēšana](docs/routing/DETERMINISTIC_ROUTING.md)            | Deterministiskas stratēģijas pašam mitinātam ierakstam                                                          | `docs/routing/DETERMINISTIC_ROUTING.md`         |
+| [Pašapkalpošanās OpenAI ieraksts](docs/routing/SELF_HOSTED_OPENAI_ENTRY.md)      | Maršrutējiet `/v1/chat/completions` uz saviem ar OpenAI saderīgajiem serveriem                                  | `docs/routing/SELF_HOSTED_OPENAI_ENTRY.md`      |
+| [Derīgi tukšie pagriezieni](docs/routing/EMPTY_TURNS.md)                         | Kā tiek saglabāti palīga pagriezieni bez redzama teksta                                                         | `docs/routing/EMPTY_TURNS.md`                   |
+| [Haosa režīms](docs/guides/CHAOS-MODE.md)                                        | Nosūtiet vienu uzdevumu vairākiem pakalpojumu sniedzējiem vienlaikus                                            | `docs/guides/CHAOS-MODE.md`                     |
+| [Domājošs budžets](docs/guides/THINKING_BUDGET.md)                               | Pārrakstiet klienta domāšanas un argumentācijas parametrus ceļā uz pakalpojumu sniedzējiem                      | `docs/guides/THINKING_BUDGET.md`                |
+| [Izturības rokasgrāmata](docs/architecture/RESILIENCE_GUIDE.md)                  | Strāvas slēdzis, savienojuma dzesēšana un modeļa bloķēšana                                                      | `docs/architecture/RESILIENCE_GUIDE.md`         |
+| [Adaptīvā maršrutēšana](docs/architecture/ADAPTIVE_ROUTING.md)                   | Maršrutēšanas notikumi, kvalitatīva atgriezeniskā saite un izskaidrojamība                                      | `docs/architecture/ADAPTIVE_ROUTING.md`         |
+| [Ieejas celiņi](docs/architecture/admission-lanes.md)                            | Divu joslu sistēmas, kādi vārti un kur tie ziņo                                                                 | `docs/architecture/admission-lanes.md`          |
+| [Maršrutēšanas politika](docs/OMNIROUTE_ROUTING_POLICY.md)                       | Secība, kādā tiek piemēroti piešķiršanas, veselības, kvotu un latentuma noteikumi                               | `docs/OMNIROUTE_ROUTING_POLICY.md`              |
+| [Pakalpojumu sniedzēja kļūmjpārlēce](docs/OMNIROUTE_PROVIDER_FAILOVER.md)        | Kā tiek klasificētas neveiksmes pirms atkārtota mēģinājuma                                                      | `docs/OMNIROUTE_PROVIDER_FAILOVER.md`           |
+| [Piešķiršanas nodošana](docs/OMNIROUTE_ALLOCATION_HANDOFF.md)                    | Piešķiršana salīdzinājumā ar pakalpojumu sniedzēja kvotu                                                        | `docs/OMNIROUTE_ALLOCATION_HANDOFF.md`          |
 
 <a id="docs-usage"></a>
 
-### Ja vēlaties uzskaitīt tēriņus un kvotu
+### Ja vēlaties izsekot tēriņiem un kvotām
 
-Izmaksu aplēses, kvotu uzskaite, komandas budžeti un bezmaksas līmeņa dati. Tēma: **Lietojums, kvota un izmaksas**.
+Izmaksu aprēķins, kvotu izsekošana, komandu budžeti un brīvā līmeņa dati. Temats:** Lietojums, kvota un izmaksas** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                 | Uz ko tas atbild                                                                        | Fails                                      |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [Izmaksu un tēriņu izsekošana](docs/guides/COST_TRACKING.md)                   | Kā tiek aprēķinātas, reģistrētas un ziņotas pieprasījumu izmaksas                       | `docs/guides/COST_TRACKING.md`             |
-| [Lietojums, kvota un tēriņi](docs/guides/USAGE_QUOTA_GUIDE.md)                 | Lietojuma analītika, kvotu kartītes un katras atslēgas ierobežojumi                     | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
-| [Komandu izmaksu centri](docs/guides/TEAM_COST_CENTERS.md)                     | Grupēt atslēgas pie viena norēķinu īpašnieka ar koplietojamiem budžetiem                | `docs/guides/TEAM_COST_CENTERS.md`         |
-| [Atslēgu veidnes](docs/guides/KEY-TEMPLATES.md)                                | Atkārtoti izmantojami, bez noslēpumiem saglabāti API atslēgu iestatījumu momentuzņēmumi | `docs/guides/KEY-TEMPLATES.md`             |
-| [Kešoto ievaddatu pārskati](docs/ops/CACHED_INPUT_REPORTING.md)                | Kā kešatmiņas nolasīšanas marķieri tiek parādīti analītikā                              | `docs/ops/CACHED_INPUT_REPORTING.md`       |
-| [Kvotu telemetrija](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                         | Nodrošinātāja kvotu telemetrija salīdzinājumā ar uzskaiti                               | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
-| [Bezmaksas līmeņi un bezmaksas marķieru budžets](docs/reference/FREE_TIERS.md) | 26 kopas ar publicētu kvotu un 296 kataloga ieraksti ar bezmaksas piekļuvi              | `docs/reference/FREE_TIERS.md`             |
-| [Bezmaksas nodrošinātāju reitingi](docs/guides/FREE_PROVIDER_RANKINGS.md)      | Arena ELO reitingi un bezmaksas nodrošinātāju uzticamība reālajā datplūsmā              | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
-| [Uzraudzība un novērojamība](docs/ops/MONITORING_GUIDE.md)                     | Veselības pārbaudes galapunkti, metrika un žurnāli                                      | `docs/ops/MONITORING_GUIDE.md`             |
-| [Uzraudzības un izmaksu navigācija](docs/architecture/MONITORING_SECTIONS.md)  | Uzraudzības un izmaksu lapu struktūra                                                   | `docs/architecture/MONITORING_SECTIONS.md` |
+| <img width="2000" height="0" alt=""> dokuments                                         | Ko tas atbild                                                                            | Fails                                      |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Izmaksu un tēriņu izsekošana](docs/guides/COST_TRACKING.md)                           | Kā tiek aprēķinātas, reģistrētas un ziņotas pieprasījuma izmaksas                        | `docs/guides/COST_TRACKING.md`             |
+| [Lietojums, kvota un tēriņi](docs/guides/USAGE_QUOTA_GUIDE.md)                         | Lietojuma analīze, kvotu kartes un katras atslēgas ierobežojumi                          | `docs/guides/USAGE_QUOTA_GUIDE.md`         |
+| [Komandas izmaksu centri](docs/guides/TEAM_COST_CENTERS.md)                            | Grupējiet atslēgas zem viena norēķinu īpašnieka ar koplietotiem budžetiem                | `docs/guides/TEAM_COST_CENTERS.md`         |
+| [Atslēgu veidnes](docs/guides/KEY-TEMPLATES.md)                                        | Atkārtoti lietojami API taustiņu iestatījumu momentuzņēmumi bez noslēpumiem              | `docs/guides/KEY-TEMPLATES.md`             |
+| [Kešatmiņā saglabātās ievades pārskati](docs/ops/CACHED_INPUT_REPORTING.md)            | Kā analīzē tiek parādīti kešatmiņas lasīšanas pilnvari                                   | `docs/ops/CACHED_INPUT_REPORTING.md`       |
+| [Kvotas telemetrija](docs/OMNIROUTE_QUOTA_TELEMETRY.md)                                | Pakalpojumu sniedzēja kvotu telemetrija pret grāmatvedību                                | `docs/OMNIROUTE_QUOTA_TELEMETRY.md`        |
+| [Bezmaksas līmeņi un bezmaksas marķieru budžets](docs/reference/FREE_TIERS.md)         | 33 baseini ar publicētu kvotu un 343 kataloga rindas ar bezmaksas piekļuvi               | `docs/reference/FREE_TIERS.md`             |
+| [Bezmaksas pakalpojumu sniedzēju klasifikācija](docs/guides/FREE_PROVIDER_RANKINGS.md) | Arena ELO klasifikācija un reālas satiksmes uzticamība bezmaksas pakalpojumu sniedzējiem | `docs/guides/FREE_PROVIDER_RANKINGS.md`    |
+| [Uzraudzība un novērojamība](docs/ops/MONITORING_GUIDE.md)                             | Veselības galapunkti, metrika un žurnāli                                                 | `docs/ops/MONITORING_GUIDE.md`             |
+| [Uzraudzība un izmaksu navigācija](docs/architecture/MONITORING_SECTIONS.md)           | Uzraudzības un izmaksu lapu struktūra                                                    | `docs/architecture/MONITORING_SECTIONS.md` |
 
 <a id="docs-providers"></a>
 
-### Ja veidojat savienojumu ar konkrētu nodrošinātāju
+### Ja veidojat savienojumu ar konkrētu pakalpojumu sniedzēju
 
-Nodrošinātāju katalogs un rokasgrāmatas nodrošinātājiem ar īpašu iestatīšanu. Tēma: **Nodrošinātāji**.
+Pakalpojumu sniedzēju katalogs un ceļveži pakalpojumu sniedzējiem ar īpašu iestatījumu. Temats:** Pakalpojumu sniedzēji** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                     | Uz ko tas atbild                                                                | Fails                                              |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------- |
-| [Provider Reference](docs/reference/PROVIDER_REFERENCE.md)                         | Ģenerēts visu reģistrēto pakalpojumu sniedzēju katalogs                         | `docs/reference/PROVIDER_REFERENCE.md`             |
-| [Noņemtie pakalpojumu sniedzēji](docs/reference/REMOVED_PROVIDERS.md)              | Pakalpojumu sniedzēji, kas noņemti pēc to operatora pieprasījuma                | `docs/reference/REMOVED_PROVIDERS.md`              |
-| [Provider Plugin Manifest](docs/reference/PROVIDER_PLUGIN_MANIFEST.md)             | JSON drošs pakalpojumu sniedzēja iespēju manifests                              | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
-| [Claude Code (OAuth)](docs/providers/CLAUDE_CODE.md)                               | Claude modeļu nodrošināšana, izmantojot Claude Code kontu                       | `docs/providers/CLAUDE_CODE.md`                    |
-| [Claude Code iestatīšanas marķieris](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md)    | Savienojuma izveide, izmantojot `claude setup-token` marķieri                   | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
-| [Claude Web](docs/providers/CLAUDE_WEB.md)                                         | OpenAI formāta pieprasījumi, izmantojot autentificētu claude.ai sesiju          | `docs/providers/CLAUDE_WEB.md`                     |
-| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                               | Codex Responses darbību pārsūtīšana, izmantojot ChatGPT Web                     | `docs/providers/CHATGPT_WEB.md`                    |
-| [ChatGPT Web pastāvīgais CDP profils](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md)   | Pastāvīga Chrome DevTools profila atkārtota izmantošana                         | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
-| [Codex App-Server pakalpojumu sniedzējs](docs/guides/CODEX-APP-SERVER-PROVIDER.md) | Divi veidi, kā izmantot OpenAI Codex, izmantojot OmniRoute                      | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
-| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                                 | Eksperimentāls Copilot pakalpojumu sniedzējs un tā politikas ierobežojumi       | `docs/providers/GITHUB-COPILOT.md`                 |
-| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                            | OpenAI formāta pieprasījumi, izmantojot Microsoft 365 Copilot                   | `docs/providers/COPILOT-M365.md`                   |
-| [Cursor API atslēga un CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)              | Cursor izmantošana, izmantojot OmniRoute, bez IDE sesijas                       | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
-| [Cursor Docker](docs/providers/CURSOR-DOCKER.md)                                   | Cursor pakalpojumu sniedzēja iestatīšana, kad OmniRoute darbojas konteinerā     | `docs/providers/CURSOR-DOCKER.md`                  |
-| [Cursor attēlu ģenerēšana](docs/providers/CURSOR_IMAGE.md)                         | Cursor plāna attēli vietnē `/v1/images/generations`                             | `docs/providers/CURSOR_IMAGE.md`                   |
-| [Zed Docker](docs/providers/ZED-DOCKER.md)                                         | Zed konta importēšana, kad OmniRoute darbojas konteinerā                        | `docs/providers/ZED-DOCKER.md`                     |
-| [Antigravity ieviešana](docs/guides/ANTIGRAVITY-ONBOARDING.md)                     | Google One AI (Antigravity) kontu savienošana                                   | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
-| [Kiro iestatīšana](docs/guides/KIRO_SETUP.md)                                      | Kiro (AWS mitināta programmēšanas asistenta) kontu pievienošana                 | `docs/guides/KIRO_SETUP.md`                        |
-| [AgentRouter](docs/providers/AGENTROUTER.md)                                       | Ar Anthropic saderīga AgentRouter releja iestatīšana                            | `docs/providers/AGENTROUTER.md`                    |
-| [Alibaba un Qwen saimes](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)         | Kā sadalītas Alibaba un Qwen pakalpojumu sniedzēju saimes                       | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
-| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                                 | Maršrutēšana, izmantojot ChatPlayground Azure, LMSYS un Perplexity galapunktus  | `docs/providers/CHATPLAYGROUND.md`                 |
-| [Demon Route](docs/providers/DEMON_ROUTE.md)                                       | Ārēji mitināta ar OpenAI saderīga vārteja                                       | `docs/providers/DEMON_ROUTE.md`                    |
-| [MiniMax Code](docs/providers/MINIMAX_CODE.md)                                     | Tērzēšanas maršrutēšana, izmantojot pārvaldīto MiniMax abonementa vārteju       | `docs/providers/MINIMAX_CODE.md`                   |
-| [Replicate un Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                    | Tērzēšanas pakalpojumu sniedzēji, kas pievienoti no Free-LLM direktorija        | `docs/providers/REPLICATE-CEREBRIUM.md`            |
-| [Grok Build OAuth multivide](docs/providers/grok-cli-media.md)                     | Attēli, video un runa, izmantojot Grok Build savienojumu                        | `docs/providers/grok-cli-media.md`                 |
-| [Grok attēlu ģenerēšana](docs/guides/GROK_IMAGES.md)                               | Grok attēli vietnē `/v1/images/generations`                                     | `docs/guides/GROK_IMAGES.md`                       |
-| [ZCode attēlu ievade](docs/ops/ZCODE_IMAGES.md)                                    | Vietējie attēlu bloki ZCode izpildītājam                                        | `docs/ops/ZCODE_IMAGES.md`                         |
-| [Devin Claude Bridge](docs/DEVIN_CLAUDE_BRIDGE.md)                                 | Palaist īsto Claude Code izpildlaiku, izmantojot OmniRoute Anthropic galapunktu | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
-| [fal vietējās API](docs/integrations/FAL_NATIVE.md)                                | Pēc izvēles izmantojamas fal multimodālo modeļu API                             | `docs/integrations/FAL_NATIVE.md`                  |
-| [Pielāgoti JSON API mezgli](docs/guides/CUSTOM_JSON_API.md)                        | Savienot JSON galapunktus, kas neizmanto OpenAI formātu                         | `docs/guides/CUSTOM_JSON_API.md`                   |
-| [Importēt nodrošinātājus no CSV vai JSON](docs/providers/CSV-IMPORT.md)            | Izveidot daudzus API atslēgu savienojumus no viena faila                        | `docs/providers/CSV-IMPORT.md`                     |
-| [Browser Session Sync paplašinājums](docs/guides/SESSION-SYNC-EXTENSION.md)        | Sinhronizēt tīmekļa nodrošinātāju sesijas                                       | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
-| [Session Sync paplašinājuma avots](contrib/session-sync/README.md)                 | Chrome paplašinājums un cilpas tilts, kas sinhronizē sesiju sīkfailus           | `contrib/session-sync/README.md`                   |
-| [Validēt pielāgotu modeli](docs/guides/MODEL-VALIDATION.md)                        | `omniroute models test-add` pirms modeļa pievienošanas                          | `docs/guides/MODEL-VALIDATION.md`                  |
+| <img width="2000" height="0" alt=""> dokuments                                 | Ko tas atbild                                                                     | Fails                                              |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [Pakalpojumu sniedzēja atsauce](docs/reference/PROVIDER_REFERENCE.md)          | Katra reģistrētā pakalpojumu sniedzēja ģenerēts katalogs                          | `docs/reference/PROVIDER_REFERENCE.md`             |
+| [Noņemti pakalpojumu sniedzēji](docs/reference/REMOVED_PROVIDERS.md)           | Pakalpojumu sniedzēji noņemti pēc operatora pieprasījuma                          | `docs/reference/REMOVED_PROVIDERS.md`              |
+| [Nodrošinātāja spraudņa manifests](docs/reference/PROVIDER_PLUGIN_MANIFEST.md) | JSON drošā nodrošinātāja iespēju manifests                                        | `docs/reference/PROVIDER_PLUGIN_MANIFEST.md`       |
+| [Claude kods (OAuth)](docs/providers/CLAUDE_CODE.md)                           | Apkalpojiet Claude modeļus, izmantojot Claude koda kontu                          | `docs/providers/CLAUDE_CODE.md`                    |
+| [Claude koda iestatīšanas pilnvara](docs/providers/CLAUDE_CODE_SETUP_TOKEN.md) | Izveidojiet savienojumu ar `claude setup-token` marķieri                          | `docs/providers/CLAUDE_CODE_SETUP_TOKEN.md`        |
+| [Claude Web](docs/providers/CLAUDE_WEB.md)                                     | OpenAI formāta pieprasījumi, izmantojot autentificētu claude.ai sesiju            | `docs/providers/CLAUDE_WEB.md`                     |
+| [ChatGPT Web (Codex)](docs/providers/CHATGPT_WEB.md)                           | Bridge Codex atbildes pagriežas caur ChatGPT Web                                  | `docs/providers/CHATGPT_WEB.md`                    |
+| [ChatGPT Web pastāvīgs CDP profils](docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md) | Atkārtoti izmantojiet pastāvīgu Chrome DevTools profilu                           | `docs/guides/CHATGPT-WEB-PERSISTENT-CDP.md`        |
+| [Codex App-Server nodrošinātājs](docs/guides/CODEX-APP-SERVER-PROVIDER.md)     | Divi veidi, kā izmantot OpenAI Codex līdz OmniRoute                               | `docs/guides/CODEX-APP-SERVER-PROVIDER.md`         |
+| [GitHub Copilot](docs/providers/GITHUB-COPILOT.md)                             | Eksperimentāls Copilot nodrošinātājs un tā politikas brīdinājumi                  | `docs/providers/GITHUB-COPILOT.md`                 |
+| [Microsoft 365 Copilot](docs/providers/COPILOT-M365.md)                        | OpenAI formāta pieprasījumi, izmantojot Microsoft 365 Copilot                     | `docs/providers/COPILOT-M365.md`                   |
+| [Cursor API atslēga un CLI](docs/providers/CURSOR-API-KEY-AND-CLI.md)          | Novietojiet Cursor aiz OmniRoute bez IDE sesijas                                  | `docs/providers/CURSOR-API-KEY-AND-CLI.md`         |
+| [Cursor Docker](docs/providers/CURSOR-DOCKER.md)                               | Cursor nodrošinātāja iestatīšana, kad OmniRoute darbojas konteinerā               | `docs/providers/CURSOR-DOCKER.md`                  |
+| [Cursor attēlu ģenerēšana](docs/providers/CURSOR_IMAGE.md)                     | Cursor plāna attēli vietnē `/v1/images/generations`                               | `docs/providers/CURSOR_IMAGE.md`                   |
+| [Zed Docker](docs/providers/ZED-DOCKER.md)                                     | Zed konta importēšana, kad OmniRoute darbojas konteinerā                          | `docs/providers/ZED-DOCKER.md`                     |
+| [Antigravity onboarding](docs/guides/ANTIGRAVITY-ONBOARDING.md)                | Savienojiet Google One AI (Antigravity) kontus                                    | `docs/guides/ANTIGRAVITY-ONBOARDING.md`            |
+| [Kiro iestatīšana](docs/guides/KIRO_SETUP.md)                                  | Pievienojiet Kiro (AWS mitinātā kodēšanas palīga) kontus                          | `docs/guides/KIRO_SETUP.md`                        |
+| [AgentRouter](docs/providers/AGENTROUTER.md)                                   | Iestatiet AgentRouter Anthropic saderīgo releju                                   | `docs/providers/AGENTROUTER.md`                    |
+| [Alibaba un Qwen ģimenes](docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md)    | Kā tiek sadalītas Alibaba un Qwen pakalpojumu sniedzēju ģimenes                   | `docs/providers/ALIBABA-QWEN-PROVIDER-FAMILIES.md` |
+| [ChatPlayground](docs/providers/CHATPLAYGROUND.md)                             | Maršruts caur ChatPlayground Azure, LMSYS un Perplexity galapunktiem              | `docs/providers/CHATPLAYGROUND.md`                 |
+| [Dēmonu ceļš](docs/providers/DEMON_ROUTE.md)                                   | Ārēji mitināta ar OpenAI saderīga vārteja                                         | `docs/providers/DEMON_ROUTE.md`                    |
+| [MiniMax kods](docs/providers/MINIMAX_CODE.md)                                 | Maršrutējiet tērzēšanu caur pārvaldīto MiniMax abonementa vārteju                 | `docs/providers/MINIMAX_CODE.md`                   |
+| [Atkārtot un Cerebrium](docs/providers/REPLICATE-CEREBRIUM.md)                 | Tērzēšanas pakalpojumu sniedzēji pievienoti no Free-LLM direktorija               | `docs/providers/REPLICATE-CEREBRIUM.md`            |
+| [Grok Veidojiet OAuth mediju](docs/providers/grok-cli-media.md)                | Attēli, video un runa, izmantojot Grok Build savienojumu                          | `docs/providers/grok-cli-media.md`                 |
+| [Grok attēlu ģenerēšana](docs/guides/GROK_IMAGES.md)                           | Grok attēli vietnē `/v1/images/generations`                                       | `docs/guides/GROK_IMAGES.md`                       |
+| [ZCode attēla ievade](docs/ops/ZCODE_IMAGES.md)                                | Vietējie attēlu bloki ZCode izpildītājam                                          | `docs/ops/ZCODE_IMAGES.md`                         |
+| [Devin Claude tilts](docs/DEVIN_CLAUDE_BRIDGE.md)                              | Palaidiet reālo Claude koda izpildlaiku, izmantojot OmniRouteAnthropic galapunktu | `docs/DEVIN_CLAUDE_BRIDGE.md`                      |
+| [fal dzimtā APIs](docs/integrations/FAL_NATIVE.md)                             | Opt-in fal multimodālais modelis APIs                                             | `docs/integrations/FAL_NATIVE.md`                  |
+| [Pielāgoti JSON API mezgli](docs/guides/CUSTOM_JSON_API.md)                    | Savienojiet JSON galapunktus, kas nerunā OpenAI formātā                           | `docs/guides/CUSTOM_JSON_API.md`                   |
+| [Importa pakalpojumu sniedzēji no CSV vai JSON](docs/providers/CSV-IMPORT.md)  | Izveidojiet daudzus API atslēgas savienojumus no viena faila                      | `docs/providers/CSV-IMPORT.md`                     |
+| [Browser Session Sync paplašinājums](docs/guides/SESSION-SYNC-EXTENSION.md)    | Sinhronizējiet tīmekļa pakalpojumu sniedzēja sesijas                              | `docs/guides/SESSION-SYNC-EXTENSION.md`            |
+| [Sesijas sinhronizācijas paplašinājuma avots](contrib/session-sync/README.md)  | Chrome paplašinājums un cilpas tilts, kas sinhronizē sesijas sīkfailus            | `contrib/session-sync/README.md`                   |
+| [Apstipriniet pielāgotu modeli](docs/guides/MODEL-VALIDATION.md)               | `omniroute models test-add` pirms modeļa pievienošanas                            | `docs/guides/MODEL-VALIDATION.md`                  |
 
 <a id="docs-compression"></a>
 
-### Ja vēlaties ietaupīt tokenus vai pievienot kontekstu
+### Ja vēlaties saglabāt marķierus vai pievienot kontekstu
 
-Uzvedņu saspiešanas dzinēji, konteksta avoti un pastāvīgā atmiņa. Tēma: **Saspiešana, konteksts un atmiņa**.
+Ātri saspiešanas dzinēji, konteksta avoti un pastāvīgā atmiņa. Temats:** Saspiešana, konteksts un atmiņa** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                | Uz ko tas sniedz atbildi                                                      | Fails                                            |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
-| [Saspiešanas rokasgrāmata](docs/compression/COMPRESSION_GUIDE.md)             | Režīmi, aktivizētāji un proaktīvās saspiešanas konveijers                     | `docs/compression/COMPRESSION_GUIDE.md`          |
-| [Saspiešanas dzinēji](docs/compression/COMPRESSION_ENGINES.md)                | Dzinēju līgumi, konveijeru stekošana un informācijas paneļa/API/MCP saskarnes | `docs/compression/COMPRESSION_ENGINES.md`        |
-| [RTK saspiešana](docs/compression/RTK_COMPRESSION.md)                         | Komandu izvades saspiešana, filtri un neapstrādātas izvades atgūšana          | `docs/compression/RTK_COMPRESSION.md`            |
-| [Saspiešanas noteikumu formāts](docs/compression/COMPRESSION_RULES_FORMAT.md) | JSON noteikumu pakotņu shēmas Caveman un RTK                                  | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
-| [Saspiešanas valodu pakotnes](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Valodas noteikšana un Caveman noteikumu pakotņu veidošana                     | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
-| [Saspiešanas paplašināšana](docs/compression/EXTENDING_COMPRESSION.md)        | Pievienot konveijeram savu dzinēju vai darbību                                | `docs/compression/EXTENDING_COMPRESSION.md`      |
-| [Deleģēta konteksta rediģēšana](docs/compression/CONTEXT_EDITING.md)          | Tikai Claude konteksta pārvaldība, kas deleģēta Anthropic                     | `docs/compression/CONTEXT_EDITING.md`            |
-| [Atmiņa](docs/frameworks/MEMORY.md)                                           | Pastāvīga sarunu atmiņa ar FTS5 un vektoriem                                  | `docs/frameworks/MEMORY.md`                      |
-| [Vietējā korpusa konteksts](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)          | Nodrošināt vienu apstiprinātu teksta failu direktoriju kā kontekstu           | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
-| [Notion konteksts](docs/frameworks/NOTION_CONTEXT.md)                         | Izmantot Notion darbvietu kā konteksta avotu                                  | `docs/frameworks/NOTION_CONTEXT.md`              |
-| [Obsidian konteksts](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | Izmantot Obsidian glabātuvi kā konteksta avotu                                | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
+| <img width="2000" height="0" alt=""> dokuments                                | Ko tas atbild                                                        | Fails                                            |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------ |
+| [Kompresijas rokasgrāmata](docs/compression/COMPRESSION_GUIDE.md)             | Režīmi, aktivizētāji un proaktīvais saspiešanas cauruļvads           | `docs/compression/COMPRESSION_GUIDE.md`          |
+| [Kompresijas dzinēji](docs/compression/COMPRESSION_ENGINES.md)                | Dzinēju līgumi, sakrauti cauruļvadi un dashboard/API/MCP virsmas     | `docs/compression/COMPRESSION_ENGINES.md`        |
+| [RTK Saspiešana](docs/compression/RTK_COMPRESSION.md)                         | Komandu izvades saspiešana, filtri un neapstrādātas izvades atgūšana | `docs/compression/RTK_COMPRESSION.md`            |
+| [Saspiešanas noteikumu formāts](docs/compression/COMPRESSION_RULES_FORMAT.md) | JSON noteikumu pakotnes shēmas Caveman un RTK                        | `docs/compression/COMPRESSION_RULES_FORMAT.md`   |
+| [Kompresijas valodu pakotnes](docs/compression/COMPRESSION_LANGUAGE_PACKS.md) | Valodas noteikšana un Caveman noteikumu pakotnes autorēšana          | `docs/compression/COMPRESSION_LANGUAGE_PACKS.md` |
+| [Kompresijas pagarināšana](docs/compression/EXTENDING_COMPRESSION.md)         | Pievienojiet cauruļvadam savu dzinēju vai pakāpienu                  | `docs/compression/EXTENDING_COMPRESSION.md`      |
+| [Deleģētā konteksta rediģēšana](docs/compression/CONTEXT_EDITING.md)          | Tikai Kloda konteksta pārvaldība ir deleģēta Anthropic               | `docs/compression/CONTEXT_EDITING.md`            |
+| [Atmiņa](docs/frameworks/MEMORY.md)                                           | Noturīga sarunu atmiņa ar FTS5 un vektoriem                          | `docs/frameworks/MEMORY.md`                      |
+| [Vietējā korpusa konteksts](docs/frameworks/LOCAL_CORPUS_CONTEXT.md)          | Atklājiet vienu apstiprinātu teksta failu direktoriju kā kontekstu   | `docs/frameworks/LOCAL_CORPUS_CONTEXT.md`        |
+| [Notion konteksts](docs/frameworks/NOTION_CONTEXT.md)                         | Izmantojiet Notion darbvietu kā konteksta avotu                      | `docs/frameworks/NOTION_CONTEXT.md`              |
+| [Obsidian konteksts](docs/frameworks/OBSIDIAN_CONTEXT.md)                     | Izmantojiet Obsidian glabātuvi kā konteksta avotu                    | `docs/frameworks/OBSIDIAN_CONTEXT.md`            |
 
 <a id="docs-cli"></a>
 
 ### Ja izmantojat kodēšanas rīku vai omniroute CLI
 
-Konfigurējiet kodēšanas CLI un redaktorus un izmantojiet `omniroute` komandu. Tēma: **CLI rīki un kodēšanas aģenti**.
+Konfigurējiet kodēšanas CLIs un redaktorus un izmantojiet komandu `omniroute`. Temats:**CLI rīki un kodēšanas līdzekļi** .
 
-| <img width="2000" height="0" alt=""> Dokuments                             | Uz ko tas sniedz atbildi                                                   | Fails                                         |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| [CLI integrācijas](docs/guides/CLI-INTEGRATIONS.md)                        | `setup-*`, `configure` un `run` katram atbalstītajam rīkam                 | `docs/guides/CLI-INTEGRATIONS.md`             |
-| [CLI rīku atsauce](docs/reference/CLI-TOOLS.md)                            | Katram rīkam paredzētas iestatīšanas piezīmes kodēšanas CLI un redaktoriem | `docs/reference/CLI-TOOLS.md`                 |
-| [Claude Code konfigurācija](docs/guides/CLAUDE-CODE-CONFIGURATION.md)      | Kā Claude Code savienot ar lokālu vai attālu OmniRoute                     | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
-| [Codex CLI konfigurācija](docs/guides/CODEX-CLI-CONFIGURATION.md)          | Kā izmantot Codex CLI ar OmniRoute kā aizmugursistēmu                      | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
-| [OpenCode integrācija](docs/frameworks/OPENCODE.md)                        | Kā OpenCode nolasa OmniRoute katalogu                                      | `docs/frameworks/OPENCODE.md`                 |
-| [OpenCode v2 spraudnis](docs/guides/OPENCODE-V2-PLUGIN.md)                 | Kā instalēt un konfigurēt `@omniroute/opencode-plugin-v2`                  | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
-| [opencode-plugin-v2 pakotne](@omniroute/opencode-plugin-v2/README.md)      | OpenCode v2 spraudņa pakotnes README                                       | `@omniroute/opencode-plugin-v2/README.md`     |
-| [opencode-plugin pakotne](@omniroute/opencode-plugin/README.md)            | OpenCode v1 spraudņa pakotnes README                                       | `@omniroute/opencode-plugin/README.md`        |
-| [opencode-provider pakotne](@omniroute/opencode-provider/README.md)        | Mantots OpenCode konfigurācijas ģenerators                                 | `@omniroute/opencode-provider/README.md`      |
-| [OpenCode sesijas identitāte](docs/reference/OPENCODE-SESSION-IDENTITY.md) | Kā OpenCode sarunas ID tiek saglabāti starp pagriezieniem                  | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
-| [VS Code Copilot Chat (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)        | OmniRoute modeļi VS Code sākotnējā Copilot Chat atlasītājā                 | `docs/guides/VSCODE-COPILOT.md`               |
-| [CLI palīgs](docs/guides/CLI-COMPANION.md)                                 | Tikai kopēšanai paredzēts CLI informācijas paneļa palīgs                   | `docs/guides/CLI-COMPANION.md`                |
-| [CLI modeļu katalogs](docs/guides/CLI-MANUAL-MODELS.md)                    | Kataloga lasīšana un manuālo modeļu metadatu pārvaldība no CLI             | `docs/guides/CLI-MANUAL-MODELS.md`            |
-| [CLI palaišanas līgumi](docs/guides/CLI-LAUNCH-CONTRACTS.md)               | Kopīgs manifests CLI ID, palaišanai un konfigurācijai                      | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
-| [CLI ātrās pārbaudes](docs/guides/CLI-SMOKE-TESTS.md)                      | Izolēta vide instalētiem kodēšanas CLI                                     | `docs/guides/CLI-SMOKE-TESTS.md`              |
-| [CLI konfigurācijas priekšskatījumi](docs/security/CLI-CONFIGURATION.md)   | Kā tiek autorizēti konfigurācijas priekšskatījumi un ieraksti              | `docs/security/CLI-CONFIGURATION.md`          |
-| [CLI iekārtas ID marķieris](docs/security/CLI_TOKEN.md)                    | Kā CLI komandas autentificējas lokālajā pārvaldības API                    | `docs/security/CLI_TOKEN.md`                  |
+| <img width="2000" height="0" alt=""> dokuments                               | Ko tas atbild                                                  | Fails                                         |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------- |
+| [CLI integrācijas](docs/guides/CLI-INTEGRATIONS.md)                          | `setup-*`, `configure` un `run` katram atbalstītajam rīkam     | `docs/guides/CLI-INTEGRATIONS.md`             |
+| [CLI Tools atsauce](docs/reference/CLI-TOOLS.md)                             | Katra rīka iestatīšanas piezīmes CLIs kodēšanai un redaktoriem | `docs/reference/CLI-TOOLS.md`                 |
+| [Claude koda konfigurācija](docs/guides/CLAUDE-CODE-CONFIGURATION.md)        | Norādiet Claude kodu vietējā vai attālā OmniRoute              | `docs/guides/CLAUDE-CODE-CONFIGURATION.md`    |
+| [Codex CLI konfigurācija](docs/guides/CODEX-CLI-CONFIGURATION.md)            | Izmantojiet Codex CLI ar OmniRoute kā aizmuguri                | `docs/guides/CODEX-CLI-CONFIGURATION.md`      |
+| [OpenCode integrācija](docs/frameworks/OPENCODE.md)                          | Kā OpenCode lasa OmniRoute katalogu                            | `docs/frameworks/OPENCODE.md`                 |
+| [OpenCode v2 spraudnis](docs/guides/OPENCODE-V2-PLUGIN.md)                   | Instalējiet un konfigurējiet `@omniroute/opencode-plugin-v2`   | `docs/guides/OPENCODE-V2-PLUGIN.md`           |
+| [opencode-plugin-v2 iepakojums](@omniroute/opencode-plugin-v2/README.md)     | README pakotne spraudnim OpenCode v2                           | `@omniroute/opencode-plugin-v2/README.md`     |
+| [atvērtā koda spraudņa pakotne](@omniroute/opencode-plugin/README.md)        | README pakotne spraudnim OpenCode v1                           | `@omniroute/opencode-plugin/README.md`        |
+| [atvērtā koda nodrošinātāja pakotne](@omniroute/opencode-provider/README.md) | Mantots OpenCode konfigurācijas ģenerators                     | `@omniroute/opencode-provider/README.md`      |
+| [OpenCode sesijas identitāte](docs/reference/OPENCODE-SESSION-IDENTITY.md)   | Kā OpenCode sarunu ID tiek saglabāti pagriezienos              | `docs/reference/OPENCODE-SESSION-IDENTITY.md` |
+| [VS kods Copilot tērzēšana (OmniCopilot)](docs/guides/VSCODE-COPILOT.md)     | OmniRoute modeļi VS Code vietējā Copilot tērzēšanas atlasītājā | `docs/guides/VSCODE-COPILOT.md`               |
+| [CLI kompanjons](docs/guides/CLI-COMPANION.md)                               | Tikai kopēšanai paredzēts CLI informācijas paneļa pavadonis    | `docs/guides/CLI-COMPANION.md`                |
+| [CLI modeļu katalogs](docs/guides/CLI-MANUAL-MODELS.md)                      | Lasiet katalogu un pārvaldiet manuālos modeļa metadatus no CLI | `docs/guides/CLI-MANUAL-MODELS.md`            |
+| [CLI palaišanas līgumi](docs/guides/CLI-LAUNCH-CONTRACTS.md)                 | Koplietots manifests CLI ID, palaišanai un konfigurēšanai      | `docs/guides/CLI-LAUNCH-CONTRACTS.md`         |
+| [CLI dūmu testi](docs/guides/CLI-SMOKE-TESTS.md)                             | Izolēta instalācija uzstādītai kodēšanai CLIs                  | `docs/guides/CLI-SMOKE-TESTS.md`              |
+| [CLI konfigurācijas priekšskatījumi](docs/security/CLI-CONFIGURATION.md)     | Kā tiek autorizēti konfigurācijas priekšskatījumi un ieraksti  | `docs/security/CLI-CONFIGURATION.md`          |
+| [CLI mašīnas ID pilnvara](docs/security/CLI_TOKEN.md)                        | Kā CLI komandas tiek autentificētas vietējai pārvaldībai API   | `docs/security/CLI_TOKEN.md`                  |
 
 <a id="docs-api"></a>
 
-### Ja veidojat risinājumu, kas izmanto API
+### Ja jūs veidojat pret API
 
-HTTP API, OpenAPI, MCP, A2A, ACP un mākoņa aģenti. Tēma: **API un aģentu protokoli**.
+HTTP API, OpenAPI, MCP, A2A, ACP un mākoņaģenti. Temats:**APIs un aģentu protokoli** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                | Uz ko tas atbild                                                       | Fails                                      |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------ |
-| [API atsauce](docs/reference/API_REFERENCE.md)                                | Publiskā `/v1` saskarne un visbiežāk izmantotie pārvaldības galapunkti | `docs/reference/API_REFERENCE.md`          |
-| [OpenAPI specifikācija](docs/openapi.yaml)                                    | Mašīnlasāma OpenAPI 3.1 specifikācija                                  | `docs/openapi.yaml`                        |
-| [OpenAI saderība](docs/reference/OPENAI_COMPATIBILITY.md)                     | OpenAI veidotā klienta API vietnē `/v1`                                | `docs/reference/OPENAI_COMPATIBILITY.md`   |
-| [Embeddings rokasgrāmata](docs/reference/EMBEDDINGS.md)                       | Operatora piezīmes par `POST /v1/embeddings`                           | `docs/reference/EMBEDDINGS.md`             |
-| [Ātrās sākšanas koda piemēri](examples/quickstart/README.md)                  | Kopēšanai un ielīmēšanai gatavi Python, Node.js, PHP un cURL skripti   | `examples/quickstart/README.md`            |
-| [Relay aizmugursistēmas stratēģija](docs/reference/RELAY_BACKEND_STRATEGY.md) | Trīs relay režīmi galapunktam `/api/v1/relay/chat/completions`         | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
-| [Relay problēmu novēršana](docs/reference/RELAY_TROUBLESHOOTING.md)           | Vercel, Deno un Cloudflare relay problēmas                             | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
-| [MCP servera ceļvedis](docs/frameworks/MCP-SERVER.md)                         | Instalēšana, transporti un 110 rīku atsauce                            | `docs/frameworks/MCP-SERVER.md`            |
-| [MCP servera README](open-sse/mcp-server/README.md)                           | 110 MCP rīki, IDE konfigurācijas, Python/TS/Go klienti                 | `open-sse/mcp-server/README.md`            |
-| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                         | Dokumentu pārveidošanas par Markdown MCP servera integrācija           | `docs/integrations/MARKITDOWN_MCP.md`      |
-| [Integrāciju rādītājs](docs/integrations/README.md)                           | Ārējie pakalpojumi un rīki, kas integrējas ar OmniRoute                | `docs/integrations/README.md`              |
-| [A2A servera ceļvedis](docs/frameworks/A2A-SERVER.md)                         | Aģenta karte, uzdevumi, prasmes un straumēšana                         | `docs/frameworks/A2A-SERVER.md`            |
-| [A2A servera README](src/lib/a2a/README.md)                                   | JSON-RPC 2.0 protokols, prasmes un uzdevumu pārvaldība                 | `src/lib/a2a/README.md`                    |
-| [Aģentu protokolu ceļvedis](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)         | Kad izmantot A2A, ACP vai mākoņa aģentus                               | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
-| [ACP](docs/frameworks/ACP.md)                                                 | Aģentu klienta protokola reģistrs un CLI palaidēji                     | `docs/frameworks/ACP.md`                   |
-| [Mākoņa aģenti](docs/frameworks/CLOUD_AGENT.md)                               | Codex Cloud, Cursor, Devin un Jules orķestrēšana                       | `docs/frameworks/CLOUD_AGENT.md`           |
-| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                 | IDE aģentu HTTPS datplūsmas novirzīšana caur OmniRoute                 | `docs/frameworks/AGENTBRIDGE.md`           |
+| <img width="2000" height="0" alt=""> dokuments                                 | Ko tas atbild                                                        | Fails                                      |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------ |
+| [API atsauce](docs/reference/API_REFERENCE.md)                                 | Publiskā `/v1` virsma un visbiežāk izmantotie pārvaldības galapunkti | `docs/reference/API_REFERENCE.md`          |
+| [OpenAPI spec](docs/openapi.yaml)                                              | Mašīnlasāmā OpenAPI 3.1 specifikācija                                | `docs/openapi.yaml`                        |
+| [OpenAI saderība](docs/reference/OPENAI_COMPATIBILITY.md)                      | OpenAI formas klients API vietnē `/v1`                               | `docs/reference/OPENAI_COMPATIBILITY.md`   |
+| [Iegulšanas rokasgrāmata](docs/reference/EMBEDDINGS.md)                        | Operatora piezīmes par `POST /v1/embeddings`                         | `docs/reference/EMBEDDINGS.md`             |
+| [Ātrās palaišanas koda piemēri](examples/quickstart/README.md)                 | Kopējiet un ielīmējiet Python, Node.js, PHP un cURL skriptus         | `examples/quickstart/README.md`            |
+| [Releja aizmugursistēmas stratēģija](docs/reference/RELAY_BACKEND_STRATEGY.md) | Trīs `/api/v1/relay/chat/completions` releju režīmi                  | `docs/reference/RELAY_BACKEND_STRATEGY.md` |
+| [Releja traucējummeklēšana](docs/reference/RELAY_TROUBLESHOOTING.md)           | Vercel, Deno un Cloudflare releju problēmas                          | `docs/reference/RELAY_TROUBLESHOOTING.md`  |
+| [MCP servera rokasgrāmata](docs/frameworks/MCP-SERVER.md)                      | Uzstādīšana, transportēšana un 110 instrumentu atsauce               | `docs/frameworks/MCP-SERVER.md`            |
+| [MCP Server README](open-sse/mcp-server/README.md)                             | 110 MCP rīki, IDE konfigurācijas, Python/TS/Go klienti               | `open-sse/mcp-server/README.md`            |
+| [MarkItDown MCP](docs/integrations/MARKITDOWN_MCP.md)                          | Document-to-Markdown MCP servera integrācija                         | `docs/integrations/MARKITDOWN_MCP.md`      |
+| [Integrāciju indekss](docs/integrations/README.md)                             | Ārējie pakalpojumi un rīki, kas integrējas ar OmniRoute              | `docs/integrations/README.md`              |
+| [A2A servera rokasgrāmata](docs/frameworks/A2A-SERVER.md)                      | Aģenta karte, uzdevumi, prasmes un straumēšana                       | `docs/frameworks/A2A-SERVER.md`            |
+| [A2A Server README](src/lib/a2a/README.md)                                     | JSON-RPC 2.0 protokols, prasmju un uzdevumu pārvaldība               | `src/lib/a2a/README.md`                    |
+| [Aģentu protokolu rokasgrāmata](docs/frameworks/AGENT_PROTOCOLS_GUIDE.md)      | Kad izmantot A2A, ACP vai mākoņa aģentus                             | `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` |
+| [ACP](docs/frameworks/ACP.md)                                                  | Aģentu klientu protokola reģistrs un CLI palaišanas programmas       | `docs/frameworks/ACP.md`                   |
+| [Mākoņu aģenti](docs/frameworks/CLOUD_AGENT.md)                                | Orķestrējiet Codex Cloud, Cursor, Devin un Jules                     | `docs/frameworks/CLOUD_AGENT.md`           |
+| [AgentBridge](docs/frameworks/AGENTBRIDGE.md)                                  | Pārorientēt IDE aģenta HTTPS trafiku caur OmniRoute                  | `docs/frameworks/AGENTBRIDGE.md`           |
 
 <a id="docs-extend"></a>
 
-### Ja vēlaties paplašināt OmniRoute vai pārraudzīt tā datplūsmu
+### Ja vēlaties paplašināt OmniRoute vai skatīties tās satiksmi
 
-Spraudņi, prasmes, iegultie pakalpojumi, tīmekļāķi, eksporti un studijas. Tēma: **Paplašināšana un pārraudzība**.
+Spraudņi, prasmes, iegultie pakalpojumi, tīmekļa aizķeres, eksports un studijas. Temats:** Paplašiniet un novērojiet** .
 
-| <img width="2000" height="0" alt=""> Dokuments                        | Uz ko tas sniedz atbildi                                                 | Fails                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
-| [Spraudņu tirgus](docs/frameworks/PLUGIN_MARKETPLACE.md)              | Patstāvīgi servera spraudņi un to instalēšana                            | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
-| [CLI spraudņu sistēma](docs/frameworks/PLUGINS.md)                    | `omniroute` CLI paplašināšana ar `omniroute-cmd-*` spraudņiem            | `docs/frameworks/PLUGINS.md`             |
-| [Spraudņu SDK](docs/frameworks/PLUGIN_SDK.md)                         | Spraudņu API atsauce                                                     | `docs/frameworks/PLUGIN_SDK.md`          |
-| [Langfuse spraudņa piemērs](examples/plugins/langfuse/README.md)      | Langfuse izsekojumu ģenerēšana katrai maršrutētajai pabeigšanai          | `examples/plugins/langfuse/README.md`    |
-| [Prasmju ietvars](docs/frameworks/SKILLS.md)                          | Atkārtoti izmantojamas modeļu un operatoru iespējas                      | `docs/frameworks/SKILLS.md`              |
-| [Aģentu prasmju katalogs](docs/frameworks/AGENT-SKILLS.md)            | SKILL.md faili, kas māca aģentiem izmantot OmniRoute                     | `docs/frameworks/AGENT-SKILLS.md`        |
-| [Iegultie pakalpojumi](docs/frameworks/EMBEDDED-SERVICES.md)          | Blakusprocesa rīki, ko OmniRoute instalē un uzrauga                      | `docs/frameworks/EMBEDDED-SERVICES.md`   |
-| [Maršrutētāja aizmugursistēmas](docs/architecture/ROUTER_BACKENDS.md) | Līgums vietējām, Bifrost, CLIProxy un citām aizmugursistēmām             | `docs/architecture/ROUTER_BACKENDS.md`   |
-| [Tīmekļa āķi](docs/frameworks/WEBHOOKS.md)                            | HTTP tīmekļa āķi platformas notikumiem                                   | `docs/frameworks/WEBHOOKS.md`            |
-| [Žurnālu eksportēšana](docs/frameworks/LOG-EXPORT.md)                 | Nepārtraukta zvanu žurnālu eksportēšana uz analītikas krātuvēm           | `docs/frameworks/LOG-EXPORT.md`          |
-| [Novērtējumi](docs/frameworks/EVALS.md)                               | Maršrutēšanas un modeļu kvalitātes salīdzinošā novērtēšana               | `docs/frameworks/EVALS.md`               |
-| [Datplūsmas inspektors](docs/frameworks/TRAFFIC_INSPECTOR.md)         | LLM izpratošs HTTPS datplūsmas atkļūdotājs                               | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
-| [Playground Studio](docs/frameworks/PLAYGROUND_STUDIO.md)             | Informācijas paneļa izmēģinājumu vide                                    | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
-| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)         | Tīmekļa meklēšanas un izgūšanas nodrošinātāji vienā studijā              | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
-| [Radar](docs/frameworks/RADAR.md)                                     | Pēc izvēles aktivizējams parakstītu bezmaksas modeļu kataloga pārklājums | `docs/frameworks/RADAR.md`               |
-| [Spēļošana](docs/frameworks/GAMIFICATION.md)                          | Vietējie XP, sērijas un līderu tabulas                                   | `docs/frameworks/GAMIFICATION.md`        |
+| <img width="2000" height="0" alt=""> dokuments                        | Ko tas atbild                                                     | Fails                                    |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------- |
+| [Spraudņu tirgus](docs/frameworks/PLUGIN_MARKETPLACE.md)              | Pašpietiekami servera spraudņi un to uzstādīšana                  | `docs/frameworks/PLUGIN_MARKETPLACE.md`  |
+| [CLI spraudņu sistēma](docs/frameworks/PLUGINS.md)                    | Paplašiniet `omniroute` CLI ar `omniroute-cmd-*` spraudņiem       | `docs/frameworks/PLUGINS.md`             |
+| [Spraudnis SDK](docs/frameworks/PLUGIN_SDK.md)                        | Spraudņa API atsauce                                              | `docs/frameworks/PLUGIN_SDK.md`          |
+| [Langfuse spraudņa piemērs](examples/plugins/langfuse/README.md)      | Izstaro Langfuse pēdas par katru maršruta pabeigšanu              | `examples/plugins/langfuse/README.md`    |
+| [Prasmju ietvars](docs/frameworks/SKILLS.md)                          | Atkārtoti lietojamas iespējas modeļiem un operatoriem             | `docs/frameworks/SKILLS.md`              |
+| [Aģentu prasmju katalogs](docs/frameworks/AGENT-SKILLS.md)            | SKILL.md faili, kas māca aģentiem izmantot OmniRoute              | `docs/frameworks/AGENT-SKILLS.md`        |
+| [Iegultie pakalpojumi](docs/frameworks/EMBEDDED-SERVICES.md)          | Blakusvāģu instrumenti, kurus OmniRoute uzstāda un uzrauga        | `docs/frameworks/EMBEDDED-SERVICES.md`   |
+| [Maršrutētāja aizmugursistēmas](docs/architecture/ROUTER_BACKENDS.md) | Līgums par native, Bifrost, CLIProxy un citiem aizmugure          | `docs/architecture/ROUTER_BACKENDS.md`   |
+| [Tīmekļa aizķeres](docs/frameworks/WEBHOOKS.md)                       | HTTP tīmekļa aizķeres platformas notikumos                        | `docs/frameworks/WEBHOOKS.md`            |
+| [Baļķu eksportēšana](docs/frameworks/LOG-EXPORT.md)                   | Nepārtraukta zvanu žurnālu eksportēšana uz analītikas veikaliem   | `docs/frameworks/LOG-EXPORT.md`          |
+| [Evals](docs/frameworks/EVALS.md)                                     | Maršrutēšanas un modeļa kvalitātes etalons                        | `docs/frameworks/EVALS.md`               |
+| [Satiksmes inspektors](docs/frameworks/TRAFFIC_INSPECTOR.md)          | LLM zinošs HTTPS satiksmes atkļūdotājs                            | `docs/frameworks/TRAFFIC_INSPECTOR.md`   |
+| [Rotaļu laukuma studija](docs/frameworks/PLAYGROUND_STUDIO.md)        | Informācijas paneļa rotaļu laukums                                | `docs/frameworks/PLAYGROUND_STUDIO.md`   |
+| [Search Tools Studio](docs/frameworks/SEARCH_TOOLS_STUDIO.md)         | Tīmekļa meklēšana un pakalpojumu sniedzēju iegūšana vienā studijā | `docs/frameworks/SEARCH_TOOLS_STUDIO.md` |
+| [Radars](docs/frameworks/RADAR.md)                                    | Piesakieties parakstīts bezmaksas modeļa kataloga pārklājums      | `docs/frameworks/RADAR.md`               |
+| [Gamifikācija](docs/frameworks/GAMIFICATION.md)                       | Vietējie XP, svītras un līderu saraksti                           | `docs/frameworks/GAMIFICATION.md`        |
 
 <a id="docs-network"></a>
 
-### Ja augšupvērsto datplūsmu maršrutējat caur starpniekserveriem
+### Ja virzāt augšupējo trafiku caur starpniekserveriem
 
-Izejošie starpniekserveri, starpniekserveru kopas un izejas kontrole. Tēma: **Starpniekserveri un tīkls**.
+Izejošie starpniekserveri, starpniekserveru pūli un izejas vadīklas. Temats:** Starpniekserveri un tīkls** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                      | Uz ko tas sniedz atbildi                                                              | Fails                                |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------ |
-| [Starpniekserveru ceļvedis](docs/ops/PROXY_GUIDE.md)                                | HTTP, HTTPS un SOCKS5 starpniekserveri augšupvērstajai datplūsmai                     | `docs/ops/PROXY_GUIDE.md`            |
-| [Nosaukto lielapjoma starpniekserveru importēšana](docs/ops/PROXY_BULK_IMPORT.md)   | Daudzu nosaukto starpniekserveru ielīmēšana vienlaikus                                | `docs/ops/PROXY_BULK_IMPORT.md`      |
-| [Starpniekservera lietderīgās slodzes datplūsma](docs/ops/PROXY_PAYLOAD_TRAFFIC.md) | Augšupielādes un lejupielādes lietderīgās slodzes skaitītāji katram starpniekserverim | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
-| [Vietējā proxy-core konfigurācija](docs/routing/PROXY_CORE_CONFIG.md)               | Vietējās core konfigurācijas ģenerēšana no abonementa                                 | `docs/routing/PROXY_CORE_CONFIG.md`  |
-| [Bezmaksas starpniekserveru API](docs/reference/FREE_PROXIES_API.md)                | Kūrēta bezmaksas starpniekserveru kopa un tās API                                     | `docs/reference/FREE_PROXIES_API.md` |
-| [Izejas IP adreses saimes politika](docs/security/EGRESS_POLICY.md)                 | IPv4 vai IPv6 piespiedu izmantošana katram starpniekserverim                          | `docs/security/EGRESS_POLICY.md`     |
+| <img width="2000" height="0" alt=""> dokuments                                     | Ko tas atbild                                                                       | Fails                                |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------ |
+| [Starpniekservera rokasgrāmata](docs/ops/PROXY_GUIDE.md)                           | HTTP, HTTPS un SOCKS5 starpniekserveri augšpus datplūsmai                           | `docs/ops/PROXY_GUIDE.md`            |
+| [Nosaukts lielapjoma starpniekservera importēšana](docs/ops/PROXY_BULK_IMPORT.md)  | Ielīmējiet vairākus nosauktos starpniekserverus vienlaikus                          | `docs/ops/PROXY_BULK_IMPORT.md`      |
+| [Starpniekservera kravnesības satiksme](docs/ops/PROXY_PAYLOAD_TRAFFIC.md)         | Katra starpniekservera augšupielādes un lejupielādes lietderīgās slodzes skaitītāji | `docs/ops/PROXY_PAYLOAD_TRAFFIC.md`  |
+| [Vietējā starpniekservera kodola konfigurācija](docs/routing/PROXY_CORE_CONFIG.md) | Ģenerējiet vietējo pamata konfigurāciju no abonementa                               | `docs/routing/PROXY_CORE_CONFIG.md`  |
+| [Bezmaksas starpniekserveri API](docs/reference/FREE_PROXIES_API.md)               | Atlasītais bezmaksas starpniekserveru kopums un tā API                              | `docs/reference/FREE_PROXIES_API.md` |
+| [Egress IP ģimenes politika](docs/security/EGRESS_POLICY.md)                       | Piespiediet IPv4 vai IPv6 vienam starpniekserveram                                  | `docs/security/EGRESS_POLICY.md`     |
 
 <a id="docs-security"></a>
 
 ### Ja pārskatāt drošību
 
-Autentifikācija, aizsargmehānismi, nostiprināšana un piegādes ķēde. Tēma: **Drošība un atbilstība**.
+Autentifikācija, aizsargmargas, sacietēšana un piegādes ķēde. Temats:** Drošība un atbilstība** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                  | Uz ko tas sniedz atbildi                                                  | Fails                                     |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------- |
-| [Drošības politika](SECURITY.md)                                                | Ziņošana par ievainojamībām un atbalstītās versijas                       | `SECURITY.md`                             |
-| [Aizsargmehānismi](docs/security/GUARDRAILS.md)                                 | PII, uzvedņu injicēšanas un modalitātes aizsargmehānismi                  | `docs/security/GUARDRAILS.md`             |
-| [Secināšanas autentifikācijas nostāja](docs/security/INFERENCE_AUTH_POSTURE.md) | Kā tiek kontrolēti `/v1/models` un secināšanas galapunkti                 | `docs/security/INFERENCE_AUTH_POSTURE.md` |
-| [Autorizācijas ceļvedis](docs/architecture/AUTHZ_GUIDE.md)                      | Maršrutu apzinošs, atteices gadījumā slēgts autorizācijas konveijers      | `docs/architecture/AUTHZ_GUIDE.md`        |
-| [Maršrutu aizsardzības līmeņi](docs/security/ROUTE_GUARD_TIERS.md)              | Trīs aizsardzības līmeņi pārvaldības maršrutiem                           | `docs/security/ROUTE_GUARD_TIERS.md`      |
-| [Entra ID SSO](docs/security/ENTRA_SSO.md)                                      | Microsoft Entra ID marķieri klienta API                                   | `docs/security/ENTRA_SSO.md`              |
-| [CORS](docs/security/CORS.md)                                                   | Kuras pārlūkprogrammu izcelsmes var nolasīt atbildes                      | `docs/security/CORS.md`                   |
-| [Atbilstība un audits](docs/security/COMPLIANCE.md)                             | Administratīvo un nodrošinātāja darbību audita ieraksti                   | `docs/security/COMPLIANCE.md`             |
-| [Stealth ceļvedis](docs/security/STEALTH_GUIDE.md)                              | TLS un galveņu pirkstu nospiedumu apstrāde                                | `docs/security/STEALTH_GUIDE.md`          |
-| [MITM TPROXY atšifrēšana](docs/security/MITM-TPROXY-DECRYPT.md)                 | Caurspīdīga tveršana CLI rīkiem, kas ignorē starpniekservera iestatījumus | `docs/security/MITM-TPROXY-DECRYPT.md`    |
-| [Aizliegumu noteikšana](docs/security/BAN_DETECTION.md)                         | Kontu aizliegumu noteikšana pēc augšupējo pakalpojumu kļūdām              | `docs/security/BAN_DETECTION.md`          |
-| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                             | Uz atslēgvārdiem balstīts satura filtrs agentrouter augšupējā pakalpojumā | `docs/security/AGENTROUTER_WAF.md`        |
-| [Kļūdu sanitizācija](docs/security/ERROR_SANITIZATION.md)                       | Nodrošināt, lai steka izsekojumi nenonāktu atbildēs                       | `docs/security/ERROR_SANITIZATION.md`     |
-| [Publiskie akreditācijas dati](docs/security/PUBLIC_CREDS.md)                   | Kā tiek iegultas publiskās augšupējo pakalpojumu OAuth vērtības           | `docs/security/PUBLIC_CREDS.md`           |
-| [Piegādes ķēde](docs/security/SUPPLY_CHAIN.md)                                  | Izcelsmes un integritātes pārbaudes npm un Docker                         | `docs/security/SUPPLY_CHAIN.md`           |
-| [Socket.dev konstatējumi](docs/security/SOCKET_DEV_FINDINGS.md)                 | Uzturētāja apliecinājums par piegādes ķēdes konstatējumiem                | `docs/security/SOCKET_DEV_FINDINGS.md`    |
-| [LTS drošības bāzlīnija](docs/security/LTS_SECURITY_BASELINE.md)                | Drošības sagatavošanās v3.9.x LTS līnijai                                 | `docs/security/LTS_SECURITY_BASELINE.md`  |
+| <img width="2000" height="0" alt=""> dokuments                           | Ko tas atbild                                                         | Fails                                     |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------- |
+| [Drošības politika](SECURITY.md)                                         | Ziņošana par ievainojamību un atbalstītās versijas                    | `SECURITY.md`                             |
+| [Aizsargmargas](docs/security/GUARDRAILS.md)                             | PII, ātras iesmidzināšanas un modalitātes aizsargmargas               | `docs/security/GUARDRAILS.md`             |
+| [Secinājumu autorizācijas poza](docs/security/INFERENCE_AUTH_POSTURE.md) | Kā tiek iedalīti `/v1/models` un secinājumu galapunkti                | `docs/security/INFERENCE_AUTH_POSTURE.md` |
+| [Autorizācijas rokasgrāmata](docs/architecture/AUTHZ_GUIDE.md)           | Maršrutu apzinošs, atteices aizvērts autorizācijas cauruļvads         | `docs/architecture/AUTHZ_GUIDE.md`        |
+| [Maršruta apsardzes līmeņi](docs/security/ROUTE_GUARD_TIERS.md)          | Trīs aizsardzības līmeņi pārvaldības maršrutiem                       | `docs/security/ROUTE_GUARD_TIERS.md`      |
+| [Entra ID SSO](docs/security/ENTRA_SSO.md)                               | Microsoft Entra ID marķieri klientam API                              | `docs/security/ENTRA_SSO.md`              |
+| [CORS](docs/security/CORS.md)                                            | Kura pārlūkprogramma var lasīt atbildes                               | `docs/security/CORS.md`                   |
+| [Atbilstība un audits](docs/security/COMPLIANCE.md)                      | Administratīvo un pakalpojumu sniedzēja darbību audita ieraksti       | `docs/security/COMPLIANCE.md`             |
+| [Stealth Guide](docs/security/STEALTH_GUIDE.md)                          | TLS un galvenes pirkstu nospiedumu apstrāde                           | `docs/security/STEALTH_GUIDE.md`          |
+| [MITM TPROXY atšifrēt](docs/security/MITM-TPROXY-DECRYPT.md)             | Caurspīdīga CLIs uztveršana, kas ignorē starpniekservera iestatījumus | `docs/security/MITM-TPROXY-DECRYPT.md`    |
+| [Aizliegumu noteikšana](docs/security/BAN_DETECTION.md)                  | Atklājiet konta aizliegumus no iepriekšējām kļūdām                    | `docs/security/BAN_DETECTION.md`          |
+| [AgentRouter WAF](docs/security/AGENTROUTER_WAF.md)                      | Uz atslēgvārdiem balstīts satura filtrs aģenta maršrutētājā augšpus   | `docs/security/AGENTROUTER_WAF.md`        |
+| [Kļūda sanitārijā](docs/security/ERROR_SANITIZATION.md)                  | Nepieļaujiet steka pēdas no atbildēm                                  | `docs/security/ERROR_SANITIZATION.md`     |
+| [Publiskie akreditācijas dati](docs/security/PUBLIC_CREDS.md)            | Kā tiek iegultas publiskās augšpus OAuth vērtības                     | `docs/security/PUBLIC_CREDS.md`           |
+| [Piegādes ķēde](docs/security/SUPPLY_CHAIN.md)                           | Izcelsmes un integritātes vārti npm un Docker                         | `docs/security/SUPPLY_CHAIN.md`           |
+| [Socket.dev atklājumi](docs/security/SOCKET_DEV_FINDINGS.md)             | Uzturētāja apliecinājums piegādes ķēdes konstatējumiem                | `docs/security/SOCKET_DEV_FINDINGS.md`    |
+| [LTS drošības bāzes līnija](docs/security/LTS_SECURITY_BASELINE.md)      | Drošības sagatavošana v3.9.x LTS līnijai                              | `docs/security/LTS_SECURITY_BASELINE.md`  |
 
 <a id="docs-internals"></a>
 
-### Ja vēlaties izprast kodu
+### Ja vēlaties saprast kodu
 
-Kā sistēma ir veidota un kā to mainīt. Tēma: **Arhitektūra un iekšējā uzbūve**.
+Kā sistēma tiek salikta un kā to mainīt. Temats:** Arhitektūra un iekšpuses** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                          | Uz ko tas sniedz atbildi                                     | Fails                                               |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
-| [Arhitektūra](docs/architecture/ARCHITECTURE.md)                                        | Sistēmas arhitektūra, datu plūsma un iekšējā uzbūve          | `docs/architecture/ARCHITECTURE.md`                 |
-| [Koda bāzes dokumentācija](docs/architecture/CODEBASE_DOCUMENTATION.md)                 | Pārskats par to, kas atrodas repozitorijā                    | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
-| [Repozitorija karte](docs/architecture/REPOSITORY_MAP.md)                               | Kur atrodas katra koda daļa                                  | `docs/architecture/REPOSITORY_MAP.md`               |
-| [open-sse arhitektūra](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)                        | Straumēšanas dzinēja darbvieta                               | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
-| [Modifikāciju scenāriji](docs/architecture/MODIFICATION_SCENARIOS.md)                   | Soli pa solim aprakstītas biežāko izmaiņu receptes           | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
-| [Dizaina sistēma](docs/architecture/DESIGN_SYSTEM.md)                                   | Vizuālā identitāte un piegādātais UI komplekts               | `docs/architecture/DESIGN_SYSTEM.md`                |
-| [Noturības robežas ADR](docs/architecture/persistence-backend-boundary.md)              | Pievienojama noturība aiz `src/lib/db/`                      | `docs/architecture/persistence-backend-boundary.md` |
-| [Klastera lēmumi](docs/architecture/cluster-decisions.md)                               | Priekšlikums par neobligātiem sidecar profiliem              | `docs/architecture/cluster-decisions.md`            |
-| [OmniRoute salīdzinājumā ar alternatīvām](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Funkciju salīdzinājums ar citiem atvērtā koda maršrutētājiem | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
-| [Diagrammas](docs/diagrams/README.md)                                                   | Mermaid avoti un eksportētie SVG                             | `docs/diagrams/README.md`                           |
+| <img width="2000" height="0" alt=""> dokuments                            | Ko tas atbild                                                    | Fails                                               |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
+| [Arhitektūra](docs/architecture/ARCHITECTURE.md)                          | Sistēmas arhitektūra, datu plūsma un iekšējie elementi           | `docs/architecture/ARCHITECTURE.md`                 |
+| [Koda bāzes dokumentācija](docs/architecture/CODEBASE_DOCUMENTATION.md)   | Pārskats par repozitorijā esošo                                  | `docs/architecture/CODEBASE_DOCUMENTATION.md`       |
+| [Repozitorija karte](docs/architecture/REPOSITORY_MAP.md)                 | Kur dzīvo katra koda daļa                                        | `docs/architecture/REPOSITORY_MAP.md`               |
+| [atvērtā SS arhitektūra](docs/frameworks/OPEN_SSE_ARCHITECTURE.md)        | Straumēšanas programmas darbvieta                                | `docs/frameworks/OPEN_SSE_ARCHITECTURE.md`          |
+| [Modifikācijas scenāriji](docs/architecture/MODIFICATION_SCENARIOS.md)    | Soli pa solim receptes kopīgām izmaiņām                          | `docs/architecture/MODIFICATION_SCENARIOS.md`       |
+| [Dizaina sistēma](docs/architecture/DESIGN_SYSTEM.md)                     | Vizuālā identitāte un piegādātais UI komplekts                   | `docs/architecture/DESIGN_SYSTEM.md`                |
+| [Noturības robeža ADR](docs/architecture/persistence-backend-boundary.md) | Pieslēdzama noturība aiz `src/lib/db/`                           | `docs/architecture/persistence-backend-boundary.md` |
+| [Klasteru lēmumi](docs/architecture/cluster-decisions.md)                 | Priekšlikums par papildu blakusvāģu profiliem                    | `docs/architecture/cluster-decisions.md`            |
+| [OmniRoute vs alternatīvas](docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md) | Funkciju salīdzinājums ar citiem atvērtā pirmkoda maršrutētājiem | `docs/comparison/OMNIROUTE_VS_ALTERNATIVES.md`      |
+| [Diagrammas](docs/diagrams/README.md)                                     | Mermaid avoti un eksportētais SVGs                               | `docs/diagrams/README.md`                           |
 
 <a id="docs-project"></a>
 
-### Ja vēlaties sniegt ieguldījumu
+### Ja vēlaties dot savu ieguldījumu
 
-Kā darbs tiek iekļauts projektā un kā tiek veidoti laidieni. Tēma: **Ieguldījumu sniegšana, kvalitāte un laidieni**.
+Kā darbs nonāk projektā un kā tiek samazināti izlaidumi. Temats:** Ieguldījums, kvalitāte un izlaidumi** .
 
-| <img width="2000" height="0" alt=""> Dokuments                                  | Uz ko tas sniedz atbildi                                           | Fails                                            |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
-| [Ieguldījums](CONTRIBUTING.md)                                                  | Izstrādes iestatīšana un vadlīnijas                                | `CONTRIBUTING.md`                                |
-| [Rīcības kodekss](CODE_OF_CONDUCT.md)                                           | Ieguldītāju pakts                                                  | `CODE_OF_CONDUCT.md`                             |
-| [Izmaiņu žurnāls](CHANGELOG.md)                                                 | Izlaidumu vēsture pa versijām                                      | `CHANGELOG.md`                                   |
-| [Ceļvedis](ROADMAP.md)                                                          | Plānotie atskaites punkti līdz v3.9.0 LTS un turpmāk               | `ROADMAP.md`                                     |
-| [Izstrādātāja vide](docs/DEVELOPER-ENVIRONMENT.md)                              | Lokālā `.env` darbība un noslēpumi izstrādes laikā                 | `docs/DEVELOPER-ENVIRONMENT.md`                  |
-| [Ieguldījuma zelta ceļš](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                  | Mazākā uzticamā izstrādes cilpa PR izveidei                        | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
-| [Atzarošanas un izlaidumu modelis](docs/ops/BRANCHING_MODEL.md)                 | Kur tiek mērķēti PR un ko nozīmē `main` un tagi                    | `docs/ops/BRANCHING_MODEL.md`                    |
-| [Darba koka izolācija](docs/ops/WORKTREE_ISOLATION.md)                          | Viens darba koks un zars katram uzdevumam                          | `docs/ops/WORKTREE_ISOLATION.md`                 |
-| [Stingrie noteikumi](docs/ops/HARD_RULES_DETAIL.md)                             | Projekta stingro noteikumu pilns teksts un pamatojums              | `docs/ops/HARD_RULES_DETAIL.md`                  |
-| [Zara `main` aizsardzība](docs/ops/BRANCH_PROTECTION_MAIN.md)                   | Nepieciešamie aizsardzības iestatījumi                             | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
-| [Omni rinda](docs/ops/OMNI_QUEUE.md)                                            | Projekta paša sapludināšanas rinda                                 | `docs/ops/OMNI_QUEUE.md`                         |
-| [Sapludināšanas vilciena rokasgrāmata](docs/ops/MERGE_TRAIN.md)                 | Sapludināšanas rindas un manuālā sapludināšanas vilciena procedūra | `docs/ops/MERGE_TRAIN.md`                        |
-| [Relay integrācijas rinda](docs/ops/RELAY_INTEGRATION_QUEUE.md)                 | Izvēles rindas noteikums iepriekš komponētām integrācijām          | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
-| [Kvalitātes vārti](docs/architecture/QUALITY_GATES.md)                          | Katrs CI kvalitātes vārts                                          | `docs/architecture/QUALITY_GATES.md`             |
-| [Kvalitātes vārtu rokasgrāmata](docs/ops/QUALITY_GATE_PLAYBOOK.md)              | Vārtu sistēmas novērtēšanas un atkārtošanas ceļvedis               | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
-| [Kvalitātes pierādījumu līgums](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Izlaiduma pieņemšanas pārskata versijota forma                     | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
-| [Pārklājuma plāns](docs/ops/COVERAGE_PLAN.md)                                   | Testu pārklājuma stratēģija                                        | `docs/ops/COVERAGE_PLAN.md`                      |
-| [Būvēšanas brīdinājumi](docs/ops/BUILD_WARNINGS.md)                             | Paredzamie būvēšanas brīdinājumi un Bun problēmu novēršana         | `docs/ops/BUILD_WARNINGS.md`                     |
-| [Izlaiduma kontrolsaraksts](docs/ops/RELEASE_CHECKLIST.md)                      | Pirmsizlaiduma validācijas darbības                                | `docs/ops/RELEASE_CHECKLIST.md`                  |
-| [Release-Green](docs/ops/RELEASE_GREEN.md)                                      | Uzturēt rindu un izlaiduma zaru zaļu                               | `docs/ops/RELEASE_GREEN.md`                      |
-| [Izlaidumu stratēģija](docs/ops/RELEASE_STRATEGY.md)                            | LTS sliede, kanāli un etiķetes                                     | `docs/ops/RELEASE_STRATEGY.md`                   |
-| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                  | Uzturētāja lēmuma kontrolsaraksts v3.8.59 beigās                   | `docs/ops/LTS_GO_NO_GO.md`                       |
-| [Veiktspējas bāzlīnija](docs/ops/PERF_BASELINE.md)                              | Atkārtojama veiktspējas bāzlīnija LTS sliedei                      | `docs/ops/PERF_BASELINE.md`                      |
-| [Homologācijas komplekts](docs/ops/HOMOLOGATION.md)                             | E2E validācija reālā vidē                                          | `docs/ops/HOMOLOGATION.md`                       |
-| [Izpildītāja datora darbības](docs/ops/RUNNER_BOX.md)                           | Pašmitināta CI izpildītāja darbības                                | `docs/ops/RUNNER_BOX.md`                         |
+| <img width="2000" height="0" alt=""> dokuments                                  | Ko tas atbild                                                     | Fails                                            |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| [Ieguldot](CONTRIBUTING.md)                                                     | Attīstības iestatīšana un vadlīnijas                              | `CONTRIBUTING.md`                                |
+| [Rīcības kodekss](CODE_OF_CONDUCT.md)                                           | Līdzstrādnieku pakts                                              | `CODE_OF_CONDUCT.md`                             |
+| [Izmaiņu žurnāls](CHANGELOG.md)                                                 | Versijas izlaišanas vēsture                                       | `CHANGELOG.md`                                   |
+| [Ceļvedis](ROADMAP.md)                                                          | Plānotie atskaites punkti līdz v3.9.0 LTS un jaunākām versijām    | `ROADMAP.md`                                     |
+| [Izstrādātāja vide](docs/DEVELOPER-ENVIRONMENT.md)                              | Vietējā `.env` uzvedība un noslēpumi izstrādes laikā              | `docs/DEVELOPER-ENVIRONMENT.md`                  |
+| [Ieguldījums zelta ceļš](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)                  | Mazākā uzticamā izstrādes cilpa priekš PR                         | `docs/ops/CONTRIBUTION_GOLDEN_PATH.md`           |
+| [Sazarojumu un atbrīvošanas modelis](docs/ops/BRANCHING_MODEL.md)               | Kur PRs mērķis un ko nozīmē `main` un tagi                        | `docs/ops/BRANCHING_MODEL.md`                    |
+| [Darba koka izolācija](docs/ops/WORKTREE_ISOLATION.md)                          | Viens darbkoks un zars katram uzdevumam                           | `docs/ops/WORKTREE_ISOLATION.md`                 |
+| [Grūti noteikumi](docs/ops/HARD_RULES_DETAIL.md)                                | Projekta stingro noteikumu pilns teksts un pamatojums             | `docs/ops/HARD_RULES_DETAIL.md`                  |
+| [Galvenās zaru aizsardzība](docs/ops/BRANCH_PROTECTION_MAIN.md)                 | Nepieciešamie aizsardzības iestatījumi                            | `docs/ops/BRANCH_PROTECTION_MAIN.md`             |
+| [Omni rinda](docs/ops/OMNI_QUEUE.md)                                            | Paša projekta sapludināšanas rinda                                | `docs/ops/OMNI_QUEUE.md`                         |
+| [Apvienot vilcienu rokasgrāmatu](docs/ops/MERGE_TRAIN.md)                       | Sapludināšanas rinda un manuāla sapludināšanas vilciena procedūra | `docs/ops/MERGE_TRAIN.md`                        |
+| [Releja integrācijas rinda](docs/ops/RELAY_INTEGRATION_QUEUE.md)                | Izvēles rindas noteikums iepriekš sastādītām integrācijām         | `docs/ops/RELAY_INTEGRATION_QUEUE.md`            |
+| [Kvalitatīvi vārti](docs/architecture/QUALITY_GATES.md)                         | Katrs CI kvalitātes vārti                                         | `docs/architecture/QUALITY_GATES.md`             |
+| [Kvalitātes vārtu rokasgrāmata](docs/ops/QUALITY_GATE_PLAYBOOK.md)              | Vārtu sistēmas novērtēšanas un replikācijas rokasgrāmata          | `docs/ops/QUALITY_GATE_PLAYBOOK.md`              |
+| [Kvalitātes pierādījumu līgums](docs/architecture/QUALITY_EVIDENCE_CONTRACT.md) | Izlaišanas-pieņemšanas ziņojuma versijas formāts                  | `docs/architecture/QUALITY_EVIDENCE_CONTRACT.md` |
+| [Pārklājuma plāns](docs/ops/COVERAGE_PLAN.md)                                   | Testa pārklājuma stratēģija                                       | `docs/ops/COVERAGE_PLAN.md`                      |
+| [Veidot brīdinājumus](docs/ops/BUILD_WARNINGS.md)                               | Paredzamie būvēšanas brīdinājumi un Bun problēmu novēršana        | `docs/ops/BUILD_WARNINGS.md`                     |
+| [Atbrīvošanas kontrolsaraksts](docs/ops/RELEASE_CHECKLIST.md)                   | Pirmsizlaides apstiprināšanas darbības                            | `docs/ops/RELEASE_CHECKLIST.md`                  |
+| [Atbrīvot-zaļš](docs/ops/RELEASE_GREEN.md)                                      | Saglabājiet rindu un atlaidiet zaru zaļā krāsā                    | `docs/ops/RELEASE_GREEN.md`                      |
+| [Atbrīvošanas stratēģija](docs/ops/RELEASE_STRATEGY.md)                         | LTS sliede, kanāli un etiķetes                                    | `docs/ops/RELEASE_STRATEGY.md`                   |
+| [3.9.0 LTS GO/NO-GO](docs/ops/LTS_GO_NO_GO.md)                                  | Uzturētāja lēmumu kontrolsaraksts v3.8.59 beigās                  | `docs/ops/LTS_GO_NO_GO.md`                       |
+| [Veiktspējas bāzes līnija](docs/ops/PERF_BASELINE.md)                           | Reproducējama LTS sliedes veiktspējas bāzes līnija                | `docs/ops/PERF_BASELINE.md`                      |
+| [Homologācijas komplekts](docs/ops/HOMOLOGATION.md)                             | Reālās vides E2E validācija                                       | `docs/ops/HOMOLOGATION.md`                       |
+| [Skrējēju kastes darbības](docs/ops/RUNNER_BOX.md)                              | Pašu mitinātas CI skrējēju darbības                               | `docs/ops/RUNNER_BOX.md`                         |
 
 <a id="docs-records"></a>
 
-### Ja meklējat līdzekļu piezīmes
+### Ja meklējat aktīvu parādzīmes
 
-Piezīmes par attēlu līdzekļiem, kas glabājas `docs/`. Tēma: **Darba ieraksti**.
+Piezīmes par attēlu īpašumiem, kas tiek glabāti `docs/`. Temats:** Darba ieraksti** .
 
-| Dokuments                                    | <img width="2000" height="0" alt=""> Uz ko tas sniedz atbildi | Fails                         |
-| -------------------------------------------- | ------------------------------------------------------------- | ----------------------------- |
-| [Karogu ikonas](docs/assets/flags/README.md) | Valodu atlasītāja izmantotie valstu karogi                    | `docs/assets/flags/README.md` |
+| Dokuments                                    | <img width="2000" height="0" alt=""> Ko tas atbild | Fails                         |
+| -------------------------------------------- | -------------------------------------------------- | ----------------------------- |
+| [Karoga ikonas](docs/assets/flags/README.md) | Valodas atlasītāja izmantotie valstu karodziņi     | `docs/assets/flags/README.md` |
 
 <br/>
 
@@ -1800,14 +1809,14 @@ Piezīmes par attēlu līdzekļiem, kas glabājas `docs/`. Tēma: **Darba ieraks
 
 <div align="center">
 
-# Labākie ieguldītāji
+# Aktīvākie līdzstrādnieki
 
-> OmniRoute veido kaislīga atvērtā pirmkoda kopiena. Šie cilvēki ir snieguši izcilu ieguldījumu, kas tieši ietekmē projekta kvalitāti, stabilitāti un sasniedzamību. **Paldies.**
+> OmniRoute ir veidojusi kaislīga atvērtā pirmkoda kopiena. Šīs personas ir devušas izcilu ieguldījumu, kas tieši ietekmē projekta kvalitāti, stabilitāti un sasniedzamību.** Paldies.**
 
-### Ārējie līdzautori pēc apvienotajiem pull request
+### Ārējie līdzstrādnieki, izmantojot apvienotos izvilkšanas pieprasījumus
 
 <table>
-  <tr><th align="center">Vieta</th><th align="left">Līdzautors</th><th align="center">Apvienotie PR</th><th align="right">~Mainītās rindas</th></tr>
+  <tr><th align="center">Rangs</th><th align="left">Līdzstrādnieks</th><th align="center">Apvienots PRs</th><th align="right">~ Mainītas līnijas</th></tr>
   <tr><td align="center">1</td><td align="left"><a href="https://github.com/maxmad64bis"><b>maxmad64bis</b></a></td><td align="center">429</td><td align="right">25,379,104</td></tr>
   <tr><td align="center">2</td><td align="left"><a href="https://github.com/HouMinXi"><b>HouMinXi</b></a></td><td align="center">345</td><td align="right">13,590,900</td></tr>
   <tr><td align="center">3</td><td align="left"><a href="https://github.com/pacocartones"><b>pacocartones</b></a></td><td align="center">222</td><td align="right">81,551</td></tr>
@@ -1820,7 +1829,7 @@ Piezīmes par attēlu līdzekļiem, kas glabājas `docs/`. Tēma: **Darba ieraks
   <tr><td align="center">10</td><td align="left"><a href="https://github.com/herjarsa"><b>herjarsa</b></a></td><td align="center">89</td><td align="right">231,099</td></tr>
   <tr><td align="center">11</td><td align="left"><a href="https://github.com/hartmark"><b>hartmark</b></a></td><td align="center">87</td><td align="right">2,850,688</td></tr>
   <tr><td align="center">12</td><td align="left"><a href="https://github.com/xiaoyaner0201"><b>xiaoyaner0201</b></a></td><td align="center">75</td><td align="right">153,717</td></tr>
-  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>serenity-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
+  <tr><td align="center">13</td><td align="left"><a href="https://github.com/serenity-X"><b>rāmums-X</b></a></td><td align="center">69</td><td align="right">27,510</td></tr>
   <tr><td align="center">14</td><td align="left"><a href="https://github.com/jonlwheat2-gif"><b>jonlwheat2-gif</b></a></td><td align="center">68</td><td align="right">69,097</td></tr>
   <tr><td align="center">15</td><td align="left"><a href="https://github.com/artickc"><b>artickc</b></a></td><td align="center">62</td><td align="right">43,502</td></tr>
   <tr><td align="center">16</td><td align="left"><a href="https://github.com/chirag127"><b>chirag127</b></a></td><td align="center">52</td><td align="right">6,661</td></tr>
@@ -1830,53 +1839,53 @@ Piezīmes par attēlu līdzekļiem, kas glabājas `docs/`. Tēma: **Darba ieraks
   <tr><td align="center">20</td><td align="left"><a href="https://github.com/rqzbeh"><b>rqzbeh</b></a></td><td align="center">47</td><td align="right">152,462</td></tr>
 </table>
 
-<sub>Skaitīšana veikta 2026-11-16 15:55:12 UTC versijā <code>release/v3.8.54</code> un atkārtoti pārbaudīta attiecībā uz vēlāk apvienotajiem PR 2026-11-17 00:12 UTC. GitHub GraphQL skaitīšana ar lappusēm ietver 10,685 apvienotus PR: 4,399 no repozitorija īpašnieka, 249 no Dependabot, 6 no citiem robotiem/lietotnēm un <b>6,031 ārēju PR no 922 atšķirīgiem līdzautoriem</b>. “Mainītās rindas” ir GitHub pievienotās un dzēstās rindas, kas nolasītas 2026-11-17 par katru šajā tabulā uzskaitīto PR, un ietver ģenerētus failus, bloķfailus, katalogus, tulkojumus un dokumentāciju; tas ir izmaiņu apjoms, nevis autora rakstītais LOC. 46 no šajā tabulā iekļautajiem 2,716 PR GitHub diffs uzrāda vairāk nekā 500,000 rindu (piemēram, #13399 — viena pakalpojumu sniedzēja pievienošana — uzrāda 2,347 mainītus failus), kas palielina vairākas iepriekš norādītās kopsummas. Vienādas vērtības tiek klasificētas kopā.</sub>
+<sub>Tautas skaitīšana veikta 2026-11-16 15:55:12 UTC vietnē <code>release/v3.8.54</code> un atkārtoti pārbaudīta, lai vēlāk apvienotos 2026-11-17 00:12 UTC. Paginatajā GitHub GraphQL skaitīšanā ir ietverti 10 685 sapludināti PRs: 4399 no repozitorija īpašnieka, 249 no Dependabot, 6 no cita bots/apps un <b>6031 ārējs PRs no 922 atšķirīgiem atbalstītājiem</b>. "Mainītās rindas" ir GitHub papildinājumi, + svītrojumi, kas lasīti 2026.11.17. katram PR kas uzskaitīts šajā tabulā, un ietver ģenerētus failus, bloķēšanas failus, katalogus, tulkojumus un dokumentāciju; tas ir churn, nevis autors LOC. 46 no 2716 PRs šajā tabulā ziņo, GitHub atšķirības pārsniedz 500 000 rindu (piemēram, #13399, viena nodrošinātāja papildinājums, uzskaita 2347 mainītos failus), kas palielina vairākas iepriekš minētās summas. Kaklasaites tiek sarindotas kopā.</sub>
 
-### GitHub piedēvētie komiti
+### GitHub attiecinātas saistības
 
 <table>
   <tr>
     <td align="center" width="160">
       <a href="https://github.com/maxmad64bis">
         <img src="https://github.com/maxmad64bis.png" width="40" style="border-radius:50%" alt="Dizzle"/><br/>
-        <b>Dizzle</b>
+        <b>Reibināt</b>
       </a><br/>
-      <sub>🥇 429 ar GitHub saistīti komiti</sub>
+      <sub>🥇 429 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/HouMinXi">
         <img src="https://github.com/HouMinXi.png" width="40" style="border-radius:50%" alt="Minxi Hou"/><br/>
-        <b>Minxi Hou</b>
+        <b>Minsi Hou</b>
       </a><br/>
-      <sub>🥈 345 ar GitHub saistīti komiti</sub>
+      <sub>🥈 345 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/oyi77">
         <img src="https://github.com/oyi77.png" width="40" style="border-radius:50%" alt="Paijo"/><br/>
         <b>Paijo</b>
       </a><br/>
-      <sub>🥉 230 ar GitHub saistīti komiti</sub>
+      <sub>🥉 230 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/pacocartones">
         <img src="https://github.com/pacocartones.png" width="40" style="border-radius:50%" alt="Paco Cartones"/><br/>
-        <b>Paco Cartones</b>
+        <b>Paco kartona kastes</b>
       </a><br/>
-      <sub>🏅 222 ar GitHub saistīti komiti</sub>
+      <sub>🏅 222 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/backryun">
         <img src="https://github.com/backryun.png" width="40" style="border-radius:50%" alt="backryun"/><br/>
         <b>backryun</b>
       </a><br/>
-      <sub>🏅 202 ar GitHub saistīti komiti</sub>
+      <sub>🏅 202 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/JxnLexn">
         <img src="https://github.com/JxnLexn.png" width="40" style="border-radius:50%" alt="Jan Leon"/><br/>
-        <b>Jan Leon</b>
+        <b>Jans Leons</b>
       </a><br/>
-      <sub>🏅 137 ar GitHub saistīti komiti</sub>
+      <sub>🏅 137 GitHub attiecinātas saistības</sub>
     </td>
   </tr>
   <tr>
@@ -1885,42 +1894,42 @@ Piezīmes par attēlu līdzekļiem, kas glabājas `docs/`. Tēma: **Darba ieraks
         <img src="https://github.com/RaviTharuma.png" width="40" style="border-radius:50%" alt="Ravi Tharuma"/><br/>
         <b>Ravi Tharuma</b>
       </a><br/>
-      <sub>🏅 128 ar GitHub saistīti komiti</sub>
+      <sub>🏅 128 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/hartmark">
         <img src="https://github.com/hartmark.png" width="40" style="border-radius:50%" alt="Markus Hartung"/><br/>
-        <b>Markus Hartung</b>
+        <b>Markuss Hartungs</b>
       </a><br/>
-      <sub>🏅 117 ar GitHub saistīti komiti</sub>
+      <sub>🏅 117 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/rdself">
         <img src="https://github.com/rdself.png" width="40" style="border-radius:50%" alt="Randi"/><br/>
         <b>Randi</b>
       </a><br/>
-      <sub>🏅 108 ar GitHub saistīti komiti</sub>
+      <sub>🏅 108 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xiaoyaner0201">
         <img src="https://github.com/xiaoyaner0201.png" width="40" style="border-radius:50%" alt="小妍儿"/><br/>
         <b>小妍儿</b>
       </a><br/>
-      <sub>🏅 75 ar GitHub saistīti komiti</sub>
+      <sub>🏅 75 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/christopher-s">
         <img src="https://github.com/christopher-s.png" width="40" style="border-radius:50%" alt="Chris"/><br/>
-        <b>Chris</b>
+        <b>Kriss</b>
       </a><br/>
-      <sub>🏅 70 ar GitHub saistīti komiti</sub>
+      <sub>🏅 70 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/serenity-X">
         <img src="https://github.com/serenity-X.png" width="40" style="border-radius:50%" alt="serenity"/><br/>
-        <b>serenity</b>
+        <b>mierīgums</b>
       </a><br/>
-      <sub>🏅 69 ar GitHub saistīti komiti</sub>
+      <sub>🏅 69 GitHub attiecinātas saistības</sub>
     </td>
   </tr>
   <tr>
@@ -1929,49 +1938,49 @@ Piezīmes par attēlu līdzekļiem, kas glabājas `docs/`. Tēma: **Darba ieraks
         <img src="https://github.com/jonlwheat2-gif.png" width="40" style="border-radius:50%" alt="WebPerson"/><br/>
         <b>WebPerson</b>
       </a><br/>
-      <sub>🏅 68 ar GitHub saistīti komiti</sub>
+      <sub>🏅 68 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/KooshaPari">
         <img src="https://github.com/KooshaPari.png" width="40" style="border-radius:50%" alt="Koosha Paridehpour"/><br/>
         <b>Koosha Paridehpour</b>
       </a><br/>
-      <sub>🏅 68 ar GitHub saistīti komiti</sub>
+      <sub>🏅 68 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/zen0bit">
         <img src="https://github.com/zen0bit.png" width="40" style="border-radius:50%" alt="zenobit"/><br/>
         <b>zenobit</b>
       </a><br/>
-      <sub>🏅 62 ar GitHub saistīti komiti</sub>
+      <sub>🏅 62 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/xz-dev">
         <img src="https://github.com/xz-dev.png" width="40" style="border-radius:50%" alt="Xiangzhe"/><br/>
         <b>Xiangzhe</b>
       </a><br/>
-      <sub>🏅 51 ar GitHub saistīti komiti</sub>
+      <sub>🏅 51 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/woodsonl">
         <img src="https://github.com/woodsonl.png" width="40" style="border-radius:50%" alt="Lance Woodson"/><br/>
-        <b>Lance Woodson</b>
+        <b>Lenss Vudsons</b>
       </a><br/>
-      <sub>🏅 49 ar GitHub saistīti komiti</sub>
+      <sub>🏅 49 GitHub attiecinātas saistības</sub>
     </td>
     <td align="center" width="160">
       <a href="https://github.com/Bl0ck154">
         <img src="https://github.com/Bl0ck154.png" width="40" style="border-radius:50%" alt="Bl0ck"/><br/>
         <b>Bl0ck</b>
       </a><br/>
-      <sub>🏅 49 ar GitHub saistīti komiti</sub>
+      <sub>🏅 49 GitHub attiecinātas saistības</sub>
     </td>
   </tr>
 </table>
 
-<sub>Pārbaudīts atkārtoti 2026-11-17 00:12:50 UTC: ar GitHub saistītie komiti, par kuriem ziņo repozitorija Contributors API noklusējuma atzarā <code>release/v3.8.54</code>. API atgrieza 944 identitātes (430 lietotājus, 2 botus, 512 anonīmas identitātes); šajā tabulā nav iekļauts uzturētājs, boti un anonīmās identitātes, kā arī ir saglabāti vienādu rezultātu gadījumi. Šis rangs atšķiras gan no iepriekš norādītā sapludināto PR ranga, gan no tālāk redzamās Git metadatu uzskaites.</sub>
+<sub>Atkārtoti pārbaudīts 2026-11-17 00:12:50 UTC: GitHub attiecinātas saistības, par kurām ziņoja repozitorijs Contributors API <code>release/v3.8.54</code> noklusējuma filiālei. API atgrieza 944 identitātes (430 lietotājus, 2 robotus, 512 anonīmus); šī tabula neietver uzturētāju, robotprogrammatūras un anonīmās identitātes un saglabā konkurences saites. Tas atšķiras gan no iepriekš minētā apvienotā PR ranga, gan no tālāk norādītās Git-metadatu skaitīšanas.</sub>
 
-> 🙏 Šo ieguldītāju funkcijas, kļūdu labojumi un infrastruktūras uzlabojumi ir **būtiska daļa no tā, kas padara OmniRoute uzticamu un funkcijām bagātu**. Katrs pull request, katrs testa gadījums un katrs i18n tulkojuma fails ir svarīgs. Atvērtā pirmkoda projektus veido tādi cilvēki kā viņi.
+> 🙏 Šīs līdzstrādnieku funkcijas, kļūdu labojumi un infrastruktūras uzlabojumi ir a** galvenā daļa** kas padara OmniRoute uzticamu un ar funkcijām bagātu. Katrs izvilkšanas pieprasījums, katrs pārbaudes gadījums un katrs i18n tulkojuma fails ir svarīgs. Atvērto avotu veido tādi cilvēki kā viņi.
 
 </div>
 
@@ -2269,15 +2278,15 @@ OmniRoute stāv uz milžu pleciem. Tas sākās kā **[9router](https://github.co
 
 ## Licence
 
-MIT licence — plašāku informāciju skatiet [LICENSE](LICENSE).
+MIT licence — sīkāku informāciju skatiet [LICENSE](LICENSE).
 
 ---
 
 <div align="center">
 
-**[⬆ Atpakaļ uz sākumu](#omniroute--the-free-ai-gateway)** · Izveidots ar ❤️ atvērtā pirmkoda MI kopienai.
+**[⬆ Atpakaļ uz augšu](#omniroute--the-free-ai-gateway)** · Izveidots ar ❤️ atvērtā koda AI kopienai.
 
-<sub>Izveidoja <a href="https://github.com/diegosouzapw">Diego Souza</a> · OmniRoute v3.8.56 · Node ≥22.22.2 · MIT licence · <a href="https://omniroute.online">omniroute.online</a></sub>
+<sub>Izveidoja <a href="https://github.com/diegosouzapw">Djego Souza</a> · OmniRoute v3.8.56 · mezgls ≥ 22.22.2 · MIT licence · <a href="https://omniroute.online">omniroute.online</a></sub>
 
 </div>
-<!-- GitHub Discussions ir iespējots kopienas jautājumiem un atbildēm -->
+<!-- GitHub Discussions enabled for community Q&A -->

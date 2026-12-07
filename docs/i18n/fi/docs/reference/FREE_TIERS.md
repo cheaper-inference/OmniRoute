@@ -10,19 +10,19 @@
 
 ## TL;DR — kuinka paljon vapaata päätelmää OmniRoute itse asiassa kerää?
 
-Nämä luvut kuvaavat erillisiä kolmannen osapuolen tilejä ja kelpoisuusehtoja luettelossa. OmniRoute ei myönnä tätä budjettia: sinun on hankittava tarvittavat tilit tai tunnistetiedot, yhdistettävä kelvolliset palveluntarjoajat ja noudatettava niiden rajoja. Todellinen käytettävissä oleva kapasiteetti voi olla pienempi, mukaan lukien nolla uudessa asennuksessa, jossa ei ole kelvollista reittiä. Palveluntarjoajat, jotka on merkitty `tos: avoid` suljetaan oletusarvoisesti automaattisen reitityksen ulkopuolelle.
+Nämä luvut kuvaavat erilliset kolmannen osapuolen tilit ja kelpoisuusehdot koko luettelossa. OmniRoute ei myönnä tätä budjettia: sinun on hankittava tarvittavat tilit tai tunnistetiedot, yhdistettävä kelvolliset palveluntarjoajat ja noudatettava niiden rajoja. Todellinen käytettävissä oleva kapasiteetti voi olla pienempi, mukaan lukien nolla uudessa asennuksessa, jossa ei ole kelvollista reittiä. Palveluntarjoajat, jotka on merkitty `tos: avoid` suljetaan oletusarvoisesti automaattisen reitityksen ulkopuolelle.
 
 **Tarkastettu 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) tarjoaa kertaluonteisen 5 dollarin tarjoushyvityksen, joka vaatii maksutavan ja joka vanhenee 30 päivän kuluttua. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) julkaisee project/model/tier -nopeusrajoitukset; se jää määrällisen kuukausiotsikon ulkopuolelle.
 
-| Metrinen                                               | Tokenit / kuukausi | Merkitys                                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentoitu toistuva apuraha (jatkuva)**            | **~ 111M**         | Vapaa taso** altaat** (mallikohtainen luettelo), jokainen jaettu pooli lasketaan** kerran** . Live-lähde `/api/free-tier/summary` takana ja kojelaudan Free-Tier Budget -sivu.** Käytä tätä numeroa.**                                                                           |
-| **+ ensimmäinen kuukausi rekisteröitymishyvityksellä** | **~ 111M**         | Tasaiset + -kertaluonteiset kirjautumishyvitykset, vähennetty tiliä kohti.** Vain ensimmäinen kuukausi** — ei toistu.** Nykyään se on tasainen luku:** yhdelläkään luettelon kirjautumishyvityksellä ei ole julkista tunnusmäärää, joten niitä ei lisätä.                        |
-| **+ pysyvästi ilmainen, ei julkaistua korkkia**        | _mittattavissa_    | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — todellinen toistuva pääsy, rate/concurrency-limited,** ei token capa laskea** . Listattu, ei koskaan summattu (ne lasketaan `RPM×24/7` :ksi on inflaatio, jonka hylkäämme).               |
-| **+ -talletuksen avaustehostus**                       | **+~ 24M**         | Kertaluonteinen** 10 dollaria** OpenRouter -lisäys nostaa ilmaisen altaan 50:stä → 1000 req/day. Ilmoitettu erikseen, joten se ei koskaan lisää tasaista lukua.                                                                                                                  |
-| **+ alueellisen henkilöllisyyden tarkistuksen takana** | **+~ 7M**          | `modelscope` (Alibaba Cloud sitova + Manner-Kiina oikean nimen vahvistus). Todellinen toistuva kiintiö, joka näkyy muodossa `gatedRecurringTokens` / `gatedProviders` ja kojelaudassa. Ei koskaan tiivistetty otsikkoon: +~ 7M alueellisen henkilöllisyyden todentamisen takana. |
+| Metrinen                                               | Tokenit / kuukausi | Merkitys                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dokumentoitu toistuva apuraha (jatkuva)**            | **~ 134M**         | Vapaa taso** altaat** (mallikohtainen luettelo), jokainen jaettu pooli lasketaan** kerran** . Live lähde `/api/free-tier/summary` takana ja kojelaudan Free-Tier Budget -sivu.** Käytä tätä numeroa.**                                                                                |
+| **+ ensimmäinen kuukausi rekisteröitymishyvityksellä** | **~ 264M**         | Tasaiset + -kertaluonteiset kirjautumishyvitykset, vähennetty tiliä kohti.** Vain ensimmäinen kuukausi** — ei toistu.** Nykyään se on tasainen luku:** yhdelläkään luettelon kirjautumishyvityksellä ei ole julkista tunnusmäärää, joten niitä ei lisätä.                             |
+| **+ pysyvästi ilmainen, ei julkaistua korkkia**        | _mittattavissa_    | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — todellinen toistuva pääsy, rate/concurrency-limited,** ei token capa laskea** . Listattu, ei koskaan summattu (ne lasketaan `RPM×24/7` :ksi on inflaatio, jonka hylkäämme).                    |
+| **+ -talletuksen avaustehostus**                       | **+~ 24M**         | Kertaluonteinen** 10 dollaria** OpenRouter -lisäys nostaa ilmaisen altaan 50:stä → 1000 req/day. Ilmoitettu erikseen, joten se ei koskaan lisää tasaista lukua.                                                                                                                       |
+| **+ alueellisen henkilöllisyyden tarkistuksen takana** | **+~ 12M**         | `modelscope` (Alibaba Cloud sitova + Manner-Kiina oikean nimen vahvistus). Todellinen toistuva kiintiö, joka näkyy muodossa `gatedRecurringTokens` / `gatedProviders` ja kojelaudassa. Ei koskaan tiivistetty otsikkoon: +~ 12M takana alueellisesta henkilöllisyyden todentamisesta. |
 
-**Rehellinen otsikko:** _OmniRoute-luettelot**~ 111M ilmaisia tokeneja** kuukausi, jonka voit todella käyttää, 26 poolista, joilla on julkaistu kiintiö, sekä pitkä pyrstö pysyvästi ilmaisia, ilman korkoa tarjoavia palveluntarjoajia. RTK + Caveman-pakkaus (15–95 %:n säästö tokenissa) venyttää sitä entisestään._
+**Rehellinen otsikko:** _OmniRoute-luettelot**~ 134M ilmaisia tokeneja** kuukausi, jonka voit todella käyttää, 33 poolista, joilla on julkaistu kiintiö, sekä pitkä pyrstö pysyvästi ilmaisia, ilman korkoa tarjoavia palveluntarjoajia. RTK + Caveman-pakkaus (15–95 %:n säästö tokenissa) venyttää sitä entisestään._
 
 > _Historiallisia muistiinpanoja. Alla olevat luvut kuvaavat senhetkistä luetteloa; ne eivät ole tämän päivän numeroita._
 >
@@ -44,20 +44,20 @@ Suurin** dokumentoitu** Tämän päivän todellisen luvun vaikuttajat: `groq` 24
 
 ## Korjaus, marraskuu 2026
 
-Tähän julkaisuun asti tällä sivulla ja README kerrottiin 1,62 miljardia ilmaista tokenia kuukaudessa. Se oli väärin. Neljä poolia sisälsi 93 % siitä, ja kaikki neljä olivat vaihtuneet toimittajalla, vaikka luettelomme pysyi ennallaan. Todellinen luku tänään on ~ 111 miljoonaa ilmaista tokenia kuukaudessa. Taulukossa on lueteltu kunkin palveluntarjoajan muuttuminen sen vierelle, mitä me epäonnistuimme.
+Tähän julkaisuun asti tällä sivulla ja README kerrottiin 1,62 miljardia ilmaista tokenia kuukaudessa. Se oli väärin. Neljä poolia sisälsi 93 % siitä, ja kaikki neljä olivat vaihtuneet toimittajalla, vaikka luettelomme pysyi ennallaan. Todellinen luku tänään on ~ 134 miljoonaa ilmaista tokenia kuukaudessa. Taulukossa on lueteltu kunkin palveluntarjoajan muuttuminen sen vierelle, mitä me epäonnistuimme.
 
-| Mikä muuttui palveluntarjoajalta (päivämäärä, lähde)                                                                                                               | Mitä teimme väärin (mitä, mistä lähtien)                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Mistral: ilmainen tila ei enää sisällä API -käyttöä (docs.mistral.ai, lue 18.11.2026)                                                                              | Laskemme jatkuvasti 1 miljardi tokenia kuukaudessa konsolin lukemasta 2026-09-02 emmekä tarkistaneet sitä uudelleen |
-| Nara: Ilmainen suunnitelma ei sisällä malleja (palveluntarjoajan `router.bynara.id/api/plans`, lue 18.11.2026)                                                     | Laskemme 210 miljoonaa tokenia kuukaudessa                                                                          |
-| xKiro: 500 000 tokenia päivässä tiliä kohden (xkiro.com, lue 18.11.2026)                                                                                           | 30 mallia IDs, joita ei enää ole, jäi luetteloon                                                                    |
-| LLM7: rajoitussivu on poissa, eikä mikään virallinen sivu julkaise ilmaista kiintiötä (2026-11-23)                                                                 | Laskemme 150 miljoonaa tokenia kuukaudessa ilman päivättyjä todisteita                                              |
-| Groq: yksi malli ilmaisesta poolista jäi eläkkeelle (2026-09-14)                                                                                                   | Allas säilytti vanhan kokonsa                                                                                       |
-| AgentRouter: palveluntarjoaja ilmoittaa päivittäisen 25 dollarin sisäänkirjautumishyvityksen ja 50 dollaria lisää kutsurekisteröityjen yhteydessä (lue 23.11.2026) | Listasimme 200 dollarin rekisteröitymishyvityksen                                                                   |
-| Predibase: tuote päättyi                                                                                                                                           | Laskimme silti sen rekisteröitymishyvityksen ensimmäisen kuukauden aikana                                           |
-| (ei mitään)                                                                                                                                                        | 16 palveluntarjoajaa piti ilmaisen tarjouksen lipun tarjouksensa päättymisen jälkeen                                |
-| (ei mitään)                                                                                                                                                        | README lupasi tehdä uusintatarkastuksen kahden viikon välein. Viimeisin ennen tätä oli 2026-09-02                   |
-| (ei mitään)                                                                                                                                                        | Asiakirjojen tarkistus salli 0,05 miljardin poikkeaman, eikä lukuja voitu lukea miljoonissa                         |
+| Mikä muuttui palveluntarjoajalta (päivämäärä, lähde)                                                                                                      | Mitä teimme väärin (mitä, mistä lähtien)                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Mistral: ilmainen tila ei enää sisällä API -käyttöä (docs.mistral.ai, lue 18.11.2026)                                                                     | Laskemme jatkuvasti 1 miljardi tokenia kuukaudessa konsolin lukemasta 2026-09-02 emmekä tarkistaneet sitä uudelleen |
+| Nara: Ilmainen suunnitelma ei sisällä malleja (palveluntarjoajan `router.bynara.id/api/plans`, lue 18.11.2026)                                            | Laskemme 210 miljoonaa tokenia kuukaudessa                                                                          |
+| xKiro: 500 000 tokenia päivässä tiliä kohden (xkiro.com, lue 18.11.2026)                                                                                  | 30 mallia IDs, joita ei enää ole, säilyi luettelossa                                                                |
+| LLM7: rajoitussivu on poissa, eikä mikään virallinen sivu julkaise ilmaista kiintiötä (2026-11-23)                                                        | Laskemme 150 miljoonaa tokenia kuukaudessa ilman päivättyjä todisteita                                              |
+| Groq: yksi malli ilmaisesta poolista jäi eläkkeelle (2026-09-14)                                                                                          | Allas säilytti vanhan kokonsa                                                                                       |
+| AgentRouter: palveluntarjoaja ilmoittaa päivittäisen 25 dollarin sisäänkirjautumishyvityksen ja 50 dollaria lisää kutsurekisteröityjille (lue 23.11.2026) | Listasimme 200 dollarin rekisteröitymishyvityksen                                                                   |
+| Predibase: tuote päättyi                                                                                                                                  | Laskimme silti sen rekisteröitymishyvityksen ensimmäisen kuukauden aikana                                           |
+| (ei mitään)                                                                                                                                               | 16 palveluntarjoajaa piti ilmaisen tarjouksen lipun tarjouksensa päättymisen jälkeen                                |
+| (ei mitään)                                                                                                                                               | README lupasi tehdä uusintatarkastuksen kahden viikon välein. Viimeisin ennen tätä oli 2026-09-02                   |
+| (ei mitään)                                                                                                                                               | Asiakirjojen tarkistus salli 0,05 miljardin poikkeaman, eikä lukuja voitu lukea miljoonissa                         |
 
 Yhden kiintiön summaaminen riviä kohti kasvattaa kaikkia luetteloita, myös meidän. README merkitsee rivien summattua lukua tähdellä ja selittää molemmat luvut alaviitteessään.
 
@@ -73,7 +73,7 @@ Rivi lasketaan mukaan ilmaisiin lukuihin, kun kaikki tämä pätee:
 
 Mitä kukin julkinen määrä tarkoittaa:
 
-- **Palveluntarjoajat, joilla on ilmainen pääsy** (50 tänään: 47 API -avaimella, 2 ilman avainta, 1 työkalutilin kautta): palveluntarjoajat, joilla on vähintään yksi luettelorivi, joka antaa vapaan pääsyn sen saavuttamisen perusteella.
+- **Palveluntarjoajat, joilla on ilmainen pääsy** (74 tänään: 71 API -avaimella, 2 ilman avainta, 1 työkalutilin kautta): palveluntarjoajat, joilla on vähintään yksi luettelorivi, joka antaa vapaan pääsyn sen saavuttamisen perusteella.
 - **Katalogirivit vapaalla pääsyllä** (214 tänään): yksi rivi toimittajaa ja mallia kohti.
 - **Poolit, joilla on julkaistu kiintiö** (12 tänään): jaetut kiintiöt todellisen luvun takana, jokainen lasketaan kerran.
 - **Erilliset ilmaiset mallit** (185 tänään): rivit ryhmitelty mallin ID mukaan.
@@ -85,9 +85,9 @@ Jokainen määrä on luetteloitu, ei testattu puhelua kohden: se kertoo mitä lu
 
 Kolme lukua on peräisin samasta luettelosta, joka on auditoitu 23.11.2026:
 
-- **Todellinen luku, ~ 111 miljoonaa ilmaista tokenia kuukaudessa.** Jokainen jaettu kiintiö lasketaan kerran, joten viisi mallia yhden päivärahan takana on yksi päiväraha. Tätä voi itse asiassa käyttää yksi tili kussakin palveluntarjoajassa. Kirjautumispisteet eivät lisää siihen tänään mitään.
-- **Suuri hahmo, ~ 11.7B, summattu rivi riviltä** , päättyneet tarjoukset mukana. Tämä on tapa, jolla muut luettelot lasketaan. Melkein kaikki se on historiaa: 94,5 % tarjouksista, joita ei enää ole. README merkitsee tämän luvun tähdellä. Sen alaviitteessä on rivisumma-otsikko, todellinen luku ja linkki tähän osioon.
-- **Live-luettelo, ~ 650M, summattu live-riviä kohti** : sama rivi riviltä ilman päättyviä tarjouksia.
+- **Todellinen luku, ~ 134 miljoonaa ilmaista tokenia kuukaudessa.** Jokainen jaettu kiintiö lasketaan kerran, joten viisi mallia yhden päivärahan takana on yksi päiväraha. Tätä voi itse asiassa käyttää yksi tili kussakin palveluntarjoajassa. Kirjautumishyvitykset eivät lisää siihen tänään mitään.
+- **Suuri hahmo, ~ 11.8B, summattu rivi riviltä** , päättyneet tarjoukset mukana. Tämä on tapa, jolla muut luettelot lasketaan. Melkein kaikki se on historiaa: 94,3 % tarjouksista, joita ei enää ole. README merkitsee tämän luvun tähdellä. Sen alaviitteessä on rivisumma-otsikko, todellinen luku ja linkki tähän osioon.
+- **Live-luettelo, ~ 677M, summattu live-riviä kohti** : sama rivi riviltä ilman päättyviä tarjouksia.
 
 Rivi riviltä -menetelmä (`row-sum-v1`) noudattaa neljää sääntöä:
 
@@ -96,7 +96,7 @@ Rivi riviltä -menetelmä (`row-sum-v1`) noudattaa neljää sääntöä:
 3. Kirjautumiskrediitit, talletuskorotukset ja pois päältä kytketyt rivit (`enabled: false`) jätetään pois.
 4. Iso luku lisää päättyneiden tarjousten kirjanpidon (`open-sse/config/freeModelCatalog.retired.data.ts`) jokaisen listatun rivin viimeiseen kiintiöön. Vain `RETIRED_LEDGER_SINCE` jälkeen poistuneet rivit tulevat siihen, ja jokainen rivi putoaa 12 kuukauden kuluttua sen päättymisestä.
 
-Jos rivikohtainen laskentatapa lakkaa olemasta yleinen tai ylläpitäjä niin päättää, iso hahmo poistuu joka sivulta ja vain oikea luku jää.
+Jos rivikohtainen laskentatapa lakkaa olemasta yleinen tai ylläpitäjä päättää niin, iso hahmo poistuu joka sivulta ja vain oikea luku jää.
 
 ## Poistettu / ei ilmaista tasoa
 
@@ -201,13 +201,13 @@ tarkoituksella.
 ## Metodologia ja varoitukset
 
 - Numerot ovat** ylärajan arvioita** kunkin palveluntarjoajan dokumentoiduista vapaan tason rajoista, viimeksi tarkastettu** 23.11.2026** jokaiselle riville, jolla on kiintiö. Ilmaiset tasot muuttuvat jatkuvasti — tarkista ennen kuin luotat hahmoon.
-- **Mitä merkintä oikeastaan takaa.** Mikään merkintä ei anna rivikohtaista luottamusluokitusta, ja API ei palvele mitään. — käsittelee jokaista yllä olevaa lukua arviona samasta, ilmoittamattomasta laadusta. Kaksi tosiasiaa eroavat toisistaan, koska ne on kuratoitu käsin pikemminkin kuin pääteltynä: 89 merkinnässä on itsenäisesti dokumentoitu hard stop (joista 39 xKiro rivejä, jotka kaikki jakavat yhden päivärahan), ja 41 merkinnässä on nopea koulutusilmoitus. `hardStopGuaranteed` asetetaan vain, kun palveluntarjoajan omissa ehdoissa sanotaan, että ilmaisen päästömäärän ylittäminen hylkää pyynnön sen sijaan, että alkaa hiljaa laskuttaa sinua, kun lähde on kommentissa merkinnän vieressä; se ei ole koskaan oletuksena `true`, ja merkintä, jota kukaan ei ole vahvistanut, pysyy määrittämättä. So a missing hard-stop flag means "not established", not "known to bill you".**STRICT -tila** (the opt-in `freeAccessPolicy=strict` routing guard) only trusts entries that carry the flag; every other free tier is excluded as `no-hard-stop` (see `open-sse/services/autoCombo/strictZeroCostFilter.ts`). When the guard filters a pool, the operator-visible log reports both the exclusion count and its `no-hard-stop` share.
+- **Mitä merkintä oikeastaan takaa.** Mikään merkintä ei anna rivikohtaista luottamusluokitusta, ja API ei palvele mitään. — käsittelee jokaista yllä olevaa lukua arviona samasta, ilmoittamattomasta laadusta. Kaksi tosiasiaa eroavat toisistaan, koska ne on kuratoitu käsin eikä päätelty: 89 merkinnässä on itsenäisesti dokumentoitu kova rajoitus (39 niistä xKiro rivejä, jotka kaikki jakavat yhden päivärahan) ja 46 merkinnässä on nopea koulutusilmoitus. `hardStopGuaranteed` asetetaan vain, kun palveluntarjoajan omissa ehdoissa sanotaan, että ilmaisen päästömäärän ylittäminen hylkää pyynnön sen sijaan, että alkaa hiljaa laskuttaa sinua, kun lähde on kommentissa merkinnän vieressä; se ei ole koskaan oletuksena `true`, ja merkintä, jota kukaan ei ole vahvistanut, pysyy määrittämättä. Joten puuttuva hard-stop-lippu tarkoittaa "ei perustettu", ei "tietää laskuttaa sinua".**STRICT -tila** (opt-in `freeAccessPolicy=strict` reitityssuoja) luottaa vain merkintöihin, joissa on lippu; kaikki muut vapaat tasot jätetään pois `no-hard-stop` :na (katso `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kun vartija suodattaa poolin, käyttäjälle näkyvä loki raportoi sekä poissulkemismäärän että sen `no-hard-stop` osuuden.
 - `estMonthlyFreeTokens` = vain toistuvat kuukausimerkit.** Kertakirjautumishyvitykset eivät toistu** ja lasketaan 0:ksi. Lopetetut tasot ovat myös 0.
 - Päivittäinen token cap → `monthly = daily × 30`. Vain RPD dokumentoi → `RPD × ~800 output tokens × 30`. Vain RPM/TPM (ei päivittäistä ylärajaa) →** korkkiton** (katso alla).
 - **Vapaa pääsy, mutta ei julkaistua tunnuskattoa** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): nämä ovat rate/concurrency-limited. Luokittelemme ne `recurring-uncapped` ja** älä koskaan laske niitä yhteen** — kertominen `RPM × 24/7 × 30d` tuottaisi fantasiakaton (inflaatio, jonka hylkäämme). NVIDIA:n API on vain kokeilukäyttöön; katso sen ToS varoitus alla.
 - **Talletuksen avaustehostus:** kertaluonteinen pieni lisäys, joka nostaa pysyvästi ilmaista kiintiötä (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Raportoitu erillisenä lukuna, pidetty poissa tasaisesta otsikosta.
 - **Kelpoisuusrajoitukset** (`eligibilityGate: "regional-identity"`): todellinen toistuva kiintiö, joka avautuu vasta alueelle sidotun henkilöllisyyden tarkistuksen jälkeen (Manner-Kiinan oikean nimen vahvistus nykyään). Lasketaan samalla pool-dedupe-säännöllä erilliseksi luvuksi (`gatedRecurringTokens`), ei koskaan tasaiseen otsikkoon. Järjestelmä (`freeType`) on muuttumaton, joten reititys on muuttumaton.
-- **Todistusluokat.** Sääntö: luettelossa oleva numero lainaa lähteensä `// evidence:` -kommentissa merkinnän vieressä — `public-page` (palveluntarjoajan sivu, jota kuka tahansa voi lukea), `api-public` (palveluntarjoajan todentamaton päätepiste, esim. NaraRouter:n julkisten suunnitelmien päätepiste osoitteessa router.bynara.id) tai `console-verified <date> por <who>` (luku on näkyvissä vain, kun julkinen sivu on näkyvissä, kun se näki kommentin sisällä cons ja cap olemassa). The state today: the five blocks re-audited on 2026-09-02 carry it (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); entries that predate the 2026-09-02 re-audit inherit the earlier research until they are touched; mikä tahansa** uusi tai muutettu** numero ilman todisteita on virhe. Nykyään vain `mistral` on konsolivarmennettu.
+- **Todistusluokat.** Sääntö: luettelossa oleva numero lainaa lähteensä `// evidence:` -kommentissa merkinnän vieressä — `public-page` (palveluntarjoajan sivu, jota kuka tahansa voi lukea), `api-public` (palveluntarjoajan todentamaton päätepiste, esim. NaraRouter:n julkisten suunnitelmien päätepiste osoitteessa router.bynara.id) tai `console-verified <date> por <who>` (luku on näkyvissä vain, kun julkinen sivu on näkyvissä, kun se näki kommentin sisällä cons ja cap olemassa). Tila tänään: 2026-09-02 uudelleen auditoidut viisi lohkoa kantavat sen (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); 2026-09-02 uudelleentarkastusta edeltävät merkinnät perivät aikaisemman tutkimuksen, kunnes niitä kosketetaan; mikä tahansa** uusi tai muutettu** numero ilman todisteita on virhe. Nykyään vain `mistral` on konsolivarmennettu.
 
 ---
 
@@ -217,7 +217,7 @@ Useimmat "ilmaiset rahakkeet kuukaudessa" -luvut tässä tilassa ovat mallikohta
 
 - **Jokainen yhteinen allas lasketaan kerran.** Viisi mallia yhden korvauksen takana on yksi korvaus, ei viisi. Saman luettelon rivi riviltä ja miksi sen tulostamme, on kohdassa [Miten laskemme](#how-we-count).
 - **Päivittäiset ylärajat muunnetaan, hinnat eivät.** Dokumentoidusta tokens/day korkista tulee `× 30`; dokumentoidusta requests/day korkista tulee `RPD × ~800 tokens × 30`; palveluntarjoaja, joka julkaisee vain pyyntöjä minuutissa** ei** kuukausittainen luku ja se on listattu _rajoittamattomana_, ei koskaan summattu. Koron rajan kertominen 24/7 llä on inflaatio, jota kiellämme.
-- **Alueellisen henkilöllisyyden tarkistuksen takana olevat kiintiöt näkyvät erillään** (`+~7M behind regional identity verification`), koska useimmat lukijat eivät voi käyttää niitä.
+- **Alueellisen henkilöllisyyden tarkistuksen takana olevat kiintiöt näkyvät erillään** (`+~12M behind regional identity verification`), koska useimmat lukijat eivät voi käyttää niitä.
 - **Kirjautumishyvitykset ovat vain ensimmäisen kuukauden aikana** ja raportoitu toisena lukuna, joka ei koskaan sulautunut tasaiseen numeroon.
 - **Mitä asiakirjojen tarkistus tekee.** `npm run check:docs-counts` (julkaisutila) laskee uudelleen todellisen luvun, ensimmäisen kuukauden luvun ja kahden rivikohtaisen summan luettelosta, ja epäonnistuu, kun README, tämä sivu tai Free Tiers Guide tulostavat eri arvon tai tulostavat suuren luvun ilman etikettiä ja todellista. Budjettikortti on piirretty samoista faktoista julkaisun yhteydessä.
 
@@ -328,7 +328,7 @@ Useimmat "ilmaiset rahakkeet kuukaudessa" -luvut tässä tilassa ovat mallikohta
 
 ---
 
-## Palveluntarjoajakohtainen ilmainen taso (luettelo tarkastettu 2026-12-04)
+## Palveluntarjoajakohtainen ilmainen taso (luettelo tarkastettu 2026-12-07)
 
 > Luotu mallikohtaisesta luettelosta (`open-sse/config/freeModelCatalog.data.ts`) johdetun päivityksen avulla. Jos haluat vaihtaa riviä, muuta luetteloa; täällä tehdyt muokkaukset korvataan. Rivit, joilla on julkinen kuukausittainen tunnuksen kokonaissumma, tulevat ensin, suurin kokonaissumma ensin. Sitten tulevat rajattomat tarjoukset korkeimmalla ensimmäisen kuukauden luotolla, toistuvat tarjoukset ilman julkista kuukausittaista kokonaissummaa palveluntarjoajalta ID, toistuvat luottotarjoukset palveluntarjoajalta ID, rekisteröitymishyvitykset korkeimmalla ensimmäisen kuukauden luotolla ja avaimettomat tarjoukset tarjoajalta ID. Samat määrät tilaa palveluntarjoaja ID, puuttuvat krediitit viimeisiksi. `uncapped*` tarkoittaa toistuvaa ilmaista pääsyä ilman julkaistua tunnuksen ylärajaa, eikä se lisää kuukausittaisia tunnuksia julkiseen kokonaismäärään. `not counted` tarkoittaa, että toistuvalla tarjouksella ei ole positiivista julkista kuukausikiintiötä luettelossa. `not counted` ja sen jälkeen (`avoid`) merkitsevät toistuvia kiintiöitä, jotka on jätetty pois heidän ToS -päätöksestään. `behind a … check` tarkoittaa, että jokainen palveluntarjoajan ilmainen tietue on portitettu, ja ensimmäinen soveltuva portti näytetään. `—` tarkoittaa, että luettelossa ei ole julkista merkkimäärää kyseiselle solulle. Palveluntarjoajat, joiden tarjous päättyi, ovat [Poistettu/ei ilmaista tasoa](#removed--no-free-tier).
 
@@ -336,6 +336,7 @@ Useimmat "ilmaiset rahakkeet kuukaudessa" -luvut tässä tilassa ovat mallikohta
 | ---------------- | ------------------ | ------------------------------------------------ | ---------------------------- | ------------- | ------ |
 | `groq`           | toistuva           | ~ 24M (4 korkkia mallia kohti)                   | —                            | varovaisuutta | 4      |
 | `cloudflare-ai`  | toistuva           | ~ 23M                                            | —                            | varovaisuutta | 6      |
+| `dreamprompting` | toistuva           | ~ 15M                                            | —                            | varovaisuutta | 1      |
 | `xkiro`          | toistuva           | ~ 15M                                            | —                            | varovaisuutta | 38     |
 | `plugsky`        | toistuva           | ~ 7.5M                                           | —                            | varovaisuutta | 2      |
 | `zylo-api`       | toistuva           | ~ 6M                                             | —                            | varovaisuutta | 10     |
@@ -343,11 +344,15 @@ Useimmat "ilmaiset rahakkeet kuukaudessa" -luvut tässä tilassa ovat mallikohta
 | `routeway`       | toistuva           | ~ 4.8M                                           | —                            | varovaisuutta | 7      |
 | `gitlawb`        | toistuva           | ~ 3.6M                                           | —                            | okei          | 1      |
 | `onomeo`         | toistuva           | ~ 3.5M                                           | —                            | varovaisuutta | 6      |
+| `jamaibase`      | toistuva           | ~ 3M                                             | —                            | epäselvä      | 1      |
 | `meldport`       | toistuva           | ~ 3M                                             | —                            | varovaisuutta | 6      |
 | `dgrid`          | toistuva           | ~ 2.4M                                           | —                            | varovaisuutta | 1      |
 | `naga-ac`        | toistuva           | ~ 2.4M                                           | —                            | varovaisuutta | 13     |
+| `bee-heossi`     | toistuva           | ~ 2M                                             | —                            | varovaisuutta | 1      |
 | `lucidity`       | toistuva           | ~ 1.9M                                           | —                            | varovaisuutta | 8      |
+| `synap`          | toistuva           | ~ 1.5M                                           | —                            | varovaisuutta | 1      |
 | `bazaarlink`     | toistuva           | ~ 1.4M                                           | —                            | varovaisuutta | 1      |
+| `inferbase`      | toistuva           | ~ 1.2M                                           | —                            | varovaisuutta | 1      |
 | `kenari`         | toistuva           | ~ 1.2M                                           | —                            | varovaisuutta | 15     |
 | `kiosapi`        | toistuva           | ~ 1.2M                                           | —                            | varovaisuutta | 3      |
 | `meganova-ai`    | toistuva           | ~ 1.2M                                           | —                            | varovaisuutta | 8      |
@@ -357,28 +362,48 @@ Useimmat "ilmaiset rahakkeet kuukaudessa" -luvut tässä tilassa ovat mallikohta
 | `free-ai`        | toistuva           | ~ 800K                                           | —                            | okei          | 10     |
 | `sambanova`      | toistuva           | ~ 480K                                           | —                            | varovaisuutta | 2      |
 | `morph`          | toistuva           | ~ 160K                                           | —                            | okei          | 2      |
+| `rewind`         | toistuva           | ~ 150K                                           | —                            | varovaisuutta | 1      |
+| `miapi`          | toistuva           | ~ 80K                                            | —                            | varovaisuutta | 1      |
+| `agy`            | korkkiton          | päällystämätön\*                                 | —                            | välttää       | 4      |
+| `aihubmix`       | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 1      |
+| `anyapi`         | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 3      |
+| `bigmodel`       | korkkiton          | puhelintarkastuksen takana                       | —                            | varovaisuutta | 6      |
+| `empiriolabs`    | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 3      |
 | `gemini`         | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 4      |
 | `gizmo`          | korkkiton          | aluetarkastuksen takana                          | —                            | varovaisuutta | 6      |
-| `glm`            | korkkiton          | päällystämätön\*                                 | —                            | okei          | 2      |
 | `iflytek`        | korkkiton          | päällystämätön\*                                 | —                            | välttää       | 1      |
+| `infron`         | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 1      |
 | `kilo-gateway`   | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 4      |
+| `llm-kiwi`       | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 1      |
+| `mixlayer`       | korkkiton          | päällystämätön\*                                 | —                            | okei          | 1      |
 | `nlpcloud`       | korkkiton          | päällystämätön\*                                 | —                            | välttää       | 1      |
 | `nvidia`         | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 1      |
+| `opper`          | korkkiton          | päällystämätön\*                                 | —                            | okei          | 4      |
 | `sealion`        | korkkiton          | päällystämätön\*                                 | —                            | okei          | 5      |
+| `siliconflow-cn` | korkkiton          | KYC sekin takana                                 | —                            | varovaisuutta | 2      |
 | `sparkdesk`      | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 1      |
 | `tokenharbor`    | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 2      |
+| `typhoon`        | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 1      |
+| `zai`            | korkkiton          | päällystämätön\*                                 | —                            | varovaisuutta | 3      |
+| `zro`            | korkkiton          | päällystämätön\*                                 | —                            | okei          | 1      |
 | `aion`           | toistuva           | korttitarkastuksen takana                        | —                            | okei          | 6      |
+| `gigachat`       | toistuva           | puhelintarkastuksen takana                       | —                            | varovaisuutta | 2      |
 | `kiro`           | toistuva           | ei lasketa (`avoid`)                             | —                            | välttää       | 7      |
+| `logfare`        | toistuva           | Discord sekin takana                             | —                            | varovaisuutta | 4      |
 | `modelscope`     | toistuva           | alueellisen henkilöllisyyden tarkistuksen takana | —                            | varovaisuutta | 2      |
 | `nara`           | toistuva           | Telegram sekin takana                            | —                            | varovaisuutta | 1      |
 | `navy`           | toistuva           | Discord sekin takana                             | —                            | varovaisuutta | 5      |
 | `t3-web`         | toistuva           | ei lasketa (`avoid`)                             | —                            | välttää       | 23     |
 | `bytez`          | luotto (kirjaus)   | —                                                | —                            | epäselvä      | 1      |
+| `dahl`           | kirjautumishyvitys | —                                                | 100 milj                     | varovaisuutta | 3      |
+| `regolo`         | kirjautumishyvitys | —                                                | 30 milj                      | okei          | 1      |
 | `agentrouter`    | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 1      |
 | `ai21`           | kirjautumishyvitys | —                                                | —                            | välttää       | 2      |
-| `baichuan`       | kirjautumishyvitys | —                                                | —                            | epäselvä      | 1      |
+| `alibaba`        | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 2      |
+| `alibaba-cn`     | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 3      |
 | `byteplus`       | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 14     |
 | `cerebras`       | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 1      |
+| `crazyrouter`    | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 1      |
 | `doubao`         | kirjautumishyvitys | —                                                | —                            | epäselvä      | 3      |
 | `freemodel-dev`  | kirjautumishyvitys | —                                                | —                            | tuntematon    | 4      |
 | `monsterapi`     | kirjautumishyvitys | —                                                | —                            | epäselvä      | 1      |
@@ -387,7 +412,6 @@ Useimmat "ilmaiset rahakkeet kuukaudessa" -luvut tässä tilassa ovat mallikohta
 | `scaleway`       | kirjautumishyvitys | —                                                | —                            | okei          | 3      |
 | `sensenova`      | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 1      |
 | `vertex`         | kirjautumishyvitys | —                                                | —                            | varovaisuutta | 5      |
-| `agy`            | avaimeton          | —                                                | —                            | välttää       | 3      |
 | `aihorde`        | avaimeton          | —                                                | —                            | okei          | 3      |
 | `duckduckgo-web` | avaimeton          | —                                                | —                            | välttää       | 6      |
 | `muse-spark-web` | avaimeton          | —                                                | —                            | välttää       | 3      |

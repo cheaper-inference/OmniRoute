@@ -6,7 +6,7 @@
 
 > **Izvor istine:** `electron/` radni prostor
 
-OmniRoute isporučuje višeplatformsku aplikaciju za stolna računala (Windows / macOS / Linux) izgrađenu na**Electron 41** +** elektron-graditelj 26.10** . Aplikacija za radnu površinu stvara Next.js samostalni poslužitelj kao podređeni proces, usmjerava `BrowserWindow` na njega i dodaje sistemsku traku, automatsko ažuriranje, IPC most i tajni bootstrap bez konfiguracije.
+OmniRoute isporučuje višeplatformsku aplikaciju za stolna računala (Windows / macOS / Linux) izgrađenu na**Electron 45** +** elektron-graditelj 26.18** . Aplikacija za radnu površinu stvara Next.js samostalni poslužitelj kao podređeni proces, usmjerava `BrowserWindow` na njega i dodaje sistemsku traku, automatsko ažuriranje, IPC most i tajni bootstrap bez konfiguracije.
 
 ## Arhitektura
 
@@ -35,11 +35,11 @@ Potvrđeno od `electron/package.json`:
 
 | Paket              | Verzija                                                         |
 | ------------------ | --------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                       |
-| `electron-builder` | `^26.15.3`                                                      |
-| `electron-updater` | `^6.8.9`                                                        |
-| `better-sqlite3`   | root `^13.0.2` (Node-API unaprijed gradi — no Electron rebuild) |
-| Verzija aplikacije | `3.8.0`                                                         |
+| `electron`         | `^45.2.2`                                                       |
+| `electron-builder` | `^26.18.0`                                                      |
+| `electron-updater` | `^6.8.11`                                                       |
+| `better-sqlite3`   | root `^13.0.3` (Node-API unaprijed gradi — no Electron rebuild) |
+| Verzija aplikacije | `3.8.56`                                                        |
 | ID aplikacije      | `online.omniroute.desktop`                                      |
 | Naziv proizvoda    | `OmniRoute`                                                     |
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-I `main.js` i `preload.js` su**CommonJS `.js` datoteke** , ne TypeScript. Tipkanje na strani iscrtivača živi u `electron/types.d.ts`.
+I `main.js` i `preload.js` su**CommonJS `.js` datoteke** , ne TypeScript. Upisi na strani iscrtivača žive u `electron/types.d.ts`.
 
 ## IPC (`preload.js`)
 
@@ -236,6 +236,26 @@ Pokrenite `npm ci --ignore-scripts` u `electron/`. Datoteka za zaključavanje ra
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
 NSIS postavke: `oneClick: false`, omogućuje korisniku odabir direktorija za instalaciju, stvara prečace na radnoj površini i izborniku Start.
+
+### Microsoft Store izdanje
+
+Izgradite x64 MSIX na Windows. Nakon što rezervirate aplikaciju u Partnerskom centru, kopirajte ime identiteta paketa, prepoznatljivo ime izdavača i ime za prikaz izdavača iz pojedinosti o identitetu aplikacije. S instaliranim ovisnostima root i Electron, pokrenite ove naredbe iz korijena repoa u PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Izgradnja trgovine postavlja samostalni paket i zapisuje `.msix` u `.build/electron-store/`. Trgovina potpisuje poslani paket ako nije dostavljen certifikat za potpisivanje. Ponovno generirajte slike pločica nakon promjene ikone aplikacije pomoću `node scripts/build/generate-appx-tiles.mjs`.
+
+Paketi trgovine automatski omogućuju ovo izdanje. Da biste primijenili ograničenja trgovine u redovnoj gradnji radne površine, postavite `OMNIROUTE_STORE_EDITION=1` ili `true` u Electron glavno procesno okruženje prije pokretanja. Glavni proces postavlja izdanje za svoj ugrađeni poslužitelj. Koristite `.env` ili `server.env` za ovu oznaku samo kada poslužitelj radi sam.
+
+Izdanje Store onemogućuje automatsko pokretanje radne površine, MITM i kontrole presretanja prometa, upravljani cloudflared tunel (binarno preuzimanje i pokretanje) i Tailscale instalacijski program. ngrok i Tailscale klijent koji je već instaliran ostaju dostupni. Blokira sve zahtjeve upućene rukovateljima ugrađenim uslugama pod `/api/services`, preskače automatsko pokretanje ugrađenih usluga i označava njihove pohranjene modele nedostupnima. Također blokira mutacije pod `/api/local` (lokalni pokretači usluga), `/api/vnc-session` i `/api/system/version`.
+
+Microsoft Store isporučuje ažuriranja aplikacija. Nadzorna ploča preskače traženje izdanja i skriva natpis ažuriranja i vezu za preuzimanje. [Pravila trgovine Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Ispitivanje dima pakirane građe
 

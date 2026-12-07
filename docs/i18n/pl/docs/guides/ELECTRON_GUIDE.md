@@ -6,7 +6,7 @@
 
 > **Źródło prawdy:** obszar roboczy `electron/`
 
-OmniRoute dostarcza wbudowaną wieloplatformową aplikację komputerową (Windows / macOS / Linux).**Electron 41** +** konstruktor elektronów 26.10** . Aplikacja komputerowa tworzy samodzielny serwer Next.js jako proces potomny, wskazuje na niego `BrowserWindow` i dodaje tacę systemową, automatyczną aktualizację, most IPC i tajny pasek startowy o zerowej konfiguracji.
+OmniRoute dostarcza wbudowaną wieloplatformową aplikację komputerową (Windows / macOS / Linux).**Electron 45** +** konstruktor elektronów 26.18** . Aplikacja komputerowa tworzy samodzielny serwer Next.js jako proces potomny, wskazuje na niego `BrowserWindow` i dodaje tacę systemową, automatyczną aktualizację, most IPC i tajny pasek startowy o zerowej konfiguracji.
 
 ## Architektura
 
@@ -35,11 +35,11 @@ Potwierdzone z `electron/package.json`:
 
 | Pakiet                  | Wersja                                                             |
 | ----------------------- | ------------------------------------------------------------------ |
-| `electron`              | `^43.4.1`                                                          |
-| `electron-builder`      | `^26.15.3`                                                         |
-| `electron-updater`      | `^6.8.9`                                                           |
-| `better-sqlite3`        | root `^13.0.2` (prekompilacja Node-API — bez przebudowy Electron ) |
-| Wersja aplikacji        | `3.8.0`                                                            |
+| `electron`              | `^45.2.2`                                                          |
+| `electron-builder`      | `^26.18.0`                                                         |
+| `electron-updater`      | `^6.8.11`                                                          |
+| `better-sqlite3`        | root `^13.0.3` (prekompilacja Node-API — bez przebudowy Electron ) |
+| Wersja aplikacji        | `3.8.56`                                                           |
 | Identyfikator aplikacji | `online.omniroute.desktop`                                         |
 | Nazwa produktu          | `OmniRoute`                                                        |
 
@@ -236,6 +236,26 @@ Uruchom `npm ci --ignore-scripts` w `electron/`. Plik blokady pulpitu nie ma zat
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
 NSIS settings: `oneClick: false`, pozwala użytkownikowi wybrać katalog instalacyjny, tworzy skróty na pulpicie i w menu Start.
+
+### Edycja sklepu Microsoft
+
+Zbuduj x64 MSIX na Windows. Po zarezerwowaniu aplikacji w Centrum partnerskim skopiuj nazwę tożsamości pakietu, nazwę wyróżniającą wydawcy i nazwę wyświetlaną wydawcy ze szczegółów tożsamości aplikacji. Po zainstalowaniu zależności root i Electron uruchom te polecenia z katalogu głównego repozytorium w PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Kompilacja Sklepu przygotowuje samodzielny pakiet i zapisuje `.msix` do `.build/electron-store/`. Sklep podpisuje nadesłaną przesyłkę w przypadku braku certyfikatu podpisu. Zregeneruj obrazy kafelków po zmianie ikony aplikacji za pomocą `node scripts/build/generate-appx-tiles.mjs`.
+
+Pakiety Store włączają tę edycję automatycznie. Aby skorzystać z ograniczeń Store w zwykłej kompilacji na komputer stacjonarny, przed uruchomieniem ustaw `OMNIROUTE_STORE_EDITION=1` lub `true` w głównym środowisku procesu Electron. Główny proces ustawia wersję swojego wbudowanego serwera. Użyj `.env` lub `server.env` dla tej flagi tylko wtedy, gdy serwer działa samodzielnie.
+
+Wersja Store wyłącza funkcję automatycznego uruchamiania pulpitu, kontrolę MITM i przechwytywania ruchu, zarządzany tunel Cloudflared (pobieranie i uruchamianie plików binarnych) oraz instalator Tailscale. ngrok i klient Tailscale, który jest już zainstalowany, pozostają dostępne. Blokuje wszystkie żądania do programów obsługi usług osadzonych w obszarze `/api/services`, pomija autostart usług osadzonych i oznacza ich zapisane modele jako niedostępne. Blokuje także mutacje w `/api/local` (lokalne programy uruchamiające usługi), `/api/vnc-session` i `/api/system/version`.
+
+Sklep Microsoft dostarcza aktualizacje aplikacji. Panel kontrolny pomija wyszukiwanie wersji i ukrywa baner aktualizacji oraz link do pobrania. [Microsoft Regulamin sklepu](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Wersja pakietowa do testowania dymu
 

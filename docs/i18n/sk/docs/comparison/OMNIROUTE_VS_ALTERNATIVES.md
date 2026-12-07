@@ -11,7 +11,7 @@ Porovnanie objektívnych funkcií a populárnych smerovačov AI s otvoreným zdr
 | Funkcia                                               |                  OmniRoute 3.8                   |    LiteLLM 1.x     | OpenRouter (SaaS) |  Prenášadlo  |
 | ----------------------------------------------------- | :----------------------------------------------: | :----------------: | :---------------: | :----------: |
 | **Poskytovatelia**                                    |                     **329**                      |        ~100        |        ~50        |     ~30      |
-| **Poskytovatelia s voľným prístupom**                 |            **50 s voľným prístupom**             |        n/a         |     priechod      |     n/a      |
+| **Poskytovatelia s voľným prístupom**                 |            **74 s voľným prístupom**             |        n/a         |     priechod      |     n/a      |
 | **Samoobslužné**                                      |                        ✅                        |         ✅         |        ❌         | ⚠ zaplatené  |
 | **položky katalógu OAuth**                            |                      **23**                      |     čiastočné      |        ❌         |      ❌      |
 | **Automatické záložné kombá**                         |                 **22 stratégií**                 | na základe priorít |     na úrovni     |    vážený    |
@@ -38,7 +38,7 @@ Porovnanie objektívnych funkcií a populárnych smerovačov AI s otvoreným zdr
 
 ## Kedy zvoliť OmniRoute
 
-- Ste self-hostiteľ a chcete** maximálne pokrytie poskytovateľa** (423 poskytovateľov, 50 s voľným prístupom)
+- Ste self-hostiteľ a chcete** maximálne pokrytie poskytovateľa** (431 poskytovateľov, 74 s voľným prístupom)
 - Potrebujete a** vstavaný server MCP** (nástroje LLM, pamäť, zručnosti vystavené ako nástroje)
 - Potrebujete** protokol A2A** pre pracovné toky agent-agent
 - chceš** tajnosť odtlačkov prstov** (JA3/JA4), aby sa predišlo detekcii protiprúdovým CAPTCHAs

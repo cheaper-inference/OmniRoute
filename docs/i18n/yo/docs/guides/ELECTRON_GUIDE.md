@@ -6,7 +6,7 @@
 
 > **Orisun otitọ:** `electron/` aaye iṣẹ
 
-OmniRoute gbe ohun elo tabili ori ẹrọ agbelebu kan (Windows / macOS / Linux) ti a ṣe lori**Electron 41** +** elekitironi-Akole 26.10** . Ohun elo tabili tabili naa nfa olupin iduroṣinṣin Next.js bi ilana ọmọde, tọka `BrowserWindow` kan si i, o si ṣafikun atẹ eto, imudojuiwọn adaṣe, afara IPC, ati bootstrap aṣiri odo-iṣeto.
+OmniRoute gbe ohun elo tabili ori ẹrọ agbelebu kan (Windows / macOS / Linux) ti a ṣe lori**Electron 45** +** elekitironi-Akole 26.18** . Ohun elo tabili tabili naa nfa olupin iduroṣinṣin Next.js bi ilana ọmọde, tọka `BrowserWindow` kan si i, o si ṣafikun atẹ eto, imudojuiwọn adaṣe, afara IPC, ati bootstrap aṣiri odo-iṣeto.
 
 ## Faaji
 
@@ -35,11 +35,11 @@ Timo lati `electron/package.json`:
 
 | Package            | Ẹya                                                      |
 | ------------------ | -------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                |
-| `electron-builder` | `^26.15.3`                                               |
-| `electron-updater` | `^6.8.9`                                                 |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron atunkọ) |
-| App version        | `3.8.0`                                                  |
+| `electron`         | `^45.2.2`                                                |
+| `electron-builder` | `^26.18.0`                                               |
+| `electron-updater` | `^6.8.11`                                                |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron atunkọ) |
+| App version        | `3.8.56`                                                 |
 | App id             | `online.omniroute.desktop`                               |
 | Orukọ ọja          | `OmniRoute`                                              |
 
@@ -223,9 +223,9 @@ Nlo `electron-updater` pẹlu olupese GitHub (`cheaper-inference/OmniRoute`).
 
 ### Fi sori ẹrọ pẹlu awọn iwe afọwọkọ igbesi aye alaabo
 
-Ṣiṣe `npm ci --ignore-scripts` ni `electron/`. Faili titiipa tabili tabili ko ni awọn ìkọ fifi sori ẹrọ ti a fọwọsi. Ṣiṣan iṣẹ itusilẹ naa nlo fifi sori ipilẹ ti ko ni iwe afọwọkọ kanna fun iduro ti o pin ati ipadabọ-olusare, lẹhinna awọn aṣayan Syeed hydrates ṣaaju iṣakojọpọ.
+Ṣiṣe `npm ci --ignore-scripts` ni `electron/`. Faili titiipa tabili tabili ko ni awọn ìkọ fifi sori ẹrọ ti a fọwọsi. Sisan-iṣẹ itusilẹ naa nlo fifi sori root-ọfẹ iwe afọwọkọ kanna fun iduro ti o pin ati ipadabọ-olusare, lẹhinna awọn aṣayan Syeed hydrates ṣaaju iṣakojọpọ.
 
-`prepare:bundle` nilo package `better-sqlite3` ti a ṣeto ati Node-API ti tẹlẹ fun agbalejo naa. Fun iṣakojọpọ agbelebu, ṣeto `ELECTRON_TARGET_PLATFORM` ati `ELECTRON_TARGET_ARCHS` lati baamu awọn ibi-afẹde insitola. Itusilẹ Linux nlo `linux` ati `x64,arm64` lati ṣayẹwo awọn iṣaju glibc mejeeji.
+`prepare:bundle` nilo package `better-sqlite3` ti a ṣeto ati Node-API ti iṣaju fun agbalejo naa. Fun iṣakojọpọ agbelebu, ṣeto `ELECTRON_TARGET_PLATFORM` ati `ELECTRON_TARGET_ARCHS` lati baamu awọn ibi-afẹde insitola. Itusilẹ Linux nlo `linux` ati `x64,arm64` lati ṣayẹwo awọn iṣaju glibc mejeeji.
 
 ### Kọ awọn ibi-afẹde
 
@@ -235,7 +235,27 @@ Nlo `electron-updater` pẹlu olupese GitHub (`cheaper-inference/OmniRoute`).
 | macOS   | DMG (Intel + arm64, fa-si-Awọn ohun elo) |
 | Linux   | AppImage + DEB (x64 + apa64)             |
 
-NSIS eto: `oneClick: false`, jẹ ki olumulo yan ilana fifi sori ẹrọ, ṣẹda Ojú-iṣẹ ati awọn ọna abuja Akojọ aṣyn.
+NSIS eto: `oneClick: false`, jẹ ki olumulo yan ilana fifi sori ẹrọ, ṣẹda Ojú-iṣẹ ati awọn ọna abuja Akojọ-ibẹrẹ.
+
+### Microsoft Store àtúnse
+
+Kọ x64 MSIX lori Windows. Lẹhin ifipamọ ohun elo naa ni Ile-iṣẹ Alabaṣepọ, daakọ orukọ idanimọ package, orukọ iyasọtọ ti olutẹjade, ati orukọ ifihan olutẹjade lati awọn alaye idanimọ app naa. Pẹlu gbongbo ati awọn igbẹkẹle Electron ti fi sori ẹrọ, ṣiṣe awọn aṣẹ wọnyi lati gbongbo repo ni PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Ile-itaja naa ṣe agbekalẹ awọn ipele adaduro ati kọ `.msix` si `.build/electron-store/`. Ile-itaja naa fowo si package ti a fi silẹ nigbati ko si ijẹrisi iforukọsilẹ ti a pese. Ṣe atunṣe awọn aworan tile lẹhin iyipada aami app pẹlu `node scripts/build/generate-appx-tiles.mjs`.
+
+Awọn akojọpọ itaja jẹ ki ẹda yii ṣiṣẹ laifọwọyi. Lati lo awọn ihamọ itaja ni kikọ tabili deede, ṣeto `OMNIROUTE_STORE_EDITION=1` tabi `true` ni agbegbe ilana akọkọ Electron ṣaaju ifilọlẹ. Ilana akọkọ ṣeto ẹda fun olupin ifibọ rẹ. Lo `.env` tabi `server.env` fun asia yii nikan nigbati o nṣiṣẹ olupin lori tirẹ.
+
+Ẹda Ile-itaja n mu autostart tabili ṣiṣẹ, MITM ati awọn idari idawọle ijabọ, oju eefin awọsanma ti iṣakoso (igbasilẹ alakomeji ati ifilọlẹ), ati insitola Tailscale. ngrok ati alabara Tailscale kan ti o ti fi sii tẹlẹ duro wa. O ṣe idiwọ gbogbo awọn ibeere si awọn oluṣakoso iṣẹ ifibọ labẹ `/api/services`, fo iṣẹ ifibọ autostart, o si samisi awọn awoṣe ti o fipamọ wọn ko si. O tun ṣe idiwọ awọn iyipada labẹ `/api/local` (awọn ifilọlẹ iṣẹ agbegbe), `/api/vnc-session`, ati `/api/system/version`.
+
+Ile itaja Microsoft n pese awọn imudojuiwọn app. Dasibodu naa fo awọn wiwa itusilẹ ati tọju asia imudojuiwọn rẹ ati ọna asopọ igbasilẹ. [Microsoft Itaja imulo](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Ẹfin Igbeyewo Packaged Kọ
 
@@ -279,7 +299,7 @@ npm run electron:build:win
 
 ### Linux
 
-wíwọlé AppImage jẹ — ti o jẹ iyan ṣeto `LINUX_GPG_KEY` ti o ba ti fowo si.
+wíwọlé AppImage jẹ aṣayan — ṣeto `LINUX_GPG_KEY` ti o ba forukọsilẹ.
 
 ## Pinpin
 

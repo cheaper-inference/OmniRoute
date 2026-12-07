@@ -6,9 +6,9 @@
 
 ## Ħarsa ġenerali
 
-Ir-rotot kollha tal-API tal-ġestjoni ta’ OmniRoute huma kklassifikati f’wieħed minn tliet
-livelli ta’ protezzjoni. Il-klassifikazzjoni hija statika, definita f’`src/server/authz/routeGuard.ts`,
-u tiġi evalwata qabel ma titħaddem kwalunkwe fergħa oħra tal-awtentikazzjoni.
+Ir-rotot kollha OmniRoute management API huma kklassifikati f'wieħed mit-tliet livelli ta' protezzjoni. Il-klassifikazzjoni hija statika, definita `src/server/authz/routeGuard.ts`, u evalwata qabel ma tibda kwalunkwe fergħa ta' awtorizzazzjoni oħra.
+
+Fl-edizzjoni Microsoft Store, il-politika tal-ġestjoni tapplika `LOCAL_ONLY` l-ewwel, imbagħad tirritorna `403 STORE_EDITION_DISABLED` għal rotot ristretti. Jibblokka kull metodu fil-handlers tas-servizz inkorporati taħt `/api/services`, inklużi l-istatus u l-qari tal-mudell. Jimblokka wkoll mutazzjonijiet taħt `/api/local` (lanċjar tas-servizz lokali), `/api/vnc-session`, u `/api/system/version` (aġġornamenti tad-dashboard), flimkien ma MITM ristrett , spezzjoni tat-traffiku, binarju tal-mina, u operazzjonijiet tal-maniġer tal-verżjoni. Il-pipeline tal-awtorizzazzjoni jwieġeb CORS preflights direttament.
 
 ## Livelli
 

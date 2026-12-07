@@ -59,9 +59,17 @@ De npm-publish-workflow publiceert niet langer rechtstreeks: het start de ingepa
 
 **Docker Hub `latest` (vereist bij elke stabiele SemVer publicatie):** de `docker-publish` workflow moet taggen** beide** `X.Y.Z` en, wanneer `should-promote-latest.sh` akkoord gaat, is dit de hoogste stabiele SemVer, `:latest` met de** zelfde vertering** . Na de klus: Hub `latest` digest is gelijk aan de nieuwe SemVer digest en `last_updated` verplaatst. Laat `:latest` niet op een oudere build staan terwijl release-opmerkingen praten over oplossingen die alleen op git bestaan. Snelstartgidsen opstellen gebruik `:latest`; GitOps moet `X.Y.Z` blijven vastzetten. Zie [Docker releasekanalen](../guides/DOCKER_GUIDE.md#release-channels) en #10317.
 
-**Docker Hub-organisatierepository (`cheaperinference/omniroute`):** Docker Hub kan een repository niet tussen naamruimten verplaatsen, dus `diegosouzapw/omniroute` behoudt zijn pull-geschiedenis en elke release, en de `mirror-org-dockerhub` -taak van `docker-publish` kopieert elke uitgebrachte versie (en `:latest` wanneer gepromoveerd) van `ghcr.io/cheaper-inference/omniroute` naar de repository van de organisatie. Het heeft de `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` geheimen nodig; zonder hen blijft de taak groen met een waarschuwing "Docker Hub org mirror skipped" en publiceren de andere registers normaal. Als u daar later een vrijgegeven versie wilt publiceren, voert u de opdracht uit** Acties → Docker -afbeelding spiegelen naar de Docker Hub-org → Run-workflow** met `version=X.Y.Z` (en `promote_latest` voor de hoogste stabiele versie): het kopieert de bestaande afbeeldingen, niet opnieuw opbouwen. Het Docker Hub-overzicht van die repository wordt met de hand ingesteld: de API die het bewerkt, wijst Organization Access Tokens af.
+**Docker Hub-organisatierepository (`cheaperinference/omniroute`):** Docker Hub kan een repository niet tussen naamruimten verplaatsen, dus `diegosouzapw/omniroute` behoudt zijn pull-geschiedenis en elke release, en de `mirror-org-dockerhub` -taak van `docker-publish` kopieert elke uitgebrachte versie (en `:latest` wanneer gepromoveerd) van `ghcr.io/cheaper-inference/omniroute` naar de repository van de organisatie. Het heeft de `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` geheimen nodig; zonder hen blijft de taak groen met een waarschuwing "Docker Hub org mirror skipped" en publiceren de andere registers normaal. Als u daar later een vrijgegeven versie wilt publiceren, voert u de opdracht uit** Acties → Docker -afbeelding spiegelen naar de Docker Hub-org → Run-workflow** met `version=X.Y.Z` (en `promote_latest` voor de hoogste stabiele versie): het kopieert de bestaande afbeeldingen, niet opnieuw opbouwen. Het Docker Hub-overzicht van die repository wordt met de hand ingesteld: de API die het bewerkt, wijst Organization Access Tokens af. Plak de inhoud van `deploy/dockerhub/README.md`, hetzelfde bestand dat de publicatieworkflow naar `diegosouzapw/omniroute` verzendt.
 
 Dezelfde workflow kopieert ook elke release naar het oude GHCR pakket `ghcr.io/diegosouzapw/omniroute` tot 30-06-2027, zodat installaties die er nog aan vastzitten, worden bijgewerkt; de index heeft de beschrijving "verplaatst naar `ghcr.io/cheaper-inference/omniroute`". Het heeft het `GHCR_LEGACY_TOKEN` geheim nodig (een klassiek persoonlijk toegangstoken van `diegosouzapw` met `write:packages`); zonder dit wordt de taak overgeslagen met de waarschuwing "Legacy GHCR mirror skipped".
+
+### Kandidaatafbeelding voor een bevroren release
+
+`docker-publish` slaat pushs naar een release branch over zodra deze niet langer de standaard branch is. Voordat u gaat taggen, moet u dit handmatig uitvoeren**Docker kandidaat-afbeelding** met `ref` ingesteld op de bevroren release branch of de volledige commit SHA. De workflow bouwt de afbeelding op, voert rooktests uit op de aanmeldingsgegevens en toegangscodes en bewaart de afbeelding standaard als een driedaags run-artefact zonder deze te publiceren.
+
+### DigitalOcean Marktplaats-afbeelding
+
+Na een stabiele release kunt u de [DigitalOcean Marketplace-imageworkflow](../../.github/workflows/digitalocean-marketplace.yml) handmatig verzenden met de releaseversie. Het werkt alleen als `cheaperinference/omniroute:latest` dezelfde samenvatting heeft als de tag van die versie. De standaard `submit=false` repeteert de snapshot-build en HTTPS -rooktest. Stel `submit=true` in om de geteste momentopname ter beoordeling naar DigitalOcean te verzenden. Zie de [imagekit](../../deploy/digitalocean/README.md) voor inloggegevens en handmatige bouwinstructies.
 
 ## Snelle hotfix-route (label `hotfix`)
 
@@ -93,7 +101,7 @@ matrix automatisch over, zonder label.
 - [ ] Alle open Linear/issue items voor deze versie zijn gesloten of naar de volgende mijlpaal gepusht
 - [ ] CI groen op `release/vX.Y.0` tak
 - [ ] Geen `TODO(release)` -markeringen in code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker basisimage up-to-date (momenteel `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` basisimage up-to-date (momenteel `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`)
 
 ### Versie en wijzigingslog
 
@@ -161,7 +169,7 @@ Belangrijke wijzigingen: voeg `BREAKING CHANGE:` voettekst of `!` toe na het ber
 - [ ] Als de nieuwe functie een UI heeft: `docs/guides/USER_GUIDE.md` vermeldt dit
 - [ ] Als de nieuwe functie API heeft: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` bijgewerkt
 - [ ] Als de nieuwe functie een module is: er bestaat een speciale `docs/<MODULE>.md`
-- [ ] Als de verandering wordt verbroken: `docs/guides/TROUBLESHOOTING.md` heeft een migratienota
+- [ ] Als de verandering wordt verbroken: `docs/guides/TROUBLESHOOTING.md` heeft een migratienotitie
 
 ### ik18n
 
@@ -254,7 +262,7 @@ Implementeer vaardigheden gebruik de lichte rsync-stroom — no `npm pack`, no `
 - [ ] Gebruik de inzetvaardigheid die overeenkomt met het doel:
   - `/deploy-vps-local-cc` — lokale VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
-  - `/deploy-vps-both-cc` — allebei
+  - `/deploy-vps-both-cc` — beide
 - [ ] Bevestig `dist/BUILD_SHA` == `git rev-parse --short HEAD` voordat u het implementeert
 - [ ] Build moet worden uitgevoerd waar `node_modules` echt is (hoofdafrekening of `npm ci`'d worktree — NOT een symbolisch gekoppelde werkboom)
 - [ ] Rooktest geïmplementeerd exemplaar:

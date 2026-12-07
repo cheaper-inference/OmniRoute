@@ -6,7 +6,7 @@
 
 > **Sanningens källa:** `electron/` arbetsyta
 
-OmniRoute levererar en plattformsoberoende skrivbordsapp (Windows / macOS / Linux) byggd på**Electron 41** +** elektronbyggare 26.10** . Desktop-appen skapar den fristående Next.js servern som en underordnad process, pekar en `BrowserWindow` på den och lägger till ett systemfält, automatisk uppdatering, IPC brygga och noll-config hemlig bootstrap.
+OmniRoute levererar en plattformsoberoende skrivbordsapp (Windows / macOS / Linux) byggd på**Electron 45** +** elektronbyggare 26.18** . Desktopappen skapar den fristående Next.js servern som en underordnad process, pekar en `BrowserWindow` på den och lägger till ett systemfält, automatisk uppdatering, IPC brygga och noll-config hemlig bootstrap.
 
 ## Arkitektur
 
@@ -35,11 +35,11 @@ Bekräftat från `electron/package.json`:
 
 | Paket              | Version                                                      |
 | ------------------ | ------------------------------------------------------------ |
-| `electron`         | `^43.4.1`                                                    |
-| `electron-builder` | `^26.15.3`                                                   |
-| `electron-updater` | `^6.8.9`                                                     |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — ingen Electron rebuild) |
-| Appversion         | `3.8.0`                                                      |
+| `electron`         | `^45.2.2`                                                    |
+| `electron-builder` | `^26.18.0`                                                   |
+| `electron-updater` | `^6.8.11`                                                    |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — ingen Electron rebuild) |
+| Appversion         | `3.8.56`                                                     |
 | App-id             | `online.omniroute.desktop`                                   |
 | Produktnamn        | `OmniRoute`                                                  |
 
@@ -236,6 +236,26 @@ Kör `npm ci --ignore-scripts` i `electron/`. Skrivbordslåsfilen har inga godk�
 | Linux   | AppImage + DEB (x64 + arm64)                |
 
 NSIS inställningar: `oneClick: false`, låter användaren välja installationskatalogen, skapar genvägar på skrivbordet och Start-menyn.
+
+### Microsoft Store-utgåvan
+
+Bygg x64 MSIX på Windows. Efter att ha reserverat appen i Partner Center kopierar du paketets identitetsnamn, utgivarens särskiljande namn och utgivarens visningsnamn från appens identitetsdetaljer. Med root- och Electron beroendena installerade, kör dessa kommandon från reporoten i PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Butiksbygget arrangerar det fristående paketet och skriver `.msix` till `.build/electron-store/`. Butiken signerar det inlämnade paketet när inget signeringscertifikat tillhandahölls. Återskapa brickbilderna efter att ha ändrat appikonen med `node scripts/build/generate-appx-tiles.mjs`.
+
+Butikspaket aktiverar den här utgåvan automatiskt. För att utöva Butiksbegränsningar i en vanlig skrivbordsversion, ställ in `OMNIROUTE_STORE_EDITION=1` eller `true` i Electron -huvudprocessmiljön före start. Huvudprocessen ställer in upplagan för dess inbäddade server. Använd `.env` eller `server.env` för denna flagga endast när du kör servern på egen hand.
+
+Butiksutgåvan inaktiverar skrivbordets autostart, MITM och trafikavlyssningskontroller, den hanterade molnutblåsta tunneln (binär nedladdning och start) och Tailscale installationsprogrammet. ngrok och en Tailscale klient som redan är installerad förblir tillgängliga. Den blockerar alla förfrågningar till inbäddade tjänsthanterare under `/api/services`, hoppar över autostart av inbäddad tjänst och markerar deras lagrade modeller otillgängliga. Den blockerar också mutationer under `/api/local` (lokala tjänstestarter), `/api/vnc-session` och `/api/system/version`.
+
+Microsoft Store levererar appuppdateringar. Instrumentpanelen hoppar över releaseuppslagningar och döljer dess uppdateringsbanner och nedladdningslänk. [Microsoft butikspolicyer](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Röktestning förpackad konstruktion
 

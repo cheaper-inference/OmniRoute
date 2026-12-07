@@ -1891,10 +1891,10 @@ GET /api/telemetry/summary
 ## ବଜେଟ୍
 
 ```bash
-# ସମସ୍ତ API କି ପାଇଁ ବଜେଟ୍ ସ୍ଥିତି ପାଆନ୍ତୁ
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ଏକ ବଜେଟ୍ ସେଟ୍ କିମ୍ବା ଅପଡେଟ୍ କରନ୍ତୁ
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1908,7 +1908,9 @@ Content-Type: application/json
 }
 ```
 
-> **ସ୍କିମା ଟିପ୍ପଣୀ** (`setBudgetSchema`): `apiKeyId` ଆବଶ୍ୟକ; `dailyLimitUsd`, `weeklyLimitUsd`, କିମ୍ବା `monthlyLimitUsd` ମଧ୍ୟରୁ ଅତି କମ୍ରେ ଗୋଟିଏର ମୂଲ୍ୟ ଶୂନଠାରୁ ଅଧିକ ହେବା ଆବଶ୍ୟକ। ଐଚ୍ଛିକ କ୍ଷେତ୍ରଗୁଡ଼ିକ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। ପୁରୁଣା `{keyId, limit, period}` ଆକୃତି `400 Bad Request` ଫେରାଇଥାଏ।
+> **ସ୍କିମା ଟିପ୍ପଣୀ।** (`setBudgetSchema`): `apiKeyId` ଆବଶ୍ୟକ; ଅତିକମରେ `dailyLimitUsd`, `weeklyLimitUsd`, କିମ୍ବା `monthlyLimitUsd` ଶୂନରୁ ଅଧିକ ହେବା ଜରୁରୀ। ବ tion କଳ୍ପିକ କ୍ଷେତ୍ରଗୁଡିକ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`)। ପୁରୁଣା `{keyId, limit, period}` ଆକୃତି `400 Bad Request` ଫେରସ୍ତ କରେ।
+
+> ଶୂନ ଉପରେ ଥିବା ପ୍ରତ୍ୟେକ ସୀମା ନିଜ ଅବଧିରେ କାର୍ଯ୍ୟକାରୀ ହୁଏ (ଦିନ, ସପ୍ତାହ ସୋମବାର ଠାରୁ ଆରମ୍ଭ, କ୍ୟାଲେଣ୍ଡର ମାସ; UTC, `resetTime` ଦ୍ୱାରା ସ୍ଥାନାନ୍ତରିତ)। `resetInterval` ସାରାଂଶ ଏବଂ ଚେତାବନୀ ରିପୋର୍ଟ ଉପରେ ଥିବା ଅବଧି ଚୟନ କରେ। ଗୋଟିଏ ପୁରାତନ ନିୟମ ଏପର୍ଯ୍ୟନ୍ତ ଉପରେ ପ୍ରଯୁଜ୍ୟ: ଯେତେବେଳେ `resetInterval` `weekly` କିମ୍ବା `monthly` ଅଟେ ଏବଂ ସେହି ସମୟର ସୀମା ଶୂନ୍ୟ, `dailyLimitUsd` ମଧ୍ୟ ସମଗ୍ର ସମୟର ଖର୍ଚ୍ଚ ବିରୁଦ୍ଧରେ ଯାଞ୍ଚ କରାଯାଇଥାଏ। ଏକ ପ୍ରତ୍ୟାଖ୍ୟାନ ଅନୁରୋଧର `Retry-After` ହେଉଛି ସୀମାର ପୁନ et ସେଟ୍ ଯାହା ଏହାକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ; ଯେତେବେଳେ ଅନେକ କରନ୍ତି, ସର୍ବଶେଷ।
 
 ## ଟୋକେନ ସୀମା
 

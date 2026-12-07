@@ -1893,10 +1893,10 @@ GET /api/telemetry/summary
 ## 예산
 
 ```bash
-# 모든 API 키의 예산 상태 가져오기
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# 예산 설정 또는 업데이트
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1910,7 +1910,9 @@ Content-Type: application/json
 }
 ```
 
-> **스키마 참고** (`setBudgetSchema`): `apiKeyId`는 필수이며, `dailyLimitUsd`, `weeklyLimitUsd`, `monthlyLimitUsd` 중 하나 이상이 0보다 커야 합니다. 선택적 필드: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). 레거시 `{keyId, limit, period}` 형식은 `400 Bad Request`를 반환합니다.
+> **스키마 메모** (`setBudgetSchema`): `apiKeyId` 필요합니다. `dailyLimitUsd`, `weeklyLimitUsd` 또는 `monthlyLimitUsd` 중 적어도 하나는 0보다 커야 합니다. 선택 필드: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). 레거시 `{keyId, limit, period}` 형태는 `400 Bad Request` 반환합니다.
+
+> 0보다 큰 각 제한은 해당 기간(일, 월요일부터 시작하는 주, 월, UTC, `resetTime` 로 이동) 동안 적용됩니다. `resetInterval` 요약 및 경고가 보고되는 기간을 선택합니다. 한 가지 이전 규칙이 여전히 적용됩니다. `resetInterval` 가 `weekly` 또는 `monthly` 이고 해당 기간의 한도가 0인 경우 전체 기간의 지출에 대해 `dailyLimitUsd` 도 확인됩니다. 거부된 요청의 `Retry-After` 요청을 거부한 한도의 재설정입니다. 여러 명이 할 때는 가장 최근의 것입니다.
 
 ## 토큰 제한
 

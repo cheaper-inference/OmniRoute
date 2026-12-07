@@ -1945,10 +1945,10 @@ GET /api/telemetry/summary
 ## Budget
 
 ```bash
-# Hent budgetstatus for alle API-nøgler
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Angiv eller opdater et budget
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1962,7 +1962,9 @@ Content-Type: application/json
 }
 ```
 
-> **Skemanoter** (`setBudgetSchema`): `apiKeyId` er påkrævet; mindst én af `dailyLimitUsd`, `weeklyLimitUsd` eller `monthlyLimitUsd` skal være større end nul. Valgfrie felter: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Den ældre struktur `{keyId, limit, period}` returnerer `400 Bad Request`.
+> **Skema noter** (`setBudgetSchema`): `apiKeyId` er påkrævet; mindst én af `dailyLimitUsd`, `weeklyLimitUsd` eller `monthlyLimitUsd` skal være større end nul. Valgfrie felter: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Den gamle `{keyId, limit, period}` form returnerer `400 Bad Request`.
+
+> Hver grænse over nul håndhæves over sin egen periode (dag, uge, der starter mandag, kalendermåned; UTC, forskudt med `resetTime`). `resetInterval` vælger den periode, som oversigten og advarselsrapporten om. En ældre regel gælder stadig oven i købet: Når `resetInterval` er `weekly` eller `monthly`, og den periodes grænse er nul, tjekkes `dailyLimitUsd` også mod hele periodens forbrug. En afvist anmodnings `Retry-After` er nulstillingen af den grænse, der afviser den; når flere gør det, senest.
 
 ## Tokenbegrænsninger
 

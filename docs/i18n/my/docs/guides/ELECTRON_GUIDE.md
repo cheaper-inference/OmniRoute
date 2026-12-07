@@ -6,7 +6,7 @@
 
 > **အမှန်တရားအရင်းအမြစ်-** `electron/` အလုပ်ခွင်
 
-OmniRoute တည်ဆောက်ထားသော cross-platform desktop app (Windows / macOS / Linux) ကို ပေးပို့သည်**Electron ၄၁** +** အီလက်ထရွန်တည်ဆောက်သူ ၂၆.၁၀** . ဒက်စ်တော့အက်ပ်သည် Next.js သီးသန့်ဆာဗာကို ကလေးလုပ်ငန်းစဉ်အဖြစ် ပေါက်ဖွားစေပြီး `BrowserWindow` ကို ညွှန်ပြကာ စနစ်ဗန်း၊ အလိုအလျောက် အပ်ဒိတ်လုပ်သူ၊ IPC တံတားနှင့် သုည config လျှို့ဝှက် bootstrap တို့ကို ပေါင်းထည့်သည်။
+OmniRoute တည်ဆောက်ထားသော cross-platform desktop app (Windows / macOS / Linux) ကို ပေးပို့သည်**Electron ၄၅** +** အီလက်ထရွန်တည်ဆောက်သူ ၂၆.၁၈** . ဒက်စ်တော့အက်ပ်သည် Next.js သီးသန့်ဆာဗာကို ကလေးလုပ်ငန်းစဉ်အဖြစ် ပေါက်ဖွားစေပြီး `BrowserWindow` ကို ညွှန်ပြကာ စနစ်ဗန်း၊ အလိုအလျောက် အပ်ဒိတ်လုပ်သူ၊ IPC တံတားနှင့် သုည config လျှို့ဝှက် bootstrap တို့ကို ပေါင်းထည့်သည်။
 
 ## ဗိသုကာပညာ
 
@@ -35,11 +35,11 @@ OmniRoute တည်ဆောက်ထားသော cross-platform desktop app 
 
 | အထုပ်              | ဗားရှင်း                                                  |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| အက်ပ်ဗားရှင်း      | `3.8.0`                                                   |
+| `electron`         | `^45.2.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| အက်ပ်ဗားရှင်း      | `3.8.56`                                                  |
 | အက်ပ်အိုင်ဒီ       | `online.omniroute.desktop`                                |
 | ထုတ်ကုန်အမည်       | `OmniRoute`                                               |
 
@@ -218,12 +218,12 @@ spawn(process.execPath, [serverScript], {
 ## ပိုက်လိုင်းတည်ဆောက်ပါ။
 
 1. `npm run build` → Next.js standalone `.next/standalone`။
-2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` သို့ ပြန်လည်အဆင့်ပြီး `server.js` + `required-server-files.json` အတွင်းရှိ absolute paths များကို ပြန်လည်ရေးသားပေးသောကြောင့် အစုအဝေးကို နေရာရွှေ့ပြောင်းနိုင်ပါသည်။
+2. `prepare-electron-standalone.mjs` → `.next/electron-standalone` သို့ ပြန်လည်အဆင့်ပြီး `server.js` + `required-server-files.json` အတွင်းရှိ ပကတိလမ်းကြောင်းများကို ပြန်လည်ရေးသားခြင်းဖြစ်သောကြောင့် အစုအဝေးကို နေရာရွှေ့ပြောင်းနိုင်သည်။
 3. `electron-builder` အထုပ်များကို `main.js`၊ `preload.js`၊ `node_modules` နှင့် `extraResources: { ../.next/electron-standalone → app }`။
 
 ### lifecycle scripts များကိုပိတ်ထားခြင်းဖြင့် ထည့်သွင်းပါ။
 
-`npm ci --ignore-scripts` `electron/` တွင် run ပါ။ ဒက်စ်တော့သော့ခတ်ဖိုင်တွင် အတည်ပြုထည့်သွင်းထားသည့်ချိတ်များ မရှိပါ။ ထုတ်ဝေမှုလုပ်ငန်းအသွားအလာတွင် တူညီသော script-free root ထည့်သွင်းမှုအား မျှဝေထားသော သီးခြားသီးသန့်နှင့် အပြေးသမားတစ်ဦးအတွက် တူညီသော ဆော့ဖ်ဝဲကို အသုံးပြုကာ ထုပ်ပိုးခြင်းမပြုမီ ပလပ်ဖောင်းရွေးချယ်စရာများကို ရေဓာတ်ဖြည့်ပေးသည်။
+`npm ci --ignore-scripts` `electron/` တွင် run ပါ။ ဒက်စ်တော့သော့ခတ်ဖိုင်တွင် အတည်ပြုထည့်သွင်းထားသည့်ချိတ်များ မရှိပါ။ ထုတ်ဝေမှုလုပ်ငန်းအသွားအလာတွင် တူညီသော script-free root ထည့်သွင်းမှုအား မျှဝေထားသော သီးခြားသီးသန့်နှင့် အပြေးသမားတစ်ဦးအတွက် အစားထိုးမှုအား အသုံးပြုကာ ထုပ်ပိုးခြင်းမပြုမီ ပလပ်ဖောင်းရွေးချယ်စရာများကို ရေဓာတ်ဖြည့်ပေးသည်။
 
 `prepare:bundle` သည် အဆင့်လိုက် `better-sqlite3` ပက်ကေ့ဂျ်နှင့် လက်ခံသူအတွက် Node-API ကြိုတင်တည်ဆောက်မှု လိုအပ်သည်။ ထုပ်ပိုးမှု ဖြတ်ကျော်ခြင်းအတွက်၊ installer ပစ်မှတ်များနှင့် ကိုက်ညီရန် `ELECTRON_TARGET_PLATFORM` နှင့် `ELECTRON_TARGET_ARCHS` သတ်မှတ်ပါ။ Linux ထုတ်ဝေမှုသည် glibc ကြိုတင်တည်ဆောက်မှုနှစ်ခုလုံးကိုစစ်ဆေးရန် `linux` နှင့် `x64,arm64` အသုံးပြုသည်။
 
@@ -235,7 +235,27 @@ spawn(process.execPath, [serverScript], {
 | macOS   | DMG (Intel + arm64၊ drag-to-Applications) |
 | Linux   | AppImage + DEB (x64 + arm64)              |
 
-NSIS ဆက်တင်များ- `oneClick: false`၊ အသုံးပြုသူအား ထည့်သွင်းသည့်လမ်းညွှန်ကို ရွေးချယ်ခွင့်ပေးပြီး၊ Desktop နှင့် Start-Menu ဖြတ်လမ်းများကို ဖန်တီးပေးသည်။
+NSIS ဆက်တင်များ- `oneClick: false`၊ အသုံးပြုသူအား တပ်ဆင်လမ်းညွှန်ကို ရွေးချယ်ခွင့်ပေးပြီး၊ Desktop နှင့် Start-Menu ဖြတ်လမ်းများကို ဖန်တီးပေးသည်။
+
+### Microsoft Store ထုတ်ဝေမှု
+
+Windows တွင် x64 MSIX ကိုတည်ဆောက်ပါ။ အက်ပ်ကို ပါတနာစင်တာတွင် ကြိုတင်မှာယူပြီးနောက်၊ ပက်ကေ့ဂျ်အထောက်အထားအမည်၊ ထုတ်ဝေသူအမည်နှင့် ထုတ်ဝေသူဖော်ပြသည့်အမည်ကို အက်ပ်၏အထောက်အထားအသေးစိတ်များမှ ကူးယူပါ။ root နှင့် Electron မှီခိုမှုများကို ထည့်သွင်းခြင်းဖြင့်၊ PowerShell ရှိ repo root မှ ဤအမိန့်များကို လုပ်ဆောင်ပါ။
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Store build သည် standalone bundle ကို အဆင့်မြှင့်တင်ပြီး `.msix` ကို `.build/electron-store/` သို့ ရေးသည်။ လက်မှတ်မထိုးထားသည့်အခါ စတိုးသည် တင်သွင်းထားသော ပက်ကေ့ဂျ်ကို လက်မှတ်ရေးထိုးသည်။ `node scripts/build/generate-appx-tiles.mjs` ဖြင့် အက်ပ်အိုင်ကွန်ကို ပြောင်းပြီးနောက် အကွက်ပုံများကို ပြန်ထုတ်ပါ။
+
+စတိုးပက်ကေ့ဂျ်များသည် ဤထုတ်ဝေမှုကို အလိုအလျောက် ဖွင့်ပေးသည်။ ပုံမှန် desktop တည်ဆောက်မှုတွင် Store ကန့်သတ်ချက်များကို ကျင့်သုံးရန်၊ မစတင်မီ Electron ပင်မလုပ်ငန်းစဉ်ပတ်ဝန်းကျင်တွင် `OMNIROUTE_STORE_EDITION=1` သို့မဟုတ် `true` သတ်မှတ်ပါ။ ပင်မလုပ်ငန်းစဉ်သည် ၎င်း၏မြှုပ်သွင်းထားသောဆာဗာအတွက် ထုတ်ဝေမှုကို သတ်မှတ်ပေးသည်။ ဆာဗာကို ၎င်း၏ကိုယ်ပိုင်လုပ်ဆောင်နေချိန်တွင်သာ ဤအလံအတွက် `.env` သို့မဟုတ် `server.env` အသုံးပြုပါ။
+
+စတိုးထုတ်ဝေမှုတွင် ဒက်စ်တော့ အလိုအလျောက်စတင်ခြင်း၊ MITM နှင့် လမ်းကြောင်းကြားဖြတ်ထိန်းချုပ်မှုများ၊ စီမံခန့်ခွဲထားသော cloudflareed လိုဏ်ခေါင်း (binary ဒေါင်းလုဒ်နှင့် စတင်ခြင်း) နှင့် Tailscale ထည့်သွင်းမှုတို့ကို ပိတ်ထားသည်။ ထည့်သွင်းပြီးသော ngrok နှင့် Tailscale ကလိုင်းယင့်တစ်ခု ဆက်ရှိနေနိုင်သည်။ ၎င်းသည် `/api/services` အောက်တွင် မြှုပ်သွင်းထားသော ဝန်ဆောင်မှုကိုင်တွယ်သူများအတွက် တောင်းဆိုချက်အားလုံးကို ပိတ်ဆို့ပြီး၊ မြှုပ်သွင်းထားသော ဝန်ဆောင်မှုကို အလိုအလျောက်စတင်ခြင်းကို ကျော်သွားကာ ၎င်းတို့၏ သိမ်းဆည်းထားသော မော်ဒယ်များကို မရရှိနိုင်ကြောင်း အမှတ်အသားပြုပါသည်။ ၎င်းသည် `/api/local` (ဒေသခံ ဝန်ဆောင်မှု လောင်ချာများ)၊ `/api/vnc-session` နှင့် `/api/system/version` အောက်တွင် ဗီဇပြောင်းလဲမှုများကိုလည်း ပိတ်ဆို့ထားသည်။
+
+Microsoft Store သည် အက်ပ်အပ်ဒိတ်များကို ပေးဆောင်သည်။ ဒက်ရှ်ဘုတ်သည် ရှာဖွေမှုများကို ဖယ်ရှားပြီး ၎င်း၏ အပ်ဒိတ်နဖူးစည်းနှင့် ဒေါင်းလုဒ်လင့်ခ်ကို ဝှက်ထားသည်။ [Microsoft စတိုးမူဝါဒများ](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Smoke Testing Packaged Build
 

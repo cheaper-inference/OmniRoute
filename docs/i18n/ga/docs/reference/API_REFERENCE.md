@@ -1849,10 +1849,10 @@ GET /api/telemetry/summary
 ## Buiséad
 
 ```bash
-# Faigh stádas an bhuiséid do na heochracha API go léir
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# Socraigh nó nuashonraigh buiséad
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1866,7 +1866,9 @@ Content-Type: application/json
 }
 ```
 
-> **Nótaí faoin scéimre** (`setBudgetSchema`): tá `apiKeyId` riachtanach; caithfidh ceann amháin ar a laghad de `dailyLimitUsd`, `weeklyLimitUsd`, nó `monthlyLimitUsd` a bheith níos mó ná nialas. Réimsí roghnacha: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Seolann an cruth oidhreachta `{keyId, limit, period}` `400 Bad Request`.
+> **Nótaí scéimre** (`setBudgetSchema`): `apiKeyId` ag teastáil; caithfidh ar a laghad ceann amháin de `dailyLimitUsd`, `weeklyLimitUsd`, nó `monthlyLimitUsd` a bheith níos mó ná nialas. Réimsí roghnacha: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). Filleann an oidhreacht cruth `{keyId, limit, period}` `400 Bad Request`.
+
+> Cuirtear gach teorainn os cionn náid i bhfeidhm thar a thréimhse féin (lá, seachtain ag tosú Dé Luain, mí féilire; UTC, arna aistriú ag `resetTime`). roghnaíonn `resetInterval` an tréimhse ar a bhfuil an achoimre agus an tuarascáil rabhaidh. Tá riail amháin níos sine fós i bhfeidhm ar an mbarr: nuair is `resetInterval` `weekly` nó `monthly` agus teorainn na tréimhse sin náid, déantar `dailyLimitUsd` a sheiceáil freisin i gcoinne chaiteachas na tréimhse iomlán. Is é `Retry-After` iarratas diúltaithe ná athshocrú na teorann a dhiúltaíonn dó; nuair a dhéanann roinnt, a dhéanaí.
 
 ## Teorainneacha Tócaine
 

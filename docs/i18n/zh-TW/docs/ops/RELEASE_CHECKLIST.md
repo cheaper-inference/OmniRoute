@@ -32,36 +32,44 @@ npm run test:e2e           # 選用，但建議執行
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing（自 v3.8.51 起預設） —根據請求上演，直接作為後備
+## npm Trusted Publishing (default since v3.8.51) — staged on request, direct as fallback
 
 `npm-publish.yml`發布透過**npm 可信發布 (OIDC)**預設： `stage-npm`作業（github 託管）將GitHub的 id-token 交換為運行—短期 npm 憑證，存儲庫機密中沒有長期存在的 npm 令牌，沒有 2FA 提示，附有出處。這就是繞過 npm 制裁，因為跳過 2FA 的代幣正在被淘汰；它恢復了項目在 v3.8.48 之前的全自動流程，同時保持WS1.3 保證（洩漏的令牌無法單獨發布—沒有令牌）。
 
-**一次性設定（所有者）：** npmjs.com →套件`omniroute` →設定→ _Trusted Publisher_ → GitHub：擁有者`diegosouzapw`、儲存庫`OmniRoute`、工作流程`npm-publish.yml` （環境：無）。在此之前，自動步驟將失敗並顯示`ENEEDAUTH`：使用`publish_mode=staged` （如下）或`direct`重新調度。
+**一次性設定（所有者）：** npmjs.com → package `omniroute` → Settings → _Trusted Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (environment: none). Until that exists, the automatic step fails with `ENEEDAUTH`: re-dispatch with `publish_mode=staged` (below) or `direct`.
 
-使用`dry_run=true`在候選引用上調度`npm-publish.yml`以驗證其 tarball 並安裝矩陣而不發布。運行摘要記錄SHA-256。
+使用`dry_run=true`在候选引用上调度`npm-publish.yml`以验证其 tarball 并安装矩阵而不发布。運行摘要記錄SHA-256。
 
 ### 分階段發布（根據要求— `publish_mode=staged`）
 
-npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:pack-boot`)，然後執行`npm stage publish` —確切的位元組停放在註冊表中，**無法安裝**直到業主同意為止。人類 2FA 門移至AFTER證明，而不是之前。
+npm-publish 工作流程不再直接發布：它啟動打包的 tarball (`check:pack-boot`)，然後執行`npm stage publish` —確切的位元組停放在註冊表中，**無法安裝**直到業主同意為止。人类 2FA 门移至AFTER证明，而不是之前。
 
 **工作流程變綠後的所有者流程：**
 
-1. `npm stage list omniroute` —查找階段 ID（也列印在工作流程摘要中）。
+1. `npm stage list omniroute` — find the stage id (also printed in the workflow summary).
 2. 驗證暫存位元組（建議）： `npm stage download <id>`，然後將下載的 tarball 安裝到臨時前綴並啟動它（`npm run check:pack-boot`在CI中自動執行相同的包→ install →啟動判決）。
 3. `npm stage approve <id>` — 2FA 提示IS發布。 `npm stage reject <id>`丟棄。
 4. 發布後網路：發布後驗證程式（v3.8.49 計畫的WS1.4）將公共註冊表中的發布版本安裝在乾淨的容器中並啟動它。
 
-**緊急後備：** `workflow_dispatch`和`publish_mode=direct`恢復舊版即時`npm publish` （僅在 staging 本身行為不當時使用；記錄原因）。
+**緊急後備：** `workflow_dispatch` with `publish_mode=direct` restores the legacy immediate `npm publish` (use only if staging itself misbehaves; record why).
 
 **一次性強化（所有者，npmjs.com）：**將`omniroute`的受信任發布者配置為僅階段模式，以便洩漏的長期令牌無法直接從— CI只能階段的任何地方`npm publish` ；僅所有者的 2FA 版本。
 
-**破碎的神器劇本（不變）：** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`作為預設反射（分鐘，可逆）； `npm unpublish`只在72h/no-dependents視窗內，從不作為第一步。 Docker：永遠不要重寫版本標記—回滾將`latest`重新指向最後一個好的摘要。
+**破碎的神器劇本（不變）：** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` as the default reflex (minutes, reversible); `npm unpublish` only inside the 72h/no-dependents window and never as the first move. Docker: never rewrite a version tag — rollback is repointing `latest` to the last good digest.
 
 **Docker Hub `latest` （每個穩定的SemVer發布都需要）：** `docker-publish`工作流程必須標記**兩個都**`X.Y.Z`和，當`should-promote-latest.sh`同意時，這是最高穩定的SemVer， `:latest`與**相同的摘要**。作業完成後：Hub `latest`摘要等於新的SemVer摘要，且`last_updated`已移動。當發行說明談論僅存在於 git 上的修復時，不要將`:latest`保留在較舊的版本上。使用`:latest`編寫快速入門； GitOps應該繼續固定`X.Y.Z`。參見[Docker發布管道](../guides/DOCKER_GUIDE.md#release-channels)和#10317。
 
-**Docker Hub組織儲存庫（`cheaperinference/omniroute`）：** Docker Hub 無法在命名空間之間移動儲存庫，因此`diegosouzapw/omniroute`保留其拉取歷史記錄和每個版本，並且`docker-publish`的`mirror-org-dockerhub`作業將每個發布版本（以及升級時的`:latest` ）從`ghcr.io/cheaper-inference/omniroute`到組織儲存庫。它需要`DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`秘密；如果沒有它們，作業將保持綠色，並顯示「Docker Hub org 鏡像已跳過」警告，並且其他註冊表正常發布。要稍後在那裡發布發布版本，請運行**操作→將Docker鏡像鏡像到Docker Hub org →運行工作流程**使用`version=X.Y.Z` （和`promote_latest`表示最高穩定版本）：它複製現有映像，無需重建。此儲存庫的Docker中心概述是手動設定的：編輯它的API拒絕組織存取權杖。
+**Docker Hub組織儲存庫（`cheaperinference/omniroute`）：** Docker Hub 無法在命名空間之間移動儲存庫，因此`diegosouzapw/omniroute`保留其拉取歷史記錄和每個版本，並且`docker-publish`的`mirror-org-dockerhub`作業將每個發布版本（以及升級時的`:latest` ）從`ghcr.io/cheaper-inference/omniroute`到組織儲存庫。它需要`DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN`秘密；如果沒有它們，作業將保持綠色，並顯示「Docker Hub org 鏡像已跳過」警告，並且其他註冊表正常發布。要稍後在那裡發布發布版本，請運行**操作→將Docker映像鏡像到Docker Hub org →運行工作流程**使用`version=X.Y.Z` （和`promote_latest`為最高穩定版本）：它複製現有映像，無需重建。此儲存庫的Docker中心概述是手動設定的：編輯它的API拒絕組織存取權杖。貼上`deploy/dockerhub/README.md`的內容，與發布工作流程發送到`diegosouzapw/omniroute`文件相同。
 
 相同的工作流程還將每個版本複製到舊版GHCR包`ghcr.io/diegosouzapw/omniroute`直到 2027 年 6 月 30 日，因此安裝仍然固定在它不斷更新；其索引帶有「移至`ghcr.io/cheaper-inference/omniroute`」的描述。它需要`GHCR_LEGACY_TOKEN`秘密（ `diegosouzapw`和`write:packages`的經典個人存取權杖）；如果沒有它，作業將跳過並顯示「Legacy GHCR 」警告。
+
+### 凍結版本的候選圖像
+
+一旦發布分支不再是預設分支，`docker-publish`就會跳過推送到該發布分支。打標籤前，手動運行**Docker候選影像**將`ref`設定為凍結發布分支或完整提交SHA。该工作流程构建图像、冒烟测试登录和密钥，并且默认情况下将图像保留为 3 天的运行工件而不发布它。
+
+### DigitalOcean市場影像
+
+穩定版本發布後，手動調度[DigitalOcean Marketplace 鏡像工作流程](../../.github/workflows/digitalocean-marketplace.yml)和發布版本。只有當`cheaperinference/omniroute:latest`具有與該版本標籤相同的摘要時，它才會繼續。預設的`submit=false`排練快照建置和HTTPS冒煙測試。設定`submit=true`將測試後的快照傳送到DigitalOcean進行審核。請參閱[映像套件](../../deploy/digitalocean/README.md)以取得憑證和手動建置說明。
 
 ## Hotfix 快速通道（標籤 `hotfix`）
 
@@ -93,7 +101,7 @@ quality-gate、quality-extended），並保留快速且高訊號的閘門：建�
 - [ ] 此版本的所有開放Linear/issue項目均已關閉或推送至下一個里程碑
 - [ ] `release/vX.Y.0`分支上的CI綠色
 - [ ] 程式碼中沒有`TODO(release)`標記： `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker基礎鏡像是最新的（目前是`node:24.15.0-trixie-slim`）
+- [ ] Docker `runtime-os`基礎鏡像是最新的（目前是`cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709`）
 
 ### 版本和變更日誌
 

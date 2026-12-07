@@ -6,7 +6,9 @@
 
 ## 概述
 
-所有 OmniRoute 管理 API 路由均歸類為三種保護層級之一。分類是靜態的，定義於 `src/server/authz/routeGuard.ts`，並會在執行任何其他驗證分支之前進行評估。
+所有OmniRoute管理API路由都分為三個保護層之一。分類是靜態的，在`src/server/authz/routeGuard.ts`中定義，並在任何其他 auth 分支運行之前進行評估。
+
+在Microsoft Store 版本中，管理策略首先套用`LOCAL_ONLY` ，然後針對受限路由回傳`403 STORE_EDITION_DISABLED` 。它阻止`/api/services`下嵌入式服務處理程序的每個方法，包括狀態和模型讀取。它還阻止`/api/local` （本地服務啟動器）、 `/api/vnc-session`和`/api/system/version` （儀表板更新）下的突變，以及受限的MITM、流量檢查、隧道二進位檔案和版本管理器操作。授權管道直接應答CORS預檢。
 
 ## 層級
 

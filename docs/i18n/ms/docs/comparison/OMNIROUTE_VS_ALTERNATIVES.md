@@ -4,17 +4,17 @@
 
 ---
 
-Perbandingan ciri objektif berbanding penghala AI sumber terbuka yang popular.
+Perbandingan ciri objektif berbanding penghala AI sumber terbuka popular.
 
 > **Metodologi** : Repo awam diaudit 2026-S2. Versi seperti yang disenaraikan. Serahkan pembetulan melalui PR — kami mahu ini tepat.
 
 | Ciri                                                  |                 OmniRoute 3.8                 |     LiteLLM 1.x      |  OpenRouter (SaaS)   |  Portkey   |
 | ----------------------------------------------------- | :-------------------------------------------: | :------------------: | :------------------: | :--------: |
 | **Pembekal**                                          |                    **329**                    |         ~100         |         ~50          |    ~30     |
-| **Pembekal dengan akses percuma**                     |          **50 dengan akses percuma**          |         n/a          |        lulus         |    n/a     |
+| **Pembekal dengan akses percuma**                     |          **74 dengan akses percuma**          |         n/a          |        lulus         |    n/a     |
 | **Boleh dihoskan sendiri**                            |                      ✅                       |          ✅          |          ❌          |  ⚠ bayar   |
 | **entri katalog OAuth**                               |                    **23**                     |        separa        |          ❌          |     ❌     |
-| **Gabungan auto sandar**                              |                **22 strategi**                | berasaskan keutamaan | berasaskan peringkat | berwajaran |
+| **Gabungan auto-undur**                               |                **22 strategi**                | berasaskan keutamaan | berasaskan peringkat | berwajaran |
 | **Gabungan (sintesis hakim + panel selari)**          |                      ✅                       |          ❌          |          ❌          |     ❌     |
 | **Tier 1/2/3 fallback (langganan → murah → percuma)** |                    ✅ + UI                    |        manual        |         n/a          |   manual   |
 | **Pemampatan token**                                  | Timbunan 12 enjin (RTK + Caveman + LLMLingua) |        tiada         |        tiada         |   tiada    |
@@ -38,7 +38,7 @@ Perbandingan ciri objektif berbanding penghala AI sumber terbuka yang popular.
 
 ## Bila nak pilih OmniRoute
 
-- Anda menjadi hos sendiri dan mahu** liputan pembekal maksimum** (423 pembekal, 50 dengan akses percuma)
+- Anda menjadi hos sendiri dan mahu** liputan pembekal maksimum** (431 pembekal, 74 dengan akses percuma)
 - Anda memerlukan a** pelayan MCP terbina dalam** ( alatan LLM, ingatan, kemahiran didedahkan sebagai alatan)
 - Awak perlukan** protokol A2A** untuk aliran kerja ejen-ke-ejen
 - awak nak** siluman cap jari** (JA3/JA4) untuk mengelakkan pengesanan oleh CAPTCHAs hulu

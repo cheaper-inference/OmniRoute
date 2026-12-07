@@ -33,71 +33,44 @@ npm run test:e2e           # roghnach ach moltar é
 /capture-release-evidences-cc
 ```
 
-## Foilsiú Iontaofa npm (réamhshocrú ó v3.8.51) — céimnithe ar iarratas, díreach mar chúltaca
+## npm Foilsitheoireacht Iontaofa (réamhshocraithe ó v3.8.51) — ar siúl ar iarratas, díreach mar chúltaca
 
-Foilsíonn `npm-publish.yml` trí **Foilsiú Iontaofa npm (OIDC)** de réir réamhshocraithe: malartaíonn an jab
-`stage-npm` (óstáilte ag GitHub) id-token GitHub le haghaidh dintiúir npm ghearrshaolach don rith sin — níl aon chomhartha npm fadsaolach i rúin na stórtha, níl aon leid 2FA ann, agus tá provenance ceangailte.
-Sin é an seachaint ar na smachtbhannaí npm anois agus comharthaí a scipeálann 2FA á scor;
-athbhunaíonn sé an sreabhadh lán-uathoibríoch a bhí ag an tionscadal go dtí v3.8.48, agus ráthaíocht WS1.3 á coinneáil (ní féidir le comhartha sceite foilsiú leis féin — níl comhartha ann).
+Foilsíonn `npm-publish.yml` tríd** Foilsitheoireacht Iontaofa npm (OIDC)** de réir réamhshocraithe: malartaíonn an post `stage-npm` (github-hosted) id-token GitHub le haghaidh dintiúr npm gearrshaolach don rith sin — níl aon chomhartha npm fadchónaitheach i rúin an taisc, níl aon leid 2FA, foinse ceangailte. Sin é an seachbhóthar smachtbhannaí npm anois go bhfuil comharthaí a théann thar 2FA á scor; déanann sé an sreabhadh iomlán uathoibríoch a bhí ag an tionscadal a athchóiriú suas go dtí v3.8.48 agus an ráthaíocht WS1.3 á choinneáil (ní féidir le comhartha sceite a fhoilsiú leis féin — níl aon chomhartha ann).
 
-**Socrú aonuaire (úinéir):** npmjs.com → pacáiste `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none). Go dtí go mbeidh sé sin ann, teipeann ar an gcéim uathoibríoch le `ENEEDAUTH`:
-athsheol le `publish_mode=staged` (thíos) nó `direct`.
+**Socrú aonuaire (úinéir):** npmjs.com pacáiste → `omniroute` → Socruithe → _Trusted Publisher_ → GitHub: úinéir `diegosouzapw`, repo `OmniRoute`, sreabhadh oibre `npm-publish.yml` (timpeallacht: none). Go dtí go mbeidh sé sin ann, teipeann ar an gcéim uathoibríoch le `ENEEDAUTH`: athsheoladh le `publish_mode=staged` (thíos) nó `direct`.
 
-Seol `npm-publish.yml` ar an ref iarrthóra le `dry_run=true` chun a chartball agus a mhaitrís suiteála a bhailíochtú gan foilsiú. Taifeadann achoimre an rith an SHA-256.
+Seol `npm-publish.yml` ar an tag iarrthóra le `dry_run=true` chun a tharaball a bhailíochtú agus an mhaitrís a shuiteáil gan foilsiú. Taifeadann an achoimre rith an SHA-256.
 
 ### Foilsiú céimnithe (ar iarratas — `publish_mode=staged`)
 
-Ní fhoilsíonn sreabhadh oibre npm-publish go díreach a thuilleadh: tosaithear an chartball pacáilte leis
-(`check:pack-boot`) agus ansin ritear `npm stage publish` — cuirtear na bearta cruinne i dtaisce ar
-an gclárlann, **ní féidir iad a shuiteáil** go dtí go gceadaíonn an t-úinéir iad. Bogadh an geata daonna 2FA
-go dtí TAR ÉIS na cruthúnais, ní roimhe.
+Ní fhoilsíonn sreabhadh oibre npm-publish go díreach a thuilleadh: buaileann sé an tarball pacáilte (`check:pack-boot`) agus ansin ritheann `npm stage publish` — tá na bearta beachta páirceáilte ar an gclár,** nach féidir a shuiteáil** go dtí go gceadaíonn an t-úinéir. Bhog an geata 2FA daonna go AFTER an cruthúnas, ní os a chomhair.
 
 **Sreabhadh an úinéara tar éis don sreabhadh oibre dul glas:**
 
-1. `npm stage list omniroute` — aimsigh aitheantas na céime (priontáiltear é in achoimre an tsreafa oibre freisin).
-2. Fíoraigh na bearta céimnithe (molta): `npm stage download <id>`, ansin suiteáil
-   an chartball íoslódáilte i réimír sealadach agus tosaigh é (`npm run check:pack-boot` uathoibríonn an
-   breithiúnas céanna pack→install→boot i CI).
-3. `npm stage approve <id>` — IS é an leid 2FA an foilsiú. Caitheann `npm stage reject <id>` amach é.
-4. Glanphróiseas iar-fhoilsithe: suiteálann an fíoraitheoir iar-fhoilsithe (WS1.4 de phlean v3.8.49)
-   an leagan foilsithe ón gclárlann phoiblí i gcoimeádán glan agus tosaíonn sé é.
+1. `npm stage list omniroute` — faigh an t-aitheantas stáitse (clóite freisin san achoimre sreabhadh oibre).
+2. Fíoraigh na bearta stáitse (molta): `npm stage download <id>`, ansin cuir an tarball íoslódála isteach i réimír ama agus tosaithe é (déanann `npm run check:pack-boot` an pacáiste céanna a uathoibriú → install → boot verdict in CI).
+3. `npm stage approve <id>` — an leid 2FA IS fhoilsiú. caitheann `npm stage reject <id>`.
+4. Líon iarfhoilsithe: cuireann an fíoraitheoir iarfhoilsithe (WS1.4 den phlean v3.8.49) an leagan foilsithe ón gclár poiblí i gcoimeádán glan agus cuireann sé buataisí air.
 
-**Cúltaca éigeandála:** athbhunaíonn `workflow_dispatch` le `publish_mode=direct` an `npm publish`
-láithreach traidisiúnta (ná húsáid ach má bhíonn fadhbanna ag an gcéimniú féin; taifead an chúis).
+**Cúltaca éigeandála:** déanann `workflow_dispatch` le `publish_mode=direct` an oidhreacht láithreach `npm publish` a athchóiriú (bain úsáid as ach amháin má dhéantar mí-iompar ar an stáitsiú féin; taifead cén fáth).
 
-**Cruachan aonuaire (úinéir, npmjs.com):** cumraigh an Trusted Publisher do
-`omniroute` i mód céimnithe amháin ionas nach féidir le comhartha fadsaolach sceite `npm publish`
-a dhéanamh go díreach ó áit ar bith — ní féidir le CI ach céimniú; ní scaoileann ach 2FA an úinéara.
+**Cruanú aonuaire (úinéir, npmjs.com):** an Foilsitheoir Iontaofa a chumrú le haghaidh `omniroute` sa mhód stáitse amháin ionas nach féidir le comhartha fadsaoil sceite `npm publish` díreach ó áit ar bith nach féidir le — CI ach a chur ar stáitse; eisiúintí 2FA an úinéara amháin.
 
-**Leabhar imeartha déantáin bhriste (gan athrú):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`
-mar an chéad fhreagairt réamhshocraithe (nóiméid, inchúlaithe); `npm unpublish` laistigh den fhuinneog
-72h/gan spleáchaithe amháin agus ná déan é mar an chéad bheart riamh. Docker: ná hathscríobh clib leagain riamh — is éard is rolladh siar ann `latest` a athdhíriú chuig an díleáiteán maith deireanach.
+**Leabhar súgartha déantán briste (gan athrú):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` mar an athfhillteach réamhshocraithe (nóiméad, inchúlaithe); `npm unpublish` taobh istigh den fhuinneog 72h/no-dependents amháin agus ní mar an chéad aistriú riamh. Docker: ná athscríobh clib leagan riamh tá — rollback ag athphointeáil `latest` chuig an díolaim maith deiridh.
 
-**Docker Hub `latest` (riachtanach ar gach foilsiú cobhsaí SemVer):** ní mór don
-sreabhadh oibre `docker-publish` clib a chur ar **`X.Y.Z`** araon agus, nuair a aontaíonn
-`should-promote-latest.sh` gurb é seo an SemVer cobhsaí is airde, ar `:latest`
-leis an **díleáiteán céanna**. Tar éis an jab: is ionann díleáiteán Hub `latest` agus díleáiteán nua
-SemVer agus tá `last_updated` bogtha. Ná fág `:latest` ar fhoirgneamh níos sine agus nótaí eisiúna ag caint faoi dheisiúcháin nach bhfuil ann ach ar git.
-Úsáideann quickstarts Compose `:latest`; ba cheart do GitOps leanúint de `X.Y.Z` a phinniú. Féach
-[Cainéil eisiúna Docker](../guides/DOCKER_GUIDE.md#release-channels) agus #10317.
+**Docker Hub `latest` (riachtanach ar gach foilsiú SemVer cobhsaí):** ní mór an sreabhadh oibre `docker-publish` clib** araon** `X.Y.Z` agus, nuair a aontaíonn `should-promote-latest.sh` gurb é seo an SemVer cobhsaí is airde , `:latest` leis an** achoimre céanna** . Tar éis an phoist: Is ionann Hub `latest` digest agus an díolama SemVer nua agus bhog `last_updated`. Ná fág `:latest` ar thógáil níos sine agus nótaí scaoilte ag caint faoi réitigh nach bhfuil ann ach ar git. Cum mearthosaithe úsáid `:latest`; ba chóir go gcoimeádfadh GitOps feannadh `X.Y.Z`. Féach [cainéil scaoilte Docker](../guides/DOCKER_GUIDE.md#release-channels) agus #10317.
 
-**Stór eagraíochta Docker Hub (`cheaperinference/omniroute`):** Ní féidir le Docker Hub
-stór a bhogadh idir ainmspásanna, mar sin coinníonn `diegosouzapw/omniroute` a stair tarraingthe
-agus gach eisiúint, agus cóipeálann an jab `mirror-org-dockerhub` de `docker-publish` gach leagan eisithe
-(agus `:latest` nuair a chuirtear chun cinn é) ó `ghcr.io/cheaper-inference/omniroute`
-chuig stór na heagraíochta. Tá na rúin `DOCKERHUB_ORG_USERNAME` /
-`DOCKERHUB_ORG_TOKEN` de dhíth air; gan iad fanann an jab glas le rabhadh "Docker Hub org
-mirror skipped" agus foilsíonn na clárlanna eile de ghnáth. Chun leagan eisithe a fhoilsiú ansin níos déanaí, rith **Actions → Mirror Docker image to the Docker Hub org → Run
-workflow** le `version=X.Y.Z` (agus `promote_latest` don leagan cobhsaí is airde): cóipeálann sé na híomhánna atá ann cheana, gan atógáil. Socraítear forbhreathnú Docker Hub an stórais sin de láimh:
-diúltaíonn an API a chuireann in eagar é do Organization Access Tokens.
+**stór eagraíochta Docker Hub (`cheaperinference/omniroute`):** Ní féidir le Docker Hub stór a aistriú idir spásanna ainmneacha, mar sin coinníonn `diegosouzapw/omniroute` a stair tarraingthe agus gach eisiúint, agus déanann an `mirror-org-dockerhub` jab de `docker-publish` gach leagan a scaoiltear a chóipeáil (agus `:latest` nuair a chuirtear chun cinn é) ó `ghcr.io/cheaper-inference/omniroute` go stór na heagraíochta. Caithfidh sé an rúin `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; gan iad fanann an post glas le rabhadh "Docker Hub org mirror skipped" agus foilsíonn na clárlanna eile de ghnáth. Chun leagan eisithe a fhoilsiú ansin níos déanaí, rith** Gníomhartha → Scáthán Docker íomhá chuig an Docker Hub org → Rith sreabhadh oibre** le `version=X.Y.Z` (agus `promote_latest` don leagan cobhsaí is airde): cóipeann sé na híomhánna atá ann cheana féin, gan aon atógáil. Tá forbhreathnú Docker Hub an stór sin socraithe de láimh: diúltaíonn na API a chuireann in eagar é Comharthaí Rochtana Eagraíochta. Greamaigh inneachar `deploy/dockerhub/README.md`, an comhad céanna a sheolann an sreabhadh oibre foilsithe chuig `diegosouzapw/omniroute`.
 
-Déanann an sreabhadh oibre céanna gach eisiúint a chóipeáil chuig an bpacáiste oidhreachta GHCR
-`ghcr.io/diegosouzapw/omniroute` go dtí 2027-06-30, ionas go leanfaidh suiteálacha atá pinnithe chuige ag nuashonrú;
-tá cur síos ar a innéacs a deir "moved to `ghcr.io/cheaper-inference/omniroute`". Tá an rún
-`GHCR_LEGACY_TOKEN` de dhíth air (comhartha rochtana pearsanta clasaiceach de chuid `diegosouzapw` le
-`write:packages`); gan é scipeálann an jab sin le rabhadh "Legacy GHCR mirror skipped".
+Déanann an sreabhadh oibre céanna gach eisiúint a chóipeáil chuig an oidhreacht pacáiste GHCR `ghcr.io/diegosouzapw/omniroute` go dtí 2027-06-30, agus mar sin tá installs fós pinned chun é a nuashonrú; tá cur síos "bogtha go `ghcr.io/cheaper-inference/omniroute`" ar a innéacs. Tá an rún `GHCR_LEGACY_TOKEN` ag teastáil uaidh (comhartha rochtana pearsanta clasaiceach `diegosouzapw` le `write:packages`); gan é go scipeann an post le rabhadh "Legacy GHCR scáthán skipped".
+
+### Íomhá iarrthóra le haghaidh scaoileadh reoite
+
+`docker-publish` scipeanna brú go dtí brainse scaoileadh nuair a stopann sé a bheith ar an brainse réamhshocraithe. Roimh chlibeáil, rith de láimh** íomhá iarrthóra Docker** le `ref` socraithe go dtí an brainse scaoileadh reoite nó an SHA tiomantas iomlán . Tógann an sreabhadh oibre an íomhá, déanann sé logáil isteach tástálacha deataigh agus eochracha pasfhocail, agus de réir réamhshocraithe coinníonn sé an íomhá mar dhéantúsán rith 3 lá gan í a fhoilsiú.
+
+### íomhá DigitalOcean Marketplace
+
+Tar éis scaoileadh cobhsaí, seolfar [sreabhadh oibre íomhá DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) leis an leagan scaoileadh de láimh. Ní théann sé ar aghaidh ach amháin nuair a bhíonn an achoimre chéanna ag `cheaperinference/omniroute:latest` agus atá ag clib an leagain sin. Déanann an `submit=false` réamhshocraithe athrá ar an tógáil pictiúr agus an tástáil deataigh HTTPS. Socraigh `submit=true` chun an pictiúr tástálaithe a sheoladh chuig DigitalOcean le haghaidh athbhreithniú. Féach ar an [trealamh íomhá](../../deploy/digitalocean/README.md) le haghaidh dintiúir agus treoracha tógála láimhe.
 
 ## Mear-Lána Hotfix (lipéad `hotfix`)
 
@@ -123,161 +96,159 @@ go huathoibríoch, gan aon lipéad.
 
 ## Seicliosta Mionsonraithe
 
-### Réamhscaoileadh
+### Réamh-scaoileadh
 
-- [ ] Tá gach PR atá dírithe ar an scaoileadh seo cumaiscthe le `release/vX.Y.0`
-- [ ] Tá gach mír oscailte Linear/issue don leagan seo dúnta nó curtha ar aghaidh go dtí an chéad chloch mhíle eile
-- [ ] Tá CI glas ar bhrainse `release/vX.Y.0`
-- [ ] Níl aon mharcóirí `TODO(release)` sa chód: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Tá íomhá bhunúsach Docker cothrom le dáta (faoi láthair `node:24.15.0-trixie-slim`)
+- [ ] Déantar gach PRs atá dírithe ar an scaoileadh seo a chumasc le `release/vX.Y.0`
+- [ ] Dúntar gach mír oscailte Linear/issue don leagan seo nó brú chuig an gcéad chloch mhíle eile
+- [ ] glas CI ar bhrainse `release/vX.Y.0`
+- [ ] Níl marcóirí `TODO(release)` sa chód: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] buníomhá Docker `runtime-os` cothrom le dáta ( `cgr.dev/chainguard/wolfi-base:latest@sha256:37b0731176b66bf79b928f00b7f0c650d18c633a862ac6b131eef58d2072e709` faoi láthair )
 
-### Leagan agus Log Athruithe
+### Leagan & Changelog
 
-- [ ] Rith `/version-bump-cc <patch|minor|major>` (scil Claude Code)
-  - Méadaíonn sé `package.json`, `electron/package.json`
-  - Athghineann sé `CHANGELOG.md` ó na coimits Git ón gclib dheireanach
-  - Nuashonraíonn sé suaitheantais README.md
-- [ ] Déan athbhreithniú de láimh ar CHANGELOG.md agus glan teachtaireachtaí na gcoimit más gá
-- [ ] Cinntigh go bhfuil an chuid semver is déanaí in `CHANGELOG.md` cothrom le leagan `package.json`
-- [ ] Coinnigh `## [Unreleased]` mar an chéad chuid den log athruithe don obair atá le teacht
-- [ ] Nuashonraigh `docs/openapi.yaml` → ní mór go mbeadh `info.version` cothrom le leagan `package.json`
+- [ ] Rith `/version-bump-cc <patch|minor|major>` ( scil Cód Claude )
+  - Bumps `package.json`, `electron/package.json`
+  - Athghintear `CHANGELOG.md` ó git tiomantas ón gclib dheireanach
+  - Nuashonruithe suaitheantais README.md
+- [ ] Déan athbhreithniú de láimh ar CHANGELOG.md agus glan suas teachtaireachtaí geallta más gá
+- [ ] Cinntigh gurb ionann an t-alt semver is déanaí i `CHANGELOG.md` agus leagan `package.json`
+- [ ] Coinnigh `## [Unreleased]` mar an chéad alt changelog le haghaidh obair atá le teacht
+- [ ] Nuashonraigh `docs/openapi.yaml` → `info.version` must equal `package.json` version
 
-### Cáilíocht an Chóid
+### Cáilíocht Cód
 
-- [ ] `npm run lint` — 0 earráid (tá na rabhaidh ann cheana)
+- [ ] earráidí `npm run lint` — 0 (tá foláirimh ann cheana)
 - [ ] `npm run typecheck:core` — glan
 - [ ] `npm run typecheck:noimplicit:core` — glan (dian)
-- [ ] `npm run check:cycles:ratchet` — laistigh den uasteorainn reoite `metrics.cycles` (éiríonn `check:cycles` lom le 1 ar aon timthriall, #15281)
+- [ ] `npm run check:cycles:ratchet` — laistigh den tsíleáil `metrics.cycles` reoite (scoir `check:cycles` lom 1 ar aon timthriall, #15281)
 - [ ] `npm run check:any-budget:t11` — laistigh den bhuiséad
 - [ ] `npm run check:route-validation:t06` — glan
-- [ ] `npm run check:node-runtime` — bainte amach an t-urlár ama rite tacaithe (`>=22.22.2 <23`, `>=24.0.0 <27`, de réir `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; ailínithe le `engines` `package.json`)
+- [ ] urlár ama rite tacaithe `npm run check:node-runtime` — le chéile (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` i `src/shared/utils/nodeRuntimeSupport.ts`; ailínithe le `package.json` `engines`)
 
 ### Tástáil
 
-- [ ] `npm run test:unit` — pas
-- [ ] `npm run test:vitest` — pas (freastalaí MCP, autoCombo, taisce)
-- [ ] `npm run test:coverage` — sásaithe an tairseach 60/60/60/60 (ráitis/línte/fheidhmeanna/craobhacha)
-- [ ] `npm run test:integration` — pas (má bhaineann na hathruithe le DB / láimhseálaithe)
-- [ ] `npm run test:combo:matrix` — pas (maitrís straitéise combo: cruthaíonn sé go cinntitheach cinntí roghnaithe na 22 straitéis phoiblí ródaithe go léir; rith nuair a dhéantar teagmháil le ródú combo, réiteach straitéise nó loighic chúltaca)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **roghnach/láimhe** (smúit-thástáil gheataithe le fíor-uassruth; faigheann sé léargas ar shlánchúltaca DB inléite amháin ó VPS `root@192.168.0.15`; buaileann sé soláthraithe réadacha, cosnaíonn sé creidmheasanna; ní ritheann sé in CI riamh; scipeálann sé go glan gan an geata)
-- [ ] `npm run test:combo:live:vps` — **roghnach/láimhe** (smúit-thástáil bheo VPS Chéim 3: 7 gcás HTTP i gcoinne an fhreastalaí bheo `.15` trí plain Node ESM; teastaíonn `ssh root@192.168.0.15`; ní chruthaíonn ná ní scriosann sé ach combos `__live_test__*`; buaileann sé soláthraithe réadacha; ní ritheann sé in CI riamh)
-- [ ] `npm run test:e2e` — pas (athruithe UI)
-- [ ] `npm run test:protocols:e2e` — pas (athruithe MCP/A2A)
-- [ ] `npm run test:ecosystem` — pas
+- [ ] pas `npm run test:unit` —
+- [ ] pas `npm run test:vitest` — ( freastalaí MCP, autoCombo, taisce)
+- [ ] `npm run test:coverage` — 60/60/60/60 sásta (statements/lines/functions/branches)
+- [ ] pas `npm run test:integration` — (má athraítear tadhaill DB / láimhseálaithe)
+- [ ] `npm run test:combo:matrix` — pass (maitrís straitéise teaglama: cruthaíonn sé gach cinneadh roghnaithe go cinntitheach ar an 22 straitéis ródaithe poiblí; rith agus tú ag baint úsáide as ródú teaglama, réiteach straitéise, nó loighic chúltaca)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (deatach fíor-in aghaidh an tsrutha geataithe; foinsíonn pictiúr DB inléite amháin ó VPS `root@192.168.0.15`; buaileann sé soláthraithe fíor, cosnaíonn sé creidmheasanna; ní ritheann sé riamh i CI; scipeann go glan gan an geata)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS deatach beo: 7 gcás HTTP i gcoinne an fhreastalaí `.15` beo trí Nód plain ESM; éilíonn `ssh root@192.168.0.15`; creates/deletes amháin `__live_test__*` combos; buaileann sé soláthraithe fíor; ní ritheann i CI riamh )
+- [ ] pas `npm run test:e2e` — (athruithe UI )
+- [ ] pas `npm run test:protocols:e2e` — (athruithe MCP/A2A )
+- [ ] pas `npm run test:ecosystem` —
 
-### Crúcaí (Husky bailíochtaithe)
+### Hooks (Husky bailíochtaithe)
 
-Tá crúcaí Husky ina gcónaí in `.husky/` agus ritheann siad go huathoibríoch le hoibríochtaí git.
+Cónaíonn crúcaí Husky i `.husky/` agus ritheann siad go huathoibríoch ar oibríochtaí git.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** geataí tapa cinntitheacha — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (gníomhachtaithe 2026-06-13). Fágann sé `test:unit` ar lár d’aon ghnó (mall; clúdaíonn an jab CI `test-unit` é).
-  - Rith `npm run test:unit` de láimh sula mbrúnn tú brainsí scaoilte.
+- **réamhthiomantas:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **réamhbhrú:** geataí cinntitheach tapa — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (gníomhachtaithe 2026-06-13). Eisiatar go hintinneach `test:unit` (mall; clúdaithe ag an jab CI `test-unit` ).
+  - Rith `npm run test:unit` de láimh roimh brainsí scaoileadh a bhrú.
 
-Má theipeann ar chrúca: deisigh an bhuncheist, ná seachain í le `--no-verify`.
+Má theipeann ar hook: ceartaigh an bhuncheist, ná seachaint le `--no-verify`.
 
-### Coimití Coinbhinsiúnta
+### Tiomantais Choinbhinsiúnta
 
-Ní mór do gach coimit atá ceangailte leis an scaoileadh formáid `type(scope): subject` a leanúint.
+Ní mór formáid `type(scope): subject` a leanúint le gach gealltanas atá faoi cheangal scaoilte.
 
 **Cineálacha bailí:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Scóipeanna bailí:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**Scóip bhailí:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `translator`, `domain` `executors`
 
-Athruithe móra: cuir buntásc `BREAKING CHANGE:` nó `!` i ndiaidh an scóipe leis (e.g. `feat(api)!: drop /v0`).
+Athruithe briste: cuir buntásc `BREAKING CHANGE:` nó `!` tar éis an raon feidhme (m.sh. `feat(api)!: drop /v0`).
 
-### Doiciméadú
+### Doiciméadúchán
 
-- [ ] Éiríonn le `npm run check:docs-sync` (ritheann sé go huathoibríoch le pre-commit)
-- [ ] Éiríonn le `npm run check:docs-all`. Cuireann a `check:deprecated-versions` comhairleach bratacha ar leaganacha atá curtha i leith OmniRoute go sainráite (3.6.x agus níos luaithe) agus déanann sé neamhaird de dhátaí.
-- [ ] Éiríonn `npm run check:env-doc-sync` le 0 — tá an conradh env idir an cód ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` slán
-- [ ] Éiríonn `npm run check:doc-links` le 0 — níl aon tagairtí inmheánacha briste i markdown tar éis an atheagraithe
-- [ ] Rinneadh athbhreithniú ar `docs/architecture/ARCHITECTURE.md` maidir le héagsúlacht stórála/ama rite
-- [ ] Rinneadh athbhreithniú ar `docs/guides/TROUBLESHOOTING.md` maidir le héagsúlacht athróg env agus oibríochtúil
-- [ ] Má athraíodh `.env.example`: nuashonraíodh `docs/reference/ENVIRONMENT.md`
-- [ ] Má tá UI ag an ngné nua: luann `docs/guides/USER_GUIDE.md` í
-- [ ] Má tá API ag an ngné nua: nuashonraíodh `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`
-- [ ] Más modúl é an ghné nua: tá `docs/<MODULE>.md` tiomnaithe ann
-- [ ] Más athrú mór é: tá nóta imirce in `docs/guides/TROUBLESHOOTING.md`
+- [ ] pasanna `npm run check:docs-sync` (uathoibríoch trí réamhthiomantas)
+- [ ] Gabhann `npm run check:docs-all`. Leagann a bratacha `check:deprecated-versions` comhairleacha go sainráite le OmniRoute (3.6.x agus níos luaithe) agus déantar neamhaird ar dhátaí.
+- [ ] `npm run check:env-doc-sync` 0 cód — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env conradh slán
+- [ ] fágann `npm run check:doc-links` 0 — gan aon tagairtí marcála síos inmheánacha briste tar éis an athstruchtúraithe
+- [ ] `docs/architecture/ARCHITECTURE.md` athbhreithnithe le haghaidh storage/runtime drift
+- [ ] `docs/guides/TROUBLESHOOTING.md` athbhreithnithe le haghaidh env var agus sruth oibriúcháin
+- [ ] Má d'athraigh `.env.example` : `docs/reference/ENVIRONMENT.md` nuashonraithe
+- [ ] Má tá UI ag gné nua : luann `docs/guides/USER_GUIDE.md` é
+- [ ] Má tá API ag gné nua : `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` nuashonraithe
+- [ ] Más modúl é gné nua: tá `docs/<MODULE>.md` tiomnaithe ann
+- [ ] Má athraíonn briseadh: tá nóta imirce `docs/guides/TROUBLESHOOTING.md`
 
 ### i18n
 
-- [ ] Éiríonn `npm run i18n:check` le 0 — tá staid an aistriúcháin (`.i18n-state.json`) sioncronaithe leis na buncháipéisí (níl foinsí imithe as sioncronú sa mhód dian; tá an chomhairleach sa mhód rabhaidh inghlactha le haghaidh mionleasuithe doiciméad ag an nóiméad deireanach, ach ba cheart go mbeadh sé 0 roimh chlibeáil)
-- [ ] Éiríonn `npm run i18n:check-ui-coverage` le 0 — tá gach locale UI ag an urlár clúdaigh 80% nó os a chionn
-- [ ] Tuairiscíonn `npm run i18n:sync-ui:dry` 0 eochair ar iarraidh i ngach ceann de na 66 locale sprice (gach locale seachas an fhoinse `en`)
-- [ ] Má athraíodh buncháipéisí Béarla, rith `npm run i18n:run` (teastaíonn `OMNIROUTE_TRANSLATION_API_KEY` in `.env`) roimh chlibeáil
-- [ ] Is féidir ranníocaíochtaí aistriúcháin a chur siar go dtí an chéad scaoileadh eile más mioncheist í (rianú in CHANGELOG)
+- [ ] scoireann `npm run i18n:check` 0 staid aistriúcháin — (`.i18n-state.json`) i gcomhshioncronú leis na doiciméid foinseacha (gan aon fhoinsí sruthaithe i mód dian; tá comhairle ar mhodh rabhaidh inghlactha le haghaidh teagmhálaithe doc an nóiméad deireanach, ach ba cheart go mbeadh sé 0 roimh chlibeáil)
+- [ ] Fágann `npm run i18n:check-ui-coverage` amach 0 — gach locale UI ag an urlár clúdaigh 80% nó os a chionn
+- [ ] Tuairiscíonn `npm run i18n:sync-ui:dry` 0 eochair in easnamh ar fud na 66 sprioc-ionad (gach logán seachas an fhoinse `en` )
+- [ ] Má d’athraigh foinse na ndoiciméad Béarla, rith `npm run i18n:run` (gá `OMNIROUTE_TRANSLATION_API_KEY` in `.env`) roimh chlibeáil
+- [ ] Is féidir ranníocaíochtaí aistriúcháin a chur siar go dtí an chéad eisiúint eile más beag é ( rian in CHANGELOG)
 
-### Imircí Bunachar Sonraí
+### Imirce Bunachar Sonraí
 
-- [ ] Má tá comhaid nua in `src/lib/db/migrations/`:
-  - [ ] Tá gach imirce idempotach (`CREATE TABLE IF NOT EXISTS`, etc.)
-  - [ ] Tá na himircí fillte i dtrádirbheartaíochtaí
-  - [ ] Tá siad uimhrithe i gceart (gan bearnaí sa seicheamh)
+- [ ] Má tá comhaid nua `src/lib/db/migrations/` :
+  - [ ] Tá gach ascnamh neamhchumhachtach (`CREATE TABLE IF NOT EXISTS`, etc.)
+  - [ ] Imirce fillte in idirbhearta
+  - [ ] Uimhrithe i gceart (gan bearnaí sa seicheamh)
 - [ ] Tástáil ar shuiteáil úr: scrios `~/.omniroute/omniroute.db` agus rith `npm run dev`
-- [ ] Tástáil ar shuiteáil atá ann cheana: déan cúltaca den DB, rith an imirce, fíoraigh an scéimre
-- [ ] Láimhseáiltear comhaid WAL (`-wal`, `-shm`) i gceart má athscríobhann an imirce táblaí
+- [ ] Tástáil ar shuiteáil atá ann cheana féin: cúltaca DB, rith imirce, fíoraigh scéimre
+- [ ] láimhseálfar comhaid WAL (`-wal`, `-shm`) i gceart má athscríobhann imirce táblaí
 
-### Catalóg na Soláthraithe (arna bailíochtú le Zod)
+### Catalóg Soláthraí (Zod-dheimhnithe)
 
-- [ ] Tá scéimre Zod `src/shared/constants/providers.ts` bailí ag am lódála
-  - [ ] Tá na réimsí riachtanacha ag gach soláthraí (`id`, `label`, `kind`, etc.)
-  - [ ] Tá `freeNote` curtha ar fáil do sholáthraithe nua saor in aisce
-  - [ ] Tá `oauthConfig` cláraithe in `src/lib/oauth/constants/oauth.ts` ag soláthraithe OAuth
-- [ ] Má cuireadh soláthraí nua leis: tá forghníomhaitheoir comhfhreagrach in `open-sse/executors/`
-- [ ] Más formáid neamh-OpenAI atá ann: tá aistritheoir in `open-sse/translator/`
-- [ ] Tá na samhlacha cláraithe in `open-sse/config/providerRegistry.ts`
-- [ ] Clúdaíonn tástálacha aonaid in `tests/unit/` aicmiú agus ródú na soláthraithe
+- [ ] `src/shared/constants/providers.ts` Zod scéimre bailí ag am ualach
+  - [ ] Tá réimsí riachtanacha ag gach soláthraí (`id`, `label`, `kind`, etc.)
+  - [ ] chuir `freeNote` ar fáil do sholáthraithe nua saor in aisce
+  - [ ] Tá `oauthConfig` cláraithe ag soláthraithe OAuth i `src/lib/oauth/constants/oauth.ts`
+- [ ] Má chuirtear soláthraí nua leis: seiceadóir comhfhreagrach in `open-sse/executors/`
+- [ ] Mura bhfuil formáid OpenAI ann: aistritheoir i `open-sse/translator/`
+- [ ] Samhlacha cláraithe i `open-sse/config/providerRegistry.ts`
+- [ ] Clúdaíonn tástálacha aonaid i `tests/unit/` aicmiú agus ródú soláthraí
 
 ### Deasc (Electron)
 
-Má athraíodh `electron/`:
+Má d'athraigh `electron/` :
 
-- [ ] Éiríonn le `npm run electron:smoke:packaged`
-- [ ] Tástáladh na foirgnimh do cheann amháin ar a laghad de `:win`, `:mac`, `:linux`
-- [ ] Níl teastais sínithe an chóid imithe in éag (má tá síniú á dhéanamh)
-- [ ] Meaitseálann leagan `electron/package.json` le leagan an fhréimhe `package.json`
-- [ ] Nuashonraíodh pointeoir chainéal an nuashonraithe uathoibríoch má táthar ag scaoileadh chuig `stable`
+- [ ] Gabhann `npm run electron:smoke:packaged`
+- [ ] Tógann tástáil le haghaidh ceann amháin ar a laghad de `:win`, `:mac`, `:linux`
+- [ ] Níl na deimhnithe sínithe cóid imithe in éag (má tá siad ag síniú)
+- [ ] meaitseálann an leagan `electron/package.json` root `package.json`
+- [ ] Nuashonraíodh an pointeoir cainéil go huathoibríoch má tá sé á scaoileadh chuig `stable`
 
-### Leagan Amach na Foirgníochta
+### Tógáil Leagan Amach
 
-Úsáideann an stór trí chomhadlann aschuir ar leith — ná measc suas iad choíche:
+Úsáideann an stór trí chomhadlann aschuir ar leith — déan iad a mheascadh suas riamh:
 
-| Comhadlann | Cuspóir                                                               | Rianaithe?               |
-| ---------- | --------------------------------------------------------------------- | ------------------------ |
-| `src/`     | Cód foinse an fheidhmchláir (TypeScript / TSX)                        | Tá                       |
-| `.build/`  | Idirmheánacha foirgníochta — aschur `next build` (`distDir`)          | Níl (faoi neamhaird Git) |
-| `dist/`    | Beart npm réidh le seoladh — curtha le chéile ag `assembleStandalone` | Níl (faoi neamhaird Git) |
+| Eolaire   | Cuspóir                                                         | Rianaithe?       |
+| --------- | --------------------------------------------------------------- | ---------------- |
+| `src/`    | Foinse feidhmchláir (TypeScript / TSX)                          | Tá               |
+| `.build/` | Tógáil idirmheánacha — `next build` aschur (`distDir`)          | Níl (gitignored) |
+| `dist/`   | bundle npm shippable — curtha le chéile ag `assembleStandalone` | Níl (gitignored) |
 
-> **Nóta don oibreoir:** fanann comhadlann íomhá an VPS chianda ag `/usr/lib/node_modules/omniroute/app/`.
-> Níor bogadh ach aschur na foirgníochta **laistigh den stór** (`app/` → `dist/`). Déanann na scileanna imlonnaithe rsync ar
-> inneachar `dist/` isteach i gcomhadlann chianda `app/` — níl aon athrú ar chosáin an VPS riachtanach.
+> **Nóta oibreora:** fanann an t-eolaire íomhá VPS `/usr/lib/node_modules/omniroute/app/`. Níl ach an** in-repo** bogadh an t-aschur tógála (`app/` → `dist/`). Na scileanna a imscaradh inneachar rsync `dist/` isteach sa chianda `app/` dir — aon athruithe cosán VPS teastáil.
 
-**Sreabhadh aon-fhoirgníochta:**
+**Sreabhadh aon-thógála:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (glan)
-  └─ next build → .build/next/   (idirmheánacha)
-  └─ assembleStandalone          (cóipeálann standalone + static + public + natives → dist/)
-  └─ scríobhann dist/BUILD_SHA   (sentinel HEAD)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-NÁ rith `npm run build` agus `npm run build:cli` ar leithligh ina dhiaidh sin le haghaidh imlonnaithe — bain úsáid as `npm run build:release`, a dhéanann atógáil ghlan + sentinel in aon ordú amháin.
+Déan NOT rith `npm run build` agus `npm run build:cli` ar leith ina dhiaidh sin lena imscaradh — use `npm run build:release` a dhéanann atógáil glan + sentinel in aon ordú amháin.
 
 ### Bailíochtú Déantán
 
-- [ ] Éiríonn le `npm run build:release` agus tá `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Tá `npm run check:pack-artifact` glan — níl `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, ná aon iarmhar áitiúil eile ann
-- [ ] Tá `dist/server.js` ann tar éis na foirgníochta
-- [ ] Deatach-rogha áitiúil den am rite pacáistithe: déanann `npm run dev:candidate -- validate` tosú ar an tarball pacáilte ar `DATA_DIR` leithlisithe tar éis `npm run dev:candidate -- build`, agus seiceálann sé `/api/health` + `/v1/models` (féach [An Conair Órga Ranníocaíochta](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop))
+- [ ] éiríonn `npm run build:release` agus `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` glan — gan `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, nó iarmhar áitiúil eile
+- [ ] `dist/server.js` ann tar éis a thógáil
+- [ ] Deatach áitiúil roghnach am rite pacáistithe: buaileann `npm run dev:candidate -- validate` tar éis `npm run dev:candidate -- build` an tarball pacáilte ar `DATA_DIR` iargúlta agus seiceálann sé `/api/health` + `/v1/models` (féach [Conair Órga Ranníocaíochta](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
-### Clibeáil agus Scaoileadh
+### Clibeáil & Scaoileadh
 
-- [ ] Rith `/generate-release-cc` (scil Claude Code):
-  - Cruthaíonn sé clib `vX.Y.Z`
-  - Brúnn sé an chlib agus an brainse
-  - Osclaíonn sé Scaoileadh GitHub le corp an changelog
-  - Ceanglaíonn sé suiteálaithe Electron (má tógadh iad)
+- [ ] Rith `/generate-release-cc` ( scil Cód Claude ):
+  - Cruthaíonn clib `vX.Y.Z`
+  - Brúnn clib agus brainse
+  - Osclaíonn GitHub Release le comhlacht changelog
+  - Ceangail suiteálaithe Electron (má tógadh é)
 - [ ] Nó de láimh:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
@@ -285,45 +256,45 @@ NÁ rith `npm run build` agus `npm run build:cli` ar leithligh ina dhiaidh sin l
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Imlonnú
+### Imscaradh
 
-Úsáideann scileanna imlonnaithe an sreabhadh éadrom rsync — gan `npm pack`, gan `npm i -g`:
+Scileanna imscaradh úsáid an sreabhadh rsync solais — no `npm pack`, no `npm i -g`:
 
-- [ ] Úsáid an scil imlonnaithe a mheaitseálann leis an sprioc:
-  - `/deploy-vps-local-cc` — VPS áitiúil (192.168.0.15)
-  - `/deploy-vps-akamai-cc` — VPS Akamai (69.164.221.35)
-  - `/deploy-vps-both-cc` — an dá cheann
-- [ ] Sula n-imlonnaítear, deimhnigh go bhfuil `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Caithfidh an fhoirgníocht rith san áit a bhfuil `node_modules` iarbhír (seiceáil amach príomhúil nó worktree a ndearnadh `npm ci` air — NÍ worktree nasctha siombalach)
-- [ ] Tástáil deataigh ar an ásc imlonnaithe:
-  - Oscail `/dashboard/health` → seiceáil go meaitseálann teaghrán an leagain an scaoileadh
+- [ ] Úsáid scil imlonnaithe a mheaitseálann an sprioc:
+  - `/deploy-vps-local-cc` — áitiúil VPS (192.168.0.15)
+  - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
+  - `/deploy-vps-both-cc` — araon
+- [ ] Roimh imscaradh, deimhnigh `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] Ní mór an tógáil a reáchtáil áit a bhfuil `node_modules` fíor (príomhsheiceáil amach nó `npm ci`'d worktree — NOT crann oibre simplíinked)
+- [ ] Sampla imscaradh tástála deataigh:
+  - Oscail leagan seiceála `/dashboard/health` → oireann an teaghrán scaoileadh
   - Rith iarratas `/v1/chat/completions` i gcoinne soláthraí aitheanta
-  - Fíoraigh go bhfilleann `/api/monitoring/health` scoradáin chiorcaid `CLOSED`
-  - Deimhnigh go bhfreagraíonn na hiompartha MCP (`/mcp` HTTP, `/mcp-sse` SSE)
+  - Fíoraigh go gcuireann `/api/monitoring/health` scoradáin chiorcaid `CLOSED` ar ais
+  - Deimhnigh freagra iompair MCP (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Tar éis an Scaoilte
+### Iar-scaoileadh
 
-- [ ] Rith `/capture-release-evidences-cc` (scil Claude Code)
-  - Gabhann sé scáileáin/taifeadtaí WebP de na gnéithe nua
-  - Ceanglaíonn sé iad leis na nótaí scaoilte / blagphost
-- [ ] Nuashonraigh GitHub Discussions / Discord le fógra an scaoilte
-- [ ] Oscail garsprioc don chéad leagan eile
-- [ ] Má tá sé criticiúil: pionnaigh an plé nó postáil in `news.json` le haghaidh meirge in-aip
+- [ ] Rith `/capture-release-evidences-cc` ( scil Cód Claude )
+  - Gabhann WebP screenshots/recordings gnéithe nua
+  - Ceangail le nótaí / blogphost a scaoileadh
+- [ ] Nuashonraigh GitHub Discussions / Discord le fógra scaoileadh
+- [ ] Cloch mhíle oscailte don chéad leagan eile
+- [ ] Má tá sé ríthábhachtach: bioráin an plé nó postáil in `news.json` le haghaidh meirgí in-app
 
-### Geata seolta phoiblí Radar
+### Radar geata seolta poiblí
 
-Déantar fógra Radar a choisteáil d’aon ghnó le `active: false`. Is athrú ar leith é an gníomhachtú tar éis fianaise a thabhairt ar gach mír thíos:
+Tá an fógra Radar tiomanta d'aon ghnó le `active: false`. Is athrú ar leith é gníomhachtú tar éis gach míre thíos a fhianaise:
 
-- [ ] Tá gach PR cruachta de Radar cumaiscthe agus tá CI bharr an scaoilte glas
-- [ ] Imlonnaigh agus deimhnigh go bhfuil scáileáin Radar infheicthe de réir réamhshocraithe agus go bhfanann sioncronú na fotha díomhaoin go dtí go roghnaítear é
-- [ ] Déan deatach-thástáil ar `GET /planos`, `/termos`, `/privacidade`, agus `/reembolso` ar an óstach Radar ainmnithe
-- [ ] Taifead céannacht/teagmháil/seoladh an oibreora agus athbhreithniú dlíthiúil faofa ag an úinéir sa tseirbhís phríobháideach
-- [ ] Bain triail as Stripe Checkout agus an webhook sínithe i mód tástála amháin
-- [ ] Bain triail as seachadadh ríomhphoist idirbheartaíochta criptithe amháin leis an seoltóir/fearann faofa
-- [ ] Cruthaigh cruthúnas ar athchóiriú cúltaca agus ar rith taighde amháin faoi mhaoirseacht, le teorainn bhuiséid
-- [ ] Faomh beartas athbhreithnithe BRL/PIX sula nglactar le fianaise síntiús
-- [ ] Cumasaigh Checkout poiblí ach amháin tar éis na ngeataí roimhe seo, ansin gníomhachtaigh an ID nua `news.json`
-- [ ] Fíoraigh go n-úsáideann meirge an Leathanaigh Baile cóip logánaithe agus go dtagann ID nua chun cinn arís tar éis ID níos sine a dhíbhe
+- [ ] Déantar gach PRs Radar Cruachta a chumasc agus tá an CI scaoileadh-tip glas
+- [ ] Imscaradh agus deimhnigh go bhfuil scáileáin Radar infheicthe de réir réamhshocraithe agus fanann an sioncronú fothaí díomhaoin go dtí go roghnaíonn tú an diúltaithe
+- [ ] Smoke `GET /planos`, `/termos`, `/privacidade`, agus `/reembolso` ar an óstach Radar ainmnithe
+- [ ] Oibreoir taifead identity/contact/address agus athbhreithniú dlíthiúil arna cheadú ag an úinéir sa tseirbhís phríobháideach
+- [ ] Cleachtadh Stiall Seiceáil Amach agus an cuaille gréasáin sínithe sa mhód tástála amháin
+- [ ] Cleachtadh seachadadh criptithe-ríomhphoist criptithe amháin leis an sender/domain ceadaithe
+- [ ] Athshlánú cúltaca a chruthú agus reáchtáil taighde amháin a bhfuil teorainn leis an mbuiséad faoi mhaoirseacht
+- [ ] Beartas athbhreithnithe BRL/PIX a cheadú sula nglacfar le fianaise síntiús
+- [ ] Cumasaigh Seiceáil phoiblí tar éis na ngeataí roimhe seo amháin, ansin gníomhaigh an `news.json` ID nua
+- [ ] Fíoraigh úsáideann an bhratach Baile cóip logánaithe agus tagann ID nua arís i ndiaidh do ID níos sine a dhíbhe
 
 ## Tástáil deataigh na Seirbhísí Leabaithe (v3.8.4+)
 

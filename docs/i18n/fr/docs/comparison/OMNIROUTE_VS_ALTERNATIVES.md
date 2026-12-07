@@ -11,7 +11,7 @@ Comparaison objective des fonctionnalités par rapport aux routeurs AI open sour
 | Fonctionnalité                                                  |                 OmniRoute 3.8                  |        LiteLLM         |  OpenRouter (SaaS)   |  Portoloin   |
 | --------------------------------------------------------------- | :--------------------------------------------: | :--------------------: | :------------------: | :----------: |
 | **Fournisseurs**                                                |                    **329**                     |          ~100          |         ~50          |     ~30      |
-| **Fournisseurs avec accès gratuit**                             |             **50 en accès libre**              |          n/a           |       passage        |     n/a      |
+| **Fournisseurs avec accès gratuit**                             |             **74 en accès libre**              |          n/a           |       passage        |     n/a      |
 | **Auto-hébergable**                                             |                       ✅                       |           ✅           |          ❌          |    ⚠ payé    |
 | **entrées du catalogue OAuth**                                  |                     **23**                     |        partiel         |          ❌          |      ❌      |
 | **Combos de repli automatique**                                 |               **22 stratégies**                | basé sur les priorités | basé sur les niveaux |   pondéré    |
@@ -38,7 +38,7 @@ Comparaison objective des fonctionnalités par rapport aux routeurs AI open sour
 
 ## Quand choisir OmniRoute
 
-- Vous vous auto-hébergez et souhaitez** couverture maximale du fournisseur** (423 prestataires dont 50 en accès gratuit)
+- Vous vous auto-hébergez et souhaitez** couverture maximale du fournisseur** (431 prestataires, 74 en accès gratuit)
 - Vous avez besoin d'un** serveur MCP intégré** (outils LLM, mémoire, compétences exposées comme outils)
 - Vous avez besoin** protocole A2A** pour les flux de travail d'agent à agent
 - Tu veux** furtivité des empreintes digitales** (JA3/JA4) pour éviter la détection par CAPTCHAs en amont

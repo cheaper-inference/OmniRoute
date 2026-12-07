@@ -6,7 +6,7 @@
 
 > **Həqiqətin mənbəyi:** `electron/` iş sahəsi
 
-OmniRoute üzərində qurulmuş çarpaz platformalı masa üstü proqramı (Windows / macOS / Linux) göndərir**Electron 41** +** elektron qurucusu 26.10** . İş masası proqramı Next.js müstəqil serverini uşaq proses kimi yaradır, ona `BrowserWindow` işarəsi verir və sistem tepsisi, avtomatik yeniləyici, IPC körpüsü və sıfır konfiqurasiyalı gizli yükləmə xətti əlavə edir.
+OmniRoute üzərində qurulmuş çarpaz platformalı masaüstü proqramı (Windows / macOS / Linux) göndərir**Electron 45** +** elektron qurucusu 26.18** . İş masası proqramı Next.js müstəqil serverini uşaq proses kimi yaradır, ona `BrowserWindow` işarəsi verir və sistem tepsisi, avtomatik yeniləyici, IPC körpüsü və sıfır konfiqurasiyalı məxfi açılış kəməri əlavə edir.
 
 ## Memarlıq
 
@@ -35,11 +35,11 @@ OmniRoute üzərində qurulmuş çarpaz platformalı masa üstü proqramı (Wind
 
 | Paket              | Versiya                                                               |
 | ------------------ | --------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                             |
-| `electron-builder` | `^26.15.3`                                                            |
-| `electron-updater` | `^6.8.9`                                                              |
-| `better-sqlite3`   | kök `^13.0.2` (Node-API əvvəlcədən qurur — Electron yenidən qurulmur) |
-| Proqram versiyası  | `3.8.0`                                                               |
+| `electron`         | `^45.2.2`                                                             |
+| `electron-builder` | `^26.18.0`                                                            |
+| `electron-updater` | `^6.8.11`                                                             |
+| `better-sqlite3`   | kök `^13.0.3` (Node-API əvvəlcədən qurur — Electron yenidən qurulmur) |
+| Proqram versiyası  | `3.8.56`                                                              |
 | Tətbiq id          | `online.omniroute.desktop`                                            |
 | Məhsulun adı       | `OmniRoute`                                                           |
 
@@ -236,6 +236,26 @@ GitHub provayderi (`cheaper-inference/OmniRoute`) ilə `electron-updater` istifa
 | Linux   | AppImage + DEB (x64 + arm64)               |
 
 NSIS parametrləri: `oneClick: false`, istifadəçiyə quraşdırma kataloqunu seçməyə imkan verir, Masaüstü və Başlat-Menyu qısa yollarını yaradır.
+
+### Microsoft Store nəşri
+
+Windows-də x64 MSIX qurun. Tətbiqi Partnyor Mərkəzində rezervasiya etdikdən sonra proqramın identifikasiya təfərrüatlarından paketin identifikatorunun adını, naşirin seçilən adını və naşirin ekran adını kopyalayın. Kök və Electron asılılıqları quraşdırıldıqda, bu əmrləri PowerShell də repo kökündən icra edin.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+Mağaza qurması müstəqil paketi mərhələləşdirir və `.msix` nı `.build/electron-store/`-ə yazır. İmza sertifikatı təqdim edilmədikdə Mağaza təqdim edilmiş paketi imzalayır. Tətbiq ikonasını `node scripts/build/generate-appx-tiles.mjs` ilə dəyişdikdən sonra kafel şəkillərini bərpa edin.
+
+Mağaza paketləri bu nəşri avtomatik aktivləşdirir. Daimi iş masası quruluşunda Mağaza məhdudiyyətlərini həyata keçirmək üçün işə başlamazdan əvvəl Electron əsas proses mühitində `OMNIROUTE_STORE_EDITION=1` və ya `true` təyin edin. Əsas proses onun quraşdırılmış serveri üçün nəşri təyin edir. Bu bayraq üçün `.env` və ya `server.env` dən yalnız serveri təkbaşına işlədərkən istifadə edin.
+
+Mağaza nəşri iş masasının avtomatik başlamasını, MITM və trafikin qarşısının alınmasına nəzarəti, idarə olunan buludlu tuneli (ikili yükləmə və işə salma) və Tailscale quraşdırıcısını söndürür. ngrok və artıq quraşdırılmış Tailscale müştəri mövcud qalır. O, `/api/services` altında quraşdırılmış xidmət işləyicilərinə edilən bütün sorğuları bloklayır, quraşdırılmış xidmətin avtomatik başlamasını atlayır və onların saxlanmış modellərini əlçatmaz qeyd edir. O, həmçinin `/api/local` (yerli xidmət başlatma qurğuları), `/api/vnc-session` və `/api/system/version` altında mutasiyaları bloklayır.
+
+Microsoft Mağazası proqram yeniləmələrini təqdim edir. İdarə paneli buraxılış axtarışlarını atlayır və yeniləmə bannerini və yükləmə linkini gizlədir. [Microsoft Mağaza siyasətləri](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Tüstü Testi Paketli Quraşdırma
 

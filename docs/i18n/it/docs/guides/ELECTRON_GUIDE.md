@@ -6,7 +6,7 @@
 
 > **Fonte della verità:** `electron/` spazio di lavoro
 
-OmniRoute fornisce un'app desktop multipiattaforma (Windows / macOS / Linux) integrata**Electron 41** +** costruttore di elettroni 26.10** . L'app desktop genera il server autonomo Next.js come processo figlio, punta `BrowserWindow` su di esso e aggiunge una barra delle applicazioni, un aggiornamento automatico, un bridge IPC e un bootstrap segreto a configurazione zero.
+OmniRoute fornisce un'app desktop multipiattaforma (Windows / macOS / Linux) integrata**Electron 45** +** costruttore di elettroni 26.18** . L'app desktop genera il server autonomo Next.js come processo figlio, punta `BrowserWindow` su di esso e aggiunge una barra delle applicazioni, un aggiornamento automatico, un bridge IPC e un bootstrap segreto a configurazione zero.
 
 ## Architettura
 
@@ -35,11 +35,11 @@ Confermato da `electron/package.json`:
 
 | Pacchetto          | Versione                                                                  |
 | ------------------ | ------------------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                                 |
-| `electron-builder` | `^26.15.3`                                                                |
-| `electron-updater` | `^6.8.9`                                                                  |
-| `better-sqlite3`   | root `^13.0.2` (precompilazione Node-API — senza ricostruzione Electron ) |
-| Versione dell'app  | `3.8.0`                                                                   |
+| `electron`         | `^45.2.2`                                                                 |
+| `electron-builder` | `^26.18.0`                                                                |
+| `electron-updater` | `^6.8.11`                                                                 |
+| `better-sqlite3`   | root `^13.0.3` (precompilazione Node-API — senza ricostruzione Electron ) |
+| Versione dell'app  | `3.8.56`                                                                  |
 | ID dell'app        | `online.omniroute.desktop`                                                |
 | Nome del prodotto  | `OmniRoute`                                                               |
 
@@ -223,7 +223,7 @@ Utilizza `electron-updater` con il provider GitHub (`cheaper-inference/OmniRoute
 
 ### Installa con gli script del ciclo di vita disabilitati
 
-Esegui `npm ci --ignore-scripts` in `electron/`. Il file di lock del desktop non ha hook di installazione approvati. Il flusso di lavoro del rilascio utilizza la stessa installazione root senza script per la versione standalone condivisa e per il fallback per runner, quindi idrata le opzioni della piattaforma prima del confezionamento.
+Esegui `npm ci --ignore-scripts` in `electron/`. Il file di lock del desktop non ha hook di installazione approvati. Il flusso di lavoro di rilascio utilizza la stessa installazione root senza script per la versione standalone condivisa e per il fallback per runner, quindi idrata le opzioni della piattaforma prima del confezionamento.
 
 `prepare:bundle` richiede il pacchetto `better-sqlite3` organizzato e la precompilazione Node-API per l'host. Per il cross-packaging, imposta `ELECTRON_TARGET_PLATFORM` e `ELECTRON_TARGET_ARCHS` in modo che corrispondano alle destinazioni del programma di installazione. La versione Linux utilizza `linux` e `x64,arm64` per controllare entrambe le prebuild di glibc.
 
@@ -236,6 +236,26 @@ Esegui `npm ci --ignore-scripts` in `electron/`. Il file di lock del desktop non
 | Linux   | AppImage + DEB (x64 + arm64)                      |
 
 Impostazioni NSIS : `oneClick: false`, consente all'utente di scegliere la directory di installazione, crea scorciatoie sul desktop e sul menu Start.
+
+### Edizione Microsoft Store
+
+Costruisci x64 MSIX su Windows. Dopo aver prenotato l'app nel Centro per i partner, copiare il nome dell'identità del pacchetto, il nome distinto dell'editore e il nome visualizzato dell'editore dai dettagli dell'identità dell'app. Con le dipendenze root e Electron installate, esegui questi comandi dal repository root in PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+La build dello Store mette in scena il bundle autonomo e scrive `.msix` in `.build/electron-store/`. Lo Store firma il pacchetto inviato quando non è stato fornito alcun certificato di firma. Rigenera le immagini dei riquadri dopo aver modificato l'icona dell'app con `node scripts/build/generate-appx-tiles.mjs`.
+
+I pacchetti del negozio abilitano automaticamente questa edizione. Per esercitare le restrizioni dello Store in una normale build desktop, imposta `OMNIROUTE_STORE_EDITION=1` o `true` nell'ambiente del processo principale Electron prima del lancio. Il processo principale imposta l'edizione per il proprio server incorporato. Utilizzare `.env` o `server.env` per questo flag solo quando si esegue il server da solo.
+
+L'edizione Store disabilita l'avvio automatico del desktop, i controlli MITM e di intercettazione del traffico, il tunnel gestito da cloudflared (download e avvio binario) e il programma di installazione Tailscale. ngrok e un client Tailscale già installato rimangono disponibili. Blocca tutte le richieste ai gestori di servizi incorporati in `/api/services`, salta l'avvio automatico dei servizi incorporati e contrassegna i modelli archiviati come non disponibili. Blocca anche le mutazioni in `/api/local` (lanciatori di servizi locali), `/api/vnc-session` e `/api/system/version`.
+
+Lo Microsoft Store fornisce aggiornamenti delle app. Il dashboard salta le ricerche sulle versioni e nasconde il banner di aggiornamento e il collegamento per il download. [Microsoft Politiche del negozio](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## Costruzione confezionata per test del fumo
 

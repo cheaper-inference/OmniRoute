@@ -587,70 +587,52 @@ BASE_REF=origin/release/vX.Y.Z npm run i18n:check-value-drift
 
 ---
 
-## Velocity 階段（2026-08-30 → v4.0 LTS）：所有基準線放寬 20%
+## Velocity階段（2026-08-30 → v4.0 LTS）：每個基線放鬆20%
 
-擁有者決策（2026-08-30）：在 v4.0 模組化完成前，交付速度比維持債務上限更重要。所有**數值型**調整基準線都在一次可稽核的操作中放寬 20%，並在 `config/quality/quality-baseline.json` 中宣告此階段：
+所有者決定（2026-08-30）：在 v4.0 模組化之前，運輸速度比持有債務額度更重要。每一個**數位**棘輪基線在一次可審計的過程中放寬了 20%，並且該階段在`config/quality/quality-baseline.json`中聲明：
 
 ```json
 "_policy": { "phase": "velocity", "since": "2026-08-30", "until": "4.0.0",
              "relaxPct": 20, "requireTighten": false }
 ```
 
-| 變更內容                                                                                                                                             | 位置                                                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `metrics.*.value` — 越低越佳的計數 ×1.2，越高越佳的百分比 ÷1.2（保留 60 的涵蓋率下限，`eslintErrors` 維持 0，`eslintWarnings` 為凍結抑制計數的 20%） | `quality-baseline.json`（`_relax_velocity_2026_08_30` 註記列出每個變更的前值 → 後值）                  |
-| `count` ×1.2 / `percentage` ×1.2                                                                                                                     | `complexity-baseline.json`、`duplication-baseline.json`                                                |
-| `cap`、`testCap`、每個 `frozen[*]` / `testFrozen[*]` 的行數上限 ×1.2                                                                                 | `file-size-baseline.json`                                                                              |
-| 每個檔案／每個 TS 程式碼的計數 ×1.2                                                                                                                  | `api-typecheck-baseline.json`、`dashboard-typecheck-baseline.json`、`open-sse-typecheck-baseline.json` |
-| `THRESHOLD` 36 → 30                                                                                                                                  | `scripts/check/check-openapi-coverage.mjs`                                                             |
-| 當 `_policy.requireTighten === false` 時，`--require-tighten` 改為提供建議                                                                           | `scripts/quality/check-quality-ratchet.mjs`                                                            |
-| nightly `bank-ratchet-shrinks` 暫停（它會儲存測得的縮減並抵銷預留空間）                                                                              | `.github/workflows/nightly-release-green.yml`                                                          |
+| 發生了什麼變化                                                                                                                               | 在哪裡                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `metrics.*.value` —計數越低越好× 1.2，百分比越高越好÷ 1.2（覆蓋範圍保持 60， `eslintErrors`保持 0， `eslintWarnings` 0 →凍結抑制計數的 20%） | `quality-baseline.json` （`_relax_velocity_2026_08_30`註釋列出了→之前的每一個之後）                    |
+| `count` ×1.2 / `percentage` ×1.2                                                                                                             | `complexity-baseline.json`, `duplication-baseline.json`                                                |
+| `cap`、 `testCap`、每`frozen[*]` / `testFrozen[*]`線上限× 1.2                                                                                | `file-size-baseline.json`                                                                              |
+| 每個檔案/每個 TS 代碼計數× 1.2                                                                                                               | `api-typecheck-baseline.json`, `dashboard-typecheck-baseline.json`, `open-sse-typecheck-baseline.json` |
+| `THRESHOLD` 36 → 30                                                                                                                          | `scripts/check/check-openapi-coverage.mjs`                                                             |
+| `--require-tighten`成為顧問，而`_policy.requireTighten === false`                                                                            | `scripts/quality/check-quality-ratchet.mjs`                                                            |
+| 每晚`bank-ratchet-shrinks`暫停（它將儲存測量的收縮並撤消淨空）                                                                               | `.github/workflows/nightly-release-green.yml`                                                          |
 
-允許清單（`eslint-suppressions.json`、`test-masking-allowlist.json`、`test-discovery-baseline.json`、…）**不是**預算，因此未予變更。通過／失敗政策閘門（秘密、SQL 規則、文件／環境合約、i18n 同步性、單元測試）維持不變 — 紅色測試仍然是紅色測試。
+允許列表（`eslint-suppressions.json`、 `test-masking-allowlist.json`、 `test-discovery-baseline.json`等）是**不是**預算並沒有受到影響。 Pass/fail策略門（秘密、 SQL規則、 docs/env合約、i18n 奇偶校驗、單元測試）未更改—紅色測試仍然是紅色測試。
 
-**工具**
+**工裝**
 
-- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` — 一次性放寬操作（`scripts/quality/relax-baselines.mjs`）；拒絕以相同註記執行兩次。
-- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` — 以 CI 的方式測量每個數值閘門，並輸出各閘門剩餘的預留空間（`scripts/quality/baseline-headroom.mjs`）。每晚的 `baseline-headroom` 工作會將表格發佈在工作流程執行摘要中，並將其 JSON／Markdown 報告以上傳至 `baseline-headroom-<run_id>`，保留 90 天。警告與嚴重列會標示距離上限 10% 以內或已超過上限的閘門。請將這些報告視為預算即將耗盡的早期警告；檢查有問題閘門的 `_rebaseline_*` 註記。此工作不再建立或更新永久議題；#12149 保留較早的報告歷史。
+- `npm run quality:relax-baselines -- --pct 20 --note velocity_YYYY_MM_DD [--dry-run]` —一次性鬆弛 (`scripts/quality/relax-baselines.mjs`)；拒絕用同一個音符跑兩次。
+- `npm run quality:headroom [-- --only deadExports,fileSize] [--json out.json --md out.md]` —依照CI方式測量每個數位閘，並列印每個閘的剩餘空間 (`scripts/quality/baseline-headroom.mjs`)。每晚`baseline-headroom`作業在工作流程執行摘要中發布表，並將其JSON/Markdown報告上傳為`baseline-headroom-<run_id>`，保留 90 天。警告行和關鍵行標識在其上限 10% 以內或已超過上限的門。審查這些報告，將其作為預算消耗的預警；檢查有問題的門的`_rebaseline_*`註釋。此作業不再建立或更新永久性問題； #12149保留較早的報告歷史。
 
-**新程式碼模式（Clean-as-You-Code）— 自 2026-08-30 起，僅限 PR 快速路徑**
+**新程式碼模式（Clean-as-You-Code） —自 2026 年 8 月 30 日起，僅PR快速路徑**
 
-在 `pull_request` 事件中，`quality.yml` 會將 `--base-ref <PR base SHA>` 傳給 `check:file-size`、`check:complexity-ratchets` 和 `check:dead-code`。對於 `check:complexity-ratchets` 和 `check:dead-code`，閘門會將 HEAD 與合併基準進行比較，且**僅限於 PR 修改過的檔案**（`scripts/check/newCodeMode.mjs`：合併基準會具體化到一次性的 `git worktree` 中，ESLint／knip 會在該處及 HEAD 上執行，並比較每個檔案的計數）：
+在`pull_request`事件中， `quality.yml`將`--base-ref <PR base SHA>`傳遞給`check:file-size`、 `check:complexity-ratchets`和`check:dead-code`。對於`check:complexity-ratchets`和`check:dead-code`門將HEAD與合併基進行比較**僅限於PR觸及的文件**（`scripts/check/newCodeMode.mjs`：合併基礎在一次性`git worktree`中具體化， ESLint/knip在那裡運行，並且在HEAD上，每個檔案的計數有所不同）：
 
-- **阻擋** — PR 在其修改的檔案中新增圈複雜度／認知複雜度違規或無效匯出（記錄中會出現 `complexityNewCode=`、`cognitiveComplexityNewCode=`、`deadExportsNewCode=`）；
-- **提供建議** — 全域總數與凍結基準線的比較。繼承的漂移不會使無辜的 PR 變紅；漂移會在版本發佈協調時重新凍結，並由預留空間工作加以監控。
+- **阻塞**— PR在其更改的檔案中加入了cyclomatic/cognitive違規或死導出（日誌中的`complexityNewCode=`、 `cognitiveComplexityNewCode=`、 `deadExportsNewCode=` ）；
+- **諮詢**—全域總數與凍結基線。繼承的漂移永遠不會紅一個無辜的PR;漂移在發布協調時被重新凍結，並由淨空作業監視。
 
-`check:file-size` 會依自身規則使用基準參照（`scripts/check/check-file-size.mjs`、#8522）：它會檢查樹狀結構中的每個原始碼與測試檔案，透過 `git show` 讀取每個檔案在 PR 基準版本的行數，且只有當檔案成長超過其基準線上限（`frozen`／`testFrozen`，或基準線之外檔案的 `cap`／`testCap`）與其基準版本大小兩者中較大者時，才會使檔案失敗。因此，在基準版本上已經漂移的檔案不會使無辜的 PR 變紅。
+`check:file-size`根據自己的條件使用基準引用（`scripts/check/check-file-size.mjs`、 #8522）：它檢查樹中的每個源文件和測試文件，使用`git show`讀取PR基準處的每個文件的行計數，並且僅當文件增長超過其基準上限（`frozen` / `testFrozen`，或`cap` / `testCap`對於基準線之外的文件及其基準大小的結果會失敗。因此，已經在基地漂流的文件永遠不會紅了無辜的PR。
 
-`check:boundary:ratchet` 對其單一數值套用相同規則
-(`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)：在 PR 事件中，
-`quality.yml` 的快速閘門與 `ci.yml` 的 lint 工作都會傳入 PR 基底 SHA，基底提交會從
-`git archive` 匯出內容進行測量，而 PR 僅在其 `open-sse → src` 邊數超過
-`metrics.boundaryOpenSseToSrc` 與基底計數兩者中較大者時失敗。基底超過上限的漂移會被回報
-（`base drift herdado`），但絕不會讓原本無辜的 PR 失敗；push → main 維持絕對上限，而
-無法解析的基底 SHA 則會在發出警告後回退至該上限。
+`check:boundary:ratchet`相同的規則應用於其單一數字 (`scripts/quality/measure-boundary.mjs --ratchet --base-ref <sha>`)：在PR事件中， `quality.yml`快速門和`ci.yml` lint 作業都會傳遞PR基礎SHA，基礎提交是從`git archive`導出測量的，並且PR僅當其`open-sse → src`邊緣計數超過`metrics.boundaryOpenSseToSrc`和基礎計數中的較大者時才會失敗。報告了上限以上的基礎漂移（`base drift herdado`），但從未紅過無辜的PR； Push → main 保持絕對上限，無法解析的基礎SHA會回退到它並發出警告。在相對失敗的情況下，門會在判決之前列出最多 10 個在基礎中作為`[boundary] new edge: <from> → <to>`缺失的導入邊，並報告它遺漏了多少條。在GitHub操作中，每個列出的邊緣也會產生一個錯誤註釋，當其路徑符合 200 個字元的顯示限制且不包含舊版`##[`工作流程標記時，該註釋會連結到匯入檔案。
 
-一個 omni-queue 候選項目（推送至 `omni-queue/**`，請參閱
-[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md)）會獲得與 pull request 相同的處理方式：
-兩個工作流程都會將候選基底（`needs.changes.outputs.candidateBase`）作為 `--base-ref`
-傳入，而 `check:ts7-diagnostics-ratchet` 也會針對它執行。對於兩個新程式碼閘門，比較基底
-就是該 SHA 本身，而不是頂端 merge 提交的第一個父提交，因此批次中的每個 pull request
-都會受到評估。
+全隊列候選者（推送到`omni-queue/**`，請參閱[OMNI_QUEUE.md](../ops/OMNI_QUEUE.md) ）與拉取請求的處理方式相同：兩個工作流程都將候選者基礎 (`needs.changes.outputs.candidateBase`) 作為`--base-ref`傳遞，並且`check:ts7-diagnostics-ratchet`也針對它運行。對於兩個新程式碼閘，比較基礎是SHA本身，而不是頂部合併提交的第一個父級，因此批次的每個拉取請求都會被判斷。
 
-`workflow_dispatch` 執行、release-green sweep 與 nightly headroom 工作都沒有 PR 基底，
-因此維持絕對（全域）比較。目前覆蓋率、重複程式碼與類型覆蓋率仍維持全域（這些工具
-無法以低成本產生逐檔差異）——候選項目將採用相同處理方式。
+`workflow_dispatch`運行、release-green 掃描和 nightly headroom 作業沒有PR基礎並保持絕對（全域）比較。目前，覆蓋率、重複和類型覆蓋率保持全域（他們的工具不會廉價地產生每個文件的差異） —候選者進行相同的處理。
 
-**在 v4.0 完成階段（LTS = 比之前更嚴格，而非「恢復正常」）**
+**在 v4.0 階段結束（LTS =比以前更緊，而不是「恢復正常」）**
 
-1. 在純粹的 `release/v4.0.0` 頂端執行 `npm run quality:headroom --json` 以保留紀錄，接著
-   執行 `npm run quality:ratchet -- --update`、`check:file-size --update`、
-   `check:complexity-ratchets --update`、`check:dead-code --update`，以及每個 typecheck 閘門的
-   `--update`——每個基準都會降至測量值。
-2. 從 `quality-baseline.json` 刪除 `_policy`（重新啟用 `--require-tighten` 與 nightly
-   banking），並在 `check-openapi-coverage.mjs` 中還原 `THRESHOLD = 36`（或更高）。
-3. 在模組化帶來改善的部分，進一步收緊至低於測量值的門檻：檔案大小的 `cap` 恢復為 1000
-   （或 800）、覆蓋率下限提高 5，以及模組化套件的 dead exports 設為 0。
+1. 在純`release/v4.0.0`提示： `npm run quality:headroom --json`為記錄，然後`npm run quality:ratchet -- --update`、 `check:file-size --update`、 `check:complexity-ratchets --update`、 `check:dead-code --update`，每個類型檢查門的`--update` —每個基線都會下降到測量值。
+2. 從`quality-baseline.json`刪除`_policy` （重新裝備`--require-tighten`和夜間銀行業務），在`check-openapi-coverage.mjs`中恢復`THRESHOLD = 36` （或更高版本）。
+3. 在模組化獲得回報的情況下收緊超出測量值：檔案大小`cap`回到 1000（或 800），覆蓋範圍+ 5，模組化包的死出口 0。
 
 ## Ratchet 基準線 (`quality-baseline.json`)
 

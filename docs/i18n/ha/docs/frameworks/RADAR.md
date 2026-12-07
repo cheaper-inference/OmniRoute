@@ -167,114 +167,118 @@ Yi amfani da URL na HTTPS na tunnel/tailnet wanda ba ya buƙatar takardun shaida
 
 ---
 
-## Samfurin tsaro
+## Tsarin tsaro
 
-### Sa hannun Ed25519 a kan ainihin bytes
+### Ed25519 sa hannu akan ainihin bytes
 
-An sa hannu kan bayanan feed da Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) yana tabbatar da sa hannun a kan **ainihin bytes ɗin amsar**
-da aka karɓa ta hanyar sadarwa — ba a sake tsara bayanan zuwa wani tsari kafin
-tabbatarwa ba, saboda haka sake ƙirƙirar bayanan byte-da-byte ba zai iya ɓata ko
-ketare binciken sa hannu a ɓoye ba.
-Rashin nasarar tabbatarwa (`invalid_signature`) yana dakatar da daidaitawar kafin a
-taɓa fassara ko adana bayanan.
+An sanya hannu akan nauyin ciyarwar abinci tare da Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) yana tabbatar da sa hannun akan** daidai bytes amsa** da aka karɓa akan — na waya ba a sake yin lissafin kuɗin da aka biya kafin tabbatarwa, don haka sake shigar da byte-for-byte ba zai iya yin shuru ba ya warware ko ketare rajistan sa hannu. Rashin tabbatarwa (`invalid_signature`) yana kawar da daidaitawa kafin a taɓa yin lissafin abin da aka biya ko cache.
 
-### Maɓallin jama'a da aka kulle + juyawa
+### Juyawa maɓalli na jama'a +
 
-An kulle maɓallan jama'a na tabbatarwa a cikin `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`). Maɓallin da ke sa hannu a yau yana zuwa na farko, kuma an
-riga an kulle wani maɓallin ajiya na offline bayansa, don haka juyawa ba ta jira
-sakin sabon client. Feed yana wucewa idan kowane maɓalli da aka kulle ya karɓi
-sa hannunsa. A lokacin juyawa, sabon maɓallin sa hannu yana komawa gaba, yayin da
-tsohon ke nan har sai an sake sa hannu kan dukkan feed ɗin da aka adana.
-`RADAR_FEED_PUBKEY` yana maye gurbin dukan jerin, don haka fork ba ya gādon maɓallin
-ajiya.
+Ana manne maɓallan jama'a masu tabbatarwa a cikin `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Makullin da alama a yau ya fara zuwa, kuma an riga an liƙa maɓallin ajiyar layi a bayansa, don haka juyawa baya jiran sakin abokin ciniki. Ciyarwa tana tabbatar da lokacin da kowane maɓalli da aka liƙa ya karɓi sa hannun sa. A kan juyawa, sabon maɓallin sa hannu yana matsawa zuwa gaba kuma tsohon yana tsayawa har sai an sake sanya hannu kan kowane abinci da aka adana. `RADAR_FEED_PUBKEY` yana maye gurbin gabaɗayan jeri, don haka cokali mai yatsa baya gaji maɓallin ajiyar.
 
-### Sauye-sauyen env masu dacewa da fork
+### Fork-friendly env ya soke
 
-Env vars guda biyu suna ba forks da masu karɓar hosting kansu damar nuna client ɗin
-zuwa feed nasu maimakon tsohon sabis na OmniRoute — duba
-[How to self-host a feed](#how-to-self-host-a-feed) a ƙasa:
+Biyu env vars suna barin cokali mai yatsu da masu karɓar kai su nuna abokin ciniki a abincin nasu maimakon OmniRoute sabis ɗin — duba [Yadda ake ɗaukar nauyin ciyarwa](#how-to-self-host-a-feed) a ƙasa:
 
-| Var                 | Manufa                                                                                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Yana maye gurbin tushen URL na feed (tsoho `https://radar.omniroute.online`).                                                             |
-| `RADAR_FEED_PUBKEY` | Yana maye gurbin maɓallin jama'a da aka kulle (base64-DER SPKI ko PEM), yana maye gurbin jerin da aka gina a ciki da wannan maɓalli guda. |
+| Var                 | Manufar                                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Ya soke tushen ciyarwar URL (tsoho `https://radar.omniroute.online`).                                                       |
+| `RADAR_FEED_PUBKEY` | Yana soke maɓallin jama'a da aka liƙa (base64-DER SPKI ko PEM), yana maye gurbin ginannen tsararrun da wannan maɓalli ɗaya. |
 
-### Ƙaramin iyakar sigar
+### Sigar bene
 
-`syncRadar()` yana ƙin karɓar feed da aka sauke wanda `version` ɗinsa bai fi sigar da
-aka adana a yanzu sabuwa sosai ba (`compareVersions()`, kwatancen
-`YYYY.MM.DD.n` mai ɗigo) — `{ status: "stale" }`. Wannan yana hana wurin ƙarshen
-feed da aka lalata ko aka tsara ba daidai ba mayar da client zuwa wani tsohon payload
-mai sa hannu daban.
+`syncRadar()` yana kwatanta `version` da aka sa hannu na kundin da aka zazzage da sigar cache. `compareVersions()` yana karanta `YYYY.MM.DD.n` bangaren lamba ɗaya a lokaci ɗaya. Siga mafi girma yana maye gurbin cache. Siga mai tsufa ko daidai yake dawo da `{ status: "stale" }` kuma nauyin da aka adana ya tsaya. Wannan yana kiyaye ƙarshen ciyarwar da aka yi sulhu ko kuskuren daidaita shi daga mirgina abokin ciniki zuwa babban abin biya. Daidaitaccen sigar da aka yi aiki tare da bene iri ɗaya har yanzu tana sabunta `fetchedAt`.
 
-### Kwanaki biyu, da dalilin adana su duka
+Lambobin daidaitawa guda biyu suna maye gurbin cache a ko ƙasan bene:
 
-Feed da aka adana yana ɗauke da ranaku biyu mabambanta, kuma rikita su ne ainihin
-dalilin adana su duka:
+- Katalojin da aka yi aiki azaman `community` yana maye gurbin kundin `live` da aka adana, koda sigar ta ta tsufa.
+- Katalogin schema v2 ya maye gurbin cache schema v1 catalog tare da sigar iri ɗaya kuma yayi hidimar bene.
 
-| Field         | Ya fito daga                  | Abin da yake amsawa                                      |
-| ------------- | ----------------------------- | -------------------------------------------------------- |
-| `generatedAt` | jikin feed da aka sa wa hannu | shekarun **bayanan**                                     |
-| `fetchedAt`   | agogon wannan install         | lokacin da wannan install ya tabbatar da cache na ƙarshe |
+### Kwanaki biyu, da dalilin da yasa aka ajiye su duka
 
-Feed da aka sauke mintuna kaɗan da suka wuce na iya ɗauke da ƙididdigar da ta tsufa
-na makonni, saboda haka `fetchedAt` kaɗai ba zai iya gaya wa mai aiki ko overlay ɗin
-ya fi baseline ɗin da yake kansa sabo ba. Ana adana su duka a cikin
-`radar_feed_cache`, ana mayar da su ta `getRadarCatalog().meta`, kuma ana bayar da
-rahotonsu daban-daban ta `GET /api/radar/status`. Row da aka adana kafin a sami
-ginshiƙin `generated_at` (migration 163) yana dawowa a matsayin `null` — abin da
-ba a sani ba yana nan ba a sani ba maimakon a aro lokacin fetch.
-`radar_referrals_cache` kuwa yana riƙe da nasa `generated_at` tun daga migration 142.
+Abincin da aka adana yana ɗaukar ranaku daban-daban guda biyu, kuma rikitar da su shine gaba ɗaya batun kiyaye duka biyun:
 
-Ƙaramin iyakar sigar da ke sama yana kwatanta `version`, ba ɗaya daga cikin ranakun
-biyu ba.
+| Filin         | Ya fito daga                      | Amsa                                                    |
+| ------------- | --------------------------------- | ------------------------------------------------------- |
+| `generatedAt` | jikin ciyarwar da aka sanya hannu | shekara nawa** data** shine                             |
+| `fetchedAt`   | wannan agogon shigar              | lokacin da wannan shigar ta ƙarshe ta tabbatar da cache |
 
-Dashboard yana nuna `Last fetched`. Offers da Intel caches suna adana `fetchedAt`
-kaɗai, saboda haka shigarwarsu a cikin `GET /api/radar/status` ba ta haɗa da
-`generatedAt` ba.
+Abincin da aka samo mintunan da suka gabata na iya ɗaukar adadi na makonni, don haka `fetchedAt` kaɗai ba zai iya gaya wa ma'aikaci ko rufin ya fi sabo fiye da tushen da yake zaune a kai ba. Dukansu suna dagewa a cikin `radar_feed_cache`, ana mayar da su ta hanyar `getRadarCatalog().meta`, kuma an ruwaito su daban ta hanyar `GET /api/radar/status`. Jeri da aka adana kafin ginshiƙin `generated_at` ya wanzu (hijira 163) yana karantawa kamar yadda `null` — ba a san inda ba a san shi ba maimakon aron lokacin ɗauko. `radar_referrals_cache` ya kiyaye nasa `generated_at` tun hijira 142.
+
+Kasan sigar da ke sama tana kwatanta `version`, ba kwanan wata ba.
+
+Dashboard yana nuna `Last fetched`. Abubuwan da aka bayar da caches na Intel suna adana `fetchedAt` kawai, don haka abubuwan da suka shigar a cikin `GET /api/radar/status` suna barin `generatedAt`.
 
 ### Tabbatar da tsari
 
-Ana fassara bytes ɗin da aka sauke kuma a tabbatar da su da
-`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, tsarin Zod) **bayan** tabbatar da
-sa hannu. Rashin dacewar tsari yana mayar da `{ status: "invalid_schema" }`, kuma
-ba a taɓa cache ɗin ba. Ana sake tabbatar da payload ɗin da aka adana ta hanyar kariya
-a duk lokacin karatu (`getRadarCatalog()`) — cache row da ta lalace ko aka gyara da
-hannu tana komawa baseline maimakon a bayar da ita.
+Zazzagewar bytes an daidaita su kuma an inganta su akan `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, tsarin Zod )** bayan** tabbatar da sa hannu. Rashin daidaituwar makirci ya dawo `{ status: "invalid_schema" }` kuma an bar cache ɗin ba a taɓa shi ba. Ana sake sabunta kayan aikin tsaro na tsaro akan kowane karanta (`getRadarCatalog()`) — layin cache da aka lalace ko da aka gyara da hannu ya koma ga tushe maimakon a yi aiki da shi.
 
-### Iyakar girman amsa (10 MB)
+### Girman girman amsa ( MB 10)
 
-`syncRadar()` yana tilasta **ƙaƙƙarfan iyakar 10 MB** a jikin amsar feed — feed ɗin
-da aka sa wa hannu takardar JSON ce mai girman KB, don haka duk abin da ya wuce wannan
-yana nuna `RADAR_FEED_URL` da aka tsara ba daidai ba ko mai ƙiyayya (ko upstream da
-ke bayar da shara), ba catalog na halal ba.
-Ana aiwatar da wannan ta matakai biyu:
+`syncRadar()` tilasta a** 10 MB mai wuya** a jikin amsawar ciyarwar — abincin da aka rattaba hannu shine takardar JSON mai ma'aunin KB, don haka duk wani abu da ya wuce wannan maki a cikin kuskure ko maƙiyi `RADAR_FEED_URL` (ko na sama mai ba da shara), ba katalogi na halal ba. Ƙaddamarwa ya kasu kashi biyu:
 
-1. Binciken farko na `Content-Length` yana tsallake karanta jikin amsar gaba ɗaya idan
-   header ɗin ya riga ya bayyana ƙima da ta wuce iyakar.
-2. Binciken jimillar da ke gudana yayin karanta jikin amsar yana tilasta iyakar ko da
-   `Content-Length` ba ya nan ko ya faɗi girman da bai kai na ainihi ba — ba a taɓa
-   amincewa da header shi kaɗai ba. Haɗa chunks ɗin da aka tara yana adana ainihin
-   bytes ɗin da ake buƙata don binciken sa hannun Ed25519 daga baya.
+1. Duban farko na `Content-Length` ya tsallake karanta jiki gaba ɗaya lokacin da taken ya riga ya bayyana ƙima akan hular.
+2. Duban-jimlar dubawa yayin karanta jiki yana tilasta hula koda lokacin da `Content-Length` ba ya nan ko kuma ta faɗi ainihin girman — na kan ba a taɓa amincewa da kansa ba. Ƙirƙirar ƙullun da aka tara yana adana ainihin bytes da ake buƙata don duba sa hannun Ed25519 daga baya.
 
-Wuce iyakar yana mayar da `{ status: "too_large" }` kuma ba ya taɓa cache ɗin,
-yana bin tsarin rashin lalata da ake amfani da shi ga duk sauran gazawar sync
-(`invalid_signature`, `invalid_schema`, `stale`).
+Wucewa da hula yana dawowa `{ status: "too_large" }` kuma ya bar cache ɗin ba a taɓa shi ba, yana bin tsarin mara lalacewa kamar kowane gazawar daidaitawa (`invalid_signature`, `invalid_schema`, `stale`).
 
-## Matakai: `community` da `live`
+---
 
-Tsarin kasidar yana karɓar `community` da `live`. Tsoffin feeds har yanzu na iya
-isar da hoton `community`. Lokacin da tilasta tauraro ke aiki, buƙatar zuwa feed na live
-na buƙatar ingantaccen izini. Idan sabis ɗin ya ƙi buƙatar saboda rashin ingantaccen
-izini, daidaitawa na iya dawo da `star_required` kuma ya riƙe cache ɗin da ake da shi.
+## Gudanarwa da kwangilar ciyarwa
 
-### Yadda OmniRoute ke karanta matakin feed ɗin da aka isar
+Mai watsa shiri na Radar na hukuma ne a tsaye. Yana buga fayilolin JSON da aka sa hannu kuma ba ta yanke shawarar kowace buƙata game da abubuwan da suke ciki. OmniRoute yana tabbatar da sa hannun Ed25519 akan madaidaicin bytes na amsawa kafin ya bayyana ko cache abinci. Duba [Tsarin Tsaro](#security-model).
 
-`syncRadar()` yana karɓar `community` ko `live` daga taken amsa na
-`x-omniroute-feed-tier`. Idan taken ya ɓace ko bai inganta ba, yana amfani da filin
-`tier` na jikin da aka sa hannu. OmniRoute yana adana ƙimar da aka warware a cache kuma yana nuna ta a allon kulawa.
+Mai masaukin baki yana amsa waɗannan buƙatun. Katalogin kawai ake buƙata.
+
+| nema                        | Abin da OmniRoute karantawa                                                     |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Katalojin samfurin kyauta da aka sanya hannu.                                   |
+| `GET /v1/referrals/latest`  | Hanyoyin haɗin kai da aka sanya hannu.                                          |
+| `GET /v1/promotions/latest` | Abincin tallan da aka sanya hannu.                                              |
+| `GET /v1/offers/latest`     | Sa hannu na gado yana ba da abinci.                                             |
+| `GET /v1/intel/latest`      | Abincin Intel da aka sanya hannu.                                               |
+| `GET /health`               | Matsayin ƙofar tauraro a cikin `starGate`. Ba a sanya hannu kan wannan amsa ba. |
+
+Kwangilar tana amfani da kai uku.
+
+| Kai                          | Hanyar         | Kwangila                                                                                                         |
+| ---------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Martani        | Base64 Ed25519 sa hannu na ainihin bytes na jiki, akan kowace ciyarwa da aka sanya hannu.                        |
+| `x-omniroute-feed-tier`      | Martani        | Alamar dacewa. Duba [Tiers](#tiers-community-and-live).                                                          |
+| `x-omniroute-radar-schema`   | Buƙatun kasida | OmniRoute aika `2`. Mai watsa shiri na hukuma yana hidimar tsari iri ɗaya v2 fayil tare da ko ba tare da shi ba. |
+
+### Siffofin da wallafe-wallafe
+
+Mawallafin hukuma ya samo kas ɗin `version` daga minti na UTC na bugawa. Tsarin shine `YYYY.MM.DD.n`, inda `n` shine 100 tare da mintunan da suka shude tun tsakiyar dare UTC. Minti ɗaya daga baya yana ba da siga mafi girma, don haka kowane ɗaba'a ya wuce [sigar bene](#version-floor) ko da bayanan kasida bai canza ba. Mai watsa shiri na hukuma yana bugawa aƙalla sau ɗaya a rana.
+
+Bayan shiga, OmniRoute tana duba shekarun ma'ajin sa kowace awa. Yana zazzage kasidar, tayin gado da Intel kuma bayan awanni 24. Gabatarwa da haɓaka suna da taga na awa shida.
+
+### Ƙarin filayen kasida
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` da `priceReference` kari ne na zaɓi a cikin kasidar. Idan ɗayansu ya gaza tabbatarwa, abokin ciniki yana ɗaukar shi a matsayin babu kuma har yanzu yana karɓar ciyarwar. `priceReference` wani abu ne mai lambobi masu inganci guda biyu, `yearlyUsd` da `lifetimeUsd`, da kwanan wata `checkedAt` a tsarin `YYYY-MM-DD`.
+
+### Layuka tare da ƙofofi
+
+Mawallafin hukuma yana ba da jeri na kasida wanda ya jera `gates` a `budget.kind` na `rate_only`, wanda ba ya ɗaukar rabon kowane wata. Lokacin da aka san adadin gated, jeri yana ɗaukar shi daban a cikin `gatedTokensPerMonth`, tare da `gatedPoolId` na zaɓi . OmniRoute yana amfani da wannan adadin ne kawai lokacin da layin yana da kofa banda `new-accounts-only`.
+
+---
+
+## Tiers: `community` da `live`
+
+Mai watsa shiri a tsaye yana buga fayil ɗaya da aka sanya hannu akan kowane ciyarwa. Kowane abokin ciniki wanda zai iya debo abinci yana karɓar abun ciki iri ɗaya. Matsayin alamar dacewa. Mai watsa shiri yana aika `community` tare da kasidar da masu ba da labari, da `live` tare da tallatawa, tayin gado da Intel. Tsarin kundin har yanzu yana karɓar ƙimar duka biyun.
+
+Tare da aiwatar da aikin tauraro, buƙatu zuwa ciyarwar tauraro yana buƙatar ingantaccen izinin wucewa. Idan sabis ɗin ya ƙi buƙatar rashin ingantaccen izinin wucewa, daidaitawa zai iya dawo da `star_required` kuma ya adana cache ɗin da ke akwai.
+
+### Yadda OmniRoute ke karanta matakin hidima
+
+Matsayin da aka yi hidima ya fito daga taken amsa `x-omniroute-feed-tier`. A kan ma'aikacin hukuma, ƙungiyar kasida da aka sanya hannu tana faɗin `live` kuma taken yana faɗin `community`. OmniRoute ya aminta da kai.
+
+Don kasidar da masu ba da izini, `parseServedTierHeader()` tana karɓar `community` ko `live`. Idan taken ya ɓace ko ba shi da inganci, mai karanta kasida yana amfani da filin `tier` na jikin da aka sa hannu kuma mai karanta nasiha yana amfani da `community`. OmniRoute yana adana ƙimar da aka ƙaddara kuma yana nuna shi a cikin dashboard.
+
+Ƙaddamarwa na buƙatar `live` a cikin taken kuma mayar da `wrong_tier` don kowace ƙima. Legacy tayi kuma Intel ba sa karanta taken. Suna adana `live` da zarar sun karɓi ciyarwar da aka sanya hannu.
+
+---
 
 ## Buɗe da tauraro
 
@@ -728,45 +732,22 @@ Hanyoyin masu tallafa wa gado suna amfani da URL ɗin kundin.
 
 ---
 
-## Yadda ake ɗaukar nauyin feed da kanka
+## Yadda ake daukar nauyin ciyar da kai
 
-Fork ko mai ɗaukar nauyin kansa wanda ke son cikakken iko kan kundin bayanai na iya gudanar da nasa sabis ɗin feed ba tare da taɓa lambar abokin ciniki ba:
+Cokali mai yatsu ko mai ɗaukar hoto wanda ke son cikakken iko akan kasidar na iya buga nasu abincin ba tare da taɓa lambar abokin ciniki ba. Duk wani mai watsa shiri na tsaye wanda ke saita taken amsa kowane hanya zai iya yi masa hidima.
 
-1. Samar da endpoint na `GET /v1/catalog/latest` wanda ke mayar da jikin JSON da ya cika buƙatun
-   `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — yana da `feed:
-"omniroute-radar"` na matakin sama, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`,
-   `quirks`, da `totals`. A mutunta `x-omniroute-radar-schema: 2`; sabar da ta dace da lokacin
-   miƙa mulki ya kamata ta mayar da buƙatun da ba su ɗauke da shi ba zuwa wani kayan v1 da aka sa wa hannu
-   daban.
-2. Sa hannu kan ainihin bytes ɗin amsar ta amfani da maɓallan Ed25519 guda biyu, sannan a mayar da
-   sa hannun a tsarin base64 a cikin taken amsar `x-omniroute-feed-signature`.
-3. Saita `RADAR_FEED_URL` zuwa sabon URL na tushe, sannan `RADAR_FEED_PUBKEY` zuwa maɓallin
-   jama'a da ya dace (base64-DER SPKI ko PEM) — duba
-   [bayanan env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Yayin da allunan Radar ke kunne, shiga ta hanyar `POST /api/radar/settings` (`{ optIn: true }`).
+1. Gina kundin kundin JSON wanda ya gamsar da `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) da `schemaVersion: 2`. Ba kowane sabon hoto mafi girma `version` fiye da na baya. Duba [Sigar bene](#version-floor).
+2. Sanya madaidaicin bytes fayil tare da maɓalli na Ed25519. Ku bauta wa fayil ɗin a `GET /v1/catalog/latest` tare da sa hannun base64 a cikin taken amsa `x-omniroute-feed-signature`. Buga fayil ɗin da sa hannun sa tare, saboda OmniRoute ya ƙi jikin da bai dace da sa hannun sa ba. Saita `x-omniroute-feed-tier` zuwa `community` shima. Ba tare da wannan taken ba, OmniRoute yana amfani da filin `tier` na jikin da aka sa hannu. OmniRoute yana aika `x-omniroute-radar-schema: 2` tare da buƙatun kasida, kuma mai masaukin baki na iya yin watsi da shi.
+3. Saita `RADAR_FEED_URL` zuwa sabon tushe URL da `RADAR_FEED_PUBKEY` zuwa madaidaicin maɓallin jama'a (base64-DER SPKI ko PEM) — duba [mahadar env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Tare da kunna allon Radar, shiga ta `POST /api/radar/settings` (`{ optIn: true }`).
 
-Ba a buƙatar wani canjin lamba ba — `verifyFeedBytes()` yana ɗaukar canjin ta atomatik
-(`getFeedPublicKeys()` a cikin `src/lib/radar/pinnedKeys.ts`), kuma kwatanta sigogi, tantance tsarin,
-da ƙa'idodin haɗawa suna aiki iri ɗaya ga feed ɗin da aka ɗauki nauyinsa da kanka.
+Babu wasu canje-canjen lambar da ake buƙata — `verifyFeedBytes()` yana ɗaukar abin rufewa ta atomatik (`getFeedPublicKeys()` a cikin `src/lib/radar/pinnedKeys.ts`), da kwatanta sigar, ingantaccen tsari, da ƙa'idodin haɗin kai suna aiki iri ɗaya ga ciyarwar da kanta.
 
-Hanyoyin turawa (duba [Hanyoyin turawa (kyaututtukan kyauta)](#referral-links-free-credits)
-a sama) wani zaɓi ne na daban na kayan aiki: fork da ke samar da `/v1/catalog/latest` kaɗai
-har yanzu yana aiki cikakke — `syncRadarReferrals()` yana koma wa `{ status: "error" }` idan an samu `404`
-daga `/v1/referrals/latest`, kuma ma'ajiyar bayanai kawai ta kasance babu komai, saboda haka
-`GET /api/radar/referrals` yana ci gaba da mayar da `{ fixed: [], campaigns: [], tier: null }`
-maimakon ya gaza sauran shafin. Don kuma bayar da hanyoyin turawa, samar da
-`GET /v1/referrals/latest` wanda ya cika buƙatun `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) sannan a sa masa hannu da maɓallan Ed25519 guda biyu
-da aka yi amfani da su wajen feed ɗin kundin bayanai.
+Hanyoyi na turawa (duba [hanyoyin haɗin kai (kungiyoyin kyauta)](#referral-links-free-credits) a sama) daban ne, kayan aikin zaɓi na zaɓi: cokali mai yatsu wanda kawai ke hidimar `/v1/catalog/latest` har yanzu yana aiki cikakke — `syncRadarReferrals()` yana ƙasƙantar da `{ status: "error" }` akan `404` daga `/v1/referrals/latest` kuma cache ɗin yana zama fanko, don haka `GET /api/radar/referrals` yana ci gaba da dawowa `{ fixed: [], campaigns: [], tier: null }` maimakon kasawa da sauran shafin. Don kuma bayar da hanyoyin haɗin kai, bautar `GET /v1/referrals/latest` gamsarwa `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) kuma sanya hannu tare da maɓalli iri ɗaya Ed25519 azaman abincin kasida.
 
-Tallace-tallace suna amfani da kayan zaɓi na `GET /v1/promotions/latest`. Samar da tsarin da
-`parseRadarPromotionsFeed()` ke karɓa a cikin `src/lib/radar/promotionsSchema.ts`.
-Saita taken amsar `x-omniroute-feed-tier` zuwa `live`, sannan a sa hannu kan ainihin bytes ɗin
-ta amfani da maɓalli ɗaya.
+Abubuwan haɓakawa suna amfani da kayan aikin `GET /v1/promotions/latest` na zaɓi. Ku bauta wa sifar da `parseRadarPromotionsFeed()` ya karɓa a cikin `src/lib/radar/promotionsSchema.ts`. Saita taken amsa `x-omniroute-feed-tier` zuwa `live` kuma sanya hannu akan ainihin bytes tare da maɓalli iri ɗaya.
 
-Intel ma zaɓi ne haka nan. Mai ɗaukar nauyin kansa zai iya samar da `GET /v1/intel/latest` ta amfani da
-`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) sannan ya sa hannu kan ainihin bytes ɗin da
-maɓallin Ed25519 ɗin da aka raba. `404` daga wannan endpoint yana share ma'ajiyar Intel ta gida.
+Intel na zaɓi ne a hanya ɗaya. Mai ɗaukar hoto na iya yin hidimar `GET /v1/intel/latest` ta amfani da `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) kuma ya sanya hannu akan ainihin bytes tare da maɓallin Ed25519 da aka raba. `404` daga wannan ƙarshen ƙarshen yana share ma'ajin Intel na gida.
 
 ---
 

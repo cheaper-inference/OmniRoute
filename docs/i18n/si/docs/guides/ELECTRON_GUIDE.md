@@ -4,9 +4,9 @@
 
 ---
 
-> **සත්‍ය මූලාශ්‍රය:** `electron/` වැඩබිම
+> **සත්‍යයේ මූලාශ්‍රය:** `electron/` වැඩබිම
 
-OmniRoute විසින් ගොඩනගා ඇති හරස් වේදිකා ඩෙස්ක්ටොප් යෙදුමක් (Windows / macOS / Linux) නැව්ගත කරයි**Electron 41** +** ඉලෙක්ට්රෝන සාදන්නා 26.10** . ඩෙස්ක්ටොප් යෙදුම ළමා ක්‍රියාවලියක් ලෙස Next.js ස්වාධීන සේවාදායකයක් ඇති කරයි, එයට `BrowserWindow` පෙන්වා, සහ පද්ධති තැටියක්, ස්වයංක්‍රීය යාවත්කාලීන කරන්නා, IPC පාලම සහ ශුන්‍ය-වින්‍යාස රහස් බූට්ස්ට්‍රැප් එක් කරයි.
+OmniRoute විසින් ගොඩනගා ඇති හරස් වේදිකා ඩෙස්ක්ටොප් යෙදුමක් (Windows / macOS / Linux) නැව්ගත කරයි**Electron 45** +** ඉලෙක්ට්රෝන සාදන්නා 26.18** . ඩෙස්ක්ටොප් යෙදුම ළමා ක්‍රියාවලියක් ලෙස Next.js ස්වාධීන සේවාදායකයක් ඇති කරයි, එයට `BrowserWindow` පෙන්වා, සහ පද්ධති තැටියක්, ස්වයංක්‍රීය යාවත්කාලීන කරන්නා, IPC පාලම සහ ශුන්‍ය-වින්‍යාස රහස් බූට්ස්ට්‍රැප් එක් කරයි.
 
 ## ගෘහ නිර්මාණ ශිල්පය
 
@@ -35,11 +35,11 @@ OmniRoute විසින් ගොඩනගා ඇති හරස් වේද
 
 | පැකේජය             | අනුවාදය                                                   |
 | ------------------ | --------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                 |
-| `electron-builder` | `^26.15.3`                                                |
-| `electron-updater` | `^6.8.9`                                                  |
-| `better-sqlite3`   | root `^13.0.2` (Node-API prebuilds — no Electron rebuild) |
-| යෙදුම් අනුවාදය     | `3.8.0`                                                   |
+| `electron`         | `^45.2.2`                                                 |
+| `electron-builder` | `^26.18.0`                                                |
+| `electron-updater` | `^6.8.11`                                                 |
+| `better-sqlite3`   | root `^13.0.3` (Node-API prebuilds — no Electron rebuild) |
+| යෙදුම් අනුවාදය     | `3.8.56`                                                  |
 | යෙදුම් id          | `online.omniroute.desktop`                                |
 | නිෂ්පාදන නම        | `OmniRoute`                                               |
 
@@ -92,7 +92,7 @@ scripts/
     └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-`main.js` සහ `preload.js` දෙකම වේ**CommonJS `.js`** TypeScript නොවේ. විදැහුම්කරු පාර්ශ්වයේ යතුරු ලියනය `electron/types.d.ts` හි ජීවත් වේ.
+`main.js` සහ `preload.js` දෙකම වේ**CommonJS `.js`** TypeScript නොවේ . විදැහුම්කරු පාර්ශ්වයේ යතුරු ලියනය `electron/types.d.ts` හි ජීවත් වේ.
 
 ## IPC පාලම (`preload.js`)
 
@@ -223,9 +223,9 @@ GitHub සපයන්නා (`cheaper-inference/OmniRoute`) සමඟ `electron
 
 ### ජීවන චක්‍ර ස්ක්‍රිප්ට් අබල කර ස්ථාපනය කරන්න
 
-`npm ci --ignore-scripts` `electron/` වලින් ධාවනය කරන්න. ඩෙස්ක්ටොප් අගුළු ගොනුවට අනුමත ස්ථාපන කොකු නොමැත. මුදා හැරීමේ කාර්ය ප්‍රවාහය බෙදාගත් ස්වාධීන සහ එක් ධාවකයෙකුගේ පසුබෑම සඳහා එකම ස්ක්‍රිප්ට්-රහිත මූල ස්ථාපනය භාවිතා කරයි, පසුව ඇසුරුම් කිරීමට පෙර වේදිකා විකල්ප හයිඩ්‍රේට් කරයි.
+`npm ci --ignore-scripts` `electron/` වලින් ධාවනය කරන්න. ඩෙස්ක්ටොප් අගුළු ගොනුවේ අනුමත ස්ථාපන කොකු නොමැත. මුදා හැරීමේ කාර්ය ප්‍රවාහය බෙදාගත් ස්වාධීන සහ එක් ධාවකයෙකුගේ පසුබෑම සඳහා එකම ස්ක්‍රිප්ට්-රහිත මූල ස්ථාපනය භාවිතා කරයි, පසුව ඇසුරුම් කිරීමට පෙර වේදිකා විකල්ප හයිඩ්‍රේට් කරයි.
 
-`prepare:bundle` සත්කාරක සඳහා වේදිකාගත `better-sqlite3` පැකේජය සහ Node-API prebuild අවශ්‍ය වේ. හරස් ඇසුරුම් සඳහා, ස්ථාපක ඉලක්ක වලට ගැලපෙන පරිදි `ELECTRON_TARGET_PLATFORM` සහ `ELECTRON_TARGET_ARCHS` සකසන්න. Linux නිකුතුව glibc prebuilds දෙකම පරීක්ෂා කිරීමට `linux` සහ `x64,arm64` භාවිතා කරයි.
+`prepare:bundle` හට වේදිකාගත `better-sqlite3` පැකේජය සහ සත්කාරක සඳහා Node-API prebuild අවශ්‍ය වේ. හරස් ඇසුරුම් සඳහා, ස්ථාපක ඉලක්ක වලට ගැලපෙන පරිදි `ELECTRON_TARGET_PLATFORM` සහ `ELECTRON_TARGET_ARCHS` සකසන්න. Linux නිකුතුව glibc prebuilds දෙකම පරීක්ෂා කිරීමට `linux` සහ `x64,arm64` භාවිතා කරයි.
 
 ### ඉලක්ක ගොඩනඟන්න
 
@@ -236,6 +236,26 @@ GitHub සපයන්නා (`cheaper-inference/OmniRoute`) සමඟ `electron
 | Linux   | AppImage + DEB (x64 + arm64)             |
 
 NSIS සැකසුම්: `oneClick: false`, පරිශීලකයාට ස්ථාපන නාමාවලිය තෝරා ගැනීමට ඉඩ සලසයි, ඩෙස්ක්ටොප් සහ ආරම්භක-මෙනු කෙටිමං නිර්මාණය කරයි.
+
+### Microsoft ගබඩා සංස්කරණය
+
+Windows මත x64 MSIX ගොඩනඟන්න. හවුල්කාර මධ්‍යස්ථානයේ යෙදුම වෙන් කිරීමෙන් පසු, යෙදුමේ අනන්‍යතා විස්තරවලින් පැකේජ අනන්‍යතා නම, ප්‍රකාශක කැපී පෙනෙන නම සහ ප්‍රකාශක සංදර්ශක නම පිටපත් කරන්න. ස්ථාපනය කර ඇති root සහ Electron පරායත්තයන් සමඟින්, මෙම විධාන PowerShell හි repo root වෙතින් ක්‍රියාත්මක කරන්න.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+ගබඩාව ගොඩනඟන්නේ ස්වාධීන මිටියක් වන අතර `.msix` සිට `.build/electron-store/` දක්වා ලියයි. අත්සන් කිරීමේ සහතිකයක් සපයා නොමැති විට ගබඩාව ඉදිරිපත් කළ පැකේජයට අත්සන් කරයි. `node scripts/build/generate-appx-tiles.mjs` සමඟ යෙදුම් නිරූපකය වෙනස් කිරීමෙන් පසු ටයිල් පින්තූර නැවත උත්පාදනය කරන්න.
+
+ගබඩා පැකේජ මෙම සංස්කරණය ස්වයංක්‍රීයව සක්‍රීය කරයි. සාමාන්‍ය ඩෙස්ක්ටොප් තැනීමක ගබඩා සීමාවන් ක්‍රියාත්මක කිරීමට, දියත් කිරීමට පෙර Electron ප්‍රධාන ක්‍රියාවලි පරිසරය තුළ `OMNIROUTE_STORE_EDITION=1` හෝ `true` සකසන්න. ප්‍රධාන ක්‍රියාවලිය එහි කාවැද්දූ සේවාදායකය සඳහා සංස්කරණය සකසයි. මෙම ධජය සඳහා `.env` හෝ `server.env` භාවිතා කරන්න, සේවාදායකය තනිවම ධාවනය කරන විට පමණි.
+
+Store සංස්කරණය desktop autostart, MITM සහ traffic interception controls, Management cloudflared tunnel (binary download and launch) සහ Tailscale installer අබල කරයි. ngrok සහ දැනටමත් ස්ථාපනය කර ඇති Tailscale සේවාලාභියෙකු පවතී. එය `/api/services` යටතේ කාවැද්දූ සේවා හසුරුවන්නන් වෙත වන සියලුම ඉල්ලීම් අවහිර කරයි, කාවැද්දූ සේවා ස්වයංක්‍රීය ආරම්භය මඟ හරියි, සහ ඒවායේ ගබඩා කර ඇති මාදිලි නොමැති බව සලකුණු කරයි. එය `/api/local` (දේශීය සේවා දියත් කිරීම්), `/api/vnc-session`, සහ `/api/system/version` යටතේ විකෘති කිරීම් අවහිර කරයි.
+
+Microsoft වෙළඳසැල යෙදුම් යාවත්කාලීන ලබා දෙයි. උපකරණ පුවරුව මුදා හැරීම් බැලීම් මඟහරින අතර එහි යාවත්කාලීන බැනරය සහ බාගත කිරීමේ සබැඳිය සඟවයි. [Microsoft ගබඩා ප්‍රතිපත්ති](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## දුම් පරීක්ෂණ ඇසුරුම් කළ ගොඩනැගීම
 

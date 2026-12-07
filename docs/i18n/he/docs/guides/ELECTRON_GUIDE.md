@@ -6,7 +6,7 @@
 
 > **מקור האמת:** סביבת עבודה `electron/`
 
-OmniRoute שולחת אפליקציית שולחן עבודה חוצת פלטפורמות (Windows / macOS / Linux) הבנויה על**Electron 41** +** בונה אלקטרונים 26.10** . אפליקציית שולחן העבודה מולידה את השרת העצמאי של Next.js כתהליך צאצא, מפנה אליו את ה- `BrowserWindow` ומוסיפה מגש מערכת, עדכון אוטומטי, גשר IPC ו-Zo-config אתחול סודי.
+OmniRoute שולחת אפליקציית שולחן עבודה חוצת פלטפורמות (Windows / macOS / Linux) הבנויה על**Electron 45** +** בונה אלקטרונים 26.18** . אפליקציית שולחן העבודה מולידה את השרת העצמאי של Next.js כתהליך צאצא, מפנה אליו ציון `BrowserWindow` ומוסיפה מגש מערכת, עדכון אוטומטי, גשר IPC ו-Zero-config אתחול סודי.
 
 ## אַדְרִיכָלוּת
 
@@ -35,11 +35,11 @@ OmniRoute שולחת אפליקציית שולחן עבודה חוצת פלטפ�
 
 | חֲבִילָה           | גִרְסָה                                                           |
 | ------------------ | ----------------------------------------------------------------- |
-| `electron`         | `^43.4.1`                                                         |
-| `electron-builder` | `^26.15.3`                                                        |
-| `electron-updater` | `^6.8.9`                                                          |
-| `better-sqlite3`   | root `^13.0.2` (Node-API בונה מראש של — ללא בנייה מחדש Electron ) |
-| גרסת האפליקציה     | `3.8.0`                                                           |
+| `electron`         | `^45.2.2`                                                         |
+| `electron-builder` | `^26.18.0`                                                        |
+| `electron-updater` | `^6.8.11`                                                         |
+| `better-sqlite3`   | root `^13.0.3` (Node-API בונה מראש של — ללא בנייה מחדש Electron ) |
+| גרסת האפליקציה     | `3.8.56`                                                          |
 | מזהה אפליקציה      | `online.omniroute.desktop`                                        |
 | שם המוצר           | `OmniRoute`                                                       |
 
@@ -223,7 +223,7 @@ spawn(process.execPath, [serverScript], {
 
 ### התקן עם סקריפטים של מחזור חיים מושבתים
 
-הפעל `npm ci --ignore-scripts` ב- `electron/`. לקובץ הנעילה של שולחן העבודה אין ווי התקנה מאושרים. זרימת העבודה של המהדורה משתמשת באותה התקנת בסיס נטולת סקריפט עבור הפריט העצמאי המשותף וההחלפה לכל רץ, ולאחר מכן מלחלח את אפשרויות הפלטפורמה לפני האריזה.
+הפעל `npm ci --ignore-scripts` ב- `electron/`. לקובץ הנעילה של שולחן העבודה אין ווי התקנה מאושרים. זרימת העבודה של השחרור משתמשת באותה התקנת בסיס נטולת סקריפט עבור הפריט העצמאי המשותף וההחלפה לכל רץ, ולאחר מכן מלחלח את אפשרויות הפלטפורמה לפני האריזה.
 
 `prepare:bundle` דורש את חבילת `better-sqlite3` המבויימת ואת ה-Node-API prebuild עבור המארח. עבור אריזה צולבת, הגדר `ELECTRON_TARGET_PLATFORM` ו- `ELECTRON_TARGET_ARCHS` כך שיתאימו ליעדי המתקין. מהדורת Linux משתמשת ב- `linux` וב- `x64,arm64` כדי לבדוק את שני ה-glibc prebuilds.
 
@@ -236,6 +236,26 @@ spawn(process.execPath, [serverScript], {
 | Linux   | AppImage + DEB (x64 + arm64)        |
 
 הגדרות NSIS : `oneClick: false`, מאפשר למשתמש לבחור את ספריית ההתקנה, יוצר קיצורי דרך לשולחן העבודה ולתפריט התחל.
+
+### מהדורת Microsoft Store
+
+בנה את ה-x64 MSIX על Windows. לאחר הזמנת האפליקציה ב-Partner Center, העתק את שם זהות החבילה, השם הייחודי של המפרסם ושם התצוגה של המפרסם מפרטי הזהות של האפליקציה. כשהתלות השורש וה- Electron מותקנות, הפעל את הפקודות הללו משורש ה-repo ב- PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+בניית החנות משלבת את החבילה העצמאית וכותבת את ה- `.msix` ל- `.build/electron-store/`. החנות חותמת על החבילה שהוגשה כאשר לא סופקה תעודת חתימה. צור מחדש את תמונות האריחים לאחר שינוי סמל האפליקציה עם `node scripts/build/generate-appx-tiles.mjs`.
+
+חבילות חנות מאפשרות מהדורה זו באופן אוטומטי. כדי לממש את הגבלות החנות בבניית שולחן עבודה רגילה, הגדר `OMNIROUTE_STORE_EDITION=1` או `true` בסביבת התהליך הראשי Electron לפני ההשקה. התהליך הראשי מגדיר את המהדורה עבור השרת המוטבע שלה. השתמש `.env` או `server.env` עבור דגל זה רק כאשר השרת פועל לבד.
+
+מהדורת החנות משביתה את בקרות ההפעלה האוטומטית של שולחן העבודה, MITM ויירט התעבורה, את המנהרה המנוהלת בענן (הורדה והשקה בינארית), ואת מתקין Tailscale. ngrok ולקוח Tailscale שכבר מותקן נשארים זמינים. הוא חוסם את כל הבקשות למטפלי שירות משובצים תחת `/api/services`, מדלג על הפעלה אוטומטית של שירות משובץ ומסמן את הדגמים המאוחסנים שלהם כבלתי זמינים. זה גם חוסם מוטציות תחת `/api/local` (משגרי שירותים מקומיים), `/api/vnc-session` ו- `/api/system/version`.
+
+חנות Microsoft מספקת עדכוני אפליקציה. לוח המחוונים מדלג על חיפושי פרסום ומסתיר את באנר העדכון שלו ואת קישור ההורדה שלו. [מדיניות חנות Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
 
 ## בדיקת עשן מבנה ארוז
 
