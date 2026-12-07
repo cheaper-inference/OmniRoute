@@ -943,7 +943,8 @@ function startNextServer() {
   // startup environment stays exactly what it was.
   const buildChildEnv = (port) => ({
     ...serverEnv,
-    ...(storeEdition ? { OMNIROUTE_STORE_EDITION: "1" } : {}),
+    // Always explicit, so an env file the server loads by itself cannot flip the edition.
+    OMNIROUTE_STORE_EDITION: storeEdition ? "1" : "0",
     DATA_DIR: dataDir,
     PORT: String(port),
     ...(portDiscoveryEngaged ? { OMNIROUTE_PORT: String(port) } : {}),

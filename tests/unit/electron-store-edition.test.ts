@@ -40,7 +40,7 @@ test("only the Electron main process selects the embedded server's edition", () 
   );
   assert.match(
     main,
-    /const buildChildEnv = \(port\) => \(\{\s*\.\.\.serverEnv,\s*\.\.\.\(storeEdition \? \{ OMNIROUTE_STORE_EDITION: "1" \} : \{\}\)/
+    /const buildChildEnv = \(port\) => \(\{\s*\.\.\.serverEnv,\s*(?:\/\/[^\n]*\n\s*)*OMNIROUTE_STORE_EDITION: storeEdition \? "1" : "0",/
   );
 });
 
