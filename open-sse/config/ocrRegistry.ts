@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { DATALAB_TRANSFORMATION } from "./ocrTransformations/datalab.ts";
 import { LLAMAPARSE_TRANSFORMATION } from "./ocrTransformations/llamaparse.ts";
 import { OCR_SPACE_TRANSFORMATION } from "./ocrTransformations/ocrSpace.ts";
 
@@ -209,6 +210,19 @@ export const OCR_PROVIDERS: Record<string, OcrProvider> = {
       { id: "agentic_plus", name: "Agentic Plus" },
     ],
     transformation: LLAMAPARSE_TRANSFORMATION,
+  },
+  datalab: {
+    id: "datalab",
+    baseUrl: "https://www.datalab.to/api/v1/convert",
+    authType: "apikey",
+    authHeader: "X-API-Key",
+    models: [
+      { id: "lite", name: "Lite" },
+      { id: "fast", name: "Fast" },
+      { id: "balanced", name: "Balanced" },
+      { id: "accurate", name: "Accurate" },
+    ],
+    transformation: DATALAB_TRANSFORMATION,
   },
   "ocr-space": {
     id: "ocr-space",

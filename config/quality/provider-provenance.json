@@ -774,6 +774,19 @@
         "url": "https://www.llamaindex.ai/terms-of-service",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "datalab",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.datalab.to/terms/end-user-terms",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "use the Service for the benefit of a third party except as expressly permitted by Datalab in writing",
+      "tos": {
+        "verdict": "caution",
+        "url": "https://www.datalab.to/terms/end-user-terms",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
@@ -789,6 +802,38 @@
     "martllm"
   ],
   "factsByProvider": {
+    "datalab": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/blog/faster-api-responses",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/blog/faster-api-responses",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.datalab.to/terms/end-user-terms",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
     "llamaparse": {
       "evidence": [
         {

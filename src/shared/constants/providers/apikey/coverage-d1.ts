@@ -34,4 +34,21 @@ export const APIKEY_PROVIDERS_COVERAGE_D1 = {
       { kind: "ocr", amount: 10000, unit: "credits", period: "month", checkedAt: "2026-12-07" },
     ] satisfies readonly MediaFreeQuota[],
   },
+  datalab: {
+    id: "datalab",
+    alias: "datalab",
+    name: "Datalab",
+    icon: "router",
+    color: "#0F766E",
+    textIcon: "DL",
+    website: "https://www.datalab.to",
+    serviceKinds: ["ocr"],
+    hasFree: true,
+    freeNote:
+      "One-time credit: $5 with a personal email or $10 with a work email. Add a card for the same amount again. Third-party use requires written permission (section 7).",
+    authHint: "Create an API key in Datalab.",
+    freeQuotas: [
+      { kind: "ocr", amount: 5, unit: "usd", period: "once", checkedAt: "2026-12-07" },
+    ] satisfies readonly MediaFreeQuota[],
+  },
 } as const;

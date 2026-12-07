@@ -267,3 +267,56 @@ test("LlamaParse stops at a failed job without exposing the job error", async ()
 
 test("LlamaParse validates the key by listing parse jobs", (t) =>
   expectReadOnlyValidation(t, "llamaparse", llamaJobs, "authorization", `Bearer ${fixtureKey}`));
+
+const datalabUrl = "https://www.datalab.to/api/v1/convert";
+expectOcrProvider(
+  "datalab",
+  datalabUrl,
+  "X-API-Key",
+  { amount: 5, unit: "usd", period: "once" },
+  ["data-url"],
+  ["lite", "fast", "balanced", "accurate"]
+);
+
+test("Datalab submits Markdown conversion and uses the returned status URL", async () => {
+  const calls: string[] = [];
+  const response = await runOcr("datalab/lite", async (url, init) => {
+    calls.push(String(url));
+    assert.equal(new Headers(init?.headers).get("x-api-key"), fixtureKey);
+    if (calls.length === 1) {
+      assert.equal(init?.method, "POST");
+      const form = await expectUpload(init?.body);
+      assert.equal(form.get("mode"), "lite");
+      assert.equal(form.get("output_format"), "markdown");
+      return Response.json({ success: true, request_check_url: `${datalabUrl}/fixture` });
+    }
+    assert.equal(init?.method, "GET");
+    return calls.length === 2
+      ? Response.json({ status: "processing" })
+      : Response.json({ status: "complete", success: true, markdown: "# Document", page_count: 2 });
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [datalabUrl, `${datalabUrl}/fixture`, `${datalabUrl}/fixture`]);
+  const { pages, usage_info } = await response.json();
+  assert.deepEqual(pages, [{ index: 0, markdown: "# Document" }]);
+  assert.deepEqual(usage_info, { pages_processed: 2 });
+});
+
+test("Datalab hides failures reported by a completed job", async () => {
+  const response = await runOcr("datalab/accurate", async (_url, init) =>
+    init?.method === "POST"
+      ? Response.json({ request_check_url: `${datalabUrl}/fixture` })
+      : Response.json({ status: "complete", success: false, error: "private upstream detail" })
+  );
+  assert.equal(response.status, 502);
+  assert.doesNotMatch(await response.text(), /private upstream detail/);
+});
+
+test("Datalab validates the key with the authenticated health endpoint", (t) =>
+  expectReadOnlyValidation(
+    t,
+    "datalab",
+    "https://www.datalab.to/api/v1/user_health",
+    "x-api-key",
+    fixtureKey
+  ));

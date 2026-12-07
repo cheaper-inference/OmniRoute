@@ -35,3 +35,11 @@ export function validateLlamaParseProvider({ apiKey, providerSpecificData }: Med
     providerSpecificData
   );
 }
+
+export function validateDatalabProvider({ apiKey, providerSpecificData }: MediaValidationInput) {
+  return validateMediaRead(
+    "https://www.datalab.to/api/v1/user_health",
+    { "X-API-Key": apiKey },
+    providerSpecificData
+  );
+}

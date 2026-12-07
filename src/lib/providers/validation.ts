@@ -20,6 +20,7 @@ import {
 } from "@/shared/constants/providers";
 import { MODAL_DEFAULT_VALIDATION_MODEL_ID } from "@/shared/constants/modal";
 import {
+  validateDatalabProvider,
   validateLlamaParseProvider,
   validateOcrWithoutKeyProbe,
 } from "./validation/mediaCoverageProviders";
@@ -281,6 +282,7 @@ export async function validateProviderApiKey({
   const SPECIALTY_VALIDATORS = {
     "ocr-space": validateOcrWithoutKeyProbe,
     llamaparse: validateLlamaParseProvider,
+    datalab: validateDatalabProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
