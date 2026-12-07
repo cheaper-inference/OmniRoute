@@ -141,6 +141,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#FC6D26",
     textIcon: "GL",
     website: "https://docs.gitlab.com/user/duo_agent_platform/code_suggestions/",
+    freeNote:
+      "The 30-day GitLab Ultimate trial includes 16 GitLab Credits per user for GitLab Duo Agent Platform.",
     authHint:
       "GitLab personal access token for the public Code Suggestions API. Configure a self-hosted base URL when not using gitlab.com.",
   },
@@ -155,7 +157,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     website: "https://www.voyageai.com",
     authHint: "Bearer API key for Voyage AI embeddings and rerank APIs.",
     hasFree: true,
-    freeNote: "200M free tokens for embeddings and reranking",
+    freeNote:
+      "Eligible embedding and rerank models include up to 200M free tokens per account (50M on some specialized models), once (https://docs.voyageai.com/docs/pricing, checked 2026-12-07).",
   },
   "jina-ai": {
     id: "jina-ai",
@@ -169,7 +172,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     authHint:
       "Bearer API key for api.jina.ai — embeddings, rerank, classify, segment, and search. Dashboard keys take precedence over JINA_AI_API_KEY. This is not the Reader / r.jina.ai card and does not fetch URLs.",
     hasFree: true,
-    freeNote: "10M free tokens on signup (non-commercial), no credit card required",
+    freeNote:
+      "Each new API key includes 10M free tokens, once, for non-commercial use (https://jina.ai/reader/, checked 2026-12-07).",
   },
   // Decision / evaluation API (System One / Jev). Not a chat provider — no
   // chat models in the registry. Used by the jev combo strategy (#15276) and
@@ -279,7 +283,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "DF",
     website: "https://dify.ai",
     hasFree: true,
-    freeNote: "Free open-source AI app builder + RAG platform.",
+    freeNote:
+      "Dify Cloud Sandbox includes 200 message credits, once, with no monthly reset (https://dify.ai/pricing/dify-cloud, checked 2026-12-07).",
     passthroughModels: true,
     authHint: "Get API key from your Dify instance.",
   },
@@ -307,7 +312,8 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     textIcon: "MB",
     website: "https://www.mixedbread.com",
     hasFree: true,
-    freeNote: "Free-tier API key via signup, no credit card required.",
+    freeNote:
+      "Starter includes $5 in one-time credits with no card required; the direct embedding and rerank APIs are legacy (https://www.mixedbread.com/pricing, checked 2026-12-07).",
     authHint: "Bearer API key for the Mixedbread embeddings API.",
   },
   "jina-reader": {
@@ -366,6 +372,7 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#18181B",
     textIcon: "DE",
     website: "https://deapi.ai",
+    freeNote: "New accounts receive $5 in API credits at sign-up with no credit card required.",
     authHint:
       "Use your deAPI API key (sk-dp-<id>-<secret>) from deapi.ai. OmniRoute sends it as Authorization: Bearer <key>.",
     apiHint:
