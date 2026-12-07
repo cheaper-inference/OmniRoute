@@ -119,9 +119,9 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     hasFree: true,
     freeNote:
-      "Models with the :free suffix do not debit balance; limit is 1 request/minute per free model per user.",
-    website: "https://unorouter.ai",
-    apiHint: "Create an API key at https://unorouter.ai, then paste it here as a Bearer token.",
+      "Models with the :free suffix cost nothing, at about 1 request/minute per model per user; no card required (https://unorouter.com/en, checked 2026-12-07).",
+    website: "https://unorouter.com",
+    apiHint: "Create an API key at https://unorouter.com, then paste it here as a Bearer token.",
   },
   ttoken: {
     id: "ttoken",
@@ -301,7 +301,8 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     passthroughModels: true,
     website: "https://lyceum.technology",
     hasFree: true,
-    freeNote: "Includes monthly free credits toward serverless inference usage.",
+    freeNote:
+      "New accounts get a one-time $20 credit after a card check; credits never expire (checked 2026-12-07).",
     apiHint:
       "Create a Lyceum API key (lk_…), then use https://api.lyceum.technology/openai/v1 as the OpenAI-compatible base URL.",
   },
@@ -467,7 +468,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://speka.me",
     hasFree: true,
     freeNote:
-      "Free plan: $1 monthly usage, 10 RPM, one API key and access to open models and the playground; no card required.",
+      "New accounts get a 3-day trial with $1 of usage; a card is required (https://speka.me/, checked 2026-12-07).",
     apiHint:
       "Create a Speka API key, then use https://speka.me/v1 as the OpenAI-compatible base URL. Confirm current model availability and overage settings before use.",
   },
@@ -562,7 +563,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://www.zerolimitai.com",
     hasFree: true,
     freeNote:
-      "Temporary free trial is advertised, but official pages conflict between 3 and 7 days; a 100-calls/day claim is not treated as permanent.",
+      "Free trial API key: 25 calls/day for 7 days, no card required (https://www.zerolimitai.com/free-trial, checked 2026-12-07).",
     apiHint:
       "Create a ZeroLimitAI Bearer token, then use https://www.zerolimitai.com/api/v1 as the OpenAI-compatible base URL.",
   },

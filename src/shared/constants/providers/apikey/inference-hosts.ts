@@ -148,7 +148,7 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     website: "https://cloud.siliconflow.com",
     hasFree: true,
     freeNote:
-      "$1 free credits plus currently listed $0 models after identity verification; availability and limits may change",
+      "$1 one-time starting credit on the international site; the ¥0 models are on siliconflow.cn and need Chinese identity verification (https://www.siliconflow.com/pricing, checked 2026-12-07).",
   },
   hyperbolic: {
     id: "hyperbolic",
@@ -288,7 +288,8 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     textIcon: "BT",
     website: "https://baseten.co",
     hasFree: true,
-    freeNote: "$30 free trial credits for GPU inference",
+    freeNote:
+      "New accounts get trial credits to test deployments; the amount is not published (https://www.baseten.co/pricing/, checked 2026-12-07).",
   },
   publicai: {
     id: "publicai",
@@ -378,8 +379,10 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#EB3A6F",
     textIcon: "CB",
     website: "https://www.cerebrium.ai",
-    hasFree: true,
-    freeNote: "$30 one-time credit; set Base URL to your deployment's /run endpoint",
+    hasFree: false,
+    freeNote:
+      "Cerebrium stopped new signups and new projects on 2026-11-30 (https://cerebrium.ai/blog/cerebrium-is-joining-akamai, checked 2026-12-07).",
+    apiHint: "Set Base URL to your deployment's /run endpoint.",
   },
   hetzner: {
     id: "hetzner",
