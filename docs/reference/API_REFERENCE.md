@@ -100,16 +100,19 @@ This also applies to `/v1/messages` and `/v1/responses`.
 
 For an authenticated streaming `POST /v1/messages` request routed directly to Gemini Web, send
 an explicit `Idempotency-Key` and a stable `x-claude-code-session-id`. The usual Claude Code
-session ID in `metadata.user_id` also works. Repeat both identifiers and the same request for
-a retry. Send a new key for a deliberate new turn.
+session ID in `metadata.user_id` also works. Repeat both identifiers, the same request body
+and any compression directive for a retry. Send a new key for a deliberate new turn.
 
 OmniRoute buffers a completed reply before releasing its Anthropic event frames. A retry in
 the configured idempotency window can replay the same frames, tool IDs and stop reason with
 `X-OmniRoute-Idempotent: true` without another model generation. The in-memory receipt is
 scoped to the authenticated API key, session, model and request, lasts five seconds by default
-(up to one minute), and is limited to 1 MiB per reply, 8 MiB total and 64 recent replies per
-process. A canceled or incomplete reply can be retried. A reply over the size limit closes
-with an error before any tool output is sent. The transport can send its own keepalive pings.
+(up to one minute), and has a 1 MiB limit per reply. Each process caches up to 64 recent replies.
+The 8 MiB total budget also covers active reservations and receipts held by existing waiters
+after the window expires. A canceled or incomplete reply can be retried. When the receipt budget is full, a new turn fails before
+model generation with HTTP 503 or an SSE error if a keepalive already started the stream. A
+reply over the size limit closes with an error before any tool output is sent. The transport
+can send its own keepalive pings.
 
 This replay applies to eligible direct Gemini Web streams. No-log, no-cache, no-store,
 progress tracking and sensitive-response masking requests bypass this replay.

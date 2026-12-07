@@ -1,5 +1,8 @@
 import { getIdempotencyWindowMs } from "@/lib/idempotencyLayer";
 import { FORMATS } from "../../translator/formats.ts";
+import { createErrorResult } from "../../utils/error.ts";
+import { markLocalProcessPressureResponse } from "../../utils/localPressureResponse.ts";
+import { markNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { formatTranslatedStreamError } from "../../utils/streamErrorFormat.ts";
 
 export const GEMINI_MESSAGES_REPLAY_PREFIX = "gemini-messages-sse:";
@@ -20,21 +23,39 @@ const MESSAGE_EVENTS = new Set([
   "error",
 ]);
 
+type ReplayBytes = Uint8Array<ArrayBuffer>;
+type ReplayReceipt = { bytes: ReplayBytes; owners: number };
 type ReplayEntry = {
-  bytes: Uint8Array<ArrayBuffer>;
+  receipt: ReplayReceipt;
   expiresAt: number;
   cleanup: ReturnType<typeof setTimeout>;
 };
-
-type ReplayBytes = Uint8Array<ArrayBuffer>;
-type PendingReplay = { bytes: ReplayBytes | null; participants: number };
+type PendingReplay = {
+  receipt: ReplayReceipt | null;
+  participants: number;
+  producer: symbol | null;
+  reserved: boolean;
+};
 
 const replays = new Map<string, ReplayEntry>();
 const pendingReplays = new Map<string, PendingReplay>();
-let storedBytes = 0;
+let retainedBytes = 0;
 
 export function isGeminiMessagesReplayKey(key: string | null): key is GeminiMessagesReplayKey {
   return /^gemini-messages-sse:[a-f0-9]{64}$/.test(key ?? "");
+}
+
+function releaseReceipt(receipt: ReplayReceipt): void {
+  receipt.owners -= 1;
+  if (receipt.owners === 0) retainedBytes -= receipt.bytes.byteLength;
+}
+
+function releasePendingReplay(key: string, pending: PendingReplay): void {
+  if (pendingReplays.get(key) === pending) pendingReplays.delete(key);
+  if (pending.reserved) retainedBytes -= MAX_REPLY_BYTES;
+  if (pending.receipt) releaseReceipt(pending.receipt);
+  pending.reserved = false;
+  pending.receipt = null;
 }
 
 function retainPendingReplay(key: string, pending: PendingReplay): () => void {
@@ -44,9 +65,7 @@ function retainPendingReplay(key: string, pending: PendingReplay): () => void {
     if (released) return;
     released = true;
     pending.participants -= 1;
-    if (pending.participants === 0 && pendingReplays.get(key) === pending) {
-      pendingReplays.delete(key);
-    }
+    if (pending.participants === 0) releasePendingReplay(key, pending);
   };
 }
 
@@ -54,10 +73,16 @@ function retainPendingReplay(key: string, pending: PendingReplay): () => void {
 export function trackGeminiMessagesReplayTurn(key: string | null, release: () => void): () => void {
   if (!isGeminiMessagesReplayKey(key)) return release;
   const current = pendingReplays.get(key);
-  const pending = current && !current.bytes ? current : { bytes: null, participants: 0 };
+  const pending =
+    current && !current.receipt
+      ? current
+      : { receipt: null, participants: 0, producer: null, reserved: false };
+  const producer = Symbol();
+  pending.producer = producer;
   pendingReplays.set(key, pending);
   const leave = retainPendingReplay(key, pending);
   return () => {
+    if (pending.producer === producer) pending.producer = null;
     leave();
     release();
   };
@@ -69,7 +94,7 @@ export function watchPendingGeminiMessagesReplay(key: string) {
   if (!pending) return null;
   return {
     get bytes() {
-      return pending.bytes;
+      return pending.receipt?.bytes ?? null;
     },
     stopWaiting: retainPendingReplay(key, pending),
   };
@@ -79,22 +104,60 @@ function deleteReplay(key: string): void {
   const entry = replays.get(key);
   if (!entry) return;
   clearTimeout(entry.cleanup);
-  storedBytes -= entry.bytes.byteLength;
   replays.delete(key);
+  releaseReceipt(entry.receipt);
 }
 
-function saveReplay(key: string, bytes: Uint8Array<ArrayBuffer>, windowMs: number): void {
+function reserveReplayBytes(): boolean {
+  for (const [key, { receipt }] of replays) {
+    if (retainedBytes + MAX_REPLY_BYTES <= MAX_STORED_BYTES) break;
+    if (receipt.owners === 1) deleteReplay(key);
+  }
+  if (retainedBytes + MAX_REPLY_BYTES > MAX_STORED_BYTES) return false;
+  retainedBytes += MAX_REPLY_BYTES;
+  return true;
+}
+
+/** Reserve before dispatch so a completed reply can always reach already registered waiters. */
+export function reserveGeminiMessagesReplay(key: string | null): boolean {
+  if (!isGeminiMessagesReplayKey(key)) return true;
+  const pending = pendingReplays.get(key);
+  if (!pending?.producer || pending.receipt) return false;
+  if (!pending.reserved) pending.reserved = reserveReplayBytes();
+  return pending.reserved;
+}
+
+export function createGeminiMessagesReplayCapacityError() {
+  const result = createErrorResult(
+    503,
+    "Gemini Web Messages replay storage is full. Retry shortly.",
+    1000,
+    "resource_pressure",
+    "server_error"
+  );
+  markNoReplayResponse(markLocalProcessPressureResponse(result.response));
+  return result;
+}
+
+function saveReplay(
+  pending: PendingReplay,
+  key: string,
+  bytes: ReplayBytes,
+  windowMs: number
+): void {
   deleteReplay(key);
   for (const oldest of replays.keys()) {
-    if (replays.size < MAX_ENTRIES && storedBytes + bytes.byteLength <= MAX_STORED_BYTES) break;
+    if (replays.size < MAX_ENTRIES) break;
     deleteReplay(oldest);
   }
+  const receipt = { bytes, owners: 2 };
+  // Convert the producer's reservation to one receipt shared by the cache and its waiters.
+  retainedBytes += bytes.byteLength - MAX_REPLY_BYTES;
+  pending.reserved = false;
+  pending.receipt = receipt;
   const cleanup = setTimeout(() => deleteReplay(key), windowMs);
   cleanup.unref();
-  replays.set(key, { bytes, expiresAt: Date.now() + windowMs, cleanup });
-  storedBytes += bytes.byteLength;
-  const pending = pendingReplays.get(key);
-  if (pending && !pending.bytes) pending.bytes = bytes;
+  replays.set(key, { receipt, expiresAt: Date.now() + windowMs, cleanup });
 }
 
 export function readGeminiMessagesReplay(key: string): Response | null {
@@ -104,7 +167,7 @@ export function readGeminiMessagesReplay(key: string): Response | null {
     deleteReplay(key);
     return null;
   }
-  return geminiMessagesReplayResponse(entry.bytes);
+  return geminiMessagesReplayResponse(entry.receipt.bytes);
 }
 
 export function geminiMessagesReplayResponse(bytes: ReplayBytes): Response {
@@ -178,6 +241,19 @@ export function bufferGeminiMessagesReplay(
   signal: AbortSignal
 ): ReadableStream<Uint8Array> {
   if (!isGeminiMessagesReplayKey(key)) return stream;
+  const pending = pendingReplays.get(key);
+  const producer = pending?.producer;
+  if (!pending?.reserved || !producer) {
+    void stream.cancel().catch(() => undefined);
+    return new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          encodeReplayFailure("resource_pressure", "Messages replay storage is unavailable.")
+        );
+        controller.close();
+      },
+    });
+  }
   const configuredWindow = getIdempotencyWindowMs();
   const chunks: Uint8Array[] = [];
   let length = 0;
@@ -205,8 +281,8 @@ export function bufferGeminiMessagesReplay(
         const result = inspectMessagesReply(new TextDecoder().decode(bytes));
         if (result.complete) {
           const windowMs = Math.min(await configuredWindow, MAX_WINDOW_MS);
-          if (signal.aborted) return;
-          saveReplay(key, bytes, windowMs);
+          if (signal.aborted || pending.producer !== producer) return;
+          saveReplay(pending, key, bytes, windowMs);
           controller.enqueue(bytes.slice());
           return;
         }

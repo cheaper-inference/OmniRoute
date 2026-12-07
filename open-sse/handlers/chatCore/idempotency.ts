@@ -6,6 +6,7 @@ import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import type { ModelServiceTierSelection } from "../../utils/modelServiceTier.ts";
 import type { EffectiveServiceTier } from "./serviceTier.ts";
 import { clientSessionIdFromRawRequest } from "./clientSessionId.ts";
+import { resolveCompressionHeader } from "./headers.ts";
 import {
   GEMINI_MESSAGES_REPLAY_PREFIX,
   isGeminiMessagesReplayKey,
@@ -147,6 +148,8 @@ const REPRESENTATION_HEADERS = [
   "anthropic-version",
   "anthropic-beta",
   "x-omniroute-thinking-marker",
+  "x-omniroute-effort",
+  "x-omniroute-thinking",
   "user-agent",
   "x-omniroute-disabled-guardrails",
   "x-disabled-guardrails",
@@ -239,6 +242,7 @@ function composeGeminiMessagesReplayKey({
       model,
       modelServiceTier,
       geminiMessages.forcedConnectionId,
+      resolveCompressionHeader(headers),
       ...REPRESENTATION_HEADERS.map((name) => replayHeader(headers, name)),
     ];
     return (

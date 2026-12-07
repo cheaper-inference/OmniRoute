@@ -39,7 +39,11 @@ import {
   observeWaitingMessagesReplay,
   readIdempotencyResponse,
 } from "./chatCore/idempotency.ts";
-import { trackGeminiMessagesReplayTurn } from "./chatCore/geminiMessagesReplay.ts";
+import {
+  createGeminiMessagesReplayCapacityError,
+  reserveGeminiMessagesReplay,
+  trackGeminiMessagesReplayTurn,
+} from "./chatCore/geminiMessagesReplay.ts";
 import {
   acquireTurnExecutionWithWait,
   createTurnInProgressResult,
@@ -2877,6 +2881,11 @@ async function handleChatCoreInner({
     beforeUpstreamAttempt?.(executionCredentials);
     return executionCredentials;
   };
+
+  if (!reserveGeminiMessagesReplay(idempotencyKey)) {
+    trackPendingRequest(model, provider, pendingConnId, false, undefined, pendingRequestOwner ?? pendingRequestId);
+    return createGeminiMessagesReplayCapacityError();
+  }
 
   let onPipelineStreamError: streamFailure.PipelineStreamErrorHandler | null = null;
   let onClientDisconnectFinalize:

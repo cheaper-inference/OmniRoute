@@ -7,8 +7,17 @@ const harness = await createChatPipelineHarness("gemini-web-messages-sse-replay"
 const { GeminiWebExecutor } = await import("../../open-sse/executors/gemini-web.ts");
 const { POST } = await import("../../src/app/api/v1/messages/route.ts");
 const { PATCH: patchSettings } = await import("../../src/app/api/settings/route.ts");
-const { bufferGeminiMessagesReplay, readGeminiMessagesReplay, trackGeminiMessagesReplayTurn } =
-  await import("../../open-sse/handlers/chatCore/geminiMessagesReplay.ts");
+const {
+  bufferGeminiMessagesReplay,
+  createGeminiMessagesReplayCapacityError,
+  readGeminiMessagesReplay,
+  reserveGeminiMessagesReplay,
+  trackGeminiMessagesReplayTurn,
+} = await import("../../open-sse/handlers/chatCore/geminiMessagesReplay.ts");
+const { wrapReadableStreamWithFinalize } =
+  await import("../../open-sse/handlers/chatCore/streamFinalize.ts");
+const { classifyProviderProbeResult } =
+  await import("../../src/sse/handlers/providerProbeClassification.ts");
 const { acquireTurnExecution, acquireTurnExecutionWithWait } =
   await import("../../open-sse/handlers/chatCore/turnExecutionGuard.ts");
 const { observeWaitingMessagesReplay, readIdempotencyResponse } =
@@ -120,6 +129,7 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
       status: response.status,
       type: response.headers.get("content-type"),
       replayed: response.headers.get("x-omniroute-idempotent"),
+      retryAfter: response.headers.get("retry-after"),
       wire: await response.text(),
     };
   }
@@ -232,6 +242,103 @@ test("Messages replays completed Gemini SSE for an authenticated turn", async (t
     assert.equal(sseRetry.wire, sse.wire);
   });
 
+  await t.test("a changed compression directive starts a fresh Messages turn", async () => {
+    const options = { idempotencyKey: "compression-directive-turn" };
+    const withoutOverride = await send(options);
+    const before = generation;
+    const disabled = await send({ ...options, headers: { "x-omniroute-compression": "off" } });
+    const disabledRetry = await send({
+      ...options,
+      headers: { "X-OmniRoute-Compression": " off " },
+    });
+    assert.equal(disabled.status, 200);
+    assert.equal(disabled.replayed, null);
+    assert.notEqual(readCompletedTool(disabled.wire), readCompletedTool(withoutOverride.wire));
+    assert.equal(disabledRetry.replayed, "true");
+    assert.equal(disabledRetry.wire, disabled.wire);
+    assert.equal(generation, before + 1);
+  });
+
+  await t.test(
+    "expired receipts held by acquired waiters still use the replay budget",
+    async (t) => {
+      const pinned: Array<{
+        scope: ReturnType<typeof replayContext>;
+        key: string;
+        release: () => void;
+      }> = [];
+      const textFrameStart =
+        'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"text":"';
+      const textFrameEnd = '"}}\n\n';
+      const payloadBytes =
+        1024 * 1024 - Buffer.byteLength(toolPrefix + textFrameStart + textFrameEnd + toolTerminal);
+      const largeReply =
+        toolPrefix + textFrameStart + "x".repeat(payloadBytes) + textFrameEnd + toolTerminal;
+      await harness.settingsDb.updateSettings({ idempotencyWindowMs: 1 });
+      t.mock.timers.enable({ apis: ["Date"], now: new Date() });
+      try {
+        for (let index = 0; index < 8; index += 1) {
+          const key = replayKey(300 + index);
+          const scope = replayContext();
+          const wrapRelease = (release: () => void) => trackGeminiMessagesReplayTurn(key, release);
+          const original = acquireTurnExecution(key, wrapRelease);
+          assert.equal(reserveGeminiMessagesReplay(key), true);
+          const duplicate = acquireTurnExecutionWithWait(key, {
+            pollMs: 1,
+            wrapRelease,
+            onWaiting: () => observeWaitingMessagesReplay(key, scope),
+          });
+          try {
+            const buffered = bufferGeminiMessagesReplay(
+              new Response(largeReply).body!,
+              key,
+              new AbortController().signal
+            );
+            assert.equal((await new Response(buffered).arrayBuffer()).byteLength, 1024 * 1024);
+            t.mock.timers.tick(2);
+            assert.equal(readGeminiMessagesReplay(key), null);
+          } finally {
+            original.release();
+          }
+          const waiter = await duplicate;
+          assert.equal(waiter.acquired, true);
+          pinned.push({ key, scope, release: waiter.release });
+        }
+
+        const before = generation;
+        const options = { idempotencyKey: "replay-capacity-turn" };
+        const full = await send(options);
+        assert.equal(full.status, 503);
+        assert.equal(full.retryAfter, "1");
+        assert.doesNotMatch(full.wire, /content_block_start/);
+        assert.equal(
+          classifyProviderProbeResult(createGeminiMessagesReplayCapacityError(), "gemini-web"),
+          "ignore"
+        );
+        assert.equal(generation, before);
+
+        const pinnedTurn = pinned.pop()!;
+        try {
+          const receipt = await readIdempotencyResponse(pinnedTurn.key, pinnedTurn.scope);
+          assert.equal((await receipt?.response.arrayBuffer())?.byteLength, 1024 * 1024);
+        } finally {
+          pinnedTurn.release();
+        }
+        await harness.settingsDb.updateSettings({ idempotencyWindowMs: 5000 });
+        const next = await send(options);
+        assert.equal(next.status, 200);
+        assert.equal(generation, before + 1);
+        const replay = await send(options);
+        assert.equal(replay.replayed, "true");
+        assert.equal(replay.wire, next.wire);
+      } finally {
+        for (const waiter of pinned) waiter.release();
+        t.mock.timers.reset();
+        await harness.settingsDb.updateSettings({ idempotencyWindowMs: 5000 });
+      }
+    }
+  );
+
   const controller = new AbortController();
   const cancelOptions = {
     body: { ...requestBody, messages: [{ role: "user", content: "Cancelable turn" }] },
@@ -281,10 +388,24 @@ function controlledStream() {
   return { stream, controller, cancelled: cancelled.promise };
 }
 
+function captureReservedReplay(
+  stream: ReadableStream<Uint8Array>,
+  key: string,
+  signal: AbortSignal
+) {
+  const owner = acquireTurnExecution(key, (release) => trackGeminiMessagesReplayTurn(key, release));
+  assert.equal(owner.acquired, true);
+  assert.equal(reserveGeminiMessagesReplay(key), true);
+  return wrapReadableStreamWithFinalize(
+    bufferGeminiMessagesReplay(stream, key, signal),
+    owner.release
+  );
+}
+
 test("a completed receipt exists before a tool frame can be read", async () => {
   const key = replayKey(1);
   const { stream, controller } = controlledStream();
-  const buffered = bufferGeminiMessagesReplay(stream, key, new AbortController().signal);
+  const buffered = captureReservedReplay(stream, key, new AbortController().signal);
   const reader = buffered.getReader();
   const firstRead = reader.read();
 
@@ -304,7 +425,7 @@ test("cancelled or failed partial tool frames leave no executable output or rece
   const abortedKey = replayKey(2);
   const { stream, controller, cancelled } = controlledStream();
   const abort = new AbortController();
-  const buffered = bufferGeminiMessagesReplay(stream, abortedKey, abort.signal);
+  const buffered = captureReservedReplay(stream, abortedKey, abort.signal);
   controller.enqueue(encoder.encode(toolPrefix));
   abort.abort();
   await buffered.cancel();
@@ -314,7 +435,7 @@ test("cancelled or failed partial tool frames leave no executable output or rece
   const errorFrame =
     'event: error\ndata: {"type":"error","error":{"type":"api_error","message":"Fixture failure"}}\n\n';
   const failedKey = replayKey(3);
-  const failed = bufferGeminiMessagesReplay(
+  const failed = captureReservedReplay(
     new Response(toolPrefix + errorFrame).body!,
     failedKey,
     new AbortController().signal
@@ -324,7 +445,7 @@ test("cancelled or failed partial tool frames leave no executable output or rece
 
   const incompleteKey = replayKey(4);
   for (const partial of [toolPrefix, toolWire.slice(0, -5)]) {
-    const incomplete = bufferGeminiMessagesReplay(
+    const incomplete = captureReservedReplay(
       new Response(partial).body!,
       incompleteKey,
       new AbortController().signal
@@ -354,6 +475,7 @@ test("an existing turn waiter can replay its own receipt after the shared window
   t.mock.timers.enable({ apis: ["Date"], now: new Date() });
   const held = acquireTurnExecution(key, (release) => trackGeminiMessagesReplayTurn(key, release));
   assert.equal(held.acquired, true);
+  assert.equal(reserveGeminiMessagesReplay(key), true);
   try {
     let observing = false;
     const duplicate = acquireTurnExecutionWithWait(key, {
@@ -397,6 +519,7 @@ test("staggered waiters share one completed replacement after an aborted turn", 
   await harness.settingsDb.updateSettings({ idempotencyWindowMs: 1 });
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: new Date() });
   const original = acquireTurnExecution(key, wrapRelease);
+  assert.equal(reserveGeminiMessagesReplay(key), true);
   const first = acquireTurnExecutionWithWait(key, {
     pollMs: 100,
     timeoutMs: 500,
@@ -424,6 +547,7 @@ test("staggered waiters share one completed replacement after an aborted turn", 
     assert.equal(replacement.acquired, true);
     try {
       assert.equal(await readIdempotencyResponse(key, firstContext), null);
+      assert.equal(reserveGeminiMessagesReplay(key), true);
       const buffered = bufferGeminiMessagesReplay(
         new Response(toolWire).body!,
         key,
@@ -452,14 +576,36 @@ test("staggered waiters share one completed replacement after an aborted turn", 
   }
 });
 
+test("a released producer cannot give its completed bytes to a replacement turn", async () => {
+  const key = replayKey(12);
+  const wrapRelease = (release: () => void) => trackGeminiMessagesReplayTurn(key, release);
+  const first = acquireTurnExecution(key, wrapRelease);
+  assert.equal(first.acquired, true);
+  assert.equal(reserveGeminiMessagesReplay(key), true);
+  const stopWaiting = observeWaitingMessagesReplay(key, replayContext());
+  assert.ok(stopWaiting);
+  const delayed = controlledStream();
+  const signal = new AbortController().signal;
+  const oldOutput = new Response(bufferGeminiMessagesReplay(delayed.stream, key, signal)).text();
+  first.release();
+  const replacement = acquireTurnExecution(key, wrapRelease);
+  try {
+    assert.equal(replacement.acquired, true);
+    assert.equal(reserveGeminiMessagesReplay(key), true);
+    delayed.controller.enqueue(encoder.encode(toolWire));
+    delayed.controller.close();
+    assert.equal(await oldOutput, "");
+    assert.equal(readGeminiMessagesReplay(key), null);
+  } finally {
+    replacement.release();
+    stopWaiting();
+  }
+});
+
 test("replay storage is short-lived and enforces reply, entry and aggregate byte limits", async (t) => {
   const signal = new AbortController().signal;
   async function record(index: number, reply: string): Promise<string> {
-    const buffered = bufferGeminiMessagesReplay(
-      new Response(reply).body!,
-      replayKey(index),
-      signal
-    );
+    const buffered = captureReservedReplay(new Response(reply).body!, replayKey(index), signal);
     return new Response(buffered).text();
   }
 

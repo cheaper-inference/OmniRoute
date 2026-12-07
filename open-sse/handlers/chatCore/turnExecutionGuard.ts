@@ -96,7 +96,7 @@ export type TurnExecutionWaitOptions = {
   traceId?: string;
   /** Attach cleanup while the newly acquired slot is visible to other callers. */
   wrapRelease?: WrapRelease;
-  /** Register a waiter before polling. The returned cleanup runs once it stops waiting. */
+  /** Register before polling. Keep the waiter registered through any acquired turn. */
   onWaiting?: () => (() => void) | undefined;
 };
 
@@ -128,14 +128,23 @@ export async function acquireTurnExecutionWithWait(
     `duplicate waiting cid=${traceId ?? "?"} retry=${turn.retryCount} ageMs=${turn.ageMs}`
   );
   const deadline = Date.now() + timeoutMs;
-  const stopWaiting = opts.onWaiting?.();
+  let stopWaiting = opts.onWaiting?.();
   try {
     let current: TurnExecutionAcquireResult = turn;
     while (current.acquired === false && Date.now() < deadline && !signal?.aborted) {
       await new Promise((resolve) => setTimeout(resolve, pollMs));
       current = acquireTurnExecution(key, opts.wrapRelease);
     }
-    return current;
+    if (!current.acquired) return current;
+    const leave = stopWaiting;
+    stopWaiting = undefined;
+    return {
+      acquired: true,
+      release: () => {
+        leave?.();
+        current.release();
+      },
+    };
   } finally {
     stopWaiting?.();
   }
