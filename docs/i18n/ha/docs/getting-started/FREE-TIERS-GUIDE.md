@@ -110,28 +110,6 @@ Haɗa azurtawa da yawa waɗanda sharuɗɗan da ƙirar keɓaɓɓen su suka dace d
 
 ---
 
-## Yana zuwa Daga dsh "Model Kyautarmu"
-
-[Dsh-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) plugin don mai masaukin wakilin dsh ya kai sama biyu. OmniRoute ta riga tana da mai bayarwa ga kowannensu, amma ɗaya daga cikinsu ita ce hanya ta kyauta a cikin OmniRoute:
-
-| Layin plugin | Upstream                                    | OmniRoute bayarwa           | Free in OmniRoute? | Yadda ake haɗawa                                                           |
-| ------------ | ------------------------------------------- | --------------------------- | ------------------ | -------------------------------------------------------------------------- |
-| Kilo channel | Kilo AI gateway (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Ee                 | maɓallin API na zaɓi: bar shi fanko don amfani da tafkin kyauta na ƙofar   |
-| Hanya kyauta | OpenCode Zen (`opencode.ai`)                | `opencode-zen`              | A'a                | Maɓallin OpenCode API naku daga [opencode.ai/zen](https://opencode.ai/zen) |
-
-**Kilo.** Kira tafkin kyauta a matsayin `kilo-gateway/<model>` ko `kg/<model>`, misali `kg/kilo-auto/free` (Mai sarrafa kansa na Kilo kyauta) ko ɗaya daga cikin ƙirar `:free` na ƙofar. Saitin kyauta yana juyawa; `kilo-gateway` yana wucewa ta hanyar ƙirar ƙira waɗanda ba a cikin jerin ginanniyar OmniRoute ba, don haka ana iya kiran samfurin da aka jera ƙofa a yau kafin kasida ya haɗa da shi. Katunan ƙirar Kilo na kyauta sun ce ƙila za a iya shigar da faɗakarwa ta hanyar mai ba da hanya ta sama kuma a yi amfani da ita don inganta ayyukanta, don haka kar a aika bayanai masu mahimmanci.
-
-**OpenCode.** Layin kyauta na plugin ɗin kyauta ce marar maɓalli na OpenCode. OmniRoute baya bayar da wannan tayin azaman damar shiga kyauta:
-
-- An cire mai bada maɓalli marar maɓalli OpenCode OmniRoute bisa buƙatar ma'aikacin OpenCode(duba [Cire Masu Ba da Sabis](../reference/REMOVED_PROVIDERS.md) ).
-- [Takaddun bayanan ƙarshen](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode sun danganta tayin taɗi na kyauta ga abokin cinikin OpenCode, don haka OmniRoute baya ƙirga su ko alama a matsayin kyauta.
-
-Samfurin ids da plugin ɗin ya nuna, kamar `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` da `nemotron-3.5-lightning-free`, suna cikin kundin `opencode-zen`. Haɗa `opencode-zen` tare da maɓallin OpenCode ɗin ku don amfani da su ƙarƙashin sharuddan asusun OpenCode ku.
-
-**Tashar ta gida ta plugin ɗin.** Filogin na iya fallasa samfuran sa akan tashar OpenAI mai jituwa ta gida ( `18899` tsoho). Ana iya ƙara kowane irin ƙarshen ƙarshen a matsayin [al'ada mai dacewa na OpenAI mai dacewa](../guides/USER_GUIDE.md#custom-openai-compatible-providers), amma OmniRoute baya shigar, farawa ko sabunta plugin ɗin, kuma plugin ɗin yana yanke hukunci wanda ke sama yana hidima ga kowane buƙatu. Ƙuntataccen OpenCode da ke sama ya shafi tayin OpenCode duk abokin ciniki ya aika buƙatar.
-
----
-
 ## Karanta Katalojin Daidai
 
 - `NOAUTH` yana nufin OmniRoute ba ya neman shaidar mai samarwa daga gare ku; wannan ba ya
