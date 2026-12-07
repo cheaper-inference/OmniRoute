@@ -179,9 +179,11 @@ test("audio-transcriptions: probes /audio/transcriptions, never /chat/completion
   // No chat endpoint may be touched for an audio node.
   assert.ok(!calls.some((c) => c.url.includes("/chat/completions")));
   // The probe uploads a real multipart body carrying the model + an audio file.
-  const body = calls[0].init.body as FormData;
-  assert.equal(body.get("model"), "whisper-1");
-  assert.ok(body.get("file"), "expected an audio file part");
+  const parsedForm = await new Response(calls[0].init.body, {
+    headers: calls[0].init.headers,
+  }).formData();
+  assert.equal(parsedForm.get("model"), "whisper-1");
+  assert.ok(parsedForm.get("file"), "expected an audio file part");
 });
 
 test("audio-transcriptions: without modelId, fails fast without any upstream call", async () => {

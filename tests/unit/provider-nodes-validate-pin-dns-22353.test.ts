@@ -87,16 +87,39 @@ function validate(body: Record<string, unknown>) {
 }
 
 async function withLoopbackServer(
-  handler: (req: http.IncomingMessage, res: http.ServerResponse) => void,
+  handler: (req: http.IncomingMessage, res: http.ServerResponse, body: Buffer) => void,
   run: (ctx: {
     port: number;
-    requests: Array<{ method?: string; url?: string; host?: string }>;
+    requests: Array<{
+      method?: string;
+      url?: string;
+      host?: string;
+      contentType?: string;
+      body: Buffer;
+    }>;
   }) => Promise<void>
 ) {
-  const requests: Array<{ method?: string; url?: string; host?: string }> = [];
+  const requests: Array<{
+    method?: string;
+    url?: string;
+    host?: string;
+    contentType?: string;
+    body: Buffer;
+  }> = [];
   const server = http.createServer((req, res) => {
-    requests.push({ method: req.method, url: req.url, host: req.headers.host });
-    handler(req, res);
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk: Buffer) => chunks.push(chunk));
+    req.on("end", () => {
+      const body = Buffer.concat(chunks);
+      requests.push({
+        method: req.method,
+        url: req.url,
+        host: req.headers.host,
+        contentType: req.headers["content-type"],
+        body,
+      });
+      handler(req, res, body);
+    });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
@@ -236,6 +259,14 @@ test("real createPinnedFetch connects to the checked address without a second DN
         res.end("not found");
         return;
       }
+      if (
+        req.url === "/v1/audio/transcriptions" &&
+        !/^multipart\/form-data;\s*boundary=/i.test(req.headers["content-type"] || "")
+      ) {
+        res.writeHead(400, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "expected multipart/form-data" }));
+        return;
+      }
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ok: true }));
     },
@@ -334,6 +365,32 @@ test("real createPinnedFetch connects to the checked address without a second DN
           `POST /v1/chat/completions @ fallback-anthropic.example.test:${port}`,
         ]
       );
+
+      // Verify /audio/transcriptions over real createPinnedFetch transmits a valid
+      // multipart/form-data payload (model + WAV file), never "[object FormData]".
+      const audioReq = requests.find((r) => r.url === "/v1/audio/transcriptions");
+      assert.ok(audioReq, "expected /v1/audio/transcriptions request");
+      assert.match(
+        audioReq.contentType || "",
+        /^multipart\/form-data;\s*boundary=/i,
+        "pinned audio probe must send multipart/form-data with boundary"
+      );
+      assert.ok(
+        !audioReq.body.toString("utf8").includes("[object FormData]"),
+        "pinned audio probe must not stringify FormData"
+      );
+      const parsedAudioForm = await new Response(new Uint8Array(audioReq.body), {
+        headers: { "content-type": audioReq.contentType || "" },
+      }).formData();
+      assert.equal(parsedAudioForm.get("model"), "whisper-1");
+      const uploadedFile = parsedAudioForm.get("file");
+      assert.ok(uploadedFile instanceof File, "expected uploaded WAV File part");
+      assert.equal(uploadedFile.name, "omniroute-validation.wav");
+      assert.equal(uploadedFile.type, "audio/wav");
+      const wavBytes = Buffer.from(await uploadedFile.arrayBuffer());
+      assert.equal(wavBytes.length, 44);
+      assert.equal(wavBytes.subarray(0, 4).toString("ascii"), "RIFF");
+      assert.equal(wavBytes.subarray(8, 12).toString("ascii"), "WAVE");
     }
   );
 });
