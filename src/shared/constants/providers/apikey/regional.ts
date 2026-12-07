@@ -336,7 +336,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "TC",
     website: "https://hunyuan.tencent.com",
     hasFree: true,
-    freeNote: "Free Hunyuan Lite models. WeChat ecosystem.",
+    freeNote:
+      "Hunyuan Lite is no longer free. TokenHub gives a one-time 1M-token trial on language models to verified Tencent Cloud accounts: claim by 2026-12-31, valid one year after claiming (https://cloud.tencent.com/document/product/1823/130053, checked 2026-12-07).",
     passthroughModels: true,
     authHint: "Get API key at console.cloud.tencent.com",
   },
@@ -617,7 +618,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     apiHint:
       "Sarvam AI is OpenAI-compatible on /v1. OmniRoute probes /v1/models and routes chat traffic to /v1/chat/completions. Models are tuned for Indic languages.",
     hasFree: true,
-    freeNote: "₹1,000 in free signup credits — never expire",
+    freeNote:
+      "Verified users get ₹100 in one-time signup credits that never expire (https://docs.sarvam.ai/api/getting-started/pricing, checked 2026-12-07).",
   },
   plamo: {
     id: "plamo",

@@ -356,6 +356,20 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     /100 million signup tokens.*7 days/i,
     100_000_000
   ),
+  gonkarouter: {
+    ...e4b(
+      signup(
+        "gonkarouter-signup",
+        ["zai-org/GLM-5.3-Flash", "deepseek-ai/DeepSeek-V4-Flash-0731", "MiniMaxAI/MiniMax-M2.7"],
+        "caution",
+        1_000_000,
+        ["new-accounts-only"]
+      ),
+      /1 million tokens once.*no card required.*operator/i,
+      1_000_000
+    ),
+    lastWave: "N3",
+  },
   regolo: e4b(
     signup("regolo-trial", ["gpt-oss-120b"], "ok", 30_000_000, ["new-accounts-only"]),
     /1 million weighted tokens per day for 30 days.*no card/i,
@@ -580,6 +594,70 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     }),
     lastWave: "N2",
   },
+  wallaby: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /\$0\.50.*once.*no card.*no expiration.*some models/i,
+    }),
+    lastWave: "N3",
+  },
+  impossibl: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /\$0\.05.*claiming.*\$1 once per person.*adjusted or expire/i,
+    }),
+    lastWave: "N3",
+  },
+  vectoree: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /\$5.*CLI.*link a project.*internal business or development/i,
+    }),
+    lastWave: "N3",
+  },
+  routerplex: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /verified.*\$1 once.*does not expire.*operator.*reselling raw API access/i,
+    }),
+    lastWave: "N3",
+  },
+  standardcompute: {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /eligible new accounts.*\$0\.25.*one-time.*after activation.*no card/i,
+    }),
+    lastWave: "N3",
+  },
+  "hpc-ai": {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /new users.*trial credit.*\$2 at launch.*current amount.*expire or be revoked/i,
+    }),
+    lastWave: "N3",
+  },
+  "the-grid": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /charges per token.*signup bonus.*current value is unpublished/i,
+    }),
+    lastWave: "N3",
+  },
+  "reflection-ai": {
+    ...e2({
+      live: [],
+      hasFree: true,
+      freeNote: /Beam is free during the beta.*daily usage limits.*change or end/i,
+    }),
+    lastWave: "N3",
+  },
   cometapi: {
     ...e2({
       live: [],
@@ -700,6 +778,69 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       freeNote: /paid API.*§4.*without explicit authorization/,
     }),
     lastWave: "Radar v2 09 W01",
+  },
+  ifm: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /10,000,000 tokens per day per API key.*Pricing is not published/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  ospreyai: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /follow the upstream providers’ terms and platform rules/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  refuseless: {
+    ...e2({
+      live: [],
+      hasFree: false,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  cubence: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /prohibits resale or commercial redistribution of accounts and API keys/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  fenno: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /resale only with express approval/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  packycode: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /resale only with express approval from PackyMe/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  "closeai-proxy": {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /forwarding requests through paid official accounts/,
+    }),
+    lastWave: "Radar v2 09 W02",
+  },
+  dmxapi: {
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /model accounts are shared among all users/,
+    }),
+    lastWave: "Radar v2 09 W02",
   },
   iflytek: {
     ...w05([[["generalv3.5"], "id-retired"]], {
