@@ -761,6 +761,19 @@
         "url": "https://ocr.space/faq",
         "checkedAt": "2026-12-07"
       }
+    },
+    {
+      "providerId": "llamaparse",
+      "addedOn": "2026-12-07",
+      "discoveredVia": "provider-page",
+      "sourceUrl": "https://www.llamaindex.ai/terms-of-service",
+      "checkedAt": "2026-12-07",
+      "checkedExcerpt": "to build functionality powered by the Service into your own applications",
+      "tos": {
+        "verdict": "ok",
+        "url": "https://www.llamaindex.ai/terms-of-service",
+        "checkedAt": "2026-12-07"
+      }
     }
   ],
   "contributorPending": [
@@ -776,6 +789,38 @@
     "martllm"
   ],
   "factsByProvider": {
+    "llamaparse": {
+      "evidence": [
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "baseUrl"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "authType"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://developers.llamaindex.ai/llamaparse/parse/guides/api-reference/",
+          "checkedAt": "2026-12-07"
+        },
+        {
+          "fact": {
+            "scope": "provider",
+            "field": "terms"
+          },
+          "source": "official-doc",
+          "sourceUrl": "https://www.llamaindex.ai/terms-of-service",
+          "checkedAt": "2026-12-07"
+        }
+      ],
+      "historicalGaps": []
+    },
     "ocr-space": {
       "evidence": [
         {

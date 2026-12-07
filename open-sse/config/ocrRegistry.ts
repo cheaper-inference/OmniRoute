@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { LLAMAPARSE_TRANSFORMATION } from "./ocrTransformations/llamaparse.ts";
 import { OCR_SPACE_TRANSFORMATION } from "./ocrTransformations/ocrSpace.ts";
 
 /**
@@ -196,6 +197,19 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
 };
 
 export const OCR_PROVIDERS: Record<string, OcrProvider> = {
+  llamaparse: {
+    id: "llamaparse",
+    baseUrl: "https://api.cloud.llamaindex.ai/api/v2/parse/upload",
+    authType: "apikey",
+    authHeader: "bearer",
+    models: [
+      { id: "fast", name: "Fast" },
+      { id: "cost_effective", name: "Cost Effective" },
+      { id: "agentic", name: "Agentic" },
+      { id: "agentic_plus", name: "Agentic Plus" },
+    ],
+    transformation: LLAMAPARSE_TRANSFORMATION,
+  },
   "ocr-space": {
     id: "ocr-space",
     baseUrl: "https://api.ocr.space/parse/image",

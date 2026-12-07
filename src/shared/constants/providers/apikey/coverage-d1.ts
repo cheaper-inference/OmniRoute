@@ -18,4 +18,20 @@ export const APIKEY_PROVIDERS_COVERAGE_D1 = {
       { kind: "ocr", amount: 25000, unit: "requests", period: "month", checkedAt: "2026-12-07" },
     ] satisfies readonly MediaFreeQuota[],
   },
+  llamaparse: {
+    id: "llamaparse",
+    alias: "llamaparse",
+    name: "LlamaParse",
+    icon: "router",
+    color: "#7C3AED",
+    textIcon: "LP",
+    website: "https://www.llamaindex.ai",
+    serviceKinds: ["ocr"],
+    hasFree: true,
+    freeNote: "10,000 free credits per month on the pay-as-you-go plan.",
+    authHint: "Create an API key in LlamaCloud.",
+    freeQuotas: [
+      { kind: "ocr", amount: 10000, unit: "credits", period: "month", checkedAt: "2026-12-07" },
+    ] satisfies readonly MediaFreeQuota[],
+  },
 } as const;

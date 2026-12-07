@@ -186,3 +186,84 @@ test("OCR.space hides upstream errors returned in a successful HTTP response", a
 
 test("OCR.space reports unsupported key validation without spending quota", (t) =>
   expectUnsupportedValidation(t, "ocr-space"));
+
+async function expectReadOnlyValidation(
+  t: TestContext,
+  provider: string,
+  url: string,
+  header: string,
+  value: string
+) {
+  let status = 200;
+  const fetch = t.mock.method(globalThis, "fetch", async (target: string, init: RequestInit) => {
+    assert.equal(String(target), url);
+    assert.equal(init.method, "GET");
+    assert.equal(new Headers(init.headers).get(header), value);
+    assert.equal(init.body, undefined);
+    return Response.json({}, { status });
+  });
+
+  const accepted = await validateProviderApiKey({ provider, apiKey: fixtureKey });
+  assert.equal(accepted.valid, true);
+  status = 401;
+  const rejected = await validateProviderApiKey({ provider, apiKey: fixtureKey });
+  assert.equal(rejected.valid, false);
+  assert.equal(rejected.error, "Invalid API key");
+  assert.equal(fetch.mock.callCount(), 2);
+}
+
+const llamaJobs = "https://api.cloud.llamaindex.ai/api/v2/parse";
+expectOcrProvider(
+  "llamaparse",
+  `${llamaJobs}/upload`,
+  "bearer",
+  { amount: 10000, unit: "credits", period: "month" },
+  ["data-url"],
+  ["fast", "cost_effective", "agentic", "agentic_plus"]
+);
+
+test("LlamaParse uploads a file, polls the job and retrieves Markdown by page", async () => {
+  const calls: string[] = [];
+  const response = await runOcr("llamaparse/agentic", async (url, init) => {
+    calls.push(String(url));
+    assert.equal(new Headers(init?.headers).get("authorization"), `Bearer ${fixtureKey}`);
+    if (calls.length === 1) {
+      assert.equal(init?.method, "POST");
+      const form = await expectUpload(init?.body);
+      assert.deepEqual(JSON.parse(String(form.get("configuration"))), {
+        tier: "agentic",
+        version: "latest",
+      });
+      return Response.json({ id: "pjb-fixture", status: "PENDING" });
+    }
+    assert.equal(init?.method, "GET");
+    if (calls.length === 2) return Response.json({ job: { status: "RUNNING" } });
+    if (calls.length === 3) return Response.json({ job: { status: "COMPLETED" } });
+    return Response.json({
+      job: { status: "COMPLETED", tier: "agentic" },
+      markdown: { pages: [{ page_number: 1, markdown: "# Page", success: true }] },
+    });
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [
+    `${llamaJobs}/upload`,
+    `${llamaJobs}/pjb-fixture`,
+    `${llamaJobs}/pjb-fixture`,
+    `${llamaJobs}/pjb-fixture?expand=markdown`,
+  ]);
+  const { pages } = await response.json();
+  assert.deepEqual(pages, [{ index: 0, markdown: "# Page" }]);
+});
+
+test("LlamaParse stops at a failed job without exposing the job error", async () => {
+  const response = await runOcr("llamaparse/fast", async (_url, init) =>
+    init?.method === "POST"
+      ? Response.json({ id: "pjb-fixture" })
+      : Response.json({ job: { status: "FAILED", error_message: "private upstream detail" } })
+  );
+  assert.equal(response.status, 502);
+  assert.doesNotMatch(await response.text(), /private upstream detail/);
+});
+
+test("LlamaParse validates the key by listing parse jobs", (t) =>
+  expectReadOnlyValidation(t, "llamaparse", llamaJobs, "authorization", `Bearer ${fixtureKey}`));

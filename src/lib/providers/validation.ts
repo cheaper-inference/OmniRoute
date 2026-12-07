@@ -19,7 +19,10 @@ import {
   WEB_COOKIE_PROVIDERS,
 } from "@/shared/constants/providers";
 import { MODAL_DEFAULT_VALIDATION_MODEL_ID } from "@/shared/constants/modal";
-import { validateOcrWithoutKeyProbe } from "./validation/mediaCoverageProviders";
+import {
+  validateLlamaParseProvider,
+  validateOcrWithoutKeyProbe,
+} from "./validation/mediaCoverageProviders";
 import { validateImageProviderApiKey } from "@/lib/providers/imageValidation";
 import { usesCcWireImage } from "@omniroute/open-sse/services/ccWireImageBuiltins.ts";
 import {
@@ -277,6 +280,7 @@ export async function validateProviderApiKey({
   // ── Specialty provider validation ──
   const SPECIALTY_VALIDATORS = {
     "ocr-space": validateOcrWithoutKeyProbe,
+    llamaparse: validateLlamaParseProvider,
     "cloudflare-ai": validateCloudflareAiProvider,
     "v0-vercel": ({ apiKey, providerSpecificData }: any) =>
       validateV0VercelProvider({ apiKey, providerSpecificData, isLocal }),
