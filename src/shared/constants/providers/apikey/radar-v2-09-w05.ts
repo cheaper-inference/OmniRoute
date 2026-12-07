@@ -12,8 +12,7 @@ export const APIKEY_PROVIDERS_RADAR_V2_09_W05 = {
     hasFree: false,
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
-    freeNote:
-      "88API offers resale under a separate agreement and asks resellers to confirm terms with its sales team.",
+    freeNote: "Resale requires a partner agreement.",
     apiHint: "Use an API key from your 88API account.",
   },
   aicodewith: {
@@ -30,7 +29,7 @@ export const APIKEY_PROVIDERS_RADAR_V2_09_W05 = {
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
     freeNote:
-      "AI Code With forwards requests via a proxy and prohibits sharing API keys with unauthorized third parties.",
+      "AI Code With forwards requests to upstream providers. Its terms prohibit sharing API keys with unauthorized third parties.",
     apiHint: "Use an API key from your AI Code With account.",
   },
   aigocode: {
@@ -64,7 +63,7 @@ export const APIKEY_PROVIDERS_RADAR_V2_09_W05 = {
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
     freeNote:
-      "AIGC2D limits API use to prototyping, proofs of concept, personal testing, and experimental learning.",
+      "The documentation limits API use to prototyping, proofs of concept, personal testing, and experimental learning.",
     apiHint: "Use an API key from your AIGC2D account.",
   },
   "aicoming-top": {
@@ -81,7 +80,7 @@ export const APIKEY_PROVIDERS_RADAR_V2_09_W05 = {
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
     freeNote:
-      "AIComing advertises reseller sites with configurable markups. The applicable agreements could not be verified.",
+      "AIComing advertises reseller sites with configurable markups. Its public terms could not be verified.",
     apiHint: "Use an API key from your AIComing account.",
   },
   alltokens: {
@@ -98,7 +97,7 @@ export const APIKEY_PROVIDERS_RADAR_V2_09_W05 = {
     subscriptionRisk: true,
     riskNoticeVariant: "unofficial-service",
     freeNote:
-      "AllTokens advertises automatic routing across multiple upstream accounts. Its public terms could not be verified.",
+      "The site advertises automatic routing across multiple upstream accounts. Public terms could not be verified.",
     apiHint: "Use an API key from your AllTokens account.",
   },
 };

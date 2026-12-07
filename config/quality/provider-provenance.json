@@ -757,7 +757,7 @@
       "checkedAt": "2026-12-07",
       "checkedExcerpt": "可以以你自己的名义向终端用户提供服务；转售与终端用户资料处理等要求，以《用户协议》和双方约定为准，对接前请与商务确认。",
       "tos": {
-        "verdict": "avoid",
+        "verdict": "caution",
         "url": "https://88api.ai/user-agreement",
         "checkedAt": "2026-12-07"
       }
@@ -770,7 +770,7 @@
       "checkedAt": "2026-12-07",
       "checkedExcerpt": "Sharing API keys with unauthorized third parties",
       "tos": {
-        "verdict": "avoid",
+        "verdict": "caution",
         "url": "https://aicodewith.ai/en/terms",
         "checkedAt": "2026-12-07"
       }
@@ -796,7 +796,7 @@
       "checkedAt": "2026-12-07",
       "checkedExcerpt": "only allowed for individual or team product prototype development, proof of concept (PoC), personal testing, and experimental learning applications.",
       "tos": {
-        "verdict": "avoid",
+        "verdict": "caution",
         "url": "https://docs.aigc2d.com/en/guide/what-is-aigc2d.html",
         "checkedAt": "2026-12-07"
       }
@@ -809,7 +809,7 @@
       "checkedAt": "2026-12-07",
       "checkedExcerpt": "自由加价 / 套餐（最低 10%）",
       "tos": {
-        "verdict": "avoid",
+        "verdict": "caution",
         "url": "https://aicoming.top/legal.html",
         "checkedAt": "2026-12-07"
       }
@@ -822,7 +822,7 @@
       "checkedAt": "2026-12-07",
       "checkedExcerpt": "智能调度多个上游账号，自动切换与负载均衡",
       "tos": {
-        "verdict": "avoid",
+        "verdict": "caution",
         "url": "https://alltokens.cc/",
         "checkedAt": "2026-12-07"
       }

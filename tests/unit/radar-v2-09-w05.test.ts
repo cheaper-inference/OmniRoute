@@ -6,7 +6,7 @@ import {
   FREE_MODEL_BUDGETS,
   FREE_QUOTA_UNIT,
 } from "@omniroute/open-sse/config/freeModelCatalog.ts";
-import { FREE_TIER_BUDGETS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
+import { FREE_TIER_BUDGETS, FREE_TIER_TOS } from "@omniroute/open-sse/config/freeTierCatalog.ts";
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { DefaultExecutor } from "@omniroute/open-sse/executors/default.ts";
 import { getExecutor } from "@omniroute/open-sse/executors/index.ts";
@@ -34,6 +34,7 @@ const providers = [
     excerpt:
       "可以以你自己的名义向终端用户提供服务；转售与终端用户资料处理等要求，以《用户协议》和双方约定为准，对接前请与商务确认。",
     terms: "https://88api.ai/user-agreement",
+    verdict: "caution",
   },
   {
     id: "aicodewith",
@@ -41,6 +42,7 @@ const providers = [
     source: "https://aicodewith.ai/en/terms",
     excerpt: "Sharing API keys with unauthorized third parties",
     terms: "https://aicodewith.ai/en/terms",
+    verdict: "caution",
   },
   {
     id: "aigocode",
@@ -49,6 +51,7 @@ const providers = [
     excerpt:
       "resell, rent, sublicense, aggregate, proxy, or publicly provide the service without authorization.",
     terms: "https://www.aigocode.com/en/terms-of-service",
+    verdict: "avoid",
   },
   {
     id: "aigc2d",
@@ -57,6 +60,7 @@ const providers = [
     excerpt:
       "only allowed for individual or team product prototype development, proof of concept (PoC), personal testing, and experimental learning applications.",
     terms: "https://docs.aigc2d.com/en/guide/what-is-aigc2d.html",
+    verdict: "caution",
   },
   {
     id: "aicoming-top",
@@ -64,6 +68,7 @@ const providers = [
     source: "https://aicoming.top/pricing",
     excerpt: "自由加价 / 套餐（最低 10%）",
     terms: "https://aicoming.top/legal.html",
+    verdict: "caution",
   },
   {
     id: "alltokens",
@@ -71,6 +76,7 @@ const providers = [
     source: "https://alltokens.cc/",
     excerpt: "智能调度多个上游账号，自动切换与负载均衡",
     terms: "https://alltokens.cc/",
+    verdict: "caution",
   },
 ] as const;
 const ids = providers.map(({ id }) => id);
@@ -124,11 +130,18 @@ test("W05 registration adds no catalog rows, quota units, or free budget", () =>
   }
 });
 
-test("W05 avoid providers show a risk notice and stay out of one-click setup", () => {
-  assertRiskNoticeWave(ids.map((id) => ({ id, tos: "avoid", riskNotice: "unofficial-service" })));
+test("W05 shows risk notices and keeps AIGoCode out of free counts and one-click setup", () => {
+  assertRiskNoticeWave(
+    providers.map(({ id, verdict }) => ({ id, tos: verdict, riskNotice: "unofficial-service" }))
+  );
+  for (const { id, verdict } of providers) {
+    if (verdict === "caution") {
+      assert.ok(!Object.hasOwn(FREE_TIER_TOS, id), `${id}: no override in FREE_TIER_TOS`);
+    }
+  }
 });
 
-test("W05 records official sources, literal excerpts, and avoid verdicts", () => {
+test("W05 records official sources, literal excerpts, and one avoid and five caution verdicts", () => {
   const provenance = parseProviderProvenance(
     JSON.parse(
       readFileSync(
@@ -137,7 +150,7 @@ test("W05 records official sources, literal excerpts, and avoid verdicts", () =>
       )
     )
   );
-  for (const { id, source, excerpt, terms } of providers) {
+  for (const { id, source, excerpt, terms, verdict } of providers) {
     assert.deepEqual(
       provenance.added.filter((record) => record.providerId === id),
       [
@@ -148,7 +161,7 @@ test("W05 records official sources, literal excerpts, and avoid verdicts", () =>
           checkedExcerpt: excerpt,
           checkedAt,
           addedOn: checkedAt,
-          tos: { verdict: "avoid", url: terms, checkedAt },
+          tos: { verdict, url: terms, checkedAt },
         },
       ],
       id

@@ -654,14 +654,15 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     lastWave: "Radar v2 09 W01",
   },
   "88api": {
-    ...e2({ live: [], hasFree: false, freeNote: /resale under a separate agreement/ }),
+    ...e2({ live: [], hasFree: false, freeNote: /Resale requires a partner agreement/ }),
     lastWave: "Radar v2 09 W05",
   },
   aicodewith: {
     ...e2({
       live: [],
       hasFree: false,
-      freeNote: /forwards requests via a proxy.*unauthorized third parties/,
+      freeNote:
+        /forwards requests to upstream providers.*prohibit sharing API keys with unauthorized third parties/,
     }),
     lastWave: "Radar v2 09 W05",
   },
@@ -674,15 +675,23 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
     lastWave: "Radar v2 09 W05",
   },
   aigc2d: {
-    ...e2({ live: [], hasFree: false, freeNote: /limits API use to prototyping/ }),
+    ...e2({ live: [], hasFree: false, freeNote: /documentation limits API use to prototyping/ }),
     lastWave: "Radar v2 09 W05",
   },
   "aicoming-top": {
-    ...e2({ live: [], hasFree: false, freeNote: /reseller sites with configurable markups/ }),
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /reseller sites with configurable markups.*public terms could not be verified/,
+    }),
     lastWave: "Radar v2 09 W05",
   },
   alltokens: {
-    ...e2({ live: [], hasFree: false, freeNote: /routing across multiple upstream accounts/ }),
+    ...e2({
+      live: [],
+      hasFree: false,
+      freeNote: /routing across multiple upstream accounts.*Public terms could not be verified/,
+    }),
     lastWave: "Radar v2 09 W05",
   },
   iflytek: {
