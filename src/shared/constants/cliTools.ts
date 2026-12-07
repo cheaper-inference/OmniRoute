@@ -181,6 +181,15 @@ export const CLI_TOOLS: Record<string, CliCatalogEntry> = {
     acpSpawnable: true,
     baseUrlSupport: "full",
     defaultCommand: "cline",
+    // Rendered by ClineToolCard, which is a custom card: DefaultToolCard never shows these steps.
+    guideSteps: [
+      {
+        step: 1,
+        title: "Cline CLI 3.x: set the provider with its own command",
+        desc: "Cline CLI 3.x keeps its provider in data/settings/providers.json (under ~/.cline by default). At start-up it imports the older globalState.json and secrets.json only for providers that providers.json does not have yet, so the settings above may not change the provider it uses. To set the provider in Cline's own file, run this command once. Set OMNIROUTE_API_KEY to your OmniRoute API key and replace MODEL_ID with a model id from OmniRoute.",
+        value: 'cline auth -p openai-compatible -k "$OMNIROUTE_API_KEY" -m MODEL_ID -b {{baseUrl}}',
+      },
+    ],
   },
   kilo: {
     id: "kilo",

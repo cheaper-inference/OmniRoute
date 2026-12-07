@@ -1,0 +1,1 @@
+- **fix(cli-tools):** the Cline setup card now shows Cline CLI 3.x's own command, `cline auth -p openai-compatible -k "$OMNIROUTE_API_KEY" -m MODEL_ID -b <OmniRoute base URL>`, and says that Cline CLI 3.x keeps its provider in `data/settings/providers.json`, so the legacy settings OmniRoute writes may not change the provider Cline uses

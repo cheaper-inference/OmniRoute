@@ -3559,6 +3559,14 @@
       "zed": "Zed code editor — built-in agent through an OpenAI-compatible provider"
     },
     "guides": {
+      "cline": {
+        "steps": {
+          "1": {
+            "title": "Cline CLI 3.x: set the provider with its own command",
+            "desc": "Cline CLI 3.x keeps its provider in data/settings/providers.json (under ~/.cline by default). At start-up it imports the older globalState.json and secrets.json only for providers that providers.json does not have yet, so the settings above may not change the provider it uses. To set the provider in Cline's own file, run this command once. Set OMNIROUTE_API_KEY to your OmniRoute API key and replace MODEL_ID with a model id from OmniRoute."
+          }
+        }
+      },
       "cursor": {
         "notes": {
           "0": "Requires Cursor Pro account to use this feature.",

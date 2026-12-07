@@ -418,6 +418,24 @@ export default function ClineToolCard({
                     </Notice>
                   )}
 
+                  {/* Cline CLI 3.x reads its own providers.json: show its own command. */}
+                  {tool.guideSteps?.map((item) => (
+                    <CardSection key={item.step} className="flex flex-col gap-1">
+                      <p className="text-sm font-medium">
+                        {t(`guides.cline.steps.${item.step}.title`)}
+                      </p>
+                      <p className="text-xs text-text-muted">
+                        {t(`guides.cline.steps.${item.step}.desc`)}
+                      </p>
+                      <code className="px-3 py-2 bg-bg-subtle rounded-lg text-xs font-mono border border-border overflow-x-auto whitespace-pre">
+                        {item.value?.replace(
+                          /\{\{baseUrl\}\}/g,
+                          getEffectiveBaseUrl().replace(/\/v1$/, "") + "/v1"
+                        )}
+                      </code>
+                    </CardSection>
+                  ))}
+
                   {/* Backups section */}
                   <div className="border-t border-border pt-3 mt-1">
                     <Button
