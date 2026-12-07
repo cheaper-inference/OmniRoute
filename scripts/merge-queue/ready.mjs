@@ -1444,12 +1444,12 @@ export async function cmdApproveList(ctx) {
     return 1;
   }
   const dry = Boolean(flags["dry-run"]);
-  const done = [];
+  const labeledHere = new Map();
   const stop = (item, why, { left = [], maybe = [] } = {}) => {
     err(`stopped at #${item.number}: ${why}`);
     if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
     if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
-    out(`labeled: ${hashes(done) || "none"}`);
+    out(`labeled: ${hashes([...labeledHere.keys()]) || "none"}`);
     const rest = chosen.slice(chosen.indexOf(item) + 1).map((i) => i.number);
     out(`not attempted: ${hashes(rest) || "none"}`);
     out(apiLine(ctx));
@@ -1475,11 +1475,42 @@ export async function cmdApproveList(ctx) {
     list.base,
     chosen.map((i) => ({ n: i.number, head: i.headSha }))
   );
-  for (const item of chosen) {
+  for (const [index, item] of chosen.entries()) {
     try {
-      const res = await assessPull(ctx, item.number, env);
-      const why = refusal(ctx, list, item, res);
-      if (why) return stop(item, why);
+      let res;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        res = await assessPull(ctx, item.number, env);
+        const why = refusal(ctx, list, item, res);
+        if (why) return stop(item, why);
+        if (dry) break;
+        const fresh = await fetchLabeledPulls(ctx, list.base);
+        if (fresh.stopped) {
+          return stop(
+            item,
+            `could not read every labeled open PR of ${list.base} again before labeling #${item.number} (${fresh.stopped})`
+          );
+        }
+        const heads = new Map(env.labeled.map((p) => [p.number, p.head]));
+        const changed = fresh.pulls.some(
+          (p) => p.number !== item.number && heads.get(p.number) !== p.head
+        );
+        if (!changed) break;
+        if (attempt === 1) {
+          return stop(
+            item,
+            `the labeled pull requests of ${list.base} changed twice while #${item.number} was checked: run approve again`
+          );
+        }
+        const labeled = new Map(fresh.pulls.map((p) => [p.number, p]));
+        for (const [number, pull] of labeledHere) labeled.set(number, pull);
+        env.labeled = [...labeled.values()];
+        prepareChain(
+          ctx,
+          env,
+          list.base,
+          chosen.slice(index).map((i) => ({ n: i.number, head: i.headSha }))
+        );
+      }
       const labels = res.item.protected
         ? [config.protectedApprovalLabel, config.label]
         : [config.label];
@@ -1491,9 +1522,12 @@ export async function cmdApproveList(ctx) {
       const labeled = await labelPinned(ctx, item, labels);
       if (!labeled.ok) return stop(item, labeled.why, labeled);
       out(`#${item.number} @ ${head}: applied ${labels.join(", then ")}`);
-      done.push(item.number);
       // A PR labeled now counts in the chains of the next items, as it will in the queue.
-      env.labeled.push({ number: item.number, files: res.files, head: item.headSha });
+      const entry = { number: item.number, files: res.files, head: item.headSha };
+      labeledHere.set(item.number, entry);
+      const existing = env.labeled.findIndex((p) => p.number === item.number);
+      if (existing === -1) env.labeled.push(entry);
+      else env.labeled[existing] = entry;
       env.heads[item.number] = item.headSha;
     } catch (error) {
       return stop(item, sanitizeTitle(error?.message ?? error));

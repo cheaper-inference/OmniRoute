@@ -1009,6 +1009,284 @@ async function readyList(ctx) {
   return listFile(ctx.outDir);
 }
 
+test("approve stops when a crossing PR is labeled after the first labeled read", async (t) => {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  readyPull(ctx.fake, 11);
+  const list = await readyList(ctx);
+  const crossing = readyPull(ctx.fake, 40, { files });
+  const queriesBefore = ctx.graphqlRequests.length;
+  const prepare = ctx.chain.prepare;
+  let labeledAfterFirstRead = false;
+  ctx.chain.prepare = (input) => {
+    const result = prepare(input);
+    if (!labeledAfterFirstRead) {
+      labeledAfterFirstRead = true;
+      assert.equal(ctx.graphqlRequests.length - queriesBefore, 1);
+      assert.match(ctx.graphqlRequests.at(-1).query, /query OmniQueueApproveLabeled\b/);
+      assert.ok(input.prs.every(({ n }) => n !== 40));
+      crossing.labels.push({ name: config.label });
+    }
+    return result;
+  };
+  ctx.chain.check = (input) =>
+    input.candidate === sha("head-10") && input.steps.some(({ n }) => n === 40)
+      ? { clean: false, conflictWith: 40 }
+      : { clean: true };
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual({ status, posts: labelPosts(ctx.fake) }, { status: 1, posts: [] });
+  assert.equal(
+    ctx.lines.err[0],
+    "stopped at #10: chain-conflict: conflicts with the tip + labeled #40"
+  );
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: #11"]);
+  assert.match(ctx.lines.out.at(-1), /^API spent: /);
+});
+
+test("approve reassesses once when a noncrossing PR gains the label, then labels after a stable read", async (t) => {
+  const ctx = await setup(t, { config: landingConfig });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const other = readyPull(ctx.fake, 40);
+  const before = ctx.graphqlRequests.length;
+  const events = [];
+  ctx.graphqlFailures.push(
+    (response) => {
+      events.push("initial labeled read");
+      other.labels.push({ name: config.label });
+      return response;
+    },
+    ...["changed labeled read", "stable labeled read"].map((event) => (response) => {
+      events.push(event);
+      assert.deepEqual(labelPosts(ctx.fake), []);
+      return response;
+    })
+  );
+  const getPull = ctx.gh.getPull.bind(ctx.gh);
+  ctx.gh.getPull = (n) => {
+    events.push(`GET #${n}`);
+    return getPull(n);
+  };
+  ctx.chain.check = () => {
+    events.push("chain check");
+    return { clean: true };
+  };
+  const addLabels = ctx.gh.addLabels.bind(ctx.gh);
+  ctx.gh.addLabels = (n, labels) => {
+    events.push(`POST #${n}`);
+    return addLabels(n, labels);
+  };
+  const diffsBefore = landingReads(ctx.fake).length;
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  assert.deepEqual(events, [
+    "initial labeled read",
+    "GET #10",
+    "chain check",
+    "changed labeled read",
+    "GET #10",
+    "chain check",
+    "stable labeled read",
+    "GET #10",
+    "POST #10",
+    "GET #10",
+  ]);
+  assert.deepEqual(
+    ctx.graphqlRequests.slice(before).map(({ variables: { first, after } }) => [first, after]),
+    [
+      [100, null],
+      [100, null],
+      [100, null],
+    ]
+  );
+  assert.deepEqual(landingReads(ctx.fake).slice(diffsBefore), [landingPath(10), landingPath(10)]);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
+});
+
+test("approve reassesses a crossing labeled PR whose head changed since the initial read", async (t) => {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  const list = await readyList(ctx);
+  const other = readyPull(ctx.fake, 40, { files, labels: [config.label] });
+  const pushed = sha("pushed-labeled-40");
+  const before = ctx.graphqlRequests.length;
+  const beforeChecks = ctx.chain.calls.check.length;
+  const check = ctx.chain.check;
+  ctx.chain.check = (input) => {
+    const result = check(input);
+    if (input.steps.some(({ head }) => head === pushed)) {
+      return { clean: false, conflictWith: 40 };
+    }
+    other.head.sha = pushed;
+    return result;
+  };
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual({ status, posts: labelPosts(ctx.fake) }, { status: 1, posts: [] });
+  assert.equal(
+    ctx.lines.err[0],
+    "stopped at #10: chain-conflict: conflicts with the tip + labeled #40"
+  );
+  assert.deepEqual(
+    ctx.chain.calls.check.slice(beforeChecks).map(({ steps }) => steps),
+    [[{ n: 40, head: sha("head-40") }], [{ n: 40, head: pushed }]]
+  );
+  assert.equal(ctx.graphqlRequests.length - before, 2);
+});
+
+test("approve stops without a third assessment when the labeled set changes twice", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11);
+  const list = await readyList(ctx);
+  const arrivals = [readyPull(ctx.fake, 40), readyPull(ctx.fake, 41)];
+  const before = ctx.graphqlRequests.length;
+  const beforeChecks = ctx.chain.calls.check.length;
+  ctx.graphqlFailures.push(
+    ...arrivals.map((pull) => (response) => {
+      pull.labels.push({ name: config.label });
+      return response;
+    })
+  );
+
+  const status = await ctx.run(["approve", "--list", list]);
+  assert.deepEqual({ status, posts: labelPosts(ctx.fake) }, { status: 1, posts: [] });
+  assert.equal(
+    ctx.lines.err[0],
+    `stopped at #10: the labeled pull requests of ${BASE} changed twice while #10 was checked: run approve again`
+  );
+  assert.equal(ctx.graphqlRequests.length - before, 3);
+  assert.equal(ctx.chain.calls.check.length - beforeChecks, 2);
+  assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: #11"]);
+  assert.match(ctx.lines.out.at(-1), /^API spent: /);
+});
+
+const repeatLabeledNode = (response) => {
+  const { nodes } = response.data.repository.pullRequests;
+  nodes.push(nodes[0]);
+  return response;
+};
+const unreadableLabeledNode = (response) => {
+  response.data.repository.pullRequests.nodes[0] = null;
+  return response;
+};
+
+for (const [name, failures, reason, sizes] of [
+  ["exhausted 502s", [502, 502, 502], /GraphQL page 1 failed: .*502.*/, [100, 50, 25]],
+  ["a repeated number", [repeatLabeledNode], /GraphQL page 1 repeated #40/, [100]],
+  [
+    "an unreadable node",
+    Array(3).fill(unreadableLabeledNode),
+    /GraphQL page 1 failed: the answer holds an unreadable pull request/,
+    [100, 50, 25],
+  ],
+]) {
+  test(`approve stops when the labeled reread is incomplete with ${name}`, async (t) => {
+    const ctx = await setup(t);
+    readyPull(ctx.fake, 10);
+    readyPull(ctx.fake, 11);
+    const list = await readyList(ctx);
+    readyPull(ctx.fake, 40, { labels: [config.label] });
+    const before = ctx.pageSizes.length;
+    ctx.graphqlFailures.push(null, ...failures);
+
+    const status = await ctx.run(["approve", "--list", list]);
+    assert.deepEqual({ status, posts: labelPosts(ctx.fake) }, { status: 1, posts: [] });
+    assert.match(
+      ctx.lines.err[0],
+      new RegExp(
+        `^stopped at #10: could not read every labeled open PR of ${BASE} again before labeling #10 \\(${reason.source}\\)$`
+      )
+    );
+    assert.deepEqual(ctx.pageSizes.slice(before), [100, ...sizes]);
+    assert.deepEqual(ctx.lines.out.slice(-3, -1), ["labeled: none", "not attempted: #11"]);
+    assert.match(ctx.lines.out.at(-1), /^API spent: /);
+  });
+}
+
+test("approve adds one labeled GraphQL request per item before the pin, and none in a dry run", async (t) => {
+  const ctx = await setup(t);
+  readyPull(ctx.fake, 10);
+  readyPull(ctx.fake, 11);
+  const list = await readyList(ctx);
+  const argv = ["approve", "--list", list];
+  let before = ctx.graphqlRequests.length;
+  assert.equal(await ctx.run([...argv, "--dry-run"]), 0, ctx.lines.err.join("\n"));
+  const dryReads = ctx.graphqlRequests.length - before;
+  assert.equal(dryReads, 1);
+  assert.deepEqual(labelPosts(ctx.fake), []);
+
+  before = ctx.graphqlRequests.length;
+  const beforeRest = ctx.fake.requests.length;
+  const pullReads = () =>
+    ctx.fake.requests
+      .slice(beforeRest)
+      .filter(({ method, path }) => method === "GET" && /^\/pulls\/(10|11)$/.test(path))
+      .map(({ path }) => path);
+  const atGraphql = [];
+  const record = (response) => {
+    atGraphql.push(pullReads());
+    return response;
+  };
+  ctx.graphqlFailures.push(record, record, record);
+
+  assert.equal(await ctx.run(argv), 0, ctx.lines.err.join("\n"));
+  assert.equal(ctx.graphqlRequests.length - before, dryReads + 2);
+  assert.deepEqual(atGraphql, [
+    [],
+    ["/pulls/10"],
+    ["/pulls/10", "/pulls/10", "/pulls/10", "/pulls/11"],
+  ]);
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`, `11:${config.label}`]);
+});
+
+test("approve retains its own labeled PR in a rebuilt chain when the fresh read omits it", async (t) => {
+  const ctx = await setup(t);
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  readyPull(ctx.fake, 11, { files });
+  const list = await readyList(ctx);
+  const other = readyPull(ctx.fake, 40, { files });
+  const beforeChecks = ctx.chain.calls.check.length;
+  const omitFirstItem = (response) => {
+    const page = response.data.repository.pullRequests;
+    assert.deepEqual(
+      page.nodes.map(({ number }) => number),
+      [10, 40]
+    );
+    page.nodes = page.nodes.filter(({ number }) => number !== 10);
+    page.totalCount -= 1;
+    return response;
+  };
+  ctx.graphqlFailures.push(
+    null,
+    (response) => {
+      other.labels.push({ name: config.label });
+      return response;
+    },
+    omitFirstItem,
+    omitFirstItem
+  );
+
+  assert.equal(await ctx.run(["approve", "--list", list]), 0, ctx.lines.err.join("\n"));
+  const checks = ctx.chain.calls.check
+    .slice(beforeChecks)
+    .filter(({ candidate }) => candidate === sha("head-11"));
+  assert.equal(checks.length, 2);
+  assert.deepEqual(checks[0].steps, [{ n: 10, head: sha("head-10") }]);
+  assert.deepEqual(
+    checks[1].steps.toSorted((a, b) => a.n - b.n),
+    [
+      { n: 10, head: sha("head-10") },
+      { n: 40, head: sha("head-40") },
+    ]
+  );
+  assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`, `11:${config.label}`]);
+});
+
 test("approve labels each listed head, protected-approved first, and skips agent surfaces by default", async (t) => {
   const ctx = await setup(t);
   readyPull(ctx.fake, 10);
@@ -1670,7 +1948,7 @@ test("approve --only reads one labeled page for 766 open PRs and keeps the full 
   assert.deepEqual(labelPosts(ctx.fake), [`10:${label}`]);
   const requests = ctx.graphqlRequests.slice(before);
   assert.equal(requests.filter(({ query }) => query.includes("OmniQueueReady")).length, 0);
-  assert.equal(requests.length, Math.ceil(4 / 100));
+  assert.equal(requests.length, 2);
   const [{ query, variables }] = requests;
   assert.match(query, /query OmniQueueApproveLabeled\b/);
   assert.match(query, /ref\(qualifiedName: \$baseRef\) \{ target \{ oid \} \}/);
@@ -1721,15 +1999,16 @@ test("approve can label when the only labeled page leaves GraphQL below the quot
   const list = await readyList(ctx);
   readyPull(ctx.fake, 50, { labels: [config.label] });
   ctx.setRates({ core: 2000, graphql: 2000 });
-  ctx.graphqlFailures.push((response) => {
+  const belowFloor = (response) => {
     response.data.rateLimit.remaining = 1999;
     return response;
-  });
+  };
+  ctx.graphqlFailures.push(belowFloor, belowFloor);
   const before = ctx.graphqlRequests.length;
 
   assert.equal(await ctx.run(["approve", "--list", list]), 0);
   assert.deepEqual(labelPosts(ctx.fake), [`10:${config.label}`]);
-  assert.equal(ctx.graphqlRequests.length - before, 1);
+  assert.equal(ctx.graphqlRequests.length - before, 2);
   assert.match(ctx.lines.out.at(-1), /^API spent: /);
 });
 
@@ -1960,6 +2239,8 @@ test("approve retries an unreadable labeled PR at the same cursor and uses the r
       [100, null],
       [100, "100"],
       [50, "100"],
+      [100, null],
+      [100, "100"],
     ]
   );
 });
@@ -2138,6 +2419,8 @@ test("approve retries a 502 and a missing page at smaller sizes, keeping the cur
       [25, "50"],
       [25, "75"],
       [25, "100"],
+      [100, null],
+      [100, "100"],
     ]
   );
 });
