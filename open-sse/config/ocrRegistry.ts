@@ -1,4 +1,5 @@
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { OCR_SPACE_TRANSFORMATION } from "./ocrTransformations/ocrSpace.ts";
 
 /**
  * OCR Provider Registry
@@ -195,6 +196,18 @@ export const VERTEX_DEEPSEEK_TRANSFORMATION: OcrTransformation = {
 };
 
 export const OCR_PROVIDERS: Record<string, OcrProvider> = {
+  "ocr-space": {
+    id: "ocr-space",
+    baseUrl: "https://api.ocr.space/parse/image",
+    authType: "apikey",
+    authHeader: "apikey",
+    models: [
+      { id: "1", name: "OCR Engine 1" },
+      { id: "2", name: "OCR Engine 2" },
+      { id: "3", name: "OCR Engine 3" },
+    ],
+    transformation: OCR_SPACE_TRANSFORMATION,
+  },
   mistral: {
     id: "mistral",
     baseUrl: "https://api.mistral.ai/v1/ocr",

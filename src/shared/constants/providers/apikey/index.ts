@@ -18,8 +18,10 @@ import { APIKEY_PROVIDERS_COVERAGE_N2 } from "./coverage-n2";
 import { APIKEY_PROVIDERS_COVERAGE_INFERBASE } from "./coverage-inferbase";
 import { APIKEY_PROVIDERS_COVERAGE_JAMAIBASE } from "./coverage-jamaibase";
 import { APIKEY_PROVIDERS_RADAR_V2_09_W01 } from "./radar-v2-09-w01";
+import { APIKEY_PROVIDERS_COVERAGE_D1 } from "./coverage-d1";
 
 export const APIKEY_PROVIDERS = {
+  ...APIKEY_PROVIDERS_COVERAGE_D1,
   ...APIKEY_PROVIDERS_GATEWAYS,
   ...APIKEY_PROVIDERS_BEATAPI,
   ...APIKEY_PROVIDERS_EMPIRIOLABS,
