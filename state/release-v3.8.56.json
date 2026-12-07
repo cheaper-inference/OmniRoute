@@ -3,44 +3,30 @@
   "base": "release/v3.8.56",
   "paused": null,
   "inFlight": {
-    "batchId": "b57",
+    "batchId": "b58",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.56/b57-367c068cfab8",
-    "candidateSha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
-    "baseSha": "b4ee4dcfbaac1238210738e7df86162bdf275c2f",
-    "treeSha": "de198a5c940190aa9f9903e762e85db3cd40fa8c",
+    "candidateRef": "omni-queue/release-v3.8.56/b58-f6f3b330e9f9",
+    "candidateSha": "f6f3b330e9f964476344dc384740d8afabdb58c3",
+    "baseSha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
+    "treeSha": "b86ed0c07e5b82c90f5cf1ec8a4d2c022dc2514a",
     "prs": [
       {
-        "n": 20828,
-        "head": "67118606669c50c52ae696f66b956710f3c98764",
-        "title": "fix(build): keep the image optimizer from creating a disk cache in the install tree",
-        "author": "gaurav0107",
-        "labeledAt": "2026-12-07T07:14:26Z"
+        "n": 22362,
+        "head": "0bee456825d122a691cd5b9bee7b03106282700c",
+        "title": "docs(dashboard): make the built-in privacy and terms text match what the app does",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T07:27:51Z"
       },
       {
-        "n": 22212,
-        "head": "3a0db06c2d27cd8cb1a819db07640f8b43b94a49",
-        "title": "fix(inner-ai): cut a pasted cookie line at the token and skip model entries without llm_model",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:14:32Z"
-      },
-      {
-        "n": 22222,
-        "head": "fdc94d501aae963da0cceb39ff841e1bac00f6b9",
-        "title": "fix(images): reject a Stability upscale reply whose image is not a valid image",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:14:37Z"
-      },
-      {
-        "n": 22224,
-        "head": "a0de0626b22f7bc2723fad1e2ee1e6d4330772c1",
-        "title": "fix(streaming): stop the open Claude content block before a graceful truncation close",
-        "author": "serenity-X",
-        "labeledAt": "2026-12-07T07:14:42Z"
+        "n": 22380,
+        "head": "37a62489d013c16d945fa38de3bab268799c81a9",
+        "title": "fix(providers): move GigaChat to its new API host before the old one stops on 2026-12-24",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T07:27:57Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-07T07:17:57.092Z",
+    "stage": "testing",
+    "startedAt": "2026-12-07T07:29:00.729Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "689dec8cd85f73663dae7c0ac84a396610acb97f",
@@ -121,11 +107,45 @@
         "title": "fix(streaming): keep every choice, split data fields and reused tool-call indexes in the buffered chat SSE parser",
         "author": "serenity-X",
         "labeledAt": "2026-12-07T07:02:06Z"
+      },
+      {
+        "n": 20828,
+        "head": "67118606669c50c52ae696f66b956710f3c98764",
+        "title": "fix(build): keep the image optimizer from creating a disk cache in the install tree",
+        "author": "gaurav0107",
+        "labeledAt": "2026-12-07T07:14:26Z"
+      },
+      {
+        "n": 22212,
+        "head": "3a0db06c2d27cd8cb1a819db07640f8b43b94a49",
+        "title": "fix(inner-ai): cut a pasted cookie line at the token and skip model entries without llm_model",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-07T07:14:32Z"
+      },
+      {
+        "n": 22222,
+        "head": "fdc94d501aae963da0cceb39ff841e1bac00f6b9",
+        "title": "fix(images): reject a Stability upscale reply whose image is not a valid image",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-07T07:14:37Z"
+      },
+      {
+        "n": 22224,
+        "head": "a0de0626b22f7bc2723fad1e2ee1e6d4330772c1",
+        "title": "fix(streaming): stop the open Claude content block before a graceful truncation close",
+        "author": "serenity-X",
+        "labeledAt": "2026-12-07T07:14:42Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
+      "ref": "omni-queue/release-v3.8.56/b57-367c068cfab8",
+      "status": "green",
+      "startedAt": "2026-12-07T07:17:57.092Z",
+      "signatures": []
+    },
     {
       "baseSha": "b4ee4dcfbaac1238210738e7df86162bdf275c2f",
       "ref": "omni-queue/release-v3.8.56/b56-b4ee4dcfbaac",
@@ -188,67 +208,21 @@
       "status": "green",
       "startedAt": "2026-12-07T04:11:30.214Z",
       "signatures": []
-    },
-    {
-      "baseSha": "e4677a110511f8702168ee98852d666f6d1e6ce5",
-      "ref": "omni-queue/release-v3.8.56/b47-e4677a110511",
-      "status": "green",
-      "startedAt": "2026-12-07T03:54:48.682Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 58,
-    "ciRuns": 58,
-    "landedPrs": 102,
-    "landedBatches": 53,
+    "batchSeq": 59,
+    "ciRuns": 59,
+    "landedPrs": 106,
+    "landedBatches": 54,
     "redBatches": 5,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T01:57:53.242Z",
-      "type": "landed",
-      "batchId": "b8",
-      "prs": [
-        22217,
-        22220,
-        22225,
-        22232
-      ],
-      "sha": "7c695bab2bb6ed42cf1bc75e58c89e79777453f8",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47595687111"
-    },
-    {
-      "at": "2026-12-06T01:58:53.133Z",
-      "type": "batch-started",
-      "batchId": "b9",
-      "prs": [
-        22258
-      ],
-      "sha": "6c22a65c87b1189d55ce7e08c7bd310b0515066a",
-      "detail": "1 PR(s) on 7c695bab2bb6; window 7",
-      "labeledAt": {
-        "22258": "2026-12-06T01:55:13Z"
-      },
-      "kind": "root",
-      "window": 7,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47595743958"
-    },
-    {
-      "at": "2026-12-06T02:19:52.275Z",
-      "type": "checks-green",
-      "batchId": "b9",
-      "prs": [
-        22258
-      ],
-      "sha": "6c22a65c87b1189d55ce7e08c7bd310b0515066a",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47597630273"
-    },
     {
       "at": "2026-12-06T02:20:07.340Z",
       "type": "land-blessed",
@@ -2875,33 +2849,69 @@
       ],
       "sha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47773675926"
+    },
+    {
+      "at": "2026-12-07T07:40:54.066Z",
+      "type": "land-blessed",
+      "batchId": "b57",
+      "prs": [
+        20828,
+        22212,
+        22222,
+        22224
+      ],
+      "sha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47773675926"
+    },
+    {
+      "at": "2026-12-07T07:40:59.497Z",
+      "type": "landed",
+      "batchId": "b57",
+      "prs": [
+        20828,
+        22212,
+        22222,
+        22224
+      ],
+      "sha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47773675926"
+    },
+    {
+      "at": "2026-12-07T07:41:53.008Z",
+      "type": "batch-started",
+      "batchId": "b59",
+      "prs": [
+        22223
+      ],
+      "sha": "388dc589231fc205e8c8169234e6b57572eae353",
+      "detail": "1 PR(s) on f6f3b330e9f9; window 8; stacked on b58, compared with 689dec8cd85f",
+      "labeledAt": {
+        "22223": "2026-12-07T07:38:42Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47773675926"
     }
   ],
-  "updatedAt": "2026-12-07T07:40:51.613Z",
+  "updatedAt": "2026-12-07T07:41:54.507Z",
   "batchWindow": 8,
-  "lastFullReadAt": "2026-12-07T07:28:26.540Z",
+  "lastFullReadAt": "2026-12-07T07:41:17.701Z",
   "stack": [
     {
-      "batchId": "b58",
-      "candidateRef": "omni-queue/release-v3.8.56/b58-f6f3b330e9f9",
-      "candidateSha": "f6f3b330e9f964476344dc384740d8afabdb58c3",
-      "baseSha": "367c068cfab89d447fe7a418b415ffc6c65d673a",
+      "batchId": "b59",
+      "candidateRef": "omni-queue/release-v3.8.56/b59-388dc589231f",
+      "candidateSha": "388dc589231fc205e8c8169234e6b57572eae353",
+      "baseSha": "f6f3b330e9f964476344dc384740d8afabdb58c3",
       "compareSha": "689dec8cd85f73663dae7c0ac84a396610acb97f",
-      "treeSha": "b86ed0c07e5b82c90f5cf1ec8a4d2c022dc2514a",
+      "treeSha": "eab5b1ff4bbd8d057da4fb4765d8ef224b6684ef",
       "prs": [
         {
-          "n": 22362,
-          "head": "0bee456825d122a691cd5b9bee7b03106282700c",
-          "title": "docs(dashboard): make the built-in privacy and terms text match what the app does",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T07:27:51Z"
-        },
-        {
-          "n": 22380,
-          "head": "37a62489d013c16d945fa38de3bab268799c81a9",
-          "title": "fix(providers): move GigaChat to its new API host before the old one stops on 2026-12-24",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-07T07:27:57Z"
+          "n": 22223,
+          "head": "3449a7994775369fb6487c1ff58cc5cd630b601d",
+          "title": "fix(stream): keep the last unterminated frame, every n>1 finish, CR-only lines and [DONE] finish in SSE streams",
+          "author": "serenity-X",
+          "labeledAt": "2026-12-07T07:38:42Z"
         }
       ],
       "chainPrs": [
@@ -3009,14 +3019,24 @@
           "title": "fix(streaming): stop the open Claude content block before a graceful truncation close",
           "author": "serenity-X",
           "labeledAt": "2026-12-07T07:14:42Z"
+        },
+        {
+          "n": 22362,
+          "head": "0bee456825d122a691cd5b9bee7b03106282700c",
+          "title": "docs(dashboard): make the built-in privacy and terms text match what the app does",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T07:27:51Z"
+        },
+        {
+          "n": 22380,
+          "head": "37a62489d013c16d945fa38de3bab268799c81a9",
+          "title": "fix(providers): move GigaChat to its new API host before the old one stops on 2026-12-24",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T07:27:57Z"
         }
       ],
-      "startedAt": "2026-12-07T07:29:00.729Z",
+      "startedAt": "2026-12-07T07:41:47.588Z",
       "status": "testing"
     }
-  ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-07T07:40:51.613Z"
-  }
+  ]
 }
