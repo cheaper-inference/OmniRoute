@@ -214,6 +214,7 @@ export async function bootstrapEmbeddedServices(): Promise<void> {
   }
 
   for (const cfg of SERVICES) {
+    if (skipAutoStart) markAllUnavailable(cfg.tool);
     if (getSupervisor(cfg.tool)) continue;
 
     const row = await getVersionManagerTool(cfg.tool);
