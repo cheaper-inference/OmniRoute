@@ -1,5 +1,31 @@
 <div align="center">
 
+# OmniRoute — The Free AI Gateway
+
+**~11.7B\* free tokens a month. 412 providers, 59 with free access. 278 distinct free models. One OpenAI-compatible endpoint.**
+
+OmniRoute puts the free tiers of dozens of AI providers behind a single `/v1` API, along with your paid keys and any custom OpenAI-compatible endpoint. It picks a route for each request and moves to the next provider when one hits its limit. It tracks every quota, so you know what is left, and prompt compression makes each quota last longer. Keys are encrypted on your machine. All of it is free and open source.
+
+[![npm version](https://img.shields.io/npm/v/omniroute?logo=npm&color=e5ac82&labelColor=20211c)](https://www.npmjs.com/package/omniroute)
+[![Docker Hub](https://img.shields.io/docker/v/cheaperinference/omniroute?label=Docker%20Hub&logo=docker&color=e5ac82&labelColor=20211c)](https://hub.docker.com/r/cheaperinference/omniroute)
+[![Latest release](https://img.shields.io/github/v/release/cheaper-inference/OmniRoute?label=latest%20release&logo=github&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute/releases/latest)
+[![Stars](https://img.shields.io/github/stars/cheaper-inference/OmniRoute?style=flat&logo=github&logoColor=white&label=Stars&color=e5ac82&labelColor=20211c)](https://github.com/cheaper-inference/OmniRoute)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square&color=e5ac82&labelColor=20211c)](LICENSE)
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/omniroute"><img src="./docs/assets/badges/npm.svg" height="48" alt="Install OmniRoute with npm"/></a>
+  <a href="https://hub.docker.com/r/cheaperinference/omniroute"><img src="./docs/assets/badges/docker.svg" height="48" alt="Run OmniRoute with Docker"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/macos.svg" height="48" alt="Download OmniRoute for macOS"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/windows.svg" height="48" alt="Download OmniRoute for Windows"/></a>
+  <a href="https://github.com/cheaper-inference/OmniRoute/releases/latest"><img src="./docs/assets/badges/linux.svg" height="48" alt="Download OmniRoute for Linux"/></a>
+</p>
+
+**[omniroute.online](https://omniroute.online)** · the free catalog today has 316 catalog rows with free access and 26 pools with a published quota
+
+<sub>\* Sum of every row in the catalog, ended offers included, the way free-tier catalogs count. Counting each shared quota once, one account per provider reaches about ~111M a month today. [How we count →](docs/reference/FREE_TIERS.md#how-we-count)</sub>
+
+**Created by [Diego Souza](https://github.com/diegosouzapw)**
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/screenshots/MainOmniRoute-dark.png">
   <img src="./docs/screenshots/MainOmniRoute.png" alt="OmniRoute Dashboard" width="820"/>
@@ -7,10 +33,6 @@
 
 <br/>
 <br/>
-
-# OmniRoute — The Free AI Gateway
-
-**Created by [Diego Souza](https://github.com/diegosouzapw)**
 
 <img src="./docs/diagrams/readme-hero.svg" width="100%" alt="OmniRoute — Never stop coding. Every AI tool → 412 providers — 140+ with a free offer — through one endpoint. Claude Code, Codex, Cursor, Cline, Copilot & Antigravity into FREE Claude / GPT / Gemini with auto-fallback. RTK + Caveman stacked compression saves 15–95% tokens (~89% avg) — never hit limits. 412 AI providers · 140+ with a free offer · 22 routing strategies · $0 to start. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
@@ -78,13 +100,13 @@ Other catalogs charge from US$ 19 a year to US$ 49 for lifetime access to live d
 
 <table>
   <tr>
-    <td align="center" width="25%"><b>394</b><br/><sub>providers</sub></td>
-    <td align="center" width="25%"><b>1,539</b><br/><sub>unique chat model IDs</sub></td>
-    <td align="center" width="25%"><b>140+</b><br/><sub>providers flagged with a free offer</sub></td>
+    <td align="center" width="25%"><b>412</b><br/><sub>providers</sub></td>
+    <td align="center" width="25%"><b>1,614</b><br/><sub>unique chat model IDs</sub></td>
+    <td align="center" width="25%"><b>130+</b><br/><sub>providers flagged with a free offer</sub></td>
     <td align="center" width="25%"><b>22</b><br/><sub>public routing strategies</sub></td>
   </tr>
   <tr>
-    <td colspan="4" align="center"><sub>Chat counts measured in v3.8.54 (17 November 2026): 1,539 IDs across 3,186 provider/model pairs. The free-offer label follows the catalog audit below.</sub></td>
+    <td colspan="4" align="center"><sub>Chat counts measured in v3.8.55 (5 December 2026): 1,614 IDs across 3,335 provider/model pairs. The free-offer label follows the catalog audit below.</sub></td>
   </tr>
 </table>
 
@@ -695,7 +717,7 @@ Each number counts something different. None of them is added to another.
 
 <img src="./docs/diagrams/provider-numbers.svg" width="100%" alt="What each number counts. 412 registered providers. 140+ flagged with a free offer. 59 with free access: 56 with an API key, 2 without a key, 1 through a tool account and 0 through a web chat. 316 catalog rows with free access, 278 distinct free models, 40 recurring or keyless providers, and 26 pools with a published quota. ~11.7B free tokens a month adding up every catalog row, ended offers included; ~111M a month counting each shared quota once."/>
 
-<sub>Chat catalog: static model lists from 250 of the providers, 3,186 provider/model pairs, 1,539 distinct raw model IDs.</sub>
+<sub>Chat catalog: static model lists from 255 of the providers, 3,335 provider/model pairs, 1,614 distinct raw model IDs.</sub>
 
 ### Every major lab — through one endpoint
 

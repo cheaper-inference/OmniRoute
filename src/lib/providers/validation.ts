@@ -3,6 +3,7 @@ import { probeCodeBuddyApiKey } from "@omniroute/open-sse/services/usage/codebud
 import { getEmbeddingProvider } from "@omniroute/open-sse/config/embeddingRegistry.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { buildJamaiBaseProjectHeaders } from "@omniroute/open-sse/config/providers/registry/jamaibase/index.ts";
+import { MARTLLM_API_BASE_URL } from "@omniroute/open-sse/config/providers/registry/martllm/index.ts";
 import {
   GITLAWB_CHAT_URL,
   GITLAWB_MIMO_PRO_ID,
@@ -33,7 +34,7 @@ import {
   addModelsSuffix,
   resolveBaseUrl,
 } from "./validation/urlHelpers";
-import { toValidationErrorResult } from "./validation/transport";
+import { toValidationErrorResult, validationRead } from "./validation/transport";
 import { isCustomJsonProviderData, validateCustomJsonConnection } from "./validation/customJson";
 import { validateOpencodeProvider } from "./validation/opencode";
 import { validateCloudflareAiProvider } from "./validation/cloudflareAi";
@@ -196,6 +197,19 @@ export async function validateFreebuffProvider({ apiKey }: { apiKey: string }) {
   }
 }
 
+async function validateMartllmProvider({ apiKey }: { apiKey: string }) {
+  // The public catalog returns 200 for invalid keys too. Only probe the authenticated balance.
+  const response = await validationRead(`${MARTLLM_API_BASE_URL}/balance`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  if (response.ok) return { valid: true, error: null };
+  if (response.status === 401 || response.status === 403) {
+    return { valid: false, error: "Invalid API key" };
+  }
+  return { valid: false, error: `Validation failed: ${response.status}` };
+}
+
 export async function validateProviderApiKey({
   provider,
   apiKey,
@@ -323,6 +337,7 @@ export async function validateProviderApiKey({
     // authenticated /api/profile/limits instead.
     megabrain: validateMegabrainProvider,
     cloudgpu: validateCloudgpuProvider,
+    martllm: validateMartllmProvider,
     deepgram: validateDeepgramProvider,
     assemblyai: validateAssemblyAIProvider,
     "rev-ai": validateRevAiProvider,

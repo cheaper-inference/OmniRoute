@@ -4,9 +4,7 @@
 
 ---
 
-این سند تصمیم پیادهسازی مربوط به
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) را ثبت میکند. محصولات عمومی بهصورت
-چهار خانواده ارائهدهنده نمایش داده میشوند. منطقه، داده اتصال است و محصولی جداگانه محسوب نمیشود.
+این سند تصمیم اجرایی برای [Issue #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) را ثبت می کند. محصولات عمومی به عنوان چهار خانواده ارائه دهنده نشان داده می شوند. منطقه داده اتصال است، نه یک محصول جداگانه.
 
 ## تصمیم
 
@@ -27,17 +25,16 @@ Qwen Cloud با پرداخت بهازای مصرف و Alibaba Cloud Model Studio
 از خانوادههای نقطه پایانی متفاوتی استفاده میکنند؛ بنابراین هر چهار محصول بهعنوان شناسههای ارائهدهنده
 جداگانه باقی میمانند.
 
-## ماتریس نقاط پایانی
+## ماتریس نقطه پایانی
 
-| خانواده ارائهدهنده      | `global-sg`                                                              | `china-beijing`                                                      | قالب انتقال |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
+| خانواده تامین کننده     | `global-sg`                                                              | `china-beijing`                                                      | فرمت سیم  |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | --------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI    |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI    |
 
-کلید API و نقطه پایانی باید متعلق به یک محصول و منطقه یکسان باشند. انتخاب یک منطقه،
-نقطه پایانی ازپیشتنظیمشده مورد استفاده برای اعتبارسنجی و درخواستهای عادی را تغییر میدهد.
+کلید API و نقطه پایانی باید به یک محصول و منطقه تعلق داشته باشند. انتخاب یک منطقه، نقطه پایانی از پیش تعیین شده مورد استفاده توسط اعتبارسنجی و درخواستهای عادی را تغییر میدهد.
 
 ## قرارداد اتصال
 

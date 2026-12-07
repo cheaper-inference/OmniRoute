@@ -5,19 +5,16 @@
 ---
 
 > **Verze:** v3.8.51
-> **Poslední aktualizace:** 2026-06-28
-> **Cílová skupina:** Inženýři přispívající do OmniRoute nebo vytvářející integrace nad touto platformou.
+> **Cílová skupina:** Inženýři přispívající do OmniRoute nebo vytvářející integrace nad jeho platformou.
 >
-> Přehledová schémata architektury a zdůvodnění jednotlivých subsystémů najdete v
+> Přehledová architektonická schémata a zdůvodnění jednotlivých subsystémů najdete v souboru
 > [ARCHITECTURE.md](./ARCHITECTURE.md). Podrobné informace o jednotlivých subsystémech
-> (Auto Combo, server MCP, server A2A, Skills, Memory, Cloud Agents, Resilience,
+> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
 > Compression atd.) najdete v jejich vyhrazených souborech v tomto adresáři `docs/`.
 
-Tento soubor popisuje **aktuální obsah repozitáře**, aby se nový inženýr
-dokázal zorientovat v jeho stromové struktuře, porozuměl vrstvám běhového prostředí a věděl, kam přidat kód,
+Tento soubor popisuje **to, co se dnes v repozitáři nachází**, aby se nový inženýr
+mohl orientovat ve stromu, porozuměl vrstvení za běhu a věděl, kam přidávat kód,
 aniž by vytvářel nové moduly.
-
----
 
 ## 1. Technologický stack
 
@@ -384,104 +381,145 @@ Rozdělit do cílených podadresářů:
 
 ---
 
-## 4. `open-sse/` — Pracovní plocha streamovacího motoru
+## 4. `open-sse/` — pracovní prostor streamovacího enginu
 
-Samostatný pracovní prostor npm publikovaný jako `@omniroute/open-sse`. Vlastní zpracování požadavků, vykonavatele, překladatele, služby, transformátor a server MCP.
+Samostatný pracovní prostor npm publikovaný jako `@omniroute/open-sse`. Zajišťuje zpracování požadavků, executory, překladače, služby, transformer a MCP server.
 
 ```
 open-sse/
-├── index.ts                Public exports
-├── package.json            Workspace manifest
+├── index.ts                Veřejné exporty
+├── package.json            Manifest pracovního prostoru
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Provider registries, header profiles, identity, …
-├── handlers/               Request handlers (chat, embeddings, audio, image, …)
-├── executors/              170 provider executor modules (executor classes + per-provider helpers)
-├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Responses API ↔ Chat Completions stream transformer
-├── services/               80+ service modules (combos, fallback, quotas, identity, …)
-├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+├── config/                 Registry poskytovatelů, profily hlaviček, identita, …
+├── handlers/               Obslužné rutiny požadavků (chat, embeddings, audio, image, …)
+├── executors/              170 modulů executorů poskytovatelů (třídy executorů + pomocné funkce pro jednotlivé poskytovatele)
+├── translator/             Převod formátů (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Transformer streamu Responses API ↔ Chat Completions
+├── services/               Více než 80 modulů služeb (kombinace, fallback, kvóty, identita, …)
+├── utils/                  Pomocné funkce pro streamování, TLS klient, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transporty, 33 oborů, 110 nástrojů)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Psovod                  | Účel                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `chatCore.ts`           | Hlavní kanál chatu (mezipaměť, limit rychlosti, kombinované směrování, odeslání exekutora) |
-| `responsesHandler.ts`   | OpenAI Odpovídá vstupní bod API                                                            |
-| `embeddings.ts`         | Vložení                                                                                    |
-| `imageGeneration.ts`    | Generování obrazu                                                                          |
-| `audioSpeech.ts`        | Převod textu na řeč                                                                        |
-| `audioTranscription.ts` | Převod řeči na text                                                                        |
-| `videoGeneration.ts`    | Generování videa                                                                           |
-| `musicGeneration.ts`    | Hudební generace                                                                           |
-| `rerank.ts`             | Změna pořadí                                                                               |
-| `moderations.ts`        | Umírněnost                                                                                 |
-| `search.ts`             | vyhledávání na webu                                                                        |
-| `sseParser.ts`          | analyzátor událostí SSE                                                                    |
-| `usageExtractor.ts`     | Vytáhněte počty tokenů z upstream streamů                                                  |
-| `responseSanitizer.ts`  | Odstraňte hluk specifický pro poskytovatele                                                |
-| `responseTranslator.ts` | Lepidlo mezi odpovědí poskytovatele a vrstvou překladatele                                 |
+| Handler                 | Účel                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Hlavní pipeline chatu (cache, omezení rychlosti, směrování kombinací, dispatch executorů) |
+| `responsesHandler.ts`   | Vstupní bod OpenAI Responses API                                                          |
+| `embeddings.ts`         | Embeddings                                                                                |
+| `imageGeneration.ts`    | Generování obrázků                                                                        |
+| `audioSpeech.ts`        | Převod textu na řeč                                                                       |
+| `audioTranscription.ts` | Převod řeči na text                                                                       |
+| `videoGeneration.ts`    | Generování videa                                                                          |
+| `musicGeneration.ts`    | Generování hudby                                                                          |
+| `rerank.ts`             | Přeranking                                                                                |
+| `moderations.ts`        | Moderace                                                                                  |
+| `search.ts`             | Webové vyhledávání                                                                        |
+| `sseParser.ts`          | Parser událostí SSE                                                                       |
+| `usageExtractor.ts`     | Získávání počtů tokenů z upstream streamů                                                 |
+| `responseSanitizer.ts`  | Odstranění šumu specifického pro poskytovatele                                            |
+| `responseTranslator.ts` | Propojení mezi odpovědí poskytovatele a vrstvou překladače                                |
 
 ### 4.2 `open-sse/executors/`
 
-170 spouštěcích modulů nejvyšší úrovně (`*.ts` minus `base.ts`, `index.ts` a testy — počet měření `npm run check:docs-counts` ). Každá třída exekutorů rozšiřuje `BaseExecutor` (`base.ts`), přímo nebo prostřednictvím `DefaultExecutor` nebo jiného exekutoru; zbývající moduly jsou pomocníci pro jednotlivé poskytovatele (schémata nástrojů, adaptéry fetch/TTS, ovladače quirk). Mezi exekutory patří:
+170 modulů executorů nejvyšší úrovně (`*.ts` bez `base.ts`, `index.ts` a testů — tento počet měří
+`npm run check:docs-counts`). Každá třída executorů rozšiřuje `BaseExecutor` (`base.ts`),
+přímo nebo prostřednictvím `DefaultExecutor` či jiného executorů; zbývající moduly jsou pomocné funkce pro jednotlivé poskytovatele
+(schémata nástrojů, adaptéry fetch/TTS, obslužné rutiny specifických odchylek). Mezi executory patří:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, identita plus `claudeIdentity.ts` `index.ts` (registr).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
+`chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
+`muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
+`pollinations`, `qoder`, `vertex`, `devin-desktop`, dále `claudeIdentity.ts`
+(sdílená pomocná funkce identity) a `index.ts` (registry).
 
-> Poznámka: Poskytovatelé, kteří zde nejsou uvedeni, jsou obsluhováni `default.ts` pomocí generického spouštěče kompatibilního s OpenAI. Úplný katalog poskytovatelů (403 poskytovatelů) žije v `src/shared/constants/providers.ts`.
+> Poznámka: poskytovatele, kteří zde nejsou uvedeni, obsluhuje `default.ts` pomocí obecného
+> executorů kompatibilního s OpenAI. Úplný katalog poskytovatelů (412 poskytovatelů) se nachází v
+> `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Hub-and-spoke překlad (OpenAI je rozbočovač).
+Překlad typu hub-and-spoke (hubem je OpenAI).
 
-- **9 žádostí překladatelů** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **9 překladatelů odpovědí** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
-- **9 pomocníků** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, plus pomocné testy.
-- **Obrazoví pomocníci** (`translator/image/sizeMapper.ts`).
+- **9 překladačů požadavků** (`translator/request/`):
+  `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
+  `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
+  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **9 překladačů odpovědí** (`translator/response/`):
+  `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
+  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 pomocných modulů** (`translator/helpers/`):
+  `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
+  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper` a
+  testy pomocných modulů.
+- **Pomocné moduly pro obrázky** (`translator/image/sizeMapper.ts`).
 - Nejvyšší úroveň: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream` -based Odpovědi API ↔ Konvertor dokončení chatu (používá se univerzálním zachytáváním trasy `responses/` ).
+- `responsesTransformer.ts` — konvertor Responses API ↔ Chat
+  Completions založený na `TransformStream` (používaný obecným handlerem trasy `responses/`).
 
 ### 4.5 `open-sse/services/`
 
-Nejdůležitější (úplný seznam pod `open-sse/services/`):
+Hlavní části (úplný seznam se nachází v `open-sse/services/`):
 
-| Znepokojení            | Soubory                                                                                                                                                                                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Kombinované směrování  | `combo.ts` (22 strategií), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
-| Auto Combo motor       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Odolnost               | `accountFallback.ts` (uzamčení + po vychladnutí), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                  |
-| Kvóty                  | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Ukládání do mezipaměti | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Směrovací inteligence  | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Manipulace s modelem   | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Komprese               | `compression/` — kabeláž plně kompresního motoru                                                                                                                                                                                                         |
-| Token relace +         | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Úroveň / manifest      | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / síť               | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Dávky                  | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Používání              | `usage.ts`                                                                                                                                                                                                                                               |
+| Oblast                | Soubory                                                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Směrování combo       | `combo.ts` (22 strategií), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                     |
+| Modul Auto Combo      | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Odolnost              | `accountFallback.ts` (ochranná lhůta + uzamčení), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                  |
+| Kvóty                 | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Mezipaměť             | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Inteligence směrování | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Práce s modely        | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Komprese              | `compression/` — kompletní propojení kompresního modulu                                                                                                                                                                                                  |
+| Token + relace        | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Úroveň / manifest     | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / síť              | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Dávky                 | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Využití               | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unikátních nástrojů** zapojené v `server.ts` (45 kanonických v paměti `schemas/tools.ts` +, dovednosti, dovednosti GitHub, pool, gamifikace, plugin, Notion, Obsidian, lokální korpus a kompresní moduly — union počítané podle `countUniqueMcpTools`).
-- **3 transporty** : stdio, HTTP Streamable, SSE.
-- **33 rozsahů** vynucený za běhu základního seznamu — v `src/shared/constants/mcpScopes.ts`, úplná sada je sjednocením rozsahů deklarovaných každým modulem nástroje.
-- Tabulka auditu: `mcp_tool_audit` (vyplněná `audit.ts`).
-- Soubory: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, plus testy pod `__tests__/`.
-- Úplný katalog nástrojů naleznete [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
+- **110 jedinečných nástrojů** zapojených v `server.ts` (45 kanonických v `schemas/tools.ts` +
+  moduly paměti, dovedností, dovedností GitHubu, fondu, gamifikace, pluginů, Notionu, Obsidianu,
+  lokálního korpusu a komprese — sjednocený počet podle `countUniqueMcpTools`).
+- **3 přenosové mechanismy**: stdio, HTTP Streamable, SSE.
+- **33 oborů platnosti** vynucovaných za běhu — základní seznam je v `src/shared/constants/mcpScopes.ts`, úplná sada je sjednocením oborů platnosti deklarovaných jednotlivými moduly nástrojů.
+- Auditní tabulka: `mcp_tool_audit` (naplňovaná souborem `audit.ts`).
+- Soubory: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
+  `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
+  `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
+  plus testy v `__tests__/`.
+- Úplný katalog nástrojů najdete v [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
 
 ### 4.7 `open-sse/config/`
 
-Registry poskytovatelů (`providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), registry modelu podle formátu (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), pomocníci s identitou (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts` `antigravityModelAliases.ts`, `cliFingerprints.ts`, `defaultThinkingSignature.ts`), cq, `toolCloaking.ts`, helpers (`credentialLoader.ts`, `codexClient.ts`) a cloudové adaptéry (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`, `maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`, `ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
+Registry poskytovatelů (`providerRegistry.ts`, `providerModels.ts`,
+`providerHeaderProfiles.ts`), registry modelů podle formátu (`audioRegistry.ts`,
+`embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
+`musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
+pomocné nástroje identity (`codexIdentity.ts`, `codexInstructions.ts`,
+`anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
+`cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
+pomocné nástroje přihlašovacích údajů (`credentialLoader.ts`, `codexClient.ts`) a cloudové
+adaptéry (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
+`maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
+`ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Streamovací primitiva a pomocníci poskytovatelů: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `requestLogger.ts` `urlSanitize.ts` `usageTracking.ts` `progressTracker.ts` `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`, `ollamaTransform.ts`.
+Streamovací primitivy a pomocné nástroje poskytovatelů: `stream.ts`, `streamHandler.ts`,
+`streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
+`sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
+`networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
+`cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
+`comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
+`thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
+`progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
+`ollamaTransform.ts`.
 
 ---
 
@@ -566,7 +604,7 @@ Běžné příkazy:
 
 ## 8. `scripts/`
 
-Uspořádáno podle účelu do 6 podsložek.
+Uspořádáno do 6 podsložek podle účelu.
 
 - **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
   `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
@@ -578,16 +616,18 @@ Uspořádáno podle účelu do 6 podsložek.
   `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
   `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
   `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs` a pomocné nástroje pouze pro čtení určené k dohledu nad PR:
-  `ci-discriminate.sh` (třídí signatury neúspěšných kontrol PR na vlastní / zděděné /
-  neznámé porovnáním s referenčním PR nebo hlášením o chybách v základní větvi) a `audit-worktree.sh`
-  (změněné soubory, chráněné oblasti, odstraněné aserce, počty potlačení, zbylé
-  dočasné soubory tsconfig, hlavička PR oproti lokálnímu HEAD — před přijetím PR pracovníka).
+  `system-info.mjs`, dále pomocné skripty pro read-only dohled nad PR
+  `ci-discriminate.sh` (řadí podpisy neúspěšných kontrol PR do kategorií vlastní / zděděné /
+  neznámé vůči referenčnímu PR nebo základnímu problému s červeným stavem) a `audit-worktree.sh`
+  (znečištěné soubory, chráněné povrchy, odstraněné asserty, počty potlačení, zbývající
+  dočasné tsconfigy, hlavička PR vůči lokálnímu HEAD — před přijetím PR pracovníka).
 - **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
   `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
   `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
   `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
   `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+  `check-deprecated-versions.mjs` označuje verze výslovně připsané OmniRoute (3.6.x a
+  starší). Kontrola ignoruje data.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
 - **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
   `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
