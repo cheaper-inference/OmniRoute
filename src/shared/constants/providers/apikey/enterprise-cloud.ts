@@ -40,6 +40,9 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#FF9900",
     textIcon: "BR",
     website: "https://aws.amazon.com/bedrock",
+    hasFree: true,
+    freeNote:
+      "New AWS Free Tier accounts get $100 in credits at signup and can earn up to $100 more over 6 months; eligible Bedrock usage draws from those credits, which expire (https://aws.amazon.com/free, checked 2026-12-07).",
     authHint:
       "Use your Amazon Bedrock API key and configure the AWS region where your models are enabled (for example eu-west-2). OmniRoute calls Bedrock's native Converse API directly.",
     apiHint:
@@ -179,6 +182,9 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#2563EB",
     textIcon: "OVH",
     website: "https://www.ovhcloud.com",
+    hasFree: true,
+    freeNote:
+      "AI Endpoints answer anonymous requests on eligible models at 2 requests per minute per IP and per model; an API access key raises it to 400 per minute per project (OVHcloud docs, checked 2026-12-07).",
   },
   heroku: {
     id: "heroku",

@@ -45,6 +45,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#2563EB",
     textIcon: "KIE",
     website: "https://kie.ai",
+    hasFree: true,
+    freeNote:
+      "New users receive 80 free credits for testing models and workflows, once (https://kie.ai FAQ, checked 2026-12-07).",
   },
   pollinations: {
     id: "pollinations",
@@ -215,6 +218,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
     color: "#8B5CF6",
     textIcon: "SA",
     website: "https://stability.ai",
+    hasFree: true,
+    freeNote:
+      "New accounts receive 25 free credits for initial testing and evaluation, once (Stability AI help center, checked 2026-12-07).",
   },
   "black-forest-labs": {
     id: "black-forest-labs",
@@ -259,8 +265,9 @@ export const APIKEY_PROVIDERS_SPECIALTY = {
       "Use your Segmind API key in the x-api-key header. OmniRoute targets https://api.segmind.com/v1/<model> and returns the generated image/video bytes directly.",
     apiHint:
       "Segmind exposes 200+ hosted image and video models (Flux, SDXL, SD3, Kandinsky, Wan, Hunyuan, LTX, Kling, ...) under a single POST /v1/<model> REST call per model. OmniRoute ships a curated starter subset for each modality; more models can be routed by using their Segmind slug as the model id.",
-    hasFree: true,
-    freeNote: "Free trial credits on signup, no credit card required (per Segmind's public docs).",
+    hasFree: false,
+    freeNote:
+      'No signup credit (Segmind blog, checked 2026-12-07: "There is no automatic signup credit on Segmind"); API calls need a $10 minimum top-up.',
   },
   dify: {
     id: "dify",
