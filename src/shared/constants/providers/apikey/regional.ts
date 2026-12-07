@@ -24,6 +24,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "GL",
     website: "https://z.ai/subscribe",
+    hasFree: false,
+    freeNote:
+      "This connection uses the international Coding Plan. Free Flash access is available through the standard Z.AI API with a Standard API Key.",
   },
   "glm-cn": {
     id: "glm-cn",
@@ -36,7 +39,7 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     website: "https://open.bigmodel.cn",
     hasFree: false,
     freeNote:
-      "The China Coding Plan requires a subscription. Free Flash models are on the standard BigModel API.",
+      "The China Coding Plan requires a subscription. Use the standard BigModel API for free GLM-4.7-Flash and glm-4-flash-250414.",
     apiHint: "Connect a China Coding Plan subscription with its API key.",
   },
   bigmodel: {
@@ -48,6 +51,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#2563EB",
     textIcon: "BM",
     website: "https://open.bigmodel.cn",
+    hasFree: true,
+    freeNote:
+      "The standard API lists zero input and output prices for GLM-4.7-Flash, GLM-4-Flash-250414, GLM-Z1-Flash, GLM-4.6V-Flash, GLM-4V-Flash and GLM-4.1V-Thinking-Flash. Account phone verification and model rate limits apply.",
     apiHint:
       "Create an API key at https://bigmodel.cn/usercenter/proj-mgmt/apikeys. OmniRoute uses BigModel.cn's OpenAI-compatible chat API.",
     passthroughModels: true,
@@ -83,6 +89,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#615CED",
     textIcon: "QC",
     website: "https://www.qwencloud.com/",
+    hasFree: true,
+    freeNote:
+      "New accounts in Singapore typically get 1 million tokens per eligible model for 90 days. Qwen Cloud's free-quota and billing guides give conflicting payment setup instructions. A separate allowance from Model Studio has not been verified for this connection.",
     apiHint: "Use a Qwen Cloud API key and select its Global or Beijing region.",
   },
   "qwen-cloud-token-plan": {
@@ -182,7 +191,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FF6600",
     textIcon: "AL",
     website: "https://bailian.console.alibabacloud.com/",
-    hasFree: false,
+    hasFree: true,
+    freeNote:
+      "First-time Model Studio activation in Singapore grants 1 million tokens per eligible model for 90 days. Complete signup with a phone number and a payment method (card or PayPal, depending on country). Enable Free Quota Only to stop when the grant runs out.",
     apiHint: "Use a Model Studio API key and select its Singapore or Beijing region.",
   },
   "alibaba-cn": {
@@ -194,7 +205,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#FF6600",
     textIcon: "AL",
     website: "https://dashscope.console.aliyun.com/",
-    hasFree: false,
+    hasFree: true,
+    freeNote:
+      "First-time Model Studio activation in Beijing grants 1 million tokens per eligible model for 90 days. Real-name verification is required. Enable Free Quota Only where supported to stop when the grant runs out.",
     hiddenFromDashboard: true,
   },
   longcat: {
@@ -272,6 +285,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#10B981",
     textIcon: "GC",
     website: "https://developers.sber.ru",
+    hasFree: true,
+    freeNote:
+      "365 million tokens over 12 months across Lite (250M), Pro (40M), Max (25M) and Ultra (50M) for individual, non-commercial use. Russian phone verification applies on the Sber ID signup path.",
   },
   "xiaomi-mimo": {
     id: "xiaomi-mimo",
@@ -351,8 +367,9 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     color: "#6366F1",
     textIcon: "BC",
     website: "https://www.baichuan-ai.com/",
-    hasFree: true,
-    freeNote: "Free Baichuan models. Popular Chinese LLM startup.",
+    hasFree: false,
+    freeNote:
+      "API inference is pay-as-you-go. Baichuan4 costs ¥0.10 per 1,000 tokens for input and output. No current signup credit for this route was verified.",
     passthroughModels: true,
     authHint: "Get API key at platform.baichuan-ai.com",
   },
@@ -578,7 +595,8 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "AL",
     website: "https://developer.ant-ling.com/en/docs/",
     hasFree: true,
-    freeNote: "500,000 free tokens per day per account (resets 02:00 UTC+8, no rollover)",
+    freeNote:
+      "The new billing platform issues one ¥10 inference coupon per account on the first of each month, expiring at month end. Link Alipay before your first API call. The former daily token allowance ended.",
     authHint:
       "Register and create an API key at the Ant Ling API console (https://chat.ant-ling.com/open), then paste it here. OmniRoute routes chat traffic to https://api.ant-ling.com/v1/chat/completions; the provider is OpenAI-compatible and also exposes an Anthropic-compatible surface.",
   },

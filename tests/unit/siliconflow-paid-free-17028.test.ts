@@ -69,14 +69,15 @@ describe("#17028 SiliconFlow pay-as-you-go model protection", () => {
     // W10 adds Inferbase's identity and numeric pool: 678 → 679 and 32 → 33. The four Gemini 4
     // Hydrogen tiers of the Antigravity Free & Plus plans add four more identities: 679 → 683.
     // W11 adds the JamAI Base model and monthly pool: 683 → 684.
+    // W12 adds 17 gated identities: 684 → 701. Retirements keep their catalog identities.
     // Pin identities as well as the total so unrelated replacement is visible.
     const identities = FREE_MODEL_BUDGETS.map((row) => `${row.provider}/${row.modelId}`).sort();
-    assert.equal(new Set(identities).size, 684);
+    assert.equal(new Set(identities).size, 701);
     assert.equal(
       createHash("sha256").update(identities.join("\n")).digest("hex"),
-      "ce82d526608f80749db1c951604c207b9da21c8c253be3ae72d91e06c788be47"
+      "0fffdda687de83a381657d0decd756a0ce76f659509ce85072fd8b2329b5d842"
     );
-    assert.equal(totals.modelCount, 684);
+    assert.equal(totals.modelCount, 701);
     // Ungated recurring pools: 33 → 32. The agy rows are rate-limited without a token cap
     // now, so the agy pool no longer counts as a steady monthly pool. W11 adds JamAI Base: 32 → 33.
     assert.equal(totals.poolCount, 33);

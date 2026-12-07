@@ -146,7 +146,8 @@ test("the live rewrite plan refreshes the legacy provider table and satisfies th
   // W09 adds six offers, three with a numeric pool: 67 → 73.
   // W10 adds the Inferbase pool: 73 → 74.
   // W11 adds the JamAI Base pool: 74 → 75.
-  assert.equal(providerLines.length, 75);
+  // W12 adds five gated offers and retires two providers' old offers: 75 → 78.
+  assert.equal(providerLines.length, 78);
   assert.ok(providerLines.length > pools.length);
   for (const line of providerLines.filter((row: string) => row.includes("~"))) {
     const id = line.split("`")[1];

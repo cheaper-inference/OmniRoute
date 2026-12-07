@@ -240,7 +240,7 @@ test("provider table orders all six groups by exact balances and breaks ties by 
   );
 });
 
-test("the live catalog publishes 75 provider rows, 28 public pools and matching signup credits", async () => {
+test("the live catalog publishes 78 provider rows, 28 public pools and matching signup credits", async () => {
   const { fmtTokens } = await import("../../scripts/docs/gen-readme-free-tier-budget.mjs");
   for (const tokens of [
     500, 800_000, 999_499, 999_500, 1_440_000, 9_999_999, 22_700_000, 999_600_000, 1.62e9,
@@ -258,7 +258,8 @@ test("the live catalog publishes 75 provider rows, 28 public pools and matching 
   // W09 adds six rows, including three public pools.
   // W10 adds one row with the Inferbase public pool.
   // W11 adds one row with the JamAI Base public pool.
-  assert.equal(rows.length, 75);
+  // W12 adds five gated providers and retires the glm and Baichuan offers.
+  assert.equal(rows.length, 78);
   assert.equal(budget.pools.length, 28);
   assert.equal(tildeRows.length, 28);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
@@ -308,7 +309,12 @@ test("the live table differs from the hand-maintained table only in the recorded
   // The derived refresh (#22367) wrote the generated table with every row through MartLLM and the
   // Antigravity roster (74 rows). W11 adds JamAI Base.
   assert.equal(oldRows.size, 74);
-  const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])];
+  // JamAI Base already differed from the saved table before W12.
+  assert.equal(oldRows.get("jamaibase"), undefined);
+  assert.deepEqual(newRows.get("jamaibase"), ["recurring", "~3M", "—", "ambiguous", "1"]);
+  const ids = [...new Set([...oldRows.keys(), ...newRows.keys()])].filter(
+    (id) => id !== "jamaibase"
+  );
   const differences = Object.fromEntries(
     ids.flatMap((id) => {
       const before = oldRows.get(id);
@@ -318,11 +324,26 @@ test("the live table differs from the hand-maintained table only in the recorded
   );
   // Every other row already matches the refreshed table.
   assert.deepEqual(differences, {
-    jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
+    glm: { before: ["uncapped", "uncapped\\*", "—", "ok", "2"], after: undefined },
+    baichuan: { before: ["signup credit", "—", "—", "ambiguous", "1"], after: undefined },
+    bigmodel: {
+      before: undefined,
+      after: ["uncapped", "behind a phone check", "—", "caution", "6"],
+    },
+    gigachat: {
+      before: undefined,
+      after: ["recurring", "behind a phone check", "—", "caution", "2"],
+    },
+    logfare: {
+      before: undefined,
+      after: ["recurring", "behind a Discord check", "—", "caution", "4"],
+    },
+    alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
+    "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(
-    [...newRows.keys()].filter((id) => !(id in differences)),
+    [...newRows.keys()].filter((id) => id !== "jamaibase" && !(id in differences)),
     [...oldRows.keys()].filter((id) => !(id in differences))
   );
 });

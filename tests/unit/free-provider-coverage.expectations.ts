@@ -311,12 +311,17 @@ export const PROVIDER_EXPECTATIONS: Record<string, ProviderExpectation> = {
       "bigmodel-flash-free",
       "caution"
     ).map((row) => ({ ...row, gates: ["phone"] })),
+    absent: ["glm-5.3-flash", "glm-4.7-flashx", "glm-4.5-flash"],
     hasFree: true,
     freeNote: /standard API.*phone/i,
   }),
   glm: e5({
     live: [],
     discontinued: ["glm-4.7-flash", "glm-4.5-flash"],
+    retired: [
+      { modelId: "glm-4.7-flash", lastListedMonthlyTokens: 0, reason: "unverifiable" },
+      { modelId: "glm-4.5-flash", lastListedMonthlyTokens: 0, reason: "unverifiable" },
+    ],
     hasFree: false,
     freeNote: /Coding Plan.*standard Z\.AI API/i,
   }),

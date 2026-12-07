@@ -55,6 +55,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     color: "#0F62FE",
     textIcon: "WX",
     website: "https://www.ibm.com/products/watsonx-ai",
+    freeNote:
+      "IBM's watsonx.ai free plan advertises up to 300,000 foundation-model tokens per month. That allowance has not been confirmed for the Model Gateway at /ml/gateway/v1.",
     authHint:
       "Use your watsonx bearer token. Base URL can be https://<region>.ml.cloud.ibm.com/ml/gateway/v1/ or a self-managed /ml/gateway/v1 endpoint.",
     apiHint:

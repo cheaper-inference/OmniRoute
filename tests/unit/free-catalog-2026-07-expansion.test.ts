@@ -50,9 +50,8 @@ test("ovhcloud and aihorde are keyless (no API key required)", () => {
 });
 
 test("providers without a published TOKEN quota never inflate the headline", () => {
-  // These have a real free tier capped in REQUESTS (or a queue), not tokens.
-  // Registering a guessed token figure is how a catalog starts lying.
-  for (const id of ["agnes", "glm"]) {
+  // These historical offers had no published token quota, so the retired rows carry zero.
+  for (const id of ["agnes", "glm", "glm-cn"]) {
     const rows = byProvider(id);
     assert.ok(rows.length > 0, `${id} must be in the free catalog`);
     assert.ok(
@@ -60,13 +59,8 @@ test("providers without a published TOKEN quota never inflate the headline", () 
       `${id} has no published token quota — it must not carry invented numbers`
     );
     assert.ok(
-      rows.every((m) => m.freeType === "recurring-uncapped" || m.freeType === "discontinued")
-    );
-    assert.ok(
-      id === "agnes"
-        ? rows.every((m) => m.freeType === "discontinued")
-        : rows.some((m) => m.freeType === "recurring-uncapped"),
-      `${id} recurring access agrees with the published pricing`
+      rows.every((m) => m.freeType === "discontinued"),
+      `${id} no longer advertises free access on its registered endpoint`
     );
   }
 
@@ -87,7 +81,10 @@ test("providers without a published TOKEN quota never inflate the headline", () 
   );
   // https://wiki.agnes-ai.com/en/docs/pricing.md (2026-12-02): free pricing is for trials.
   assert.equal(totals.uncappedProviders.includes("agnes"), false);
-  assert.equal(totals.uncappedProviders.includes("glm"), true);
+  // The BigModel Flash prices apply to the phone-gated standard API.
+  for (const id of ["glm", "glm-cn", "bigmodel"]) {
+    assert.equal(totals.uncappedProviders.includes(id), false, id);
+  }
 });
 
 test("kilo free models carry the train-on-prompts warning", () => {

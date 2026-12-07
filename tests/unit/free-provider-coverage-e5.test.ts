@@ -39,8 +39,9 @@ const WAVE = [
 for (const provider of WAVE) {
   test(`W12 lists only the sourced offers for ${provider}`, () => {
     assertCatalogWave([provider]);
+    const registry = REGISTRY[provider];
     for (const { modelId } of PROVIDER_EXPECTATIONS[provider].live) {
-      assert.ok(REGISTRY[provider].passthroughModels || isValidModel(provider, modelId), modelId);
+      assert.ok(isValidModel(registry.alias ?? provider, modelId), modelId);
     }
   });
 }
