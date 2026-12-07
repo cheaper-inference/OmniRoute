@@ -12,8 +12,9 @@ const job = z.object({
   success: z.boolean().nullish(),
   markdown: z.string().nullish(),
 });
+const inlineMarkdown = z.string().refine((markdown) => markdown.trim().length > 0);
 const result = z.object({
-  markdown: z.string(),
+  markdown: inlineMarkdown,
   page_count: z.number().int().nonnegative().nullish(),
 });
 
@@ -46,7 +47,7 @@ export const DATALAB_TRANSFORMATION: OcrTransformation = {
     switch (parsed.data.status) {
       case "complete":
         // Large results may contain only a signed download URL. This adapter accepts inline Markdown.
-        return typeof parsed.data.markdown === "string" ? "succeeded" : "failed";
+        return inlineMarkdown.safeParse(parsed.data.markdown).success ? "succeeded" : "failed";
       case "processing":
         return "running";
       default:

@@ -334,6 +334,27 @@ test("Datalab returns 502 for a completed job with only a result URL", async () 
   ]);
 });
 
+for (const [description, markdown] of [
+  ["empty", ""],
+  ["whitespace-only", " \n\t "],
+]) {
+  test(`Datalab returns 502 for a completed job with ${description} Markdown`, async () => {
+    const response = await runOcr("datalab/lite", async (_url, init) =>
+      init?.method === "POST"
+        ? Response.json({ request_check_url: `${datalabUrl}/fixture` })
+        : Response.json({ status: "complete", success: true, markdown })
+    );
+    assert.equal(response.status, 502);
+  });
+
+  test(`Datalab rejects ${description} Markdown when parsing a result`, () => {
+    assert.throws(
+      () => getOcrTransformation("datalab").parseResponse({ markdown }),
+      /Datalab did not return Markdown/
+    );
+  });
+}
+
 test("Datalab validates the key with the authenticated health endpoint", (t) =>
   expectReadOnlyValidation(
     t,
