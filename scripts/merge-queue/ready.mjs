@@ -1460,7 +1460,12 @@ async function labelPinned(ctx, item, labels, base) {
  * asks for a second assessment of the item over that same set followed by `newcomers`, the
  * labeled pull requests no earlier read listed and this run did not label. The rereads are extra
  * requests, so the later reads of the run happen later and can return a different answer than a
- * run without them would have got (a check that finished, a label someone removed).
+ * run without them would have got (a check that finished, a label someone removed). The REST
+ * client also decides from the clock whether it retries a rate-limited response that carries an
+ * absolute reset, so that time can turn a response a run without rereads gives up on into one
+ * that is retried, or the reverse. A label POST retried with success on a head that moved leads
+ * to the cleanup, whose removal attempts include a protected-approved that was already on the
+ * pull request.
  * The first assessment decides the labels; the batch stops when the two assessments disagree on
  * whether the item is protected.
  * A pull request a reread leaves out keeps counting, and one it lists with other file paths
