@@ -17,6 +17,7 @@ test("cc prices claude-opus-5-5 and claude-sonnet-5-5 by base id", () => {
   );
   assert.deepEqual(
     [getPricingForModel("cc", "claude-sonnet-5-5")].map((p) => [p?.input, p?.output, p?.cached]),
-    [[2, 10, 0.2]]
+    // contract changed: the pricing page lists Sonnet 5.5 cache reads at $0.10.
+    [[2, 10, 0.1]]
   );
 });

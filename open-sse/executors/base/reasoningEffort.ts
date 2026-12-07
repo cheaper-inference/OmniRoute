@@ -5,6 +5,7 @@ import { isClaudeCodeCompatible } from "../../services/provider.ts";
 import {
   supportsClaudeMaxEffort,
   supportsXHighEffort,
+  supportsXHighEffortForMaxNormalization,
   getProviderModel,
   getProviderModels,
 } from "../../config/providerModels.ts";
@@ -942,7 +943,7 @@ export function sanitizeReasoningEffortForProvider(
       return writeEffortValue(working, maxFallback, c);
     }
 
-    if (!supportsXHigh) {
+    if (!supportsXHighEffortForMaxNormalization(provider, modelStr)) {
       // Model is explicitly flagged as rejecting xhigh (and not in supportsMax) —
       // it likely only accepts standard tiers. Degrade to its highest: high.
       log?.info?.(
