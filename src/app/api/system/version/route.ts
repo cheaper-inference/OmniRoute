@@ -12,6 +12,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import {
   ensureGitTagExists,
   getAutoUpdateConfig,
@@ -97,12 +98,14 @@ export async function GET(req: NextRequest) {
   };
   // OMNIROUTE_NO_UPDATE_NOTIFIER: no update-check or news egress and no "update available" banner
   // (offline / air-gapped / pinned installs). POST still updates on an explicit request.
-  const updateCheckDisabled = isUpdateCheckDisabled();
+  const notifierDisabled = isUpdateCheckDisabled();
+  const storeEdition = isStoreEdition();
+  const updateCheckDisabled = notifierDisabled || storeEdition;
   const [latest, distTags, news, validation, installedVersion] = await Promise.all([
     updateCheckDisabled ? null : resolveLatestVersionCached(cacheOptions),
     updateCheckDisabled ? null : resolveDistTagsCached(cacheOptions),
-    updateCheckDisabled ? null : getNews(),
-    validateAutoUpdateRuntime(config),
+    notifierDisabled ? null : getNews(),
+    storeEdition ? null : validateAutoUpdateRuntime(config),
     config.mode === "npm" ? readInstalledOmnirouteVersion() : null,
   ]);
   // Additive (rail 3.8.54): `channel` keeps meaning the deployment mode
@@ -123,8 +126,8 @@ export async function GET(req: NextRequest) {
     ),
     updateCheckDisabled,
     channel: config.mode,
-    autoUpdateSupported: validation.supported,
-    autoUpdateError: validation.reason,
+    autoUpdateSupported: validation?.supported ?? false,
+    autoUpdateError: validation?.reason ?? null,
     // Host-side compose command for a published-image container (`docker-image` mode).
     manualUpdateCommand: config.manualUpdateCommand,
     news,
