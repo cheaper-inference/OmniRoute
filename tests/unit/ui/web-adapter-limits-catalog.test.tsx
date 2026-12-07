@@ -1,5 +1,7 @@
 import React from "react";
+import "@testing-library/jest-dom/vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import en from "../../../src/i18n/messages/en.json";
 import ModelCatalogTable from "../../../src/app/(dashboard)/dashboard/models/ModelCatalogTable";
@@ -21,7 +23,9 @@ const labels = {
   free: "Free",
 };
 
-test("the dashboard shows local adapter bounds apart from context tokens", () => {
+test("the dashboard shows local adapter bounds apart from context tokens", async () => {
+  const user = userEvent.setup();
+  const mebibyte = 1024 ** 2;
   const rows = flattenCatalog({
     "chatgpt-web": {
       provider: "ChatGPT Web",
@@ -34,6 +38,9 @@ test("the dashboard shows local adapter bounds apart from context tokens", () =>
           adapter_limits: {
             max_prepared_prompt_characters: 24_000,
             max_attachments: 10,
+            max_image_bytes: 20 * mebibyte,
+            max_file_bytes: 50 * mebibyte,
+            max_total_attachment_bytes: 50 * mebibyte,
             attachment_scope: "request_history",
           },
         },
@@ -47,7 +54,14 @@ test("the dashboard shows local adapter bounds apart from context tokens", () =>
           name: "Gemini example",
           context_length: 1_048_576,
           account_context_window: null,
-          adapter_limits: { max_attachments: 10, attachment_scope: "last_user_message" },
+          adapter_limits: {
+            max_attachments: 10,
+            max_non_video_file_bytes: 100 * mebibyte,
+            max_video_bytes: 2048 * mebibyte,
+            max_total_video_seconds: 720,
+            video_duration_limit_mime_types: ["video/mp4", "video/quicktime", "video/3gpp"],
+            attachment_scope: "last_user_message",
+          },
         },
       ],
     },
@@ -89,4 +103,37 @@ test("the dashboard shows local adapter bounds apart from context tokens", () =>
   expect(unrelated.queryByText(/per prepared prompt|across the submitted history/)).toBeNull();
   expect(gemini.queryByText(/per prepared prompt|across the submitted history/)).toBeNull();
   expect(unrelated.queryByText("Account context unknown")).toBeNull();
+  expect(unrelated.queryByRole("button", { name: /Attachment limits/ })).toBeNull();
+
+  const chatgptLimits = chatgpt.getByRole("button", {
+    name: "Attachment limits for ChatGPT example",
+  });
+  const geminiLimits = gemini.getByRole("button", { name: "Attachment limits for Gemini example" });
+  expect(chatgptLimits).toHaveAttribute("aria-expanded", "false");
+  expect(geminiLimits).toHaveAttribute("aria-expanded", "false");
+  expect(chatgpt.queryByText("20 MiB per image")).toBeNull();
+
+  chatgptLimits.focus();
+  await user.keyboard("{Enter}");
+  expect(chatgptLimits).toHaveAttribute("aria-expanded", "true");
+  expect(chatgptLimits).toHaveFocus();
+  expect(chatgpt.getByText("20 MiB per image")).toBeVisible();
+  expect(chatgpt.getByText("50 MiB per file")).toBeVisible();
+  expect(chatgpt.getByText("50 MiB total per request")).toBeVisible();
+
+  await user.click(geminiLimits);
+  expect(geminiLimits).toHaveAttribute("aria-expanded", "true");
+  expect(gemini.getByText("100 MiB per non-video file")).toBeVisible();
+  expect(gemini.getByText("2 GiB per video")).toBeVisible();
+  expect(
+    gemini.getByText(
+      "720 seconds total measured video duration (video/mp4, video/quicktime, video/3gpp)"
+    )
+  ).toBeVisible();
+  expect(gemini.queryByText(/webm/i)).toBeNull();
+  expect(gemini.queryByText(/per image|total per request/)).toBeNull();
+
+  await user.keyboard(" ");
+  expect(geminiLimits).toHaveAttribute("aria-expanded", "false");
+  expect(gemini.queryByText("2 GiB per video")).toBeNull();
 });
