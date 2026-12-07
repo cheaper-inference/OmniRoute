@@ -33,6 +33,8 @@ const SNIPPET_RE =
   /<td\b[^>]*?class=['"][^'"]*result-snippet[^'"]*['"][^>]*>([\s\S]{0,2048}?)<\/td>/gi;
 // Generous cap for the lite endpoint (~50 KB real) — bounds the regex input size.
 const MAX_HTML_BYTES = 256 * 1024;
+// The anti-bot interstitial DuckDuckGo serves with HTTP 200 instead of results.
+const ANTI_BOT_RE = /anomaly-modal|bots use DuckDuckGo/i;
 
 function decodeEntities(text: string): string {
   return (
@@ -121,8 +123,8 @@ export function parseDuckDuckGoLite(rawHtml: string): FreeSearchResult[] {
 
 /**
  * Run a free DuckDuckGo lite search and return up to `maxResults` parsed results.
- * Throws on a non-2xx upstream so the search handler can record the failure and
- * fall through. The URL is fixed, but the call still goes through the public-only
+ * Throws on a non-2xx upstream, or on a 200 anti-bot page, so the search handler can
+ * record the failure and fall through. The URL is fixed, but the call still goes through the public-only
  * SSRF guard for defense in depth.
  */
 export async function freeWebSearch(
@@ -150,5 +152,10 @@ export async function freeWebSearch(
   }
 
   const html = await response.text();
-  return parseDuckDuckGoLite(html).slice(0, Math.max(1, maxResults));
+  const results = parseDuckDuckGoLite(html);
+  // A blocked request is a failure, not "no results": throwing lets the search handler fail over.
+  if (results.length === 0 && ANTI_BOT_RE.test(html.slice(0, MAX_HTML_BYTES))) {
+    throw new Error("DuckDuckGo lite search was blocked by an anti-bot challenge page");
+  }
+  return results.slice(0, Math.max(1, maxResults));
 }

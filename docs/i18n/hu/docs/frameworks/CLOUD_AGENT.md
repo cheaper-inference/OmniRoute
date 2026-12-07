@@ -4,18 +4,11 @@
 
 ---
 
-> **Hiteles forrás:** `src/lib/cloudAgent/` és `src/app/api/v1/agents/tasks/`
-> **Utolsó frissítés:** 2026-06-28 — v3.8.40 (frontmatter frissítése; 4 ügynök, köztük a cursor-cloud)
+> **Igazság forrása:** `src/lib/cloudAgent/` és `src/app/api/v1/agents/tasks/`
 
-Az OmniRoute harmadik fél által felhőben üzemeltetett kódoló ügynököket (Codex Cloud, Cursor,
-Devin, Jules) hangol össze hosszú ideig futó feladatokként. Minden ügynök egységes interfész
-mögé van csomagolva, így az ügyfelek beküldhetnek egy promptot és egy adattár-URL-t, majd
-anélkül kaphatják meg az eredményeket, hogy a szolgáltatóspecifikus API-kkal kellene foglalkozniuk.
+Az OmniRoute harmadik féltől származó, felhőben üzemeltetett kódolóügynököket (Codex Cloud, Cursor, Devin, Jules) vezényel hosszan futó feladatokként. Minden ügynök egységes felület mögé van csomagolva, így az ügyfelek egy prompt és egy tároló URL-címének elküldésével eredményeket kaphatnak anélkül, hogy a szolgáltatóspecifikus API-kkal kellene foglalkozniuk.
 
-Egy Cloud Agent-feladat **nem** hagyományos csevegéskiegészítés. Ez egy tartós, többlépéses
-munkaegység, amelynek végrehajtása percektől akár órákig is tarthat, eredménytermékként
-Pull Requestet hozhat létre, valamint támogatja az utólagos üzeneteket és — egyes szolgáltatóknál —
-a tervjóváhagyási ellenőrzési pontokat.
+A Cloud Agent-feladat **nem** egy szokásos csevegési befejezés. Ez egy tartós, több lépésből álló munkafolyamat, amely percekig vagy órákig tarthat, artefaktumként pull requestet hozhat létre, továbbá támogatja a követő üzeneteket és (egyes szolgáltatóknál) a tervjóváhagyási kapukat.
 
 ![A Cloud Agent-feladat életciklusa](../diagrams/exported/cloud-agent-flow.svg)
 
@@ -334,17 +327,15 @@ visszaadja. Minden más kulcs esetén mindkét mező kimarad a válaszból.
 
 ## Hitelesítő adatok feloldása
 
-A `getCloudAgentCredentials(providerId)` működése a `src/lib/cloudAgent/api.ts` fájlban:
+A `getCloudAgentCredentials(providerId)` függvény a `src/lib/cloudAgent/api.ts` fájlban:
 
 1. Betölti az aktív szolgáltatói kapcsolatokat a `getProviderConnections({ provider: providerId, isActive: true })` használatával.
-2. Minden kapcsolatnál előnyben részesíti az `apiKey` értékét (a szélső szóközök eltávolítása után). Ha ez nem érhető el, az `accessToken` értékét használja.
-3. Az első nem üres tokent `{ apiKey: token }` formában adja vissza.
-4. `null` értéket ad vissza, ha nem talál használható tokent — az API `400` választ küld a következő üzenettel:
-   `"Nincsenek aktív hitelesítő adatok konfigurálva a felhőügynök-szolgáltatóhoz: <id>"`.
+2. Minden kapcsolat esetén előnyben részesíti az `apiKey` értéket (levágva). Ha ez nem érhető el, az `accessToken` értékre vált.
+3. Az első nem üres tokent `{ apiKey: token }` formátumban adja vissza.
+4. `null` értéket ad vissza, ha nem található használható token — az API `400` választ ad a következővel:
+   `"No active credentials configured for cloud agent provider: <id>"`.
 
-Ez azt jelenti, hogy a felhőügynökök ugyanazt a Provider Connection táblát használják, mint a normál LLM-szolgáltatók.
-A Jules engedélyezéséhez hozzon létre egy aktív kapcsolatot `provider: "jules"` értékkel
-és kitöltött `apiKey` mezővel.
+Ez azt jelenti, hogy a Cloud Agents ugyanazt a Provider Connection táblát használják, mint a hagyományos LLM-szolgáltatók. A Jules engedélyezéséhez hozzon létre egy aktív kapcsolatot `provider: "jules"` értékkel és kitöltött `apiKey` mezővel.
 
 ## Irányítópult
 

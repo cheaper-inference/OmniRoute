@@ -47,53 +47,63 @@ Ambos os fornecedores partilham o **mesmo backend da Google** — cliente OAuth,
 
 ---
 
-## 2. Google One AI Pro: Sistema de quotas
+## 2. Google One AI Pro: sistema de quotas
 
-> Consulte [Documentação do Antigravity: Planos](https://antigravity.google/docs/plans) para obter detalhes oficiais sobre as quotas e [Alterações aos planos do Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) para obter as atualizações de preços mais recentes.
+> Consulte [Documentos Antigravity : Planos](https://antigravity.google/docs/plans) para obter detalhes oficiais da quota e [Alterações aos planos Antigravity](https://antigravity.google/blog/changes-to-antigravity-plans) para obter as atualizações de preços mais recentes.
 
-O Google Antigravity utiliza uma **quota de duas camadas** baseada no «Trabalho realizado» (peso computacional), e não no número de mensagens.
+Google Antigravity utiliza um** cota de camada dupla** com base no "Trabalho realizado" (peso computacional), e não na contagem de mensagens.
+
+### Google Um Créditos AI
+
+Em** Painel → Definições → Encaminhamento → Antigravity Google Um crédito AI** , escolha quando OmniRoute utiliza créditos para Antigravity e Antigravity CLI:
+
+- **Desativado (padrão)** (`off`): não utilizar Google Um crédito AI.
+- **Tentar novamente quando a quota estiver esgotada** (`retry`): tente primeiro a quota normal e, em seguida, tente novamente com créditos apenas após uma quota elegível esgotada HTTP 429.
+- **Sempre (créditos primeiro)** (`always`): solicita créditos no primeiro pedido. Isto pode consumir créditos pagos imediatamente, incluindo durante verificações de saldo de crédito. Reveja os termos do Google e o risco de execução da conta antes de permitir a utilização do crédito.
+
+Uma escolha salva, incluindo** Desativado** , aplica-se sem reiniciar e substitui `ANTIGRAVITY_CREDITS`. Antes de guardar uma opção, o painel mostra o valor efetivo herdado dessa variável de ambiente ou** Desativado** se a variável estiver em falta ou for inválida.
 
 ### As duas camadas
 
-| Camada                    | O que é                                  | Ciclo de renovação                                                                             |
-| ------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Ciclo de 5 horas**      | Reserva imediata de «trabalho realizado» | É reposta 5 horas após o primeiro pedido de uma sessão                                         |
-| **Limite base de 7 dias** | Limite máximo semanal                    | Sobrepõe-se à renovação de 5 horas se for atingido; bloqueia até ao período de 7 dias seguinte |
+| Camada                      | O que é                                   | Ciclo de atualização                                                                          |
+| --------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Sprint de 5 horas**       | Conjunto imediato de "trabalho realizado" | Reinicia 5 horas após o primeiro pedido numa sessão                                           |
+| **Linha de base de 7 dias** | Limite máximo semanal                     | Substitui a atualização de 5 horas se for atingida; bloqueia até ao próximo período de 7 dias |
 
-**Como é calculado o «Trabalho realizado»**: as tarefas que exigem uma utilização intensiva de agentes (por exemplo, «Refatorizar todo este repositório») esgotam a quota muito mais rapidamente do que as tarefas simples (por exemplo, «Corrigir esta função»). Não existe um painel em tempo real que mostre o consumo.
+**Como o "Trabalho Realizado" é calculado** : as tarefas pesadas do agente (por exemplo, "Refatorar todo este repositório") esgotam a quota muito mais rapidamente do que as tarefas simples (por exemplo, "Corrigir esta função"). Não existe um painel em tempo real a mostrar o consumo.
 
-### Níveis dos planos
+### Níveis de plano
 
-| Plano        | Preço       | Quota                                        | Limite semanal                               |
-| ------------ | ----------- | -------------------------------------------- | -------------------------------------------- |
-| Free         | $0          | Quota significativa, reposta semanalmente    | Sim                                          |
-| AI Pro       | $19.99/mês  | Quota elevada, renovação contínua de 5 horas | Sim (sobrepõe-se às 5 horas se for atingido) |
-| AI Ultra 5x  | $99.99/mês  | 5x a quota do Pro                            | Sem limite semanal                           |
-| AI Ultra 20x | $199.99/mês | 20x a quota do Pro                           | Sem limite semanal                           |
+| Plano        | Preço      | Contingente                                  | Limite semanal                          |
+| ------------ | ---------- | -------------------------------------------- | --------------------------------------- |
+| Livre        | $0         | Quota significativa, atualizada semanalmente | Sim                                     |
+| AI Pro       | $19.99/mo  | Cota alta, atualização contínua de 5 horas   | Sim (substitui 5 horas se for atingido) |
+| AI Ultra 5x  | $99.99/mo  | 5x Cota Pro                                  | Sem limite semanal                      |
+| AI Ultra 20x | $199.99/mo | Cota 20x Pro                                 | Sem limite semanal                      |
 
-### Modelos Gemini vs. não Gemini
+### Modelos Gemini vs não-gémeos
 
-- **Modelos Gemini** (Flash + Pro): partilham um único limite de utilização, consumido de acordo com os preços da API. Se o Flash for 8x mais barato do que o Pro, obtém 8x mais tokens do Flash.
-- **Modelos não Gemini** (Claude, GPT-OSS): têm limites de utilização **separados**. Podem continuar disponíveis mesmo quando o Gemini está bloqueado.
+- **modelos Gemini** (Flash + Pro): Partilhe um limite de taxa único, determinado pelo preço API. Se o Flash for 8x mais barato que o Pro, receberá 8x mais tokens Flash.
+- **Modelos não Gémeos** (Claude, GPT-OSS): Tem** separado** limites de taxa. Pode permanecer disponível mesmo quando Gemini está bloqueado.
 
-### Créditos de IA (utilização excedentária)
+### Créditos AI (excedente)
 
-> Consulte [Créditos de IA do Google One](https://support.google.com/googleone/answer/14534406) para saber como funcionam os créditos.
+> Consulte [os créditos Google One AI](https://support.google.com/googleone/answer/14534406) para saber como funcionam os créditos.
 
-Quando a quota base se esgota:
+Quando a cota da linha de base estiver esgotada:
 
-- **Nunca**: aguarda que a quota seja reposta; apresenta «Quota base do modelo atingida»
-- **Sempre**: utiliza automaticamente créditos de IA; volta à quota base quando esta for reposta
+- **Nunca** : aguarde a atualização da quota; mostra "Cota do modelo de base atingida"
+- **Sempre** : Utilização automática de créditos AI ; volta à linha de base quando é atualizado
 
-Os créditos são adquiridos separadamente e deduzidos de acordo com os preços padrão da API.
+Os créditos são adquiridos separadamente e deduzidos ao preço padrão API.
 
-### Detalhes importantes
+### Detalhes principais
 
-- A quota é **partilhada ao nível da conta** — a mesma conta Google no Antigravity IDE, CLI e OmniRoute partilha uma única reserva de quota
-- Cada conta Google tem a sua própria quota independente — várias contas = várias reservas de quota
-- Os utilizadores do AI Pro relataram **bloqueios de 7 dias** em vez de reposições após 5 horas quando o limite base semanal é atingido (a Google confirmou que isto é intencional em períodos de elevada procura)
+- A quota é** partilhado ao nível da conta** — a mesma conta Google em Antigravity IDE, CLI e OmniRoute partilha um conjunto de quotas
+- Cada conta Google tem a sua própria quota independente — múltiplas contas = múltiplos conjuntos de quotas
+- Os utilizadores AI Pro relataram** Bloqueios de 7 dias** em vez de redefinições de 5 horas quando a linha de base semanal é atingida (Google confirmou que isto ocorre intencionalmente para uma procura elevada)
 
-**Quando a quota da sua conta se esgota**: o OmniRoute tenta novamente, de forma automática, com a conta disponível seguinte na rota combinada. Não é necessária qualquer intervenção manual.
+**Quando a sua conta estiver esgotada** : OmniRoute tenta novamente automaticamente com a próxima conta disponível na rota combinada. Não é necessária intervenção manual.
 
 ---
 
@@ -263,14 +273,10 @@ A conta não funciona?
 
 ## Referência rápida
 
-| Tarefa                      | Comando / URL                                                                                      |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| Alterar a região da conta   | [Formulário de associação de país da Google](https://policies.google.com/country-association-form) |
-| Iniciar sessão na CLI agy   | `agy login`                                                                                        |
-| Verificar o projectId na BD | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                           |
-| Verificar os registos       | `podman logs omniroute 2>&1 \| grep projectId`                                                     |
-| Atualizar o token           | Painel → Fornecedores → agy → Clique no ícone de atualização                                       |
-
----
-
-_Última atualização: 2026-07-31. Baseado no OmniRoute v3.8.50._
+| Tarefa                    | Comando / URL                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| Alterar região da conta   | [Formulário de Associação do País Google](https://policies.google.com/country-association-form) |
+| login do agy CLI          | `agy login`                                                                                     |
+| Verifique projectId em DB | `SELECT email,project_id FROM provider_connections WHERE provider='agy'`                        |
+| Verifique os registos     | `podman logs omniroute 2>&1 \| grep projectId`                                                  |
+| Atualizar token           | Dashboard → Providers → agy → Clique no ícone de atualização                                    |

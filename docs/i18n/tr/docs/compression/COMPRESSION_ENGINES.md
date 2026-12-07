@@ -120,62 +120,48 @@ RTK upstream'i, komut çıktısı sıkıştırmasında `60-90%` tasarruf bildiri
 
 ## LLMLingua-2 (Anlamsal Budama)
 
-LLMLingua-2 modu, kural tabanlı Caveman ve RTK motorlarını tamamlayacak şekilde küçük bir ONNX token sınıflandırıcısı kullanarak düzyazı üzerinde **anlamsal token budaması** gerçekleştirir:
+LLMLingua-2 modu gerçekleştirir** anlamsal belirteç budama** kural tabanlı Caveman ve RTK motorlarını tamamlayan küçük bir ONNX belirteç sınıflandırıcı kullanarak düzyazı üzerinde:
 
-- yalnızca sistem dışı mesajlardaki düzyazıyı sıkıştırır; çitle çevrili kod blokları ve korunan diğer yapılar hiçbir zaman değiştirilmez
-- `@atjsh/llmlingua-2` arka ucunu (`@huggingface/transformers` üzerinden ONNX) bir worker iş parçacığında çalıştırır; böylece model çıkarımı hiçbir zaman istek olay döngüsünü engellemez
-- **yığınlanabilir** (`stackPriority` 35): yığılmış bir işlem hattında yapısal motorlardan (CCR, session-dedup, headroom, Caveman) sonra, ancak `ultra`dan önce çalışır; çünkü anlamsal budama, önceden yapısal olarak sıkıştırılmış metinlerde en etkilidir — ör. `rtk -> caveman -> llmlingua`
-- **herhangi bir hatada güvenli biçimde devre dışı kalır** (eksik isteğe bağlı bağımlılıklar, worker başlatma, model yükleme, çıkarım veya zaman aşımı) → hata yerine özgün metin değiştirilmeden döndürülür
+- düzyazıyı yalnızca sistem dışı iletilerde sıkıştırır; çitlerle çevrili kod blokları ve diğer korunmuş yapılar asla değiştirilmez
+- `@atjsh/llmlingua-2` arka ucunu (ONNX aracılığıyla `@huggingface/transformers`) bir çalışan iş parçacığında çalıştırır, böylece model çıkarımı hiçbir zaman istek olayı döngüsünü engellemez
+- öyle** istiflenebilir** (`stackPriority` 35): yığılmış bir ardışık düzende yapısal motorlardan sonra (CCR, oturum-dedup, headroom, Caveman) sonra ancak `ultra` önce çalışır, çünkü anlamsal budama zaten yapısal olarak sıkıştırılmış metin — üzerinde en etkilidir, örneğin `rtk -> caveman -> llmlingua`
+- **herhangi bir hata durumunda başarısız olarak açılır** (isteğe bağlı derinlikler, çalışanların ortaya çıkışı, model yükü, çıkarım veya zaman aşımı eksik) → orijinal metin değişmeden döndürülür, hiçbir zaman hata olmaz
 
-Motorun konumu: `open-sse/services/compression/engines/llmlingua/`. Gösterge panelindeki konumu `Dashboard -> Context & Cache -> LLMLingua` şeklindedir.
+Motor konumu: `open-sse/services/compression/engines/llmlingua/`. Gösterge paneli yüzeyi `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeller
 
-Varsayılan model **TinyBERT**'tir (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB, hızlı). Daha yüksek doğruluk sağlayan **BERT-base** modeli (`Arcoldd/llmlingua4j-bert-base-onnx`, ~710 MB), motor yapılandırmasındaki `model` alanı üzerinden kullanılabilir. `@huggingface/transformers`, seçilen modeli ilk çağrıda (`modelStore.ts`) HuggingFace Hub'dan `${DATA_DIR}/models/llmlingua` konumuna tembel şekilde indirir; `modelPath` yapılandırma geçersiz kılması ise modeli bunun yerine yerel bir kopyaya yönlendirir (çevrimdışı / ağdan yalıtılmış kurulumlar).
+Varsayılan model**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, hızlı). Daha yüksek doğruluk** BERT tabanı** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB), motor yapılandırması `model` alanı aracılığıyla kullanılabilir. `@huggingface/transformers` seçilen modeli ilk çağrıda (`modelStore.ts`) yavaş bir şekilde HuggingFace Hub'dan `${DATA_DIR}/models/llmlingua` indirir; `modelPath` yapılandırma geçersiz kılma, bunun yerine yerel bir kopyaya işaret eder (çevrimdışı / hava boşluklu kurulumlar).
 
-### İsteğe bağlı bağımlılıklar ve isteğe bağlı kurulum
+### İsteğe bağlı bağımlılıklar ve isteğe bağlı yükleme
 
-Budanabilir LLMLingua çalışma zamanı eş bağımlılık yığını **isteğe bağlıdır**. İki paket, `package.json` içinde `optionalDependencies` olarak tanımlanır ve üretim derlemesi tarafından **harici** tutulur (`scripts/build/prepublish.ts` bunları pakete dahil etmez):
+Budanabilir LLMLingua çalışma zamanı eş yığını:** isteğe bağlı** . İki paket `package.json` `optionalDependencies` olarak bildirilir ve saklanır** harici** üretim yapısına göre (`scripts/build/prepublish.ts` bunları paketlemez):
 
-| Paket                | Sürüm (sabit) | Notlar                                                  |
-| -------------------- | ------------- | ------------------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Giriş paketi; diğerlerini eş bağımlılık olarak tanımlar |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                               |
+| Paket                | Sürüm (pin) | Notlar                                           |
+| -------------------- | ----------- | ------------------------------------------------ |
+| `@atjsh/llmlingua-2` | `2.0.5`     | Giriş paketi; diğerlerini akran olarak ilan eder |
+| `js-tiktoken`        | `^1.0.20`   | Tokenlaştırıcı                                   |
 
-`@huggingface/transformers`, `^4.2.0` sürümüne sabitlenmiştir (yerel gömme yolu ile paylaşılır ve bağımsız pakete de izlenerek dahil edilir); `@atjsh/llmlingua-2@2.0.5`, bunu `"^3.5.2 || ^4.0.0"` ile eş bağımlılık olarak tanımlar; dolayısıyla hem Transformers.js v3 hem de v4 desteklenir. 2.0.4 sürümünden itibaren `@atjsh/llmlingua-2` artık `@tensorflow/tfjs` gerektirmez; böylece SLM yığınının tek başına en büyük bileşeni olan TensorFlow.js kaldırılmıştır. Yalnızca yukarıdaki iki paket budanabilir SLM eş bağımlılıklarıdır. Standart bir `npm install` (geliştirme), isteğe bağlı bağımlılıklar hariç tutulmadığı sürece isteğe bağlı yığını otomatik olarak kurar.
+`@huggingface/transformers` `^4.2.0` sabitlenir (yerel yerleştirme yoluyla paylaşılır ve ayrıca bağımsız pakette de izlenir); `@atjsh/llmlingua-2@2.0.5`, `"^3.5.2 || ^4.0.0"` ile eşleştiğinden hem Transformers.js v3 hem de v4 desteklenir. 2.0.4'ten bu yana, `@atjsh/llmlingua-2` artık `@tensorflow/tfjs` ihtiyaç duymuyor, bu da SLM yığınından en büyük tek katkıyı (TensorFlow.js) kaldırıyor. Yalnızca yukarıdaki iki paket budanabilir SLM eşleridir. Standart bir `npm install` (dev), isteğe bağlı bağımlılıklar atlanmadığı sürece isteğe bağlı yığını otomatik olarak yükler.
 
-**Neden isteğe bağlı:** npm'de yayımlanan paket, bağımsız paket ve Docker imajı, küçük kalabilmek için bu bağımlılıklar **olmadan** sunulur. Bunlar bulunmadığında worker'ın bağımlılık geçidi (`worker.ts` içindeki bir `@atjsh/llmlingua-2` çözümleme yoklaması) başarısız olur ve motor **sessizce güvenli biçimde devre dışı kalır** — LLMLingua'yı seçmek etkisiz bir işlem hâline gelir (metin değiştirilmeden döndürülür, hata günlüğe kaydedilmez). Budanmış bir ortamda etkinleştirmek için isteğe bağlı yığını kurun:
+**Neden isteğe bağlı:** npm tarafından yayınlanan paket, bağımsız paket ve Docker görüntü gönderimi** olmadan** bu derinlikler ince kalmak için. Bunlar olmadığında, çalışanın bağımlılık kapısı ( `worker.ts` içindeki `@atjsh/llmlingua-2` çözümleme probu) başarısız olur ve motor** başarısızlıkla sessizce açılır** — LLMLingua seçmesi işlem dışı hale gelir (metin değiştirilmeden döndürülür, günlüğe hata kaydedilmez). Budanmış bir ortamda etkinleştirmek için isteğe bağlı yığını yükleyin:
 
 ```bash
-# package.json optionalDependencies içinde belirtilen sürümlere sabitleyin
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-`@tensorflow/tfjs` paketinin kaldırılması (2.0.4+), daha önce baskın olan ~800 MB'lık bileşeni ortadan kaldırır — geriye transformers.js + onnxruntime-node çalışma zamanlarının kapladığı alan ile ilk kullanımda indirilen (npm üzerinden değil) TinyBERT modeli (~57 MB) kalır.
+`@tensorflow/tfjs` kaldırılması (2.0.4 +), önceden baskın olan ~ 800 MB katılımcısını ortadan kaldırır — kalan ayak izi, transformers.js + onnxruntime-node çalışma zamanları artı ilk kullanımda indirilen TinyBERT modelidir (~ 57 MB) (npm aracılığıyla değil).
 
-Ortama göre:
+Ortam başına:
 
-- **Geliştirme / `npm install`** — `--omit=optional` (veya `--no-optional`)
-  seçeneğini kullanmadıysanız otomatik olarak yüklenir. Herhangi bir işlem gerekmez.
-- **Global npm (`npm i -g omniroute`) / bağımsız kurulum** — yukarıdaki yükleme komutunu
-  kurulu paket dizininde çalıştırın veya isteğe bağlı bağımlılıkları hariç tutmadan yeniden yükleyin.
-- **Docker** — yükleme komutunu türetilmiş bir imaj katmanına ekleyin; yayımlanan imaj
-  tasarım gereği minimum boyuttadır.
-- **VPS (PM2)** — uygulamanın `node_modules` dizinine yükleyin, ardından worker'ın geçidi
-  yeniden denetlemesi için süreci yeniden başlatın.
-- **Ham Next bağımsız kurulumu (`npm run build` → `.build/next/standalone/server.js`)** —
-  bağımsız izleme çıktısı NE worker'ı NE DE isteğe bağlı bağımlılıkları içerir; bu nedenle motor
-  sessizce açık kalacak şekilde başarısız olur. `scripts/build/colocate-standalone.mjs` her ikisini de
-  yeniden uygular (worker esbuild + isteğe bağlı bağımlılıkların bağımsız dizin ağacına eklenmesi);
-  her derlemeden sonra `postbuild` npm kancası aracılığıyla otomatik olarak çalışır.
-  Aynı sonucu verecek şekilde tekrar çalıştırılabilir ve bağımlılıklar yoksa kontrollü biçimde başarısız olur.
+- **Dev / `npm install`** `--omit=optional` (veya `--no-optional`) geçmediğiniz sürece — otomatik olarak yüklenir. Hiçbir eyleme gerek yok.
+- **Küresel npm (`npm i -g omniroute`) / bağımsız** — kurulu paket dizininde yukarıdaki install komutunu çalıştırın veya isteğe bağlı deps'i atlamadan yeniden yükleyin.
+- **Docker** — türetilmiş bir görüntü katmanına install komutunu ekleyin; yayınlanan görsel tasarım gereği ince bir şekilde gönderilir.
+- **VPS (PM2)** — uygulamanın `node_modules` yükleyin, ardından çalışanın kapıyı yeniden araştırması için süreci yeniden başlatın.
+- **Next.js bağımsız (`npm run build` → `.build/next/standalone/server.js`)** . Komut, yerel bağımlılıkları kontrol eder, Next.js derler ve derleme başarılı olduktan sonra `scripts/build/colocate-standalone.mjs` çalıştırır. Ortak yerleşim betiği, işçiyi esbuild ile paketler ve Next.js izlemesi bunları atladığından isteğe bağlı bağımlılıklarını bağımsız ağaca kopyalar. Ortak yerleşim önemsizdir ve bağımlılıkları olmadığında motor açılmaz.
 
-**Etkin olduğunu doğrulayın:** LLMLingua seçiliyken gerçek düzyazı gerçekten küçülür (motor
-artık açık kalacak şekilde başarısız olmaz) ve ilk istek, modelin
-`${DATA_DIR}/models/llmlingua` dizinine indirilmesini tetikler. Geçit bilinçli olarak yalnızca
-`@atjsh/llmlingua-2` paketini denetler — diğer eş bağımlılıklar yalnızca ESM'dir ve mevcut
-olsalar bile `require.resolve` onlar için hata fırlatır — dolayısıyla herhangi bir eş bağımlılık
-`import()` sırasında gerçekten eksikse worker yine açık kalacak şekilde başarısız olur.
+**Etkin olduğunu doğrulayın:** LLMLingua seçildiğinde, gerçek düzyazı aslında küçülür (motor arızalı açılmayı durdurur) ve ilk istek, modelin `${DATA_DIR}/models/llmlingua` indirilmesini tetikler. Kapı kasıtlı olarak yalnızca `@atjsh/llmlingua-2` — araştırır, diğer eşler yalnızca ESM'dir ve `require.resolve`, — mevcutken bile onlara atar, böylece `import()` zamanında herhangi bir eş gerçekten eksikse çalışan hala arızalı olarak açılır.
 
 ## Yığılmış İşlem Hatları
 

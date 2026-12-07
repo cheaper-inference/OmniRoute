@@ -4,21 +4,20 @@
 
 ---
 
-> **Πηγή αλήθειας:** `src/lib/agentSkills/` (κατάλογος, γεννήτρια, αναλυτές) + κατάλογος `skills/` (αρχεία SKILL.md)
-> **Τελευταία ενημέρωση:** 2026-08-02 — v3.8.50
+> **Πηγή αλήθειας:** `src/lib/agentSkills/` (κατάλογος, γεννήτρια, αναλυτές) κατάλογος + `skills/` (αρχεία SKILL.md )
 
-Τα Agent Skills είναι δομημένα αρχεία SKILL.md που διδάσκουν σε εξωτερικούς agents, πελάτες MCP και ενορχηστρωτές A2A πώς να χρησιμοποιούν το REST API και το CLI του OmniRoute. Σε αντίθεση με τα [Omni Skills](./SKILLS.md) (τα οποία είναι ορισμοί εργαλείων LLM που εκτελούνται εντός του OmniRoute), τα Agent Skills αποτελούν έναν _κατάλογο τεκμηρίωσης_ — στατικό markdown που μπορεί να τροφοδοτηθεί απευθείας στο context ενός agent.
+Τα Agent Skills είναι δομημένα αρχεία SKILL.md που διδάσκουν εξωτερικούς πράκτορες, πελάτες MCP και ενορχηστρωτές A2A πώς να χρησιμοποιούν τα REST API και CLI του OmniRoute. Σε αντίθεση με [το Omni Skills](./SKILLS.md) (που είναι ορισμοί εργαλείου LLM που εκτελούνται μέσα OmniRoute), το Agent Skills είναι μια στατική σήμανση _documentation catalog_ — που μπορεί να τροφοδοτηθεί απευθείας στο περιβάλλον του πράκτορα.
 
 ---
 
 ## Επισκόπηση
 
-Ο κατάλογος περιέχει **45 Agent Skills** (23 REST API + 21 CLI + 1 ροή εργασίας διαμόρφωσης). Κάθε skill διαθέτει:
+Ο κατάλογος περιέχει** 45 Δεξιότητες πράκτορα** (Ροή εργασιών διαμόρφωσης 23 REST API + 21 CLI + 1). Κάθε δεξιότητα έχει:
 
-- Ένα **κανονικό ID** (`omni-auth`, `cli-serve` κ.λπ.)
-- Ένα αρχείο **SKILL.md** στο `skills/{id}/SKILL.md` με YAML frontmatter (`name`, `description`) + εμπλουτισμένο σώμα markdown
-- **Τερματικά σημεία REST** (API skills) ή **υποεντολές CLI** (CLI skills) που προκύπτουν από την προδιαγραφή OpenAPI και το μητρώο CLI
-- Ένα **ακατέργαστο URL του GitHub** για δυναμική ανάκτηση: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- ΕΝΑ** κανονική ID** (`omni-auth`, `cli-serve`, κ.λπ.)
+- ΕΝΑ**SKILL.md** αρχείο σε `skills/{id}/SKILL.md` με YAML frontmatter (`name`, `description`) + rich markdown body
+- **τελικά σημεία REST** ( δεξιότητες API ) ή** υποεντολές CLI** (CLI skills) που προέρχονται από το μητρώο OpenAPI spec και CLI
+- ΕΝΑ**GitHub raw URL** για ζωντανή ανάκτηση: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ curl -H "Accept: text/markdown" "http://localhost:20128/api/agent-skills/omni-pr
 
 ---
 
-## Πώς οι εξωτερικοί πράκτορες χρησιμοποιούν δεξιότητες
+## Πώς οι εξωτερικοί πράκτορες καταναλώνουν τις δεξιότητες
 
-### 1. Εντοπισμός μέσω REST
+### 1. Ανακάλυψη μέσω REST
 
 ```bash
-# Λήψη του πλήρους καταλόγου
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Λήψη του SKILL.md για εισαγωγή στο περιβάλλον
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Εντοπισμός μέσω MCP
+### 2. Ανακάλυψη μέσω MCP
 
 ```typescript
-// Σε έναν πελάτη MCP του Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → πίνακας αντικειμένων AgentSkill, καθένα με rawUrl
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Εντοπισμός μέσω A2A
+### 3. Ανακάλυψη μέσω A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# το table είναι ένας πίνακας markdown με όλα τα 45 αναγνωριστικά δεξιοτήτων και τις στήλες rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Απευθείας ανάκτηση raw αρχείου από το GitHub (δεν απαιτείται διακομιστής)
+### 4. Άμεση λήψη GitHub raw (δεν απαιτείται διακομιστής)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ curl -X POST http://localhost:20128/api/agent-skills/generate \
 
 ---
 
-## API κάλυψης
+## Κάλυψη API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

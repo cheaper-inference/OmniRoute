@@ -2,6 +2,7 @@
  * quota-weighted: skip empty accounts, weighted-draw the rest.
  * Spec: _tasks/superpowers/specs/2026-09-04-quota-weighted-routing-design.md
  */
+import "../../_setup/isolateDataDir.ts";
 import { resolveProviderId } from "../../../src/shared/constants/providers.ts";
 import test, { after, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -30,7 +31,7 @@ const { applyStrategyOrdering } =
   await import("../../../open-sse/services/combo/applyStrategyOrdering.ts");
 const { resolveComboTargetPipeline } =
   await import("../../../open-sse/services/combo/targetResolution.ts");
-const { incrementInflight, getInflight, _clearInflightForTest } =
+const { incrementInflight, getInflight, _clearInflightForTest, DEFAULT_LEASE_MS } =
   await import("../../../open-sse/services/combo/quotaShareInflight.ts");
 const {
   applySessionStickiness,
@@ -843,6 +844,86 @@ test("sticky pin keeps the old account as [0] even when in-flight would flip the
   result.quotaShareRelease?.();
   assert.equal(getInflight(busy), 1);
 });
+
+for (const transfer of [false, true]) {
+  const scenario = transfer ? "after connection transfer" : "on the drawn connection";
+  test(`quota-weighted: delayed release preserves a live reservation ${scenario}`, async (t) => {
+    let now = Date.now();
+    t.mock.method(Date, "now", () => now);
+    const provider = "agy";
+    const model = "gemini-3.8-flash-high";
+    const drawn = `drawn-${randomUUID()}`;
+    const pinned = `pinned-${randomUUID()}`;
+    const dispatched = transfer ? pinned : drawn;
+    const comboName = `qw-release-${randomUUID()}`;
+    const messages = [{ role: "user", content: comboName }];
+    registerQuotaFetcher(provider, async () => quotaAt(0.2));
+    _setSecureRandomFloatSource(() => 0);
+    healthyStickiness();
+
+    const drawnLoads: number[] = [];
+    if (transfer) {
+      const probe = await applySessionStickiness(
+        [makeTarget(provider, drawn), makeTarget(provider, pinned)],
+        messages,
+        comboName
+      );
+      assert.ok(probe.messageHash);
+      recordStickyBinding(probe.messageHash, pinned, comboName);
+      __setStickinessHeadroomFetcherForTests(async () => {
+        drawnLoads.push(getInflight(drawn));
+        return { util5h: 0.1, util7d: 0.1 };
+      });
+    }
+
+    const combo = {
+      id: comboName,
+      name: comboName,
+      models: pinComboModels(provider, model, [drawn, pinned]),
+      config: {},
+    };
+    const resolve = () =>
+      resolveComboTargetPipeline({
+        body: { messages },
+        combo,
+        strategy: "quota-weighted",
+        config: {},
+        settings: null,
+        allCombos: null,
+        relayOptions: null,
+        signal: null,
+        apiKeyAllowedConnections: null,
+        log: pipelineLog,
+        resilienceSettings: { providerCooldown: { enabled: false } },
+        isModelAvailable: undefined,
+        handleSingleModelWithTimeout: async () => new Response("{}"),
+        buildAutoCandidates: async () => [],
+      });
+
+    const first = await resolve();
+    assert.ok(!("earlyResponse" in first));
+    assert.equal(first.sticky.stuck, transfer);
+    assert.equal(first.orderedTargets[0]?.connectionId, dispatched);
+    assert.ok(first.quotaShareRelease);
+    assert.equal(getInflight(dispatched), 1);
+
+    now += DEFAULT_LEASE_MS / 2;
+    const second = await resolve();
+    assert.ok(!("earlyResponse" in second));
+    assert.equal(second.orderedTargets[0]?.connectionId, dispatched);
+    assert.ok(second.quotaShareRelease);
+    assert.equal(getInflight(dispatched), 2);
+    assert.deepEqual(drawnLoads, transfer ? [1, 1] : []);
+    assert.equal(getInflight(transfer ? drawn : pinned), 0);
+
+    now += DEFAULT_LEASE_MS / 2;
+    assert.equal(getInflight(dispatched), 1);
+    first.quotaShareRelease();
+    assert.equal(getInflight(dispatched), 1);
+    second.quotaShareRelease();
+    assert.equal(getInflight(dispatched), 0);
+  });
+}
 
 test("hard-empty sticky account is dropped; pipeline reserves the live draw", async () => {
   const provider = "agy";
