@@ -564,13 +564,7 @@ function looksLikeMoonshotBalance(data: any): boolean {
   return "available" in quotas && "voucher" in quotas && "cash" in quotas;
 }
 
-function parseProviderQuotas(providerId: string, data: any) {
-  if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
-  if (providerId === "github") return parseGithub(data);
-  if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
-  if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
-  if (providerId === "codex") return parseCodex(data);
-  if (providerId === "claude") return parseClaude(data);
+function parseDefaultProviderQuotas(providerId: string, data: any) {
   if (providerId === "cheaperinference") {
     return quotaEntries(data)
       .filter(([key]) => key === "credits_usd" || key === "credits_reserved")
@@ -583,6 +577,16 @@ function parseProviderQuotas(providerId: string, data: any) {
         )
       );
   }
+  return parseGeneric(data);
+}
+
+function parseProviderQuotas(providerId: string, data: any) {
+  if (looksLikeMoonshotBalance(data)) return parseMoonshotBalance(data);
+  if (providerId === "github") return parseGithub(data);
+  if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
+  if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
+  if (providerId === "codex") return parseCodex(data);
+  if (providerId === "claude") return parseClaude(data);
   if (providerId === "deepseek") return parseDeepseek(data);
   if (providerId === "kilocode") return parseKilocode(data);
   // TokenRouter shares the `quotas.balance` USD credits-row shape (usage/tokenrouter.ts).
@@ -590,7 +594,7 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "ollama-cloud") return parseOllamaCloud(data);
   if (providerId === "openrouter") return parseOpenrouter(data);
   if (providerId === "vercel-ai-gateway") return parseVercelAiGateway(data);
-  return parseGeneric(data);
+  return parseDefaultProviderQuotas(providerId, data);
 }
 
 function sortProviderModelOrder(provider: string, quotas: any[]) {
