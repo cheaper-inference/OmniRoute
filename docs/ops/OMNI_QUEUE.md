@@ -2985,7 +2985,7 @@ session`): a new alert lands as an open alert on the release and counts in the C
    response without a readable page, it retries the same cursor up to twice. Each retry drops
    the page size from 100 to 50 or from 50 to 25 and keeps the smaller size for later pages. At 25,
    any remaining retry asks for 25 again. An HTTP 200 response with GraphQL `errors` fails on the
-   first attempt, even if the error reports a timeout. An incomplete labeled read exits with
+   first attempt, even if the error reports a timeout. An incomplete initial labeled read exits with
    status 1 before applying any labels. The read relies on the connection's `labels` filter.
    The tick revalidates the members of a candidate before landing it.
 
@@ -3004,8 +3004,8 @@ session`): a new alert lands as an open alert on the release and counts in the C
    - `approve` still checks the REST and GraphQL quotas at startup. A page that reports fewer than
      2,000 GraphQL points remaining stops the read on quota if another page with a valid cursor is
      needed. A single-page read can finish below that threshold and proceed to labeling.
-   - The read keeps the first base tip available across its pages. When the sole page returns
-     `ref: null`, an otherwise eligible item stops with
+   - The initial read keeps the first base tip available across its pages. When its sole page
+     returns `ref: null`, an otherwise eligible item stops with
      `chain-error: the base tip could not be fetched`. A longer scan could have obtained the tip
      from a later page.
    - Both commands keep the first occurrence of each PR number, in the order read. When
@@ -3021,7 +3021,8 @@ session`): a new alert lands as an open alert on the release and counts in the C
      the read stops. `approve` also stops if that cursor is unreadable. `ready` writes an
      incomplete list from the PRs it read, prints `stopped early` and exits with status 0.
      With no PRs read, it prints `nothing read`, writes no list and exits with status 1.
-     `approve` reports the incomplete read and API usage, then exits with status 1 before labeling.
+     `approve` reports the incomplete read and API usage, then exits with status 1 before labeling
+     the affected item.
    - In the labeled read, a PR without a readable number, head SHA or array of file paths makes
      the page unreadable. `approve` retries it as a missing page. If the response stays unreadable,
      the reason is `GraphQL page <N> failed: the answer holds an unreadable pull request`.
@@ -3049,15 +3050,31 @@ request after labeling` means the read found the label absent. This covers a POS
      no effect and a label removed between the POST and the read. Both stop the batch and leave
      later items in `not attempted`.
 
-   For each item, in order, it reads the PR again over REST and labels it only when the head is still the
-   listed SHA and every rule of step 1 still holds, with the PRs labeled earlier in the same run
-   counted in the chain. Eligibility before the POST still uses `labels` and `state` as normalized
-   by the REST client, which treats an omitted field as no labels or an open PR, respectively.
-   With `protectedSurfaceFromBase` it reads the landing diff again too (one
-   request per item, never from `cache.json`); without the option it judges the PR's own file
-   list, as `ready` does. It applies `protected-approved` first when the PR needs it now, then the
-   queue label: a PR whose judged files touch no protected path gets the queue label only, whatever
-   the list said. It refuses an item that needs `protected-approved` now when the list did not say
+   For each item, in order, it reads the PR again over REST and checks the listed SHA and the
+   rules of step 1. PRs labeled earlier in the same run count in the chain. Eligibility before
+   the POST uses `labels` and `state` as normalized by the REST client, which treats an omitted
+   field as no labels or an open PR, respectively. With `protectedSurfaceFromBase` it reads the
+   landing diff for each assessment without using `cache.json`. With the option off it judges
+   the PR's own file list, as `ready` does.
+
+   After an item passes assessment and before the pin read, `approve` reads the labeled set
+   again with the same pagination, retries and quota floor. If a reread is incomplete, it stops
+   at the item with status 1 and
+   `could not read every labeled open PR of <base> again before labeling #<N> (<stop reason>)`.
+   An addition or a different head SHA for another PR counts as a change. A PR missing from the
+   reread, a change to the current PR's entry or a different base tip does not count.
+   On a change, `approve` takes the fresh set, keeps the PRs it has already labeled with the
+   heads it labeled, prepares the chain for the remaining items and repeats the item's full
+   assessment. A refusal stops the batch. If the item passes again, `approve` rereads the labeled
+   set once more. A second change stops it with status 1 and
+   `the labeled pull requests of <base> changed twice while #<N> was checked: run approve again`.
+   Both stops precede any label POST for the affected item. When the set is unchanged and fits
+   on one page without retries, the reread costs one additional GraphQL request per item labeled.
+   The dry run uses the initial labeled read only.
+
+   It applies `protected-approved` first when the PR needs it now, then the queue label. A PR whose
+   judged files touch no protected path gets the queue label only, whatever the list said. It
+   refuses an item that needs `protected-approved` now when the list did not say
    so (a landing diff it cannot read counts as needing it, and the refusal says so), or a PR
    retargeted to another base. It reads the head again just before the first label. When the
    label POSTs succeed, `approve` leaves the sent labels in place without a removal attempt only
@@ -3065,8 +3082,13 @@ request after labeling` means the read found the label absent. This covers a POS
    failed read, triggers DELETEs for every sent label, including one already on the PR before the
    run. The pin read cannot tell whether a POST recreated a label removed in the meantime. The
    `approval` job binds approval to the head of the label event, so keeping that label could leave
-   an approval for an unconfirmed head. `approve` reads the PR after the removal attempts, reports
-   the sent labels still present or says their presence could not be read, and exits with status 1.
+   an approval for an unconfirmed head. A different readable head yields
+   `head moved to <sha> while labeling (listed <sha>)` with both SHAs shortened. For all three
+   cleanup causes, `removal attempted on #<N>: …` lists the labels in DELETE order. If the pin
+   read had a readable label array and showed any of those labels, `on #<N> before this run: …`
+   lists those in the same order. These lines report the DELETE attempts and the labels seen at
+   the pin. After the DELETEs, `approve` reads the PR again and reports presence with `left on`
+   or `may be on` as above, then exits with status 1. A failed POST produces neither cleanup line.
    Reapplying a removed label follows the same rule as applying it the first time: the owner's
    approval for that PR at its current head. The operator does not put a removed
    `protected-approved` back on their own. It returns only when the owner's approval of that label
