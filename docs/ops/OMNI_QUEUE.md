@@ -1410,9 +1410,13 @@ deterministic failure.
   step of a listed job runs tests (the node test runner, vitest, playwright or an npm test script,
   also through an `npm run` script).
 - The shipped list: `Lint`, `Quality Ratchet`, `Docs Sync (Strict)`, `i18n UI Coverage`,
-  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)` and `Candidate Pre-flight (static)`.
-  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.) The
-  last one (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
+  `i18n Glossary (zh-CN, ko)`, `Docs Gates (fast-path)`, `Candidate Pre-flight (static)` and
+  `Install-scripts policy`.
+  (`No new ESLint warnings` left with its job in C7: its ESLint verdict is a step of `Lint`.)
+  Because `Install-scripts policy` (`ci.yml` → `install-scripts-policy`) checks the tracked
+  lockfiles against `config/quality/npm-install-scripts.json` without `npm ci`, a re-run cannot
+  change a policy rejection.
+  `Candidate Pre-flight (static)` (`ci.yml` → `candidate-preflight`) also runs on pre-admission refs
   (`omni-queue/<base>/pf<N>-<sha12>`). It runs seven static gates of `Lint` after `npm ci`.
   The three cross-file gates are `typecheck:core`, `check:migration-numbering` and
   `check:known-symbols`. The three whole-tree gates are `check:boundary:ratchet`,

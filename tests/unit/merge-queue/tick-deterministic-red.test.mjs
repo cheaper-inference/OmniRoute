@@ -456,6 +456,32 @@ test("the shipped list and the shipped window together: a red root batch of six 
   );
 });
 
+test("the shipped list classifies an Install-scripts policy failure while unit tests are still running", async () => {
+  const { deterministicChecks } = loadConfig();
+  const name = "Install-scripts policy";
+  assert.ok(deterministicChecks.includes(name), `${name} is in the shipped list`);
+  const jobs = [
+    {
+      name,
+      conclusion: "failure",
+      failedSteps: ["Check the lockfiles against the reviewed install-scripts list"],
+    },
+    UNIT_RUNNING,
+  ];
+  const prs = [1, 2];
+
+  const h = harness({ deterministicChecks });
+  const { state } = await redWhileRunning(h, jobs, { prs });
+  assert.deepEqual(rerunCalls(h), []);
+  assert.deepEqual(types(state), ["batch-started", "checks-red", "bisect-split", "batch-started"]);
+  assert.equal(state.history[1].detail, `${name}; ${SKIPPED} ${name}`);
+
+  const withoutPolicy = harness({
+    deterministicChecks: deterministicChecks.filter((check) => check !== name),
+  });
+  assertWaitsForTheRerun(withoutPolicy, await redWhileRunning(withoutPolicy, jobs, { prs }));
+});
+
 for (const [title, deterministicChecks] of [
   ["left out", null],
   ["empty", []],
