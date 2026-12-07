@@ -995,7 +995,11 @@ export class BaseExecutor {
       // one): pre-clamp with zero extra round-trips. No-op when nothing was
       // learned for this provider/model.
       {
-        const learnedMaxTokensCap = getLearnedMaxTokensCap(this.provider, model);
+        const learnedMaxTokensCap = getLearnedMaxTokensCap(
+          this.provider,
+          model,
+          requestCredentials?.connectionId
+        );
         if (learnedMaxTokensCap !== null) {
           clampTopLevelMaxTokens(transformedBody, learnedMaxTokensCap);
         }
@@ -1232,6 +1236,10 @@ export class BaseExecutor {
             // Generic OpenAI-compatible clients that route through native Claude OAuth
             // must opt in with x-omniroute-thinking; force-injecting adaptive thinking
             // leaks non-standard reasoning replay fields back into those clients.
+            const outputFormat =
+              this.provider === "claude"
+                ? (tb.output_config as Record<string, unknown> | undefined)?.format
+                : undefined;
             const isHaiku = typeof tb.model === "string" && tb.model.includes("haiku");
             // #5312 RC-B: honor the operator's proxy-level Thinking-Budget mode.
             // `auto` means "strip — let the provider decide", so suppress the default
@@ -1266,6 +1274,13 @@ export class BaseExecutor {
                 effort: b <= 1024 ? "low" : b <= 10240 ? "medium" : b >= 131072 ? "max" : "high",
               };
               tb.context_management = { edits: [{ type: "clear_thinking_20251015", keep: "all" }] };
+            }
+            // Thinking defaults can replace output_config, so restore the independent format.
+            if (outputFormat !== undefined) {
+              tb.output_config = {
+                ...(tb.output_config as Record<string, unknown> | undefined),
+                format: outputFormat,
+              };
             }
           }
 
@@ -1797,6 +1812,7 @@ export class BaseExecutor {
             url,
             provider: this.provider,
             model,
+            connectionId: requestCredentials?.connectionId,
             body: transformedBody,
             fetchOptions,
             fetchFn: fetchWithStartTimeout,
@@ -1923,6 +1939,8 @@ export class BaseExecutor {
             "RETRY",
             `429 intra-retry ${attempt}/${BaseExecutor.RETRY_CONFIG.maxAttempts} on ${url} — waiting ${waitMs}ms${hintMs !== null ? " (upstream hint)" : ""}`
           );
+          // Cancelling the discarded body can take time, so start cleanup in parallel with backoff.
+          void response.body?.cancel().catch(() => undefined);
           await waitForRetry(waitMs, signal);
           urlIndex--; // re-run this urlIndex on the next loop iteration
           continue;

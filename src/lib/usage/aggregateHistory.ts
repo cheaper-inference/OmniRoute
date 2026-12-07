@@ -303,8 +303,8 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
     const rows = db
       .prepare(
         `SELECT
-          LOWER(provider) as provider,
-          LOWER(model) as model,
+          COALESCE(NULLIF(LOWER(provider), ''), 'unknown') as provider,
+          COALESCE(NULLIF(LOWER(model), ''), 'unknown') as model,
           DATE(timestamp) as date,
           COALESCE(NULLIF(service_tier, ''), 'standard') as serviceTier,
           COUNT(*) as totalRequests,
@@ -325,8 +325,6 @@ export async function rollupUsageHistoryBeforeDate(beforeDate: string): Promise<
           COALESCE(SUM(COALESCE(provider_cost_usd, calculated_cost_usd)), 0) as storedCost
         FROM usage_history
         WHERE ((timestamp < ? AND DATE(timestamp) >= ?) OR (DATE(timestamp) < ? AND id > ? AND id <= ?))
-          AND provider IS NOT NULL AND provider != ''
-          AND model IS NOT NULL AND model != ''
         GROUP BY LOWER(provider), LOWER(model), DATE(timestamp), serviceTier,
           requestInputTokens, requestOutputTokens, requestCacheReadTokens,
           requestCacheCreationTokens, requestReasoningTokens, hasStoredCost`

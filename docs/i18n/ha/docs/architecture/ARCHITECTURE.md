@@ -4,82 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_An sabunta na ƙarshe: 2026-06-28_
+🌐 **Harsuna:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Takaitaccen Bayani
 
-OmniRoute kofa ce ta AI da kuma dashboard da aka gina akan Next.js. Yana ba da madaidaicin madaidaicin OpenAI guda ɗaya (`/v1/*`) da hanyoyin zirga-zirgar ababen hawa da yawa tare da fassarar, faɗuwa, wartsakewa, da bin diddigin amfani.
+OmniRoute ƙofa ce ta routing da dashboard na AI na gida, wanda aka gina a kan Next.js.
+Yana samar da endpoint guda ɗaya mai dacewa da OpenAI (`/v1/*`), kuma yana rarraba zirga-zirga tsakanin masu samarwa na upstream da yawa tare da fassara, madadin aiki, sabunta token, da bibiyar amfani.
 
-Babban damar iyawa:
+Manyan abubuwan da yake iya yi:
 
-- Buɗe AI mai dacewa da API surface don CLI/tools (Masu samar da 395, 159 masu zartarwa)
-- fassarar Request/response a cikin tsarin mai bayarwa
-- Model combo fallback (jerin samfuri da yawa)
-- Matakan haɗe-haɗe (`provider + model + connection`) tare da oda lokacin aiki ta `compositeTiers`
-- koma baya matakin-asusu (asusu da yawa ga mai bayarwa)
-- Ƙididdigar farko da zaɓin asusun P2C mai ƙididdigewa a babban hanyar taɗi
-- OAuth + API-maɓalli mai ba da haɗin haɗin kai (na'urorin mai bada OAuth 27)
-- Haɗa tsara ta hanyar `/v1/embeddings` (masu samarwa 18)
-- Ƙirƙirar hoto ta hanyar `/v1/images/generations` (masu samar da + 10, ƙirar + 20)
-- Rubutun sauti ta hanyar `/v1/audio/transcriptions` (masu samarwa 18)
-- Rubutu-zuwa-magana ta hanyar `/v1/audio/speech` (masu samar da ciki 24)
-- Ƙirƙirar bidiyo ta hanyar `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Ƙirƙirar kiɗa ta hanyar `/v1/music/generations` (ComfyUI)
-- Binciken Yanar Gizo ta hanyar `/v1/search` (masu samarwa 20)
-- Daidaitawa ta hanyar `/v1/moderations`
-- Reranking via `/v1/rerank`
-- Ka yi tunanin karkatar da alamar (`<think>...</think>`) don ƙirar tunani
-- Tsaftatar amsawa don tsananin dacewa OpenAI SDK
-- Daidaita rawar aiki (tsarin → mai haɓakawa, mai amfani da tsarin →) don daidaitawar mai bayarwa
-- Canjin fitarwa da aka tsara (json_schema → Gemini responseSchema)
-- Dagewar gida don masu samarwa, maɓallai, laƙabi, haɗe-haɗe, saituna, farashi (Modules 122 DB )
-- bin diddigin Usage/cost da neman shiga
-- Aiki tare na zaɓi na girgije don daidaita multi-device/state
-- IP allowlist/blocklist don sarrafa damar API
-- Gudanar da kasafin kuɗi (passthrough/auto/custom/adaptive)
-- Tsarin duniya da gaggawa allura
-- Bin sawun zama da buga yatsa
-- Ƙididdigar ƙimar kowane-asusu tare da takamaiman bayanan mai bada sabis
-- Tsarin keɓaɓɓen kewayawa don juriya na mai bayarwa
-- Kariyar garken garken tsawa tare da kulle baki
-- cache na tushen sa hannu
-- Domain Layer: dokokin farashi, manufar koma baya, manufar kullewa
-- Fassara Magana: Takaitattun abubuwan hannu don ci gaba da jujjuya asusu
-- Dagewar jihar yanki (SQLite rubuta-ta hanyar cache don koma baya, kasafin kuɗi, makullai, masu watsewa)
-- Injin siyasa don kimanta buƙatun tsakiya (kulle → kasafin kudin → fallback)
-- Nemi na'urar sadarwa tare da tara latency p50/p95/p99
-- Combo manufa na'urar hangen nesa da tarihin haduwar kiwon lafiya manufa ta hanyar `combo_execution_key` / `combo_step_id`
-- Daidaita ID (X-Request-Id) don gano ƙarshen zuwa ƙarshe
-- Bincika rajistan shiga tare da ficewa ta kowane maɓallin API
-- Tsarin kimantawa don tabbatar da ingancin LLM
-- Dashboard na lafiya tare da ainihin mai ba da sabis na keɓancewa
-- MCP Server (kayan aikin 110) tare da jigilar kayayyaki 3 (stdio/SSE/Streamable HTTP)
-- uwar garken A2A (JSON-RPC 2.0 + SSE) tare da ƙwarewa da zagayen rayuwa
-- Tsarin ƙwaƙwalwar ajiya (hako, allura, maidowa, taƙaitawa)
-- Tsarin gwaninta (rajista, mai zartarwa, akwatin sandbox, gwaninta na ciki)
-- MITM wakili tare da gudanar da takaddun shaida da sarrafa DNS
-- Tsakanin allura mai gadi na gaggawa
-- Bututun matsawa da sauri tare da Caveman, RTK, bututun da aka dasa, damfara combos, fakitin harshe, da nazari
-- ACP (Agent Communication Protocol) rajista
-- Masu samar da OAuth na yau da kullun (Modules guda 22 a ƙarƙashin `src/lib/oauth/providers/`)
-- rubutun Uninstall/full-uninstall
-- aikin gyaran muhalli OAuth
-- gadar WebSocket don abokan cinikin WS masu jituwa na OpenAI (`/v1/ws`)
-- Gudanar da alamar daidaitawa (issue/revoke, ETag-versioned config bundle download)
-- GLM Tunani (`glmt`) saitaccen mai bada sabis na farko
-- Ƙididdiga masu haɗaka ( `/messages/count_tokens` -gefen mai bayarwa tare da ƙididdige ƙididdiga)
-- Model wanda ake kira auto-seeding (30 + cross-proxy yaren daidaitawa a farawa)
-- Amintaccen fitar da fita tare da gadin SSRF, toshe URL mai zaman kansa, da sake gwadawa mai daidaitawa
-- Cooldown-sane ta sake yin taɗi tare da daidaitawar `requestRetry` da `maxRetryIntervalSec`
-- Tabbatar da yanayin lokacin aiki tare da Zod a farawa
-- Bincika ƙa'ida v2 tare da pagination, mai bada abubuwan CRUD, da SSRF da aka toshe rajistar tabbatarwa
+- Fannin API mai dacewa da OpenAI don CLI/kayan aiki (masu samarwa 423, ƙwayoyin executor 159)
+- Fassara buƙatu/amsa tsakanin tsarin masu samarwa daban-daban
+- Madadin haɗin model (jerin model da yawa)
+- Matakan haɗi tsararru (`provider + model + connection`) tare da tsara su a lokacin aiki ta `compositeTiers`
+- Madadin matakin account (account da yawa ga kowane mai samarwa)
+- Binciken quota kafin aiwatarwa da zaɓen account na P2C mai lura da quota a babban hanyar tattaunawa
+- Gudanar da haɗin masu samarwa ta OAuth + API key (ƙwayoyin OAuth masu samarwa 27)
+- Samar da embedding ta `/v1/embeddings` (masu samarwa 18)
+- Samar da hoto ta `/v1/images/generations` (masu samarwa 10+, model 20+)
+- Juya sautin magana zuwa rubutu ta `/v1/audio/transcriptions` (masu samarwa 18)
+- Juya rubutu zuwa magana ta `/v1/audio/speech` (masu samarwa 24 da aka gina a ciki)
+- Samar da bidiyo ta `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Samar da kiɗa ta `/v1/music/generations` (ComfyUI)
+- Binciken yanar gizo ta `/v1/search` (masu samarwa 20)
+- Moderations ta `/v1/moderations`
+- Sake jera sakamako ta `/v1/rerank`
+- Nazarin tag na tunani (`<think>...</think>`) ga model masu tunani
+- Tsabtace amsa domin dacewa sosai da OpenAI SDK
+- Daidaita role (developer→system, system→user) domin dacewa tsakanin masu samarwa
+- Juyar da fitarwa tsararru (json_schema → Gemini responseSchema)
+- Adanawa a gida ga masu samarwa, keys, aliases, combos, settings, pricing (ƙwayoyin DB 122)
+- Bibiyar amfani/kuɗi da rajistar buƙatu
+- Zaɓin daidaita cloud domin daidaita na’urori/jihar aiki da yawa
+- Jerin IP da aka yarda/katange domin sarrafa damar API
+- Gudanar da kasafin tunani (passthrough/auto/custom/adaptive)
+- Shigar da saƙon tsarin duniya baki ɗaya
+- Bibiyar session da fingerprinting
+- Ƙarin iyakance ƙimar buƙatu ga kowane account tare da bayanan martaba na musamman ga mai samarwa
+- Tsarin circuit breaker domin juriyar mai samarwa
+- Kariya daga taruwar buƙatu lokaci guda tare da kulle mutex
+- Cache na gano maimaituwar buƙatu bisa signature
+- Layer na domain: ƙa’idojin kuɗi, manufofin madadin aiki, manufofin kullewa
+- Context Relay: taƙaitattun bayanan miƙa session domin ci gaba yayin juyawar account
+- Adana jihar domain (SQLite write-through cache don madadin aiki, kasafin kuɗi, kullewa, circuit breakers)
+- Injin policy domin kimanta buƙatu a tsakiya (lockout → budget → fallback)
+- Telemetry na buƙatu tare da tarawar latency na p50/p95/p99
+- Telemetry na target na combo da lafiyar target na combo ta tarihi ta `combo_execution_key` / `combo_step_id`
+- Correlation ID (X-Request-Id) domin bibiyar aiki daga farko zuwa ƙarshe
+- Rajistar binciken bin ƙa’ida tare da zaɓin kashewa ga kowane API key
+- Tsarin eval domin tabbatar da ingancin LLM
+- Dashboard na lafiya tare da matsayin circuit breaker na masu samarwa a ainihin lokaci
+- MCP Server (kayan aiki 110) tare da hanyoyin sufuri 3 (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) tare da skills da tsarin rayuwar task
+- Tsarin memory (cirewa, shigarwa, retrieval, taƙaitawa)
+- Tsarin skills (registry, executor, sandbox, skills da aka gina a ciki)
+- MITM proxy tare da sarrafa certificate da DNS
+- Middleware na kariya daga allurar prompt
+- Pipeline na matse prompt tare da Caveman, RTK, pipelines da aka jera, combos na matsewa, fakitin harshe, da nazari
+- Registry na ACP (Agent Communication Protocol)
+- Masu samar da OAuth na zamani (ƙwayoyi guda 22 ƙarƙashin `src/lib/oauth/providers/`)
+- Scripts na uninstall/full-uninstall
+- Aikin gyaran yanayin OAuth
+- Gadar WebSocket ga abokan cinikin WS masu dacewa da OpenAI (`/v1/ws`)
+- Gudanar da sync token (samarwa/soke, sauke bundle na daidaitawar ETag-versioned)
+- GLM Thinking (`glmt`) a matsayin preset na mai samarwa na matakin farko
+- Ƙirga token na hybrid (mai samarwa na gefen `/messages/count_tokens` tare da fallback na kimantawa)
+- Samar da model alias ta atomatik (daidaita salon proxy daban-daban 30+ a lokacin farawa)
+- Safe outbound fetch tare da SSRF guard, toshe URL na sirri, da retry mai daidaitawa
+- Retry na chat mai lura da cooldown tare da `requestRetry` da `maxRetryIntervalSec` masu daidaitawa
+- Tabbatar da yanayin runtime da Zod a lokacin farawa
+- Binciken bin ƙa’ida v2 tare da pagination, abubuwan CRUD na mai samarwa, da rajistar tabbatarwar da aka toshe saboda SSRF
 
-Samfurin lokacin aiki na farko:
+Babban tsarin runtime:
 
-- hanyoyin Next.js app karkashin `src/app/api/*` aiwatar da duka dashboard APIs da dacewa APIs
-- Zuciyar SSE/routing da aka raba a cikin `src/sse/*` + `open-sse/*` tana sarrafa aiwatar da mai badawa, fassarar, yawo, koma baya, da amfani
+- Hanyoyin app na Next.js ƙarƙashin `src/app/api/*` suna aiwatar da API na dashboard da kuma API masu dacewa
+- Shared SSE/routing core a `src/sse/*` + `open-sse/*` yana kula da aiwatar da masu samarwa, fassara, streaming, madadin aiki, da amfani
 
 ## Zanen Bayani
 
@@ -512,12 +511,13 @@ DB na Yanayin Domain (SQLite):
 - Tabbatar da shaida yayin musayar farko ta WebSocket: `src/lib/ws/handshake.ts` — yana tabbatar da buƙatun haɓakawa zuwa WS ta amfani da maɓallin API ko kukin zaman aiki
 - Tabbatar da shaidar WebSocket na dashboard kai-tsaye: `src/server/ws/liveServer.ts` — sidecar ɗin (port `LIVE_WS_PORT`) yana karɓar kukin zaman dashboard ko maɓallin Bearer API mai izinin gudanarwa (`manage`/`admin`); ana ƙin maɓallan da aka keɓe ga inference kawai. Endpoint ɗinsa na ciki mai wallafa bayanai, `POST /__omniroute_event`, yana karɓar peers na loopback ne kawai idan babu header na tsallake proxy (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Daidaitawa da Cloud
+## 5) Aikin Tare na Gajimare
 
-- Fara scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Fara mai tsara aiki: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Aikin lokaci-lokaci: `src/shared/services/cloudSyncScheduler.ts`
 - Aikin lokaci-lokaci: `src/shared/services/modelSyncScheduler.ts`
-- Route na sarrafawa: `src/app/api/sync/cloud/route.ts`
+- Aikin lokaci-lokaci (zaɓi bisa kowace haɗi): `src/shared/services/modelHealthCheckScheduler.ts` — yana gwada samfuran haɗi, yana ɓoye gazawa ta atomatik kuma yana dawo da waɗanda ya ɓoye da kansa kawai (`src/lib/db/modelHealthAutoHidden.ts`)
+- Hanyar sarrafawa: `src/app/api/sync/cloud/route.ts`
 
 ## Zagayen Rayuwar Buƙata (`/v1/chat/completions`)
 

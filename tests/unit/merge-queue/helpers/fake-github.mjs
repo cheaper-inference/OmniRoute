@@ -449,6 +449,36 @@ export async function startFakeGitHub(options = {}) {
     ["GET", /^$/, () => json(200, fake.repoInfo)],
     // GET /user (outside the repository prefix): the login the bearer token acts as.
     ["GET", /^!\/user$/, () => json(200, user())],
+    // POST /graphql: one answer with the branch tip and one pull request (getEliminationSnapshot).
+    [
+      "POST",
+      /^!\/graphql$/,
+      (req) => {
+        const variables = req.body?.variables ?? {};
+        const refName = String(variables.ref ?? "");
+        const branch = refName.startsWith("refs/heads/") ? refName.slice("refs/heads/".length) : "";
+        const key = `heads/${branch}`;
+        const oid = branch ? (fake.refs.get(key) ?? fake.externalRefs?.get(key) ?? null) : null;
+        const pull = fake.pulls.get(variables.number);
+        const state = !pull
+          ? null
+          : pull.merged
+            ? "MERGED"
+            : pull.state === "closed"
+              ? "CLOSED"
+              : "OPEN";
+        return json(200, {
+          data: {
+            repository: {
+              ref: oid ? { target: { oid } } : null,
+              pullRequest: pull
+                ? { headRefOid: pull.head.sha, state, baseRefName: pull.base.ref }
+                : null,
+            },
+          },
+        });
+      },
+    ],
 
     [
       "GET",
@@ -941,6 +971,14 @@ export async function startFakeGitHub(options = {}) {
           .filter((r) => !req.query.head_sha || r.head_sha === req.query.head_sha)
           .filter((r) => !req.query.event || r.event === req.query.event);
         return paginated(req, list, "workflow_runs");
+      },
+    ],
+    [
+      "GET",
+      /^\/actions\/runs\/(\d+)$/,
+      (_req, [id]) => {
+        const run = fake.workflowRuns.find((r) => r.id === Number(id));
+        return run ? json(200, run) : notFound();
       },
     ],
     [

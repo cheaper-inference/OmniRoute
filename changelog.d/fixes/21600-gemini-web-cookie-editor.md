@@ -1,1 +1,0 @@
-- **fix(gemini-web):** Cookie-Editor JSON exports are now accepted as Gemini Web credentials. (thanks @gauconhihi)

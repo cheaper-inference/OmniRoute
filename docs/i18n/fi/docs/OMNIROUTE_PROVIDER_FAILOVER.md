@@ -21,3 +21,5 @@ Oletusarvoinen palveluntarjoajien välinen käytäntö sallii enintään kolme p
   - Etuliitettyä tunnusta (`provider/model`) ei koskaan reititetä uudelleen toiselle palveluntarjoajalle.
 
 Piirin tilat ovat `closed`, `open` ja `half_open`. Jäähdytys ajoittaa rajoitetun luotain; onnistunut anturi sulkee piirin ja epäonnistunut anturi avaa sen uudelleen.
+
+Palveluntarjoajan vikasieto tapahtuu yhdyskäytävän sisällä. Katso [Kun OmniRoute itsessään ei ole tavoitettavissa](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) asiakkaan käyttäytymiselle yhdyskäytäväkatkon aikana.

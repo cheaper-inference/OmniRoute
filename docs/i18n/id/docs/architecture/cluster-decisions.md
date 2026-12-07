@@ -4,9 +4,7 @@
 
 ---
 
-**Status:** usulan (menunggu tinjauan @diegosouzapw)
-**Tanggal:** 2026-06-20
-**Referensi:** [#3932](https://github.com/diegosouzapw/OmniRoute/issues/3932), PR #4381
+**Status:** proposal (menunggu ulasan @diegosouzapw)** Tanggal:** 20-06-2026** Referensi:** [#3932](https://github.com/cheaper-inference/OmniRoute/issues/3932), PR #4381
 
 ## TL;DR
 

@@ -16,30 +16,156 @@
 > kirillitsa, kreeka ja vietnami kirja jaoks kasutatakse Interit ning ainult `html[dir="rtl"]` all araabia kirja jaoks Vazirmatni.
 > Iga ikoon on Lucide’i glüüf.
 
-## 1. Kus asjad elavad
+## 1. Kus asjad asuvad
 
-- **komplekt.** `packages/ui-kit/src` on bait-baitiline koopia ülesvoolu `src/` -st `packages/ui-kit/UPSTREAM.md` kinnitatud kohustuse juures (mis salvestab ka litsentsi volituse); `PATCHES.md` loetleb kohalikud paigad (puudub). Seda kasutatakse allikana ilma ehitamiseta: `next.config.mjs` edastab selle ja `tsconfig.json` kaardistab `@omniroute/ui-kit` → `packages/ui-kit/src` ja `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` ja `vitest.mcp.config.ts` kannavad sama varjunime). Importige komplekti komponent selle alamtee (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) järgi, mitte kunagi läbi `@omniroute/ui-kit` silindri: tünn tõmbab iga komponendi (sh kuupäevavalija) igasse importijasse. Komplekti laadileht siseneb `src/app/globals.css` kaudu (`@import "../../packages/ui-kit/src/ci-styles.css"`, täielik leht: tuum `ci-ui.css` pluss iga mustriperekond).
-- **Tokenid.** `packages/ui-kit/src/ci-tokens.css` deklareerib `--ci-*` märgid; `src/app/globals.css` ühendab need pärandnimedega OmniRoute (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`), nii et olemasolev `var(--color-*)` loeb ja Tailwind utiliidid töötavad edasi. Uus kood kasutab utiliite Tailwind (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) või komplekti klasse — ei kasuta kunagi kuueteistkümnendväärtust (`tests/unit/design-kit-bridge.test.ts` jõustab silda). `text-primary` lahendab `--color-primary-ink` kuni `--text-color-primary`, nii et esmane tekst jääb loetavaks, samas kui `bg-primary`/`border-primary` säilitab rõhuasetuse pinna: väljaannete all on see komplekti `--ci-color-accent-active` (sügav vask `#99562f` valguses, vask aktsent pimedas); Classic all, lime-800 heledas ja laimi aktsent pimedas. Diagrammiseeriad kasutavad `--color-chart-1` … `--color-chart-8`, millest igaühel on tekstikindel `--color-chart-N-ink` ja läbipaistmatu `--color-chart-N-subtle` kiibi toon, mis on määratud komplekti seeria järjekorras (`ciChartSeriesOrder`).
-- **Teemad.** `<html className="ci-theme">` (`src/app/layout.tsx`) valib dokumendi komplekti teemaks. Eelistus on `light`, `dark` või `system` (`THEME_CONFIG.defaultTheme = "system"` in `src/shared/constants/appConfig.ts`; `system` järgneb `prefers-color-scheme`). `applyTheme()` in `src/store/themeStore.ts` (peegeldatud `THEME_BOOT_SCRIPT`, sees `src/app/layout.tsx`, mis jookseb enne hüdratatsiooni) seab `data-theme="dark"|"light"` ja lülitab `<html>` -s `.dark` klassi koos. Komplekti tumedate märkide komplekt on võtmega `data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`); OmniRoute enda tumedad alistamised ( `.dark` -plokk `globals.css`) ja `.dark` klassi utiliidide pärandklahv Tailwind `dark:`. Aktsentvärvide eelseadistused puuduvad: aktsent pärineb alati komplektist ja vanema järgu püsiv eelseade jäetakse poe laadimisel välja.
-- **Paletid.** Kaks, mõlemad komplektist (`src/shared/constants/appearancePalette.ts`): `editions`, vaikeseade ja `classic`. Väljaanded on komplekti `data-ci-appearance="editions"` atribuut `<html>`, mille `ci-editions.css` (impordib `ci-ui.css`) kombineerib atribuudiga `data-theme`; Klassika on atribuudi puudumine. Juurpaigutuse server renderdab atribuudi, nii et külastaja, kellel pole midagi salvestatud (või JS puudub), saab väljaanded igal pinnal — armatuurlaual, sisselogimisel, `/status`, vealehtedel, `/docs` ja PWA. Valik säilib teema kõrval samas `theme` poes (`palette`, `setPalette()`, `applyPalette()` in `src/store/themeStore.ts`) ja enne värvi rakendab `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, küljenduses `<head>`), mis eemaldab atribuudi ainult siis, kui salvestatud palett on `"classic"`; `src/app/global-error.tsx`, väljaspool juurpaigutust, rakendab seda samast poest. Ärge pange `data-ci-appearance` ühelegi teisele elemendile: komplekt sobib selle elemendiga `html:root:has([data-ci-appearance="editions"])`, nii et üks järeltulija vahetab kogu dokumendi. Väljaannete `data-ci-editions-variant="landing"` variant on mõeldud turunduslehtedele, mitte armatuurlauale. Brauseri kroom: server renderdab vaikeväljaande Editions `viewport.themeColor` (üks silt `prefers-color-scheme` kohta) ja veebimanifesti — `PWA_THEME_COLORS` in `src/shared/constants/pwaThemeColors.ts`, mis on väljaannete `--ci-color-background` (`#f3f1e9` / `#11120f`) üks peegel, mille `tests/unit/pwa-theme-colors.test.ts` kinnitas `ci-editions.css` -le. Seejärel järgib reaalajas `<meta name="theme-color">` salvestatud paletti ja režiimi: `THEME_BOOT_SCRIPT` kirjutab sildid enne värvimist ümber ja teemapoe toimingud teevad seda iga muudatuse korral (`resolveThemeColor()` / `applyThemeColor()` in `src/shared/utils/themeColorMeta.ts`, `CLASSIC_PAGE_BACKGROUND` loetakse komplekti `ciTokens`). Eksplitsiitne light/dark -teema seab iga sildi sellesse režiimi; `system` säilitab ühe värvi skeemi kohta. Manifest jääb väljaanneteks: see tuuakse üks kord installimise kohta ilma eelistusteta. Monaco loeb oma värve sondilt (`monacoKitTheme.ts`); Väljaannete all pöörab proovilugeja juur `data-theme` ühe sünkroonse käigu jaoks, kuna komplekt lahendab väljaanded light/dark juurtest.
-- **Komponendid (adapterid).** `src/shared/components/index.tsx` säilitab OmniRoute komponendi API (samad nimed, vaikeekspordid ja rekvisiidid) ning selle taga olevad primitiivid on komplekti adapterid: vormid (`Button`, `Input` `Loading` `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), ülekatted (`Modal`/`ConfirmModal` ja /z ) `Tooltip`,`InfoTooltip`, `NotificationToast`, `EmptyState`), struktuuri (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`) ja tabeleid (`DataTable`, `FilterBar`, `ColumnToggle` `FilterPills` `Avatar` `PresetSlider`). Adapter impordib komplekti komponendi alamtee järgi ja kaardistab sellele pärandrekvisiidid — näiteks `Button variant="primary"` on komplekti `default` nupp (`--ci-button-primary-*`: pöördpind valguses, aktsent selle `--ci-color-accent-foreground` tindiga pimedas), `danger` on `destructive` ja `warning` on komplekt `warning`. `Badge` oleku variandid on komplekti toonid ja `Select` koos `<option>` lastega renderdab komplekti `NativeSelect`. Kaks adapterit imporditakse tee järgi, mitte indeksist: `InteractiveTableRow` (`src/shared/components/InteractiveTableRow.tsx`), komplekt `TableRow`, mis võtab `onActivate` ja `selected` ning vastab Tab, Enter ja Space ning `CodePreview` (`src/shared/components/CodePreview.tsx`), komplekti koodiplokk, mille koopiasildid on tõlgitud. `tests/unit/ui/adapters/*.test.tsx` pin iga adapter.
-- **Kest.** `src/app/(dashboard)/layout.tsx` renderdab `DashboardLayout`, mis renderdab `src/shared/components/layouts/DashboardShell.tsx`: komplekti `SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), OmniRoute navigeerimisloogikaga keeles `src/shared/components/Sidebar.tsx`. "Sisu vahelejätmise" link `#main-content` -le on esimene fokuseeritav element. `src/shared/components/Header.tsx` sisaldab komplekti `SidebarTrigger` (kesta ainus külgriba lüliti), Keak `ProductSwitcher` ja käsupaleti avaja; see näitab ainult marsruudi pealkirja, kui `#main-content` sisse pole paigaldatud ühtegi komplekti `PageHeader` (`.ci-page-header`), seega on lehel oma `PageHeader` üks `h1`. `src/shared/components/CommandPalette.tsx` on komplekt `Dialog`.
-- **Ikoonid.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) lahendab nime (materjalide sümbolite sõnavara, mida ekraanid kasutavad) läbi `ICON_MAP` (`src/shared/constants/iconMap.ts`) Lucide'i glüüfiks. Materjali sümbolite font ja pakett on kadunud: kaardil puuduv nimi muudab neutraalse kohatäite glüüfi (`data-icon-missing="true"`) ja logib konsooli hoiatuse väljaspool tootmist. `npm run gen:icon-map` prindib kasutatavad nimed, mis kaardil puuduvad (`tests/unit/icon-map-coverage.test.ts` nurjub mis tahes nime puhul ilma Lucide'i ikoonita; `tests/unit/icon-map-object-values.test.ts` katab otsinguobjektidesse salvestatud nimed); `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` kirjutab sõnasõnalised `<span className="material-symbols-outlined">` ulatused ümber `<Icon>`.
-- **Kaubamärk.** `src/shared/components/OmniRouteLogo.tsx` pakib komplekti: vaikeekspordi `OmniRouteLogo` renderdab `ProductIcon product="omniroute" variant="glyph"` (inline SVG, `basePath` -safe) ja `OmniRouteLockup` renderdab `ProductLockup product="omniroute"` (juurdepääsetav nimi "Keak OmniRoute") või valge sildi operaatorite jaoks oma `name`/`logoSrc`. Tootevahetuse sihtkohad asuvad `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Eraldiseisvad ekraanid — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`, `src/app/offline/page.tsx`, `src/app/not-found.tsx` ja `src/shared/components/ErrorPageScaffold.tsx` — näitavad lukustamist; `tests/unit/brand-pages-static.test.ts` valvab seda.
+- **Komplekt.** `packages/ui-kit/src` on ülesvoolu `src/` bait-baidilt koopia hetkel, mis on määratud failis
+  `packages/ui-kit/UPSTREAM.md` (see dokumenteerib ka litsentsi autoriseerimise); `PATCHES.md` loetleb kohalikud
+  paigad (neid pole). Seda kasutatakse lähtekoodina ilma ehitamiseta: `next.config.mjs` transpileerib selle ning
+  `tsconfig.json` seostab `@omniroute/ui-kit` → `packages/ui-kit/src` ja `@omniroute/ui-kit/*` →
+  `packages/ui-kit/src/*` (`vitest.config.ts` ja `vitest.mcp.config.ts` sisaldavad sama aliast). Importige
+  komplekti komponent selle alamtee kaudu (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…),
+  mitte kunagi `@omniroute/ui-kit` barreli kaudu: barrel kaasab igasse importijasse kõik komponendid
+  (sealhulgas kuupäevavalija). Komplekti laadistik siseneb `src/app/globals.css` kaudu
+  (`@import "../../packages/ui-kit/src/ci-styles.css"`, täielik laadistik: tuum `ci-ui.css` ja kõik mustriperekonnad).
+- **Tokenid.** `packages/ui-kit/src/ci-tokens.css` deklareerib `--ci-*` tokenid; `src/app/globals.css`
+  seob need OmniRoute'i pärandnimedega (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`,
+  `--table-*`, `--orch-status-*`, `--color-fd-*`), et olemasolevad `var(--color-*)` lugemised ja Tailwindi
+  utiliidid jätkaksid töötamist. Uus kood kasutab Tailwindi utiliite (`bg-surface`, `text-text-muted`,
+  `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) või komplekti klasse — mitte kunagi
+  kuueteistkümnendväärtust (`tests/unit/design-kit-bridge.test.ts` jõustab selle silla). `text-primary`
+  lahendub `--text-color-primary` kaudu väärtuseks `--color-primary-ink`, nii et põhitekst jääb loetavaks,
+  samal ajal kui `bg-primary`/`border-primary` säilitavad aktsendipinna: Editionsi puhul on selleks komplekti
+  `--ci-color-accent-active` (heleduse režiimis sügav vask `#99562f`, tumedas vaseaktsent); Classicu puhul
+  heleduse režiimis lime-800 ja tumedas laimaktsent. Graafikuseeriad kasutavad
+  `--color-chart-1` … `--color-chart-8`, millest igaühel on tekstikindel `--color-chart-N-ink` ja läbipaistmatu
+  `--color-chart-N-subtle` kiibi toon, mis määratakse komplekti seeriajärjekorras (`ciChartSeriesOrder`).
+- **Teemad.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) lülitab dokumendi sisse
+  komplekti teema ja komplekti kerimisribad (`--ci-scrollbar-*` tokenid; `globals.css`-is pole oma kerimisriba
+  reeglit ning element ei tohi määrata `scrollbar-width` ega `scrollbar-color`, sest see eemaldaks komplekti
+  stiili Chromiumis ja Safaris; `tests/unit/design-kit-bridge.test.ts` kontrollib mõlemat). Eelistus on
+  `light`, `dark` või `system` (`THEME_CONFIG.defaultTheme = "system"` failis
+  `src/shared/constants/appConfig.ts`; `system` järgib `prefers-color-scheme` väärtust). `applyTheme()` failis
+  `src/store/themeStore.ts` (selle vaste on `THEME_BOOT_SCRIPT`, mis on failis `src/app/layout.tsx` otse sisse
+  pandud ja käivitub enne hüdreerimist) määrab `data-theme="dark"|"light"` ning lülitab `<html>`-il koos sisse
+  `.dark` klassi. Komplekti tume tokenikomplekt kasutab võtmeks `data-theme="dark"` väärtust
+  (`packages/ui-kit/src/ci-tokens.css`); OmniRoute'i enda tumedad ülekirjutused (`globals.css`-i `.dark` plokk)
+  ja Tailwindi pärand-`dark:` utiliidid kasutavad võtmena `.dark` klassi. Aktsendivärvi eelseadistusi pole:
+  aktsent pärineb alati komplektist ning vanemast ehitusest pärit püsiv eelseadistus eemaldatakse poe laadimisel.
+- **Paletid.** Neid on kaks ja mõlemad pärinevad komplektist (`src/shared/constants/appearancePalette.ts`):
+  `editions`, vaikeväärtus, ja `classic`. Editions on komplekti atribuudi
+  `data-ci-appearance="editions"` määramine `<html>`-il, mille `ci-editions.css` (imporditud `ci-ui.css`-i
+  kaudu) kombineerib `data-theme`-iga; Classic tähendab atribuudi puudumist. Juurpaigutus renderdab atribuudi
+  serveris, seega saab külastaja, kellel pole midagi salvestatud (või kellel pole JavaScripti), Editionsi kõigil
+  pindadel — juhtpaneelil, sisselogimisel, `/status`-is, vealehtedel, `/docs`-is ja PWA-s. Valik salvestatakse
+  samasse `theme` poodi koos teemaga (`palette`, `setPalette()`, `applyPalette()` failis
+  `src/store/themeStore.ts`) ning rakendatakse enne kuvamist `THEME_BOOT_SCRIPT`-i abil
+  (`src/shared/utils/themeBootScript.ts`, mis on paigutuse `<head>`-i sisse pandud); see eemaldab atribuudi
+  ainult siis, kui salvestatud palett on `"classic"`; juurpaigutusest väljaspool olev
+  `src/app/global-error.tsx` rakendab selle samast poest. Ärge lisage `data-ci-appearance` atribuuti ühelegi
+  teisele elemendile: komplekt sobitab selle väärtusega `html:root:has([data-ci-appearance="editions"])`,
+  mistõttu üks järglane lülitaks kogu dokumendi. Editionsi `data-ci-editions-variant="landing"` variant on
+  mõeldud turunduslehtedele, mitte juhtpaneelile. Brauseri kasutajaliides: server renderdab vaikeväärtuse
+  Editions `viewport.themeColor`-is (üks märgend iga `prefers-color-scheme` väärtuse kohta) ja veebimanifestis —
+  `PWA_THEME_COLORS` failis `src/shared/constants/pwaThemeColors.ts` on Editionsi
+  `--ci-color-background` ainsaks peegliks (`#f3f1e9` / `#11120f`), mis on `ci-editions.css`-iga seotud
+  testi `tests/unit/pwa-theme-colors.test.ts` kaudu. Aktiivne `<meta name="theme-color">` järgib seejärel
+  salvestatud paletti ja režiimi: `THEME_BOOT_SCRIPT` kirjutab märgendid enne kuvamist ümber ning teemapoe
+  toimingud teevad seda iga muudatuse korral (`resolveThemeColor()` / `applyThemeColor()` failis
+  `src/shared/utils/themeColorMeta.ts`, kus `CLASSIC_PAGE_BACKGROUND` loetakse komplekti
+  `ciTokens`-ist). Selgesõnaline hele/tume teema määrab iga märgendi sellele režiimile; `system` säilitab ühe
+  värvi iga skeemi kohta. Manifest jääb Editionsiks: see laaditakse installi kohta üks kord ega arvesta
+  eelistusega. Monaco loeb värvid sondi abil (`monacoKitTheme.ts`); Editionsi puhul pöörab sondi lugemine
+  üheks sünkroonseks läbimiseks juurelemendi `data-theme`-i ümber, sest komplekt lahendab Editionsi heleduse ja
+  tumeduse juurelemendi põhjal.
+- **Komponendid (adapterid).** `src/shared/components/index.tsx` säilitab OmniRoute'i komponentide API
+  (samad nimed, vaikeekspordid ja atribuudid) ning selle taga olevad primitiivid on komplekti adapterid:
+  vormid (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), ülekatted ja
+  tagasiside (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`),
+  struktuur (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) ja tabelid
+  (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter impordib komplekti
+  komponendi alamtee kaudu ja seostab pärandatribuudid sellega — näiteks `Button variant="primary"` on komplekti
+  `default`-nupp (`--ci-button-primary-*`: heledas režiimis ümberpööratud pind, tumedas aktsent koos selle
+  `--ci-color-accent-foreground` tindiga), `danger` on `destructive` ja `warning` on komplekti nupp
+  `warning`. `Badge`-i olekuvariandid on komplekti toonid ning `<option>`-i järglastega `Select` renderdab
+  komplekti `NativeSelect`-i.
+  Üks adapter imporditakse tee kaudu, mitte indeksist: `CodePreview`
+  (`src/shared/components/CodePreview.tsx`), komplekti koodiplokk, mille kopeerimissildid on tõlgitud.
+  Klõpsatav tabelirida ei vaja adapterit: see on komplekti `TableRow`, millel on `onActivate` ja `selected`.
+  `tests/unit/ui/adapters/*.test.tsx` fikseerivad iga adapteri käitumise.
+- **Shell.** `src/app/(dashboard)/layout.tsx` renderdab `DashboardLayout`i, mis ümbritseb shelli
+  `KitLabelsProvider`iga (komplekti tekstid määratakse iga ekraani jaoks üks kord: tõlgitud lause, mis
+  nimetab tabeli püsivat kerimisriba) ja renderdab `src/shared/components/layouts/DashboardShell.tsx`: komplekti
+  `SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), kusjuures OmniRoute'i
+  navigeerimisloogika asub failis `src/shared/components/Sidebar.tsx`. „Sisu juurde“ vahelejätmise link
+  `#main-content`ile on esimene fookustatav element. `src/shared/components/Header.tsx` sisaldab komplekti
+  `SidebarTrigger`it (shelli ainus külgriba lüliti), Keaki `ProductSwitcher`it ja käsupaleti avajat; see kuvab
+  marsruudi pealkirja ainult siis, kui `#main-content` sees ei ole ühendatud komplekti `PageHeader`it
+  (`.ci-page-header`), seega on oma `PageHeader`iga lehel üks `h1`. `src/shared/components/CommandPalette.tsx` on komplekti `Dialog`.
+- **Ikoonid.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) lahendab nime (ekraanidel kasutatava
+  Material Symbolsi sõnavara) `ICON_MAP`i (`src/shared/constants/iconMap.ts`) kaudu Lucide'i glüüfiks. Material Symbolsi
+  font ja pakett on eemaldatud: kaardilt puuduv nimi renderdab neutraalse kohatäitja glüüfi
+  (`data-icon-missing="true"`) ja logib väljaspool tootmiskeskkonda konsoolihoiatuse.
+  `npm run gen:icon-map` väljastab kasutusel olevad nimed, mis kaardilt puuduvad
+  (`tests/unit/icon-map-coverage.test.ts` nurjub iga nimel, millel puudub Lucide'i ikoon;
+  `tests/unit/icon-map-object-values.test.ts` katab otsinguobjektides talletatud nimed);
+  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` kirjutab sõnasõnalised
+  `<span className="material-symbols-outlined">`-spanid ümber kujule `<Icon>`.
+- **Bränd.** `src/shared/components/OmniRouteLogo.tsx` ümbritseb komplekti: vaikimisi eksport `OmniRouteLogo`
+  renderdab `ProductIcon product="omniroute" variant="glyph"` (tekstisisene SVG, `basePath`-iga turvaline)
+  ja `OmniRouteLockup` renderdab `ProductLockup product="omniroute"` (ligipääsetav nimi „Keak OmniRoute“) või
+  valge sildiga operaatorite puhul nende enda `name`/`logoSrc`. Tootelüliti sihtkohad asuvad failis
+  `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`). Eraldiseisvad
+  ekraanid — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  `src/app/offline/page.tsx`, `src/app/not-found.tsx` ja `src/shared/components/ErrorPageScaffold.tsx`
+  — kuvavad lockup'i; `tests/unit/brand-pages-static.test.ts` tagab selle.
 
 ## 2. Reeglid
 
-1. Märgid, mitte kunagi literaalid. Erandid on sihilikult hoitud: alati tume konsooliterminal ja `STATUS_HEX` (`src/shared/constants/statusColors.ts`), komplekti olekupaleti lahendatud kuueteistkümnendkujuline peegel helistajatele, kes vajavad sõnasõnalist kuueteistkümnendikku. Kategoorilised paletid pole enam erand: need sõidavad komplekti kaheksal diagrammimärgil (`--color-chart-1..8`, pluss `-ink`/`-subtle`), komplekti seeria järjekorras kuni `src/shared/utils/categoricalPalette.ts` ja marsruutimisstrateegiate puhul `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; ReactFlow servad ja orkestratsioonilõuend loevad teemateadlikke `--orch-status-*` muutujaid (`src/shared/components/flow/edgeStyles.ts`).
-2. Ärge kunagi lapige `packages/ui-kit/src` käsitsi: sünkroonige `scripts/dev/sync-ui-kit.sh <commit>` ga ; pre-commit värav `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) ebaõnnestub mis tahes baidil, mis erineb kinnitatud ülesvoolu kinnipidamisest (see jätab vahele hoiatusega, kui ülesvoolu kloon `UI_KIT_CLONE` või `_references/cheaper-inference-ui-kit` puudub). Kui komplektis on midagi puudu, liikuge sellest adapteris või ekraanil ümber ja küsige seda ülesvoolu.
-3. Komplekti teksti vaikeseaded on inglise keel (`label = "Loading"`, `loadingLabel = "Loading table"`…) — edastab `useTranslations(...)` tõlgitud stringid alati, kui komplekti komponent teksti renderdab.
-4. Tailwind utiliidid võidavad komplekti komponentide klassid (komplekt deklareerib `@layer theme, base, components, utilities` ja selle reeglid kehtivad `components`) — kasutavad utiliite vahede ja paigutuse jaoks, mitte komplekti komponentide värvimiseks. Erandiks on tüpograafia: `packages/ui-kit/src/ci-typography.css` imporditakse väljaspool mis tahes kihti, nii et selle sildireeglid ületavad utiliite. Klassid Weight, `tracking-*` ja `leading-*` ei mõjuta `h1`-d –`h6`, kaal ja `tracking-*` pole tabeli lahtrites ning kaal pole nuppudel (`tests/unit/dead-typography-classes.test.ts` lükkab need seal tagasi); `font-mono` ei mõjuta `th`, `td`, `button`, `input` ja `textarea`. Suuruse, värvi ja `uppercase` utiliidid kehtivad endiselt.
-5. Pealkirjad: `.ci-heading` lehtede ja jaotiste pealkirjade jaoks; `.ci-dashboard-display` ainult suure ja hõreda kuvatava teksti jaoks, näiteks vealehe olekukood. Mõlemad kasutavad Switzerit.
-6. `tests/unit/dashboard-kit-sweep.test.ts` kaitseb komplekti kasutuselevõttu: `src/app` või `src/shared/components` all pole materjali ligatuuri ulatust; armatuurlaua puus (`src/app/(dashboard)` ja `src/shared/components`) ei ole töötlemata `<select>`, `<textarea>` või `<table>` ega käsitsi rullitud `role="dialog"` väljaspool loetletud erandeid ( `Select` adapteri algne haru `RequestLoggerDetail`); iga töötlemata `<button>` või `<input>` vajab kommentaari, mis sisaldab `kit-exception:` (koos põhjusega), mis lõpeb maksimaalselt 3 rida selle kohal; paleti toonid ja `dark:` variandid ainult testiloendites.
-7. Enne PR (ekraanipildid) kontrollige nii teemasid kui ka 390 px vaateava; `tests/e2e/a11y.spec.ts` jookseb kirvest.
-8. Värviutiliit peab nimetama `@theme` ploki märgi `src/app/globals.css`: nimi, mida seal pole (`text-text`, `bg-bg-muted`, `text-danger`…), CSS ei genereeri ja element säilitab päritud värvi (`tests/unit/theme-color-classes.test.ts`). `card` klassi pole: kasutage `Card` adapterit (`tests/unit/no-bare-card-class.test.ts`). Diagrammi värvi tekst kasutab `text-chart-N-ink`; `text-chart-N` on ikoonide ja tõmmete jaoks (`tests/unit/chart-ink-for-text.test.ts`). Poolläbipaistev värv luuakse `color-mix` iga, mitte kunagi ei lisata väärtusele, mis võib olla `var()` (`tests/unit/color-alpha-concatenation.test.ts`), kuueteistkümnend-alfa.
-9. Tabelid: iga komplekt `Table` läbib püsiva kerimisriba (`tests/unit/kit-tables-have-accessible-name.test.ts`) joonistamisel `scrollLabel`, oma kerimispiirkonna nime ja `scrollbarLabel`. Klõpsatav rida on `InteractiveTableRow` koos `onActivate`, mitte kunagi `<TableRow onClick>` (`tests/unit/table-row-click-needs-keyboard.test.ts`). Kaardi sees või mis tahes ääristatud kasti sees olev tabel kukutab oma raami `containerClassName="rounded-none border-0"` (`tests/unit/datatable-not-framed-inside-card.test.ts`).
-10. Riba, mis näitab summat, on komplekt `Progress` ehk kannab `role="progressbar"` koos nime ja väärtusega, kui komplekti riba ei suuda seda joonistada (`tests/unit/progress-bars-have-semantics.test.ts`). Menüüd, hüpikaknad ja tööriistavihjed pärinevad komplektist (`Popover`, `SearchableSelect`, `Tooltip` -adapter), mitte absoluutselt paigutatud paneelilt, mille avab kohalik riik (`tests/unit/hand-positioned-overlays.test.ts`).
-11. `Input` adapteril kujundab `className` välja ümbrist; kontrolli jaoks mõeldud klass läheb `inputClassName` sse (`tests/unit/input-adapter-classname-destination.test.ts`).
+1. Märgid, mitte kunagi literaalid. Sihilikult säilitatud erandid: alati tume konsooliterminal ja
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), komplekti olekupaleti lahendatud kuueteistkümnendsüsteemis peegel neile kutsujatele, kes vajavad sõnasõnalist kuueteistkümnendväärtust. Kategooriapaletid ei ole enam erand:
+   need kasutavad komplekti kaheksat diagrammimärki (`--color-chart-1..8`, lisaks `-ink`/`-subtle`) komplekti seeriate järjekorras,
+   `src/shared/utils/categoricalPalette.ts` kaudu ja marsruutimisstrateegiate puhul
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` kaudu; ReactFlow servad ja orkestreerimise
+   lõuend loevad teemast sõltuvaid `--orch-status-*` muutujaid (`src/shared/components/flow/edgeStyles.ts`).
+2. Ärge muutke kunagi `packages/ui-kit/src` käsitsi: sünkroonige käsuga `scripts/dev/sync-ui-kit.sh <commit>`; eelkäivituse kontroll `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) nurjub iga baidi erinevuse korral võrreldes fikseeritud ülesvoolu commit'iga (see jäetakse hoiatusega vahele, kui ülesvoolu kloon,
+   `UI_KIT_CLONE` või `_references/cheaper-inference-ui-kit`, puudub). Kui komplektil midagi ei ole,
+   lahendage see adapteris või ekraanil ning küsige seda ülesvoolu projektist.
+3. Komplekti teksti vaikeväärtused on ingliskeelsed (`label = "Loading"`, `loadingLabel = "Loading table"`…) — edastage `useTranslations(...)` abil tõlgitud stringid alati, kui komplekti komponent teksti kuvab.
+4. Tailwindi utiliidid on komplekti komponentide klassidest tugevamad (komplekt deklareerib
+   `@layer theme, base, components, utilities` ja selle reeglid asuvad kihis `components`) — kasutage utiliite vahede ja paigutuse jaoks, mitte komplekti komponentide värvimiseks. Tüpograafia on erand:
+   `packages/ui-kit/src/ci-typography.css` imporditakse väljaspool kõiki kihte, seega on selle sildi vaikeväärtused utiliitidest tugevamad. Kaalu, `tracking-*`-i ja `leading-*`-i klassid ei mõjuta `h1`–`h6` elemente, kaal ja `tracking-*` ei mõjuta tabelilahtrid ning kaal ei mõjuta nuppe
+   (`tests/unit/dead-typography-classes.test.ts` lükkab need seal tagasi); `font-mono` ei mõjuta
+   `th`, `td`, `button`, `input` ega `textarea` elemente. Suuruse, värvi ja `uppercase`-i utiliidid rakenduvad endiselt.
+   Sildi vaikeväärtustest on kaks väljapääsu, kuid kumbki ei muuda utiliiti kaalu või tähevahe seadistamise viisiks:
+   - Komplekti tüübi klassi kandev element jäetakse sildi vaikeväärtustest välja, seega loetakse klassi igal sildil samamoodi. Rolliklassid (`type-heading`, `type-body`, `type-reading`, `type-control`,
+     `type-data`, `type-caption`) on samuti kihistamata, mistõttu jäävad utiliidid nende kõrval nõrgemaks.
+     `ci-eyebrow` on `components`-kihi reegel: `<h3 className="ci-eyebrow">` saab nüüd kulmteksti tüübi,
+     ja sellel olev utiliit rakendub (kontroll ei anna hoiatust), kuid eelistage kulmteksti enda
+     `data-size`-i ja `data-weight`-i. `ci-heading` ei ole väljapääs: pealkirja vaikeväärtus rakendub endiselt.
+   - `data-ci-type-roles="layered"` konteineril teisaldab kõigi selle all olevate elementide sildi vaikeväärtused kihti `@layer utilities.ci-type-roles`, hosti utiliitidest allapoole. Armatuurlaud seda ei määra: selle määramine paneb kõik selle all olevad kaalu-, tähevahe- ja reavaheutiliidid korraga toimima, mistõttu tuleb see reegel ja kontroll sama muudatuse käigus üle vaadata (kontroll nurjub, kui atribuut esineb `src/` all).
+5. Pealkirjad: `.ci-heading` lehe- ja jaotisepealkirjade jaoks; `.ci-dashboard-display` ainult suure, hõreda
+   kuvateksti jaoks, näiteks vealehe olekukoodi puhul. Mõlemad kasutavad Switzerit.
+6. `tests/unit/dashboard-kit-sweep.test.ts` kontrollib komplekti kasutuselevõttu: `src/app`-i ega `src/shared/components`-i all ei tohi olla Materjali ligatuuri span-i; armatuurlaua puus (`src/app/(dashboard)` ja `src/shared/components`) ei tohi olla tooreid `<select>`, `<textarea>` ega `<table>` elemente ega käsitsi loodud
+   `role="dialog"` elementi väljaspool loetletud erandeid (`Select`-adapteri natiivne haru,
+   `RequestLoggerDetail`); iga toores `<button>` või `<input>` seal vajab kommentaari, mis sisaldab
+   `kit-exception:` (koos põhjendusega) ja asub sellest kõige rohkem 3 rida kõrgemal; paleti toonid ja `dark:` variandid on lubatud ainult failides, mille kontroll loetleb.
+7. Kontrollige enne PR-i mõlemat teemat ja 390 px vaateava (kuvatõmmised); `tests/e2e/a11y.spec.ts` käivitab
+   axe'i.
+8. Värviutiliit peab nimetama ploki `@theme` märki failis `src/app/globals.css`: seal puuduv nimi
+   (`text-text`, `bg-bg-muted`, `text-danger`…) ei genereeri CSS-i ning element säilitab päritud värvi
+   (`tests/unit/theme-color-classes.test.ts`). Klassi `card` ei ole: kasutage `Card`-adapterit
+   (`tests/unit/no-bare-card-class.test.ts`). Diagrammivärvi kasutav tekst kasutab `text-chart-N-ink`-i;
+   `text-chart-N` on ikoonide ja joonte jaoks
+   (`tests/unit/chart-ink-for-text.test.ts`). Läbikumav värv luuakse `color-mix` abil, mitte kuueteistkümnendväärtusele alfa lisamisega, kui väärtus võib olla `var()`
+   (`tests/unit/color-alpha-concatenation.test.ts`).
+9. Tabelid: iga komplekti `Table` edastab `scrollLabel`-i, oma kerimispiirkonna nime, ning
+   `scrollbarLabel`-i, kui see joonistab püsiva kerimisriba
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Klõpsatav rida on komplekti `<TableRow onActivate>` (fookuse peatuskoht, klõps, Enter ja Space; rea sees olev juhtelement, sellest avatud portaal ja tekstivaliku lõpetav klõps ei aktiveeri seda), valitud rea puhul kasutatakse `selected`-i; mitte kunagi ainult hiirele mõeldud `<TableRow onClick>`-i
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Kaardis või mis tahes äärisega kastis olev tabel eemaldab oma raami: komplekti `Table`-il või `DataTableShell`-il `variant="plain"`, `DataTable`-adapteril `framed={false}` (`containerClassName="rounded-none border-0"` on vanem kirjapilt, mida endiselt aktsepteeritakse) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Kogust näitav riba on komplekti `Progress` või kannab `role="progressbar"`-i koos nime ja väärtusega, kui komplekti riba ei suuda seda kuvada (`tests/unit/progress-bars-have-semantics.test.ts`). Menüüd, hüpikaknad ja kohtspikrid pärinevad komplektist (`Popover`, `SearchableSelect`, `Tooltip`-adapter), mitte lokaalse oleku abil avatud absoluutselt paigutatud paneelist
+    (`tests/unit/hand-positioned-overlays.test.ts`).
+11. Adapteri `Input` `className` stiilid rakenduvad välja ümbrisele; juhtelemendi jaoks mõeldud klass tuleb määrata väärtusele
+    `inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`).
 
 ## 3. Ekraani lisamine
 

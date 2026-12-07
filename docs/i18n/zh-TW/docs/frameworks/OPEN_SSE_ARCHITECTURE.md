@@ -236,19 +236,19 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 | `context-relay`     | 跨目標傳遞上下文                                           |
 | `fill-first`        | 在進入下一步之前先填滿配額                                 |
 | `p2c`               | 兩種選擇的力量                                             |
-| `random`            | 均勻隨機                                                   |
-| `least-used`        | 選擇最近使用次數最少的一個                                 |
-| `cost-optimized`    | 最便宜的健康目標優先                                       |
-| `reset-aware`       | 了解提供者重置窗口                                         |
-| `reset-window`      | 重置基於視窗的路由                                         |
+| `random`            | 依需求進行新鮮洗牌                                         |
+| `least-used`        | 選擇記錄請求最少的一個                                     |
+| `cost-optimized`    | 最低目錄輸入價格優先                                       |
+| `reset-aware`       | 剩餘配額+重設緊急                                          |
+| `reset-window`      | 首先重置最快的配額窗口                                     |
 | `expiry-first`      | 先使用額度到期未使用的帳戶                                 |
 | `headroom`          | 最剩餘的配額空間優先                                       |
 | `quota-weighted`    | 跳過耗盡的帳戶，然後按剩餘配額提取÷飛行負載                |
-| `strict-random`     | 真正統一（無品質加權）                                     |
+| `strict-random`     | 洗牌牌組：每個目標重複一次                                 |
 | `auto`              | 使用 16 個因素評分 (`autoCombo/`)                          |
 | `lkgp`              | 最後已知的良好提供者優先                                   |
-| `context-optimized` | 最適合長上下文請求                                         |
-| `cache-optimized`   | 將每個可重複使用的提示前綴固定到同一帳戶（提示快取命中）   |
+| `context-optimized` | 首先是已知最大的上下文窗口                                 |
+| `cache-optimized`   | 首選可能在快取中保存提示前綴的帳戶                         |
 | `fusion`            | 並行扇出到面板，然後透過法官進行合成（`fusion.ts`）        |
 | `pipeline`          | 鍊式步驟—每個目標的輸出都會饋送到下一個目標                |
 | `jev`               | 選擇加入： TypeSafe Jev 承認哪些排名條目運行；否則你的訂單 |
@@ -260,7 +260,7 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 - `buildUrl()` —預設URL構造（子類別覆蓋自訂）
 - `buildHeaders()` —預設標頭（auth、內容類型）
 - `transformRequest()` —預設透傳
-- `execute()` —與retry/backoff/breaker的主HTTP循環
+- `execute()` —與retry/backoff/breaker的主要HTTP循環
 
 ```ts
 // open-sse/executors/default.ts
@@ -270,7 +270,7 @@ export class DefaultExecutor extends BaseExecutor {
 }
 ```
 
-特定於提供者的行為（auth 標頭、基本URL、版本標頭）是透過提供者註冊表配置的，而不是單獨的執行程式類別。
+特定於提供者的行為（auth 標頭、基本URL、版本標頭）是透過提供者註冊表配置的，而不是單獨的執行程序類別。
 
 ````
 
@@ -314,14 +314,14 @@ export class DefaultExecutor extends BaseExecutor {
 
 ### 狀態
 
-- `signatureCache.ts` —透過請求簽章進行重複資料刪除
+- `signatureCache.ts` — dedup by request signature
 - `volumeDetector.ts` —減載
 - `contextHandoff.ts` —會話序列化
 
 ### 壓縮
 
 - `compression/` （子目錄） —全壓縮管道
-- 39 個文件，涵蓋引擎、規則包、適配器
+- 39 files covering engines, rule packs, adapters
 
 ### 技能
 
@@ -339,7 +339,7 @@ export class DefaultExecutor extends BaseExecutor {
 
 ### 常見模式
 
-提供者透過`getExecutor(providerId)`解析，它會傳回配置的執行器。 OpenAI/Anthropic-compatible提供者使用`DefaultExecutor` (`executors/default.ts`)。特定於提供者的行為（基本URL、驗證標頭、 API版本）在`open-sse/config/providers/`中配置，而請求正文轉換在`open-sse/translator/`中處理。
+提供者通过`getExecutor(providerId)`解析，它返回配置的执行器。 OpenAI/Anthropic-compatible提供者使用`DefaultExecutor` (`executors/default.ts`)。特定于提供者的行为（基本URL、身份验证标头、 API版本）在`open-sse/config/providers/`中配置，而请求正文转换在`open-sse/translator/`中处理。
 
 **客製化URL**透過提供者配置設定：
 
@@ -351,9 +351,9 @@ export default {
 }
 ````
 
-**自訂授權**透過提供者註冊表的身份驗證設定（API金鑰、 OAuth、標頭設定檔）進行處理。
+**自訂授權**is handled through the provider registry's auth configuration (API key, OAuth, header profiles).
 
-**自訂請求正文**轉換（例如， Anthropic將`system`與`messages`分開）在`open-sse/translator/`中按提供者註冊。
+**自訂請求正文**transformations (eg, Anthropic separating `system` from `messages`) are registered per-provider in `open-sse/translator/`.
 
 ````
 
@@ -371,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-解析透過`ExecutorRegistry` (`executors/registry.ts`)：每個專用執行器都在`executors/index.ts`的內建表中聲明，並在模組載入時透過`registerExecutor(alias, instance)`註冊； `getExecutor()`查閱註冊表，並為沒有專門條目的任何提供者回退到記憶的`DefaultExecutor` 。完整別名→執行器映射的特徵是黃金測試`tests/unit/executor-map-golden.test.ts`。
+解析透過`ExecutorRegistry` (`executors/registry.ts`)：每個專用執行器都在`executors/index.ts`的內建表中聲明，並在模組載入時透過`registerExecutor(alias, instance)`註冊； `getExecutor()`查閱註冊表，並為沒有專門條目的任何提供者回退到記憶的`DefaultExecutor` 。完整别名→执行器映射的特征是黄金测试`tests/unit/executor-map-golden.test.ts`。
 
 ---
 
@@ -488,13 +488,13 @@ createResponsesApiTransformStream(): TransformStream
 
 `open-sse/config/`持有配置層：
 
-| 文件                          | 目的                               |
-| ----------------------------- | ---------------------------------- |
-| `providerRegistry.ts`         | 395 個提供者目錄上的聊天模型註冊表 |
-| `providerModels.ts`           | 模型別名、格式映射                 |
-| `constants.ts`                | 逾時、限制、狀態代碼               |
-| `defaultThinkingSignature.ts` | 預設Claude思維簽名                 |
-| `modelStrip.ts` （服務中）    | 每個提供者的欄位剝離               |
+| 文件                          | 目的                           |
+| ----------------------------- | ------------------------------ |
+| `providerRegistry.ts`         | 423 提供者目錄上的聊天模型註冊 |
+| `providerModels.ts`           | 模型別名、格式映射             |
+| `constants.ts`                | 逾時、限制、狀態代碼           |
+| `defaultThinkingSignature.ts` | 預設Claude思維簽名             |
+| `modelStrip.ts` （服務中）    | 每個提供者的欄位剝離           |
 
 ### 提供者註冊架構
 

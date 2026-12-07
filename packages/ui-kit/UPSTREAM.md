@@ -1,10 +1,10 @@
 # Upstream snapshot — @keak/cheaper-inference-ui-kit
 
 - repo: https://github.com/keak-ai/cheaper-inference-ui-kit
-- commit: 7d39dbd23fed3bb445272a03e019c9e5b0313cdb
-- version: 0.43.7
-- upstream-date: 2026-11-20
-- synced: 2026-11-21
+- commit: 8c0888d09639638a6ac2bce1abbc6d865dcbf079
+- version: 0.49.1
+- upstream-date: 2026-12-05
+- synced: 2026-12-05
 - license-authorization: Diego Souza (Keak, dono do repositório), 2026-10-19, por escrito na sessão de planejamento: "a licença está ok e da nossa empresa e livre para esse uso" — kit da própria empresa, autorizado para redistribuição neste repositório MIT.
 
 Fonte consumida (sem build): `src/` é cópia byte a byte do commit acima, exceto pela única

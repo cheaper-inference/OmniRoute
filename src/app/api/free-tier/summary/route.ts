@@ -9,6 +9,7 @@ import {
 import { REGISTRY } from "@omniroute/open-sse/config/providerRegistry.ts";
 import type { RadarFeedRowSum } from "@/lib/radar/feedSchema";
 import { getRadarCatalog } from "@/lib/radar";
+import { getActivePromotionsSummary } from "@/lib/radar/promotions";
 import { sumUsageTokensThisMonth } from "@/lib/db/usageSummary";
 import type { FreeTierSummary } from "@/shared/types/freeTierSummary";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
@@ -157,7 +158,7 @@ export async function GET(req: Request): Promise<Response> {
     noCredentialProviders: listNoCredentialProviders(),
     ...resolveRowSum(overlay?.rowSum, overlay ? undefined : servedEntries, servedAt),
     ...computeServedHeadline(servedEntries),
-    activePromotions: null,
+    activePromotions: getActivePromotionsSummary(),
   };
   return new Response(JSON.stringify(body), {
     status: 200,
