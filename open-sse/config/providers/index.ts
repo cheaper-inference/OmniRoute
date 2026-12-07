@@ -23,6 +23,13 @@ import { infronProvider } from "./registry/infron/index.ts";
 import { zroProvider } from "./registry/zro/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
+import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
+import { dreampromptingProvider } from "./registry/dreamprompting/index.ts";
+import { rewindProvider } from "./registry/rewind/index.ts";
+import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
+import { netwrckProvider } from "./registry/netwrck/index.ts";
+import { amuxProvider } from "./registry/amux/index.ts";
+import { apimartProvider } from "./registry/apimart/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -586,6 +593,13 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   zro: zroProvider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
+  crazyrouter: crazyrouterProvider,
+  dreamprompting: dreampromptingProvider,
+  rewind: rewindProvider,
+  "siliconflow-cn": siliconflowCnProvider,
+  netwrck: netwrckProvider,
+  amux: amuxProvider,
+  apimart: apimartProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,

@@ -449,6 +449,36 @@ export async function startFakeGitHub(options = {}) {
     ["GET", /^$/, () => json(200, fake.repoInfo)],
     // GET /user (outside the repository prefix): the login the bearer token acts as.
     ["GET", /^!\/user$/, () => json(200, user())],
+    // POST /graphql: one answer with the branch tip and one pull request (getEliminationSnapshot).
+    [
+      "POST",
+      /^!\/graphql$/,
+      (req) => {
+        const variables = req.body?.variables ?? {};
+        const refName = String(variables.ref ?? "");
+        const branch = refName.startsWith("refs/heads/") ? refName.slice("refs/heads/".length) : "";
+        const key = `heads/${branch}`;
+        const oid = branch ? (fake.refs.get(key) ?? fake.externalRefs?.get(key) ?? null) : null;
+        const pull = fake.pulls.get(variables.number);
+        const state = !pull
+          ? null
+          : pull.merged
+            ? "MERGED"
+            : pull.state === "closed"
+              ? "CLOSED"
+              : "OPEN";
+        return json(200, {
+          data: {
+            repository: {
+              ref: oid ? { target: { oid } } : null,
+              pullRequest: pull
+                ? { headRefOid: pull.head.sha, state, baseRefName: pull.base.ref }
+                : null,
+            },
+          },
+        });
+      },
+    ],
 
     [
       "GET",
