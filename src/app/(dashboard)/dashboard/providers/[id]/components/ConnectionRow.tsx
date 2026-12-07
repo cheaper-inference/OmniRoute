@@ -112,20 +112,28 @@ function ConnectionSelectBox({
   onToggleSelect: (action: { checked: boolean; shiftKey: boolean }) => void;
 }) {
   const shiftKeyRef = useRef(false);
+  // The kit draws a bare Checkbox as a <label>, so the mouse lands on the label, not the
+  // input. A shift-click there would first extend the text selection across the rows,
+  // and Chromium then skips activating the label: the box would not toggle. Read the
+  // shift key here and keep the selection where it is.
   return (
-    <Checkbox
-      checked={checked}
-      className="shrink-0"
+    <span
+      className="inline-flex shrink-0"
       onMouseDown={(event) => {
         shiftKeyRef.current = event.shiftKey;
+        if (event.shiftKey) event.preventDefault();
       }}
-      onChange={(event) =>
-        onToggleSelect({
-          checked: event.target.checked,
-          shiftKey: nativeShiftKey(event) || shiftKeyRef.current,
-        })
-      }
-    />
+    >
+      <Checkbox
+        checked={checked}
+        onChange={(event) =>
+          onToggleSelect({
+            checked: event.target.checked,
+            shiftKey: nativeShiftKey(event) || shiftKeyRef.current,
+          })
+        }
+      />
+    </span>
   );
 }
 
