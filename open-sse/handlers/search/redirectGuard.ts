@@ -11,8 +11,8 @@
  * (scheme, host and port) differs from the provider's registry base URL, i.e.
  * for an operator or caller base URL; the fixed registry origin keeps the
  * pooled dispatcher and its retry, as with dispatchGuarded() for executors.
- * Loopback and LAN hops stay allowed, as they are for the base URL, so a
- * self-hosted SearXNG behind a redirect keeps working.
+ * In block-metadata mode, loopback and LAN hops stay available to self-hosted
+ * providers. In public-only mode, those destinations are rejected.
  *
  * Behind a proxy the proxy resolves the name, so only the name check applies.
  * Under Bun (not a supported runtime) getGuardedDispatcher() throws, so a hop
@@ -21,7 +21,7 @@
 
 import { canGuardDirectConnection } from "../../executors/dispatchPin.ts";
 import { getGuardedDispatcher } from "../../utils/connectGuardDispatcher.ts";
-import { validateSearchRedirectUrl, type SearchUrlGuard } from "./baseUrl.ts";
+import { validateSearchUrl, type SearchUrlGuard } from "./baseUrl.ts";
 
 /** Lower than undici's 20; a search endpoint has no reason for long chains. */
 export const MAX_SEARCH_REDIRECTS = 5;
@@ -129,7 +129,7 @@ export async function fetchWithCheckedRedirects(
     if (hop >= MAX_SEARCH_REDIRECTS) {
       throw new Error(`Search provider exceeded ${MAX_SEARCH_REDIRECTS} redirects`);
     }
-    const nextUrl = validateSearchRedirectUrl(new URL(location, currentUrl), guard);
+    const nextUrl = validateSearchUrl(new URL(location, currentUrl), guard);
     currentInit = nextHopInit(currentInit, response.status, currentUrl, nextUrl);
     currentUrl = nextUrl;
   }

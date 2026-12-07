@@ -207,10 +207,12 @@ test("handleSearch firecrawl maps search_type news to sources news", async () =>
   }
 });
 
-test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root", async () => {
+test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root with local opt-in", async () => {
   const originalFetch = globalThis.fetch;
   const prev = process.env.FIRECRAWL_BASE_URL;
+  const previousLocalOptIn = process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
   process.env.FIRECRAWL_BASE_URL = "http://127.0.0.1:3002";
+  process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = "true";
   let capturedUrl = "";
 
   globalThis.fetch = async (url) => {
@@ -240,6 +242,8 @@ test("handleSearch firecrawl honors FIRECRAWL_BASE_URL self-host root", async ()
     globalThis.fetch = originalFetch;
     if (prev === undefined) delete process.env.FIRECRAWL_BASE_URL;
     else process.env.FIRECRAWL_BASE_URL = prev;
+    if (previousLocalOptIn === undefined) delete process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS;
+    else process.env.OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS = previousLocalOptIn;
   }
 });
 

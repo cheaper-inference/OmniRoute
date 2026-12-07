@@ -1,0 +1,1 @@
+- **fix(api):** Firecrawl search accepts operator-configured private provider URLs with an explicit opt-in and continues to block them by default. ([#22321](https://github.com/cheaper-inference/OmniRoute/issues/22321))

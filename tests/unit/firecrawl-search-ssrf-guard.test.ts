@@ -1,12 +1,8 @@
 /**
  * SSRF guard coverage for /v1/search's Firecrawl provider.
  *
- * `provider_options.baseUrl` (and the legacy top-level `baseUrl` field) is
- * client-controlled and was used verbatim to build the server-side fetch
- * target in `buildFirecrawlSearchRequest()`, with no SSRF validation. A
- * caller with a valid API key could redirect the search request to an
- * internal host (loopback, RFC1918, or a cloud metadata endpoint) and read
- * the response back through the normal search result shape.
+ * Stored provider URLs require an explicit opt-in for private destinations.
+ * The legacy direct baseUrl argument is restricted to public URLs.
  *
  * Run with:
  *   node --import tsx/esm --test tests/unit/firecrawl-search-ssrf-guard.test.ts
@@ -35,9 +31,9 @@ const MALICIOUS_BASE_URLS = [
   "http://localhost:20128/api/admin",
 ];
 
-describe("buildFirecrawlSearchRequest — SSRF guard on client-controlled baseUrl", () => {
+describe("buildFirecrawlSearchRequest — SSRF guard on configured and direct URLs", () => {
   for (const maliciousBase of MALICIOUS_BASE_URLS) {
-    it(`rejects provider_options.baseUrl pointing at ${maliciousBase}`, () => {
+    it(`rejects a stored baseUrl pointing at ${maliciousBase}`, () => {
       assert.throws(() => {
         buildFirecrawlSearchRequest(config, {
           query: "test",
@@ -59,6 +55,29 @@ describe("buildFirecrawlSearchRequest — SSRF guard on client-controlled baseUr
       });
     });
   }
+
+  it("keeps the metadata block and direct URL guard with the private opt-in", (t) => {
+    const previousOptIn = process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
+    process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = "true";
+    t.after(() => {
+      if (previousOptIn === undefined) delete process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS;
+      else process.env.OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS = previousOptIn;
+    });
+
+    const params = { query: "test", searchType: "web", maxResults: 5 };
+    assert.throws(
+      () =>
+        buildFirecrawlSearchRequest(config, {
+          ...params,
+          providerSpecificData: { baseUrl: "http://metadata.google.internal" },
+        }),
+      { code: "OUTBOUND_URL_GUARD_BLOCKED" }
+    );
+    assert.throws(
+      () => buildFirecrawlSearchRequest(config, { ...params, baseUrl: "http://localhost:3002" }),
+      { code: "OUTBOUND_URL_GUARD_BLOCKED" }
+    );
+  });
 
   it("still allows the default public Firecrawl base URL", () => {
     const { url } = buildFirecrawlSearchRequest(config, {

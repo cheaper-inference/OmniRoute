@@ -5,9 +5,9 @@
  * one call is what produced GHSA-3f8g-pfh9-j687:
  *
  *   - `providerSpecificData` is the stored provider connection
- *     (`credentials?.providerSpecificData`) — OPERATOR config. Honored under
- *     block-metadata, so a self-hosted SearXNG on loopback/LAN keeps working
- *     while cloud metadata (IMDS credential theft) stays rejected (GHSA-j7j4).
+ *     (`credentials?.providerSpecificData`) — OPERATOR config. Self-hosted
+ *     SearXNG may use loopback/LAN. Firecrawl requires an explicit opt-in for
+ *     private hosts. Cloud metadata stays blocked in both cases (GHSA-j7j4).
  *   - `providerOptions` is `body.provider_options` — CALLER input. Honored only
  *     by a provider that is keyless AND opted in via
  *     `allowClientBaseUrlOverride`. A keyed builder attaches the OPERATOR's key
@@ -28,6 +28,7 @@ import {
   parseAndValidateNonMetadataUrl,
   parseAndValidatePublicUrl,
 } from "@/shared/network/outboundUrlGuard";
+import { getProviderOutboundGuard } from "@/shared/network/outboundUrlGuardPolicy";
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
 
 interface BaseUrlParams {
@@ -80,14 +81,22 @@ export function resolveSearchBaseUrl(config: SearchProviderConfig, params: BaseU
 
 export type SearchUrlGuard = "public-only" | "block-metadata";
 
+export function firecrawlSearchUrlGuard(): SearchUrlGuard {
+  // Require an explicit opt-in for Firecrawl and keep the search metadata block in either mode.
+  return getProviderOutboundGuard({ allowLocalByDefault: false }) === "public-only"
+    ? "public-only"
+    : "block-metadata";
+}
+
 /**
- * Guard for every hop of a request: `public-only` when the base URL came from the
- * caller, so neither its DNS answer nor a redirect can lead to loopback/LAN.
+ * Guard for every hop of a request. Caller-supplied URLs use public-only;
+ * Firecrawl also uses it unless an operator opts into private hosts.
  */
 export function searchBaseUrlGuard(
   config: SearchProviderConfig,
   params: BaseUrlParams
 ): SearchUrlGuard {
+  if (config.id === "firecrawl") return firecrawlSearchUrlGuard();
   if (config.fixedBaseUrl) return "block-metadata";
   if (readSetting(params.providerSpecificData, "baseUrl")) return "block-metadata";
   return readSetting(params.providerOptions, "baseUrl") && config.allowClientBaseUrlOverride
@@ -95,12 +104,8 @@ export function searchBaseUrlGuard(
     : "block-metadata";
 }
 
-/**
- * The same name check as the base URL, for each redirect Location
- * (./redirectGuard.ts). Defined here so this directory keeps a single import
- * of the shared URL guard.
- */
-export function validateSearchRedirectUrl(url: URL, guard: SearchUrlGuard = "block-metadata"): URL {
+/** Apply the search host policy to a configured endpoint or redirect target. */
+export function validateSearchUrl(url: string | URL, guard: SearchUrlGuard): URL {
   return guard === "public-only"
     ? parseAndValidatePublicUrl(url)
     : parseAndValidateNonMetadataUrl(url);

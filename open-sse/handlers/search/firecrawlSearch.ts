@@ -1,5 +1,5 @@
 import type { SearchProviderConfig } from "../../config/searchRegistry.ts";
-import { parseAndValidatePublicUrl } from "@/shared/network/outboundUrlGuard";
+import { firecrawlSearchUrlGuard, validateSearchUrl } from "./baseUrl.ts";
 
 export interface FirecrawlSearchParams {
   query: string;
@@ -71,18 +71,19 @@ export function buildFirecrawlSearchRequest(
   params: FirecrawlSearchParams
 ): { url: string; init: RequestInit } {
   const envBase = process.env.FIRECRAWL_BASE_URL?.trim().replace(/\/+$/, "");
-  const providerData = params.providerSpecificData as Record<string, unknown> | undefined;
-  const paramBase = typeof params.baseUrl === "string" ? params.baseUrl : providerData?.baseUrl;
+  const paramBase = params.baseUrl ?? params.providerSpecificData?.baseUrl;
   const customBase =
     typeof paramBase === "string" && paramBase.trim()
       ? paramBase.trim().replace(/\/+$/, "")
       : undefined;
   const rawBase = envBase || customBase;
-  // #3049: `customBase` (params.baseUrl / providerSpecificData.baseUrl) is client-controlled —
-  // validate it as a public URL before it is used to build the server-side fetch target, so a
-  // caller cannot redirect the search request at loopback, RFC1918, or cloud-metadata hosts.
-  if (customBase) {
-    parseAndValidatePublicUrl(customBase);
+  // The legacy direct argument is untrusted. The environment and stored connection are
+  // operator configuration and may use a private host only with an explicit opt-in.
+  if (customBase && typeof params.baseUrl === "string") {
+    validateSearchUrl(customBase, "public-only");
+  }
+  if (rawBase) {
+    validateSearchUrl(rawBase, firecrawlSearchUrlGuard());
   }
   const url = rawBase ? `${rawBase}/v2/search` : config.baseUrl;
   const { includes, excludes } = parseDomainFilter(params.domainFilter);

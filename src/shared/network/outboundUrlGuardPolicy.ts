@@ -1,6 +1,5 @@
 import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
-import { resolveFeatureFlag } from "@/shared/utils/featureFlags";
 import {
   OutboundUrlGuardError,
   PROVIDER_URL_BLOCKED_MESSAGE,
@@ -78,9 +77,11 @@ export function arePrivateProviderUrlsAllowed() {
  *  2. local-first default (`areLocalProviderUrlsAllowed`) → "block-metadata" (allow LAN, block IMDS).
  *  3. otherwise → "public-only" (strict).
  */
-export function getProviderOutboundGuard(): OutboundUrlGuardMode {
+export function getProviderOutboundGuard({
+  allowLocalByDefault = true,
+}: { allowLocalByDefault?: boolean } = {}): OutboundUrlGuardMode {
   if (arePrivateProviderUrlsAllowed()) return "none";
-  if (areLocalProviderUrlsAllowed()) return "block-metadata";
+  if (areLocalProviderUrlsAllowed(allowLocalByDefault)) return "block-metadata";
   return "public-only";
 }
 
@@ -90,17 +91,16 @@ export function getProviderOutboundGuard(): OutboundUrlGuardMode {
  * box). Disable via the `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` flag (DB toggle or env) to
  * restore strict public-only SSRF blocking. Cloud-metadata stays blocked regardless.
  */
-export function areLocalProviderUrlsAllowed(): boolean {
+export function areLocalProviderUrlsAllowed(defaultValue = true): boolean {
   try {
-    const dbValue = resolveFeatureFlag(LOCAL_PROVIDER_URLS_ENV);
+    const dbValue = getFeatureFlagOverride(LOCAL_PROVIDER_URLS_ENV);
     if (dbValue !== undefined && dbValue !== "") return isTrueValue(dbValue);
   } catch {
     // DB not initialized yet — fall through to env / default.
   }
   const envValue = process.env[LOCAL_PROVIDER_URLS_ENV];
   if (typeof envValue === "string" && envValue !== "") return isTrueValue(envValue);
-  // Default ON.
-  return true;
+  return defaultValue;
 }
 
 /**
