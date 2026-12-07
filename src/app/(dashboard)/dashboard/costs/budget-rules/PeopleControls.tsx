@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import Button from "@/shared/components/Button";
+import Card from "@/shared/components/Card";
 import Input from "@/shared/components/Input";
 import Modal from "@/shared/components/Modal";
 import Notice from "@/shared/components/Notice";
@@ -71,7 +72,7 @@ export function BulkBar({
 }) {
   const t = useTranslations("budgetRules");
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded border border-border p-2">
+    <Card.Section className="flex flex-wrap items-center gap-2">
       <span className="text-sm">{t("bulkSelected", { count })}</span>
       <Button size="sm" onClick={onSet}>
         {t("bulkSet")}
@@ -87,7 +88,7 @@ export function BulkBar({
       <Button size="sm" variant="ghost" onClick={onClear}>
         {t("bulkClear")}
       </Button>
-    </div>
+    </Card.Section>
   );
 }
 
