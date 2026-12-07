@@ -1089,13 +1089,19 @@ for (const phase of ["before labeling", "after labeling"]) {
       body: pull,
       times: afterLabeling ? 2 : 1,
     });
-    ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 404 });
+    ctx.fake.inject({
+      method: "GET",
+      path: "/pulls/10",
+      status: 404,
+      times: afterLabeling ? 2 : 1,
+    });
 
     assert.equal(await ctx.run(["approve", "--list", list]), 1);
     assert.deepEqual(labelPosts(ctx.fake), afterLabeling ? [`10:${config.label}`] : []);
     assert.match(ctx.lines.err[0], /^stopped at #10: .*404/);
     const uncertain = ctx.lines.out.filter((line) => line.startsWith("may be on "));
     assert.deepEqual(uncertain, afterLabeling ? [`may be on #10: ${config.label}`] : []);
+    assert.deepEqual(pull.labels, []);
     assert.ok(ctx.lines.out.includes("labeled: none"));
     assert.ok(ctx.lines.out.includes("not attempted: #11"));
     assert.match(ctx.lines.out.at(-1), /^API spent: /);
@@ -1129,7 +1135,7 @@ for (const [phase, reason, labels] of [
   [
     "successful POSTs with malformed labels",
     /^stopped at #10: the labels of #10 could not be read after labeling$/,
-    "omni-queue",
+    [{ name: 7 }],
   ],
   [
     "DELETE attempts on a moved head",
@@ -1182,9 +1188,12 @@ for (const [phase, reason, labels] of [
 
 for (const after of [false, true]) {
   test(`approve rejects an unreadable head ${after ? "after" : "before"} labeling without claiming movement`, async (t) => {
-    const ctx = await setup(t);
+    const ctx = await setup(t, { maxRetries: 0 });
     const pull = readyPull(ctx.fake, 10, { changed_files: 1 });
     const list = await readyList(ctx);
+    if (after) {
+      ctx.fake.inject({ method: "DELETE", path: `/issues/10/labels/${config.label}`, status: 502 });
+    }
     ctx.fake.inject({
       method: "GET",
       path: "/pulls/10",
@@ -1209,12 +1218,62 @@ for (const after of [false, true]) {
       `stopped at #10: the head of #10 could not be read ${after ? "after" : "before"} labeling`
     );
     assert.deepEqual(labelPosts(ctx.fake), after ? [`10:${config.label}`] : []);
-    assert.ok(!ctx.fake.requests.some(({ method }) => method === "DELETE"));
+    assert.deepEqual(
+      ctx.fake.requests.filter(({ method }) => method === "DELETE").map(({ path }) => path),
+      after ? [`/issues/10/labels/${config.label}`] : []
+    );
     assert.deepEqual(
       ctx.lines.out.filter((line) => line.startsWith("left on ")),
       after ? [`left on #10: ${config.label}`] : []
     );
     assert.ok(ctx.lines.out.includes("labeled: none"));
+    assert.match(ctx.lines.out.at(-1), /^API spent: /);
+  });
+}
+
+for (const malformedLabels of [false, true]) {
+  test(`approve removes sent labels after a push and a null confirmation head (malformed labels: ${malformedLabels})`, async (t) => {
+    const ctx = await setup(t);
+    const pull = readyPull(ctx.fake, 10, {
+      files: [".github/workflows/ci.yml"],
+      changed_files: 1,
+    });
+    readyPull(ctx.fake, 11);
+    const list = await readyList(ctx);
+    const pushedHead = sha("pushed-before-label-post");
+    ctx.fake.inject({ method: "GET", path: "/pulls/10", status: 200, body: pull, times: 2 });
+    ctx.fake.inject({
+      method: "GET",
+      path: "/pulls/10",
+      status: 200,
+      body: { ...pull, head: null, labels: malformedLabels ? {} : [{ name: config.label }] },
+    });
+    const addLabels = ctx.gh.addLabels.bind(ctx.gh);
+    ctx.gh.addLabels = (number, labels) => {
+      pull.head.sha = pushedHead;
+      return addLabels(number, labels);
+    };
+
+    assert.equal(await ctx.run(["approve", "--list", list]), 1);
+    assert.deepEqual(labelPosts(ctx.fake), [
+      `10:${config.protectedApprovalLabel}`,
+      `10:${config.label}`,
+    ]);
+    assert.equal(pull.head.sha, pushedHead);
+    assert.deepEqual(
+      ctx.fake.requests.filter(({ method }) => method === "DELETE").map(({ path }) => path),
+      [`/issues/10/labels/${config.label}`, `/issues/10/labels/${config.protectedApprovalLabel}`]
+    );
+    assert.deepEqual(pull.labels, []);
+    assert.match(
+      ctx.lines.err[0],
+      malformedLabels
+        ? /^stopped at #10: .*\.map is not a function$/
+        : /^stopped at #10: the head of #10 could not be read after labeling$/
+    );
+    assert.ok(!ctx.lines.out.some((line) => /^(?:left|may be) on /.test(line)));
+    assert.ok(ctx.lines.out.includes("labeled: none"));
+    assert.ok(ctx.lines.out.includes("not attempted: #11"));
     assert.match(ctx.lines.out.at(-1), /^API spent: /);
   });
 }
@@ -1745,6 +1804,40 @@ for (const variant of ["identical", "null files", "another unreadable PR"]) {
       ctx.graphqlRequests.slice(before).map(({ variables }) => variables.after),
       [null, "100"]
     );
+  });
+}
+
+for (const [name, breakPage] of [
+  ["totalCount: -1", (page) => (page.totalCount = -1)],
+  ["hasNextPage: null", (page) => (page.pageInfo.hasNextPage = null)],
+]) {
+  test(`approve stops on a repeated PR before retrying page 2 with ${name}`, async (t) => {
+    const ctx = await setup(t);
+    readyPull(ctx.fake, 10);
+    const list = await readyList(ctx);
+    for (let n = 50; n <= 150; n++) readyPull(ctx.fake, n, { labels: [config.label] });
+    let duplicate;
+    const before = ctx.graphqlRequests.length;
+    ctx.graphqlFailures.push(
+      (response) => {
+        [duplicate] = response.data.repository.pullRequests.nodes;
+        return response;
+      },
+      (response) => {
+        const page = response.data.repository.pullRequests;
+        page.nodes.push(duplicate);
+        breakPage(page);
+        return response;
+      }
+    );
+
+    const result = await ctx.run(["approve", "--list", list]);
+    assert.deepEqual(
+      ctx.graphqlRequests.slice(before).map(({ variables }) => variables.after),
+      [null, "100"]
+    );
+    assert.equal(result, 1);
+    assertLabeledReadStopped(ctx, /GraphQL page 2 repeated #50/);
   });
 }
 

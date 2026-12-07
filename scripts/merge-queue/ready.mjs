@@ -303,7 +303,7 @@ function newPullNodes(nodes, pulls) {
   for (const node of nodes) {
     const n = node?.number;
     if (!pulls.has(n) && !fresh.has(n)) fresh.set(n, node);
-    else if (isPullNumber(n)) repeated = Math.min(repeated, n);
+    else if (Number.isInteger(n)) repeated = Math.min(repeated, n);
   }
   return { fresh, repeated };
 }
@@ -369,11 +369,14 @@ async function fetchPullPages(ctx, base, { query, pageSizes, mapPull, filter = {
         if (isCount(cost)) ctx.counter.counts.points += cost;
         else ctx.counter.unreportedGraphqlCost = true;
       }
+      const rawNodes = data?.repository?.pullRequests?.nodes;
+      if (Array.isArray(rawNodes)) {
+        const nodes = newPullNodes(rawNodes, pulls);
+        fresh = nodes.fresh;
+        if (nodes.repeated !== Infinity)
+          repeatedReason = `GraphQL page ${number} repeated #${nodes.repeated}`;
+      }
       page = pageOf(data, labeledOnly);
-      const nodes = newPullNodes(page.nodes, pulls);
-      fresh = nodes.fresh;
-      if (nodes.repeated !== Infinity)
-        repeatedReason = `GraphQL page ${number} repeated #${nodes.repeated}`;
       // A repeated occurrence already makes the read incomplete. Its payload is not used.
       if (labeledOnly) checkLabeledPage(data, fresh);
     } catch (error) {
@@ -1358,10 +1361,10 @@ function refusal(ctx, list, item, res) {
 
 /**
  * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
- * POST and check the head and labels after the last one. If the head moved during labeling,
- * attempt to remove the labels because the approval job binds approval to the head of the label
- * event. On failure, `left` lists sent labels present in the confirmation read, and `maybe`
- * lists every sent label if the read failed.
+ * POST and check the head and labels after the last successful POST. If that read does not confirm
+ * the listed head, attempt to remove the sent labels because the approval job binds approval to
+ * the head of the label event. On failure, `left` lists sent labels present in the confirmation
+ * read, and `maybe` lists every sent label if the read failed.
  */
 async function labelPinned(ctx, item, labels) {
   const { gh } = ctx;
@@ -1394,15 +1397,13 @@ async function labelPinned(ctx, item, labels) {
     }
   }
   let after;
+  let readFailure;
   try {
     after = await gh.getPull(item.number);
   } catch (error) {
-    const why =
-      error?.labelsListed === false ? labelsUnreadable : sanitizeTitle(error?.message ?? error);
-    return { ok: false, why, maybe: sent };
+    readFailure = sanitizeTitle(error?.message ?? error);
   }
-  if (!isShaText(after.headSha)) return reportOnStop(after, headUnreadable("after"));
-  if (after.headSha === item.headSha) {
+  if (after?.headSha === item.headSha) {
     if (after.labelsListed !== true) return reportOnStop(after);
     const missing = labels.find((label) => !after.labels.includes(label));
     if (!missing) return { ok: true };
@@ -1419,7 +1420,12 @@ async function labelPinned(ctx, item, labels) {
       // A failed DELETE can still take effect. Read the labels after all removal attempts.
     }
   }
-  return confirmOnStop(`${moved(after.headSha)}; the labels were removed again`);
+  const why =
+    readFailure ??
+    (isShaText(after?.headSha)
+      ? `${moved(after.headSha)}; the labels were removed again`
+      : headUnreadable("after"));
+  return confirmOnStop(why);
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */

@@ -344,7 +344,10 @@ test("getPull marks whether the response listed readable labels", async (t) => {
     assert.equal(pull.labelsListed, listed);
   }
   fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels: {} } });
-  await assert.rejects(gh.getPull(3), { name: "TypeError", labelsListed: false });
+  await assert.rejects(
+    gh.getPull(3),
+    (error) => error instanceof TypeError && !Object.hasOwn(error, "labelsListed")
+  );
 });
 
 test("gives up after maxRetries and throws GitHubError with the status", async (t) => {
