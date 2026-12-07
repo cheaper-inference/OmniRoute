@@ -383,6 +383,11 @@ export const APIKEY_PROVIDERS_REGIONAL = {
     textIcon: "YI",
     website: "https://01.ai",
     hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "01.AI stopped the public Yi API on 2026-09-03; api.lingyiwanwu.com/v1/models returns 410 Gone (checked 2026-12-07).",
     freeNote:
       "No free API tier (2026) — Yi-Light retired; platform.01.ai is pay-as-you-go (Yi-Lightning paid). Open weights are download-only.",
     passthroughModels: true,

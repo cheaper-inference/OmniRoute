@@ -72,6 +72,12 @@ export const AUDIO_ONLY_PROVIDERS = {
     color: "#00B4D8",
     textIcon: "PH",
     website: "https://play.ht",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "PlayHT shut down its service; play.ht and api.play.ht no longer resolve (checked 2026-12-07).",
   },
   inworld: {
     id: "inworld",

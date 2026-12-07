@@ -768,6 +768,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#0EA5E9",
     textIcon: "CR",
     website: "https://crof.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "The operator (Nahcrof) announced it is shutting down and refunding customers; crof.ai redirects to the notice (checked 2026-12-07).",
   },
   bazaarlink: {
     id: "bazaarlink",
@@ -882,12 +888,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     color: "#22C55E",
     textIcon: "FTA",
     website: "https://freetheai.org",
-    hasFree: true,
+    hasFree: false,
     freeNote:
-      "Free OpenAI-compatible gateway — sign up at freetheai.org for a free API key; a daily check-in unlocks the free models.",
+      "No free tier for most accounts since 2026-11-10 (https://docs.freetheai.org/faq, checked 2026-12-07): the gateway is now a paid marketplace funded in crypto; a few older accounts keep free access.",
     passthroughModels: true,
     authHint:
-      "Sign up at https://freetheai.org/signup for a free API key. A daily check-in unlocks the free models; linking Discord is optional and only raises the daily limit.",
+      "Sign up at https://freetheai.org/signup and create an API key. Since 2026-11-10 most accounts need a crypto top-up before requests work; only a few older accounts keep free access.",
   },
   "g4f-groq": {
     id: "g4f-groq",
@@ -1051,6 +1057,11 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "GMI",
     website: "https://opengateway.gitlawb.com",
     hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "Duplicate of the gitlawb provider, which already points to the current OpenGateway; the legacy GMI Cloud route is kept only for saved connections (checked 2026-12-07).",
     freeNote:
       "Free Nemotron promo ended 2026-06 — the GMI Cloud route is now pay-as-you-go credit only.",
     apiHint: "Get your API key from Gitlawb Opengateway dashboard.",
@@ -1403,6 +1414,12 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     textIcon: "CZ",
     passthroughModels: true,
     website: "https://chenzk.top",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "The chenzk.top domain expired (it now points to the registrar's expired-domain page) after the operator announced its retirement for 2026-10-31 (checked 2026-12-07).",
     apiHint:
       "Create an API key at https://chenzk.top/token, then paste it here as a Bearer token. " +
       "OpenAI-compatible endpoint at https://chenzk.top/v1, with a live /v1/models catalog.",
@@ -1659,7 +1676,7 @@ export const APIKEY_PROVIDERS_GATEWAYS = {
     website: "https://logfare.ai",
     hasFree: true,
     freeNote:
-      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in.",
+      "Discord verification and server membership required, no card. Standard accounts share 2,500 requests/day, 500/hour and 20/minute across models. New accounts start with lower limits. Requests are logged. Premium requires training opt-in, and Pro also requires data sale or licensing opt-in. Manage or withdraw these choices at https://logfare.ai/consent; read https://logfare.ai/tos and https://logfare.ai/privacy before use.",
     authHint:
       "Join Logfare's Discord server and verify your Discord account at https://logfare.ai/register, then paste the issued API key here as a Bearer token.",
     apiHint:

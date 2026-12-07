@@ -234,6 +234,12 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#7C3AED",
     textIcon: "LA",
     website: "https://lambda.ai",
+    hasFree: false,
+    subscriptionRisk: true,
+    riskNoticeVariant: "deprecated",
+    deprecated: true,
+    deprecationReason:
+      "Lambda sunset its Inference API on 2025-09-25 (deeptalk.lambda.ai forum notice); api.lambda.ai no longer resolves (checked 2026-12-07).",
   },
   runcrate: {
     id: "runcrate",
@@ -397,8 +403,9 @@ export const APIKEY_PROVIDERS_INFERENCE = {
     color: "#111827",
     textIcon: "GK",
     website: "https://grokified.com",
-    hasFree: true,
-    freeNote: "$5 one-time credit on signup",
+    hasFree: false,
+    freeNote:
+      "No free API access (https://grokified.com/pricing, checked 2026-12-07): signup credit only spends in the web playground; the API opens after a first top-up ($5 minimum) or a plan.",
   },
   predibase: {
     id: "predibase",
