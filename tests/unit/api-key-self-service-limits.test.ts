@@ -298,6 +298,74 @@ test("budget entry uses the budget's own window and reports exceeded only when t
     makeDeps({ checkBudget: () => ({ allowed: true, activeLimitUsd: 0, resetInterval: null }) })
   );
   assert.equal(byId(none.limits).has("budget"), false);
+
+  // A budget refused by its monthly limit under a daily resetInterval: each limit
+  // is reported against its own spend, and only the monthly one is exceeded.
+  const dayStart = Date.UTC(2026, 4, 27);
+  const dayReset = Date.UTC(2026, 4, 28);
+  const monthStart = Date.UTC(2026, 4, 1);
+  const monthReset = Date.UTC(2026, 5, 1);
+  const perPeriod = await buildApiKeySelfServiceStatus(
+    baseMetadata,
+    makeDeps({
+      checkBudget: () => ({
+        allowed: false,
+        activeLimitUsd: 100,
+        periodUsed: 0,
+        resetInterval: "daily",
+        periodStartAt: dayStart,
+        budgetResetAt: dayReset,
+        blockedUntil: monthReset,
+        limits: [
+          {
+            period: "daily",
+            limitUsd: 100,
+            usedUsd: 0,
+            exceeded: false,
+            periodStartAt: dayStart,
+            resetAt: dayReset,
+          },
+          {
+            period: "monthly",
+            limitUsd: 10,
+            usedUsd: 20,
+            exceeded: true,
+            periodStartAt: monthStart,
+            resetAt: monthReset,
+          },
+        ],
+      }),
+    })
+  );
+  const perPeriodLimits = byId(perPeriod.limits);
+  assert.deepEqual(perPeriodLimits.get("budget"), {
+    id: "budget",
+    source: "budget",
+    metric: "usd",
+    window: "daily",
+    scope: { type: "global", value: null },
+    limit: 100,
+    used: 0,
+    remaining: 100,
+    utilization: 0,
+    exceeded: false,
+    periodStartAt: "2026-05-27T00:00:00.000Z",
+    resetAt: "2026-05-28T00:00:00.000Z",
+  });
+  assert.deepEqual(perPeriodLimits.get("budget:monthly"), {
+    id: "budget:monthly",
+    source: "budget",
+    metric: "usd",
+    window: "monthly",
+    scope: { type: "global", value: null },
+    limit: 10,
+    used: 20,
+    remaining: 0,
+    utilization: 1,
+    exceeded: true,
+    periodStartAt: "2026-05-01T00:00:00.000Z",
+    resetAt: "2026-06-01T00:00:00.000Z",
+  });
 });
 
 test("token_limit entries cover enabled limits with their scope and the enforcer's >= comparison", async () => {

@@ -4,21 +4,20 @@
 
 ---
 
-> **Əsas həqiqət mənbəyi:** `src/lib/agentSkills/` (kataloq, generator, parserlər) + `skills/` qovluğu (SKILL.md faylları)
-> **Son yenilənmə:** 2026-08-02 — v3.8.50
+> **Həqiqətin mənbəyi:** `src/lib/agentSkills/` (kataloq, generator, təhlilçilər) + `skills/` kataloqu (SKILL.md faylları)
 
-Agent Skills xarici agentlərə, MCP klientlərinə və A2A orkestratorlarına OmniRoute-un REST API və CLI interfeysindən necə istifadə etməyi öyrədən strukturlaşdırılmış SKILL.md fayllarıdır. [Omni Skills](./SKILLS.md)-dən (OmniRoute daxilində icra edilən LLM alət tərifləri) fərqli olaraq, Agent Skills _sənədləşdirmə kataloqudur_ — birbaşa agent kontekstinə ötürülə bilən statik markdown məzmunudur.
+Agent Bacarıqları xarici agentlərə, MCP müştərilərinə və A2A orkestratorlarına OmniRoute-nin REST API və CLI necə istifadə etməyi öyrədən strukturlaşdırılmış SKILL.md fayllarıdır. [Omni Skills-dən](./SKILLS.md) fərqli olaraq ( OmniRoute daxilində icra edilən LLM alət tərifləridir), Agent Bacarıqları birbaşa agent kontekstinə daxil edilə bilən _sənədlər kataloqu_ — statik işarədir.
 
 ---
 
-## İcmal
+## Ümumi baxış
 
-Kataloqda **45 Agent Skill** (23 REST API + 21 CLI + 1 konfiqurasiya iş axını) mövcuddur. Hər skill aşağıdakılara malikdir:
+Kataloqda var** 45 Agent Bacarıqları** (23 REST API + 21 CLI + 1 konfiqurasiya iş axını). Hər bir bacarıq var:
 
-- **Kanonik ID** (`omni-auth`, `cli-serve` və s.)
-- `skills/{id}/SKILL.md` daxilində YAML ön məlumatı (`name`, `description`) + zəngin markdown məzmunu olan **SKILL.md** faylı
-- OpenAPI spesifikasiyası və CLI reyestrindən əldə edilən **REST son nöqtələri** (API skill-ləri) və ya **CLI alt əmrləri** (CLI skill-ləri)
-- Canlı yükləmə üçün **GitHub xam URL-i**: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** kanonik ID** (`omni-auth`, `cli-serve` və s.)
+- A**SKILL.md** YAML frontmatter (`name`, `description`) + zəngin markdown gövdəsi ilə `skills/{id}/SKILL.md` də fayl
+- **REST son nöqtələri** (API bacarıqları) və ya**CLI alt əmrləri** (CLI bacarıqları) OpenAPI spec və CLI reyestrindən əldə edilir
+- A**GitHub xam URL** canlı gətirmə üçün: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -207,29 +206,27 @@ Protokol təfərrüatları üçün [A2A-SERVER.md](./A2A-SERVER.md) sənədinə 
 
 ---
 
-## Xarici agentlər bacarıqlardan necə istifadə edir
+## Xarici agentlərin bacarıqları necə istehlak etməsi
 
-### 1. REST vasitəsilə aşkarlama
+### 1. REST vasitəsilə kəşf
 
 ```bash
-# Tam kataloqu əldə edin
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Kontekst inyeksiyası üçün SKILL.md faylını əldə edin
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. MCP vasitəsilə aşkarlama
+### 2. MCP vasitəsilə kəşf
 
 ```typescript
-// Claude Desktop / Cursor MCP müştərisində:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → hər biri üçün rawUrl olan AgentSkill massivi
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. A2A vasitəsilə aşkarlama
+### 3. A2A vasitəsilə kəşf
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table bütün 45 bacarıq ID-si və rawUrl sütunları olan markdown cədvəlidir
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Birbaşa GitHub xam məzmununun əldə edilməsi (server tələb olunmur)
+### 4. Birbaşa GitHub xam gətirmə (server tələb olunmur)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Generatorun cavabı `GeneratorReport` obyektidir:
 
 ---
 
-## Əhatə API-si
+## Əhatə dairəsi API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"
