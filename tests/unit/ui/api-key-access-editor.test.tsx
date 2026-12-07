@@ -139,6 +139,15 @@ describe("ApiKeyAccessEditorClient", () => {
       if (urlStr.includes("/api/providers")) {
         return jsonResponse({ connections: [] });
       }
+      if (urlStr.includes("/api/budget-rules/effective")) {
+        return jsonResponse({
+          exempt: false,
+          allowances: [],
+          pools: [],
+          replaced: [],
+          otherLimits: [],
+        });
+      }
       return jsonResponse({});
     });
     vi.stubGlobal("fetch", fetchMock);
