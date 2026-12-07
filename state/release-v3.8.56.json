@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b45",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b45-1f0cd90ecf21",
+    "candidateSha": "1f0cd90ecf2177963352872aaeb8b15694a53ebb",
+    "baseSha": "8db29f31935d0ed8c50baf8a67bbed2e4040ab2f",
+    "treeSha": "211a80ecc0c04491c63fbe719d9feb24ecdf065d",
+    "prs": [
+      {
+        "n": 22337,
+        "head": "2fc9de1932dc57c56fc73d4fd3faadf55cc083ff",
+        "title": "ci: judge generated artifacts on the pinned candidate base in the fast pre-flight job",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T03:13:09Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T03:17:47.442Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "8db29f31935d0ed8c50baf8a67bbed2e4040ab2f",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 44,
-    "ciRuns": 44,
+    "batchSeq": 45,
+    "ciRuns": 45,
     "landedPrs": 78,
     "landedBatches": 41,
     "redBatches": 4,
@@ -2491,8 +2511,24 @@
       ],
       "sha": "8db29f31935d0ed8c50baf8a67bbed2e4040ab2f",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47738437440"
+    },
+    {
+      "at": "2026-12-07T03:17:50.967Z",
+      "type": "batch-started",
+      "batchId": "b45",
+      "prs": [
+        22337
+      ],
+      "sha": "1f0cd90ecf2177963352872aaeb8b15694a53ebb",
+      "detail": "1 PR(s) on 8db29f31935d; window 7",
+      "labeledAt": {
+        "22337": "2026-12-07T03:13:09Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47741332512"
     }
   ],
-  "updatedAt": "2026-12-07T02:52:44.803Z",
+  "updatedAt": "2026-12-07T03:17:52.393Z",
   "batchWindow": 7
 }
