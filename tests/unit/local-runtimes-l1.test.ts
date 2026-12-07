@@ -18,6 +18,7 @@ const CHAT_RUNTIMES = [
   { id: "koboldcpp", url: "http://localhost:5001/v1", keyless: true },
   { id: "gpt4all", url: "http://localhost:4891/v1", keyless: true },
   { id: "sglang", url: "http://127.0.0.1:30000/v1", keyless: true },
+  { id: "tabbyapi", url: "http://localhost:5000/v1", keyless: false },
 ];
 
 const L1: MediaWaveExpectation[] = CHAT_RUNTIMES.map(({ id, url, keyless }) => ({
@@ -56,3 +57,8 @@ for (const { id, url, keyless } of CHAT_RUNTIMES) {
     );
   });
 }
+
+test("TabbyAPI requires the key from its generated api_tokens.yml by default", () => {
+  assert.equal(providerAllowsOptionalApiKey("tabbyapi"), false);
+  assert.match(getProviderById("tabbyapi")?.authHint ?? "", /api_tokens\.yml/);
+});

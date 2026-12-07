@@ -242,6 +242,21 @@ export const LOCAL_PROVIDERS = {
     localDefault: "http://127.0.0.1:30000/v1",
     passthroughModels: true,
   },
+  tabbyapi: {
+    id: "tabbyapi",
+    serviceKinds: ["llm"],
+    alias: "tabbyapi",
+    name: "TabbyAPI",
+    icon: "server",
+    color: "#BE185D",
+    textIcon: "TA",
+    website: "https://github.com/theroyallab/tabbyAPI",
+    hasFree: false,
+    authHint:
+      "API key required by default. Use the API key from api_tokens.yml, generated on first run.",
+    localDefault: "http://localhost:5000/v1",
+    passthroughModels: true,
+  },
   sdwebui: {
     id: "sdwebui",
     serviceKinds: [],

@@ -64,6 +64,7 @@ export const KNOWN_CATALOG_ONLY: Record<string, string> = {
   koboldcpp: "Local provider (KoboldCpp) routed via the connection baseUrl.",
   gpt4all: "Local provider (GPT4All) routed via the connection baseUrl.",
   sglang: "Local provider (SGLang) routed via the connection baseUrl.",
+  tabbyapi: "Local provider (TabbyAPI) routed via the connection baseUrl.",
   oobabooga: "Local provider (Oobabooga) roteado via baseUrl de conexão.",
 };
 
