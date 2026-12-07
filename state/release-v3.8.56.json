@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b66",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b66-6c5900d67c51",
+    "candidateSha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
+    "baseSha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
+    "treeSha": "a3e06034b8dc658536550140b74d772f581bda81",
+    "prs": [
+      {
+        "n": 22408,
+        "head": "2b00e96fde745c2f355a62fb6a63aff5da9988e8",
+        "title": "test: stop the integration server teardown from hanging when the server already exited",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T13:17:18Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T13:28:56.697Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 65,
-    "ciRuns": 65,
+    "batchSeq": 66,
+    "ciRuns": 66,
     "landedPrs": 115,
     "landedBatches": 62,
     "redBatches": 5,
@@ -88,22 +108,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-06T12:35:15.257Z",
-      "type": "batch-started",
-      "batchId": "b17",
-      "prs": [
-        20459
-      ],
-      "sha": "1fc64e58ea55119ad2ae9d720ba80c80c4b00c1e",
-      "detail": "1 PR(s) on ee200dd1e2a3; window 6",
-      "labeledAt": {
-        "20459": "2026-12-06T11:31:15Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47650028052"
-    },
     {
       "at": "2026-12-06T12:50:19.738Z",
       "type": "batch-started",
@@ -2681,8 +2685,24 @@
       ],
       "sha": "ec4b15a4b5e1f1371b7e3fbfb94702345fcfbd6a",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47821099644"
+    },
+    {
+      "at": "2026-12-07T13:29:00.611Z",
+      "type": "batch-started",
+      "batchId": "b66",
+      "prs": [
+        22408
+      ],
+      "sha": "6c5900d67c5161adc4bdf1fe6dc08d890ba51b17",
+      "detail": "1 PR(s) on ec4b15a4b5e1; window 8",
+      "labeledAt": {
+        "22408": "2026-12-07T13:17:18Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47830918214"
     }
   ],
-  "updatedAt": "2026-12-07T12:33:07.187Z",
+  "updatedAt": "2026-12-07T13:29:02.824Z",
   "batchWindow": 8
 }
