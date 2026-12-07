@@ -120,8 +120,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 35,
-    "ciRuns": 35,
+    "batchSeq": 36,
+    "ciRuns": 36,
     "landedPrs": 60,
     "landedBatches": 31,
     "redBatches": 4,
@@ -2044,9 +2044,121 @@
       "kind": "root",
       "window": 6,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47718986841"
+    },
+    {
+      "at": "2026-12-07T00:13:22.797Z",
+      "type": "batch-started",
+      "batchId": "b36",
+      "prs": [
+        22338,
+        22352,
+        20402,
+        20683,
+        20757,
+        21026
+      ],
+      "sha": "ba12fae79ed33873324e636c8033915591e9b708",
+      "detail": "6 PR(s) on 847b2fbbf12b; window 6; stacked on b35, compared with 15bc8f17006b",
+      "labeledAt": {
+        "20402": "2026-12-07T00:12:04Z",
+        "20683": "2026-12-07T00:12:10Z",
+        "20757": "2026-12-07T00:12:16Z",
+        "21026": "2026-12-07T00:12:22Z",
+        "22338": "2026-12-07T00:07:33Z",
+        "22352": "2026-12-07T00:07:38Z"
+      },
+      "kind": "root",
+      "window": 6,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47720804109"
     }
   ],
-  "updatedAt": "2026-12-07T00:04:43.805Z",
+  "updatedAt": "2026-12-07T00:13:24.381Z",
   "batchWindow": 6,
-  "lastFullReadAt": "2026-12-07T00:04:38.128Z"
+  "lastFullReadAt": "2026-12-07T00:12:43.584Z",
+  "stack": [
+    {
+      "batchId": "b36",
+      "candidateRef": "omni-queue/release-v3.8.56/b36-ba12fae79ed3",
+      "candidateSha": "ba12fae79ed33873324e636c8033915591e9b708",
+      "baseSha": "847b2fbbf12be6a381a179878f24755578e9df6b",
+      "compareSha": "15bc8f17006bdba78f82314b1c13658a36579dc5",
+      "treeSha": "2e420ef7c69d6a405ec52d3520577e2b93d66629",
+      "prs": [
+        {
+          "n": 22338,
+          "head": "d51c7249ff2b71205a9d08106ebd957540876320",
+          "title": "test(api): run the route guard and cliproxy coexistence suites in CI",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T00:07:33Z"
+        },
+        {
+          "n": 22352,
+          "head": "840e08370c7d02c4f6366324373d3b8714f4646a",
+          "title": "fix(oauth): bind the callback server to loopback and answer 400 to malformed request targets",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T00:07:38Z"
+        },
+        {
+          "n": 20402,
+          "head": "684c2513f178e760dc319ba7067bba1bd1dce9d8",
+          "title": "fix(embeddings): preserve nvidia/ namespace on uncurated model IDs (#20387)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-07T00:12:04Z"
+        },
+        {
+          "n": 20683,
+          "head": "b28ceec5e36b81ab5effb83b02f6118c080ceca3",
+          "title": "fix(resilience): scope model_not_found lockouts to the missing model on codex (#20622)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-07T00:12:10Z"
+        },
+        {
+          "n": 20757,
+          "head": "42a37772850e9a05ba84c5735969b4cd5509ef64",
+          "title": "fix: start the live-zone TTL when the entry is stored (#20621)",
+          "author": "zerafachris",
+          "labeledAt": "2026-12-07T00:12:16Z"
+        },
+        {
+          "n": 21026,
+          "head": "d2f0b74d8a402b81a7d2c57ff548c12192b07f35",
+          "title": "fix(catalog): drop retired Groq Compound and Qwen3.6 from the registry",
+          "author": "AyhamJo7",
+          "labeledAt": "2026-12-07T00:12:22Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 21646,
+          "head": "52c82391472a704976e60d4e1c3c775351e85b26",
+          "title": "feat(providers): add MartLLM for chat and image generation on one key",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T23:46:13Z"
+        },
+        {
+          "n": 22300,
+          "head": "5f4a08ddc639f0eb5bca8601df24f90b1e0bcc82",
+          "title": "fix(ci): give the orphan-cleanup file sort an explicit comparator",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T23:46:19Z"
+        },
+        {
+          "n": 22315,
+          "head": "324b4e863fc2dcc15e5d15ffaa948784914e2233",
+          "title": "ci: run go vet and go test for the native Antigravity sidecar",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T23:46:25Z"
+        },
+        {
+          "n": 22317,
+          "head": "cdbbf026e80cbf8180f5d8674631ccd440f27d2f",
+          "title": "ci(docker): keep the image SBOM off the release upload and send a short overview to Docker Hub",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-06T23:46:32Z"
+        }
+      ],
+      "startedAt": "2026-12-07T00:13:18.175Z",
+      "status": "testing"
+    }
+  ]
 }
