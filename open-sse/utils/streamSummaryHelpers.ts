@@ -70,6 +70,12 @@ function choiceFinishIndex(choice: { index?: unknown } | null | undefined): numb
   return Number(choice?.index) || 0;
 }
 
+/** Index of a frame's first choice (0 when absent): the choice a converted tool call belongs to. */
+export function firstChoiceIndex(frame: { choices?: unknown } | null | undefined): number {
+  const choices = frame?.choices;
+  return Array.isArray(choices) ? choiceFinishIndex(choices[0] as { index?: unknown }) : 0;
+}
+
 function deltaCarriesPayload(delta: unknown): boolean {
   return (
     !!delta && typeof delta === "object" && !Array.isArray(delta) && Object.keys(delta).length > 0

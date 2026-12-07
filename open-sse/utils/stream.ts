@@ -88,6 +88,7 @@ import { appendToolCallNameDelta } from "./toolCallName.ts";
 import {
   adoptFinishChoices,
   advancePendingLineBytes,
+  firstChoiceIndex,
   mergeNativeToolCalls,
   noteChoiceFinishes,
   summaryTextTailMarker,
@@ -1206,7 +1207,7 @@ export function createSSEStream(options: StreamOptions = {}) {
             passthroughHasToolCalls = true;
             // T18 rewrites a finish only for a choice that produced tool calls; a textual call
             // converted here belongs to this frame's choice like a native one.
-            passthroughToolChoiceIndexes.add(Number(parsed.choices?.[0]?.index) || 0);
+            passthroughToolChoiceIndexes.add(firstChoiceIndex(parsed));
           } else {
             delete delta.content;
             delete delta.reasoning_content;
@@ -2453,7 +2454,7 @@ export function createSSEStream(options: StreamOptions = {}) {
                   // T18: Track if we saw tool calls & accumulate for call log
                   if (delta?.tool_calls && delta.tool_calls.length > 0) {
                     passthroughHasToolCalls = true;
-                    passthroughToolChoiceIndexes.add(Number(parsed.choices?.[0]?.index) || 0);
+                    passthroughToolChoiceIndexes.add(firstChoiceIndex(parsed));
                     lastToolCallChunkTime = now;
                     for (const tc of delta.tool_calls) {
                       // Note: sanitizeStreamingChunk above already coerces non-string
