@@ -3009,10 +3009,14 @@ session`): a new alert lands as an open alert on the release and counts in the C
      `chain-error: the base tip could not be fetched`. A longer scan could have obtained the tip
      from a later page.
    - Both commands keep the first occurrence of each PR number, in the order read. When
-     `pullRequests.nodes` is an array, a repeated integer PR number stops the read without a retry,
-     even if the rest of the page is unreadable. `GraphQL page <N> repeated #<M>` names the lowest
-     repeated PR number on that page. Fewer distinct PRs than the first accepted page's
-     `totalCount` also makes the read incomplete.
+     `pullRequests.nodes` is an array, a repeated integer takes precedence over unreadable page
+     metadata (`totalCount` and `pageInfo.hasNextPage`) and over field validation in the labeled
+     read. The transport rejects an HTTP 200 response with a non-empty `errors` array before the
+     paginator sees the nodes. After a page passes validation, `ready` maps its new nodes before
+     reporting a repetition. If that mapping throws, `ready` prints the error, exits with status 1
+     and writes no list. When the read stops for a repetition, `GraphQL page <N> repeated #<M>`
+     names the lowest repeated integer on that page, and the page is not retried. Fewer distinct
+     PRs than the first accepted page's `totalCount` also makes the read incomplete.
      If another page is indicated and the next cursor is missing or has already been requested,
      the read stops. `approve` also stops if that cursor is unreadable. `ready` writes an
      incomplete list from the PRs it read, prints `stopped early` and exits with status 0.
@@ -3030,8 +3034,9 @@ session`): a new alert lands as an open alert on the release and counts in the C
      An empty array prints `nothing to approve` and exits with status 0.
    - Once `approve` starts processing the items, an error stops the batch with the item number,
      a reason, the PRs already labeled, the items it did not attempt and the API usage. If a label
-     POST fails, `approve` reads the PR to report the sent labels and keeps the `labeling failed`
-     reason. After successful POSTs, it uses the final confirmation for this report if the head
+     POST fails, `approve` keeps the `labeling failed` reason and reads the PR solely to report
+     which sent labels are present. It makes no head comparison and sends no DELETE on this path.
+     After successful POSTs, it uses the final confirmation for this report if the head
      matches the list, or the read after removal attempts otherwise. It prints `left on #<N>: …`
      only for sent labels it observes in a readable array with a string `name` in every entry.
      If the read throws or the labels are unreadable, it reports all sent labels as `may be on
@@ -3057,9 +3062,12 @@ request after labeling` means the read found the label absent. This covers a POS
    retargeted to another base. It reads the head again just before the first label. When the
    label POSTs succeed, `approve` leaves the sent labels in place without a removal attempt only
    if the final read confirms the exact SHA from the list. A different or unreadable head, or a
-   failed read, triggers DELETEs for the sent labels because the `approval` job binds approval to
-   the head of the label event. `approve` reads the PR after the removal attempts, reports the
-   sent labels still present or says their presence could not be read, and exits with status 1.
+   failed read, triggers DELETEs for every sent label, including one already on the PR before the
+   run. The pin read cannot tell whether a POST recreated a label removed in the meantime. The
+   `approval` job binds approval to the head of the label event, so keeping that label could leave
+   an approval for an unconfirmed head. `approve` reads the PR after the removal attempts, reports
+   the sent labels still present or says their presence could not be read, and exits with status 1.
+   The operator checks the current head before reapplying the labels.
    `--dry-run` prints what it would label. It refuses an item whose CodeQL is red now (as above),
    unless `--allow-codeql-red` is given: that is the owner's decision, per run.
 
