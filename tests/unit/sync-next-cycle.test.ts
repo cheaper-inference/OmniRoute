@@ -437,7 +437,14 @@ test("legacySideBranchAdvice names both branches, never opens a PR from the old 
     current: "chore/derived-sync-back-main-0123456789ab",
     prUrl: "https://github.com/cheaper-inference/OmniRoute/pull/7",
   });
-  assert.ok(withPr.includes("https://github.com/cheaper-inference/OmniRoute/pull/7"));
+  // The whole line, not a substring search for the URL: the advice prints the open PR on its own line.
+  assert.ok(
+    withPr
+      .split("\n")
+      .includes(
+        "Open PR from the old name (close it after the new one is open): https://github.com/cheaper-inference/OmniRoute/pull/7"
+      )
+  );
 });
 
 test("main() reuses a side branch published under the old name instead of silently opening a second PR (source guard)", () => {
