@@ -585,7 +585,7 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   const isGrok47 = modelId === "grok-4.7";
   const normalizedInputModelId = normalizeCursorModelId(input.modelId);
   const isSyntheticGrokEffortAlias =
-    /^(?:cursor-)?grok-4\\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
+    /^(?:cursor-)?grok-4\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-(?:256k|500k))?$/.test(
       normalizedInputModelId
     );
   const useStandardGrok =
