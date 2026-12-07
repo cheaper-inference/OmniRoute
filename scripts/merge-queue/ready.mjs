@@ -1359,12 +1359,29 @@ function refusal(ctx, list, item, res) {
   return null;
 }
 
+/** The chain uses PRs in reread order and the file paths recorded for each head. */
+function sameLabeledPulls(previous, fresh) {
+  return (
+    previous.length === fresh.length &&
+    previous.every((pull, index) => {
+      const next = fresh[index];
+      return (
+        pull.number === next.number &&
+        pull.head === next.head &&
+        pull.files.length === next.files.length &&
+        pull.files.every((path, fileIndex) => path === next.files[fileIndex])
+      );
+    })
+  );
+}
+
 /**
  * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
  * POST and check the head and labels after the final or failed POST. If that read does not confirm
  * the listed head, attempt to remove the sent labels because the approval job binds approval to
- * the head of the label event. On failure, `left` lists sent labels present in the confirmation
- * read, and `maybe` lists every sent label if that read failed or its labels were unreadable.
+ * the head of the label event. Retry any removal once if the next read still sees the label.
+ * On failure, `left` lists sent labels present in the last read, and `maybe` lists every sent
+ * label if that read failed or its labels were unreadable.
  * On cleanup, also report which removals were attempted and which labels the pin read found.
  */
 async function labelPinned(ctx, item, labels) {
@@ -1418,20 +1435,29 @@ async function labelPinned(ctx, item, labels) {
     };
   }
   const removalAttempted = [...sent].reverse();
-  for (const label of removalAttempted) {
-    try {
-      await gh.removeLabel(item.number, label);
-    } catch {
-      // A failed DELETE can still take effect. Read the labels after all removal attempts.
+  const removeLabels = async (labelsToRemove) => {
+    for (const label of labelsToRemove) {
+      try {
+        await gh.removeLabel(item.number, label);
+      } catch {
+        // A failed DELETE can still take effect. Read the labels after all removal attempts.
+      }
     }
-  }
+  };
+  await removeLabels(removalAttempted);
   const unconfirmed = isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after");
   const why = postFailure ? `${postFailure}; ${unconfirmed}` : (readFailure ?? unconfirmed);
   const beforePosts =
     before.labelsListed === true
       ? removalAttempted.filter((label) => before.labels.includes(label))
       : [];
-  return { ...(await confirmOnStop(why)), removalAttempted, beforePosts };
+  let remaining = await confirmOnStop(why);
+  const retry = removalAttempted.filter((label) => remaining.left?.includes(label));
+  if (retry.length) {
+    await removeLabels(retry);
+    remaining = await confirmOnStop(why);
+  }
+  return { ...remaining, removalAttempted, beforePosts };
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
@@ -1462,6 +1488,12 @@ export async function cmdApproveList(ctx) {
     if (beforePosts.length) out(`on #${item.number} before the POSTs: ${beforePosts.join(", ")}`);
     if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
     if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
+    const remaining = left.length ? left : maybe;
+    if (removalAttempted.length && remaining.length) {
+      out(
+        `#${item.number} may still carry ${remaining.join(", ")} on a head this run did not confirm: remove them by hand`
+      );
+    }
     out(`labeled: ${hashes([...labeledHere.keys()]) || "none"}`);
     const rest = chosen.slice(chosen.indexOf(item) + 1).map((i) => i.number);
     out(`not attempted: ${hashes(rest) || "none"}`);
@@ -1503,15 +1535,24 @@ export async function cmdApproveList(ctx) {
             `could not read every labeled open PR of ${list.base} again before labeling #${item.number} (${fresh.stopped})`
           );
         }
-        const labeled = new Map(fresh.pulls.map((p) => [p.number, p]));
+        const pulls = [...fresh.pulls];
+        const freshNumbers = new Set(pulls.map((p) => p.number));
         for (const [number, pull] of labeledHere) {
-          if (!labeled.has(number)) labeled.set(number, pull);
+          if (freshNumbers.has(number)) continue;
+          const unconfirmed = `could not confirm #${number}, labeled by this run, before labeling #${item.number}`;
+          let confirmed;
+          try {
+            confirmed = await ctx.gh.getPull(number);
+          } catch {
+            return stop(item, unconfirmed);
+          }
+          // The head this run labeled was validated at the pin.
+          if (confirmed.labelsListed !== true || confirmed.headSha !== pull.head) {
+            return stop(item, unconfirmed);
+          }
+          if (confirmed.labels.includes(config.label)) pulls.push(pull);
         }
-        const pulls = [...labeled.values()];
-        const heads = new Map(env.labeled.map((p) => [p.number, p.head]));
-        const changed =
-          pulls.length !== heads.size || pulls.some((p) => heads.get(p.number) !== p.head);
-        if (!changed) break;
+        if (sameLabeledPulls(env.labeled, pulls)) break;
         if (attempt === 1) {
           return stop(
             item,
