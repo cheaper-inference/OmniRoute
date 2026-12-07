@@ -78,6 +78,29 @@ test("a model cooldown ending during selection stays a retryable cooldown, not m
   assert.equal(new Date(result.retryAfter).getTime(), expiry, "the lock is over: retry now");
 });
 
+test("a model lock cleaned up between the filter and the cooldown inspection stays retryable", async () => {
+  const conn = await seedClaude("claude-22385-crossing");
+  fallback.lockModel("claude", conn.id, MODEL, "rate_limit", 5_000);
+  const expiry = freezeClockAtLockExpiry(conn.id);
+  // Scripted clock: the availability filter (isModelLocked) reads the clock one millisecond
+  // before expiry, so it marks the account modelLocked. Every lockout lookup after it reads one
+  // millisecond past expiry, so the lock is cleaned up before the cooldown inspection sees it.
+  Date.now = () => (new Error().stack?.includes("getModelLockoutInfo") ? expiry + 1 : expiry - 1);
+
+  const result = await auth.getProviderCredentials("claude", null, null, MODEL);
+
+  Date.now = realNow;
+  assert.equal(fallback.getModelLockoutInfo("claude", conn.id, MODEL), null, "lock was cleaned up");
+  assert.notEqual(
+    result,
+    null,
+    "a lock that ended mid-selection must not read as missing credentials"
+  );
+  assert.equal(result.allRateLimited, true);
+  assert.equal(result.cooldownScope, "model");
+  assert.equal(result.lastErrorCode, 429);
+});
+
 test("a model cooldown with time left still reports its own reset", async () => {
   const conn = await seedClaude("claude-22385-active");
   fallback.lockModel("claude", conn.id, MODEL, "rate_limit", 5_000);
