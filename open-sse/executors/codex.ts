@@ -77,6 +77,7 @@ export {
   getCodexDualWindowCooldownMs,
 } from "./codex/quota.ts";
 import { isCodexFreePlan, normalizeCodexTools } from "./codex/tools.ts";
+import { replaceUnsupportedImages } from "../utils/imageMimeFilter.ts";
 import {
   ensureCodexCompactionReplayTools,
   isCodexCompactionWebReplay,
@@ -1611,6 +1612,9 @@ export class CodexExecutor extends BaseExecutor {
       preserveEncryptedReasoning:
         credentials?.providerSpecificData?.preserveEncryptedReasoning === true,
     });
+
+    const imageFiltered = replaceUnsupportedImages(body, "codex");
+    if (imageFiltered !== body) body.input = imageFiltered.input;
 
     if (nativeCodexPassthrough) {
       return body;
