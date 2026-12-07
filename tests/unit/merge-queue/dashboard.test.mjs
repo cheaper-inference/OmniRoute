@@ -58,6 +58,8 @@ const metricsTableEmpty = ({ shadow, now, runUrl = null }) => [
   "| Approval → merge, median | — |",
   "| Approval → merge, p90 | — |",
   "",
+  "Root hint (shadow): 0 red · 0 hinted · 0 culprits named · 0 not named · 0 named landed",
+  "",
   FOOTER_NOTE,
   `<sub>Last change: ${now}${runUrl ? ` · [run](${runUrl})` : ""}</sub>`,
   "",
@@ -1406,14 +1408,12 @@ test("off: the dashboard prints no preflight line, whatever the state still hold
 
 test("Metrics: one Preflight line from preflightStats, marked (shadow) in shadow", () => {
   const counts = "37 run · 35 green · 1 red · 1 infra · 0 false red · 1 caught · 0 missed";
-  assert.equal(
-    sectionOf(render(pfState(), withPreflight("shadow")), "Metrics").at(-3),
-    `Preflight (shadow) since 2026-12-08: ${counts}`
-  );
-  assert.equal(
-    sectionOf(render(pfState(), withPreflight(true)), "Metrics").at(-3),
-    `Preflight since 2026-12-08: ${counts}`
-  );
+  const preflightLines = (enabled) =>
+    sectionOf(render(pfState(), withPreflight(enabled)), "Metrics").filter((line) =>
+      line.startsWith("Preflight")
+    );
+  assert.deepEqual(preflightLines("shadow"), [`Preflight (shadow) since 2026-12-08: ${counts}`]);
+  assert.deepEqual(preflightLines(true), [`Preflight since 2026-12-08: ${counts}`]);
   // Nothing counted yet: no line, and the section is today's.
   assert.deepEqual(
     sectionOf(render(state(), withPreflight(true)), "Metrics"),
@@ -1528,6 +1528,14 @@ test("a queue whose labeled PRs all wait on a preflight is not stalled", () => {
         "nobody needs to act\n"
     ),
     body
+  );
+});
+
+test("the shipped config prints the root hint metrics line in shadow", () => {
+  const metrics = sectionOf(render(state(), config), "Metrics");
+  assert.deepEqual(
+    metrics.filter((line) => line.startsWith("Root hint")),
+    ["Root hint (shadow): 0 red · 0 hinted · 0 culprits named · 0 not named · 0 named landed"]
   );
 });
 
