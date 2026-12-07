@@ -494,15 +494,24 @@ export default function DefaultToolCard({
                     : t("cliRuntimeNotDetected")
             }
           >
-            {runtimeStatus.commandPath && (
-              <p className="text-xs text-text-muted">
-                {t("binary")}: <InlineCode>{runtimeStatus.commandPath}</InlineCode>
-              </p>
-            )}
+            {runtimeStatus.copies?.length > 1
+              ? runtimeStatus.copies.map((copy) => (
+                  <p key={copy.path} className="text-xs text-text-muted">
+                    {t("binary")}: <InlineCode>{copy.path}</InlineCode> {copy.version}
+                  </p>
+                ))
+              : runtimeStatus.commandPath && (
+                  <p className="text-xs text-text-muted">
+                    {t("binary")}: <InlineCode>{runtimeStatus.commandPath}</InlineCode>
+                  </p>
+                )}
             {runtimeStatus.configPath && (
               <p className="text-xs text-text-muted">
                 {t("configPath")}: <InlineCode>{runtimeStatus.configPath}</InlineCode>
               </p>
+            )}
+            {runtimeStatus.versionMismatch && (
+              <p className="text-xs text-warning">{t("cliVersionMismatch")}</p>
             )}
           </Notice>
         )}

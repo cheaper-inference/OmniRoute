@@ -26,6 +26,7 @@ import {
 } from "../utils/containerEnv";
 import { buildContainerWriteRefusal } from "../utils/containerConfigGuard";
 import { resolveOpencodeConfigPath as resolveOpenCodeConfigPath } from "./opencodeConfigPath";
+import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge";
 import {
   buildCliAliasMap,
   getCliIntegration,
@@ -1323,13 +1324,14 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     };
   }
 
+  const healthTimeout = Number(tool.healthcheckTimeoutMs || 4000);
   const { healthcheck, resolvedPath } = await healthcheckWithFallthrough(
     command,
     located.commandPath,
     env,
-    Number(tool.healthcheckTimeoutMs || 4000)
+    healthTimeout
   );
-  return {
+  const status = {
     installed: true,
     runnable: healthcheck.runnable,
     version: healthcheck.version,
@@ -1338,6 +1340,48 @@ export const getCliRuntimeStatus = async (toolId: string) => {
     reason: healthcheck.reason,
     runtimeMode,
     requiresBinary,
+  };
+  return toolId === "opencode" ? withOpencodeCopies(status, env, healthTimeout) : status;
+};
+
+// CLI_VERSION_MISMATCH_BADGE: OpenCode's updater only updates the copy it runs from, so the
+// curl-installed ~/.opencode/bin copy and the PATH copy can drift apart. Lists both, flags a mismatch.
+const withOpencodeCopies = async <S extends { runnable: boolean; commandPath?: string | null }>(
+  status: S,
+  env: Record<string, string | undefined>,
+  timeoutMs: number
+) => {
+  if (!status.runnable || !resolveRegisteredFeatureFlag("CLI_VERSION_MISMATCH_BADGE"))
+    return status;
+  return { ...status, ...(await opencodeCopies(status, env, timeoutMs)) };
+};
+
+const opencodeCopies = async (
+  { commandPath, version }: { commandPath?: string | null; version?: string },
+  env: Record<string, string | undefined>,
+  timeoutMs: number
+) => {
+  const primary = path.isAbsolute(commandPath || "")
+    ? String(commandPath)
+    : (await listAlternateCandidates(String(commandPath), env))[0];
+  const copies = [{ path: primary || String(commandPath), version }];
+  const second = path.join(
+    os.homedir(),
+    ".opencode",
+    "bin",
+    isWindows() ? "opencode.exe" : "opencode"
+  );
+  const known = await checkKnownPath(second);
+  const sameFile = async () => (await fs.realpath(second)) === (await fs.realpath(copies[0].path));
+  if (known.installed && !known.reason && !(await sameFile().catch(() => false))) {
+    const probe = await checkRunnable(second, env, timeoutMs);
+    if (probe.runnable) copies.push({ path: second, version: probe.version });
+  }
+  // "opencode 2.4.5" and "2.4.5" are the same version: compare the number only.
+  const number = (v?: string) => v?.match(/\d+(\.\d+)+\S*/)?.[0] ?? v;
+  return {
+    copies,
+    versionMismatch: copies.length > 1 && number(copies[0].version) !== number(copies[1].version),
   };
 };
 
