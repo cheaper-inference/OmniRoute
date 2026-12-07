@@ -9,6 +9,7 @@ process.env.DATA_DIR = TEST_DATA_DIR;
 
 const coreDb = await import("../../src/lib/db/core.ts");
 const providersDb = await import("../../src/lib/db/providers.ts");
+const quotaSnapshotsDb = await import("../../src/lib/db/quotaSnapshots.ts");
 const quotaCache = await import("../../src/domain/quotaCache.ts");
 const quotaPreflightPolicy = await import("../../src/sse/services/quotaPreflightPolicy.ts");
 const quotaExhaustionCutoff =
@@ -26,6 +27,8 @@ const providerQuotaTotal =
   await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/providerQuotaTotal.ts");
 const providerColumns =
   await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/providerColumns.ts");
+const providerOrder =
+  await import("../../src/app/(dashboard)/dashboard/usage/components/ProviderLimits/providerOrder.ts");
 
 test.after(() => {
   quotaCache.stopBackgroundRefresh();
@@ -156,6 +159,60 @@ test("quotaCache: snapshot persistence and hydration preserve displayName and wi
   assert.equal(exclusions[0].reason.includes("code_7d"), false);
 });
 
+test("quotaCache: persists metadata-only upgrade for legacy snapshot and deduplicates repeats", () => {
+  quotaCache.__clearForTests();
+  const connectionId = "conn-kimi-legacy-meta-upgrade";
+  const countRows = () => {
+    const row = coreDb
+      .getDbInstance()
+      .prepare("SELECT COUNT(*) AS cnt FROM quota_snapshots WHERE connection_id = ?")
+      .get(connectionId) as { cnt: number };
+    return row.cnt;
+  };
+
+  // Seed a pre-upgrade snapshot row with raw_data = NULL (no displayName / windowSeconds).
+  quotaSnapshotsDb.saveQuotaSnapshot({
+    provider: "kimi-coding-apikey",
+    connection_id: connectionId,
+    window_key: "code_7d",
+    remaining_percentage: 85,
+    is_exhausted: 0,
+    next_reset_at: "2099-01-08T00:00:00.000Z",
+    window_duration_ms: null,
+    raw_data: null,
+  });
+  assert.equal(countRows(), 1);
+
+  const legacyHydrated = quotaCache.getQuotaCacheOrSnapshot(connectionId);
+  assert.ok(legacyHydrated);
+  assert.equal(legacyHydrated.quotas.code_7d?.displayName, undefined);
+  assert.equal(legacyHydrated.quotas.code_7d?.windowSeconds, undefined);
+
+  // Live refresh with unchanged remainingPercentage/exhausted but populated metadata must persist once.
+  const refreshedPayload = {
+    code_7d: {
+      used: 15,
+      total: 100,
+      remainingPercentage: 85,
+      resetAt: "2099-01-08T00:00:00.000Z",
+      displayName: "Code · 7d",
+      windowSeconds: 604_800,
+    },
+  };
+  quotaCache.setQuotaCache(connectionId, "kimi-coding-apikey", refreshedPayload);
+  assert.equal(countRows(), 2, "metadata-only upgrade should persist a new snapshot row");
+
+  // Repeat identical refresh must still deduplicate (#4438).
+  quotaCache.setQuotaCache(connectionId, "kimi-coding-apikey", refreshedPayload);
+  assert.equal(countRows(), 2, "identical refresh with unchanged metadata must deduplicate");
+
+  // Upgraded metadata survives restart hydration.
+  quotaCache.__clearForTests();
+  const rehydrated = quotaCache.getQuotaCacheOrSnapshot(connectionId);
+  assert.equal(rehydrated?.quotas.code_7d?.displayName, "Code · 7d");
+  assert.equal(rehydrated?.quotas.code_7d?.windowSeconds, 604_800);
+});
+
 test("quotaPreflightPolicy & combo cutoffs: kimi-coding-apikey inherits kimi-coding defaults", () => {
   const policy = {
     enabled: false,
@@ -259,6 +316,51 @@ test("quotaScoring & genericQuotaFetcher: recognize code_5h and code_7d windows 
   assert.ok(weeklyOnly);
   assert.equal(weeklyOnly.window7d?.percentUsed, 0.3);
   assert.equal(weeklyOnly.window5h, undefined);
+
+  // Non-canonical longer Kimi windows (code_168h, code_14d) paired with code_5h
+  // must not be dropped when code_5h matches the canonical session window.
+  const rawWith168h = {
+    percentUsed: 0.4,
+    windows: {
+      code_5h: { percentUsed: 0.2, resetAt: fiveHoursLater },
+      code_168h: { percentUsed: 0.4, resetAt: pastWeeklyReset },
+    },
+  };
+  assert.equal(quotaScoring.resolveQuotaWindowByName(rawWith168h, "weekly")?.percentUsed, 0.4);
+  const deadline168h = quotaScoring.resolveExpiryFirstDeadline(
+    rawWith168h,
+    quotaScoring.resolveExpiryFirstConfig({}),
+    nowMs
+  );
+  assert.equal(deadline168h?.msUntilDeadline, 7 * 24 * 3600_000 - 60_000);
+
+  const tenDaysLater = new Date(nowMs + 10 * 24 * 3600_000).toISOString();
+  const rawWith14d = {
+    percentUsed: 0.5,
+    windows: {
+      code_5h: { percentUsed: 0.2, resetAt: fiveHoursLater },
+      code_14d: { percentUsed: 0.5, resetAt: tenDaysLater },
+    },
+  };
+  const deadline14d = quotaScoring.resolveExpiryFirstDeadline(
+    rawWith14d,
+    quotaScoring.resolveExpiryFirstConfig({}),
+    nowMs
+  );
+  assert.equal(deadline14d?.msUntilDeadline, 10 * 24 * 3600_000);
+
+  const exhausted14d = quotaScoring.scoreExpiryFirstQuota(
+    {
+      percentUsed: 1,
+      windows: {
+        code_5h: { percentUsed: 0.2, resetAt: fiveHoursLater },
+        code_14d: { percentUsed: 1, resetAt: tenDaysLater },
+      },
+    },
+    quotaScoring.resolveExpiryFirstConfig({}),
+    nowMs
+  );
+  assert.equal(exhausted14d.score, 0, "exhausted non-canonical longer window must cap score to 0");
 });
 
 test("ProviderLimits UI helpers: unify kimi-coding-apikey under Kimi Coding", () => {
@@ -340,4 +442,29 @@ test("ProviderLimits UI helpers: unify kimi-coding-apikey under Kimi Coding", ()
   });
   assert.deepEqual([...totals.keys()], ["kimi-coding"]);
   assert.equal(totals.get("kimi-coding")?.[0]?.accountCount, 2);
+
+  // Legacy saved provider order containing kimi-coding-apikey migrates cleanly to kimi-coding.
+  assert.deepEqual(
+    providerOrder.readProviderOrder(() => ({
+      getItem: () => JSON.stringify(["kimi-coding-apikey", "codex", "kimi-coding"]),
+    })),
+    ["kimi-coding", "codex"]
+  );
+  assert.deepEqual(
+    providerOrder.applyProviderOrder(
+      ["codex", "kimi-coding"],
+      ["kimi-coding-apikey", "codex"],
+      constants.PROVIDER_ORDER
+    ),
+    ["kimi-coding", "codex"]
+  );
+  assert.deepEqual(
+    providerOrder.mergeVisibleProviderOrder(
+      ["kimi-coding-apikey", "codex", "claude"],
+      ["codex", "kimi-coding"],
+      ["codex", "kimi-coding"],
+      constants.PROVIDER_ORDER
+    ),
+    ["codex", "kimi-coding", "claude"]
+  );
 });
