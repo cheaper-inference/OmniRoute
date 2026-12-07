@@ -65,6 +65,30 @@ const resolveCatalogFlags = (entry: OpenCodeCatalogModel | undefined) => {
   return flags;
 };
 
+/** Effort levels OmniRoute accepts as `reasoning_effort` on every route. */
+const V2_REASONING_EFFORTS = ["low", "medium", "high"] as const;
+
+/**
+ * v2 model entry from a v1 one. The v2 schema has no flat `attachment`, `reasoning`, `temperature`
+ * or `tool_call` keys (the client drops them as excess); it reads `capabilities` instead.
+ */
+const toV2Model = (v1Model: Record<string, any>) => {
+  const capabilities: Record<string, unknown> = {};
+  if (v1Model.tool_call === true) capabilities.tools = true;
+  if (typeof v1Model.attachment === "boolean") {
+    capabilities.input = v1Model.attachment ? ["text", "image"] : ["text"];
+  }
+  if (v1Model.temperature === true) capabilities.temperature = true;
+  if (v1Model.reasoning === true) {
+    capabilities.reasoning = { supported: true, effort: [...V2_REASONING_EFFORTS] };
+  }
+  return {
+    name: v1Model.name,
+    ...(Object.keys(capabilities).length > 0 ? { capabilities } : {}),
+    limit: v1Model.limit,
+  };
+};
+
 const OPENCODE_DEFAULT_MODELS = [
   "claude-opus-4-5-thinking",
   "claude-sonnet-4-5-thinking",
@@ -152,7 +176,9 @@ export const buildOpenCodeV2ProviderConfig = (input: OpenCodeConfigInput): Recor
       baseURL: v1Config.options.baseURL,
       apiKey: v1Config.options.apiKey,
     },
-    models: v1Config.models,
+    models: Object.fromEntries(
+      Object.entries(v1Config.models).map(([id, model]) => [id, toV2Model(model as any)])
+    ),
   };
 };
 
