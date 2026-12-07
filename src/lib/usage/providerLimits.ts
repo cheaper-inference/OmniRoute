@@ -29,6 +29,7 @@ import { syncToCloud } from "@/lib/cloudSync";
 import { setQuotaCache } from "@/domain/quotaCache";
 import { trackCapAndBuildClaudeExtraUsageUpdate } from "@/domain/claudeExtraUsageCap";
 import { clearRecoveredProviderState } from "@/sse/services/auth";
+import { MAX_TIMER_TIMEOUT_MS } from "@/shared/utils/runtimeTimeouts";
 import { hasObservedClaudeQuotaResetAfter } from "@/lib/db/quotaResetEvents";
 import {
   clearModelLock,
@@ -928,7 +929,8 @@ export function getProviderLimitsSyncIntervalMinutes(): number {
 }
 
 export function getProviderLimitsSyncIntervalMs(): number {
-  return getProviderLimitsSyncIntervalMinutes() * 60 * 1000;
+  // Node arms a delay above MAX_TIMER_TIMEOUT_MS as 1ms, which would sync every millisecond.
+  return Math.min(getProviderLimitsSyncIntervalMinutes() * 60 * 1000, MAX_TIMER_TIMEOUT_MS);
 }
 
 /** Default gap (ms) inserted between two consecutive OAuth quota fetches. */
