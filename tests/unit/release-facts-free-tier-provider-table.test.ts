@@ -259,7 +259,8 @@ test("the live catalog publishes the expected provider rows, public pools and si
   // W10 adds one row with the Inferbase public pool.
   // W11 adds one row with the JamAI Base public pool.
   // Radar v2 plan 09 W01 adds four provider rows and two public pools.
-  assert.equal(rows.length, 79);
+  // W12 adds five gated providers and retires the glm and Baichuan offers: 79 → 82.
+  assert.equal(rows.length, 82);
   assert.equal(budget.pools.length, 30);
   assert.equal(tildeRows.length, 30);
   for (const id of ["zylo-api", "requesty", "routeway", "gitlawb", "onomeo", "dgrid", "naga-ac"]) {
@@ -317,7 +318,7 @@ test("the live table differs from the hand-maintained table only in the recorded
       return JSON.stringify(before) === JSON.stringify(after) ? [] : [[id, { before, after }]];
     })
   );
-  // W11 and Radar v2 plan 09 W01 account for every difference from the refreshed table.
+  // W11, Radar v2 plan 09 W01 and W12 account for every difference from the refreshed table.
   assert.deepEqual(differences, {
     jamaibase: { before: undefined, after: ["recurring", "~3M", "—", "ambiguous", "1"] },
     crazyrouter: { before: undefined, after: ["signup credit", "—", "—", "caution", "1"] },
@@ -327,6 +328,22 @@ test("the live table differs from the hand-maintained table only in the recorded
       before: undefined,
       after: ["uncapped", "behind a KYC check", "—", "caution", "2"],
     },
+    glm: { before: ["uncapped", "uncapped\\*", "—", "ok", "2"], after: undefined },
+    baichuan: { before: ["signup credit", "—", "—", "ambiguous", "1"], after: undefined },
+    bigmodel: {
+      before: undefined,
+      after: ["uncapped", "behind a phone check", "—", "caution", "6"],
+    },
+    gigachat: {
+      before: undefined,
+      after: ["recurring", "behind a phone check", "—", "caution", "2"],
+    },
+    logfare: {
+      before: undefined,
+      after: ["recurring", "behind a Discord check", "—", "caution", "4"],
+    },
+    alibaba: { before: undefined, after: ["signup credit", "—", "—", "caution", "2"] },
+    "alibaba-cn": { before: undefined, after: ["signup credit", "—", "—", "caution", "3"] },
   });
   // Rows that are identical in both tables keep their relative order.
   assert.deepEqual(

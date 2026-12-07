@@ -105,6 +105,8 @@ test("no provider loses its free status without a recorded decision", () => {
       // On 2026-12-03, both advertised models returned 402 paid_model_required with a Free key.
       "api-airforce",
       "arcee-ai",
+      // W12, 2026-12-07: the price list bills Baichuan4 and shows no current free credit.
+      "baichuan",
       "baidu",
       "blackbox",
       "bluesminds",
@@ -116,6 +118,8 @@ test("no provider loses its free status without a recorded decision", () => {
       "fireworks",
       "friendliai",
       // https://docs.bigmodel.cn/cn/coding-plan/overview.md (2026-11-27).
+      // W12, 2026-12-07: the zero-priced Flash routes live on the BigModel standard API (bigmodel).
+      "glm",
       "glm-cn",
       "huggingchat",
       "huggingface",
