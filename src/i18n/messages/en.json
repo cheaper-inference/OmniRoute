@@ -16025,6 +16025,10 @@
         "label": "Unpriced Usage Budget Policy",
         "description": "How per-key USD limits and shared Team budgets treat successful usage without a known cost. fail_closed (default) blocks unpriced usage. count_as_zero continues inference with an incomplete-cost warning while enforcing known spend; unknown costs may exceed the nominal cap. Known overages and fallback pricing failures still block."
       },
+      "RESPONSES_PROMPT_CACHE_KEY": {
+        "label": "Responses: Derived Prompt Cache Key",
+        "description": "Add a derived prompt_cache_key (omni- followed by a hash of the instructions and the leading system and developer items) to /v1/responses requests that go to the openai provider, as OmniRoute already does for Chat Completions and for Mistral Responses. The key stays the same while turns are appended, so related requests are routed to the same upstream cache. A key the client sent is forwarded unchanged, and a request with no instructions and no leading system or developer item gets none. Other providers are not affected. Off by default: Responses requests to openai go out without a key unless the client sent one."
+      },
       "AIHORDE_CATALOG_BACKGROUND_REFRESH_ENABLED": {
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."

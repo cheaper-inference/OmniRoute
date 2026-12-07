@@ -26,6 +26,7 @@ import {
   type ConnectionCacheOverride,
 } from "../../utils/cacheControlPolicy.ts";
 import { FORMATS } from "../../translator/formats.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 import { isGpt62Model } from "../../config/gpt62Models.ts";
 import { stripInternalBodyFields } from "../../config/cliFingerprints.ts";
 import { readBodyReasoningEffort } from "../../executors/base/reasoningEffort.ts";
@@ -368,7 +369,10 @@ async function injectPromptCacheKey(
   connectionCacheOverride: ConnectionCacheOverride | null
 ): Promise<Body> {
   const isChat = targetFormat === FORMATS.OPENAI && Array.isArray(bodyToSend.messages);
-  const isResponses = targetFormat === FORMATS.OPENAI_RESPONSES && provider === "mistral";
+  const isResponses =
+    targetFormat === FORMATS.OPENAI_RESPONSES &&
+    (provider === "mistral" ||
+      (provider === "openai" && isRegisteredFeatureFlagEnabled("RESPONSES_PROMPT_CACHE_KEY")));
   if (
     (isChat || isResponses) &&
     providerSupportsCaching(
