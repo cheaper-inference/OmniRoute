@@ -228,3 +228,25 @@ test("a replayed Responses sequence_number is not accumulated twice on the parti
   );
   assert.equal(content, "Hello", "the replayed delta was already folded by the loop");
 });
+
+test("Claude upstream: content only in the unterminated final frame is not an empty stream", async () => {
+  // The base branch added a `collectClaudeDelta` length increment to the partial-buffer flush
+  // so a stream whose only text is in the final unterminated line is still accounted as
+  // non-empty. `accumulateProviderChunk` now owns that increment; this guards the merge.
+  const chunks = [
+    sse({
+      type: "message_start",
+      message: { id: "msg_only_tail", role: "assistant", usage: { input_tokens: 3 } },
+    }),
+    sse({ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }),
+    `data: ${JSON.stringify({
+      type: "content_block_delta",
+      index: 0,
+      delta: { type: "text_delta", text: "only tail" },
+    })}`,
+  ];
+
+  const { clientText, content } = await runStream(chunks, claudeFormats);
+  assert.ok(clientText.includes("only tail"), "the client receives the only content delta");
+  assert.equal(content, "only tail", "the call log keeps the only content delta");
+});
