@@ -314,6 +314,26 @@ test("Datalab hides failures reported by a completed job", async () => {
   assert.doesNotMatch(await response.text(), /private upstream detail/);
 });
 
+test("Datalab returns 502 for a completed job with only a result URL", async () => {
+  const pollUrl = `${datalabUrl}/fixture`;
+  const calls: Array<[string | undefined, string]> = [];
+  const response = await runOcr("datalab/lite", async (url, init) => {
+    calls.push([init?.method, String(url)]);
+    return init?.method === "POST"
+      ? Response.json({ success: true, request_check_url: pollUrl })
+      : Response.json({
+          status: "complete",
+          success: true,
+          result_url: "https://storage.example.test/result.json",
+        });
+  });
+  assert.equal(response.status, 502);
+  assert.deepEqual(calls, [
+    ["POST", datalabUrl],
+    ["GET", pollUrl],
+  ]);
+});
+
 test("Datalab validates the key with the authenticated health endpoint", (t) =>
   expectReadOnlyValidation(
     t,
