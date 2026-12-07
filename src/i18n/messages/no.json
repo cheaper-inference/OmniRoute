@@ -12814,6 +12814,7 @@
     "gheDescription": "Skriv inn basis-URL-en til din GitHub Enterprise-instans (f.eks. <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise-URL",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise vertsnavn",
     "gheUrlRequired": "GitHub Enterprise-URL er påkrevd",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth-oppsett",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth er ikke konfigurert. Registrer en OAuth-applikasjon på {applicationsUrl} med omdirigerings-URI {redirectUri} og omfang \"{scopes}\", sett deretter {clientIdEnv} (og valgfritt {clientSecretEnv}) og start på nytt.",

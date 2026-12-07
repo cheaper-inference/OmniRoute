@@ -16,6 +16,7 @@ import {
   redProofOf,
   suspectLast,
 } from "../../../scripts/merge-queue/bisect.mjs";
+import { loadConfig } from "../../../scripts/merge-queue/config.mjs";
 import {
   candidateRef,
   dropStaleParallelFields,
@@ -165,6 +166,94 @@ const SUSPECTS = [
   [BOUNDARY, B],
   [BOUNDARY, B2],
 ];
+
+test("shipped config runs the last PR alone before deciding whether to dequeue it", async (t) => {
+  const shipped = loadConfig();
+  assert.equal(shipped.parallel.elimination, false);
+
+  const rest = [1, 2, 3, 4, 5];
+  const suspect = 6;
+  const prs = [...rest, suspect];
+  for (const { title, config, soloRed } of [
+    { title: "shipped off: the solo red dequeues the PR", config: shipped, soloRed: true },
+    { title: "shipped off: the solo green lands the PR", config: shipped, soloRed: false },
+    {
+      title: "on in memory: the PR is dequeued without a solo candidate",
+      config: { ...shipped, parallel: { ...shipped.parallel, elimination: true } },
+      soloRed: false,
+    },
+  ]) {
+    await t.test(title, async () => {
+      const h = createHarness({ actor: config.landing.actor });
+      Object.assign(h.config, config);
+      await greenBase(h);
+      for (const n of prs) {
+        const head = h.addPr(n);
+        h.gh.compares.set(head, { files: [`src/pr-${n}.ts`] });
+      }
+      h.modules.land.landingChangedPaths = ({ candidateSha }) => {
+        const { prs: landed, heads } = h.world.compositions.get(candidateSha);
+        return landed.map((n, i) => ({
+          sha: fakeSha(`merge:${candidateSha}:${n}`),
+          pr: n,
+          head: heads[i],
+          paths: [`src/pr-${n}.ts`],
+        }));
+      };
+      h.world.culprits.add(suspect);
+      h.world.culpritChecks.set(suspect, LINT);
+
+      const { inFlight: root } = await step(h);
+      assert.ok(root, h.logs.join("\n"));
+      assert.deepEqual(nums(root.prs), prs);
+      const narrowed = await step(h);
+      const rootRed = ofType(narrowed, "checks-red").find((e) => e.sha === root.candidateSha);
+      assert.ok(rootRed?.failedChecks.some((check) => check.name === LINT));
+      assert.equal(rootRed.rerun, "skipped-deterministic");
+      await nameSuspects(h, [[LINT, suspect]]);
+
+      const afterGreen = await step(h);
+      assert.deepEqual(
+        h.world.lands.map((land) => land.prs),
+        [rest]
+      );
+      const [prefix] = h.world.lands;
+      assert.equal(prefix.expectedBaseSha, root.baseSha);
+      assert.ok(!h.gh.pulls.get(suspect).merged);
+      if (config.parallel.elimination) {
+        assert.equal(afterGreen.inFlight, null);
+        assert.ok(!composed(h).includes(String(suspect)));
+        assert.deepEqual(eliminated(afterGreen), [suspect]);
+        assert.equal(ofType(afterGreen, "culprit-found")[0].sha, root.candidateSha);
+        assert.ok(!h.gh.pulls.get(suspect).labels.includes(config.label));
+        return;
+      }
+
+      const solo = afterGreen.inFlight;
+      assert.deepEqual(nums(solo.prs), [suspect]);
+      assert.equal(solo.baseSha, prefix.candidateSha);
+      assert.deepEqual(culpritsOf(afterGreen), []);
+      assert.ok(h.gh.pulls.get(suspect).labels.includes(config.label));
+      assert.ok(!h.ranShas.has(solo.candidateSha));
+
+      // Model a check that passes when it compares against the new base after the green landing.
+      if (!soloRed) h.world.culprits.delete(suspect);
+      const settled = await step(h);
+      assert.deepEqual(eliminated(settled), []);
+      const verdict = soloRed ? "checks-red" : "checks-green";
+      assert.ok(ofType(settled, verdict).some((e) => e.sha === solo.candidateSha));
+      if (soloRed) {
+        assert.deepEqual(culpritsOf(settled), [suspect]);
+        assert.equal(ofType(settled, "culprit-found")[0].sha, solo.candidateSha);
+      } else {
+        assert.deepEqual(culpritsOf(settled), []);
+        assert.equal(h.world.lands.at(-1).candidateSha, solo.candidateSha);
+        assert.ok(h.gh.pulls.get(suspect).merged);
+      }
+      assert.ok(!h.gh.pulls.get(suspect).labels.includes(config.label));
+    });
+  }
+});
 
 // ─────────────────────────────── pure functions ───────────────────────────────
 

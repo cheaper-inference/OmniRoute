@@ -12814,6 +12814,7 @@
     "gheDescription": "Shigar da tushen URL na GitHub Enterprise ɗinka (misali <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "URL na GitHub Enterprise",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise sunan mai masauki",
     "gheUrlRequired": "Ana buƙatar URL na GitHub Enterprise",
     "gitlabDuoSetupTitle": "Saitin GitLab Duo OAuth",
     "gitlabDuoSetupMessage": "Ba a saita GitLab Duo OAuth ba. Yi rajistar manhajar OAuth a {applicationsUrl} tare da URI na turawa {redirectUri} da scopes \"{scopes}\", sannan saita {clientIdEnv} (da kuma {clientSecretEnv} idan ana so) kuma sake kunnawa.",

@@ -107,28 +107,6 @@ Połącz kilku dostawców, których warunki i model prywatności pasują do Twoj
 
 ---
 
-## Pochodzi z dsh „Nasz darmowy model”
-
-Wtyczka [dsh-our-free-model](https://github.com/Ebony-Vinyl/dsh-our-free-model) dla hosta agenta dsh dociera do dwóch źródeł. OmniRoute ma już dostawcę dla każdego z nich, ale tylko jeden z nich jest wolną ścieżką w OmniRoute:
-
-| Pas wtyczek | Pod prąd                                  | dostawca OmniRoute          | Za darmo w OmniRoute? | Jak się połączyć                                                                    |
-| ----------- | ----------------------------------------- | --------------------------- | --------------------- | ----------------------------------------------------------------------------------- |
-| Kilo kanał  | Brama Kilo AI (`api.kilo.ai/api/gateway`) | `kilo-gateway` (alias `kg`) | Tak                   | klucz API opcjonalny: pozostaw go pustym, aby móc korzystać z bezpłatnej puli bramy |
-| Wolny pas   | OpenCode Zen (`opencode.ai`)              | `opencode-zen`              | NIE                   | Twój własny klucz OpenCode API od [opencode.ai/zen](https://opencode.ai/zen)        |
-
-**Kilogram.** Wywołaj wolną pulę jako `kilo-gateway/<model>` lub `kg/<model>`, na przykład `kg/kilo-auto/free` (darmowy auto-router Kilo) lub jeden z modeli `:free` bramy. Bezpłatny zestaw obraca się; `kilo-gateway` przechodzi przez identyfikatory modeli, których nie ma na wbudowanej liście OmniRoute, więc model znajdujący się na dzisiejszej liście bramy może zostać wywołany, zanim zostanie uwzględniony w katalogu. Na bezpłatnych kartach modelowych Kilo widnieje informacja, że dostawca usług wyższego szczebla może rejestrować monity i wykorzystywać je do ulepszania swoich usług, dlatego nie należy wysyłać wrażliwych danych.
-
-**OpenCode.** Bezpłatny pas wtyczki to oferta OpenCode bez klucza. OmniRoute nie zapewnia tej oferty jako bezpłatnego dostępu:
-
-- Dostawca bezkluczykowego OpenCode OmniRoute został usunięty na prośbę operatora OpenCode(patrz [Usunięci dostawcy](../reference/REMOVED_PROVIDERS.md) ).
-- [Dokumentacja punktu końcowego](https://opencode.ai/v2/docs/console/models/#endpoints)OpenCode wiąże oferty darmowych czatów z klientem OpenCode, więc OmniRoute nie liczy ich ani nie oznacza jako bezpłatne.
-
-Identyfikatory modeli wyświetlane przez wtyczkę, takie jak `deepseek-v4.1-flash-free`, `mimo-v2.6-flash-free` i `nemotron-3.5-lightning-free`, znajdują się w katalogu `opencode-zen`. Połącz `opencode-zen` z własnym kluczem OpenCode, aby móc z nich korzystać zgodnie z warunkami konta OpenCode.
-
-**Port lokalny wtyczki.** Wtyczka może eksponować swoje modele na lokalnym porcie kompatybilnym z OpenAI (domyślnie `18899`). Każdy taki punkt końcowy można dodać jako [niestandardowego dostawcę kompatybilnego z OpenAI](../guides/USER_GUIDE.md#custom-openai-compatible-providers), ale OmniRoute nie instaluje, nie uruchamia ani nie aktualizuje wtyczki, a wtyczka decyduje, który element nadrzędny obsługuje każde żądanie. Powyższe ograniczenia OpenCode mają zastosowanie do oferty OpenCode, niezależnie od tego, który klient wyśle żądanie.
-
----
-
 ## Jak prawidłowo odczytywać katalog
 
 - `NOAUTH` oznacza, że OmniRoute nie wymaga od Ciebie danych uwierzytelniających dostawcy; nie
