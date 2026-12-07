@@ -2,7 +2,27 @@
   "version": 1,
   "base": "release/v3.8.56",
   "paused": null,
-  "inFlight": null,
+  "inFlight": {
+    "batchId": "b50",
+    "kind": "batch",
+    "candidateRef": "omni-queue/release-v3.8.56/b50-581a8c28e590",
+    "candidateSha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
+    "baseSha": "20927a6c437638f4f09130f07320ae77631e0bfe",
+    "treeSha": "7235c967c4b889e005fa40b4caa0e2378ddef570",
+    "prs": [
+      {
+        "n": 22349,
+        "head": "eb28152a8a02e3b9ab1baac28d22f602b20ef567",
+        "title": "feat(electron): Microsoft Store edition of the desktop app",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-07T05:15:27Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-07T05:29:11.109Z",
+    "attempts": 0,
+    "bisect": null
+  },
   "baseChecks": [
     {
       "baseSha": "20927a6c437638f4f09130f07320ae77631e0bfe",
@@ -79,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 49,
-    "ciRuns": 49,
+    "batchSeq": 50,
+    "ciRuns": 50,
     "landedPrs": 89,
     "landedBatches": 46,
     "redBatches": 4,
@@ -88,22 +108,6 @@
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-05T17:30:05.585Z",
-      "type": "batch-started",
-      "batchId": "b1",
-      "prs": [
-        22231
-      ],
-      "sha": "019721c92173d8fc6a966dcbeb84111d7c1bc52d",
-      "detail": "1 PR(s) on 2d9b7742c976; window 6",
-      "labeledAt": {
-        "22231": "2026-12-05T17:18:22Z"
-      },
-      "kind": "root",
-      "window": 6,
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47548123304"
-    },
     {
       "at": "2026-12-05T17:37:22.825Z",
       "type": "batch-started",
@@ -2756,8 +2760,24 @@
       ],
       "sha": "20927a6c437638f4f09130f07320ae77631e0bfe",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47752253105"
+    },
+    {
+      "at": "2026-12-07T05:29:15.830Z",
+      "type": "batch-started",
+      "batchId": "b50",
+      "prs": [
+        22349
+      ],
+      "sha": "581a8c28e590929e9d1efff939c2f2c9ef435abc",
+      "detail": "1 PR(s) on 20927a6c4376; window 8",
+      "labeledAt": {
+        "22349": "2026-12-07T05:15:27Z"
+      },
+      "kind": "root",
+      "window": 8,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47756547316"
     }
   ],
-  "updatedAt": "2026-12-07T04:53:19.573Z",
+  "updatedAt": "2026-12-07T05:29:17.530Z",
   "batchWindow": 8
 }
