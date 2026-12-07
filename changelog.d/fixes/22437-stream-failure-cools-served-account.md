@@ -1,0 +1,1 @@
+- **fix(sse):** after a Codex 429 moves a request to another account, a stream failure on that account now cools it, instead of being booked against the first account (which the rotation had already cooled), so the next request no longer goes straight back to the failing account ([#22437](https://github.com/cheaper-inference/OmniRoute/pull/22437)) — thanks @abhisheksharma2411
