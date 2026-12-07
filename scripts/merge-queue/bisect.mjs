@@ -367,12 +367,15 @@ function finish(bisect, next, { land, culprit, culprits, landed }) {
 // The bisection's proof (`redProof`) follows green landings on that chain. A landing outside
 // the set breaks the chain, and a later red or culprit replaces or clears the proof.
 // On the live path, immediately before the label removal, the tick makes one GraphQL read of
-// the base tip and the pull request's head, state and base ref. It drops the proof when that
-// read fails, the tip is missing or moved, or the pull request's base is no longer this queue's.
-// The same drop happens when the earlier tip read already sees another base, so the candidate
-// composed next does not carry the proof. A head that moved keeps the label; a pull request that
-// is not open is dequeued as any other culprit. Its culprit-found event names the red candidate
-// and the green landings. What the one read leaves uncovered is the instant between the answer
+// the base tip and the pull request's head, state and base ref. If the base ref changed,
+// the PR keeps its label and leaves the segment through the same advance as a head move.
+// The proof is dropped and the log names the base change. A rate limit on the GraphQL read
+// activates the client's shared pause and takes the ordinary bisection path without the proof.
+// Other read failures and missing or moved tips also drop the proof before ordinary composition.
+// The same drop happens when the earlier tip read already sees another base.
+// A head that moved keeps the label. A closed pull request is dequeued as any other culprit.
+// Its culprit-found event names the red candidate and the green landings. What the one read
+// leaves uncovered is the instant between the answer
 // and the label removal: GitHub does not document the query as a transaction over the ref and
 // the pull request. Under voice "owner", a label removal refused for the owner is retried as
 // the App without another read.

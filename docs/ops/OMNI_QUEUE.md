@@ -2294,15 +2294,22 @@ b10 (#20885); #21696 on … rebuilds that set, no run of its own"). Before remov
 live mode, the queue makes one request that returns the base tip and the pull request's head,
 state and base ref together (`repository { ref { target { oid } } pullRequest { headRefOid state
 baseRefName } }` on `POST /graphql`). Shadow mode and a dry-run do not make that request. If the
-request fails or the tip is missing, the queue drops the proof, keeps the label and continues on
-the ordinary bisection path, and the log says the base tip could not be read. If the tip moved,
-the log names both SHAs, the proof is dropped and the same path runs. If the pull request's base
-ref is no longer this queue's base, there is no elimination, the proof is dropped and the log
-says why; the next tick's revalidation handles the retarget as it does for any other pull request.
+pull request's base ref changed, the queue keeps its label, drops the proof and advances the
+bisection past that PR in the same tick, as it does for a head move. The log names both bases.
+If the request fails or the tip is missing, the queue drops the proof, keeps the label and
+continues on the ordinary bisection path, and the log says the base tip could not be read.
+If the tip moved, the log names both SHAs, the proof is dropped and the same path runs.
 If the head moved, the queue keeps the label for the new head. A pull request that is not open is
 dequeued as it is for any other culprit. If the tip read that checks the chain, before that
 request, already sees another base, the proof is dropped there too, so the candidate composed
 next does not carry it.
+
+An HTTP 200 or 403 can carry a GraphQL rate-limit error. A rate-limited read takes the
+ordinary path without the proof and activates the client's shared rate-limit pause. New GraphQL
+and REST requests on that client wait for `Retry-After` or the primary limit's reset when
+`x-ratelimit-remaining` is `0`. The pause is one minute when the response gives no usable delay.
+A request whose wait exceeds the client's retry budget fails before it is sent.
+[GitHub GraphQL rate limits](https://docs.github.com/en/graphql/overview/rate-limits-and-query-limits-for-the-graphql-api#exceeding-the-rate-limit)
 
 What that one request leaves uncovered is the instant between the answer and the label removal.
 GitHub does not document a GraphQL query as a transaction over the ref and the pull request.
