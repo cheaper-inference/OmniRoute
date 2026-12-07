@@ -1471,11 +1471,11 @@ Off by default (shipped `false`). With `"confirmedRetryProof": true` the same ve
 more things. A candidate of one PR (a root batch of one, the last PR of a bisection; never a lane
 batch) has its log read too, and a `confirmed` verdict dequeues the PR at once: `checks-red` with
 `rerun: "skipped-deterministic"`, then `culprit-found`, with no re-run of its failed jobs. And under
-`parallel.elimination` the confirmed red is a proof like a `deterministicChecks` one, on a candidate
-and on a round prefix (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)).
+`parallel.elimination: true` the confirmed red is a proof like a `deterministicChecks` one, on a
+candidate and on a round prefix (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)).
 Example (2026-12-02): b169 (#21825, #21463) was red on `Unit Tests (7/16)`, confirmed; #21825 alone
 landed green (b170), and #21463 still ran alone (b171), red, re-ran its failed jobs (~17.5 min) and
-was red again with the same verdict. With the option on, #21463 is blamed by elimination as soon as
+was red again with the same verdict. With both options on, #21463 is blamed by elimination as soon as
 b170 lands. The cost: both runs of the verdict shared one runner, so a fault of that runner (a port
 held by an orphan process, a full disk) that fails the same tests twice blames an innocent PR
 without the run on a new runner that would have cleared it. Any other verdict, no result line, a
@@ -1716,7 +1716,7 @@ it is needed:
 | `abandoned`                               | candidates taken out of the state whose runs the next tick cancels (`batchId`, `candidateRef`, `candidateSha`, `at`, `why`)                                                                                                   | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `inFlight.bisect.knownRed`                | the PR numbers of a set known red on the current tip (a round narrows it instead of composing it again)                                                                                                                       | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `inFlight.bisect.secondRed`               | the PR numbers of the range a round's second signal marked: known red once it comes up whole, spent by a culprit, a merge of the pending segments or a segment holding part of it                                             | [Second culprit signal](#second-culprit-signal-parallelsecondsignal)     |
-| `inFlight.bisect.redProof`                | the last red of the bisection when it was deterministic (its PRs, base, SHA and checks), the green landings of PRs of that set since and the tip they left: a PR of the set left alone on that tip is a culprit without a run | [Culprit by elimination](#culprit-by-elimination-parallelelimination)    |
+| `inFlight.bisect.redProof`                | the last deterministic red (its PRs, base, SHA and checks), later green landings of those PRs and the tip they left. With `parallel.elimination: true`, the proof can dequeue a PR left alone on that tip without its own run | [Culprit by elimination](#culprit-by-elimination-parallelelimination)    |
 | `inFlight.bisect.rootRedChecks`           | the `confirmedRetryChecks` jobs (full names) the bisection's root batch failed after the re-run of its failed jobs, or with a `confirmed` retry: a round prefix red on one of them is not re-run                              | [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes) |
 | `stack`                                   | the links of the chain above the candidate in flight, each composed on the one below (`baseSha`), with the tip their trailers name (`compareSha`), the PRs below them (`chainPrs`) and their verdict (`status`)               | [Stacked batches](#stacked-batches-parallelstacked)                      |
 | `inFlight.stackBase`, `inFlight.chainPrs` | a link that became the candidate in flight: the tip its trailers name and the PRs of the links below it, checked again at its landing                                                                                         | [Stacked batches](#stacked-batches-parallelstacked)                      |
@@ -2243,6 +2243,12 @@ it ignores a stored `secondRed` and its round probes' `failedChecks` and `passed
 
 ## Culprit by elimination (`parallel.elimination`)
 
+Shipped `false` since 2026-12-06. A deterministic check that compares against the candidate's
+base can give a different verdict on the same tree, so the proof can dequeue a PR whose own run
+would be green. From enablement on 2026-11-30 through the switch off, the stored queue history
+holds 4 culprits, each found by its own red run and none by elimination, so it saved no runs.
+Turning it on again requires a list of checks that judge the tree alone.
+
 The bisection blames a PR only after its own red run, so a range narrowed down to one PR costs one
 more run. Example (b127, 2026-11-30): the round (2, 3, 5) over six PRs said "no prefix green; the
 culprit is within #20885, #21696"; #20885 alone went green and landed (b136), and the queue still
@@ -2274,9 +2280,9 @@ red candidate, its deterministic checks and the green landings ("by elimination:
 b10 (#20885); #21696 on … rebuilds that set, no run of its own"). Anything else (no proof, a
 proof whose chain broke, a PR of the set not landed) composes the PR alone as before.
 
-M6 left this run in on purpose: a prefix verdict was read as a hint. It is safe now because the
-two conditions remove both ways it could blame an innocent PR: a flaky red or a faulty runner (the
-red must come from `deterministicChecks`) and a different tree (the tip must hold exactly the
+M6 left this run in on purpose: a prefix verdict was read as a hint. The proof checks for two ways
+it could blame an innocent PR: a flaky red or a faulty runner (the red must come from
+`deterministicChecks`) and a different tree (the tip must hold exactly the
 rest of the red set). The queue never lands anything else while a bisection runs (a stacked link
 or a hotfix waits for it), so a landing from outside the set is a merge by another path: the tip
 no longer matches and the proof is dropped.
@@ -2286,22 +2292,21 @@ no longer matches and the proof is dropped.
 With `parallel.suspectFirst: true` (and `parallel.prefixes` above 1), a known-red range of 2 or 3
 PRs whose suspects (M14, the `suspects` of the newest `checks-red` event of the bisection that
 held the whole range) name exactly one PR of the range tests the other PRs first, as one
-candidate, and the suspect alone after them. When they are green they land, and with
-`parallel.elimination` the suspect falls out by elimination in the same tick. Two PRs with the
-suspect second is today's split already; no suspect, or two named, keeps the batch order, and
-so does `dependsOn` (a batch ordered by its dependencies is never reordered). A
-suspect is a hint: a wrong one costs the run the order saved, the rest red is bisected as any red
-segment, and nothing lands or is blamed differently.
+candidate, and the suspect alone after them. When they are green they land, and the shipped
+configuration gives the suspect its own run. With `parallel.elimination: true`, a valid proof can
+dequeue the suspect in the same tick. Two PRs with the suspect second is the usual split.
+No suspect, two named suspects, or `dependsOn` keeps the batch order. A suspect is a hint.
+If the other PRs are red, the queue bisects that segment as usual.
 
 The reordered set composes the same PRs on the same tip in another order. When they merge cleanly
 in both orders (the composition excludes a PR that conflicts), the tree is the same one.
 
 Measured on the fake GitHub (`tests/unit/merge-queue/tick-round-elimination.test.mjs`): the b127
 batch in its live order (#21610 on `Lint`, #21696 and #21700 on the boundary gate, #20885
-innocent before #21696) lands every innocent PR in 12 CI cycles and 17 runs today, 10 and 15
-with `elimination`, 9 and 14 with both options. An unstable red (the boundary gate left out of
-`deterministicChecks`) or a base that moved while #20885 was in flight runs #21696 alone, as
-today.
+innocent before #21696) lands every innocent PR in 12 CI cycles and 17 runs with both options off,
+10 and 15 with only `elimination` on, 9 and 14 with both options on. An unstable red (the boundary
+gate left out of `deterministicChecks`) or a base that moved while #20885 was in flight runs #21696
+alone, as today.
 
 Rollback: `"elimination": false` and `"suspectFirst": false` on the default branch (no code
 rollback; a stored `redProof` is then ignored: only the option reads it). An engine
@@ -2753,7 +2758,7 @@ differ.
 | `parallel.prefixes`           | integer, 1 to 4                                                       | `1` (serial halves); shipped `3`                                           | How many cumulative prefixes of a known-red set one bisection round tests at the same time (see [Parallel bisection rounds](#parallel-bisection-rounds-parallelprefixes)). `1` is the serial bisection in halves.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `parallel.stacked`            | integer, 1 to 4                                                       | `1` (one candidate in flight); shipped `2`                                 | How many candidates may be in flight as one chain, each composed on the one below, in live merge-ff mode (see [Stacked batches](#stacked-batches-parallelstacked)). `1` is one candidate at a time.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `parallel.secondSignal`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a decided round also reads its larger red prefixes, and a check one of them failed that the first red prefix passed marks the range between them as a second culprit's (see [Second culprit signal](#second-culprit-signal-parallelsecondsignal)). `false` reads only the first red prefix.                                                                                                                                                                                                                                                                                                                                        |
-| `parallel.elimination`        | boolean                                                               | `false`; shipped `true`                                                    | A PR left alone in a red set whose red was deterministic (`deterministicChecks`, or M11) and whose other PRs all landed green since, each on the tip the one before left, is dequeued without a run of its own (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)). `false` runs it alone first.                                                                                                                                                                                                                                                                                                                                                      |
+| `parallel.elimination`        | boolean                                                               | `false`; shipped `false`                                                   | With `true`, a PR left alone in a deterministically red set whose other PRs all landed green since, each on the tip the one before left, can be dequeued without a run of its own (see [Culprit by elimination](#culprit-by-elimination-parallelelimination)). `false` runs it alone first.                                                                                                                                                                                                                                                                                                                                                                                   |
 | `parallel.suspectFirst`       | boolean                                                               | `false`; shipped `true`                                                    | With rounds (`parallel.prefixes` above 1): a known-red range of 2 or 3 PRs with one PR named by the suspects tests the other PRs first, the suspect last (see [Suspect-first order](#suspect-first-order-parallelsuspectfirst)). `false` keeps the order of the batch.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `parallel.stackReadMinutes`   | integer, at least 1                                                   | none (no periodic full read); shipped `5`                                  | With `parallel.stacked` above 1 and `inFlightSnapshot` `batch`: a tick whose chain can take one more link reads every labeled PR once this many minutes have passed since the last full read, so a PR labeled during the flight is stacked without waiting for a promotion or a landing (see [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)). A tick that met a rate limit stays lean. Left out: the chain grows only on the tick that opens the root batch or on a promotion.                                                                                                                                                    |
 | `preflight.enabled`           | `false`, `shadow` or `true`                                           | none (required with `preflight`); no `preflight` = off; shipped `false`    | The pre-admission (see [Preflight](#preflight-preflight)): one PR composed alone on the base tip and tested by the jobs of `preflight.checks` before it may enter a batch. `false` is off: no run, no request, no state field. `shadow` runs and records, and changes no eligibility. `true` holds a PR in no lane until its verdict and removes the queue label of a red one. `shadow` and `true` are refused while `dependsOn` is `true`: a preflight tests a PR alone, without the PRs it depends on.                                                                                                                                                                      |
@@ -4598,12 +4603,11 @@ minutes while a chain can grow); deleting the key from `parallel` goes back to a
 only on the tick that opens the root batch or on a promotion, with no code rollback (see
 [A PR labeled during the flight](#a-pr-labeled-during-the-flight-parallelstackreadminutes)).
 
-The four options the owner turned on on 2026-11-30 (`parallel.secondSignal`,
-`parallel.elimination`, `parallel.suspectFirst`, `localConflictCheck`) go back the same way, one
-line each, with no code rollback: `"secondSignal": false` (a decided round reads only its first
-red prefix; a stored `secondRed` mark is spent by its rules or ignored), `"elimination": false`
-(a PR left alone in a red set runs alone first; a stored `redProof` is ignored),
-`"suspectFirst": false` (a known-red range keeps the batch order) and
+Of the four options the owner turned on on 2026-11-30, `parallel.elimination` has shipped `false`
+since 2026-12-06. A PR left alone in a red set runs alone first and a stored `redProof` is ignored.
+The other three go back one line each with no code rollback. `"secondSignal": false` makes a
+decided round read only its first red prefix (a stored `secondRed` mark is spent by its rules
+or ignored), `"suspectFirst": false` keeps a known-red range in batch order, and
 `"localConflictCheck": false` (a conflict GitHub reports drops the PR again; a stored
 `conflictChecked` is no longer read). The hotfix cap of the same day goes back with
 `"maxConsecutive": 3` in `lanes`, or the key deleted for no cap.
