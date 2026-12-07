@@ -13,7 +13,6 @@
 import { getDbInstance } from "./core";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
 
-const FLAG = "RESPONSES_ITEM_REFERENCE_RESOLVE";
 export const ITEM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_ITEMS_PER_KEY = 1000;
 export const MAX_ITEM_BYTES = 64 * 1024;
@@ -57,7 +56,7 @@ export function saveServedResponsesOutput(
   apiKeyId: string | null | undefined,
   clientResponse: unknown
 ): void {
-  if (!apiKeyId || !isFeatureFlagEnabled(FLAG)) return;
+  if (!apiKeyId || !isFeatureFlagEnabled("RESPONSES_ITEM_REFERENCE_RESOLVE")) return;
   try {
     const { responseId, rows } = storableItems(clientResponse);
     if (rows.length === 0) return;
@@ -113,7 +112,7 @@ export function resolveItemReferences(
   apiKeyId: string | null | undefined
 ): ItemReferenceResolution {
   const none = { input, resolved: 0, unresolved: 0 };
-  if (!isFeatureFlagEnabled(FLAG)) return none;
+  if (!isFeatureFlagEnabled("RESPONSES_ITEM_REFERENCE_RESOLVE")) return none;
   const isReference = (item: unknown) => isRecord(item) && item.type === "item_reference";
   const references = input.filter(isReference).length;
   if (references === 0) return none;
