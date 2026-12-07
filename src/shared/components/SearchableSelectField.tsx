@@ -364,6 +364,7 @@ function OptionList({ props, state }: PartProps) {
       role="listbox"
       ref={ref}
       onScroll={onScroll}
+      onWheel={(event) => event.stopPropagation()}
       style={{
         overflowAnchor: "none",
         contain: "layout paint",
