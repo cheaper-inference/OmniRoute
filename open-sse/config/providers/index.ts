@@ -39,6 +39,14 @@ import { siliconflowCnProvider } from "./registry/siliconflow-cn/index.ts";
 import { netwrckProvider } from "./registry/netwrck/index.ts";
 import { amuxProvider } from "./registry/amux/index.ts";
 import { apimartProvider } from "./registry/apimart/index.ts";
+import { ifmProvider } from "./registry/ifm/index.ts";
+import { ospreyaiProvider } from "./registry/ospreyai/index.ts";
+import { refuselessProvider } from "./registry/refuseless/index.ts";
+import { cubenceProvider } from "./registry/cubence/index.ts";
+import { fennoProvider } from "./registry/fenno/index.ts";
+import { packycodeProvider } from "./registry/packycode/index.ts";
+import { closeaiProxyProvider } from "./registry/closeai-proxy/index.ts";
+import { dmxapiProvider } from "./registry/dmxapi/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -618,6 +626,14 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   netwrck: netwrckProvider,
   amux: amuxProvider,
   apimart: apimartProvider,
+  ifm: ifmProvider,
+  ospreyai: ospreyaiProvider,
+  refuseless: refuselessProvider,
+  cubence: cubenceProvider,
+  fenno: fennoProvider,
+  packycode: packycodeProvider,
+  "closeai-proxy": closeaiProxyProvider,
+  dmxapi: dmxapiProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
