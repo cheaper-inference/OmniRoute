@@ -21,6 +21,15 @@ import { simplellmProvider } from "./registry/simplellm/index.ts";
 import { aihubmixProvider } from "./registry/aihubmix/index.ts";
 import { infronProvider } from "./registry/infron/index.ts";
 import { zroProvider } from "./registry/zro/index.ts";
+import { wallabyProvider } from "./registry/wallaby/index.ts";
+import { impossiblProvider } from "./registry/impossibl/index.ts";
+import { gonkarouterProvider } from "./registry/gonkarouter/index.ts";
+import { vectoreeProvider } from "./registry/vectoree/index.ts";
+import { routerplexProvider } from "./registry/routerplex/index.ts";
+import { standardcomputeProvider } from "./registry/standardcompute/index.ts";
+import { hpcAiProvider } from "./registry/hpc-ai/index.ts";
+import { theGridProvider } from "./registry/the-grid/index.ts";
+import { reflectionAiProvider } from "./registry/reflection-ai/index.ts";
 import { inferbaseProvider } from "./registry/inferbase/index.ts";
 import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
 import { crazyrouterProvider } from "./registry/crazyrouter/index.ts";
@@ -591,6 +600,15 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   aihubmix: aihubmixProvider,
   infron: infronProvider,
   zro: zroProvider,
+  wallaby: wallabyProvider,
+  impossibl: impossiblProvider,
+  gonkarouter: gonkarouterProvider,
+  vectoree: vectoreeProvider,
+  routerplex: routerplexProvider,
+  standardcompute: standardcomputeProvider,
+  "hpc-ai": hpcAiProvider,
+  "the-grid": theGridProvider,
+  "reflection-ai": reflectionAiProvider,
   inferbase: inferbaseProvider,
   jamaibase: jamaibaseProvider,
   crazyrouter: crazyrouterProvider,
