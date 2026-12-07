@@ -605,44 +605,74 @@ export async function sonarOf(fetchFn, { owner, repo, n }) {
   }
 }
 
-/**
- * Review plan of PR `n` in `dir` (`<n>-*.plan.md`, front matter only): {verdict, stars,
- * reviewedHead, file}, or null. `reviewedHead` is the first of REVIEWED_HEAD_FIELDS whose value
- * is a commit sha (PLAN_SHA), lowercased, or null when none is. Read-only.
- */
-export function reviewOf(dir, n) {
-  if (!dir || !existsSync(dir)) return null;
-  const name = readdirSync(dir)
-    .filter((f) => f.startsWith(`${n}-`) && f.endsWith(".plan.md"))
-    .sort((a, b) => a.localeCompare(b))[0];
-  if (!name) return null;
+/** A reader of the front matter fields of review plan `name` in `dir` (null when absent). */
+function planFields(dir, name) {
   const text = readFileSync(join(dir, name), "utf8");
   const end = text.startsWith("---\n") ? text.indexOf("\n---", 4) : -1;
   const front = end > 0 ? text.slice(4, end).split("\n") : [];
-  const field = (key) => {
+  return (key) => {
     const line = front.find((l) => l.startsWith(`${key}:`));
     if (!line) return null;
     const value = line.slice(key.length + 1).trim();
     const unquoted = value.startsWith('"') && value.endsWith('"') ? value.slice(1, -1) : value;
     return unquoted || null;
   };
-  const stars = Number.parseInt(field("stars") ?? "", 10);
-  const reviewedHead = REVIEWED_HEAD_FIELDS.map(field).find((value) => PLAN_SHA.test(value ?? ""));
-  return {
-    verdict: field("verdict"),
+}
+
+/**
+ * Review plan of PR `n` in `dir` (`<n>-*.plan.md`, front matter only): {verdict, stars,
+ * reviewedHead, file}, or null. A PR can have several plans: the latest by `analyzed_at` decides
+ * (a plan without a readable date is older than any dated one). Plans tied for the latest: when
+ * their verdicts differ, the first one that is not merge-ready decides; when they record heads
+ * that are not the same commit, `conflictingHeads` is set and reviewHeadState reads "older".
+ * `reviewedHead` is the first of REVIEWED_HEAD_FIELDS whose value is a commit sha (PLAN_SHA),
+ * lowercased, or null when none is. Read-only.
+ */
+export function reviewOf(dir, n) {
+  if (!dir || !existsSync(dir)) return null;
+  const plans = readdirSync(dir)
+    .filter((f) => f.startsWith(`${n}-`) && f.endsWith(".plan.md"))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => {
+      const field = planFields(dir, name);
+      const date = Date.parse(field("analyzed_at") ?? "");
+      const head = REVIEWED_HEAD_FIELDS.map(field).find((value) => PLAN_SHA.test(value ?? ""));
+      return {
+        name,
+        field,
+        date: Number.isFinite(date) ? date : -Infinity,
+        head: head ? lower(head) : null,
+      };
+    });
+  if (plans.length === 0) return null;
+  const latest = Math.max(...plans.map((p) => p.date));
+  const tied = plans.filter((p) => p.date === latest);
+  const verdicts = new Set(tied.map((p) => p.field("verdict")));
+  const plan =
+    (verdicts.size > 1 && tied.find((p) => !LANDING_REVIEW_VERDICTS.has(p.field("verdict")))) ||
+    tied[0];
+  const heads = tied.map((p) => p.head).filter(Boolean);
+  const sameCommit = (a, b) => a.startsWith(b) || b.startsWith(a);
+  const reviewedHead = plan.head ?? heads[0] ?? null;
+  const stars = Number.parseInt(plan.field("stars") ?? "", 10);
+  const review = {
+    verdict: plan.field("verdict"),
     stars: Number.isSafeInteger(stars) ? stars : null,
-    reviewedHead: reviewedHead ? lower(reviewedHead) : null,
-    file: name,
+    reviewedHead,
+    file: plan.name,
   };
+  if (heads.some((h) => !sameCommit(h, reviewedHead))) review.conflictingHeads = true;
+  return review;
 }
 
 /**
  * The head a review plan recorded (reviewOf) against the PR's head now: "unrecorded" when the
  * plan names no commit, "current" when the head is that sha (or starts with it, for an
- * abbreviated one), "older" otherwise.
+ * abbreviated one), "older" otherwise, and always when the latest plans disagree on the head.
  */
 export function reviewHeadState(review, headSha) {
   if (!review.reviewedHead) return "unrecorded";
+  if (review.conflictingHeads) return "older";
   return lower(headSha).startsWith(review.reviewedHead) ? "current" : "older";
 }
 

@@ -3836,6 +3836,109 @@ test("reviewHeadState and the head reviewOf reads from a plan", (t) => {
   assert.equal(reviewHeadState(reviewOf(plans, 5), head), "unrecorded");
 });
 
+/** A review plan file named `name` with these front matter lines (several plans of one PR). */
+function writeNamedPlan(dir, name, front) {
+  writeFileSync(join(dir, name), ["---", ...front, "---", "# body"].join("\n"));
+}
+
+test("reviewOf reads every plan of a PR and takes the latest by analyzed_at", (t) => {
+  const plans = tempDir(t, "omni-queue-plans-");
+  const head = sha("head-now");
+
+  // (a) An older merge-ready plan sorts first by name; the newer defer plan decides.
+  writeNamedPlan(plans, "1-a-old.plan.md", [
+    "verdict: merge-ready",
+    "stars: 5",
+    "analyzed_at: 2026-11-01",
+  ]);
+  writeNamedPlan(plans, "1-b-new.plan.md", [
+    "verdict: defer",
+    "stars: 2",
+    "analyzed_at: 2026-12-01",
+  ]);
+  assert.deepEqual(reviewOf(plans, 1), {
+    verdict: "defer",
+    stars: 2,
+    reviewedHead: null,
+    file: "1-b-new.plan.md",
+  });
+
+  // (b) The old plan recorded an older head, the new one the current head: current.
+  writeNamedPlan(plans, "2-a-old.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-11-01",
+    `head: ${sha("head-before")}`,
+  ]);
+  writeNamedPlan(plans, "2-b-new.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-12-01",
+    `head: ${head}`,
+  ]);
+  assert.equal(reviewOf(plans, 2).reviewedHead, head);
+  assert.equal(reviewHeadState(reviewOf(plans, 2), head), "current");
+
+  // (c) A plan without a readable analyzed_at is older than any dated plan.
+  writeNamedPlan(plans, "3-a-undated.plan.md", ["verdict: defer", "analyzed_at: soon"]);
+  writeNamedPlan(plans, "3-b-dated.plan.md", ["verdict: merge-ready", "analyzed_at: 2026-10-01"]);
+  assert.equal(reviewOf(plans, 3).verdict, "merge-ready");
+  assert.equal(reviewOf(plans, 3).file, "3-b-dated.plan.md");
+
+  // (d) A tie with diverging verdicts: the worse one (not merge-ready) wins.
+  writeNamedPlan(plans, "4-a.plan.md", [
+    "verdict: merge-ready",
+    "stars: 5",
+    "analyzed_at: 2026-12-01",
+  ]);
+  writeNamedPlan(plans, "4-b.plan.md", [
+    "verdict: close-recommended",
+    "stars: 1",
+    "analyzed_at: 2026-12-01",
+  ]);
+  assert.equal(reviewOf(plans, 4).verdict, "close-recommended");
+  assert.equal(reviewOf(plans, 4).stars, 1);
+  writeNamedPlan(plans, "5-a.plan.md", ["verdict: defer"]);
+  writeNamedPlan(plans, "5-b.plan.md", ["verdict: merge-ready"]);
+  assert.equal(reviewOf(plans, 5).verdict, "defer", "no dated plan: all of them tie");
+
+  // (e) A tie where one plan recorded an older head: older, whichever file sorts first.
+  writeNamedPlan(plans, "6-a.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-12-01",
+    `head: ${head}`,
+  ]);
+  writeNamedPlan(plans, "6-b.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-12-01",
+    `head: ${sha("head-before")}`,
+  ]);
+  assert.equal(reviewHeadState(reviewOf(plans, 6), head), "older");
+  // The same head recorded whole and abbreviated is one head, not a disagreement.
+  writeNamedPlan(plans, "7-a.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-12-01",
+    `head: ${head}`,
+  ]);
+  writeNamedPlan(plans, "7-b.plan.md", [
+    "verdict: merge-ready",
+    "analyzed_at: 2026-12-01",
+    `head: ${head.slice(0, 9)}`,
+  ]);
+  assert.equal(reviewHeadState(reviewOf(plans, 7), head), "current");
+
+  // (f) One plan: the same reading as before (fields, file name).
+  writeNamedPlan(plans, "8-only.plan.md", [
+    "verdict: merge-ready",
+    "stars: 4",
+    `fixed_head: ${head}`,
+  ]);
+  assert.deepEqual(reviewOf(plans, 8), {
+    verdict: "merge-ready",
+    stars: 4,
+    reviewedHead: head,
+    file: "8-only.plan.md",
+  });
+});
+
 // ───────────────────────────── git chain ─────────────────────────────
 
 const git = (cwd, ...args) =>
