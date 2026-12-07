@@ -8,118 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## راهاندازی محیط توسعه
+## راه اندازی توسعه
 
-### پیشنیازها
+### پیش نیازها
 
-- **Node.js** `>=22.22.2 <23`، یا `>=24.0.0 <27` (توصیهشده: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` یا `>=24.0.0 <27` (توصیه می شود: 24 LTS)
+- **npm** 10 +
 
-> **ویندوز با Node 24:** از وصلهٔ فعلی 24 LTS (حداقل 24.20.0) استفاده کنید.
-> نسخههای قبلی ممکن است پس از موفقیت آزمایشها، هنگام بستن فرایند توسط `--test-force-exit` متوقف شوند.
-> [رفع مشکل Windows در libuv](https://github.com/nodejs/node/pull/61999) این
-> خرابی زمان اجرا را برطرف میکند؛ assertions آزمایش و بررسیهای خروج runner را فعال نگه دارید.
-
-> **کاربران npm v11+ (Node 24+):** پس از `npm install`، بررسی کنید ماژولهای بومی نصب شدهاند:
-> `node -e "require('better-sqlite3')"`. اگر با `MODULE_NOT_FOUND` شکست خورد،
-> `npm approve-scripts better-sqlite3 && npm install` را اجرا کنید. [راهنمای رفع اشکال](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module) را ببینید.
+> **Windows با نود 24:** از انتشار پچ 24 LTS فعلی (حداقل 24.20.0) استفاده کنید. هنگامی که `--test-force-exit` فرآیند را می بندد، نسخه های قبلی می توانند پس از آزمایش های موفقیت آمیز لغو شوند. [رفع Windows libuv](https://github.com/nodejs/node/pull/61999) Node به این خرابی زمان اجرا میپردازد. اظهارات آزمون و بررسی های خروج دونده را فعال نگه دارید.
 
 - **Git**
 
-### کلون و نصب
+### شبیه سازی و نصب
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+برای نصب از یک پرداخت با درخت وابستگی خاص خود استفاده کنید. برای مطابقت با نسخه npm CI، از پین در [config/ci/toolchain.json](config/ci/toolchain.json) استفاده کنید.
+
+`setup:dev` فایل اجرایی Bun قفل شده را آماده میکند، زمانهای اجرا بومی نصبشده را تأیید میکند، `.env` را همگامسازی میکند و قلابهای Husky را نصب میکند. قبل از اجرای لوکال مجموعه ادغام، فایل اجرایی OpenCode را آماده کنید.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### متغیرهای محیطی
 
-```bash
-# فایل .env خود را از الگو ایجاد کنید
-cp .env.example .env
+`npm run env:sync` را اجرا کنید تا `.env` از الگو ایجاد کنید یا ورودی های گم شده را اضافه کنید. این دستگاه نمک ID را برای یک محیط جدید تولید می کند و مقادیر موجود را حفظ می کند. سرور اسرار کلید JWT و API را در اولین شروع ارائه می کند.
 
-# رازهای موردنیاز را تولید کنید
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+متغیرهای کلیدی توسعه:
 
-متغیرهای کلیدی برای توسعه:
-
-| متغیر                  | مقدار پیشفرض توسعه       | توضیحات              |
-| ---------------------- | ------------------------ | -------------------- |
-| `PORT`                 | `20128`                  | پورت سرور            |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | نشانی پایهٔ فرانتاند |
-| `JWT_SECRET`           | (در بالا تولید میشود)    | راز امضای JWT        |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | گذرواژهٔ نخستین ورود |
-| `APP_LOG_LEVEL`        | `info`                   | سطح جزئیات گزارشها   |
+| متغیر                  | پیش فرض توسعه                   | توضیحات                  |
+| ---------------------- | ------------------------------- | ------------------------ |
+| `PORT`                 | `20128`                         | پورت سرور                |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`        | پایه URL برای frontend   |
+| `JWT_SECRET`           | (تولید شده در هنگام راه اندازی) | رمز امضای JWT            |
+| `INITIAL_PASSWORD`     | `CHANGEME`                      | اولین رمز ورود به سیستم  |
+| `APP_LOG_LEVEL`        | `info`                          | سطح پرحرفی ورود به سیستم |
 
 ### تنظیمات داشبورد
 
-داشبورد گزینههای رابط کاربری برای قابلیتهایی ارائه میدهد که میتوانند از طریق متغیرهای محیطی نیز پیکربندی شوند:
+داشبورد کلیدهای UI را برای ویژگی هایی ارائه می دهد که می توانند از طریق متغیرهای محیطی نیز پیکربندی شوند:
 
-| محل تنظیمات       | گزینه                     | توضیحات                                            |
-| ----------------- | ------------------------- | -------------------------------------------------- |
-| تنظیمات → پیشرفته | حالت اشکالزدایی           | فعالسازی گزارشهای درخواست اشکالزدایی (رابط کاربری) |
-| تنظیمات → عمومی   | قابلمشاهدهبودن نوار کناری | نمایش/پنهانکردن بخشهای نوار کناری                  |
+| تنظیم مکان        | تغییر وضعیت دهید | توضیحات                                      |
+| ----------------- | ---------------- | -------------------------------------------- |
+| تنظیمات → پیشرفته | حالت اشکال زدایی | فعال کردن گزارش های درخواست اشکال زدایی (UI) |
+| تنظیمات → عمومی   | نمای نوار کناری  | بخش های نوار کناری Show/hide                 |
 
-این تنظیمات در پایگاه داده ذخیره میشوند و پس از راهاندازی مجدد نیز باقی میمانند و در صورت تنظیم، پیشفرضهای متغیرهای محیطی را لغو میکنند.
+این تنظیمات در پایگاه داده ذخیره میشوند و در طول راهاندازی مجدد باقی میمانند و در صورت تنظیم، پیشفرض env var را لغو میکنند.
 
-### اجرای محلی
+### در حال اجرا به صورت محلی
 
 ```bash
-# حالت توسعه (بارگذاری مجدد خودکار)
+# Development mode (hot reload)
 npm run dev
 
-# ساخت تولید
-npm run build    # next build → .build/next/ سپس assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# کامپایل سریع فقط برای backend/API برای تغییرات مشارکتکنندگان
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# ساخت انتشار (بازسازی پاک + sentinel مربوط به HEAD — موردنیاز برای استقرار)
-npm run build:release   # rm -rf .build dist و سپس build + نوشتن dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# پیکربندی رایج پورت
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-ساخت مشارکتکنندگان فقط اعتبارسنجی زمان کامپایل را انجام میدهد: این ساخت، توزیع مستقل را سرهمبندی نمیکند و داراییهای اختیاری بستهبندی بومی را نیز نمیسازد. هر زمان که نیاز دارید بستهٔ قابلانتشار را اعتبارسنجی کنید، از ساخت معمولی تولید استفاده کنید.
+ساخت مشارکت کننده فقط اعتبارسنجی کامپایل را انجام می دهد: توزیع مستقل را جمع آوری نمی کند یا دارایی های بسته بندی بومی اختیاری را نمی سازد. زمانی که نیاز به تأیید اعتبار بسته قابل حمل دارید، از ساخت تولید معمولی استفاده کنید.
 
-### ساختار خروجی ساخت
+### طرح بندی خروجی بسازید
 
-| پوشه      | محتویات                                                                               | ردیابیشده |
-| --------- | ------------------------------------------------------------------------------------- | --------- |
-| `src/`    | کد منبع برنامه (TypeScript / TSX)                                                     | بله       |
-| `.build/` | فایلهای میانی — خروجی `next build` (نادیدهگرفتهشده توسط git، `distDir = .build/next`) | خیر       |
-| `dist/`   | بستهٔ قابلانتشار — سرهمبندیشده توسط `assembleStandalone` (نادیدهگرفتهشده توسط git)    | خیر       |
+| دایرکتوری | مطالب                                                                             | پیگیری شد |
+| --------- | --------------------------------------------------------------------------------- | --------- |
+| `src/`    | منبع برنامه (TypeScript / TSX)                                                    | بله       |
+| `.build/` | خروجی — `next build` واسطه (gitignored، `distDir = .build/next`)                  | خیر       |
+| `dist/`   | بسته نرم افزاری قابل حمل — مونتاژ شده توسط `assembleStandalone` (با نادیده گرفتن) | خیر       |
 
-خط لولهٔ ساخت در یک مرحله انجام میشود:
+خط لوله ساخت یک گذر است:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (خروجی Next.js)
-  └─ assembleStandalone()                 (کپی standalone + static + public + native assets)
-       └─ output: dist/                   (server.js، .next/static/، public/، node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` علاوه بر این، ابتدا هر دو پوشه را پاک میکند و
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) را بهعنوان sentinel یکپارچگی استقرار مینویسد.
+`npm run build:release` علاوه بر این ابتدا هر دو دایرکتوری را پاک می کند و `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) را به عنوان یک Deploy integrity Sentinel می نویسد.
 
-`npm run build:contributor` از پروفایل ساخت فقط backend استفاده میکند. این دستور هنگام ساخت،
-بهطور موقت فایلهای رابط کاربری داشبورد را stub میکند، handlerهای مسیر API را نگه میدارد
-و پس از ساخت، فایلهای اصلی را بازیابی میکند. برای تغییراتی که بر رابط کاربری داشبورد اثر میگذارند
-یا برای اعتبارسنجی کامل انتشار، از `npm run build` استفاده کنید؛ پروفایل مشارکتکنندگان جایگزین ساخت انتشار نیست.
+`npm run build:contributor` از نمایه ساخت فقط باطن استفاده می کند. در حین ساخت، فایلهای UI داشبورد را موقتاً خرد میکند، کنترلکنندههای مسیر API را نگه میدارد و فایلهای اصلی را پس از ساخت بازیابی میکند. `npm run build` برای تغییراتی که بر داشبورد UI تأثیر میگذارد یا برای تأیید نسخه کامل استفاده کنید. نمایه مشارکت کننده جایگزینی برای نسخه انتشار نیست.
 
-> **یادداشت استقرار VPS:** پوشهٔ تصویر راه دور `/usr/lib/node_modules/omniroute/app/`
-> بدون تغییر باقی میماند. مهارتهای استقرار، محتویات `dist/` را با rsync در آن کپی میکنند.
-> فقط مسیر خروجی ساخت درون مخزن جابهجا شده است (`app/` → `dist/`).
+> **VPS deploy یادداشت:** دایرکتوری تصویر راه دور `/usr/lib/node_modules/omniroute/app/` بدون تغییر است. Deploy skills محتویات `dist/` را در آن همگام سازی می کند. فقط مسیر خروجی ساخت in-repo منتقل شد (`app/` → `dist/`).
 
-نشانیهای پیشفرض:
+URLs پیش فرض:
 
-- **داشبورد**: `http://localhost:20128/dashboard`
+- **داشبورد** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -169,89 +159,85 @@ refactor(db): یکپارچهسازی جدولهای محدودیت نرخ
 
 ---
 
-## اجرای تستها
+## در حال اجرا تست ها
 
 ```bash
-# همهٔ تستها (واحد + vitest + اکوسیستم + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# یک فایل تست (اجراکنندهٔ بومی تست Node.js — بیشتر تستها از این استفاده میکنند)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# فقط تستهای واحدی که تحت تأثیر تغییر شما قرار گرفتهاند (همان انتخابگر TIA دروازهٔ CI، #8084)
-npm run test:scoped            # تغییرات آخرین commit (یا working tree)
-npm run test:scoped:staged     # فقط تغییرات staged — برای اجرا پیش از commit مناسب است
-npm run test:scoped:full       # ابتدا نگاشت import-graph را دوباره بسازید (پس از افزودن/انتقال فایلها)
-# خروج با کد 1 و پیام «مجموعهٔ کامل را اجرا کنید» یعنی یک فایل مرکزی (tsconfig، package.json، …) یا یک
-# منبع نگاشتنشده تغییر کرده است — انتخابگر بهصورت ایمن متوقف میشود و هرگز بیسروصدا چیزی را رد نمیکند.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (سرور MCP، autoCombo، کش)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# تستهای E2E (نیازمند Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# تست E2E کلاینتهای پروتکل (انتقالهای MCP، A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# تستهای سازگاری اکوسیستم
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# دروازهٔ پوشش: 60٪ برای عبارتها/خطوط/توابع/شاخهها
+# Coverage gate: 60% statements/lines/functions/branches
 npm run test:coverage
 npm run coverage:report
 
-# بررسی lint و قالببندی
+# Lint + format check
 npm run lint
 npm run check
 
-# تست سریع gated برای ترکیب واقعی upstream (نیازمند دسترسی VPS و اعتبار واقعی ارائهدهنده)
-# به ارائهدهندگان واقعی درخواست میفرستد — اندکی هزینه دارد. هرگز در CI اجرا نمیشود. بدون gate بهدرستی رد میشود.
-# نیازمند: دسترسی ssh root@192.168.0.15 (یک snapshot فقطخواندنی از DB را از VPS بارگذاری میکند).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# تست سریع زندهٔ VPS در فاز 3 — اسکریپتهای سادهٔ Node ESM که مستقیماً به سرور زندهٔ .15 درخواست میفرستند.
-# نیازمند: دسترسی ssh root@192.168.0.15 (ترکیبها از طریق SSH sqlite ایجاد/حذف میشوند).
-# به ارائهدهندگان واقعی درخواست میفرستد (هزینهٔ اندک). فقط ترکیبهای __live_test__* را ایجاد/حذف میکند. هرگز در CI اجرا نمیشود.
-# مقدار REQUIRE_API_KEY=false روی .15 است، بنابراین به کلید API نیازی نیست، اما در صورت تنظیم، COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY را رعایت میکند.
-npm run test:combo:live:vps              # 7 سناریوی HTTP (اولویت/round-robin/وزندار/هزینه/fusion/خودکار + سلامت)
-npm run test:combo:live:vps:failover     # یک سناریوی واقعی failover بین ارائهدهندگان اضافه میکند (در مجموع 8 مورد)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-نکات مربوط به پوشش:
+یادداشت های پوشش:
 
-- `npm run test:coverage` پوشش کد منبع را برای مجموعهٔ اصلی تستهای واحد اندازهگیری میکند، `tests/**` را مستثنا میکند و `open-sse/**` را در بر میگیرد
-- درخواستهای pull باید دروازهٔ پوشش را برای عبارتها/خطوط/توابع/شاخهها در سطح **60%+** نگه دارند
-- اگر یک PR کد عملیاتی موجود در `src/`، `open-sse/`، `electron/` یا `bin/` را تغییر دهد، باید در همان PR تستهای خودکار را اضافه یا بهروزرسانی کند
-- `npm run coverage:report` گزارش تفصیلی فایلبهفایل را از آخرین اجرای پوشش نمایش میدهد
-- `npm run test:coverage:legacy` معیار قدیمیتر را برای مقایسهٔ تاریخی حفظ میکند
-- برای نقشهٔ راه مرحلهای بهبود پوشش، به `docs/ops/COVERAGE_PLAN.md` مراجعه کنید
+- `npm run test:coverage` قبل از اجرای `c8` `coverage/` را پاک می کند. پوشش منبع را برای مجموعه آزمایشی واحد اصلی اندازهگیری میکند، `tests/**` استثنا نمیکند و `open-sse/**` را شامل میشود.
+- درخواست های کششی باید گیت پوشش را روشن نگه دارند** 60%+** statements/lines/functions/branches
+- اگر PR کد تولید را در `src/`، `open-sse/`، `electron/` یا `bin/` تغییر دهد، باید تستهای خودکار را در همان PR اضافه یا بهروزرسانی کند.
+- `npm run coverage:report` گزارش مفصل فایل به فایل را از آخرین اجرای پوشش چاپ می کند
+- `npm run test:coverage:legacy` متریک قدیمی تر را برای مقایسه تاریخی حفظ می کند
+- برای نقشه راه بهبود پوشش مرحلهای به `docs/ops/COVERAGE_PLAN.md` مراجعه کنید
 
-### الزامات درخواست Pull
+### کشش درخواست مورد نیاز
 
-پیش از باز کردن یک PR، از
-[مسیر طلایی مشارکت](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) برای اجرای چرخهٔ متمرکز مربوط به
-تغییرات خود استفاده کنید. مجموعهٔ کامل تستهای واحد (4 بخش CI)، Vitest، دروازهٔ پوشش **60%+** و
-ساخت عملیاتی بر عهدهٔ CI هستند — اجرای محلی آنها هیچ اطلاعاتی فراتر از بررسیهای PR
-ارائه نمیکند و در دستگاههای ضعیفتر ممکن است تمام ظرفیت میزبان را اشغال کند (#8084):
+قبل از باز کردن PR، از [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) برای اجرای حلقه متمرکز برای آنچه تغییر دادید استفاده کنید. مجموعه کامل واحد (4 خرده CI )، Vitest, the** 60%+** گیت پوشش، و ساخت تولید بر عهده CI است — اجرای آنها به صورت محلی سیگنالی را اضافه نمی کند که چک های PR قبلاً به شما نمی دهند و در ماشین های کوچکتر می تواند میزبان را اشباع کند (#8084):
 
-- فایلهای تستی را که تغییر شما را پوشش میدهند اجرا کنید: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- فایل های آزمایشی را که تغییرات شما را پوشش می دهند اجرا کنید: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` را اجرا کنید
-- هر زمان کد عملیاتی تغییر میکند، تستهای خودکار را نیز در همان PR اضافه یا بهروزرسانی کنید
-- در فایلهای `node:test`، هر `await` سطح بالا (مانند `await import(...)`) را پیش از نخستین `test()` / `describe()` قرار دهید: در حالت `--test-force-exit`، تستهایی که پس از آن ثبت میشوند ممکن است بدون هیچ هشداری هرگز اجرا نشوند (#18045؛ با `npm run check:test-tla-order` اعمال میشود)
-- هنگامی که کد عملیاتی تغییر کرده است، فایلهای تست تغییرکرده یا افزودهشده را در توضیحات PR ذکر کنید
-- وقتی secretهای پروژه در CI پیکربندی شدهاند، نتیجهٔ SonarQube را در PR بررسی کنید
+- هر زمان که کد تولید تغییر کرد، آزمایشهای خودکار را در همان PR اضافه یا بهروزرسانی کنید
+- در فایلهای `node:test` ، هر `await` سطح بالا (مانند `await import(...)`) را قبل از اولین `test()` / `describe()` قرار دهید: در زیر `--test-force-exit`، تستهایی که پس از ثبت آنها بهطور بیصدا ثبت میشوند، هرگز نمیتوانند اجرا شوند (#18045؛ اعمال شده توسط `npm run check:test-tla-order`)
+- هنگام تغییر کد تولید، فایل های آزمایشی تغییر یافته یا اضافه شده را در توضیحات PR قرار دهید
+- هنگامی که اسرار پروژه در CI پیکربندی شده است، نتیجه SonarQube را در PR بررسی کنید
 
-وضعیت فعلی تست: **122 فایل تست واحد** که موارد زیر را پوشش میدهند:
+وضعیت فعلی آزمون:** فایل تست 122 واحدی** پوشش:
 
-- مترجمهای ارائهدهنده و تبدیل قالب
-- محدودسازی نرخ، circuit breaker و تابآوری
-- کش معنایی، idempotency و پیگیری پیشرفت
-- عملیات و schema پایگاه داده (21 ماژول DB)
-- جریانهای OAuth و احراز هویت
-- اعتبارسنجی endpointهای API ‏(Zod v4)
-- ابزارهای سرور MCP و اعمال scope
-- سیستمهای Memory و Skills
+- ارائه دهنده مترجم و تبدیل فرمت
+- محدودیت نرخ، قطع کننده مدار و انعطاف پذیری
+- حافظه پنهان معنایی، ناتوانی، ردیابی پیشرفت
+- عملیات پایگاه داده و طرحواره (21 ماژول DB )
+- جریان OAuth و احراز هویت
+- اعتبار سنجی نقطه پایانی API (Zod v4)
+- ابزارهای سرور MCP و اجرای محدوده
+- سیستم های حافظه و مهارت ها
 
 ---
 
@@ -392,6 +378,32 @@ docs/
 
 ---
 
+## یک طرح رایگان را در 10 دقیقه برطرف کنید
+
+1. صفحه رسمی ارائه دهنده را باز کنید. جمله یا قسمت JSON را که تغییر را نشان می دهد کپی کنید.
+2. ردیف را در `open-sse/config/freeModelCatalog.data.ts` پیدا کنید. در صورت نیاز `monthlyTokens`، `freeType` یا IDs را به روز کنید. نظر `// evidence:` را با URL، تاریخ و نقل قول به روز کنید. `FREE_CATALOG_CURATED_AT` روی تاریخی که منبع را بررسی کردید تنظیم کنید.
+3. برای ردیفی که هنوز دسترسی رایگان می دهد، Helper را با ارائه دهنده به روز شده و مدل IDs و منبع رسمی URL اجرا کنید.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   JSON را به آرایه `evidence` در `config/quality/free-catalog-evidence.json` اضافه کنید و هر ورودی برای آن ردیف را جایگزین کنید. در صورت درخواست، هر `TODO` با گزیده منبع، خلاصه، محدودیتها و نام خود یا دسته GitHub پر کنید. در صورت وجود کلید قدیمی ردیف را از `debt` بردارید. رکوردهای قدیمی مدل IDs را که حذف شده، تغییر نام داده یا `discontinued` علامت گذاری شده اند، حذف کنید.
+
+4. در همان PR، کاوشگر ارائه دهنده را در `scripts/quality/catalog-drift/manifest.json` به روز کنید. عبارت مورد انتظار یا ادعای JSON ، `excerpt.sha256_16` و `backs` را در صورت لزوم بهروزرسانی کنید. اگر ارائه دهنده هیچ کاوشگری ندارد، یک پروب اضافه کنید. از GET عمومی برای یک صفحه یا API در دامنه خود ارائه دهنده استفاده کنید. اگر منبع امروز با کاتالوگ مغایرت دارد و رفع آن باید منتظر بماند، برای پنهان کردن آن، `backs` تغییر ندهید. در مسأله و در شرح PR بگو. اگر کاوشگر همچنان همان تغییر را پس از بسته شدن یک مشکل به عنوان تکمیل تشخیص دهد، آشکارساز اظهار می کند که کاوشگر همچنان خط پایه قدیمی را می بیند.
+5. هر دو چک را اجرا کنید.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR را باز کنید و `Closes #<issue>` را به توضیحات آن اضافه کنید.
+
+[تغییر یک طرح رایگان را گزارش دهید](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). هنگامی که نوشتن شماره فعال است، آشکارساز روزانه مسائل `catalog-drift` را باز می کند که هر کسی می تواند آن را دریافت کند.
+
+---
+
 ## چک لیست درخواست را بکشید
 
 - [ ] آزمون قبولی (`npm test`)
@@ -420,10 +432,10 @@ docs/
 
 ---
 
-## دریافت راهنمایی
+## دریافت کمک
 
-- **معماری**: به [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) مراجعه کنید
-- **مرجع API**: به [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) مراجعه کنید
-- **مستندات امنیتی**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md)، [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md)، [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md)، [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **مستندات عملیات**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **مسائل**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **معماری** : رجوع به [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **مرجع API** : رجوع به [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **اسناد امنیتی** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **اسناد عملیاتی** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **مسائل** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

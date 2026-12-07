@@ -43,7 +43,11 @@ import {
 } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
-import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import {
+  isQwenworkProvider,
+  qwenworkEnterpriseDomainSchema,
+} from "@omniroute/open-sse/services/qwenwork.ts";
+import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { GITLAB_DUO_OAUTH_SETUP_MESSAGE } from "@/shared/constants/gitlabDuoSetupMessage";
 import { keychainImportOnlyGuard } from "./keychainImportOnly";
 import { buildRemoteOAuthHint } from "./remoteOAuthHint";
@@ -233,6 +237,15 @@ export async function GET(
           { error: "Provider does not support device code flow" },
           { status: 400 }
         );
+      }
+
+      if (isQwenworkProvider(provider)) {
+        const domain = qwenworkEnterpriseDomainSchema.safeParse(searchParams.get("domain"));
+        if (provider === "qwenwork-enterprise" && !domain.success) {
+          return errorResponse(400, "Enter a valid HTTPS enterprise hostname.");
+        }
+        const device = await requestDeviceCode(provider, null, { enterpriseDomain: domain.data });
+        return NextResponse.json(device);
       }
 
       const authData = generateAuthData(provider, null);

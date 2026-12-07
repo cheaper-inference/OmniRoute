@@ -398,6 +398,14 @@ export const RETIRED_FREE_ROWS: RetiredFreeRow[] = [
     "public-page https://antigravity.google/docs/models?app=antigravity (2026-12-02) — Gemini 3.8 Flash ❌ ❌ ❌ ✅; Claude 4.6 and GPT-OSS 120B are absent from the current reasoning table"
   ),
   ...retireUnmetered(
+    "agy",
+    "agy",
+    ["gemini-pro-agent", "gemini-3.1-pro-low", "gemini-3.1-flash-lite"],
+    "id-retired",
+    'public-page https://antigravity.google/docs/models?app=antigravity (2026-12-05) — the "Free & Plus" selector lists Gemini 4 Hydrogen only; Gemini 3.1 Pro and Gemini 3.1 Flash Lite are absent from it and from the live agy model list',
+    "2026-12-05"
+  ),
+  ...retireUnmetered(
     "baidu",
     "baidu",
     ["ernie-4.0-8k"],

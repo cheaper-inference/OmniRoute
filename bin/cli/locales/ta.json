@@ -1307,7 +1307,7 @@
     "scaffold": "புதிய செருகுநிரலுக்கான அடிப்படை வார்ப்புருவை உருவாக்கவும்"
   },
   "launch": {
-    "description": "OmniRoute-ஐ நோக்கி Claude Code-ஐத் தொடங்கவும் (உள்ளூர் அல்லது தொலைநிலை, --profile உடன்)",
+    "description": "OmniRoute-ஐ நோக்கி அமைக்கப்பட்ட AI குறியீட்டுக் கருவியைத் தொடங்கவும்: omniroute launch <tool> (கருவியின் பெயர் குறிப்பிடப்படாதபோது Claude Code)",
     "token": "Claude கிளையன்ட் அனுப்ப வேண்டிய டோக்கன் (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "{port} இல் OmniRoute-ஐ அணுக முடியவில்லை. 'omniroute serve' மூலம் அதைத் தொடங்கவும்.",
     "notFound": "'claude' CLI, PATH இல் காணப்படவில்லை.",

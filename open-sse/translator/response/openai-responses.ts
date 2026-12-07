@@ -1188,7 +1188,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
   if (rawEventType === "response.done" && state.finishReasonSent) return null;
   const eventType = resolveResponsesDoneEventType(rawEventType, data);
 
-  if (!state.model) {
+  if (!state.model || state.modelIsFallback) {
     const upstreamModel =
       (data?.response && typeof data.response === "object" && data.response.model) ||
       data?.model ||
@@ -1198,6 +1198,11 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
 
     if (typeof upstreamModel === "string" && upstreamModel.trim().length > 0) {
       state.model = upstreamModel.trim();
+      state.modelIsFallback = false;
+    } else if (!state.model) {
+      // No event has named a model yet: label the chunks with the request model, until one does.
+      state.model = state.requestModel || "unknown";
+      state.modelIsFallback = true;
     }
   }
 

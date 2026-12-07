@@ -14,6 +14,15 @@ import { cherryinProvider } from "./registry/cherryin/index.ts";
 import { neosantaraProvider } from "./registry/neosantara/index.ts";
 import { amazonNovaProvider } from "./registry/amazon-nova/index.ts";
 import { shengsuanyunProvider } from "./registry/shengsuanyun/index.ts";
+import { synapProvider } from "./registry/synap/index.ts";
+import { beeHeossiProvider } from "./registry/bee-heossi/index.ts";
+import { miapiProvider } from "./registry/miapi/index.ts";
+import { simplellmProvider } from "./registry/simplellm/index.ts";
+import { aihubmixProvider } from "./registry/aihubmix/index.ts";
+import { infronProvider } from "./registry/infron/index.ts";
+import { zroProvider } from "./registry/zro/index.ts";
+import { inferbaseProvider } from "./registry/inferbase/index.ts";
+import { jamaibaseProvider } from "./registry/jamaibase/index.ts";
 import { mlxGemmaProvider } from "./registry/mlx/index.ts";
 import { mlxQwenProvider } from "./registry/mlx/index.ts";
 import { ollama_cloudProvider } from "./registry/ollama-cloud/index.ts";
@@ -48,6 +57,8 @@ import { claude_webProvider } from "./registry/claude/web/index.ts";
 import { cloudflarePlaygroundProvider } from "./registry/cloudflare-playground/index.ts";
 import { bedrockProvider } from "./registry/bedrock/index.ts";
 import { inner_aiProvider } from "./registry/inner-ai/index.ts";
+import { qwenworkProvider } from "./registry/qwenwork/index.ts";
+import { qwenworkEnterpriseProvider } from "./registry/qwenwork-enterprise/index.ts";
 import { qoderProvider } from "./registry/qoder/index.ts";
 import { xiaomi_mimoProvider } from "./registry/xiaomi-mimo/index.ts";
 import { xiaomi_mimo_token_planProvider } from "./registry/xiaomi-mimo-token-plan/index.ts";
@@ -320,6 +331,8 @@ import { empiriolabsProvider } from "./registry/empiriolabs/index.ts";
 import { ttokenProvider } from "./registry/ttoken/index.ts";
 import { cloudgpuProvider } from "./registry/cloudgpu/index.ts";
 import { subqProvider } from "./registry/subq/index.ts";
+import { llmtrProvider } from "./registry/llmtr/index.ts";
+import { martllmProvider } from "./registry/martllm/index.ts";
 
 export const REGISTRY: Record<string, RegistryEntry> = {
   aimlapi: aimlapiProvider,
@@ -357,6 +370,8 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   bedrock: bedrockProvider,
   "inner-ai": inner_aiProvider,
   qoder: qoderProvider,
+  qwenwork: qwenworkProvider,
+  "qwenwork-enterprise": qwenworkEnterpriseProvider,
   "xiaomi-mimo": xiaomi_mimoProvider,
   "xiaomi-mimo-token-plan": xiaomi_mimo_token_planProvider,
   codestral: codestralProvider,
@@ -562,6 +577,15 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   neosantara: neosantaraProvider,
   "amazon-nova": amazonNovaProvider,
   shengsuanyun: shengsuanyunProvider,
+  synap: synapProvider,
+  "bee-heossi": beeHeossiProvider,
+  miapi: miapiProvider,
+  simplellm: simplellmProvider,
+  aihubmix: aihubmixProvider,
+  infron: infronProvider,
+  zro: zroProvider,
+  inferbase: inferbaseProvider,
+  jamaibase: jamaibaseProvider,
   wafer: waferProvider,
   openadapter: openadapterProvider,
   dit: ditProvider,
@@ -643,6 +667,8 @@ export const REGISTRY: Record<string, RegistryEntry> = {
   ttoken: ttokenProvider,
   cloudgpu: cloudgpuProvider,
   subq: subqProvider,
+  llmtr: llmtrProvider,
+  martllm: martllmProvider,
   // Last, so its bare upstream ids (anthropic/…, z-ai/…) never shadow another
   // provider's; address them as megabrain/<model>.
   megabrain: megabrainProvider,

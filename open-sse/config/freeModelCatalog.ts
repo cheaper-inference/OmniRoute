@@ -509,6 +509,13 @@ export const FREE_QUOTA_UNIT: Record<string, FreeQuotaUnit> = {
   septor: "requests",
   meldport: "tokens",
   lucidity: "requests",
+  synap: "tokens",
+  "bee-heossi": "tokens",
+  miapi: "requests",
+  inferbase: "requests",
+  jamaibase: "tokens",
+  dahl: "tokens",
+  regolo: "tokens",
 };
 
 /** Per-pool override of `FREE_QUOTA_UNIT`, for a pool published in a different unit. */

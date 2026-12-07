@@ -4,19 +4,15 @@
 
 ---
 
-> **แหล่งข้อมูลอ้างอิงหลัก:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
-> **อัปเดตล่าสุด:** 2026-06-28 — v3.8.40
+> **ที่มาของความจริง:** `src/lib/webhookDispatcher.ts`, `src/lib/db/webhooks.ts`, `src/app/api/webhooks/`
 
-OmniRoute สามารถส่ง HTTP webhook เมื่อเกิดเหตุการณ์บนแพลตฟอร์มได้ ใช้ webhook เหล่านี้เพื่อผสานการทำงานกับ
-Slack, PagerDuty, Datadog, บริการแจ้งเตือนภายใน หรือปลายทาง HTTP ใดๆ
+OmniRoute สามารถยิง HTTP webhooks บนกิจกรรมแพลตฟอร์มได้ ใช้เพื่อทำงานร่วมกับ Slack, PagerDuty, Datadog บริการแจ้งเตือนภายใน หรือตัวรับ HTTP ใดๆ
 
-ตัวส่งจะลงนามการส่งแต่ละครั้งด้วย HMAC-SHA256 ลองส่งใหม่เมื่อเกิด
-ความล้มเหลวชั่วคราว ติดตามสถานะการส่งของแต่ละ webhook และปิดใช้งานปลายทางโดยอัตโนมัติเมื่อ
-เกิดความล้มเหลวอย่างต่อเนื่อง
+ผู้มอบหมายงานลงนามการจัดส่งแต่ละครั้งด้วย HMAC-SHA256 ลองอีกครั้งเมื่อเกิดความล้มเหลวชั่วคราว ติดตามความสมบูรณ์ของการจัดส่งต่อเว็บฮุค และปิดใช้งานตำแหน่งข้อมูลอัตโนมัติที่ล้มเหลวอย่างต่อเนื่อง
 
 ## กิจกรรมที่รองรับ
 
-ประเภท `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`, ใช้โดย `src/lib/webhookDispatcher.ts`) ปัจจุบันจำลองเหตุการณ์แปดเหตุการณ์:
+ประเภท `WebhookEvent` (`src/lib/webhooks/eventDescriptions.ts`) กำหนดเหตุการณ์ที่สนับสนุน:
 
 | เหตุการณ์                 | ไฟไหม้เมื่อ                                                                                  |
 | ------------------------- | -------------------------------------------------------------------------------------------- |
@@ -27,31 +23,25 @@ Slack, PagerDuty, Datadog, บริการแจ้งเตือนภา�
 | `proxy.pool.exhausted`    | สมาชิกของขอบเขตพูลพร็อกซีทุกคนถูกกันไว้                                                      |
 | `provider.reset_redeemed` | ใช้การรีเซ็ตแบบธนาคารโดยอัตโนมัติเพื่อแลกเครดิตการรีเซ็ตหรือการรีเซ็ตเซสชันรายสัปดาห์ Claude |
 | `provider.exhausted`      | ทุกบัญชีของผู้ให้บริการกำลังเย็นลง (สูงสุดหนึ่งครั้งต่อผู้ให้บริการทุกๆ 10 นาที)             |
+| `token.refresh_failed`    | การรีเฟรชโทเค็น OAuth ล้มเหลวสำหรับการเชื่อมต่อของผู้ให้บริการ (ต้องสมัครสมาชิกอย่างชัดเจน)  |
 | `test.ping`               | เหตุการณ์สังเคราะห์ที่ใช้โดยจุดสิ้นสุดการทดสอบ                                               |
 
-การสมัครสมาชิกยอมรับ `"*"` ตามตัวอักษรเพื่อรับทุกกิจกรรม ชื่อเหตุการณ์ที่ไม่รู้จักใน `events` จะถูกละเว้นในเวลาจัดส่ง
+การสมัครสมาชิกยอมรับ `"*"` สำหรับกิจกรรมมาตรฐาน เพิ่ม `"token.refresh_failed"` อย่างชัดเจนเพื่อรับการแจ้งเตือนการรีเฟรช OAuth รวมถึงเมื่อสมัครสมาชิกด้วย `"*"` การแจ้งเตือนการรีเฟรชจะมีผู้ให้บริการ การเชื่อมต่อ ID และการจัดหมวดหมู่ `refresh_failed` แบบคงที่ ไม่รวมรายละเอียดข้อมูลรับรองและข้อผิดพลาดอัปสตรีม
 
 > หมายเหตุ: โปรแกรมเลือกจ่ายงาน API เป็นแบบต่อสาย แต่ไซต์การโทรจริงสำหรับเหตุการณ์ที่ไม่ใช่`test.ping` บางเหตุการณ์ยังคงเชื่อมโยงอยู่ ตรวจสอบ `grep dispatchEvent` เพื่อดูว่าเส้นทางใดเรียกใช้โปรแกรมเลือกจ่ายงานในรีลีสของคุณ
 
 ## สถาปัตยกรรม
 
 ```
-ผู้เรียก (ตัวจัดการ, บริการ, ตัวตรวจสอบ)
-  dispatchEvent(event, data)            [src/lib/webhookDispatcher.ts]
-    -> getEnabledWebhooks()             [src/lib/db/webhooks.ts]
-    -> กรองตาม webhook.events
-    -> สำหรับแต่ละรายการที่ตรงกัน (ทำงานพร้อมกัน):
-       deliverWebhook(url, payload, secret)
-         สร้าง payload { event, timestamp, data }
-         ลงนาม body ด้วย HMAC-SHA256 (หากมี secret)
-         ส่ง POST โดยมี timeout 10 วินาที
-         ลองใหม่สูงสุด 3 ครั้งเมื่อเกิดข้อผิดพลาด 5xx / ข้อผิดพลาดเครือข่าย
-       recordWebhookDelivery(id, status, success)
-    -> disableWebhooksWithHighFailures(10)
+Caller (handler, service, monitor)
+  notifyWebhookEvent(event, data)       [src/lib/webhookDispatcher.ts]
+    -> enqueue matching enabled subscriptions in SQLite
+    -> worker claims due deliveries     [src/lib/webhooks/webhookQueue.ts]
+    -> POST with 10s timeout, signing custom payloads as configured
+    -> schedule retry or record final result and update failure count
 ```
 
-การส่งเป็นแบบเริ่มแล้วไม่รอผลสำหรับผู้เรียก: `Promise.allSettled` จะกลืน
-ข้อผิดพลาดของแต่ละ webhook เพื่อให้ตัวรับที่มีปัญหาหนึ่งตัวไม่สามารถบล็อกตัวรับอื่นๆ ได้
+ผู้ปฏิบัติงานเริ่มต้นด้วยเซิร์ฟเวอร์ Node.js และดำเนินการต่อโดยรอการส่งมอบหลังจากรีสตาร์ท การจัดส่งแต่ละครั้งที่อยู่ในคิวจะมี `X-Webhook-Id` เท่ากันในความพยายามทั้งหมด การรีสตาร์ทหลังจากที่ผู้รับยอมรับคำขอ และก่อนที่ SQLite จะบันทึก ผลลัพธ์อาจทำให้เกิดการซ้ำกัน ผู้รับสามารถใช้ ID เพื่อขจัดข้อมูลซ้ำซ้อนได้
 
 ## การลงนามด้วย HMAC
 
@@ -86,44 +76,36 @@ function verify(rawBody: string, signature: string, secret: string) {
 
 ตรวจสอบกับเนื้อหาคำขอ **ดิบ** เสมอ ก่อนแปลง JSON ใดๆ
 
-## นโยบายการลองใหม่และความล้มเหลว
+## นโยบายการลองซ้ำและความล้มเหลว
 
-`deliverWebhook(url, payload, secret, maxRetries = 3)`:
+การจัดส่งที่อยู่ในคิวใช้นโยบายต่อไปนี้:
 
-- กำหนดเวลาหมดอายุ 10 วินาทีต่อการลองแต่ละครั้ง (`AbortController`)
-- HTTP 2xx ถือว่าสำเร็จ
-- HTTP 3xx/4xx ถือเป็นสถานะสุดท้ายที่ไม่สามารถลองใหม่ได้ — บันทึกว่าส่งแล้ว
-  โดยกำหนด `success = res.ok`
-- HTTP 5xx และข้อผิดพลาดของเครือข่ายจะถูกลองใหม่โดยใช้ระยะหน่วงแบบทวีคูณ:
-  `2^attempt * 1000 ms` (1s, 2s, 4s)
-- หลังจากลองครบ `maxRetries` ครั้งแล้ว การส่งจะถูกบันทึกว่าล้มเหลว
-- การส่งแต่ละครั้งจะอัปเดต `last_triggered_at`, `last_status` และรีเซ็ต
-  หรือเพิ่มค่า `failure_count`
-- ตัวกระจายงานจะเรียก `disableWebhooksWithHighFailures(10)` หลังจากการกระจายงานแต่ละครั้ง
-  ดังนั้น webhook ใดก็ตามที่มี `failure_count >= 10` จะถูกปิดใช้งานโดยอัตโนมัติ
+- หมดเวลา 10 วินาทีต่อความพยายาม (`AbortController`)
+- HTTP 2xx นับเป็นความสำเร็จ
+- HTTP 4xx และปลายทางที่ถูกบล็อกล้มเหลวโดยไม่ต้องลองอีกครั้ง การเปลี่ยนเส้นทางจะถูกตรวจสอบโดยตัวป้องกัน URL ขาออกในแต่ละการกระโดด
+- ข้อผิดพลาด HTTP 5xx และเครือข่ายถูกลองใหม่โดยใช้ Exponential Backoff: `2^attempt * 1000 ms` (1s, 2s, 4s)
+- หลังจากพยายามสี่ครั้ง การจัดส่งจะถูกบันทึกว่าล้มเหลว
+- การจัดส่งแต่ละครั้งจะอัปเดต `last_triggered_at`, `last_status` และรีเซ็ตหรือเพิ่ม `failure_count`
+- Webhook ที่มี `failure_count >= 10` ถูกปิดใช้งานโดยอัตโนมัติ
 
 ## ฐานข้อมูล
 
-ตาราง `webhooks` (migration `011_webhooks.sql`):
+ตาราง `webhooks` (การโยกย้าย `011_webhooks.sql`):
 
-| คอลัมน์             | ชนิดข้อมูล | หมายเหตุ                                        |
-| ------------------- | ---------- | ----------------------------------------------- |
-| `id`                | TEXT PK    | UUID                                            |
-| `url`               | TEXT       | URL ปลายทาง                                     |
-| `events`            | TEXT       | อาร์เรย์ JSON; ค่าเริ่มต้น `["*"]`              |
-| `secret`            | TEXT       | ข้อมูลลับ HMAC (สร้างอัตโนมัติหากไม่ได้ระบุ)    |
-| `enabled`           | INT        | 0/1; ค่าเริ่มต้นเป็น 1                          |
-| `description`       | TEXT       | ป้ายกำกับที่มนุษย์อ่านได้ซึ่งไม่บังคับ          |
-| `created_at`        | TEXT       | `datetime('now')`                               |
-| `last_triggered_at` | TEXT       | อัปเดตทุกครั้งที่พยายามส่ง                      |
-| `last_status`       | INT        | สถานะ HTTP ของการลองครั้งล่าสุด (0 = เครือข่าย) |
-| `failure_count`     | INT        | รีเซ็ตเป็น 0 เมื่อสำเร็จ, +1 เมื่อล้มเหลว       |
+| คอลัมน์             | พิมพ์   | หมายเหตุ                                             |
+| ------------------- | ------- | ---------------------------------------------------- |
+| `id`                | TEXT PK | UUID                                                 |
+| `url`               | TEXT    | ปลายทาง URL                                          |
+| `events`            | TEXT    | อาร์เรย์JSON ; `["*"]` เริ่มต้น                      |
+| `secret`            | TEXT    | ความลับ HMAC (สร้างขึ้นอัตโนมัติหากไม่ได้รับ)        |
+| `enabled`           | INT     | 0/1; ค่าเริ่มต้นเป็น 1                               |
+| `description`       | TEXT    | ป้ายกำกับของมนุษย์ที่เป็นตัวเลือก                    |
+| `created_at`        | TEXT    | `datetime('now')`                                    |
+| `last_triggered_at` | TEXT    | อัปเดตทุกครั้งที่พยายามจัดส่ง                        |
+| `last_status`       | INT     | สถานะ HTTP ของความพยายามครั้งล่าสุด (0 เครือข่าย = ) |
+| `failure_count`     | INT     | รีเซ็ตเป็น 0 เมื่อสำเร็จ + 1 เมื่อล้มเหลว            |
 
-ประวัติการส่งจะถูกจัดเก็บถาวรในตาราง `webhook_deliveries` โดยเฉพาะ
-(migration `069_webhook_deliveries.sql`, เขียนผ่าน
-`src/lib/db/webhookDeliveries.ts::insertDelivery` ทุกครั้งที่พยายามส่ง) นอกเหนือจาก
-ตัวนับแบบรวมในแถว `webhooks` ข้อมูลเมตาประเภท (Slack / Discord /
-Telegram / ตัวแปลง payload แบบกำหนดเอง) ถูกเพิ่มโดย `070_webhooks_kind_metadata.sql`
+ประวัติการจัดส่งจะยังคงอยู่ในตาราง `webhook_deliveries` เฉพาะ (การโยกย้าย `069_webhook_deliveries.sql`) เมื่อการส่งมอบถึงผลลัพธ์สุดท้าย นอกเหนือจากตัวนับรวมในแถว `webhooks` ตาราง `webhook_delivery_queue` จะจัดเก็บเพย์โหลดที่ค้างอยู่ จำนวนความพยายาม และกำหนดการลองอีกครั้งจนกว่าจะเสร็จสิ้น ข้อมูลเมตาชนิด (Slack / Discord / Telegram / custom payload Transformers) ถูกเพิ่มโดย `070_webhooks_kind_metadata.sql`
 
 ## REST API
 

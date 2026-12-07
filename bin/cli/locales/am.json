@@ -1307,7 +1307,7 @@
     "scaffold": "ለአዲስ ተሰኪ መነሻ መዋቅር ፍጠር"
   },
   "launch": {
-    "description": "ወደ OmniRoute የተጠቆመ Claude Codeን አስጀምር (አካባቢያዊ ወይም የርቀት፣ በ--profile)",
+    "description": "OmniRouteን እንዲጠቀም የተዋቀረ AI የኮድ መጻፊያ መሣሪያ ያስጀምሩ፦ omniroute launch <tool> (መሣሪያ ካልተጠቀሰ Claude Code)",
     "token": "የClaude ደንበኛው መላክ ያለበት ቶከን (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute በ{port} ላይ ሊደረስበት አልቻለም። በ'omniroute serve' ያስጀምሩት።",
     "notFound": "'claude' CLI በPATH ውስጥ አልተገኘም።",
