@@ -26,9 +26,9 @@
 
 ## 하나가 아닌 두 개의 관문
 
-#6512(콤보 후보 풀이 독립적으로 구축되었기 때문에 `hidePaidModels` -only 카탈로그 필터는 여전히 `auto/*` 유료 모델로 라우팅할 수 있음)의 교훈이 여기에 동일하게 적용됩니다. 일치하는 조건자 `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`)는 BOTH 에서 호출됩니다.
+#6512 의 교훈(콤보 후보 풀이 독립적으로 구축되었기 때문에 `hidePaidModels` -only 카탈로그 필터는 여전히 `auto/*` 유료 모델로 라우팅할 수 있음)이 여기에 동일하게 적용됩니다. 일치하는 조건자 `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`)는 BOTH 에서 호출됩니다.
 
-- `src/app/api/v1/models/catalog.ts` — `/v1/models` 목록 자체는 `shouldHidePaid()` 이미 게이트하고 있는 소스별 초크포인트 5개(정적 `PROVIDER_MODELS`, 동기화된 공급자 행, 사용자 정의 행, 별칭 지원 행, 관리형 대체 행)에 있습니다.
+- `src/app/api/v1/models/catalog.ts` — `/v1/models` 목록 자체는 `shouldHidePaid()` 이미 게이트한 소스별 초크포인트 5개(정적 `PROVIDER_MODELS`, 동기화된 공급자 행, 사용자 정의 행, 별칭 지원 행, 관리형 폴백 행)와 Codex 기본 베어 ID 루프(`CODEX_NATIVE_UNPREFIXED_MODELS`) 및 OpenRouter 라이브 카탈로그 채팅 행(#20970)을 포함합니다.
 - `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — 동등한 `filterPaidOnlyCandidates()` 호출 직후에 `virtualFactory.ts::buildPreparedPool` 에서 호출되므로 거부된 모델은 결코 `auto/*` 후보 풀로 선택될 수 없습니다.
 
 ## NOT 필터링이란 무엇입니까?
@@ -48,3 +48,16 @@
 - 명시적인 `provider/model` ID는 여전히 전달되고 `GET /v1/models/{id}` 여전히 이를 해결합니다.
 - 대시보드 카탈로그( 모델 선택기에서 사용되는 `GET /api/models/catalog`)는 좁혀지지 않습니다.
 - `auto/*` 후보 풀에 미러링되지 않으므로 `auto/*` 콤보는 전체 풀을 유지합니다.
+
+## 린 카탈로그(`leanCatalog`)
+
+세 번째 옵트인 부울인 `false` 는 기본적으로 합성 변형(#9418, #13562)으로 가득 찬 긴 `/v1/models` 목록에 질식하는 클라이언트를 위한 것입니다. 하나의 스위치가 공개 목록에만 적용됩니다.
+
+- `hideAutoCombos` — 내장 `auto/*` 콤보는 광고되지 않습니다.
+- `hideNoThinkVariants` — `no-think/*` 미러는 광고되지 않습니다.
+- 노력 접미사 변형이 없습니다(`-low` / `-medium` / `-high`). `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` 와 동일한 효과입니다.
+- 표준 접두사만 — 각 모델은 실제 공급자 ID 아래에 두 번 나열되는 대신 한 번만 나열됩니다(별칭 + 표준). 명시적인 `?prefix=alias|canonical|dual` 쿼리가 여전히 승리합니다.
+
+자신의 콤보가 목록에 유지됩니다. 그것을 전환** 설정 → 라우팅 → 모델 API 목록** , 또는 `PATCH /api/settings {"leanCatalog": true}`.
+
+이 페이지의 다른 목록과 마찬가지로 광고만 변경됩니다. 모든 숨겨진 ID는 명시적으로 전송될 때 여전히 라우팅되며 대시보드 카탈로그(`GET /api/models/catalog`)는 좁혀지지 않습니다.

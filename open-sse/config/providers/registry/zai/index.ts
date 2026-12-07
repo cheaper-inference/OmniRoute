@@ -1,6 +1,12 @@
 import type { RegistryEntry } from "../../shared.ts";
 import { getAnthropicCompatHeaders } from "../../shared.ts";
 
+export const ZAI_STANDARD_API_FLASH_MODELS = [
+  { id: "glm-4.7-flash", name: "GLM 4.7 Flash", targetFormat: "openai" },
+  { id: "glm-4.5-flash", name: "GLM 4.5 Flash", targetFormat: "openai" },
+  { id: "glm-4.6v-flash", name: "GLM 4.6V Flash", targetFormat: "openai", supportsVision: true },
+];
+
 export const zaiProvider: RegistryEntry = {
   id: "zai",
   alias: "zai",
@@ -19,8 +25,8 @@ export const zaiProvider: RegistryEntry = {
   // Real upstream model IDs only. GLM-5.3-family models are tagged for z.ai's
   // OpenAI-compatible Coding Plan endpoint because their documented reasoning
   // selector is `reasoning_effort` (low|high|max) and GLM-5.3-Flash supports
-  // native vision there. Older entries stay on the provider's default Anthropic
-  // compatibility path to preserve existing behavior.
+  // native vision there. Free Flash models use the standard Chat Completions
+  // API. The remaining entries use the default Anthropic compatibility path.
   models: [
     {
       id: "glm-5.3",
@@ -47,13 +53,12 @@ export const zaiProvider: RegistryEntry = {
     { id: "glm-5.1", name: "GLM 5.1" },
     { id: "glm-5", name: "GLM 5" },
     { id: "glm-5-turbo", name: "GLM 5 Turbo" },
-    // Tagged with an explicit dispatch intent so the authoritative live catalog
-    // cannot veto it: the live /models list (13 ids, 2026-11-25) omits
-    // glm-4.7-flash, while the coding-plan chat endpoint answered it with 200.
-    // The value equals this provider's default format, so the wire format and
-    // endpoint are unchanged; the tag only keeps the model admitted. Same
-    // mechanism as glm-5.3-flash (partial-discovery incident, 2026-10-05).
-    { id: "glm-4.7-flash", name: "GLM 4.7 Flash", targetFormat: "claude" },
+    // #22258 (upstream, merged 06.12.): the three free Flash models route
+    // through the standard Chat Completions API by model id (targetFormat
+    // "openai"). This supersedes the earlier "claude" pin on glm-4.7-flash;
+    // the tag still keeps the model admitted when the authoritative live
+    // catalog omits it.
+    ...ZAI_STANDARD_API_FLASH_MODELS,
     { id: "glm-4.7", name: "GLM 4.7" },
     // #21219: glm-5.4 answers as itself on the coding-plan chat surface (200,
     // model=glm-5.4, live probe 2026-11-25); keep it as a static fallback next to

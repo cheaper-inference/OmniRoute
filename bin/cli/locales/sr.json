@@ -13,7 +13,8 @@
     "cancelled": "Отказано.",
     "jsonOpt": "Прикажи као JSON",
     "yesOpt": "Прескочи потврду",
-    "positiveIntegerRequired": "Ограничење мора бити позитиван цео број."
+    "positiveIntegerRequired": "Ограничење мора бити позитиван цео број.",
+    "starHint": "★ OmniRoute је бесплатан. Ако је помогло, звезда помаже другима да је пронађу: {url}"
   },
   "setup": {
     "title": "OmniRoute подешавање",
@@ -287,6 +288,7 @@
     "retentionOpt": "Задржи само последњих N резервних копија",
     "passphrasePrompt": "Лозинка за шифровање:",
     "noPassphrase": "Лозинка је потребна за шифровану резервну копију.",
+    "restoreDecryptFailed": "Резервна копија {name} није могла да се дешифрује (погрешна приступна фраза или оштећена датотека); ништа није промењено.",
     "cloudFailed": "Упозорење: отпремање у облак није успело. Локална резервна копија је сачувана.",
     "cloudUploaded": "Резервна копија отпремљена у облак: {url}",
     "auto": {
@@ -939,7 +941,31 @@
   "radar": {
     "description": "Прегледај и синхронизуј локалне Radar каталог фидове",
     "status": "Прикажи локалне Radar подешавања и статус кеша фидова",
-    "sync": "Синхронизуј каталог, препоруке, понуде и Intel преко локалног сервера"
+    "sync": "Синхронизуј каталог, препоруке, понуде и Intel преко локалног сервера",
+    "star": {
+      "description": "Откључајте помоћу GitHub",
+      "statusOption": "Прикажи статус локалне радарске звезде",
+      "forgetOption": "Обришите сачувану ауторизацију Радар звезде",
+      "recheckOption": "Проверите звездицу користећи сачувану GitHub пријаву",
+      "jsonOption": "Одштампајте резултат као JSON",
+      "prompt": "Откључајте помоћу GitHub. Унесите {userCode} на {verificationUri}.",
+      "unlocked": "Откључано као @{login}. Хвала ти за звезду.",
+      "unlockedStatus": "Радар је откључан.",
+      "locked": "Радар је закључан. Покрените омнироуте радар стар да бисте је откључали.",
+      "announced": "Радар ће захтевати GitHub звезду од {enforceAfter}.",
+      "notRequired": "Радар тренутно не захтева GitHub звездицу.",
+      "forgotten": "Овлашћење радарске звезде је одобрено.",
+      "not_starred": "Још нисмо могли да пронађемо твоју звезду. Ставите звездицу у спремиште, а затим проверите поново.",
+      "recheckHint": "Посетите https://github.com/cheaper-inference/OmniRoute, а затим покрените омнироуте радар стар --recheck.",
+      "expired": "GitHub овлашћење је истекло. Поново покрените команду.",
+      "denied": "GitHub овлашћење је одбијено.",
+      "tryLater": "Верификација радарске звезде је привремено недоступна. Покушајте поново касније.",
+      "tokenInvalid": "Поново ауторизујте GitHub помоћу омнироуте радарске звезде.",
+      "notConfigured": "GitHub пријава није конфигурисана на локалном серверу.",
+      "loginRequired": "Покрените омнироуте радар стар да бисте ауторизовали GitHub.",
+      "conflictingOptions": "Изаберите само један од --status, --forget или --recheck.",
+      "error": "Откључавање радарске звезде није успело."
+    }
   },
   "resilience": {
     "description": "Прегледај и управљај механизмима отпорности",
@@ -973,7 +999,8 @@
       "description": "Управљање конфигурацијом отпорности",
       "threshold": "Праг неуспеха",
       "resetTimeout": "Време ресетовања у ms",
-      "baseCooldown": "Основно хлађење у ms"
+      "baseCooldown": "Основно хлађење у ms",
+      "p2cLatencyWeight": "п2ц тежина кашњења, 0 (искључено) до 20"
     }
   },
   "nodes": {
@@ -1280,10 +1307,12 @@
     "scaffold": "Generiši osnovnu strukturu novog dodatka"
   },
   "launch": {
-    "description": "Pokreni Claude Code usmeren na OmniRoute (lokalno ili udaljeno, sa --profile)",
+    "description": "Покрените AI алат за програмирање усмерен на OmniRoute: omniroute launch <tool> (Claude Code ако алат није наведен)",
     "token": "Token koji Claude klijent treba da šalje (ANTHROPIC_AUTH_TOKEN)",
     "notRunning": "OmniRoute nije dostupan na {port}. Pokrenite ga sa 'omniroute serve'.",
-    "notFound": "CLI alat 'claude' nije pronađen u PATH-u."
+    "notFound": "CLI alat 'claude' nije pronađen u PATH-u.",
+    "toolsHelp": "Покрените алатку за кодирање (аутоматски покреће мрежни пролаз, листу модела од ваших повезаних провајдера): омнироуте лаунцх <tool> [опције] [-- toolArgs...] омнироуте лаунцх --list листа алати који се могу покренути омнироуте лаунцх <tool> --help опције за покретање алата ( зкф , зкг , ...) Без имена алата за покретање (--model, --all-models, ...) Без горе наведеног имена алата Цладе (покрени код Цладе).",
+    "gatewayDescription": "Прегледајте или контролишите гатеваи који је покренуо омнироуте"
   },
   "run": {
     "description": "Покрените подржани CLI циљ преко OmniRoute"

@@ -107,9 +107,11 @@ test("provider models route imports the live z.ai catalog instead of the local f
   assert.ok(ids.includes("glm-5.4"), "a live model missing from the static registry is imported");
 });
 
-test("a partial live catalog keeps the omitted glm-4.7-flash available without changing its format", async () => {
-  // Snapshot returned by /api/paas/v4/models on 2026-11-25. The coding-plan
-  // chat endpoint served glm-4.7-flash even though this list omitted it.
+test("a partial live catalog keeps the omitted glm-4.7-flash available with its registry-declared format", async () => {
+  // Snapshot returned by /api/paas/v4/models on 2026-11-25. The list omits
+  // glm-4.7-flash although the provider serves it; #22258 (in the base since
+  // v3.8.56) routes the free Flash models through the standard Chat
+  // Completions API with targetFormat "openai".
   const ids = [
     "glm-4.5",
     "glm-4.5-air",
@@ -139,8 +141,11 @@ test("a partial live catalog keeps the omitted glm-4.7-flash available without c
 
   const resolved = await getModelInfo("zai/glm-4.7-flash");
   assert.equal(resolved.provider, "zai");
-  assert.equal(resolved.targetFormat, zaiProvider.format);
-  assert.equal(zaiProvider.format, "claude");
+  const registryRow = zaiProvider.models.find((model) => model.id === "glm-4.7-flash");
+  assert.equal(registryRow?.targetFormat, "openai");
+  // The unioned registry row carries the tag, so dispatch follows the
+  // standard Chat Completions API mapping (#22258) instead of the provider default.
+  assert.equal(resolved.targetFormat, "openai");
   const { getActiveSyncedCatalog, getAllActiveSyncedModels } =
     await import("../../src/lib/db/models/activeSyncedCatalog.ts");
   assert.equal((await getActiveSyncedCatalog("zai")).authoritative, true);
