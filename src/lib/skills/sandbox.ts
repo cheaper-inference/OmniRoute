@@ -1,6 +1,7 @@
 import { createRequire } from "module";
 import type { ChildProcess } from "child_process";
 import { randomUUID } from "crypto";
+import { StringDecoder } from "string_decoder";
 import {
   resolveProvider,
   buildKillCommand,
@@ -86,13 +87,16 @@ class SandboxRunner {
 
       let stdout = "";
       let stderr = "";
+      // One decoder per stream, so a character split across chunks stays whole.
+      const stdoutDecoder = new StringDecoder("utf8");
+      const stderrDecoder = new StringDecoder("utf8");
 
       proc.stdout?.on("data", (data) => {
-        stdout += data.toString();
+        stdout += stdoutDecoder.write(data);
       });
 
       proc.stderr?.on("data", (data) => {
-        stderr += data.toString();
+        stderr += stderrDecoder.write(data);
       });
 
       const timeoutId = setTimeout(() => {
@@ -102,6 +106,8 @@ class SandboxRunner {
       proc.on("close", (code) => {
         clearTimeout(timeoutId);
         this.runningContainers.delete(sandboxId);
+        stdout += stdoutDecoder.end();
+        stderr += stderrDecoder.end();
 
         resolve({
           id: sandboxId,
