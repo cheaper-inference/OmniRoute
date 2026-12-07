@@ -329,6 +329,27 @@ test("retries a 502 with backoff and then succeeds", async (t) => {
   assert.equal(logs.filter((l) => l.includes("502")).length, 2);
 });
 
+test("getPull marks whether the response listed readable labels", async (t) => {
+  const { fake, gh } = await setup(t);
+  for (const [labels, listed, normalized] of [
+    [[{ name: "omni-queue" }], true, ["omni-queue"]],
+    [[], true, []],
+    [undefined, false, []],
+    [null, false, []],
+    [[null, {}, { name: 7 }, "legacy"], false, [7, "legacy"]],
+  ]) {
+    fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels } });
+    const pull = await gh.getPull(3);
+    assert.deepEqual(pull.labels, normalized);
+    assert.equal(pull.labelsListed, listed);
+  }
+  fake.inject({ method: "GET", path: "/pulls/3", status: 200, body: { number: 3, labels: {} } });
+  await assert.rejects(
+    gh.getPull(3),
+    (error) => error instanceof TypeError && !Object.hasOwn(error, "labelsListed")
+  );
+});
+
 test("gives up after maxRetries and throws GitHubError with the status", async (t) => {
   const { fake, gh, sleeps } = await setup(t, {}, { maxRetries: 2 });
   fake.addPull({ number: 3 });

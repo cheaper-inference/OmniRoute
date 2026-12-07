@@ -52,13 +52,17 @@ test("Antigravity MITM does not expose bare Claude 5.5 ids the backend never ser
   }
 });
 
-test("Antigravity MITM keeps the Claude 4.6 rows next to Claude 5.5", () => {
+test("Antigravity MITM omits legacy Claude 4.6 rows from the trimmed consumer default list", () => {
   for (const id of ["claude-sonnet-4-6", "claude-opus-4-6-thinking"]) {
-    assert.equal(antigravity.modelAliases.includes(id), true, `${id} missing from modelAliases`);
+    assert.equal(
+      antigravity.modelAliases.includes(id),
+      false,
+      `${id} should not be in modelAliases`
+    );
     assert.equal(
       antigravity.defaultModels.some((model) => model.id === id),
-      true,
-      `${id} missing from defaultModels`
+      false,
+      `${id} should not be in defaultModels`
     );
   }
 });

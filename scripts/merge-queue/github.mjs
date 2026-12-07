@@ -1082,7 +1082,10 @@ export function createGitHubClient(options) {
 
     async getPull(n) {
       assertNumber(n);
-      return normalizePull((await request("GET", r(`/pulls/${n}`))).data);
+      const { data } = await request("GET", r(`/pulls/${n}`));
+      const labelsListed =
+        Array.isArray(data?.labels) && data.labels.every((l) => typeof l?.name === "string");
+      return { ...normalizePull(data), labelsListed };
     },
 
     async listPullFiles(n) {

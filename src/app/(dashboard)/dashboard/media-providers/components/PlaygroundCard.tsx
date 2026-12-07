@@ -7,6 +7,7 @@ import Card from "@/shared/components/Card";
 import Icon from "@/shared/components/Icon";
 import CodePreview from "@/shared/components/CodePreview";
 import Notice from "@/shared/components/Notice";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
 
 interface PlaygroundResult {
   data: unknown;
@@ -43,15 +44,11 @@ export function PlaygroundCard({
 }: PlaygroundCardProps) {
   const t = useTranslations("miniPlayground");
   const [showCurl, setShowCurl] = useState<boolean>(false);
-  const [curlCopied, setCurlCopied] = useState<boolean>(false);
+  const { copied: curlCopied, copy } = useCopyToClipboard();
   const [keyRevealed, setKeyRevealed] = useState<boolean>(false);
 
   const handleCopyCurl = async () => {
-    try {
-      await navigator.clipboard.writeText(curlSnippet);
-      setCurlCopied(true);
-      setTimeout(() => setCurlCopied(false), 2000);
-    } catch {
+    if (!(await copy(curlSnippet))) {
       // clipboard not available — show the snippet so user can copy manually
       setShowCurl(true);
     }
