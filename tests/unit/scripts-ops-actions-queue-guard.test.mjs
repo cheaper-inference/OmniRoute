@@ -20,10 +20,11 @@ const jobsPath = (id) => `repos/owner/repo/actions/runs/${id}/jobs?per_page=100`
 const list = (runs = [], count = runs.length) => ({ total_count: count, workflow_runs: runs });
 const jobs = (...statuses) => ({ jobs: statuses.map((status) => ({ status })) });
 const completeJobs = (...statuses) => ({ ...jobs(...statuses), total_count: statuses.length });
-const ordinaryRuns = (count, firstId = 100) =>
+const ordinaryRuns = (count, status, firstId = 100) =>
   Array.from({ length: count }, (_, index) => ({
     id: firstId + index,
     head_branch: `feat/other-${firstId + index}`,
+    status,
   }));
 
 function candidate(id, status = "queued") {
@@ -90,7 +91,7 @@ test("waits for candidates seen only in an earlier not-started list", async (t) 
   for (const [status, path] of cases) {
     await t.test(status, async () => {
       const result = await invoke(repoArgs, {
-        [path]: list([candidate(1)]),
+        [path]: list([candidate(1, status)]),
         [jobsPath(1)]: completeJobs(),
       });
       assert.equal(result.exit, 3);
@@ -134,7 +135,7 @@ test("rejects run lists whose length disagrees with the total or page size", asy
   ];
   for (const [status, path, total, length, expected] of cases) {
     await t.test(`${status} reports ${total} and returns ${length}`, async () => {
-      const result = await invoke(repoArgs, { [path]: list(ordinaryRuns(length), total) });
+      const result = await invoke(repoArgs, { [path]: list(ordinaryRuns(length, status), total) });
       assert.equal(result.exit, 3);
       assert.deepEqual(result.out, [
         `wait: could not read ${status} workflow runs: expected ${expected} workflow runs, received ${length}`,
@@ -169,11 +170,11 @@ test("rejects jobs pages with missing, invalid or understated totals", async (t)
   }
 });
 
-test("requires a readable branch and identifies candidates by their repository", async (t) => {
+test("requires a readable branch and identifies candidates by branch prefix", async (t) => {
   for (const branch of [null, undefined, "", 1]) {
     await t.test(`head_branch is ${JSON.stringify(branch)}`, async () => {
       const result = await invoke(repoArgs, {
-        [activePath]: list([{ id: 1, head_branch: branch }]),
+        [activePath]: list([{ id: 1, head_branch: branch, status: "in_progress" }]),
       });
       assert.equal(result.exit, 3);
       assert.deepEqual(result.out, [
@@ -183,8 +184,8 @@ test("requires a readable branch and identifies candidates by their repository",
   }
   const run = { ...candidate(1, "in_progress"), head_branch: "omni-queue/x" };
   const cases = [
-    ["a fork is skipped", { full_name: "fork/repo" }, 0, false],
-    ["the same repository is matched case-insensitively", { full_name: "Owner/REPO" }, 3, true],
+    ["a fork still identifies a candidate", { full_name: "fork/repo" }, 3, true],
+    ["repository name casing still identifies a candidate", { full_name: "Owner/REPO" }, 3, true],
     ["missing repository metadata still identifies a candidate", undefined, 3, true],
   ];
   for (const [label, headRepository, exit, isCandidate] of cases) {
@@ -203,6 +204,76 @@ test("requires a readable branch and identifies candidates by their repository",
       );
     });
   }
+});
+
+test("keeps a candidate when the same run is later listed on another branch", async () => {
+  const repository = { full_name: "owner/repo" };
+  const run = { ...candidate(1), head_branch: "omni-queue/x1", head_repository: repository };
+  const result = await invoke(repoArgs, {
+    [queuedPath]: list([run]),
+    [activePath]: list([{ ...run, head_branch: "feat/x1", status: "in_progress" }]),
+    [jobsPath(1)]: completeJobs("queued"),
+  });
+  assert.equal(result.exit, 3);
+  assert.deepEqual(result.out, ["wait: 1 candidate jobs queued in omni-queue/x1"]);
+  assert.deepEqual(result.calls, [...listCalls, ["api", jobsPath(1)]]);
+});
+
+test("keeps a candidate when --repo is an alias for its repository", async () => {
+  const alias = "diegosouzapw/OmniRoute";
+  const repository = { id: 42, full_name: "cheaper-inference/OmniRoute" };
+  const activeAliasPath = activePath.replace("owner/repo", alias);
+  const jobsAliasPath = jobsPath(1).replace("owner/repo", alias);
+  const listResponses = Object.fromEntries(
+    listCalls.map(([, path]) => [path.replace("owner/repo", alias), list()])
+  );
+  const result = await invoke(["--repo", alias], {
+    ...listResponses,
+    [activeAliasPath]: list([
+      { ...candidate(1, "in_progress"), repository, head_repository: repository },
+    ]),
+    [jobsAliasPath]: completeJobs("queued"),
+  });
+  assert.equal(result.exit, 3);
+  assert.deepEqual(result.out, ["wait: 1 candidate jobs queued in omni-queue/candidate-1"]);
+  assert.deepEqual(result.calls, [
+    ...listCalls.map(([command, path]) => [command, path.replace("owner/repo", alias)]),
+    ["api", jobsAliasPath],
+  ]);
+});
+
+test("rejects runs whose reported status does not match the list", async (t) => {
+  const cases = [
+    ["candidate reports queued in in_progress", candidate(1), "1"],
+    ["ordinary run reports queued in in_progress", ordinaryRuns(1, "queued")[0], "100"],
+    ["candidate has no status", { ...candidate(1), status: undefined }, "1"],
+    [
+      "ordinary run has a non-string status and invalid ID",
+      { id: "unreadable-id", head_branch: "feat/other", status: 42 },
+      "<unknown>",
+    ],
+  ];
+  for (const [label, run, id] of cases) {
+    await t.test(label, async () => {
+      const result = await invoke(repoArgs, {
+        [activePath]: list([run]),
+        [jobsPath(1)]: completeJobs(),
+      });
+      assert.equal(result.exit, 3);
+      assert.deepEqual(result.out, [
+        `wait: could not read in_progress workflow runs: run ${id} reports another status`,
+      ]);
+      assert.deepEqual(result.calls, listCalls);
+    });
+  }
+});
+
+test("rejects a repeated run ID within one list page", async () => {
+  const [run] = ordinaryRuns(1, "queued");
+  const result = await invoke(repoArgs, { [queuedPath]: list([run, run]) });
+  assert.equal(result.exit, 3);
+  assert.deepEqual(result.out, ["wait: could not read queued workflow runs: run 100 listed twice"]);
+  assert.deepEqual(result.calls, listCalls);
 });
 
 test("counts all not-started jobs as queued and rejects unknown job statuses", async (t) => {
@@ -235,9 +306,9 @@ test("counts all not-started jobs as queued and rejects unknown job statuses", a
 test("applies the limit to the sum of the not-started lists", async (t) => {
   await t.test("10 runs across three statuses blocks the batch", async () => {
     const result = await invoke([...repoArgs, "--max-queued-runs", "10", "--json"], {
-      [requestedPath]: list(ordinaryRuns(4)),
-      [pendingPath]: list(ordinaryRuns(3, 200)),
-      [queuedPath]: list(ordinaryRuns(3, 300)),
+      [requestedPath]: list(ordinaryRuns(4, "requested")),
+      [pendingPath]: list(ordinaryRuns(3, "pending", 200)),
+      [queuedPath]: list(ordinaryRuns(3, "queued", 300)),
     });
     assert.equal(result.exit, 3);
     const verdict = JSON.parse(result.out[0]);
@@ -246,10 +317,10 @@ test("applies the limit to the sum of the not-started lists", async (t) => {
   });
   await t.test("9 runs across four statuses is below the limit", async () => {
     const result = await invoke(repoArgs, {
-      [requestedPath]: list(ordinaryRuns(4)),
-      [pendingPath]: list(ordinaryRuns(3, 200)),
-      [waitingPath]: list(ordinaryRuns(1, 300)),
-      [queuedPath]: list(ordinaryRuns(1, 400)),
+      [requestedPath]: list(ordinaryRuns(4, "requested")),
+      [pendingPath]: list(ordinaryRuns(3, "pending", 200)),
+      [waitingPath]: list(ordinaryRuns(1, "waiting", 300)),
+      [queuedPath]: list(ordinaryRuns(1, "queued", 400)),
     });
     assert.equal(result.exit, 0);
     assert.deepEqual(result.out, [
@@ -270,7 +341,7 @@ test("reports the number of candidate runs seen as a lower bound", async () => {
 
 test("returns go below the default limit and uses exact gh argument arrays", async () => {
   const result = await invoke([], {
-    [queuedPath]: list([...ordinaryRuns(8), candidate(1)]),
+    [queuedPath]: list([...ordinaryRuns(8, "queued"), candidate(1)]),
     [activePath]: list([candidate(1, "in_progress")]),
     [jobsPath(1)]: completeJobs("in_progress", "completed"),
   });
@@ -292,7 +363,7 @@ test("returns go below the default limit and uses exact gh argument arrays", asy
 
 for (const count of [10, 11]) {
   test(`returns wait with ${count} queued runs at or above the default limit`, async () => {
-    const result = await invoke(repoArgs, { [queuedPath]: list(ordinaryRuns(count)) });
+    const result = await invoke(repoArgs, { [queuedPath]: list(ordinaryRuns(count, "queued")) });
     assert.equal(result.exit, 3);
     assert.deepEqual(result.out, [`wait: ${count} queued runs (limit 10)`]);
     assert.deepEqual(result.calls, listCalls);
@@ -302,9 +373,9 @@ for (const count of [10, 11]) {
 test("honors a custom limit", async () => {
   const args = [...repoArgs, "--max-queued-runs", "12"];
   assert.equal(parseArgs(args).maxQueuedRuns, 12);
-  const below = await invoke(args, { [queuedPath]: list(ordinaryRuns(11)) });
+  const below = await invoke(args, { [queuedPath]: list(ordinaryRuns(11, "queued")) });
   assert.equal(below.exit, 0);
-  const atLimit = await invoke(args, { [queuedPath]: list(ordinaryRuns(12)) });
+  const atLimit = await invoke(args, { [queuedPath]: list(ordinaryRuns(12, "queued")) });
   assert.equal(atLimit.exit, 3);
   assert.deepEqual(atLimit.out, ["wait: 12 queued runs (limit 12)"]);
 });
@@ -341,7 +412,9 @@ test("reads only the six oldest candidates and returns wait when a seventh is un
 });
 
 test("waits when the run count shows candidates could be hidden beyond the first page", async () => {
-  const result = await invoke(repoArgs, { [activePath]: list(ordinaryRuns(100), 101) });
+  const result = await invoke(repoArgs, {
+    [activePath]: list(ordinaryRuns(100, "in_progress"), 101),
+  });
   assert.equal(result.exit, 3);
   assert.deepEqual(result.out, [
     "wait: could not read all in_progress workflow runs: only the first 100 requested",

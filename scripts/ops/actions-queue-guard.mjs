@@ -104,7 +104,7 @@ async function readJson(run, args) {
   }
 }
 
-function readRunList(payload) {
+function readRunList(payload, status) {
   if (!Number.isSafeInteger(payload?.total_count) || payload.total_count < 0) {
     throw new Error("missing or invalid total_count");
   }
@@ -115,36 +115,44 @@ function readRunList(payload) {
   if (payload.workflow_runs.length !== expected) {
     throw new Error(`expected ${expected} workflow runs, received ${payload.workflow_runs.length}`);
   }
+  const ids = new Set();
+  for (const run of payload.workflow_runs) {
+    const id = run?.id;
+    const label = Number.isSafeInteger(id) && id > 0 ? id : "<unknown>";
+    if (run?.status !== status) {
+      throw new Error(`run ${label} reports another status`);
+    }
+    if (ids.has(id)) {
+      throw new Error(`run ${label} listed twice`);
+    }
+    ids.add(id);
+  }
   return payload;
 }
 
-function findCandidates(lists, repo) {
+function findCandidates(lists) {
   const candidates = new Map();
-  const repository = repo.toLowerCase();
-  for (const [status, { workflow_runs: runs }] of lists) {
+  for (const { workflow_runs: runs } of lists.values()) {
     for (const run of runs) {
       const { id, head_branch: branch } = run ?? {};
       const validId = Number.isSafeInteger(id) && id > 0;
       if (typeof branch !== "string" || branch.length === 0) {
         throw new Error(`run ${validId ? id : "<unknown>"} has no readable head_branch`);
       }
-      const headRepository = run.head_repository?.full_name;
-      const fromOtherRepo =
-        typeof headRepository === "string" && headRepository.toLowerCase() !== repository;
-      if (!branch.startsWith("omni-queue/") || fromOtherRepo) {
-        candidates.delete(id);
-        continue;
-      }
+      const candidateBranch = branch.startsWith("omni-queue/")
+        ? branch
+        : candidates.get(id)?.branch;
+      if (candidateBranch === undefined) continue;
 
-      const { name: workflow, created_at: created } = run;
+      const { name: workflow, status, created_at: created } = run;
       const createdAt = typeof created === "string" ? Date.parse(created) : NaN;
       if (!validId || !Number.isFinite(createdAt)) {
         throw new Error("invalid candidate id or created_at");
       }
-      if (typeof workflow !== "string" || typeof run.status !== "string") {
+      if (typeof workflow !== "string") {
         throw new Error("invalid candidate workflow name or status");
       }
-      candidates.set(id, { id, branch, workflow, status, createdAt });
+      candidates.set(id, { id, branch: candidateBranch, workflow, status, createdAt });
     }
   }
   return [...candidates.values()].sort((a, b) => a.createdAt - b.createdAt || a.id - b.id);
@@ -202,7 +210,8 @@ async function readQueue(repo, run) {
       what = `${status} workflow runs`;
       try {
         const list = readRunList(
-          await readJson(run, ["api", `${actions}?status=${status}&per_page=${PAGE_SIZE}`])
+          await readJson(run, ["api", `${actions}?status=${status}&per_page=${PAGE_SIZE}`]),
+          status
         );
         lists.set(status, list);
         if (list.total_count > PAGE_SIZE) data.truncatedStatus ??= status;
@@ -220,7 +229,7 @@ async function readQueue(repo, run) {
     if (data.unread !== null) return data;
 
     what = "candidate workflow runs";
-    const candidates = findCandidates(lists, repo);
+    const candidates = findCandidates(lists);
     data.candidateCount = candidates.length;
 
     for (const { id, branch, workflow, status } of candidates.slice(0, CANDIDATE_LIMIT)) {
