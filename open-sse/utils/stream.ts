@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { translateResponse, initState } from "../translator/index.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { appendRequestLog } from "@/lib/usageDb";
@@ -1009,6 +1011,7 @@ export function createSSEStream(options: StreamOptions = {}) {
   let passthroughForwardedUsageSummary = false;
   /** Translate: usage already reached the client, or no trailing usage chunk applies. */
   let translateForwardedUsage = sourceFormat !== FORMATS.OPENAI || !shouldEmitDoneTerminator;
+  let lastTranslatedUsage: unknown;
   // Passthrough Responses SSE: snapshots of items seen via `response.output_item.done`,
   // used to backfill `response.completed.response.output` when upstream returns it
   // empty (which happens when `store: false` — see backfillResponsesCompletedOutput).
@@ -1334,6 +1337,29 @@ export function createSSEStream(options: StreamOptions = {}) {
     controller.error(markStreamPendingRequestCleared(emptyStreamError));
   };
 
+  const prepareTranslatedUsage = (item: Record<string, unknown>, isUsageOnlyChunk: boolean) => {
+    const isFinishChunk =
+      state?.finishReason && (item.type === "message_delta" || item.choices?.[0]?.finish_reason);
+    if (isFinishChunk && !hasValidUsage(item.usage as UsageLike) && totalContentLength > 0) {
+      const estimated = getClientUsage();
+      item.usage = timing.withTps(filterUsageForFormat(estimated, sourceFormat));
+      state.usage = estimated;
+      if (hasValidUsage(estimated)) translateForwardedUsage = true; // finish chunk carries it
+    } else if (isUsageOnlyChunk || (isFinishChunk && state.usage)) {
+      const buffered = addBufferToUsage(getClientUsage());
+      const clientUsage = carryCacheCreationMarker(
+        item.usage,
+        filterUsageForFormat(buffered, sourceFormat)
+      );
+      // Compare usage before adding time-dependent throughput.
+      if (isUsageOnlyChunk && isDeepStrictEqual(clientUsage, lastTranslatedUsage)) return false;
+      lastTranslatedUsage = clientUsage;
+      item.usage = timing.withTps(clientUsage);
+      translateForwardedUsage = true;
+    }
+    return true;
+  };
+
   const emitTranslatedClientItem = (
     controller: TransformStreamDefaultController,
     item: Record<string, unknown>
@@ -1344,29 +1370,15 @@ export function createSSEStream(options: StreamOptions = {}) {
       itemSanitized = sanitizeStreamingChunk(itemSanitized) as Record<string, unknown>;
     }
 
-    if (!hasValuableContent(itemSanitized, sourceFormat)) {
+    const isUsageOnlyChunk =
+      sourceFormat === FORMATS.OPENAI &&
+      Array.isArray(itemSanitized.choices) &&
+      itemSanitized.choices.length === 0 &&
+      hasValidUsage(itemSanitized.usage as UsageLike);
+    if (!isUsageOnlyChunk && !hasValuableContent(itemSanitized, sourceFormat)) {
       return;
     }
-
-    const isFinishChunk =
-      itemSanitized.type === "message_delta" || itemSanitized.choices?.[0]?.finish_reason;
-    if (
-      state?.finishReason &&
-      isFinishChunk &&
-      !hasValidUsage(itemSanitized.usage as UsageLike) &&
-      totalContentLength > 0
-    ) {
-      const estimated = getClientUsage();
-      itemSanitized.usage = timing.withTps(filterUsageForFormat(estimated, sourceFormat));
-      state.usage = estimated;
-      if (hasValidUsage(estimated)) translateForwardedUsage = true; // finish chunk carries it
-    } else if (state?.finishReason && isFinishChunk && state.usage) {
-      const buffered = addBufferToUsage(getClientUsage());
-      itemSanitized.usage = timing.withTps(
-        carryCacheCreationMarker(itemSanitized.usage, filterUsageForFormat(buffered, sourceFormat))
-      );
-      translateForwardedUsage = true;
-    }
+    if (!prepareTranslatedUsage(itemSanitized, isUsageOnlyChunk)) return;
 
     if (
       sourceFormat === FORMATS.CLAUDE &&
