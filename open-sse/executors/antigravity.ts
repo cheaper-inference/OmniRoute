@@ -1494,25 +1494,30 @@ export class AntigravityExecutor extends BaseExecutor {
    * Off the happy path entirely: a model with no chain, or whose first id is not a 400, makes
    * exactly the same single call as before (zero extra upstream requests).
    */
+  /** ACP turn: the CLI signs and sends it, OmniRoute only relays (see agyCliExecutor.ts). */
+  private async executeAcpTurn(input: AntigravityExecuteInput) {
+    const { response, url } = await executeViaAgyCli({
+      model: input.model,
+      body: input.body,
+      stream: input.stream,
+      credentials: input.credentials,
+      provider: this.getProvider(),
+      signal: input.signal,
+    });
+    return {
+      response,
+      url,
+      headers: {},
+      transformedBody: input.body,
+      transport: "agy-cli",
+    };
+  }
+
   async execute(input: AntigravityExecuteInput) {
     // The ACP transport is a distinct provider; HTTP is unchanged for every
-    // connection that does not use it (see agyCliExecutor.ts).
+    // connection that does not use it.
     if (resolveAgyTransport(input.credentials, process.env, this.getProvider()) === "acp") {
-      const { response, url } = await executeViaAgyCli({
-        model: input.model,
-        body: input.body,
-        stream: input.stream,
-        credentials: input.credentials,
-        provider: this.getProvider(),
-        signal: input.signal,
-      });
-      return {
-        response,
-        url,
-        headers: {},
-        transformedBody: input.body,
-        transport: "agy-cli",
-      };
+      return this.executeAcpTurn(input);
     }
 
     // The Cloud Code IDE catalog can omit Gemini 4 coding tiers even when the
