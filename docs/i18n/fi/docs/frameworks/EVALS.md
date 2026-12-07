@@ -5,17 +5,25 @@
 ---
 
 > **Totuuden lähde:** `src/lib/evals/`, `src/lib/db/evals.ts`, `src/app/api/evals/`
-> **Päivitetty viimeksi:** 2026-06-28 — v3.8.40
 
-OmniRoute sisältää yleiskäyttöisen arviointikehyksen, jonka avulla voit vertailla reititysmäärityksiä, yksittäisiä palveluntarjoajia/malleja tai mukana toimitettuja "golden set" -testikokonaisuuksia. Sen avulla voit varmistaa reititysmuutosten toimivuuden, validoida uusia palveluntarjoajia ja asettaa julkaisuille hyväksymisrajat ennen niiden siirtämistä tuotantoliikenteeseen.
+OmniRoute sisältää yleiskäyttöisen arviointikehyksen, jonka avulla voit vertailla
+reitityskokoonpanoja, yksittäisiä palveluntarjoajia/malleja tai mukana toimitettuja
+”kultaisen joukon” testikokonaisuuksia. Sen avulla voit varmistaa reititysmuutokset,
+validoida uudet palveluntarjoajat ja estää julkaisun etenemisen ennen niiden
+siirtämistä tuotantoliikenteen käsittelyyn.
 
 Kehys koostuu seuraavista osista:
 
-- Puhdas suoritusmoduuli (`src/lib/evals/evalRunner.ts`), joka rekisteröi muistissa olevat sisäänrakennetut testikokonaisuudet, arvioi tuloksia odotettujen kriteerien perusteella ja koostaa tuloskortit.
-- Pysyvyyskerros (`src/lib/db/evals.ts`) mukautetuille (käyttäjän määrittämille) testikokonaisuuksille ja historiallisille suorituksille SQLitessä.
-- Orkestrointikerros (`src/lib/evals/runtime.ts`), joka suorittaa jokaisen tapauksen lähettämällä todellisia kutsuja päätepisteeseen `POST /v1/chat/completions`, tallentaa viiveen ja tulokset sekä säilyttää suorituksen.
-- REST-päätepisteet polun `/api/evals/*` alla (vain hallinnan todennuksella).
-- Hallintapaneelin näkymä kohdassa `Hallintapaneeli → Käyttö → Arvioinnit` (`EvalsTab.tsx`).
+- Puhdas suorittaja (`src/lib/evals/evalRunner.ts`), joka rekisteröi muistissa
+  olevat sisäänrakennetut testikokonaisuudet, arvioi tuloksia odotettujen kriteerien
+  perusteella ja koostaa tuloskortit.
+- Persistenssikerros (`src/lib/db/evals.ts`) mukautettuja (käyttäjän määrittämiä)
+  testikokonaisuuksia ja SQLite-tietokantaan tallennettavia historiallisia suorituksia varten.
+- Orkestrointikerros (`src/lib/evals/runtime.ts`), joka suorittaa kunkin tapauksen
+  lähettämällä oikeita kutsuja osoitteeseen `POST /v1/chat/completions`, kerää latenssin
+  ja tulokset sekä tallentaa suorituksen.
+- REST-päätepisteet osoitteessa `/api/evals/*` (vain hallintotodennuksella).
+- Koontinäyttönäkymä: `Dashboard → Usage → Evals` (`EvalsTab.tsx`).
 
 ## Käsitteet
 

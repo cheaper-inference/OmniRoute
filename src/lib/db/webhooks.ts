@@ -13,6 +13,7 @@ import type {
   WebhookRepository,
 } from "@/domain/persistence/webhookRepositories";
 import crypto from "crypto";
+import { getDbInstance } from "./core";
 import { webhookRepositories } from "./repositories/webhookRepositories";
 
 export type { Webhook, WebhookKind } from "@/domain/persistence/webhookRepositories";
@@ -43,6 +44,7 @@ export function createWebhook(data: {
   url: string;
   events?: string[];
   secret?: string;
+  enabled?: boolean;
   description?: string;
   kind?: WebhookKind;
   metadataEncrypted?: string | null;
@@ -51,15 +53,21 @@ export function createWebhook(data: {
   const secret = data.secret || `whsec_${crypto.randomBytes(24).toString("hex")}`;
   const kind = data.kind || "custom";
 
-  legacy.insert({
-    id,
-    url: data.url,
-    events: data.events || ["*"],
-    secret,
-    description: data.description || "",
-    kind,
-    metadataEncrypted: data.metadataEncrypted ?? null,
-  });
+  getDbInstance()
+    .prepare(
+      `INSERT INTO webhooks (id, url, events, secret, enabled, description, kind, metadata_encrypted)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      id,
+      data.url,
+      JSON.stringify(data.events || ["*"]),
+      secret,
+      data.enabled === false ? 0 : 1,
+      data.description || "",
+      kind,
+      data.metadataEncrypted ?? null
+    );
 
   return getWebhook(id)!;
 }

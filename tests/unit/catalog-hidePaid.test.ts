@@ -9,7 +9,9 @@ import { decideHidePaid } from "../../src/app/api/v1/models/catalogPaidFilter.ts
 
 describe("catalog decideHidePaid", () => {
   it("keeps a catalog-free model on a free-tier provider listed", () => {
-    assert.equal(decideHidePaid(true, "cerebras", "zai-glm-4.7"), false);
+    // https://developers.cloudflare.com/workers-ai/platform/pricing/ (2026-12-04)
+    // documents a daily free allocation that covers GLM 4.7 Flash.
+    assert.equal(decideHidePaid(true, "cloudflare-ai", "@cf/zai-org/glm-4.7-flash"), false);
   });
 
   it("hides a paid model even when the payload claims it is free", () => {
@@ -20,13 +22,15 @@ describe("catalog decideHidePaid", () => {
     assert.equal(decideHidePaid(false, "openai", "gpt-4o", undefined, true), false);
   });
 
-  it("lists a catalog-free model that STRICT still excludes without hard-stop proof", async () => {
-    assert.equal(decideHidePaid(true, "bluesminds", "gpt-4o"), false);
+  it("hides api-airforce models after the Free key returned paid_model_required", async () => {
+    assert.equal(decideHidePaid(true, "api-airforce", "kimi-k2.7-code"), true);
+    assert.equal(decideHidePaid(true, "af", "mistral-large-4", undefined, true), true);
+    assert.equal(decideHidePaid(true, "api-airforce", "x-ai/grok-3"), true);
     const { classifyStrictZeroCostCandidate, findBudgetEntry } =
       await import("../../open-sse/services/autoCombo/strictZeroCostFilter.ts");
     const candidate = {
-      provider: "bluesminds",
-      model: "gpt-4o",
+      provider: "api-airforce",
+      model: "kimi-k2.7-code",
       connectionId: "c1",
       allowedConnectionIds: ["c1"],
     };
@@ -39,6 +43,6 @@ describe("catalog decideHidePaid", () => {
         maxStateAgeMs: 180_000,
       }
     );
-    assert.equal(verdict.outcome, "no-hard-stop");
+    assert.equal(verdict.outcome, "not-in-catalog");
   });
 });
