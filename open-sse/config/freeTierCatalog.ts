@@ -103,6 +103,15 @@ export const FREE_TIER_TOS: Record<string, TosVerdict> = {
   // The provider forwards prompts to the model provider for processing.
   // https://www.jamaibase.com/privacy (2026-12-06), section 4.
   jamaibase: "ambiguous",
+  wallaby: "caution",
+  impossibl: "caution",
+  gonkarouter: "caution",
+  vectoree: "caution",
+  routerplex: "caution",
+  standardcompute: "ok",
+  "hpc-ai": "caution",
+  "the-grid": "caution",
+  "reflection-ai": "caution",
 };
 
 export interface FreeTierTotals {

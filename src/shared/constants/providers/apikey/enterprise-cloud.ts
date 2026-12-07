@@ -113,7 +113,8 @@ export const APIKEY_PROVIDERS_ENTERPRISE = {
     apiHint:
       "Modal commonly serves user-hosted OpenAI-compatible apps on /v1. OmniRoute will probe /v1/models and route chat traffic to /v1/chat/completions.",
     hasFree: true,
-    freeNote: "$30/month free credits for new accounts",
+    freeNote:
+      "Starter includes $30/month of compute; a valid payment method is required (https://modal.com/pricing, checked 2026-12-07).",
     passthroughModels: true,
   },
   vertex: {
