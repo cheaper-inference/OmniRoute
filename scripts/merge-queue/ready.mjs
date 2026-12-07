@@ -1361,11 +1361,11 @@ function refusal(ctx, list, item, res) {
 
 /**
  * Apply `labels` to `item` in order, pinned to its listed head: read the head before the first
- * POST and check the head and labels after the last successful POST. If that read does not confirm
+ * POST and check the head and labels after the final or failed POST. If that read does not confirm
  * the listed head, attempt to remove the sent labels because the approval job binds approval to
  * the head of the label event. On failure, `left` lists sent labels present in the confirmation
- * read, and `maybe` lists every sent label if the read failed. On cleanup, also report which
- * removals were attempted and which of those labels the pin read found.
+ * read, and `maybe` lists every sent label if that read failed or its labels were unreadable.
+ * On cleanup, also report which removals were attempted and which labels the pin read found.
  */
 async function labelPinned(ctx, item, labels) {
   const { gh } = ctx;
@@ -1389,12 +1389,14 @@ async function labelPinned(ctx, item, labels) {
       return { ok: false, why, maybe: sent };
     }
   };
+  let postFailure;
   for (const label of labels) {
     sent.push(label);
     try {
       await gh.addLabels(item.number, [label]);
     } catch (error) {
-      return confirmOnStop(`labeling failed: ${sanitizeTitle(error?.message ?? error)}`);
+      postFailure = `labeling failed: ${sanitizeTitle(error?.message ?? error)}`;
+      break;
     }
   }
   let after;
@@ -1405,6 +1407,7 @@ async function labelPinned(ctx, item, labels) {
     readFailure = sanitizeTitle(error?.message ?? error);
   }
   if (after?.headSha === item.headSha) {
+    if (postFailure) return reportOnStop(after, postFailure);
     if (after.labelsListed !== true) return reportOnStop(after);
     const missing = labels.find((label) => !after.labels.includes(label));
     if (!missing) return { ok: true };
@@ -1422,13 +1425,13 @@ async function labelPinned(ctx, item, labels) {
       // A failed DELETE can still take effect. Read the labels after all removal attempts.
     }
   }
-  const why =
-    readFailure ?? (isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after"));
-  const beforeRun =
+  const unconfirmed = isShaText(after?.headSha) ? moved(after.headSha) : headUnreadable("after");
+  const why = postFailure ? `${postFailure}; ${unconfirmed}` : (readFailure ?? unconfirmed);
+  const beforePosts =
     before.labelsListed === true
       ? removalAttempted.filter((label) => before.labels.includes(label))
       : [];
-  return { ...(await confirmOnStop(why)), removalAttempted, beforeRun };
+  return { ...(await confirmOnStop(why)), removalAttempted, beforePosts };
 }
 
 /** `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run). */
@@ -1451,12 +1454,12 @@ export async function cmdApproveList(ctx) {
   const stop = (
     item,
     why,
-    { left = [], maybe = [], removalAttempted = [], beforeRun = [] } = {}
+    { left = [], maybe = [], removalAttempted = [], beforePosts = [] } = {}
   ) => {
     err(`stopped at #${item.number}: ${why}`);
     if (removalAttempted.length)
       out(`removal attempted on #${item.number}: ${removalAttempted.join(", ")}`);
-    if (beforeRun.length) out(`on #${item.number} before this run: ${beforeRun.join(", ")}`);
+    if (beforePosts.length) out(`on #${item.number} before the POSTs: ${beforePosts.join(", ")}`);
     if (left.length) out(`left on #${item.number}: ${left.join(", ")}`);
     if (maybe.length) out(`may be on #${item.number}: ${maybe.join(", ")}`);
     out(`labeled: ${hashes([...labeledHere.keys()]) || "none"}`);
