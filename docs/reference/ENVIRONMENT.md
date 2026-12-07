@@ -574,6 +574,7 @@ Controls how OmniRoute discovers and launches CLI sidecars (Claude Code, Codex, 
 | `MINIMAX_CODE_AUTH_RECORD` | _(newest generation)_ | `open-sse/executors/minimaxCodeGateway.ts` | Record of the profile to use when it holds several accounts. Empty picks the newest generation, which is the one the CLI itself refreshes. |
 | `MINIMAX_CODE_REGION` | `en` | `open-sse/executors/minimaxCodeGateway.ts` | Region of the MiniMax account. It decides the account endpoint that refreshes the token and the profile directory the credential is read from. |
 | `HERMES_HOME`                     | `~/.hermes`                      | `src/lib/cli-helper/config-generator/hermesHome.ts` | Hermes Agent home directory where OmniRoute reads/writes the Hermes CLI config. Matches the env var the Hermes PowerShell installer sets on Windows (`%LOCALAPPDATA%\hermes`).                                                                    |
+| `QWEN_HOME` | `~/.qwen` | `src/shared/services/cliRuntime.ts` | Qwen Code global directory where OmniRoute writes `settings.json` and `.env`. Same env var Qwen Code reads; absolute or starting with `~`. A blank or relative value uses `~/.qwen`. |
 | `WHYCODES_HOME` | `~/.whycodes` | `src/lib/cli-helper/config-generator/whycodesHome.ts` | WhyCodes instance root where OmniRoute reads/writes `config.toml`. Same env var WhyCodes reads; defaults to `~/.whycodes` (`%USERPROFILE%\.whycodes` on Windows). |
 
 ### CLI Profile Auto-Sync
