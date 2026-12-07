@@ -16003,6 +16003,10 @@
         "label": "Provider Safety Stops: Terminal",
         "description": "Keep an explicit provider safety stop (misalignment_policy_violation, content_policy_violation, or the exact legacy 'blocked by our safety systems' rejection labelled provider_safety_rejection) as a terminal, request-scoped refusal: its code is preserved through HTTP, Responses, WebSocket and completed-stream errors, and a combo stops at it instead of retrying other targets, cancelling admitted siblings (#17049). Off by default: these errors keep their existing handling and combo routing is unchanged."
       },
+      "FORWARD_CLIENT_EXTRA_BODY": {
+        "label": "Forward Client extra_body To Claude Targets",
+        "description": "When a request translated to the Claude Messages format carries an `extra_body` object, copy its keys onto the upstream body as top-level fields, as the OpenAI SDK does when it merges `extra_body`. Fields OmniRoute builds itself (model, messages, system, tools, tool_choice, max_tokens, stream, temperature, top_p, stop_sequences, thinking, output_config, metadata) and keys that start with an underscore are never replaced or taken. Off by default: `extra_body` is dropped, as before. A strict upstream answers 400 to a field it does not know, so enable this only for keys the target accepts."
+      },
       "CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED": {
         "label": "Credential Health: Retest Auto-Disabled Connections",
         "description": "Let the credential health sweep retest connections the gateway switched off by itself (marked autoDisabledAt; at most once per 6 h each and 5 per sweep) and switch a connection back on when its retest passes (#16190). Off by default: switched-off connections stay off until an operator re-enables or re-tests them, exactly like before. Operator-disabled connections and connections switched off after a permanent ban are never retested."

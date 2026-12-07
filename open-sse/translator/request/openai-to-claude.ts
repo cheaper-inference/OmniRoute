@@ -15,6 +15,7 @@ import { fitThinkingToMaxTokens } from "./openai-to-claude/thinkingBudget.ts";
 import { claudeThinkingFromOpenAIRequest } from "./openai-to-claude/thinkingConfig.ts";
 import { enforceToolResultAdjacency } from "./openai-to-claude/toolResultAdjacency.ts";
 import { unwrapOpenAIToolDefinition } from "./openai-to-claude/unwrapToolDefinition.ts";
+import { forwardClientExtraBody } from "./openai-to-claude/extraBody.ts";
 import { resolveToolResultId } from "./openai-to-claude/sanitizeToolResultId.ts";
 import {
   openAiImagePartToClaudeBlock,
@@ -632,6 +633,8 @@ export function openaiToClaudeRequest(
   if (result.messages.length === 0) {
     result.messages.push({ role: "user", content: [{ type: "text", text: "." }] });
   }
+
+  forwardClientExtraBody(body, result);
 
   return result;
 }
