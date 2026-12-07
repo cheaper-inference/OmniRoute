@@ -12814,6 +12814,7 @@
     "gheDescription": "GitHub Enterprise instansiyangizning asosiy URL manzilini kiriting (masalan, <code>https://ghe.yourcompany.com</code>).",
     "gheUrlPlaceholder": "https://ghe.yourcompany.com",
     "gheUrlLabel": "GitHub Enterprise URL manzili",
+    "qwenworkEnterpriseDomain": "QwenWork Enterprise xost nomi",
     "gheUrlRequired": "GitHub Enterprise URL manzili kiritilishi shart",
     "gitlabDuoSetupTitle": "GitLab Duo OAuth sozlamasi",
     "gitlabDuoSetupMessage": "GitLab Duo OAuth sozlanmagan. {applicationsUrl} manzilida qayta yoʻnaltirish URI manzili sifatida {redirectUri} va ruxsat doiralari sifatida \"{scopes}\" bilan OAuth ilovasini roʻyxatdan oʻtkazing, soʻng {clientIdEnv} (va ixtiyoriy ravishda {clientSecretEnv}) ni sozlab, qayta ishga tushiring.",
