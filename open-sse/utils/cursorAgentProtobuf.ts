@@ -580,11 +580,13 @@ export function encodeAgentRunRequest(input: AgentRunInput): Buffer {
   // Cursor can classify Grok 4.7 as Fast when the legacy ModelDetails envelope
   // accompanies an effort variant. Use RequestedModel alone for every Grok 4.7
   // effort tier; keep an explicit -fast choice in its fast=true parameter.
-  const normalizedInputModelId = normalizeCursorModelId(input.modelId);
+  // Resolve the model family after catalog normalization: Cursor's 256K and
+  // 500K synthetic ids both become grok-4.7 plus context/effort/fast parameters.
+  // Keying off the resolved id covers every context tier without losing the
+  // RequestedModel-only wire format that prevents Grok 4.7 being recorded as Fast.
   const useStandardGrok =
-    /^(?:cursor-)?grok-4\.7-(?:low|medium|high|xhigh|max)(?:-fast)?(?:-256k)?$/.test(
-      normalizedInputModelId
-    ) && resolvedParameters.some((parameter) => parameter.id === "effort");
+    /^(?:cursor-)?grok-4\.7$/.test(modelId) &&
+    resolvedParameters.some((parameter) => parameter.id === "effort");
   const parameters = useStandardGrok
     ? resolvedParameters.map((parameter) =>
         parameter.id === "effort" ? { ...parameter, id: "reasoning_effort" } : parameter

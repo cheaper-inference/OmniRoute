@@ -72,8 +72,17 @@ test("resolveRequestedModel maps cursor-agent's client-side aliases", () => {
     ],
   });
   assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium"), {
-    modelId: "cursor-grok-4.7",
+    modelId: "grok-4.7",
     parameters: [
+      { id: "context", value: "256k" },
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "context", value: "500k" },
       { id: "effort", value: "medium" },
       { id: "fast", value: "false" },
     ],
@@ -369,8 +378,17 @@ test("encodeAgentRunRequest sends standard Grok 4.7 effort through RequestedMode
     ],
   });
   assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium"), {
-    modelId: "cursor-grok-4.7",
+    modelId: "grok-4.7",
     parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "500k"],
       ["reasoning_effort", "medium"],
       ["fast", "false"],
     ],
@@ -502,6 +520,11 @@ test("Grok 4.7 Medium variants use standard speed and reasoning_effort (#20077)"
     assert.ok(
       parameters.some(([k, v]) => k === "reasoning_effort" && v === "medium"),
       `reasoning_effort must be medium for ${modelId}`
+    );
+    const expectedContext = modelId.endsWith("-500k") ? "500k" : "256k";
+    assert.ok(
+      parameters.some(([k, v]) => k === "context" && v === expectedContext),
+      `context must be ${expectedContext} for ${modelId}`
     );
   }
 });
