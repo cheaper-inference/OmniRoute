@@ -6,6 +6,7 @@ import { Slider } from "@omniroute/ui-kit/slider";
 import { Button, Card, Toggle } from "@/shared/components";
 import Icon from "@/shared/components/Icon";
 import IconChip from "@/shared/components/IconChip";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
 
 interface ModelsDevStatus {
   enabled: boolean;
@@ -95,6 +96,7 @@ export default function ModelsDevSyncTab() {
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(
     null
   );
+  const { schedule } = useResetTimeout();
 
   const fetchStatus = useCallback(async () => {
     const data = await fetchSyncStatusData();
@@ -158,7 +160,7 @@ export default function ModelsDevSyncTab() {
       setFeedback({ type: "error", message: "Network error" });
     } finally {
       setSyncing(false);
-      setTimeout(() => setFeedback(null), 5000);
+      schedule(() => setFeedback(null), 5000);
     }
   };
 
@@ -183,7 +185,7 @@ export default function ModelsDevSyncTab() {
       setFeedback({ type: "error", message: "Network error" });
     } finally {
       setSaving(false);
-      setTimeout(() => setFeedback(null), 3000);
+      schedule(() => setFeedback(null), 3000);
     }
   };
 
@@ -209,7 +211,7 @@ export default function ModelsDevSyncTab() {
       setDraftPos(hoursToPosition(oldInterval));
       setFeedback({ type: "error", message: "Network error" });
     } finally {
-      setTimeout(() => setFeedback(null), 3000);
+      schedule(() => setFeedback(null), 3000);
     }
   };
 

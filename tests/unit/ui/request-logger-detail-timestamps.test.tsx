@@ -110,6 +110,29 @@ afterEach(async () => {
 });
 
 describe("request detail timestamp semantics", () => {
+  it("shows the serving account and the failed sibling's masked account and failure time", async () => {
+    const failed = {
+      ...baseLog,
+      id: "first-attempt",
+      account: "first-account@private.example",
+      status: 403,
+      timestamp: iso(2_000),
+      duration: 2_000,
+    };
+    const served = {
+      ...baseLog,
+      account: "backup-account@private.example",
+      timestamp: iso(4_000),
+      duration: 1_000,
+    };
+    await renderDetail(served, [served, failed]);
+    const [failedRow, servingRow] = relatedButtons();
+    expect(failedRow.textContent).toMatch(/fir\*+@\*+ple/);
+    expect(failedRow.textContent).toContain(`Failed at ${timeLabel(2_000)}`);
+    expect(servingRow.textContent).toMatch(/bac\*+@\*+ple/);
+    expect(container.textContent).not.toContain("@private.example");
+  });
+
   it("shows active start without a completed end", async () => {
     await renderDetail({ ...baseLog, active: true });
     expect(metadata("Started At")).toBe(dateLabel(0));

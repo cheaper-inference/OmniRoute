@@ -4,8 +4,7 @@
 
 ---
 
-हा दस्तऐवज
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) साठीचा अंमलबजावणी निर्णय नोंदवतो. सार्वजनिक उत्पादने चार प्रदाता कुटुंबांच्या स्वरूपात दर्शवली आहेत. प्रदेश हा कनेक्शन डेटा आहे, स्वतंत्र उत्पादन नाही.
+हा दस्तऐवज [#7854 अंकाच्या](https://github.com/cheaper-inference/OmniRoute/issues/7854) अंमलबजावणीच्या निर्णयाची नोंद करतो. सार्वजनिक उत्पादने चार प्रदाता कुटुंबे म्हणून प्रस्तुत केली जातात. प्रदेश हा कनेक्शन डेटा आहे, वेगळे उत्पादन नाही.
 
 ## निर्णय
 
@@ -29,7 +28,7 @@ Qwen Cloud चे वापरानुसार देय उत्पादन
 | `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
 | `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API की आणि एंडपॉइंट एकाच उत्पादनाचे आणि प्रदेशाचे असणे आवश्यक आहे. प्रदेश निवडल्याने प्रमाणीकरण आणि सामान्य विनंत्यांसाठी वापरला जाणारा पूर्वनियोजित एंडपॉइंट बदलतो.
+API की आणि एंडपॉइंट समान उत्पादन आणि प्रदेशाशी संबंधित असणे आवश्यक आहे. प्रदेश निवडल्याने प्रमाणीकरण आणि सामान्य विनंत्यांद्वारे वापरलेला प्रीसेट एंडपॉइंट बदलतो.
 
 ## कनेक्शन करार
 

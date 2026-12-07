@@ -4,34 +4,33 @@
 
 ---
 
-> **Doğruluk kaynağı:** `src/lib/skills/` ve `src/app/api/skills/`
-> **Son güncelleme:** 2026-06-28 — v3.8.40
+> **Gerçeğin kaynağı:** `src/lib/skills/` ve `src/app/api/skills/`
 
-OmniRoute, dil modellerinin (ve operatörlerin) yeniden kullanılabilir yetenekler oluşturmasına olanak tanıyan genişletilebilir bir Skills çerçevesi sunar — dosya sistemi okumalarından ve HTTP isteklerinden korumalı alanlarda kod yürütmeye ve özenle seçilmiş pazaryeri becerilerine kadar.
+OmniRoute dil modellerinin (ve operatörlerin) dosya sistemi okumalarından ve HTTP isteklerinden korumalı alanda kod yürütmeye ve seçilmiş pazar becerilerine kadar yeniden kullanılabilir — yetenekleri oluşturmasına olanak tanıyan genişletilebilir bir Beceri çerçevesi sunar.
 
-Bir beceri; sürümlendirilmiş, şemayla tanımlanmış bir iş birimidir. OmniRoute, becerileri araç tanımları olarak giden isteklere enjekte edebilir, modelden dönen araç çağrılarını yakalayabilir, eşleşen işleyiciyi çalıştırabilir ve konuşmanın devam edebilmesi için sonucu modele geri iletebilir. Model, uygulamayı hiçbir zaman görmez — yalnızca araç arayüzünü görür.
+Beceri, sürümlendirilmiş, şema tanımlı bir iş birimidir. OmniRoute giden isteklere araç tanımları gibi becerileri enjekte edebilir, modelden geri gelen araç çağrılarını engelleyebilir, eşleşen işleyiciyi çalıştırabilir ve görüşmenin devam edebilmesi için sonucu modele geri besleyebilir. Model hiçbir zaman — uygulamasını yalnızca araç arayüzünü görmez.
 
 ---
 
-## Agent Skills ve Omni Skills
+## Temsilci Becerileri ve Omni Becerileri
 
-OmniRoute, birbirinden farklı ancak birbirini tamamlayan iki beceri sistemine sahiptir:
+OmniRoute iki farklı fakat tamamlayıcı beceri sistemi vardır:
 
-| Boyut               | **Omni Skills** (bu belge)                                         | **Agent Skills**                                                                               |
-| :------------------ | :----------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| Amaç                | LLM aracı enjeksiyonu + korumalı alanda yürütme                    | Harici aracıların keşfedip kullanabileceği SKILL.md kataloğu                                   |
-| Doğruluk kaynağı    | `src/lib/skills/` + pazaryeri                                      | `src/lib/agentSkills/` + `skills/` dizini                                                      |
-| Çalışma zamanı modu | Giden isteklere enjekte edilir, araç çağrısı olaylarında yürütülür | Statik markdown kataloğu + REST/MCP/A2A keşif uç noktaları                                     |
-| Kim kullanır        | OmniRoute'un kendisi (birleşik yönlendirme, gelen LLM çağrıları)   | Harici aracılar, MCP istemcileri, A2A orkestratörleri                                          |
-| Sayı                | Değişken (pazaryerine bağlı)                                       | 45 katalog girdisi (23 API + 21 CLI + 1 yapılandırma)                                          |
-| Biçim               | Araç şeması + işleyici içeren `SkillDefinition`                    | `SKILL.md` ön bilgisi + markdown gövdesi                                                       |
-| Keşif               | `/api/skills/*` REST + `omniroute_skills_*` MCP araçları           | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP araçları + A2A `list-capabilities` |
+| Boyut               | **Çok Yönlü Beceriler** (bu belge)                                 | **Temsilci Becerileri**                                                               |
+| :------------------ | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| Amaç                | LLM araç enjeksiyonu + korumalı alanda yürütme                     | Harici temsilcilerin keşfetmesi ve kullanması için SKILL.md kataloğu                  |
+| Gerçeğin kaynağı    | `src/lib/skills/` + pazar yeri                                     | `src/lib/agentSkills/` + `skills/` dizini                                             |
+| Çalışma zamanı modu | Giden isteklere enjekte edilir, araç çağrısı olaylarında yürütülür | Statik işaretleme kataloğu + REST/MCP/A2A keşif uç noktaları                          |
+| Kim kullanıyor      | OmniRoute kendisi (birleşik yönlendirme, gelen LLM çağrıları)      | Harici aracılar, MCP istemcileri, A2A orkestratörleri                                 |
+| Saymak              | Değişken (pazaryeri odaklı)                                        | 45 katalog girişi (23 API + 21 CLI + 1 config)                                        |
+| Biçim               | araç şeması + işleyicisi ile `SkillDefinition`                     | `SKILL.md` ön madde + işaretleme gövdesi                                              |
+| Keşif               | `/api/skills/*` REST + `omniroute_skills_*` MCP                    | `/api/agent-skills/*` REST + `omniroute_agent_skills_*` MCP + A2A `list-capabilities` |
 
-**Omni Skills**, yürütme motorudur — bir LLM bir aracı çağırdığında OmniRoute'un _neler yapabileceğini_ tanımlar.
+**Çok Yönlü Beceriler** — yürütme motorudur, bir LLM bir aracı çağırdığında OmniRoute ne yapabileceğini tanımlarlar.
 
-**Agent Skills**, dokümantasyon kataloğudur — doğrudan aracı istemlerine aktarılabilen yapılandırılmış SKILL.md dosyalarıyla harici aracılara OmniRoute'un REST API'sinin ve CLI'ının _nasıl kullanılacağını_ açıklar.
+**Temsilci Becerileri** OmniRouteREST API ve CLI, doğrudan aracı istemlerine beslenebilecek yapılandırılmış SKILL.md dosyalarıyla birlikte, harici aracılara _nasıl kullanılacağını_ açıkladıkları — dokümantasyon kataloğudur.
 
-Agent Skills kataloğu, oluşturucusu, MCP araçları ve A2A becerisi için [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md) belgesine bakın.
+Aracı Becerileri kataloğu, oluşturucu, MCP araçları ve A2A becerisi için bkz [docs/frameworks/AGENT-SKILLS.md](./AGENT-SKILLS.md).
 
 ---
 
@@ -203,24 +202,24 @@ Varsayılan izin verilen imajlar: `alpine:3.20`, `node:22-alpine`, `python:3.12-
 
 ## REST API
 
-Tüm uç noktalar `src/app/api/skills/` altında bulunur. Yönetim uç noktaları (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`), `requireManagementAuth()` aracılığıyla **yönetim kimlik doğrulaması** gerektirir. Pazar yeri/kurulum akışları daha hafif olan `isAuthenticated()` yöntemini (oturum veya API anahtarı) kullanır.
+Tüm uç noktalar `src/app/api/skills/` altında yaşar. Yönetim uç noktaları (`/api/skills`, `/api/skills/[id]`, `/api/skills/install`) gerektirir** yönetim yetkilendirmesi** `requireManagementAuth()` aracılığıyla. marketplace/install akışları daha hafif `isAuthenticated()` (oturum veya API anahtarı) kullanır.
 
 | Uç nokta | Yöntem | Amaç |
 | --------------------------------- | ------ | ------------------------------------------------------------------------ | --- | ------------------------ | -------- | ------------------ |
-| `/api/skills` | GET | Kayıtlı becerileri listeler. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local` ve sayfalandırmayı destekler |
-| `/api/skills/[id]` | PUT | `enabled` veya `mode` alanını günceller |
-| `/api/skills/[id]` | DELETE | Kimliğe göre kaydı kaldırır |
-| `/api/skills/install` | POST | Özel bir beceri kurar (işleyici kodu + şema) |
-| `/api/skills/marketplace` | GET | SkillsMP kataloğunda arama yapar (`q` boş olduğunda popüler varsayılanları döndürür) |
-| `/api/skills/marketplace/install` | POST | Bir SkillsMP becerisi kurar (etkin sağlayıcının `skillsmp` olmasını gerektirir) |
-| `/api/skills/skillssh` | GET | skills.sh kataloğunda arama yapar (`?q=&limit=`, üst sınır 100) |
-| `/api/skills/skillssh/install` | POST | Bir skills.sh becerisi kurar (etkin sağlayıcının `skillssh` olmasını gerektirir) |
+| `/api/skills` | GET | Kayıtlı becerileri listeleyin. `?q=`, `?mode=on                        | off | auto`, `?source=skillsmp | skillssh | local`, sayfalandırmayı destekler |
+| `/api/skills/[id]` | PUT | `enabled` veya `mode` güncelleyin |
+| `/api/skills/[id]` | DELETE | Kimliğe göre kaydı iptal et |
+| `/api/skills/install` | POST | Özel bir beceri yükleyin (işleyici kodu + şeması) |
+| `/api/skills/marketplace` | GET | SkillsMP kataloğunda arama yapın ( `q` boş olduğunda popüler varsayılanları döndürür) |
+| `/api/skills/marketplace/install` | POST | Bir SkillsMP becerisi yükleyin (aktif sağlayıcı = `skillsmp` gerektirir) |
+| `/api/skills/skillssh` | GET | skills.sh kataloğunda arama yapın (`?q=&limit=`, 100 ile sınırlı) |
+| `/api/skills/skillssh/install` | POST | Bir skills.sh becerisi yükleyin (aktif sağlayıcı = `skillssh` gerektirir) |
 | `/api/skills/executions` | GET | Sayfalandırılmış yürütme geçmişi (`?apiKeyId=`) |
-| `/api/skills/executions` | POST | Kayıtlı bir beceriyi özel amaçlı olarak yürütür |
+| `/api/skills/executions` | POST | Kayıtlı bir beceriyi geçici olarak yürütme |
 
-`POST /api/skills/executions` uç noktası, `settings.skillsEnabled === false` olduğunda (`executor.ts:42-45`) `{ error: "Skills execution is disabled..." }` ile birlikte HTTP `503` döndürür. Operatörler ana anahtarı **Ayarlar → Yapay Zekâ** bölümünden değiştirebilir.
+`POST /api/skills/executions` uç noktası, `settings.skillsEnabled === false` (`executor.ts:42-45`) olduğunda `{ error: "Skills execution is disabled..." }` ile HTTP `503` döndürür. Operatörler ana anahtarı çevirebilir** Ayarlar → AI** .
 
-### Örnek: özel bir beceri kurma
+### Örnek: özel bir beceri yükleyin
 
 ```bash
 curl -X POST http://localhost:20128/api/skills/install \
@@ -239,7 +238,7 @@ curl -X POST http://localhost:20128/api/skills/install \
   }'
 ```
 
-`handlerCode` dizesi bir **işleyici adı aramasıdır** — yürütülebilir kod değildir. Yürütücü bunu `skillExecutor.registerHandler(name, fn)` aracılığıyla eşler (`executor.ts:25`). Pazar yeri kurulumları, SKILL.md metnini belge olarak bu alanda depolar ve yürütmeyi model tarafından oluşturulan araç çağrıları üzerinden yönlendirir. Kullanıcı tarafından sağlanan rastgele kaynak kodu eval ile değerlendirilmez.
+`handlerCode` dizesi bir** işleyici adı araması** — çalıştırılabilir kod değil. Yürütücü bunu `skillExecutor.registerHandler(name, fn)` (`executor.ts:25`) aracılığıyla eşler. Pazaryeri kurulumları, SKILL.md metnini bu alanda dokümantasyon olarak saklar ve model tarafından oluşturulan araç çağrıları aracılığıyla yürütmeyi yönlendirir. Rastgele kullanıcı tarafından sağlanan kaynak değerlendirilmez.
 
 ---
 
