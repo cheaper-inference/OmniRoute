@@ -9,11 +9,10 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import { Progress } from "@omniroute/ui-kit/progress";
 import Card from "@/shared/components/Card";
-import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import Icon from "@/shared/components/Icon";
-
 import { Spinner } from "@/shared/components/Loading";
 
 interface SearchStats {
@@ -26,6 +25,7 @@ interface SearchStats {
   last24h: Array<{ hour: string; count: number }>;
   cacheHitRate: number;
   avgDurationMs: number;
+  freeTier?: { list: string; total: number };
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -36,6 +36,7 @@ function isSearchStats(value: unknown): value is SearchStats {
   if (!value || typeof value !== "object") return false;
 
   const candidate = value as Partial<SearchStats>;
+  const { freeTier } = candidate;
   return (
     isFiniteNumber(candidate.total) &&
     isFiniteNumber(candidate.today) &&
@@ -44,6 +45,11 @@ function isSearchStats(value: unknown): value is SearchStats {
     isFiniteNumber(candidate.totalCostUsd) &&
     isFiniteNumber(candidate.cacheHitRate) &&
     isFiniteNumber(candidate.avgDurationMs) &&
+    (freeTier === undefined ||
+      (freeTier !== null &&
+        typeof freeTier === "object" &&
+        typeof freeTier.list === "string" &&
+        isFiniteNumber(freeTier.total))) &&
     !!candidate.byProvider &&
     typeof candidate.byProvider === "object" &&
     !Array.isArray(candidate.byProvider) &&
@@ -176,6 +182,7 @@ export default function SearchAnalyticsTab() {
     );
   }
 
+  const { freeTier } = stats;
   const providers = Object.entries(stats.byProvider).sort(([, a], [, b]) => b.count - a.count);
 
   return (
@@ -247,14 +254,17 @@ export default function SearchAnalyticsTab() {
         </Card>
       )}
 
-      {/* Free tier note */}
-      <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
-        <Icon name="check_circle" size={16} className="text-success mt-0.5" />
-        <span>
-          <strong>{t("freeTierAvailable")}:</strong> Serper (2,500/mo), Brave (2,000/mo), Exa
-          (1,000/mo), Tavily (1,000/mo) — total 6,500+ free searches/month with automatic failover.
-        </span>
-      </div>
+      {freeTier && freeTier.total > 0 && (
+        <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
+          <Icon name="check_circle" size={16} className="text-success mt-0.5" />
+          <span>
+            {t("searchAnalyticsFreeTier", {
+              list: freeTier.list,
+              total: freeTier.total.toLocaleString("en-US"),
+            })}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -65,7 +65,7 @@ test("serper-search config is correct", () => {
   assert.equal(s.method, "POST");
   assert.equal(s.authHeader, "x-api-key");
   assert.equal(s.costPerQuery, 0.001);
-  assert.equal(s.freeMonthlyQuota, 2500);
+  assert.equal(s.freeMonthlyQuota, 0); // https://serper.dev/ lists a signup grant.
   assert.deepEqual(s.searchTypes, ["web", "news"]);
 });
 
@@ -75,7 +75,7 @@ test("brave-search config is correct", () => {
   assert.equal(b.method, "GET");
   assert.equal(b.authHeader, "x-subscription-token");
   assert.equal(b.costPerQuery, 0.005);
-  assert.equal(b.freeMonthlyQuota, 1000);
+  assert.equal(b.freeMonthlyQuota, 0); // https://brave.com/search/api/#pricing requires a card.
 });
 
 test("perplexity-search config is correct", () => {
