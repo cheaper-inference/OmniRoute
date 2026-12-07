@@ -1,0 +1,1 @@
+- **fix(api):** `GET /api/quota/pools` and `GET /api/cache/reasoning` now answer a non-integer `limit` or `offset` (such as `?offset=abc`) with a 400, like the other list routes, instead of a 500, the whole pool list, or an empty reasoning-cache list that looked like "no entries"
