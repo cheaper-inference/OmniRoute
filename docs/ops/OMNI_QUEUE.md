@@ -3037,13 +3037,17 @@ session`): a new alert lands as an open alert on the release and counts in the C
      a reason, the PRs already labeled, the items it did not attempt and the API usage. After the
      last POST or a failed POST, `approve` reads the PR again. It reports label presence from
      that read if the head matches the list, or from the read after removal attempts otherwise.
+     After a failed POST followed by removal attempts, it also names every sent label that the
+     read after the POST listed, or every sent label if that read failed or its label array was
+     unreadable.
      It prints `left on #<N>: …` only for sent labels it observes in a readable array with a
      string `name` in every entry. An array entry with an empty string as its `name` passes the
      readable-array check and is discarded when the client normalizes the label names.
      If the confirmation returns the listed head with unreadable labels, `approve` reports all
      sent labels under `may be on`. If the confirmation read fails, `approve` attempts cleanup and
-     reports from the cleanup reads. An unavailable or unreadable first cleanup read, or last read
-     after a second removal, names all sent labels in `may be on` and in the manual-removal line.
+     reports from the cleanup reads, and after a failed POST it names every sent label. An
+     unavailable or unreadable first cleanup read, or last read after a second removal, names all
+     sent labels in `may be on` and in the manual-removal line.
      After successful POSTs, if the confirmation matches the listed head but has unreadable
      labels, `approve` stops with `the labels of #<N> could not be read after labeling`. `applied` requires
      the listed head and every requested label in the confirmation. Label names are compared
@@ -3060,58 +3064,44 @@ request after labeling` means the read found the label absent. This covers a POS
    landing diff for each assessment without using `cache.json`. With the option off it judges
    the PR's own file list, as `ready` does.
 
+   `approve` labels an item only when that assessment passes. The assessment counts one set of
+   labeled PRs: those of the initial labeled read, in the order read, followed by each PR this
+   run labeled, in the order it labeled them and with the file list REST gave for it. Nothing
+   that happens later in the run removes an entry of that set, changes its head or its file
+   paths, or moves it. A later read can only stop the batch or require a second assessment of
+   the item, so a reread never makes `approve` label an item that this first assessment refuses.
+
    After an item passes assessment and before the pin read, `approve` reads the labeled set
-   again with the same pagination, retries and quota floor. If a reread is incomplete, it stops
-   at the item with status 1 and
-   `could not read every labeled open PR of <base> again before labeling #<N> (<stop reason>)`.
-   If the reread lists the item itself, `approve` stops at that item with status 1 and
-   `already-labeled: label <queue label> is applied` before confirming any omitted PRs.
-   The set keeps the order of first observation: the initial labeled read, then each PR in the
-   order this run labeled it or a reread first listed it. A reread updates an entry in place,
-   drops a PR that REST shows gone, and appends a newcomer at the end. The same PRs listed in
-   another order are not a difference. A PR this run labeled that an earlier reread dropped, and
-   that REST later confirms as queued while the reread still omits it, is appended last, after
-   the newcomers. For each omitted PR that it labeled in
-   this run, `approve` calls `getPull` once per reread. If the REST read fails, the label array
-   is unreadable, the head is unreadable or different, or the base ref is missing, empty, blank
-   or not a string, it stops with
-   `could not confirm #<M>, labeled by this run, before labeling #<N>`.
-   Otherwise it keeps the PR in its position, with the entry this run recorded, only when the
-   queue label is present and the PR is open, unmerged and on this base, and drops it when one of
-   those is false.
-   It reads these confirmations in the order it labeled the PRs.
-   This confirmation trusts the fields of that single REST answer: the client reads a missing
-   `state` as open and missing merge flags as not merged, and a lagging answer that shows the
-   label gone or an older base takes the PR out of the chain.
-   Before dropping a previously observed pull request that a reread omits, `approve` checks it
-   over REST. If the read still shows a previously observed pull request as active on this base
-   and this run did not label it, or the read is inconclusive, `approve` stops before the item's
-   POST. A pull request labeled by this run is kept or dropped under the confirmation rule above.
-   For each PR that the last assessment counted, that the reread omits and that this run did not
-   label, `approve` calls `getPull` once per reread, after the confirmations of the PRs it
-   labeled. If the REST read fails, the label array is unreadable, or the base ref is missing,
-   empty, blank or not a string, it stops with
-   `could not confirm #<M>, left out by the labeled read, before labeling #<N>`.
-   If the queue label is present and the PR is open, unmerged and on this base, it stops with
-   `#<M> still carries <queue label> on <base> but the labeled read left it out, before labeling #<N>: run approve again`.
-   Otherwise the PR stays out of the chain. This check trusts that single REST answer in the same
-   way and does not compare the head. A stale REST answer can either stop the batch after the
-   pull request actually left or drop a pull request that is still queued.
-   The sequence is unchanged only if no PR was dropped or appended and each PR that stays has the
-   same head as in the last assessment, with the same set of file paths regardless of path order.
-   The order in which the reread lists the PRs does not count.
-   The entire run uses the base tip from the initial read, including in reassessments. On a
-   change, `approve` uses the new set, prepares the chain
-   for the remaining items and repeats the item's full assessment. A refusal stops the batch.
-   If the item passes again, `approve` rereads the labeled set once more. A second change stops it
-   with status 1 and
+   again with the same pagination, retries and quota floor. It applies these rules in order:
+
+   - **R1.** If the reread is incomplete, it stops at the item with status 1 and
+     `could not read every labeled open PR of <base> again before labeling #<N> (<stop reason>)`.
+   - **R2.** If the reread lists the item itself, it stops with status 1 and
+     `already-labeled: label <queue label> is applied`.
+   - **R3.** If the reread lists a known PR at another head, it stops with status 1 and
+     `#<M> changed head while #<N> was checked: run approve again`. A known PR is one of the
+     initial read, one this run labeled, or a newcomer an earlier reread listed.
+   - **R4.** A labeled PR that no read listed before is a newcomer. `approve` keeps the
+     newcomers in the order it first saw them, each with the head and the file paths of the
+     reread that first listed it, which carries at most 100 paths per PR.
+   - **R5.** A known PR that the reread leaves out keeps counting. `approve` makes no REST
+     request for it.
+   - **R6.** Other file paths for a known PR at the same head change nothing. A known entry is
+     never updated.
+
+   When there is a newcomer, from this reread or from an earlier item, `approve` repeats the
+   item's full assessment over the first set followed by the newcomers. A refusal stops the
+   batch. If the item passes again, `approve` rereads the labeled set once more and applies R1,
+   R2, R3, R5 and R6. A PR that this second reread lists for the first time stops it with
+   status 1 and
    `the labeled pull requests of <base> changed twice while #<N> was checked: run approve again`.
-   These stops precede any label POST for the affected item. Each item that reaches labeling
-   performs one labeled-set reread after assessment. A reassessment that passes performs one
-   more. Each reread can take several pages or retries. If the reread reaches omission checks,
-   each omitted PR labeled by this run or counted in the last assessment can add one serial REST
-   call. A call can make multiple HTTP attempts. The REST quota floor is checked at entry.
-   The dry run uses the initial labeled read only.
+   `approve` labels the item only when both assessments pass, and the labels it sends are those
+   of the first assessment. The first assessment of the next item counts the first set alone,
+   without the newcomers.
+   These stops precede any label POST for the affected item. The cost is one labeled-set reread
+   per item. Once a newcomer has been seen, every remaining item takes two assessments and two
+   rereads. Each reread can take several pages or retries. The REST quota floor is checked at
+   entry. The dry run uses the initial labeled read only and makes no second assessment.
 
    It applies `protected-approved` first when the PR needs it now, then the queue label. A PR whose
    judged files touch no protected path gets the queue label only, whatever the list said. It
@@ -3142,10 +3132,14 @@ request after labeling` means the read found the label absent. This covers a POS
    `left on` or `may be on` as above. After a second removal, a label that the read after the
    first removals still showed stays reported to the end: under `left on` when the last read
    lists it, under `may be on` when the last read does not list it or failed. `left on` also
-   names any other sent label the last read lists, so both lines can appear together. Then
+   names any other sent label the last read lists, so both lines can appear together.
+   When a POST failed and cleanup ran, `approve` also keeps reporting every sent label the
+   confirmation read listed, or every sent label if that read failed or its label array was
+   unreadable: under `left on` when the last cleanup read lists it, under `may be on` otherwise,
+   even when the removal took effect. Then
    `approve` exits with status 1. If the read after the first removals lists the labels and shows
-   none of the sent ones, it prints neither presence line. If either presence line follows
-   removal attempts, the next line is
+   none of the sent ones, and no label is reported for a failed POST, it prints neither presence
+   line. If either presence line follows removal attempts, the next line is
    `#<N> may still carry <labels> on a head this run did not confirm: remove them by hand`,
    and it names every label of both lines.
    Remove the listed labels on that PR when this line appears. Check the current labels on the
@@ -3168,11 +3162,11 @@ SHA before sending any labels. The REST assessment and the pin read both require
 list. The post-write confirmation checks the listed head SHA. A retarget after the pin can still
 pass that confirmation when the SHA stays the same.
 
-The labeled-set rereads, REST confirmations for omitted PRs and reassessments all run before
-the pin read. A PR labeled or a push made after the last labeled-set response and before the
-POST falls outside that reread. The label API has no head condition. The pin read is the last
-read before the first POST on every path, so rereads and reassessments add no step between the
-two. They change the moment the POST happens, and the client can wait and retry the POST itself.
+The labeled-set rereads and the second assessments all run before the pin read. A PR labeled
+or a push made after the last labeled-set response and before the POST falls outside that
+reread. The label API has no head condition. The pin read is the last read before the first POST
+on every path, so rereads and second assessments add no step between the two. They change the
+moment the POST happens, and the client can wait and retry the POST itself.
 If the head changes after the pin and a POST adds the label, the label event can be created for
 the new head. The approval job can record `success` for that event when the actor is an approver
 and the label is still present when the job checks.
@@ -3181,22 +3175,23 @@ head. A DELETE can fail, and cleanup can remove a label another approver applied
 A confirmation that returns the listed SHA can miss both a stale head response and a move away
 from and back to that SHA. An item already confirmed earlier in the run can subsequently move
 with its label still attached. The approval status remains tied to the event SHA.
-The labeled set keeps the order of first observation: the initial labeled read, then each PR in
-the order this run labeled it or a reread first listed it. A reread updates an entry in place,
-drops a PR that REST shows gone, and appends a newcomer at the end; the same PRs listed in
-another order are not a difference. The initial read lists PRs by creation time and a newcomer is
-placed by when this run first saw it, so the order can still differ from the live queue's, which
-orders by approval. For pull requests known only through GraphQL, paths beyond its 100-path
-limit are invisible to the comparison. A pull request this run labeled keeps its REST manifest
-for that head whether the reread lists it or REST confirms it, and a reread that lists it adds
-any further paths GraphQL returns.
+A PR that leaves the queue during the run (its label removed, or the PR closed, merged or
+retargeted) keeps counting in the chains until the next run. An item that conflicts only with
+that PR is refused, and the next run reads the queue without it. A newcomer carries at most the
+100 file paths of the labeled read, so the second assessment does not see a crossing on a later
+path, and it counts after every entry of the first assessment's set, not at its place in the
+live queue. The initial read lists PRs by creation time, while the live queue can start a lane
+PR first, can prefer PRs with green PR checks and otherwise orders by approval time, so the
+order of the chain can differ from the queue's. The whole run uses the base tip of the initial
+read, in both assessments.
 If the first cleanup read lists none of the sent labels, `approve` makes no second removal
-attempt and prints neither a presence line nor a manual-removal line. A readable but lagging
-answer can therefore leave a label unreported. If the first cleanup read lists some sent labels,
-the last read can recover another sent label under `left on`. A readable last answer can still
-miss a label that neither cleanup read listed. A label reapplied after the last observation can
-also be absent from the report. Once the first cleanup read has shown a label, a lagging last
-read no longer hides it.
+attempt. After POSTs that all succeeded it then prints neither a presence line nor a
+manual-removal line, so a readable but lagging answer can leave a label unreported. After a
+failed POST it still names the sent labels the confirmation read listed, as described above. If
+the first cleanup read lists some sent labels, the last read can recover another sent label
+under `left on`. A readable last answer can still miss a label that no earlier read listed. A
+label reapplied after the last observation can also be absent from the report. Once the first
+cleanup read has shown a label, a lagging last read no longer hides it.
 A labeled read that lags and still lists the item stops the batch with `already-labeled` even if
 the label is already gone: run `approve` again. If the first cleanup read fails or its label
 array is unreadable, `approve` reports all sent labels under `may be on`, prints the
