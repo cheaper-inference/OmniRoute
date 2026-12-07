@@ -22,6 +22,8 @@ const core = await import("../../src/lib/db/core.ts");
 const { normalizeUsage, sanitizeProviderUsageForRequest } =
   await import("../../open-sse/utils/usageTracking.ts");
 const { createSSEStream } = await import("../../open-sse/utils/stream.ts");
+const { normalizeResponsesContextUsage } =
+  await import("../../open-sse/utils/normalizeResponsesContextUsage.ts");
 const { calculateCost } = await import("../../src/lib/usage/costCalculator.ts");
 
 const PROVIDER = "synthetic-cache-read-13746";
@@ -50,8 +52,8 @@ async function readSse(chunks: string[], options: Record<string, unknown> = {}):
     source.pipeThrough(
       createSSEStream({
         mode: "translate",
-        sourceFormat: "openai",
-        targetFormat: "openai-responses",
+        sourceFormat: "openai-responses",
+        targetFormat: "openai",
         clientResponseFormat: "openai-responses",
         provider: PROVIDER,
         model: MODEL,
@@ -110,26 +112,69 @@ test("implausible usage repair clears nested cache-read details before normaliza
 test("Responses SSE metadata uses normalized nested cache-read usage", async () => {
   const previous = process.env.OMNIROUTE_SSE_COMMENTS;
   process.env.OMNIROUTE_SSE_COMMENTS = "on";
+  let completed: { usage?: Record<string, unknown> } | undefined;
   try {
-    const output = await readSse([
-      `event: response.completed\ndata: ${JSON.stringify({
-        type: "response.completed",
-        response: {
-          id: "resp-cache-read-13746",
-          output: [{ type: "message", content: [{ type: "output_text", text: "done" }] }],
-          usage: {
-            input_tokens: 100_000,
-            output_tokens: 0,
-            input_tokens_details: { cached_tokens: 99_000 },
-          },
+    const upstreamUsage = {
+      prompt_tokens: 100_000,
+      completion_tokens: 0,
+      total_tokens: 100_000,
+      prompt_tokens_details: { cached_tokens: 99_000 },
+    };
+    const chatChunk = (payload: Record<string, unknown>) =>
+      `data: ${JSON.stringify({
+        id: "chatcmpl-cache-read-13746",
+        object: "chat.completion.chunk",
+        created: 1,
+        model: MODEL,
+        ...payload,
+      })}\n\n`;
+    const output = await readSse(
+      [
+        chatChunk({
+          choices: [
+            { index: 0, delta: { role: "assistant", content: "done" }, finish_reason: null },
+          ],
+        }),
+        chatChunk({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] }),
+        chatChunk({ choices: [], usage: upstreamUsage }),
+        "data: [DONE]\n\n",
+      ],
+      {
+        onComplete(payload: { usage?: Record<string, unknown> }) {
+          completed = payload;
         },
-      })}\n\n`,
-    ]);
+      }
+    );
 
     // Visible output makes the reported zero incomplete: 4 characters estimate 2 tokens.
     assert.match(output, /: x-omniroute-response-cost=0\.1091000000/);
     assert.match(output, /: x-omniroute-tokens-out=2/);
-    assert.match(output, /"output":\{"source":"estimated","method":"observed_characters"\}/);
+    const terminalEvent = output
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>)
+      .find((event) => event.type === "response.completed") as
+      { response?: { usage?: Record<string, unknown> } } | undefined;
+    assert.ok(terminalEvent, "expected a terminal response.completed event");
+    const clientResponseUsage = terminalEvent.response?.usage;
+    assert.ok(clientResponseUsage, "expected response.completed response.usage");
+    const expectedUsage = normalizeResponsesContextUsage({
+      input_tokens: 100_000,
+      output_tokens: 2,
+      total_tokens: 100_000,
+      input_tokens_details: { cached_tokens: 99_000 },
+    });
+    assert.equal(clientResponseUsage.input_tokens, expectedUsage.input_tokens);
+    assert.equal(clientResponseUsage.output_tokens, expectedUsage.output_tokens);
+    assert.equal(clientResponseUsage.total_tokens, expectedUsage.total_tokens);
+    assert.deepEqual(clientResponseUsage.input_tokens_details, expectedUsage.input_tokens_details);
+    assert.equal(clientResponseUsage.estimated, undefined);
+    assert.equal(clientResponseUsage.usage_evidence, undefined);
+    const evidence = completed?.usage?.usage_evidence as
+      { output?: { source?: string; method?: string } } | undefined;
+    assert.equal(evidence?.output?.source, "estimated");
+    assert.equal(evidence?.output?.method, "observed_characters");
+    assert.equal(completed?.usage?.estimated, true);
   } finally {
     if (previous === undefined) delete process.env.OMNIROUTE_SSE_COMMENTS;
     else process.env.OMNIROUTE_SSE_COMMENTS = previous;

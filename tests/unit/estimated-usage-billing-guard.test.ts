@@ -205,6 +205,9 @@ test("non-streaming provider-reported usage carries no estimated marker", async 
 test("non-streaming body with no usage persists the estimate to usage_history and the call log", async () => {
   const clientText = await runChat("key-json-no-usage", false, jsonCompletionNoUsage);
   assert.match(clientText, /hello from the model/);
+  const clientPayload = JSON.parse(clientText) as { usage?: Record<string, unknown> };
+  assert.equal(clientPayload.usage?.estimated, undefined);
+  assert.equal(clientPayload.usage?.usage_evidence, undefined);
   const rows = await usageRows("key-json-no-usage");
   assert.equal(rows.length, 1, "one usage_history row, so per-key USD limits see the spend");
   assert.ok(rows[0].tokens_input > 0);
@@ -212,6 +215,7 @@ test("non-streaming body with no usage persists the estimate to usage_history an
   const entry = await persistedLog("key-json-no-usage");
   assert.ok((entry?.tokens?.out ?? 0) > 0);
   assert.equal(usageEstimatedMeta(entry), true);
+  assert.equal(entry?.usageEvidence?.input?.method, "request_body_heuristic");
   assert.doesNotMatch(clientText, /usageEstimated/);
 });
 

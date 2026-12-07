@@ -50,6 +50,54 @@ async function run(mode: "translate" | "passthrough", blocks: unknown[], final =
   const wire = await new Response(input.pipeThrough(stream)).text();
   return { receipt, wire };
 }
+test("passthrough heuristic usage is internal in the receipt but absent from the client chunk", async () => {
+  let complete: Record<string, unknown> = {};
+  const stream = createSSEStream({
+    mode: "passthrough",
+    targetFormat: FORMATS.OPENAI,
+    sourceFormat: FORMATS.OPENAI,
+    clientResponseFormat: FORMATS.OPENAI,
+    provider: "openai-compatible",
+    model: "gpt-4.1-mini",
+    body,
+    onComplete(value) {
+      complete = value as unknown as Record<string, unknown>;
+    },
+  });
+  const chunk = (delta: Record<string, unknown>, finishReason: string | null = null) => ({
+    id: "chatcmpl_heuristic_usage",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "gpt-4.1-mini",
+    choices: [{ index: 0, delta, finish_reason: finishReason }],
+  });
+  const events = [chunk({ role: "assistant", content: "heuristic answer" }), chunk({}, "stop")];
+  const wire = await new Response(
+    new Response(encodeEvents(events) + "data: [DONE]\n\n").body!.pipeThrough(stream)
+  ).text();
+  const clientChunks = wire
+    .split("\n")
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>);
+  const usageChunk = clientChunks.find(
+    (candidate) =>
+      Array.isArray(candidate.choices) && candidate.choices.length === 0 && candidate.usage
+  );
+  assert.ok(usageChunk, "heuristic fallback emits a trailing usage chunk");
+  const clientUsage = usageChunk.usage as Record<string, unknown>;
+  assert.equal(clientUsage.usage_evidence, undefined);
+  assert.equal(clientUsage.estimated, undefined);
+
+  const receipt = complete.usage as Record<string, unknown>;
+  const evidence = receipt.usage_evidence as {
+    input: { method?: string };
+    output: { method?: string };
+  };
+  assert.equal(evidence.input.method, "request_body_heuristic");
+  assert.equal(evidence.output.method, "observed_characters");
+  assert.equal(receipt.estimated, true);
+});
+
 for (const mode of modes) {
   test(`${mode}: zero final output with UTF-8 text is estimated independently of reported input`, async () => {
     const { receipt, wire } = await run(mode, [
