@@ -66,6 +66,7 @@ import {
   ensureHistoryDoesNotOpenWithFunctionCall,
   sanitizeFunctionResponseData,
 } from "./openai-to-gemini/helpers.ts";
+import { replayedToolCallSignature } from "../helpers/geminiToolCallSignature.ts";
 
 export {
   mergeConsecutiveSameRoleContents,
@@ -558,7 +559,7 @@ function openaiToGeminiBase(
             const id = tc.id as string;
             const resolved = resolveGeminiThoughtSignature(
               buildGeminiThoughtSignatureKey(toolNameOptions.signatureNamespace, id),
-              extractClientThoughtSignature(tc)
+              extractClientThoughtSignature(tc) ?? replayedToolCallSignature(tc)
             );
             if (typeof resolved === "string" && resolved.length > 0) {
               resolvedSignatures.set(id, resolved);

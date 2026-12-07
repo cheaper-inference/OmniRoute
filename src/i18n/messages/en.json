@@ -16011,6 +16011,10 @@
         "label": "Claude System Cache: Split Volatile Segments",
         "description": "For requests sent in the Claude Messages format, put the system cache marker on the last system block that does not start with '<memories>' or '<project-context>', so a changed recall or working-directory block after it does not rewrite the cached system entry. Where OmniRoute joins the system messages itself, the stable text stays one marked block and the volatile tail becomes a separate unmarked block. Off by default: the marker sits on the last system block, as before. The number of cache markers does not change. Client-managed (passthrough) markers are never moved."
       },
+      "GEMINI_TOOL_CALL_THOUGHT_SIGNATURE": {
+        "label": "Gemini Tool Calls: Send The Thought Signature To The Client",
+        "description": "Add the thought signature of a Gemini or Antigravity tool call to the OpenAI-format tool call as extra_content.google.thought_signature, streamed and whole, the field the Vercel AI SDK openai-compatible provider reads and sends back. OmniRoute keeps signatures in its own store (one instance, 30 days); with this flag a client can replay one after a restart or on another instance. In signature cache mode bypass or bypass-strict, a valid replayed signature is also read back from extra_content on the next request. Off by default: tool calls carry no extra_content and requests ignore it."
+      },
       "CREDENTIAL_HEALTH_RETEST_AUTO_DISABLED": {
         "label": "Credential Health: Retest Auto-Disabled Connections",
         "description": "Let the credential health sweep retest connections the gateway switched off by itself (marked autoDisabledAt; at most once per 6 h each and 5 per sweep) and switch a connection back on when its retest passes (#16190). Off by default: switched-off connections stay off until an operator re-enables or re-tests them, exactly like before. Operator-disabled connections and connections switched off after a permanent ban are never retested."
