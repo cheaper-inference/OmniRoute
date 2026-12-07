@@ -63,6 +63,13 @@ test("providers without a published TOKEN quota never inflate the headline", () 
       `${id} no longer advertises free access on its registered endpoint`
     );
   }
+  // W12: the zero-priced Flash routes moved to BigModel's standard API, behind a phone check.
+  const bigmodelFlash = byProvider("bigmodel");
+  assert.equal(bigmodelFlash.length, 6);
+  assert.ok(
+    bigmodelFlash.every((m) => m.freeType === "recurring-uncapped" && m.gates?.includes("phone")),
+    "bigmodel lists its zero-priced Flash routes behind a phone check"
+  );
 
   // https://docs.requesty.ai/features/free-models.md (2026-11-27): 200 requests/day for new organizations.
   const requesty = byProvider("requesty");
