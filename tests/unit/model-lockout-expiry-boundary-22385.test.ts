@@ -123,3 +123,46 @@ test("the account is selected again once the expired lock is cleaned up", async 
 
   assert.equal(result?.connectionId, conn.id);
 });
+
+const DRAINED_MODEL = "qwen3.7-max-preview";
+
+async function seedDrainedAlibaba(name: string, billingMode: "free" | "paid") {
+  return providersDb.createProviderConnection({
+    provider: "alibaba",
+    authType: "apikey",
+    name,
+    apiKey: `${name}-key`,
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {
+      alibabaBillingMode: billingMode,
+      alibabaFreeDrainedModels: [DRAINED_MODEL],
+    },
+  });
+}
+
+test("a drained Alibaba model with no lock entry is not offered as retry-now", async () => {
+  // Outside free mode no lock is rehydrated, yet the filter still marks the drained model
+  // modelLocked. With no lock behind it, that must not read as a lock that just ended:
+  // retrying right away would hit the same drained quota.
+  const conn = await seedDrainedAlibaba("alibaba-22385-drained-nolock", "paid");
+
+  const result = await auth.getProviderCredentials("alibaba", null, null, DRAINED_MODEL);
+
+  assert.equal(fallback.getModelLockoutInfo("alibaba", conn.id, DRAINED_MODEL), null);
+  assert.notEqual(result?.connectionId, conn.id, "a drained model must not select the account");
+  assert.equal(result?.retryAfter ?? null, null, "a drained model has no retry time");
+});
+
+test("a drained Alibaba free-tier model keeps its long rehydrated lock", async () => {
+  const conn = await seedDrainedAlibaba("alibaba-22385-drained-free", "free");
+
+  const result = await auth.getProviderCredentials("alibaba", null, null, DRAINED_MODEL);
+
+  assert.notEqual(result?.connectionId, conn.id, "a drained model must not select the account");
+  const retryMs = new Date(result.retryAfter).getTime() - Date.now();
+  assert.ok(
+    retryMs > 24 * 60 * 60 * 1000,
+    `expected the drained lock's far reset, got ${retryMs}ms`
+  );
+});
