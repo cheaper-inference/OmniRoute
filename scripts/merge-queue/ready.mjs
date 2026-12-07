@@ -1451,12 +1451,18 @@ async function labelPinned(ctx, item, labels, base) {
 /**
  * `approve` (see the header). 0 when every chosen item was labeled (or would be: --dry-run).
  *
- * An item is labeled only when its production assessment passes: assessPull over `env`, whose
- * `labeled` is the initial labeled read, in the order read, followed by each pull request this
- * run labeled, with the REST files of that assessment. Nothing removes, updates or reorders an
- * entry of that set during the run. The labeled set read again before each pin read (never in a
- * dry run) can only restrict: it stops the batch, or it asks for a second assessment of the item
- * over that same set followed by `newcomers`, the labeled pull requests no earlier read listed.
+ * The first assessment of an item is assessPull over `env`, whose `labeled` is the initial
+ * labeled read, in the order read, followed by each pull request this run labeled, with the REST
+ * files of that assessment: the algorithm, the chain and the order of a run without rereads.
+ * Nothing removes, updates or reorders an entry of that set during the run. The labeled set is
+ * read again before each pin read (never in a dry run). Given the same responses, a reread can
+ * only keep the decision of the first assessment or stop the item: it stops the batch, or it
+ * asks for a second assessment of the item over that same set followed by `newcomers`, the
+ * labeled pull requests no earlier read listed and this run did not label. The rereads are extra
+ * requests, so the later reads of the run happen later and can return a different answer than a
+ * run without them would have got (a check that finished, a label someone removed).
+ * The first assessment decides the labels; the batch stops when the two assessments disagree on
+ * whether the item is protected.
  * A pull request a reread leaves out keeps counting, and one it lists with other file paths
  * keeps the paths it had.
  */
@@ -1520,7 +1526,7 @@ export async function cmdApproveList(ctx) {
     chosen.map((i) => ({ n: i.number, head: i.headSha }))
   );
   // The head of every labeled pull request a read listed or this run labeled, and the ones the
-  // rereads listed first, in the order first seen. Neither is read by the production assessment.
+  // rereads listed first, in the order first seen. Neither is read by the first assessment.
   const known = new Map(env.labeled.map((pull) => [pull.number, pull.head]));
   const newcomers = [];
   /** The labeled set read again for `item`: {why} stops the batch, {unseen} lists the new PRs. */
@@ -1548,7 +1554,7 @@ export async function cmdApproveList(ctx) {
   /**
    * Why the rereads stop the batch at `item`, which passed the first assessment `res` (null: go
    * on to the pin read). With newcomers, the item is assessed a second time over a copy of
-   * `env` whose set is the production set followed by them; `env` itself is left as it was.
+   * `env` whose set is the first set followed by them; `env` itself is left as it was.
    * The labels follow the first assessment, so the two must agree on whether the item is
    * protected.
    */
