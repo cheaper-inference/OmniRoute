@@ -16033,6 +16033,10 @@
         "label": "AI Horde Image Catalog Background Refresh",
         "description": "List AI Horde image models from the last successful snapshot while the catalog refreshes in the background. AI Horde image models are absent from the list until the first refresh succeeds. Off by default."
       },
+      "QODER_REASONING_PASSTHROUGH": {
+        "label": "Qoder: Reasoning History Passthrough",
+        "description": "Keep the reasoning_content a client sent on assistant turns in the history sent to Qoder's HTTP (DashScope-compatible) route, so a thinking model sees its earlier reasoning. The reasoning parameters (reasoning_effort, enable_thinking, reasoning_budget_tokens) are always forwarded. Off by default: Qoder requests drop assistant reasoning_content exactly as before. The PAT / qodercli route is not changed."
+      },
       "OPENCLAW_CARD_API_VARIANT_ENABLED": {
         "label": "OpenClaw Card API Variant",
         "description": "Let the OpenClaw card write api anthropic-messages, with a base URL without /v1, for Claude models, so OpenClaw keeps its own prompt-cache layout. The card shows an API selector only while this is on. Off by default: the card always writes openai-completions and a base URL with /v1, exactly as before."
