@@ -199,6 +199,21 @@ export const LOCAL_PROVIDERS = {
     localDefault: "http://127.0.0.1:1337/v1",
     passthroughModels: true,
   },
+  koboldcpp: {
+    id: "koboldcpp",
+    serviceKinds: ["llm"],
+    alias: "koboldcpp",
+    name: "KoboldCpp",
+    icon: "server",
+    color: "#B45309",
+    textIcon: "KC",
+    website: "https://github.com/LostRuins/koboldcpp",
+    hasFree: false,
+    authHint:
+      "API key optional. If the server uses --password, enter that password as the API key.",
+    localDefault: "http://localhost:5001/v1",
+    passthroughModels: true,
+  },
   sdwebui: {
     id: "sdwebui",
     serviceKinds: [],

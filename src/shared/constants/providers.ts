@@ -315,6 +315,7 @@ export const SELF_HOSTED_CHAT_PROVIDER_IDS = new Set([
   "xinference",
   "oobabooga",
   "jan",
+  "koboldcpp",
   "opencode-server",
 ]);
 
