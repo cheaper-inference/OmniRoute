@@ -67,9 +67,16 @@
     "prefixes": 3,
     "stacked": 2,
     "secondSignal": true,
-    "elimination": true,
+    "elimination": false,
     "suspectFirst": true,
     "stackReadMinutes": 5
+  },
+  "preflight": {
+    "enabled": false,
+    "checks": ["Lint", "Candidate Pre-flight (static)"],
+    "maxAgeMinutes": 60,
+    "maxPendingMinutes": 30,
+    "concurrency": 4
   },
   "protectedPaths": [
     "**/AGENTS.md",

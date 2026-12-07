@@ -6,15 +6,24 @@
 
 Mínítear ar an leathanach seo iompar áitiúil `.env` an tionscadail agus conas comhaid timpeallachta agus rúin a láimhseáil agus OmniRoute á fhorbairt.
 
-## Iompar `.env` le linn postinstall
+## Socrú Seiceáil Amach
 
-Féadfaidh an tionscadal comhad áitiúil `.env` a ghiniúint le linn `npm install` / `postinstall` ar mhaithe le háisiúlacht na bhforbróirí. Is le haghaidh forbairt agus tástáil áitiúil amháin atá an comhad seo agus ní ceadmhach riamh é a chur faoi rialú leaganacha.
+Rith na horduithe seo i Seiceáil Amach lena chrann spleáchais féin.
+
+```bash
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Ullmhaíonn an script socraithe an phróifíl `root-dev`, fíoraíonn sé na spleáchais suiteáilte, sioncronaíonn sé `.env` ó `.env.example`, agus suiteálann Husky. Rith `npm run env:sync` arís tar éis duit athruithe ar an teimpléad a tharraingt. Caomhnaítear na luachanna láithreacha.
+
+suiteálann CI le `npm ci --ignore-scripts` agus úsáideann sé [an polasaí athbhreithnithe](../config/quality/npm-install-scripts.json) do phoist a dteastaíonn Bun nó OpenCode uathu . Ritheann sé na seiceálacha dúchasacha rite ama agus sioncronaithe `.env` le haghaidh suiteálacha úra agus taisce spleáchais athchóirithe. Chun a fheiceáil cén duán a roghnaíonn próifíl, rith `node scripts/ci/prepare-install-scripts.mjs --profile ci-bun-gates --dry-run`.
 
 Príomhphointí:
 
-- Déanann `.gitignore` na stórtha neamhaird cheana féin de chomhaid `.env*` (féach an iontráil `.gitignore`). Ná bain an riail sin ná ná hathraigh í mura bhfuil sé ar intinn agat d’aon ghnó comhad samplach ar leith a chur sa stór agus próiseas doiciméadaithe a bheith agat chuige sin.
-- Má chuirtear rún fíor sa stór trí thimpiste, rothlaigh nó cúlghair an dintiúr láithreach agus bain de stair na stórtha é (mar shampla, trí `git filter-repo` nó sreabhadh oibre coibhéiseach feabhsúcháin a úsáid). Déan teagmháil leis an úinéir slándála/teagmhála má theastaíonn cabhair uait.
-- I gcás CI agus táirgeachta, úsáid rúin CI nó bainisteoir rún (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) seachas rúin a chur i gcomhaid sa stór.
+- Déanann `.gitignore` an taisclann neamhaird ar chomhaid `.env*` cheana féin (féach an iontráil `.gitignore` ). Ná scrios nó athraigh an riail sin ach amháin má tá sé ar intinn agat d’aon ghnó comhad samplach ar leith a ghealladh agus go bhfuil próiseas doiciméadaithe agat ina leith.
+- Má dhéantar rún fíor de thaisme don repo, rotate/revoke an dintiúir láithreach agus é a bhaint as an stair stór (mar shampla, ag baint úsáide as `git filter-repo` nó sreabhadh oibre feabhsúcháin comhionann). Déan teagmháil le húinéir an security/contact má tá cabhair uait.
+- Le haghaidh CI agus táirgeadh, bain úsáid as na rúin CI nó bainisteoir rúin (GitHub Actions Secrets, Azure Key Vault, HashiCorp Vault, etc.) seachas rúin a dhéanamh do chomhaid.
 
 ## Sreabhadh oibre áitiúil molta
 

@@ -4,11 +4,9 @@
 
 ---
 
-> **الحالة:** مقبول · **السياق:** [#5670](https://github.com/diegosouzapw/OmniRoute/issues/5670)،
-> [#5603](https://github.com/diegosouzapw/OmniRoute/issues/5603) · **العقد:** `domain/routing/routerBackends.ts`
-> (سجلّ ذو أنواع محددة — سيصل الكود مع [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868))
+> **حالة:** مقبولة ·** سياق:** [#5670](https://github.com/cheaper-inference/OmniRoute/issues/5670) ، [#5603](https://github.com/cheaper-inference/OmniRoute/issues/5603) ·** عقد:** `domain/routing/routerBackends.ts` (رمز — للتسجيل المكتوب يصل إلى [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) )
 
-يثبّت سجل قرار البنية (ADR) هذا كيفية ارتباط المحركات `ts` (الأصلي) و`bifrost` و`cliproxy` و`9router` والمحركات المتوافقة مع VibeProxy بعضها ببعض، كي يتوقف المساهمون عن الخلط بين مفهومين مختلفين معماريًا. كما يوثّق السجل ذا الأنواع المحددة، الذي قدّمه العمل على سجل واجهات التوجيه الخلفية، بوصفه المصدر الوحيد للحقيقة لهذا النموذج.
+يوضح هذا ADR كيفية ارتباط المحركات المتوافقة مع `ts` (الأصلي)، `bifrost`، `cliproxy`، و `9router`، وVibeProxy ببعضها البعض، لذلك يتوقف المساهمون عن الخلط بين شيئين مختلفين معماريًا. وهو يوثق السجل المكتوب الذي قدمه عمل تسجيل الواجهة الخلفية لجهاز التوجيه باعتباره المصدر الوحيد للحقيقة لهذا النموذج.
 
 ## الفرق الجوهري — محوران متعامدان
 
@@ -25,86 +23,60 @@
 
 الخطأ الذي يجب تجنبه: التعامل مع «الخدمة المضمّنة» و«واجهة التوجيه الخلفية» باعتبارهما قائمة واحدة. فهما ليسا كذلك. المحرك ذو دورة الحياة `supervised` ‏(9router/cliproxy) هو **اتصال بموفّر يستهلكه مسار المعالجة الأصلي**، وليس واجهة خلفية بديلة لإرسال طلبات الترحيل. أما `bifrost` فهو العكس — واجهة خلفية لإرسال طلبات الترحيل كانت (تاريخيًا) من النوع `external` فقط.
 
-## السجل — المصدر الوحيد للحقيقة
+## التسجيل — مصدر واحد للحقيقة
 
-يُصرّح عقد `domain/routing/routerBackends.ts` (سيصل الكود مع [#5868](https://github.com/diegosouzapw/OmniRoute/pull/5868)) بكل محرك مرة واحدة، مع دورة حياته وإمكاناته وهوية خدمته ومنفذه الافتراضي وإعدادات التحقق من السلامة ودعم القياس عن بُعد. يبحث المستهلكون عن المحركات عبر `getRouterBackend(id)` و`listRouterBackends()` و`listRouterBackendsByCapability(cap)` بدلًا من إضافة معالجة خاصة لكل عملية جانبية.
+يعلن عقد `domain/routing/routerBackends.ts` (يصل الرمز مع [#5868](https://github.com/cheaper-inference/OmniRoute/pull/5868) ) عن كل محرك مرة واحدة، مع دورة حياته وإمكانياته وهوية الخدمة والمنفذ الافتراضي والتكوين الصحي ودعم القياس عن بعد. يبحث المستهلكون عن المحركات عبر `getRouterBackend(id)` و `listRouterBackends()` و `listRouterBackendsByCapability(cap)` بدلاً من الغلاف الخاص لكل عربة جانبية.
 
-| الواجهة الخلفية | دورة الحياة  | الخدمة (المحور A) | واجهة الترحيل الخلفية (المحور B) | التحقق من السلامة | المنفذ الافتراضي |
-| --------------- | ------------ | ----------------- | -------------------------------- | ----------------- | ---------------- |
-| `ts`            | `in-process` | —                 | `ts` (أصلي)                      | —                 | —                |
-| `bifrost`       | `external`¹  | —¹                | `bifrost` / `auto`               | `/health`         | —                |
-| `cliproxy`      | `supervised` | `cliproxy`        | — (موفّر)                        | `/v1/models`      | 8317             |
-| `9router`       | `supervised` | `9router`         | — (موفّر)                        | `/api/health`     | 20130            |
-| `vibeproxy`     | `external`   | —                 | — (مهايئ موفّر)                  | `/v1/models`      | —                |
+| الخلفية     | دورة الحياة  | الخدمة (المحور أ) | تتابع الخلفية (المحور ب) | صحة           | المنفذ الافتراضي |
+| ----------- | ------------ | ----------------- | ------------------------ | ------------- | ---------------- |
+| `ts`        | `in-process` | —                 | `ts` (محلي)              | —             | —                |
+| `bifrost`   | `external`¹  | —¹                | `bifrost` / `auto`       | `/health`     | —                |
+| `cliproxy`  | `supervised` | `cliproxy`        | — (مزود)                 | `/v1/models`  | 8317             |
+| `9router`   | `supervised` | `9router`         | — (مزود)                 | `/api/health` | 20130            |
+| `vibeproxy` | `external`   | —                 | — (محول الموفر)          | `/v1/models`  | —                |
 
-¹ تجري متابعة ترقية Bifrost إلى خدمة مضمّنة من النوع `supervised` (قابلة للتثبيت والتشغيل من `/api/services/bifrost/`) في [#5817](https://github.com/diegosouzapw/OmniRoute/pull/5817)؛ وحتى دمجه، يظل Bifrost من النوع `external` فقط (ولا يمكن الوصول إليه إلا عبر `BIFROST_BASE_URL`).
+¹ يتم تتبع ترقية Bifrost إلى خدمة `supervised` المضمنة (installable/startable من `/api/services/bifrost/`) في [#5817](https://github.com/cheaper-inference/OmniRoute/pull/5817) ؛ حتى يتم دمجها، يصبح Bifrost `external` -only (يمكن الوصول إليه فقط عبر `BIFROST_BASE_URL`).
 
-تتيح `capabilities` (`chat` و`responses` و`streaming` و`tools` و`vision` و`oauth-backed` و`dashboard-embed` و`model-sync` و`native-hot-path`) للجهات المستدعية التصفية استنادًا إلى ما يستطيع المحرك فعله فعليًا، بدلًا من الترميز الثابت لفروع خاصة بكل معرّف.
+`capabilities` (`chat`, `responses`, `streaming`, `tools`, `vision`, `oauth-backed`, `dashboard-embed`, `model-sync`, `native-hot-path`) تسمح للمتصلين بالتصفية حسب ما يمكن أن يفعله المحرك فعليًا بدلاً من الترميز الثابت لكل فرع من المعرفات.
 
-## المحور A — الخدمات المضمّنة (جانب العمليات الخاضعة للإشراف)
+## المحور أ — الخدمات المدمجة (جانب العملية الخاضعة للإشراف)
 
-- **سجل العمليات الخاضعة للإشراف:** `src/lib/services/bootstrap.ts` ‏`SERVICES[]`
-  (حاليًا: `9router`، و`cliproxy`).
-- **المالك المسؤول عن دورة الحياة:** `src/lib/services/ServiceSupervisor.ts` — تنشئ `start()`
-  العملية الفرعية، ولا تتابع إلا بعد نجاح `waitForHealthy()`، وتلتقط stdout/stderr في مخزن مؤقت حلقي؛
-  وترسل `stop()` الإشارة SIGTERM ثم SIGKILL؛ وتُسلسل جميع العمليات تحت قفل.
-- **اتحاد الحالات** (`src/lib/services/types.ts`):
-  ‏`not_installed | stopped | starting | running | stopping | error`، بالإضافة إلى
-  ‏`HealthState = healthy | unhealthy | unknown` المتعامدة معها.
-- **لماذا عملية منفصلة (وليس SDK داخل العملية)؟** عزل العمليات هو ما يجعل
-  التثبيت/التشغيل/الإيقاف/التحقق من الصحة/السجلات قابلة للتحكم بشكل مستقل لكل عملية جانبية، ويسمح
-  بتطبيق حارس الإنشاء عبر loopback. تُعد نمذجة موائم داخل العملية عملًا مستقبليًا —
-  وعلامة الإمكانية `native-hot-path` هي الموضع الذي سيُعبَّر فيه عن ذلك.
+- **سجل العمليات الخاضعة للإشراف:** `src/lib/services/bootstrap.ts` `SERVICES[]` (اليوم: `9router`، `cliproxy`).
+- **مالك دورة الحياة:** `src/lib/services/ServiceSupervisor.ts` — `start()` يولد الطفل، ويدخل على `waitForHealthy()`، وينقر stdout/stderr في المخزن المؤقت الحلقي؛ `stop()` SIGTERM→SIGKILL; جميعها متسلسلة تحت القفل.
+- **اتحاد الدولة** (`src/lib/services/types.ts`) : `not_installed | stopped | starting | running | stopping | error`، بالإضافة إلى `HealthState = healthy | unhealthy | unknown` المتعامد .
+- **لماذا عملية منفصلة (وليست في proc SDK)؟** إن عزل العملية هو ما يجعل install/start/stop/health/logs قابلاً للتحكم بشكل مستقل لكل عربة جانبية ويتيح تطبيق حماية ظهور الاسترجاع. إن نمذجة محول in-proc هو العمل المستقبلي — وعلامة قدرة `native-hot-path` هي المكان الذي سيتم التعبير عن ذلك.
 
-### عقد مسارات دورة الحياة (`/api/services/<tool>/…`)
+### عقد مسار دورة الحياة (`/api/services/<tool>/…`)
 
-رموز الحالة **خاصة بالحالة/الفعل/المسار حسب التصميم** — هذا هو العقد، وليس
-عدم اتساق:
+رموز الحالة هي**state/verb/path-specific حسب التصميم** — هذا هو العقد وليس التعارض:
 
-| الاستدعاء                    | الشرط                                  | الحالة                               |
-| ---------------------------- | -------------------------------------- | ------------------------------------ |
-| `POST .../start`             | الخدمة في حالة `not_installed`         | **409** (شرط مسبق)                   |
-| `POST .../stop`              | متوقفة بالفعل                          | **200** (لا إجراء متكرر)             |
-| `GET .../status`             | سليم                                   | **200** (`live ?? row ?? "unknown"`) |
-| `POST .../start`             | فشل إنشاء العملية                      | **503** (مؤقت)                       |
-| `GET .../status`, `.../stop` | خطأ غير ملتقط                          | **500**                              |
-| `GET /api/services/<x>/logs` | الأداة `<x>` غير معروفة                | **404** `Service '<x>' not found`    |
-| `GET .../status?reveal=key`  | غياب `X-Reveal-Confirm: yes`           | **403** (خاص بـ9router فقط)          |
-| **أي** `/api/services/*`     | المستدعي ليس من loopback/شبكة LAN خاصة | **403 LOCAL_ONLY**                   |
+| يتصل                         | حالة                            | حالة                                 |
+| ---------------------------- | ------------------------------- | ------------------------------------ |
+| `POST .../start`             | خدمة `not_installed`            | **409** (شرط مسبق)                   |
+| `POST .../stop`              | توقفت بالفعل                    | **200** (عاجز لا المرجع)             |
+| `GET .../status`             | OK                              | **200** (`live ?? row ?? "unknown"`) |
+| `POST .../start`             | فشل تفرخ                        | **503** (عابر)                       |
+| `GET .../status`, `.../stop` | خطأ لم يتم اكتشافه              | **500**                              |
+| `GET /api/services/<x>/logs` | أداة غير معروفة `<x>`           | **404** `Service '<x>' not found`    |
+| `GET .../status?reveal=key`  | `X-Reveal-Confirm: yes` مفقود   | **403** (9جهاز التوجيه فقط)          |
+| **أي** `/api/services/*`     | المتصل ليس loopback/private-LAN | **403 LOCAL_ONLY**                   |
 
-تُنسَّق جميع أجسام الأخطاء بواسطة `createErrorResponse()` بالشكل التالي →
-`{ error: { message, type }, requestId }`، حيث تُشتق قيمة `type` من رمز الحالة
-(`500→server_error`، و`404→not_found`، و`409→conflict`، وإلا `invalid_request`)، وهي
-المميّز القابل للمعالجة آليًا. تُنقَّح الرسائل مسبقًا
-(`sanitizeErrorMessage()`، القاعدة الصارمة رقم 12).
+يتم تشكيل جميع أجسام الأخطاء بواسطة `createErrorResponse()` → `{ error: { message, type }, requestId }`، حيث يتم اشتقاق `type` من الحالة (`500→server_error`، `404→not_found`، `409→conflict`، else `invalid_request`) وهو أداة التمييز القابلة للتنفيذ آليًا. تم تعقيم الرسائل مسبقًا (`sanitizeErrorMessage()`, Hard Rule #12).
 
-**حارس loopback** هو المصدر الأكثر شيوعًا لرمز `403`: يقع `/api/services/` ضمن
-`LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`)، وترفض
-`src/server/authz/policies/management.ts` أي مستدعٍ ليس من loopback أو شبكة LAN خاصة
-**قبل المصادقة**، لأن هذه المسارات تنشئ عمليات فرعية (القاعدتان الصارمتان 15
-و17). الوصول إليها عبر نفق عام يُرجع `403` حسب التصميم.
+**حارس الاسترجاع** هو المصدر الأكثر شيوعًا لـ `403`: `/api/services/` موجود في `LOCAL_ONLY_API_PREFIXES` (`src/server/authz/routeGuard.ts`) ويرفض `src/server/authz/policies/management.ts` أي متصل غير استرجاعي / غير خاص بشبكة LAN** قبل المصادقة** لأن هذه المسارات تولد عمليات فرعية (القاعدتان الصارمتان 15 و17). الوصول إليهم عبر نفق عام هو `403`.
 
-## المحور B — الواجهة الخلفية لتوجيه الترحيل (جانب الإرسال)
+## الواجهة الخلفية لتوجيه ترحيل المحور B — (جانب الإرسال)
 
-مسار وكيل الترحيل `/api/v1/relay/chat/completions` وحده هو الذي يحدد واجهة خلفية
-للإرسال؛ أما الواجهة الرئيسية `/api/v1/chat/completions` فلا تستشير
-`routingBackend.ts` مطلقًا.
+فقط مسار وكيل الترحيل `/api/v1/relay/chat/completions` هو الذي يحدد الواجهة الخلفية للإرسال؛ سطح `/api/v1/chat/completions` الرئيسي لا يستشير `routingBackend.ts` أبدًا.
 
-- **التحديد** (`resolveRelayRoutingBackend`): مفتاح تبديل عام واحد عبر متغيرات البيئة —
-  ‏`OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}.
-  إذا لم يُعيَّن، تكون القيمة `auto` عندما يكون Bifrost مهيأً ومفعّلًا، وإلا فتكون `ts`.
-- **السلوك:**
-  - ‏`bifrost` (إجباري): يؤدي فشل Bifrost إلى خطأ `502` حاسم، من دون رجوع احتياطي.
-  - ‏`auto`: يجرّب Bifrost، وعند الفشل/فترة التهدئة ينتقل بصمت إلى التنفيذ الأصلي.
-  - ‏`ts` / بعد الرجوع الاحتياطي: مسار المترجم/المنفّذ الأصلي `open-sse`.
-- **فترة التهدئة:** فترة تهدئة للفشل لكل `baseUrl` في `bifrostCooldown.ts`.
+- **اختيار** (`resolveRelayRoutingBackend`): تبديل env عالمي واحد — `OMNIROUTE_RELAY_BACKEND` / `RELAY_ROUTING_BACKEND` ∈ {`ts`, `bifrost`, `auto`}. إذا لم يتم تعيينه، فسيتم تمكين `auto` عند تكوين Bifrost +، وإلا `ts`.
+- **سلوك:**
+  - `bifrost` (قسري): فشل Bifrost → الصعب `502`، لا يوجد احتياطي.
+  - `auto`: حاول Bifrost، على failure/cooldown تقع بصمت من خلال مواطنه.
+  - `ts` / ما بعد الاحتياطي: خط أنابيب `open-sse` translator/executor الأصلي.
+- **ترطيب:** فشل per-`baseUrl` في `bifrostCooldown.ts`.
 
-التحديد اليوم **إما شامل بالكامل أو غير مطبق على مستوى الترحيل** — لا يوجد تبديل للمحرك
-لكل موفّر أو لكل طلب في `release/v3.8.43`. تجري إضافة بوابة لكل طلب
-من خلال عمل بيان العملية الجانبية
-([#5869](https://github.com/diegosouzapw/OmniRoute/pull/5869) البيان +
-[#5870](https://github.com/diegosouzapw/OmniRoute/pull/5870) ‏`shouldTryBifrostForRequest`)،
-ما يتيح لـ`auto` توجيه الموفّرين المؤهلين وفق البيان فقط عبر Bifrost.
+الاختيار هو** كل شيء أو لا شيء على مستوى التتابع اليوم** — لا يوجد تبديل محرك لكل مزود أو لكل طلب على `release/v3.8.43`. تتم إضافة بوابة لكل طلب من خلال عمل البيان الجانبي ( [#5869](https://github.com/cheaper-inference/OmniRoute/pull/5869) Manifest + [#5870](https://github.com/cheaper-inference/OmniRoute/pull/5870) `shouldTryBifrostForRequest`)، والذي يسمح لـ `auto` بتوجيه مقدمي الخدمات المؤهلين للبيان فقط من خلال Bifrost.
 
 ## تكامل لوحة المعلومات
 

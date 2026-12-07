@@ -1,1 +1,0 @@
-- **fix(providers):** Antigravity Gemini models declare image/audio/video/PDF input, so media combos keep them as targets instead of filtering them out ([#21864](https://github.com/cheaper-inference/OmniRoute/pull/21864), closes #21863) — thanks @adevwithpurpose

@@ -4,9 +4,7 @@
 
 ---
 
-यह दस्तावेज़
-[Issue #7854](https://github.com/diegosouzapw/OmniRoute/issues/7854) के लिए कार्यान्वयन निर्णय दर्ज करता है। सार्वजनिक उत्पादों को
-चार प्रदाता परिवारों के रूप में दर्शाया गया है। क्षेत्र कनेक्शन डेटा है, कोई अलग उत्पाद नहीं।
+यह दस्तावेज़ [अंक #7854](https://github.com/cheaper-inference/OmniRoute/issues/7854) के कार्यान्वयन निर्णय को रिकॉर्ड करता है। सार्वजनिक उत्पादों को चार प्रदाता परिवारों के रूप में दर्शाया गया है। क्षेत्र कनेक्शन डेटा है, कोई अलग उत्पाद नहीं.
 
 ## निर्णय
 
@@ -26,17 +24,16 @@ Qwen Cloud का उपयोग के अनुसार भुगतान �
 खातों का प्रबंधन करते हैं। Alibaba और Qwen Cloud Token Plan उत्पाद अलग-अलग एंडपॉइंट परिवारों का उपयोग करते हैं,
 इसलिए सभी चार उत्पाद अलग प्रदाता ID बने रहते हैं।
 
-## एंडपॉइंट मैट्रिक्स
+## समापन बिंदु मैट्रिक्स
 
-| प्रदाता परिवार          | `global-sg`                                                              | `china-beijing`                                                      | वायर प्रारूप |
-| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ------------ |
-| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic    |
-| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI       |
-| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI       |
+| प्रदाता परिवार          | `global-sg`                                                              | `china-beijing`                                                      | तार प्रारूप |
+| ----------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------- | ----------- |
+| `alibaba`               | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `bailian-coding-plan`   | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/apps/anthropic/v1`  | `https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic/v1`  | Anthropic   |
+| `qwen-cloud`            | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1`                 | `https://dashscope.aliyuncs.com/compatible-mode/v1`                  | OpenAI      |
+| `qwen-cloud-token-plan` | `https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1` | `https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1` | OpenAI      |
 
-API कुंजी और एंडपॉइंट एक ही उत्पाद और क्षेत्र से संबंधित होने चाहिए। किसी क्षेत्र का चयन करने पर
-सत्यापन और सामान्य अनुरोधों द्वारा उपयोग किया जाने वाला प्रीसेट एंडपॉइंट बदल जाता है।
+API कुंजी और समापन बिंदु एक ही उत्पाद और क्षेत्र से संबंधित होने चाहिए। किसी क्षेत्र का चयन करने से सत्यापन और सामान्य अनुरोधों द्वारा उपयोग किया जाने वाला पूर्व निर्धारित समापन बिंदु बदल जाता है।
 
 ## कनेक्शन अनुबंध
 
