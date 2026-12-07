@@ -11,7 +11,9 @@ import path from "node:path";
 // races the catalog request that seeds.
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-earned-unseeded-"));
+const ORIGINAL_INITIAL_PASSWORD = process.env.INITIAL_PASSWORD;
 process.env.DATA_DIR = TEST_DATA_DIR;
+delete process.env.INITIAL_PASSWORD;
 if (!process.env.API_KEY_SECRET) {
   process.env.API_KEY_SECRET = "test-earned-unseeded-secret-" + Date.now();
 }
@@ -59,6 +61,8 @@ test.after(() => {
     /* ignore */
   }
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  if (ORIGINAL_INITIAL_PASSWORD === undefined) delete process.env.INITIAL_PASSWORD;
+  else process.env.INITIAL_PASSWORD = ORIGINAL_INITIAL_PASSWORD;
 });
 
 test("GET /api/gamification/badges/earned?apiKeyId returns a badge earned before the catalog was seeded", async () => {
