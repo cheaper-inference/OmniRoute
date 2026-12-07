@@ -99,8 +99,8 @@
     "processed": {}
   },
   "counters": {
-    "batchSeq": 40,
-    "ciRuns": 40,
+    "batchSeq": 41,
+    "ciRuns": 41,
     "landedPrs": 73,
     "landedBatches": 36,
     "redBatches": 4,
@@ -2292,9 +2292,55 @@
       "kind": "root",
       "window": 7,
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47728380876"
+    },
+    {
+      "at": "2026-12-07T01:37:03.064Z",
+      "type": "batch-started",
+      "batchId": "b41",
+      "prs": [
+        22323
+      ],
+      "sha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
+      "detail": "1 PR(s) on 9e6a63c1aa59; window 7; stacked on b40, compared with 5b32976a4ec0",
+      "labeledAt": {
+        "22323": "2026-12-07T01:35:50Z"
+      },
+      "kind": "root",
+      "window": 7,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/47730056076"
     }
   ],
-  "updatedAt": "2026-12-07T01:29:15.349Z",
+  "updatedAt": "2026-12-07T01:37:04.563Z",
   "batchWindow": 7,
-  "lastFullReadAt": "2026-12-07T01:29:10.112Z"
+  "lastFullReadAt": "2026-12-07T01:36:31.947Z",
+  "stack": [
+    {
+      "batchId": "b41",
+      "candidateRef": "omni-queue/release-v3.8.56/b41-5936e0dfd260",
+      "candidateSha": "5936e0dfd2609fa1efb246cdfa7fac32e609cfe4",
+      "baseSha": "9e6a63c1aa590a0478fadacd65042817996895be",
+      "compareSha": "5b32976a4ec0ab9b6f59d871606306ecd120eda9",
+      "treeSha": "95188276fd8f772a48573087e354596cc0d32857",
+      "prs": [
+        {
+          "n": 22323,
+          "head": "86310e215301986447a2e8fc4ffb39fcb03683f1",
+          "title": "fix(ci): check the install-scripts policy once before the unit shard matrix",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T01:35:50Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 22347,
+          "head": "21f429139aaddb6c499debffd447826d67e2b1d3",
+          "title": "docs(i18n): drop the third-party plugin mapping from the Free Tiers Guide mirrors",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-07T01:16:13Z"
+        }
+      ],
+      "startedAt": "2026-12-07T01:36:59.205Z",
+      "status": "testing"
+    }
+  ]
 }
