@@ -135,11 +135,16 @@ function transformAlibabaQwen3Response(data, options: RerankResponseOptions) {
     const returnDocuments = options.return_documents !== false;
     return {
       id: data.id != null ? String(data.id) : `rerank-${Date.now()}`,
-      results: (data.rankings || []).map((r) => ({
-        index: r.index,
-        relevance_score: r.logit || r.score || 0,
-        ...(returnDocuments ? { document: { text: r.text || "" } } : {}),
-      })),
+      results: (data.rankings || []).map((r) => {
+        // NVIDIA's rankings carry only index and logit: take the text from the caller's documents.
+        const doc = options.documents?.[r.index];
+        const text = (typeof doc === "string" ? doc : doc?.text) || r.text || "";
+        return {
+          index: r.index,
+          relevance_score: r.logit || r.score || 0,
+          ...(returnDocuments ? { document: { text } } : {}),
+        };
+      }),
       meta: {
         api_version: { version: "2" },
         billed_units: { search_units: 1 },
