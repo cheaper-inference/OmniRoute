@@ -3296,6 +3296,11 @@ limits of `approve`:
 
 ### Approval by class
 
+The preceding approval procedure covers `approve` without `--class`. Class approval reads all
+open pull requests for its chain and follows the reassessment and cleanup steps below.
+Both paths stop on a repeated page or cursor, refuse an item whose chain depends on a labeled
+pull request with an unfetched head, and return a usage error when a list's `items` is not an array.
+
 Approval by class ships off. Run `npm run queue -- approve --list <file.json> --class` with a
 `ready` list to use it. A dry run reads `approvalClasses` from the local
 `config/merge-queue/config.json`, or the file selected by `OMNI_QUEUE_CONFIG`, and writes

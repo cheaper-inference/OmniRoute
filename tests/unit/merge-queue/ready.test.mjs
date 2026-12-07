@@ -2116,6 +2116,75 @@ test("approve --class rejects the agent-surface and CodeQL overrides", async (t)
   assert.deepEqual(classWrites(ctx.fake), []);
 });
 
+test("approve --class refuses a full read when a later page repeats a PR", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  const before = ctx.graphqlRequests.length;
+  let repeated;
+  ctx.graphqlFailures.push(
+    (response) => {
+      const page = response.data.repository.pullRequests;
+      [repeated] = page.nodes;
+      page.pageInfo.hasNextPage = true;
+      return response;
+    },
+    (response) => {
+      response.data.repository.pullRequests.nodes = [repeated];
+      return response;
+    }
+  );
+
+  assert.equal(await ctx.run(approveClass(list)), 1);
+  assert.deepEqual(ctx.lines.err, [
+    `could not read every open PR of ${BASE} (GraphQL page 2 repeated #10): nothing labeled`,
+  ]);
+  const reads = ctx.graphqlRequests.slice(before);
+  assert.deepEqual(
+    reads.map(({ variables }) => variables.after),
+    [null, "25"]
+  );
+  for (const { query } of reads) assert.match(query, /query OmniQueueReady\b/);
+  assert.deepEqual(classWrites(ctx.fake), []);
+});
+
+test("approve --class refuses an item when a crossing labeled PR has an unfetched head", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  const files = ["src/shared.ts"];
+  readyPull(ctx.fake, 10, { files });
+  const list = await readyList(ctx);
+  readyPull(ctx.fake, 50, { files, labels: [config.label] });
+  const prepare = ctx.chain.prepare;
+  ctx.chain.prepare = (input) => {
+    const result = prepare(input);
+    result.heads[50] = null;
+    return result;
+  };
+
+  assert.equal(await ctx.run(approveClass(list)), 0);
+  assert.ok(
+    ctx.lines.out.includes(
+      "#10: left for the owner — chain-error: the head of labeled #50 could not be fetched"
+    ),
+    ctx.lines.out.join("\n")
+  );
+  assert.deepEqual(classWrites(ctx.fake), []);
+});
+
+test("approve --class reports a usage error for a non-array items field", async (t) => {
+  const ctx = await setup(t, { config: classConfig() });
+  readyPull(ctx.fake, 10);
+  const list = await readyList(ctx);
+  writeFileSync(list, JSON.stringify({ ...readList(ctx.outDir), items: {} }));
+
+  assert.equal(await ctx.run(approveClass(list)), 2);
+  assert.equal(ctx.lines.err[0], `error: items in ${list} must be an array`);
+  assert.deepEqual(
+    ctx.fake.requests.filter(({ method }) => method !== "GET"),
+    []
+  );
+});
+
 test("approve --class: fresh readiness, class and ownership decide, with a per-run cap", async (t) => {
   const ctx = await setup(t, {
     config: classConfig(2),
