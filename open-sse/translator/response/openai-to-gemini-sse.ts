@@ -76,7 +76,7 @@ interface OpenAIStreamChunk {
   choices?: OpenAIChoice[];
   usage?: OpenAIUsage | null;
   model?: string;
-  error?: { message?: unknown; code?: unknown } | null;
+  error?: { message?: unknown; code?: unknown; retry_after?: unknown } | null;
 }
 
 /** Google RPC status names for the HTTP codes an in-band error frame carries. */
@@ -91,15 +91,22 @@ const RPC_STATUS_BY_CODE: Record<number, string> = {
   504: "DEADLINE_EXCEEDED",
 };
 
+const RETRY_INFO_TYPE = "type.googleapis.com/google.rpc.RetryInfo";
+
 /** An in-band OpenAI error frame as the Google RPC error body a Gemini SDK reads. */
 function openAIErrorToGeminiError(error: NonNullable<OpenAIStreamChunk["error"]>) {
   // The pipeline writes textual codes ("rate_limit_exceeded"), not only numeric ones.
   const httpCode = resolveStreamErrorFrameStatus(error);
+  const retryAfter = error.retry_after;
   return {
     error: {
       code: httpCode,
       message: sanitizeErrorMessage(error.message) || "Upstream failure",
       status: RPC_STATUS_BY_CODE[httpCode] ?? (httpCode >= 500 ? "UNAVAILABLE" : "UNKNOWN"),
+      // google.rpc.RetryInfo: the Gemini CLI reads the retry delay from here.
+      ...(typeof retryAfter === "number" && Number.isFinite(retryAfter) && retryAfter > 0
+        ? { details: [{ "@type": RETRY_INFO_TYPE, retryDelay: `${retryAfter}s` }] }
+        : {}),
     },
   };
 }

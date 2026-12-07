@@ -1,9 +1,18 @@
 import { CONTEXT_LENGTH_EXCEEDED_CODE, ERROR_TYPES } from "../config/errorConfig.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { isContentPolicyRefusal } from "./contentPolicyError.ts";
-import { buildErrorBody, readErrorBodyText, sanitizeErrorMessage } from "./error.ts";
+import {
+  buildErrorBody,
+  readErrorBodyText,
+  resolveRetryAfterInstant,
+  sanitizeErrorMessage,
+} from "./error.ts";
 import { classifyProviderSafetyError, isProviderSafetyStopsEnabled } from "./providerSafety.ts";
 import { projectResponsesFailureOutput } from "./responsesFailureOutput.ts";
+import {
+  MAX_SHORT_RETRY_HINT_MS,
+  parseDetailedRetryHintFromJsonBody,
+} from "../services/retryAfterJson.ts";
 import {
   SYNTHETIC_RESPONSES_SEQUENCE_NUMBER,
   withResponsesFailureContext,
@@ -423,7 +432,11 @@ export function formatTranslatedStreamError(
     return `event: error\ndata: ${JSON.stringify({ type: "error", error })}\n\n`;
   }
 
-  return `data: ${JSON.stringify(errorBody)}\n\ndata: [DONE]\n\n`;
+  // Keep the upstream's retry hint (retry_after seconds or google.rpc.RetryInfo) on this frame.
+  const hint = parseDetailedRetryHintFromJsonBody(payload, MAX_SHORT_RETRY_HINT_MS);
+  const retry = hint ? resolveRetryAfterInstant(hint.retryAfterMs / 1000) : null;
+  const frame = retry ? { ...errorBody, error: { ...errorBody.error, ...retry } } : errorBody;
+  return `data: ${JSON.stringify(frame)}\n\ndata: [DONE]\n\n`;
 }
 
 function readStartupFrameContext(frame: Uint8Array): ResponsesStreamContext | undefined {
