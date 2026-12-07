@@ -359,14 +359,20 @@ function resolveExpiryWithoutAbsolute(newCredentials: any, currentExpiresAt: unk
 }
 
 // Local-specific: Check and refresh token proactively
-export async function checkAndRefreshToken(provider: string, credentials: any) {
+export async function checkAndRefreshToken(
+  provider: string,
+  credentials: any,
+  { force = false }: { force?: boolean } = {}
+) {
   const fence =
     provider === "codex"
       ? (passive.isPassiveCodex(provider)
           ? captureCodexConnectionOwnerFence
           : captureCodexConnectionFence)(credentials)
       : null;
-  return runWithCodexConnectionFence(fence, () => checkAndRefreshTokenInner(provider, credentials));
+  return runWithCodexConnectionFence(fence, () =>
+    checkAndRefreshTokenInner(provider, credentials, force)
+  );
 }
 function validateRefreshedCodexFence(
   fence: CodexConnectionFence | null,
@@ -476,7 +482,7 @@ async function refreshExpiringCopilotToken(
   }
 }
 
-async function checkAndRefreshTokenInner(provider: string, credentials: any) {
+async function checkAndRefreshTokenInner(provider: string, credentials: any, force: boolean) {
   let resultFence = getCodexOperationFence(String(credentials.connectionId || ""));
   const adoptCommittedRefresh = (result: object): boolean => {
     const committed = adoptCommittedCodexRefresh(result, resultFence);
@@ -493,16 +499,20 @@ async function checkAndRefreshTokenInner(provider: string, credentials: any) {
   // parseTokenExpiryMs accepts numeric epochs (s/ms, number or TEXT-column
   // string) as well as ISO; 0 means "no usable expiry" and never triggers.
   const expiresAt = parseTokenExpiryMs(updatedCredentials.expiresAt);
-  if (expiresAt > 0) {
+  if (force || expiresAt > 0) {
     const now = Date.now();
     const refreshLead = _getRefreshLeadMs(provider, updatedCredentials.providerSpecificData);
 
-    if (expiresAt - now < refreshLead) {
-      log.info("TOKEN_REFRESH", "Token expiring soon, refreshing proactively", {
-        provider,
-        expiresIn: Math.round((expiresAt - now) / 1000),
-        refreshLeadMs: refreshLead,
-      });
+    if (force || expiresAt - now < refreshLead) {
+      log.info(
+        "TOKEN_REFRESH",
+        force ? "Refreshing rejected token" : "Token expiring soon, refreshing proactively",
+        {
+          provider,
+          expiresIn: Math.round((expiresAt - now) / 1000),
+          refreshLeadMs: refreshLead,
+        }
+      );
 
       const connectionId: string | undefined = updatedCredentials.connectionId;
 

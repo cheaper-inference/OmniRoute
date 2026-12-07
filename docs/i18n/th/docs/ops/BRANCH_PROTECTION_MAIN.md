@@ -4,10 +4,10 @@
 
 ---
 
-การดำเนินการโดยเจ้าของ ใช้งานผ่าน Settings → Branches → Add rule หรือ:
+การกระทำของเจ้าของ สมัครผ่านการตั้งค่า → สาขา → เพิ่มกฎหรือ:
 
 ```bash
-gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
+gh api -X PUT repos/cheaper-inference/OmniRoute/branches/main/protection \
   --input - <<'JSON'
 { "required_status_checks": { "strict": true, "contexts": ["Quality Ratchet", "Quality Gates (Extended)", "Fast Quality Gates"] },
   "enforce_admins": false,
@@ -19,5 +19,4 @@ gh api -X PUT repos/diegosouzapw/OmniRoute/branches/main/protection \
 JSON
 ```
 
-เพิ่มคะแนน Scorecard Branch-Protection จาก 0 โดย `enforce_admins:false` ช่วยให้โฟลว์
-forward-merge ที่มีอยู่ยังคงใช้งานได้ เมื่อระบบมีความเสถียรแล้วให้ปรับเป็น `true`
+ยกระดับการป้องกันสาขา Scorecard จาก 0 `enforce_admins:false` ช่วยให้โฟลว์การผสานไปข้างหน้าที่มีอยู่สามารถทำงานได้ กระชับเป็น `true` เมื่อเสถียรแล้ว

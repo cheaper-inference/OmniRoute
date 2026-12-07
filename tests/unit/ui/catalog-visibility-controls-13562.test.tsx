@@ -46,6 +46,7 @@ let stored = {
   hideAutoCombos: false,
   hideNoThinkVariants: false,
   exposeCombosOnly: false,
+  leanCatalog: false,
   catalogProviderInName: false,
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -72,6 +73,7 @@ beforeEach(() => {
     hideAutoCombos: false,
     hideNoThinkVariants: false,
     exposeCombosOnly: false,
+    leanCatalog: false,
     catalogProviderInName: false,
   };
   fetchMock.mockReset();
@@ -103,6 +105,7 @@ test.each([
   ["hideAutoCombos", "Hide auto/*"],
   ["hideNoThinkVariants", "Hide no-think/*"],
   ["exposeCombosOnly", "List only combos in /v1/models"],
+  ["leanCatalog", "Lean catalog in /v1/models"],
   ["catalogProviderInName", "Show provider in model names"],
 ] as const)("saves only %s and keeps it after a page reload", async (key, label) => {
   const view = mount();
